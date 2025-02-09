@@ -7,10 +7,8 @@ use App\Commodity;
 use App\Jobs\Temu\BulkOrderConfirmStatus;
 use App\Models\Temu\TemuQueryBulkBatchOrderList;
 use App\Models\TemuSkuMap;
-use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
 use App\OutboundOrderDeliveryBoxItem;
-use App\OutboundOrderDeliveryItem;
 use App\Services\Temu\Tools\TemuTools;
 use App\User;
 use Database\Seeders\TestingSeeder;
@@ -67,13 +65,13 @@ class BulkOrderConfirmStatusTest extends FeatureTestCase
     public function testBulkOrderConfirmStatusErrorPushSuccess()
     {
         $batchOrderList = factory(TemuQueryBulkBatchOrderList::class)->create(['user_id' => $this->user->id]);
-        $bulkOrder = factory(BulkOutboundOrder::class)->create(['user_id' => $this->user->id,'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL]);
-        $delivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $bulkOrder->id,
+        $bulkOrder = factory(BulkOutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
             'shipping_channel_key' => 'UPS_GRD',
         ]);
         $box = factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $delivery->id,
+            'order_id' => $bulkOrder->id,
         ]);
         $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
@@ -86,8 +84,7 @@ class BulkOrderConfirmStatusTest extends FeatureTestCase
             'commodity_id' => $bulkCommodity->id,
             'count' => 1,
         ]);
-        factory(OutboundOrderDeliveryItem::class)->create([
-            'delivery_id' => $delivery->id,
+        $bulkOrder->items()->create([
             'commodity_id' => $bulkCommodity->id,
             'count' => 1,
         ]);
@@ -96,8 +93,7 @@ class BulkOrderConfirmStatusTest extends FeatureTestCase
             'commodity_id' => $bulkCommodity2->id,
             'count' => 1,
         ]);
-        factory(OutboundOrderDeliveryItem::class)->create([
-            'delivery_id' => $delivery->id,
+        $bulkOrder->items()->create([
             'commodity_id' => $bulkCommodity2->id,
             'count' => 1,
         ]);

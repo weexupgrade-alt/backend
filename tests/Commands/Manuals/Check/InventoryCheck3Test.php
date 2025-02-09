@@ -11,8 +11,6 @@ use App\InboundOrderBoxItem;
 use App\InventoryLog;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\OutboundOrderDelivery;
-use App\OutboundOrderDeliveryItem;
 use App\ReturnOrder;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
@@ -129,55 +127,6 @@ class InventoryCheck3Test extends FeatureTestCase
     }
 
     /**
-     * 测试大转小，小转大
-     */
-//    public function testBulkAndCommodityChange()
-//    {
-//        $requestId = str_random(10);
-//        $logCorrect1 = factory(WarehouseInventoryLog::class)->create([
-//            'add_quantity' => 1,
-//            'deduce_quantity' => 0,
-//            'change_method' => InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY,
-//            'commodity_id' => $this->bulkCommodity->id,
-//            'warehouse_id' => 1,
-//            'request_id' => $requestId
-//        ]);
-//        $logCorrect2 = factory(WarehouseInventoryLog::class)->create([
-//            'add_quantity' => 0,
-//            'deduce_quantity' => 1,
-//            'change_method' => InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY,
-//            'commodity_id' => $this->commodity->id,
-//            'warehouse_id' => 1,
-//            'request_id' => $requestId
-//        ]);
-//        $logError = factory(WarehouseInventoryLog::class)->create([
-//            'add_quantity' => 0,
-//            'deduce_quantity' => 1,
-//            'change_method' => InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY,
-//            'commodity_id' => $this->commodity->id,
-//            'warehouse_id' => 1,
-//            'request_id' => str_random(10)
-//        ]);
-//
-//
-//        $this->artisan("inventory:check-3")
-//            ->assertExitCode(0);
-//        $this->assertStringNotContainsString(
-//            $logCorrect1->id,
-//            file_get_contents(storage_path('logs/inventory-check-3.log'))
-//        );
-//        $this->assertStringNotContainsString(
-//            $logCorrect2->id,
-//            file_get_contents(storage_path('logs/inventory-check-3.log'))
-//        );
-//        //  断言在日志中，能看到不匹配的那一条
-//        $this->assertStringContainsString(
-//            $logError->id,
-//            file_get_contents(storage_path('logs/inventory-check-3.log'))
-//        );
-//    }
-
-    /**
      * @return void
      * 退仓上架
      */
@@ -238,12 +187,11 @@ class InventoryCheck3Test extends FeatureTestCase
             'warehouse_id' => 1,
             'user_id' => 80000,
         ]);
-        factory(OutboundOrderDeliveryItem::class)->create([
+        factory(OrderItem::class)->create([
             'commodity_id' => $this->bulkCommodity->id,
             'count' => 1,
-            'delivery_id' => factory(OutboundOrderDelivery::class)->create([
-                'order_id' => $orders->first()->id
-            ])
+            'orderable_id' => $orders->first()->id,
+            'orderable_type' => OutboundOrder::class,
         ]);
         $logCorrect = factory(WarehouseInventoryLog::class)->create([
             'add_quantity' => 0,
@@ -256,12 +204,11 @@ class InventoryCheck3Test extends FeatureTestCase
             'remark' => "出库单单号：" . $orders->first()->orderId,
         ]);
 
-        factory(OutboundOrderDeliveryItem::class)->create([
+        factory(OrderItem::class)->create([
             'commodity_id' => $this->bulkCommodity->id,
             'count' => 1,
-            'delivery_id' => factory(OutboundOrderDelivery::class)->create([
-                'order_id' => $orders->last()->id
-            ])
+            'orderable_id' => $orders->last()->id,
+            'orderable_type' => OutboundOrder::class,
         ]);
         $logError = factory(WarehouseInventoryLog::class)->create([
             'add_quantity' => 0,

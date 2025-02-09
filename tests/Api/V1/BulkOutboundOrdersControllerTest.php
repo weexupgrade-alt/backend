@@ -7,11 +7,10 @@ use App\Commodity;
 use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodes;
 use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodesTimeout;
 use App\OrderAddress;
+use App\OrderItem;
 use App\OutboundOrder;
-use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
 use App\OutboundOrderDeliveryBoxItem;
-use App\OutboundOrderDeliveryItem;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -32,6 +31,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         $this->user->balance = 1000;
         $this->user->save();
         $this->mockUserPanel($this->user->getAttributes());
+//        $this->withoutExceptionHandling();
     }
 
     /**
@@ -108,8 +108,11 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
             ]
         );
         $response->assertStatus(200);
-        // 合并后只创建一个 BulkOutboundOrderDeliveryItem
-        $query = OutboundOrderDeliveryItem::query()->where('commodity_id', $commodity->id);
+        // 合并后只创建一个 OrderItem
+        $query = OrderItem::query()->where([
+            'commodity_id' => $commodity->id,
+            'orderable_type' => BulkOutboundOrder::class,
+        ]);
         $this->assertEquals(1, $query->count());
         // 合并 items 中的 count 数量
         $this->assertEquals(2, $query->first()->count);
@@ -186,6 +189,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         $response->assertStatus(200);
         $data = $response->json('0');
         // 断言有关联
+        $this->assertArrayHasKey('items', $data);
         $this->assertArrayHasKey('deliveries', $data);
         $this->assertArrayHasKey('items', $data['deliveries'][0]);
         $this->assertArrayHasKey('commodity', $data['deliveries'][0]['items'][0]);
@@ -208,6 +212,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         ]));
         $response->assertStatus(200);
         $data = $response->json();
+        $this->assertArrayHasKey('items', $data);
         $this->assertArrayHasKey('deliveries', $data);
         $this->assertArrayHasKey('items', $data['deliveries'][0]);
         $this->assertArrayHasKey('commodity', $data['deliveries'][0]['items'][0]);
@@ -234,14 +239,10 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
             'user_id' => $this->user->id,
             'warehouse_id' => 1,
             'erp_name' => User::ERP_MABANG,
-        ]);
-        $delivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $order->id,
             'shipping_channel_key' => 'UPS_GRD',
         ]);
-
         $box = factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $delivery->id,
+            'order_id' => $order->id,
         ]);
         $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
@@ -251,13 +252,14 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
             'commodity_id' => $bulkCommodity->id,
             'count' => 1,
         ]);
-        factory(OutboundOrderDeliveryItem::class)->create([
-            'delivery_id' => $delivery->id,
+        $item = factory(OrderItem::class)->create([
+            'orderable_id' => $order->id,
+            'orderable_type' => BulkOutboundOrder::class,
             'commodity_id' => $bulkCommodity->id,
         ]);
         factory(OrderAddress::class)->create([
-            'orderable_id' => $delivery->id,
-            'orderable_type' => OutboundOrderDelivery::class,
+            'orderable_id' => $order->id,
+            'orderable_type' => BulkOutboundOrder::class,
         ]);
         return $order;
     }

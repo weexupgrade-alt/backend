@@ -10,7 +10,6 @@ use App\OutboundOrderDeliveryBoxItem;
 use App\Console\Commands\Sys\Charge\UnpaidOrderSchedules;
 use App\OrderAddress;
 use App\OutboundOrder;
-use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
 use App\Services\Notify\Feishu;
 use Database\Seeders\TestingSeeder;
@@ -177,6 +176,7 @@ class UnpaidOrderSchedulesTest extends TestCase
         $order->state = OutboundOrder::STATE_UNCHARGED;
         $order->save();
 
+
         $commodity = factory(Commodity::class)->create([
             'user_id' => $order->user_id,
             'weight' => 10,
@@ -189,6 +189,7 @@ class UnpaidOrderSchedulesTest extends TestCase
             'orderable_type' => OutboundOrder::class,
             'commodity_id' => $commodity->id,
             'count' => 1,
+
         ]);
 
         factory(OrderAddress::class)->create([

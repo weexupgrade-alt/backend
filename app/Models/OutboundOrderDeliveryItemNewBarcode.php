@@ -20,6 +20,7 @@ class OutboundOrderDeliveryItemNewBarcode extends Model implements \OwenIt\Audit
     use Auditable;
     use SoftDeletes;
 
+    protected $table = 'outbound_order_item_new_barcodes';
     protected $fillable = [
         'item_id',
         'new_barcode',

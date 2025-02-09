@@ -44,7 +44,7 @@ class CommodityMergeBuCreatedObserver
         $className = get_class($model);
         switch ($className) {
             case InboundOrderBoxItem::class:
-            case OutboundOrderDeliveryItem::class:
+//            case OutboundOrderDeliveryItem::class:
             case WarehouseStorageTask::class:
             case ReturnPlanEntryBoxItem::class:
             case OrderItem::class:

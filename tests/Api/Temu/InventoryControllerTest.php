@@ -64,7 +64,7 @@ class InventoryControllerTest extends FeatureTestCase
     public function testGetInventoryChangeListSuccess()
     {
         $sku =  (string)array_get($this->temuMap->skus, 0);
-        $warehouse = Warehouse::first();
+        $warehouse = Warehouse::find(1);
         $commodity = Commodity::where('SKU', $sku)->first();
         $inventoryLog = factory(WarehouseInventoryLog::class)->create([
             'user_id' => $this->userId,

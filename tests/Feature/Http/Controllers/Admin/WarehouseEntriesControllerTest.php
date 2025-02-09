@@ -86,21 +86,19 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
         $entry = factory(InboundOrder::class)->create();
         $entry->state = InboundOrder::STATE_CONFIRMED;
         $entry->save();
-        $bodyList = array(
-            0 =>
-                array(
-                    'event' => 'approved',
-                ),
-        );
-        foreach ($bodyList as $body) {
-            /**
-             * url = /admin/warehouse-entries/470805417593802752/change-state
-             * method = PATCH
-             * body = [{"event":"approved"}]
-             */
-            $response = $this->adminSignIn()->json('PATCH', 'admin/warehouse-entries/' . $entry->id . '/change-state', $body);
-            $response->assertStatus(200);
-        }
+        $formData = [
+            'event' => 'approved',
+        ];
+
+        $response = $this->adminSignIn()->json('PATCH', 'admin/warehouse-entries/' . $entry->id . '/change-state', $formData);
+        $response->assertStatus(200);
+
+        $response = $this->adminSignIn()->json('PATCH', 'admin/warehouse-entries/' . $entry->id + 1 . '/change-state', $formData);
+        $response->assertStatus(400);
+        $response->assertExactJson([
+            'message' => '头程单不存在或已删除，不能执行该操作',
+            'code' => 400,
+        ]);
     }
 
     /**
@@ -261,18 +259,58 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
     public function testDestroy()
     {
         $entry = factory(InboundOrder::class)->create();
-        $bodyList = array(
-            0 =>
-                array(),
-        );
-        foreach ($bodyList as $body) {
-            /**
-             * url = /admin/warehouse-entries/481298945205735424
-             * method = DELETE
-             * body = [[]]
-             */
-            $response = $this->adminSignIn()->json('DELETE', 'admin/warehouse-entries/' . $entry->id, $body);
-            $response->assertStatus(200);
-        }
+
+        $response = $this->adminSignIn()->json('DELETE', 'admin/warehouse-entries/' . $entry->id);
+        $response->assertStatus(200);
+
+        $response = $this->adminSignIn()->json('DELETE', 'admin/warehouse-entries/' . $entry->id + 1);
+        $response->assertStatus(400);
+        $response->assertExactJson([
+            'message' => '订单不存在，请核对',
+            'code' => 400,
+        ]);
+    }
+
+    /**
+     * @test
+     * @group admin-warehouse-entries
+     * @return void
+     */
+    public function testspreadBatchDelete(): void
+    {
+        $arrData = [
+            'ware1' => factory(InboundOrder::class)->create([
+                'user_id' => 80000,
+                'trackingNumber' => 'test_kuaidi_0001',
+                'warehouse_id' => 1,
+            ]),
+            'ware2' => factory(InboundOrder::class)->create([
+                'user_id' => 80000,
+                'trackingNumber' => 'test_kuaidi_0002',
+                'warehouse_id' => 1,
+            ])
+        ];
+
+        $requestData = [
+            'state' => InboundOrder::STATE_DRAFT,
+            'ids' => [
+                $arrData['ware1']->id,
+                $arrData['ware2']->id,
+            ],
+        ];
+
+        $response = $this->adminSignIn()->delete(route('admin.warehouse-entries.spread-batch-delete', $requestData));
+        $content = json_decode($response->content(), true);
+        $this->assertEquals(2, $content['data']['totalTargetNum']);
+
+        unset($requestData['state']);
+        $response = $this->adminSignIn()->delete(route('admin.warehouse-entries.spread-batch-delete', $requestData));
+        $content = json_decode($response->content(), true);
+        $this->assertEquals('状态字段为必填项。', $content['message']);
+
+        $requestData['state'] = InboundOrder::STATE_ON_SHELVES;
+        $response = $this->adminSignIn()->delete(route('admin.warehouse-entries.spread-batch-delete', $requestData));
+        $content = json_decode($response->content(), true);
+        $this->assertEquals('请先选择合适的状态。', $content['message']);
     }
 }

@@ -4,7 +4,6 @@ namespace Http\Controllers\Bulk\OutboundOrdersControllerTest;
 
 use App\BulkOutboundOrder;
 use App\Commodity;
-use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
 use App\OutboundOrderDeliveryBoxItem;
 use App\User;
@@ -128,15 +127,12 @@ class ShowAndBoxTest extends TestCase
             'order_type' => 'transfer',
             'user_id' => 80000,
         ]);
-        $delivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $bulkOutbound->id,
-        ]);
         // 两个箱子
         $box1 = factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $delivery->id,
+           'order_id' => $bulkOutbound->id,
         ]);
         $box2 = factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $delivery->id,
+            'order_id' => $bulkOutbound->id,
         ]);
         factory(OutboundOrderDeliveryBoxItem::class)->create([
             'commodity_id' => $bulkCommodity->id,
@@ -154,7 +150,8 @@ class ShowAndBoxTest extends TestCase
         $content = json_decode($response->content(), true);
         $response->assertOk();
         // 查一下数据，看看 deliveries 里面 boxes 数据是不是空的， 是空的就对了
-        $this->assertEmpty($content['data']['order']['deliveries'][0]['boxes']);
+        $this->assertNotEmpty($content['data']['order']);
+        $this->assertArrayNotHasKey('boxes', $content['data']['order']);
     }
 
     /**
@@ -173,15 +170,12 @@ class ShowAndBoxTest extends TestCase
             'order_type' => 'transfer',
             'user_id' => 80000,
         ]);
-        $delivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $bulkOutbound->id,
-        ]);
         // 两个箱子
         $box1 = factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $delivery->id,
+           'order_id' => $bulkOutbound->id,
         ]);
         $box2 = factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $delivery->id,
+            'order_id' => $bulkOutbound->id,
         ]);
         factory(OutboundOrderDeliveryBoxItem::class)->create([
             'commodity_id' => $bulkCommodity->id,

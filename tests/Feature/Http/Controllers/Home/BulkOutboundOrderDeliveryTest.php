@@ -5,7 +5,6 @@ namespace Tests\Feature\Http\Controllers\Home;
 use App\BulkOutboundOrder;
 use App\OrderAddress;
 use App\OutboundOrder;
-use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
 use App\User;
 use Database\Seeders\TestingSeeder;
@@ -39,12 +38,9 @@ class BulkOutboundOrderDeliveryTest extends FeatureTestCase
             'order_type' => BulkOutboundOrder::TYPE_TRANSFER,
             'user_id' => 80000,
         ]);
-        $delivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $bulkOrder->id
-        ]);
         $addr = factory(OrderAddress::class)->create([
-            'orderable_id' => $delivery->id,
-            'orderable_type' => OutboundOrderDelivery::class
+            'orderable_id' => $bulkOrder->id,
+            'orderable_type' => OutboundOrder::class
         ]);
 
         $data = [
@@ -56,7 +52,7 @@ class BulkOutboundOrderDeliveryTest extends FeatureTestCase
         ];
 
         // 修改成功
-        $this->postJson(route('home.outbound-order-delivery.address-save', $delivery->id), $data)
+        $this->postJson(route('home.outbound-order-delivery.address-save', $bulkOrder->id), $data)
             ->assertStatus(200);
         $address = $addr->refresh()->toArray();
         foreach ($data as $key => $val) {
@@ -69,7 +65,7 @@ class BulkOutboundOrderDeliveryTest extends FeatureTestCase
             $bulkOrder->save();
 
             // 修改失败
-            $this->postJson(route('home.outbound-order-delivery.address-save', $delivery->id), $data)
+            $this->postJson(route('home.outbound-order-delivery.address-save', $bulkOrder->id), $data)
                 ->assertStatus(422)
                 ->assertSee('不能修改地址');
         }
@@ -83,18 +79,15 @@ class BulkOutboundOrderDeliveryTest extends FeatureTestCase
         $bulkOrder = factory(BulkOutboundOrder::class)->create([
             'order_type' => BulkOutboundOrder::TYPE_TRANSFER,
             'user_id' => 80000,
-        ]);
-        $delivery = factory(OutboundOrderDelivery::class)->create([
-            'shipping_channel_key' => OutboundOrderDelivery::TYPE_SHIPPING_CHANNEL_UPS,
-            'order_id' => $bulkOrder->id
+            'shipping_channel_key' => OutboundOrder::TYPE_SHIPPING_CHANNEL_UPS,
         ]);
         $box = factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $delivery->id,
+            'order_id' => $bulkOrder->id,
             'type' => 'box',
         ]);
         $addr = factory(OrderAddress::class)->create([
-            'orderable_id' => $delivery->id,
-            'orderable_type' => OutboundOrderDelivery::class
+            'orderable_id' => $bulkOrder->id,
+            'orderable_type' => OutboundOrder::class
         ]);
 
         $data = [
@@ -108,7 +101,7 @@ class BulkOutboundOrderDeliveryTest extends FeatureTestCase
         $bulkOrder->state = OutboundOrder::STATE_WAITING_FOR_TRACKING;
         $bulkOrder->save();
         // 修改成功
-        $this->postJson(route('home.outbound-order-delivery.address-save', $delivery->id), $data)
+        $this->postJson(route('home.outbound-order-delivery.address-save', $bulkOrder->id), $data)
             ->assertStatus(200);
         $address = $addr->refresh()->toArray();
         foreach ($data as $key => $val) {
@@ -117,7 +110,7 @@ class BulkOutboundOrderDeliveryTest extends FeatureTestCase
         $box->label_image_url = 'example/path/label-image-url';
         $box->save();
         // 修改失败
-        $this->postJson(route('home.outbound-order-delivery.address-save', $delivery->id), $data)
+        $this->postJson(route('home.outbound-order-delivery.address-save', $bulkOrder->id), $data)
             ->assertStatus(422)
             ->assertSee('不能修改地址');
     }
