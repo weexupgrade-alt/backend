@@ -110,7 +110,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testChangeState()
     {
-        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create(['user_id' => 80000, 'warehouse_id' => 1]);
+        $bulkOutboundOrder = factory(BulkOutboundOrder::class)
+            ->create(['user_id' => 80000, 'warehouse_id' => 1, 'order_type' => BulkOutboundOrder::TYPE_TRANSFER]);
         $bodyList = array(
             0 =>
                 array(
