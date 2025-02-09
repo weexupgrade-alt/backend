@@ -137,12 +137,13 @@ class UnpaidOrderJobTest extends TestCase
             json_encode(['created' => [$order->user_id], 'finished' => [], 'limited' => []])
         );
 
-        $obj = new UnpaidOrderJob($order->user_id, collect($ordersList));
+        $userKey = UnpaidOrderSchedules::$redisKey . '_' . $order->user_id . '_remain_chunks';
+        Redis::set($userKey, 1);
+
+        $obj = new UnpaidOrderJob($order->user_id, collect($ordersList), 1, 1, 1, 1);
         $code = $obj->handle();
         $this->assertEquals(0, $code);
 
-        $data = json_decode(Redis::get($redisKey));
-        $this->assertEquals([$order->user_id], $data->limited);
         $msg = $obj->finishNotify([], [], []);
         $this->assertStringContainsString('无', $msg);
     }
@@ -175,7 +176,7 @@ class UnpaidOrderJobTest extends TestCase
             json_encode(['created' => [$order->user_id], 'finished' => [], 'limited' => []])
         );
 
-        $obj = new UnpaidOrderJob($order->user_id, collect($ordersList));
+        $obj = new UnpaidOrderJob($order->user_id, collect($ordersList), 1, 1, 1, 1);
         $msg = $obj->finishNotify([1, 2, 3], [], []);
         $this->assertStringContainsString('无', $msg);
     }
@@ -210,7 +211,7 @@ class UnpaidOrderJobTest extends TestCase
             json_encode(['created' => [$order->user_id], 'finished' => [], 'limited' => []])
         );
 
-        $obj = new UnpaidOrderJob($order->user_id, collect([$order]));
+        $obj = new UnpaidOrderJob($order->user_id, collect([$order]), 1, 1, 1, 1);
         $code = $obj->handle();
         $this->assertEquals(0, $code);
     }

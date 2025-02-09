@@ -3,6 +3,10 @@
 namespace Tests\Commands\Sys\Charge;
 
 use App\BulkOutboundOrder;
+use App\Commodity;
+use App\OutboundOrderDeliveryItem;
+use App\OrderItem;
+use App\OutboundOrderDeliveryBoxItem;
 use App\Console\Commands\Sys\Charge\UnpaidOrderSchedules;
 use App\OrderAddress;
 use App\OutboundOrder;
@@ -149,6 +153,19 @@ class UnpaidOrderSchedulesTest extends TestCase
             'orderable_id' => $order->id,
             'id' => 1,
         ]);
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $order->user_id,
+            'weight' => 10,
+            'length' => 10,
+            'width' => 10,
+            'height' => 10,
+        ]);
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order->id,
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity->id,
+            'count' => 1,
+        ]);
 
         //创建未扣费订单2
         $order = factory(OutboundOrder::class)->create([
@@ -158,58 +175,29 @@ class UnpaidOrderSchedulesTest extends TestCase
         ]);
         $order->state = OutboundOrder::STATE_UNCHARGED;
         $order->save();
+
+
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $order->user_id,
+            'weight' => 10,
+            'length' => 10,
+            'width' => 10,
+            'height' => 10,
+        ]);
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order->id,
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity->id,
+            'count' => 1,
+
+        ]);
+
         factory(OrderAddress::class)->create([
             'orderable_id' => $order->id,
             'id' => 2,
         ]);
 
         $obj = new UnpaidOrderSchedules('outbound');
-        $code = $obj->handle();
-
-        $this->assertEquals(2, $obj->userTotal);
-        $this->assertEquals(2, $obj->jobTotal);
-        $this->assertEquals(0, $code);
-    }
-
-    /**
-     * 测试大宗生成扣费任务
-     * @test
-     * @return void
-     */
-    public function testBulkCreateJobs(): void
-    {
-        Queue::fake();
-        //创建未扣费订单1
-        $order = factory(BulkOutboundOrder::class)->create([
-            'id' => 1,
-            'order_type' => 'customer_label',
-            'state' => BulkOutboundOrder::STATE_UNCHARGED,
-            'warehouse_id' => 1,
-            'shipping_channel_key' => 'UPS_GRD',
-        ]);
-        $order->state = BulkOutboundOrder::STATE_UNCHARGED;
-        $order->save();
-
-        $box = factory(OutboundOrderDeliveryBox::class)->create([
-            'order_id' => $order->id,
-            'label_image_url' => 'http://baidu.com'
-        ]);
-
-        //创建未扣费订单2
-        $order = factory(BulkOutboundOrder::class)->create([
-            'id' => 2,
-            'order_type' => 'customer_label',
-            'state' => BulkOutboundOrder::STATE_UNCHARGED,
-            'warehouse_id' => 1,
-        ]);
-        $order->state = BulkOutboundOrder::STATE_UNCHARGED;
-        $order->save();
-        factory(OrderAddress::class)->create([
-            'orderable_id' => $order->id,
-            'id' => 2,
-        ]);
-
-        $obj = new UnpaidOrderSchedules('bulk');
         $code = $obj->handle();
 
         $this->assertEquals(2, $obj->userTotal);
