@@ -18,6 +18,15 @@ class GeneralParameterValidationParams
         ]
     ];
 
+    public static array $validateTrackingNoBig = [
+        'rule' => [
+            'queryTrackingNo' => 'nullable|regex:/^[a-zA-Z0-9]+$/',
+        ],
+        'message' => [
+            'queryTrackingNo.regex' => '跟踪号只能是数字或字母的组合',
+        ]
+    ];
+
     // 验证 tracking_number 参数通用规则
     public static array $validateTrackingNumber = [
         'rule' => [
