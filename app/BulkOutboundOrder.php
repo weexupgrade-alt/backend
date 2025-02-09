@@ -10,7 +10,6 @@ use App\Models\RobotOrderJobTask;
 use App\Observers\UserDisableObserver;
 use App\Services\BackendTask\BackendTaskService;
 use App\Services\Charge\IChargeable;
-use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
 use App\Services\DataType\Scopes\BulkOrderTypeScope;
 use App\Services\Lock\SimpleRoughLock;
 use Carbon\Carbon;
@@ -814,8 +813,6 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
 //        self::currencyBoot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
         static::addGlobalScope(new BulkOrderTypeScope());
-        // 业务删除时，标明业务结束
-        self::observe(CommodityMergeBuCreatedObserver::class);
 
         self::creating(
             function (BulkOutboundOrder $model) {

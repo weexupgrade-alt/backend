@@ -6,7 +6,6 @@ use App\Exceptions\LogicException;
 use App\Observers\UserDisableObserver;
 use App\Observers\ValidationTrackingObserver;
 use App\Services\Charge\Manager\ReturnOrderManager;
-use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
 use App\Services\Inventory\AssignWarehouse;
 use App\Traits\CurrencyStorage;
 use App\Traits\HasSnowflakePrimary;
@@ -430,8 +429,6 @@ class ReturnOrder extends ShippingOrder implements Auditable
         parent::boot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
         self::currencyBoot();
-        // 业务删除时，标明业务结束
-        self::observe(CommodityMergeBuCreatedObserver::class);
         // 注册观察者，监听 creating事件，进行tracking_no的参数验证
         self::observe(ValidationTrackingObserver::class);
 

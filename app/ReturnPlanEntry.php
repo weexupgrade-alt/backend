@@ -578,8 +578,6 @@ class ReturnPlanEntry extends InboundOrder implements Auditable
     {
         parent::boot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
-        // 业务删除时，标明业务结束
-//        self::observe(CommodityMergeBuCreatedObserver::class);
 
         // 订单创建时，保存客户经理与订单初始状态到分成记录
         self::creating(function (ReturnPlanEntry $model) {

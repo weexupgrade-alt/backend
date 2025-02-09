@@ -13,9 +13,6 @@ use App\InventoryLog;
 use App\MessageHelper;
 use App\OutboundOrder;
 use App\Services\BusinessEvents\BusinessEventsInventory;
-use App\Services\CommodityMerge\BaseData;
-use App\Services\CommodityMerge\MergeCommodity;
-use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
 use App\Services\Inventory\StorageManager\ShelvesManager;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\Services\Inventory\WarehouseManager;
@@ -569,22 +566,6 @@ class WarehouseStorageTask extends Model implements Auditable
             }
             $fromContainer->tryRelease($releaseFrom);
         });
-
-        // 逻辑执行结束，尝试进行产品合并
-        $commodityIds = BaseData::getBuCommodityIds(self::class, $this->id);
-        // 查看产品合并表，找到有需要合并的产品来进行最终合并
-        CommodityPlan::query()
-            ->whereIn('from_commodity_id', $commodityIds)
-            ->whereIn('state', [CommodityPlan::STATE_PROCESSING, CommodityPlan::STATE_WAITING_FOR_BUSINESS_END])
-            ->get()
-            ->each(function ($item) use ($commodityIds) {
-                // 查看现在待处理的产品 有没有现在业务完成的。
-                $toCommodityId = $item->from_commodity_id;
-                if (in_array($toCommodityId, $commodityIds)) {
-                    $mergeManager = new MergeCommodity($item->id, $item);
-                    $mergeManager->merge();
-                }
-            });
     }
 
     /**
@@ -1259,8 +1240,5 @@ class WarehouseStorageTask extends Model implements Auditable
     {
         parent::boot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
-
-        // 进行创建和删除时，查看准备创建的业务内是否存在准备合并的产品
-        self::observe(CommodityMergeBuCreatedObserver::class);
     }
 }

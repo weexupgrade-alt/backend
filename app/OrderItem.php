@@ -2,7 +2,6 @@
 
 namespace App;
 
-use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -135,9 +134,6 @@ class OrderItem extends CommonOrderItem implements Auditable
     public static function boot()
     {
         parent::boot();
-
-        // 进行创建时，查看准备创建的业务内是否存在准备合并的产品
-        self::observe(CommodityMergeBuCreatedObserver::class);
 
         self::saved(
             function (OrderItem $model) {

@@ -3,7 +3,6 @@
 namespace App;
 
 use App\Models\OutboundOrderDeliveryItemNewBarcode;
-use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -37,9 +36,6 @@ class OutboundOrderDeliveryItem extends CommonOrderItem implements Auditable
     public static function boot()
     {
         parent::boot();
-
-        // 进行创建时，查看准备创建的业务内是否存在准备合并的产品
-        self::observe(CommodityMergeBuCreatedObserver::class);
 
         self::created(function (OutboundOrderDeliveryItem $model) {
             //通知order重新生成冗余信息
