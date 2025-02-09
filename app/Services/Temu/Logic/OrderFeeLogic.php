@@ -168,6 +168,7 @@ class OrderFeeLogic
         // TODO:后续做统一精度处理
         $returnData['volumeWeight'] = (int) $returnData['volumeWeight'];
         $returnData['chargeWeight'] = (int) $returnData['chargeWeight'];
+        $returnData['weight'] = (int) $returnData['weight'];
         return $returnData;
     }
 
@@ -233,6 +234,7 @@ class OrderFeeLogic
         // TODO:后续做统一精度处理
         $returnData['volumeWeight'] = (int) $returnData['volumeWeight'];
         $returnData['chargeWeight'] = (int) $returnData['chargeWeight'];
+        $returnData['weight'] = (int) $returnData['weight'];
         return $returnData;
     }
 }

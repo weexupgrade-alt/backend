@@ -654,6 +654,8 @@ class WarehouseStorageTaskController extends BaseController
                 $task->log->update([
                     'meta' => [
                         'from_container_id' => $fromContainer->id,
+                        'from_storage_area' => $fromContainer->storage_area,
+                        'from_container_container_id' => $fromContainer->container_id,
                     ],
                 ]);
 

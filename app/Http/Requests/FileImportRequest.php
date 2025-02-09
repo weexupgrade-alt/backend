@@ -9,7 +9,6 @@ class FileImportRequest extends FormRequest
     public function rules(): array
     {
         return [
-            // 检查 file 字段 打印
             'file' => [
                 'required',
                 'file',

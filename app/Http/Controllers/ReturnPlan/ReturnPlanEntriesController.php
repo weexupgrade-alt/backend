@@ -12,6 +12,12 @@ namespace App\Http\Controllers\ReturnPlan;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\Http\Requests\FileImportRequest;
+use App\Http\Requests\ReturnPlan\ReturnPlanEntriesController\BatchConfirmRequest;
+use App\Http\Requests\ReturnPlan\ReturnPlanEntriesController\ConfirmRequest;
+use App\Http\Requests\ReturnPlan\ReturnPlanEntriesController\IndexRequest;
+use App\Http\Requests\ReturnPlan\ReturnPlanEntriesController\ShowRequest;
+use App\Http\Requests\ReturnPlan\ReturnPlanEntriesController\UpdateRequest;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
 use App\Services\AsyncTask\AsyncTaskService;
@@ -48,7 +54,7 @@ class ReturnPlanEntriesController extends BaseController
      * @throws LogicException
      * 计划退仓批量异步导入
      */
-    public function batchStore(Request $request): JsonResponse
+    public function batchStore(FileImportRequest $request): JsonResponse
     {
         $reader = new ReturnPlanEntryReader();
         try {
@@ -73,7 +79,7 @@ class ReturnPlanEntriesController extends BaseController
         ]);
     }
 
-    public function edit($id)
+    public function edit($id, ShowRequest $request)
     {
         $return_plan = $this->getResourceQuery()->with('boxes.items')
             ->where(['user_id' => Auth::user()->id])
@@ -91,7 +97,7 @@ class ReturnPlanEntriesController extends BaseController
     /**
      * @throws LogicException
      */
-    public function index(Request $request)
+    public function index(IndexRequest $request)
     {
         $state = $request->input('state');
         $entryId = $request->input('entryId', null);
@@ -206,7 +212,7 @@ class ReturnPlanEntriesController extends BaseController
         ]);
     }
 
-    public function update($id, Request $request)
+    public function update($id, UpdateRequest $request)
     {
         $boxes = $request->input('data.boxes');
 
@@ -250,7 +256,7 @@ class ReturnPlanEntriesController extends BaseController
         return $this->response();
     }
 
-    public function batchConfirm(Request $request)
+    public function batchConfirm(BatchConfirmRequest $request)
     {
         $ids = $request->input('ids');
         $returnPlans = $this->chainResourceQuery($this->getResourceQuery()->whereIn('id', $ids))->get();
@@ -271,7 +277,7 @@ class ReturnPlanEntriesController extends BaseController
         return $this->response($res);
     }
 
-    public function confirm(Request $request, $id)
+    public function confirm(ConfirmRequest $request, $id)
     {
         $return_plan = $this->findResourceById($id);
         try {
@@ -308,7 +314,7 @@ class ReturnPlanEntriesController extends BaseController
         });
     }
 
-    public function show($id)
+    public function show($id, ShowRequest $request)
     {
         $entry = $this->findResourceById($id, 'boxes');
         if (empty($entry)) {
