@@ -175,7 +175,7 @@ class BulkTransportStorageHistoryManager extends ChargeManager
             'meta' => $this->meta,
             'container_id' => $this->containerId,
             'box_count' => count($this->boxIds),
-            'originPrice' => $this->chargePerBox,
+            'originPrice' => $chargePrBoxPrice,
             'charge' => $charge,
         ];
         Helper::WriteLog('bulk-storage-charge', "大宗储位: {$this->containerId}" . "计费明细:" . json_encode($logMeta, JSON_UNESCAPED_SLASHES));

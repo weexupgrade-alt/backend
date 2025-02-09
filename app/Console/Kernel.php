@@ -34,6 +34,7 @@ use App\Console\Commands\Manuals\User\CreateEmailTokenForNull;
 use App\Console\Commands\Manuals\User\EmailForStrongPw;
 use App\Console\Commands\Manuals\User\ScanStrongPw;
 use App\Console\Commands\Manuals\User\SendVerifyEmail;
+use App\Console\Commands\MigrateDeliveryDataCommand;
 use App\Console\Commands\Ones\Acl\AddPermissionsToAdminUserMoveReservationsToWarehouseEntry20241031;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewMoveReservationsToWarehouseEntry20241031;
 use App\Console\Commands\Ones\Acl\AddReturnOrderDestroyPermissionsToAdminRole20250112;
@@ -43,8 +44,12 @@ use App\Console\Commands\Ones\BigSmallMergeTwoStage\AddStorageTray\AddTrayStorag
 use App\Console\Commands\Ones\ClearDataCommand\ClearBulkCommodityData;
 use App\Console\Commands\Ones\ClearDataCommand\UpdateCommodityWarehousesStorageArea;
 use App\Console\Commands\Ones\ClearDataCommand\UpdateWarehouseStorageData;
+use App\Console\Commands\Ones\Commodity\UpdateUserCommodityBarcodeAndSku;
 use App\Console\Commands\Ones\Fixtures\FixOldInventoryLogCommodityId;
 use App\Console\Commands\Ones\Incrementer\SyncSequenceToRedisAndTableCommand;
+use App\Console\Commands\Ones\Release\Message\HandleMessageNamespaceHistoryData;
+use App\Console\Commands\Ones\Release\Message\HandleMessageOrderOnHistoryData;
+use App\Console\Commands\Ones\Incrementer\SyncCacheSequenceToRedisAndTableCommand;
 use App\Console\Commands\Ones\ResetTimestampWithoutTimeZone;
 use App\Console\Commands\Ones\Robot\InitRobotToteAndBin;
 use App\Console\Commands\Ones\StatisticRepeatLockStockCommoditiesCommand;
@@ -265,6 +270,7 @@ class Kernel extends ConsoleKernel
         AddStackStorage1::class,
 
         SyncSequenceToRedisAndTableCommand::class,
+        SyncCacheSequenceToRedisAndTableCommand::class,
         SequenceSyncCheckCommand::class,
         AutoOutboundForUsers::class,
         AutoCreateRobotPickBatch::class, // 自动创建机器人拣选批次x
@@ -284,6 +290,15 @@ class Kernel extends ConsoleKernel
         OpenAllUserSupportTicketsCommand::class, // 打开所有用户 开通工单功能
         AddOriginTrackingNumberToTemuQueryBulkBatchOrders::class, // 为temu查询大宗批次订单添加原始跟踪号
         AddReturnOrderDestroyPermissionsToAdminRole20250112::class, // 给管理员分配退件订单删除权限
+
+        // 处理站内信历史数据脚本
+        HandleMessageOrderOnHistoryData::class,
+        HandleMessageNamespaceHistoryData::class,
+        UpdateUserCommodityBarcodeAndSku::class,
+
+
+        // 去掉 delivery 层
+         MigrateDeliveryDataCommand::class,
     ];
 
     /**

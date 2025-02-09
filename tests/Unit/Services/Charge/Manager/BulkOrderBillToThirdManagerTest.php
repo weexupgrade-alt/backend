@@ -4,7 +4,6 @@ namespace Tests\Unit\Services\Charge\Manager;
 
 use App\BulkOutboundOrder;
 use App\Helper;
-use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
 use App\PackingMaterial;
 use App\Services\Charge\Manager\BulkOrderBillToThirdManager;
@@ -58,9 +57,13 @@ class BulkOrderBillToThirdManagerTest extends FeatureTestCase
     public function testGetHandleCharge()
     {
         $testList = [
+            ['charge_base' => 0.8,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 250,'material_weight' => 250,'tray_count' => 0],
+            ['charge_base' => 1,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 450,'material_weight' => 450,'tray_count' => 0],
             ['charge_base' => 1.5,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 1000,'material_weight' => 1000,'tray_count' => 0],
+            ['charge_base' => 1.8,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 1500,'material_weight' => 1500,'tray_count' => 0],
             ['charge_base' => 4,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 1000,'material_weight' => 1000,'tray_count' => 0],
             ['charge_base' => 6.5,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 1000,'material_weight' => 1000,'tray_count' => 1],
+            ['charge_base' => 14,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 1000,'material_weight' => 1000,'tray_count' => 1],
             ['charge_base' => 14,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 1000,'material_weight' => 1000,'tray_count' => 1],
             ['charge_base' => 2,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 3000,'material_weight' => 2000,'tray_count' => 0],
             ['charge_base' => 4,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 3000,'material_weight' => 2000,'tray_count' => 0],
@@ -72,16 +75,15 @@ class BulkOrderBillToThirdManagerTest extends FeatureTestCase
             ['charge_base' => 4,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 19000,'material_weight' => 1000,'tray_count' => 0],
             ['charge_base' => 4,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 24000,'material_weight' => 1000,'tray_count' => 0],
             ['charge_base' => 4,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 24000,'material_weight' => 1000,'tray_count' => 0],
-            ['charge_base' => 5,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 29000,'material_weight' => 1000,'tray_count' => 0],
+            ['charge_base' => 4.5,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 29000,'material_weight' => 1000,'tray_count' => 0],
             ['charge_base' => 8,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 29000,'material_weight' => 1000,'tray_count' => 0],
-            ['charge_base' => 12,'currency' => 'USD','discount' => 1,'deliveries_count' => 2,'boxes_count' => 2,'box_weight' => 10000,'material_weight' => 10,'tray_count' => 0],
-            ['charge_base' => 16,'currency' => 'CAD','discount' => 1,'deliveries_count' => 2,'boxes_count' => 2,'box_weight' => 10000,'material_weight' => 10,'tray_count' => 0],
-            ['charge_base' => 6.2,'currency' => 'USD','discount' => 0.1,'deliveries_count' => 2,'boxes_count' => 2,'box_weight' => 10000,'material_weight' => 10,'tray_count' => 10],
-            ['charge_base' => 11.6,'currency' => 'CAD','discount' => 0.1,'deliveries_count' => 2,'boxes_count' => 2,'box_weight' => 10000,'material_weight' => 10,'tray_count' => 10],
+            ['charge_base' => 6,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 2,'box_weight' => 10000,'material_weight' => 10,'tray_count' => 0],
+            ['charge_base' => 8,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 2,'box_weight' => 10000,'material_weight' => 10,'tray_count' => 0],
+            ['charge_base' => 5.6,'currency' => 'USD','discount' => 0.1,'deliveries_count' => 1,'boxes_count' => 2,'box_weight' => 10000,'material_weight' => 10,'tray_count' => 10],
+            ['charge_base' => 10.8,'currency' => 'CAD','discount' => 0.1,'deliveries_count' => 1,'boxes_count' => 2,'box_weight' => 10000,'material_weight' => 10,'tray_count' => 10],
         ];
         foreach ($testList as $item) {
             $order = Mockery::mock(BulkOutboundOrder::class)->makePartial();
-            $delivery = Mockery::mock(OutboundOrderDelivery::class)->makePartial();
             $box = Mockery::mock(OutboundOrderDeliveryBox::class)->makePartial();
             $material = Mockery::mock(PackingMaterial::class)->makePartial();
             $manager = Mockery::mock(BulkOrderBillToThirdManager::class)->makePartial();
@@ -89,8 +91,7 @@ class BulkOrderBillToThirdManagerTest extends FeatureTestCase
             $order->shouldReceive('getProcessingChargeDiscount')->andReturn($item['discount']); // 获取折扣
             $material->weight = $item['material_weight'];
             $box->packingMaterial = $material;
-            $delivery->boxes = array_fill(0, $item['boxes_count'], $box);
-            $order->deliveries = collect(array_fill(0, $item['deliveries_count'], $delivery));
+            $order->boxes = array_fill(0, $item['boxes_count'], $box);
             $order->user = $this->user;
             $order->currency = $item['currency'];
             $order->meta = ['tray_count' => $item['tray_count']];
@@ -110,24 +111,22 @@ class BulkOrderBillToThirdManagerTest extends FeatureTestCase
             ['charge_base' => 20,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'material_charge' => 0,'tray_count' => 1],
             ['charge_base' => 2.2,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'material_charge' => 2.2,'tray_count' => 0],
             ['charge_base' => 2.3,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'material_charge' => 2.3,'tray_count' => 0],
-            ['charge_base' => 22,'currency' => 'USD','discount' => 1,'deliveries_count' => 2,'boxes_count' => 5,'material_charge' => 2.2,'tray_count' => 0],
-            ['charge_base' => 23,'currency' => 'CAD','discount' => 1,'deliveries_count' => 2,'boxes_count' => 5,'material_charge' => 2.3,'tray_count' => 0],
-            ['charge_base' => 52,'currency' => 'USD','discount' => 1,'deliveries_count' => 2,'boxes_count' => 5,'material_charge' => 2.2,'tray_count' => 2],
-            ['charge_base' => 63,'currency' => 'CAD','discount' => 1,'deliveries_count' => 2,'boxes_count' => 5,'material_charge' => 2.3,'tray_count' => 2],
-            ['charge_base' => 5.2,'currency' => 'USD','discount' => 0.1,'deliveries_count' => 2,'boxes_count' => 5,'material_charge' => 2.2,'tray_count' => 2],
-            ['charge_base' => 6.3,'currency' => 'CAD','discount' => 0.1,'deliveries_count' => 2,'boxes_count' => 5,'material_charge' => 2.3,'tray_count' => 2],
+            ['charge_base' => 11,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 5,'material_charge' => 2.2,'tray_count' => 0],
+            ['charge_base' => 11.5,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 5,'material_charge' => 2.3,'tray_count' => 0],
+            ['charge_base' => 41,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 5,'material_charge' => 2.2,'tray_count' => 2],
+            ['charge_base' => 51.5,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 5,'material_charge' => 2.3,'tray_count' => 2],
+            ['charge_base' => 4.1,'currency' => 'USD','discount' => 0.1,'deliveries_count' => 1,'boxes_count' => 5,'material_charge' => 2.2,'tray_count' => 2],
+            ['charge_base' => 5.15,'currency' => 'CAD','discount' => 0.1,'deliveries_count' => 1,'boxes_count' => 5,'material_charge' => 2.3,'tray_count' => 2],
         ];
         foreach ($testList as $item) {
             $order = Mockery::mock(BulkOutboundOrder::class)->makePartial();
-            $delivery = Mockery::mock(OutboundOrderDelivery::class)->makePartial();
             $box = Mockery::mock(OutboundOrderDeliveryBox::class)->makePartial();
             $material = Mockery::mock(PackingMaterial::class)->makePartial();
             $manager = Mockery::mock(BulkOrderBillToThirdManager::class)->makePartial();
             $order->shouldReceive('getPackageChargeDiscount')->andReturn($item['discount']); // 获取折扣
             $material->charge = $item['material_charge'];
             $box->packingMaterial = $material;
-            $delivery->boxes = array_fill(0, $item['boxes_count'], $box);
-            $order->deliveries = collect(array_fill(0, $item['deliveries_count'], $delivery));
+            $order->boxes = array_fill(0, $item['boxes_count'], $box);
             $order->user = $this->user;
             $order->meta = ['tray_count' => $item['tray_count']];
             $order->currency = $item['currency'];

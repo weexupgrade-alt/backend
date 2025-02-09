@@ -9,8 +9,6 @@ use App\Jobs\Inventory\OrderBacklogLockJob;
 use App\Jobs\Inventory\OrderLockJob;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\OutboundOrderDelivery;
-use App\OutboundOrderDeliveryItem;
 use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\User;
 use App\Warehouse;
@@ -21,7 +19,6 @@ use Database\Seeders\TestingSeeder;
 use Tests\FeatureTestCase;
 
 /**
- * @whj-notice
  */
 class AvaiInventoryIncreaseJobTest extends FeatureTestCase
 {
@@ -40,7 +37,7 @@ class AvaiInventoryIncreaseJobTest extends FeatureTestCase
      */
     public function testHandleWhenBulkCommodityNotExist()
     {
-        $job = new AvaiInventoryIncreaseJob(1, 1, BulkOutboundOrder::class);
+        $job = new AvaiInventoryIncreaseJob(1, 1, null, BulkOutboundOrder::class);
         $job->handle();
         $this->expectOutputString('');
     }
@@ -50,7 +47,7 @@ class AvaiInventoryIncreaseJobTest extends FeatureTestCase
      */
     public function testHandleWhenCommodityNotExist()
     {
-        $job = new AvaiInventoryIncreaseJob(1, 1, OutboundOrder::class);
+        $job = new AvaiInventoryIncreaseJob(1, 1, null, OutboundOrder::class);
         $job->handle();
         $this->expectOutputString('');
     }
@@ -111,7 +108,7 @@ class AvaiInventoryIncreaseJobTest extends FeatureTestCase
         ]);
 
         \Queue::fake();
-        $job = new AvaiInventoryIncreaseJob(1, $commodity->id, OutboundOrder::class);
+        $job = new AvaiInventoryIncreaseJob(1, $commodity->id, null, OutboundOrder::class);
         $job->handle();
         $this->expectOutputString('');
         \Queue::assertPushedOn(BusinessEventsInventory::getQueue($commodity->user_id), OrderLockJob::class);
@@ -136,7 +133,7 @@ class AvaiInventoryIncreaseJobTest extends FeatureTestCase
             'count' => 1,
         ]);
 
-        $job = new AvaiInventoryIncreaseJob(1, $commodity->id, OutboundOrder::class);
+        $job = new AvaiInventoryIncreaseJob(1, $commodity->id, null, OutboundOrder::class);
         $job->handle();
         $this->expectOutputString('');
         \Queue::assertPushedOn(BusinessEventsInventory::getQueue($commodity->user_id), OrderBacklogLockJob::class);
@@ -162,7 +159,8 @@ class AvaiInventoryIncreaseJobTest extends FeatureTestCase
             'is_transport' => false,
         ]);
 
-        $item = factory(WarehouseStorageBoxCommodity::class)->create([
+
+        $item = factory(WarehouseStorageBoxCommodity::class)->make([
             'commodity_id' => $bulk->id,
             'box_id' => factory(WarehouseStorageBox::class)->create([
                 'container_id' => $container,
@@ -173,6 +171,7 @@ class AvaiInventoryIncreaseJobTest extends FeatureTestCase
             'container_id' => $container->container_id,
             'warehouse_id' => 1,
         ]);
+        $item->saveQuietly();
 
         $container->take_batch_id = $item->id;
         $container->take_batch_time = $item->put_on_at;
@@ -187,25 +186,13 @@ class AvaiInventoryIncreaseJobTest extends FeatureTestCase
         ]);
         $orderUnsufficiency->changeState(BulkOutboundOrder::STATE_WAITING_FOR_SORT);
 
-        $delivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $orderUnsufficiency,
-        ]);
-
-        factory(OutboundOrderDeliveryItem::class)->create([
-            'delivery_id' => $delivery->id,
-            'commodity_id' => $bulk->id,
-        ]);
-
-        factory(OutboundOrderDeliveryItem::class)->create([
-            'delivery_id' => factory(OutboundOrderDelivery::class)->create([
-                'order_id' => $orderUnsufficiency->id,
-            ])->id,
+        $orderUnsufficiency->items()->create([
             'commodity_id' => $bulk->id,
             'count' => 1,
         ]);
 
         \Queue::fake();
-        $job = new AvaiInventoryIncreaseJob(1, $bulk->id, BulkOutboundOrder::class);
+        $job = new AvaiInventoryIncreaseJob(1, $bulk->id, null, BulkOutboundOrder::class);
         $job->handle();
         $this->expectOutputString('');
         \Queue::assertPushedOn(BusinessEventsInventory::getQueue($bulk->user_id), OrderLockJob::class);
@@ -222,13 +209,10 @@ class AvaiInventoryIncreaseJobTest extends FeatureTestCase
         ]);
         $orderUnLockItem->changeState(BulkOutboundOrder::STATE_WAITING_FOR_SORT);
 
-        $delivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $orderUnLockItem->id,
-        ]);
 
-        factory(OutboundOrderDeliveryItem::class)->create([
-            'delivery_id' => $delivery->id,
+        $orderUnLockItem->items()->create([
             'commodity_id' => $bulk->id,
+            'count' => 1,
         ]);
         $job = new AvaiInventoryIncreaseJob(1, $bulk->id);
         $job->handle();

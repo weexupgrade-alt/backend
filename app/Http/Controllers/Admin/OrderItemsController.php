@@ -62,7 +62,7 @@ class OrderItemsController extends Controller
 
         $order = $item->orderable;
 
-        if (!$order) {
+        if (is_null($order)) {
             throw new LogicException("未找到订单，无法认领");
         }
 
@@ -134,7 +134,7 @@ class OrderItemsController extends Controller
             throw new LogicException("Invalid order item id");
         }
         $order = $item->orderable;
-        if (!$order) {
+        if (is_null($order)) {
             throw new LogicException("未找到订单，无法认领");
         }
         if ($order->state == OutboundOrder::STATE_FINISHED) {

@@ -6,6 +6,7 @@ use App\Exceptions\LogicException;
 use App\Services\Notify\Feishu;
 use Exception;
 use Illuminate\Routing\Route;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use OSS\Credentials\StaticCredentialsProvider;
@@ -676,7 +677,7 @@ class Helper
 
     /**
      * @desc   将数组的key转换为下划线命名
-     * @param  array  $preData
+     * @param array $preData
      * @return array
      */
     public static function arrayKeyToSnake(array $preData): array
@@ -690,9 +691,9 @@ class Helper
 
     /**
      * @desc   判断是否为系统生成的参考号2
-     * @param  string  $referenceString
-     * @param  int  $userId
-     * @param  string  $orderType
+     * @param string $referenceString
+     * @param int $userId
+     * @param string $orderType
      * @return bool
      */
     public static function isGeneratedReference2($referenceString, $userId, $orderType)
@@ -749,5 +750,74 @@ class Helper
             Helper::writeLog('deprecated', "deprecatedLog error: " . $e->getMessage() . " | " . $e->getTraceAsString());
             Feishu::sendNotifyText("deprecatedLog error: " . $e->getMessage());
         }
+    }
+
+    /**
+     * 记录当前请求的批次uuid和登录用户和角色到tags里，方便关联分析串联审计日志
+     * @return array
+     */
+    public static function getCurrentRequestUUidAndUserAndRoleName(): array
+    {
+        $uuidRequestUuidKey = 'app.audit_tags_requests';
+        if (app()->runningInConsole()) {
+            //终端时key值加上pid来区分，防止混乱
+            $uuidRequestUuidKey = $uuidRequestUuidKey . (function_exists('posix_getpid') ? posix_getpid() : getmypid());
+        }
+        $tagsRequests = config($uuidRequestUuidKey);
+        if (!$tagsRequests) {
+            config([$uuidRequestUuidKey => [
+                'uuid' => \Illuminate\Support\Str::uuid(),
+            ]]);
+            $tagsRequests = config($uuidRequestUuidKey);
+        }
+        // 判断是否是命令行、job中运行
+        if (app()->runningInConsole()) {
+            $userName = $tagsRequests['user_name'] ?? '';
+            $roleName = $tagsRequests['role_name'] ?? '';
+        } else {
+            $userName = Auth::user() ? (Auth::user()->username ?? Auth::user()->name) : '';
+            $roleName = Auth::user()?->role?->name;
+        }
+        $tagsRequests['user_name'] = $userName;
+        $tagsRequests['role_name'] = $roleName;
+        return $tagsRequests;
+    }
+
+    /**
+     * 结合 getCurrentRequestUUidAndUserAndRoleName 方法配合使用。此方法为重新设置当前请求的批次uuid和登录用户和角色到tags里
+     * @param array $data
+     * @param $isForce
+     * @return array
+     */
+    public static function setCurrentRequestUUidAndUserAndRoleName(array $data, bool $isForce = false): array|null
+    {
+        $uuidRequestUuidKey = 'app.audit_tags_requests';
+        if (app()->runningInConsole()) {
+            //终端时key值加上pid来区分，防止混乱
+            $uuidRequestUuidKey = $uuidRequestUuidKey . (function_exists('posix_getpid') ? posix_getpid() : getmypid());
+        }
+        $tagsRequests = config($uuidRequestUuidKey);
+        $userName = '';
+        if (isset($data['user_name'])) {
+            $userName = $data['user_name'];
+        } else {
+            $userName = Auth::user() ? (Auth::user()->username ?? Auth::user()->name) : '';
+        }
+        $roleName = '';
+        if (isset($data['role_name'])) {
+            $roleName = $data['role_name'];
+        } else {
+            $roleName = Auth::user()?->role?->name ?? '';
+        }
+        if ((!$tagsRequests || $isForce) && isset($data['uuid'])) {
+            $setVals = [$uuidRequestUuidKey => [
+                'uuid' => $data['uuid'],
+                'user_name' => $userName,
+                'role_name' => $roleName,
+            ]];
+            config($setVals);
+            $tagsRequests = config($uuidRequestUuidKey);
+        }
+        return $tagsRequests;
     }
 }

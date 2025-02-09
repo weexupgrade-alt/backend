@@ -360,7 +360,7 @@ class WarehouseManager
                 //因为流通区储位释放时如果是存在密集区储位则不会释放流通区的
                 //$batch->box->tryRelease();
                 if (!$batch->container) {
-                    dd($batch->toArray(), $backLog->container->toArray(), WarehouseStorage::find($backLog->warehouses_storages_id)->toArray());
+                    throw new InventoryException('找不到储位' . $batch->container_id);
                 }
                 $batch->container->tryRelease();
 

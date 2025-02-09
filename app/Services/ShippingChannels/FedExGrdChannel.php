@@ -5,7 +5,6 @@ namespace App\Services\ShippingChannels;
 use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\OutboundOrder;
-use App\OutboundOrderDelivery;
 use App\ShippingChannel;
 use App\ShippingOrderInterface;
 
@@ -23,9 +22,9 @@ class FedExGrdChannel extends ShippingChannel
 
     /**
      * 验证第三方账号
-     * @return bool
+     * @return true|null
      */
-    public function validateThirdPartyAccount(OutboundOrder|BulkOutboundOrder $order): bool
+    public function validateThirdPartyAccount(OutboundOrder|BulkOutboundOrder $order): bool|null
     {
         if ($order->order_type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
             if (!$order->bill_third_party_account || !$order->bill_third_party_postal_code) {
@@ -34,7 +33,7 @@ class FedExGrdChannel extends ShippingChannel
             return true;
         }
 
-        return true;
+        return null;
     }
 
     /**
@@ -42,9 +41,9 @@ class FedExGrdChannel extends ShippingChannel
      * 默认允许，子类可根据具体渠道需求重写
      * @return bool
      */
-    public function canChangeAddress(OutboundOrderDelivery $delivery): bool
+    public function canChangeAddress(OutboundOrder $order): bool
     {
-        foreach ($delivery->boxes as $box) {
+        foreach ($order->boxes as $box) {
             if ($box->label_image_url) {
                 return false;
             }

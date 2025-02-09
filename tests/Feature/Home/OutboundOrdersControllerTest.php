@@ -10,10 +10,8 @@ use App\Models\WarehouseShippingChannel;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
 use App\OutboundOrderDeliveryBoxItem;
-use App\OutboundOrderDeliveryItem;
 use App\ShippingChannel;
 use App\User;
 use App\Warehouse;
@@ -513,21 +511,17 @@ class OutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testTransferOrdersDuplicateSuccess()
     {
+        $this->withoutExceptionHandling();
         $order = factory(BulkOutboundOrder::class)->create([
             'user_id' => $this->user->id,
             'warehouse_id' => 1,
             'is_transport' => false,
-            'order_type' => OutboundOrder::TYPE_TRANSFER
-        ]);
-
-
-        $delivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $order->id,
+            'order_type' => OutboundOrder::TYPE_TRANSFER,
             'shipping_channel_key' => 'UPS_GRD',
         ]);
 
         $box = factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $delivery->id,
+             'order_id' => $order->id,
         ]);
         $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
@@ -537,13 +531,13 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'commodity_id' => $bulkCommodity->id,
             'count' => 1,
         ]);
-        factory(OutboundOrderDeliveryItem::class)->create([
-            'delivery_id' => $delivery->id,
+        $order->items()->create([
             'commodity_id' => $bulkCommodity->id,
+            'count' => 1,
         ]);
         factory(OrderAddress::class)->create([
-            'orderable_id' => $delivery->id,
-            'orderable_type' => OutboundOrderDelivery::class,
+            'orderable_id' => $order->id,
+            'orderable_type' => OutboundOrder::class,
         ]);
 
         $this->signIn($order->user)->patchJson(
@@ -561,16 +555,12 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'user_id' => $this->user->id,
             'warehouse_id' => 1,
             'is_transport' => false,
-            'order_type' => OutboundOrder::TYPE_BILL_TO_THIRD
-        ]);
-
-        $delivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $order->id,
+            'order_type' => OutboundOrder::TYPE_BILL_TO_THIRD,
             'shipping_channel_key' => 'UPS_GRD',
         ]);
 
         $box = factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $delivery->id,
+            'order_id' => $order->id,
         ]);
         $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
@@ -580,13 +570,13 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'commodity_id' => $bulkCommodity->id,
             'count' => 1,
         ]);
-        factory(OutboundOrderDeliveryItem::class)->create([
-            'delivery_id' => $delivery->id,
+        $order->items()->create([
             'commodity_id' => $bulkCommodity->id,
+            'count' => 1,
         ]);
         factory(OrderAddress::class)->create([
-            'orderable_id' => $delivery->id,
-            'orderable_type' => OutboundOrderDelivery::class,
+            'orderable_id' => $order->id,
+            'orderable_type' => OutboundOrder::class,
         ]);
         $this->signIn($order->user)->patchJson(
             route('home.outbound-orders.duplicate', ['id' => $order->id])
@@ -603,16 +593,12 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'user_id' => $this->user->id,
             'warehouse_id' => 1,
             'is_transport' => true,
-            'order_type' => OutboundOrder::TYPE_TRANSFER
-        ]);
-
-        $delivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $order->id,
+            'order_type' => OutboundOrder::TYPE_TRANSFER,
             'shipping_channel_key' => 'UPS_GRD',
         ]);
 
         $box = factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $delivery->id,
+            'order_id' => $order->id,
         ]);
         $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
@@ -622,13 +608,13 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'commodity_id' => $bulkCommodity->id,
             'count' => 1,
         ]);
-        factory(OutboundOrderDeliveryItem::class)->create([
-            'delivery_id' => $delivery->id,
+        $order->items()->create([
             'commodity_id' => $bulkCommodity->id,
+            'count' => 1,
         ]);
         factory(OrderAddress::class)->create([
-            'orderable_id' => $delivery->id,
-            'orderable_type' => OutboundOrderDelivery::class,
+            'orderable_id' => $order->id,
+            'orderable_type' => OutboundOrder::class,
         ]);
         $this->signIn($order->user)->patchJson(
             route('home.outbound-orders.duplicate', ['id' => $order->id])

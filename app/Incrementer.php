@@ -14,11 +14,11 @@ class Incrementer
 
     public static function nextVal($namespace)
     {
-        try {
-            $nextValFromDB = self::nextValFromDB($namespace);
-        } catch (\Exception $e) {
-            Feishu::sendNotifyText("Postgres序列生成错误：" . $e->getMessage(), Feishu::LEVEL_ERROR);
-        }
+        // try {
+        //     $nextValFromDB = self::nextValFromDB($namespace);
+        // } catch (\Exception $e) {
+        //     Feishu::sendNotifyText("Postgres序列生成错误：" . $e->getMessage(), Feishu::LEVEL_ERROR);
+        // }
 
         // 查询数据库的最后值
         $lastValFromDB = self::lastValFromDB($namespace);
@@ -35,9 +35,9 @@ class Incrementer
 
         // 如果 Redis 生成的序列比数据库序列更小，属于异常情况
         // 反之属于正常情况(数据库有事务回滚)
-        if ($nextValFromRedis < $nextValFromDB) {
-            Helper::writeLog('incrementer-out-sync', "namespace:{$namespace} , db sequence:{$nextValFromDB} , redis:{$nextValFromRedis} , db records: " . $lastValFromDB);
-        }
+        // if ($nextValFromRedis < $nextValFromDB) {
+        //     Helper::writeLog('incrementer-out-sync', "namespace:{$namespace} , db sequence:{$nextValFromDB} , redis:{$nextValFromRedis} , db records: " . $lastValFromDB);
+        // }
         SequenceRecordJob::dispatch($namespace, $nextValFromRedis)->onQueue("sequence");
         return $nextValFromRedis;
     }

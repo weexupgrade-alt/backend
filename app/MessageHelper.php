@@ -303,6 +303,15 @@ class MessageHelper
                 'message_template.' . $template . '.group'
             ) : 'main';
             $message->status = Message::STATUS_UNREAD;
+
+            $fieldParams = config('message_template.' . $template . '.params');
+            foreach ($fieldParams as $key => $value) {
+                // 如果为null，则不用处理
+                if ($value === null) {
+                    continue;
+                }
+                $message->$key = $params[$value];
+            }
             $message->save();
         }
     }
@@ -335,9 +344,12 @@ class MessageHelper
      */
     public static function getProdAdminIdentification()
     {
-        $adminId = 2;
-//        $adminUser = new AdminUser();
-//        $adminUser->id = $adminId;
+
+        if (env('APP_ENV') == 'production') {
+            $adminId = 2;
+        } else {
+            $adminId = \Auth::guard('admin')->user()->id;
+        }
         return $adminId;
     }
 }
