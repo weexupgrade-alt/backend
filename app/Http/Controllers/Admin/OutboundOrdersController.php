@@ -439,7 +439,9 @@ class OutboundOrdersController extends BaseController
                 OutboundOrder::withTrashed()->whereIn('ref_no', $queryRefNos)
                     ->orWhereIn('reference_1', $queryRefNos)
                     ->orWhereIn('reference_2', $queryRefNos)
-                ->pluck('id')->toArray(), $idIn);
+                ->pluck('id')->toArray(),
+                $idIn
+            );
 
             $useIdIn = true;
             $removeTime = true;
@@ -473,7 +475,7 @@ class OutboundOrdersController extends BaseController
                 $subQuery->selectRaw('1')
                     ->from(DB::raw('(VALUES ' . implode(',', array_map(function ($id) {
                             return "($id)";
-                        }, $idIn)) . ') AS t(id)'))
+                    }, $idIn)) . ') AS t(id)'))
                     ->whereColumn('t.id', 'outbound_orders.id');
             });
         });
@@ -568,7 +570,7 @@ class OutboundOrdersController extends BaseController
                     'res' => $res,
                     'taskName' => $dataRedis['exportName'],
                     'id' => $makeData->getModelId()]);
-            } catch (LogicException|Exception $e) {
+            } catch (LogicException | Exception $e) {
                 $message = $e->getMessage();
                 $traceText = $e->getTraceAsString();
                 Feishu::sendNotifyText(
@@ -949,7 +951,7 @@ class OutboundOrdersController extends BaseController
                 $order->charge();
             } catch (LogicException $e) {
                 throw new LogicException($e->getMessage());
-            } catch (UserStatementException|Exception $e) {
+            } catch (UserStatementException | Exception $e) {
                 //余额不足 进入未扣费状态
                 if ($order->canRunEvent('deduce_failed')) {
                     $order->runEvent('deduce_failed');
@@ -1422,6 +1424,4 @@ class OutboundOrdersController extends BaseController
 
         return $this->response();
     }
-
-
 }
