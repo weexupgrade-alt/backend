@@ -52,6 +52,7 @@ use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -438,7 +439,9 @@ class OutboundOrdersController extends BaseController
                 OutboundOrder::withTrashed()->whereIn('ref_no', $queryRefNos)
                     ->orWhereIn('reference_1', $queryRefNos)
                     ->orWhereIn('reference_2', $queryRefNos)
-                ->pluck('id')->toArray(), $idIn);
+                ->pluck('id')->toArray(),
+                $idIn
+            );
 
             $useIdIn = true;
             $removeTime = true;
@@ -472,7 +475,7 @@ class OutboundOrdersController extends BaseController
                 $subQuery->selectRaw('1')
                     ->from(DB::raw('(VALUES ' . implode(',', array_map(function ($id) {
                             return "($id)";
-                        }, $idIn)) . ') AS t(id)'))
+                    }, $idIn)) . ') AS t(id)'))
                     ->whereColumn('t.id', 'outbound_orders.id');
             });
         });
@@ -567,7 +570,7 @@ class OutboundOrdersController extends BaseController
                     'res' => $res,
                     'taskName' => $dataRedis['exportName'],
                     'id' => $makeData->getModelId()]);
-            } catch (LogicException|Exception $e) {
+            } catch (LogicException | Exception $e) {
                 $message = $e->getMessage();
                 $traceText = $e->getTraceAsString();
                 Feishu::sendNotifyText(
@@ -948,7 +951,7 @@ class OutboundOrdersController extends BaseController
                 $order->charge();
             } catch (LogicException $e) {
                 throw new LogicException($e->getMessage());
-            } catch (UserStatementException|Exception $e) {
+            } catch (UserStatementException | Exception $e) {
                 //余额不足 进入未扣费状态
                 if ($order->canRunEvent('deduce_failed')) {
                     $order->runEvent('deduce_failed');
@@ -997,21 +1000,22 @@ class OutboundOrdersController extends BaseController
     }
 
 
+    /**
+     * @desc 打印运单|平台自提直连|ups承运
+     * @param $id
+     * @return JsonResponse
+     * @throws LogicException|Exception
+     */
     private function getLabelsByKafka($id)
     {
         Helper::writeLog('kafka_bulk_get_labels', $id . ' | task start');
 
         $order = $this->getOneOrder($id);
-
         // 非大宗出库单
         if (BulkOutboundOrder::class != get_class($order)) {
             throw new LogicException("订单类型：{$order->order_type} 不支持该操作");
         }
 
-        if (!$order) {
-            Helper::writeLog('kafka_bulk_get_labels', $id . ' | task exited with an error : no ids found');
-            return $this->response([], 'no order found', 400);
-        }
         $imageUrls = [];
         foreach ($order->boxes as $box) {
             if ($box->isAutoUpsLabel()) {
@@ -1021,7 +1025,7 @@ class OutboundOrdersController extends BaseController
 
         if (empty($imageUrls)) {
             Helper::writeLog('kafka_bulk_get_labels', $id . ' | task exited with an error : no orders found');
-            return $this->response([], 'no labels found', 400);
+            throw new LogicException('no labels found');
         }
         Helper::writeLog('kafka_bulk_get_labels', 'image urls: ' . json_encode($imageUrls));
 
@@ -1031,9 +1035,7 @@ class OutboundOrdersController extends BaseController
         Helper::writeLog('kafka_bulk_get_labels', $id . ' | task hash ' . $taskHash);
 
         //检查是否存在同批次的后台任务
-        $baskendTaskQuery = BackendTask::query();
-        $baskendTaskQuery->whereJsonContains('params', ['taskHash' => $taskHash]);
-        $task = $baskendTaskQuery->first();
+        $task = BackendTask::whereJsonContains('params', ['taskHash' => $taskHash])->first();
 
         //由host选择强制重试
         if ($task && $task->status == BackendTask::STATUS_ENDED && request()->input('retry') == $task->id) {
@@ -1044,26 +1046,36 @@ class OutboundOrdersController extends BaseController
 
         if ($task) {
             Helper::writeLog('kafka_bulk_get_labels', $id . ' | task data : ' . $task);
-            $html = view('admin.bulk.outbound-orders.get-labels', ['task' => $task]);
-            return response($html);
+            return $this->response(['task' => $task, 'error' => '']);
         }
 
-        //创建右上角任务
-        BTaskAdminBulkOutboundOrderGetLabels::makeNew([$id], \Auth::guard('admin')->user(), ['taskHash' => $taskHash])->trySaveTaskStarted();
-        //生产消息提交给Kafka
-        $message = array();
-        $message['taskHash'] = $taskHash;
-        $message['taskType'] = BTaskAdminBulkOutboundOrderGetLabels::TYPE;
-        $message['apiType'] = 'pdf-merge';
-        $message['ids'] = $id;
-        $message['fileUrls'] = $imageUrls;
+        $error = '';
+        try {
+            //创建右上角任务
+            BTaskAdminBulkOutboundOrderGetLabels::makeNew([$id], \Auth::guard('admin')->user(), ['taskHash' => $taskHash])->trySaveTaskStarted();
+            //生产消息提交给Kafka
+            $message = array();
+            $message['taskHash'] = $taskHash;
+            $message['taskType'] = BTaskAdminBulkOutboundOrderGetLabels::TYPE;
+            $message['apiType'] = 'pdf-merge';
+            $message['ids'] = $id;
+            $message['fileUrls'] = $imageUrls;
 
-        AdminBulkOutboundOrderGetLabels::dispatch($message);
-        Helper::writeLog('kafka_bulk_sget_labels', $id . ' | task disptached with message : ' . json_encode($message));
-        $html = view('admin.bulk.outbound-orders.get-labels', ['task' => null]);
-        return response($html);
+            AdminBulkOutboundOrderGetLabels::dispatch($message);
+            Helper::writeLog('kafka_bulk_sget_labels', $id . ' | task disptached with message : ' . json_encode($message));
+        } catch (LogicException $e) {
+            $error = $e->getMessage();
+        }
+
+        return $this->response(['task' => null, 'error' => $error]);
     }
 
+    /**
+     * @desc 打印运单|平台自提直连|ups承运
+     * @param $id
+     * @return Response
+     * @throws LogicException
+     */
     public function getLabels($id)
     {
         return $this->getLabelsByKafka($id);
@@ -1412,6 +1424,4 @@ class OutboundOrdersController extends BaseController
 
         return $this->response();
     }
-
-
 }

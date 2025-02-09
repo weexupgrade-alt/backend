@@ -135,7 +135,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
 
         $this->adminSignIn()->get(
             route("admin.outbound-orders.get-labels", ['id' => $bulkOutboundOrder->id])
-        )->assertStatus(400)->assertSeeText('no labels found');
+        )->assertStatus(422)->assertSeeText('no labels found');
     }
 
     /**
