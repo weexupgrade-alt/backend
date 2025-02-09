@@ -112,7 +112,8 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         ]);
 
         $box = factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $delivery->id,
+            'order_id' => $order->id,
+            'type'     => 'box',
         ]);
         $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => 80000,
@@ -162,7 +163,8 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         ]);
 
         $box = factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $delivery->id,
+            'order_id' => $order->id,
+            'type'     => 'box',
         ]);
         $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => 80000,
@@ -235,7 +237,8 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         ]);
 
         $box = factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $delivery->id,
+            'order_id' => $order->id,
+            'type'     => 'box',
         ]);
         $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => 80000,
