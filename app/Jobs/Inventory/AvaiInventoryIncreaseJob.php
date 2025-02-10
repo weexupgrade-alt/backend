@@ -55,6 +55,8 @@ class AvaiInventoryIncreaseJob implements ShouldQueue, ShouldBeUniqueUntilProces
      */
     public $uniqueFor = 600;
 
+    protected array|null $batchUuidAndUsers;
+
     /**
      * The unique ID of the job.
      * 可以去除重复的job
@@ -75,10 +77,11 @@ class AvaiInventoryIncreaseJob implements ShouldQueue, ShouldBeUniqueUntilProces
      *
      * @return void
      */
-    public function __construct($warehouseId, $commodityId)
+    public function __construct($warehouseId, $commodityId, array|null $batchUuidAndUsers = null)
     {
         $this->warehouseId = $warehouseId;
         $this->commodityId = $commodityId;
+        $this->batchUuidAndUsers = $batchUuidAndUsers;
     }
 
 
@@ -89,6 +92,11 @@ class AvaiInventoryIncreaseJob implements ShouldQueue, ShouldBeUniqueUntilProces
     public function handle()
     {
         Helper::WriteLog('inventory', __CLASS__ . ' Start: ' . $this->warehouseId . '|' . $this->commodityId);
+
+        // 重新设置请求当时的uuid和用户，方便串联异步队列脚本
+        if ($this->batchUuidAndUsers) {
+            Helper::setCurrentRequestUUidAndUserAndRoleName($this->batchUuidAndUsers, true);
+        }
 
         $commodity = Commodity::find($this->commodityId);
         if (!$commodity) {
@@ -121,14 +129,10 @@ class AvaiInventoryIncreaseJob implements ShouldQueue, ShouldBeUniqueUntilProces
                 ])
                 ->where('stock_sufficiency', false)
                 ->where(function ($query) use ($commodity, $availableCount) {
-                    $query->whereHas('items', function ($query) use ($commodity, $availableCount) {
+                    $query->whereHas('hasManyItems', function ($query) use ($commodity, $availableCount) {
                         $query->where('commodity_id', $commodity->id)
                             ->where('count', '<=', $availableCount);
-                    })
-                        ->orWhereHas('deliveryItems', function ($query) use ($commodity, $availableCount) {
-                            $query->where('commodity_id', $commodity->id)
-                                ->where('count', '<=', $availableCount);
-                        });
+                    });
                 })->orderBy('confirm_at', 'asc');
 
             $orders = $orderQuery->get();
@@ -136,7 +140,7 @@ class AvaiInventoryIncreaseJob implements ShouldQueue, ShouldBeUniqueUntilProces
 
             foreach ($chunks as $chunk) {
                 Helper::writeLog('inventory', 'dispatch OrderLockJob, chunk: ' . json_encode($chunk->pluck('id')->toArray()));
-                OrderLockJob::dispatch($chunk->pluck('id')->toArray(), $commodity)
+                OrderLockJob::dispatch($chunk->pluck('id')->toArray(), $commodity, $this->batchUuidAndUsers)
                     ->onQueue($queue);
             }
         }
@@ -152,13 +156,7 @@ class AvaiInventoryIncreaseJob implements ShouldQueue, ShouldBeUniqueUntilProces
             ])
             ->where('stock_sufficiency', true) // 必须要订单所有 sku 都库存充足。如果是增加库存的操作，如上架/撤回订单，该脚本的前面的逻辑会将订单置为库存充足
             ->where(function ($query) use ($commodity) {
-                $query->whereHas('items', function ($query) use ($commodity) {
-                    $query->where('commodity_id', $commodity->id)
-                        ->where(function ($query) {
-                            $query->whereNull('lock_status')
-                                ->orWhere('lock_status', '!=', OrderItem::SKU_SUFFINCIENCY);
-                        });
-                })->orWhereHas('deliveryItems', function ($query) use ($commodity) {
+                $query->whereHas('hasManyItems', function ($query) use ($commodity) {
                     $query->where('commodity_id', $commodity->id)
                         ->where(function ($query) {
                             $query->whereNull('lock_status')
@@ -168,7 +166,7 @@ class AvaiInventoryIncreaseJob implements ShouldQueue, ShouldBeUniqueUntilProces
             })->orderBy('confirm_at', 'asc')->get();
         $chunks = $orders->chunk(10);
         foreach ($chunks as $orders) {
-            OrderBacklogLockJob::dispatch($orders->pluck('id')->toArray())
+            OrderBacklogLockJob::dispatch($orders->pluck('id')->toArray(), $this->batchUuidAndUsers)
                 ->onQueue($queue);
         }
     }

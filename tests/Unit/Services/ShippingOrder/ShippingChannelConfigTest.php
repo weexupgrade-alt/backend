@@ -7,7 +7,6 @@ use App\Commodity;
 use App\Models\WarehouseShippingChannel;
 use App\OrderAddress;
 use App\OutboundOrder;
-use App\OutboundOrderDelivery;
 use App\ReturnOrder;
 use App\ShippingChannel;
 use App\User;
@@ -699,15 +698,12 @@ class ShippingChannelConfigTest extends \Tests\TestCase
                 $bulkOrder = factory(BulkOutboundOrder::class)->create([
                     'user_id' => 80000,
                     'type' => BulkOutboundOrder::TYPE_TRANSFER,
-                ]);
-                $bulkOrderDelivery = factory(OutboundOrderDelivery::class)->create([
-                   'order_id' => $bulkOrder->id,
                     'shipping_channel_key' => $channelName,
                 ]);
 
                 $outbound->setShippingChannel($shippingChannel);
                 $returnOrder->setShippingChannel($shippingChannel);
-                $bulkOrderDelivery->setShippingChannel($shippingChannel);
+                $bulkOrder->setShippingChannel($shippingChannel);
 
                 // 获取chargeManager
                 $chargeManageList = collect();

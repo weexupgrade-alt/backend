@@ -9,6 +9,7 @@ use App\Traits\HasSnowflakePrimary;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Auth;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
@@ -33,6 +34,16 @@ class InboundOrderBoxItem extends Model implements Auditable
         parent::boot();
         // 进行创建时，查看准备创建的业务内是否存在准备合并的产品
         self::observe(CommodityMergeBuCreatedObserver::class);
+    }
+
+    public function generateTags(): array
+    {
+        //记录当前请求的批次uuid到tags里，方便关联分析串联审计日志
+        // ASN编码, 请求批次uuid,操作人名称，操作人角色名
+        return [
+            $this->entry?->entryId,
+            implode(',', Helper::getCurrentRequestUUidAndUserAndRoleName()),
+        ];
     }
 
     public function commodity()

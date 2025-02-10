@@ -8,8 +8,7 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use App\Models\OutboundOrderDeliveryItemNewBarcode;
 use App\OrderAddress;
-use App\OutboundOrderDelivery;
-use App\OutboundOrderDeliveryItem;
+use App\OrderItem;
 use App\Services\AsyncTask\ExcelReader\Manager\Client\Outbound\OutboundOrderTransferExcelReader;
 use App\Services\AsyncTask\ExcelReader\Service\ExcelReader;
 use App\Services\BackendTask\BackendTaskService;
@@ -103,14 +102,15 @@ class OutboundOrderTransferReader extends ExcelReader implements WithColumnLimit
             $order->order_type = BulkOutboundOrder::TYPE_TRANSFER;
             $order->save();
 
-            // 构造发货单
-            $deliveryData = [
+            $order->update([
                 'warehouse_code'        => $orderData['warehouse_code'],
                 'third_part_order_id'   => $orderData['third_part_order_id'],
                 'reference_1'           => $orderData['reference_1'],
-            ];
-            $delivery = new OutboundOrderDelivery($deliveryData);
-            $order->deliveries()->save($delivery);
+            ]);
+            $order->warehouse_code = $orderData['warehouse_code'];
+            $order->third_part_order_id = $orderData['third_part_order_id'];
+            $order->reference_1 = $orderData['reference_1'];
+            $order->save();
 
             $addressData = [
                 'company_name'  => $orderData['shipto|company_name'],
@@ -121,8 +121,8 @@ class OutboundOrderTransferReader extends ExcelReader implements WithColumnLimit
                 'city'          => $orderData['shipto|city'],
                 'postal_code'   => $orderData['shipto|postal_code'],
             ];
-            $deliveryAddress = new OrderAddress($addressData);
-            $delivery->shipTo()->save($deliveryAddress);
+            $shipTo = new OrderAddress($addressData);
+            $order->shipTo()->save($shipTo);
 
             foreach ($orderData['commodities'] as $row) {
                 $commodity = $this->commodityQuery()
@@ -145,16 +145,16 @@ class OutboundOrderTransferReader extends ExcelReader implements WithColumnLimit
                         ];
                     }
                 }
-                $deliveryItem = new OutboundOrderDeliveryItem([
+                $orderItem = new OrderItem([
                     'commodity_id' => $commodity->id,
                     'count' => $row['count'],
                 ]);
                 /** @psalm-suppress InvalidArgument */
-                $delivery->items()->save($deliveryItem);
+                $order->items()->save($orderItem);
 
                 // 保存新条码
                 foreach ($newBarCodeDataArr as $newBarcode) {
-                    $deliveryItem->newBarcodes()->save(new OutboundOrderDeliveryItemNewBarcode([
+                    $orderItem->newBarcodes()->save(new OutboundOrderDeliveryItemNewBarcode([
                         'new_barcode' => $newBarcode['new_barcode'],
                         'count' => $newBarcode['count'],
                     ]));

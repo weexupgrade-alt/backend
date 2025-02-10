@@ -135,38 +135,25 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
         $warehouseEntryBox = factory(InboundOrderBox::class)->create([
             'entry_id' => $entry->id,
         ]);
-        $warehouseEntryBoxItem = factory(InboundOrderBoxItem::class)->create([
+        factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity->id,
             'box_id' => $warehouseEntryBox->id,
         ]);
-        $outboundOrder = factory(OutboundOrder::class)->create([
-            'user_id' => $userId,
-            'entry_id' => $entry->id,
-            'warehouse_id' => 1,
-        ]);
-        factory(OrderItem::class)->create([
-            'orderable_id' => $outboundOrder->id,
-            'orderable_type' => OutboundOrder::class
-        ]);
-        factory(OrderAddress::class)->create([
-            'orderable_id' => $outboundOrder->id,
-            'orderable_type' => OutboundOrder::class
-        ]);
-        $bodyList = array(
-            0 =>
-                array(
-                    'event' => 'confirm_shipping',
-                ),
-        );
-        foreach ($bodyList as $body) {
-            /**
-             * url = /home/warehouse-entries/480308596404523008/change-state
-             * method = PATCH
-             * body = [{"event":"confirm_shipping"}]
-             */
-            $response = $this->json('PATCH', 'home/warehouse-entries/' . $entry->id . '/change-state', $body);
-            $response->assertStatus(200);
-        }
+
+        $response = $this->json('PATCH', route('home.warehouse-entries.change-state', [
+            'id' => $entry->id,
+            'event' => 'confirm_shipping',
+        ]));
+        $response->assertStatus(200);
+
+        // 测试头程单不存在或已删除，不能执行该操作
+        $response = $this->json('PATCH', route('home.warehouse-entries.change-state', [
+            'id' => 23432,
+            'event' => 'confirm_shipping',
+        ]));
+        $response->assertStatus(400);
+        $content = json_decode($response->getContent(), true);
+        $this->assertEquals('头程单不存在或已删除，不能执行该操作', $content['message']);
     }
 
     public function testIndex()
@@ -463,5 +450,282 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
             $response = $this->json('PATCH', 'home/warehouse-entries/' . $entry->id . '/update-before-shipping', $body);
             $response->assertStatus(200);
         }
+    }
+
+    /**
+     * @test
+     * @group home-warehouse-entries
+     * @return void
+     */
+    public function testspreadBatchDelete(): void
+    {
+        $arrData = [
+            'ware1' => factory(InboundOrder::class)->create([
+                'user_id' => 80000,
+                'trackingNumber' => 'test_kuaidi_0001',
+                'warehouse_id' => 1,
+            ]),
+            'ware2' => factory(InboundOrder::class)->create([
+                'user_id' => 80000,
+                'trackingNumber' => 'test_kuaidi_0002',
+                'warehouse_id' => 1,
+            ])
+        ];
+        $user = User::query()->where(['id' => 80000])->first();
+
+        $requestData = [
+            'state' => InboundOrder::STATE_DRAFT,
+            'ids' => [
+                $arrData['ware1']->id,
+                $arrData['ware2']->id,
+            ],
+        ];
+
+        $response = $this->signIn($user)->delete(route('home.warehouse-entries.spread-batch-delete', $requestData));
+        $content = json_decode($response->content(), true);
+        $this->assertEquals(2, $content['data']['totalTargetNum']);
+
+        unset($requestData['state']);
+        $response = $this->signIn($user)->delete(route('home.warehouse-entries.spread-batch-delete', $requestData));
+        $content = json_decode($response->content(), true);
+        $this->assertEquals('状态字段为必填项。', $content['message']);
+
+        $requestData['state'] = InboundOrder::STATE_ON_SHELVES;
+        $response = $this->signIn($user)->delete(route('home.warehouse-entries.spread-batch-delete', $requestData));
+        $content = json_decode($response->content(), true);
+        $this->assertEquals('请先选择合适的状态。', $content['message']);
+    }
+
+    /**
+     * @return void
+     */
+    public function testStoreRequestValidate()
+    {
+        $userId = 80000;
+        $warehouseId = 1;
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $userId
+        ]);
+        $entry = factory(InboundOrder::class)->create([
+            'user_id' => $userId,
+            'warehouse_id' => $warehouseId,
+            'entryId' => $this->faker->word(),
+        ]);
+        $warehouseEntryBox = factory(InboundOrderBox::class)->create([
+            'entry_id' => $entry->id,
+        ]);
+        $warehouseEntryBoxItem = factory(InboundOrderBoxItem::class)->create([
+            'commodity_id' => $commodity->id,
+            'box_id' => $warehouseEntryBox->id,
+        ]);
+
+        $formData = [
+            'data' => [
+                'isOfficialShipper' => false,
+                'entryType' => 'express',
+                'trackingNumber' => '00000000',
+                'boxes' => [
+                    [
+                        'box_id' => $warehouseEntryBox->id,
+                        'items' => [
+                            [
+                                'id' => $commodity->id,
+                                'count' => 1,
+                            ],
+                        ],
+                    ],
+                ],
+            ]
+        ];
+
+        $formData1 = $formData;
+        unset($formData1['data']['isOfficialShipper']);
+        $response = $this->json('POST', 'home/warehouse-entries', $formData1);
+        $response->assertStatus(400);
+
+        $response->assertExactJson([
+            'message' => '是否至美通承运必填，请核对',
+            'code' => 400
+        ]);
+
+        $formData2 = $formData;
+        unset($formData2['data']['entryType']);
+        $response = $this->json('POST', 'home/warehouse-entries', $formData2);
+        $response->assertStatus(400);
+
+        $response->assertExactJson([
+            'message' => '发货类型必填',
+            'code' => 400
+        ]);
+
+        $formData3 = $formData;
+        unset($formData3['data']['trackingNumber']);
+        $response = $this->json('POST', 'home/warehouse-entries', $formData3);
+        $response->assertStatus(400);
+        $response->assertExactJson([
+            'message' => '运单号/柜号必填，请核对',
+            'code' => 400
+        ]);
+
+        $formData4 = $formData;
+        unset($formData4['data']['boxes']);
+        $response = $this->json('POST', 'home/warehouse-entries', $formData4);
+        $response->assertStatus(400);
+        $response->assertExactJson([
+            'message' => '没有设置箱子',
+            'code' => 400
+        ]);
+
+        $formData5 = $formData;
+        $formData5['data']['entryType'] = 'unknown';
+        $response = $this->json('POST', 'home/warehouse-entries', $formData5);
+        $response->assertStatus(400);
+        $response->assertExactJson([
+            'message' => '不支持的发货类型，请核对',
+            'code' => 400
+        ]);
+
+        $formData6 = $formData;
+        $formData6['data']['isOfficialShipper'] = true;
+        $formData6['data']['entryType'] = 'partly';
+        $response = $this->json('POST', 'home/warehouse-entries', $formData6);
+        $response->assertStatus(400);
+        $response->assertExactJson([
+            'message' => 'Commercial Invoice/Packing List/Customs File required.',
+            'code' => 400
+        ]);
+    }
+
+    /**
+     * @return void
+     */
+    public function testUpdateRequestValidate()
+    {
+        $userId = 80000;
+        $warehouseId = 1;
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $userId
+        ]);
+        $entry = factory(InboundOrder::class)->create([
+            'user_id' => $userId,
+            'warehouse_id' => $warehouseId,
+            'entryId' => $this->faker->word(),
+        ]);
+        $warehouseEntryBox = factory(InboundOrderBox::class)->create([
+            'entry_id' => $entry->id,
+        ]);
+        $warehouseEntryBoxItem = factory(InboundOrderBoxItem::class)->create([
+            'commodity_id' => $commodity->id,
+            'box_id' => $warehouseEntryBox->id,
+        ]);
+
+        $formData = [
+            'data' => [
+                'isOfficialShipper' => false,
+                'entryType' => 'express',
+                'trackingNumber' => '1ZCC78500302010099',
+                'commercialInvoiceUrl' => null,
+                'packingListUrl' => null,
+                'customsFileUrl' => null,
+                'remark' => '温生海运，编号A-13箱，',
+                'boxes' => [
+                    [
+                        'box_id' => $warehouseEntryBox->id,
+                        'items' => [
+                            [
+                                'id' => $commodity->id,
+                                'count' => 50,
+                            ],
+                        ],
+                    ],
+                ],
+            ]
+        ];
+
+        $response = $this->json('PATCH', 'home/warehouse-entries/' . $entry->id + 1, $formData);
+        $response->assertStatus(400);
+        $response->assertExactJson([
+            'message' => '订单不存在，请核对',
+            'code' => 400
+        ]);
+
+        $entry->state = InboundOrder::STATE_CONFIRMED;
+        $entry->save();
+        $response = $this->json('PATCH', 'home/warehouse-entries/' . $entry->id, $formData);
+        $response->assertStatus(400);
+        $response->assertExactJson([
+            'message' => '订单非草稿状态，请核对',
+            'code' => 400
+        ]);
+    }
+
+    /**
+     * @return void
+     */
+    public function testUpdateBeforeShippingRequestValidate()
+    {
+        $userId = 80000;
+        $warehouseId = 1;
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $userId
+        ]);
+        $entry = factory(InboundOrder::class)->create([
+            'user_id' => $userId,
+            'warehouse_id' => $warehouseId,
+            'entryId' => $this->faker->word(),
+        ]);
+
+        $warehouseEntryBox = factory(InboundOrderBox::class)->create([
+            'entry_id' => $entry->id,
+        ]);
+        factory(InboundOrderBoxItem::class)->create([
+            'commodity_id' => $commodity->id,
+            'box_id' => $warehouseEntryBox->id,
+        ]);
+
+        $formData = [
+            'isOfficialShipper' => false,
+            'entryType' => 'express',
+            'trackingNumber' => '396444130537',
+            'commercialInvoiceUrl' => null,
+            'packingListUrl' => null,
+            'customsFileUrl' => null,
+            'remark' => null,
+            'boxes' => [
+                [
+                    'box_id' => $warehouseEntryBox->id,
+                    'items' => [
+                        [
+                            'id' => $commodity->id,
+                            'count' => 60,
+                        ],
+                    ],
+                ],
+            ],
+        ];
+
+        $response = $this->json('PATCH', 'home/warehouse-entries/' . $entry->id + 1 . '/update-before-shipping', $formData);
+        $response->assertStatus(400);
+        $response->assertExactJson([
+            'message' => '订单不存在，请核对',
+            'code' => 400
+        ]);
+
+        $response = $this->json('PATCH', 'home/warehouse-entries/' . $entry->id . '/update-before-shipping', $formData);
+        $response->assertStatus(400);
+        $response->assertExactJson([
+            'message' => '订单非已确认状态和在途状态，请核对',
+            'code' => 400
+        ]);
+
+        $entry->state = InboundOrder::STATE_CONFIRMED;
+        $entry->save();
+        $formData['boxes'] = ['sfsd'];
+        $response = $this->json('PATCH', 'home/warehouse-entries/' . $entry->id . '/update-before-shipping', $formData);
+        $response->assertStatus(400);
+        $response->assertExactJson([
+            'message' => '没有设置箱子',
+            'code' => 400
+        ]);
     }
 }

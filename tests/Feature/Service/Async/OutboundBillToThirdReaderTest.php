@@ -8,7 +8,6 @@ use App\Commodity;
 use App\Models\WarehouseShippingChannel;
 use App\OrderAddress;
 use App\OutboundOrder;
-use App\OutboundOrderDelivery;
 use App\Services\AsyncTask\ExcelReader\Manager\Client\Outbound\OutboundOrderBillToThirdExcelReader;
 use App\Services\AsyncTask\ExcelReader\Manager\Client\Outbound\OutboundOrderCustomerLabelExcelReader;
 use App\Services\AsyncTask\ExcelReader\Manager\Client\Outbound\OutboundOrdersExcelReader;
@@ -109,10 +108,9 @@ class OutboundBillToThirdReaderTest extends FeatureTestCase
         $this->assertEquals($data['bill_third_party_account'], $order->bill_third_party_account);
         $this->assertEquals($data['bill_third_party_postal_code'], $order->bill_third_party_postal_code);
         // deliveries
-        $deliveries = OutboundOrderDelivery::query()->where('order_id', $order->id)->first();
         $shipFrom = OrderAddress::query()->latest()->first();
-        $this->assertEquals($data['shipping_channel_key'], $deliveries->shipping_channel_key);
-        $this->assertEquals($data['reference_1'], $deliveries->reference_1);
+        $this->assertEquals($data['shipping_channel_key'], $order->shipping_channel_key);
+        $this->assertEquals($data['reference_1'], $order->reference_1);
         $this->assertEquals($data['shipto|contact_man'], $shipFrom->contact_name);
         $this->assertEquals($data['shipto|phone'], $shipFrom->phone);
         $this->assertEquals($data['shipto|street1'], $shipFrom->street1);

@@ -99,8 +99,7 @@ class StoreCustomerLabelTest extends TestCase
         $orderId = $content['orderId'];
         $order = BulkOutboundOrder::query()->where('orderId', $orderId)->first();
         $this->assertEquals('customer_label', $order->order_type);
-        $deliveries = $order->deliveries[0];
-        $this->assertEquals('reference_1', $deliveries->reference_1);
-        $this->assertNotEquals('reference_2', $deliveries->reference_2);
+        $this->assertEquals('reference_1', $order->reference_1);
+        $this->assertNotEquals('reference_2', $order->reference_2);
     }
 }

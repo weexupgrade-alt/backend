@@ -8,7 +8,7 @@ use Illuminate\Support\Carbon;
 /** @var \Illuminate\Database\Eloquent\Factory $factory */
 $factory->define(Warehouse::class, function (Faker $faker) {
     return [
-        'id' => $faker->numberBetween(20000, 99999),
+        'id' => $faker->unique()->numberBetween(20000, 99999),
         'phone' => $faker->phoneNumber(),
         'postal_code' => $faker->postcode(),
         'state' => $faker->word(),

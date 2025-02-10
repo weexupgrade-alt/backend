@@ -22,6 +22,7 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redis;
@@ -105,7 +106,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
          * app/Http/Controllers/Traits/CommoditiesController.php
          * 中对 barCode 的校验添加了唯一性检查
          */
-        'barCode' => ['nullable','letters','min:5','max:35'], // 涉及唯一性检查，修改时需要注意
+        'barCode' => ['nullable', 'letters', 'min:5', 'max:35'], // 涉及唯一性检查，修改时需要注意
         /**
          * app/Http/Controllers/Traits/CommoditiesController.php
          * app/Services/ExcelReader/CommodityReader.php
@@ -160,6 +161,16 @@ class Commodity extends AppModel implements PrintAble, Auditable
                 'label' => 'isEnabled',
                 'options' => 'enums.commodity-enable'
             ],
+        ];
+    }
+
+    public function generateTags(): array
+    {
+        //记录当前请求的批次uuid到tags里，方便关联分析串联审计日志
+        // 商品SKU, 请求批次uuid,操作人名称，操作人角色名
+        return [
+            $this->SKU,
+            implode(',', Helper::getCurrentRequestUUidAndUserAndRoleName()),
         ];
     }
 
@@ -1252,8 +1263,8 @@ class Commodity extends AppModel implements PrintAble, Auditable
             Helper::writeLog(
                 'update_size_and_weight',
                 `商品ID:{$this->id},BarCode:{$this->barCode},` . $this->need_measure ? '全仓库' : '非全仓库' . '首次上架;' . PHP_EOL .
-                `原尺寸:{$this->length}x{$this->width}x{$this->height},重量:{$this->weight};` . PHP_EOL .
-                `新尺寸：{$updateLength}x{$updateWidth}x{$updateHeight},重量:{$updateWeight}`
+                    `原尺寸:{$this->length}x{$this->width}x{$this->height},重量:{$this->weight};` . PHP_EOL .
+                    `新尺寸：{$updateLength}x{$updateWidth}x{$updateHeight},重量:{$updateWeight}`
             );
             // 尺寸重量修正以后，将是否需要测量设置为 false
             $this->need_measure = false;
