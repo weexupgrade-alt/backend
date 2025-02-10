@@ -7,6 +7,7 @@ use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\Services\DataType\Scopes\BulkOrderTypeScope;
 use Exception;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Traits\RobotCommonTrait;
@@ -279,14 +280,14 @@ class BatchOutboundOrdersController extends BaseController
 
         if (in_array($orderType, BulkOutboundOrder::supportOrderTypes())) {
             // 大宗订单
-            $query = BulkOutboundOrder::query();
+            $query = BulkOutboundOrder::query()->withoutGlobalScope(BulkOrderTypeScope::class);
         } else {
             // 小包订单
             $query = OutboundOrder::query();
         }
 
         $query = $query->withoutGlobalScope(OutboundOrderTypeScope::class)
-            ->with(['items', 'hasManyItems'])
+            ->with(['items', 'hasManyItems', 'boxes.items'])
             ->where('warehouse_id', $warehouseId)
             ->where('state', OutboundOrder::STATE_WAITING_FOR_SORT)
             ->where('order_type', $orderType);
