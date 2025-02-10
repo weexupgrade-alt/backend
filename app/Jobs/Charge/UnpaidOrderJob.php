@@ -35,7 +35,7 @@ class UnpaidOrderJob implements ShouldQueue
      *
      * @var int
      */
-    public $tries = 2;
+    public $tries = 1; // 超时以后不重试，避免重复处理
 
     /**
      * The number of seconds to wait before retrying the job.
