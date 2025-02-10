@@ -286,6 +286,7 @@ class BatchOutboundOrdersController extends BaseController
         }
 
         $query = $query->withoutGlobalScope(OutboundOrderTypeScope::class)
+            ->with(['items', 'hasManyItems'])
             ->where('warehouse_id', $warehouseId)
             ->where('state', OutboundOrder::STATE_WAITING_FOR_SORT)
             ->where('order_type', $orderType);
