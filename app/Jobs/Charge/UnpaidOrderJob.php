@@ -134,6 +134,11 @@ class UnpaidOrderJob implements ShouldQueue
         return 0;
     }
 
+    public function retryUntil()
+    {
+        return now()->addSeconds(1800);
+    }
+
     private function writeLog($action, $data = null)
     {
         $logArr['action'] = $action;
