@@ -181,7 +181,10 @@ class UnpaidOrderJob implements ShouldQueue
             // 用户受限
             if ($limited) {
                 $chunks = 0;
-                $jobStatus['limited'][] = $this->userId;
+                // 并发情况下，可能会存入多个，检查是否已经存在
+                if (!in_array($this->userId, $jobStatus['limited'])) {
+                    $jobStatus['limited'][] = $this->userId;
+                }
             } else {
                 $chunks = Redis::get($this->userKey);
                 if ($chunks > 0) {

@@ -101,6 +101,13 @@ class UnpaidOrderSchedules extends Command
             }
 
             $created[] = $userId;
+        }
+
+        if (!empty($created)) {
+            $this->initJobStatus($created);
+        }
+
+        foreach ($created as $userId) {
             $orders = $unpaidOrders->where('user_id', $userId);
 
             // 按产品 ID 划分任务
@@ -121,7 +128,6 @@ class UnpaidOrderSchedules extends Command
             }
         }
 
-        $this->initJobStatus($created);
         $this->notify();
         $this->writeLog('end');
 
