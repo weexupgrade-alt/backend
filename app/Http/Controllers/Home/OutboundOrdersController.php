@@ -421,8 +421,6 @@ class OutboundOrdersController extends BaseController
             }
         }
 
-//        dd($ordersQuery->toSql(), $ordersQuery->getBindings());
-
         $pagination = $this->paginate(
             $ordersQuery,
             request('page', 1),

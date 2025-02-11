@@ -93,24 +93,15 @@ class OutboundOrdersController extends BaseController
         }
         $order = $order->first();
 
-        // 查不到小包订单，查大宗订单
+        // 查不到小包订单，查大宗订单, 大宗三方订单的 tracking_no 是在 box 里面的
         $deliveryBoxes = OutboundOrderDeliveryBox::query()
             ->where('created_at', '>', now()->startOfDay()->addMonths(-6))
+            ->whereHas('order')
             ->where(function ($query) use ($query1, $query2, $query3) {
                 $query->orWhere('tracking_no', $query1)
                     ->orWhere('tracking_no', $query2);
                 if (strlen($query1) >= 34 && strlen($query3) >= 1) {
                     $query->orWhere('tracking_no', $query3);
-                }
-            })
-            ->orWhereHas('order', function ($query) use ($query1, $query2, $query3) {
-                $query->where('orderId', $query1)
-                    ->orWhere('tracking_no', $query1)
-                    ->orWhere('orderId', $query2)
-                    ->orWhere('tracking_no', $query2);
-                if (strlen($query1) >= 34 && strlen($query3) >= 1) {
-                    $query->orWhere('orderId', $query3)
-                        ->orWhere('tracking_no', $query3);
                 }
             })
             ->get();
