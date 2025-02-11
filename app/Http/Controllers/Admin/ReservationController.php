@@ -3,12 +3,15 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Commodity;
+use App\Http\Requests\Admin\ReservationController\DestoryRequest;
+use App\Http\Requests\Admin\ReservationController\IndexRequest;
+use App\Http\Requests\Admin\ReservationController\UpdateRequest;
 use App\InboundOrderReservation;
 use Illuminate\Http\Request;
 
 class ReservationController extends BaseController
 {
-    public function index(Request $request)
+    public function index(IndexRequest $request)
     {
         $warehouseId = $request->inputValueEmptyDefault('warehouse_id', Commodity::currentWarehouse());
         $start = $request->input('start');
@@ -63,17 +66,10 @@ class ReservationController extends BaseController
         return $this->response($warehouseEntry);
     }
 
-    public function update(Request $request, $id)
+    public function update(UpdateRequest $request)
     {
-        $this->validate($request, InboundOrderReservation::$rules);
+        $reservation = $request->input('reservation');
 
-        $warehouseEntry = InboundOrderReservation::checkEntryIdValid($request->input('entryId'));
-
-        if (!$warehouseEntry) {
-            return $this->response([], "Can't found entry", 404);
-        }
-
-        $reservation = InboundOrderReservation::find($id);
         $exist = InboundOrderReservation::checkTimeRange(
             $reservation->warehouse_id,
             $request->input('location'),
@@ -91,12 +87,11 @@ class ReservationController extends BaseController
         return $this->response();
     }
 
-    public function destroy($id)
+    public function destroy(DestoryRequest $request)
     {
-        $role = InboundOrderReservation::find($id);
-        if ($role) {
-            $role->delete();
-        }
+        $reservation = $request->input('reservation');
+        $reservation->delete();
+
         return $this->response();
     }
 }

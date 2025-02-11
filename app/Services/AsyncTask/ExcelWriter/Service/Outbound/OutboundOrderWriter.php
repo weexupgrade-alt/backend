@@ -192,24 +192,17 @@ class OutboundOrderWriter extends DefaultWriter
     {
         $res = [];
 
-        $this->data->load(['items.commodity','shipTo']);
+        $this->data->load(['items.commodity','shipTo', 'boxes']);
 
         foreach ($this->data as $item) {
             if ($item->deleted_at && !$this->hasDeleted) {
                 continue;
             }
-            $trackingsArr = $item->makeCachedTrackings(true);
             // 转化为前端使用的格式
             $item->skus = $item->getCachedSkus(true, 2);
 
-            $references = '';
-            $has_custom_channel = false;
-            foreach ($item->deliveries as $info) {
-                $references = $info->reference_1 ?? $info->reference_2;
-                if ($info->custom_channel == 1) {
-                    $has_custom_channel = true;
-                }
-            }
+            $has_custom_channel = $item->isCustomChannel();
+            $references = $item->reference_1 ?? $item->reference_2;
             $item->has_custom_channel = $has_custom_channel;
             $item->references = $references;
             $weight = $item->charged_meta['weight'] ?? 0;
@@ -217,15 +210,12 @@ class OutboundOrderWriter extends DefaultWriter
             $shipping_channel_key = $item->shipping_channel_key;
             $commodityProps = $this->getCommodityProps($item);
             if ($item->isBulkOrder()) {
-                $shipping_channel_key = $item->deliveries->isNotEmpty()
-                    ? $item->deliveries->first()->shipping_channel_key : '';
-                $item->ship_to = $item->deliveries->isNotEmpty() ? $item->deliveries->first()->ship_to : '';
-                $weight = $item->deliveries->pluck('boxes')->flatten()->sum('weight');
-                $tracking = $item->trackings(true, 2, $trackingsArr);
-                $commodityProps['SKUs'] = $item->deliveries->pluck('items')->flatten()->reduce(function ($carry, $item) {
+                $weight = $item->boxes ? $item->boxes->flatten()->sum('weight') : 0;
+                $tracking = $item->trackings(true, 2);
+                $commodityProps['SKUs'] = $item->hasManyItems->reduce(function ($carry, $item) {
                     return $carry . $item->commodity->SKU . "*" . $item->count . "; ";
                 }, '');
-                $commodityProps['barCodes'] = $item->deliveries->pluck('items')->flatten()->reduce(function ($carry, $item) {
+                $commodityProps['barCodes'] = $item->hasManyItems->reduce(function ($carry, $item) {
                     return $carry . $item->commodity->barCode . "*" . $item->count . "; ";
                 }, '');
             }
@@ -239,13 +229,13 @@ class OutboundOrderWriter extends DefaultWriter
                 $shipping_channel_key,
                 $tracking . "\t",
                 $item->humanState(),
-                $item->shipTo ? $item->shipTo->country : "",
-                $item->shipTo ? $item->shipTo->state : "",
-                $item->shipTo ? $item->shipTo->city : "",
-                $item->shipTo ? ($item->shipTo->street1 . " " . $item->shipTo->street2) : "",
-                $item->shipTo ? $item->shipTo->postal_code : "",
-                $item->shipTo ? $item->shipTo->contact_name : "",
-                $item->shipTo ? $this->hardcodeToStr($item->shipTo->phone) : "",
+                $item->shipToAddress() ? $item->shipToAddress()->country : "",
+                $item->shipToAddress() ? $item->shipToAddress()->state : "",
+                $item->shipToAddress() ? $item->shipToAddress()->city : "",
+                $item->shipToAddress() ? ($item->shipToAddress()->street1 . " " . $item->shipToAddress()->street2) : "",
+                $item->shipToAddress() ? $item->shipToAddress()->postal_code : "",
+                $item->shipToAddress() ? $item->shipToAddress()->contact_name : "",
+                $item->shipToAddress() ? $this->hardcodeToStr($item->shipToAddress()->phone) : "",
                 $this->hardcodeToStr($item->created_at),
                 $this->hardcodeToStr($item->scan_order_at),
                 //                $this->hardcodeToStr($this->getArrivedShippingTime($item)),//msg：gzy:查记录 几年前使用该字段 现废弃

@@ -24,7 +24,7 @@ class WarehouseStorageSeeder extends Seeder
                     WarehouseStorage::create([
                         'container_id' => $i,
                         'warehouse_id' => $val->id,
-                        'data_type' => 'commodity',
+                        //'data_type' => 'commodity',
                         'allow_type' => 'all',
                         'storage_area' => Warehouse::AREA_RACK,
                     ]);
@@ -35,7 +35,7 @@ class WarehouseStorageSeeder extends Seeder
                     WarehouseStorage::create([
                         'container_id' => $i,
                         'warehouse_id' => $val->id,
-                        'data_type' => 'commodity',
+                        //'data_type' => 'commodity',
                         'allow_type' => 'all',
                         'storage_area' => Warehouse::AREA_STACK,
                     ]);

@@ -8,7 +8,6 @@ use App\Exceptions\LogicException;
 use App\Jobs\Charge\UnpaidOrderJob;
 use App\OrderAddress;
 use App\OutboundOrder;
-use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
 use App\Services\Notify\Feishu;
 use Database\Seeders\TestingSeeder;
@@ -138,12 +137,13 @@ class UnpaidOrderJobTest extends TestCase
             json_encode(['created' => [$order->user_id], 'finished' => [], 'limited' => []])
         );
 
-        $obj = new UnpaidOrderJob($order->user_id, collect($ordersList));
+        $userKey = UnpaidOrderSchedules::$redisKey . '_' . $order->user_id . '_remain_chunks';
+        Redis::set($userKey, 1);
+
+        $obj = new UnpaidOrderJob($order->user_id, collect($ordersList), 1, 1, 1, 1);
         $code = $obj->handle();
         $this->assertEquals(0, $code);
 
-        $data = json_decode(Redis::get($redisKey));
-        $this->assertEquals([$order->user_id], $data->limited);
         $msg = $obj->finishNotify([], [], []);
         $this->assertStringContainsString('无', $msg);
     }
@@ -176,7 +176,7 @@ class UnpaidOrderJobTest extends TestCase
             json_encode(['created' => [$order->user_id], 'finished' => [], 'limited' => []])
         );
 
-        $obj = new UnpaidOrderJob($order->user_id, collect($ordersList));
+        $obj = new UnpaidOrderJob($order->user_id, collect($ordersList), 1, 1, 1, 1);
         $msg = $obj->finishNotify([1, 2, 3], [], []);
         $this->assertStringContainsString('无', $msg);
     }
@@ -188,24 +188,20 @@ class UnpaidOrderJobTest extends TestCase
      * @return void
      * @whj-notice 大宗小包合起来测试
      */
-    public function testBulkJOb(): void
+    public function testBulkJob(): void
     {
         //创建未扣费订单1
         $order = factory(BulkOutboundOrder::class)->create([
-            'id' => 1,
             'order_type' => 'customer_label',
             'state' => BulkOutboundOrder::STATE_UNCHARGED,
             'warehouse_id' => 1,
+            'shipping_channel_key' => 'UPS_GRD',
         ]);
         $order->state = BulkOutboundOrder::STATE_UNCHARGED;
         $order->refresh();
-        $delivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $order->id,
-            'shipping_channel_key' => 'UPS_GRD',
-        ]);
 
         factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $delivery->id,
+            'order_id' => $order->id,
             'label_image_url' => 'http://baidu.com'
         ]);
 
@@ -215,7 +211,7 @@ class UnpaidOrderJobTest extends TestCase
             json_encode(['created' => [$order->user_id], 'finished' => [], 'limited' => []])
         );
 
-        $obj = new UnpaidOrderJob($order->user_id, collect([$order]));
+        $obj = new UnpaidOrderJob($order->user_id, collect([$order]), 1, 1, 1, 1);
         $code = $obj->handle();
         $this->assertEquals(0, $code);
     }

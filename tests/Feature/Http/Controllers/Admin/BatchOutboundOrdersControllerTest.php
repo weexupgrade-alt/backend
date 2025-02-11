@@ -9,8 +9,6 @@ use App\Models\RobotOrderJobTask;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\OutboundOrderDelivery;
-use App\OutboundOrderDeliveryItem;
 use App\OutboundOrderPickingBatch;
 use App\User;
 use App\Warehouse;
@@ -353,11 +351,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
         $bulkOrder->changeState(BulkOutboundOrder::STATE_WAITING_FOR_SORT);
-        $delivery = \factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $bulkOrder->id,
-        ]);
-        \factory(OutboundOrderDeliveryItem::class)->create([
-            'delivery_id' => $delivery->id,
+        $bulkOrder->items()->create([
             'commodity_id' => $commodity->id,
             'count' => 2,
         ]);

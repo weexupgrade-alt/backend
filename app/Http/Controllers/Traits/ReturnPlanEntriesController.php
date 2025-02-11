@@ -5,6 +5,9 @@ namespace App\Http\Controllers\Traits;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\Http\Requests\Admin\OrderItem\ShowRequest;
+use App\Http\Requests\ReturnPlan\ReturnPlanEntriesController\PriceRequest;
+use App\Http\Requests\ReturnPlan\ReturnPlanEntriesController\StoreRequest;
 use App\InboundOrder;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
@@ -28,7 +31,7 @@ trait ReturnPlanEntriesController
         view()->share('routeNameSpace', $this->routeNameSpace());
     }
 
-    public function print($id)
+    public function print($id, PriceRequest $request)
     {
         $warehouse_entry = $this->getResourceQuery()
             ->with([
@@ -42,7 +45,7 @@ trait ReturnPlanEntriesController
         return view('home.warehouse-entries.print', compact('warehouse_entry'));
     }
 
-    public function store(Request $request)
+    public function store(StoreRequest $request)
     {
         $boxes = $request->input('data.boxes');
         $type = $request->input('data.type');

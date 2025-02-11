@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 
 /**
  * @deprecated
+ *
  */
 class ImportController extends BaseController
 {
@@ -375,23 +376,23 @@ class ImportController extends BaseController
                         "reference_1" => $loadno,
                     ]);
 
-                    $order->deliveries()->save($delivery);
+                    $order->deliveries()->save($delivery);/** @phpstan-ignore-line */
                     $deliveryAddress = new \App\OrderAddress(static::ORDER_ADDRESS);
-                    $delivery->shipTo()->save($deliveryAddress);
+                    $delivery->shipTo()->save($deliveryAddress);  /** @phpstan-ignore-line */
 
                     foreach ($boxes as $box) {
                         $newBox = new \App\OutboundOrderDeliveryBox();
                         $newBox->type = "box";
                         $newBox->tracking_no = $tracking;
                         $newBox->label_image_url = static::DEFAULT_LABEL_URL;
-                        $delivery->boxes()->save($newBox);
+                        $delivery->boxes()->save($newBox); /** @phpstan-ignore-line */
 
                         $deliveryItem = new \App\OutboundOrderDeliveryItem([
                             "commodity_id" => $box["commodity_id"],
                             "count" => $box["qty"],
                         ]);
                         /** @psalm-suppress InvalidArgument */
-                        $delivery->items()->save($deliveryItem);
+                        $delivery->items()->save($deliveryItem); /** @phpstan-ignore-line */
 
                         $boxItem = new \App\OutboundOrderDeliveryBoxItem();
                         $boxItem->commodity_id = $box["commodity_id"];

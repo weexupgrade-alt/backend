@@ -217,7 +217,7 @@ class CheckCurrencyConsistenceCommand extends \Illuminate\Console\Command
                 $checkPackageIds[] = $row->package_id;
             }
         } elseif ($classModel == BulkOutboundOrder::class) {
-            $boxes = $row->deliveryBoxes();
+            $boxes = $row->boxes;
             foreach ($boxes as $boxRow) {
                 if ($boxRow->packing_material_id > 0) {
                     $checkPackageIds[] = $boxRow->packing_material_id;

@@ -261,24 +261,25 @@ abstract class BackendTaskService
 
     public function dispatch($specificQueue = null)
     {
-        if (!is_null($specificQueue)) {
-            $queue = $specificQueue;
-        } else {
-            // 批量确认任务，根据规则选择不同队列 https://github.com/zipto/backend-app/issues/3412
-            $queue = $this->queueSelectionByRules(
-                static::$type,
-                $this->model->user_id,
-                count($this->model->targets)
-            );
-            Helper::writeLog(
-                static::$logFile,
-                'Queue Selection'
-                . ', type => ' . static::$type
+
+        // 批量确认任务，根据规则选择不同队列 https://github.com/zipto/backend-app/issues/3412
+        $queue = $this->queueSelectionByRules(
+            static::$type,
+            $this->model->user_id,
+            count($this->model->targets)
+        );
+        Helper::writeLog(
+            static::$logFile,
+            'Queue Selection'
+            . ', type => ' . static::$type
                 . ', userId => ' . $this->model->user_id
                 . ', targetsCount => ' . count($this->model->targets)
                 . ', queue => ' . $queue
-            );
-            if (!$queue) {
+        );
+        if (!$queue) {
+            if (!is_null($specificQueue)) {
+                $queue = $specificQueue;
+            } else {
                 //交替使用两个队列，防止堵死
                 $queue = 'backend_task';
                 $queueCacheKey = 'BACKEND_TASK|QUEUE_SEQ';

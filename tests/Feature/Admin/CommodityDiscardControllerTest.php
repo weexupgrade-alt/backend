@@ -434,13 +434,14 @@ class CommodityDiscardControllerTest extends FeatureTestCase
      */
     public function testDiscardBatchFinishFail()
     {
-        $this->adminSignIn()->putJson(
+        $response = $this->adminSignIn()->putJson(
             route('admin.commodity-discard.batch-finish'),
             [
                 'ids' => '1,2,3',
             ]
-        )->assertStatus(400)
-            ->assertSee('参数格式不正确');
+        )->assertStatus(400);
+        $content = json_decode($response->content(), true);
+        $this->assertEquals('ids 必须是个数组', $content['message']);
     }
 
     /**

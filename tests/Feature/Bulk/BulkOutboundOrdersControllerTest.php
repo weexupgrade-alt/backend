@@ -3,7 +3,6 @@
 namespace Tests\Feature\Bulk;
 
 use App\BulkOutboundOrder;
-use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
 use App\User;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -36,13 +35,10 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
             'user_id' => $this->user->id
         ]);
-        $bulkOutboundOrderDelivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $bulkOutboundOrder->id
-        ]);
 
         $labelUrl = '/some-label-image-url';
         factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $bulkOutboundOrderDelivery->id,
+            'order_id' => $bulkOutboundOrder->id,
             'label_image_url' => $labelUrl,
             'meta' => ['ups_label' => true]
         ]);
@@ -62,12 +58,9 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
             'order_type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD,
             'user_id' => $this->user->id
         ]);
-        $bulkOutboundOrderDelivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $bulkOutboundOrder->id
-        ]);
         $labelUrl = '/some-label-image-url';
         factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $bulkOutboundOrderDelivery->id,
+           'order_id' => $bulkOutboundOrder->id,
             'label_image_url' => $labelUrl,
             'meta' => ['ups_label' => true]
         ]);

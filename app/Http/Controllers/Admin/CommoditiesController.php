@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Commodity;
 use App\CommodityDiscardRecord;
 use App\Http\Controllers\Traits\AdminCommoditiesController;
+use App\Http\Requests\Admin\CommoditiesController\DiscardRecordsRequest;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 
@@ -13,11 +14,8 @@ class CommoditiesController extends BaseController
     use AdminCommoditiesController;
 
 
-    public function discardRecords(Request $request)
+    public function discardRecords(DiscardRecordsRequest $request)
     {
-        $this->validate($request, [
-            'user_id' => 'integer|nullable',
-        ]);
         $multiSkuOrBarCode = $request->input('multiSkuOrBarCode', null);
         $userId = $request->input('user_id', null);
         $container = $request->input('container', null);

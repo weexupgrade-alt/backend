@@ -6,11 +6,6 @@ parameters:
 			path: app/BulkOutboundOrder.php
 
 		-
-			message: "#^Unsafe access to private property App\\\\BulkOutboundOrder\\:\\:\\$deliveryOrderMap through static\\:\\:\\.$#"
-			count: 4
-			path: app/BulkOutboundOrder.php
-
-		-
 			message: "#^Access to an undefined property App\\\\BulkOutboundOrderDeliveryBoxShippingAdapter\\:\\:\\$tracking_no\\.$#"
 			count: 1
 			path: app/BulkOutboundOrderDeliveryBoxShippingAdapter.php
@@ -516,23 +511,13 @@ parameters:
 			path: app/Http/Controllers/Admin/InventoryLogsController.php
 
 		-
-			message: "#^Access to an undefined property App\\\\OrderItem\\:\\:\\$orderable\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/OrderItemsController.php
-
-		-
-			message: "#^Access to an undefined property App\\\\OrderItem\\|Illuminate\\\\Database\\\\Eloquent\\\\Collection\\<App\\\\OrderItem\\>\\:\\:\\$orderable\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/OrderItemsController.php
-
-		-
 			message: "#^Left side of && is always true\\.$#"
 			count: 1
 			path: app/Http/Controllers/Admin/OutboundOrdersController.php
 
 		-
 			message: "#^Negated boolean expression is always false\\.$#"
-			count: 1
+			count: 3
 			path: app/Http/Controllers/Admin/OutboundOrdersController.php
 
 		-
@@ -609,11 +594,6 @@ parameters:
 			message: "#^Argument of an invalid type Illuminate\\\\Contracts\\\\Pagination\\\\LengthAwarePaginator supplied for foreach, only iterables are supported\\.$#"
 			count: 1
 			path: app/Http/Controllers/Admin/WarehouseCommoditiesController.php
-
-		-
-			message: "#^Negated boolean expression is always false\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/WarehouseEntriesController.php
 
 		-
 			message: "#^Variable \\$newSourceType in empty\\(\\) always exists and is not falsy\\.$#"
@@ -947,21 +927,11 @@ parameters:
 
 		-
 			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
-			count: 1
-			path: app/Http/Controllers/Home/OutboundOrderDeliveriesController.php
-
-		-
-			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
 			count: 2
 			path: app/Http/Controllers/Home/OutboundOrderDeliveryBoxesController.php
 
 		-
 			message: "#^Access to an undefined property App\\\\OutboundOrder\\:\\:\\$trackings\\.$#"
-			count: 1
-			path: app/Http/Controllers/Home/OutboundOrdersController.php
-
-		-
-			message: "#^Access to an undefined property App\\\\OutboundOrderDeliveryItem\\:\\:\\$newBarcodes\\.$#"
 			count: 1
 			path: app/Http/Controllers/Home/OutboundOrdersController.php
 
@@ -1361,11 +1331,6 @@ parameters:
 			path: app/Models/WarehouseStorageTask.php
 
 		-
-			message: "#^Access to an undefined property App\\\\OrderItem\\:\\:\\$orderable\\.$#"
-			count: 2
-			path: app/OrderItem.php
-
-		-
 			message: "#^Access to an undefined property App\\\\OutboundOrder\\:\\:\\$chargeDetails\\.$#"
 			count: 1
 			path: app/OutboundOrder.php
@@ -1401,17 +1366,7 @@ parameters:
 			path: app/OutboundOrder.php
 
 		-
-			message: "#^Left side of && is always true\\.$#"
-			count: 1
-			path: app/OutboundOrder.php
-
-		-
 			message: "#^Ternary operator condition is always false\\.$#"
-			count: 1
-			path: app/OutboundOrder.php
-
-		-
-			message: "#^Variable \\$boxes might not be defined\\.$#"
 			count: 1
 			path: app/OutboundOrder.php
 
@@ -1421,24 +1376,9 @@ parameters:
 			path: app/OutboundOrder.php
 
 		-
-			message: "#^Property App\\\\OutboundOrderDeliveryBox\\:\\:\\$items is not writable\\.$#"
-			count: 1
-			path: app/OutboundOrderDelivery.php
-
-		-
-			message: "#^Unreachable statement \\- code above always terminates\\.$#"
-			count: 1
-			path: app/OutboundOrderDelivery.php
-
-		-
 			message: "#^Negated boolean expression is always false\\.$#"
 			count: 1
 			path: app/OutboundOrderDeliveryBox.php
-
-		-
-			message: "#^Left side of && is always true\\.$#"
-			count: 1
-			path: app/OutboundOrderDeliveryItem.php
 
 		-
 			message: "#^Access to an undefined property App\\\\OutboundOrderPickingBatch\\:\\:\\$commodity_count\\.$#"
@@ -1674,11 +1614,6 @@ parameters:
 			message: "#^Variable \\$stockTakeItem in empty\\(\\) always exists and is not falsy\\.$#"
 			count: 1
 			path: app/Services/Inventory/Manager/WarehouseEntryManager.php
-
-		-
-			message: "#^Access to an undefined property App\\\\OrderItem\\:\\:\\$orderable\\.$#"
-			count: 1
-			path: app/Services/Inventory/StockTakeManager/ReturnOrderStockTakeManager.php
 
 		-
 			message: "#^Comparison operation \"\\>\" between int\\<1, max\\> and 0 is always true\\.$#"

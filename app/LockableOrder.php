@@ -24,7 +24,6 @@ use Illuminate\Support\Facades\Redis;
  * @property string|null $orderId
  * @property int|null $batch_id
  * @method Collection|mixed items()
- * @method Collection|mixed deliveryItems()
  * @property string $state
  * @property string $sort_area
  * @property array|null $meta

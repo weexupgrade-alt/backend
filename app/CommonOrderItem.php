@@ -14,7 +14,6 @@ use Illuminate\Database\Eloquent\Model;
  *  也是为真正合并阶段做准备
  * @property int $orderable_id
  * @property int $commodity_id
- * @property OutboundOrderDelivery|null $delivery
  */
 class CommonOrderItem extends Model
 {
@@ -32,7 +31,7 @@ class CommonOrderItem extends Model
 
     public function backlogs()
     {
-        $sourceId = $this instanceof OrderItem ? $this->orderable_id : $this->delivery->order_id;
+        $sourceId = $this->orderable_id;
         return WarehouseStorageCommodityBacklog::where([
             'source_id' => $sourceId,
             'commodity_id' => $this->commodity_id,
