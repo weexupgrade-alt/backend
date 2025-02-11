@@ -2582,7 +2582,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         // 发货信息
         foreach ($formData as $key => $value) {
-            if ($key == 'consigneeAddress') {
+            if (in_array($key, ['consigneeAddress', 'warehouseId'])) {
                 continue;
             }
             $this->$key = $value;
