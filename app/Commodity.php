@@ -881,7 +881,8 @@ class Commodity extends AppModel implements PrintAble, Auditable
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
         self::creating(function ($model) {
             if (!$model->barCode) {
-                $model->fillBarCode();
+                $model->barCode = self::calcBarCode($model->user_id);
+                $model->setAttribute('barCode', $model->barCode);
             }
             if (static::query()->where('barCode', $model->barCode)->exists()) {
                 throw new LogicException("barCode：{$model->barCode} 已存在，请重新填写");
