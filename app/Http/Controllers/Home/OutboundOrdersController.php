@@ -770,7 +770,8 @@ class OutboundOrdersController extends BaseController
                 $order->is_transport = $isTransport;
                 $order->warehouse_id = $warehouseId;
                 $order->ref_no = $refNo;
-                $order->transport_meta = [['boxes' => $boxes ]]; // 会根据 transport_meta 这里的信息，来去找到对应的头程箱子：参见： transportEntryBoxes 方法
+
+                $order->transport_meta = $isTransport ? [['boxes' => $boxes ]] : null; // 会根据 transport_meta 这里的信息，来去找到对应的头程箱子：参见： transportEntryBoxes 方法
 
                 $order->save();
 

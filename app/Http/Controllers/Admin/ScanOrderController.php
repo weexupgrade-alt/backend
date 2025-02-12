@@ -264,7 +264,7 @@ class ScanOrderController extends BaseController
         }
 
         if ($order->isBulkOrder()) {
-            $order->tracking_no = $order->boxes->isNotEmpty() ? $order->first()->boxes->first()->tracking_no : '';
+            $order->tracking_no = $order->boxes->isNotEmpty() ? $order->boxes->first()->tracking_no : '';
         }
 
 
