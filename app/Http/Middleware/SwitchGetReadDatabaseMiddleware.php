@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Helper;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
 /**
@@ -38,11 +39,45 @@ class SwitchGetReadDatabaseMiddleware
             // 获取当前路由对应的控制器名称
             $currentRouteAction = Route::currentRouteAction();
             $currentController = explode('@', $currentRouteAction)[0] ?? '';
-            if ($request->method() === 'GET' && in_array($currentController, $this->controllers)) {
-                Helper::switchReadDatabase(true);
-            }
+            $this->switchReadDatabase($request, $request->method(), $currentController);
         }
 
         return $next($request);
+    }
+
+    /**
+     * @param string $method
+     * @param string $controller
+     * @return void
+     */
+    private function switchReadDatabase(Request $request, string $method, string $controller): void
+    {
+        $currDatabaseHost = 'write';
+        $isSwitchSlaveRead = false;
+        $readDbLoadBalanceConfig = config('database.master_slave_connection.read_db_load_balancer');
+        $enabled = $readDbLoadBalanceConfig['enabled'] ?? false;
+        //有启用主从读数据负载均衡
+        if ($enabled) {
+            $type = $readDbLoadBalanceConfig['type'] ?? '';
+            $servers = $readDbLoadBalanceConfig['servers'] ?? [];
+            $loadBalancer = \App\Services\LoadBalancer\LoadBalancerFactory::create($type, $servers);
+            $userId = Auth::user() ? Auth::user()->id : 0;
+            //以 “ip-用户id“ 为KEY 来做一致性哈希算法
+            $loadBalancerKey = sprintf("%s-%d", $request->getClientIp(), $userId);
+            //负载均衡算法
+            $loadBalancerHost = $loadBalancer->getServer($loadBalancerKey);
+            if ($loadBalancerHost) {
+                $currDatabaseHost = $loadBalancerHost;
+            }
+        }
+        //如当前读host为read，表示需要切换到从库读取数据
+        if ($currDatabaseHost == 'read') {
+            $isSwitchSlaveRead = true;
+        }
+
+        if ($method === 'GET' && in_array($controller, $this->controllers) && $isSwitchSlaveRead) {
+            //切换当前数据库为主从读写分享
+            Helper::switchReadDatabase(true);
+        }
     }
 }
