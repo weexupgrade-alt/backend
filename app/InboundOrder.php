@@ -69,6 +69,10 @@ class InboundOrder extends AppModel implements Auditable
     public const CHARGE_UNLOADING_THIRDPARTY_PARTLY = 'unloading_thirdparty_partly';
     public const CHARGE_UNLOADING_THIRDPARTY_EXPRESS = 'unloading_thirdparty_express';
 
+    // 货柜装载类型：卸货所需时间和劳动力的不同
+    public const LOAD_TYPE_FLOOR  = 'floor';    // 货物直接塞满货柜
+    public const LOAD_TYPE_PALLET = 'pallet';   // 货物预先打好装在托盘上，再把托盘装进货柜
+
     protected $chargeManager = null;
     protected $chargeType = null;
 
@@ -96,6 +100,7 @@ class InboundOrder extends AppModel implements Auditable
         'has_live_unloading_charge', // 是否有当场卸柜费
         'container_standard', // 货柜规格
         'currency',
+        'load_type', // 整柜装载类型
     ];
 
     protected $appends = [

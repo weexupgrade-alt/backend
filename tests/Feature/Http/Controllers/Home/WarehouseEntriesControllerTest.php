@@ -230,6 +230,26 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
                 'entry_type' => 'express',
                 'is_official_shipper' => false,
                 'is_transport' => false,
+                'load_type' => null,
+            ])
+            ->count());
+
+        $formData1 = $formData;
+        $formData1['data']['entryType'] = InboundOrder::TYPE_FULL;
+        $formData1['data']['loadType'] = InboundOrder::LOAD_TYPE_FLOOR;
+
+        $response = $this->json('POST', 'home/warehouse-entries', $formData1);
+        $response->assertStatus(200);
+
+
+        $this->assertEquals(1, InboundOrder::query()
+            ->where([
+                'user_id' => '80000',
+                'trackingNumber' => '00000000',
+                'entry_type' => InboundOrder::TYPE_FULL,
+                'load_type' => InboundOrder::LOAD_TYPE_FLOOR,
+                'is_official_shipper' => false,
+                'is_transport' => false,
             ])
             ->count());
     }
@@ -580,6 +600,27 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
         $response->assertStatus(400);
         $response->assertExactJson([
             'message' => 'Commercial Invoice/Packing List/Customs File required.',
+            'code' => 400
+        ]);
+
+        $formData7 = $formData;
+        $formData7['data']['entryType'] = InboundOrder::TYPE_FULL;
+
+        $response = $this->json('POST', 'home/warehouse-entries', $formData7);
+        $response->assertStatus(400);
+        $response->assertExactJson([
+            'message' => '发货类型为「整柜」时，装载类型必填',
+            'code' => 400
+        ]);
+
+        $formData8 = $formData;
+        $formData8['data']['entryType'] = InboundOrder::TYPE_FULL;
+        $formData8['data']['loadType'] = 'haha';
+
+        $response = $this->json('POST', 'home/warehouse-entries', $formData8);
+        $response->assertStatus(400);
+        $response->assertExactJson([
+            'message' => '选定的装载类型是无效的',
             'code' => 400
         ]);
     }
