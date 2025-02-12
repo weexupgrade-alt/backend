@@ -27,7 +27,7 @@ return [
             //开关
             'enabled' => env('READ_DB_LOAD_BALANCER_ENABLED', false),
             //算法，支持：weighted_random（加权随机），smooth_weighted（平滑加权轮询），consistent_hash（一致性哈希）
-            'type' => env('READ_DB_LOAD_BALANCER_TYPE', 'smooth_weighted'), // 负载均衡类型
+            'type' => env('READ_DB_LOAD_BALANCER_TYPE', 'weighted_random'), // 负载均衡类型
 
             //服务器，host暂只支持read和write，代表读切换到read（从库）和write（主库）
             'servers' => [

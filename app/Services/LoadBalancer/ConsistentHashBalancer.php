@@ -10,9 +10,9 @@ class ConsistentHashBalancer implements LoadBalancerInterface
     private array $nodes = [];
     private int $replicas;
 
-    public function __construct(array $servers, int $replicas = 3)
+    public function __construct(array $servers)
     {
-        $this->replicas = $replicas;
+        $this->replicas = count($servers);
 
         foreach ($servers as $server) {
             $this->addNode($server['host']);
