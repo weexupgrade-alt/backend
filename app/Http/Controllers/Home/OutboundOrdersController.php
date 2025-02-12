@@ -1275,17 +1275,14 @@ class OutboundOrdersController extends BaseController
 
             // 自提增加client 端确认 tracking
             if ($eventName == 'confirm-tracking') {
-                $count = 0;
+                $bool = false;
                 if ($order->isCustomChannel()) {
                     $bool = $order->boxes->every(function ($value, $key) {
                         return $value->tracking_no;
                     });
-                    if ($bool) {
-                        $count++;
-                    }
                 }
 
-                if (count($order->boxes) == $count) {
+                if ($bool) {
                     $order->runEvent('confirm_tracking');
                     $message = '已确认tracking';
                 } else {
