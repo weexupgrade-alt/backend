@@ -2,6 +2,7 @@
 
 namespace App\Services\Charge\Manager;
 
+use App\Jobs\Charge\CompareChargeJob;
 use App\ReturnOrder;
 use App\Services\Charge\ChargeItem;
 use App\Services\UserPanel\UserPanelService;
@@ -76,7 +77,7 @@ class ReturnOrderManager extends ChargeManager
     }
     public function doChargeSuccess()
     {
-        $this->comparePriceTables();
+        CompareChargeJob::dispatch($this->chargeable)->onQueue('compare-charge');
     }
 
     public function executeChargeAtOnce($force = false)

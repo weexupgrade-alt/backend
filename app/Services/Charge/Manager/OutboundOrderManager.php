@@ -5,6 +5,7 @@ namespace App\Services\Charge\Manager;
 use App\Exceptions\ChargeException;
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\Jobs\Charge\CompareChargeJob;
 use App\OutboundOrder;
 use App\RangeMatcher;
 use App\Services\Charge\ChargeItem;
@@ -137,7 +138,7 @@ class OutboundOrderManager extends ChargeManager
     }
     public function doChargeSuccess()
     {
-        $this->comparePriceTables();
+        CompareChargeJob::dispatch($this->chargeable)->onQueue('compare-charge');
     }
 
     private function rawShippingCharge()
