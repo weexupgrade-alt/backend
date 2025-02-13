@@ -78,7 +78,7 @@ class ZipToExpChannel extends ShippingChannel
         // TODO: 此处仅添加超大附加费逻辑，其他逻辑参考其他渠道，如遇修改，需检查其他逻辑是否符合（如所有附加费只取最大的）
         $OVER_LONG_PRICE = 0; // 超长附加费
         $OVER_WEIGHT_PRICE = 0; // 超重附加费
-        $OVER_LARGE_PRICE = 1; // 超大件附加费
+        $OVER_LARGE_PRICE = 0; // 超大件附加费
 
         $priceList = [
             'over_long_price' => 0,

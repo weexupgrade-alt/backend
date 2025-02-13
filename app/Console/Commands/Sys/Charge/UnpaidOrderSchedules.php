@@ -2,8 +2,10 @@
 
 namespace App\Console\Commands\Sys\Charge;
 
+use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
+use Illuminate\Support\Str;
 use App\Jobs\Charge\UnpaidOrderJob;
 use App\OutboundOrder;
 use App\Services\Notify\Feishu;
@@ -32,6 +34,7 @@ class UnpaidOrderSchedules extends Command
      */
     protected $description = '对扣费失败的小包和大宗出库订单定时执行扣费';
 
+    public $scheduleId = null;
 
     public static $time = '16:00'; //每天16点执行
 
@@ -63,40 +66,68 @@ class UnpaidOrderSchedules extends Command
      */
     public function handle()
     {
-        $unpaidOrders = OutboundOrder::query()->where('state', OutboundOrder::STATE_UNCHARGED)->get();
+        $scheduleKey = self::$redisKey . '_outbound';
+        if (Redis::exists($scheduleKey)) {
+            $this->error('计划已经创建，请勿重复创建');
+            return 0;
+        }
 
+        $this->scheduleId = $this->getScheduleId();
         $this->writeLog('start');
 
-        $this->orderTotal = count($unpaidOrders);
-        $this->writeLog('orders total:' . $this->orderTotal);
-
+        $unpaidOrders = OutboundOrder::query()->where('state', OutboundOrder::STATE_UNCHARGED)->get();
         $users = $unpaidOrders->pluck('user_id')->unique()->toArray();
-        $this->writeLog('users list :' . json_encode($users));
 
+        $this->orderTotal = count($unpaidOrders);
         $this->userTotal = count($users);
+
+        $this->writeLog('schedule count', ['order_total' => $this->orderTotal, 'user_total' => $this->userTotal, 'user_list' => $users]);
 
         $panel = app('user_panel');
 
         // 已创建的任务
         $created = [];
         foreach ($users as $userId) {
+            $this->writeLog('user start', ['user_id' => $userId]);
             //检查用户面板的用户状态
             $userData = $panel->getUser($userId);
+            $this->writeLog('get user state', ['user_id' => $userId, 'status' => $userData['status']]);
+
             //用户不是正常活跃状态，不执行扣费
             if ($userData['status'] != 'active') {
                 $this->userInactiveTotal++;
-                $this->writeLog('user ' . $userId . ' is not active ');
+                $this->writeLog('user skiped', ['user_id' => $userId, 'skip_reason' => 'user state is not active']);
                 continue;
             }
+
             $created[] = $userId;
-            $orders = $unpaidOrders->where('user_id', $userId);
-            $this->jobTotal++;
-            $this->writeLog('user ' . $userId . ' job dispatch ');
-            $this->writeLog('user orders:' . json_encode($orders->pluck('orderId')->toArray()));
-            UnpaidOrderJob::dispatch($userId, $orders);
         }
 
-        $this->initJobStatus($created);
+        if (!empty($created)) {
+            $this->initJobStatus($created);
+        }
+
+        foreach ($created as $userId) {
+            $orders = $unpaidOrders->where('user_id', $userId);
+
+            // 按产品 ID 划分任务
+            $chunks = $orders->groupBy(function ($order) {
+                return $order->hasManyItems->first()->commodity_id;
+            });
+            $chunkCount = count($chunks);
+            $this->setUserChunks($userId, $chunkCount);
+            $this->writeLog('create user job', ['user_id' => $userId, 'user_order_total' => count($orders), 'chunk_count' => $chunkCount]);
+
+            $chunkIndex = 0;
+            foreach ($chunks as $chunkKey => $orders) {
+                $this->jobTotal++;
+                $chunkIndex++;
+                UnpaidOrderJob::dispatch($userId, $orders, $chunkIndex, $chunkKey, $chunkCount, $this->scheduleId)->onQueue('unpaid-orders');
+                $ordersList = $orders->pluck('orderId')->toArray();
+                $this->writeLog('job dispatched', ['user_id' => $userId, 'chunk_key' => $chunkKey, 'chunk_index' => $chunkIndex, 'chunk_count' => $chunkCount, 'chunk_order_total' => count($ordersList), 'orders_list' => $ordersList]);
+            }
+        }
+
         $this->notify();
         $this->writeLog('end');
 
@@ -105,13 +136,39 @@ class UnpaidOrderSchedules extends Command
     }
 
     /**
-     * 写日志
+     * 记录用户的剩余任务分片数，过期时间 6 个小时
+     * @param $userId
+     * @param $chunksCount
+     * @return void
+     */
+    public function setUserChunks($userId, $chunksCount)
+    {
+        Redis::setex(self::$redisKey . '_' . $userId . '_remain_chunks', 3600 * 6, $chunksCount);
+    }
+
+    /**
+     * 获取计划ID
+     * @return string
+     */
+    public function getScheduleId()
+    {
+        return Str::uuid();
+    }
+
+    /**
+     * 记录日志
      * @param $log
      * @return void
      */
-    private function writeLog($log)
+    private function writeLog($action, $data = null)
     {
-        Helper::writeLog('unpaid-outbound-orders-create-job', $log);
+        $logArr = [];
+        $logArr['schedule_id'] = $this->scheduleId;
+        $logArr['action'] = $action;
+        if ($data) {
+            $logArr['data'] = $data;
+        }
+        Helper::writeLog('unpaid-outbound-orders-create-job', json_encode($logArr));
     }
 
     /**
@@ -121,11 +178,9 @@ class UnpaidOrderSchedules extends Command
      */
     private function initJobStatus($created)
     {
-        $this->writeLog('start init job status');
         $jobStatus = ['created' => $created,  'finished' => [], 'limited' => []];
-        $this->writeLog('job status:' . json_encode($jobStatus));
         Redis::set(self::$redisKey . '_outbound', json_encode($jobStatus));
-        $this->writeLog('finish init job status');
+        $this->writeLog('init job status', ['job_status' => $jobStatus]);
     }
 
     /**
@@ -139,7 +194,7 @@ class UnpaidOrderSchedules extends Command
         $msg .= "用户总数：" . $this->userTotal . ";\n";
         $msg .= "非正常状态用户数（跳过）：" . $this->userInactiveTotal . ";\n";
         $msg .= "已分发的任务总数：" . $this->jobTotal . ";\n";
-        $this->writeLog("feishu notify：\n{$msg}");
+        $this->writeLog("feishu notify", ['notify_msg' => $msg]);
         $notify = new NotifyServer();
         $notify->sendInfo($msg, [
             Feishu::TAG_CHARGE,

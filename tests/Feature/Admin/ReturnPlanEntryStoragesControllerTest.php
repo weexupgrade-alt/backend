@@ -10,7 +10,6 @@ use App\InboundOrderBox;
 use App\InboundOrderWarehouseStorageBoxMap;
 use App\InventoryLog;
 use App\Models\WarehouseStorageCommodityBacklog;
-use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
 use App\User;
 use App\Warehouse;
@@ -70,11 +69,8 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
             'user_id' => $this->user->id,
             'price_table' => json_encode(['sum' => 0, 'items' => []])
         ]);
-        $bulkOutboundOrderDelivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $bulkOutboundOrder->id
-        ]);
         $bulkOutboundOrderDeliveryBox = factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $bulkOutboundOrderDelivery->id
+            'order_id' => $bulkOutboundOrder->id
         ]);
         /**                 循环引用问题 end                       */
         $bulkWarehouseEntry = factory(InboundOrder::class)->create([
@@ -106,7 +102,6 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
             'container',
             'bulkStorageBox',
             'bulkOutboundOrder',
-            'bulkOutboundOrderDelivery',
             'bulkOutboundOrderDeliveryBox',
             'bulkWarehouseEntry',
             'bulkWarehouseEntryBox',

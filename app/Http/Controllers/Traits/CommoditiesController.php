@@ -6,6 +6,10 @@ use App\Commodity;
 use App\CommodityWarehouse;
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\Http\Requests\FileImportRequest;
+use App\Http\Requests\Home\CommoditiesController\DestroyRequest;
+use App\Http\Requests\Home\CommoditiesController\StoreRequest;
+use App\Http\Requests\Home\CommoditiesController\UpdateRequest;
 use App\Http\Requests\Traits\CommoditiesController\EditRequest;
 use App\Http\Requests\Traits\CommoditiesController\IndexRequest;
 use App\Http\Requests\Traits\CommoditiesController\ShowRequest;
@@ -185,7 +189,7 @@ trait CommoditiesController
     /**
      * @throws LogicException
      */
-    public function batchStore(Request $request): JsonResponse
+    public function batchStore(FileImportRequest $request): JsonResponse
     {
         $reader = new CommodityReader();
         try {
@@ -201,18 +205,8 @@ trait CommoditiesController
         }
     }
 
-    public function store(Request $request)
+    public function store(StoreRequest $request)
     {
-        $rules = Commodity::$rules;
-
-        // 添加唯一性校验
-//        $rules['SKU'][] = Rule::unique('v2_commodities')->whereNull('deleted_at');
-        $rules['SKU'][] = Rule::unique('commodities')->whereNull('deleted_at');
-        $rules['barCode'][] = Rule::unique('commodities')->whereNull('deleted_at');
-//        $rules['barCode'][] = Rule::unique('v2_commodities')->whereNull('deleted_at');
-
-        $this->validate($request, $rules);
-
         $data = $request->all();
         $image = $request->input('image');
         if ($image) {
@@ -237,7 +231,7 @@ trait CommoditiesController
         return $this->response();
     }
 
-    public function update(Request $request, $id)
+    public function update(UpdateRequest $request, $id)
     {
         $data = $request->all();
         $image = $request->input('image');
@@ -257,22 +251,7 @@ trait CommoditiesController
 
         $commodity = Commodity::query()->find($id);
 
-        $rules = Commodity::$rules;
-
-        $ignoreIds = [$commodity->id];
-
-        // 添加唯一性校验(不包括自己，不包括 unique_commodity_id 相同的情况)
-        $rules['SKU'][] = Rule::unique('commodities')
-            ->where(function (Builder $query) use ($ignoreIds) {
-                return $query->whereNotIn('id', $ignoreIds);
-            })
-            ->whereNull('deleted_at');
-
-        $rules['barCode'][] = Rule::unique('commodities')
-            ->where(function (Builder $query) use ($ignoreIds) {
-                return $query->whereNotIn('id', $ignoreIds);
-            })
-            ->whereNull('deleted_at');
+        $rules = Commodity::$rules; // 历史长度小于5的仍然可以提交 保留该逻辑 ，如果系统中所有的 SKU 和条码都是 5 位以上，可以删除该逻辑 msg：gzy
 
         // 兼容历史数据，历史长度小于5的仍然可以提交
         if (strlen($commodity->barCode) < 5) {
@@ -322,7 +301,7 @@ trait CommoditiesController
         return $this->response($commodity);
     }
 
-    public function destroy($id, Request $request)
+    public function destroy($id, DestroyRequest $request)
     {
         $commodity = Commodity::query()->find($id);
         if ($commodity) {

@@ -3,7 +3,6 @@
 namespace Tests\Unit\Models;
 
 use App\BulkOutboundOrder;
-use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
 use App\Services\Notify\Feishu;
 use App\User;
@@ -28,14 +27,11 @@ class OutboundOrderDeliveryBoxTest extends FeatureTestCase
     public function testSetLabelImageUrlAttribute()
     {
         $order = factory(BulkOutboundOrder::class)->create();
-        $delivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $order->id,
-        ]);
         $box = factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $delivery->id,
+            'order_id' => $order->id,
             'label_image_url' => config('filesystems.disks.oss.domains') . '/' . 'label-of-pdfs/2024/12/b0571628-cbad-4c04-b9ac-9a51be998210.pdf',
         ]);
-        $this->assertDatabaseHas('outbound_order_delivery_boxes', [
+        $this->assertDatabaseHas('outbound_order_boxes', [
             'id' => $box->id,
             'label_image_url' => 'label-of-pdfs/2024/12/b0571628-cbad-4c04-b9ac-9a51be998210.pdf',
         ]);

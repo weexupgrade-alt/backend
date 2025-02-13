@@ -2,6 +2,7 @@
 
 namespace App;
 
+use App\Models\OutboundOrderDeliveryItemNewBarcode;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -10,6 +11,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 /**
  * @property string $lock_status
  * @property \App\Commodity $commodity
+ * @property \App\OutboundOrder|BulkOutboundOrder|ReturnOrder|null $orderable
  */
 class OrderItem extends CommonOrderItem implements Auditable
 {
@@ -55,6 +57,9 @@ class OrderItem extends CommonOrderItem implements Auditable
             ->first();
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\MorphTo
+     */
     public function orderable()
     {
         return $this->morphTo();
@@ -80,7 +85,7 @@ class OrderItem extends CommonOrderItem implements Auditable
     {
         $order = $this->orderable;
 
-        if (!$order && $this->orderable_type == OutboundOrder::class) {
+        if (is_null($order) && $this->orderable_type == OutboundOrder::class) {
             $order = OutboundOrder::onlyTrashed()->find($this->orderable_id);
         }
 
@@ -91,7 +96,7 @@ class OrderItem extends CommonOrderItem implements Auditable
     {
         $order = $this->orderable;
 
-        if ($order && true === $order->isStockSufficiency()) {
+        if (!is_null($order) && true === $order->isStockSufficiency()) {
             $orderSortingCount = $this->count;
         } else {
             $orderSortingCount = 0;
@@ -128,6 +133,7 @@ class OrderItem extends CommonOrderItem implements Auditable
     {
         return [
             InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER => new Services\Inventory\Manager\OutboundOrderManager($this),
+            InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER => new Services\Inventory\Manager\BulkOutboundOrderManager($this),
         ];
     }
 
@@ -149,5 +155,60 @@ class OrderItem extends CommonOrderItem implements Auditable
                 $order->save();
             }
         );
+    }
+
+    public function newBarcodes()
+    {
+        return $this->hasMany(OutboundOrderDeliveryItemNewBarcode::class, 'item_id', 'id');
+    }
+
+    public function getKeyAttribute()
+    {
+        return $this->commodity_id;
+    }
+
+    public function getDeclareEnglishNameAttribute()
+    {
+        return $this->commodity->declareEnglishName;
+    }
+
+    public function getDeclareChineseNameAttribute()
+    {
+        return $this->commodity->declareChineseName;
+    }
+
+    public function getDeclareValueAttribute()
+    {
+        return $this->commodity->declareValue;
+    }
+
+    public function getWeightAttribute()
+    {
+        return $this->commodity->weight;
+    }
+
+    public function getHeightAttribute()
+    {
+        return $this->commodity->height;
+    }
+
+    public function getWidthAttribute()
+    {
+        return $this->commodity->width;
+    }
+
+    public function getLengthAttribute()
+    {
+        return $this->commodity->length;
+    }
+
+    public function getSKUAttribute()
+    {
+        return $this->commodity->SKU;
+    }
+
+    public function getBarcodeAttribute()
+    {
+        return $this->commodity->barCode;
     }
 }

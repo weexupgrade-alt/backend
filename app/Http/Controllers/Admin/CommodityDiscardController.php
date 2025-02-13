@@ -5,6 +5,10 @@ namespace App\Http\Controllers\Admin;
 use App\Commodity;
 use App\CommodityDiscard;
 use App\Exceptions\LogicException;
+use App\Http\Requests\Admin\CommodityDiscardController\BatchCancelRequest;
+use App\Http\Requests\Admin\CommodityDiscardController\BatchFinishRequest;
+use App\Http\Requests\Admin\CommodityDiscardController\FinishRequest;
+use App\Http\Requests\Admin\CommodityDiscardController\IndexRequest;
 use App\Services\BackendTask\BTaskAdminCommodityDiscardCancel;
 use App\Services\BackendTask\BTaskAdminCommodityDiscardFinish;
 use Illuminate\Http\Request;
@@ -42,13 +46,8 @@ class CommodityDiscardController extends BaseController
         return $service->getTotalTargetNum();
     }
 
-    public function index(Request $request)
+    public function index(IndexRequest $request)
     {
-        $this->validate($request, [
-            'state' => 'integer|nullable',
-            'multiSkuOrBarCode' => 'nullable|string',
-            'userId' => 'integer|nullable',
-        ]);
         $multiSkuOrBarCode = $request->input('multiSkuOrBarCode');
         $userId = $request->input('userId', null);
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
@@ -94,7 +93,7 @@ class CommodityDiscardController extends BaseController
     }
 
     // 作废
-    public function cancel(Request $request, $id)
+    public function cancel(FinishRequest $request, $id)
     {
         /** @var CommodityDiscard $commodityDiscard */
         $commodityDiscard = CommodityDiscard::query()->find($id);
@@ -109,7 +108,7 @@ class CommodityDiscardController extends BaseController
     /**
      * 批量作废
      */
-    public function batchCancel(Request $request)
+    public function batchCancel(BatchCancelRequest $request)
     {
         try {
             $totalTargetNum = $this->dealBatchQuerys($request, BTaskAdminCommodityDiscardCancel::class);
@@ -120,7 +119,7 @@ class CommodityDiscardController extends BaseController
     }
 
     // 完成，执行弃置操作
-    public function finish(Request $request, $id)
+    public function finish(FinishRequest $request, $id)
     {
         /** @var CommodityDiscard $commodityDiscard */
         $commodityDiscard = CommodityDiscard::query()->find($id);
@@ -139,7 +138,7 @@ class CommodityDiscardController extends BaseController
     /**
      * 批量完成
      */
-    public function batchFinish(Request $request)
+    public function batchFinish(BatchFinishRequest $request)
     {
         try {
             $totalTargetNum = $this->dealBatchQuerys($request, BTaskAdminCommodityDiscardFinish::class);

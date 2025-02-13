@@ -53,6 +53,8 @@ class ReturnOrderStockTakeManager extends StockTakeManager
         parent::stockTakeBefore();
         /** @var OrderItem $orderItem */
         $orderItem = OrderItem::query()->find($this->sourceId);
+
+        /** @var ReturnOrder $order */
         $order = $orderItem->orderable;
         // 退件上架是要传递 长宽高重量属性的，在这里查看是否传递了
         foreach ($this->commodities as $commodity) {

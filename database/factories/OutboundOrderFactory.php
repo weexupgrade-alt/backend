@@ -26,5 +26,13 @@ $factory->define(OutboundOrder::class, function (Faker $faker) {
         'warehouse_id' => function () {
             return factory(Warehouse::class)->create()->id;
         },
+        'warehouse_code' => $faker->word(),
+        'reference_1' => $faker->word(),
+        'reference_2' => $faker->word(),
+        'third_part_order_id' => $faker->word(),
+        'packing_slip_url' => $faker->word(),
+        'bill_of_landing' => $faker->word(),
+        'sub_box_type' => $faker->randomElement([1,2,3]),
+        'ship_from' => ['key' => 'value'],
     ];
 });
