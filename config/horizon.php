@@ -340,10 +340,6 @@ return [
                 'balance' => 'false',
                 'processes' => 10, // 为了提高效率 10个进程
                 'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
-                'backoff' => 30,
-                'timeout' => env('QUEUE_TIMEOUT', 70),
-                'retry_after' => 90,
-                'sleep' => 3,
             ],
         ],
         'grey' => [
@@ -547,10 +543,6 @@ return [
                 'balance' => 'false',
                 'processes' => 10, // 为了提高效率 10个进程
                 'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
-                'backoff' => 30,
-                'timeout' => env('QUEUE_TIMEOUT', 70),
-                'retry_after' => 90,
-                'sleep' => 3,
             ],
         ],
         'develop' => [
@@ -754,10 +746,6 @@ return [
                 'balance' => 'false',
                 'processes' => 10, // 为了提高效率 10个进程
                 'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
-                'backoff' => 30,
-                'timeout' => env('QUEUE_TIMEOUT', 70),
-                'retry_after' => 90,
-                'sleep' => 3,
             ],
         ],
 
@@ -962,10 +950,6 @@ return [
                 'balance' => 'false',
                 'processes' => 10, // 为了提高效率 10个进程
                 'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
-                'backoff' => 30,
-                'timeout' => env('QUEUE_TIMEOUT', 70),
-                'retry_after' => 90,
-                'sleep' => 3,
             ],
         ],
     ],
