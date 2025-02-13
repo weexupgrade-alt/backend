@@ -126,11 +126,7 @@ class UnpaidOrderSchedulesTest extends TestCase
             $this->fail('No events found');
         }
         $events->each(function (Event $event) {
-            $this->assertContains($event->expression, [
-                '0 16 * * *',
-                '0 9 * * *'
-            ]);
-            // $this->assertEquals('0 16 * * *', $event->expression);
+            $this->assertEquals('0 9,11,13,15 * * *', $event->expression);
         });
     }
     /**
