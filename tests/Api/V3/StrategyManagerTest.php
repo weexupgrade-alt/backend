@@ -22,7 +22,7 @@ class StrategyManagerTest extends TestCase
      *
      * @return void
      * @throws \Exception
-     * @group v33
+     * @group v3
      */
     public function testGetStrategiesReturnsCorrectStrategies()
     {
@@ -40,7 +40,7 @@ class StrategyManagerTest extends TestCase
      *
      * @return void
      * @throws \Exception
-     * @group v33
+     * @group v3
      */
     public function testGetStrategiesReturnsDefaultWhenNoMatch()
     {

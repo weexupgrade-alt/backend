@@ -13,6 +13,7 @@ use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
 use App\OutboundOrderDeliveryBoxItem;
 use App\OutboundOrderDeliveryItem;
+use App\PackingMaterial;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -122,12 +123,6 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         ]);
         //订单改为在途
         $order->update(['state' => 'finished']);
-        //delivery
-        factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $order->id,
-            'custom_channel' => 1,
-            'reference_1' => '123456789',
-        ]);
         //创建一个商品
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
@@ -169,13 +164,8 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
 
         $resData = $response->json('data.data');
         $this->assertEquals($order->orderId, $resData[0]['orderId']);
-        //fail
-        //OutboundOrderDelivery custom_channel改为1
-        factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $order->id,
-            'custom_channel' => 1,
-            'reference_1' => '123456789',
-        ]);
+        $order->custom_channel = 1;
+        $order->save();
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->get(route('api.v3.outboundOrders.index', [
@@ -290,12 +280,6 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
     public function testShow()
     {
         $order = $this->prepareData();
-        //创建deliveries
-        factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $order->id,
-            'custom_channel' => 0,
-            'reference_1' => '123456789',
-        ]);
         //创建一个商品
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
@@ -334,6 +318,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             'warehouse_id' => 1,
             'erp_order_id' => $this->faker->randomNumber(8),
             'erp_name'     => User::ERP_DIANXIAOMI,
+            'custom_channel'     => 0,
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
         $commodity = factory(Commodity::class)->create([
@@ -348,12 +333,6 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         factory(OrderAddress::class)->create([
             'orderable_id' => $order['id'],
             'orderable_type' => OutboundOrder::class,
-        ]);
-        //创建deliveries
-        factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $order->id,
-            'custom_channel' => 0,
-            'reference_1' => '123456789',
         ]);
         //创建一个商品
         $commodity = factory(Commodity::class)->create([
@@ -388,12 +367,8 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             'warehouse_id' => 1,
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL, // 三方面单
         ]);
-        $delivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $outboundOrder->id,
-            'shipping_channel_key' => null,
-        ]);
         $box = factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $delivery->id,
+            'order_id' => $outboundOrder->id,
             'type' => 'box',
         ]);
         $bulkCommodity = factory(Commodity::class)->create([
@@ -405,11 +380,6 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         ]);
         factory(OutboundOrderDeliveryBoxItem::class)->create([
             'box_id' => $box->id,
-            'commodity_id' => $bulkCommodity->id,
-            'count' => 1,
-        ]);
-        factory(OutboundOrderDeliveryItem::class)->create([
-            'delivery_id' => $delivery->id,
             'commodity_id' => $bulkCommodity->id,
             'count' => 1,
         ]);
@@ -492,14 +462,20 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
 
     /**
      * @return void
-     * @group v3
+     * @group v33
      * @group outbound
      * 创建出库单
      * @group outboundOrdersStore
      */
     public function testOutboundOrdersStore()
     {
-        $commodity = factory(Commodity::class)->create(['user_id' => $this->user->id]);
+        $commodity = factory(Commodity::class)->create([
+            'weight' => 1,
+            'length' => 1,
+            'width' => 1,
+            'height' => 1,
+            'user_id' => $this->user->id
+        ]);
         $orderData = [
             'consigneeAddress' =>
                 [
@@ -514,7 +490,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             'items' => [
                 [
                     'commodityId' => $commodity->id,
-                    'count' => $this->faker->numberBetween(1, 100)
+                    'count' => 1
                 ],
             ],
             'shippingChannelKey' => 'ZIPTO_HD_LTL',
@@ -534,6 +510,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             $orderData
         )->assertStatus(422) //请选择其他渠道
         ->assertSee('\u6e20\u9053ZIPTO_HD_LTL\u4e0d\u53ef\u7528 \u8bf7\u9009\u62e9\u5176\u4ed6\u6e20\u9053');
+        factory(PackingMaterial::class)->create(['barcode' => 'PAK_PAD']);
         $orderData['shippingChannelKey'] = 'ZIPTO_EXP';
         factory(WarehouseShippingChannel::class)->create([
             'warehouse_id' => 1,
@@ -789,6 +766,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
      * @group v3
      * 更新物流信息
      * @group outbound
+     * @group v3
      */
     public function testUpdateTracking()
     {
@@ -797,11 +775,8 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             'warehouse_id' => 1,
             'order_type' => BulkOutboundOrder::TYPE_TRANSFER
         ]);
-        $delivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $order->id,
-        ]);
         $box = factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $delivery->id,
+            'order_id' => $order->id,
             'tracking_no' => '123456789',
         ]);
 

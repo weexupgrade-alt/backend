@@ -51,7 +51,8 @@ class OutboundOrdersService
         $queryIsMultiOrder = $request->input('isMultiOrder') == 'true' || $request->input('isMultiOrder') == '1';
         $isOutOfStock = $request->input('isOutOfStock') == 'true' || $request->input('isOutOfStock') == '1';
         $isTransport = $request->input('isTransport') == 'true' || $request->input('isTransport') == '1';
-        $isCustomChannel = $request->input('isCustomChannel') == 'true' || $request->input('isCustomChannel') == '1';
+        $customChannel = $request->input('custom_channel', null);
+
         // 精准查询移除时间限制
         $removeTime = false;
         $idIn = [0]; //放一个1占位
@@ -69,16 +70,8 @@ class OutboundOrdersService
         });
 
         // 如果传递了 customChannel ，则找到关联的 bulk_outbound_order_deliveries 记录，只筛选这些记录的订单
-        $ordersQuery->when($isCustomChannel, function ($query) use ($isCustomChannel) {
-            if ($isCustomChannel) {
-                return $query->whereHas('deliveries', function ($q) {
-                    $q->where('custom_channel', 1);
-                });
-            } else {
-                return $query->whereDoesntHave('deliveries', function ($q) {
-                    $q->where('custom_channel', 1);
-                });
-            }
+        $ordersQuery->when($customChannel !== null, function ($query) use ($customChannel) {
+            return $query->where('custom_channel', $customChannel == 0 ? 0 : 1);
         });
 
         if ($orderType) {
@@ -98,25 +91,14 @@ class OutboundOrdersService
             if ($commodities->isNotEmpty()) {
                 $idIn = array_merge(OutboundOrder::withTrashed()->whereIn('user_id', $commodities->pluck('user_id'))
                     ->where('warehouse_id', $warehouseId)
-                    ->whereHas('items', function ($query) use ($commodities) {
-                        $query->whereIn('commodity_id', $commodities->pluck('id'));
-                    })->pluck('id')->toArray(), $idIn);
-
-                $idIn = array_merge(OutboundOrder::withTrashed()->whereIn('user_id', $commodities->pluck('user_id'))
-                    ->where('warehouse_id', $warehouseId)
-                    ->whereHas('deliveryItems', function ($query) use ($commodities) {
+                    ->whereHas('hasManyItems', function ($query) use ($commodities) {
                         $query->whereIn('commodity_id', $commodities->pluck('id'));
                     })->pluck('id')->toArray(), $idIn);
             }
         }
 
         if ($queryChannel) {
-            $ordersQuery->where(function ($_query) use ($queryChannel) {
-                $_query->where('shipping_channel_key', $queryChannel)
-                    ->orWhereHas('deliveries', function ($__query) use ($queryChannel) {
-                        $__query->where('shipping_channel_key', $queryChannel);
-                    });
-            });
+            $ordersQuery->where('shipping_channel_key', $queryChannel);
         }
 
         // 订单的 items 中，只要 count 数量相加大于 1，就表示该订单是多订单
@@ -142,12 +124,13 @@ class OutboundOrdersService
             $idIn = array_merge(OutboundOrder::withTrashed()->where('user_id', Auth::user()->id)
                 ->whereIn('orderId', $queryOrderIds)
                 ->orWhereIn('tracking_no', $queryOrderIds)
+                ->orWhereIn('erp_order_id', $queryOrderIds)
                 ->pluck('id')->toArray(), $idIn);
-            $idIn = array_merge(OutboundOrderDeliveryBox::query()->whereIn('tracking_no', $queryOrderIds)
-                ->pluck('delivery_id')
-                ->pipe(function ($deliveryIds) {
-                    return OutboundOrderDelivery::query()->whereIn('id', $deliveryIds)->pluck('order_id');
-                })->toArray(), $idIn);
+
+            $idIn = array_merge(OutboundOrderDeliveryBox::whereIn('tracking_no', $queryOrderIds)
+                ->pluck('order_id')
+                ->toArray(), $idIn);
+
             $useIdIn = true;
             $removeTime = true;
         }
@@ -161,16 +144,15 @@ class OutboundOrdersService
         }
         if ($queryRefNo) {
             $queryRefNos = explode(",", $queryRefNo);
-            $idIn = array_merge(OutboundOrder::withTrashed()
-                ->where('user_id', Auth::user()->id)
-                ->whereIn('ref_no', $queryRefNos)->pluck('id')->toArray(), $idIn);
-            $idIn = array_merge(OutboundOrder::withTrashed()
-                ->where('user_id', Auth::user()->id)
-                ->whereHas('deliveries', function ($query) use ($queryRefNos) {
-                    $query->whereIn('reference_1', $queryRefNos)
-                    ->orWhereIn('reference_2', $queryRefNos);
-                })->pluck('id')->toArray(), $idIn);
-
+            $idIn = array_merge(
+                OutboundOrder::withTrashed()->where('user_id', Auth::user()->id)
+                    ->whereIn('ref_no', $queryRefNos)
+                    ->orWhereIn('reference_1', $queryRefNos)
+                    ->orWhereIn('reference_2', $queryRefNos)
+                    ->pluck('id')
+                    ->toArray(),
+                $idIn
+            );
             $useIdIn = true;
 
             $removeTime = true;
@@ -178,15 +160,9 @@ class OutboundOrdersService
         if ($queryContactName) {
             $useIdIn = true;
 
-            $idIn = array_merge(OutboundOrder::withTrashed()
-                ->where('user_id', Auth::user()->id)
-                ->whereHas('shipTo', function ($query) use ($queryContactName) {
-                    $query->where('contact_name', $queryContactName);
-                })->pluck('id')->toArray(), $idIn);
-
-            $idIn = array_merge(OutboundOrderDelivery::whereHas('shipTo', function ($query) use ($queryContactName) {
+            $idIn = array_merge(OutboundOrder::withTrashed()->where('user_id', Auth::user()->id)->whereHas('shipTo', function ($query) use ($queryContactName) {
                 $query->where('contact_name', $queryContactName);
-            })->pluck('order_id')->toArray(), $idIn);
+            })->pluck('id')->toArray(), $idIn);
             $removeTime = true;
         }
 
@@ -247,33 +223,19 @@ class OutboundOrdersService
     public function index($request)
     {
         list($ordersQuery) = $this->dealCommonQueries($request);
-        $ordersQuery->with(['items.commodity', 'shipTo', 'deliveryItems.commodity']);
+        $ordersQuery->with(['items.commodity', 'shipTo', 'boxes']);
 
         $pagination = $this->baseQuery->paginate($request->input('limit', 50));
         $orders = $pagination->getCollection();
         foreach ($orders as &$order) {
-            $trackingArr = $order->makeCachedTrackings(true);
             // 转化为前端使用的格式
-            $order->trackings = $order->trackings(true, 2, $trackingArr);
+            $order->trackings = $order->trackings(true, 2);
             $order->skus = $order->getCachedSkus(true, 2);
 
             $references = [];
-            $has_custom_channel = false;
-            foreach ($order->deliveries as $info) {
-                $references[] = ["reference_1" => $info->reference_1, "reference_2" => $info->reference_2];
-                if ($info->custom_channel == 1) {
-                    $has_custom_channel = true;
-                }
-            }
-            $order->has_custom_channel = $has_custom_channel;
+            $references[] = ["reference_1" => $order->reference_1, "reference_2" => $order->reference_2];
+            $order->has_custom_channel = $order->isCustomChannel();
             $order->references = $references;
-            if ($order->isBulkOrder()) {
-                $order->shipping_channel_key = $order->deliveries->isNotEmpty()
-                    ?
-                    $order->deliveries->first()->shipping_channel_key : '';
-                $order->ship_to = $order->deliveries->isNotEmpty() ? $order->deliveries->first()->ship_to : '';
-            }
-            $order = $order->mergeDeliveryToOutbound();
         }
         return  $pagination->setCollection($orders);
     }
@@ -314,27 +276,36 @@ class OutboundOrdersService
             // 换成 BulkOutboundOrder
             $order = BulkOutboundOrder::withTrashed()->find($order->id);
             $order->load([
-                'deliveries.items.newBarcodes',
-                'deliveries.items.commodity.storageItems.box.container',
-                'deliveries.boxes.packingMaterial',
-                'deliveries.shipTo',
+                'items.newBarcodes',
+                'items.commodity.storageItems.box.container',
+                'boxes.packingMaterial',
+                'shipTo',
             ]);
-            $order->makeHidden(['price_table', 'user']);
-            $order->deliveries->each(function ($delivery) use ($order) {
-                // 分页拿取箱子内的 items
-                $delivery->boxesItemsBatch();
-                $delivery->current_order = $order;
 
-                $delivery->boxes->each(function ($box) use ($order, $delivery) {
-                    $box->current_order = $order;
-                    $box->current_delivery = $delivery;
-                    $box->label_image_url =
-                        $order->order_type == BulkOutboundOrder::TYPE_CUSTOMER_LABEL ? $box->label_image_url : null;
-                });
+            // 分页拿取箱子内的 items
+            $order->boxesItemsBatch();
+
+            $order->boxes->each(function ($box) use ($order) {
+                $box->label_image_url = $order->order_type == BulkOutboundOrder::TYPE_CUSTOMER_LABEL ? $box->label_image_url : null;
             });
 
+            if (isset($order->price_table['items'])) {
+                $priceTable = $order->price_table;
+                foreach ($priceTable['items'] as $key => $item) {
+                    unset($item['base']);
+                    unset($item['operation']);
+                    $priceTable['items'][$key] = $item;
+                }
+                $order->price_table = $priceTable;
+            }
+
             $packingMaterials = PackingMaterial::query()->where('currency', $order->currency)->get();
-            return ['order' => $order->mergeDeliveryToOutbound(), 'meta' => compact('packingMaterials')];
+            // 这一步将费用等的数据给计算出来，然后开始清除boxes的数据，boxes的数据在另外接口分页进行返回
+            $order = json_encode($order);
+            $order = json_decode($order, true);
+            // 去除delivery 里面的boxes 的数据量，boxes 相关的所有数据通过另外接口分页返回给前端
+            unset($order['boxes']);
+            return ['data' => ['order' => $order], 'meta' => compact('packingMaterials')];
         }
     }
 
@@ -371,6 +342,7 @@ class OutboundOrdersService
                 $shippingChannelKey = $orderData['shipping_channel_key'];
                 $userId = \auth()->id();
                 $warehouseId = $orderData['warehouseId'];
+                $shippingChannel = null;
 
                 if (!empty($shippingChannelKey)) {
                     $shippingChannel = ShippingChannel::get(
@@ -432,22 +404,29 @@ class OutboundOrdersService
 
                     $order->items()->save($orderItem);
                 }
+                if ($shippingChannel != null) {
+                    $shippingChannel->verifyOrderShippingLimits($order);
+                }
             });
         } else {
             $warehouseId = $requestParams['warehouseId'];
             $isTransport = $requestParams['isTransport'] ?? false;
             $billThirdParty = $requestParams['billThirdParty'] ?? [];
             $refNo = $requestParams['refNo'] ?? null;
-            $deliveries = $requestParams['deliveries'] ?? [];
-            $boxes[0] = $requestParams['boxes'] ?? [];
+            $formData = $requestParams['formData'] ?? [];
+            $boxes = $requestParams['boxes'] ?? [];
+            $box = $requestParams['box'] ?? [];
+            $reference_1 = $requestParams['reference_1'] ?? "";
             DB::transaction(function () use (
-                $warehouseId,
-                $deliveries,
                 $boxes,
+                $reference_1,
+                $formData,
+                $warehouseId,
+                $box,
                 $billThirdParty,
                 $isTransport,
                 $refNo,
-                $orderType
+                $orderType,
             ) {
                 $order = new BulkOutboundOrder();
 
@@ -456,7 +435,7 @@ class OutboundOrdersService
                 $order->is_transport = $isTransport;
                 $order->order_type = $orderType;
                 if ($isTransport) {
-                    $order->transport_meta = $deliveries;
+                    $order->transport_meta = [['boxes' => $boxes ]]; // 会根据 transport_meta 这里的信息，来去找到对应的头程箱子：参见： transportEntryBoxes 方法
                 }
 
                 $order->warehouse_id = $warehouseId;
@@ -465,9 +444,9 @@ class OutboundOrdersService
                 $order->save();
 
                 if ($order->order_type == BulkOutboundOrder::TYPE_CUSTOMER_LABEL) {
-                    $order->createCustomerLabelOrderFromData($boxes, null, $deliveries);
+                    $order->createCustomerLabelOrderFromData($box, null, $reference_1);
                 } elseif ($order->order_type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
-                    $order->createBillToThirdOrderFromData($deliveries);
+                    $order->createBillToThirdOrderFromData($box, $formData);
                 }
             });
         }
@@ -516,7 +495,7 @@ class OutboundOrdersService
     public function updateTracking($trackingNo, $params)
     {
         $box = OutboundOrderDeliveryBox::query()
-            ->whereHas('delivery.order', function ($query) {
+            ->whereHas('order', function ($query) {
                 $query->where('user_id', \auth()->id());
             })
             ->where('tracking_no', $trackingNo)
@@ -549,9 +528,9 @@ class OutboundOrdersService
             $box->save();
         }
 
-        $delivery = $box->delivery;
-        if (!$delivery) { /** @phpstan-ignore-line */
-            throw new ApiV3Exception('找不到订单(Delivery)，请重新确认Tracking');
+        $order = $box->order;
+        if (!$order) { /** @phpstan-ignore-line */
+            throw new ApiV3Exception('找不到订单，请重新确认Tracking');
         }
 
         if (isset($params['packingSlipFileBase64'])) {
@@ -569,8 +548,8 @@ class OutboundOrdersService
                 throw new ApiV3Exception('不支持的文件类型');
             }
             $packingSlipUrl = Helper::uploadOss($params['packingSlipFileBase64'], $fileKey, $type);
-            $delivery->packing_slip_url = $packingSlipUrl;
-            $delivery->save();
+            $order->packing_slip_url = $packingSlipUrl;
+            $order->save();
         }
     }
 }
