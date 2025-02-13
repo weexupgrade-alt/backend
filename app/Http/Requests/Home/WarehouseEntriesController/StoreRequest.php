@@ -82,9 +82,23 @@ class StoreRequest extends FormRequest
             $validatedData['data']['trackingNumber'] = Helper::removeBlank($validatedData['data']['trackingNumber']);
         }
 
-        // 强制布尔类型
-        $validatedData['data']['isTransport'] = !!($validatedData['data']['isTransport'] ?? false);
+        $data = [
+            'is_official_shipper' => $this->input('data.isOfficialShipper'),
+            'entry_type' => $this->input('data.entryType'),
+            'trackingNumber' => $validatedData['data']['trackingNumber'] ?? '',
+            'commercial_invoice_url' => $this->input('data.commercialInvoiceUrl'),
+            'packing_list_url' => $this->input('data.packingListUrl'),
+            'customs_file_url' => $this->input('data.customsFileUrl'),
+            'boxes' => $this->input('data.boxes'),
+            'remark' => $this->input('data.remark'),
+        ];
 
-        return $validatedData['data'];
+        $data['is_transport'] = !!($this->input('data.isTransport', false));
+
+        $this->merge([
+            'data' => $data,
+        ]);
+
+        return $this->input('data');
     }
 }
