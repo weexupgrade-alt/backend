@@ -22,7 +22,7 @@ class UnloadingFullManager extends ChargeManager
 
     public function __construct(InboundOrder $entry)
     {
-        if (!in_array($entry->load_type, [InboundOrder::LOAD_TYPE_FLOOR, InboundOrder::LOAD_TYPE_PALLET])) {
+        if (InboundOrder::TYPE_FULL == $entry->entry_type && !in_array($entry->load_type, [InboundOrder::LOAD_TYPE_FLOOR, InboundOrder::LOAD_TYPE_PALLET])) {
             throw new LogicException("整柜类型的入库单装载类型不能为 null");
         }
 
@@ -66,7 +66,6 @@ class UnloadingFullManager extends ChargeManager
         ];
 
         $this->chargesMap = [
-            static::getChargeName('CHARGE_NAME_UNLOADING') => $unloadingChargesMap[$entry->load_type],
             static::getChargeName('CHARGE_NAME_LIVE_UNLOADING') => [
                 '20GP' => Helper::getCurrencyData([
                     Warehouse::CURRENCY_USD => 50.00,
@@ -122,6 +121,11 @@ class UnloadingFullManager extends ChargeManager
                 ], $entry->currency),
             ],
         ];
+
+        if (InboundOrder::TYPE_FULL == $entry->entry_type) {
+            $this->chargesMap[static::getChargeName('CHARGE_NAME_UNLOADING')] = $unloadingChargesMap[$entry->load_type];
+        }
+
         $this->chargeable = $entry;
         $this->containerStandard = $entry->container_standard;
         $this->chargeClass = UserPanelService::TYPE_COMMON_COMMODITY;

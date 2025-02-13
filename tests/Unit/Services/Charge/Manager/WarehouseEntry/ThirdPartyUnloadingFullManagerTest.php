@@ -32,6 +32,7 @@ class ThirdPartyUnloadingFullManagerTest extends FeatureTestCase
         foreach ($this->getChargeTestData('CHARGE_NAME_UNLOADING') as $item) {
             $entry = Mockery::mock(InboundOrder::class)->makePartial();
             $entry->container_standard = $item['container_standard'];
+            $entry->entry_type = InboundOrder::TYPE_FULL;
             $entry->load_type = $item['load_type'];
             $entry->currency = $item['currency'];
             $manager = new UnloadingFullManager($entry);
