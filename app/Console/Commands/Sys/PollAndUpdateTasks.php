@@ -7,6 +7,7 @@ use App\Helper;
 use App\Services\BackendTask\BackendTaskService;
 use App\Services\Lock\LockDefine;
 use Carbon\Carbon;
+use App\Services\Notify\Feishu;
 use Casbin\Log\Log;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
@@ -86,6 +87,11 @@ class PollAndUpdateTasks extends Command
                 \DB::transaction(function () use ($service) {
                     $service->endAllByTimeout();
                 });
+                if (in_array($_taskId, $excelShouldEndTasks->toArray())) {
+                    # 异步任务取消 飞书通知
+                    $msg = '导入导出任务超时取消：backend_task_id:' . $_taskId;
+                    Feishu::sendNotifyText($msg, Feishu::LEVEL_ERROR);
+                }
                 Cache::put($lockKey, 1, 3600 * 3); // 锁n个小时不释放。
             } catch (\Exception $e) {
                 Cache::forget($lockKey);
