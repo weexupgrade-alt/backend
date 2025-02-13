@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin\WarehousesStorage;
 
+use App\InboundOrder;
 use App\InboundOrderStocktake;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -31,6 +32,14 @@ class StockTakeRequest extends FormRequest
             ];
             $rules['has_live_unloading_charge'] = [
                 'bool',
+            ];
+            $rules['loadType'] = [
+                'nullable',
+                'string',
+                Rule::in([
+                    InboundOrder::LOAD_TYPE_FLOOR,
+                    InboundOrder::LOAD_TYPE_PALLET
+                ]),
             ];
         }
         // 转运是按照箱子清点的，所以不需要传递商品信息
@@ -106,6 +115,7 @@ class StockTakeRequest extends FormRequest
             'commodities.*.height.max' => '高度最大值为100,000,000，请检查是否超出最大值',
             'commodities.required' => '请填写清点数据',
             'commodities.array' => '清点数据格式不正确',
+            'loadType.in' => '选定的装载类型是无效的',
         ];
     }
 }
