@@ -7,6 +7,7 @@ use App\Helper;
 use App\Services\BackendTask\BackendTaskService;
 use App\Services\Lock\LockDefine;
 use Carbon\Carbon;
+use Casbin\Log\Log;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 
@@ -45,7 +46,6 @@ class PollAndUpdateTasks extends Command
     public function handle()
     {
         $now = Carbon::now();
-
         // 超时强制结束
         $timeoutPoint = Carbon::parse($now)->subSeconds(BackendTaskService::$maxRunTime);
         $shouldEndTasks = BackendTask::query()
@@ -54,6 +54,18 @@ class PollAndUpdateTasks extends Command
             ->limit(50)
             ->pluck('id');
 
+        // excel 导入导出任务超时强制结束
+        $excelTimeoutPoint = Carbon::parse($now)->subSeconds(BackendTaskService::$excelMaxRunTime);
+        // excel 导入导出任务类型集合
+        $backendTaskTypes = config('backend_task.typeGroupsWriter');
+        $excelShouldEndTasks = BackendTask::query()
+            ->whereIn('type', $backendTaskTypes)
+            ->where('status', '!=', BackendTask::STATUS_ENDED)
+            ->where('created_at', '<', $excelTimeoutPoint)
+            ->limit(50)
+            ->pluck('id');
+        $shouldEndTasks = $shouldEndTasks->merge($excelShouldEndTasks)->unique();
+
         Helper::writeLog(BackendTaskService::$logFile, 'endAllByTimeout query:' . json_encode($shouldEndTasks->toArray()));
         foreach ($shouldEndTasks as $_taskId) {
             $lockKey = LockDefine::backendTaskEnded($_taskId);
@@ -61,7 +73,13 @@ class PollAndUpdateTasks extends Command
                 Cache::put($lockKey, 1, 240); //自己用cache来上锁
                 // 从配置获取后台任务服务
                 $service = BackendTaskService::makeFromExisted($_taskId);
-                if (!$service->canEndByTimeout()) {
+                // 如果是excel导入导出任务，替换超时时间90min
+                $maxRunTime = BackendTaskService::$maxRunTime;
+                if (in_array($_taskId, $excelShouldEndTasks->toArray())) {
+                    $maxRunTime = BackendTaskService::$excelMaxRunTime;
+                }
+                if (!$service->canEndByTimeout($maxRunTime)) {
+                    Helper::writeLog(BackendTaskService::$logFile, 'endAllByTimeout query:' . json_encode($shouldEndTasks->toArray()));
                     continue;
                 } // 增加子类控制可能性
 
@@ -74,7 +92,6 @@ class PollAndUpdateTasks extends Command
                 Helper::writeLog(BackendTaskService::$logFile, 'endAllByTimeout error:' . Helper::exceptionSimpleMsg($e));
             }
         }
-
         // 对很久以前的任务物理删除
         $deleteTimePoint = Carbon::parse($now)->subSeconds(3600 * 24 * 365);
         $forceDeleteTasks = BackendTask::query()
