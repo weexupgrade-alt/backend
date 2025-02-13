@@ -2,12 +2,8 @@
 
 namespace App;
 
-use App\Exceptions\LogicException as ExceptionsLogicException;
 use App\Traits\HasSnowflakePrimary;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Support\Facades\DB;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class CommodityPlan extends AppModel implements Auditable
@@ -56,21 +52,4 @@ class CommodityPlan extends AppModel implements Auditable
         self::PLAN_TYPE_MODIFY,
         self::PLAN_TYPE_MERGE,
     ];
-
-    // 重写 toArray 方法，手动触发访问器
-    public function toArray()
-    {
-        $attributes = parent::toArray();
-
-        // 手动触发访问器
-        $attributes['from_SKU'] = $this->from_SKU;
-        $attributes['from_barCode'] = $this->from_barCode;
-
-        if (CommodityPlan::STATE_PROCESSED == $this->state && CommodityPlan::PLAN_TYPE_MODIFY == $this->plan_type) {
-            $attributes['from_commodity'] = $this->toCommodity;
-            $attributes['to_commodity'] = $this->fromCommodity;
-        }
-
-        return $attributes;
-    }
 }

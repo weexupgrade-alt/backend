@@ -16,11 +16,6 @@ parameters:
 			path: app/Commodity.php
 
 		-
-			message: "#^Relation 'commodityPlan' is not found in App\\\\Commodity model\\.$#"
-			count: 1
-			path: app/CommodityPlan.php
-
-		-
 			message: "#^Comparison operation \"\\<\" between array\\|bool\\|string\\|null and 0 results in an error\\.$#"
 			count: 1
 			path: app/Console/Commands/Manuals/Caches/RefreshBatchOrderCaches.php
