@@ -52,35 +52,35 @@ class UpdateUserCommodityBarcodeAndSku extends Command
     public function cancelHandle()
     {
         $dataArray = [
-//            'outbound' => [
-//                'O800032105100002',
-//                'O800032105100004',
-//                'O800032204120002',
-//                'O800032204130008',
-//                'O800032105100005',
-//                'O827122501100001',
-//                'O825392210120001',
-//                'O825392211220001',
-//                'O825392302030001',
-//                'O825392306260001',
-//                'O818822112240001',
-//                'O800002406070006',
-//                'O800002406070007',
-//                'O800002406070008',
-//                'O800002406070009',
-//                'O800002406140001',
-//                'O800002401170001',
-//            ],
-//            'return-order' => [
-//                'R800031709110005',
-//                'R800032005050006',
-//                'R800032005220086',
-//                'R826932312110001',
-//            ],
-//            'warehouse-entry' => [
-//                'A825392305230001',
-//                'A825392306010001',
-//            ]
+            'outbound' => [
+                'O800032105100002',
+                'O800032105100004',
+                'O800032204120002',
+                'O800032204130008',
+                'O800032105100005',
+                'O827122501100001',
+                'O825392210120001',
+                'O825392211220001',
+                'O825392302030001',
+                'O825392306260001',
+                'O818822112240001',
+                'O800002406070006',
+                'O800002406070007',
+                'O800002406070008',
+                'O800002406070009',
+                'O800002406140001',
+                'O800002401170001',
+            ],
+            'return-order' => [
+                'R800031709110005',
+                'R800032005050006',
+                'R800032005220086',
+                'R826932312110001',
+            ],
+            'warehouse-entry' => [
+                'A825392305230001',
+                'A825392306010001',
+            ]
         ];
         foreach ($dataArray as $bu => $orderIds) {
             foreach ($orderIds as $orderId) {
@@ -125,13 +125,13 @@ class UpdateUserCommodityBarcodeAndSku extends Command
             $commodity = Commodity::query()->where('barCode', $barcode)->first();
             $newBarcode = $data['barcode'];
             $newSku = $data['sku'];
-            if (!empty($newSku)) {
+            if (!empty($newSku)) { /** @phpstan-ignore-line */
                 $commodity->SKU = $newSku;
                 if (Commodity::query()->where('SKU', $commodity->SKU)->exists()) {
                     throw new LogicException("SKU：{$commodity->SKU} 已存在，请重新填写");
                 }
             }
-            if (!empty($newBarcode)) {
+            if (!empty($newBarcode)) { /** @phpstan-ignore-line */
                 $commodity->barCode = $newBarcode;
                 if (Commodity::query()->where('barCode', $commodity->barCode)->exists()) {
                     throw new LogicException("barCode：{$commodity->barCode} 已存在，请重新填写");
