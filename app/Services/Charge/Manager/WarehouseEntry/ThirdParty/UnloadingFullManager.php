@@ -2,6 +2,7 @@
 
 namespace App\Services\Charge\Manager\WarehouseEntry\ThirdParty;
 
+use App\Exceptions\LogicException;
 use App\Helper;
 use App\InboundOrder;
 use App\Services\Charge\ChargeItem;
@@ -21,8 +22,12 @@ class UnloadingFullManager extends ChargeManager
 
     public function __construct(InboundOrder $entry)
     {
-        $this->chargesMap = [
-            static::getChargeName('CHARGE_NAME_UNLOADING') => [
+        if (!in_array($entry->load_type, [InboundOrder::LOAD_TYPE_FLOOR, InboundOrder::LOAD_TYPE_PALLET])) {
+            throw new LogicException("整柜类型的入库单装载类型不能为 null");
+        }
+
+        $unloadingChargesMap = [
+            InboundOrder::LOAD_TYPE_FLOOR => [
                 '20GP' => Helper::getCurrencyData([
                     Warehouse::CURRENCY_USD => 300.00,
                     Warehouse::CURRENCY_CAD => 400.00,
@@ -40,6 +45,28 @@ class UnloadingFullManager extends ChargeManager
                     Warehouse::CURRENCY_CAD => 700.00,
                 ], $entry->currency),
             ],
+            InboundOrder::LOAD_TYPE_PALLET => [
+                '20GP' => Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => 150.00,
+                    Warehouse::CURRENCY_CAD => 400.00,
+                ], $entry->currency),
+                '40GP' => Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => 225.00,
+                    Warehouse::CURRENCY_CAD => 600.00,
+                ], $entry->currency),
+                '40HQ' => Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => 250.00,
+                    Warehouse::CURRENCY_CAD => 650.00,
+                ], $entry->currency),
+                '45HQ' => Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => 275.00,
+                    Warehouse::CURRENCY_CAD => 700.00,
+                ], $entry->currency),
+            ],
+        ];
+
+        $this->chargesMap = [
+            static::getChargeName('CHARGE_NAME_UNLOADING') => $unloadingChargesMap[$entry->load_type],
             static::getChargeName('CHARGE_NAME_LIVE_UNLOADING') => [
                 '20GP' => Helper::getCurrencyData([
                     Warehouse::CURRENCY_USD => 50.00,

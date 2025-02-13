@@ -32,6 +32,7 @@ class ThirdPartyUnloadingFullManagerTest extends FeatureTestCase
         foreach ($this->getChargeTestData('CHARGE_NAME_UNLOADING') as $item) {
             $entry = Mockery::mock(InboundOrder::class)->makePartial();
             $entry->container_standard = $item['container_standard'];
+            $entry->load_type = $item['load_type'];
             $entry->currency = $item['currency'];
             $manager = new UnloadingFullManager($entry);
             $chargeItem = $manager->getUnloadingCharge();
@@ -49,6 +50,7 @@ class ThirdPartyUnloadingFullManagerTest extends FeatureTestCase
             $entry = Mockery::mock(InboundOrder::class)->makePartial();
             $entry->container_standard = $item['container_standard'];
             $entry->has_live_unloading_charge = true;
+            $entry->load_type = $item['load_type'];
             $entry->currency = $item['currency'];
             $manager = new UnloadingFullManager($entry);
             $chargeItem = $manager->getLiveUnloadingCharge();
@@ -65,6 +67,7 @@ class ThirdPartyUnloadingFullManagerTest extends FeatureTestCase
         foreach ($this->getChargeTestData('CHARGE_NAME_UNLOADING_BOXES') as $item) {
             $entry = Mockery::mock(InboundOrder::class)->makePartial();
             $entry->container_standard = $item['container_standard'];
+            $entry->load_type = $item['load_type'];
             $entry->currency = $item['currency'];
             $entry->shouldReceive('boxes->count')->andReturn($item['count']);
             $manager = new UnloadingFullManager($entry);
@@ -86,6 +89,7 @@ class ThirdPartyUnloadingFullManagerTest extends FeatureTestCase
         foreach ($this->getChargeTestData('CHARGE_NAME_UNLOADING_SKUS') as $item) {
             $entry = Mockery::mock(InboundOrder::class)->makePartial();
             $entry->container_standard = $item['container_standard'];
+            $entry->load_type = $item['load_type'];
             $entry->currency = $item['currency'];
             $entry->shouldReceive('items->select->get->pluck->unique->count')->andReturn($item['count']);
             $manager = new UnloadingFullManager($entry);
