@@ -193,60 +193,45 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
     /**
      * @return void
      */
-    public function testStore()
+    public function testStoreSuccess()
     {
         $userId = 80000;
-        $warehouseId = 1;
         $commodity = factory(Commodity::class)->create([
             'user_id' => $userId
         ]);
-        $entry = factory(InboundOrder::class)->create([
-            'user_id' => $userId,
-            'warehouse_id' => $warehouseId,
-            'entryId' => $this->faker->word(),
-        ]);
-        $warehouseEntryBox = factory(InboundOrderBox::class)->create([
-            'entry_id' => $entry->id,
-        ]);
-        $warehouseEntryBoxItem = factory(InboundOrderBoxItem::class)->create([
-            'commodity_id' => $commodity->id,
-            'box_id' => $warehouseEntryBox->id,
-        ]);
-        $bodyList = array(
-            0 =>
-                array(
-                    'data' =>
-                        array(
-                            'isOfficialShipper' => false,
-                            'entryType' => 'express',
-                            'trackingNumber' => '00000000',
-                            'boxes' =>
-                                array(
-                                    0 =>
-                                        array(
-                                            'box_id' => $warehouseEntryBox->id,
-                                            'items' =>
-                                                array(
-                                                    0 =>
-                                                        array(
-                                                            'id' => $commodity->id,
-                                                            'count' => 1,
-                                                        ),
-                                                ),
-                                        ),
-                                ),
-                        ),
-                ),
-        );
-        foreach ($bodyList as $body) {
-            /**
-             * url = /home/warehouse-entries
-             * method = POST
-             * body = [{"data":{"isOfficialShipper":false,"entryType":"express","trackingNumber":"00000000","boxes":[{"box_id":1,"items":[{"id":"367491692334551040","count":1}]},{"box_id":2,"items":[{"id":"367491692334551040","count":1}]},{"box_id":3,"items":[{"id":"367491692334551040","count":1}]},{"box_id":4,"items":[{"id":"367491692334551040","count":1}]},{"box_id":5,"items":[{"id":"367491692334551040","count":1}]},{"box_id":6,"items":[{"id":"367491692334551040","count":1}]},{"box_id":7,"items":[{"id":"359961550552961024","count":1}]},{"box_id":8,"items":[{"id":"359961550552961024","count":1}]},{"box_id":9,"items":[{"id":"359961550552961024","count":1}]},{"box_id":10,"items":[{"id":"359961550552961024","count":1}]}]}}]
-             */
-            $response = $this->json('POST', 'home/warehouse-entries', $body);
-            $response->assertStatus(200);
-        }
+
+        $formData = [
+            'data' => [
+                'isOfficialShipper' => false,
+                'entryType' => 'express',
+                'trackingNumber' => '00000000',
+                'boxes' => [
+                    [
+                        'box_id' => 1,
+                        'items' => [
+                            [
+                                'id' => $commodity->id,
+                                'count' => 1,
+                            ],
+                        ],
+                    ],
+                ],
+            ]
+        ];
+
+
+        $response = $this->json('POST', 'home/warehouse-entries', $formData);
+        $response->assertStatus(200);
+
+        $this->assertEquals(1, InboundOrder::query()
+            ->where([
+                'user_id' => '80000',
+                'trackingNumber' => '00000000',
+                'entry_type' => 'express',
+                'is_official_shipper' => false,
+                'is_transport' => false,
+            ])
+            ->count());
     }
 
     /**
@@ -334,6 +319,10 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
              */
             $response = $this->json('PATCH', 'home/warehouse-entries/' . $entry->id, $body);
             $response->assertStatus(200);
+
+            $entry->refresh();
+            $this->assertEquals('1ZCC78500302010099', $entry->trackingNumber);
+            $this->assertEquals('温生海运，编号A-13箱，', $entry->remark);
         }
     }
 

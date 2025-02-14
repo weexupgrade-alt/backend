@@ -35,7 +35,7 @@ class UnpaidOrderJob implements ShouldQueue
      *
      * @var int
      */
-    public $tries = 2;
+    public $tries = 1; // 超时以后不重试，避免重复处理
 
     /**
      * The number of seconds to wait before retrying the job.
@@ -86,8 +86,8 @@ class UnpaidOrderJob implements ShouldQueue
         $total = count($this->ordersList);
 
         /** @var OutboundOrder $order */
-        // 每次处理 100 个，避免单任务超时，超过 100 个递归创建新任务
-        for ($i = 0; $i < 100 && !$this->ordersList->isEmpty(); $i++) {
+        // 每次处理 5 个，避免单任务超时，超过 5 个递归创建新任务
+        for ($i = 0; $i < 5 && !$this->ordersList->isEmpty(); $i++) {
             $order = $this->ordersList->shift();
             $orderInfo = ['order_id' => $order->orderId, 'order_index' => $i, 'remain_order_total' => $total];
             $this->writeLog('order start', ['order_info' => $orderInfo]);
@@ -132,6 +132,11 @@ class UnpaidOrderJob implements ShouldQueue
         $this->updateJobState();
 
         return 0;
+    }
+
+    public function retryUntil()
+    {
+        return now()->addSeconds(1800);
     }
 
     private function writeLog($action, $data = null)
@@ -181,7 +186,10 @@ class UnpaidOrderJob implements ShouldQueue
             // 用户受限
             if ($limited) {
                 $chunks = 0;
-                $jobStatus['limited'][] = $this->userId;
+                // 并发情况下，可能会存入多个，检查是否已经存在
+                if (!in_array($this->userId, $jobStatus['limited'])) {
+                    $jobStatus['limited'][] = $this->userId;
+                }
             } else {
                 $chunks = Redis::get($this->userKey);
                 if ($chunks > 0) {
