@@ -103,7 +103,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
      * User: Yan
      * DateTime: 2024/12/10
      * @return void
-     * @group v333
+     * @group v3
      * @group outbound
      * 查询出库单列表
      */
@@ -286,7 +286,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         $this->assertArrayHasKey('price_table', $order);
         $this->assertArrayHasKey('references', $order);
         $this->assertArrayHasKey('prices_table', $order);
-        $this->assertArrayHasKey('has_many_items', $order);
+        $this->assertArrayHasKey('items', $order);
         $this->assertArrayHasKey('actions', $order);
         $this->assertArrayHasKey('user', $order);
         $this->assertEquals($bulkOrder->orderId, $resData[0]['orderId']);
@@ -296,7 +296,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
      * User: Yan
      * DateTime: 2024/12/10
      * @return void
-     * @group v333
+     * @group v3
      * @group outbound
      * 查询出库单详情
      */
