@@ -103,7 +103,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
      * User: Yan
      * DateTime: 2024/12/10
      * @return void
-     * @group v3
+     * @group v333
      * @group outbound
      * 查询出库单列表
      */
@@ -266,6 +266,29 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         ]));
         $response->assertStatus(200);
         $resData = $response->json('data.data');
+        // 获取第一条订单数据
+        $order = $resData[0];
+        // 断言订单的基本结构
+        $this->assertArrayHasKey('id', $order);
+        $this->assertArrayHasKey('orderId', $order);
+        $this->assertArrayHasKey('shipping_channel_key', $order);
+        $this->assertArrayHasKey('tracking_no', $order);
+        $this->assertArrayHasKey('show_state', $order);
+        $this->assertArrayHasKey('width', $order);
+        $this->assertArrayHasKey('length', $order);
+        $this->assertArrayHasKey('height', $order);
+        $this->assertArrayHasKey('package_type', $order);
+        $this->assertArrayHasKey('entry_id', $order);
+        $this->assertArrayHasKey('state', $order);
+        $this->assertArrayHasKey('type', $order);
+        $this->assertArrayHasKey('user_id', $order);
+        $this->assertArrayHasKey('user', $order);
+        $this->assertArrayHasKey('price_table', $order);
+        $this->assertArrayHasKey('references', $order);
+        $this->assertArrayHasKey('prices_table', $order);
+        $this->assertArrayHasKey('has_many_items', $order);
+        $this->assertArrayHasKey('actions', $order);
+        $this->assertArrayHasKey('user', $order);
         $this->assertEquals($bulkOrder->orderId, $resData[0]['orderId']);
     }
 
@@ -273,7 +296,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
      * User: Yan
      * DateTime: 2024/12/10
      * @return void
-     * @group v3
+     * @group v333
      * @group outbound
      * 查询出库单详情
      */
@@ -351,6 +374,50 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             'erpName' => User::ERP_MABANG,
         ]);
         $response->assertStatus(200);
+        $data = $response->json();
+        // 确保返回的数据包含
+        $this->assertArrayHasKey('data', $data);
+        $this->assertArrayHasKey('meta', $data);
+        $this->assertArrayHasKey('order', $data['data']);
+        $order = $data['data']['order'];
+        // 断言订单结构的关键字段
+        $this->assertArrayHasKey('id', $order);
+        $this->assertArrayHasKey('orderId', $order);
+        $this->assertArrayHasKey('state', $order);
+        $this->assertArrayHasKey('user_id', $order);
+        $this->assertArrayHasKey('items', $order);
+        $this->assertArrayHasKey('ship_to', $order);
+        $this->assertArrayHasKey('user', $order);
+        // 确保 items 数组不为空
+        $this->assertIsArray($order['items']);
+        $this->assertNotEmpty($order['items']);
+        // 检查第一个 item 结构
+        $firstItem = $order['items'][0];
+        $this->assertArrayHasKey('id', $firstItem);
+        $this->assertArrayHasKey('count', $firstItem);
+        $this->assertArrayHasKey('commodity', $firstItem);
+        // 断言 commodity 结构
+        $commodity = $firstItem['commodity'];
+        $this->assertArrayHasKey('SKU', $commodity);
+        $this->assertArrayHasKey('declareEnglishName', $commodity);
+        $this->assertArrayHasKey('declareValue', $commodity);
+        $this->assertArrayHasKey('weight', $commodity);
+        $this->assertArrayHasKey('length', $commodity);
+        $this->assertArrayHasKey('width', $commodity);
+        $this->assertArrayHasKey('height', $commodity);
+        // 断言 ship_to 结构
+        $shipTo = $order['ship_to'];
+        $this->assertArrayHasKey('country', $shipTo);
+        $this->assertArrayHasKey('contact_name', $shipTo);
+        $this->assertArrayHasKey('city', $shipTo);
+        $this->assertArrayHasKey('state', $shipTo);
+        $this->assertArrayHasKey('postal_code', $shipTo);
+        // 断言 user 结构
+        $user = $order['user'];
+        $this->assertArrayHasKey('id', $user);
+        $this->assertArrayHasKey('username', $user);
+        $this->assertArrayHasKey('email', $user);
+        $this->assertArrayHasKey('balance', $user);
     }
 
     /**
