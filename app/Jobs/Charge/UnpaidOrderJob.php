@@ -8,6 +8,7 @@ use App\Helper;
 use App\OutboundOrder;
 use App\Services\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
+use App\Exceptions\LogicException;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -104,6 +105,10 @@ class UnpaidOrderJob implements ShouldQueue
             }
 
             try {
+                $order->refresh();
+                if ($order->state != 'uncharged') {
+                    throw new LogicException(" order state is not uncharged");
+                }
                 $order->runCharge();
             } catch (\Exception $e) {
                 $errMsg = $e->getMessage();
