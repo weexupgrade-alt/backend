@@ -68,7 +68,7 @@ class AddLoadTypeToInboundOrder20250214 extends Command
         InboundOrder::query()
             ->where('entry_type', InboundOrder::TYPE_FULL)
             ->whereNull('load_type')
-            ->chunkById(10, function ($inboundOrders) use ($save) {
+            ->chunkById(500, function ($inboundOrders) use ($save) {
                 foreach ($inboundOrders as $inboundOrder) {
                     $inboundOrder->load_type = InboundOrder::LOAD_TYPE_FLOOR;
                     $this->handelMsg('更新入库单：' . $inboundOrder->entryId . ' 的 load_type 为 floor');

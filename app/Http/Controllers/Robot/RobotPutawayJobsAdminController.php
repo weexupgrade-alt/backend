@@ -233,6 +233,7 @@ class RobotPutawayJobsAdminController extends Controller
         $sourceType = $request->input('source_type');
         $containerStandard = $request->input('container_standard');
         $hasLiveUnloadingCharge = $request->input('has_live_unloading_charge');
+        $loadType = $request->input('loadType', null);
         if (
             !in_array(
                 $sourceType,
@@ -247,10 +248,13 @@ class RobotPutawayJobsAdminController extends Controller
 
         /** @var StockTakeManager $managerClass */
         $managerClass = InboundOrderStocktake::getRobotStockTakeManager($sourceType);
+
+        // $commodities, $sourceType, $sourceId, $toteId, $containerStandard = null, $hasLiveUnloadingCharge = false, $loadType = null
+
         // 机器人部分参数
         $toteId = $request->input('tote_id');
         /** @var RobotWarehouseEntriesStockTakeManager|RobotBulkWarehouseEntriesNonTransportStockTakeManager $manager */
-        $manager = new $managerClass($commodities, $sourceType, $sourceId, $toteId, $containerStandard, $hasLiveUnloadingCharge);
+        $manager = new $managerClass($commodities, $sourceType, $sourceId, $toteId, $containerStandard, $hasLiveUnloadingCharge, $loadType);
         // 存储数据
         $manager->stockTake();
         return $this->response();
