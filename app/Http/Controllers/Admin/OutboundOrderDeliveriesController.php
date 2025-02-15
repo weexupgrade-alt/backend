@@ -6,6 +6,8 @@ use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\OutboundOrderDeliveriesController\AddressSaveRequest;
+use App\Http\Requests\Admin\OutboundOrderDeliveriesController\BatchUploadTrackingRequest;
 use App\OrderAddress;
 use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
@@ -19,26 +21,15 @@ class OutboundOrderDeliveriesController extends Controller
 /**
      * 批量更新订单箱子的 tracking
      * @param int $id 订单ID
-     * @param Request $request
+     * @param BatchUploadTrackingRequest $request
      * @return JsonResponse
      * @throws LogicException
      */
-    public function batchUploadTracking($id, Request $request)
+    public function batchUploadTracking($id, BatchUploadTrackingRequest $request)
     {
-        $order = OutboundOrder::find($id);
-        if (!$order) {
-            throw new LogicException('找不到订单');
-        }
-
-        // 如果是小包订单，直接抛出异常
-        if ($order->isSmallOrder()) {
-            throw new LogicException('小包订单不支持此操作');
-        }
+        $order = $request->input('order');
 
         $trackings = $request->input('tracking_numbers');
-        if (!$trackings) {
-            return $this->response([], 'Trackings不可留空', 400);
-        }
 
         $trackingList = explode(PHP_EOL, $trackings);
 
@@ -74,9 +65,10 @@ class OutboundOrderDeliveriesController extends Controller
         return $this->response();
     }
 
-    public function addressSave(Request $request, $id)
+    public function addressSave(AddressSaveRequest $request, $id)
     {
-        $order = BulkOutboundOrder::find($id);
+        /** @var BulkOutboundOrder $order */
+        $order = $request->input('order');
         $address = $request->all();
         $addressData['company_name'] = $address['company_name'];
         $addressData['country'] = $address['country'];

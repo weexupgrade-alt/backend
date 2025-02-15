@@ -16,10 +16,16 @@ use App\Http\Requests\Admin\BulkOutboundOrders\PrintPickListRequest;
 use App\Http\Requests\Admin\BulkOutboundOrders\PrintSubBoxListRequest;
 use App\Http\Requests\Admin\OutboundOrders\ParcelImgArchiveRequest;
 use App\Http\Requests\Admin\OutboundOrdersController\ChangeShippingChannelRequest;
+use App\Http\Requests\Admin\OutboundOrdersController\ChangeStateRequest;
+use App\Http\Requests\Admin\OutboundOrdersController\DestroyAddtionPriceRequest;
 use App\Http\Requests\Admin\OutboundOrdersController\EditRequest;
+use App\Http\Requests\Admin\OutboundOrdersController\GetLabelRequest;
+use App\Http\Requests\Admin\OutboundOrdersController\GetLabelsRequest;
 use App\Http\Requests\Admin\OutboundOrdersController\IndexRequest;
 use App\Http\Requests\Admin\OutboundOrdersController\SearchRequest;
 use App\Http\Requests\Admin\OutboundOrdersController\ShowRequest;
+use App\Http\Requests\Admin\OutboundOrdersController\StoreAddtionPriceRequest;
+use App\Http\Requests\Admin\OutboundOrdersController\SubBoxRequest;
 use App\Jobs\Kafka\AdminBulkOutboundOrderGetLabels;
 use App\Jobs\Kafka\AdminBulkOutboundOrderPrintLabels;
 use App\Jobs\Temu\BulkOrderDeleteStatus;
@@ -877,7 +883,7 @@ class OutboundOrdersController extends BaseController
         return $this->response();
     }
 
-    public function getLabel($id, Request $request)
+    public function getLabel($id, GetLabelRequest $request)
     {
         $order = $this->getOneOrder($id);
 
@@ -892,7 +898,7 @@ class OutboundOrdersController extends BaseController
         return $this->response();
     }
 
-    public function subBox($id)
+    public function subBox($id, SubBoxRequest $request)
     {
         $order = $this->getOneOrder($id);
 
@@ -913,7 +919,7 @@ class OutboundOrdersController extends BaseController
         return $this->response(['redirect' => url('admin.outbound-orders.index')], '分箱成功');
     }
 
-    public function changeState($id, Request $request)
+    public function changeState($id, ChangeStateRequest $request)
     {
         $order = $this->getOneOrder($id);
         $message = null;
@@ -1076,7 +1082,7 @@ class OutboundOrdersController extends BaseController
      * @return Response
      * @throws LogicException
      */
-    public function getLabels($id)
+    public function getLabels($id, GetLabelsRequest $request)
     {
         return $this->getLabelsByKafka($id);
     }
@@ -1305,9 +1311,10 @@ class OutboundOrdersController extends BaseController
         return $this->response($lastPrintedAt);
     }
 
-    public function storeAddtionPrice($id, Request $request)
+    public function storeAddtionPrice($id, StoreAddtionPriceRequest $request)
     {
-        $order = BulkOutboundOrder::find($id);
+        /** @var BulkOutboundOrder $order */
+        $order = $request->input('order');
 
         $chargeName = $request->input('charge_name');
         $addtionName = $request->input('name');
@@ -1319,7 +1326,7 @@ class OutboundOrdersController extends BaseController
         return $this->response();
     }
 
-    public function destroyAddtionPrice($id, Request $request)
+    public function destroyAddtionPrice($id, DestroyAddtionPriceRequest $request)
     {
         $order = BulkOutboundOrder::find($id);
 
@@ -1374,7 +1381,7 @@ class OutboundOrdersController extends BaseController
         } else {
             // 非转运订单
             $pickLists = [];
-            foreach ($order->items as $orderItem) {
+            foreach ($order->items as $orderItem) {  /** @phpstan-ignore-line */
                 // 读出下架方案，并按照储位合并
                 $backLogs = WarehouseStorageCommodityBacklog::with('commodity')->where([
                     'source_id' => $order->id,
