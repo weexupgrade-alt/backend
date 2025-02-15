@@ -376,12 +376,8 @@ class Kernel extends ConsoleKernel
         // 异步任务轮询更新
         $schedule->command('sys:backend-task-poll-and-update-tasks')->everyFiveMinutes()->withoutOverlapping(30);
 
-        // 未扣费订单定期扣费
-        $schedule->command(UnpaidOrderSchedules::class)->dailyAt(UnpaidOrderSchedules::$time)->onOneServer();
-
-        // 未扣费订单定期扣费 北京时间9点执行一次，防止用户面板出账后给用户解禁
-        $schedule->command(UnpaidOrderSchedules::class)->dailyAt('09:00')->onOneServer();
-
+        // 未扣费订单定期扣费 北京时间 9点, 11点，13点，15点各执行一次，防止用户面板出账后给用户解禁
+        $schedule->command(UnpaidOrderSchedules::class)->cron('0 9,11,13,15 * * *')->withoutOverlapping()->onOneServer();
 
         $schedule->command(InventoryCheck::class)->dailyAt('08:10');
         $schedule->command(InventoryCheck2::class)->dailyAt('08:20');
