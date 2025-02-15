@@ -5,6 +5,9 @@ namespace App\Http\Controllers\Home;
 use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\Http\Requests\Home\OutboundOrderDeliveriesController\AddressSaveRequest;
+use App\Http\Requests\Home\OutboundOrderDeliveriesController\BatchUploadTrackingRequest;
+use App\Http\Requests\Home\OutboundOrderDeliveriesController\UpdateSlipRequest;
 use App\OrderAddress;
 use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
@@ -38,7 +41,7 @@ class OutboundOrderDeliveriesController extends BaseController
 //        ]);
     }
 
-    public function batchUploadTracking(Request $request, $id)
+    public function batchUploadTracking(BatchUploadTrackingRequest $request, $id)
     {
         $order = OutboundOrder::find($id);
         if (!$order) {
@@ -51,10 +54,6 @@ class OutboundOrderDeliveriesController extends BaseController
         }
 
         $trackings = $request->input('tracking_numbers');
-
-        if (!$trackings) {
-            return $this->response([], 'Trackings不可留空', 400);
-        }
 
         $trackingList = explode(PHP_EOL, $trackings);
 
@@ -100,7 +99,7 @@ class OutboundOrderDeliveriesController extends BaseController
 //        ]);
     }
 
-    public function addressSave(Request $request, $id)
+    public function addressSave(AddressSaveRequest $request, $id)
     {
         $order = BulkOutboundOrder::find($id);
         if (!$order) {
@@ -125,11 +124,11 @@ class OutboundOrderDeliveriesController extends BaseController
     /**
      * 更新订单的箱唛等信息
      * @param int $id 订单ID
-     * @param Request $request
+     * @param UpdateSlipRequest $request
      * @return JsonResponse
      * @throws LogicException
      */
-    public function updateSlip($id, Request $request)
+    public function updateSlip($id, UpdateSlipRequest $request)
     {
         /** @var OutboundOrder|null $order */
         $order = OutboundOrder::find($id);

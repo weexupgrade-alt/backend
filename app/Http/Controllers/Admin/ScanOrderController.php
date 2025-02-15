@@ -9,7 +9,12 @@ use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
 use App\Helper;
+use App\Http\Requests\Admin\ScanOrderController\ApplyPackingMaterialRequest;
+use App\Http\Requests\Admin\ScanOrderController\BatchChargeRequest;
+use App\Http\Requests\Admin\ScanOrderController\ChargeRequest;
+use App\Http\Requests\Admin\ScanOrderController\RevertRequest;
 use App\Http\Requests\Admin\ScanOrderController\UnchargedOrdersRequest;
+use App\Http\Requests\Admin\ScanOrderController\UpdateRequest;
 use App\Models\RobotOrderJobTask;
 use App\OutboundOrder;
 use App\PackingMaterial;
@@ -59,7 +64,7 @@ class ScanOrderController extends BaseController
         return $this->response($orders);
     }
 
-    public function batchCharge(Request $request)
+    public function batchCharge(BatchChargeRequest $request)
     {
         $ids = $request->json('ids');
 
@@ -107,7 +112,7 @@ class ScanOrderController extends BaseController
     }
 
 
-    public function update($id, Request $request)
+    public function update($id, UpdateRequest $request)
     {
         // 不分类型查询出库单
         $order = $this->getOneOrder($id);
@@ -148,18 +153,6 @@ class ScanOrderController extends BaseController
         } else {
             /** @var OutboundOrder $order */
             $order = $order;
-            // 小包出库单
-            $request->validate([
-                'actual_weight' => 'required|numeric|gt:0', //必填
-                'actual_length' => 'nullable|numeric|gt:0', //选填
-                'actual_width' => 'nullable|numeric|gt:0', //选填
-                'actual_height' => 'nullable|numeric|gt:0', //选填
-            ], [], [
-                'actual_weight' => '出库重量',
-                'actual_length' => '出库长度',
-                'actual_width' => '出库宽度',
-                'actual_height' => '出库高度'
-            ]);
 
             //检查商品重量是否匹配渠道要求
             $actualWeight = $request->json('actual_weight');
@@ -273,7 +266,7 @@ class ScanOrderController extends BaseController
         ]);
     }
 
-    public function applyPackingMaterial($id, Request $request)
+    public function applyPackingMaterial($id, ApplyPackingMaterialRequest $request)
     {
         $materialId = $request->json('material_id');
         $material   = PackingMaterial::find($materialId);
@@ -296,7 +289,7 @@ class ScanOrderController extends BaseController
     }
 
 
-    public function charge($id)
+    public function charge($id, ChargeRequest $request)
     {
         $order = $this->getOneOrder($id);
 
@@ -319,7 +312,7 @@ class ScanOrderController extends BaseController
         return $this->response([], '添加待扣费队列成功');
     }
 
-    public function revert($id, Request $request)
+    public function revert($id, RevertRequest $request)
     {
         // 不分类型查询出库单
         $order = $this->getOneOrder($id);

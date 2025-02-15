@@ -15,6 +15,7 @@ class OutboundOrderDeliveriesControllerTest extends FeatureTestCase
 
 
     /**
+     * @group outbound-validation
      * @return void
      */
     public function testUpdateSlip()
@@ -129,7 +130,68 @@ class OutboundOrderDeliveriesControllerTest extends FeatureTestCase
     }
 
     /**
+     * 更新配送单 - 显性校验测试
+     * @group outbound-validation
+     */
+    public function testUpdateSlipRequestValidation()
+    {
+        $this->hostUserLoginBefore();
+        // 测试无效的 `id` - 非整数
+        $response = $this->json('PATCH', route('home.outbound-order-deliveries.update-slip', [
+            'id' => 'invalid-id',  // 非整数
+            'shipping_channel_key' => 'FedEx',
+            'packing_slip_url' => '/slip.pdf',
+            'bill_of_landing' => '/bill.pdf',
+            'custom_channel' => 1,
+        ]));
+        $response->assertStatus(400)
+            ->assertJson([
+                'message' => 'id 必须是个整数',
+            ]);
+
+        // 测试 `id` 小于 1
+        $response = $this->json('PATCH', route('home.outbound-order-deliveries.update-slip', [
+            'id' => 0,  // 小于 1
+            'shipping_channel_key' => 'FedEx',
+            'packing_slip_url' => '/slip.pdf',
+            'bill_of_landing' => '/bill.pdf',
+            'custom_channel' => 1,
+        ]));
+        $response->assertStatus(400)
+            ->assertJson([
+                'message' => 'id 的最小长度为 1 位',
+            ]);
+
+        // 测试 `shipping_channel_key` 长度超出限制
+        $response = $this->json('PATCH', route('home.outbound-order-deliveries.update-slip', [
+            'id' => 123,
+            'shipping_channel_key' => str_repeat('a', 256),  // 长度超过 255
+            'packing_slip_url' => '/slip.pdf',
+            'bill_of_landing' => '/bill.pdf',
+            'custom_channel' => 1,
+        ]));
+        $response->assertStatus(400)
+            ->assertJson([
+                'message' => 'shipping channel key 的最大长度为 255 字符',
+            ]);
+
+        // 测试 `custom_channel` 非 0 或 1
+        $response = $this->json('PATCH', route('home.outbound-order-deliveries.update-slip', [
+            'id' => 123,
+            'shipping_channel_key' => 'FedEx',
+            'packing_slip_url' => '/slip.pdf',
+            'bill_of_landing' => '/bill.pdf',
+            'custom_channel' => 3,  // 非 0 或 1
+        ]));
+        $response->assertStatus(400)
+            ->assertJson([
+                'message' => '选定的 custom channel 是无效的',
+            ]);
+    }
+
+    /**
      * @return void
+     * @group outbound-validation
      */
     public function testAddressSaveSuccess()
     {
@@ -148,6 +210,47 @@ class OutboundOrderDeliveriesControllerTest extends FeatureTestCase
             'street3' => null,
         ]);
         $response->assertStatus(200);
+    }
+
+    /**
+     * 地址保存请求 - 显性校验测试
+     * @group outbound-validation
+     */
+    public function testAddressSaveRequestValidation()
+    {
+        $this->hostUserLoginBefore();
+
+        // 3. 测试 `id` 小于 1
+        $response = $this->json('POST', route('home.outbound-order-delivery.address-save', [
+            'id' => 0,  // 小于 1
+            'company_name' => 'Company ABC',
+            'country' => 'Country XYZ',
+            'state' => 'State ABC',
+            'street1' => '123 Street Name',
+            'street2' => 'Suite 101',
+            'street3' => 'Floor 2',
+            'postal_code' => '12345',
+        ]));
+        $response->assertStatus(400)
+            ->assertJson([
+                'message' => 'id 的最小长度为 1 位',
+            ]);
+
+        // 4. 测试 `company_name` 字段长度超出限制
+        $response = $this->json('POST', route('home.outbound-order-delivery.address-save', [
+            'id' => 123,
+            'company_name' => str_repeat('a', 256),  // 长度超过 255
+            'country' => 'Country XYZ',
+            'state' => 'State ABC',
+            'street1' => '123 Street Name',
+            'street2' => 'Suite 101',
+            'street3' => 'Floor 2',
+            'postal_code' => '12345',
+        ]));
+        $response->assertStatus(400)
+            ->assertJson([
+                'message' => 'company name 的最大长度为 255 字符',
+            ]);
     }
 
     public function testAddressSaveNotFound()
@@ -173,6 +276,7 @@ class OutboundOrderDeliveriesControllerTest extends FeatureTestCase
 
     /**
      * @return void
+     * @group outbound-validation
      */
     public function testBatchUploadTracking()
     {
@@ -204,5 +308,33 @@ class OutboundOrderDeliveriesControllerTest extends FeatureTestCase
             $response = $this->json('PATCH', 'home/outbound-order-deliveries/' . $bulkOutboundOrder->id . '/batch-upload-tracking', $body);
             $response->assertStatus(200);
         }
+    }
+
+    /**
+     * 校验 BatchUploadTracking 显性校验
+     * @group outbound-validation
+     */
+    public function testBatchUploadTrackingRequestValidation()
+    {
+        $this->hostUserLoginBefore();
+        // 测试无效的 `id` - 非整数
+        $response = $this->json('PATCH', route('home.outbound-order-deliveries.batch-upload-tracking', [
+            'id' => 'invalid-id',  // 非整数
+            'tracking_numbers' => '1ZR726A70344019508',
+        ]));
+        $response->assertStatus(400)
+            ->assertJson([
+                'message' => 'id 必须是整数',
+            ]);
+
+        // 测试 `id` 小于 1
+        $response = $this->json('PATCH', route('home.outbound-order-deliveries.batch-upload-tracking', [
+            'id' => 0,  // 小于 1
+            'tracking_numbers' => '1ZR726A70344019508',
+        ]));
+        $response->assertStatus(400)
+            ->assertJson([
+                'message' => 'id 最小值为 1',
+            ]);
     }
 }
