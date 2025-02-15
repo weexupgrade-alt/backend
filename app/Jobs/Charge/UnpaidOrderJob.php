@@ -205,7 +205,7 @@ class UnpaidOrderJob implements ShouldQueue
                 }
             }
 
-            if ($chunks <= 0) {
+            if ($chunks <= 0 && !in_array($this->userId, $jobStatus['finished'])) {
                 Redis::del($this->userKey);
                 $jobStatus['finished'][] = $this->userId;
                 Redis::set($key, json_encode($jobStatus));
