@@ -4,19 +4,20 @@ namespace App\Http\Controllers\Home;
 
 use App\Commodity;
 use App\Http\Controllers\Admin\BaseController;
+use App\Http\Requests\Home\WarehouseStorageTaskController\IndexRequest;
 use App\Models\WarehouseStorageTask;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class WarehouseStorageTaskController extends BaseController
 {
-    public function index()
+    public function index(IndexRequest $request)
     {
-        $sourceType = request('source_type', null);
-        $status = request('status', null);
-        $warehouseId = request('warehouseId', Commodity::currentWarehouse());
-        $barCode = request('barCode', null);
-        $queryDateRange = request('queryDateRange');
+        $sourceType = $request->input('source_type', null);
+        $status = $request->input('status', null);
+        $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
+        $barCode = $request->input('barCode', null);
+        $queryDateRange = $request->input('queryDateRange');
 
         $query = WarehouseStorageTask::query()
             ->where('user_id', \auth()->id()); // 只读取这个用户创建的任务

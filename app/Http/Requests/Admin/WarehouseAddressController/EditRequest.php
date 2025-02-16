@@ -15,7 +15,6 @@ class EditRequest extends FormRequest
                 'integer',
                 'min:1',
                 'bail',
-                new SnowflakeId('warehouse_address'),
             ]
         ];
     }

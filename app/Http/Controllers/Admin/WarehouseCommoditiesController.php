@@ -6,6 +6,7 @@ use App\Commodity;
 use App\Http\Controllers\Traits\WarehouseCommoditiesTrait;
 use App\Http\Requests\Admin\WarehouseCommoditiesController\BatchRequest;
 use App\Http\Requests\Admin\WarehouseCommoditiesController\IndexRequest;
+use App\Http\Requests\Admin\WarehouseCommoditiesController\UpdateContainerRequest;
 use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\Warehouse;
 use App\WarehouseStorage;
@@ -97,11 +98,8 @@ class WarehouseCommoditiesController extends BaseController
      * @param $id
      * 修改储位信息，供修改最大容量使用
      */
-    public function updateContainer(Request $request, $id)
+    public function updateContainer(UpdateContainerRequest $request, $id)
     {
-        $this->validate($request, [
-            'maxcount' => 'required|integer',
-        ]);
         /** @var WarehouseStorage|null $container */
         $container = WarehouseStorage::query()
             ->find($id);

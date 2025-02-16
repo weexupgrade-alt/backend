@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Commodity;
 use App\Helper;
 use App\Http\Requests\Admin\ScatteredPutAwayController\IndexRequest;
+use App\Http\Requests\Admin\ScatteredPutAwayController\ShelvesRequest;
 use App\Services\Inventory\Manager\ScatteredShelvesManager;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\WarehouseStorage;
@@ -51,19 +52,10 @@ class ScatteredPutAwayController extends BaseController
     /**
      * 零星上架
      */
-    public function shelves(Request $request)
+    public function shelves(ShelvesRequest $request)
     {
         $res = '';
-        // 验证上架数据
-        Validator::make(
-            $request->all(),
-            StorageManager::validateShelvesArray(),
-            StorageManager::validateShelvesErrorMessageArray()
-        )->validate();
         $shelvesData = $request->input('shelves_data', null);
-        if (empty($shelvesData) || !is_array($shelvesData)) {
-            return $this->response([], '上架数据不存在，或者格式错误', 400);
-        }
         $warehouseId = $request->inputValueEmptyDefault('warehouse_id', Commodity::currentWarehouse());
         // 执行上架操作之前，锁定准备上架的这批储位
         $storageNumberList = collect($shelvesData)->pluck('storage_area', 'container_id')->toArray();
