@@ -124,7 +124,7 @@ class CheckCurrencyConsistenceCommand extends \Illuminate\Console\Command
         OutboundOrder::query()
             ->whereBetween('updated_at', [$startAt, $endAt])
             ->where('state', OutboundOrder::STATE_FINISHED)
-            ->where('created_at', '>=', '2023-01-01 00:00:00')
+            ->where('created_at', '>=', '2025-01-01 00:00:00')
             ->chunkById($this->dataCountNum, function ($rows) {
                 $orderIds = [];
                 foreach ($rows as $row) {
