@@ -34,7 +34,7 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
     public function __construct($box, $channel)
     {
         $this->box = $box;
-        $this->order = $box->order;
+        $this->order = $box->order()->withTrashed()->first();
 
         $this->channel = $channel;
 

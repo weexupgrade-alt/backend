@@ -163,7 +163,11 @@ class BulkOutboundOrderManagerTest extends FeatureTestCase
             $order->custom_channel = $item['is_custom'];
             $order->shipping_channel_key = $item['shipping_channel_key'];
             $order->shipTo = $address;
-            $box->order = $order;
+            $orderRelation = Mockery::mock('Illuminate\Database\Eloquent\Relations\BelongsTo');
+            $box->shouldReceive('order')->andReturn($orderRelation);
+            $orderRelation->shouldReceive('withTrashed')->andReturnSelf();
+            $orderRelation->shouldReceive('first')->andReturn($order);
+
             $order->boxes = array_fill(0, $item['boxes_count'], $box);
 
             $box->shouldReceive('calculateBoxTotalWeight')->andReturn($item['weight']);
@@ -217,7 +221,10 @@ class BulkOutboundOrderManagerTest extends FeatureTestCase
             $order->custom_channel = $item['is_custom'];
             $order->shipping_channel_key = $item['shipping_channel_key'];
             $order->shipTo = $address;
-            $box->order = $order;
+            $orderRelation = Mockery::mock('Illuminate\Database\Eloquent\Relations\BelongsTo');
+            $box->shouldReceive('order')->andReturn($orderRelation);
+            $orderRelation->shouldReceive('withTrashed')->andReturnSelf();
+            $orderRelation->shouldReceive('first')->andReturn($order);
             $order->boxes = array_fill(0, $item['boxes_count'], $box);
 
             $box->shouldReceive('calculateBoxTotalWeight')->andReturn($item['weight']);
@@ -271,7 +278,10 @@ class BulkOutboundOrderManagerTest extends FeatureTestCase
             $order->custom_channel = $item['is_custom'];
             $order->shipping_channel_key = $item['shipping_channel_key'];
             $order->shipTo = $address;
-            $box->order = $order;
+            $orderRelation = Mockery::mock('Illuminate\Database\Eloquent\Relations\BelongsTo');
+            $box->shouldReceive('order')->andReturn($orderRelation);
+            $orderRelation->shouldReceive('withTrashed')->andReturnSelf();
+            $orderRelation->shouldReceive('first')->andReturn($order);
             $order->boxes = array_fill(0, $item['boxes_count'], $box);
 
             $box->shouldReceive('calculateBoxTotalWeight')->andReturn($item['weight']);
@@ -311,7 +321,10 @@ class BulkOutboundOrderManagerTest extends FeatureTestCase
             $order->custom_channel = boolval($item['is_custom']);
             $order->shipping_channel_key = $item['shipping_channel_key'];
             $order->shipTo = $address;
-            $box->order = $order;
+            $orderRelation = Mockery::mock('Illuminate\Database\Eloquent\Relations\BelongsTo');
+            $box->shouldReceive('order')->andReturn($orderRelation);
+            $orderRelation->shouldReceive('withTrashed')->andReturnSelf();
+            $orderRelation->shouldReceive('first')->andReturn($order);
             $order->boxes = array_fill(0, $item['boxes_count'], $box);
             $manager->chargeable = $order;
             $charge = $manager->getRemotePrice();
