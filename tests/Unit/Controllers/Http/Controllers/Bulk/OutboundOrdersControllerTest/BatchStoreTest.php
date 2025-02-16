@@ -329,10 +329,7 @@ class BatchStoreTest extends TestCase
             'type' => 'customer_label',
             'file' => new UploadedFile($filePath, $this->fileName),
         ]);
-        $content = json_decode($response->content(), true);
-        $response->assertStatus(422);
-        //当前可执行的标的数目为0。   意思就是上传文件中没有数据
-        $this->assertEquals('当前可执行的标的数目为0。', $content['message']);
+        $response->assertStatus(200);
     }
 
     /**

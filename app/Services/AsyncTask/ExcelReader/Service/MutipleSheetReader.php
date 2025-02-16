@@ -4,9 +4,10 @@ namespace App\Services\AsyncTask\ExcelReader\Service;
 
 use Illuminate\Support\Facades\Log;
 use Maatwebsite\Excel\Concerns\SkipsUnknownSheets;
+use Maatwebsite\Excel\Concerns\WithLimit;
 use Maatwebsite\Excel\Concerns\WithMultipleSheets;
 
-class MutipleSheetReader implements WithMultipleSheets, SkipsUnknownSheets
+class MutipleSheetReader implements WithMultipleSheets, SkipsUnknownSheets, WithLimit
 {
     private $importer;
 
@@ -25,5 +26,10 @@ class MutipleSheetReader implements WithMultipleSheets, SkipsUnknownSheets
     public function onUnknownSheet($sheetName)
     {
         Log::info('Sheet ' . $sheetName . ' skipped...');
+    }
+
+    public function limit(): int
+    {
+        return 100000; // 限制最多读取 100000 行
     }
 }
