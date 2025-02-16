@@ -51,7 +51,7 @@ return [
         'use_remote_zone' => 'true',
         'remote_extra_table' => 'osm_zone',
         'remote_extra_price' => [
-            'default' => 1.75,
+            'default' => 1.25,
         ],
         'use_warehouse_zone' => 'true',
         'label_watermark_params' => $watermarkParams,
@@ -95,7 +95,7 @@ return [
         'use_remote_zone' => 'true',
         'remote_extra_table' => 'osm_zone',
         'remote_extra_price' => [
-            'default' => 1.75,
+            'default' => 1.25,
         ],
         'use_warehouse_zone' => 'true',
         'label_watermark_params' => $watermarkParams,
