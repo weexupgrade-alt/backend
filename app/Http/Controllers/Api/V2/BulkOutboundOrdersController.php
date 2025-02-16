@@ -230,7 +230,7 @@ class BulkOutboundOrdersController extends ApiController
                 $order->order_type = BulkOutboundOrder::sourceToType($order->source);
                 $order->save();
 
-                if (count($boxes) > 1){
+                if (count($boxes) > 1) {
                     throw new LogicException('只支持一个箱子');
                 }
 
@@ -292,7 +292,7 @@ class BulkOutboundOrdersController extends ApiController
                 $order->order_type = $type;
                 $order->save();
 
-                if (count($boxes) > 1){
+                if (count($boxes) > 1) {
                     throw new LogicException('只支持一个箱子');
                 }
                 $order->createCustomerLabelOrderFromData($boxes[0], null, $formData ? $formData['reference_1'] : null);

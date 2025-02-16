@@ -286,7 +286,8 @@ class OutboundOrdersController extends BaseController
                     ->orWhereIn('reference_2', $queryRefNos)
                     ->pluck('id')
                     ->toArray(),
-                $idIn);
+                $idIn
+            );
             $useIdIn = true;
 
             $removeTime = true;
@@ -338,7 +339,7 @@ class OutboundOrdersController extends BaseController
                 $subQuery->selectRaw('1')
                     ->from(DB::raw('(VALUES ' . implode(',', array_map(function ($id) {
                             return "($id)";
-                        }, $idIn)) . ') AS t(id)'))
+                    }, $idIn)) . ') AS t(id)'))
                     ->whereColumn('t.id', 'outbound_orders.id');
             });
         });
@@ -409,7 +410,7 @@ class OutboundOrdersController extends BaseController
                     'res' => $res,
                     'taskName' => $dataRedis['exportName'],
                     'id' => $makeData->getModelId()]);
-            } catch (LogicException|Exception $e) {
+            } catch (LogicException | Exception $e) {
                 $message = $e->getMessage();
                 $traceText = $e->getTraceAsString();
                 Feishu::sendNotifyText(
@@ -446,7 +447,8 @@ class OutboundOrdersController extends BaseController
 
             $references = [];
             $references[] = ["reference_1" => $order->reference_1, "reference_2" => $order->reference_2];
-            $order->has_custom_channel = $order->isCustomChannel();;
+            $order->has_custom_channel = $order->isCustomChannel();
+            ;
             $order->references = $references;
         }
         $pagination->setCollection($orders);
@@ -1289,7 +1291,7 @@ class OutboundOrdersController extends BaseController
                     throw new LogicException('请确认所有箱子tracking已上传');
                 }
             }
-        } catch (UserStatementException|LogicException|Exception $e) {
+        } catch (UserStatementException | LogicException | Exception $e) {
             return $this->response([], $e->getMessage(), 400);
         }
 
@@ -1462,7 +1464,7 @@ class OutboundOrdersController extends BaseController
                 'res' => $res,
                 'taskName' => $dataRedis['exportName'],
                 'id' => $makeData->getModelId()]);
-        } catch (LogicException|Exception $e) {
+        } catch (LogicException | Exception $e) {
             $message = $e->getMessage();
             $traceText = $e->getTraceAsString();
             Feishu::sendNotifyText(
@@ -1492,5 +1494,4 @@ class OutboundOrdersController extends BaseController
         Header("Content-Disposition: attachment; filename=" . $file_basename);
         echo fread($file, $file_filesize);
     }
-
 }

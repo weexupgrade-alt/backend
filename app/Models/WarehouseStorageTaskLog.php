@@ -30,6 +30,9 @@ class WarehouseStorageTaskLog extends Model implements Auditable
         ];
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
+     */
     public function task()
     {
         return $this->belongsTo(WarehouseStorageTask::class, 'task_id', 'id');

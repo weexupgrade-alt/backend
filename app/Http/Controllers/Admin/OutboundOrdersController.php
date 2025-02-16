@@ -1064,7 +1064,7 @@ class OutboundOrdersController extends BaseController
     /**
      * @desc 打印运单|平台自提直连|ups承运
      * @param $id
-     * @return Response
+     * @return JsonResponse
      * @throws LogicException
      */
     public function getLabels($id)

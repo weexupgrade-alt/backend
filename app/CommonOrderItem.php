@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Model;
  *  也是为真正合并阶段做准备
  * @property int $orderable_id
  * @property int $commodity_id
+ * @property Commodity $commodity
  */
 class CommonOrderItem extends Model
 {
@@ -45,7 +46,6 @@ class CommonOrderItem extends Model
 
         self::saved(function (CommonOrderItem $model) {
             // 检测一下创建的订单，产品SKU barcode 字符数量是否正常
-            /** @phpstan-ignore-line */
             $commodity = $model->commodity;
             $sku = $commodity->SKU;
             $barcode = $commodity->barCode;

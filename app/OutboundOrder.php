@@ -1385,7 +1385,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     public function shipToAddress()
     {
-        if ($this->shipTo){
+        if ($this->shipTo) {
             return $this->shipTo;
         }
         // @whj-notice ，由于地址和订单，是多态关联的关系，这里如果是用 OutboundOrder::class 来读取地址，
@@ -2118,7 +2118,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                         return $value->tracking_no;
                     }
                 );
-                if ($bool){
+                if ($bool) {
                     return true;
                 }
             }

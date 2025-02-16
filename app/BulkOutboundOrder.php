@@ -404,18 +404,18 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
     public function canDeleteNoPrint()
     {
         return in_array(
-                $this->order_type,
-                [
+            $this->order_type,
+            [
                     static::TYPE_BILL_TO_THIRD,
                     static::TYPE_CUSTOMER_LABEL
                 ]
-            ) && empty($this->last_printed_at) && in_array(
-                $this->state,
-                [
+        ) && empty($this->last_printed_at) && in_array(
+            $this->state,
+            [
                     static::STATE_DRAFT,
                     static::STATE_SORTED,
                 ]
-            );
+        );
     }
 
     public function canAdminDelete()
@@ -791,5 +791,4 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
 
         return $volume;
     }
-
 }
