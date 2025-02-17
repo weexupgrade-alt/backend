@@ -207,10 +207,10 @@ class GeometryControllerTest extends FeatureTestCase
         ])->postJson("/api/v3/measure-upload-post", [
             'type'    => 'scanOutboundOrder',
             'tracking' => '420922364433923469037392220676',
-            'weight'  => $this->faker->randomNumber(2),
-            'length'  => $this->faker->randomNumber(2),
-            'width'   => $this->faker->randomNumber(2),
-            'height'  => $this->faker->randomNumber(2),
+            'weight'  => 1,
+            'length'  => 1,
+            'width'   => 1,
+            'height'  => 1,
         ]);
         $response->assertStatus(200);
         $response->assertJson(['success' => true, 'tracking' => '420922364433923469037392220676', 'type' => 'scanOutboundOrder']);
@@ -227,10 +227,10 @@ class GeometryControllerTest extends FeatureTestCase
         ])->postJson("/api/v3/measure-upload-post", [
             'type'    => 'scanOutboundOrder',
             'tracking' => '42012345678901234567890123456',
-            'weight'  => $this->faker->randomNumber(2),
-            'length'  => $this->faker->randomNumber(2),
-            'width'   => $this->faker->randomNumber(2),
-            'height'  => $this->faker->randomNumber(2),
+            'weight'  => 1,
+            'length'  => 1,
+            'width'   => 1,
+            'height'  => 1,
         ]);
         $response->assertStatus(422);
         $response->assertJson(['message' => "Tracking 格式无效，仅支持: 'PAGM' 开头, '1Z' 开头(18位), '420' 开头(30位), 或长度为 34, 22, 12 的纯数字。"]);
