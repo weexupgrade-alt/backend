@@ -279,6 +279,7 @@ return [
         'tracking_url' => $trackingUrl,
         'outbound_channel' => true,
         'return_channel' => false,
+        'disabled' => true,
     ],
     'UPS_Mail_Innovations_Return' => [
         'name' => 'UPS Mail Innovations Return',
