@@ -2,7 +2,10 @@
 
 namespace App;
 
+use App\Exceptions\ChargeException;
+use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
+use App\Exceptions\UserStatementException;
 use App\Http\Controllers\Admin\ScanOrderController;
 use App\Interfaces\PrintAble;
 use App\Jobs\Kafka\OutboundOrderLabelImageToPdf;
@@ -3442,7 +3445,15 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 RobotOrderJobTask::orderOutbound($order->id, OutboundOrder::class);
 
                 // 状态从 待测量 -> 未扣费 且 抛入扣费队列
-                (new ScanOrderController())->charge($order->id);
+                // 大宗出库单
+                try {
+                    $order->charge();
+                } catch (ChargeException | UserStatementException | InventoryException | LogicException $e) {
+                    if ($order->canRunEvent('deduce_failed')) {
+                        $order->runEvent('deduce_failed');
+                    }
+                    throw new LogicException($e->getMessage() . '，订单已进入未扣费状态。');
+                }
             }
         });
 
