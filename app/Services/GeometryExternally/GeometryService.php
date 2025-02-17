@@ -63,7 +63,7 @@ class GeometryService
             throw new LogicException('订单不存在');
         }
         // 非待测量的状态不允许扫描
-        if ($orderInfo->status != OutboundOrder::STATE_WAITING_FOR_MEASUREMENT) {
+        if ($orderInfo->state != OutboundOrder::STATE_WAITING_FOR_MEASUREMENT) {
             throw new LogicException('订单状态异常');
         }
 

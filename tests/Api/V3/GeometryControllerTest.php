@@ -48,32 +48,32 @@ class GeometryControllerTest extends FeatureTestCase
         ])->postJson("/api/v3/measure-upload-post", [
             'type'    => 'updateCommodities',
             'barcode' => $commodity->barcode,
-            'weight'  => $this->faker->randomNumber(2),
-            'length'  => $this->faker->randomNumber(2),
-            'width'   => $this->faker->randomNumber(2),
-            'height'  => $this->faker->randomNumber(2),
+            'weight'  => 1,
+            'length'  => 1,
+            'width'   => 1,
+            'height'  => 1,
         ]);
         $response->assertStatus(200);
         $response->assertJson(['success' => true, 'type' => 'updateCommodities']);
         $order = factory(OutboundOrder::class)->create([
             'user_id' => 80000,
-            'warehouse_id' => 1,
+            'warehouse_id' => 1
         ]);
         // 发货地址
         factory(OrderAddress::class)->create([
             'orderable_id' => $order->id
         ]);
-        $order->changeState(OutboundOrder::STATE_SORTED);
+        $order->changeState(OutboundOrder::STATE_WAITING_FOR_MEASUREMENT);
         //扫描出库回调长宽高实重
         $response = $this->withHeaders([
             'token' => $token
         ])->postJson("/api/v3/measure-upload-post", [
             'type'    => 'scanOutboundOrder',
             'tracking' => $order->orderId,
-            'weight'  => $this->faker->randomNumber(2),
-            'length'  => $this->faker->randomNumber(2),
-            'width'   => $this->faker->randomNumber(2),
-            'height'  => $this->faker->randomNumber(2),
+            'weight'  => 1,
+            'length'  => 1,
+            'width'   => 1,
+            'height'  => 1,
         ]);
         $response->assertStatus(200);
         $response->assertJson(['success' => true, 'tracking' => $order->orderId, 'type' => 'scanOutboundOrder']);
@@ -90,10 +90,10 @@ class GeometryControllerTest extends FeatureTestCase
             'token' => $token
         ])->postJson("/api/v3/measure-upload-post", [
             'tracking' => $order->orderId,
-            'weight'  => $this->faker->randomNumber(2),
-            'length'  => $this->faker->randomNumber(2),
-            'width'   => $this->faker->randomNumber(2),
-            'height'  => $this->faker->randomNumber(2),
+            'weight'  => 1,
+            'length'  => 1,
+            'width'   => 1,
+            'height'  => 1,
         ]);
         $response->assertStatus(400);
         $response->assertJson(['message' => 'type 字段必须填写']);
@@ -108,22 +108,23 @@ class GeometryControllerTest extends FeatureTestCase
         $order = factory(OutboundOrder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
-            'tracking_no' => 'PAGM123456789'
+            'tracking_no' => 'PAGM123456789',
+            'shipping_channel_key' => 'FedEx_GRD_LARGE'
         ]);
         // 发货地址
         factory(OrderAddress::class)->create([
             'orderable_id' => $order->id
         ]);
-        $order->changeState(OutboundOrder::STATE_SORTED);
+        $order->changeState(OutboundOrder::STATE_WAITING_FOR_MEASUREMENT);
         $response = $this->withHeaders([
             'token' => $token
         ])->postJson("/api/v3/measure-upload-post", [
             'type'    => 'scanOutboundOrder',
             'tracking' => 'PAGM123456789',
-            'weight'  => $this->faker->randomNumber(2),
-            'length'  => $this->faker->randomNumber(2),
-            'width'   => $this->faker->randomNumber(2),
-            'height'  => $this->faker->randomNumber(2),
+            'weight'  => 1,
+            'length'  => 1,
+            'width'   => 1,
+            'height'  => 1,
         ]);
         $response->assertStatus(200);
         $response->assertJson(['success' => true, 'tracking' => 'PAGM123456789', 'type' => 'scanOutboundOrder']);
@@ -144,22 +145,23 @@ class GeometryControllerTest extends FeatureTestCase
         $order = factory(OutboundOrder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
-            'tracking_no' => '1Z1234567890123456'
+            'tracking_no' => '1Z1234567890123456',
+            'shipping_channel_key' => 'FedEx_GRD_LARGE'
         ]);
         // 发货地址
         factory(OrderAddress::class)->create([
             'orderable_id' => $order->id
         ]);
-        $order->changeState(OutboundOrder::STATE_SORTED);
+        $order->changeState(OutboundOrder::STATE_WAITING_FOR_MEASUREMENT);
         $response = $this->withHeaders([
             'token' => $token
         ])->postJson("/api/v3/measure-upload-post", [
             'type'    => 'scanOutboundOrder',
             'tracking' => '1Z1234567890123456',
-            'weight'  => $this->faker->randomNumber(2),
-            'length'  => $this->faker->randomNumber(2),
-            'width'   => $this->faker->randomNumber(2),
-            'height'  => $this->faker->randomNumber(2),
+            'weight'  => 1,
+            'length'  => 1,
+            'width'   => 1,
+            'height'  => 1,
         ]);
         $response->assertStatus(200);
         $response->assertJson(['success' => true, 'tracking' => '1Z1234567890123456', 'type' => 'scanOutboundOrder']);
@@ -176,10 +178,10 @@ class GeometryControllerTest extends FeatureTestCase
         ])->postJson("/api/v3/measure-upload-post", [
             'type'    => 'scanOutboundOrder',
             'tracking' => '1Z123456789012345',
-            'weight'  => $this->faker->randomNumber(2),
-            'length'  => $this->faker->randomNumber(2),
-            'width'   => $this->faker->randomNumber(2),
-            'height'  => $this->faker->randomNumber(2),
+            'weight'  => 1,
+            'length'  => 1,
+            'width'   => 1,
+            'height'  => 1,
         ]);
         $response->assertStatus(422);
         $response->assertJson(['message' => "Tracking 格式无效，仅支持: 'PAGM' 开头, '1Z' 开头(18位), '420' 开头(30位), 或长度为 34, 22, 12 的纯数字。"]);
@@ -195,13 +197,14 @@ class GeometryControllerTest extends FeatureTestCase
         $order = factory(OutboundOrder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
-            'tracking_no' => '4433923469037392220676'
+            'tracking_no' => '4433923469037392220676',
+            'shipping_channel_key' => 'FedEx_GRD_LARGE'
         ]);
         // 发货地址
         factory(OrderAddress::class)->create([
             'orderable_id' => $order->id
         ]);
-        $order->changeState(OutboundOrder::STATE_SORTED);
+        $order->changeState(OutboundOrder::STATE_WAITING_FOR_MEASUREMENT);
         $response = $this->withHeaders([
             'token' => $token
         ])->postJson("/api/v3/measure-upload-post", [
@@ -246,22 +249,23 @@ class GeometryControllerTest extends FeatureTestCase
         $order = factory(OutboundOrder::class)->create([
             'user_id'      => 80000,
             'warehouse_id' => 1,
-            'tracking_no'  => '345678901234'
+            'tracking_no'  => '345678901234',
+            'shipping_channel_key' => 'FedEx_GRD_LARGE'
         ]);
         // 发货地址
         factory(OrderAddress::class)->create([
             'orderable_id' => $order->id
         ]);
-        $order->changeState(OutboundOrder::STATE_SORTED);
+        $order->changeState(OutboundOrder::STATE_WAITING_FOR_MEASUREMENT);
         $response = $this->withHeaders([
             'token' => $token
         ])->postJson("/api/v3/measure-upload-post", [
             'type'     => 'scanOutboundOrder',
             'tracking' => '1234567890123456789012345678901234',
-            'weight'   => $this->faker->randomNumber(2),
-            'length'   => $this->faker->randomNumber(2),
-            'width'    => $this->faker->randomNumber(2),
-            'height'   => $this->faker->randomNumber(2),
+            'weight'   => 1,
+            'length'   => 1,
+            'width'    => 1,
+            'height'   => 1,
         ]);
         $response->assertStatus(200);
         $response->assertJson(['success' => true, 'tracking' => '1234567890123456789012345678901234', 'type' => 'scanOutboundOrder']);
@@ -278,10 +282,10 @@ class GeometryControllerTest extends FeatureTestCase
         ])->postJson("/api/v3/measure-upload-post", [
             'type'     => 'scanOutboundOrder',
             'tracking' => '12345678901234567890123456789012345',
-            'weight'   => $this->faker->randomNumber(2),
-            'length'   => $this->faker->randomNumber(2),
-            'width'    => $this->faker->randomNumber(2),
-            'height'   => $this->faker->randomNumber(2),
+            'weight'   => 1,
+            'length'   => 1,
+            'width'    => 1,
+            'height'   => 1,
         ]);
         $response->assertStatus(422);
         $response->assertJson(['message' => "Tracking 格式无效，仅支持: 'PAGM' 开头, '1Z' 开头(18位), '420' 开头(30位), 或长度为 34, 22, 12 的纯数字。"]);
