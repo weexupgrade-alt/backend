@@ -194,6 +194,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     public const ERP_YARBO = 'yarbo';
     public const ERP_WDT = 'WDT';
     public const ERP_NATUREHIKE = 'NATUREHIKE';
+    public const ERP_JIJIA = 'jijiaERP';
 
     protected $userFromUserpanel;
 
@@ -427,6 +428,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
             static::ERP_YARBO,
             static::ERP_WDT,
             static::ERP_NATUREHIKE,
+            static::ERP_JIJIA,
         ];
 
         // 用户自建ERP
