@@ -41,25 +41,6 @@ class MigrateCommodityToCommodity extends Command
 
     protected $description = '迁移一个产品的数据到另一个产品，支持多个产品迁移';
 
-    private array $migrate = [
-        [
-            'from' => '131065',
-            'to' => '567751255867396096',
-        ],
-        [
-            'from' => '403059811064877056',
-            'to' => '563049767106646016',
-        ],
-        [
-            'from' => '459369267826135040',
-            'to' => '573800651243524096',
-        ],
-        [
-            'from' => '567751488017928192',
-            'to' => '382792980685262848',
-        ],
-    ];
-
     public function handle()
     {
         // 零星上架一个产品到指定储位
@@ -78,18 +59,46 @@ class MigrateCommodityToCommodity extends Command
 //        $putOnAt = '2023-02-09 00:59:17';
 
         // 567751488017928192
+//        $warehouseId = 1;
+//        $fromCommodityId = 567751488017928192;
+//        $commodityId = 382792980685262848;
+//        $storageArea = Warehouse::AREA_STACK;
+//        $containerId = '102439';
+//        $isTransport = false;
+//        $maxCount = 1;
+//        $count = 1;
+//        $lastPaidAt = '2025-02-11 17:00:00';
+//        $lastExecutedAt = '2025-02-11 17:31:59';
+//        $nextPaidAt = '2025-02-12 17:00:00';
+//        $putOnAt = '2023-05-12 02:39:35';
+
+        // 403059811064877056
+//        $warehouseId = 2;
+//        $fromCommodityId = 403059811064877056;
+//        $commodityId = 563049767106646016;
+//        $storageArea = Warehouse::AREA_RACK;
+//        $containerId = '117';
+//        $isTransport = false;
+//        $maxCount = 5000;
+//        $count = 1;
+//        $lastPaidAt = '2025-02-17 17:00:00';
+//        $lastExecutedAt = '2025-02-17 18:23:52';
+//        $nextPaidAt = '2025-02-18 17:00:00';
+//        $putOnAt = '2023-11-23 06:22:43';
+
+        // 403059811064877056
         $warehouseId = 1;
-        $fromCommodityId = 567751488017928192;
-        $commodityId = 382792980685262848;
-        $storageArea = Warehouse::AREA_STACK;
-        $containerId = '102439';
+        $fromCommodityId = 131065;
+        $commodityId = 567751255867396096;
+        $storageArea = Warehouse::AREA_RACK;
+        $containerId = '889';
         $isTransport = false;
-        $maxCount = 1;
+        $maxCount = 10000;
         $count = 1;
-        $lastPaidAt = '2025-02-11 17:00:00';
-        $lastExecutedAt = '2025-02-11 17:31:59';
-        $nextPaidAt = '2025-02-12 17:00:00';
-        $putOnAt = '2023-05-12 02:39:35';
+        $lastPaidAt = '2025-02-17 17:00:00';
+        $lastExecutedAt = '2025-02-17 17:37:43';
+        $nextPaidAt = '2025-02-18 17:00:00';
+        $putOnAt = '2024-04-12 01:19:45';
 
         $fromCommodity = Commodity::query()->find($fromCommodityId);
         $commodity = Commodity::query()->find($commodityId);
@@ -102,7 +111,7 @@ class MigrateCommodityToCommodity extends Command
 
         // 根据新的储位来进行一个上架操作
         $now = now();
-        // 首先创建批次记录
+        // 创建批次记录
         $storageBatch = new PutawayWarehouseStorageBatch();
         $storageBatch->user_id = $commodity->user_id;
         $storageBatch->warehouse_id = $warehouseId;
@@ -115,29 +124,29 @@ class MigrateCommodityToCommodity extends Command
         PutawayWarehouseCommodityBatch::tryGenerate($storageBatch, $commodityId);
 
         // 开始占据储位
-        $newStorage->is_transport = $isTransport;
-        $newStorage->commodity_id = $commodityId;
-        $newStorage->user_id = $commodity->user_id;
-        $newStorage->save();
+//        $newStorage->is_transport = $isTransport;
+//        $newStorage->commodity_id = $commodityId;
+//        $newStorage->user_id = $commodity->user_id;
+//        $newStorage->save();
 
         // 创建储位历史
-        $newStorage->histories()->create([
-            'user_id' => $storageBatch->user_id,
-            'type' => WarehouseStorage::TYPE_BOX,
-            'source' => InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY,
-            'held_at' => $now,
-            // 最后扣费时间 null
-            'last_paid_at' => null,
-            'next_paid_at' => $now,
-        ]);
+//        $newStorage->histories()->create([
+//            'user_id' => $storageBatch->user_id,
+//            'type' => WarehouseStorage::TYPE_BOX,
+//            'source' => InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY,
+//            'held_at' => $now,
+//            // 最后扣费时间 null
+//            'last_paid_at' => null,
+//            'next_paid_at' => $now,
+//        ]);
 
         // 设置储位最大容量
-        $newStorage->setMaxCount($maxCount);
+//        $newStorage->setMaxCount($maxCount);
 
         /**
          * 创建对应的箱子数据
          */
-        $storageBox = $newStorage->createOrFindStorageBox(true);
+        $storageBox = $newStorage->createOrFindStorageBox(false);
 
         // 创建对应的批次（箱子商品）数据
         $storageCommodity = WarehouseStorageBoxCommodity::create([
