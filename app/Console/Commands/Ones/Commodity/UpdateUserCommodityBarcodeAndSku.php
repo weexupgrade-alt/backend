@@ -26,6 +26,7 @@ class UpdateUserCommodityBarcodeAndSku extends Command
                 'delete',
                 'update',
                 'cancel', // 作废历史业务
+                'disabled', // 禁用指定产品
             ])
         ) {
             $this->error('请填写正确的 type');
@@ -41,8 +42,120 @@ class UpdateUserCommodityBarcodeAndSku extends Command
         } elseif ($type == 'cancel') {
             // 进行产品作废的操作
             $this->cancelHandle();
+        } elseif ($type == 'disabled') {
+            $this->disabledHandle();
         }
         return self::SUCCESS;
+    }
+
+    /**
+     * 禁用指定产品
+     * @return void
+     */
+    public function disabledHandle()
+    {
+        // 在这里调整条件，我这次使用的条件是 barcode条码
+        $dataArray = [
+//            '8198200003',
+//            '8198200002',
+//            '8198200001',
+//            '8233700001',
+//            '8251300004',
+//            '8251300002',
+//            '8311800002',
+//            'X00408NI03',
+//            '8138000022',
+//            '8138000094',
+//            '8138000264',
+//            '8157900032',
+//            '8157900034',
+//            '8157900014',
+//            '8157900013',
+//            '8168200006',
+//            '8168200007',
+//            '8168200013',
+//            '8185200167',
+//            '8185200082',
+//            '8185200102',
+//            '8185200103',
+//            '8185200190',
+//            '8185200157',
+//            '8185200180',
+//            '8185200077',
+//            '8185200166',
+//            '8185200172',
+//            '8185200212',
+//            '8185200121',
+//            '8185200144',
+//            '8185200154',
+//            '8185200142',
+//            '8185200151',
+//            '8185200176',
+//            '8185200219',
+//            '8185200081',
+//            '8185200171',
+//            '8185200222',
+//            '8185200216',
+//            '8185200134',
+//            '8185200137',
+//            '8185200161',
+//            '8185200156',
+//            '8185200189',
+//            '8185200075',
+//            '8185200073',
+//            '8185200175',
+//            '8185200227',
+//            '8185200105',
+//            '8185200192',
+//            '8185200076',
+//            '8185200104',
+//            '8185200098',
+//            '8185200162',
+//            '8185200181',
+//            '8185200149',
+//            '8185200135',
+//            '8185200086',
+//            '8185200072',
+//            '8185200083',
+//            '8185200211',
+//            '8185200218',
+//            '8185200206',
+//            '8185200200',
+//            '8185200119',
+//            '8185200114',
+//            '8185200118',
+//            '8185200150',
+//            '8185200111',
+//            '8185200163',
+//            '8185200110',
+//            '8185200107',
+//            '8185000015',
+//            '10001',
+//            '8299400001',
+//            '8168200019',
+//            '8168200020',
+//            '8168200021',
+//            '8168200022',
+//            '8168200024',
+//            '8168200032',
+//            '8303300118',
+//            'X003R99DUZ',
+//            'K25',
+            '8185200233',
+            'P-22',
+        ];
+        $bar = $this->output->createProgressBar(count($dataArray));
+        foreach ($dataArray as $barcode) {
+            $commodity = Commodity::query()->where('barCode', $barcode)->first();
+            $commodity->state = 'disabled';
+
+            // 如果数据有变更，才进行保存
+            if ($commodity->isDirty()) {
+                $commodity->save();
+            }
+            $bar->advance();
+        }
+        $bar->finish();
     }
 
     /**
@@ -103,7 +216,7 @@ class UpdateUserCommodityBarcodeAndSku extends Command
     {
         $dataArray = [
             '8235000451' => [
-                'barcode' => null,'sku' => 'K3-HOST2024-9',
+                'barcode' => null, 'sku' => 'K3-HOST2024-9',
             ],
         ];
         $bar = $this->output->createProgressBar(count($dataArray));
@@ -112,13 +225,15 @@ class UpdateUserCommodityBarcodeAndSku extends Command
             $commodity = Commodity::query()->where('barCode', $barcode)->first();
             $newBarcode = $data['barcode'];
             $newSku = $data['sku'];
-            if (!empty($newSku)) { /** @phpstan-ignore-line */
+            if (!empty($newSku)) {
+                /** @phpstan-ignore-line */
                 $commodity->SKU = $newSku;
                 if (Commodity::query()->where('SKU', $commodity->SKU)->exists()) {
                     throw new LogicException("SKU：{$commodity->SKU} 已存在，请重新填写");
                 }
             }
-            if (!empty($newBarcode)) { /** @phpstan-ignore-line */
+            if (!empty($newBarcode)) {
+                /** @phpstan-ignore-line */
                 $commodity->barCode = $newBarcode;
                 if (Commodity::query()->where('barCode', $commodity->barCode)->exists()) {
                     throw new LogicException("barCode：{$commodity->barCode} 已存在，请重新填写");
