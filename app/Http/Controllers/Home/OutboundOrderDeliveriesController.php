@@ -13,7 +13,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 
-
 /**
  * 因为去掉了 delivery 层，严格来说这里的控制器应该不存在了，方法都应该移动到 OutboundOrderController 中
  * 但是因为此次修改范围过大，移动接口又会影响权限，所以暂时保留
@@ -87,7 +86,6 @@ class OutboundOrderDeliveriesController extends BaseController
             $box->tracking_no = Helper::removeBlank($tracking);
             $box->save();
         }
-
     }
 
     public function addressEdit($id)
@@ -125,7 +123,7 @@ class OutboundOrderDeliveriesController extends BaseController
 
 
     /**
-     * 更新订单的装箱单等信息
+     * 更新订单的箱唛等信息
      * @param int $id 订单ID
      * @param Request $request
      * @return JsonResponse
@@ -150,6 +148,13 @@ class OutboundOrderDeliveriesController extends BaseController
         $customChannel = $request->input('custom_channel', 0);
 
 
+        if (
+            $order->isThird() &&
+            ($billOfLanding || $shippingChannelKey || $customChannel)
+        ) {
+            throw new \LogicException("三方订单调用此接口只能更新箱唛");
+        }
+
         if ($shippingChannelKey) {
             $order->shipping_channel_key = $shippingChannelKey;
         }
@@ -172,5 +177,4 @@ class OutboundOrderDeliveriesController extends BaseController
 
         return $this->response();
     }
-
 }
