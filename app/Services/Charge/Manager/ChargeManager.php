@@ -960,49 +960,67 @@ class ChargeManager
     /**
      * 用于比较主服务和用户面板计算的两个价格表，判断是否有差异，并将结果推送飞书
      * (后期可删除)
+     * @param float $originTotalPrice
      * @return string 错误信息
      */
-    public function comparePriceTables()
+    public function comparePriceTables($originTotalPrice = 0)
     {
         $chargeableClass = get_class($this->chargeable);
+        $managerClass = get_class($this);
         $origin = [];
+        $originArr = [];
         $userPanel = [];
+        $userPanelArr = [];
+        $userPanelSum = 0;
+        $originSum = $originTotalPrice;
+        $threshold = 0;
+        $message = "【{$managerClass}】「{$chargeableClass}」{$this->chargeable->id}";
+
         try {
             if ($this->isAtOnce()) {
-                $origin = $this->chargeItemsAtOnce();
                 $userPanel = $this->chargeItemsAtOnceUserPanel();
             }
-            if ($this->isPeriodically()) {
-                $origin = $this->chargeItemsPeriodically();
-                $userPanel = $this->chargeItemsPeriodicallyUserPanel();
-            }
             if ($this->isMutiple()) {
-                $origin = $this->chargeItemsMutiple();
                 $userPanel = $this->chargeItemsMutipleUserPanel();
             }
-        } catch (\Throwable $th) {
-            Feishu::sendNotifyText(
-                "比较计算的价格表异常：【{$chargeableClass}】{$this->chargeable->id}" . PHP_EOL . $th->getMessage() . PHP_EOL . $th->getTraceAsString(),
-                Feishu::LEVEL_ERROR,
-                [Feishu::TAG_CHARGE]
-            );
-            Helper::writeLog('compare_charge', $th->getMessage());
-            return $th->getMessage();
-        }
-        $mapFunc = function ($item) {
-            if ($item instanceof ChargeItem) {
-                return $item->toArray(); // 将ChargeItem转换为数组，后续才可以JSON序列化
+            if ($this->isPeriodically()) {
+                $userPanel = $this->chargeItemsPeriodicallyUserPanel();
+                $threshold = 0.03; // 仓储计费体积计算有差异，最大误差在0.03 忽略这部分
             }
-            return [];
-        };
-        $originArr = array_values(array_map($mapFunc, $origin));
-        $userPanelArr = array_values(array_map($mapFunc, $userPanel));
-        $originSum = round(array_sum(data_get($originArr, '*.price', 0)), 2);
-        $userPanelSum = round(array_sum(data_get($userPanelArr, '*.price', 0)), 2);
+            $mapFunc = function ($item) {
+                if ($item instanceof ChargeItem) {
+                    return $item->toArray(); // 将ChargeItem转换为数组，后续才可以JSON序列化
+                }
+                return [];
+            };
+            $userPanelArr = array_values(array_map($mapFunc, $userPanel));
+            $userPanelSum = round(array_sum(data_get($userPanelArr, '*.price', 0)), 2);
 
-        $message = "【{$chargeableClass}】{$this->chargeable->id}计算总价:{$originSum}";
-        if ($originSum != $userPanelSum) {
-            $message = "主服务与用户面板计算价格表有误：【{$chargeableClass}】{$this->chargeable->id}" . PHP_EOL;
+            if (abs((float)bcsub((string)$originSum, (string)$userPanelSum, 2)) > $threshold) { // 若原始价格与用户面板计算的对不上，则重新获取一遍主服务计算价格
+                if ($this->isAtOnce()) {
+                    $origin = $this->chargeItemsAtOnce();
+                }
+                if ($this->isMutiple()) {
+                    $origin = $this->chargeItemsMutiple();
+                }
+                if ($this->isPeriodically()) {
+                    // 仓储费由于时间限制，无法重新获取
+                    $originArr = ['originPrice' => $originTotalPrice];
+                } else {
+                    $originArr = array_values(array_map($mapFunc, $origin));
+                    $originSum = round(array_sum(data_get($originArr, '*.price', 0)), 2);
+                }
+            }
+        } catch (\Throwable $th) {
+            $message .= "比较计算的价格表异常：" . PHP_EOL;
+            $message .=  $th->getMessage() . PHP_EOL . $th->getTraceAsString();
+            Feishu::sendNotifyText($message, Feishu::LEVEL_ERROR, [Feishu::TAG_CHARGE]);
+            Helper::writeLog('compare_charge', $message);
+            return $message;
+        }
+
+        if (abs((float)bcsub((string)$originSum, (string)$userPanelSum, 2)) > $threshold) {
+            $message = "主服务与用户面板计算价格表有误：" . PHP_EOL;
             $message .= '```JSON' . PHP_EOL;
             $message .= '// 主服务价格表：' . PHP_EOL ;
             $message .= json_encode($originArr, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) . PHP_EOL;
@@ -1011,6 +1029,7 @@ class ChargeManager
             $message .= '```' . PHP_EOL;
             Feishu::sendNotifyText($message, Feishu::LEVEL_WARN, [Feishu::TAG_CHARGE]);
         }
+        $message .= "计算总价:{$originSum}";
         Helper::writeLog('compare_charge', $message);
         return $message;
     }
