@@ -1,0 +1,68 @@
+<?php
+
+namespace Http\Controllers\Admin\ShippingChannelsControllerTest;
+
+use App\ShippingChannel;
+use Tests\Unit\UnitTestCase;
+
+class UpdateTest extends UnitTestCase
+{
+    /**
+     * @test
+     */
+    public function testUpdateSuccess()
+    {
+        $this->adminSignIn();
+        $baseUrl = 'admin.shipping-channels.update';
+
+        $channelKey = 'FedEx_GRD_LARGE';
+        $channelDatas = config('shipping.channels.' . $channelKey);
+        $channelDatas['key'] = $channelKey;
+
+        $datasUpdate = [
+            'name'                   => $channelDatas['name'] . 'updated',
+            'chinese_name'           => $channelDatas['chinese_name'] . 'updated',
+            'english_name'           => $channelDatas['english_name'] . 'updated',
+            'disabled'               => false,
+            'weight_limit'           => 10,
+            'weight_limit_unit'      => 'g',
+            'length_limit'           => 20,
+            'width_limit'            => 30,
+            'height_limit'           => 40,
+            'dimension_equation'     => 'H+2(W+L)',
+            'dimension_limit'        => 50,
+            'dimension_limit_unit'   => 'm',
+            'price'                  => 10,
+            'service_charge_rate'    => 0.1,
+            'fule_rate'              => 0.25,
+            'vol_weight_parameter'   => 9000,
+        ];
+
+        foreach ($datasUpdate as $key => $dataUpdate) {
+            $channelDatas[$key] = $dataUpdate;
+        }
+
+        $response = $this->patchJson(route($baseUrl, $channelKey), $channelDatas);
+        $response->assertStatus(200);
+        $content = json_decode($response->content(), true);
+        $this->assertEquals('操作成功', $content['message']);
+
+        // 渠道编辑页面返回的参数是否正确
+        $response = $this->get(route('admin.shipping-channels.edit', $channelKey));
+        $data = json_decode($response->getContent(), true)['data']['channel_current'];
+
+        // 有变动的字段是否更新成功
+        foreach ($datasUpdate as $key => $dataUpdate) {
+            $this->assertEquals($dataUpdate, $data[$key]);
+        }
+
+        // 业务中获取的渠道参数
+        $channelFromBusiness = ShippingChannel::get($channelKey)->toArray();
+
+        // 所有字段返回的从参数是否正确
+        foreach ($channelDatas as $key => $channelData) {
+            $this->assertEquals($channelData, $data[$key]); // 渠道编辑页面
+            $this->assertEquals($channelData, $channelFromBusiness[$key]); // 业务中获取的渠道参数
+        }
+    }
+}
