@@ -13,6 +13,7 @@ use Exception;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use App\Exceptions\LogicException;
 use App\PackingMaterial;
+use Illuminate\Support\Carbon;
 use Tests\FeatureTestCase;
 
 use function PHPSTORM_META\map;
@@ -364,6 +365,49 @@ class ShippingChannelTest extends FeatureTestCase
         foreach ($channels as $channelKey) {
             $channel = ShippingChannel::get($channelKey);
             $this->assertTrue($channel->canTransformPackage());
+        }
+    }
+
+    /**
+     * 测试 zipto_exp and zipto_exp_plus 按月份使用不同的偏远地区邮编表
+     */
+    public function testZiptoExpAndZiptoExpPlusUseRemoteZoneByMonthSuccess()
+    {
+        $channels = [
+            'ZIPTO_EXP',
+            'ZIPTO_EXP_PLUS',
+        ];
+
+        $dates = [
+            // 模拟1月1日，应该返回 osm_zone_1
+            ['2025-01-01', 'osm_zone_1'],
+
+            // 模拟3月15日，应该返回 osm_zone_2
+            ['2025-03-15', 'osm_zone_2'],
+
+            // 模拟5月1日，应该返回 osm_zone_3
+            ['2025-05-01', 'osm_zone_3'],
+
+            // 模拟7月10日，应该返回 osm_zone_4
+            ['2025-07-10', 'osm_zone_4'],
+
+            // 模拟9月5日，应该返回 osm_zone_5
+            ['2025-09-05', 'osm_zone_5'],
+
+            // 模拟12月25日，应该返回 osm_zone_6
+            ['2025-12-25', 'osm_zone_6'],
+
+            // 模拟闰年的2月29日，应该返回 osm_zone_1
+            ['2024-02-29', 'osm_zone_1'],
+        ];
+
+        foreach ($channels as $channelKey) {
+            $channel = ShippingChannel::get($channelKey);
+            foreach ($dates as $date) {
+            // 设置模拟的当前时间
+                Carbon::setTestNow(Carbon::parse($date[0]));
+                $this->assertEquals($date[1], $channel->getRemoteExtraZoneTableName());
+            }
         }
     }
 }
