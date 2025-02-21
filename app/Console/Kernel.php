@@ -35,6 +35,8 @@ use App\Console\Commands\Manuals\User\EmailForStrongPw;
 use App\Console\Commands\Manuals\User\ScanStrongPw;
 use App\Console\Commands\Manuals\User\SendVerifyEmail;
 use App\Console\Commands\Manuals\Incrementer\RestoreSequenceRecordsCommand;
+use App\Console\Commands\Manuals\Inbound\InboundOrderStockTakeCommand;
+use App\Console\Commands\Manuals\Inbound\InboundOrderPutAwayCommand;
 use App\Console\Commands\MigrateDeliveryDataCommand;
 use App\Console\Commands\Ones\Acl\AddPermissionsToAdminUserMoveReservationsToWarehouseEntry20241031;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewMoveReservationsToWarehouseEntry20241031;
@@ -303,6 +305,11 @@ class Kernel extends ConsoleKernel
         // 去掉 delivery 层
          MigrateDeliveryDataCommand::class,
         MigrateCommodityToCommodity::class,
+
+        // 头程手动清点脚本
+        InboundOrderStockTakeCommand::class,
+        // 头程手动上架脚本
+        InboundOrderPutAwayCommand::class,
     ];
 
     /**
