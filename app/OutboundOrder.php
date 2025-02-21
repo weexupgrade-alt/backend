@@ -562,19 +562,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 throw new LogicException("Cant found channel " . $this->getShippingChannelKey());
             }
             foreach ($this->boxes as $boxIndex => $box) {
-                try {
-                    $box->getLabel($channel, $boxIndex);
-                } catch (LogicException $exception) {
-                    throw new LogicException(
-                        __(
-                            "exceptions.box-error",
-                            [
-                                'boxIndex' => ($boxIndex + 1),
-                                'message' => $exception->getMessage()
-                            ]
-                        )
-                    );
-                }
+                $box->getLabel($channel, $boxIndex);
             }
         } else {
             parent::getLabel();
@@ -2127,9 +2115,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         } catch (LogicException $exception) {
             throw new LogicException(
                 __(
-                    "exceptions.delivery-error",
+                    "exceptions.label-error",
                     [
-                        'deliveryIndex' => 1,
                         'message' => $exception->getMessage()
                     ]
                 )
