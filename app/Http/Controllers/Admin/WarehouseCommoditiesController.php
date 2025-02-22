@@ -100,12 +100,27 @@ class WarehouseCommoditiesController extends BaseController
                 $lockAllContainers[] = ['warehouse_id' => $val->warehouse_id, 'storage_area' => Warehouse::AREA_STACK, 'container_id' => $val->container_id];
             }
         }
-        /**
-         * @var DataCompassService $dataCompassService
-         */
-        $dataCompassService = app(DataCompassService::class);
-        //库存锁定总数
-        $data['lock_num'] = $dataCompassService->getStorageCommodityInventoryLockNum($lockAllContainers);
+        try {
+            /**
+             * @var DataCompassService $dataCompassService
+             */
+            $dataCompassService = app(DataCompassService::class);
+            //库存锁定总数
+            $data['lock_num'] = $dataCompassService->getStorageCommodityInventoryLockNum($lockAllContainers);
+            //返回值更新到数组lock_count
+            if ($data['container_rack']) {
+                $lockKey = $data['container_rack']->warehouse_id . '-' . $data['container_rack']->storage_area . '-' . $data['container_rack']->container_id;
+                $data['container_rack']['lock_count'] = $data['lock_num'][$lockKey]['count_total'] ?? 0;
+            }
+            if ($data['container_stack']) {
+                foreach ($data['container_stack'] as $key => $val) {
+                    $lockKey = $val->warehouse_id . '-' . $val->storage_area . '-' . $val->container_id;
+                    $data['container_stack'][$key]['lock_count'] = $data['lock_num'][$lockKey]['count_total'] ?? 0;
+                }
+            }
+        } catch (\Throwable $e) {
+            return $this->response($data);
+        }
         return $this->response($data);
     }
 
