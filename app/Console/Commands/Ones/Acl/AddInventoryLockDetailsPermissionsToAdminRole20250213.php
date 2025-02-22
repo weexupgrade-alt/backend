@@ -72,7 +72,7 @@ class AddInventoryLockDetailsPermissionsToAdminRole20250213 extends Command
                 'children' => [ // 表示 admin_permissions.php 中「一级权限组」的的 children
                     [
                         'group' => 'warehouse-storages',
-                        'permission' => 'warehouse-storages-inventory-lock-details',
+                        'permission' => 'warehouse-commodities-inventory-lock-details',
                         'admin_attributes' => null,
                         'attributes' => null,
                         'effect' => 'allow',
