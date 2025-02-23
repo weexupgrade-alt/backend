@@ -116,6 +116,7 @@ class OutboundOrderDeliveriesControllerTest extends FeatureTestCase
         foreach ($bodyList as $body) {
             $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
                 'user_id' => 80000,
+                'order_type' => BulkOutboundOrder::TYPE_TRANSFER
             ]);
             /**
              * url = /home/outbound-order-deliveries/483469411232124928/updateSlip

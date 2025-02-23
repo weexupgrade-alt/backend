@@ -2232,6 +2232,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $this->reference_1 = $formData['reference_1'];
         $this->reference_2 = $formData['reference_2'];
         $this->shipping_channel_key = $formData['shipping_channel_key'];
+        $this->packing_slip_url = isset($formData['packing_slip_url']) && $formData['packing_slip_url'] ? $formData['packing_slip_url'] : $this->packing_slip_url;
         $this->save();
 
         // 地址信息
@@ -2308,7 +2309,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         }
     }
 
-    public function createCustomerLabelOrderFromData($box, $packingSlipB64 = null, $reference_1 = null)
+    public function createCustomerLabelOrderFromData($box, $packingSlipB64 = null, $reference_1 = null, $packingSlipUrl = null)
     {
         $this->reference_1 = $reference_1;
         $this->save();
@@ -2319,6 +2320,10 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         if ($packingSlipB64) {
             $key = "packing-slips/{$year}/{$month}/" . Helper::createUuid();
             $this->packing_slip_url = Helper::uploadBase64Image($packingSlipB64, $key);
+            $this->save();
+        }
+        if ($packingSlipUrl) {
+            $this->packing_slip_url = $packingSlipUrl;
             $this->save();
         }
 

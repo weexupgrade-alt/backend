@@ -757,6 +757,7 @@ class OutboundOrdersController extends BaseController
             $billThirdParty = $request->json('billThirdParty', []);
             $refNo = $request->input('refNo');
             $box = $request->json('box');
+            $packing_slip_url = $request->json('packing_slip_url', null);
             $boxes = $request->json('boxes'); // 转运会传
             $commodities = $request->json('commodities');
             $formData = $request->json('formData');
@@ -766,7 +767,7 @@ class OutboundOrdersController extends BaseController
                 throw new LogicException('State draft required.');
             }
 
-            DB::transaction(function () use ($boxes, $commodities, $reference_1, $order, $warehouseId, $box, $formData, $billThirdParty, $isTransport, $refNo) {
+            DB::transaction(function () use ($packing_slip_url, $boxes, $commodities, $reference_1, $order, $warehouseId, $box, $formData, $billThirdParty, $isTransport, $refNo) {
                 $order->setBillThirdPartyInOrder($billThirdParty);
 
                 $order->is_transport = $isTransport;
@@ -785,7 +786,7 @@ class OutboundOrdersController extends BaseController
                 });
 
                 if ($order->order_type == BulkOutboundOrder::TYPE_CUSTOMER_LABEL) {
-                    $order->createCustomerLabelOrderFromData($box, null, $reference_1);
+                    $order->createCustomerLabelOrderFromData($box, null, $reference_1, $packing_slip_url);
                 } elseif ($order->order_type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
                     $order->createBillToThirdOrderFromData($box, $formData);
                 } else {
@@ -1098,6 +1099,7 @@ class OutboundOrdersController extends BaseController
             $billThirdParty = $request->json('billThirdParty', []);
             $refNo = $request->input('refNo');
             $box = $request->json('box');
+            $packing_slip_url = $request->json('packing_slip_url', null);
             $boxes = $request->json('boxes'); // 转运会传
             $commodities = $request->json('commodities');
             $formData = $request->json('formData');
@@ -1107,7 +1109,7 @@ class OutboundOrdersController extends BaseController
                 throw new LogicException("Unknown order type.");
             }
 
-            DB::transaction(function () use ($boxes, $commodities, $reference_1, $formData, $warehouseId, $box, $billThirdParty, $isTransport, $refNo, $orderType) {
+            DB::transaction(function () use ($packing_slip_url, $boxes, $commodities, $reference_1, $formData, $warehouseId, $box, $billThirdParty, $isTransport, $refNo, $orderType) {
                 $order = new BulkOutboundOrder();
 
                 $order->setBillThirdPartyInOrder($billThirdParty);
@@ -1124,7 +1126,7 @@ class OutboundOrdersController extends BaseController
                 $order->save();
 
                 if ($order->order_type == BulkOutboundOrder::TYPE_CUSTOMER_LABEL) {
-                    $order->createCustomerLabelOrderFromData($box, null, $reference_1);
+                    $order->createCustomerLabelOrderFromData($box, null, $reference_1, $packing_slip_url);
                 } elseif ($order->order_type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
                     $order->createBillToThirdOrderFromData($box, $formData);
                 } else {
