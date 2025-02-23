@@ -247,6 +247,13 @@ return [
                 ],
             ],
             [
+                'key' => 'warehouse-commodities-inventory-lock-details',
+                'name' => '获得库存锁定详情',
+                'values' => [
+                    'admin.warehouse-commodities.inventory-lock-details'
+                ],
+            ],
+            [
                 'key' => 'warehouse-commodities-update-container',
                 'name' => '修改储位最大容量',
                 'values' => [
