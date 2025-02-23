@@ -168,7 +168,7 @@ class BatchOutboundOrdersController extends BaseController
 
 
     /**
-     * @desc 出库单|批量打印标签|一件代发&大宗类|分拣中、已分拣
+     * @desc 出库单|批量打印标签|一件代发&大宗类|分拣中、已分拣 - backendTask任务
      * @param  Request  $request
      * @return JsonResponse
      * @throws LogicException
@@ -794,7 +794,7 @@ class BatchOutboundOrdersController extends BaseController
     }
 
     /**
-     * @desc 出库单|打印拣货单|一件代发|分拣中、已分拣
+     * @desc 出库单|打印拣货单|一件代发|分拣中、已分拣 - 无backendTask任务
      * @param                        $id
      * @param  PrintPickListRequest  $request
      * @return JsonResponse
