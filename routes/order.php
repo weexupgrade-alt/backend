@@ -31,6 +31,9 @@ Route::group(['middleware' => ['auth.guard:web', 'home'], 'namespace' => 'Home',
     // 分页拿取大宗订单箱子数据
     Route::get('outbound-orders/{id}/get-box-page-data', 'OutboundOrdersController@getBoxPageData')->name('home.outbound-orders.get-box-page-data');
 
+    // 三方订单， 批量上传箱唛
+    Route::patch('outbound-orders/batch-picking-slips', 'OutboundOrdersController@batchPickingSlips')->name('home.outbound-orders.batch-picking-slips');
+
     // show
     Route::resource('outbound-orders', 'OutboundOrdersController', ['as' => 'home']);
 

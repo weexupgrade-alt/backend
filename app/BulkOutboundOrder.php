@@ -744,7 +744,6 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
                         $api = $channel->getApiClassInstance($adapter);
                         $api->voidShipping();
                     }
-                    $box->delete();
                 }
                 SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_BULK_ORDER_CHANGE_STATE);
                 // 作废订单 释放占用数量
