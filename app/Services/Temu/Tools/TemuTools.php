@@ -342,6 +342,16 @@ class TemuTools
             ->all();
     }
 
+    /**
+     * @desc 获取 splitOrderList 中 key 字段的值
+     * @param array $splitOrderList
+     * @return string
+     */
+    public static function getSplitOrderListWithKey(array $splitOrderList, string $key): string
+    {
+        return data_get(data_get($splitOrderList, '*.0', []), '0.' . $key, '');
+    }
+
 
     /**
      * @desc RSA解密
