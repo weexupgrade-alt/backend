@@ -166,5 +166,7 @@ class AutoCancelRobotJobsTest extends TestCase
         ->assertSuccessful();
         // 因为扣费锁而没有执行自动取消
         Queue::assertNotPushed(BackendTaskProcessJob::class);
+        //主动解锁
+        $this->artisan("manuals:charge:delete-lock-for-schedules-making --lockType='Small'")->assertSuccessful();
     }
 }
