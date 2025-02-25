@@ -934,7 +934,7 @@ class OutboundOrdersController extends BaseController
         }
 
         if ($eventName == 'confirm-ship') {
-            SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_BULK_MAKING);
+            SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
             try {
                 if (
                     in_array($order->order_type, BulkOutboundOrder::typesForScan())

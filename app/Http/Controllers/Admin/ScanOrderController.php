@@ -387,7 +387,7 @@ class ScanOrderController extends BaseController
 
     public function bulkDoCharge($order)
     {
-        SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_BULK_MAKING);
+        SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
 
         if (!in_array($order->order_type, BulkOutboundOrder::typesForScan())) {
             throw new LogicException('该订单类型不能通过扫描来发货。');
