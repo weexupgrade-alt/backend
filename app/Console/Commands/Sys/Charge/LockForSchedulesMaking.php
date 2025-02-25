@@ -49,7 +49,7 @@ class LockForSchedulesMaking extends Command
         }
         if ($lockType == 'Small') {
             $lockType = SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING;
-        }elseif ($lockType == 'Order') {
+        } elseif ($lockType == 'Order') {
             $lockType = SimpleRoughLock::TYPE_SMALL_ORDER_CHANGE_STATE;
         } else {
             throw new \Exception('lock type failed.');

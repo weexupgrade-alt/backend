@@ -46,7 +46,7 @@ class DeleteUnlockNotifiedKey extends Command
         $lockType = $this->option('lockType');
         if ($lockType == 'Small') {
             $lockTypeList[] = SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING;
-        }else {
+        } else {
             $lockTypeList = [
                 SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING,
             ];
