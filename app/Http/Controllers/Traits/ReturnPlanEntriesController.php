@@ -31,8 +31,12 @@ trait ReturnPlanEntriesController
         view()->share('routeNameSpace', $this->routeNameSpace());
     }
 
+    /**
+     * @deprecated
+     */
     public function print($id, PriceRequest $request)
     {
+        Helper::deprecatedLog(__METHOD__);
         $warehouse_entry = $this->getResourceQuery()
             ->with([
                 'boxes' => function ($q) {

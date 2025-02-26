@@ -2,7 +2,9 @@
 
 namespace Tests\Unit\Models;
 
+use App\BulkOutboundOrder;
 use App\Commodity;
+use App\Exceptions\LogicException;
 use App\InventoryLog;
 use App\Jobs\Inventory\AvaiInventoryIncreaseJob;
 use App\Jobs\Kafka\OutboundOrderLabelImageToPdf;
@@ -14,6 +16,8 @@ use App\Models\WarehouseStorageTask;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
+use App\OutboundOrderDeliveryBox;
+use App\ShippingChannel;
 use App\User;
 use App\Warehouse;
 use App\WarehouseStorage;
@@ -75,6 +79,47 @@ class OutboundOrderTest extends FeatureTestCase
         $return = $outboundOrder->getLabel();
 
         $this->assertEquals($return, true);
+    }
+
+    /**
+     * 如果箱子获得 label 异常， 异常应当会抛到订单这层
+     */
+    public function testGetLabelWhileError()
+    {
+        $this->mock("user_panel", function ($mock) {
+            $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+            $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
+                [
+                    'key' => 'CHARGE_NAME_SHIPPING',
+                    'chinese_name' => '测试费用',
+                ]
+            ]);
+        });
+
+        // 创建 mock 订单对象而不是真实订单
+        $outboundOrder = Mockery::mock(OutboundOrder::class)->makePartial();
+        $outboundOrder->id = 3;
+        $outboundOrder->warehouse_id = 1;
+        $outboundOrder->order_type = OutboundOrder::TYPE_BILL_TO_THIRD;
+        $outboundOrder->bill_third_party_account = 'test';
+        $outboundOrder->bill_third_party_postal_code = '123456';
+        $outboundOrder->shipping_channel_key = "UPS_GRD";
+
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $outboundOrder->id,
+            'orderable_type' => BulkOutboundOrder::class,
+        ]);
+
+        $box = Mockery::mock(OutboundOrderDeliveryBox::class, function (MockInterface $mock) {
+            $mock->shouldReceive('getLabel')->andThrow(new LogicException("server error"));
+        });
+
+        $outboundOrder->boxes = [$box];
+
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('server error');
+        $outboundOrder->getLabel();
     }
 
     public function testLabelImageToPdfByKafkaReturnFalseWhenIsUserDefinedChannelOrderReturnTrue()

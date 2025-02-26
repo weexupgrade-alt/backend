@@ -82,6 +82,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
 
     /**
      * @return void
+     * @group outbound-validation2
      */
     public function testSpreadBatchConfirm()
     {
@@ -706,6 +707,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     /**
      * 测试撤回TEMU订单到草稿失败
      * @group Temu
+     * @group outbound-validation
      */
     public function testCancelTemuOrderBlocked()
     {
@@ -742,6 +744,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     /**
      * 测试批量作废TEMU订单失败
      * @group Temu
+     * @group outbound-validation
      */
     public function testBatchDeleteTemuOrderBlocked()
     {

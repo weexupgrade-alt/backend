@@ -651,12 +651,32 @@ class BulkOutboundOrderTest extends FeatureTestCase
         $response->assertStatus(200);
 
         // 断言拣货单内容
-        $response->assertSee($order->orderId);
-        $response->assertSee($bulk->barCode);
-        $response->assertSee('流通区');
-        $response->assertSee($container->join_container_id);
-        $response->assertSee('1');
-        $response->assertSee('100');
+        $response->assertJson([
+            'data' => [
+                'order' => [
+                    'id' => $order->id,
+                    'orderId' => $order->orderId,
+                ],
+                'commodities' => null,
+                'pickLists' => [
+                    $container->id => [
+                        'count' => 1,
+                        'total_mounted_count' => 100,
+                        'commodity' => [
+                            'barCode' => $bulk->barCode,
+                        ],
+                        'container' => [
+                            'storage_area' => $container->storage_area,
+                            'join_container_id' => $container->join_container_id
+                        ]
+                    ]
+                ],
+                'is_transport' => false
+            ],
+            'meta' => [],
+            'message' => '操作成功',
+            'code' => 200
+        ]);
 
         // 出库
         $order->refresh();

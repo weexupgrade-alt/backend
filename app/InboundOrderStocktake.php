@@ -3,7 +3,6 @@
 namespace App;
 
 use App\Models\InboundOrderStocktakeBox;
-use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
 use App\Services\Inventory\StockTakeManager\BulkWarehouseEntriesTransportStockTakeManager;
 use App\Services\Inventory\StockTakeManager\ReturnOrderStockTakeManager;
 use App\Services\Inventory\StockTakeManager\ReturnPlanStockTakeManager;
@@ -220,7 +219,5 @@ class InboundOrderStocktake extends Model implements Auditable
     public static function boot()
     {
         parent::boot();
-        // 业务删除时，标明业务结束
-        self::observe(CommodityMergeBuCreatedObserver::class);
     }
 }

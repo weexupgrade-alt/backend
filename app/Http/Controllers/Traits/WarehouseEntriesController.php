@@ -16,6 +16,7 @@ use App\InboundOrder;
 use App\InboundOrderBox;
 use App\InboundOrderBoxItem;
 use App\InboundOrderStocktake;
+use App\OrderAddress;
 use App\ReturnPlanEntryBox;
 use App\ReturnPlanEntryBoxItem;
 use App\Services\AsyncTask\AsyncTaskService;
@@ -24,6 +25,7 @@ use App\Services\AsyncTask\ExcelWriter\Manager\Client\Inbound\ClientInboundOrder
 use App\Services\AsyncTask\ExcelWriter\Manager\Client\Inbound\InboundOrderShowExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\Service\Inbound\InboundOrderShowWriter;
 use App\Services\AsyncTask\ExcelWriter\Service\Inbound\InboundOrderWriter;
+use App\Services\ImageService;
 use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
 use App\Warehouse;
@@ -34,6 +36,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Milon\Barcode\Facades\DNS1DFacade;
 
 trait WarehouseEntriesController
 {
@@ -48,20 +51,32 @@ trait WarehouseEntriesController
         view()->share('routeNameSpace', $this->routeNameSpace());
     }
 
+    /**
+     * @desc 客户端头程单打印 - 无backendTask
+     * @param $id
+     * @param  PrintRequest  $request
+     * @return JsonResponse
+     * @throws LogicException
+     */
     public function print($id, PrintRequest $request)
     {
-        $warehouse_entry = $this->getResourceQuery()
-            ->with([
-                'boxes' => function ($q) {
-                    $q->orderBy('id', 'asc');
-                },
-                'boxes.items.commodity'
-            ])
+        $warehouseEntry = $this->getResourceQuery()
+            ->with(['boxes' => fn($q) => $q->orderBy('id', 'asc'), 'boxes.items.commodity', 'orders'])
             ->find($id);
-        if (!$warehouse_entry) {
-            return $this->response([], '入库单已删除，无法打印', 403);
+
+        if (!$warehouseEntry) {
+            throw new LogicException('入库单已删除，无法打印');
         }
-        return view('home.warehouse-entries.print', compact('warehouse_entry'));
+
+        $datetime = now()->format('Y-m-d H:i:s');
+        $address = OrderAddress::warehouseAddress(Auth::user(), $warehouseEntry->warehouse_id);
+
+        $warehouseEntry->boxes->each(function ($box) use ($warehouseEntry) {
+            $box->box_dns1d = DNS1DFacade::getBarcodePNG("{$warehouseEntry->entryId}.{$box->boxId}", "C128B", 1, 50);
+            $box->items->each(fn($item) => $item->imageUrl = ImageService::square($item->commodity->image));
+        });
+
+        return $this->response(['warehouse_entry' => $warehouseEntry, 'datetime' => $datetime, 'address' => $address]);
     }
 
     protected function dealBulkQuery($resourcesQuery, $isTransport, $filterZeroBoxEntry)
