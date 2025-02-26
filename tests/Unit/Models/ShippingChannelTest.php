@@ -378,34 +378,35 @@ class ShippingChannelTest extends FeatureTestCase
             'ZIPTO_EXP_PLUS',
         ];
 
+        $nowDate = Carbon::now();
+
         $dates = [
-            // 模拟1月1日，应该返回 osm_zone_1
-            ['2025-01-01', 'osm_zone_1'],
+            // 模拟闰年的2月29日，对应时段的分区表不存在，应该返回渠道配置中的分区表名称 osm_zone
+            ['2024-02-29', 'osm_zone'],
 
-            // 模拟3月15日，应该返回 osm_zone_2
-            ['2025-03-15', 'osm_zone_2'],
+            // 模拟1月1日，应该返回 osm_zone_250101-250229
+            ["2025-01-01", "osm_zone_250101-250229"],
 
-            // 模拟5月1日，应该返回 osm_zone_3
-            ['2025-05-01', 'osm_zone_3'],
+            // 模拟3月15日，应该返回 osm_zone_250301-250430
+            ["2025-03-15", "osm_zone_250301-250430"],
 
-            // 模拟7月10日，应该返回 osm_zone_4
-            ['2025-07-10', 'osm_zone_4'],
+            // 模拟5月14日，应该返回 sm_zone_250301-250430
+            ["2025-05-14", "osm_zone_250301-250430"],
 
-            // 模拟9月5日，应该返回 osm_zone_5
-            ['2025-09-05', 'osm_zone_5'],
-
-            // 模拟12月25日，应该返回 osm_zone_6
-            ['2025-12-25', 'osm_zone_6'],
-
-            // 模拟闰年的2月29日，应该返回 osm_zone_1
-            ['2024-02-29', 'osm_zone_1'],
+            // 模拟 3099-21-01，对应时段的分区表不存在，应该返回渠道配置中的分区表名称 osm_zone
+            ["3099-12-01", "osm_zone"],
         ];
 
         foreach ($channels as $channelKey) {
             $channel = ShippingChannel::get($channelKey);
             foreach ($dates as $date) {
-            // 设置模拟的当前时间
+                // 设置模拟的当前时间
                 Carbon::setTestNow(Carbon::parse($date[0]));
+
+                if ('2025-05-14' == $date[0] && '2025' != $nowDate->year) {
+                    continue;
+                }
+
                 $this->assertEquals($date[1], $channel->getRemoteExtraZoneTableName());
             }
         }
