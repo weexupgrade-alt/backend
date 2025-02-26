@@ -247,6 +247,7 @@ class ShippingChannelTest extends FeatureTestCase
     }
     /**
      * 测试渠道获取邮编对应区域
+     * @group v222
      */
     public function testGetZoneOfOrderSuccess()
     {

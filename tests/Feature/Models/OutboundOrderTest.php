@@ -30,6 +30,7 @@ class OutboundOrderTest extends FeatureTestCase
 
     /**
      * 测试 appendShowAttribute 方法
+     * @group 111v
      */
     public function testOutboundOrderAppendShowAttribute()
     {
