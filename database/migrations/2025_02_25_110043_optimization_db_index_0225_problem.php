@@ -15,6 +15,7 @@ class OptimizationDbIndex0225Problem extends Migration
      */
     public function up()
     {
+        DB::statement("set statement_timeout=0;");
         //create index commodity_warehouses_warehouse_id_sorting_count_index on commodity_warehouses (warehouse_id,sorting_count);
         Schema::table('commodity_warehouses', function (Blueprint $table) {
             if (!$this->hasIndex('commodity_warehouses', 'commodity_warehouses_warehouse_id_sorting_count_index')) {
@@ -89,6 +90,7 @@ class OptimizationDbIndex0225Problem extends Migration
      */
     public function down()
     {
+        DB::statement("set statement_timeout=0;");
         //删除commodity_warehouses_warehouse_id_sorting_count_index索引
         Schema::table('commodity_warehouses', function (Blueprint $table) {
             if ($this->hasIndex('commodity_warehouses', 'commodity_warehouses_warehouse_id_sorting_count_index')) {

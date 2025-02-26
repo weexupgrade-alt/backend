@@ -17,6 +17,7 @@ class OptimizationDbIndexChargeSchedulesProblem extends Migration
     {
         //新增charge_schedules表联合索引schedule_symbol，type，type_id
         //执行时间要需要5分钟左右 ，所以单次只迁移这一条 SQL
+        DB::statement("set statement_timeout=0;");
         Schema::table('charge_schedules', function (Blueprint $table) {
             if (!$this->hasIndex('charge_schedules', 'charge_schedules_schedule_symbol_type_type_id_index')) {
                 $table->index(['schedule_symbol', 'type', 'type_id'], 'charge_schedules_schedule_symbol_type_type_id_index');
@@ -31,6 +32,7 @@ class OptimizationDbIndexChargeSchedulesProblem extends Migration
      */
     public function down()
     {
+        DB::statement("set statement_timeout=0;");
         Schema::table('charge_schedules', function (Blueprint $table) {
             if ($this->hasIndex('charge_schedules', 'charge_schedules_schedule_symbol_type_type_id_index')) {
                 $table->dropIndex('charge_schedules_schedule_symbol_type_type_id_index');
