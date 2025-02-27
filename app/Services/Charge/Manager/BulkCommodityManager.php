@@ -69,7 +69,8 @@ class BulkCommodityManager extends ChargeManager
         $size = $this->chargeable->height + $this->chargeable->length + $this->chargeable->width;
         $volume = $this->chargeable->height * $this->chargeable->length * $this->chargeable->width;
         $weight = $this->chargeable->weight;
-        $chargeWeight = max($volume / 6, $weight);
+        $volumeWeight = Helper::getVolumeWeight($volume, 6000);
+        $chargeWeight = max($volumeWeight, $weight);
         $hasBattery = $this->chargeable->hasBattery;
 
         // 1. 去掉尺寸计费
