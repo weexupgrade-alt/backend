@@ -5,6 +5,7 @@ namespace App\Services\Charge\Manager\WarehouseEntry\ThirdParty;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\InboundOrder;
+use App\Jobs\Charge\CompareChargeJob;
 use App\Services\Charge\ChargeItem;
 use App\Services\Charge\Manager\ChargeManager;
 use App\Services\UserPanel\UserPanelService;
@@ -210,7 +211,7 @@ class UnloadingFullManager extends ChargeManager
 
     public function doChargeSuccess()
     {
-        $this->comparePriceTables();
+        CompareChargeJob::dispatch($this->chargeable)->onQueue('compare-charge');
     }
 
     public function getChargeDiscountWithName($chargeName, $operator = '*')

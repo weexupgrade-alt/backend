@@ -58,12 +58,13 @@ class BulkOrderTransferManager extends BulkOutboundOrderManager
         $boxes = [];
         $changesCount = 0;
         $packingMaterialCharge = 0;
+        $baseShippingCharge = 0;
 
         $shippingChannelKey = $this->chargeable->shipping_channel_key;
         $isCustomChannel = $this->chargeable->isCustomChannel();
         $isTruckChannel = $this->chargeable->isTruckChannel();
-        $postalCode = $this->chargeable->shipTo()->postal_code ?? '';
-        $countryCode = $this->chargeable->shipTo()->country ?? '';
+        $postalCode = $this->chargeable->shipToAddress()->postal_code ?? '';
+        $countryCode = $this->chargeable->shipToAddress()->country ?? '';
 
         $channel = $this->chargeable->getShippingChannel();
 
@@ -71,10 +72,7 @@ class BulkOrderTransferManager extends BulkOutboundOrderManager
             if ($box->packingMaterial) {
                 $packingMaterialCharge += $box->packingMaterial->charge;
             }
-
-            if (!$channel){
-                continue;
-            }
+            $baseShippingCharge += $box->base_shipping_charge;
 
             $itemsCount = 0;
             foreach ($box->items as $item) {
@@ -84,6 +82,9 @@ class BulkOrderTransferManager extends BulkOutboundOrderManager
                     }
                 }
                 $itemsCount++;
+            }
+            if (!$channel) {
+                continue;
             }
             // 参照 app/Services/Charge/Manager/BulkOutboundOrderManager.php#L152
             $adapter = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $channel);
@@ -109,6 +110,7 @@ class BulkOrderTransferManager extends BulkOutboundOrderManager
             'boxes_count' => $this->chargeable->boxes->count(),
             'changes_count' => $changesCount,
             'packing_material_charge' => $packingMaterialCharge,
+            'base_shipping_charge' => $baseShippingCharge,
             'boxes' => $boxes,
             'chargeable_id' => $this->chargeable->id,
             'chargeable_class' => get_class($this->chargeable),
@@ -122,10 +124,6 @@ class BulkOrderTransferManager extends BulkOutboundOrderManager
             $this->chargeable->warehouse_id,
             $extraParam
         );
-
-        // 运费、偏远地址附加费
-        $packageTable[] = $this->getShippingCharge();
-        $packageTable[] = $this->getRemotePrice();
 
         return collect($packageTable)->filter(function ($item, $key) {
             return $item && $item->base() > 0;
@@ -182,8 +180,7 @@ class BulkOrderTransferManager extends BulkOutboundOrderManager
             'operator' => "*"]]);
     }
 
-    public
-    function getCategoryCharge()
+    public function getCategoryCharge()
     {
         if ($this->chargeable->canTransport()) {
             return null;

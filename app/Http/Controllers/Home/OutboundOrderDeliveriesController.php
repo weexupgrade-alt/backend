@@ -5,6 +5,9 @@ namespace App\Http\Controllers\Home;
 use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\Http\Requests\Home\OutboundOrderDeliveriesController\AddressSaveRequest;
+use App\Http\Requests\Home\OutboundOrderDeliveriesController\BatchUploadTrackingRequest;
+use App\Http\Requests\Home\OutboundOrderDeliveriesController\UpdateSlipRequest;
 use App\OrderAddress;
 use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
@@ -12,7 +15,6 @@ use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
-
 
 /**
  * 因为去掉了 delivery 层，严格来说这里的控制器应该不存在了，方法都应该移动到 OutboundOrderController 中
@@ -39,7 +41,7 @@ class OutboundOrderDeliveriesController extends BaseController
 //        ]);
     }
 
-    public function batchUploadTracking(Request $request, $id)
+    public function batchUploadTracking(BatchUploadTrackingRequest $request, $id)
     {
         $order = OutboundOrder::find($id);
         if (!$order) {
@@ -52,10 +54,6 @@ class OutboundOrderDeliveriesController extends BaseController
         }
 
         $trackings = $request->input('tracking_numbers');
-
-        if (!$trackings) {
-            return $this->response([], 'Trackings不可留空', 400);
-        }
 
         $trackingList = explode(PHP_EOL, $trackings);
 
@@ -87,7 +85,6 @@ class OutboundOrderDeliveriesController extends BaseController
             $box->tracking_no = Helper::removeBlank($tracking);
             $box->save();
         }
-
     }
 
     public function addressEdit($id)
@@ -102,7 +99,7 @@ class OutboundOrderDeliveriesController extends BaseController
 //        ]);
     }
 
-    public function addressSave(Request $request, $id)
+    public function addressSave(AddressSaveRequest $request, $id)
     {
         $order = BulkOutboundOrder::find($id);
         if (!$order) {
@@ -125,13 +122,13 @@ class OutboundOrderDeliveriesController extends BaseController
 
 
     /**
-     * 更新订单的装箱单等信息
+     * 更新订单的箱唛等信息
      * @param int $id 订单ID
-     * @param Request $request
+     * @param UpdateSlipRequest $request
      * @return JsonResponse
      * @throws LogicException
      */
-    public function updateSlip($id, Request $request)
+    public function updateSlip($id, UpdateSlipRequest $request)
     {
         /** @var OutboundOrder|null $order */
         $order = OutboundOrder::find($id);
@@ -149,6 +146,13 @@ class OutboundOrderDeliveriesController extends BaseController
         $billOfLanding = $request->input('bill_of_landing', null);
         $customChannel = $request->input('custom_channel', 0);
 
+
+        if (
+            $order->isThird() &&
+            ($billOfLanding || $shippingChannelKey || $customChannel)
+        ) {
+            throw new \LogicException("三方订单调用此接口只能更新箱唛");
+        }
 
         if ($shippingChannelKey) {
             $order->shipping_channel_key = $shippingChannelKey;
@@ -172,5 +176,4 @@ class OutboundOrderDeliveriesController extends BaseController
 
         return $this->response();
     }
-
 }

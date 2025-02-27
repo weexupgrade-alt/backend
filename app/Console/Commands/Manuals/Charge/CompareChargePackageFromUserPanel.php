@@ -55,7 +55,7 @@ class CompareChargePackageFromUserPanel extends Command
             $state = $this->getStateMap($type);
             $query->where('state', $state);
         }
-        $models = $query->limit($limit)->get();
+        $models = $query->limit($limit)->orderBy('id')->get();
         foreach ($models as $model) {
             $this->comparePriceTable($model);
         }

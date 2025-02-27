@@ -879,10 +879,19 @@ class Commodity extends AppModel implements PrintAble, Auditable
     {
         parent::boot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
-        self::created(function ($model) {
+        self::creating(function ($model) {
             if (!$model->barCode) {
-                $model->fillBarCode();
+                $model->barCode = self::calcBarCode($model->user_id);
+                $model->setAttribute('barCode', $model->barCode);
             }
+            if (static::query()->where('barCode', $model->barCode)->exists()) {
+                throw new LogicException("barCode：{$model->barCode} 已存在，请重新填写");
+            }
+            if (static::query()->where('SKU', $model->SKU)->exists()) {
+                throw new LogicException("SKU：{$model->SKU} 已存在，请重新填写");
+            }
+        });
+        self::created(function ($model) {
             if ($model->warehouses() && $model->warehouses->isEmpty()) {
                 $model->fillWarehouse();
             }

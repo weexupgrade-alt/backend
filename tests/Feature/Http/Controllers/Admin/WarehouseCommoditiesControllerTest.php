@@ -4,6 +4,7 @@ namespace Tests\Feature\Http\Controllers\Admin;
 
 use App\BackendTask;
 use App\Commodity;
+use App\Services\DataCompass\DataCompassService;
 use App\User;
 use App\Warehouse;
 use App\WarehouseStorage;
@@ -11,6 +12,7 @@ use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Mockery\MockInterface;
 use Tests\FeatureTestCase;
 
 /**
@@ -174,6 +176,9 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
 
     public function testContainers()
     {
+        $this->mock(DataCompassService::class, function (MockInterface $mock) {
+            $mock->shouldReceive('getStorageCommodityInventoryLockNum')->withAnyArgs()->andReturn([]);
+        });
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
@@ -192,6 +197,35 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
         $data = $response->json('data');
         $this->assertEquals($data['container_rack']['id'], $containerRack->id);
         $this->assertEquals($data['container_stack'][0]['id'], $containerStack->id); //密集区储位为数组
+    }
+
+    /**
+     * @return void
+     * @group testInventoryLockDetails
+     */
+    public function testInventoryLockDetails()
+    {
+        $this->mock(DataCompassService::class, function (MockInterface $mock) {
+            $mock->shouldReceive('getInventoryLockDetails')->withAnyArgs()->andReturn([
+                'code' => 200,
+                'message' => '调用成功',
+            ]);
+        });
+
+        $response = $this->adminSignIn()->json('GET', 'admin/warehouse-commodities/inventoryLockDetails', [
+            'warehouseId' => 1,
+        ]);
+        $this->assertEquals(400, $response->getStatusCode());
+
+        $response = $this->adminSignIn()->json('GET', 'admin/warehouse-commodities/inventoryLockDetails', [
+            'warehouseId' => 1,
+            'commodity_id' => 1,
+            'storage_area' => 'stack',
+            'container_id' => 1,
+        ]);
+        $response->isOk();
+        $data = $response->json('data');
+        $this->assertEquals(200, $data['code']);
     }
 
     /**

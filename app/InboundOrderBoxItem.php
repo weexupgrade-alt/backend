@@ -3,7 +3,6 @@
 namespace App;
 
 use App\Exceptions\LogicException;
-use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
 use App\Services\SingletonPool\PoolIsFirstEntry;
 use App\Traits\HasSnowflakePrimary;
 use Carbon\Carbon;
@@ -32,8 +31,6 @@ class InboundOrderBoxItem extends Model implements Auditable
     public static function boot()
     {
         parent::boot();
-        // 进行创建时，查看准备创建的业务内是否存在准备合并的产品
-        self::observe(CommodityMergeBuCreatedObserver::class);
     }
 
     public function generateTags(): array

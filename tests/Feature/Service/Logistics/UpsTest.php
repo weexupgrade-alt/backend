@@ -106,31 +106,31 @@ class UpsTest extends FeatureTestCase
         $extraPrice = $channel->getExtraPrice($order);
         $this->assertEquals(5, $extraPrice);
 
-        // 先测试 UPS_2_DAY_AIR
-        $order = factory(OutboundOrder::class)->create([
-            'user_id' => $this->user->id,
-            'state' => 'draft',
-            'shipping_channel_key' => 'UPS_2_DAY_AIR',
-            'warehouse_id' => 1,
-            'label_image_url' => ''
-        ]);
-        factory(OrderItem::class)->create([
-            'orderable_id' => $order['id'],
-            'orderable_type' => OutboundOrder::class,
-            'commodity_id' => $commodity['id'],
-            'count' => 1,
-        ]);
-        $channel = $order->getShippingChannel();
-        $extraPrice = $channel->getExtraPrice($order, true);
-        $this->assertEquals(true, $extraPrice['over_weight']);
-        $this->assertGreaterThan(0, $extraPrice['extra_price']);
-        $this->assertEquals($commodity['weight'], $extraPrice['meta']['calc_weight']);
-        $this->assertEquals($commodity['length'], $extraPrice['meta']['length']);
-        $this->assertEquals($commodity['height'], $extraPrice['meta']['height']);
-        $this->assertEquals($commodity['width'], $extraPrice['meta']['width']);
+        // 先测试 UPS_2_DAY_AIR 渠道已禁用
+        // $order = factory(OutboundOrder::class)->create([
+        //     'user_id' => $this->user->id,
+        //     'state' => 'draft',
+        //     'shipping_channel_key' => 'UPS_2_DAY_AIR',
+        //     'warehouse_id' => 1,
+        //     'label_image_url' => ''
+        // ]);
+        // factory(OrderItem::class)->create([
+        //     'orderable_id' => $order['id'],
+        //     'orderable_type' => OutboundOrder::class,
+        //     'commodity_id' => $commodity['id'],
+        //     'count' => 1,
+        // ]);
+        // $channel = $order->getShippingChannel();
+        // $extraPrice = $channel->getExtraPrice($order, true);
+        // $this->assertEquals(true, $extraPrice['over_weight']);
+        // $this->assertGreaterThan(0, $extraPrice['extra_price']);
+        // $this->assertEquals($commodity['weight'], $extraPrice['meta']['calc_weight']);
+        // $this->assertEquals($commodity['length'], $extraPrice['meta']['length']);
+        // $this->assertEquals($commodity['height'], $extraPrice['meta']['height']);
+        // $this->assertEquals($commodity['width'], $extraPrice['meta']['width']);
 
-        $extraPrice = $channel->getExtraPrice($order);
-        $this->assertGreaterThan(0, $extraPrice);
+        // $extraPrice = $channel->getExtraPrice($order);
+        // $this->assertGreaterThan(0, $extraPrice);
 
         // 再测试 UPS_GRD
         $order = factory(OutboundOrder::class)->create([

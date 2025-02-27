@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Home;
 use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\Http\Requests\Home\OutboundOrderDeliveryBoxesController\BatchLabelsRequest;
 use App\OutboundOrderDeliveryBox;
 use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Http\Request;
@@ -64,7 +65,7 @@ class OutboundOrderDeliveryBoxesController extends BaseController
     }
 
 
-    public function batchLabels(Request $request)
+    public function batchLabels(BatchLabelsRequest $request)
     {
         $labels = $request->json('labels');
         if (empty($labels) || !is_array($labels)) {

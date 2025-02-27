@@ -50,7 +50,7 @@ class ExcelReader extends DefaultValueBinder
         }
         //不算表头 从第二行开始 第一列有值的行数，给他对应的行数
         $taskIds = $excelData->slice(1)->filter(function ($row) {
-            return $row->first();
+            return $row;
         })->keys()->map(function ($key) {
             return $key + 1;
         })->toArray();
