@@ -80,7 +80,7 @@ class BulkOutboundOrderDeliveryBoxesControllerTest extends FeatureTestCase
         ]);
     }
 
-    public function testStore()
+    public function testStoreSuccess()
     {
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
@@ -294,8 +294,74 @@ class BulkOutboundOrderDeliveryBoxesControllerTest extends FeatureTestCase
                 ],
                 'weight' => 0,
             ],
-            'delivery_id' => $bulkOutboundOrder3->id,
-        ])->assertStatus(422);
+            'order_id' => $bulkOutboundOrder3->id,
+        ])->assertStatus(400)
+        ->assertExactJson([
+           'message' => '请填写正确的箱子重量',
+            'code' => 400
+        ]);
+
+        $this->adminSignIn()->json('POST', 'admin/delivery-boxes', [
+            'box' => [
+                'id' => null,
+                'packing_material_id' => null,
+                'items' => [],
+                'weight' => 10,
+            ],
+            'order_id' => $bulkOutboundOrder3->id,
+        ])->assertStatus(400)
+        ->assertExactJson([
+            'message' => '请选择箱内商品',
+            'code' => 400
+        ]);
+
+        // 测试用户受限
+        $this->mockUserPanel([
+            'id' => 80000,
+            'username' => 'test_user',
+            'name' => 'test_user',
+            'email' => 'test_user@gmail.com',
+            'balance' => 0,
+            'credit' => 0,
+            'status' => 'disabled',
+        ]);
+
+        $this->adminSignIn()->json('POST', 'admin/delivery-boxes', [
+            'box' => [
+                'id' => null,
+                'packing_material_id' => null,
+                'items' => [
+                    [
+                        'commodity_id' => $bulkCommodity->id,
+                        'count' => 1,
+                    ]
+                ],
+            ],
+            'order_id' => $bulkOutboundOrder3->id
+        ])->assertStatus(400)
+        ->assertExactJson([
+           'message' => '该用户还有欠费账单，无法分箱',
+            'code' => 400
+        ]);
+
+        // 测试订单不存在
+        $this->adminSignIn()->json('POST', 'admin/delivery-boxes', [
+            'box' => [
+                'id' => null,
+                'packing_material_id' => null,
+                'items' => [
+                    [
+                        'commodity_id' => $bulkCommodity->id,
+                        'count' => 1,
+                    ]
+                ],
+            ],
+            'order_id' => $bulkOutboundOrder3->id + 1
+        ])->assertStatus(400)
+        ->assertExactJson([
+           'message' => '订单不存在',
+            'code' => 400
+        ]);
     }
 
     public function testBoxGetLabel()

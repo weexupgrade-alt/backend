@@ -6,12 +6,14 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\OutboundOrderDeliveryBoxesController\GetLabelRequest;
+use App\Http\Requests\Admin\OutboundOrderDeliveryBoxesController\StoreRequest;
 use App\Http\Requests\Admin\OutboundOrderDeliveryBoxesController\UploadTrackingRequest;
 use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
 use App\OutboundOrderDeliveryBoxItem;
 use App\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class OutboundOrderDeliveryBoxesController extends Controller
 {
@@ -52,26 +54,14 @@ class OutboundOrderDeliveryBoxesController extends Controller
         return $this->response();
     }
 
-    public function store(Request $request)
+    public function store(StoreRequest $request)
     {
-        $orderId = $request->input('order_id');
-
-        $order = OutboundOrder::find($orderId);
-        if (!$order) {
-            return $this->response([], '不存在的大宗订单', 422);
-        }
-
-        $user = User::find($order->user_id);
-        if ($user->isLimited()) {
-            return $this->response([], '该用户还有欠费账单，无法分箱', 422);
-        }
-
+        $order = $request->input('order');
         $boxData = $request->json('box');
 
-        $this->validateBoxData($boxData);
         $this->validateSubBoxType($order->sub_box_type, $boxData);
 
-        $box = \DB::transaction(function () use ($order, $boxData) {
+        $box = DB::transaction(function () use ($order, $boxData) {
             $box = new OutboundOrderDeliveryBox([
                 'weight' => $boxData['weight'] ?? null,
                 'type' => 'box',
