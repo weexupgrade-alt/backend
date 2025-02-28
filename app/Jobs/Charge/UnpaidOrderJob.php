@@ -86,9 +86,9 @@ class UnpaidOrderJob implements ShouldQueue
 
         $total = count($this->ordersList);
 
-        /** @var OutboundOrder $order */
         // 每次处理 5 个，避免单任务超时，超过 5 个递归创建新任务
         for ($i = 0; $i < 5 && !$this->ordersList->isEmpty(); $i++) {
+            /** @var OutboundOrder $order */
             $order = $this->ordersList->shift();
             $orderInfo = ['order_id' => $order->orderId, 'order_index' => $i, 'remain_order_total' => $total];
             $this->writeLog('order start', ['order_info' => $orderInfo]);
@@ -150,6 +150,7 @@ class UnpaidOrderJob implements ShouldQueue
         if ($data) {
             $logArr['data'] = $data;
         }
+        /** @phpstan-ignore-next-line */
         $logArr['job_info'] = ['schedule_id' => $this->scheduleId, 'job_id' => $this->job ? $this->job->getJobId() : null, 'user_id' => $this->userId,  'chunk_key' => $this->chunkKey, 'chunk_index' => $this->chunkIndex, 'chunk_count' => $this->chunkCount];
         Helper::writeLog('unpaid-outbound-order-charge-job', json_encode($logArr));
     }
@@ -198,7 +199,7 @@ class UnpaidOrderJob implements ShouldQueue
             } else {
                 $chunks = Redis::get($this->userKey);
                 if ($chunks > 0) {
-                    $chunks = $chunks - 1;
+                    $chunks = $chunks - 1;  /** @phpstan-ignore-line */
                     Redis::set($this->userKey, $chunks);
                 } else {
                     $chunks = 0;

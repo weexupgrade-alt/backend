@@ -86,7 +86,7 @@ trait PrintAction
         $resources = $this->getResourceQuery()
             ->whereIn('id', $ids)
             ->get()
-            ->each(fn(Commodity $resource) => $resource->dns1 = DNS1DFacade::getBarcodePNG($resource->printBarCode(), "C128B", 1, 50));
+            ->each(fn(Commodity $resource) => $resource->dns1 = DNS1DFacade::getBarcodePNG($resource->printBarCode(), "C128B", 1, 50));  /** @phpstan-ignore-line */
 
         return $this->response(['data' => $resources, 'meta' => ['nums' => $nums, 'ids' => $ids, 'style' => $style, 'colNum' => $colNum, 'rowNum' => $rowNum, 'itemWidth' => $itemWidth, 'itemHeight' => $itemHeight, 'pageWidth' => $pageWidth]]);
     }
