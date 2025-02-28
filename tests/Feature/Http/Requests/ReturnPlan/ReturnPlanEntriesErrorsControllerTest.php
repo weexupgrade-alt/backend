@@ -1,10 +1,8 @@
 <?php
 
-namespace Feature\Requests\ReturnPlan;
+namespace Feature\Http\Requests\ReturnPlan;
 
-use App\Http\Controllers\ReturnPlan\ReturnPlanEntriesController;
 use App\ReturnPlanEntryError;
-use App\Rules\SnowflakeId;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Tests\FeatureTestCase;

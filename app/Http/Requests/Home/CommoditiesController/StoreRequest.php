@@ -26,8 +26,8 @@ class StoreRequest extends Request
                 'regex:/^[a-zA-Z\pN_-_-]+$/u',
                 Rule::unique('commodities')->whereNull('deleted_at'),
             ],
-            'declareEnglishName' => ['required', 'string', 'max:255'],
-            'declareChineseName' => ['required', 'string', 'max:255'],
+            'declareEnglishName' => ['required', 'string', 'max:255', 'not_regex:/[\n\r\t]/'],
+            'declareChineseName' => ['required', 'string', 'max:255', 'not_regex:/[\n\r\t]/'],
             'declareValue' => ['required', 'numeric', 'min:0.01'],
             'weight' => ['required', 'numeric', 'between:0.01,999999.99'],
             'length' => ['required', 'numeric', 'between:0.01,999999.99'],
@@ -52,9 +52,11 @@ class StoreRequest extends Request
 
             'declareEnglishName.required' => '英文申报名称不能为空',
             'declareEnglishName.max' => '英文申报名称长度不能超过 255 个字符',
+            'declareEnglishName.not_regex' => '英文申报名称不能包含特殊字符',
 
             'declareChineseName.required' => '中文申报名称不能为空',
             'declareChineseName.max' => '中文申报名称长度不能超过 255 个字符',
+            'declareChineseName.not_regex' => '中文申报名称不能包含特殊字符',
 
             'declareValue.required' => '申报价值不能为空',
             'declareValue.numeric' => '申报价值必须是数值',

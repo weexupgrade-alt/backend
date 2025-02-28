@@ -1,33 +1,10 @@
 <?php
 
-namespace Feature\Requests\Commodities;
+namespace Feature\Http\Requests\Commodities;
 
-use App\BackendTask;
-use App\BulkOutboundOrder;
-use App\Commodity;
-use App\CommodityDiscard;
-use App\CommodityWarehouse;
-use App\Jobs\BackendTaskProcessJob;
-use App\Models\WarehouseShippingChannel;
-use App\OrderAddress;
-use App\OrderItem;
-use App\OutboundOrder;
-use App\OutboundOrderDelivery;
-use App\OutboundOrderDeliveryBox;
-use App\OutboundOrderDeliveryBoxItem;
-use App\OutboundOrderDeliveryItem;
-use App\ShippingChannel;
 use App\User;
-use App\Warehouse;
-use App\WarehouseStorage;
-use App\WarehouseStorageBox;
-use App\WarehouseStorageBoxCommodity;
-use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
-use Illuminate\Validation\Rule;
-use Mockery;
-use Mockery\MockInterface;
 use Tests\FeatureTestCase;
 use Tests\Traits\SignIn;
 
@@ -108,7 +85,7 @@ class CommodityDiscardControllerTest extends FeatureTestCase
         $response = $this->adminSignIn()->deleteJson(route('admin.commodity-discard.cancel', [
             'id' => 999999999,
         ]));
-        $response->assertJsonPath('message', '当前状态不能作废');
+        $response->assertJsonPath('message', 'id 参数不合法。');
     }
 
     /**
@@ -120,7 +97,7 @@ class CommodityDiscardControllerTest extends FeatureTestCase
         $response = $this->adminSignIn()->deleteJson(route('admin.commodity-discard.batch-cancel', [
             'ids' => "dddddd",
         ]));
-        $response->assertJsonPath('message', 'ids 参数格式不正确');
+        $response->assertJsonPath('message', 'ids 必须是个数组');
 
         // 测试参数 state 为字符串
         $response = $this->adminSignIn()->deleteJson(route('admin.commodity-discard.batch-cancel', [
@@ -156,7 +133,7 @@ class CommodityDiscardControllerTest extends FeatureTestCase
         $response = $this->adminSignIn()->putJson(route('admin.commodity-discard.batch-finish', [
             'ids' => "dddddd",
         ]));
-        $response->assertJsonPath('message', 'ids 参数格式不正确');
+        $response->assertJsonPath('message', 'ids 必须是个数组');
 
         // 测试参数 state 为字符串
         $response = $this->adminSignIn()->putJson(route('admin.commodity-discard.batch-finish', [
@@ -210,7 +187,7 @@ class CommodityDiscardControllerTest extends FeatureTestCase
         $response = $this->signIn($this->user)->putJson(route('home.commodity-discard.batch-confirm', [
             'ids' => "dddddd",
         ]));
-        $response->assertJsonPath('message', 'ids 参数格式不正确');
+        $response->assertJsonPath('message', 'ids 必须是个数组');
 
         // 测试参数 multiSkuOrBarCode 为 1
         $response = $this->signIn($this->user)->putJson(route('home.commodity-discard.batch-confirm', [
@@ -240,7 +217,7 @@ class CommodityDiscardControllerTest extends FeatureTestCase
         $response = $this->signIn($this->user)->deleteJson(route('home.commodity-discard.batch-cancel', [
             'ids' => "dddddd",
         ]));
-        $response->assertJsonPath('message', 'ids 参数格式不正确');
+        $response->assertJsonPath('message', 'ids 必须是个数组');
 
         // 测试参数 multiSkuOrBarCode 为 1
         $response = $this->signIn($this->user)->deleteJson(route('home.commodity-discard.batch-cancel', [

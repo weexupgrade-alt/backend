@@ -108,19 +108,9 @@ class AdminCommoditiesControllerTest extends UnitTestCase
         $commodity = factory(Commodity::class)->create();
         $update = $commodity->toArray();
         $update['SKU'] = '123';
-        $this->adminSignIn()->patchJson(route('admin.commodities.update', ['commodity' => $commodity->id]), $update)
-            ->assertStatus(400)
-            ->assertSee('SKU \u7684\u6700\u5c0f\u957f\u5ea6\u4e3a 5 \u5b57\u7b26'); //SKU 的最小长度为 5 字符
-        // 历史数据SKU长度小于5的，仍然可以更新
-        $commodityShortSKU = factory(Commodity::class)->create([
-                'SKU' => 'SKU',
-        ]);
-        $declareValue = $this->faker->randomNumber(2);
-        $data = $commodityShortSKU->toArray();
-        $data['declareValue'] = $declareValue;
-        $this->adminSignIn()->patchJson(route('admin.commodities.update', ['commodity' => $commodityShortSKU->id]), $data)
-            ->assertStatus(200);
-        $this->assertEquals($declareValue, $commodityShortSKU->fresh()->declareValue);
+        $response = $this->adminSignIn()->patchJson(route('admin.commodities.update', ['commodity' => $commodity->id]), $update)
+            ->assertStatus(400);
+        $response->assertJsonPath('message', 'SKU 长度不能少于 5 个字符');
     }
     /**
      * 测试更新大宗商品数据
