@@ -423,7 +423,7 @@ class BatchOutboundOrdersController extends BaseController
         } else {
             // 人工拣货批次需要检查批次是否打印标签，机器人拣货批次打印标签是每个订单扫描出库时打印
             if ($batchOrder->batchable_type == BulkOutboundOrder::class && $batchOrder->bulk_print_state != OutboundOrderPickingBatch::BULK_PRINT_SUCCESS) {
-                throw new LogicException('Label 未合成成功，不能完成批次');
+                throw new LogicException('完成批次前，请先打印标签');
             }
         }
 
