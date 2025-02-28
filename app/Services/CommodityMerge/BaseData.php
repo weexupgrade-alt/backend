@@ -103,7 +103,6 @@ class BaseData
                         ->chunkById(1000, function ($entrys) use (&$result, $commodityId) {
                             foreach ($entrys as $entry) {
                                 // 小包头程单这里比较特殊，小包头程单有完成状态，但是首次上架之后就算完成，要查看对应产品是否满足计划数量(此处逻辑不严谨，需要修改)
-                                // @phpstan-ignore-next-line
                                 if ($entry->state != InboundOrder::STATE_ON_SHELVES) {
                                     $result[] = [
                                         'modelName' => self::MODEL_WAREHOUSE_ENTRY,

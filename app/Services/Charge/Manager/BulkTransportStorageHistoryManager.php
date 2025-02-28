@@ -23,7 +23,7 @@ class BulkTransportStorageHistoryManager extends ChargeManager
 
     // 执行扣费的周期(天)
     private $costTerm = 1;
-    private $chargePerBox = 0.1;
+    private $chargePerBox = 0.1;  /** @phpstan-ignore-line */
 
     private $containerId = null;
     private $boxIds = [];
