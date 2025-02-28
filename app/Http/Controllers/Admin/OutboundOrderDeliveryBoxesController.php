@@ -7,6 +7,7 @@ use App\Helper;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\OutboundOrderDeliveryBoxesController\GetLabelRequest;
 use App\Http\Requests\Admin\OutboundOrderDeliveryBoxesController\StoreRequest;
+use App\Http\Requests\Admin\OutboundOrderDeliveryBoxesController\UpdateRequest;
 use App\Http\Requests\Admin\OutboundOrderDeliveryBoxesController\UploadTrackingRequest;
 use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
@@ -85,16 +86,14 @@ class OutboundOrderDeliveryBoxesController extends Controller
         return $this->response($box);
     }
 
-    public function update($id, Request $request)
+    public function update(UpdateRequest $request)
     {
-        $orderId = $request->input('order_id');
-        $order = OutboundOrder::find($orderId);
+        $order = $request->input('order');
 
         $boxData = $request->json('box');
-        $this->validateBoxData($boxData);
         $this->validateSubBoxType($order->sub_box_type, $boxData);
 
-        $box = OutboundOrderDeliveryBox::find($boxData['id']);
+        $box = $request->input('box');
 
         $box->update([
             'weight' => $boxData['weight'],
