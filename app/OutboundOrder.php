@@ -59,6 +59,7 @@ use Psr\Container\NotFoundExceptionInterface;
  * @property string|null $shipping_channel_key
  * @property string|null $warehouse_code
  * @property int|null $third_part_order_id
+ * @property bool|null $delivery_expired
  * @package App
  */
 class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChargeable
