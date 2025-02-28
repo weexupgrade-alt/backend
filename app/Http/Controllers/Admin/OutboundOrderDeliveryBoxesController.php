@@ -9,6 +9,7 @@ use App\Http\Requests\Admin\OutboundOrderDeliveryBoxesController\GetLabelRequest
 use App\Http\Requests\Admin\OutboundOrderDeliveryBoxesController\StoreRequest;
 use App\Http\Requests\Admin\OutboundOrderDeliveryBoxesController\UpdateRequest;
 use App\Http\Requests\Admin\OutboundOrderDeliveryBoxesController\UploadTrackingRequest;
+use App\Http\Requests\Admin\OutboundOrderDeliveryBoxesController\DestroyRequest;
 use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
 use App\OutboundOrderDeliveryBoxItem;
@@ -140,11 +141,11 @@ class OutboundOrderDeliveryBoxesController extends Controller
         return $this->response();
     }
 
-    public function destroy($id)
+    public function destroy(DestroyRequest $request)
     {
-        $box = OutboundOrderDeliveryBox::find($id);
+        $box = $request->input('box');
         if ($box) {
-            if ($box->items()) { /** @phpstan-ignore-line */
+            if ($box->items()) {
                 $box->items()->each(function ($item) {
                     $item->delete();
                 });

@@ -190,6 +190,10 @@ class BulkOutboundOrderDeliveryBoxesControllerTest extends FeatureTestCase
             'state' => BulkOutboundOrder::STATE_FINISHED,
             'user_id' => 80000
         ]);
+        $bulkOutboundOrderDeliveryBox = factory(OutboundOrderDeliveryBox::class)->create([
+            'order_id' => $bulkOutboundOrder->id
+        ]);
+
         $bodyList = array(
             0 =>
                 array(
@@ -202,8 +206,16 @@ class BulkOutboundOrderDeliveryBoxesControllerTest extends FeatureTestCase
              * method = DELETE
              * body = [{"delivery_id":"483842459768590336"}]
              */
-            $response = $this->adminSignIn()->json('DELETE', 'admin/delivery-boxes/' . $bulkOutboundOrder->id, $body);
+            $response = $this->adminSignIn()->json('DELETE', 'admin/delivery-boxes/' . $bulkOutboundOrderDeliveryBox->id, $body);
             $response->assertStatus(200);
+
+            // box 不存在
+            $response = $this->adminSignIn()->json('DELETE', 'admin/delivery-boxes/' . $bulkOutboundOrderDeliveryBox->id + 1);
+            $response->assertStatus(400)
+            ->assertExactJson([
+              'message' => 'box 不存在，请核对',
+                'code' => 400
+            ]);
         }
     }
 
