@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\OutboundOrderDeliveryBoxesController\GetLabelRequest;
 use App\Http\Requests\Admin\OutboundOrderDeliveryBoxesController\UploadTrackingRequest;
 use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
@@ -15,9 +15,9 @@ use Illuminate\Http\Request;
 
 class OutboundOrderDeliveryBoxesController extends Controller
 {
-    public function getLabel($id)
+    public function getLabel(GetLabelRequest $request)
     {
-        $box = OutboundOrderDeliveryBox::find($id);
+        $box = $request->input('box');
         $box->getLabel();
 
         return $this->response();
