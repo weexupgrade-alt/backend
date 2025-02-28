@@ -35,7 +35,6 @@ class BulkOutboundOrderDeliveryBoxesControllerTest extends FeatureTestCase
 
     public function testUploadTracking()
     {
-        $this->withoutExceptionHandling();
         $trackIngNumber = "B828372303300021";
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
             'state' => BulkOutboundOrder::STATE_FINISHED
@@ -63,6 +62,22 @@ class BulkOutboundOrderDeliveryBoxesControllerTest extends FeatureTestCase
             $response = $this->adminSignIn()->json('PATCH', 'admin/outbound-order-delivery-boxes/' . $bulkOutboundOrderDeliveryBox->id . '/upload-tracking', $body);
             $response->assertStatus(200);
         }
+
+        $response = $this->adminSignIn()->json('PATCH', 'admin/outbound-order-delivery-boxes/' . $bulkOutboundOrderDeliveryBox->id + 1 . '/upload-tracking', []);
+        $response->assertStatus(400);
+        $response->assertExactJson([
+            'message' => 'box 不存在，请核对',
+            'code' => 400
+        ]);
+
+        $response = $this->adminSignIn()->json('PATCH', 'admin/outbound-order-delivery-boxes/' . $bulkOutboundOrderDeliveryBox->id . '/upload-tracking', [
+            'tracking_no' => 'Q#$#$#Q$#'
+        ]);
+        $response->assertStatus(400);
+        $response->assertExactJson([
+            'message' => '跟踪号只能是数字或字母的组合',
+            'code' => 400
+        ]);
     }
 
     public function testStore()

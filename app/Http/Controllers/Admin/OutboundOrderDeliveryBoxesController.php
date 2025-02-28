@@ -6,10 +6,10 @@ use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\OutboundOrderDeliveryBoxesController\UploadTrackingRequest;
 use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
 use App\OutboundOrderDeliveryBoxItem;
-use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\User;
 use Illuminate\Http\Request;
 
@@ -24,14 +24,9 @@ class OutboundOrderDeliveryBoxesController extends Controller
     }
 
 
-    public function uploadTracking($id, Request $request)
+    public function uploadTracking(UploadTrackingRequest $request)
     {
-        // 验证下 tracking_no 是否合法
-        $request->validate(
-            GeneralParameterValidationParams::$validateTrackingNo['rule'],
-            GeneralParameterValidationParams::$validateTrackingNo['message'],
-        );
-        $box = OutboundOrderDeliveryBox::find($id);
+        $box = $request->input('box');
 
         $tracking_no = Helper::removeBlank($request->input('tracking_no'));
         $label       = $request->input('label_image_url');
@@ -141,7 +136,7 @@ class OutboundOrderDeliveryBoxesController extends Controller
             throw new LogicException('找不到订单');
         }
 
-        if ($order->isSmallOrder()){
+        if ($order->isSmallOrder()) {
             throw new LogicException('一件代发订单不能删除箱子');
         }
 
