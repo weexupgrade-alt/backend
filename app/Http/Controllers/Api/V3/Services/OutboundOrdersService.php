@@ -417,7 +417,16 @@ class OutboundOrdersService
             $boxes = $requestParams['boxes'] ?? [];
             $box = $requestParams['box'] ?? [];
             $reference_1 = $requestParams['reference_1'] ?? "";
+            $packingSlipBase64 = $requestParams['packing_slip_base64'] ?? null;
+            $packingSlipUrl = null;
+            $year = date('Y');
+            $month = date('m');
+            if ($packingSlipBase64) {
+                $key = "packing-slips/{$year}/{$month}/" . Helper::createUuid();
+                $packingSlipUrl = Helper::uploadBase64Image($packingSlipBase64, $key);
+            }
             DB::transaction(function () use (
+                $packingSlipUrl,
                 $boxes,
                 $reference_1,
                 $formData,
@@ -444,8 +453,9 @@ class OutboundOrdersService
                 $order->save();
 
                 if ($order->order_type == BulkOutboundOrder::TYPE_CUSTOMER_LABEL) {
-                    $order->createCustomerLabelOrderFromData($box, null, $reference_1);
+                    $order->createCustomerLabelOrderFromData($box, null, $reference_1, $packingSlipUrl);
                 } elseif ($order->order_type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
+                    $formData['packing_slip_url'] = $packingSlipUrl;
                     $order->createBillToThirdOrderFromData($box, $formData);
                 }
             });

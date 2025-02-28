@@ -48,7 +48,7 @@ class TruckInboundControllerTest extends FeatureTestCase
         ])->postJson(
             route("api.v3.trucks.inbound-orders.store"),
             [
-                'erpName' => User::ERP_MABANG,
+                'erpName' => 'Other',
                 'inboundType' => $this->faker->randomElement(['express','partly','full']),
                 'containerNumber' => $this->faker->regexify('[A-Z]{4}\d{7}'),
                 'warehouseId' => $warehouse->id,
@@ -115,7 +115,7 @@ class TruckInboundControllerTest extends FeatureTestCase
         ])->json(
             'GET',
             'api/v3/trucks/inbound-orders/' . $outbound->inbound_id,
-            ['erpName' => User::ERP_MABANG]
+            ['erpName' => 'Other']
         )->assertStatus(200);
     }
     /**
@@ -129,7 +129,7 @@ class TruckInboundControllerTest extends FeatureTestCase
         ])->json(
             'GET',
             route("api.v3.trucks.inbound-orders.index"),
-            ['erpName' => User::ERP_MABANG]
+            ['erpName' => 'Other']
         )->assertStatus(200);
     }
     /**
@@ -147,7 +147,7 @@ class TruckInboundControllerTest extends FeatureTestCase
         ])->json(
             'delete',
             "api/v3/trucks/inbound-orders/" . $outbound->inbound_id,
-            ['erpName' => User::ERP_MABANG]
+            ['erpName' => 'Other']
         )->assertStatus(200);
     }
     /**
@@ -170,7 +170,7 @@ class TruckInboundControllerTest extends FeatureTestCase
         ])->json(
             'PUT',
             'api/v3/trucks/inbound-orders/submit/' . $outbound->inbound_id,
-            ['erpName' => User::ERP_MABANG]
+            ['erpName' => 'Other']
         )->assertStatus(200);
     }
     /**
@@ -190,7 +190,7 @@ class TruckInboundControllerTest extends FeatureTestCase
         ])->json(
             'PUT',
             'api/v3/trucks/inbound-orders/submit/' . $outbound->inbound_id,
-            ['erpName' => User::ERP_MABANG]
+            ['erpName' => 'Other']
         )->assertStatus(422);
     }
     /**
@@ -215,7 +215,7 @@ class TruckInboundControllerTest extends FeatureTestCase
         ])->json(
             'PUT',
             'api/v3/trucks/inbound-orders/submit/' . $outbound->inbound_id,
-            ['erpName' => User::ERP_MABANG]
+            ['erpName' => 'Other']
         )->assertStatus(422);
     }
     /**

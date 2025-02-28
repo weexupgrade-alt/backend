@@ -49,7 +49,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
         ])->postJson(
             route("api.v3.trucks.deliveries.store"),
             [
-                'erpName' => User::ERP_MABANG,
+                'erpName' => 'Other',
                 'deliverySn' => $this->faker->numerify('TD8###########'),
                 'queryId' => $query->id,
                 'email' => $this->faker->lexify('??????@example.com'),
@@ -84,7 +84,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
         foreach ($invalid as $key => $value) {
             $tmp = $param;
             $tmp[$key] = $value;
-            $tmp['erpName'] = User::ERP_MABANG;
+            $tmp['erpName'] = 'Other';
             $this->withHeaders([
                 'Authorization' => 'Bearer ' . $this->user->api_token
             ])->postJson(
@@ -120,7 +120,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
                 'Authorization' => 'Bearer ' . $this->user->api_token
             ])->json(
                 'GET',
-                route("api.v3.trucks.deliveries.index", [$key => $value, 'erpName' => User::ERP_MABANG])
+                route("api.v3.trucks.deliveries.index", [$key => $value, 'erpName' => 'Other'])
             )->assertStatus(200);
         }
     }

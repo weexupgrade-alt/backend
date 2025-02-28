@@ -79,7 +79,7 @@ class InboundOrderControllerTest extends FeatureTestCase
             base64_encode(file_get_contents(base_path('tests/files/import_outbound_orders.xlsx')));
         $responseData['packingListFileBase64'] =
             base64_encode(file_get_contents(base_path('tests/files/import_outbound_orders.xlsx')));
-        $responseData['erpName'] = User::ERP_MABANG;
+        $responseData['erpName'] = 'Other';
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json('POST', 'api/v3/inbound-orders', $responseData);
@@ -129,7 +129,7 @@ class InboundOrderControllerTest extends FeatureTestCase
         $resMessage = $response->json('message');
         $this->assertStringContainsString('不支持的ERP, 请联系客服', $resMessage);
         //不支持的发货类型，请核对
-        $responseData['erpName'] = User::ERP_MABANG;
+        $responseData['erpName'] = 'Other';
         $responseData['entryType'] = 'test';
         $responseData['isOfficialShipper'] = false;
         $response = $this->withHeaders([
@@ -139,7 +139,7 @@ class InboundOrderControllerTest extends FeatureTestCase
         $resMessage = $response->json('message');
         $this->assertStringContainsString('发货类型必需是partly,express,full', $resMessage);
         //不传boxes
-        $responseData['erpName'] = User::ERP_MABANG;
+        $responseData['erpName'] = 'Other';
         $responseData['boxes'] = [];
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
@@ -200,7 +200,7 @@ class InboundOrderControllerTest extends FeatureTestCase
             base64_encode(file_get_contents(base_path('tests/files/import_outbound_orders.xlsx')));
         $responseData['packingListFileBase64'] =
             base64_encode(file_get_contents(base_path('tests/files/import_outbound_orders.xlsx')));
-        $responseData['erpName'] = User::ERP_MABANG;
+        $responseData['erpName'] = 'Other';
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json('PUT', 'api/v3/inbound-orders/' . $inboundOrder->entryId, $responseData);
@@ -246,7 +246,7 @@ class InboundOrderControllerTest extends FeatureTestCase
         $resMessage = $response->json('message');
         $this->assertStringContainsString('不支持的ERP, 请联系客服', $resMessage);
         //订单不存在，请核对
-        $responseData['erpName'] = User::ERP_MABANG;
+        $responseData['erpName'] = 'Other';
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json('PUT', 'api/v3/inbound-orders/1', $responseData);
@@ -254,7 +254,7 @@ class InboundOrderControllerTest extends FeatureTestCase
         $message = $response->json('message');
         $this->assertStringContainsString('订单不存在，请核对', $message);
         //不支持的发货类型，请核对
-        $responseData['erpName'] = User::ERP_MABANG;
+        $responseData['erpName'] = 'Other';
         $responseData['entryType'] = 'test';
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
@@ -263,7 +263,7 @@ class InboundOrderControllerTest extends FeatureTestCase
         $resMessage = $response->json('message');
         $this->assertStringContainsString('发货类型必需是partly,express,full', $resMessage);
         //不传boxes
-        $responseData['erpName'] = User::ERP_MABANG;
+        $responseData['erpName'] = 'Other';
         $responseData['boxes'] = [];
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
@@ -283,7 +283,7 @@ class InboundOrderControllerTest extends FeatureTestCase
         //查询详情错误的id
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->json('GET', 'api/v3/inbound-orders/1', ['erpName' => User::ERP_MABANG]);
+        ])->json('GET', 'api/v3/inbound-orders/1', ['erpName' => 'Other']);
         $response->assertStatus(422);
         $message = $response->json('message');
         $this->assertStringContainsString('入库单不存在', $message);
@@ -305,7 +305,7 @@ class InboundOrderControllerTest extends FeatureTestCase
         ]);
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->json('GET', 'api/v3/inbound-orders/' . $inboundOrder->entryId, ['erpName' => User::ERP_MABANG]);
+        ])->json('GET', 'api/v3/inbound-orders/' . $inboundOrder->entryId, ['erpName' => 'Other']);
         $response->assertStatus(200);
         $data = $response->json('data');
         $this->assertEquals($data['trackingNumber'], $inboundOrder->trackingNumber);
@@ -352,7 +352,7 @@ class InboundOrderControllerTest extends FeatureTestCase
             ]
         ]);
         $responseData = [
-            'erpName'  => User::ERP_MABANG,
+            'erpName'  => 'Other',
             'state'    => InboundOrder::STATE_DRAFT,
             'multiEntryIds' => "$inboundOrder->entryId,$inboundOrder2->entryId,$inboundOrder3->entryId",
             'isOfficialShipper' => false,
@@ -387,7 +387,7 @@ class InboundOrderControllerTest extends FeatureTestCase
 
 
         $redData = [
-            'erpName'  => User::ERP_MABANG,
+            'erpName'  => 'Other',
             'state'    => InboundOrder::STATE_DRAFT,
             'multiEntryIds' => "$inboundOrder->entryId,$inboundOrder2->entryId,$inboundOrder3->entryId",
             'entryType' => 'partly',
@@ -426,7 +426,7 @@ class InboundOrderControllerTest extends FeatureTestCase
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json('GET', 'api/v3/inbound-orders', [
-            'erpName' => User::ERP_MABANG
+            'erpName' => 'Other'
         ]);
         $response->assertStatus(200);
         $data = $response->json('data.data');
@@ -455,7 +455,7 @@ class InboundOrderControllerTest extends FeatureTestCase
         //作废
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->json('DELETE', 'api/v3/inbound-orders/' . $inboundOrder->entryId, ['erpName' => User::ERP_MABANG]);
+        ])->json('DELETE', 'api/v3/inbound-orders/' . $inboundOrder->entryId, ['erpName' => 'Other']);
         $response->assertStatus(200);
         $info = InboundOrder::query()->where('entryId', $inboundOrder->entryId)->first();
         $this->assertNull($info);
@@ -467,7 +467,7 @@ class InboundOrderControllerTest extends FeatureTestCase
         //不存在的入库单
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->json('DELETE', 'api/v3/inbound-orders/1', ['erpName' => User::ERP_MABANG]);
+        ])->json('DELETE', 'api/v3/inbound-orders/1', ['erpName' => 'Other']);
         $response->assertStatus(422);
         $message = $response->json('message');
         $this->assertStringContainsString('入库单不存在', $message);

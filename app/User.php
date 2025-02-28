@@ -456,6 +456,24 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
         return in_array($name, static::supportERP());
     }
 
+    /**
+     * 判断 V3 接口客户 ID 是否支持指定的 ERP 名称
+     *
+     * @param int $userId
+     * @param string $erpName
+     * @return bool
+     */
+    public static function isUserERP(int $userId, string $erpName): bool
+    {
+        return match ($userId) {
+            80000 => in_array($erpName, [
+                'Other',
+                'Other1',
+            ], true),
+            default => false,
+        };
+    }
+
     public static function overwriteState($id, $state)
     {
         $user = User::find($id);

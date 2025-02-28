@@ -37,7 +37,7 @@ class TruckQueryControllerTest extends FeatureTestCase
         ])->postJson(
             route("api.v3.trucks.queries.store"),
             [
-                'erpName' => User::ERP_MABANG,
+                'erpName' => 'Other',
                 'dock' => 'Los Angeles/Long Beach',
                 'country' => $this->faker->randomElement(['US','CA','DE']),
                 'state' => $this->faker->regexify('[A-Z]{2}'),
@@ -89,7 +89,7 @@ class TruckQueryControllerTest extends FeatureTestCase
         foreach ($invalid as $key => $value) {
             $tmp = $param;
             $tmp[$key] = $value;
-            $tmp['erpName'] = User::ERP_MABANG;
+            $tmp['erpName'] = 'Other';
             $this->withHeaders([
                 'Authorization' => 'Bearer ' . $this->user->api_token
             ])->postJson(
@@ -119,7 +119,7 @@ class TruckQueryControllerTest extends FeatureTestCase
         ])->json(
             'PUT',
             'api/v3/trucks/submit-query/' . $query->id,
-            ['erpName' => User::ERP_MABANG]
+            ['erpName' => 'Other']
         )->assertStatus(200);
         $query->refresh();
         $this->assertEquals($query->currentState(), TruckQueryOrder::STATE_AUTO_RESPONSED);
@@ -138,7 +138,7 @@ class TruckQueryControllerTest extends FeatureTestCase
         ])->json(
             'PUT',
             'api/v3/trucks/submit-query/' . $this->faker->numerify('TQ8###########'),
-            ['erpName' => User::ERP_MABANG]
+            ['erpName' => 'Other']
         )->assertStatus(422)
         ->assertSeeText('\u6ca1\u6709\u627e\u5230\u8fd9\u4e2a\u8ba2\u5355');  // 没有找到这个订单
     }
@@ -158,7 +158,7 @@ class TruckQueryControllerTest extends FeatureTestCase
         ])->json(
             'PUT',
             'api/v3/trucks/submit-query/' . $query->querySN,
-            ['erpName' => User::ERP_MABANG]
+            ['erpName' => 'Other']
         )->assertStatus(422)
         ->assertSeeText('\u8be2\u4ef7\u5355\u5df2\u7ecf\u63d0\u4ea4\u8fc7');  // 询价单已经提交过
     }
@@ -188,7 +188,7 @@ class TruckQueryControllerTest extends FeatureTestCase
             ])->json(
                 'GET',
                 route("api.v3.trucks.queries.index"),
-                [$key => $value, 'erpName' => User::ERP_MABANG]
+                [$key => $value, 'erpName' => 'Other']
             )->assertStatus(200);
         }
     }
