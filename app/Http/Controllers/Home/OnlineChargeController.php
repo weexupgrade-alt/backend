@@ -19,6 +19,7 @@ use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Routing\ResponseFactory;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -42,9 +43,13 @@ class OnlineChargeController extends Controller
     public const JOINPAY_ALIPAY = "joinpay-alipay";
     public const PAYPAL = "paypal";
 
+    /**
+     * @desc 获取充值用户信息
+     * @return JsonResponse
+     */
     public function index()
     {
-        return view('home.online-charge.form');
+        return $this->response(['user' => Auth::user()]);
     }
 
     public function create(Request $request)
@@ -287,7 +292,7 @@ class OnlineChargeController extends Controller
      * @param $amount
      * @param string $currency 币种参数
      * @param string $type 支付类型
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      * @throws \GuzzleHttp\Exception\GuzzleException
      */
     protected function requestJoinpay($amount, $currency, string $type)

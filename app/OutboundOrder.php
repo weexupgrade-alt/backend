@@ -18,7 +18,6 @@ use App\Observers\UserDisableObserver;
 use App\Observers\ValidationTrackingObserver;
 use App\Services\BackendTask\BackendTaskService;
 use App\Services\Charge\IChargeable;
-use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
 use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\Services\Lock\LockDefine;
 use App\Services\Lock\SimpleRoughLock;
@@ -562,19 +561,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 throw new LogicException("Cant found channel " . $this->getShippingChannelKey());
             }
             foreach ($this->boxes as $boxIndex => $box) {
-                try {
-                    $box->getLabel($channel, $boxIndex);
-                } catch (LogicException $exception) {
-                    throw new LogicException(
-                        __(
-                            "exceptions.box-error",
-                            [
-                                'boxIndex' => ($boxIndex + 1),
-                                'message' => $exception->getMessage()
-                            ]
-                        )
-                    );
-                }
+                $box->getLabel($channel, $boxIndex);
             }
         } else {
             parent::getLabel();
@@ -834,6 +821,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         \DB::transaction(function () {
             $this->refresh(); // 获得最新状态
+            // 保存价格表，提高处理速度
+            $this->savePriceTable();
             if (!isset($this->priceTable['sum'])) {
                 throw new LogicException('订单无法计算价格');
             }
@@ -1385,7 +1374,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     public function shipToAddress()
     {
-        if ($this->shipTo){
+        if ($this->shipTo) {
             return $this->shipTo;
         }
         // @whj-notice ，由于地址和订单，是多态关联的关系，这里如果是用 OutboundOrder::class 来读取地址，
@@ -1574,8 +1563,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         // 注册观察者，监听 creating事件，进行tracking_no的参数验证
         self::observe(ValidationTrackingObserver::class);
-        // 业务删除时，标明业务结束
-        self::observe(CommodityMergeBuCreatedObserver::class);
 
         self::creating(function (OutboundOrder $model) {
 
@@ -2118,16 +2105,15 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                         return $value->tracking_no;
                     }
                 );
-                if ($bool){
+                if ($bool) {
                     return true;
                 }
             }
         } catch (LogicException $exception) {
             throw new LogicException(
                 __(
-                    "exceptions.delivery-error",
+                    "exceptions.label-error",
                     [
-                        'deliveryIndex' => 1,
                         'message' => $exception->getMessage()
                     ]
                 )
@@ -2246,6 +2232,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $this->reference_1 = $formData['reference_1'];
         $this->reference_2 = $formData['reference_2'];
         $this->shipping_channel_key = $formData['shipping_channel_key'];
+        $this->packing_slip_url = isset($formData['packing_slip_url']) && $formData['packing_slip_url'] ? $formData['packing_slip_url'] : $this->packing_slip_url;
         $this->save();
 
         // 地址信息
@@ -2322,7 +2309,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         }
     }
 
-    public function createCustomerLabelOrderFromData($box, $packingSlipB64 = null, $reference_1 = null)
+    public function createCustomerLabelOrderFromData($box, $packingSlipB64 = null, $reference_1 = null, $packingSlipUrl = null)
     {
         $this->reference_1 = $reference_1;
         $this->save();
@@ -2333,6 +2320,10 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         if ($packingSlipB64) {
             $key = "packing-slips/{$year}/{$month}/" . Helper::createUuid();
             $this->packing_slip_url = Helper::uploadBase64Image($packingSlipB64, $key);
+            $this->save();
+        }
+        if ($packingSlipUrl) {
+            $this->packing_slip_url = $packingSlipUrl;
             $this->save();
         }
 
@@ -2582,7 +2573,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         // 发货信息
         foreach ($formData as $key => $value) {
-            if ($key == 'consigneeAddress') {
+            if (in_array($key, ['consigneeAddress', 'warehouseId'])) {
                 continue;
             }
             $this->$key = $value;
@@ -3356,7 +3347,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public function toArray()
     {
         $array = parent::toArray();
-        $array['items'] = $array['items'] ?: $this->hasManyItems;
+        $array['items'] = isset($array['items']) && count($array['items']) > 0 ? $array['items'] : $this->hasManyItems;
         $array['ship_to'] = $this->shipToAddress();
         return $array;
     }

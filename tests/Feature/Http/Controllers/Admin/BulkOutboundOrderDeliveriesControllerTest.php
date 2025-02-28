@@ -61,7 +61,7 @@ class BulkOutboundOrderDeliveriesControllerTest extends FeatureTestCase
             'company_name' => 'IL',
             'country' => '美国',
             'state' => 'Chicago',
-            'city' => null,
+            'city' => 'CA',
             'street1' => '1111 W 35th St',
             'street2' => null,
             'postal_code' => '60609',

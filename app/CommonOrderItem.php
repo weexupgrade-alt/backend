@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Model;
  *  也是为真正合并阶段做准备
  * @property int $orderable_id
  * @property int $commodity_id
+ * @property Commodity $commodity
  */
 class CommonOrderItem extends Model
 {
@@ -45,15 +46,14 @@ class CommonOrderItem extends Model
 
         self::saved(function (CommonOrderItem $model) {
             // 检测一下创建的订单，产品SKU barcode 字符数量是否正常
-            /** @phpstan-ignore-line */
             $commodity = $model->commodity;
             $sku = $commodity->SKU;
             $barcode = $commodity->barCode;
             if (strlen($sku) < 5) {
-//                throw new LogicException('产品SKU：' . $sku . '，字符数量少于5位，请联系管理人员修改');
+                throw new LogicException('产品SKU：' . $sku . '，字符数量少于5位，请联系管理人员修改');
             }
             if (strlen($barcode) < 5) {
-//                throw new LogicException('产品条码：' . $barcode . '，字符数量少于5位，请联系管理人员修改');
+                throw new LogicException('产品条码：' . $barcode . '，字符数量少于5位，请联系管理人员修改');
             }
         });
     }

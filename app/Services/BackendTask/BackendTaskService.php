@@ -23,6 +23,7 @@ abstract class BackendTaskService
     public static $maxTargetsNum = 1000;
 
     public static $maxRunTime = 3600 * 3; // 超时时长
+    public static $excelMaxRunTime = 3600 * 1.5; // 超时时长
 
     protected static $types = [];
 
@@ -535,7 +536,7 @@ abstract class BackendTaskService
                 continue;
             }
             $_target['status'] = BackendTask::TARGET_STATUS_FAILED;
-            $_target['error'] = '任务超时';
+            $_target['error'] = '任务超时，请重试';
             $_target['errLine'] = 0;
             $newFailedIds[$_targetId] = 1;
             //把执行中的标记给去除
@@ -548,6 +549,7 @@ abstract class BackendTaskService
         $this->model->progress_current = $this->model->progress_total;
         $this->model->status = BackendTask::STATUS_ENDED;
         $this->model->ended_at = $now;
+        $this->model->error_log_json = ['messages' => ['任务超时']];
         if (is_null($this->model->started_at)) {
             $this->model->started_at = $now;
         }
@@ -560,12 +562,12 @@ abstract class BackendTaskService
      * 是否结束或超时
      * @return bool
      */
-    public function canEndByTimeout()
+    public function canEndByTimeout($maxRunTime = null)
     {
         if ($this->model->status === BackendTask::STATUS_ENDED) {
             return false;
         }
-        $timeoutPoint = Carbon::now()->subSeconds(static::$maxRunTime);
+        $timeoutPoint = Carbon::now()->subSeconds($maxRunTime ?? static::$maxRunTime);
         if ($this->model->created_at > $timeoutPoint) {
             return false;
         }

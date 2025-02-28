@@ -16,10 +16,16 @@ use App\Http\Requests\Admin\BulkOutboundOrders\PrintPickListRequest;
 use App\Http\Requests\Admin\BulkOutboundOrders\PrintSubBoxListRequest;
 use App\Http\Requests\Admin\OutboundOrders\ParcelImgArchiveRequest;
 use App\Http\Requests\Admin\OutboundOrdersController\ChangeShippingChannelRequest;
+use App\Http\Requests\Admin\OutboundOrdersController\ChangeStateRequest;
+use App\Http\Requests\Admin\OutboundOrdersController\DestroyAddtionPriceRequest;
 use App\Http\Requests\Admin\OutboundOrdersController\EditRequest;
+use App\Http\Requests\Admin\OutboundOrdersController\GetLabelRequest;
+use App\Http\Requests\Admin\OutboundOrdersController\GetLabelsRequest;
 use App\Http\Requests\Admin\OutboundOrdersController\IndexRequest;
 use App\Http\Requests\Admin\OutboundOrdersController\SearchRequest;
 use App\Http\Requests\Admin\OutboundOrdersController\ShowRequest;
+use App\Http\Requests\Admin\OutboundOrdersController\StoreAddtionPriceRequest;
+use App\Http\Requests\Admin\OutboundOrdersController\SubBoxRequest;
 use App\Jobs\Kafka\AdminBulkOutboundOrderGetLabels;
 use App\Jobs\Kafka\AdminBulkOutboundOrderPrintLabels;
 use App\Jobs\Temu\BulkOrderDeleteStatus;
@@ -93,24 +99,15 @@ class OutboundOrdersController extends BaseController
         }
         $order = $order->first();
 
-        // 查不到小包订单，查大宗订单
+        // 查不到小包订单，查大宗订单, 大宗三方订单的 tracking_no 是在 box 里面的
         $deliveryBoxes = OutboundOrderDeliveryBox::query()
             ->where('created_at', '>', now()->startOfDay()->addMonths(-6))
+            ->whereHas('order')
             ->where(function ($query) use ($query1, $query2, $query3) {
                 $query->orWhere('tracking_no', $query1)
                     ->orWhere('tracking_no', $query2);
                 if (strlen($query1) >= 34 && strlen($query3) >= 1) {
                     $query->orWhere('tracking_no', $query3);
-                }
-            })
-            ->orWhereHas('order', function ($query) use ($query1, $query2, $query3) {
-                $query->where('orderId', $query1)
-                    ->orWhere('tracking_no', $query1)
-                    ->orWhere('orderId', $query2)
-                    ->orWhere('tracking_no', $query2);
-                if (strlen($query1) >= 34 && strlen($query3) >= 1) {
-                    $query->orWhere('orderId', $query3)
-                        ->orWhere('tracking_no', $query3);
                 }
             })
             ->get();
@@ -877,7 +874,7 @@ class OutboundOrdersController extends BaseController
         return $this->response();
     }
 
-    public function getLabel($id, Request $request)
+    public function getLabel($id, GetLabelRequest $request)
     {
         $order = $this->getOneOrder($id);
 
@@ -892,7 +889,7 @@ class OutboundOrdersController extends BaseController
         return $this->response();
     }
 
-    public function subBox($id)
+    public function subBox($id, SubBoxRequest $request)
     {
         $order = $this->getOneOrder($id);
 
@@ -913,7 +910,7 @@ class OutboundOrdersController extends BaseController
         return $this->response(['redirect' => url('admin.outbound-orders.index')], '分箱成功');
     }
 
-    public function changeState($id, Request $request)
+    public function changeState($id, ChangeStateRequest $request)
     {
         $order = $this->getOneOrder($id);
         $message = null;
@@ -1001,7 +998,7 @@ class OutboundOrdersController extends BaseController
 
 
     /**
-     * @desc 打印运单|平台自提直连|ups承运
+     * @desc 打印运单|平台自提直连|ups承运 - backendTask任务
      * @param $id
      * @return JsonResponse
      * @throws LogicException|Exception
@@ -1073,10 +1070,10 @@ class OutboundOrdersController extends BaseController
     /**
      * @desc 打印运单|平台自提直连|ups承运
      * @param $id
-     * @return Response
+     * @return JsonResponse
      * @throws LogicException
      */
-    public function getLabels($id)
+    public function getLabels($id, GetLabelsRequest $request)
     {
         return $this->getLabelsByKafka($id);
     }
@@ -1176,8 +1173,14 @@ class OutboundOrdersController extends BaseController
         return $order;
     }
 
+
+    /**
+     * @deprecated
+     * 批量打印大宗订单label；合并多个PDF为一个PDF
+     */
     private function printLabelsByKafka(Request $request)
     {
+        helper::deprecatedLog(__METHOD__);
 
         $ids = $request->input('ids');
 
@@ -1284,10 +1287,12 @@ class OutboundOrdersController extends BaseController
     }
 
     /**
+     * @deprecated
      * 批量打印大宗订单label；合并多个PDF为一个PDF
      */
     public function printLabels(Request $request)
     {
+        Helper::deprecatedLog(__METHOD__);
         return $this->printLabelsByKafka($request);
     }
 
@@ -1305,9 +1310,10 @@ class OutboundOrdersController extends BaseController
         return $this->response($lastPrintedAt);
     }
 
-    public function storeAddtionPrice($id, Request $request)
+    public function storeAddtionPrice($id, StoreAddtionPriceRequest $request)
     {
-        $order = BulkOutboundOrder::find($id);
+        /** @var BulkOutboundOrder $order */
+        $order = $request->input('order');
 
         $chargeName = $request->input('charge_name');
         $addtionName = $request->input('name');
@@ -1319,7 +1325,7 @@ class OutboundOrdersController extends BaseController
         return $this->response();
     }
 
-    public function destroyAddtionPrice($id, Request $request)
+    public function destroyAddtionPrice($id, DestroyAddtionPriceRequest $request)
     {
         $order = BulkOutboundOrder::find($id);
 
@@ -1357,9 +1363,15 @@ class OutboundOrdersController extends BaseController
         return $this->response($boxes);
     }
 
+    /**
+     * @desc 出库单-打印拣货单(批量中转)[等待分箱|等待tracking|等待箱唛]-无backendTask
+     * @param $id
+     * @param  PrintPickListRequest  $request
+     * @return JsonResponse
+     * @throws LogicException
+     */
     public function printPickList($id, PrintPickListRequest $request)
     {
-        /** @var BulkOutboundOrder $order */
         $order = BulkOutboundOrder::find($id);
 
         if (!$order->canPrintBatch()) {
@@ -1369,12 +1381,16 @@ class OutboundOrdersController extends BaseController
         // 转运订单
         if ($order->is_transport) {
             $commodities = $order->commodityStorages();
-
-            return view('admin.bulk.outbound-orders.pick-list-transport', ['order' => $order, 'commodities' => $commodities]);
+            foreach ($commodities as $commodity) {
+                $commodity['storages']->each(function ($storage) {
+                    $storage->load(['box.container', 'box.entryBox']);
+                });
+            }
+            return $this->response(['order' => ['id' => $order->id, 'orderId' => $order->orderId], 'commodities' => $commodities, 'pickLists' => null, 'is_transport' => true]);
         } else {
             // 非转运订单
             $pickLists = [];
-            foreach ($order->items as $orderItem) {
+            foreach ($order->items as $orderItem) {  /** @phpstan-ignore-line */
                 // 读出下架方案，并按照储位合并
                 $backLogs = WarehouseStorageCommodityBacklog::with('commodity')->where([
                     'source_id' => $order->id,
@@ -1391,23 +1407,34 @@ class OutboundOrdersController extends BaseController
                 }
             }
 
-            return view('admin.bulk.outbound-orders.pick-list', ['order' => $order, 'pickLists' => $pickLists]);
+            foreach ($pickLists as $pickList) {
+                $pickList->barcode = $pickList->commodity->barCode;
+                $pickList->join_container_id = $pickList->container->join_container_id;
+                $pickList->total_mounted_count = $pickList->container->total_mounted_count;
+            }
+            return $this->response(['order' => ['id' => $order->id, 'orderId' => $order->orderId], 'commodities' => null, 'pickLists' => $pickLists, 'is_transport' => false]);
         }
     }
 
 
+    /**
+     * @desc 打印分箱单(大宗类)[等待tracking|等待发货|已完成] - 无backendTask
+     * @param $id
+     * @param  PrintSubBoxListRequest  $request
+     * @return JsonResponse
+     * @throws LogicException
+     */
     public function printSubBoxList($id, PrintSubBoxListRequest $request)
     {
         /** @var BulkOutboundOrder $order */
         $order = $request->input('order');
 
         if (!$order->canPrintSubBox()) {
-            throw new \Exception(__("invalid-order-state", ['state' => $order->state]));
+            throw new LogicException(__("exceptions.invalid-order-state", ['state' => $order->state]));
         }
 
         $boxes = $order->boxCommodityStorages();
-
-        return view('admin.bulk.outbound-orders.subbox-list', ['order' => $order, 'boxes' => $boxes]);
+        return $this->response(['order' => ['id' => $order->id, 'orderId' => $order->orderId], 'boxes' => $boxes]);
     }
 
     public function update($id, Request $request)

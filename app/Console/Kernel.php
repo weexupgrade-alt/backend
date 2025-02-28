@@ -35,7 +35,10 @@ use App\Console\Commands\Manuals\User\EmailForStrongPw;
 use App\Console\Commands\Manuals\User\ScanStrongPw;
 use App\Console\Commands\Manuals\User\SendVerifyEmail;
 use App\Console\Commands\Manuals\Incrementer\RestoreSequenceRecordsCommand;
+use App\Console\Commands\Manuals\Inbound\InboundOrderStockTakeCommand;
+use App\Console\Commands\Manuals\Inbound\InboundOrderPutAwayCommand;
 use App\Console\Commands\MigrateDeliveryDataCommand;
+use App\Console\Commands\Ones\Acl\AddInventoryLockDetailsPermissionsToAdminRole20250213;
 use App\Console\Commands\Ones\Acl\AddPermissionsToAdminUserMoveReservationsToWarehouseEntry20241031;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewMoveReservationsToWarehouseEntry20241031;
 use App\Console\Commands\Ones\Acl\AddReturnOrderDestroyPermissionsToAdminRole20250112;
@@ -45,6 +48,7 @@ use App\Console\Commands\Ones\BigSmallMergeTwoStage\AddStorageTray\AddTrayStorag
 use App\Console\Commands\Ones\ClearDataCommand\ClearBulkCommodityData;
 use App\Console\Commands\Ones\ClearDataCommand\UpdateCommodityWarehousesStorageArea;
 use App\Console\Commands\Ones\ClearDataCommand\UpdateWarehouseStorageData;
+use App\Console\Commands\Ones\Commodity\MigrateCommodityToCommodity;
 use App\Console\Commands\Ones\Commodity\UpdateUserCommodityBarcodeAndSku;
 use App\Console\Commands\Ones\Fixtures\FixOldInventoryLogCommodityId;
 use App\Console\Commands\Ones\Incrementer\SyncSequenceToRedisAndTableCommand;
@@ -219,6 +223,7 @@ class Kernel extends ConsoleKernel
         // 把「预约入库」权限从「系统工具」移动到「头程单」下面
         AddPermissionsToRoleNewMoveReservationsToWarehouseEntry20241031::class,
         AddPermissionsToAdminUserMoveReservationsToWarehouseEntry20241031::class,
+        AddInventoryLockDetailsPermissionsToAdminRole20250213::class,
 
         // --- ones 一次性命令 结束 ---
         CheckCurrencyConsistenceCommand::class, // 定时脚本检验扣费时候的币种和原始订单是否一致
@@ -301,6 +306,12 @@ class Kernel extends ConsoleKernel
 
         // 去掉 delivery 层
          MigrateDeliveryDataCommand::class,
+        MigrateCommodityToCommodity::class,
+
+        // 头程手动清点脚本
+        InboundOrderStockTakeCommand::class,
+        // 头程手动上架脚本
+        InboundOrderPutAwayCommand::class,
     ];
 
     /**
@@ -372,12 +383,8 @@ class Kernel extends ConsoleKernel
         // 异步任务轮询更新
         $schedule->command('sys:backend-task-poll-and-update-tasks')->everyFiveMinutes()->withoutOverlapping(30);
 
-        // 未扣费订单定期扣费
-        $schedule->command(UnpaidOrderSchedules::class)->dailyAt(UnpaidOrderSchedules::$time)->onOneServer();
-
-        // 未扣费订单定期扣费 北京时间9点执行一次，防止用户面板出账后给用户解禁
-        $schedule->command(UnpaidOrderSchedules::class)->dailyAt('09:00')->onOneServer();
-
+        // 未扣费订单定期扣费 北京时间 9点, 11点，13点，15点各执行一次，防止用户面板出账后给用户解禁
+        $schedule->command(UnpaidOrderSchedules::class)->cron('0 9,11,13,15 * * *')->withoutOverlapping()->onOneServer();
 
         $schedule->command(InventoryCheck::class)->dailyAt('08:10');
         $schedule->command(InventoryCheck2::class)->dailyAt('08:20');

@@ -4,6 +4,7 @@ namespace Tests\Feature\Bulk;
 
 use App\BulkOutboundOrder;
 use App\Commodity;
+use App\Helper;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
@@ -17,6 +18,7 @@ use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
+use Illuminate\Support\Facades\DB;
 use Tests\FeatureTestCase;
 use Tests\Traits\SignIn;
 
@@ -87,7 +89,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'reference_1' => $this->faker->word(),
             'orderType' => 'customer_label',
             'warehouseId' => $this->warehouse->id,
-            'refNo' => $this->faker->word()
+            'refNo' => $this->faker->word(),
+            'packing_slip_url' => 'packing_slip_url'
         ];
     }
 
@@ -100,6 +103,9 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     {
         $testResponse = $this->signIn($this->user)->postJson(route('home.outbound-orders.store'), $this->customLabelFormData);
         $testResponse->assertStatus(200);
+        // 断言 packing slip url 被正确写入
+        $order = BulkOutboundOrder::query()->latest('id')->first();
+        $this->assertEquals($order->packing_slip_url, Helper::ossUrl('packing_slip_url'));
     }
 
 
@@ -240,11 +246,13 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                     'label_image_url' => 'https://cdn-assets.iannil.net/label-of-pdfs/2023/11/label-of-pdfs-7295-B800002311150002.pdf',
                     'tracking_no' => $this->faker->word(),
                 ],
+                'packing_slip_url' => 'packing_slip_url',
                 'reference_1' => $this->faker->word(),
                 'warehouseId' => $this->warehouse->id,
                 'refNo' => $this->faker->word()
             ]
         )->assertStatus(200);
+        $this->assertEquals($order->refresh()->packing_slip_url, Helper::ossUrl('packing_slip_url'));
     }
 
     /**
@@ -327,6 +335,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                     'bill_third_party_account' => 'R863V3',
                     'bill_third_party_postal_code' => '29180',
                 ],
+                'packing_slip_url' => 'packing_slip_url',
                 'ship_to' => [
                     'contact_name' => 'Verol Simon',
                     'phone' => '(214) 668-8076',
@@ -367,6 +376,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             ->assertStatus(200);
         $order = BulkOutboundOrder::latest('id')->first();
         $this->assertEquals($order->boxes()->first()->package_type, OutboundOrder::PACKAGE_TYPE_BUBBLE);
+        $this->assertEquals($order->refresh()->packing_slip_url, Helper::ossUrl('packing_slip_url'));
     }
 
     /**

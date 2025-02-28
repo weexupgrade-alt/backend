@@ -75,7 +75,7 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
     public function testPrintWithErrorId()
     {
         $response = $this->adminSignIn()->json('GET', 'admin/warehouse-entries/' . $this->faker->numberBetween(1, 9999999) . '/print');
-        $response->assertStatus(403);
+        $response->assertStatus(422);
     }
 
     /**

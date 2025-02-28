@@ -5,6 +5,7 @@ namespace App\Services\Charge\Manager;
 use App\Exceptions\ChargeException;
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\Jobs\Charge\CompareChargeJob;
 use App\OutboundOrder;
 use App\RangeMatcher;
 use App\Services\Charge\ChargeItem;
@@ -71,6 +72,23 @@ class OutboundOrderManager extends ChargeManager
 
     public function chargeItemsAtOnceUserPanel()
     {
+        if ($this->isManualPriceTable()) {
+            // 手动设置的价格表
+            $priceItem = [
+                static::getChargeName('CHARGE_NAME_SHIPPING'),
+                static::getChargeName('CHARGE_NAME_HANDLE'),
+                static::getChargeName('CHARGE_NAME_PACKING'),
+                static::getChargeName('CHARGE_NAME_SERVICE'),
+                static::getChargeName('CHARGE_NAME_FUEL'),
+            ];
+            $manualPriceTable = [];
+            foreach ($priceItem as $itemName) {
+                $manualPriceTable[] = new ChargeItem($itemName, $this->chargeable->getPriceTableItemPrice($itemName, true));
+            }
+            return collect($manualPriceTable)->filter(function ($item, $key) {
+                return $item && $item->base() > 0;
+            })->toArray();
+        }
         $service = app('user_panel');
 
         $length = $this->chargeable->length;
@@ -114,19 +132,13 @@ class OutboundOrderManager extends ChargeManager
             $extraParam
         );
 
-        // 运费、偏远地址附加费及依赖运费的燃油费
-        $packageTable[] = $this->getShippingCharge();
-        $packageTable[] = $this->getRemotePrice();
-        $packageTable[] = $this->getFuelCharge();
-        $packageTable[] = $this->getServiceCharge();
-
         return collect($packageTable)->filter(function ($item, $key) {
             return $item && $item->base() > 0;
         })->toArray();
     }
     public function doChargeSuccess()
     {
-        $this->comparePriceTables();
+        CompareChargeJob::dispatch($this->chargeable)->onQueue('compare-charge');
     }
 
     private function rawShippingCharge()

@@ -3,6 +3,7 @@
 namespace Tests\Unit\Models;
 
 use App\Commodity;
+use App\Exceptions\LogicException;
 use App\Services\Notify\Feishu;
 use App\User;
 use Database\Seeders\TestingSeeder;
@@ -97,5 +98,26 @@ class CommodityTest extends FeatureTestCase
         //     ->first();
         // $this->assertEquals($oldCommodityWidth, $changeLog->old_width);
         // $this->assertEquals($commodity->refresh()->width, $changeLog->new_width);
+    }
+
+    public function testCommodityBarcodeAndSkuRepeat()
+    {
+        $commodity = factory(Commodity::class)->create();
+
+        try {
+            factory(Commodity::class)->create([
+                'barCode' => $commodity->barCode,
+            ]);
+        } catch (LogicException $e) {
+            $this->assertEquals("barCode：{$commodity->barCode} 已存在，请重新填写", $e->getMessage());
+        }
+
+        try {
+            factory(Commodity::class)->create([
+                'SKU' => $commodity->SKU,
+            ]);
+        } catch (LogicException $e) {
+            $this->assertEquals("SKU：{$commodity->SKU} 已存在，请重新填写", $e->getMessage());
+        }
     }
 }

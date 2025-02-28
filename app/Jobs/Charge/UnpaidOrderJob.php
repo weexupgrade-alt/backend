@@ -8,6 +8,7 @@ use App\Helper;
 use App\OutboundOrder;
 use App\Services\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
+use App\Exceptions\LogicException;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -104,6 +105,10 @@ class UnpaidOrderJob implements ShouldQueue
             }
 
             try {
+                $order->refresh();
+                if ($order->state != 'uncharged') {
+                    throw new LogicException(" order state is not uncharged");
+                }
                 $order->runCharge();
             } catch (\Exception $e) {
                 $errMsg = $e->getMessage();
@@ -200,7 +205,7 @@ class UnpaidOrderJob implements ShouldQueue
                 }
             }
 
-            if ($chunks <= 0) {
+            if ($chunks <= 0 && !in_array($this->userId, $jobStatus['finished'])) {
                 Redis::del($this->userKey);
                 $jobStatus['finished'][] = $this->userId;
                 Redis::set($key, json_encode($jobStatus));

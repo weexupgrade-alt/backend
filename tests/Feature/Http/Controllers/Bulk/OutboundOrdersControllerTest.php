@@ -6,6 +6,7 @@ use App\BackendTask;
 use App\BulkOutboundOrder;
 use App\Commodity;
 use App\User;
+use App\Warehouse;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
@@ -154,6 +155,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
 
     /**
      * @return void
+     * @group outbound-validation
      */
     public function testLackLabelOrders()
     {
@@ -178,6 +180,35 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             $response->assertStatus(200);
         }
     }
+
+    /**
+     * 显性校验 lackLabelOrders 单元测试
+     * @group outbound-validation
+     */
+    public function testLackLabelOrdersRequestValidation()
+    {
+        $this->signIn($this->user);
+        // 最小长度为 1 位
+        $response = $this->json('GET', 'home/outbound-orders/lack-label-orders', [
+            'onlyCount' => 1,
+            'warehouseId' => 0,
+        ]);
+        $response->assertStatus(400)
+            ->assertJson([
+                'message' => 'warehouse id 的最小长度为 1 位',
+            ]);
+
+        // `warehouseId` 为 string
+        $response = $this->json('GET', 'home/outbound-orders/lack-label-orders', [
+            'onlyCount' => 1,
+            'warehouseId' => "asdasdasd",  // 传递空值
+        ]);
+        $response->assertStatus(400)
+            ->assertJson([
+                'message' => 'warehouse id 必须是个整数',
+            ]);
+    }
+
 
     /**
      * @return void
