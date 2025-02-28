@@ -40,7 +40,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
         ])->json(
             'GET',
             'api/v3/trucks/outbound-orders/' . $outbound->id,
-            ['erpName' => User::ERP_MABANG]
+            ['erpName' => 'Other']
         )->assertStatus(200);
     }
     /**

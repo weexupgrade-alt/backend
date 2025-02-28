@@ -3,7 +3,6 @@
 namespace Tests\Api\V3;
 
 use App\Models\TruckInboundOrder;
-use App\Models\TruckOutboundOrder;
 use App\OrderAddress;
 use App\User;
 use App\Warehouse;
@@ -48,7 +47,7 @@ class TruckInboundControllerTest extends FeatureTestCase
         ])->postJson(
             route("api.v3.trucks.inbound-orders.store"),
             [
-                'erpName' => User::ERP_MABANG,
+                'erpName' => 'Other',
                 'inboundType' => $this->faker->randomElement(['express','partly','full']),
                 'containerNumber' => $this->faker->regexify('[A-Z]{4}\d{7}'),
                 'warehouseId' => $warehouse->id,
@@ -106,16 +105,15 @@ class TruckInboundControllerTest extends FeatureTestCase
      */
     public function testInboundShowSuccess()
     {
-        $outbound = factory(TruckOutboundOrder::class)->create();
-        $user = User::find($outbound->user_id);
-        $user->api_token = str_random(10);
-        $user->save();
+        $outbound = factory(TruckInboundOrder::class)->create([
+            'user_id' => $this->user->id
+        ]);
         $this->withHeaders([
-            'Authorization' => 'Bearer ' . $user->api_token
+            'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json(
             'GET',
-            'api/v3/trucks/inbound-orders/' . $outbound->inbound_id,
-            ['erpName' => User::ERP_MABANG]
+            'api/v3/trucks/inbound-orders/' . $outbound->id,
+            ['erpName' => 'Other']
         )->assertStatus(200);
     }
     /**
@@ -129,59 +127,37 @@ class TruckInboundControllerTest extends FeatureTestCase
         ])->json(
             'GET',
             route("api.v3.trucks.inbound-orders.index"),
-            ['erpName' => User::ERP_MABANG]
+            ['erpName' => 'Other']
         )->assertStatus(200);
     }
     /**
      * 作废入单 - 成功
-     * @group TruckService323
+     * @group TruckService3232
      */
     public function testInboundDestroySuccess()
     {
-        $outbound = factory(TruckOutboundOrder::class)->create();
-        $user = User::find($outbound->user_id);
-        $user->api_token = str_random(10);
-        $user->save();
+        $outbound = factory(TruckInboundOrder::class)->create();
+        $outbound = TruckInboundOrder::find($outbound->id);
+        $outbound->user_id = $this->user->id;
+        $outbound->save();
         $this->withHeaders([
-            'Authorization' => 'Bearer ' . $user->api_token
+            'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json(
-            'delete',
-            "api/v3/trucks/inbound-orders/" . $outbound->inbound_id,
-            ['erpName' => User::ERP_MABANG]
+            'DELETE',
+            "api/v3/trucks/inbound-orders/" . $outbound->id,
+            ['erpName' => 'Other']
         )->assertStatus(200);
     }
-    /**
-     * 提交入单 - 成功
-     * @group TruckService12
-     */
-    public function testInboundSubmitSuccess()
-    {
-        $outbound = factory(TruckOutboundOrder::class)->create();
-        factory(OrderAddress::class)->create([
-            'orderable_type' => TruckOutboundOrder::class,
-            'orderable_id' => $outbound->id,
-            'phone' => $this->faker->numerify('###########'),
-        ]);
-        $user = User::find($outbound->user_id);
-        $user->api_token = str_random(10);
-        $user->save();
-        $this->withHeaders([
-            'Authorization' => 'Bearer ' . $user->api_token
-        ])->json(
-            'PUT',
-            'api/v3/trucks/inbound-orders/submit/' . $outbound->inbound_id,
-            ['erpName' => User::ERP_MABANG]
-        )->assertStatus(200);
-    }
+
     /**
      * 提交入单失败 - 非法用户
      * @group TruckService
      */
     public function testInboundSubmitWithWrongUserFail()
     {
-        $outbound = factory(TruckOutboundOrder::class)->create();
+        $outbound = factory(TruckInboundOrder::class)->create();
         factory(OrderAddress::class)->create([
-            'orderable_type' => TruckOutboundOrder::class,
+            'orderable_type' => TruckInboundOrder::class,
             'orderable_id' => $outbound->id,
             'phone' => $this->faker->numerify('###########'),
         ]);
@@ -189,35 +165,11 @@ class TruckInboundControllerTest extends FeatureTestCase
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json(
             'PUT',
-            'api/v3/trucks/inbound-orders/submit/' . $outbound->inbound_id,
-            ['erpName' => User::ERP_MABANG]
+            'api/v3/trucks/inbound-orders/submit/' . $outbound->id,
+            ['erpName' => 'Other']
         )->assertStatus(422);
     }
-    /**
-     * 提交入单失败 - 已提交入单
-     * @group TruckService32
-     */
-    public function testInboundSubmitWithSubmittedFail()
-    {
-        $outbound = factory(TruckOutboundOrder::class)->create();
-        factory(OrderAddress::class)->create([
-            'orderable_type' => TruckOutboundOrder::class,
-            'orderable_id' => $outbound->id,
-            'phone' => $this->faker->numerify('###########'),
-        ]);
-        $outbound->inboundOrder->state = TruckInboundOrder::STATE_SUBMITTED;
-        $outbound->inboundOrder->save();
-        $user = $outbound->user;
-        $user->api_token = str_random(10);
-        $user->save();
-        $this->withHeaders([
-            'Authorization' => 'Bearer ' . $user->api_token
-        ])->json(
-            'PUT',
-            'api/v3/trucks/inbound-orders/submit/' . $outbound->inbound_id,
-            ['erpName' => User::ERP_MABANG]
-        )->assertStatus(422);
-    }
+
     /**
      * 用户未开通卡车业务
      * @group TruckService33

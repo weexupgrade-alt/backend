@@ -21,6 +21,7 @@ class OutboundOrderCustomerLabelRequest extends FormRequest
             'items.*.commodityId'  => 'required|integer',
             'items.*.count'        => 'required|integer',
             'labelImageFileBase64' => 'required|string|regex:/^data:image\/\w+;base64/',
+            'packingSlipFileBase64' => 'nullable|string',
             'trackingNumber'       => 'required|string',
             'packageType'          => 'string|in:' . implode(
                 ',',
@@ -49,6 +50,7 @@ class OutboundOrderCustomerLabelRequest extends FormRequest
             'labelImageFileBase64.required' => '标签图片不能为空',
             'labelImageFileBase64.string'   => '标签图片格式错误',
             'labelImageFileBase64.regex'    => '标签图片格式错误',
+            'packingSlipFileBase64.string'  => '箱唛格式错误',
             'trackingNumber.required'       => '运单号不能为空',
             'trackingNumber.string'         => '运单号格式错误',
             'packageType.string'            => '包材类型格式错误',

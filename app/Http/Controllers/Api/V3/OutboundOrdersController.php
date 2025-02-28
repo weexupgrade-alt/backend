@@ -106,6 +106,7 @@ class OutboundOrdersController extends ApiController
                 $orderType = ShippingOrder::TYPE_CUSTOMER_LABEL;
                 //字段格式转换
                 $requestArr['reference_1'] = $requestData['reference1'] ?? '';
+                $requestArr['packing_slip_base64'] = $requestData['packingSlipFileBase64'] ?? null;
                 $requestArr['box'] = [
                     'items'              => $this->mergeBoxItems($requestData['items']),
                     'label_image_base64' => $requestData['labelImageFileBase64'],
@@ -151,6 +152,7 @@ class OutboundOrdersController extends ApiController
                         'street2'              => $requestData['formData']['shipTo']['street2'] ?? '',
                     ],
                 ];
+                $requestData['packing_slip_base64'] = $requestData['packingSlipFileBase64'] ?? null;
                 $this->outboundOrdersService->store($requestData, $orderType);
                 break;
             default:

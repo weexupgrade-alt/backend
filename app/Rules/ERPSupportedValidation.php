@@ -10,7 +10,9 @@ class ERPSupportedValidation implements Rule
     public function passes($attribute, $value): bool
     {
         // 调用 User 模型中的静态方法判断 ERP 是否支持
-        return User::isERPSupported($value);
+        // 获取 userId
+        $userId = auth()->id();
+        return User::isUserERP($userId, $value);
     }
 
     public function message(): string

@@ -54,6 +54,7 @@ class OutboundOrderBillToThirdRequest extends FormRequest
             'formData.shippingChannelKey' => 'required|string',
 
             'formData.shipTo' => 'required|array',
+            'packingSlipFileBase64' => 'nullable|string',
 
             'warehouseId' =>
                 GeneralParameterValidationParams::$validateWarehouseIdBig['rule']['warehouseId'],
@@ -102,6 +103,7 @@ class OutboundOrderBillToThirdRequest extends FormRequest
             'formData.shipTo.postalCode.string'                       => '发货信息收货人邮编必须是字符串',
             'warehouseId.integer'                                     => '仓库ID必须是整数',
             'warehouseId.min'                                         => '仓库ID必须大于0',
+            'packingSlipFileBase64.string'                            => '箱唛格式错误',
         ], GeneralParameterValidationParams::$validateErpNameMessage);
     }
 }

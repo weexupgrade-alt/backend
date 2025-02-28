@@ -42,7 +42,7 @@ class CommoditiesControllerTest extends FeatureTestCase
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json('GET', $this->commoditiesUrl, [
-            'erpName'   => User::ERP_MABANG,
+            'erpName'   => 'Other',
             'name'      => $commodity->declareChineseName,
             'barCodeOrSKU'   => (string)$commodity->barCode,
             'isEnabled' => 'enabled',
@@ -55,7 +55,7 @@ class CommoditiesControllerTest extends FeatureTestCase
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json('GET', $this->commoditiesUrl, [
-            'erpName' => User::ERP_MABANG,
+            'erpName' => 'Other',
             'name' => $commodity->declareEnglishName
         ]);
         $response->assertStatus(200);
@@ -90,7 +90,7 @@ class CommoditiesControllerTest extends FeatureTestCase
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json('GET', $this->warehousesUrl, [
-            'erpName' => User::ERP_MABANG,
+            'erpName' => 'Other',
         ]);
         $response->assertStatus(200);
         //不传erpName
@@ -120,7 +120,7 @@ class CommoditiesControllerTest extends FeatureTestCase
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json('GET', $this->shippingUrl, [
-            'erpName' => User::ERP_MABANG,
+            'erpName' => 'Other',
             'warehouseId' => 1,
             'shippingChannelKey' => 'ZIPTO_EXP'
         ]);
@@ -157,7 +157,7 @@ class CommoditiesControllerTest extends FeatureTestCase
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json('GET', $this->commoditiesPutUrl . $commodity->SKU, [
-            'erpName' => User::ERP_MABANG
+            'erpName' => 'Other'
         ]);
         $response->assertStatus(200);
         $resData = $response->json('data');
@@ -214,7 +214,7 @@ class CommoditiesControllerTest extends FeatureTestCase
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json('GET', $this->stockInfoUrl . '/' . $commodity->barCode, [
-            'erpName' => User::ERP_MABANG,
+            'erpName' => 'Other',
             'warehouseId' => 1
         ]);
         $response->assertStatus(200);
@@ -224,7 +224,7 @@ class CommoditiesControllerTest extends FeatureTestCase
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json('GET', $this->stockInfoUrl . '/123456', [
-            'erpName' => User::ERP_MABANG,
+            'erpName' => 'Other',
             'warehouseId' => 1
         ]);
         $response->assertStatus(422);
@@ -284,7 +284,7 @@ class CommoditiesControllerTest extends FeatureTestCase
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json('GET', $this->stockInfoUrl, [
-            'erpName' => User::ERP_MABANG,
+            'erpName' => 'Other',
             'warehouseId' => 1,
             'isEnabled' => 'enabled',
             'multiSkuOrBarCode' => "$commodity->barCode,$commodity2->barCode",
@@ -323,7 +323,7 @@ class CommoditiesControllerTest extends FeatureTestCase
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json('PUT', 'api/v3/warehouses/set-default', [
-            'erpName' => User::ERP_MABANG,
+            'erpName' => 'Other',
             'warehouseId' => $warehouseId
         ]);
         $response->assertStatus(200);

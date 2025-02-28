@@ -4,6 +4,7 @@ namespace Tests\Api\V3;
 
 use App\BulkOutboundOrder;
 use App\Commodity;
+use App\Helper;
 use App\Models\OutboundOrderLogistics;
 use App\Models\WarehouseShippingChannel;
 use App\OrderAddress;
@@ -92,7 +93,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
                 [
                     'shippingChannelKey' => $val,
                     'multiTrackingNumbers' => $trackId,
-                    'erpName' => User::ERP_MABANG
+                    'erpName' => 'Other'
                 ]
             );
             $response->assertStatus(200);
@@ -141,7 +142,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         ]);
         //succeed
         $responseData = [
-            'erpName' => User::ERP_MABANG,
+            'erpName' => 'Other',
             'warehouseId' => $order->warehouse_id,
             'createdAtDateRange' => $order->created_at->toDateString() . ' - ' . $order->created_at->toDateString(),
             'multiOrderIds' => $order->orderId,
@@ -169,7 +170,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->get(route('api.v3.outboundOrders.index', [
-            'erpName' => User::ERP_MABANG,
+            'erpName' => 'Other',
             'warehouseId' => $order->warehouse_id,
             'createdAtDateRange' => $order->created_at->toDateString() . ' - ' . $order->created_at->toDateString(),
             'multiOrderIds' => $order->orderId,
@@ -191,7 +192,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->get(route('api.v3.outboundOrders.index', [
-            'erpName' => User::ERP_MABANG,
+            'erpName' => 'Other',
             'createdAtDateRange' => $order->created_at->toDateString() . ' - ' . $order->created_at->addMonths(4)->toDateString(),
         ]));
 
@@ -202,7 +203,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->get(route('api.v3.outboundOrders.index', [
-            'erpName' => User::ERP_MABANG,
+            'erpName' => 'Other',
             'currentState' => 'confirmed'
         ]));
         $response->assertStatus(400);
@@ -211,7 +212,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->get(route('api.v3.outboundOrders.index', [
-            'erpName' => User::ERP_MABANG,
+            'erpName' => 'Other',
             'currentState' => 'deleted'
         ]));
         $response->assertStatus(400);
@@ -220,7 +221,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->get(route('api.v3.outboundOrders.index', [
-            'erpName' => User::ERP_MABANG,
+            'erpName' => 'Other',
             'warehouseId' => $order->warehouse_id,
             'createdAtDateRange' => $order->created_at->toDateString() . ' - ' . $order->created_at->toDateString(),
         ]));
@@ -260,7 +261,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->get(route('api.v3.outboundOrders.index', [
-            'erpName' => User::ERP_MABANG,
+            'erpName' => 'Other',
             'warehouseId' => $bulkOrder->warehouse_id,
             'OrderType' => BulkOutboundOrder::TYPE_TRANSFER,
         ]));
@@ -317,7 +318,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json('GET', 'api/v3/outbound-orders/' . $order->orderId, [
-            'erpName' => User::ERP_MABANG,
+            'erpName' => 'Other',
         ]);
         $response->assertStatus(200);
         $data = $response->content();
@@ -371,7 +372,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json('GET', 'api/v3/outbound-orders/' . $order->orderId, [
-            'erpName' => User::ERP_MABANG,
+            'erpName' => 'Other',
         ]);
         $response->assertStatus(200);
         $data = $response->json();
@@ -453,7 +454,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json('GET', 'api/v3/outbound-orders/' . $outboundOrder->orderId, [
-            'erpName' => User::ERP_MABANG,
+            'erpName' => 'Other',
         ]);
         $response->assertStatus(200);
     }
@@ -469,7 +470,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json('GET', 'api/v3/outbound-orders/erp/' . 1, [
-            'erpName' => User::ERP_MABANG,
+            'erpName' => 'Other',
         ]);
         //找不到订单
         $response->assertStatus(422);
@@ -566,7 +567,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             'shopName' => '店铺name',
             'remark' => '备注',
             'packageType' => 'custom',
-            'erpName' => User::ERP_MABANG,
+            'erpName' => 'Other',
             'orderType' => 'outbound_order',
         ];
 
@@ -615,7 +616,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         $message = $response->json('message');
         $this->assertStringContainsString('不支持的ERP, 请联系客服', $message);
         //错误的渠道shippingChannelKey
-        $orderData['erpName'] = User::ERP_MABANG;
+        $orderData['erpName'] = 'Other';
         $orderData['shippingChannelKey'] = 'TEXT';
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
@@ -629,7 +630,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
     /**
      * @return void
      * @group v3
-     * @group outbound
+     * @group outbound2
      * /api/v3/outbound-orders
      * 创建平台自提（上传）单
      */
@@ -647,15 +648,19 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             "labelImageFileBase64" => 'data:image/png;base64,' . base64_encode(file_get_contents(base_path('tests/files/test.png'))),
             "trackingNumber"       => "123456789",
             "packageType"          => "plastic",
-                'reference1' => '987654321',
+            'reference1' => '987654321',
             'warehouseId'          => 1,
-            'erpName'              => User::ERP_MABANG,
-            'orderType'            => 'customer_label'
+            'erpName'              => 'Other',
+            'orderType'            => 'customer_label',
+            'packingSlipFileBase64' => 'packing_slip_url'
         ];
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json('POST', 'api/v3/outbound-orders', $orderData);
         $response->assertStatus(200);
+        // 断言 packing slip url 被正确写入
+        $order = BulkOutboundOrder::query()->latest('id')->first();
+        $this->assertNotEmpty($order->packing_slip_url);
         //不传erp
         $orderData['erpName'] = '';
         $response = $this->withHeaders([
@@ -682,7 +687,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
      * api.v3.outboundOrders.storeBillToThird
      * 创建出库单-第三方账单
      * @group v3
-     * @group outbound
+     * @group outbound2
      */
     public function testBillToThird()
     {
@@ -720,14 +725,17 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
                 ],
             ],
             'warehouseId' => 1,
-            'erpName' => User::ERP_MABANG,
+            'erpName' => 'Other',
             'orderType' => 'bill_to_third',
             'isTransport' => true,
+            'packingSlipFileBase64' => 'packing_slip_url'
         ];
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json('POST', 'api/v3/outbound-orders', $orderData);
         $response->assertStatus(200);
+        $order = BulkOutboundOrder::query()->latest('id')->first();
+        $this->assertNotEmpty($order->packing_slip_url);
         //错误的erp
         $orderData['erpName'] = 'test';
         $response = $this->withHeaders([
@@ -756,7 +764,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json('DELETE', 'api/v3/outbound-orders/' . $outboundOrder->orderId, [
-            'erpName' => User::ERP_MABANG,
+            'erpName' => 'Other',
         ]);
         $response->assertStatus(200);
         //查询出库单是否存在
@@ -766,7 +774,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json('DELETE', 'api/v3/outbound-orders/' . 3333, [
-            'erpName' => User::ERP_MABANG,
+            'erpName' => 'Other',
         ]);
         $response->assertStatus(422);
         $message = $response->json('message');
@@ -805,7 +813,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             'width' => 1,
             'state' => 'USA',
             'warehouseId' => '1',
-            'erpName' => User::ERP_MABANG,
+            'erpName' => 'Other',
         ]);
         $response->assertStatus(200);
         //不支持的ERP, 请联系客服
@@ -850,7 +858,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json('PUT', '/api/v3/outbound-orders/update-tracking/' . $box->tracking_no, [
-            'erpName' => User::ERP_MABANG,
+            'erpName' => 'Other',
             'labelImageFileBase64' => 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4gIoSUNDX1BST0ZJTEUAAQEAAAIYAAAAAAIQAABtbnRyUkdCIFhZWiAAAAAAAAAAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAAHRyWFlaAAABZAAAABRnWFlaAAABeAAAABRiWFlaAAABjAAAABRyVFJDAAABoAAAAChnVFJDAAABoAAAAChiVFJDAAABoAAAACh3dHB0AAAByAAAABRjcHJ0AAAB3AAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAFgAAAAcAHMAUgBHAEIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFhZWiAAAAAAAABvogAAOPUAAAOQWFlaIAAAAAAAAGKZAAC3hQAAGNpYWVogAAAAAAAAJKAAAA',
             'packingSlipFileBase64' => 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4gIoSUNDX1BST0ZJTEUAAQEAAAIYAAAAAAIQAABtbnRyUkdCIFhZWiAAAAAAAAAAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAAHRyWFlaAAABZAAAABRnWFlaAAABeAAAABRiWFlaAAABjAAAABRyVFJDAAABoAAAAChnVFJDAAABoAAAAChiVFJDAAABoAAAACh3dHB0AAAByAAAABRjcHJ0AAAB3AAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAFgAAAAcAHMAUgBHAEIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFhZWiAAAAAAAABvogAAOPUAAAOQWFlaIAAAAAAAAGKZAAC3hQAAGNpYWVogAAAAAAAAJKAAAA',
         ]);
@@ -859,7 +867,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json('PUT', '/api/v3/outbound-orders/update-tracking/' . 123123, [
-            'erpName' => User::ERP_MABANG,
+            'erpName' => 'Other',
             'labelImageFileBase64' => 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4gIoSUNDX1BST0ZJTEUAAQEAAAIYAAAAAAIQAABtbnRyUkdCIFhZWiAAAAAAAAAAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAAHRyWFlaAAABZAAAABRnWFlaAAABeAAAABRiWFlaAAABjAAAABRyVFJDAAABoAAAAChnVFJDAAABoAAAAChiVFJDAAABoAAAACh3dHB0AAAByAAAABRjcHJ0AAAB3AAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAFgAAAAcAHMAUgBHAEIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFhZWiAAAAAAAABvogAAOPUAAAOQWFlaIAAAAAAAAGKZAAC3hQAAGNpYWVogAAAAAAAAJKAAAA',
             'packingSlipFileBase64' => 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4gIoSUNDX1BST0ZJTEUAAQEAAAIYAAAAAAIQAABtbnRyUkdCIFhZWiAAAAAAAAAAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAAHRyWFlaAAABZAAAABRnWFlaAAABeAAAABRiWFlaAAABjAAAABRyVFJDAAABoAAAAChnVFJDAAABoAAAAChiVFJDAAABoAAAACh3dHB0AAAByAAAABRjcHJ0AAAB3AAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAFgAAAAcAHMAUgBHAEIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFhZWiAAAAAAAABvogAAOPUAAAOQWFlaIAAAAAAAAGKZAAC3hQAAGNpYWVogAAAAAAAAJKAAAA',
         ]);
