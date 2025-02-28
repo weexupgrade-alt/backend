@@ -27,7 +27,7 @@ class BTaskOutboundOrdersConfirm extends BackendTaskService
 
         $wheres = $query->getQuery()->wheres;
         foreach ($wheres as $where) {
-            if (isset($where["column"]) && $where["column"] == "state" && !empty($where["value"])) {
+            if (isset($where["column"]) && in_array($where["column"], ['state', 'outbound_orders.state']) && !empty($where["value"])) {
                 if (OutboundOrder::STATE_DRAFT === $where["value"]) {
                     $validatedState = true;
                 }
