@@ -104,8 +104,8 @@ class ZipToExpChannel extends ShippingChannel
         // 取得 $priceList 里的最大值，同时把不是最大值的置为 0
         $price = max($priceList);
         foreach ($priceList as $key => $value) {
-            /** @psalm-suppress TypeDoesNotContainType */
-            if ($value != $price) { /** @phpstan-ignore-line */
+            /** @phpstan-ignore-next-line */
+            if ($value != $price) {
                 $priceList[$key] = 0;
             }
         }

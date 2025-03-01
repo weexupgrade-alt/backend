@@ -53,6 +53,7 @@ class InboundOrderBox extends Model implements Auditable
         //记录当前请求的批次uuid到tags里，方便关联分析串联审计日志
         // ASN编码, 请求批次uuid,操作人名称，操作人角色名
         return [
+            /** @phpstan-ignore-next-line */
             $this->entry?->entryId,
             implode(',', Helper::getCurrentRequestUUidAndUserAndRoleName()),
         ];

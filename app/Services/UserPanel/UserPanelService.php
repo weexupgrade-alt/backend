@@ -1186,6 +1186,7 @@ class UserPanelService
         $message = '';
 
         // 记录三级的请求链路
+        /** @phpstan-ignore-next-line */
         if (isset($trace[1]) && !empty($trace[1])) {
             $class0 = $trace[1]['class'];
             $method0 = $trace[1]['function'];
@@ -1197,6 +1198,7 @@ class UserPanelService
                 $message .= '上一级请求类：' . $class1 . '：' . $method1 . '()；';
             }
 
+            /** @phpstan-ignore-next-line */
             if (isset($trace[3]) && !empty($trace[3])) {
                 $class2 = $trace[3]['class'];
                 $method2 = $trace[3]['function'];

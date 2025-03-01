@@ -204,7 +204,7 @@ class ReturnPlanEntryErrorsController extends BaseController
 
     /**
      * 认领条码并直接上架
-     * @param Request $request
+     * @param ChangeBarcodePutAwayRequest $request
      */
     public function claimBarcodePutAway(ChangeBarcodePutAwayRequest $request)
     {

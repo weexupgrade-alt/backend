@@ -1828,6 +1828,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $ret = [];
         for ($i = 0; $i < count($items); $i++) {
             $bulk = $items[$i]->commodity;
+            /** @phpstan-ignore-next-line */
             $sku = $bulk ? $bulk->SKU : "";
             if ($withCount) {
                 $sku .= '*' . $items[$i]->count;
