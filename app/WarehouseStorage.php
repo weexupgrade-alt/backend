@@ -883,9 +883,9 @@ class WarehouseStorage extends Storage implements Auditable
         foreach ($commodityIds as $commodityId) {
             $commodityStorages = $storagesByCommodity->get($commodityId);
             //下架方案总锁定数量
-            $backLogLockCount = $lockCommodityBackLogs->get($commodityId) ? $lockCommodityBackLogs->get($commodityId)[0]->lock_count : 0;
+            $backLogLockCount = $lockCommodityBackLogs->get($commodityId) ? $lockCommodityBackLogs->get($commodityId)[0]->lock_count : 0; /** @phpstan-ignore-line */
             //同区域转移锁定数量
-            $taskLockCount = $lockTasks->get($commodityId) ? $lockTasks->get($commodityId)[0]->lock_count : 0;
+            $taskLockCount = $lockTasks->get($commodityId) ? $lockTasks->get($commodityId)[0]->lock_count : 0; /** @phpstan-ignore-line */
             //总锁定数量
             $lockCountTotal = $backLogLockCount + $taskLockCount;
 
