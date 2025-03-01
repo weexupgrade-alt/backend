@@ -14,6 +14,7 @@ use App\Http\Controllers\Traits\RobotCommonTrait;
 use App\Http\Requests\Admin\BatchOutboundOrders\BatchSortWithRobotRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\BulkPrintStateRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\CancelRobotSortRequest;
+use App\Http\Requests\Admin\BatchOutboundOrders\FinishRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\GetRobotSortStatusRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\HeldRobotSortReleaseRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\HoldRobotSortRequest;
@@ -380,31 +381,16 @@ class BatchOutboundOrdersController extends BaseController
 
 
     /**
-     * @param $id
+     * @param FinishRequest $request
      * @return \Illuminate\Http\JsonResponse
-     * @throws LogicException
      * 分拣完成
      */
-    public function finish($id)
+    public function finish(FinishRequest $request)
     {
         /** @var OutboundOrderPickingBatch $batchOrder */
-        $batchOrder = OutboundOrderPickingBatch::find($id);
-
-        // 拣货类型为机器人且有未完成作业时不支持完成
-        if (OutboundOrderPickingBatch::SORT_WITH_ROBOT == $batchOrder->sort_with) {
-            // 检查是否可以点完成
-            if (!$batchOrder->checkIsRobotCompleted()) {
-                throw new LogicException('拣货类型为机器人且有未完成的作业，不能完成批次');
-            }
-        } else {
-            // 人工拣货批次需要检查批次是否打印标签，机器人拣货批次打印标签是每个订单扫描出库时打印
-            if ($batchOrder->batchable_type == BulkOutboundOrder::class && $batchOrder->bulk_print_state != OutboundOrderPickingBatch::BULK_PRINT_SUCCESS) {
-                throw new LogicException('Label 未合成成功，不能完成批次');
-            }
-        }
+        $batchOrder = $request->input('batch');
 
         $batchOrder->runEvent('finish_sort');
-
         return $this->response();
     }
 

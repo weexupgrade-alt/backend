@@ -27,6 +27,7 @@ use Throwable;
  * @property string|null $batchable_type
  * @property string|null $label_url
  * @property string|null $bulk_print_error
+ * @property string|null $sort_with
  * @property Collection|null $orders
  */
 class OutboundOrderPickingBatch extends Model implements Auditable

@@ -96,6 +96,25 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
              */
             $response = $this->adminSignIn()->json('PATCH', 'admin/batch-outbound-orders/' . $batchOutboundOrder->id . '/finish', $body);
             $response->assertStatus(200);
+
+            // Label 未合成成功，不能完成批次
+            $batchOutboundOrder->batchable_type = BulkOutboundOrder::class;
+            $batchOutboundOrder->bulk_print_state = OutboundOrderPickingBatch::BULK_PRINT_ERR;
+            $batchOutboundOrder->save();
+            $response = $this->adminSignIn()->json('PATCH', 'admin/batch-outbound-orders/' . $batchOutboundOrder->id . '/finish', $body);
+            $response->assertStatus(400)
+            ->assertJson([
+                'message' => 'Label 未合成成功，不能完成批次',
+                'code' => 400,
+            ]);
+
+            // 拣货批次不存在
+            $response = $this->adminSignIn()->json('PATCH', 'admin/batch-outbound-orders/' . $batchOutboundOrder->id + 1 . '/finish', $body);
+            $response->assertStatus(400)
+            ->assertJson([
+                'message' => '拣货批次不存在',
+                'code' => 400,
+            ]);
         }
     }
 
@@ -124,10 +143,10 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
          * body = [[]]
          */
         $response = $this->adminSignIn()->json('PATCH', 'admin/batch-outbound-orders/' . $batchOutboundOrder->id . '/finish');
-        $response->assertStatus(422);
+        $response->assertStatus(400);
         $response->assertExactJson([
             'message' => '拣货类型为机器人且有未完成的作业，不能完成批次',
-            'code' => 0,
+            'code' => 400,
         ]);
     }
 
