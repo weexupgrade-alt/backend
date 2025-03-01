@@ -225,15 +225,13 @@ class UpdateUserCommodityBarcodeAndSku extends Command
             $commodity = Commodity::query()->where('barCode', $barcode)->first();
             $newBarcode = $data['barcode'];
             $newSku = $data['sku'];
-            if (!empty($newSku)) {
-                /** @phpstan-ignore-line */
+            if (!empty($newSku)) { /** @phpstan-ignore-line */
                 $commodity->SKU = $newSku;
                 if (Commodity::query()->where('SKU', $commodity->SKU)->exists()) {
                     throw new LogicException("SKU：{$commodity->SKU} 已存在，请重新填写");
                 }
             }
-            if (!empty($newBarcode)) {
-                /** @phpstan-ignore-line */
+            if (!empty($newBarcode)) { /** @phpstan-ignore-line */
                 $commodity->barCode = $newBarcode;
                 if (Commodity::query()->where('barCode', $commodity->barCode)->exists()) {
                     throw new LogicException("barCode：{$commodity->barCode} 已存在，请重新填写");
@@ -284,8 +282,6 @@ class UpdateUserCommodityBarcodeAndSku extends Command
             }
             // 首先查看这些产品 有没有 业务占用， 有业务占用的提醒之后 跳过
             $queryManager = new CheckBuCommodityStatus($commodity->id);
-            // 使用同步查询
-            $queryManager->setAsync(false);
             // 检查业务占用情况
             $queryManager->checkAll();
             $result = $queryManager->result;

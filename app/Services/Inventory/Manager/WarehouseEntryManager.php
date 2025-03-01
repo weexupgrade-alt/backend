@@ -167,7 +167,7 @@ class WarehouseEntryManager extends InventoryManager
                 });
             }
             // 整理好要填写的产品数据，开始陆续插入 real_count  和 mounted_count
-            $items->each(function ($item) use (&$inventoryChangeCount, $items) {
+            $items->each(function ($item) use (&$inventoryChangeCount) {
                 // 在之前就已经回写完了
                 if ($inventoryChangeCount <= 0) {
                     return;

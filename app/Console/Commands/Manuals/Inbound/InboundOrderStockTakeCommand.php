@@ -5,6 +5,8 @@ namespace App\Console\Commands\Manuals\Inbound;
 use App\InboundOrder;
 use App\AdminUser;
 use App\InboundOrderStocktake;
+use App\Services\Inventory\StockTakeManager\StockTakeManager;
+use App\Services\Inventory\StockTakeManager\WarehouseEntriesStockTakeManager;
 use Illuminate\Console\Command;
 
 class InboundOrderStockTakeCommand extends Command
@@ -65,13 +67,12 @@ class InboundOrderStockTakeCommand extends Command
             ->where(['id' => $id])
             ->first();
 
-
+        $commodities = [];
         if ($warehouseEntry) {
             /**
              * 若是超大头程有上千个箱子，但实际对应产品不多，需要单独统计产品是否是首次入库
              * 否则按箱子->产品的顺序遍历，会因数据量过大而超时
              */
-            $commodities = [];
             $commodityItems = $warehouseEntry->items()->get()->unique('commodity_id');
             $isFirstEntryMap = [];
             foreach ($commodityItems as $item) {
@@ -132,7 +133,17 @@ class InboundOrderStockTakeCommand extends Command
             /** @var StockTakeManager $managerClass */
             $managerClass = InboundOrderStocktake::getStockTakeManager($sourceType);
             /** @var WarehouseEntriesStockTakeManager $manager */
-            $manager = new $managerClass($commodities, $sourceType, $sourceId, $containerStandard, $hasLiveUnloadingCharge, $isRobotJob, $boxes, $tracking, $params);
+            $manager = new $managerClass(
+                $commodities,
+                $sourceType,
+                $sourceId,
+                $containerStandard,
+                $hasLiveUnloadingCharge,
+                $isRobotJob,
+                $boxes,
+                $tracking,
+                $params
+            );
             $res = $manager->stockTake();
 
             $this->info("清点成功");

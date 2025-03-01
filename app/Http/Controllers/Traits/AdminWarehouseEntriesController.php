@@ -681,7 +681,7 @@ trait AdminWarehouseEntriesController
             return $this->response([], '对应清点单数据未传递', 400);
         }
 
-        if (!$entry) {
+        if (!$entry) {  /** @phpstan-ignore-line */
             return $this->response([], '未找到对应的入库单，请核对', 404);
         }
 
