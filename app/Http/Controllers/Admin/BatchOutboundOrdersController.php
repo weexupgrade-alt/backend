@@ -26,6 +26,7 @@ use App\Http\Requests\Admin\BatchOutboundOrders\RemoveOrderFromRobotSortRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\ResendRobotSortRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\ShowRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\SortWithRobotRequest;
+use App\Http\Requests\Admin\BatchOutboundOrders\StoreRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\UpdateRobotSortRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\WaitSortRequest;
 use App\Jobs\Kafka\AdminBatchOutboundOrderBulkPrintLabels;
@@ -417,32 +418,15 @@ class BatchOutboundOrdersController extends BaseController
     }
 
     /**
-     * @param Request $request
+     * @param StoreRequest $request
      * @return \Illuminate\Http\JsonResponse
      * @throws LogicException
      * 创建分拣批次
      */
-    public function store(Request $request)
+    public function store(StoreRequest $request)
     {
-        $ids = $request->input('ids', []);
-        $orderType = $request->input('orderType', null);
-
-        if (empty($ids)) {
-            throw new LogicException('批次订单为空 无法创建');
-        }
-        if (!$orderType) {
-            throw new LogicException('必须传订单类型 orderType 参数');
-        }
-
-        $this->validate($request, [
-            'sortWith' => [
-                Rule::in([
-                    OutboundOrderPickingBatch::SORT_WITH_MANUAL,
-                    OutboundOrderPickingBatch::SORT_WITH_ROBOT,
-                ])
-            ]
-        ]);
-
+        $ids = $request->input('ids');
+        $orderType = $request->input('orderType');
         $sortWith = $request->input('sortWith', OutboundOrderPickingBatch::SORT_WITH_MANUAL);
         $query = $orderType == OutboundOrder::TYPE_OUTBOUND_ORDER ? OutboundOrder::query() : BulkOutboundOrder::query();
         $ordersQuery = $query->whereIn('id', $ids);

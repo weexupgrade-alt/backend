@@ -15,10 +15,6 @@ class PrintLabelsRequest extends FormRequest
                 'array',
                 'bail',
                 function ($attribute, $value, $fail) {
-                    if (!count($value)) {
-                        return $fail('请选择分拣批次');
-                    }
-
                     $batches = OutboundOrderPickingBatch::query()->withTrashed()->whereIn('id', $value)->get();
                     if (count($batches) !== count($value)) {
                         return $fail('分拣批次不存在');

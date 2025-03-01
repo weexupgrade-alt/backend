@@ -8,7 +8,7 @@ class UploadTrackingRequest extends OutboundOrderBoxRequest
 {
     public function rules(): array
     {
-        $rules = array_merge(Parent::rules(), [ /** @phpstan-ignore-line */
+        $rules = array_merge(parent::rules(), [
             'label_image_url' => [
                 'string',
                'max:255',
