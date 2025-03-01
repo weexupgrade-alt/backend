@@ -39,7 +39,6 @@ class CompareChargePackageFromUserPanel extends Command
 
     /**
      * Execute the console command.
-     * @throws
      * @return mixed
      */
     public function handle()
