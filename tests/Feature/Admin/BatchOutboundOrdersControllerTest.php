@@ -48,7 +48,11 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
 
         $this->adminSignIn()->get(
             route("admin.batch-outbound-orders.print-labels", ['ids' => []])
-        )->assertStatus(422)->assertSeeText('no ids found');
+        )->assertStatus(400)
+        ->assertExactJson([
+            'message' => 'ids 字段必须填写',
+            'code'    => 400
+        ]);
     }
 
     /**
@@ -64,7 +68,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
                 'ids' => [123],
             ])
         );
-        $response->assertStatus(422);
+        $response->assertStatus(400);
         $response->assertJson([
             'message' => '分拣批次不存在',
         ]);
@@ -337,10 +341,10 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
                 ['ids' => [$batchOutboundOrder->id, $BulkBatchOutboundOrder->id]],
             )
         );
-        $response->assertStatus(422);
+        $response->assertStatus(400);
         $response->assertJson([
             'message' => '平台自提 和 代发，不能同时打印',
-            'code'    => 0,
+            'code'    => 400,
         ]);
     }
 

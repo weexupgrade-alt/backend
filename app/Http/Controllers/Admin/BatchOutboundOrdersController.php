@@ -18,6 +18,7 @@ use App\Http\Requests\Admin\BatchOutboundOrders\GetRobotSortStatusRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\HeldRobotSortReleaseRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\HoldRobotSortRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\IndexRequest;
+use App\Http\Requests\Admin\BatchOutboundOrders\PrintLabelsRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\PrintPickListRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\RemoveOrderFromRobotSortRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\ResendRobotSortRequest;
@@ -169,38 +170,13 @@ class BatchOutboundOrdersController extends BaseController
 
     /**
      * @desc 出库单|批量打印标签|一件代发&大宗类|分拣中、已分拣 - backendTask任务
-     * @param  Request  $request
+     * @param  PrintLabelsRequest  $request
      * @return JsonResponse
      * @throws LogicException
      */
-    public function printLabels(Request $request)
+    public function printLabels(PrintLabelsRequest $request)
     {
-        $ids = $request->input('ids');
-
-        if (empty($ids)) {
-            throw new LogicException('no ids found');
-        }
-
-        $count = count($ids);
-
-        if (!$count) {
-            throw new LogicException('请选择分拣批次');
-        }
-
-        $type = null; // 判断打印类型
-        foreach ($ids as $id) {
-            $batch = OutboundOrderPickingBatch::withTrashed()->find($id);
-
-            if ($batch === null) {
-                throw new LogicException("分拣批次不存在");
-            }
-
-            if ($type === null) {
-                $type = $batch->batchable_type;
-            } elseif ($type != $batch->batchable_type) {
-                throw new LogicException("平台自提 和 代发，不能同时打印");
-            }
-        }
+        $type = $request->input('type');
 
         if ($type == OutboundOrder::class) {
             return $this->printLabelsByKafka($request);
@@ -749,9 +725,10 @@ class BatchOutboundOrdersController extends BaseController
     {
         $batchId = $request->input('id');
 
+        /** @var OutboundOrderPickingBatch $batch */
         $batch = OutboundOrderPickingBatch::withTrashed()->find($batchId);
 
-        if (!$batch) {
+        if (!$batch) { /** @phpstan-ignore-line */
             throw new LogicException('批次不存在');
         }
         if ($batch->batchable_type !== BulkOutboundOrder::class) {
@@ -866,6 +843,7 @@ class BatchOutboundOrdersController extends BaseController
 
         // 遍历每一个id，查到批次，校验看是否都打印完成
         foreach ($ids as $id) {
+            /** @var OutboundOrderPickingBatch $batch */
             $batch = OutboundOrderPickingBatch::withTrashed()->find($id);
             if ($batch->bulk_print_state != OutboundOrderPickingBatch::BULK_PRINT_SUCCESS) {
                 throw new LogicException($id . '大宗label未合成，不能打印标签，状态为：' . $batch->bulk_print_state);
