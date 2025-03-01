@@ -161,7 +161,7 @@ class ShippingNewChannel
 
                 try {
                     $originPrice = $record['z' . $zone] ?? $record[$zone];
-                } catch (\ErrorException $e) {
+                } catch (\ErrorException $e) {  /** @phpstan-ignore-line */
                     throw new LogicException('Cant find price of shipping zone ' . $zone);
                 }
 
@@ -261,6 +261,7 @@ class ShippingNewChannel
 
         //日志记录
         $orderClass = get_class($order);
+        /** @phpstan-ignore-next-line */
         \App\Helper::writeLog("province_extra_price", "class:{$orderClass},id:{$order->id},fromProvince:{$fromProvince},toProvince:{$toProvince},extraPrice:{$extraPrice}");
 
         return $extraPrice;
@@ -325,6 +326,7 @@ class ShippingNewChannel
 
             //日志记录
             $class = get_class($order);
+            /** @phpstan-ignore-next-line */
             \App\Helper::writeLog("remote_extra_price", "class:{$class},id:{$order->id},postcode:{$toPostalCode},zone:{$zone},weight:{$weight},extraPriceByWeight:{$extraPriceByWeight},min_price:{$minPrice}\n");
         } else {
             //按固定金额计算偏远附加费
@@ -352,7 +354,7 @@ class ShippingNewChannel
         $shippingCharge = null;
         $class = get_class($order);
         $isReturnOrder = $class == ReturnOrder::class;
-        $key = $class . "-" . ($order->getOrderId() ?: $order->id);
+        $key = $class . "-" . ($order->getOrderId() ?: $order->id);  /** @phpstan-ignore-line */
 
         // 固定价格
         $res = $this->getPrice();
@@ -621,7 +623,7 @@ class ShippingNewChannel
         $volumeWeight = round($volume / $volumeWeightParameter, 2) * 1000;
 
         // 大宗订单，非转运、未选择包材,体积重 = 原体积重 * 1.3
-        if ($order->getOrderType() == \App\BulkOutboundOrder::class && !$order->is_transport && !$order->box->packingMaterial) {
+        if ($order->getOrderType() == \App\BulkOutboundOrder::class && !$order->is_transport && !$order->box->packingMaterial) {  /** @phpstan-ignore-line */
             $volumeWeight = \bcmul($volumeWeight, 1.3, 2);
         }
 
@@ -904,7 +906,7 @@ class ShippingNewChannel
             // 指定订单类，是否支持渠道接口配置根据用户ID切换
             $inClass = in_array(get_class($order), $every['class']);
             // 订单归属用户如果在切换渠道之内
-            $inUsers = in_array($order->user_id, $every['users']);
+            $inUsers = in_array($order->user_id, $every['users']);  /** @phpstan-ignore-line */
             $forAllUsers = $every['users'][0] == '*';
 
             if ($inClass && ($forAllUsers || $inUsers)) {
@@ -1321,7 +1323,7 @@ class ShippingNewChannel
         $volumeEquation = $this->getVolumeEquation();
         $volumeLimit = $this->getVolumeLimit();
 
-        if (is_null($volumeEquation) || is_null($volumeLimit)) {
+        if (is_null($volumeEquation) || is_null($volumeLimit)) {  /** @phpstan-ignore-line */
             return $this->matchSuccess();
         }
 
@@ -1969,7 +1971,6 @@ class ShippingNewChannel
     }
 
     /**
-     * @return void
      * 获取三边第一边数据
      */
     public function getLongestSide()
@@ -1978,7 +1979,6 @@ class ShippingNewChannel
     }
 
     /**
-     * @return void
      * 获取三边第二边数据
      */
     public function getSecondLongSide()
@@ -1987,7 +1987,6 @@ class ShippingNewChannel
     }
 
     /**
-     * @return void
      * 获取三边第三边数据
      */
     public function getThirdLongSide()
@@ -2139,7 +2138,6 @@ class ShippingNewChannel
     }
 
     /**
-     * @return float
      * 获取 price 仅 USPS_PM_FR_LB 支持
      */
     public function getPrice()

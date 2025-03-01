@@ -2068,7 +2068,6 @@ class ShippingChannel
     }
 
     /**
-     * @return void
      * 获取三边第一边数据
      */
     public function getLongestSide()
@@ -2077,7 +2076,6 @@ class ShippingChannel
     }
 
     /**
-     * @return void
      * 获取三边第二边数据
      */
     public function getSecondLongSide()
@@ -2086,7 +2084,6 @@ class ShippingChannel
     }
 
     /**
-     * @return void
      * 获取三边第三边数据
      */
     public function getThirdLongSide()

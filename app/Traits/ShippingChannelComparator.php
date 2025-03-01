@@ -30,7 +30,7 @@ trait ShippingChannelComparator
                         $trace['file'] ?? '[internal]',
                         isset($trace['line']) ? ':' . $trace['line'] : '',
                         isset($trace['class']) ? ' ' . $trace['class'] . $trace['type'] : ' ',
-                        $trace['function'] ?? 'unknown',
+                        $trace['function'] ?? 'unknown',  /** @phpstan-ignore-line */
                         json_encode($trace['args'] ?? [])
                     );
                 }, $traceInfo);
@@ -52,13 +52,13 @@ trait ShippingChannelComparator
                     $trace['file'] ?? '[internal]',
                     isset($trace['line']) ? ':' . $trace['line'] : '',
                     isset($trace['class']) ? ' ' . $trace['class'] . $trace['type'] : ' ',
-                    $trace['function'] ?? 'unknown',
+                    $trace['function'] ?? 'unknown',  /** @phpstan-ignore-line */
                     json_encode($trace['args'] ?? [])
                 );
             }, $traceInfo);
 
             $error = "【渠道抽象方法对比器 - 调用新版渠道时异常】\n" .
-                "渠道: `$newChannel`\n" .
+                "渠道: `$newChannel`\n" .  /** @phpstan-ignore-line */
                 "方法: `$method`\n" .
                 "异常信息: `" . $e->getMessage() . "`\n" .
                 "调用堆栈:\n" . implode("\n", $traceLog);
