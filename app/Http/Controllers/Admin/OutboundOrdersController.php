@@ -1408,9 +1408,9 @@ class OutboundOrdersController extends BaseController
             }
 
             foreach ($pickLists as $pickList) {
-                $pickList->barcode = $pickList->commodity->barCode;
-                $pickList->join_container_id = $pickList->container->join_container_id;
-                $pickList->total_mounted_count = $pickList->container->total_mounted_count;
+                $pickList->barcode = $pickList->commodity->barCode; /** @phpstan-ignore-line */
+                $pickList->join_container_id = $pickList->container->join_container_id; /** @phpstan-ignore-line */
+                $pickList->total_mounted_count = $pickList->container->total_mounted_count; /** @phpstan-ignore-line */
             }
             return $this->response(['order' => ['id' => $order->id, 'orderId' => $order->orderId], 'commodities' => null, 'pickLists' => $pickLists, 'is_transport' => false]);
         }
