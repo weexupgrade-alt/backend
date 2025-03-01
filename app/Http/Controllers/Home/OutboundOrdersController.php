@@ -1566,7 +1566,7 @@ class OutboundOrdersController extends BaseController
                     continue;
                 }
 
-                if (!starts_with($v['packing_slip_url'], 'picking-slip-of')) {
+                if (!starts_with($v['packing_slip_url'], 'packing-slips')) {
                     $fails[] = [
                         'tracking' => $_tracking,
                         'error' => '箱唛文件上传出错: url format wrong.',
