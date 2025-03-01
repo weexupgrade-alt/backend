@@ -3,6 +3,7 @@
 namespace App\Http;
 
 use App\Http\Middleware\RequestMiddleware;
+use App\Http\Middleware\SwitchGetReadDatabaseMiddleware;
 use App\Http\Middleware\ValidateSourceMiddleware;
 use App\Http\Middleware\WarehouseMiddleware;
 use Illuminate\Foundation\Http\Kernel as HttpKernel;
@@ -65,6 +66,7 @@ class Kernel extends HttpKernel
             \Illuminate\Routing\Middleware\SubstituteBindings::class,
             \App\Http\Middleware\DimensionsMiddleware::class,
             ValidateSourceMiddleware::class,
+            SwitchGetReadDatabaseMiddleware::class,
         ],
 
         'api' => [

@@ -30,6 +30,7 @@ class ReturnPlanEntryBoxItem extends InboundOrderBoxItem implements Auditable
         //记录当前请求的批次uuid到tags里，方便关联分析串联审计日志
         // 订单号, 请求批次uuid,操作人名称，操作人角色名
         return [
+            /** @phpstan-ignore-next-line */
             $this->box?->entry?->entryId,
             implode(',', Helper::getCurrentRequestUUidAndUserAndRoleName()),
         ];
@@ -58,8 +59,5 @@ class ReturnPlanEntryBoxItem extends InboundOrderBoxItem implements Auditable
     public static function boot()
     {
         parent::boot();
-
-        // 进行创建时，查看准备创建的业务内是否存在准备合并的产品
-//        self::observe(CommodityMergeBuCreatedObserver::class);
     }
 }

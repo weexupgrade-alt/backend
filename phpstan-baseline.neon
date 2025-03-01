@@ -16,11 +16,6 @@ parameters:
 			path: app/Commodity.php
 
 		-
-			message: "#^Relation 'commodityPlan' is not found in App\\\\Commodity model\\.$#"
-			count: 1
-			path: app/CommodityPlan.php
-
-		-
 			message: "#^Comparison operation \"\\<\" between array\\|bool\\|string\\|null and 0 results in an error\\.$#"
 			count: 1
 			path: app/Console/Commands/Manuals/Caches/RefreshBatchOrderCaches.php
@@ -291,11 +286,6 @@ parameters:
 			path: app/Console/Commands/Sys/Charge/ReturnBulkStorageHistoryMakeSchedules.php
 
 		-
-			message: "#^Relation 'commodityPlan' is not found in App\\\\Commodity model\\.$#"
-			count: 1
-			path: app/Console/Commands/Sys/CommodityMerge/Statisical/CommodityMergeProgress.php
-
-		-
 			message: "#^PHPDoc tag @throws has invalid value \\(\\)\\: Unexpected token \"\\\\n     \\* \", expected type at offset 54$#"
 			count: 1
 			path: app/Console/Commands/Sys/PollAndCheckOrderInventory.php
@@ -464,21 +454,6 @@ parameters:
 			message: "#^Access to an undefined property App\\\\Commodity\\|Illuminate\\\\Database\\\\Eloquent\\\\Collection\\<App\\\\Commodity\\>\\:\\:\\$total_mounted_count\\.$#"
 			count: 1
 			path: app/Http/Controllers/Admin/CommoditiesController.php
-
-		-
-			message: "#^Access to an undefined property App\\\\Commodity\\:\\:\\$category\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/CommodityMergePreprocessController.php
-
-		-
-			message: "#^Access to an undefined property App\\\\Commodity\\:\\:\\$getTotalCount\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/CommodityMergePreprocessController.php
-
-		-
-			message: "#^Access to an undefined property App\\\\Commodity\\|Illuminate\\\\Database\\\\Eloquent\\\\Collection\\<App\\\\Commodity\\>\\:\\:\\$total_mounted_count\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/CommodityMergePreprocessController.php
 
 		-
 			message: "#^Method Carbon\\\\Carbon\\:\\:subDay\\(\\) invoked with 1 parameter, 0 required\\.$#"
@@ -961,11 +936,6 @@ parameters:
 			path: app/Http/Controllers/Home/ReturnOrdersController.php
 
 		-
-			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$balance_lower_than\\.$#"
-			count: 1
-			path: app/Http/Controllers/Home/SettingsController.php
-
-		-
 			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$default_warehouse\\.$#"
 			count: 1
 			path: app/Http/Controllers/Home/ShippingChannelsController.php
@@ -1159,11 +1129,6 @@ parameters:
 			message: "#^Strict comparison using \\=\\=\\= between false and string will always evaluate to false\\.$#"
 			count: 1
 			path: app/Http/Middleware/ValidateSourceMiddleware.php
-
-		-
-			message: "#^Relation 'commodityPlan' is not found in App\\\\Commodity model\\.$#"
-			count: 1
-			path: app/Http/Requests/Home/CommodityMergePreprocessController/StoreCommodityPlanRequest.php
 
 		-
 			message: "#^Interface app\\\\Services\\\\TaskHandlers\\\\CheckParamsInterface referenced with incorrect case\\: App\\\\Services\\\\TaskHandlers\\\\CheckParamsInterface\\.$#"

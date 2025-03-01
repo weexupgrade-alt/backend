@@ -9,9 +9,15 @@ use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
 use App\Helper;
 use App\Http\Controllers\Traits\PrintAction;
+use App\Http\Requests\Home\OutboundOrdersController\BatchRevertRequest;
+use App\Http\Requests\Home\OutboundOrdersController\ChangeStateRequest;
 use App\Http\Requests\Home\OutboundOrdersController\EditRequest;
 use App\Http\Requests\Home\OutboundOrdersController\IndexRequest;
+use App\Http\Requests\Home\OutboundOrdersController\LackLabelOrdersRequest;
+use App\Http\Requests\Home\OutboundOrdersController\RemarkSaveRequest;
 use App\Http\Requests\Home\OutboundOrdersController\ShowRequest;
+use App\Http\Requests\Home\OutboundOrdersController\SpreadBatchConfirmRequest;
+use App\Http\Requests\Home\OutboundOrdersController\SpreadBatchDeleteRequest;
 use App\Http\Requests\OutboundOrderRequest;
 use App\Models\WarehouseShippingChannel;
 use App\OrderAddress;
@@ -136,9 +142,9 @@ class OutboundOrdersController extends BaseController
         }
     }
 
-    public function batchRevert()
+    public function batchRevert(BatchRevertRequest $request)
     {
-        $ids = request()->input('ids');
+        $ids = $request->input('ids');
         $orders = $this->baseQuery->whereIn('id', $ids)->get();
 
         $res = [
@@ -448,7 +454,6 @@ class OutboundOrdersController extends BaseController
             $references = [];
             $references[] = ["reference_1" => $order->reference_1, "reference_2" => $order->reference_2];
             $order->has_custom_channel = $order->isCustomChannel();
-            ;
             $order->references = $references;
         }
         $pagination->setCollection($orders);
@@ -456,7 +461,7 @@ class OutboundOrdersController extends BaseController
     }
 
 
-    public function spreadBatchConfirm(Request $request)
+    public function spreadBatchConfirm(SpreadBatchConfirmRequest $request)
     {
         $serviceClass = BTaskOutboundOrdersConfirm::class;
 
@@ -581,7 +586,7 @@ class OutboundOrdersController extends BaseController
         return $this->response(['totalTargetNum' => $totalTargetNum, 'specificMsg' => $specificMsg]);
     }
 
-    public function spreadBatchDelete(Request $request)
+    public function spreadBatchDelete(SpreadBatchDeleteRequest $request)
     {
         //只有某些状态的订单可以作废。
         //如果用户没有选定任何一种可作废的状态，直接返回0。（前端也应该判断是否出现按钮）
@@ -757,6 +762,7 @@ class OutboundOrdersController extends BaseController
             $billThirdParty = $request->json('billThirdParty', []);
             $refNo = $request->input('refNo');
             $box = $request->json('box');
+            $packing_slip_url = $request->json('packing_slip_url', null);
             $boxes = $request->json('boxes'); // 转运会传
             $commodities = $request->json('commodities');
             $formData = $request->json('formData');
@@ -766,7 +772,7 @@ class OutboundOrdersController extends BaseController
                 throw new LogicException('State draft required.');
             }
 
-            DB::transaction(function () use ($boxes, $commodities, $reference_1, $order, $warehouseId, $box, $formData, $billThirdParty, $isTransport, $refNo) {
+            DB::transaction(function () use ($packing_slip_url, $boxes, $commodities, $reference_1, $order, $warehouseId, $box, $formData, $billThirdParty, $isTransport, $refNo) {
                 $order->setBillThirdPartyInOrder($billThirdParty);
 
                 $order->is_transport = $isTransport;
@@ -785,7 +791,7 @@ class OutboundOrdersController extends BaseController
                 });
 
                 if ($order->order_type == BulkOutboundOrder::TYPE_CUSTOMER_LABEL) {
-                    $order->createCustomerLabelOrderFromData($box, null, $reference_1);
+                    $order->createCustomerLabelOrderFromData($box, null, $reference_1, $packing_slip_url);
                 } elseif ($order->order_type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
                     $order->createBillToThirdOrderFromData($box, $formData);
                 } else {
@@ -1098,6 +1104,7 @@ class OutboundOrdersController extends BaseController
             $billThirdParty = $request->json('billThirdParty', []);
             $refNo = $request->input('refNo');
             $box = $request->json('box');
+            $packing_slip_url = $request->json('packing_slip_url', null);
             $boxes = $request->json('boxes'); // 转运会传
             $commodities = $request->json('commodities');
             $formData = $request->json('formData');
@@ -1107,7 +1114,7 @@ class OutboundOrdersController extends BaseController
                 throw new LogicException("Unknown order type.");
             }
 
-            DB::transaction(function () use ($boxes, $commodities, $reference_1, $formData, $warehouseId, $box, $billThirdParty, $isTransport, $refNo, $orderType) {
+            DB::transaction(function () use ($packing_slip_url, $boxes, $commodities, $reference_1, $formData, $warehouseId, $box, $billThirdParty, $isTransport, $refNo, $orderType) {
                 $order = new BulkOutboundOrder();
 
                 $order->setBillThirdPartyInOrder($billThirdParty);
@@ -1124,7 +1131,7 @@ class OutboundOrdersController extends BaseController
                 $order->save();
 
                 if ($order->order_type == BulkOutboundOrder::TYPE_CUSTOMER_LABEL) {
-                    $order->createCustomerLabelOrderFromData($box, null, $reference_1);
+                    $order->createCustomerLabelOrderFromData($box, null, $reference_1, $packing_slip_url);
                 } elseif ($order->order_type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
                     $order->createBillToThirdOrderFromData($box, $formData);
                 } else {
@@ -1200,7 +1207,7 @@ class OutboundOrdersController extends BaseController
     /**
      * 变更状态
      */
-    public function changeState($id, Request $request)
+    public function changeState($id, ChangeStateRequest $request)
     {
         /** @var OutboundOrder $order */
         $order = $this->baseQuery->withTrashed()->find($id);
@@ -1299,7 +1306,7 @@ class OutboundOrdersController extends BaseController
     }
 
 
-    public function remarkSave(Request $request, $id)
+    public function remarkSave(RemarkSaveRequest $request, $id)
     {
         $order = BulkOutboundOrder::find($id);
         if (!$order) {
@@ -1313,7 +1320,7 @@ class OutboundOrdersController extends BaseController
         return $this->response();
     }
 
-    public function lackLabelOrders(Request $request)
+    public function lackLabelOrders(LackLabelOrdersRequest $request)
     {
         $onlyCount = 1 == $request->input('onlyCount') ? true : false;
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());

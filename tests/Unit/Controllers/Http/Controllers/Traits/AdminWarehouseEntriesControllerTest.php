@@ -3,7 +3,10 @@
 namespace Http\Controllers\Traits;
 
 use App\BackendTask;
+use App\Commodity;
 use App\InboundOrder;
+use App\InboundOrderBox;
+use App\InboundOrderBoxItem;
 use Tests\Unit\Services\GeneralParameterValidationParamsTest;
 use Tests\Unit\UnitTestCase;
 
@@ -182,5 +185,78 @@ class AdminWarehouseEntriesControllerTest extends UnitTestCase
 
         $response = $this->get(route($baseUrl, ['warehouse_entry' => $order->id]));
         $response->assertStatus(200);
+    }
+
+    public function testCanPrintWarehouseEntry()
+    {
+        $this->adminSignIn();
+        $commodityList = [
+            'com1' => factory(Commodity::class)->create([
+                'user_id' => 80000,
+            ]),
+            'com2' => factory(Commodity::class)->create([
+                'user_id' => 80000,
+            ])
+        ];
+        // 组织一下测试数据
+        $warehouseEntry = factory(InboundOrder::class)->create([
+            'warehouse_id' => 1,
+            'user_id'      => 80000,
+        ]);
+        $box = factory(InboundOrderBox::class)->create([
+            'entry_id' => $warehouseEntry->id,
+        ]);
+        factory(InboundOrderBoxItem::class)->create([
+            'box_id'       => $box->id,
+            'commodity_id' => $commodityList['com1']->id,
+        ]);
+        factory(InboundOrderBoxItem::class)->create([
+            'box_id'       => $box->id,
+            'commodity_id' => $commodityList['com2']->id,
+        ]);
+
+        $response = $this->get(route('admin.warehouse-entries.print', ['id' => $warehouseEntry->id]));
+
+        $response
+            ->assertStatus(200)
+            ->assertJsonStructure([
+                'data' => [
+                    'warehouseEntry' => [
+                        'id',
+                        'entryId',
+                        'entryId_dns1d',
+                        'boxes' => [
+                            '*' => [
+                                'id',
+                                'items' => [
+                                    '*' => [
+                                        'id',
+                                        'imageUrl',
+                                        'SKU',
+                                        'commodity' => [
+                                            'id',
+                                            'SKU',
+                                            'image',
+                                        ]
+                                    ]
+                                ]
+                            ]
+                        ]
+                    ]
+                ],
+                'meta',
+                'message',
+                'code'
+            ]);
+    }
+
+    public function testCannotPrintNonExistentWarehouseEntry()
+    {
+        $this->adminSignIn();
+        $response = $this->get(route('admin.warehouse-entries.print', ['id' => 9999]));
+
+        $response
+            ->assertStatus(422)
+            ->assertJson(['message' => '入库单已删除，无法打印']);
     }
 }

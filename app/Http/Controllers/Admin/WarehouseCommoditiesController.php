@@ -8,6 +8,7 @@ use App\Http\Requests\Admin\WarehouseCommoditiesController\BatchRequest;
 use App\Http\Requests\Admin\WarehouseCommoditiesController\IndexRequest;
 use App\Http\Requests\Admin\WarehouseCommoditiesController\UpdateContainerRequest;
 use App\Services\BusinessEvents\BusinessEventsInventory;
+use App\Services\DataCompass\DataCompassService;
 use App\Warehouse;
 use App\WarehouseStorage;
 use App\WarehouseStorageBoxCommodity;
@@ -91,6 +92,61 @@ class WarehouseCommoditiesController extends BaseController
             'container_rack' => isset($containers[Warehouse::AREA_RACK]) ? $containers[Warehouse::AREA_RACK]->first() : null,
             'container_stack' => isset($containers[Warehouse::AREA_STACK]) ? $containers[Warehouse::AREA_STACK] : null,
         ];
+        $lockAllContainers[] = ['warehouse_id' => $warehouseId, 'commodity_id' => $commodityId];
+        if ($data['container_rack']) {
+            $lockAllContainers[] = ['warehouse_id' => $data['container_rack']->warehouse_id, 'storage_area' => Warehouse::AREA_RACK, 'container_id' => $data['container_rack']->container_id];
+        }
+        if ($data['container_stack']) {
+            foreach ($data['container_stack'] as $val) {
+                $lockAllContainers[] = ['warehouse_id' => $val->warehouse_id, 'storage_area' => Warehouse::AREA_STACK, 'container_id' => $val->container_id];
+            }
+        }
+        try {
+            /**
+             * @var DataCompassService $dataCompassService
+             */
+            $dataCompassService = app(DataCompassService::class);
+            //库存锁定总数
+            $data['lock_num'] = $dataCompassService->getStorageCommodityInventoryLockNum($lockAllContainers);
+            //返回值更新到数组lock_count
+            if ($data['container_rack']) {
+                $lockKey = $data['container_rack']->warehouse_id . '-' . $data['container_rack']->storage_area . '-' . $data['container_rack']->container_id;
+                $data['container_rack']['lock_count'] = $data['lock_num'][$lockKey]['count_total'] ?? 0;
+            }
+            if ($data['container_stack']) {
+                foreach ($data['container_stack'] as $key => $val) {
+                    $lockKey = $val->warehouse_id . '-' . $val->storage_area . '-' . $val->container_id;
+                    $data['container_stack'][$key]['lock_count'] = $data['lock_num'][$lockKey]['count_total'] ?? 0;
+                }
+            }
+        } catch (\Throwable $e) {
+            return $this->response($data);
+        }
+        return $this->response($data);
+    }
+
+    /**
+     * 库存锁定详情
+     * @param Request $request
+     * @return \Illuminate\Http\JsonResponse
+     * @throws \App\Exceptions\LogicException
+     */
+    public function inventoryLockDetails(Request $request)
+    {
+        $warehouseId = request('warehouseId', Commodity::currentWarehouse());
+        $commodityId = request('commodity_id');
+        $storageArea = request('storage_area');
+        $containerId = request('container_id');
+        if (!$commodityId && (!$storageArea || !$containerId)) {
+            return $this->response([], '商品ID或储位ID必传', 400);
+        }
+        $page = $request->input('page', 1);
+        $perPage = $request->input('perPage', 20);
+        /**
+         * @var DataCompassService $dataCompassService
+         */
+        $dataCompassService = app(DataCompassService::class);
+        $data = $dataCompassService->getInventoryLockDetails($warehouseId, $commodityId, $storageArea, $containerId, $page, $perPage);
         return $this->response($data);
     }
 

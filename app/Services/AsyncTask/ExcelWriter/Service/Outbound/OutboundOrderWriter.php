@@ -192,7 +192,7 @@ class OutboundOrderWriter extends DefaultWriter
     {
         $res = [];
 
-        $this->data->load(['items.commodity','shipTo', 'boxes']);
+        $this->data->load(['items.commodity','shipTo', 'boxes.items.commodity', 'boxes.packingMaterial', 'hasManyItems.commodity']);
 
         foreach ($this->data as $item) {
             if ($item->deleted_at && !$this->hasDeleted) {
@@ -221,6 +221,8 @@ class OutboundOrderWriter extends DefaultWriter
             }
             list($sum, $priceList) = $this->getPriceList($item);
 
+            $shipToAddress = $item->shipToAddress();
+
             $row = array_merge([
                 $item->warehouse->code,
                 $item->order_type,
@@ -229,13 +231,13 @@ class OutboundOrderWriter extends DefaultWriter
                 $shipping_channel_key,
                 $tracking . "\t",
                 $item->humanState(),
-                $item->shipToAddress() ? $item->shipToAddress()->country : "",
-                $item->shipToAddress() ? $item->shipToAddress()->state : "",
-                $item->shipToAddress() ? $item->shipToAddress()->city : "",
-                $item->shipToAddress() ? ($item->shipToAddress()->street1 . " " . $item->shipToAddress()->street2) : "",
-                $item->shipToAddress() ? $item->shipToAddress()->postal_code : "",
-                $item->shipToAddress() ? $item->shipToAddress()->contact_name : "",
-                $item->shipToAddress() ? $this->hardcodeToStr($item->shipToAddress()->phone) : "",
+                $shipToAddress ? $shipToAddress->country : "",
+                $shipToAddress ? $shipToAddress->state : "",
+                $shipToAddress ? $shipToAddress->city : "",
+                $shipToAddress ? ($shipToAddress->street1 . " " . $shipToAddress->street2) : "",
+                $shipToAddress ? $shipToAddress->postal_code : "",
+                $shipToAddress ? $shipToAddress->contact_name : "",
+                $shipToAddress ? $this->hardcodeToStr($shipToAddress->phone) : "",
                 $this->hardcodeToStr($item->created_at),
                 $this->hardcodeToStr($item->scan_order_at),
                 //                $this->hardcodeToStr($this->getArrivedShippingTime($item)),//msg：gzy:查记录 几年前使用该字段 现废弃

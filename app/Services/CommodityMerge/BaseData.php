@@ -4,17 +4,12 @@ namespace App\Services\CommodityMerge;
 
 use App\BulkOutboundOrder;
 use App\Commodity;
-use App\Exceptions\PublishCancelException;
-use App\Helper;
 use App\InboundOrder;
-use App\InboundOrderStocktake;
-use App\Jobs\CommodityMerge\QueryBuCommodityBatchJob;
 use App\Models\WarehouseStorageTask;
 use App\OutboundOrder;
 use App\ReturnOrder;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryError;
-use Illuminate\Support\Facades\Redis;
 
 /**
  * @description 此处存放需要用的到不怎么经常变动的基础数据
@@ -61,63 +56,6 @@ class BaseData
     }
 
     /**
-     * 获取业务的开始和完成状态节点
-     * 补充，业务的开始节点提前了，从业务开始创建就算业务开始，包括草稿状态，此函数只返回业务完成状态
-     * finish 如果变更后的状态 在 finish 列表内容内，说明业务结束了
-     * @return array
-     */
-    public static function buStateNode()
-    {
-        return [
-            InboundOrder::class => [
-                'finish' => [
-                    InboundOrder::STATE_ON_SHELVES,
-                    InboundOrder::SHOW_STATE_DELETED,
-                ],
-            ],
-            OutboundOrder::class => [
-                'finish' => [
-                    OutboundOrder::STATE_FINISHED,
-                ],
-            ],
-            BulkOutboundOrder::class => [
-                'finish' => [
-                    BulkOutboundOrder::STATE_FINISHED,
-                ],
-            ],
-            WarehouseStorageTask::class => [
-                'finish' => [
-                    WarehouseStorageTask::STATUS_FINISHED,
-                    WarehouseStorageTask::STATUS_CANCELED,
-                    WarehouseStorageTask::STATUS_REJECTED,
-                ],
-            ],
-            ReturnPlanEntry::class => [
-                'finish' => [
-                    ReturnPlanEntry::STATE_CHECKED,
-                ],
-            ],
-            ReturnOrder::class => [
-                'finish' => [
-                    ReturnOrder::STATE_FINISHED,
-                ],
-            ],
-            ReturnPlanEntryError::class => [
-                'finish' => [
-                    ReturnPlanEntryError::STATE_BARCODE_CHANGED,
-                ],
-            ],
-            InboundOrderStocktake::class => [
-                'finish' => [
-                    InboundOrderStocktake::STATUS_CANCELED,
-                    InboundOrderStocktake::STATUS_REJECTED,
-                    InboundOrderStocktake::STATUS_FINISHED,
-                ],
-            ],
-        ];
-    }
-
-    /**
      * 验证一些数据的合法性
      * @param array $modelList
      * @return void
@@ -130,44 +68,6 @@ class BaseData
                 throw new \Exception('传入标识：' . $modelName . '；不合法');
             }
         }
-    }
-
-    /**
-     * 异步查询
-     */
-    public static function asyncQueryData(array $modelList, $publishKey, $commodityId)
-    {
-        self::validateModelList($modelList);
-        $result = [];
-        // 分发查询任务进行查询
-        QueryBuCommodityBatchJob::dispatch($modelList, $publishKey, $commodityId)->onQueue('commodity_merge');
-
-        // 接受异步查询结果
-        $subscribeCount = 0;
-        try {
-            Redis::subscribe([$publishKey], function ($message) use (&$subscribeCount, &$result, $publishKey, $modelList) {
-                $subscribeCount++;
-                $message = json_decode($message, true);
-                $result[$message['modelName']] = $message['state'] == 'ok' ? $message['result'] : null;
-                print_r($message);
-
-                if ($subscribeCount === count($modelList) || $message['state'] == 'all_error') {
-                    Redis::unsubscribe([$publishKey]);
-                    throw new PublishCancelException('取消订阅频道：' . $publishKey);
-                }
-            });
-        } catch (PublishCancelException $e) { /** @phpstan-ignore-line */
-            // 进行跳出监听，
-        }
-
-        // 异步查询失败的在重新进行查询
-        foreach ($result as $modelName => $data) {
-            if (is_null($data)) {
-                $result[$modelName] = self::baseModelQuery($commodityId)[$modelName]['func']();
-            }
-        }
-
-        return $result;
     }
 
     /**
@@ -184,70 +84,10 @@ class BaseData
     }
 
     /**
-     * 获取当前业务涉及到的产品id
-     */
-    public static function getBuCommodityIds($modelName, $modelId)
-    {
-        switch ($modelName) {
-            case InboundOrder::class:
-            case OutboundOrder::class:
-            case BulkOutboundOrder::class:
-            case ReturnOrder::class:
-            case ReturnPlanEntry::class:
-            case InboundOrderStocktake::class:
-                $query = $modelName::query()
-                    ->with(['items'])
-                    ->where('id', $modelId)
-                    ->withTrashed()
-                    ->first();
-                if (empty($query->items)) {
-                    return [];
-                }
-                return $query->items
-                    ->pluck('commodity_id')
-                    ->unique()
-                    ->toArray();
-            case WarehouseStorageTask::class:
-                $commodityId = WarehouseStorageTask::query()
-                    ->where('id', $modelId)
-                    ->first()
-                    ->commodity_id;
-                return [$commodityId];
-            case ReturnPlanEntryError::class:
-                return ReturnPlanEntryError::query()
-                    ->with(['entryBox.items'])
-                    ->where('id', $modelId)
-                    ->withTrashed()
-                    ->first()
-                    ->entryBox
-                    ->items
-                    ->pluck('commodity_id')
-                    ->unique()
-                    ->toArray();
-            default:
-                return [];
-        }
-    }
-
-    /**
      * 获取对应模型的查询条件以及条件判断
      */
     public static function baseModelQuery($commodityId)
     {
-        if (!Redis::exists('white_data_sorted_set')) {
-            $whiteData = Helper::readCsv(config_path('commoditymerge/whiteData.csv'));
-            $whiteData = collect($whiteData);
-            $whiteData = $whiteData->map(function ($item) {
-                $item['commodity_id'] = str_replace("\t", '', $item['commodity_id']);
-                return $item;
-            });
-
-            $whiteData->each(function ($item) {
-                $key = $item['entry'] . '_' . $item['commodity_id']; // 构建复合键
-                Redis::zadd('white_data_sorted_set', 0, $key); // 将键存储到有序集合，分数为 0
-            });
-        }
-
         return [
             // 小包头程
             self::MODEL_WAREHOUSE_ENTRY => [
@@ -262,14 +102,7 @@ class BaseData
                         })
                         ->chunkById(1000, function ($entrys) use (&$result, $commodityId) {
                             foreach ($entrys as $entry) {
-                                // 属于白名单 直接返回
-                                $key = $entry->entryId . '_' . $commodityId;
-                                if (Redis::zscore('white_data_sorted_set', $key) !== null) {
-                                    Helper::writeLog('commodity-merge-bu-check', '触发白名单机制，小包头程编号：' . $entry->entryId . '；对应产品：' . $commodityId . '；使用的上架百分比：' . 0);
-                                    return ;
-                                }
                                 // 小包头程单这里比较特殊，小包头程单有完成状态，但是首次上架之后就算完成，要查看对应产品是否满足计划数量(此处逻辑不严谨，需要修改)
-                                // @phpstan-ignore-next-line
                                 if ($entry->state != InboundOrder::STATE_ON_SHELVES) {
                                     $result[] = [
                                         'modelName' => self::MODEL_WAREHOUSE_ENTRY,

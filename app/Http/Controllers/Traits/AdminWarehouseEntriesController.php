@@ -21,6 +21,7 @@ use App\Services\AsyncTask\ExcelWriter\Manager\Host\Inbound\InboundOrderExcelWri
 use App\Services\AsyncTask\ExcelWriter\Manager\Host\Inbound\InboundOrderHostShowExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\Service\Inbound\InboundOrderShowWriter;
 use App\Services\AsyncTask\ExcelWriter\Service\Inbound\InboundOrderWriter;
+use App\Services\ImageService;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
@@ -31,10 +32,12 @@ use App\WarehouseStorageBoxCommodity;
 use App\WxUser;
 use Carbon\Carbon;
 use Exception;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Milon\Barcode\Facades\DNS1DFacade;
 
 trait AdminWarehouseEntriesController
 {
@@ -235,7 +238,7 @@ trait AdminWarehouseEntriesController
     /**
      * @param Request $request
      * @param $serviceClass
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     protected function spreadBatchCommonDeal(Request $request, $state, $serviceClass)
     {
@@ -426,6 +429,13 @@ trait AdminWarehouseEntriesController
         }
     }
 
+    /**
+     * @desc 管理端头程单打印 - 无backendTask
+     * @param                $id
+     * @param  PrintRequest  $request
+     * @return JsonResponse
+     * @throws LogicException
+     */
     public function print($id, PrintRequest $request)
     {
         $warehouseEntry = $this->getResourceQuery()
@@ -438,9 +448,17 @@ trait AdminWarehouseEntriesController
             ])
             ->find($id);
         if (!$warehouseEntry) {
-            return $this->response([], '入库单已删除，无法打印', 403);
+            throw new LogicException('入库单已删除，无法打印');
         }
-        return view('admin.warehouse-entries.print', compact('warehouseEntry'));
+        $warehouseEntry->entryId_dns1d = DNS1DFacade::getBarcodePNG("{$warehouseEntry->entryId}", "C128B", 1, 50);
+        $warehouseEntry->boxes->each(function ($box) {
+            $box->items->each(function ($item) {
+                $item->imageUrl = ImageService::square($item->commodity->image);
+                $item->SKU = $item->getSKUAttribute();
+            });
+        });
+
+        return $this->response(['warehouseEntry' => $warehouseEntry]);
     }
 
     public function update(UpdateRequest $request)
@@ -663,7 +681,7 @@ trait AdminWarehouseEntriesController
             return $this->response([], '对应清点单数据未传递', 400);
         }
 
-        if (!$entry) {
+        if (!$entry) {  /** @phpstan-ignore-line */
             return $this->response([], '未找到对应的入库单，请核对', 404);
         }
 
