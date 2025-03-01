@@ -202,6 +202,16 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
              */
             $response = $this->adminSignIn()->json('PATCH', 'admin/batch-outbound-orders/' . $batchOutboundOrder->id . '/cancel', $body);
             $response->assertStatus(200);
+            $batchOutboundOrder->refresh();
+            $this->assertNotNull($batchOutboundOrder->deleted_at);
+
+            // 拣货批次不存在
+            $response = $this->adminSignIn()->json('PATCH', 'admin/batch-outbound-orders/' . $batchOutboundOrder->id . '/cancel', $body);
+            $response->assertStatus(400)
+            ->assertJson([
+               'message' => '拣货批次不存在',
+                'code' => 400,
+            ]);
         }
     }
 
@@ -611,10 +621,10 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         ]);
 
         $response = $this->adminSignIn()->patch('/admin/batch-outbound-orders/' . $batchOutboundOrder->id . '/cancel');
-        $response->assertStatus(422);
+        $response->assertStatus(400);
         $response->assertExactJson([
             'message' => '该批次已创建机器人拣货作业，且作业未全部取消，不支持撤销',
-            'code' => 0,
+            'code' => 400,
         ]);
     }
 

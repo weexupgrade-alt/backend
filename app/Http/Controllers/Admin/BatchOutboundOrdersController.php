@@ -13,6 +13,7 @@ use Illuminate\Http\Request;
 use App\Http\Controllers\Traits\RobotCommonTrait;
 use App\Http\Requests\Admin\BatchOutboundOrders\BatchSortWithRobotRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\BulkPrintStateRequest;
+use App\Http\Requests\Admin\BatchOutboundOrders\CancelRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\CancelRobotSortRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\FinishRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\GetRobotSortStatusRequest;
@@ -400,30 +401,17 @@ class BatchOutboundOrdersController extends BaseController
      * @return \Illuminate\Http\JsonResponse
      * 撤销分拣
      */
-    public function cancel($id)
+    public function cancel(CancelRequest $request)
     {
         /** @var OutboundOrderPickingBatch $batchOrder */
-        $batchOrder = OutboundOrderPickingBatch::query()
-            ->where('state', OutboundOrderPickingBatch::STATE_SORTING)
-            ->find($id);
+        $batchOrder = $request->input('batch');
 
-        if ($batchOrder) {
-            if (
-                $batchOrder->robot_job_created // 已创建拣货作业
-                && 0 != $batchOrder->robotOrderJobs() // 作业未全部删除
-                ->where('state', '<>', RobotOrderJob::STATE_DELETED)
-                    ->count()
-            ) {
-                throw new LogicException('该批次已创建机器人拣货作业，且作业未全部取消，不支持撤销');
-            }
-
-            DB::transaction(function () use ($batchOrder) {
-                $batchOrder->orders->each(function ($order) {
-                    $order->runEvent('cancel_sort');
-                });
-                $batchOrder->delete();
+        DB::transaction(function () use ($batchOrder) {
+            $batchOrder->orders->each(function ($order) {
+                $order->runEvent('cancel_sort');
             });
-        }
+            $batchOrder->delete();
+        });
 
         return $this->response();
     }
