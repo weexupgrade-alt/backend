@@ -226,7 +226,8 @@ class BulkOutboundOrderDeliveryBoxesControllerTest extends FeatureTestCase
                 array(),
         );
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
-            'type' => BulkOutboundOrder::TYPE_VC,
+            'type' => BulkOutboundOrder::TYPE_TRANSFER,
+            'order_type' => BulkOutboundOrder::TYPE_TRANSFER,
             'state' => BulkOutboundOrder::STATE_FINISHED,
             'user_id' => 80000
         ]);
@@ -241,6 +242,24 @@ class BulkOutboundOrderDeliveryBoxesControllerTest extends FeatureTestCase
              */
             $response = $this->adminSignIn()->json('DELETE', 'admin/delivery-boxes/' . $bulkOutboundOrder->id . '/delete-all', $body);
             $response->assertStatus(200);
+
+            // 找不到订单
+            $response = $this->adminSignIn()->json('DELETE', 'admin/delivery-boxes/' . $bulkOutboundOrder->id + 1 . '/delete-all', $body);
+            $response->assertStatus(400)
+            ->assertExactJson([
+             'message' => '找不到订单',
+                'code' => 400
+            ]);
+
+            // 一件代发订单不能删除箱子
+            $bulkOutboundOrder->order_type = BulkOutboundOrder::TYPE_OUTBOUND_ORDER;
+            $bulkOutboundOrder->save();
+            $response = $this->adminSignIn()->json('DELETE', 'admin/delivery-boxes/' . $bulkOutboundOrder->id . '/delete-all', $body);
+            $response->assertStatus(400)
+            ->assertExactJson([
+            'message' => '一件代发订单不能删除箱子',
+                'code' => 400
+            ]);
         }
     }
 

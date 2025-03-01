@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\OutboundOrderDeliveryBoxesController\DeleteAllRequest;
 use App\Http\Requests\Admin\OutboundOrderDeliveryBoxesController\GetLabelRequest;
 use App\Http\Requests\Admin\OutboundOrderDeliveryBoxesController\StoreRequest;
 use App\Http\Requests\Admin\OutboundOrderDeliveryBoxesController\UpdateRequest;
@@ -118,17 +119,9 @@ class OutboundOrderDeliveryBoxesController extends Controller
         return $this->response();
     }
 
-    public function deleteAllBox(Request $request, $id)
+    public function deleteAllBox(DeleteAllRequest $request)
     {
-        $order = OutboundOrder::find($id);
-
-        if (!$order) {
-            throw new LogicException('找不到订单');
-        }
-
-        if ($order->isSmallOrder()) {
-            throw new LogicException('一件代发订单不能删除箱子');
-        }
+        $order = $request->input('order');
 
         $boxes = $order->boxes;
         foreach ($boxes as $box) {
