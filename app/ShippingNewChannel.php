@@ -1876,7 +1876,7 @@ class ShippingNewChannel
 
     /**
      * @return bool
-     * 是否价格表每个区间的价格都是单价，需要乘以克数
+     * 是否价格表每个区间的价格都是单价，需要乘以克数todo
      * 默认 否，子类可根据具体渠道需求重写
      * use_price_unit
      */
@@ -1927,7 +1927,7 @@ class ShippingNewChannel
     }
 
     /**
-     * 获取渠道的尺寸限制单位
+     * 获取渠道的尺寸限制单位todo
      * dimension_limit_unit
      */
     public function getDimensionLimitUnit(): string
@@ -1953,7 +1953,7 @@ class ShippingNewChannel
     }
 
     /**
-     * 获取渠道的重量限制单位
+     * 获取渠道的重量限制单位todo
      * weight_limit_unit
      */
     public function getWeightLimitUnit(): string
@@ -2102,7 +2102,7 @@ class ShippingNewChannel
     }
 
     /**
-     * 获取燃油费率
+     * 获取燃油费率todo
      */
     public function getFuleRate()
     {
@@ -2110,7 +2110,7 @@ class ShippingNewChannel
     }
 
     /**
-     * ZipToHdLtlChannel特有 获取保底最低价 - 价格表每个区间计算出的价格小于最低价，则使用最低价
+     * ZipToHdLtlChannel特有 获取保底最低价 - 价格表每个区间计算出的价格小于最低价，则使用最低价todo
      * 默认 []，子类可根据具体渠道需求重写
      */
     public function getLowestPrice(): array
@@ -2119,7 +2119,7 @@ class ShippingNewChannel
     }
 
     /**
-     * ZipToHdLtlChannel特有 包材费固定
+     * ZipToHdLtlChannel特有 包材费固定todo
      * 默认 null，子类可根据具体渠道需求重写
      */
     public function getChargePacking()
@@ -2130,7 +2130,7 @@ class ShippingNewChannel
     /**
      * ZipToHdLtlChannel特有 // 服务费
      * 默认 []，子类可根据具体渠道需求重写
-     * charge_service
+     * charge_service todo
      */
     public function getChargeService(): array
     {
@@ -2139,6 +2139,7 @@ class ShippingNewChannel
 
     /**
      * 获取 price 仅 USPS_PM_FR_LB 支持
+     * todo
      */
     public function getPrice()
     {
