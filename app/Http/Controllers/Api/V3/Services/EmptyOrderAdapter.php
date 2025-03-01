@@ -16,17 +16,17 @@ class EmptyOrderAdapter implements ShippingOrderInterface
     public $length;
     public $actual_weight;
     /**
-     * @var
+     * @var mixed
      */
     public $countryCode;
 
     public $postalCode;
     /**
-     * @var
+     * @var mixed
      */
     public $channel;
     /**
-     * @var
+     * @var mixed
      */
     private $state;
 

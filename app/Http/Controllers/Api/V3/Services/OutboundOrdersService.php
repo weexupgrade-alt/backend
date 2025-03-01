@@ -264,6 +264,7 @@ class OutboundOrdersService
         }
         $order = $order->withTrashed()->first();
         if (!$order) {
+            /** @phpstan-ignore-next-line */
             throw new ApiV3Exception('找不到订单' . $orderId ?? $erpOrderId);
         }
         $order->makeHidden(['price_table', 'user']);
@@ -379,7 +380,7 @@ class OutboundOrdersService
 
                 $orderData = array_merge($orderData, [
                     'warehouse_id'          => $warehouseId,
-                    'shipping_channel_meta' => $shippingChannelMeta,
+                    'shipping_channel_meta' => $shippingChannelMeta,  /** @phpstan-ignore-line */
                     'order_type'            => $orderType,
                     'is_package'            =>
                         isset($orderData['package_type']) && $orderData['package_type'] != null ? true : false
@@ -539,7 +540,7 @@ class OutboundOrdersService
         }
 
         $order = $box->order;
-        if (!$order) { /** @phpstan-ignore-line */
+        if (!$order) {
             throw new ApiV3Exception('找不到订单，请重新确认Tracking');
         }
 

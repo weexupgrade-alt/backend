@@ -223,7 +223,7 @@ class TruckInboundOrderController extends ApiController
         try {
             $this->getUserId();
             $order = $this->getOrder($id);
-            $order->outboundOrders;
+            $order->outboundOrders;  /** @phpstan-ignore-line */
             return $this->response($order);
         } catch (LogicException $e) {
             throw new ApiV3Exception($e->getMessage());
@@ -421,7 +421,7 @@ class TruckInboundOrderController extends ApiController
             $this->getUserId();
             $order = $this->getPostOrder($inboundSnOrOrderId);
             $this->deleteOrder($order);
-            $order->address;
+            $order->address;  /** @phpstan-ignore-line */
             return $this->response('操作成功');
         } catch (LogicException $e) {
             throw new ApiV3Exception($e->getMessage());

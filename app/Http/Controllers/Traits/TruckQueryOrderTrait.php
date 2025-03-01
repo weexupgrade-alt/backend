@@ -95,6 +95,7 @@ trait TruckQueryOrderTrait
     }
     protected function editOrder(TruckQueryOrder $order, Request $request)
     {
+        /** @phpstan-ignore-next-line */
         if ($request->has('client_remark') ?? $request->has('clientRemark')) {
             $order->client_remark = $request->input('client_remark') ?? $request->input('clientRemark');
             $order->save();

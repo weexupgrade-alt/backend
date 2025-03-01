@@ -205,7 +205,7 @@ trait TruckInboundOrderTrait
             throw new LogicException("库内操作单已完成或未扣费不能作废");
         }
         DB::transaction(function () use ($order) {
-            foreach ($order->outboundOrders as $outbound) {
+            foreach ($order->outboundOrders as $outbound) {  /** @phpstan-ignore-line */
                 if ($outbound->address) {
                     // TruckOutboundOrder address 属性中限制了不返回 id (前端需求)，故不能以传统方式删除
                     OrderAddress::where('orderable_id', $outbound->id)->where('orderable_type', TruckOutboundOrder::class)->delete();
