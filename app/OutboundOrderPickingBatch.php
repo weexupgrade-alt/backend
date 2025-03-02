@@ -29,6 +29,7 @@ use Throwable;
  * @property string|null $batchable_type
  * @property string|null $label_url
  * @property string|null $bulk_print_error
+ * @property string|null $sort_with
  * @property Collection|null $orders
  * @property int $id
  * @property \Illuminate\Support\Carbon|null $deleted_at
@@ -86,6 +87,9 @@ class OutboundOrderPickingBatch extends Model implements Auditable
         'robotJobIds' => '机器人作业ids',
         'robotJobId' => '机器人作业',
         'robotJobs' => '机器人作业列表',
+        'orderType' => '订单类型',
+        'ids' => '批次订单',
+        'sortWith' => '分拣方式',
     ];
 
     protected $casts = [

@@ -30,6 +30,7 @@ use App\Services\ShippingChannels\ZipToLtwtChannel;
 use App\Services\ShippingChannels\ZipToPsChannel;
 use App\Services\ShippingChannels\ZipToUspsChannel;
 use App\ShippingChannel;
+use App\ShippingNewChannel;
 
 class ShippingChannelFactory
 {
@@ -72,6 +73,29 @@ class ShippingChannelFactory
             'UPS_CAD_GRD'                   => new UpsCadGrdChannel(),
             null                            => null,
             default                         => new ShippingChannel(),
+        };
+    }
+
+    /**
+     * 根据渠道 key 创建相应的渠道对象  gzy用于并行策略使用的 todo
+     *
+     * @param string|null $channelKey 渠道的标识符
+     * @return ShippingNewChannel|null 返回渠道对象
+     */
+    public static function createNewChannel(string|null $channelKey): ?ShippingNewChannel
+    {
+        // 根据渠道 key 返回不同的渠道对象
+        return match ($channelKey) {
+            'UPS_GRD'                       => new \App\Services\ShippingNewChannels\UpsGrdChannel(),
+            'UPS_2_DAY_AIR'                 => new \App\Services\ShippingNewChannels\Ups2DayAirChannel(),
+            'UPS_Mail_Innovations_Return'   => new \App\Services\ShippingNewChannels\UpsMailInnovationsReturnChannel(),
+            'FedEx_GRD'                     => new \App\Services\ShippingNewChannels\FedExGrdChannel(),
+            'FedEx_GRD_LARGE'               => new \App\Services\ShippingNewChannels\FedExGrdLargeChannel(),
+            'ZIPTO_EXP'                     => new \App\Services\ShippingNewChannels\ZipToExpChannel(),
+            'POST_CAD'                      => new \App\Services\ShippingNewChannels\PostCadChannel(),
+            'UPS_CAD_GRD'                   => new \App\Services\ShippingNewChannels\UpsCadGrdChannel(),
+            null                            => null,
+            default                         => new ShippingNewChannel(),
         };
     }
 }

@@ -1,9 +1,7 @@
 <?php
 
-namespace Tests\Feature\Requests\ReturnPlan;
+namespace Feature\Http\Requests\ReturnPlan;
 
-use App\Http\Controllers\ReturnPlan\ReturnPlanEntriesController;
-use App\Rules\SnowflakeId;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Tests\FeatureTestCase;
@@ -32,7 +30,7 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
         $response = $this->postJson(route('return-plan.return-plan-entries.batch-store'), $data);
         $response->assertStatus(400);
         // 断言返回的json中message
-        $response->assertJsonPath('message', 'file 字段必须填写');
+        $response->assertJsonPath('message', '上传文件为空');
     }
 
     /**
@@ -46,7 +44,7 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
         $response = $this->postJson(route('return-plan.return-plan-entries.batch-store'), $data);
         $response->assertStatus(400);
         // 断言返回的json中message
-        $response->assertJsonPath('message', 'file 必须是文件');
+        $response->assertJsonPath('message', '文件必须是文件类型');
     }
 
     /**

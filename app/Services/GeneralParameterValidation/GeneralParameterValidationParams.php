@@ -2,6 +2,8 @@
 
 namespace App\Services\GeneralParameterValidation;
 
+use App\Rules\ERPSupportedValidation;
+
 class GeneralParameterValidationParams
 {
     // 记录一些参数通用的验证规则，
@@ -49,6 +51,11 @@ class GeneralParameterValidationParams
         'rule' => [
             'warehouseId' => 'nullable|integer|min:1',
         ],
+        'message' => [
+            'warehouseId.required' => '仓库编号必填',
+            'warehouseId.integer'  => '仓库编号格式错误',
+            'warehouseId.min'      => '仓库编号格式错误',
+        ]
     ];
 
     // 验证admin_user_id 参数通用规则
@@ -93,6 +100,21 @@ class GeneralParameterValidationParams
         \false,
     ];
 
+    /**
+     * @return array[]
+     * 验证erpName参数通用规则
+     */
+    public static function validateErpName(): array
+    {
+        return [
+            'erpName' => ['required', 'string', new ERPSupportedValidation()],
+        ];
+    }
+
+    public static array $validateErpNameMessage = [
+        'erpName.required' => 'ERP名称必须填写',
+        'erpName.string'   => 'ERP名称必须是字符串',
+    ];
     // ------------通用验证函数---------
 
     /**

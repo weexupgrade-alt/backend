@@ -28,6 +28,7 @@ class InboundOrderReader extends ExcelReader implements WithColumnLimit, OnEachR
         '仓库代码' => 'warehouse_id',
         '是否至美通承运' => 'is_official_shipper',
         '发货类型' => 'entry_type',
+        '整柜装载类型' => 'load_type',
         '备注' => 'remark',
         'SKU' => 'SKU',
         '数量' => 'count',
@@ -123,6 +124,11 @@ class InboundOrderReader extends ExcelReader implements WithColumnLimit, OnEachR
                 $data['user_id'] = $userId;
                 $data['is_official_shipper'] = $isOfficial;
                 $data['entry_type'] = $entryType;
+
+                if (InboundOrder::TYPE_FULL == $entryType && !$data['load_type']) {
+                    throw new LogicException("发货类型为「整柜」时，整柜装载类型不能为空");
+                }
+
                 if (!Warehouse::byCode($data['warehouse_id'])) {
                     throw new LogicException("仓库代码为「" . $data['warehouse_id'] . "」的仓库不存在, 请检查后重新上传");
                 }

@@ -1171,7 +1171,7 @@ class UserPanelController extends BaseController
     {
         try {
             // 系统扣仓储费时，不允许导出流水
-            SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_BULK_MAKING);
+            SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
             $query = $request->validated();
             $startTime = date('Y-m-d H:i:s', time());
             $res = $this->userPanel->postExportStatementsForTransfer($query);

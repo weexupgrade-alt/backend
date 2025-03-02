@@ -503,9 +503,9 @@ trait WarehouseCommoditiesTrait
 
         // 计算 need_count，包括小包出库单和大宗非转运出库单的需求总数
         $needCounts = DB::table('outbound_orders')
-            ->leftJoin('order_items', function ($join) {
+            ->join('order_items', function ($join) {
                 $join->on('outbound_orders.id', '=', 'order_items.orderable_id')
-                    ->where('order_items.orderable_type', OutboundOrder::class);
+                    ->whereIn('order_items.orderable_type', [OutboundOrder::class, BulkOutboundOrder::class]);
             })
             ->whereNull('outbound_orders.deleted_at')
             ->whereNull('order_items.deleted_at')
@@ -520,15 +520,14 @@ trait WarehouseCommoditiesTrait
                 BulkOutboundOrder::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
                 BulkOutboundOrder::STATE_WAITING_FOR_TRACKING,
                 BulkOutboundOrder::STATE_WAITING_FOR_PACKING_SLIP,
-                BulkOutboundOrder::STATE_WAITING_FOR_PACKING_SLIP,
             ])
             ->where('is_transport', false)
-            ->whereIn(DB::raw('COALESCE(order_items.commodity_id)'), $commodityIds)
+            ->whereIn('order_items.commodity_id', $commodityIds)
             ->select(
-                DB::raw('COALESCE(order_items.commodity_id) as commodity_id'),
-                DB::raw('SUM(COALESCE(order_items.count, 0)) as need_count')
+                'order_items.commodity_id',
+                DB::raw('SUM(order_items.count) as need_count')
             )
-            ->groupBy(DB::raw('COALESCE(order_items.commodity_id)'))
+            ->groupBy('order_items.commodity_id')
             ->get()
             ->mapWithKeys(function ($item) {
                 return [$item->commodity_id => $item->need_count];

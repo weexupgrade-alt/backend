@@ -22,10 +22,10 @@ class RobotWarehouseEntriesStockTakeManager extends WarehouseEntriesStockTakeMan
     public $toteId;
     protected $warehouseStorages;
 
-    public function __construct($commodities, $sourceType, $sourceId, $toteId, $containerStandard = null, $hasLiveUnloadingCharge = false)
+    public function __construct($commodities, $sourceType, $sourceId, $toteId, $containerStandard = null, $hasLiveUnloadingCharge = false, $loadType = null)
     {
         $isRobotJob = true;
-        parent::__construct($commodities, $sourceType, $sourceId, $containerStandard, $hasLiveUnloadingCharge, $isRobotJob);
+        parent::__construct($commodities, $sourceType, $sourceId, $containerStandard, $hasLiveUnloadingCharge, $isRobotJob, [], null, [], $loadType);
 
         $this->adminUser = auth('admin')->user();
         $this->toteId = $toteId;

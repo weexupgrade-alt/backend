@@ -32,6 +32,8 @@ class BulkThirdPartyUnloadingFullManagerTest extends FeatureTestCase
             $entry = Mockery::mock(InboundOrder::class)->makePartial();
             $entry->container_standard = $item['container_standard'];
             $entry->currency = $item['currency'];
+            $entry->load_type = $item['load_type'];
+            $entry->entry_type = InboundOrder::TYPE_FULL;
             $manager = new UnloadingFullManager($entry);
             $chargeItem = $manager->getUnloadingCharge();
             $this->assertEquals($item['charge_base'], $chargeItem->price(), "测试数据:" . json_encode($item));

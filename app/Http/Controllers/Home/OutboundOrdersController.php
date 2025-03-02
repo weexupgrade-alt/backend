@@ -9,6 +9,7 @@ use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
 use App\Helper;
 use App\Http\Controllers\Traits\PrintAction;
+use App\Http\Requests\Home\OutboundOrdersController\BatchPickingSlipsRequest;
 use App\Http\Requests\Home\OutboundOrdersController\BatchRevertRequest;
 use App\Http\Requests\Home\OutboundOrdersController\ChangeStateRequest;
 use App\Http\Requests\Home\OutboundOrdersController\EditRequest;
@@ -204,7 +205,7 @@ class OutboundOrdersController extends BaseController
 
         $ordersQuery = $this->baseQuery
             ->with(['items', 'shipTo'])
-            ->orderBy('created_at', $createdAtOrder)
+            ->orderBy('outbound_orders.created_at', $createdAtOrder)
             ->orderBy('id', 'desc');
 
         $ordersQuery->when($isTransport, function ($query) use ($isTransport) {
@@ -235,14 +236,10 @@ class OutboundOrdersController extends BaseController
                 ->whereIn('SKU', $querySkus)
                 ->orWhereIn('barCode', $querySkus)
                 ->get();
-            $useIdIn = true;
-
             if ($commodities->isNotEmpty()) {
-                $idIn = array_merge(OutboundOrder::withTrashed()->whereIn('user_id', $commodities->pluck('user_id'))
-                    ->where('warehouse_id', $warehouseId)
-                    ->whereHas('hasManyItems', function ($query) use ($commodities) {
-                        $query->whereIn('commodity_id', $commodities->pluck('id'));
-                    })->pluck('id')->toArray(), $idIn);
+                $ordersQuery->join('order_items', 'outbound_orders.id', '=', 'order_items.orderable_id')
+                    ->select('outbound_orders.*')
+                    ->whereIn('order_items.commodity_id', $commodities->pluck('id'));
             }
         }
 
@@ -256,7 +253,7 @@ class OutboundOrdersController extends BaseController
         }
 
         if ($queryTrackingStatus) {
-            $ordersQuery->where('state', 'finished')
+            $ordersQuery->where('outbound_orders.state', 'finished')
                 ->where('delivery_info', $queryTrackingStatus);
         }
 
@@ -301,7 +298,6 @@ class OutboundOrdersController extends BaseController
 
         if ($queryContactName) {
             $useIdIn = true;
-
             $idIn = array_merge(OutboundOrder::withTrashed()->where('user_id', $this->user->id)->whereHas('shipTo', function ($query) use ($queryContactName) {
                 $query->where('contact_name', $queryContactName);
             })->pluck('id')->toArray(), $idIn);
@@ -317,17 +313,17 @@ class OutboundOrdersController extends BaseController
                     throw new LogicException('查询时间范围不能超过三个月');
                 }
             }
-            $ordersQuery->whereBetween('created_at', [$from, $to]);
+            $ordersQuery->whereBetween('outbound_orders.created_at', [$from, $to]);
         }
 
         if ($currentState == 'confirmed') {
             $ordersQuery->confirmed();
         } else {
             if ($currentState == 'deleted') {
-                $ordersQuery->withTrashed()->whereNotNull('deleted_at');
+                $ordersQuery->withTrashed()->whereNotNull('outbound_orders.deleted_at');
             } else {
                 if ($currentState) {
-                    $ordersQuery->where('state', $currentState);
+                    $ordersQuery->where('outbound_orders.state', $currentState);
                 } else {
                     $ordersQuery->withTrashed();
                 }
@@ -380,7 +376,7 @@ class OutboundOrdersController extends BaseController
             if (!$queryDateRange && !$removeTime) {
                 $to = \now()->endOfDay();
                 $from = $to->copy()->addMonths(-3)->startOfDay();
-                $ordersQuery->whereBetween('created_at', [$from, $to]);
+                $ordersQuery->whereBetween('outbound_orders.created_at', [$from, $to]);
             }
             $user = Auth::user();
             $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
@@ -1500,5 +1496,94 @@ class OutboundOrdersController extends BaseController
         Header("Accept-Length: " . $file_filesize);
         Header("Content-Disposition: attachment; filename=" . $file_basename);
         echo fread($file, $file_filesize);
+    }
+
+
+    /**
+     * 批量上传箱唛
+     * @throws \App\Exceptions\LogicException
+     * @return JsonResponse|mixed
+     */
+    public function batchPickingSlips(BatchPickingSlipsRequest $request)
+    {
+        $slips = $request->json('slips');
+        if (empty($slips) || !is_array($slips)) {
+            throw new LogicException('上传内容错误');
+        }
+        $user = Auth::user();
+
+        $max = 50;
+        if (count($slips) > $max) {
+            throw new LogicException('上传文件数不能超过' . $max);
+        }
+
+        $fails = [];
+        $succeeds = [];
+
+        // 以Tracking为文件名
+        foreach ($slips as $v) {
+            if (!is_array($v) || !isset($v['tracking']) || strlen(string: $v['tracking']) < 1) {
+                Helper::writeLog('debug', 'batchPickingSlips ERROR: json item wrong |' . json_encode($slips));
+                continue;
+            }
+            $_tracking = $v['tracking'];
+
+            try {
+                $matchedOrder = OutboundOrder::query()
+                    ->whereHas('boxes', function ($query) use ($_tracking) {
+                        $query->where('tracking_no', $_tracking);
+                    })
+                    ->where('user_id', $user->id)
+                    ->whereIn('order_type', [BulkOutboundOrder::TYPE_CUSTOMER_LABEL,    BulkOutboundOrder::TYPE_BILL_TO_THIRD])
+                    ->first();
+
+                if (!$matchedOrder) {
+                    $fails[] = [
+                        'tracking' => $_tracking,
+                        'error' => '无法匹配到您的订单',
+                    ];
+                    continue;
+                }
+
+                if ($matchedOrder->state !== OutboundOrder::STATE_DRAFT) {
+                    $fails[] = [
+                        'tracking' => $_tracking,
+                        'error' => '订单只有在草稿状态时才能上传箱唛',
+                    ];
+                    continue;
+                }
+
+                if (!isset($v['packing_slip_url']) || empty($v['packing_slip_url'])) {
+                    $fails[] = [
+                        'tracking' => $_tracking,
+                        'error' => '箱唛文件未上传成功',
+                    ];
+                    continue;
+                }
+
+                if (!starts_with($v['packing_slip_url'], 'packing-slips')) {
+                    $fails[] = [
+                        'tracking' => $_tracking,
+                        'error' => '箱唛文件上传出错: url format wrong.',
+                    ];
+                    continue;
+                }
+
+                // 成功匹配，保存
+                $matchedOrder->packing_slip_url = $v['packing_slip_url'];
+                $matchedOrder->save();
+                $succeeds[] = [
+                    'tracking' => $_tracking,
+                    'id' => $matchedOrder->id,
+                ];
+            } catch (\Exception $e) {
+                $fails[] = [
+                    'tracking' => $_tracking,
+                    'error' => $e->getMessage(),
+                ];
+            }
+        }
+
+        return $this->response(['succeeds' => $succeeds, 'fails' => $fails]);
     }
 }

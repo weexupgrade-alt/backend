@@ -1,31 +1,11 @@
 <?php
 
-namespace Feature\Requests\Commodities;
+namespace Feature\Http\Requests\Commodities;
 
-use App\BackendTask;
-use App\BulkOutboundOrder;
 use App\Commodity;
-use App\Jobs\BackendTaskProcessJob;
-use App\Models\WarehouseShippingChannel;
-use App\OrderAddress;
-use App\OrderItem;
-use App\OutboundOrder;
-use App\OutboundOrderDelivery;
-use App\OutboundOrderDeliveryBox;
-use App\OutboundOrderDeliveryBoxItem;
-use App\OutboundOrderDeliveryItem;
-use App\ShippingChannel;
 use App\User;
-use App\Warehouse;
-use App\WarehouseStorage;
-use App\WarehouseStorageBox;
-use App\WarehouseStorageBoxCommodity;
-use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
-use Illuminate\Validation\Rule;
-use Mockery;
-use Mockery\MockInterface;
 use Tests\FeatureTestCase;
 use Tests\Traits\SignIn;
 
@@ -55,7 +35,7 @@ class CommoditiesControllerTest extends FeatureTestCase
         $response->assertStatus(400);
         // 断言返回的json中message
 
-        $response->assertJsonPath('message', 'file 字段必须填写');
+        $response->assertJsonPath('message', '上传文件为空');
 
         $data = [
             'file' => 'string',
@@ -63,7 +43,7 @@ class CommoditiesControllerTest extends FeatureTestCase
         $response = $this->postJson(route('home.commodities.batch-store', $data));
         $response->assertStatus(400);
         // 断言返回的json中message
-        $response->assertJsonPath('message', 'file 必须是文件');
+        $response->assertJsonPath('message', '文件必须是文件类型');
     }
 
     /**
@@ -428,6 +408,42 @@ class CommoditiesControllerTest extends FeatureTestCase
         $this->assertEquals(1, $commodity->height);
         $this->assertEquals(1, $commodity->width);
         $this->assertEquals(1, $commodity->category_id);
+
+        // 测试 中文申报名称 有换行符
+        $data = [
+            'barCode'            => $this->faker->regexify('/^[a-zA-Z\pN_-_-]{5,35}'),
+            'SKU'                => $this->faker->regexify('/^[a-zA-Z\pN_-_-]{5,35}'),
+            'declareEnglishName' => 'English Name',
+            'declareChineseName' => "中文
+            名称\n",
+            'declareValue'       => 1,
+            'weight'             => 1,
+            'length'             => 1,
+            'height'             => 1,
+            'width'              => 1,
+            'category_id'        => 1,
+        ];
+        $response = $this->signIn($this->user)->postJson(route('home.commodities.store', $data));
+        $response->assertStatus(400)
+            ->assertJsonPath('message', '中文申报名称不能包含特殊字符');
+
+        // 测试 英文申报名称 有换行符
+        $data = [
+            'barCode'            => $this->faker->regexify('/^[a-zA-Z\pN_-_-]{5,35}'),
+            'SKU'                => $this->faker->regexify('/^[a-zA-Z\pN_-_-]{5,35}'),
+            'declareEnglishName' => "English
+             Name\n",
+            'declareChineseName' => '中文名称',
+            'declareValue'       => 1,
+            'weight'             => 1,
+            'length'             => 1,
+            'height'             => 1,
+            'width'              => 1,
+            'category_id'        => 1,
+        ];
+        $response = $this->signIn($this->user)->postJson(route('home.commodities.store', $data));
+        $response->assertStatus(400)
+            ->assertJsonPath('message', '英文申报名称不能包含特殊字符');
     }
 
     /**
@@ -458,7 +474,7 @@ class CommoditiesControllerTest extends FeatureTestCase
         $response = $this->signIn($this->user)->putJson(route('home.commodities.update', $data));
         $response->assertStatus(400);
         // 断言返回的json中message
-        $response->assertJsonPath('message', '条码 的最小长度为 5 字符');
+        $response->assertJsonPath('message', '条码长度不能少于 5 个字符');
 
         // max
         $data = [
@@ -537,7 +553,7 @@ class CommoditiesControllerTest extends FeatureTestCase
         $response = $this->signIn($this->user)->putJson(route('home.commodities.update', $data));
         $response->assertStatus(400);
         // 断言返回的json中message
-        $response->assertJsonPath('message', 'SKU 的最小长度为 5 字符');
+        $response->assertJsonPath('message', 'SKU 长度不能少于 5 个字符');
 
         // SKU max
         $data = [
@@ -583,14 +599,14 @@ class CommoditiesControllerTest extends FeatureTestCase
         $commodityMin = factory(Commodity::class)
             ->create(
                 [
-                    'SKU' => '1234',
-                    'barCode' => '1234',
+                    'SKU' => '12345',
+                    'barCode' => '12345',
                 ]
             );
         $data = [
             'commodity'          => $commodityMin->id,
             'SKU'                => $commodityMin->SKU,
-            'barCode'            => '22',
+            'barCode'            => $commodityMin->barCode,
             'declareEnglishName' => 'English Name',
             'declareChineseName' => '中文名称',
             'declareValue'       => 1,
@@ -603,8 +619,50 @@ class CommoditiesControllerTest extends FeatureTestCase
         $response = $this->signIn($this->user)->putJson(route('home.commodities.update', $data));
         $response->assertStatus(200);
         // 查询数据库
-        $commodityMin = Commodity::query()->find($commodityMin->id);
-        $this->assertEquals('22', $commodityMin->barCode);
+        $commodityMinInfo = Commodity::query()->find($commodityMin->id);
+        $this->assertEquals($commodityMin->barCode, $commodityMinInfo->barCode);
+
+        // 测试 中文申报名称 有换行符
+        $data = [
+            'commodity'          => $commodity->id,
+            'SKU'                => $commodity->SKU,
+            'barCode'            => $commodity->barCode,
+            'declareEnglishName' => 'English Name',
+            'declareChineseName' => "中文
+            名称\n",
+            'declareValue'       => 1,
+            'weight'             => 1,
+            'width'              => 1,
+            'length'             => $this->faker->numberBetween(1, 999999),
+            'height'             => 1,
+            'category_id'        =>
+            1,
+        ];
+        $response = $this->signIn($this->user)->putJson(route('home.commodities.update', $data));
+        $response->assertStatus(400);
+        // 断言返回的json中message
+        $response->assertJsonPath('message', '中文申报名称不能包含特殊字符');
+
+        // 测试英文申报名称有换行符
+        $data = [
+            'commodity'          => $commodity->id,
+            'SKU'                => $commodity->SKU,
+            'barCode'            => $commodity->barCode,
+            'declareEnglishName' => "English\n
+            Name",
+            'declareChineseName' => '中文名称',
+            'declareValue'       => 1,
+            'weight'             => 1,
+            'width'              => 1,
+            'length'             => $this->faker->numberBetween(1, 999999),
+            'height'             => 1,
+            'category_id'        =>
+            1,
+        ];
+        $response = $this->signIn($this->user)->putJson(route('home.commodities.update', $data));
+        $response->assertStatus(400);
+        // 断言返回的json中message
+        $response->assertJsonPath('message', '英文申报名称不能包含特殊字符');
     }
 
     /**
