@@ -64,7 +64,7 @@ return [
         'volume_equation' => 'L*W*H',
         'volume_limit' => '<55000',
         'dimension_limit_unit' => 'cm',
-        'vol_weight_parameter' => 6000,
+        'vol_weight_parameter' => null,
         'zone_table' => 'dhl_ec_zone',
         'price_table' => 'dhl_ec_exp',
         'price_table_weight_unit' => 'g',

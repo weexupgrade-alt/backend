@@ -46,7 +46,7 @@ return [
         'dimension_limit_unit' => 'cm',
         'price_table' => 'zipto_exp',
         'price_table_weight_unit' => 'g',
-        'vol_weight_parameter' => 6000,
+        'vol_weight_parameter' => null,
         'zone_table' => 'osm_zone',
         'use_remote_zone' => 'true',
         'remote_extra_table' => 'osm_zone',
