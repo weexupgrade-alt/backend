@@ -1228,9 +1228,9 @@ class OutboundOrdersControllerTest extends FeatureTestCase
 
         // 测试超过最大数量限制
         $slips = [];
-        for($i = 0; $i < 51; $i++) {
+        for ($i = 0; $i < 51; $i++) {
             $slips[] = [
-                'tracking' => 'tracking'.$i,
+                'tracking' => 'tracking' . $i,
                 'packing_slip_url' => 'picking-slip-of-xxx'
             ];
         }
@@ -1268,15 +1268,15 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $slips = [
             [
                 'tracking' => 'tracking1',
-                'packing_slip_url' => 'picking-slip-of-1'
+                'packing_slip_url' => 'packing-slips-of-1'
             ],
             [
                 'tracking' => 'tracking2',
-                'packing_slip_url' => 'picking-slip-of-2'
+                'packing_slip_url' => 'packing-slips-of-2'
             ],
             [
                 'tracking' => 'tracking3', // 不存在的tracking
-                'packing_slip_url' => 'picking-slip-of-3'
+                'packing_slip_url' => 'packing-slips-of-3'
             ]
         ];
 
@@ -1291,7 +1291,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $this->assertCount(1, $data['succeeds']);
         $this->assertEquals('tracking1', $data['succeeds'][0]['tracking']);
         $this->assertEquals($order1->id, $data['succeeds'][0]['id']);
-        $this->assertEquals(Helper::ossUrl('picking-slip-of-1'), $order1->fresh()->packing_slip_url);
+        $this->assertEquals(Helper::ossUrl('packing-slips-of-1'), $order1->fresh()->packing_slip_url);
 
         // 验证失败的结果
         $this->assertCount(2, $data['fails']);
