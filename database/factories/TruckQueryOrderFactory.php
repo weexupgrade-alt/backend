@@ -32,7 +32,7 @@ $factory->define(TruckQueryOrder::class, function (Faker $faker) {
         'isDangerous' => $faker->boolean(),
         'liveOrDrop' => $faker->randomElement(['live','drop']),
         'weight' => $faker->randomFloat(2, 1000, 30000),
-        'entryCount' => $faker->randomDigitNot(0),
+        'entryCount' => $this->faker->randomElement([1, 2, 3, 4, 5, 6, 7, 8, 9]),
         'drayage' => $faker->randomFloat(2, 1000, 3000),
         'validBefore' => $faker->dateTimeBetween('+3 day', '+4 weeks'),
         'predictedDeliveryStart' => $faker->dateTimeBetween('+1 day', '+2 days'),

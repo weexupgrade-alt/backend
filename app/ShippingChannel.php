@@ -349,9 +349,9 @@ class ShippingChannel
 
         // 价格表
         $zone = $this->getShippingZone($customPostalCode, $customCountryCode, $warehouseId);
-
         $priceTableUnit = $this->getAttribute('price_table_weight_unit', 'oz');
         $calPriceWithoutZone = $this->getAttribute('price_without_zone', false);
+
         $shippingWeight = $this->shippingWeight($order, $priceTableUnit);
 
         // 没有找到zone且价格查询与zone无关
@@ -524,6 +524,7 @@ class ShippingChannel
     public function shippingWeight(ShippingOrderInterface $order, $unit = 'lb')
     {
         $overLongWeight = $this->overLongWeight($order, $unit);
+//        dd($overLongWeight);
         $orderWeight = $this->orderWeight($order, $unit);
         $volumeWeight = $this->volumeWeight($order, $unit);
 
@@ -534,8 +535,8 @@ class ShippingChannel
     public function overLongWeight(ShippingOrderInterface $order, $unit = 'lb')
     {
         $extraCharge = $this->getExtraPrice($order, true);
+//dd(3333333);
         $overLongWeight = 0;
-
         if (empty($extraCharge['over_long_weight'])) {
             return $overLongWeight;
         }

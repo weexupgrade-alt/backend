@@ -366,31 +366,6 @@ parameters:
 			path: app/DataScopePermission.php
 
 		-
-			message: "#^Method App\\\\Exceptions\\\\Handler\\:\\:render\\(\\) should return Illuminate\\\\Http\\\\Response but returns Illuminate\\\\Http\\\\JsonResponse\\.$#"
-			count: 4
-			path: app/Exceptions/Handler.php
-
-		-
-			message: "#^Method App\\\\Exceptions\\\\Handler\\:\\:render\\(\\) should return Illuminate\\\\Http\\\\Response but returns Illuminate\\\\Http\\\\JsonResponse\\|Illuminate\\\\Http\\\\RedirectResponse\\.$#"
-			count: 1
-			path: app/Exceptions/Handler.php
-
-		-
-			message: "#^Method App\\\\Exceptions\\\\Handler\\:\\:render\\(\\) should return Illuminate\\\\Http\\\\Response but returns Illuminate\\\\Http\\\\RedirectResponse\\.$#"
-			count: 1
-			path: app/Exceptions/Handler.php
-
-		-
-			message: "#^Method App\\\\Exceptions\\\\Handler\\:\\:render\\(\\) should return Illuminate\\\\Http\\\\Response but returns Symfony\\\\Component\\\\HttpFoundation\\\\Response\\.$#"
-			count: 1
-			path: app/Exceptions/Handler.php
-
-		-
-			message: "#^Method App\\\\Exceptions\\\\Handler\\:\\:unauthenticated\\(\\) should return Illuminate\\\\Http\\\\Response but returns Illuminate\\\\Http\\\\JsonResponse\\.$#"
-			count: 1
-			path: app/Exceptions/Handler.php
-
-		-
 			message: "#^PHPDoc type array of property App\\\\Exceptions\\\\Handler\\:\\:\\$dontReport is not covariant with PHPDoc type array\\<string\\> of overridden property Illuminate\\\\Foundation\\\\Exceptions\\\\Handler\\:\\:\\$dontReport\\.$#"
 			count: 1
 			path: app/Exceptions/Handler.php
@@ -516,41 +491,6 @@ parameters:
 			path: app/Http/Controllers/Admin/UserStatementsController.php
 
 		-
-			message: "#^Access to an undefined property App\\\\Commodity\\:\\:\\$container_rack\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/WarehouseCommoditiesController.php
-
-		-
-			message: "#^Access to an undefined property App\\\\Commodity\\:\\:\\$has_container_rack\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/WarehouseCommoditiesController.php
-
-		-
-			message: "#^Access to an undefined property App\\\\Commodity\\:\\:\\$has_container_stack\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/WarehouseCommoditiesController.php
-
-		-
-			message: "#^Access to an undefined property App\\\\Commodity\\:\\:\\$in_stock_count\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/WarehouseCommoditiesController.php
-
-		-
-			message: "#^Access to an undefined property App\\\\Commodity\\:\\:\\$in_stock_count_detail\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/WarehouseCommoditiesController.php
-
-		-
-			message: "#^Access to an undefined property App\\\\Commodity\\:\\:\\$need_count\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/WarehouseCommoditiesController.php
-
-		-
-			message: "#^Access to an undefined property App\\\\Commodity\\:\\:\\$shipping_count\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/WarehouseCommoditiesController.php
-
-		-
 			message: "#^Argument of an invalid type Illuminate\\\\Contracts\\\\Pagination\\\\LengthAwarePaginator supplied for foreach, only iterables are supported\\.$#"
 			count: 1
 			path: app/Http/Controllers/Admin/WarehouseCommoditiesController.php
@@ -651,11 +591,6 @@ parameters:
 			path: app/Http/Controllers/Api/V1/TruckDeliveryOrderController.php
 
 		-
-			message: "#^Access to an undefined property App\\\\Models\\\\TruckInboundOrder\\:\\:\\$outboundOrders\\.$#"
-			count: 1
-			path: app/Http/Controllers/Api/V1/TruckInboundOrderController.php
-
-		-
 			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$can_use_truck_service\\.$#"
 			count: 1
 			path: app/Http/Controllers/Api/V1/TruckInboundOrderController.php
@@ -669,11 +604,6 @@ parameters:
 			message: "#^Expression \"\\$order\\-\\>outboundOrders\" on a separate line does not do anything\\.$#"
 			count: 1
 			path: app/Http/Controllers/Api/V1/TruckInboundOrderController.php
-
-		-
-			message: "#^Access to an undefined property App\\\\Models\\\\TruckOutboundOrder\\:\\:\\$address\\.$#"
-			count: 2
-			path: app/Http/Controllers/Api/V1/TruckOutboundOrderController.php
 
 		-
 			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$can_use_truck_service\\.$#"
@@ -976,41 +906,6 @@ parameters:
 			path: app/Http/Controllers/Home/SupportTicketsController.php
 
 		-
-			message: "#^Access to an undefined property App\\\\Commodity\\:\\:\\$container_rack\\.$#"
-			count: 1
-			path: app/Http/Controllers/Home/WarehouseCommoditiesController.php
-
-		-
-			message: "#^Access to an undefined property App\\\\Commodity\\:\\:\\$has_container_rack\\.$#"
-			count: 1
-			path: app/Http/Controllers/Home/WarehouseCommoditiesController.php
-
-		-
-			message: "#^Access to an undefined property App\\\\Commodity\\:\\:\\$has_container_stack\\.$#"
-			count: 1
-			path: app/Http/Controllers/Home/WarehouseCommoditiesController.php
-
-		-
-			message: "#^Access to an undefined property App\\\\Commodity\\:\\:\\$in_stock_count\\.$#"
-			count: 1
-			path: app/Http/Controllers/Home/WarehouseCommoditiesController.php
-
-		-
-			message: "#^Access to an undefined property App\\\\Commodity\\:\\:\\$in_stock_count_detail\\.$#"
-			count: 1
-			path: app/Http/Controllers/Home/WarehouseCommoditiesController.php
-
-		-
-			message: "#^Access to an undefined property App\\\\Commodity\\:\\:\\$need_count\\.$#"
-			count: 1
-			path: app/Http/Controllers/Home/WarehouseCommoditiesController.php
-
-		-
-			message: "#^Access to an undefined property App\\\\Commodity\\:\\:\\$shipping_count\\.$#"
-			count: 1
-			path: app/Http/Controllers/Home/WarehouseCommoditiesController.php
-
-		-
 			message: "#^Argument of an invalid type Illuminate\\\\Contracts\\\\Pagination\\\\LengthAwarePaginator supplied for foreach, only iterables are supported\\.$#"
 			count: 1
 			path: app/Http/Controllers/Home/WarehouseCommoditiesController.php
@@ -1056,39 +951,19 @@ parameters:
 			path: app/Http/Controllers/Truck/DeliveryOrdersHomeController.php
 
 		-
-			message: "#^Access to an undefined property App\\\\Models\\\\TruckInboundOrder\\:\\:\\$outboundOrders\\.$#"
-			count: 1
-			path: app/Http/Controllers/Truck/InboundOrdersAdminController.php
-
-		-
 			message: "#^Expression \"\\$order\\-\\>outboundOrders\" on a separate line does not do anything\\.$#"
 			count: 1
 			path: app/Http/Controllers/Truck/InboundOrdersAdminController.php
 
 		-
-			message: "#^Access to an undefined property App\\\\Models\\\\TruckInboundOrder\\:\\:\\$outboundOrders\\.$#"
+			message: "#^Expression \"\\$order\\-\\>address\" on a separate line does not do anything\\.$#"
 			count: 1
 			path: app/Http/Controllers/Truck/InboundOrdersHomeController.php
 
 		-
 			message: "#^Expression \"\\$order\\-\\>address\" on a separate line does not do anything\\.$#"
 			count: 1
-			path: app/Http/Controllers/Truck/InboundOrdersHomeController.php
-
-		-
-			message: "#^Access to an undefined property App\\\\Models\\\\TruckOutboundOrder\\:\\:\\$address\\.$#"
-			count: 2
 			path: app/Http/Controllers/Truck/OutboundOrdersAdminController.php
-
-		-
-			message: "#^Expression \"\\$order\\-\\>address\" on a separate line does not do anything\\.$#"
-			count: 1
-			path: app/Http/Controllers/Truck/OutboundOrdersAdminController.php
-
-		-
-			message: "#^Access to an undefined property App\\\\Models\\\\TruckOutboundOrder\\:\\:\\$address\\.$#"
-			count: 2
-			path: app/Http/Controllers/Truck/OutboundOrdersHomeController.php
 
 		-
 			message: "#^Expression \"\\$order\\-\\>address\" on a separate line does not do anything\\.$#"

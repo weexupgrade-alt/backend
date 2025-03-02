@@ -42,6 +42,13 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property mixed $user_id
  * @property mixed $platformBarCodes
  * @property mixed $platformSKUs
+ * @property mixed $in_stock_count_detail
+ * @property mixed $in_stock_count
+ * @property bool $has_container_rack
+ * @property mixed $container_rack
+ * @property bool $has_container_stack
+ * @property int $need_count
+ * @property int $shipping_count
  * @property User $user
  * @package App
  * @property int|null $unique_commodity_id

@@ -25,6 +25,7 @@ class Handler extends ExceptionHandler
         \Illuminate\Validation\ValidationException::class,
         \Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException::class,
         LogicException::class,
+        ApiV3Exception::class,
         InventoryException::class,
     ];
 
@@ -54,7 +55,7 @@ class Handler extends ExceptionHandler
      * @param \Illuminate\Http\Request $request
      * @param \Exception               $exception
      *
-     * @return \Illuminate\Http\Response
+     * @return \Illuminate\Http\JsonResponse|\Illuminate\Http\Response|\Illuminate\Http\RedirectResponse|\Symfony\Component\HttpFoundation\Response
      */
     public function render($request, Throwable $exception)
     {
@@ -80,6 +81,11 @@ class Handler extends ExceptionHandler
                 'message' => $message,
                 'code' => 400,
             ], 400);
+        } elseif ($exception instanceof ApiV3Exception) {
+            return response()->json([
+                'message' => $exception->getMessage(),
+                'code'    => $exception->getCode(),
+            ], 422);
         }
 
         if ($exception instanceof TokenMismatchException) {
@@ -100,7 +106,7 @@ class Handler extends ExceptionHandler
      *
      * @param \Illuminate\Http\Request $request
      *
-     * @return \Illuminate\Http\Response
+     * @return \Illuminate\Http\JsonResponse|\Illuminate\Http\Response
      */
     protected function unauthenticated($request, AuthenticationException $exception)
     {
