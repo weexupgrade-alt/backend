@@ -15,12 +15,12 @@ class ShippingChannelsService
     /**
      * User: Yan
      * DateTime: 2024/12/6
-     * @param string $shippingChannelKey
-     * @param string $warehouseId
+     * @param string|null $shippingChannelKey
+     * @param $warehouseId
      * @return array
      * 获取渠道列表
      */
-    public function channelsList(string $shippingChannelKey, string $warehouseId): array
+    public function channelsList($warehouseId = null, string $shippingChannelKey = null): array
     {
         $userId = !Auth::user() ?: Auth::user()->id;
         $channels = ShippingChannel::all($userId, $warehouseId)

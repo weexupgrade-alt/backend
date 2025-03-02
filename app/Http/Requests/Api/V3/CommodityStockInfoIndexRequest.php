@@ -12,9 +12,9 @@ class CommodityStockInfoIndexRequest extends FormRequest
     {
         return array_merge([
             'warehouseId'  => GeneralParameterValidationParams::$validateWarehouseIdBig['rule']['warehouseId'],
-            'barCodeOrSKU' => 'string|nullable',
-            'name'         => 'string|nullable',
-            'isEnabled'    => 'string|in:enabled,disabled',
+            'barCodeOrSKU' => 'nullable|string',
+            'name'         => 'nullable|string',
+            'isEnabled'    => 'nullable|string|in:enabled,disabled',
         ], GeneralParameterValidationParams::validateErpName());
     }
 

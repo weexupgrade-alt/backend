@@ -67,7 +67,7 @@ class OutboundOrderRequest extends FormRequest
                     ]
             ),
             'shippingChannelKey'  => 'required|string',//物流渠道
-            'isSigcon'            => 'bool',//是否签收
+            'isSigcon'            => 'boolean',//是否签收
             'refNo'               => 'string',//参考号
             'shopName'            => 'string',//店铺名称
             'remark'              => 'string',//备注

@@ -6,6 +6,7 @@ use App\OutboundOrder;
 use App\Rules\ERPSupportedValidation;
 use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class OutboundOrderIndexRequest extends FormRequest
 {
@@ -41,11 +42,11 @@ class OutboundOrderIndexRequest extends FormRequest
             ///^\d{4}-\d{2}-\d{2} - \d{4}-\d{2}-\d{2}$/ 这个格式 正则匹配
             'createdAtDateRange' => 'nullable|string|regex:/^\d{4}-\d{2}-\d{2} - \d{4}-\d{2}-\d{2}$/',//创建时间范围
             'currentState'       => 'nullable|string|in:' . implode(',', $this->state),//订单状态
-            'isMultiOrder'       => 'nullable|bool',//是否多单
+            'isMultiOrder'       =>  Rule::in(GeneralParameterValidationParams::$validateBoolean),//是否多单
             'trackingStatus'     => 'nullable|string',//物流状态
-            'isOutOfStock'       => 'nullable|bool',//是否缺货
-            'isTransport'        => 'nullable|bool',//是否转运
-            'isCustomChannel'    => 'nullable|bool',//是否自提
+            'isOutOfStock'       =>  Rule::in(GeneralParameterValidationParams::$validateBoolean),//是否缺货
+            'isTransport'        =>  Rule::in(GeneralParameterValidationParams::$validateBoolean),//是否转运
+            'isCustomChannel'    =>  Rule::in(GeneralParameterValidationParams::$validateBoolean),//是否自提
         ], GeneralParameterValidationParams::validateErpName());
     }
 
@@ -63,11 +64,7 @@ class OutboundOrderIndexRequest extends FormRequest
             'createdAtDateRange.date_range' => '创建时间范围格式错误',
             'currentState.string'           => '订单状态必须是字符串',
             'currentState.in'               => '订单状态必须是' . implode(',', $this->state),
-            'isMultiOrder.bool'             => '是否多单必须是布尔值',
             'trackingStatus.string'         => '物流状态必须是字符串',
-            'isOutOfStock.bool'             => '是否缺货必须是布尔值',
-            'isTransport.bool'              => '是否转运必须是布尔值',
-            'isCustomChannel.bool'          => '是否自提必须是布尔值',
             'warehouseId.integer'           => '仓库ID必须是整数',
             'warehouseId.min'               => '仓库ID必须大于0',
         ], GeneralParameterValidationParams::$validateErpNameMessage);

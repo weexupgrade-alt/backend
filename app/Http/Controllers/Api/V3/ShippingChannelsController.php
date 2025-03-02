@@ -31,13 +31,13 @@ class ShippingChannelsController extends ApiController
      */
     public function index(Request $request): JsonResponse
     {
-        $shippingChannelKey = request('shippingChannelKey', '');
+        $shippingChannelKey = request('shippingChannelKey');
         $warehouseId = request('warehouseId', Commodity::currentWarehouse());
         $request->validate(
             GeneralParameterValidationParams::validateErpName(),
             GeneralParameterValidationParams::$validateErpNameMessage
         );
-        $channels = $this->shippingChannelsService->channelsList($shippingChannelKey, $warehouseId);
+        $channels = $this->shippingChannelsService->channelsList($warehouseId, $shippingChannelKey);
 
         return $this->response($channels);
     }

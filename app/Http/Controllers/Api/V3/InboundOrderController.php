@@ -114,7 +114,7 @@ class InboundOrderController extends ApiController
         }
         //每个箱子中有相同的产品id 则合并
         $boxes = collect($boxes)->map(function ($value) {
-            $items = collect($value['items'])->groupBy('id')->map(function ($item) {
+            $items = collect($value['items'])->groupBy('commodityId')->map(function ($item) {
                 return [
                     'id'    => $item->first()['commodityId'],
                     'count' => $item->sum('count')

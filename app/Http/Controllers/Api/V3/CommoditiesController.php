@@ -31,8 +31,8 @@ class CommoditiesController extends ApiController
      */
     public function index(CommoditiesIndexRequest $request): JsonResponse
     {
-        $barCodeOrSKU = $request->input('barCodeOrSKU', '');
-        $name = $request->input('name', '');
+        $barCodeOrSKU = $request->input('barCodeOrSKU');
+        $name = $request->input('name');
         $isEnabled = $request->input('isEnabled');
         $commodities = $this->commoditiesService->index($barCodeOrSKU, $name, $isEnabled);
 

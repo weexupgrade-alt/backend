@@ -11,9 +11,9 @@ class CommoditiesIndexRequest extends FormRequest
     public function rules(): array
     {
         return array_merge([
-            'barCodeOrSKU' => 'string',
-            'name'         => 'string',
-            'isEnabled'    => 'string|in:enabled,disabled'
+            'barCodeOrSKU' => 'nullable|string',
+            'name'         => 'nullable|string',
+            'isEnabled'    => 'nullable|string|in:enabled,disabled'
         ], GeneralParameterValidationParams::validateErpName());
     }
 

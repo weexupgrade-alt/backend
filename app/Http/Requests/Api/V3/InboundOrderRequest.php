@@ -15,8 +15,8 @@ class InboundOrderRequest extends FormRequest
             'isTransport'                 => 'required|boolean',
             //partly:散卡 express:快递 full:整柜
             'entryType'                   => 'required|string|in:partly,express,full',
-            'trackingNumber'              => 'string|nullable',
-            'remark'                      => 'string|nullable',
+            'trackingNumber'              => 'nullable|string',
+            'remark'                      => 'nullable|string',
             'commercialInvoiceFileBase64' => 'required_if:isOfficialShipper,true|string|regex:/^[a-zA-Z0-9\/\r\n+]+=*$/',
             'customsFileBase64'           => 'required_if:isOfficialShipper,true|string|regex:/^[a-zA-Z0-9\/\r\n+]+=*$/',
             'packingListFileBase64'       => 'required_if:isOfficialShipper,true|string|regex:/^[a-zA-Z0-9\/\r\n+]+=*$/',

@@ -5,6 +5,7 @@ namespace App\Http\Requests\Api\V3;
 use App\Rules\ERPSupportedValidation;
 use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class InboundOrderIndexRequest extends FormRequest
 {
@@ -12,15 +13,15 @@ class InboundOrderIndexRequest extends FormRequest
     {
         return array_merge([
             //逗号隔开的入库单ID 不能超过50个
-            'multiEntryIds'        => 'string',
+            'multiEntryIds'        => 'nullable|string',
             'warehouseId'          => GeneralParameterValidationParams::$validateWarehouseIdBig['rule']['warehouseId'],
-            'entryType'            => 'string',
-            'state'                => 'string',
-            'multiTrackingNumbers' => 'string',
+            'entryType'            => 'nullable|string',
+            'state'                => 'nullable|string',
+            'multiTrackingNumbers' => 'nullable|string',
             ///^\d{4}-\d{2}-\d{2} - \d{4}-\d{2}-\d{2}$/ 这个格式 正则匹配
             'createdAtDateRange'   => 'nullable|string|regex:/^\d{4}-\d{2}-\d{2} - \d{4}-\d{2}-\d{2}$/',//创建时间范围
-            'isTransport'          => 'bool',
-            'isOfficialShipper'    => 'bool',
+            'isTransport'          => Rule::in(GeneralParameterValidationParams::$validateBoolean),
+            'isOfficialShipper'    => Rule::in(GeneralParameterValidationParams::$validateBoolean),
         ], GeneralParameterValidationParams::validateErpName());
     }
 

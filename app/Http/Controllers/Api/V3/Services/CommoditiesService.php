@@ -21,17 +21,17 @@ class CommoditiesService
     /**
      * User: Yan
      * DateTime: 2024/12/7
-     * @param string $barCodeOrSKU
-     * @param string $name
+     * @param string|null $barCodeOrSKU
+     * @param string|null $name
      * 获取产品列表
      * @param $isEnabled
      * @return LengthAwarePaginator
      */
-    public function index(string $barCodeOrSKU, string $name, $isEnabled): LengthAwarePaginator
+    public function index(string $barCodeOrSKU = null, string $name = null, $isEnabled = null): LengthAwarePaginator
     {
         $commoditiesQuery = Commodity::query()->where('user_id', Auth::user()->id)
             ->orderBy('id');
-        if ($barCodeOrSKU) {
+        if (isset($barCodeOrSKU)) {
             $commoditiesQuery = $commoditiesQuery->where(function ($query) use ($barCodeOrSKU) {
                 $query->where('barCode', $barCodeOrSKU);
                 $query->orWhere('SKU', $barCodeOrSKU);

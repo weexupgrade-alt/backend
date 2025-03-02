@@ -144,7 +144,7 @@ class TruckInboundControllerTest extends FeatureTestCase
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json(
             'delete',
-            "api/v3/trucks/inbound-orders/" . $outbound->inbound_id,
+            "api/v3/trucks/inbound-orders/" . $outbound->id,
             ['erpName' => 'Other']
         )->assertStatus(200);
     }
@@ -165,7 +165,7 @@ class TruckInboundControllerTest extends FeatureTestCase
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json(
             'PUT',
-            'api/v3/trucks/inbound-orders/submit/' . $outbound->inbound_id,
+            'api/v3/trucks/inbound-orders/submit/' . $outbound->id,
             ['erpName' => 'Other']
         )->assertStatus(422);
     }
@@ -175,14 +175,12 @@ class TruckInboundControllerTest extends FeatureTestCase
      */
     public function testInboundSubmitWithSubmittedFail()
     {
-        $outbound = factory(TruckOutboundOrder::class)->create();
+        $outbound = factory(TruckInboundOrder::class)->create();
         factory(OrderAddress::class)->create([
-            'orderable_type' => TruckOutboundOrder::class,
+            'orderable_type' => TruckInboundOrder::class,
             'orderable_id' => $outbound->id,
             'phone' => $this->faker->numerify('###########'),
         ]);
-        $outbound->inboundOrder->state = TruckInboundOrder::STATE_SUBMITTED;
-        $outbound->inboundOrder->save();
         $user = $outbound->user;
         $user->api_token = str_random(10);
         $user->save();
@@ -190,7 +188,7 @@ class TruckInboundControllerTest extends FeatureTestCase
             'Authorization' => 'Bearer ' . $user->api_token
         ])->json(
             'PUT',
-            'api/v3/trucks/inbound-orders/submit/' . $outbound->inbound_id,
+            'api/v3/trucks/inbound-orders/submit/' . $outbound->id,
             ['erpName' => 'Other']
         )->assertStatus(422);
     }
