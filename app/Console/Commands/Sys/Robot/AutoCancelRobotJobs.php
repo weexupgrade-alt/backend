@@ -57,7 +57,6 @@ class AutoCancelRobotJobs extends Command
     public function handle()
     {
         if (
-            SimpleRoughLock::isLockExists(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_BULK_MAKING) ||
             SimpleRoughLock::isLockExists(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING)
         ) {
             // 执行前检查是否在扣费计划中，如果是则不执行

@@ -343,8 +343,8 @@ class OutboundOrdersController extends BaseController
 
         $ordersQuery = OutboundOrder::query()
             ->withoutGlobalScope(OutboundOrderTypeScope::class)
-            ->orderBy('deleted_at', 'desc')
-            ->orderBy('created_at', 'desc');
+            ->orderBy('outbound_orders.deleted_at', 'desc')
+            ->orderBy('outbound_orders.created_at', 'desc');
         $ordersQuery->when($isTransport !== null, function ($query) use ($isTransport) {
             return $query->where('is_transport', $isTransport ? true : false);
         });
@@ -375,13 +375,11 @@ class OutboundOrdersController extends BaseController
                     ->where('SKU', 'like', '%' . $qSku . '%')
                     ->orWhere('barCode', 'like', '%' . $qSku . '%')->get();
             }
-            $useIdIn = true;
             if ($commodities->isNotEmpty()) {
-                $idIn = array_merge(OutboundOrder::withTrashed()->whereIn('user_id', $commodities->pluck('user_id'))
-                    ->where('warehouse_id', $warehouseId)
-                    ->whereHas('hasManyItems', function ($query) use ($commodities) {
-                        $query->whereIn('commodity_id', $commodities->pluck('id'));
-                    })->pluck('id')->toArray(), $idIn);
+                $ordersQuery->whereIn('user_id', $commodities->pluck('user_id'))
+                    ->select('outbound_orders.*')
+                    ->join('order_items', 'outbound_orders.id', '=', 'order_items.orderable_id')
+                    ->whereIn('order_items.commodity_id', $commodities->pluck('id'));
             }
         }
 
@@ -416,7 +414,7 @@ class OutboundOrdersController extends BaseController
             if ($queryState == 'deleted') {
                 $ordersQuery->onlyTrashed();
             } else {
-                $ordersQuery->where('state', $queryState);
+                $ordersQuery->where('outbound_orders.state', $queryState);
             }
         } else {
             $ordersQuery->withTrashed();
@@ -445,7 +443,7 @@ class OutboundOrdersController extends BaseController
         }
 
         if ($queryTrackingStatus) {
-            $ordersQuery->where('state', 'finished')
+            $ordersQuery->where('outbound_orders.state', 'finished')
                 ->where('delivery_info', $queryTrackingStatus);
         }
 
@@ -457,7 +455,7 @@ class OutboundOrdersController extends BaseController
             if ($exportExcel && $from->copy()->endOfDay()->floatDiffInMonths($to) > 3 && !$removeTime) {
                 throw new LogicException('导出时间范围不能超过三个月');
             }
-            $ordersQuery->whereBetween('created_at', [$from, $to]);
+            $ordersQuery->whereBetween('outbound_orders.created_at', [$from, $to]);
             $removeTime = true;
         }
 
@@ -520,7 +518,7 @@ class OutboundOrdersController extends BaseController
             if (!$removeTime) {
                 $to = now()->endOfDay();
                 $from = $to->copy()->addMonths(-3)->startOfDay();
-                $ordersQuery->whereBetween('created_at', [$from, $to]);
+                $ordersQuery->whereBetween('outbound_orders.created_at', [$from, $to]);
             }
             //创建任务
             $user = Auth::guard('admin')->user();
@@ -934,7 +932,7 @@ class OutboundOrdersController extends BaseController
         }
 
         if ($eventName == 'confirm-ship') {
-            SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_BULK_MAKING);
+            SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
             try {
                 if (
                     in_array($order->order_type, BulkOutboundOrder::typesForScan())
@@ -1408,9 +1406,9 @@ class OutboundOrdersController extends BaseController
             }
 
             foreach ($pickLists as $pickList) {
-                $pickList->barcode = $pickList->commodity->barCode;
-                $pickList->join_container_id = $pickList->container->join_container_id;
-                $pickList->total_mounted_count = $pickList->container->total_mounted_count;
+                $pickList->barcode = $pickList->commodity->barCode; /** @phpstan-ignore-line */
+                $pickList->join_container_id = $pickList->container->join_container_id; /** @phpstan-ignore-line */
+                $pickList->total_mounted_count = $pickList->container->total_mounted_count; /** @phpstan-ignore-line */
             }
             return $this->response(['order' => ['id' => $order->id, 'orderId' => $order->orderId], 'commodities' => null, 'pickLists' => $pickLists, 'is_transport' => false]);
         }

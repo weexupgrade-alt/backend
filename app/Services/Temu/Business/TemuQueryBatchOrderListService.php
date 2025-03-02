@@ -27,7 +27,7 @@ class TemuQueryBatchOrderListService extends TemuService
         $data = [
             'user_id' => $model->user_id,
             'warehouse_id' => TemuTools::getWarehouse($batchOrder->cw_warehouse_code)->id,
-            'ref_no' => $batchOrder->cw_custom_code,
+            'ref_no' => 'temu' . $batchOrder->batch_order_no,
             'shop_name' => '',
             'package_type' => '',
             'shipping_channel_key' => $shippingChannelKey,

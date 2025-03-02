@@ -182,7 +182,7 @@ class BulkCommodityDiscard extends AppModel implements Auditable
             $this->checkAvailableCount();
             Helper::writeLog('bulk-commodity-discard', 'sufficiency');
 
-            SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_BULK_MAKING);
+            SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
             $lock = Commodity::banByConcurrency($this->commodity_id, $this->warehouse_id, 'bulk-commodity-discard-confirm');
 
             // 生成下架方案，

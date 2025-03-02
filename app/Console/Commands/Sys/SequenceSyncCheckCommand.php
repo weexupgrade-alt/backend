@@ -58,7 +58,7 @@ class SequenceSyncCheckCommand extends Command
      * 获取 $timePoint 之前的序列记录
      *
      * @param Carbon $timePoint
-     * @return \Illuminate\Support\Collection
+     * @return mixed
      */
     public function getSequenceRecords(Carbon $timePoint)
     {

@@ -24,6 +24,37 @@ class SwitchGetReadDatabaseMiddleware
         \App\Http\Controllers\Admin\WarehouseEntriesController::class,
         //预约入库
         \App\Http\Controllers\Admin\ReservationController::class,
+        //host待办任务/产品转移管理
+        \App\Http\Controllers\Admin\WarehouseStorageTaskController::class,
+        //host退件管理
+        \App\Http\Controllers\Admin\ReturnOrdersController::class,
+        //host退仓管理
+        \App\Http\Controllers\Admin\ReturnPlanEntriesController::class,
+        //host异常货物
+        \App\Http\Controllers\Admin\ReturnPlanEntryErrorsController::class,
+        //host消息管理
+        \App\Http\Controllers\Admin\MessagesController::class,
+        //host系统设置
+        \App\Http\Controllers\Admin\PackingMaterialsController::class,
+        \App\Http\Controllers\Admin\ShippingChannelsController::class,
+        \App\Http\Controllers\Admin\AdminRolesController::class,
+        \App\Http\Controllers\Admin\AdminUsersController::class,
+        \App\Http\Controllers\Admin\AccountController::class,
+
+        //client退件订单管理
+        \App\Http\Controllers\Home\ReturnOrdersController::class,
+        //client退仓订单管理
+        \App\Http\Controllers\ReturnPlan\IndexController::class,
+        \App\Http\Controllers\ReturnPlan\ReturnPlanEntriesController::class,
+        \App\Http\Controllers\ReturnPlan\ReturnPlanEntryErrorsController::class,
+        //client 消息管理
+        \App\Http\Controllers\Home\MessagesController::class,
+        //client 账号管理
+        \App\Http\Controllers\Home\AccountController::class,
+        \App\Http\Controllers\Home\BackendTaskController::class,
+        \App\Http\Controllers\Home\SupportTicketsController::class,
+        \App\Http\Controllers\Home\UserEmployeeRolesController::class,
+        \App\Http\Controllers\Home\UserEmployeesController::class,
     ];
 
     /**

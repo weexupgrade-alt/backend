@@ -5,6 +5,7 @@ namespace App\Http\Requests\Home\WarehouseEntriesController;
 use App\Helper;
 use App\InboundOrder;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreRequest extends FormRequest
 {
@@ -39,6 +40,15 @@ class StoreRequest extends FormRequest
             ],
             'data.remark' => 'nullable|string',
             'data.isTransport' => 'nullable|boolean',
+            'data.loadType' => [
+                'nullable',
+                'string',
+                'required_if:data.entryType,full',
+                Rule::in([
+                    InboundOrder::LOAD_TYPE_FLOOR,
+                    InboundOrder::LOAD_TYPE_PALLET
+                ]),
+            ],
         ];
     }
 
@@ -69,6 +79,8 @@ class StoreRequest extends FormRequest
             'data.isOfficialShipper.required' => '是否至美通承运必填，请核对',
             'data.entryType.required' => '发货类型必填',
             'data.trackingNumber.required_if' => '运单号/柜号必填，请核对',
+            'data.loadType.required_if' => '发货类型为「整柜」时，装载类型必填',
+            'data.loadType.in' => '选定的装载类型是无效的',
             'data.boxes.required' => __("exceptions.box-required"),
         ];
     }
@@ -85,6 +97,7 @@ class StoreRequest extends FormRequest
         $data = [
             'is_official_shipper' => $this->input('data.isOfficialShipper'),
             'entry_type' => $this->input('data.entryType'),
+            'load_type' => $this->input('data.loadType'),
             'trackingNumber' => $validatedData['data']['trackingNumber'] ?? '',
             'commercial_invoice_url' => $this->input('data.commercialInvoiceUrl'),
             'packing_list_url' => $this->input('data.packingListUrl'),

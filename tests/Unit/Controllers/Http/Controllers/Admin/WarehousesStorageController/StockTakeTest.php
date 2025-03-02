@@ -609,7 +609,8 @@ class StockTakeTest extends FeatureTestCase
             'entryId' => $this->faker->word(),
             'is_transport' => false,
             'is_truck' => $this->faker->boolean,
-            'entry_type' => InboundOrder::TYPE_FULL
+            'entry_type' => InboundOrder::TYPE_FULL,
+            'load_type' => InboundOrder::LOAD_TYPE_FLOOR
         ]);
         $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
@@ -627,6 +628,7 @@ class StockTakeTest extends FeatureTestCase
             'source_id' => $warehouseEntry->id,
             'source_type' => InboundOrderStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT,
             'has_live_unloading_charge' => $this->faker->boolean,
+            'loadType' => InboundOrder::LOAD_TYPE_FLOOR
         ];
 
         $response = $this->adminSignIn()->post(route('admin.warehouse-storage.stock-take'), $stockBody);
@@ -638,8 +640,32 @@ class StockTakeTest extends FeatureTestCase
         $response = $this->adminSignIn()->post(route('admin.warehouse-storage.stock-take'), $stockBody);
         $response->assertOk();
         $this->assertEquals($warehouseEntry->refresh()->container_standard, "40GP");
+        // 入库单整柜装载类型
+        $this->assertEquals(InboundOrder::LOAD_TYPE_FLOOR, $warehouseEntry->refresh()->load_type);
+
+        // 清点单整柜装载类型
+        $this->assertEquals(InboundOrder::LOAD_TYPE_FLOOR, $warehouseEntry->stockTake()->first()->load_type);
+
+        unset($stockBody['loadType']);
+        $response = $this->adminSignIn()->post(route('admin.warehouse-storage.stock-take'), $stockBody);
+        $response->assertStatus(422);
+        $this->assertEquals("装载类型必填", $response->json('message'));
+
+        $stockBody['loadType'] = InboundOrder::LOAD_TYPE_PALLET;
+        $warehouseEntry->state = InboundOrder::STATE_ON_SHELVES;
+        $warehouseEntry->load_type = InboundOrder::LOAD_TYPE_FLOOR;
+        $warehouseEntry->save();
+        $response = $this->adminSignIn()->post(route('admin.warehouse-storage.stock-take'), $stockBody);
+        $response->assertStatus(422);
+        $this->assertEquals("该入库单已上架且设置装载类型为floor，不可修改为pallet", $response->json('message'));
+
+        $stockBody['loadType'] = 'haha';
+        $response = $this->adminSignIn()->post(route('admin.warehouse-storage.stock-take'), $stockBody);
+        $response->assertStatus(400);
+        $this->assertEquals("选定的装载类型是无效的", $response->json('message'));
 
         // 假设头程已有上架，但清点时修改货柜规格，应当报错
+        $stockBody['loadType'] = InboundOrder::LOAD_TYPE_FLOOR;
         $warehouseEntry->state = InboundOrder::STATE_ON_SHELVES;
         $warehouseEntry->save();
         $stockBody['container_standard'] = "20GP";

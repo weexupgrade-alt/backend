@@ -13,6 +13,8 @@ use Exception;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use App\Exceptions\LogicException;
 use App\PackingMaterial;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\File;
 use Tests\FeatureTestCase;
 
 use function PHPSTORM_META\map;
@@ -364,6 +366,80 @@ class ShippingChannelTest extends FeatureTestCase
         foreach ($channels as $channelKey) {
             $channel = ShippingChannel::get($channelKey);
             $this->assertTrue($channel->canTransformPackage());
+        }
+    }
+
+    /**
+     * 测试 zipto_exp and zipto_exp_plus 按月份使用不同的偏远地区邮编表
+     */
+    public function testZiptoExpAndZiptoExpPlusUseRemoteZoneByMonthSuccess()
+    {
+        $channels = [
+            'ZIPTO_EXP',
+            'ZIPTO_EXP_PLUS',
+        ];
+
+        // 临时目录和原目录
+        $tempDir = config_path('shipping/zone_tables/remote_extra_tmp');
+        $originalDir = config_path('shipping/zone_tables/remote_extra');
+
+        $dates = [
+            // 模拟1月1日，应该返回 osm_zone_250101-250306
+            ["2025-01-01", "osm_zone_250101-250306"],
+
+            // 模拟3月15日，应该返回 osm_zone_250307-250430
+            ["2025-03-15", "osm_zone_250307-250430"],
+
+            // 模拟5月01日，对应时间段的分区表不存在，应该返回 osm_zone_250301-250430
+            ["2025-05-01", "osm_zone_250307-250430"],
+
+            // 模拟过去的时间 2024-02-29，对应时段的分区表不存在，且没有按时间格式命名的分区表，应该返回渠道配置中的分区表名称 osm_zone
+            ['2024-02-29', 'osm_zone'],
+
+            // 模拟 2025-03-07 19:59:59，应该返回 osm_zone_250101-250306
+            ['2025-03-07 19:59:59', 'osm_zone_250101-250306'],
+
+            // 模拟 2025-03-07 20:00:00，应该返回 osm_zone_250307-250430
+            ['2025-03-07 20:00:00', 'osm_zone_250307-250430'],
+        ];
+
+        foreach ($channels as $channelKey) {
+            $channel = ShippingChannel::get($channelKey);
+            foreach ($dates as $date) {
+                // 设置模拟的当前时间
+                Carbon::setTestNow(Carbon::parse($date[0]));
+
+                if ('2024-02-29' == $date[0]) {
+                    // 创建临时目录
+                    File::makeDirectory($tempDir, 0755, true, true);
+
+                    $files = File::allFiles(config_path('shipping/zone_tables/remote_extra'));
+
+                    // 过滤出以 "osm_zone_" 为前缀的文件
+                    $osmZoneFiles = collect($files)->filter(function ($file) {
+                        return strpos($file->getFilename(), 'osm_zone_') === 0;
+                    })->map(function ($file) {
+                        return $file->getFilename();
+                    })->all();
+
+                    // 移动文件到临时目录
+                    foreach ($osmZoneFiles as $osmZoneFile) {
+                        File::move("{$originalDir}/{$osmZoneFile}", "{$tempDir}/{$osmZoneFile}");
+                    }
+
+                    $this->assertEquals($date[1], $channel->getRemoteExtraZoneTableName());
+
+                    // 恢复文件到原目录
+                    foreach ($osmZoneFiles as $osmZoneFile) {
+                        File::move("{$tempDir}/{$osmZoneFile}", "{$originalDir}/{$osmZoneFile}");
+                    }
+
+                    // 删除临时目录
+                    File::deleteDirectory($tempDir);
+                } else {
+                    $this->assertEquals($date[1], $channel->getRemoteExtraZoneTableName());
+                }
+            }
         }
     }
 }

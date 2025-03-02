@@ -152,7 +152,7 @@ class AutoCancelRobotJobsTest extends TestCase
     public function testSkipAutoCancelJobSuccess()
     {
         // 扣费时的大锁
-        $this->artisan("sys:charge:lock-for-schedules-making --lockSeconds=100 --lockType='Bulk'")->assertSuccessful();
+        $this->artisan("sys:charge:lock-for-schedules-making --lockSeconds=100 --lockType='Small'")->assertSuccessful();
         Queue::fake();
         // 应该取消的作业
         $orderJob = factory(RobotOrderJob::class)->create();
@@ -166,5 +166,7 @@ class AutoCancelRobotJobsTest extends TestCase
         ->assertSuccessful();
         // 因为扣费锁而没有执行自动取消
         Queue::assertNotPushed(BackendTaskProcessJob::class);
+        //主动解锁
+        $this->artisan("manuals:charge:delete-lock-for-schedules-making --lockType='Small'")->assertSuccessful();
     }
 }
