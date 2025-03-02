@@ -21,7 +21,7 @@ trait ShippingChannelComparator
             // 执行新版方法
             $newResult = call_user_func_array([new $newChannel($this->attributes), $method], $arguments);
 
-            if (serialize($oldResult) !== serialize($newResult)) {
+            if (json_encode($oldResult, JSON_UNESCAPED_UNICODE) !== json_encode($newResult, JSON_UNESCAPED_UNICODE)) {
                 // 记录详细调用 trace
                 $traceInfo = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 5);
                 $traceLog = array_map(function ($trace) {
@@ -60,7 +60,7 @@ trait ShippingChannelComparator
             $error = "【渠道抽象方法对比器 - 调用新版渠道时异常】\n" .
                 "渠道: `$newChannel`\n" .  /** @phpstan-ignore-line */
                 "方法: `$method`\n" .
-                "异常信息: `" . $e->getMessage() . "`\n" .
+                "异常信息: `" . $e->getMessage() . "`\n" . $e->getTraceAsString() . "\n" .
                 "调用堆栈:\n" . implode("\n", $traceLog);
 
             Helper::writeLog('channel_abstraction_verification', $error);
