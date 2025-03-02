@@ -9,6 +9,7 @@ use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
 use App\Helper;
 use App\Http\Controllers\Traits\PrintAction;
+use App\Http\Requests\Home\OutboundOrdersController\BatchPickingSlipsRequest;
 use App\Http\Requests\Home\OutboundOrdersController\BatchRevertRequest;
 use App\Http\Requests\Home\OutboundOrdersController\ChangeStateRequest;
 use App\Http\Requests\Home\OutboundOrdersController\EditRequest;
@@ -1495,5 +1496,94 @@ class OutboundOrdersController extends BaseController
         Header("Accept-Length: " . $file_filesize);
         Header("Content-Disposition: attachment; filename=" . $file_basename);
         echo fread($file, $file_filesize);
+    }
+
+
+    /**
+     * 批量上传箱唛
+     * @throws \App\Exceptions\LogicException
+     * @return JsonResponse|mixed
+     */
+    public function batchPickingSlips(BatchPickingSlipsRequest $request)
+    {
+        $slips = $request->json('slips');
+        if (empty($slips) || !is_array($slips)) {
+            throw new LogicException('上传内容错误');
+        }
+        $user = Auth::user();
+
+        $max = 50;
+        if (count($slips) > $max) {
+            throw new LogicException('上传文件数不能超过' . $max);
+        }
+
+        $fails = [];
+        $succeeds = [];
+
+        // 以Tracking为文件名
+        foreach ($slips as $v) {
+            if (!is_array($v) || !isset($v['tracking']) || strlen(string: $v['tracking']) < 1) {
+                Helper::writeLog('debug', 'batchPickingSlips ERROR: json item wrong |' . json_encode($slips));
+                continue;
+            }
+            $_tracking = $v['tracking'];
+
+            try {
+                $matchedOrder = OutboundOrder::query()
+                    ->whereHas('boxes', function ($query) use ($_tracking) {
+                        $query->where('tracking_no', $_tracking);
+                    })
+                    ->where('user_id', $user->id)
+                    ->whereIn('order_type', [BulkOutboundOrder::TYPE_CUSTOMER_LABEL,    BulkOutboundOrder::TYPE_BILL_TO_THIRD])
+                    ->first();
+
+                if (!$matchedOrder) {
+                    $fails[] = [
+                        'tracking' => $_tracking,
+                        'error' => '无法匹配到您的订单',
+                    ];
+                    continue;
+                }
+
+                if ($matchedOrder->state !== OutboundOrder::STATE_DRAFT) {
+                    $fails[] = [
+                        'tracking' => $_tracking,
+                        'error' => '订单只有在草稿状态时才能上传箱唛',
+                    ];
+                    continue;
+                }
+
+                if (!isset($v['packing_slip_url']) || empty($v['packing_slip_url'])) {
+                    $fails[] = [
+                        'tracking' => $_tracking,
+                        'error' => '箱唛文件未上传成功',
+                    ];
+                    continue;
+                }
+
+                if (!starts_with($v['packing_slip_url'], 'packing-slips')) {
+                    $fails[] = [
+                        'tracking' => $_tracking,
+                        'error' => '箱唛文件上传出错: url format wrong.',
+                    ];
+                    continue;
+                }
+
+                // 成功匹配，保存
+                $matchedOrder->packing_slip_url = $v['packing_slip_url'];
+                $matchedOrder->save();
+                $succeeds[] = [
+                    'tracking' => $_tracking,
+                    'id' => $matchedOrder->id,
+                ];
+            } catch (\Exception $e) {
+                $fails[] = [
+                    'tracking' => $_tracking,
+                    'error' => $e->getMessage(),
+                ];
+            }
+        }
+
+        return $this->response(['succeeds' => $succeeds, 'fails' => $fails]);
     }
 }
