@@ -1515,7 +1515,7 @@ class OutboundOrdersController extends BaseController
         if (empty($slips) || !is_array($slips)) {
             throw new LogicException('上传内容错误');
         }
-        $user = \Auth::user();
+        $user = Auth::user();
 
         $max = 50;
         if (count($slips) > $max) {
@@ -1535,7 +1535,7 @@ class OutboundOrdersController extends BaseController
 
             try {
                 $matchedOrder = OutboundOrder::query()
-                    ->whereHas('boxes', function($query) use ($_tracking) {
+                    ->whereHas('boxes', function ($query) use ($_tracking) {
                         $query->where('tracking_no', $_tracking);
                     })
                     ->where('user_id', $user->id)
@@ -1581,7 +1581,6 @@ class OutboundOrdersController extends BaseController
                     'tracking' => $_tracking,
                     'id' => $matchedOrder->id,
                 ];
-
             } catch (\Exception $e) {
                 $fails[] = [
                     'tracking' => $_tracking,
