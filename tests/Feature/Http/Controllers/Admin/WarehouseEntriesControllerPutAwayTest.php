@@ -98,6 +98,7 @@ class WarehouseEntriesControllerPutAwayTest extends FeatureTestCase
      */
     private function stockTake($entryId, $commodityId, $count, $containerStandard, $hasLiveUnloadingCharge)
     {
+        $entry = InboundOrder::query()->find($entryId);
         $commodity = Commodity::find($commodityId);
         // 走请求去创建清点单
         $requestData = [
@@ -105,6 +106,7 @@ class WarehouseEntriesControllerPutAwayTest extends FeatureTestCase
             'source_type' => InboundOrderStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
             'container_standard' => $containerStandard,
             'has_live_unloading_charge' => $hasLiveUnloadingCharge,
+            'loadType' => $entry->load_type,
             'commodities' => [
                 [
                     'length' => $commodity->length,
@@ -160,7 +162,7 @@ class WarehouseEntriesControllerPutAwayTest extends FeatureTestCase
             ->where('warehouse_id', 1)
             ->first();
 
-        $createFactoryWareHouseFunc = function (bool $isOfficialShipper, $entryType) use ($userId, $warehouseId, $commodity) {
+        $createFactoryWareHouseFunc = function (bool $isOfficialShipper, $entryType, $loadType = null) use ($userId, $warehouseId, $commodity) {
             $entry = factory(InboundOrder::class)->create([
                 'user_id' => $userId,
                 'warehouse_id' => $warehouseId,
@@ -168,6 +170,7 @@ class WarehouseEntriesControllerPutAwayTest extends FeatureTestCase
                 'is_official_shipper' => $isOfficialShipper,
                 'entry_type' => $entryType,
                 'container_standard' => '',
+                'load_type' => $loadType,
             ]);
             $entry = InboundOrder::find($entry->id);
             $entry->state = InboundOrder::STATE_RESERVED;
@@ -188,7 +191,7 @@ class WarehouseEntriesControllerPutAwayTest extends FeatureTestCase
         //unloading_official_full,有卸柜费
         $containerStandard = '20GP';
         $hasLiveUnloadingCharge = false;
-        list($entry, $warehouseEntryBox) = $createFactoryWareHouseFunc(true, InboundOrder::TYPE_FULL);
+        list($entry, $warehouseEntryBox) = $createFactoryWareHouseFunc(true, InboundOrder::TYPE_FULL, InboundOrder::LOAD_TYPE_FLOOR);
         // 在上架前要进行清单，
         $stockTakeId = $this->stockTake($entry->id, $commodity->id, 20, $containerStandard, $hasLiveUnloadingCharge);
         // 获取清点详情
@@ -229,7 +232,7 @@ class WarehouseEntriesControllerPutAwayTest extends FeatureTestCase
         $response->assertStatus(200);
 
         //unloading_thirdparty_full,有卸柜费
-        list($entry, $warehouseEntryBox) = $createFactoryWareHouseFunc(false, InboundOrder::TYPE_FULL);
+        list($entry, $warehouseEntryBox) = $createFactoryWareHouseFunc(false, InboundOrder::TYPE_FULL, InboundOrder::LOAD_TYPE_FLOOR);
         // 在上架前要进行清单，
         $stockTakeId = $this->stockTake($entry->id, $commodity->id, 20, $containerStandard, $hasLiveUnloadingCharge);
         // 获取清点详情
@@ -271,7 +274,7 @@ class WarehouseEntriesControllerPutAwayTest extends FeatureTestCase
 
         //unloading_official_full,有当场卸柜费
         $hasLiveUnloadingCharge = true;
-        list($entry, $warehouseEntryBox) = $createFactoryWareHouseFunc(true, InboundOrder::TYPE_FULL);
+        list($entry, $warehouseEntryBox) = $createFactoryWareHouseFunc(true, InboundOrder::TYPE_FULL, InboundOrder::LOAD_TYPE_FLOOR);
         // 在上架前要进行清单，
         $stockTakeId = $this->stockTake($entry->id, $commodity->id, 20, $containerStandard, $hasLiveUnloadingCharge);
         // 获取清点详情
@@ -312,7 +315,48 @@ class WarehouseEntriesControllerPutAwayTest extends FeatureTestCase
         $response->assertStatus(200);
 
         //unloading_thirdparty_full,有当场卸柜费
-        list($entry, $warehouseEntryBox) = $createFactoryWareHouseFunc(false, InboundOrder::TYPE_FULL);
+        list($entry, $warehouseEntryBox) = $createFactoryWareHouseFunc(false, InboundOrder::TYPE_FULL, InboundOrder::LOAD_TYPE_FLOOR);
+        // 在上架前要进行清单，
+        $stockTakeId = $this->stockTake($entry->id, $commodity->id, 20, $containerStandard, $hasLiveUnloadingCharge);
+        // 获取清点详情
+        $stockTakeItem = InboundOrderStocktakeItem::query()->where('stocktake_id', $stockTakeId)->first();
+
+        // 即将调用的获取价格表的函数
+        $call_arg = [
+            ThirdPartyUnloadingFullManager::PACKAGE_NAME_THIRDPARTY_FULL,
+            UserPanelService::PACKAGE_TYPE_INBOUND_ORDER,
+            UserPanelService::CHARGE_TYPE_AT_ONCE,
+            $entry->currency,
+            $this->userId,
+            $this->warehouseId,
+            [
+                "container_standard" => $containerStandard,
+                'arrived_truck_count' => $entry->arrived_truck_count,
+                "is_live_unloading" => $hasLiveUnloadingCharge,
+                "boxes_count" => $entry->boxes()->count(),
+                "skus_count" => 1,
+            ]
+        ];
+        $this->mockUserPanel([], ['getChargePackages' => ['args' => $call_arg]]);
+        $response = $this->adminSignIn()->json('POST', $this->uri, [
+            'id' => $entry->id,
+            'stocktake_id' => $stockTakeId,
+            'shelves_data' => [
+                [
+                    'commodity_id' => $commodity->id,
+                    'SKU' => $commodity->SKU,
+                    'storage_area' => $storage->storage_area,
+                    'container_id' => $storage->container_id,
+                    'count' => 20,
+                    'maxcount' => '2000',
+                    'stocktake_item_id' => $stockTakeItem->id,
+                ]
+            ],
+        ]);
+        $response->assertStatus(200);
+
+        //unloading_thirdparty_full,有卸柜费
+        list($entry, $warehouseEntryBox) = $createFactoryWareHouseFunc(false, InboundOrder::TYPE_FULL, InboundOrder::LOAD_TYPE_PALLET);
         // 在上架前要进行清单，
         $stockTakeId = $this->stockTake($entry->id, $commodity->id, 20, $containerStandard, $hasLiveUnloadingCharge);
         // 获取清点详情

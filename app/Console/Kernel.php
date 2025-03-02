@@ -2,6 +2,7 @@
 
 namespace App\Console;
 
+use AddLoadTypeToInboundOrders;
 use App\Console\Commands\BulkScatterImportCommand;
 use App\Console\Commands\Manuals\Caches\RefreshBatchOrderCaches;
 use App\Console\Commands\Manuals\Caches\RefreshBulkOutboundOrderCaches;
@@ -55,6 +56,7 @@ use App\Console\Commands\Ones\Incrementer\SyncSequenceToRedisAndTableCommand;
 use App\Console\Commands\Ones\Release\Message\HandleMessageNamespaceHistoryData;
 use App\Console\Commands\Ones\Release\Message\HandleMessageOrderOnHistoryData;
 use App\Console\Commands\Ones\Incrementer\SyncCacheSequenceToRedisAndTableCommand;
+use App\Console\Commands\Ones\Release\InboundOrder\AddLoadTypeToInboundOrder20250214;
 use App\Console\Commands\Ones\ResetTimestampWithoutTimeZone;
 use App\Console\Commands\Ones\Robot\InitRobotToteAndBin;
 use App\Console\Commands\Ones\StatisticRepeatLockStockCommoditiesCommand;
@@ -224,6 +226,8 @@ class Kernel extends ConsoleKernel
         AddPermissionsToRoleNewMoveReservationsToWarehouseEntry20241031::class,
         AddPermissionsToAdminUserMoveReservationsToWarehouseEntry20241031::class,
         AddInventoryLockDetailsPermissionsToAdminRole20250213::class,
+
+        AddLoadTypeToInboundOrder20250214::class,
 
         // --- ones 一次性命令 结束 ---
         CheckCurrencyConsistenceCommand::class, // 定时脚本检验扣费时候的币种和原始订单是否一致
