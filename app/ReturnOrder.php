@@ -16,8 +16,58 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 /**
  * App\ReturnOrder
+ *
  * @property string $put_on_at
  * @package App
+ * @property int $id
+ * @property string $orderId
+ * @property array|null $price_table
+ * @property string $label_image_url
+ * @property string|null $tracking_no
+ * @property bool $label_fetched
+ * @property string $state
+ * @property string $shipping_channel_key
+ * @property string|null $ref_no
+ * @property string|null $package_type
+ * @property string|null $remark
+ * @property int $user_id
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property string|null $dhl_packing_id
+ * @property string|null $dhl_packing_request_id
+ * @property bool|null $dhl_packing_is_closeout
+ * @property int $warehouse_id
+ * @property string $source
+ * @property array $extend_info
+ * @property string $currency 多币种参数
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\ChargeDetail[] $chargeDetails
+ * @property-read int|null $charge_details_count
+ * @property-read mixed $actions
+ * @property-read mixed $addtion_price_table
+ * @property-read mixed $fule_rate
+ * @property-read mixed $has_volume_weight
+ * @property-read mixed $height
+ * @property-read mixed $length
+ * @property-read mixed $prices_table
+ * @property-read mixed $raw_label_image_url
+ * @property-read mixed $service_charge_rate
+ * @property-read mixed $show_state
+ * @property-read mixed $sort_index
+ * @property-read mixed $state_table
+ * @property-read mixed $total_volume
+ * @property-read mixed $weight
+ * @property-read mixed $width
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\OrderItem[] $items
+ * @property-read int|null $items_count
+ * @property-read \App\OrderAddress|null $shipFrom
+ * @property-read \App\OrderAddress|null $shipTo
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\StateMachineLog[] $stateLogs
+ * @property-read int|null $state_logs_count
+ * @property-read \App\User $user
+ * @property-read \App\Warehouse $warehouse
  */
 class ReturnOrder extends ShippingOrder implements Auditable
 {

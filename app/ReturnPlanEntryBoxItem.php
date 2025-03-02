@@ -7,7 +7,30 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
+ * App\ReturnPlanEntryBoxItem
+ *
  * @property \App\Commodity $commodity
+ * @property int $id
+ * @property int $count
+ * @property int $commodity_id
+ * @property int $box_id
+ * @property int $mounted_count
+ * @property string|null $state
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read \App\ReturnPlanEntryBox $box
+ * @property-read \App\InboundOrder|null $entry
+ * @property-read mixed $bar_code
+ * @property-read mixed $declare_chinese_name
+ * @property-read mixed $declare_english_name
+ * @property-read mixed $declare_value
+ * @property-read mixed $is_first_entry
+ * @property-read mixed $is_in_order
+ * @property-read mixed $s_k_u
+ * @property-read mixed $weight
  */
 class ReturnPlanEntryBoxItem extends InboundOrderBoxItem implements Auditable
 {

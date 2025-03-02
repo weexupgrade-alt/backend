@@ -7,6 +7,29 @@ use Cache;
 use Carbon\Carbon;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * App\DeprecatedUserStatement
+ *
+ * @property int $id
+ * @property string $statementId
+ * @property string $beforeAmount
+ * @property string $afterAmount
+ * @property string $in
+ * @property string $out
+ * @property string|null $remark
+ * @property int $user_id
+ * @property string|null $order_id
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property array|null $meta
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read \App\InboundOrder|null $bulkEntry
+ * @property-read \App\BulkOutboundOrder|null $bulkOrder
+ * @property-read \App\InboundOrder|null $entry
+ * @property-read \App\OutboundOrder|null $order
+ * @property-read \App\User $user
+ */
 class DeprecatedUserStatement extends AppModel implements Auditable
 {
     use \OwenIt\Auditing\Auditable;

@@ -18,9 +18,33 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
+ * App\Models\WarehouseStorageCommodityBacklog
+ *
  * @property WarehouseStorageBoxCommodity $batch
  * @property WarehouseStorage $container
  * @property Commodity $commodity
+ * @property int $id
+ * @property string $status
+ * @property string $source
+ * @property int $source_id
+ * @property int $container_id
+ * @property int $commodity_id
+ * @property int $warehouse_id
+ * @property int $batch_id
+ * @property int $warehouses_storages_id 储位ID
+ * @property int $count
+ * @property string $storage_area 存储区域
+ * @property bool $is_location_last_storage
+ * @property \Illuminate\Support\Carbon $put_on_at
+ * @property int $serial_number
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read mixed $transfer_container_id
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\StateMachineLog[] $stateLogs
+ * @property-read int|null $state_logs_count
  */
 class WarehouseStorageCommodityBacklog extends Model implements Auditable
 {

@@ -18,6 +18,7 @@ use Psr\Container\NotFoundExceptionInterface;
 
 /**
  * Class BulkOutboundOrderDeliveryBox
+ *
  * @package App
  * @property int $id
  * @property string $state
@@ -33,6 +34,17 @@ use Psr\Container\NotFoundExceptionInterface;
  * @property \Carbon\Carbon $updated_at
  * @property \App\PackingMaterial $packingMaterial
  * @property \App\BulkOutboundOrder|null $order
+ * @property int|null $delivery_id 发货单id
+ * @property string|null $base_shipping_additional_charge
+ * @property string|null $package_type
+ * @property mixed $dimension_info 尺寸信息
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property int|null $order_id 订单id
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read mixed $item_ids
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\OutboundOrderDeliveryBoxItem[] $items
+ * @property-read int|null $items_count
  */
 class OutboundOrderDeliveryBox extends AppModel implements Auditable
 {

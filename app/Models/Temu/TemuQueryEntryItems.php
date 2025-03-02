@@ -12,6 +12,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 /**
  * App\Models\Temu\TemuQueryEntryItems
+ *
  * @property int $id
  * @property int $temu_query_entry_id
  * @property string $stock_apply_sn 备货单号
@@ -21,6 +22,12 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property int $user_id 关联用户ID
  * @property-read Commodity $commodity
  * @property-read TemuQueryEntries $entry
+ * @property int $query_entry_id 备货单id
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
  */
 class TemuQueryEntryItems extends Model implements Auditable
 {

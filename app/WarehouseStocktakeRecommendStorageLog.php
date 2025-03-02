@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
+ * App\WarehouseStocktakeRecommendStorageLog
+ *
  * @property int $source_id
  * @property string $source_type
  * @property int $warehouse_id
@@ -16,6 +18,10 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property int $can_count
  * @property int $user_id
  * @property int $warehouses_storages_id
+ * @property int $id
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property \Illuminate\Support\Carbon|null $deleted_at
  */
 class WarehouseStocktakeRecommendStorageLog extends Model
 {

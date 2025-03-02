@@ -6,6 +6,28 @@ use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * App\ChargeSchedules
+ *
+ * @property int $id
+ * @property string $type
+ * @property int $type_id
+ * @property string $schedule_symbol
+ * @property int $status
+ * @property string $plan_run_at
+ * @property string|null $run_at
+ * @property string|null $plan_price_sum
+ * @property array $price_table
+ * @property array|null $supplement
+ * @property array|null $errors
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property string $currency 多币种参数
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\ChargeDetail[] $chargeDetails
+ * @property-read int|null $charge_details_count
+ */
 class ChargeSchedules extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;

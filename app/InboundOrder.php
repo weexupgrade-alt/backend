@@ -22,6 +22,8 @@ use Illuminate\Support\Facades\DB;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
+ * App\InboundOrder
+ *
  * @property int $item_count
  * @property int $item_real_count
  * @property int $item_mounted_count
@@ -33,6 +35,57 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string $put_on_at
  * @property \Illuminate\Database\Eloquent\Collection|\App\InboundOrder|\App\InboundOrderBox[] $boxes
  * @method static InboundOrder orderIdPrefix()
+ * @property int $id
+ * @property string $entryId
+ * @property string|null $trackingNumber
+ * @property bool $selfDelivery
+ * @property string $weight
+ * @property string|null $delivery
+ * @property string|null $state
+ * @property string|null $sender
+ * @property string|null $address
+ * @property string|null $zipCode
+ * @property string|null $contact
+ * @property string|null $remark
+ * @property string|null $questionRemark
+ * @property int $user_id
+ * @property-read int|null $boxes_count
+ * @property int $warehouse_id
+ * @property string|null $commercial_invoice_url
+ * @property string|null $packing_list_url
+ * @property string|null $customs_file_url
+ * @property string|null $entry_type
+ * @property bool $is_official_shipper
+ * @property bool $has_live_unloading_charge
+ * @property string|null $container_standard
+ * @property string $currency
+ * @property bool $is_truck
+ * @property bool $is_transport
+ * @property int $count_status
+ * @property array|null $state_table
+ * @property int $arrived_truck_count
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property string|null $load_type 整柜装载类型
+ * @property-read Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read Collection|\App\ChargeDetail[] $chargeDetails
+ * @property-read int|null $charge_details_count
+ * @property-read mixed $actions
+ * @property-read mixed $show_state
+ * @property-read mixed $total_items_count
+ * @property-read mixed $total_items_mounted_count
+ * @property-read mixed $total_items_put_count
+ * @property-read mixed $total_items_real_count
+ * @property-read int|null $items_count
+ * @property-read Collection|\App\OutboundOrder[] $orders
+ * @property-read int|null $orders_count
+ * @property-read \App\InboundOrderReservation|null $reservation
+ * @property-read Collection|\App\StateMachineLog[] $stateLogs
+ * @property-read int|null $state_logs_count
+ * @property-read Collection|\App\InboundOrderStocktake[] $stockTake
+ * @property-read int|null $stock_take_count
+ * @property-read TemuQueryEntries|null $temuEntry
  */
 class InboundOrder extends AppModel implements Auditable
 {

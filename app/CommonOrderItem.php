@@ -7,11 +7,12 @@ use App\Models\WarehouseStorageCommodityBacklog;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- *  订单 item 类
+ * 订单 item 类
  *  因为大宗订单的item: devliery_item 和 小包订单的 item: order_item
  *  有很多相似的逻辑，所以这里抽象出一个父类
  *  避免需要在各自的类里面去实现，造成代码冗余
  *  也是为真正合并阶段做准备
+ *
  * @property int $orderable_id
  * @property int $commodity_id
  * @property Commodity $commodity

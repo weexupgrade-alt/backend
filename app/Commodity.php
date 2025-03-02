@@ -29,6 +29,8 @@ use Illuminate\Support\Facades\Redis;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
+ * App\Commodity
+ *
  * @property mixed $declareChineseName
  * @property mixed $declareEnglishName
  * @property mixed $category_id
@@ -45,6 +47,48 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property User $user
  * @package App
  * @property int|null $unique_commodity_id
+ * @property int $id
+ * @property string|null $barCode
+ * @property string|null $description
+ * @property string|null $declareValue
+ * @property string|null $platformSKU
+ * @property string|null $hsCode
+ * @property string|null $provenance
+ * @property bool|null $hasBattery
+ * @property string|null $state
+ * @property string|null $image
+ * @property string|null $url
+ * @property int|null $sorting_count
+ * @property int|null $deprecated_storage_count
+ * @property int|null $lower_than
+ * @property string|null $shopify_id
+ * @property string|null $merged_at
+ * @property int|null $merged_commodity_id
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\ChargeDetail[] $chargeDetails
+ * @property-read int|null $charge_details_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\InboundOrderBoxItem[] $entryBoxItems
+ * @property-read int|null $entry_box_items_count
+ * @property mixed $bar_code
+ * @property-read mixed $category_name
+ * @property-read mixed $declare_name
+ * @property-read mixed $image_url
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\DataScopePermission[] $handleItems
+ * @property-read int|null $handle_items_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\ReturnPlanEntryBoxItem[] $returnBoxItem
+ * @property-read int|null $return_box_item_count
+ * @property-write mixed $declare_chinese_name
+ * @property-write mixed $declare_english_name
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\WarehouseStorageBoxCommodity[] $storageItems
+ * @property-read int|null $storage_items_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\WarehouseStorage[] $warehouseStorage
+ * @property-read int|null $warehouse_storage_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\CommodityWarehouse[] $warehouses
+ * @property-read int|null $warehouses_count
  */
 class Commodity extends AppModel implements PrintAble, Auditable
 {

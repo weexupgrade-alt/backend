@@ -8,6 +8,32 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * App\OrderAddress
+ *
+ * @property int $id
+ * @property string|null $country
+ * @property string|null $contact_name
+ * @property string|null $phone
+ * @property string|null $fax
+ * @property string|null $email
+ * @property string|null $company_name
+ * @property string|null $street1
+ * @property string|null $street2
+ * @property string|null $street3
+ * @property string|null $city
+ * @property string|null $state
+ * @property string|null $postal_code
+ * @property int $orderable_id
+ * @property string $orderable_type
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property int $is_residence 是否是住宅地址
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read Model|\Eloquent $order
+ */
 class OrderAddress extends Model implements Auditable
 {
     use HasSnowflakePrimary;

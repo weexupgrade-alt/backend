@@ -13,7 +13,60 @@ use Illuminate\Support\Facades\Validator;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
+ * App\ReturnPlanEntry
+ *
  * @property Warehouse $warehouse
+ * @property int $id
+ * @property string $entryId
+ * @property bool $selfDelivery
+ * @property string $weight
+ * @property string|null $delivery
+ * @property string|null $state
+ * @property string|null $sender
+ * @property string|null $address
+ * @property string|null $zipCode
+ * @property string|null $contact
+ * @property string|null $remark
+ * @property string|null $questionRemark
+ * @property-read int|null $boxes_count
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property int $user_id
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property bool $is_truck
+ * @property string|null $cant_sold_barcodes
+ * @property string|null $ws_storage_index
+ * @property bool $is_check_repair
+ * @property array|null $price_table
+ * @property bool $is_inbound_first
+ * @property int $warehouse_id
+ * @property string|null $scan_order_at
+ * @property string $currency 多币种参数
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\ReturnPlanEntryBox[] $boxes
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\ChargeDetail[] $chargeDetails
+ * @property-read int|null $charge_details_count
+ * @property-read mixed $actions
+ * @property-read mixed $addtion_price_table
+ * @property string|null $commercial_invoice_url
+ * @property string|null $customs_file_url
+ * @property string|null $packing_list_url
+ * @property-read mixed $show_state
+ * @property-read mixed $state_table
+ * @property-read mixed $total_items_count
+ * @property-read mixed $total_items_mounted_count
+ * @property-read mixed $total_items_put_count
+ * @property-read mixed $total_items_real_count
+ * @property-read mixed $tracking_urls
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\ReturnPlanEntryBoxItem[] $items
+ * @property-read int|null $items_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\StateMachineLog[] $stateLogs
+ * @property-read int|null $state_logs_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\InboundOrderStocktake[] $stockTake
+ * @property-read int|null $stock_take_count
+ * @property-read \App\Models\Temu\TemuQueryEntries|null $temuEntry
+ * @property-read \App\User $user
  */
 class ReturnPlanEntry extends InboundOrder implements Auditable
 {

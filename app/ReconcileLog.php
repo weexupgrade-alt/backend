@@ -6,6 +6,19 @@ use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
+/**
+ * App\ReconcileLog
+ *
+ * @property int $id
+ * @property string $logable_type
+ * @property int $logable_id
+ * @property string $status 状态 pending 待处理，ignored 忽略， processed 已处理
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property string|null $remark 备注
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property-read Model|\Eloquent $logable
+ */
 class ReconcileLog extends Model
 {
     use HasSnowflakePrimary;

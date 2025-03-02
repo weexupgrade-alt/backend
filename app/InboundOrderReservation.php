@@ -7,6 +7,26 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * App\InboundOrderReservation
+ *
+ * @property int $id
+ * @property int $warehouse_id
+ * @property string $location 位置
+ * @property string|null $note
+ * @property string $entryId 预约小包大宗entryId
+ * @property string $start_at 预约开始时间
+ * @property string $end_at 预约结束时间
+ * @property bool $is_bulk
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property int $reservable_id
+ * @property string $reservable_type
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read Model|\Eloquent $reservable
+ */
 class InboundOrderReservation extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;

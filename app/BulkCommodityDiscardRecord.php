@@ -7,7 +7,11 @@ use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
+ * App\BulkCommodityDiscardRecord
+ *
  * @deprecated 已作废，bulk_commodity_discard_records表已删除
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
  */
 class BulkCommodityDiscardRecord extends AppModel implements Auditable
 {

@@ -11,6 +11,8 @@ use Illuminate\Support\Facades\DB;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
+ * App\BulkCommodityDiscard
+ *
  * @deprecated 已作废，bulk_commodity_discards表已删除
  * @property int $count
  * @property int $state
@@ -18,6 +20,11 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property int $warehouse_id
  * @property int $commodity_id
  * @property Commodity $commodity
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|WarehouseStorageCommodityBacklog[] $backlogs
+ * @property-read int|null $backlogs_count
+ * @property-read mixed $show_state
  */
 class BulkCommodityDiscard extends AppModel implements Auditable
 {

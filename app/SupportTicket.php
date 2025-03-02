@@ -8,6 +8,39 @@ use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * App\SupportTicket
+ *
+ * @property int $id
+ * @property string $sender_id
+ * @property string $receiver_id
+ * @property string $title
+ * @property string $content
+ * @property string $status
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property array $images
+ * @property int $user_id
+ * @property string $ticket_id
+ * @property string|null $catgory
+ * @property string|null $subcatgory
+ * @property string|null $order_number
+ * @property string|null $tracking_number
+ * @property string|null $serial_number
+ * @property int $compensate_status
+ * @property int $notice_status
+ * @property string|null $compensate_time
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\ChargeDetail[] $chargeDetails
+ * @property-read int|null $charge_details_count
+ * @property-read mixed $human_status
+ * @property-read mixed $order_amount
+ * @property-read mixed $original_catgory
+ * @property-read mixed $statement_amount
+ * @property-read \App\User $user
+ */
 class SupportTicket extends AppModel implements Auditable
 {
     use \OwenIt\Auditing\Auditable;

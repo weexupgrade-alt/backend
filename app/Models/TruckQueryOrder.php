@@ -16,6 +16,47 @@ use Illuminate\Support\Facades\Redis;
 use OwenIt\Auditing\Auditable as AuditableTrait;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * App\Models\TruckQueryOrder
+ *
+ * @property int $id
+ * @property string $querySN
+ * @property int $userId
+ * @property int|null $adminId
+ * @property string $country
+ * @property string $state
+ * @property string $city
+ * @property string $zipcode
+ * @property string $address
+ * @property string $containerStandard
+ * @property string|null $warehouseId
+ * @property bool $isDangerous
+ * @property string $liveOrDrop
+ * @property string $status
+ * @property string $weight kg
+ * @property string $drayage
+ * @property int $entryCount
+ * @property \Illuminate\Support\Carbon $predictedDeliveryStart
+ * @property \Illuminate\Support\Carbon $predictedDeliveryEnd
+ * @property string|null $dock
+ * @property \Illuminate\Support\Carbon|null $validBefore
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property string|null $client_remark 用户备注
+ * @property string|null $host_remark HOST备注
+ * @property string|null $standard_remark 其他柜型备注
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property string|null $dangerous_remark 危险品备注
+ * @property-read AdminUser|null $adminUser
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Models\TruckDeliveryOrder[] $deliveryOrders
+ * @property-read int|null $delivery_orders_count
+ * @property-read mixed $charge_items
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\StateMachineLog[] $stateLogs
+ * @property-read int|null $state_logs_count
+ * @property-read User|null $user
+ */
 class TruckQueryOrder extends Model implements Auditable
 {
     use AuditableTrait;
