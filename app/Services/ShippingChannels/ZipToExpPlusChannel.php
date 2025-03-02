@@ -113,6 +113,11 @@ class ZipToExpPlusChannel extends ShippingChannel
             $remoteExtraZoneTableName = parent::getRemoteExtraZoneTableName();
         }
 
+        // 如果分区表取到了 osm_zone_250307-250430 且当前日期是 2025-03-07 20:00:00 之前，使用 osm_zone_250101-250306 分区表
+        if ($remoteExtraZoneTableName == 'osm_zone_250307-250430' && $currentTimestamp < strtotime('2025-03-07 20:00:00')) {
+            $remoteExtraZoneTableName = 'osm_zone_250101-250306';
+        }
+
         return $remoteExtraZoneTableName;
     }
 }
