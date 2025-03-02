@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V3;
 
+use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Http\Controllers\Api\V3\Services\CommoditiesService;
 use App\Http\Requests\Api\V3\CommoditiesIndexRequest;
@@ -80,7 +81,7 @@ class CommoditiesController extends ApiController
      */
     public function stockInfo(string $barCodeOrSKU, ErpNameWareHouseIdRequest $request): JsonResponse
     {
-        $warehouseId = $request->input('warehouseId');
+        $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse()) ?? 1;
         $commodityList = $this->commoditiesService->stockInfo($barCodeOrSKU, $warehouseId);
         return $this->response($commodityList);
     }

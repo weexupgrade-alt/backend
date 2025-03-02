@@ -23,7 +23,7 @@ class InboundOrderRequest extends FormRequest
             'boxes'                       => 'required|array',
             'boxes.*.boxId'               => 'required|integer',
             'boxes.*.items'               => 'required|array',
-            'boxes.*.items.*.commodityId' => 'required|integer',
+            'boxes.*.items.*.commodityId' => 'required|string',
             'boxes.*.items.*.count'       => 'required|integer|min:1',
             'warehouseId'                 =>
                 GeneralParameterValidationParams::$validateWarehouseIdBig['rule']['warehouseId'],
@@ -58,7 +58,6 @@ class InboundOrderRequest extends FormRequest
             'boxes.*.items.required'                  => '箱子产品必需填写',
             'boxes.*.items.array'                     => '箱子产品必需是数组',
             'boxes.*.items.*.commodityId.required'    => '产品ID必传',
-            'boxes.*.items.*.commodityId.integer'     => '产品ID必须是整数',
             'boxes.*.items.*.count.required'          => '产品数量必传',
             'boxes.*.items.*.count.integer'           => '产品数量必须是整数',
             'boxes.*.items.*.count.min'               => '产品数量不能小于1',

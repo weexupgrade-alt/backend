@@ -54,7 +54,7 @@ class OutboundOrderRequest extends FormRequest
             'consigneeAddress.phone'       => 'string',//联系电话
 
             'items'               => 'required|array',//产品
-            'items.*.commodityId' => 'required|integer',//产品id
+            'items.*.commodityId' => 'required|string',//产品id
             'items.*.count'       => 'required|integer',//产品数量
             // 判断包材类型
             'packageType'         => 'in:' . implode(
