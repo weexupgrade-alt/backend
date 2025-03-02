@@ -136,7 +136,7 @@ class ReturnPlanEntryStoragesController extends BaseController
 
     public function deletePlan(DeletePlanRequest $request)
     {
-        SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_BULK_MAKING);
+        SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
 
         $ids = $request->get('ids');
         $ids = explode(",", $ids);
