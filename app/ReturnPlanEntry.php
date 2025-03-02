@@ -67,6 +67,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property-read int|null $stock_take_count
  * @property-read \App\Models\Temu\TemuQueryEntries|null $temuEntry
  * @property-read \App\User $user
+ * @property-read \App\InboundOrderReservation $reservation
  */
 class ReturnPlanEntry extends InboundOrder implements Auditable
 {

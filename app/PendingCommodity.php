@@ -49,6 +49,14 @@ namespace App;
  * @property-write mixed $declare_english_name
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\WarehouseStorageBoxCommodity[] $storageItems
  * @property-read int|null $storage_items_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\InboundOrderBoxItem[] $entryBoxItems
+ * @property-read int|null $entry_box_items_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\ReturnPlanEntryBoxItem[] $returnBoxItem
+ * @property-read int|null $return_box_item_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\WarehouseStorage[] $warehouseStorage
+ * @property-read int|null $warehouse_storage_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\CommodityWarehouse[] $warehouses
+ * @property-read int|null $warehouses_count
  */
 class PendingCommodity extends Commodity
 {
