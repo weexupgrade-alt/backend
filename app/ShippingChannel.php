@@ -247,7 +247,7 @@ class ShippingChannel
         $toPostalCode = $address->postal_code;
 
         //偏远地区附加费表格
-        $remoteExtraTable = $this->getAttribute('remote_extra_table');
+        $remoteExtraTable = $this->getRemoteExtraZoneTableName();
         //偏远读附加费价格
         $remoteExtraPrice = $this->getAttribute('remote_extra_price');
         //偏远地区附加费类型，fixed 按固定，weight 按重量
@@ -785,7 +785,7 @@ class ShippingChannel
 
     public function getRemoteExtraZoneTable()
     {
-        $zoneTableName = $this->attributes['remote_extra_table'];
+        $zoneTableName = $this->getRemoteExtraZoneTableName();
         $zoneTableFilePath = config_path() . '/shipping/zone_tables/remote_extra/' . $zoneTableName . '.csv';
         return static::readCsv($zoneTableFilePath);
     }
@@ -1766,5 +1766,14 @@ class ShippingChannel
     public function canCancelConfirm(): bool
     {
         return true;
+    }
+
+    /**
+     * 获取偏远地区邮编表文件名
+     * @return mixed
+     */
+    public function getRemoteExtraZoneTableName()
+    {
+        return $this->getAttribute('remote_extra_table');
     }
 }
