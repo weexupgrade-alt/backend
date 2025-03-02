@@ -143,8 +143,8 @@ class TruckInboundControllerTest extends FeatureTestCase
         $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json(
-            'DELETE',
-            "api/v3/trucks/inbound-orders/" . $outbound->id,
+            'delete',
+            "api/v3/trucks/inbound-orders/" . $outbound->inbound_id,
             ['erpName' => 'Other']
         )->assertStatus(200);
     }
@@ -165,7 +165,32 @@ class TruckInboundControllerTest extends FeatureTestCase
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json(
             'PUT',
-            'api/v3/trucks/inbound-orders/submit/' . $outbound->id,
+            'api/v3/trucks/inbound-orders/submit/' . $outbound->inbound_id,
+            ['erpName' => 'Other']
+        )->assertStatus(422);
+    }
+    /**
+     * 提交入单失败 - 已提交入单
+     * @group TruckService32
+     */
+    public function testInboundSubmitWithSubmittedFail()
+    {
+        $outbound = factory(TruckOutboundOrder::class)->create();
+        factory(OrderAddress::class)->create([
+            'orderable_type' => TruckOutboundOrder::class,
+            'orderable_id' => $outbound->id,
+            'phone' => $this->faker->numerify('###########'),
+        ]);
+        $outbound->inboundOrder->state = TruckInboundOrder::STATE_SUBMITTED;
+        $outbound->inboundOrder->save();
+        $user = $outbound->user;
+        $user->api_token = str_random(10);
+        $user->save();
+        $this->withHeaders([
+            'Authorization' => 'Bearer ' . $user->api_token
+        ])->json(
+            'PUT',
+            'api/v3/trucks/inbound-orders/submit/' . $outbound->inbound_id,
             ['erpName' => 'Other']
         )->assertStatus(422);
     }
