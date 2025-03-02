@@ -820,4 +820,19 @@ class Helper
         }
         return $tagsRequests;
     }
+
+    /**
+     * 获取体积重量
+     * @param mixed $volume
+     * @param mixed $volumeWeightParameter
+     * @return float|null
+     */
+    public static function getVolumeWeight($volume, $volumeWeightParameter)
+    {
+        if (is_null($volumeWeightParameter)) {
+            return null;
+        }
+
+        return round($volume / $volumeWeightParameter, 2) * 1000;
+    }
 }

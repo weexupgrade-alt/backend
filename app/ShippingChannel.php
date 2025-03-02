@@ -281,7 +281,7 @@ class ShippingChannel
         $toPostalCode = $address->postal_code;
 
         //偏远地区附加费表格
-        $remoteExtraTable = $this->getAttribute('remote_extra_table');
+        $remoteExtraTable = $this->getRemoteExtraZoneTableName();
         //偏远读附加费价格
         $remoteExtraPrice = $this->getAttribute('remote_extra_price');
         //偏远地区附加费类型，fixed 按固定，weight 按重量
@@ -620,10 +620,8 @@ class ShippingChannel
             return 0;
         }
 
-        $volume = $order->calcVolume();
-
         // 默认单位为克（g）
-        $volumeWeight = round($volume / $volumeWeightParameter, 2) * 1000;
+        $volumeWeight = Helper::getVolumeWeight($order->calcVolume(), $volumeWeightParameter);
 
         // 大宗订单，非转运、未选择包材,体积重 = 原体积重 * 1.3
         if ($order->getOrderType() == \App\BulkOutboundOrder::class && !$order->is_transport && !$order->box->packingMaterial) {
@@ -821,7 +819,7 @@ class ShippingChannel
 
     public function getRemoteExtraZoneTable()
     {
-        $zoneTableName = $this->attributes['remote_extra_table'];
+        $zoneTableName = $this->getRemoteExtraZoneTableName();
         $zoneTableFilePath = config_path() . '/shipping/zone_tables/remote_extra/' . $zoneTableName . '.csv';
         return static::readCsv($zoneTableFilePath);
     }
@@ -942,12 +940,16 @@ class ShippingChannel
 
     public function getMaxInWeightAndVolumeWeight($weight, $length, $width, $height)
     {
-        $volumeWeight = $this->getVolumeWeight($length, $width, $height);
+        $volumeWeight = Helper::getVolumeWeight($length * $width * $height, $this->getAttribute('vol_weight_parameter'));
         return max($weight, $volumeWeight);
     }
 
+    /**
+     * @deprecated 弃用
+     */
     public function getVolumeWeight($length, $width, $height)
     {
+        \App\Helper::deprecatedLog('ShippingChannel::getVolumeWeight');
         $volume = $length * $width * $height;
         $volumeWeightParameter = $this->getAttribute('vol_weight_parameter');
 

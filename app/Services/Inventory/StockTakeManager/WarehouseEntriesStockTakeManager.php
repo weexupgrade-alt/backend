@@ -40,6 +40,14 @@ class WarehouseEntriesStockTakeManager extends StockTakeManager
         if ($this->getEntry()->state == InboundOrder::STATE_ON_SHELVES && $this->getEntry()->container_standard != $this->containerStandard) {
             throw new LogicException('该入库单已上架且设置货柜规格为' . $this->getEntry()->container_standard . '，不可修改为' . $this->containerStandard);
         }
+
+        if (!$this->loadType && $this->getEntry()->entry_type == InboundOrder::TYPE_FULL) {
+            throw new LogicException('装载类型必填');
+        }
+
+        if ($this->getEntry()->state == InboundOrder::STATE_ON_SHELVES && $this->getEntry()->load_type != $this->loadType) {
+            throw new LogicException('该入库单已上架且设置装载类型为' . $this->getEntry()->load_type . '，不可修改为' . $this->loadType);
+        }
     }
 
     public function getEntry()
@@ -84,6 +92,12 @@ class WarehouseEntriesStockTakeManager extends StockTakeManager
             $entry->has_live_unloading_charge = $this->hasLiveUnloadingCharge;
             $isSave = true;
         }
+
+        if ($this->loadType) {
+            $entry->load_type = $this->loadType;
+            $isSave = true;
+        }
+
         if ($isSave) {
             $entry->save();
         }

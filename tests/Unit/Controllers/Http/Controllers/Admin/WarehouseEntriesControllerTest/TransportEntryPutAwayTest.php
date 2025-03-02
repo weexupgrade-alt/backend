@@ -92,6 +92,7 @@ class TransportEntryPutAwayTest extends FeatureTestCase
             'source' => InboundOrderStocktake::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT,
             'source_id' => $entry->id,
             'is_transport' => true,
+            'load_type' => $entry->load_type,
         ]);
         $stockTake->status = InboundOrderStocktake::STATUS_PRINTED;
         $stockTake->save();
@@ -875,6 +876,7 @@ class TransportEntryPutAwayTest extends FeatureTestCase
             'has_live_unloading_charge' => true,
             'container_standard' => '20GP',
             'arrived_truck_count' => 0,
+            'load_type' => InboundOrder::LOAD_TYPE_FLOOR,
         ]);
         $entry->state = InboundOrder::STATE_RESERVED;
         $entry->save();

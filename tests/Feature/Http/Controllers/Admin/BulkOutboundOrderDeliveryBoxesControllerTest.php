@@ -35,7 +35,6 @@ class BulkOutboundOrderDeliveryBoxesControllerTest extends FeatureTestCase
 
     public function testUploadTracking()
     {
-        $this->withoutExceptionHandling();
         $trackIngNumber = "B828372303300021";
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
             'state' => BulkOutboundOrder::STATE_FINISHED
@@ -63,9 +62,25 @@ class BulkOutboundOrderDeliveryBoxesControllerTest extends FeatureTestCase
             $response = $this->adminSignIn()->json('PATCH', 'admin/outbound-order-delivery-boxes/' . $bulkOutboundOrderDeliveryBox->id . '/upload-tracking', $body);
             $response->assertStatus(200);
         }
+
+        $response = $this->adminSignIn()->json('PATCH', 'admin/outbound-order-delivery-boxes/' . $bulkOutboundOrderDeliveryBox->id + 1 . '/upload-tracking', []);
+        $response->assertStatus(400);
+        $response->assertExactJson([
+            'message' => 'box 不存在，请核对',
+            'code' => 400
+        ]);
+
+        $response = $this->adminSignIn()->json('PATCH', 'admin/outbound-order-delivery-boxes/' . $bulkOutboundOrderDeliveryBox->id . '/upload-tracking', [
+            'tracking_no' => 'Q#$#$#Q$#'
+        ]);
+        $response->assertStatus(400);
+        $response->assertExactJson([
+            'message' => '跟踪号只能是数字或字母的组合',
+            'code' => 400
+        ]);
     }
 
-    public function testStore()
+    public function testStoreSuccess()
     {
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
@@ -146,14 +161,26 @@ class BulkOutboundOrderDeliveryBoxesControllerTest extends FeatureTestCase
                 ),
         );
         foreach ($bodyList as $body) {
-            /**
-             * url = /admin/bulk-delivery-boxes/492159185044246528
-             * method = PATCH
-             * body = [{"box":{"id":"492159185044246528","packing_material_id":null,"weight":17.6,"type":"box","delivery_id":"492150137867603968","items":[{"commodity_id":"492148008264273920","count":3}]},"delivery_id":"492150137867603968"}]
-             */
-            $response = $this->adminSignIn()->json('PATCH', 'admin/delivery-boxes/{bulk_delivery_box}', $body);
+            $response = $this->adminSignIn()->json('PATCH', 'admin/delivery-boxes/' . $bulkOutboundOrderDeliveryBox->id, $body);
             $response->assertStatus(200);
         }
+
+        // 箱子不存在
+        $response = $this->adminSignIn()->json('PATCH', 'admin/delivery-boxes/' . $bulkOutboundOrderDeliveryBox->id + 1, $bodyList[0]);
+        $response->assertStatus(400);
+        $response->assertExactJson([
+           'message' => 'box 不存在，请核对',
+            'code' => 400
+        ]);
+
+        // 订单不存在
+        $bodyList[0]['order_id'] = $bulkOutboundOrder->id + 1;
+        $response = $this->adminSignIn()->json('PATCH', 'admin/delivery-boxes/' . $bulkOutboundOrderDeliveryBox->id, $bodyList[0]);
+        $response->assertStatus(400);
+        $response->assertExactJson([
+           'message' => '订单不存在',
+            'code' => 400
+        ]);
     }
 
     public function testDestroy()
@@ -163,6 +190,10 @@ class BulkOutboundOrderDeliveryBoxesControllerTest extends FeatureTestCase
             'state' => BulkOutboundOrder::STATE_FINISHED,
             'user_id' => 80000
         ]);
+        $bulkOutboundOrderDeliveryBox = factory(OutboundOrderDeliveryBox::class)->create([
+            'order_id' => $bulkOutboundOrder->id
+        ]);
+
         $bodyList = array(
             0 =>
                 array(
@@ -175,8 +206,16 @@ class BulkOutboundOrderDeliveryBoxesControllerTest extends FeatureTestCase
              * method = DELETE
              * body = [{"delivery_id":"483842459768590336"}]
              */
-            $response = $this->adminSignIn()->json('DELETE', 'admin/delivery-boxes/' . $bulkOutboundOrder->id, $body);
+            $response = $this->adminSignIn()->json('DELETE', 'admin/delivery-boxes/' . $bulkOutboundOrderDeliveryBox->id, $body);
             $response->assertStatus(200);
+
+            // box 不存在
+            $response = $this->adminSignIn()->json('DELETE', 'admin/delivery-boxes/' . $bulkOutboundOrderDeliveryBox->id + 1);
+            $response->assertStatus(400)
+            ->assertExactJson([
+              'message' => 'box 不存在，请核对',
+                'code' => 400
+            ]);
         }
     }
 
@@ -187,7 +226,8 @@ class BulkOutboundOrderDeliveryBoxesControllerTest extends FeatureTestCase
                 array(),
         );
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
-            'type' => BulkOutboundOrder::TYPE_VC,
+            'type' => BulkOutboundOrder::TYPE_TRANSFER,
+            'order_type' => BulkOutboundOrder::TYPE_TRANSFER,
             'state' => BulkOutboundOrder::STATE_FINISHED,
             'user_id' => 80000
         ]);
@@ -202,6 +242,24 @@ class BulkOutboundOrderDeliveryBoxesControllerTest extends FeatureTestCase
              */
             $response = $this->adminSignIn()->json('DELETE', 'admin/delivery-boxes/' . $bulkOutboundOrder->id . '/delete-all', $body);
             $response->assertStatus(200);
+
+            // 找不到订单
+            $response = $this->adminSignIn()->json('DELETE', 'admin/delivery-boxes/' . $bulkOutboundOrder->id + 1 . '/delete-all', $body);
+            $response->assertStatus(400)
+            ->assertExactJson([
+             'message' => '找不到订单',
+                'code' => 400
+            ]);
+
+            // 一件代发订单不能删除箱子
+            $bulkOutboundOrder->order_type = BulkOutboundOrder::TYPE_OUTBOUND_ORDER;
+            $bulkOutboundOrder->save();
+            $response = $this->adminSignIn()->json('DELETE', 'admin/delivery-boxes/' . $bulkOutboundOrder->id . '/delete-all', $body);
+            $response->assertStatus(400)
+            ->assertExactJson([
+            'message' => '一件代发订单不能删除箱子',
+                'code' => 400
+            ]);
         }
     }
 
@@ -279,8 +337,74 @@ class BulkOutboundOrderDeliveryBoxesControllerTest extends FeatureTestCase
                 ],
                 'weight' => 0,
             ],
-            'delivery_id' => $bulkOutboundOrder3->id,
-        ])->assertStatus(422);
+            'order_id' => $bulkOutboundOrder3->id,
+        ])->assertStatus(400)
+        ->assertExactJson([
+           'message' => '请填写正确的箱子重量',
+            'code' => 400
+        ]);
+
+        $this->adminSignIn()->json('POST', 'admin/delivery-boxes', [
+            'box' => [
+                'id' => null,
+                'packing_material_id' => null,
+                'items' => [],
+                'weight' => 10,
+            ],
+            'order_id' => $bulkOutboundOrder3->id,
+        ])->assertStatus(400)
+        ->assertExactJson([
+            'message' => '请选择箱内商品',
+            'code' => 400
+        ]);
+
+        // 测试用户受限
+        $this->mockUserPanel([
+            'id' => 80000,
+            'username' => 'test_user',
+            'name' => 'test_user',
+            'email' => 'test_user@gmail.com',
+            'balance' => 0,
+            'credit' => 0,
+            'status' => 'disabled',
+        ]);
+
+        $this->adminSignIn()->json('POST', 'admin/delivery-boxes', [
+            'box' => [
+                'id' => null,
+                'packing_material_id' => null,
+                'items' => [
+                    [
+                        'commodity_id' => $bulkCommodity->id,
+                        'count' => 1,
+                    ]
+                ],
+            ],
+            'order_id' => $bulkOutboundOrder3->id
+        ])->assertStatus(400)
+        ->assertExactJson([
+           'message' => '该用户还有欠费账单，无法分箱',
+            'code' => 400
+        ]);
+
+        // 测试订单不存在
+        $this->adminSignIn()->json('POST', 'admin/delivery-boxes', [
+            'box' => [
+                'id' => null,
+                'packing_material_id' => null,
+                'items' => [
+                    [
+                        'commodity_id' => $bulkCommodity->id,
+                        'count' => 1,
+                    ]
+                ],
+            ],
+            'order_id' => $bulkOutboundOrder3->id + 1
+        ])->assertStatus(400)
+        ->assertExactJson([
+           'message' => '订单不存在',
+            'code' => 400
+        ]);
     }
 
     public function testBoxGetLabel()

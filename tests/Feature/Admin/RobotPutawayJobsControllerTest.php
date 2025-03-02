@@ -370,6 +370,8 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
         // 已上架数据
         $onShelfEntry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
+            'entry_type' => InboundOrder::TYPE_FULL,
+            'load_type' => InboundOrder::LOAD_TYPE_FLOOR,
         ]);
         $onShelfEntryBox = factory(InboundOrderBox::class)->create([
             'entry_id' => $onShelfEntry->id,
@@ -384,7 +386,9 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
         $entry = factory(InboundOrder::class)->create([
             'user_id' => $userId,
             'warehouse_id' => 1,
-            'container_standard' => '20GP'
+            'container_standard' => '20GP',
+            'entry_type' => InboundOrder::TYPE_FULL,
+            'load_type' => InboundOrder::LOAD_TYPE_FLOOR,
         ]);
         $entryBox = factory(InboundOrderBox::class)->create([
             'entry_id' => $entry->id,
@@ -431,6 +435,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
                 'source_type' => InboundOrderStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
                 'container_standard' => $entry->container_standard,
                 'has_live_unloading_charge' => $entry->has_live_unloading_charge,
+                'loadType' => InboundOrder::LOAD_TYPE_PALLET,
                 'commodities' => [
                     // 分两次清点同一商品，放在不同料箱
                     [
@@ -471,6 +476,9 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
         // 超长box_id
         $stocktakeItem = InboundOrderStocktakeItem::first();
         $this->assertEquals(2000, mb_strlen($stocktakeItem->box_id));
+
+        // 装载类型是否修改成功
+        $this->assertEquals(InboundOrder::LOAD_TYPE_PALLET, $entry->refresh()->load_type);
     }
     /**
      * 创建机器人上架清点任务 - 拆分清点密集区储位成功

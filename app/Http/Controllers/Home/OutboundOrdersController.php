@@ -204,7 +204,7 @@ class OutboundOrdersController extends BaseController
 
         $ordersQuery = $this->baseQuery
             ->with(['items', 'shipTo'])
-            ->orderBy('created_at', $createdAtOrder)
+            ->orderBy('outbound_orders.created_at', $createdAtOrder)
             ->orderBy('id', 'desc');
 
         $ordersQuery->when($isTransport, function ($query) use ($isTransport) {
@@ -235,14 +235,10 @@ class OutboundOrdersController extends BaseController
                 ->whereIn('SKU', $querySkus)
                 ->orWhereIn('barCode', $querySkus)
                 ->get();
-            $useIdIn = true;
-
             if ($commodities->isNotEmpty()) {
-                $idIn = array_merge(OutboundOrder::withTrashed()->whereIn('user_id', $commodities->pluck('user_id'))
-                    ->where('warehouse_id', $warehouseId)
-                    ->whereHas('hasManyItems', function ($query) use ($commodities) {
-                        $query->whereIn('commodity_id', $commodities->pluck('id'));
-                    })->pluck('id')->toArray(), $idIn);
+                $ordersQuery->join('order_items', 'outbound_orders.id', '=', 'order_items.orderable_id')
+                    ->select('outbound_orders.*')
+                    ->whereIn('order_items.commodity_id', $commodities->pluck('id'));
             }
         }
 
@@ -256,7 +252,7 @@ class OutboundOrdersController extends BaseController
         }
 
         if ($queryTrackingStatus) {
-            $ordersQuery->where('state', 'finished')
+            $ordersQuery->where('outbound_orders.state', 'finished')
                 ->where('delivery_info', $queryTrackingStatus);
         }
 
@@ -301,7 +297,6 @@ class OutboundOrdersController extends BaseController
 
         if ($queryContactName) {
             $useIdIn = true;
-
             $idIn = array_merge(OutboundOrder::withTrashed()->where('user_id', $this->user->id)->whereHas('shipTo', function ($query) use ($queryContactName) {
                 $query->where('contact_name', $queryContactName);
             })->pluck('id')->toArray(), $idIn);
@@ -317,17 +312,17 @@ class OutboundOrdersController extends BaseController
                     throw new LogicException('查询时间范围不能超过三个月');
                 }
             }
-            $ordersQuery->whereBetween('created_at', [$from, $to]);
+            $ordersQuery->whereBetween('outbound_orders.created_at', [$from, $to]);
         }
 
         if ($currentState == 'confirmed') {
             $ordersQuery->confirmed();
         } else {
             if ($currentState == 'deleted') {
-                $ordersQuery->withTrashed()->whereNotNull('deleted_at');
+                $ordersQuery->withTrashed()->whereNotNull('outbound_orders.deleted_at');
             } else {
                 if ($currentState) {
-                    $ordersQuery->where('state', $currentState);
+                    $ordersQuery->where('outbound_orders.state', $currentState);
                 } else {
                     $ordersQuery->withTrashed();
                 }
@@ -380,7 +375,7 @@ class OutboundOrdersController extends BaseController
             if (!$queryDateRange && !$removeTime) {
                 $to = \now()->endOfDay();
                 $from = $to->copy()->addMonths(-3)->startOfDay();
-                $ordersQuery->whereBetween('created_at', [$from, $to]);
+                $ordersQuery->whereBetween('outbound_orders.created_at', [$from, $to]);
             }
             $user = Auth::user();
             $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
