@@ -237,9 +237,12 @@ class OutboundOrdersController extends BaseController
                 ->orWhereIn('barCode', $querySkus)
                 ->get();
             if ($commodities->isNotEmpty()) {
-                $ordersQuery->join('order_items', 'outbound_orders.id', '=', 'order_items.orderable_id')
-                    ->select('outbound_orders.*')
-                    ->whereIn('order_items.commodity_id', $commodities->pluck('id'));
+                $ordersQuery->whereExists(function ($query) use ($commodities) {
+                    $query->select(DB::raw(1))
+                        ->from('order_items')
+                        ->whereColumn('outbound_orders.id', 'order_items.orderable_id')
+                        ->whereIn('order_items.commodity_id', $commodities->pluck('id'));
+                });
             }
         }
 
