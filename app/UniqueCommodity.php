@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
+ * App\UniqueCommodity
+ *
  * @property integer $id
  * @property String $SKU
  * @property String $barCode
@@ -21,6 +23,30 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property String $platformSKUs
  * @property String $platformBarCodes
  * @property String $deleted_at
+ * @property string|null $declareEnglishName
+ * @property string|null $declareChineseName
+ * @property string|null $description
+ * @property string|null $declareValue
+ * @property string|null $platformSKU
+ * @property string|null $hsCode
+ * @property string|null $provenance
+ * @property bool|null $hasBattery
+ * @property string|null $state
+ * @property string|null $image
+ * @property string|null $url
+ * @property int|null $category_id
+ * @property int|null $sorting_count
+ * @property int|null $deprecated_storage_count
+ * @property int|null $user_id
+ * @property int|null $lower_than
+ * @property int|null $return_scan
+ * @property string|null $shopify_id
+ * @property string|null $merged_at
+ * @property int|null $merged_commodity_id
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
  */
 class UniqueCommodity extends AppModel implements Auditable
 {

@@ -6,7 +6,12 @@ use DB;
 use OwenIt\Auditing\Models\Audit as BaseAudit;
 
 /**
+ * App\Audit
+ *
  * @property User|AdminUser|null $user
+ * @property-read \Illuminate\Database\Eloquent\Model|\Eloquent $auditable
+ * @property-read mixed $new_values
+ * @property-read mixed $old_values
  */
 class Audit extends BaseAudit
 {

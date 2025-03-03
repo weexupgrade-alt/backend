@@ -15,7 +15,7 @@ return [
         'target_client_id' => 'b6817d656d6cd7777cacc44fa4990625',                           // 对应 temu 的 app_key
         'app_secret' => 'e3548ba6ed9b6a37848cf1c1975e21add85aa924',                         // 加签密钥
         'cache_expire' => 600,                                                              // 缓存时间(针对于商品信息)
-        'environment_value_enum' => ['local', 'develop', 'grey']
+        'environment_value_enum' => ['local', 'develop']
     ],
     'prod' => [
         'us' => [
@@ -70,17 +70,18 @@ return [
     ],
     'supported_bulk_shipping_channels' => [                                                         // 大宗三方上传支持的物流产品
         'IL1' => [
-           'UPS Ground',
-           'UPS Next Day Air Early',
-           'UPS Next Day Air',
-           'UPS 2nd Day Air',
-           'UPS 3 Day Select',
-           'UPS Surepost',
-           'UPS Next Day Saver',
-           'FedEx',
-           'FedEx Ground',
-           'FedEx Ground Economy',
-           'USPS Ground Advantage'
+            'UPS Ground',
+            'UPS Next Day Air Early',
+            'UPS Next Day Air',
+            'UPS 2nd Day Air',
+            'UPS 3 Day Select',
+            'UPS Surepost',
+            'UPS Next Day Saver',
+            'FedEx',
+            'FedEx Ground',
+            'FedEx Ground Economy',
+            'USPS Ground Advantage',
+            'UPS Next Day Air Saver'
         ],
         'CA1' => [
             'UPS Ground',
@@ -93,7 +94,8 @@ return [
             'FedEx',
             'FedEx Ground',
             'FedEx Ground Economy',
-            'USPS Ground Advantage'
+            'USPS Ground Advantage',
+            'UPS Next Day Air Saver'
         ],
         'NC1' => [
             'UPS Ground',
@@ -106,7 +108,8 @@ return [
             'FedEx',
             'FedEx Ground',
             'FedEx Ground Economy',
-            'USPS Ground Advantage'
+            'USPS Ground Advantage',
+            'UPS Next Day Air Saver'
         ],
         'TX1' => [
             'UPS Ground',
@@ -119,7 +122,8 @@ return [
             'FedEx',
             'FedEx Ground',
             'FedEx Ground Economy',
-            'USPS Ground Advantage'
+            'USPS Ground Advantage',
+            'UPS Next Day Air Saver'
         ],
     ],
     'supported_warehouses' => [

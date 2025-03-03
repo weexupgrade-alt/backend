@@ -3,6 +3,7 @@
 namespace App\Services\Charge\Manager;
 
 use App\Helper;
+use App\Jobs\Charge\CompareChargeJob;
 use App\ReturnPlanEntryError;
 use App\Services\Charge\ChargeItem;
 use App\Services\UserPanel\UserPanelService;
@@ -36,7 +37,9 @@ class ReturnPlanEntryErrorManager extends ChargeManager
         $extraParam = [
             'changes_count' => $this->chargeable->count,
             'discards_count' => $this->chargeable->count,
-            'photos_count' => empty($this->chargeable->images) ? 0 : count($this->chargeable->images)
+            'photos_count' => empty($this->chargeable->images) ? 0 : count($this->chargeable->images),
+            'chargeable_id' => $this->chargeable->id,
+            'chargeable_class' => get_class($this->chargeable),
         ];
         return $service->getChargePackages(
             self::PACKAGE_NAME_ERROR_ITEMS,
@@ -50,7 +53,7 @@ class ReturnPlanEntryErrorManager extends ChargeManager
     }
     public function doChargeSuccess()
     {
-        $this->comparePriceTables();
+        CompareChargeJob::dispatch($this->chargeable)->onQueue('compare-charge');
     }
 
     public function executeChargeAtOnce($force = false)

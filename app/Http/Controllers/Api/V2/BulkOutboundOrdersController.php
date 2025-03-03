@@ -22,10 +22,10 @@ class BulkOutboundOrdersController extends ApiController
     {
         $this->middleware(function ($request, $next) {
             $this->baseQuery = BulkOutboundOrder::with([
-                'deliveries.items.commodity',
-                'deliveries.boxes.items.commodity',
-                'deliveries.boxes.packingMaterial',
-                'deliveries.shipTo'
+                'items.commodity',
+                'boxes.items.commodity',
+                'boxes.packingMaterial',
+                'shipTo'
             ])->where('user_id', \auth()->id());
             return $next($request);
         });
@@ -68,6 +68,10 @@ class BulkOutboundOrdersController extends ApiController
 
         $data = $this->baseQuery->paginate($request->get('limit', 15));
 
+        foreach ($data as &$order) {
+            $order = $this->reverseDelivery($order);
+        }
+
         return response()->json($data->makeHidden(['price_table', 'user'])->makeVisible('order_price_table')->toArray());
     }
 
@@ -97,6 +101,7 @@ class BulkOutboundOrdersController extends ApiController
         if (!$order) {
             return response()->json(['message' => '找不到订单，请重新确认订单号'], 400);
         }
+        $order = $this->reverseDelivery($order);
         return response()->json($order->makeHidden(['price_table', 'user'])->makeVisible('order_price_table')->toArray());
     }
 
@@ -115,7 +120,7 @@ class BulkOutboundOrdersController extends ApiController
         }
 
         $box = OutboundOrderDeliveryBox::query()
-            ->whereHas('delivery.order', function ($query) {
+            ->whereHas('order', function ($query) {
                 $query->where('user_id', \auth()->id());
             })
             ->where('tracking_no', $tracking)
@@ -151,10 +156,10 @@ class BulkOutboundOrdersController extends ApiController
             $box->save();
         }
 
-        $delivery = $box->delivery;
+        $order = $box->order;
 
-        if (!$delivery) { /** @phpstan-ignore-line */
-            return response()->json(['message' => '找不到订单(Delivery)，请重新确认Tracking'], 400);
+        if (is_null($order)) {
+            return response()->json(['message' => '找不到订单，请重新确认Tracking'], 400);
         }
 
         if ($request->hasFile('packing_slip')) {
@@ -171,8 +176,8 @@ class BulkOutboundOrdersController extends ApiController
                 $type = 'image/' . $ext;
             }
             Helper::uploadOss($realPath, $fileKey, $type);
-            $delivery->packing_slip_url = $fileKey;
-            $delivery->save();
+            $order->packing_slip_url = $fileKey;
+            $order->save();
         }
 
         return response()->json();
@@ -225,7 +230,11 @@ class BulkOutboundOrdersController extends ApiController
                 $order->order_type = BulkOutboundOrder::sourceToType($order->source);
                 $order->save();
 
-                $order->createCustomerLabelOrderFromData($boxes, $packingSlip);
+                if (count($boxes) > 1) {
+                    throw new LogicException('只支持一个箱子');
+                }
+
+                $order->createCustomerLabelOrderFromData($boxes[0], $packingSlip);
                 $order->confirm();
 
                 $res = ["orderId" => $order->orderId];
@@ -283,7 +292,10 @@ class BulkOutboundOrdersController extends ApiController
                 $order->order_type = $type;
                 $order->save();
 
-                $order->createCustomerLabelOrderFromData($boxes, null, $formData);
+                if (count($boxes) > 1) {
+                    throw new LogicException('只支持一个箱子');
+                }
+                $order->createCustomerLabelOrderFromData($boxes[0], null, $formData ? $formData['reference_1'] : null);
                 $order->confirm();
 
                 $res = ["orderId" => $order->orderId];
@@ -334,7 +346,7 @@ class BulkOutboundOrdersController extends ApiController
                 $order->order_type = $type;
                 $order->save();
 
-                $order->createBillToThirdOrderFromData($deliveries);
+                $order->createBillToThirdOrderFromData($deliveries[0]['boxes'][0], $deliveries[0]['boxes']['formData']);
                 $order->confirm();
 
                 $res = ["orderId" => $order->orderId];
@@ -359,5 +371,42 @@ class BulkOutboundOrdersController extends ApiController
         }
 
         return $this->response();
+    }
+
+
+        /**
+     * 由于现在大宗订单去掉了 delivery 这一层
+     * 但是对外接口，响应又需要保持一致， 所以这里做一层中转
+     */
+    public function reverseDelivery(BulkOutboundOrder $order)
+    {
+        $deliveries = [
+            [
+                'id' => $order->id,
+                'warehouse_code' => $order->warehouse_code,
+                'reference_1' => $order->reference_1,
+                'reference_2' => $order->reference_2,
+                'third_part_order_id' => $order->third_part_order_id,
+                'packing_slip_url' => $order->packing_slip_url,
+                'bill_of_landing' => $order->bill_of_landing,
+                'sub_box_type' => $order->sub_box_type,
+                'ship_from' => $order->ship_from,
+                'ship_to' => $order->shipTo,
+                'custom_channel' => $order->custom_channel == 1,
+                'boxes' => $order->boxes->map(function ($box) use ($order) {
+                    // 增加一个 delivery_id 字段
+                    $box->delivery_id = $order->id;
+                    return $box;
+                }),
+                'items' => $order->items->map(function ($item) use ($order) {
+                    $item->delivery_id = $order->id; /** @phpstan-ignore-line */
+                    $item->load('commodity');
+                    return $item;
+                }),
+            ]
+        ];
+
+        $order->deliveries = $deliveries;  /** @phpstan-ignore-line */
+        return $order;
     }
 }

@@ -17,10 +17,7 @@ class CheckBuCommodityStatus
     public array $log = [];
     public array $sendLog = [];
     public $result = [];
-    private string $publishKey;
     private bool $isSendFeiShu = false;
-    // 查询订单数量过多，是否使用异步查询
-    private bool $async = false;
 
     public function __construct($commodityId)
     {
@@ -35,23 +32,6 @@ class CheckBuCommodityStatus
             "开始进行产品合并预检测业务冲突：SKU:{$this->commodity->SKU}，barCode：{$this->commodity->barCode}，产品ID：{$this->commodityId}",
             "开始查询时间：" . now()->format('Y-m-d H:i:s'),
         ];
-        // 初始化redis监听key
-        $this->publishKey = $this->commodityId . strval(random_int(10000, 99999));
-    }
-
-    public function setNotFeishu()
-    {
-        $this->isSendFeiShu = false;
-    }
-
-    public function setAsync(bool $async)
-    {
-        $this->async = $async;
-    }
-
-    public function getAsync()
-    {
-        return $this->async;
     }
 
     public function setLogPush($modelName, $modelId, $modelState): void
@@ -63,32 +43,13 @@ class CheckBuCommodityStatus
     public function checkAll()
     {
         $modelList = BaseData::getModelList();
-        if ($this->getAsync() === true) {
-            // 异步查询
-            $this->result = BaseData::asyncQueryData($modelList, $this->publishKey, $this->commodityId);
-        } else {
-            // 同步查询
-            $this->result = BaseData::queryData($modelList, $this->commodityId);
-        }
+        // 同步查询
+        $this->result = BaseData::queryData($modelList, $this->commodityId);
         // 清楚查询为空的数据
         foreach ($this->result as $modelName => $result) {
             if (count($result) == 0) {
                 unset($this->result[$modelName]);
             }
-        }
-        // 整理日志
-        $this->keepLog();
-        return count($this->result) != 0;
-    }
-
-    public function checkMultiple($modelList)
-    {
-        if ($this->getAsync() === true) {
-            // 异步查询
-            $this->result = BaseData::asyncQueryData($modelList, $this->publishKey, $this->commodityId);
-        } else {
-            // 同步查询
-            $this->result = BaseData::queryData($modelList, $this->commodityId);
         }
         // 整理日志
         $this->keepLog();

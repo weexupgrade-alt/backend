@@ -2,6 +2,7 @@
 
 namespace App\Services\Charge\Manager;
 
+use App\Jobs\Charge\CompareChargeJob;
 use App\ReturnOrder;
 use App\Services\Charge\ChargeItem;
 use App\Services\UserPanel\UserPanelService;
@@ -34,6 +35,10 @@ class ReturnOrderManager extends ChargeManager
 
     public function chargeItemsAtOnceUserPanel()
     {
+        if ($this->chargeable->isUserDefinedChannelOrder()) {
+            // 自选渠道不计算
+            return collect();
+        }
         $service = app('user_panel');
 
         $length = $this->chargeable->length;
@@ -53,6 +58,8 @@ class ReturnOrderManager extends ChargeManager
             'height' => $height,
             'weight' => $weight,
             'total_volume' => $totalVolume,
+            'chargeable_id' => $this->chargeable->id,
+            'chargeable_class' => get_class($this->chargeable),
         ];
         $packageTable = $service->getChargePackages(
             self::PACKAGE_NAME_RETURN_ORDER,
@@ -64,17 +71,13 @@ class ReturnOrderManager extends ChargeManager
             $extraParam
         );
 
-        // 运费及依赖运费的燃油费
-        $packageTable[] = $this->getShippingCharge();
-        $packageTable[] = $this->getFuelCharge();
-
         return collect($packageTable)->filter(function ($item, $key) {
             return $item && $item->base() > 0;
         })->toArray();
     }
     public function doChargeSuccess()
     {
-        $this->comparePriceTables();
+        CompareChargeJob::dispatch($this->chargeable)->onQueue('compare-charge');
     }
 
     public function executeChargeAtOnce($force = false)

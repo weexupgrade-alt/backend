@@ -16,8 +16,32 @@ use Illuminate\Support\Facades\DB;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
+ * App\ReturnPlanEntryError
+ *
  * @property ReturnPlanEntry|null $entry
  * @property ReturnPlanEntryBox|null $entryBox
+ * @property int $id
+ * @property int|null $entry_id
+ * @property int|null $user_id
+ * @property string $state
+ * @property string $barcode
+ * @property int $count
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property string|null $new_barcode
+ * @property array|null $images
+ * @property string|null $tracking
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property string|null $claim_state
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\ChargeDetail[] $chargeDetails
+ * @property-read int|null $charge_details_count
+ * @property-read mixed $actions
+ * @property-read mixed $currency
+ * @property-read mixed $warehouse_id
+ * @property-read \App\WarehouseStorageBox|null $storageBox
+ * @property-read \App\User|null $user
  */
 class ReturnPlanEntryError extends Model implements Auditable
 {
@@ -246,9 +270,6 @@ class ReturnPlanEntryError extends Model implements Auditable
                     );
                 }
 
-                // 产品合并锁定期间不允许换标
-//                CommodityMergeBuCreatedObserver::isCommodityExits($newCommodity->id);
-
                 $this->state = static::STATE_WAITING_FOR_BARCODE_CHANGE;
                 $this->new_barcode = $newBarcode;
                 $this->save();
@@ -355,17 +376,9 @@ class ReturnPlanEntryError extends Model implements Auditable
     {
         parent::boot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
-        // 业务删除时，标明业务结束
-//        self::observe(CommodityMergeBuCreatedObserver::class);
         self::observe(UserDisableObserver::class);
 
         self::updated(function ($model) {
-            // 开始进行换标的时候，查看要换标的产品是否正在处于合并当中
-//            if ($model->state == ReturnPlanEntryError::STATE_WAITING_FOR_BARCODE_CHANGE) {
-                // 拿到对应换标的产品ID
-//                $bulkCommodity = Commodity::query()->where('barCode', $model->new_barcode)->first();
-//                CommodityMergeBuCreatedObserver::isCommodityExits($bulkCommodity->id);
-//            }
             // 在状态变动之后注册一个事件来进行一些相对于的控制
             // 监控下状态的变动
             event(new StateMachineAfterEvent($model, static::class, '', $model->state));

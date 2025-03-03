@@ -126,7 +126,7 @@ class ExcelReaderTest extends FeatureTestCase
         $response = $this->signIn($user)->json('POST', '/home/commodities/batch-create', [
             'file' => null
         ]);
-        $response->assertStatus(422);
+        $response->assertStatus(400);
         //断言返回的错误信息
         $resMessage = $response->json('message');
         $this->assertEquals('上传文件为空', $resMessage);
@@ -158,7 +158,10 @@ class ExcelReaderTest extends FeatureTestCase
         $response = $this->signIn($user)->json('POST', '/home/commodities/batch-create', [
             'file' => new UploadedFile(
                 'tests/Unit/Services/ExcelReader/resources/不正确的页面.xlsx',
-                '不正确的页面.xlsx'
+                '不正确的页面.xlsx',
+                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', // 显式指定 MIME 类型
+                null,
+                true
             )
         ]);
         $response->assertStatus(422);

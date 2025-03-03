@@ -10,12 +10,14 @@ use App\Models\TemuSkuMap;
 use App\Services\Temu\Tools\TemuTools;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Queue;
 use Tests\FeatureTestCase;
 
 class BulkOrdersControllerTest extends FeatureTestCase
 {
+    use RefreshDatabase;
     use WithFaker;
 
     private $userId;

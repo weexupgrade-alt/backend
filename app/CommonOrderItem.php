@@ -7,14 +7,15 @@ use App\Models\WarehouseStorageCommodityBacklog;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- *  订单 item 类
+ * 订单 item 类
  *  因为大宗订单的item: devliery_item 和 小包订单的 item: order_item
  *  有很多相似的逻辑，所以这里抽象出一个父类
  *  避免需要在各自的类里面去实现，造成代码冗余
  *  也是为真正合并阶段做准备
+ *
  * @property int $orderable_id
  * @property int $commodity_id
- * @property OutboundOrderDelivery|null $delivery
+ * @property Commodity $commodity
  */
 class CommonOrderItem extends Model
 {
@@ -32,7 +33,7 @@ class CommonOrderItem extends Model
 
     public function backlogs()
     {
-        $sourceId = $this instanceof OrderItem ? $this->orderable_id : $this->delivery->order_id;
+        $sourceId = $this->orderable_id;
         return WarehouseStorageCommodityBacklog::where([
             'source_id' => $sourceId,
             'commodity_id' => $this->commodity_id,
@@ -46,7 +47,6 @@ class CommonOrderItem extends Model
 
         self::saved(function (CommonOrderItem $model) {
             // 检测一下创建的订单，产品SKU barcode 字符数量是否正常
-            /** @phpstan-ignore-line */
             $commodity = $model->commodity;
             $sku = $commodity->SKU;
             $barcode = $commodity->barCode;

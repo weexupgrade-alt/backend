@@ -7,7 +7,30 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
+ * App\ReturnPlanEntryBoxItem
+ *
  * @property \App\Commodity $commodity
+ * @property int $id
+ * @property int $count
+ * @property int $commodity_id
+ * @property int $box_id
+ * @property int $mounted_count
+ * @property string|null $state
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read \App\ReturnPlanEntryBox $box
+ * @property-read \App\InboundOrder|null $entry
+ * @property-read mixed $bar_code
+ * @property-read mixed $declare_chinese_name
+ * @property-read mixed $declare_english_name
+ * @property-read mixed $declare_value
+ * @property-read mixed $is_first_entry
+ * @property-read mixed $is_in_order
+ * @property-read mixed $s_k_u
+ * @property-read mixed $weight
  */
 class ReturnPlanEntryBoxItem extends InboundOrderBoxItem implements Auditable
 {
@@ -30,6 +53,7 @@ class ReturnPlanEntryBoxItem extends InboundOrderBoxItem implements Auditable
         //记录当前请求的批次uuid到tags里，方便关联分析串联审计日志
         // 订单号, 请求批次uuid,操作人名称，操作人角色名
         return [
+            /** @phpstan-ignore-next-line */
             $this->box?->entry?->entryId,
             implode(',', Helper::getCurrentRequestUUidAndUserAndRoleName()),
         ];
@@ -58,8 +82,5 @@ class ReturnPlanEntryBoxItem extends InboundOrderBoxItem implements Auditable
     public static function boot()
     {
         parent::boot();
-
-        // 进行创建时，查看准备创建的业务内是否存在准备合并的产品
-//        self::observe(CommodityMergeBuCreatedObserver::class);
     }
 }

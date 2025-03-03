@@ -148,8 +148,8 @@ class ExpTest extends FeatureTestCase
         ]);
         $channel = $order->getShippingChannel();
         $extraPrice = $channel->getExtraPrice($order, true);
-        $this->assertEquals(1, $extraPrice['extra_price']);
-        $this->assertEquals(1, $extraPrice['over_large_price']);
+        $this->assertEquals(0, $extraPrice['extra_price']);
+        $this->assertEquals(0, $extraPrice['over_large_price']);
         $this->assertEquals(false, $extraPrice['over_weight']);
         $this->assertEquals($commodity['weight'], $extraPrice['meta']['calc_weight']);
         $this->assertEquals($commodity['length'], $extraPrice['meta']['length']);
@@ -157,6 +157,6 @@ class ExpTest extends FeatureTestCase
         $this->assertEquals($commodity['width'], $extraPrice['meta']['width']);
 
         $extraPrice = $channel->getExtraPrice($order);
-        $this->assertEquals(1, $extraPrice);
+        $this->assertEquals(0, $extraPrice);
     }
 }

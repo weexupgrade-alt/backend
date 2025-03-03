@@ -10,6 +10,24 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 use OwenIt\Auditing\Auditable as AuditableTrait;
 
+/**
+ * App\Models\RobotTote
+ *
+ * @property int $id
+ * @property string $tote_sn 料箱编号
+ * @property int $type_id 料箱类型ID
+ * @property int $warehouse_id 所属仓库编号
+ * @property bool $active 是否启用
+ * @property bool $occupied 是否被占用
+ * @property string|null $description 料箱描述
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Models\RobotToteBin[] $bins
+ * @property-read int|null $bins_count
+ */
 class RobotTote extends Model implements Auditable
 {
     use AuditableTrait;

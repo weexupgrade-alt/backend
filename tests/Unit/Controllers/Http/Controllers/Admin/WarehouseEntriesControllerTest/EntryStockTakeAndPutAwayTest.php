@@ -75,7 +75,7 @@ class EntryStockTakeAndPutAwayTest extends FeatureTestCase
                 'is_transport' => false,
             ]
         ]);
-        $response->assertStatus(422);
+        $response->assertStatus(400);
         $this->assertStringContainsString("当前头程已经开始清点，不可修改转运属性", $response->json('message'));
     }
 }

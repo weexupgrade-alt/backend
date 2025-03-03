@@ -247,6 +247,13 @@ return [
                 ],
             ],
             [
+                'key' => 'warehouse-commodities-inventory-lock-details',
+                'name' => '获得库存锁定详情',
+                'values' => [
+                    'admin.warehouse-commodities.inventory-lock-details'
+                ],
+            ],
+            [
                 'key' => 'warehouse-commodities-update-container',
                 'name' => '修改储位最大容量',
                 'values' => [
@@ -1654,53 +1661,5 @@ return [
                 ],
             ]
         ],
-    ],
-    [
-        'key' => 'commodity-merge-preprocess',
-        'name' => '产品合并预处理',
-        'children' => [
-            [
-                'key' => 'commodities-merge-preprocess-pending-commodities',
-                'name' => '待处理产品',
-                'values' => [
-                    'admin.commodities-merge-preprocess.pending-commodities',
-                ],
-            ],
-            [
-                'key' => 'commodities-merge-preprocess-commodity-plans',
-                'name' => '产品处理计划列表',
-                'values' => [
-                    'admin.commodities-merge-preprocess.commodity-plans',
-                ],
-            ],
-            [
-                'key' => 'commodities-merge-preprocess-commodity-plans-store',
-                'name' => '创建产品处理计划',
-                'values' => [
-                    'admin.commodities-merge-preprocess.commodity-plans.store',
-                ],
-            ],
-            [
-                'key' => 'commodities-merge-preprocess-commodity-plans-batch-confirm',
-                'name' => '批量确认产品处理计划',
-                'values' => [
-                    'admin.commodities-merge-preprocess.commodity-plans.batch-confirm',
-                ],
-            ],
-            [
-                'key' => 'commodities-merge-preprocess-commodity-plans-confirm',
-                'name' => '确认产品处理计划',
-                'values' => [
-                    'admin.commodities-merge-preprocess.commodity-plans.confirm',
-                ],
-            ],
-            [
-                'key' => 'commodities-merge-preprocess-commodity-plans-cancel',
-                'name' => '作废产品处理计划',
-                'values' => [
-                    'admin.commodities-merge-preprocess.commodity-plans.cancel',
-                ],
-            ]
-        ]
     ],
 ];

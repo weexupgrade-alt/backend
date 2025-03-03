@@ -17,7 +17,6 @@ use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Redis;
 
 class ChargeManager
 {
@@ -943,17 +942,51 @@ class ChargeManager
         return [];
     }
     /**
+     * 从用户面板获取价格表
+     * (后期可删除)
+     */
+    public function chargeItemsPeriodicallyUserPanel()
+    {
+        return [];
+    }
+    /**
+     * 从用户面板获取价格表
+     * (后期可删除)
+     */
+    public function chargeItemsMutipleUserPanel()
+    {
+        return [];
+    }
+    /**
      * 用于比较主服务和用户面板计算的两个价格表，判断是否有差异，并将结果推送飞书
      * (后期可删除)
      * @return string 错误信息
      */
     public function comparePriceTables()
     {
+        $chargeableClass = get_class($this->chargeable);
+        $origin = [];
+        $userPanel = [];
         try {
-            $origin = $this->chargeItemsAtOnce();
-            $userPanel = $this->chargeItemsAtOnceUserPanel();
+            if ($this->isAtOnce()) {
+                $origin = $this->chargeItemsAtOnce();
+                $userPanel = $this->chargeItemsAtOnceUserPanel();
+            }
+            if ($this->isPeriodically()) {
+                $origin = $this->chargeItemsPeriodically();
+                $userPanel = $this->chargeItemsPeriodicallyUserPanel();
+            }
+            if ($this->isMutiple()) {
+                $origin = $this->chargeItemsMutiple();
+                $userPanel = $this->chargeItemsMutipleUserPanel();
+            }
         } catch (\Throwable $th) {
-            Feishu::sendNotifyText('比较计算的价格表异常：' . $th->getMessage() . PHP_EOL . $th->getTraceAsString(), Feishu::LEVEL_ERROR, [Feishu::TAG_CHARGE]);
+            Feishu::sendNotifyText(
+                "比较计算的价格表异常：【{$chargeableClass}】{$this->chargeable->id}" . PHP_EOL . $th->getMessage() . PHP_EOL . $th->getTraceAsString(),
+                Feishu::LEVEL_ERROR,
+                [Feishu::TAG_CHARGE]
+            );
+            Helper::writeLog('compare_charge', $th->getMessage());
             return $th->getMessage();
         }
         $mapFunc = function ($item) {
@@ -967,7 +1000,6 @@ class ChargeManager
         $originSum = round(array_sum(data_get($originArr, '*.price', 0)), 2);
         $userPanelSum = round(array_sum(data_get($userPanelArr, '*.price', 0)), 2);
 
-        $chargeableClass = get_class($this->chargeable);
         $message = "【{$chargeableClass}】{$this->chargeable->id}计算总价:{$originSum}";
         if ($originSum != $userPanelSum) {
             $message = "主服务与用户面板计算价格表有误：【{$chargeableClass}】{$this->chargeable->id}" . PHP_EOL;
@@ -978,18 +1010,8 @@ class ChargeManager
             $message .= json_encode($userPanelArr, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) . PHP_EOL;
             $message .= '```' . PHP_EOL;
             Feishu::sendNotifyText($message, Feishu::LEVEL_WARN, [Feishu::TAG_CHARGE]);
-            return $message;
         }
-
-        $threshold = 5; // 校验成功累计数量推送消息的阈值
-        $redisKey = 'PRICE_TABLE_COMPARE_REDIS_KEY';
-        $redisData = Redis::get($redisKey) ?? '';
-        $redisData .= $message . PHP_EOL;
-        if (substr_count($redisData, PHP_EOL) >= $threshold) {
-            Feishu::sendNotifyText("主服务与用户面板计算价格表一致：" . PHP_EOL . $redisData, Feishu::LEVEL_INFO, [Feishu::TAG_CHARGE]);
-            $redisData = '';
-        }
-        Redis::set($redisKey, $redisData);
+        Helper::writeLog('compare_charge', $message);
         return $message;
     }
 }

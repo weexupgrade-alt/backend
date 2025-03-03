@@ -9,10 +9,18 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Auditable;
 
 /**
+ * App\Models\OutboundOrderDeliveryItemNewBarcode
+ *
  * @property int $item_id
  * @property string $new_barcode
  * @property int $count
  * @property string $new_barcode_image_url
+ * @property int $id
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
  */
 class OutboundOrderDeliveryItemNewBarcode extends Model implements \OwenIt\Auditing\Contracts\Auditable
 {
@@ -20,6 +28,7 @@ class OutboundOrderDeliveryItemNewBarcode extends Model implements \OwenIt\Audit
     use Auditable;
     use SoftDeletes;
 
+    protected $table = 'outbound_order_item_new_barcodes';
     protected $fillable = [
         'item_id',
         'new_barcode',

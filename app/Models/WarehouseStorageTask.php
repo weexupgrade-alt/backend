@@ -13,9 +13,6 @@ use App\InventoryLog;
 use App\MessageHelper;
 use App\OutboundOrder;
 use App\Services\BusinessEvents\BusinessEventsInventory;
-use App\Services\CommodityMerge\BaseData;
-use App\Services\CommodityMerge\MergeCommodity;
-use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
 use App\Services\Inventory\StorageManager\ShelvesManager;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\Services\Inventory\WarehouseManager;
@@ -35,9 +32,33 @@ use Illuminate\Support\Facades\Redis;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
+ * App\Models\WarehouseStorageTask
+ *
  * @property WarehouseStorageTaskLog $log
  * @property Commodity $commodity
  * @property int $user_id
+ * @property int $id
+ * @property string $status
+ * @property string $source_type
+ * @property int $source_id
+ * @property int $commodity_id
+ * @property int $warehouse_id
+ * @property int $count
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read Commodity|null $bulkCommodity
+ * @property-read mixed $actions
+ * @property-read mixed $area_can_stack
+ * @property-read mixed $area_must_rack
+ * @property-read bool $can_cancel
+ * @property-read mixed $from_container
+ * @property-read mixed $order_area
+ * @property-read mixed $target_barcode
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\StateMachineLog[] $stateLogs
+ * @property-read int|null $state_logs_count
  */
 class WarehouseStorageTask extends Model implements Auditable
 {
@@ -237,6 +258,17 @@ class WarehouseStorageTask extends Model implements Auditable
 
         $defaultState = static::STATUS_DRAFT;
         $this->createMachine($states, $defaultState, $events);
+    }
+
+    public function generateTags(): array
+    {
+        //记录当前请求的批次uuid到tags里，方便关联分析串联审计日志
+        // 商品SKU, 请求批次uuid,操作人名称，操作人角色名
+        return [
+            /** @phpstan-ignore-next-line */
+            $this->commodity?->SKU . '-' . $this->commodity?->user_id,
+            implode(',', Helper::getCurrentRequestUUidAndUserAndRoleName()),
+        ];
     }
 
     public function getActionsAttribute()
@@ -569,22 +601,6 @@ class WarehouseStorageTask extends Model implements Auditable
             }
             $fromContainer->tryRelease($releaseFrom);
         });
-
-        // 逻辑执行结束，尝试进行产品合并
-        $commodityIds = BaseData::getBuCommodityIds(self::class, $this->id);
-        // 查看产品合并表，找到有需要合并的产品来进行最终合并
-        CommodityPlan::query()
-            ->whereIn('from_commodity_id', $commodityIds)
-            ->whereIn('state', [CommodityPlan::STATE_PROCESSING, CommodityPlan::STATE_WAITING_FOR_BUSINESS_END])
-            ->get()
-            ->each(function ($item) use ($commodityIds) {
-                // 查看现在待处理的产品 有没有现在业务完成的。
-                $toCommodityId = $item->from_commodity_id;
-                if (in_array($toCommodityId, $commodityIds)) {
-                    $mergeManager = new MergeCommodity($item->id, $item);
-                    $mergeManager->merge();
-                }
-            });
     }
 
     /**
@@ -854,6 +870,8 @@ class WarehouseStorageTask extends Model implements Auditable
             $task->log()->create([
                 'meta' => [
                     'from_container_id' => $fromContainer->id,
+                    'from_storage_area' => $fromContainer->storage_area,
+                    'from_container_container_id' => $fromContainer->container_id,
                 ],
             ]);
             // 如果是跨区域转移(大宗/小包)，需要生成下架方案
@@ -1259,8 +1277,5 @@ class WarehouseStorageTask extends Model implements Auditable
     {
         parent::boot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
-
-        // 进行创建和删除时，查看准备创建的业务内是否存在准备合并的产品
-        self::observe(CommodityMergeBuCreatedObserver::class);
     }
 }

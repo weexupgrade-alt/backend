@@ -6,6 +6,21 @@ use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * App\UserBill
+ *
+ * @property int $id
+ * @property int $user_id
+ * @property int $order_id
+ * @property string $remark
+ * @property string $amount
+ * @property int $status
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property mixed|null $meta
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ */
 class UserBill extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;

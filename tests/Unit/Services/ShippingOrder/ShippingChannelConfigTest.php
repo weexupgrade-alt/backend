@@ -7,7 +7,6 @@ use App\Commodity;
 use App\Models\WarehouseShippingChannel;
 use App\OrderAddress;
 use App\OutboundOrder;
-use App\OutboundOrderDelivery;
 use App\ReturnOrder;
 use App\ShippingChannel;
 use App\User;
@@ -276,21 +275,21 @@ class ShippingChannelConfigTest extends \Tests\TestCase
                     ],
                     'residential_extra_price' => 2.2,
                 ],
-                'UPS_2_DAY_AIR' => [
-                    'time_slot' => [
-                        'start_at' => '2024-01-01 00:00:00',
-                        'end_at' => '2024-01-13 23:59:59',
-                    ],
-                    'busy_season_price' => [
-                        'large' => 0,
-                        'long_weight' => 0
-                    ],
-                    'residential_extra_time' => [
-                        'start_at' => '2022-10-31 00:00:00',
-                        'end_at' => '2023-01-15 23:59:59',
-                    ],
-                    'residential_extra_price' => 2.2,
-                ],
+                // 'UPS_2_DAY_AIR' => [
+                //     'time_slot' => [
+                //         'start_at' => '2024-01-01 00:00:00',
+                //         'end_at' => '2024-01-13 23:59:59',
+                //     ],
+                //     'busy_season_price' => [
+                //         'large' => 0,
+                //         'long_weight' => 0
+                //     ],
+                //     'residential_extra_time' => [
+                //         'start_at' => '2022-10-31 00:00:00',
+                //         'end_at' => '2023-01-15 23:59:59',
+                //     ],
+                //     'residential_extra_price' => 2.2,
+                // ],
                 'UPS_Mail_Innovations_Return' => [
                     'time_slot' => [
                         'start_at' => '2024-01-01 00:00:00',
@@ -699,15 +698,12 @@ class ShippingChannelConfigTest extends \Tests\TestCase
                 $bulkOrder = factory(BulkOutboundOrder::class)->create([
                     'user_id' => 80000,
                     'type' => BulkOutboundOrder::TYPE_TRANSFER,
-                ]);
-                $bulkOrderDelivery = factory(OutboundOrderDelivery::class)->create([
-                   'order_id' => $bulkOrder->id,
                     'shipping_channel_key' => $channelName,
                 ]);
 
                 $outbound->setShippingChannel($shippingChannel);
                 $returnOrder->setShippingChannel($shippingChannel);
-                $bulkOrderDelivery->setShippingChannel($shippingChannel);
+                $bulkOrder->setShippingChannel($shippingChannel);
 
                 // 获取chargeManager
                 $chargeManageList = collect();

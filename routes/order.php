@@ -31,6 +31,9 @@ Route::group(['middleware' => ['auth.guard:web', 'home'], 'namespace' => 'Home',
     // 分页拿取大宗订单箱子数据
     Route::get('outbound-orders/{id}/get-box-page-data', 'OutboundOrdersController@getBoxPageData')->name('home.outbound-orders.get-box-page-data');
 
+    // 三方订单， 批量上传箱唛
+    Route::patch('outbound-orders/batch-picking-slips', 'OutboundOrdersController@batchPickingSlips')->name('home.outbound-orders.batch-picking-slips');
+
     // show
     Route::resource('outbound-orders', 'OutboundOrdersController', ['as' => 'home']);
 
@@ -43,6 +46,7 @@ Route::group(['middleware' => ['auth.guard:web', 'home'], 'namespace' => 'Home',
     Route::post('outbound-order-deliveries/{id}/address-save', 'OutboundOrderDeliveriesController@addressSave')->name('home.outbound-order-delivery.address-save');
     Route::get('outbound-order-deliveries/{id}/batch-edit-tracking', 'OutboundOrderDeliveriesController@batchEditTracking')->name('home.outbound-order-deliveries.batch-edit-tracking');
     Route::patch('outbound-order-deliveries/{id}/batch-upload-tracking', 'OutboundOrderDeliveriesController@batchUploadTracking')->name('home.outbound-order-deliveries.batch-upload-tracking');
+
     Route::resource('outbound-order-deliveries', 'OutboundOrderDeliveriesController', ['as' => 'home']);
 
     Route::patch('outbound-order-delivery-boxes/batch-labels', 'OutboundOrderDeliveryBoxesController@batchLabels')->name('home.outbound-order-delivery-boxes.batch-labels');

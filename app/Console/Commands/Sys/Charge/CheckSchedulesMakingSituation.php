@@ -46,13 +46,9 @@ class CheckSchedulesMakingSituation extends Command
     {
         return [
             SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING => [
-                ScheduleServer::TYPE_COMMODITY_STORAGE
-            ],
-            SimpleRoughLock::TYPE_CHARGE_SCHEDULES_BULK_MAKING => [
+                ScheduleServer::TYPE_COMMODITY_STORAGE,
                 ScheduleServer::TYPE_RETURN_BULK_STORAGE_HISTORY,
                 ScheduleServer::TYPE_BULK_TRANSPORT_STORAGE_HISTORY,
-                //大小包合并，储位费合并到ScheduleServer::TYPE_COMMODITY_STORAGE
-                //ScheduleServer::TYPE_BULK_PUT_COMMODITY_BATCH,
             ],
         ];
     }
@@ -181,7 +177,7 @@ class CheckSchedulesMakingSituation extends Command
         }
         if ($unlockCount >= count($lockCheckTypes)) {
             \Artisan::queue("manuals:charge:check-charge-results  --symbol='" . $this->scheduleSymbol . "'")
-                ->delay(300);
+                ->delay(400);
         }
         //}}}
     }

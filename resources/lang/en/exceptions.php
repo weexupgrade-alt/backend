@@ -54,7 +54,7 @@ return [
     'shipping-channel-errors' => "Invalid shipping service option. Your order is being restricted from this option. \n :shipping-channel-errors",
 
     // 发货
-    'delivery-error' => 'Shipment Info :deliveryIndex : :message',
+    'label-error' => 'Order get label error, :message',
     'delivery-shipto-error' => 'Shipment info :index , address information reqiured',
     'delivery-items-error' => 'Shipment info :index , item information required',
     'country-code-error' => 'Invalid country code',

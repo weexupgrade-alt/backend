@@ -10,9 +10,27 @@ use Illuminate\Support\Facades\Auth;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
+ * App\InboundOrderBox
+ *
  * @property \Illuminate\Database\Eloquent\Collection|\App\InboundOrderBoxItem[]|null $items
  * @property \App\InboundOrder $entry
  * @package App
+ * @property int $id
+ * @property string $boxId
+ * @property int $entry_id
+ * @property string $state
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property int|null $order_id
+ * @property string $weight 重量
+ * @property string $length 长
+ * @property string $width 宽
+ * @property string $height 高
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read int|null $items_count
+ * @property-read \App\OutboundOrder|null $order
  */
 class InboundOrderBox extends Model implements Auditable
 {
@@ -53,6 +71,7 @@ class InboundOrderBox extends Model implements Auditable
         //记录当前请求的批次uuid到tags里，方便关联分析串联审计日志
         // ASN编码, 请求批次uuid,操作人名称，操作人角色名
         return [
+            /** @phpstan-ignore-next-line */
             $this->entry?->entryId,
             implode(',', Helper::getCurrentRequestUUidAndUserAndRoleName()),
         ];

@@ -45,7 +45,7 @@ use Tymon\JWTAuth\Contracts\JWTSubject;
  * @property int|null $discounts_submitter_id
  * @property string|null $discounts_submit_at
  * @property int|null $discounts_reviewer_id
- * @property string|null $discounts_review_at
+ * @property string|\Carbon\Carbon|null $discounts_review_at
  * @property string|null $api_token
  * @property bool $can_use_bulk_service
  * @property bool $confirmed_bulk_clause
@@ -99,66 +99,7 @@ use Tymon\JWTAuth\Contracts\JWTSubject;
  * @property-read int|null $statements_count
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\InboundOrder[] $warehouseEntries
  * @property-read int|null $warehouse_entries_count
- * @method static \Illuminate\Database\Eloquent\Builder|User canAssignUser($admin_id)
- * @method static \Illuminate\Database\Eloquent\Builder|User newModelQuery()
- * @method static \Illuminate\Database\Eloquent\Builder|User newQuery()
- * @method static \Illuminate\Database\Eloquent\Builder|User query()
- * @method static \Illuminate\Database\Eloquent\Builder|User whereAddress($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User whereAdminUserId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User whereApiToken($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User whereAwsAccessKeyId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User whereAwsSecretAccessKey($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User whereBalance($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User whereBalanceLowerThan($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User whereCanClaim($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User whereCanUseBulkService($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User whereCanUseCheckRepair($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User whereCanUseDirectOrder($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User whereCanUseReturnPlan($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User whereCanUseTruckService($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User whereCertificateImage($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User whereCertificateNo($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User whereCertified($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User whereCompany($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User whereConfirmedBulkClause($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User whereConfirmedClause($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User whereCreatedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User whereCredit($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User whereDefaultWarehouse($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User whereDiscounts($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User whereDiscountsReviewAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User whereDiscountsReviewState($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User whereDiscountsReviewerId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User whereDiscountsSubmitAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User whereDiscountsSubmitterId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User whereEmail($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User whereEmailVerify($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User whereEmailVerifyToken($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User whereErpAccessToken($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User whereErpAccountId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User whereErpName($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User whereId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User whereInReviewDiscounts($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User whereLastLoggedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User whereMerchantId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User whereMobile($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User whereMobileCountryCode($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User whereName($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User wherePassword($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User wherePhone($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User whereRecommendRewardStatus($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User whereRecommendUserId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User whereRememberToken($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User whereSecondLevelAdminId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User whereShippingInsurance($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User whereState($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User whereStateComment($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User whereSupportTickets($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User whereUpdatedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User whereUserType($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User whereUsername($value)
- * @method static \Illuminate\Notifications\RoutesNotifications|User notify($value)
- * @mixin \Eloquent
+ * @property \Illuminate\Support\Carbon|null $deleted_at
  */
 class User extends AuthenticatableUser implements RoleUserContract, Auditable, JWTSubject
 {
@@ -194,6 +135,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     public const ERP_YARBO = 'yarbo';
     public const ERP_WDT = 'WDT';
     public const ERP_NATUREHIKE = 'NATUREHIKE';
+    public const ERP_JIJIA = 'jijiaERP';
 
     protected $userFromUserpanel;
 
@@ -427,6 +369,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
             static::ERP_YARBO,
             static::ERP_WDT,
             static::ERP_NATUREHIKE,
+            static::ERP_JIJIA,
         ];
 
         // 用户自建ERP
@@ -452,6 +395,25 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     public static function isERPSupported($name)
     {
         return in_array($name, static::supportERP());
+    }
+
+    /**
+     * 判断 V3 接口客户 ID 是否支持指定的 ERP 名称
+     *
+     * @param int $userId
+     * @param string $erpName
+     * @return bool
+     */
+    public static function isUserERP(int $userId, string $erpName): bool
+    {
+        return match ($userId) {
+            80000 => in_array($erpName, [
+                'Other',
+                'Other1',
+                User::ERP_DIANXIAOMI
+            ], true),
+            default => false,
+        };
     }
 
     public static function overwriteState($id, $state)
@@ -520,6 +482,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     public function getJWTCustomClaims()
     {
         return [
+            /** @psalm-suppress UndefinedThisPropertyFetch */
             'employee_token' => $this->employee_token ?: null
         ];
     }

@@ -13,6 +13,11 @@ use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Requests\Admin\OrderItem\PutAwayShelvesRequest;
+use App\Http\Requests\Admin\ReturnPlanEntryController\DestroyRequest;
+use App\Http\Requests\Admin\ReturnPlanEntryController\ListRequest;
+use App\Http\Requests\Admin\ReturnPlanEntryController\PrintLabelRequest;
+use App\Http\Requests\Admin\ReturnPlanEntryController\SearchBoxRequest;
+use App\Http\Requests\Admin\ReturnPlanEntryController\ShowBoxRequest;
 use App\InboundOrderStocktake;
 use App\InboundOrderStocktakeItem;
 use App\InventoryLog;
@@ -45,7 +50,7 @@ class ReturnPlanEntriesController extends BaseController
      * @throws LogicException
      * @throws ValidationException
      */
-    public function list(Request $request)
+    public function list(ListRequest $request)
     {
         $this->validate($request, [
             'queryUserId' => [
@@ -176,22 +181,13 @@ class ReturnPlanEntriesController extends BaseController
         return $this->response($orders);
     }
 
-    public function search(Request $request)
+    public function search(SearchBoxRequest $request)
     {
         // 扫描进来的原始Tracking
         $query1 = $request->input('query1');
         // 使用tracking规范自动调整的Tracking
         $query2 = $request->input('query2');
         $query3 = $request->input('query3');
-
-        if (strlen($query1) < 1 || strlen($query2) < 1) {
-            return $this->response([], 'tracking不能为空', 422);
-        }
-        //$query1长度大于34的时候$query3必填
-        if (strlen($query1) >= 34 && strlen($query3) < 1) {
-            return $this->response([], 'query3不能为空', 422);
-        }
-
         $box = ReturnPlanEntryBox::with([
             'entry',
             'items.commodity'
@@ -635,7 +631,7 @@ class ReturnPlanEntriesController extends BaseController
         return $this->response($res);
     }
 
-    public function showBox($boxId)
+    public function showBox($boxId, ShowBoxRequest $request)
     {
         $box = ReturnPlanEntryBox::query()
             ->with('items.commodity')
@@ -648,7 +644,7 @@ class ReturnPlanEntriesController extends BaseController
         return $this->response($box);
     }
 
-    public function destroy($id)
+    public function destroy($id, DestroyRequest $request)
     {
         $entry = ReturnPlanEntry::query()->find($id);
 
@@ -667,7 +663,7 @@ class ReturnPlanEntriesController extends BaseController
         }
     }
 
-    public function printLabel($id, $type)
+    public function printLabel($id, $type, PrintLabelRequest $request)
     {
         $imageUrls = [];
         if ($type == 1) {

@@ -195,7 +195,13 @@ class CommoditiesControllerTest extends FeatureTestCase
         $excel = $this->makeExcel($header, $data);
         $this->signIn($this->user)->postJson(
             route('home.commodities.batch-store'),
-            ['file' => new UploadedFile($excel, 'test.xlsx')]
+            ['file' => new UploadedFile(
+                $excel,
+                'test.xlsx',
+                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', // 显式指定 MIME 类型
+                null,
+                true // 测试模式下允许异常
+            )]
         )->assertStatus(200);
     }
 
@@ -227,7 +233,15 @@ class CommoditiesControllerTest extends FeatureTestCase
         $excel = $this->makeExcel($header, $data);
         $this->signIn($this->user)->postJson(
             route('home.commodities.batch-store'),
-            ['file' => new UploadedFile($excel, 'test.xlsx')]
+            [
+                'file' => new UploadedFile(
+                    $excel,
+                    'test.xlsx',
+                    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', // 显式指定 MIME 类型
+                    null,
+                    true
+                )
+            ]
         )
             ->assertStatus(422)
             //message 上传文件格式不正确，实际填写上传页为空，请检查

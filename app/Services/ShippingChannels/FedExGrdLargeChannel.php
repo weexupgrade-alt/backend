@@ -5,12 +5,15 @@ namespace App\Services\ShippingChannels;
 use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\OutboundOrder;
-use App\OutboundOrderDelivery;
+use App\RangeMatcher;
 use App\ShippingChannel;
 use App\ShippingOrderInterface;
+use App\Traits\ShippingChannelComparator;
 
 class FedExGrdLargeChannel extends ShippingChannel
 {
+    use ShippingChannelComparator;
+
     protected $attributes;
 
     public function applyConfig(array $attributes): void
@@ -42,9 +45,9 @@ class FedExGrdLargeChannel extends ShippingChannel
      * 默认允许，子类可根据具体渠道需求重写
      * @return bool
      */
-    public function canChangeAddress(OutboundOrderDelivery $delivery): bool
+    public function canChangeAddress(OutboundOrder $order): bool
     {
-        foreach ($delivery->boxes as $box) {
+        foreach ($order->boxes as $box) {
             if ($box->label_image_url) {
                 return false;
             }
@@ -95,31 +98,38 @@ class FedExGrdLargeChannel extends ShippingChannel
         $length = $order->getLength();
         $width = $order->getWidth();
         $height = $order->getHeight();
-        /** @param ShippingChannel $channel */
-        $channel = $order->getShippingChannel();
+
         // 用于计算渠道额外的价格时需要使用到的额外条件
-        $extraParams = [
-            'totalVolume' => $order->totalVolume(),
-            'shippingZone' => $channel->getShippingZoneFromOrder($order), // 区域在计算运费时已经计算过
-        ];
-
-        $OVER_LONG_PRICE = 7.5; // 超长附加费
-        $OVER_WEIGHT_PRICE = 9.5; // 超重附加费
-        $OVER_LARGE_PRICE = 0; // 超大件附加费
-
-        // 不同区域对应不同的超大件附加费
-        if (!isset($extraParams['shippingZone'])) {
+        try {
+            $shippingZone = $this->getShippingZoneFromOrder($order);
+            if (!$shippingZone) {
+                throw new \App\Exceptions\LogicException('缺少邮编分区参数');
+            }
+        } catch (\Throwable $th) {
             throw new \App\Exceptions\LogicException('缺少邮编分区参数');
         }
-        $shippingZone = $extraParams['shippingZone'];
-        if ($shippingZone == 2 || $shippingZone == 3 || $shippingZone == 4) {
-            $OVER_LARGE_PRICE = 46;
-        } elseif ($shippingZone == 5 || $shippingZone == 6) {
-            $OVER_LARGE_PRICE = 50;
-        } elseif ($shippingZone == 7 || $shippingZone == 8) {
-            $OVER_LARGE_PRICE = 55;
-        } else {
-            throw new \App\Exceptions\LogicException('获取超大附加费时未识别到邮编分区');
+
+        // 超长附加费
+        $OVER_LONG_PRICE = [
+            '2-4' => 6,
+            '5-6' => 6.5,
+            '7-8' => 7
+        ];
+        // 超重附加费
+        $OVER_WEIGHT_PRICE = [
+            '2-4' => 8.5,
+            '5-6' => 9,
+            '7-8' => 9.5
+        ];
+        // 超大件附加费
+        $OVER_LARGE_PRICE = [
+            '2-4' => 75,
+            '5-6' => 85,
+            '7-8' => 90
+        ];
+
+        if ($shippingZone < 2 || $shippingZone > 8) {
+            throw new \App\Exceptions\LogicException('获取附加费时未识别到邮编分区');
         }
 
         // 几个附加费，初始化为0
@@ -134,9 +144,10 @@ class FedExGrdLargeChannel extends ShippingChannel
 
         $calcLength = $length + ($width + $height) * 2;
 
-        $overlength = $calcLength > 330 && $calcLength < 419;
+        $overlength = $calcLength > 330 && $calcLength <= 407;
         $overlength2 = $calcLength >= 266 && $calcLength <= 330;
         // 90lb = 40500g
+        // 加收超大件附加费的包裹，计费重不足 40500G，按照 40500G 计算
         $overlengthWeight = ($overlength || $lengthArr[0] > 243) ? 40500 : 0;
 
         $calcWeight = max($weight, $overlengthWeight);
@@ -145,17 +156,41 @@ class FedExGrdLargeChannel extends ShippingChannel
 
         // 超长附加费
         if (($lengthArr[0] >= 121 && $lengthArr[0] <= 243) || $lengthArr[1] > 76 || $overlength2) {
-            $priceList['over_long_price'] = $OVER_LONG_PRICE;
+            foreach ($OVER_LONG_PRICE as $range => $overLongPrice) {
+                $mather = new RangeMatcher($range);
+                if ($mather->matching($shippingZone)) {
+                    $priceList['over_long_price'] = $overLongPrice;
+                    break;
+                }
+            }
+            // 触发超长附加费的包裹，计费重不足18450G,按照18450G计算
+            $minimumWeight = 18450;
+            if ($calcWeight < $minimumWeight) {
+                $calcWeight         = $minimumWeight;
+                $overlengthWeight   = $minimumWeight;
+            }
         }
 
         // 超重附加费
         if ($overWeight) {
-            $priceList['over_weight_price'] = $OVER_WEIGHT_PRICE;
+            foreach ($OVER_WEIGHT_PRICE as $range => $overWeightPrice) {
+                $mather = new RangeMatcher($range);
+                if ($mather->matching($shippingZone)) {
+                    $priceList['over_weight_price'] = $overWeightPrice;
+                    break;
+                }
+            }
         }
 
         // 超大件附加费；
         if ($overlength || $lengthArr[0] > 243) {
-            $priceList['over_large_price'] = $OVER_LARGE_PRICE;
+            foreach ($OVER_LARGE_PRICE as $range => $overLargePrice) {
+                $mather = new RangeMatcher($range);
+                if ($mather->matching($shippingZone)) {
+                    $priceList['over_large_price'] = $overLargePrice;
+                    break;
+                }
+            }
         }
 
         // 取得 $priceList 里的最大值，同时把不是最大值的置为 0
@@ -184,5 +219,174 @@ class FedExGrdLargeChannel extends ShippingChannel
         }
 
         return $price;
+    }
+
+    /**
+     * __call专用 用于并行策略 后期会删除 20250226 gzy
+     */
+    public function getMaxInWeightAndVolumeWeight($weight, $length, $width, $height): float
+    {
+        // 手动调用父类方法并执行拦截器逻辑
+        return $this->__call('getMaxInWeightAndVolumeWeight', [$weight, $length, $width, $height]);
+    }
+
+    /**
+     * __call专用 用于并行策略 后期会删除 20250226 gzy
+     */
+    public function getZoneShippingPrice($zone, $weight)
+    {
+        return $this->__call('getZoneShippingPrice', [$zone, $weight]);
+    }
+
+    /**
+     * __call专用 用于并行策略 后期会删除 20250226 gzy
+     */
+    public function getExtraPriceWithRemote($order)
+    {
+        return $this->__call('getExtraPriceWithRemote', [$order]);
+    }
+
+    /**
+     * __call专用 用于并行策略 后期会删除 20250226 gzy
+     */
+    public function getProvinceExtraPrice(ShippingOrderInterface $order)
+    {
+        return $this->__call('getProvinceExtraPrice', [$order]);
+    }
+
+    /**
+     * __call专用 用于并行策略 后期会删除 20250226 gzy
+     */
+    public function getRemoteExtraPrice(ShippingOrderInterface $order)
+    {
+        return $this->__call('getRemoteExtraPrice', [$order]);
+    }
+
+    /**
+     * __call专用 用于并行策略 后期会删除 20250226 gzy
+     */
+    public function getShippingPrice(ShippingOrderInterface $order)
+    {
+        return $this->__call('getShippingPrice', [$order]);
+    }
+
+    /**
+     * __call专用 用于并行策略 后期会删除 20250226 gzy
+     */
+    public function getWarehouseId($postalCode, $countryCode)
+    {
+        return $this->__call('getWarehouseId', [$postalCode, $countryCode]);
+    }
+
+    /**
+     * __call专用 用于并行策略 后期会删除 20250226 gzy
+     */
+    public function getShippingZoneFromOrder(ShippingOrderInterface $order)
+    {
+        return $this->__call('getShippingZoneFromOrder', [$order]);
+    }
+
+    /**
+     * __call专用 用于并行策略 后期会删除 20250226 gzy
+     */
+    public function shippingWeight(ShippingOrderInterface $order, $unit = 'lb')
+    {
+        return $this->__call('shippingWeight', [$order, $unit]);
+    }
+
+    /**
+     * __call专用 用于并行策略 后期会删除 20250226 gzy
+     */
+    public function overLongWeight(ShippingOrderInterface $order, $unit = 'lb')
+    {
+        return $this->__call('overLongWeight', [$order, $unit]);
+    }
+
+    /**
+     * __call专用 用于并行策略 后期会删除 20250226 gzy
+     */
+    public function orderWeight(ShippingOrderInterface $order, $unit = 'lb')
+    {
+        return $this->__call('orderWeight', [$order, $unit]);
+    }
+
+    /**
+     * __call专用 用于并行策略 后期会删除 20250226 gzy
+     */
+    public function volumeWeight(ShippingOrderInterface $order, $unit = 'lb')
+    {
+        return $this->__call('volumeWeight', [$order, $unit]);
+    }
+
+    /**
+     * __call专用 用于并行策略 后期会删除 20250226 gzy
+     */
+    public function getNoZoneShippingPrice($weight, $tableType = 'price_table')
+    {
+        return $this->__call('getNoZoneShippingPrice', [$weight, $tableType]);
+    }
+
+    /**
+     * __call专用 用于并行策略 后期会删除 20250226 gzy
+     */
+    public function getRemoteExtraZoneOfPostalCode($shipToPostalCode)
+    {
+        return $this->__call('getRemoteExtraZoneOfPostalCode', [$shipToPostalCode]);
+    }
+
+    /**
+     * __call专用 用于并行策略 后期会删除 20250226 gzy
+     */
+    public function getZoneOfPostalCode($shipToPostalCode, $warehouseId = null)
+    {
+        return $this->__call('getZoneOfPostalCode', [$shipToPostalCode, $warehouseId]);
+    }
+
+    /**
+     * __call专用 用于并行策略 后期会删除 20250226 gzy
+     */
+    public function getZoneOfCountryCode($queryCountryCode, $warehouseId = null)
+    {
+        return $this->__call('getZoneOfCountryCode', [$queryCountryCode, $warehouseId]);
+    }
+
+    /**
+     * __call专用 用于并行策略 后期会删除 20250226 gzy
+     */
+    public function getRemoteExtraZoneTable()
+    {
+        return $this->__call('getRemoteExtraZoneTable', []);
+    }
+
+    /**
+     * __call专用 用于并行策略 后期会删除 20250226 gzy
+     */
+    public function getZoneTable($warehouseId = null)
+    {
+        return $this->__call('getZoneTable', [$warehouseId]);
+    }
+
+    /**
+     * __call专用 用于并行策略 后期会删除 20250226 gzy
+     */
+    public function getPriceTable($tableType = 'price_table')
+    {
+        return $this->__call('getPriceTable', [$tableType]);
+    }
+
+    /**
+     * __call专用 用于并行策略 后期会删除 20250226 gzy
+     */
+    public function getApiClassInstance(ShippingOrderInterface $order)
+    {
+        return $this->__call('getApiClassInstance', [$order]);
+    }
+
+    /**
+     * __call专用 用于并行策略 后期会删除 20250226 gzy
+     */
+    public function getVolumeWeight($length, $width, $height)
+    {
+        return $this->__call('getVolumeWeight', [$length, $width, $height]);
     }
 }

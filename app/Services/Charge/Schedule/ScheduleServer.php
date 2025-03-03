@@ -12,8 +12,8 @@ use Carbon\Carbon;
 abstract class ScheduleServer
 {
     public const TYPE_COMMODITY_STORAGE = 'commodity_storage';
-    public const TYPE_RETURN_BULK_STORAGE_HISTORY = 'return_bulk_storage_history';
-    public const TYPE_BULK_TRANSPORT_STORAGE_HISTORY = 'bulk_transport_storage_history';
+    public const TYPE_RETURN_BULK_STORAGE_HISTORY = 'return_storage_history';
+    public const TYPE_BULK_TRANSPORT_STORAGE_HISTORY = 'transport_storage_history';
     //CONST TYPE_BULK_STORAGE_BOX_ITEM = 'bulk_storage_box_item';
     public const TYPE_BULK_PUT_COMMODITY_BATCH = 'bulk_put_commodity_batch';
 

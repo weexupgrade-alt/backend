@@ -8,6 +8,32 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * App\OrderAddress
+ *
+ * @property int $id
+ * @property string|null $country
+ * @property string|null $contact_name
+ * @property string|null $phone
+ * @property string|null $fax
+ * @property string|null $email
+ * @property string|null $company_name
+ * @property string|null $street1
+ * @property string|null $street2
+ * @property string|null $street3
+ * @property string|null $city
+ * @property string|null $state
+ * @property string|null $postal_code
+ * @property int $orderable_id
+ * @property string $orderable_type
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property int $is_residence 是否是住宅地址
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read Model|\Eloquent $order
+ */
 class OrderAddress extends Model implements Auditable
 {
     use HasSnowflakePrimary;
@@ -36,8 +62,10 @@ class OrderAddress extends Model implements Auditable
         //记录当前请求的批次uuid到tags里，方便关联分析串联审计日志
         // 订单号, 请求批次uuid,操作人名称，操作人角色名
         if (get_class($this->order) == OutboundOrderDelivery::class) {
+            /** @phpstan-ignore-next-line */
             $identifier = $this->order?->order?->orderId;
         } else {
+            /** @phpstan-ignore-next-line */
             $identifier = $this->order?->orderId;
         }
         return [
@@ -98,6 +126,9 @@ class OrderAddress extends Model implements Auditable
     }
 
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\MorphTo
+     */
     public function order()
     {
         return $this->morphTo('orderable');
@@ -135,7 +166,9 @@ class OrderAddress extends Model implements Auditable
             $model->state = OrderAddress::fullStateToAbbr($state);
 
             $country = trim($model->country);
-            if (!$country && $model->orderable_type == OutboundOrder::class) {
+            $order = $model->order;
+
+            if (!$country && $model->orderable_type == OutboundOrder::class && $order->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER) {
                 throw new LogicException("Country required.");
             }
 

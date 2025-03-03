@@ -2,13 +2,19 @@
 
 namespace App\Http\Controllers\Traits;
 
+use App\Commodity;
 use App\Http\Requests\Traits\PrintAction\PrintRequest;
+use Illuminate\Http\JsonResponse;
+use Milon\Barcode\Facades\DNS1DFacade;
 
 trait PrintAction
 {
     /**
-     * 对于出库单来说，只有虚拟仓订单 才会调用这里
-     * 是否有其他业务（如产品）用到这个 trait ，暂不太明确
+     * @desc 打印产品标签(单个|批量) - 无backendTask任务
+     *  对于出库单来说，只有虚拟仓订单 才会调用这里
+     *  是否有其他业务（如产品）用到这个 trait ，暂不太明确
+     * @param  PrintRequest  $request
+     * @return JsonResponse
      */
     public function print(PrintRequest $request)
     {
@@ -77,8 +83,11 @@ trait PrintAction
                 break;
         }
 
-        $resources = $this->getResourceQuery()->whereIn('id', $ids)->get();
+        $resources = $this->getResourceQuery()
+            ->whereIn('id', $ids)
+            ->get()
+            ->each(fn(Commodity $resource) => $resource->dns1 = DNS1DFacade::getBarcodePNG($resource->printBarCode(), "C128B", 1, 50));  /** @phpstan-ignore-line */
 
-        return view('home.commodities.print', compact('resources', 'itemWidth', 'itemHeight', 'nums', 'ids', 'style', 'pageWidth', 'colNum', 'rowNum'));
+        return $this->response(['data' => $resources, 'meta' => ['nums' => $nums, 'ids' => $ids, 'style' => $style, 'colNum' => $colNum, 'rowNum' => $rowNum, 'itemWidth' => $itemWidth, 'itemHeight' => $itemHeight, 'pageWidth' => $pageWidth]]);
     }
 }

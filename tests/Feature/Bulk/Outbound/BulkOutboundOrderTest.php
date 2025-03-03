@@ -13,9 +13,7 @@ use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodes;
 use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodesTimeout;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\OrderItem;
-use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
-use App\OutboundOrderDeliveryItem;
 use App\PackingMaterial;
 use App\User;
 use App\Warehouse;
@@ -100,19 +98,14 @@ class BulkOutboundOrderTest extends FeatureTestCase
             'warehouse_id' => $order->warehouse->id,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
-
-        $delivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $order->id,
-        ]);
         factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $delivery->id,
+            'order_id' => $order->id,
             'label_image_url' => 'http://www.baidu.com',
         ]);
-        factory(OutboundOrderDeliveryItem::class)->create([
-            'delivery_id' => $delivery->id,
+        $order->items()->save(new OrderItem([
             'commodity_id' => $bulk->id,
             'count' => 1,
-        ]);
+        ]));
 
         \Queue::fake();
         $order->tryLockItems();
@@ -186,14 +179,10 @@ class BulkOutboundOrderTest extends FeatureTestCase
             'warehouse_id' => 1,
             'user_id' => $this->user->id,
         ]);
-        $delivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $order,
-        ]);
-        factory(OutboundOrderDeliveryItem::class)->create([
-            'delivery_id' => $delivery->id,
+        $order->items()->save(new OrderItem([
             'commodity_id' => $bulk->id,
             'count' => 1,
-        ]);
+        ]));
         $order->confirm();
 
         // confirm 会触发到 to_lock_and_sort 方法，状态为： STATE_ACCOUNTING_INVENTORY
@@ -263,21 +252,17 @@ class BulkOutboundOrderTest extends FeatureTestCase
             'is_transport' => true,
             'warehouse_id' => 1,
             'user_id' => $this->user->id,
-        ]);
-        $delivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $order,
             'custom_channel' => 1,
         ]);
 
         factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $delivery->id,
+            'order_id' => $order,
         ]);
 
-        factory(OutboundOrderDeliveryItem::class)->create([
-            'delivery_id' => $delivery->id,
+        $order->items()->save(new OrderItem([
             'commodity_id' => $bulk->id,
             'count' => 1,
-        ]);
+        ]));
 
         $storageBox = factory(WarehouseStorageBox::class)->create([
             'container_id' => $container,
@@ -408,23 +393,18 @@ class BulkOutboundOrderTest extends FeatureTestCase
             'is_transport' => true,
             'warehouse_id' => 1,
             'user_id' => $this->user->id,
-        ]);
-        $delivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $order,
             'custom_channel' => 1,
+            'packing_slip_url' => 'sfds',
         ]);
-        $delivery->packing_slip_url = 'sfds';
-        $delivery->save();
 
         factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $delivery->id,
+            'order_id' => $order->id,
         ]);
 
-        factory(OutboundOrderDeliveryItem::class)->create([
-            'delivery_id' => $delivery->id,
+        $order->items()->save(new OrderItem([
             'commodity_id' => $bulk->id,
             'count' => 2,
-        ]);
+        ]));
 
         $boxes = [];
         $items = [];
@@ -586,21 +566,17 @@ class BulkOutboundOrderTest extends FeatureTestCase
             'is_transport' => false,
             'warehouse_id' => 1,
             'user_id' => $this->user->id,
-        ]);
-        $delivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $order,
             'custom_channel' => 1,
         ]);
 
         factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $delivery->id,
+             'order_id' => $order,
         ]);
 
-        factory(OutboundOrderDeliveryItem::class)->create([
-            'delivery_id' => $delivery->id,
+        $order->items()->save(new OrderItem([
             'commodity_id' => $bulk->id,
             'count' => 1,
-        ]);
+        ]));
 
         $storageBox = factory(WarehouseStorageBox::class)->create([
             'container_id' => $container,
@@ -675,12 +651,32 @@ class BulkOutboundOrderTest extends FeatureTestCase
         $response->assertStatus(200);
 
         // 断言拣货单内容
-        $response->assertSee($order->orderId);
-        $response->assertSee($bulk->barCode);
-        $response->assertSee('流通区');
-        $response->assertSee($container->join_container_id);
-        $response->assertSee('1');
-        $response->assertSee('100');
+        $response->assertJson([
+            'data' => [
+                'order' => [
+                    'id' => $order->id,
+                    'orderId' => $order->orderId,
+                ],
+                'commodities' => null,
+                'pickLists' => [
+                    $container->id => [
+                        'count' => 1,
+                        'total_mounted_count' => 100,
+                        'commodity' => [
+                            'barCode' => $bulk->barCode,
+                        ],
+                        'container' => [
+                            'storage_area' => $container->storage_area,
+                            'join_container_id' => $container->join_container_id
+                        ]
+                    ]
+                ],
+                'is_transport' => false
+            ],
+            'meta' => [],
+            'message' => '操作成功',
+            'code' => 200
+        ]);
 
         // 出库
         $order->refresh();

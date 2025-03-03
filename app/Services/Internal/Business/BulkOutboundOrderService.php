@@ -67,7 +67,11 @@ class BulkOutboundOrderService
         $order->ref_no = $data['ref_no'];
         $order->save();
 
-        $order->createCustomerLabelOrderFromData($boxes, null, $deliveries);
+        if (count($boxes) > 1){
+            throw new LogicException('只支持一个箱子');
+        }
+        $reference_1 = $deliveries ? $deliveries['reference_1'] : null;
+        $order->createCustomerLabelOrderFromData($boxes[0], null, $reference_1);
         return $order;
     }
 }

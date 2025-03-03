@@ -29,10 +29,8 @@ use App\Models\WarehouseStorageTaskLog;
 use App\Models\WarehouseStorageTransferLogs;
 use App\OrderAddress;
 use App\OrderItem;
-use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
 use App\OutboundOrderDeliveryBoxItem;
-use App\OutboundOrderDeliveryItem;
 use App\OutboundOrderDeliveryTempBox;
 use App\OutboundOrderDeliveryTempItem;
 use App\PackingMaterial;
@@ -81,11 +79,9 @@ class AddModelSafeDeletes extends UnitTestCase
             WarehouseStorageTransferLogs::class,
 
             ChargeOrder::class,
-            OutboundOrderDelivery::class,
             OutboundOrderDeliveryBoxItem::class,
             OutboundOrderDeliveryBox::class,
             OutboundOrderDeliveryItemNewBarcode::class,
-            OutboundOrderDeliveryItem::class,
             OutboundOrderDeliveryTempBox::class,
             OutboundOrderDeliveryTempItem::class,
             OrderAddress::class,

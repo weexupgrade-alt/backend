@@ -5,18 +5,9 @@ namespace Tests\Feature\Service\Async;
 use App\BackendTask;
 use App\BulkOutboundOrder;
 use App\Commodity;
-use App\Models\WarehouseShippingChannel;
-use App\OrderAddress;
 use App\OutboundOrder;
-use App\OutboundOrderDelivery;
-use App\Services\AsyncTask\ExcelReader\Manager\Client\Outbound\OutboundOrderBillToThirdExcelReader;
-use App\Services\AsyncTask\ExcelReader\Manager\Client\Outbound\OutboundOrderCustomerLabelExcelReader;
-use App\Services\AsyncTask\ExcelReader\Manager\Client\Outbound\OutboundOrdersExcelReader;
 use App\Services\AsyncTask\ExcelReader\Manager\Client\Outbound\OutboundOrderTransferExcelReader;
-use App\Services\AsyncTask\ExcelReader\Service\Client\Outbound\OutboundOrderBillToThirdReader;
-use App\Services\AsyncTask\ExcelReader\Service\Client\Outbound\OutboundOrderCustomerLabelReader;
 use App\Services\AsyncTask\ExcelReader\Service\Client\Outbound\OutboundOrderTransferReader;
-use App\ShippingChannel;
 use App\User;
 use App\Warehouse;
 use Database\Seeders\TestingSeeder;
@@ -117,11 +108,10 @@ class OutboundOrderTransferReaderTest extends FeatureTestCase
         $this->assertEquals(BulkOutboundOrder::TYPE_TRANSFER, $outboundOrder->order_type);
         $this->assertEquals($this->userId, $outboundOrder->user_id);
         // 断言发货单
-        $outboundOrderDelivery = OutboundOrderDelivery::query()->latest()->first();
-        $this->assertNotNull($outboundOrderDelivery);
-        $this->assertEquals($warehouse->code, $outboundOrderDelivery->warehouse_code);
-        $this->assertEquals('1111111', $outboundOrderDelivery->reference_1);
-        $this->assertNull($outboundOrderDelivery->third_part_order_id);
+        $this->assertNotNull($outboundOrder);
+        $this->assertEquals($warehouse->code, $outboundOrder->warehouse_code);
+        $this->assertEquals('1111111', $outboundOrder->reference_1);
+        $this->assertNull($outboundOrder->third_part_order_id);
     }
 
     /**

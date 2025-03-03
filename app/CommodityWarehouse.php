@@ -7,11 +7,20 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
+ * App\CommodityWarehouse
+ *
  * @property int $total_mounted_count
  * @property string $storage_area
  * @property int $warehouse_id
  * @property int $commodity_id
  * @property Commodity $commodity
+ * @property int $id
+ * @property int $sorting_count 对应仓库下的总锁定库存数
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
  */
 class CommodityWarehouse extends AppModel implements Auditable
 {

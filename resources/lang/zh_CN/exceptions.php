@@ -54,7 +54,7 @@ return [
     'shipping-channel-errors' => "物流渠道限制：\n :shipping-channel-errors",
 
     // 发货
-    'delivery-error' => '发货信息 :deliveryIndex 中的 :message',
+    'label-error' => '订单获取label失败， :message',
     'delivery-shipto-error' => '发货信息 :index 未填写表单信息',
     'delivery-items-error' => '发货信息 :index 未填写表单信息',
     'country-code-error' => '国家代码不正确',

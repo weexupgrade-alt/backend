@@ -7,6 +7,7 @@ use App\CommodityChangeLog;
 use App\CommodityWarehouse;
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\Http\Requests\Admin\CommoditiesController\UpdateRequest;
 use App\Http\Requests\Traits\AdminCommoditiesController\IndexRequest;
 use App\Http\Requests\Traits\AdminCommoditiesController\ShowRequest;
 use App\Jobs\Temu\SkuInfoChangePush;
@@ -266,33 +267,11 @@ trait AdminCommoditiesController
         return $this->response($commodity);
     }
 
-    public function update($id, Request $request)
+    public function update($id, UpdateRequest $request)
     {
         $commodity = Commodity::query()->find($id);
-        $rules = Commodity::$rules;
 
-        $ignoreIds = [$commodity->id];
-//        if ($commodity->unique_commodity_id) {
-//            $ignoreIds = Commodity::query()
-//            ->where('unique_commodity_id', $commodity->unique_commodity_id)
-//            ->pluck('id')
-//            ->toArray();
-//        }
-
-        // 添加唯一性校验(不包括自己，不包括 unique_commodity_id 相同的情况)
-        $commodityTable = (new Commodity())->getTable();
-        $rules['SKU'][] = Rule::unique($commodityTable)
-            ->where(function (QueryBuilder $query) use ($ignoreIds) {
-                return $query->whereNotIn('id', $ignoreIds);
-            })
-            ->whereNull('deleted_at');
-
-        $rules['barCode'][] = Rule::unique($commodityTable)
-            ->where(function (QueryBuilder $query) use ($ignoreIds) {
-                return $query->whereNotIn('id', $ignoreIds);
-            })
-            ->whereNull('deleted_at');
-
+        $rules = Commodity::$rules; // 历史长度小于5的仍然可以提交 保留该逻辑 ，如果系统中所有的 SKU 和条码都是 5 位以上，可以删除该逻辑 msg：gzy
         // 兼容历史数据，历史长度小于5的仍然可以提交
         if (strlen($commodity->barCode) < 5) {
             $rules['barCode'] = array_diff($rules['barCode'], ['min:5']);

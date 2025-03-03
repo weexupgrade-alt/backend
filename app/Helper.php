@@ -2,6 +2,7 @@
 
 namespace App;
 
+use App\Exceptions\ApiV3Exception;
 use App\Exceptions\LogicException;
 use App\Services\Notify\Feishu;
 use Exception;
@@ -222,7 +223,7 @@ class Helper
             return $aliyunImg;
         } catch (\Exception $e) {
             Helper::writeLog('oss-upload-images-error', $e->getMessage());
-            throw new LogicException($e->getMessage());
+            throw new ApiV3Exception($e->getMessage());
         }
     }
 
@@ -465,6 +466,9 @@ class Helper
 
     public static function getBase64Extension($base64)
     {
+        if (strpos($base64, 'data:') === 0) {
+            $base64 = substr($base64, strpos($base64, ',') + 1);
+        }
         $prefix = strtoupper(substr($base64, 0, 5));
         switch ($prefix) {
             case "IVBOR":
@@ -488,6 +492,12 @@ class Helper
             case "MQOWM":
             case "77U/M":
                 return "srt";
+            case "UESDB":
+            case "UEsDB":
+                return "xlsx";
+            case "TVFtZ":
+            case "TVFTZ":
+                return "xls";
             default:
                 return '';
         }
@@ -819,5 +829,20 @@ class Helper
             $tagsRequests = config($uuidRequestUuidKey);
         }
         return $tagsRequests;
+    }
+
+    /**
+     * 获取体积重量
+     * @param mixed $volume
+     * @param mixed $volumeWeightParameter
+     * @return float|null
+     */
+    public static function getVolumeWeight($volume, $volumeWeightParameter)
+    {
+        if (is_null($volumeWeightParameter)) {
+            return null;
+        }
+
+        return round($volume / $volumeWeightParameter, 2) * 1000;
     }
 }

@@ -53,54 +53,49 @@ class BulkOrderTransferManager extends BulkOutboundOrderManager
     {
         $service = app('user_panel');
 
-        $shippingChannelKey = '';
-        $isCustomChannel = false;
-        $isTruckChannel = false;
-        $postalCode =  '';
-        $countryCode =  '';
         $isTransport = $this->chargeable->canTransport();
         $trayCount = $this->getTrayCount();
         $boxes = [];
         $changesCount = 0;
         $packingMaterialCharge = 0;
+        $baseShippingCharge = 0;
 
-        foreach ($this->chargeable->deliveries as $del) { // 批量转运只有一个 delivery
-            $shippingChannelKey = $del->shipping_channel_key;
-            $isCustomChannel = $del->custom_channel == 1;
-            $isTruckChannel = $del->isTruckChannel();
-            $postalCode = $del->shipTo()->postal_code ?? '';
-            $countryCode = $del->shipTo()->country ?? '';
+        $shippingChannelKey = $this->chargeable->shipping_channel_key;
+        $isCustomChannel = $this->chargeable->isCustomChannel();
+        $isTruckChannel = $this->chargeable->isTruckChannel();
+        $postalCode = $this->chargeable->shipToAddress()->postal_code ?? '';
+        $countryCode = $this->chargeable->shipToAddress()->country ?? '';
 
-            $channel = $del->getShippingChannel();
+        $channel = $this->chargeable->getShippingChannel();
+
+        foreach ($this->chargeable->boxes as $box) {
+            if ($box->packingMaterial) {
+                $packingMaterialCharge += $box->packingMaterial->charge;
+            }
+            $baseShippingCharge += $box->base_shipping_charge;
+
+            $itemsCount = 0;
+            foreach ($box->items as $item) {
+                if ($item->newBarcodes) {
+                    foreach ($item->newBarcodes as $newBarcode) {
+                        $changesCount += $newBarcode->count;
+                    }
+                }
+                $itemsCount++;
+            }
             if (!$channel) {
                 continue;
             }
-
-            foreach ($del->boxes as $box) {
-                if ($box->packingMaterial) {
-                    $packingMaterialCharge += $box->packingMaterial->charge;
-                }
-
-                $itemsCount = 0;
-                foreach ($box->items as $item) {
-                    if ($item->newBarcodes) {
-                        foreach ($item->newBarcodes as $newBarcode) {
-                            $changesCount += $newBarcode->count;
-                        }
-                    }
-                    $itemsCount++;
-                }
-                // 参照 app/Services/Charge/Manager/BulkOutboundOrderManager.php#L152
-                $adapter = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $channel);
-                $boxes[] = [
-                    'length' => $adapter->length,
-                    'width' => $adapter->width,
-                    'height' => $adapter->height,
-                    'weight' => $adapter->weight,
-                    'total_volume' => $adapter->total_volume,
-                    'items_count' => $itemsCount
-                ];
-            }
+            // 参照 app/Services/Charge/Manager/BulkOutboundOrderManager.php#L152
+            $adapter = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $channel);
+            $boxes[] = [
+                'length' => $adapter->length,
+                'width' => $adapter->width,
+                'height' => $adapter->height,
+                'weight' => $adapter->weight,
+                'total_volume' => $adapter->total_volume,
+                'items_count' => $itemsCount
+            ];
         }
 
         // 计费需要计算的额外参数
@@ -112,10 +107,13 @@ class BulkOrderTransferManager extends BulkOutboundOrderManager
             'is_truck_channel' => $isTruckChannel,
             'is_transport' => $isTransport,
             'tray_count' => $trayCount,
-            'boxes_count' => count($boxes),
+            'boxes_count' => $this->chargeable->boxes->count(),
             'changes_count' => $changesCount,
             'packing_material_charge' => $packingMaterialCharge,
+            'base_shipping_charge' => $baseShippingCharge,
             'boxes' => $boxes,
+            'chargeable_id' => $this->chargeable->id,
+            'chargeable_class' => get_class($this->chargeable),
         ];
         $packageTable = $service->getChargePackages(
             self::PACKAGE_NAME_TRANSFER,
@@ -127,10 +125,6 @@ class BulkOrderTransferManager extends BulkOutboundOrderManager
             $extraParam
         );
 
-        // 运费、偏远地址附加费
-        $packageTable[] = $this->getShippingCharge();
-        $packageTable[] = $this->getRemotePrice();
-
         return collect($packageTable)->filter(function ($item, $key) {
             return $item && $item->base() > 0;
         })->toArray();
@@ -139,11 +133,11 @@ class BulkOrderTransferManager extends BulkOutboundOrderManager
     public function getHandleCharge()
     {
         $chargeMoney = Helper::getCurrencyData([
-            Warehouse::CURRENCY_USD => 4,
+            Warehouse::CURRENCY_USD => 3,
             Warehouse::CURRENCY_CAD => 6,
         ], $this->chargeable->currency);
 
-        $charge = $chargeMoney * $this->chargeable->deliveryBoxes()->count();
+        $charge = $chargeMoney * $this->chargeable->boxes->count();
 
         //卡板（托盘）的处理费
         $perTrayCharge = Helper::getCurrencyData([
@@ -165,31 +159,25 @@ class BulkOrderTransferManager extends BulkOutboundOrderManager
         $charge = 0;
         $trayCount = $this->chargeable->meta['tray_count'] ?? 0; // 托盘数量
 
-        foreach ($this->chargeable->deliveries as $delivery) {
-            if ($delivery->custom_channel == 1) {
-                if ($delivery->isTruckChannel()) { // 渠道为卡车，按每个托盘 $20 收取自提费
-                    $chargeMoney = Helper::getCurrencyData([
-                        Warehouse::CURRENCY_USD => 20,
-                        Warehouse::CURRENCY_CAD => 20,
-                    ], $this->chargeable->currency);
-                    $charge += $chargeMoney * $trayCount;
-                } else {
-                    $chargeMoney = Helper::getCurrencyData([
-                        Warehouse::CURRENCY_USD => 2,
-                        Warehouse::CURRENCY_CAD => 3,
-                    ], $this->chargeable->currency);
+        if ($this->chargeable->custom_channel == 1) {
+            if ($this->chargeable->isTruckChannel()) { // 渠道为卡车，按每个托盘 $20 收取自提费
+                $chargeMoney = Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => 20,
+                    Warehouse::CURRENCY_CAD => 20,
+                ], $this->chargeable->currency);
+                $charge += $chargeMoney * $trayCount;
+            } else {
+                $chargeMoney = Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => 2,
+                    Warehouse::CURRENCY_CAD => 3,
+                ], $this->chargeable->currency);
 
-                    $charge += $chargeMoney * $delivery->boxes->count();
-                }
+                $charge += $chargeMoney * $this->chargeable->boxes->count();
             }
         }
 
-        return new ChargeItem(static::getChargeName('CHARGE_NAME_PICKUP_SELF'), $charge, [
-            'discount' => [
-                'value' => $this->chargeable->getPickupSelfChargeDiscount(),
-                'operator' => "*"
-            ]
-        ]);
+        return new ChargeItem(static::getChargeName('CHARGE_NAME_PICKUP_SELF'), $charge, ['discount' => ['value' => $this->chargeable->getPickupSelfChargeDiscount(),
+            'operator' => "*"]]);
     }
 
     public function getCategoryCharge()
@@ -202,7 +190,7 @@ class BulkOrderTransferManager extends BulkOutboundOrderManager
         // 品类数小于gateCount不计费
         $gateCount = 2;
 
-        foreach ($this->chargeable->deliveryBoxes() as $box) {
+        foreach ($this->chargeable->boxes as $box) {
             if ($box->items->count() <= $gateCount) {
                 continue;
             }

@@ -11,8 +11,33 @@ use Illuminate\Support\Facades\Cache;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
+ * App\Models\WarehouseStorageRobotTask
+ *
  * @property WarehouseStorageTaskLog $log
  * @property Commodity $commodity
+ * @property int $id
+ * @property string $status
+ * @property string $source_type
+ * @property int $source_id
+ * @property int $commodity_id
+ * @property int $warehouse_id
+ * @property int $count
+ * @property int $user_id
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read Commodity|null $bulkCommodity
+ * @property-read mixed $actions
+ * @property-read mixed $area_can_stack
+ * @property-read mixed $area_must_rack
+ * @property-read bool $can_cancel
+ * @property-read mixed $from_container
+ * @property-read mixed $order_area
+ * @property-read mixed $target_barcode
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\StateMachineLog[] $stateLogs
+ * @property-read int|null $state_logs_count
  */
 class WarehouseStorageRobotTask extends WarehouseStorageTask implements Auditable
 {

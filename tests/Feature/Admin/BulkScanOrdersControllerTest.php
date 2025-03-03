@@ -5,7 +5,6 @@ namespace Tests\Feature\Admin;
 use App\BulkOutboundOrder;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
-use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -38,11 +37,8 @@ class BulkScanOrdersControllerTest extends FeatureTestCase
             'warehouse_id' => 1,
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
-        $delivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $order->id,
-        ]);
         factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $delivery->id,
+            'order_id' => $order->id,
         ]);
         $order->changeState(BulkOutboundOrder::STATE_SORTED);
         // 拣货作业

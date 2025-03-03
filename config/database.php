@@ -18,8 +18,23 @@ return [
     'master_slave_connection' => [
         //是否开启主从读写分离
         'enabled' => env('DB_MASTER_SLAVE_ENABLED', false),
+        //是否开启请求主从读写分离
+        'request_get_enabled' => env('DB_MASTER_SLAVE_REQUEST_GET_ENABLED', false),
         //主从读写分离使用的DB配置
-        'default' => env('DB_MASTER_SLAVE_CONNECTION', 'pgsql-master-slave')
+        'default' => env('DB_MASTER_SLAVE_CONNECTION', 'pgsql-master-slave'),
+        //主从读数据负载均衡
+        'read_db_load_balancer' => [
+            //开关
+            'enabled' => env('READ_DB_LOAD_BALANCER_ENABLED', false),
+            //算法，支持：weighted_random（加权随机），smooth_weighted（平滑加权轮询），consistent_hash（一致性哈希）
+            'type' => env('READ_DB_LOAD_BALANCER_TYPE', 'weighted_random'), // 负载均衡类型
+
+            //服务器，host暂只支持read和write，代表读切换到read（从库）和write（主库）
+            'servers' => [
+                ['host' => 'read', 'weight' => 8],
+                ['host' => 'write', 'weight' => 2],
+            ],
+        ],
     ],
 
     /*

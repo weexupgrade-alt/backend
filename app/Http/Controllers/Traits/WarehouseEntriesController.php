@@ -5,6 +5,10 @@ namespace App\Http\Controllers\Traits;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\Http\Requests\Home\WarehouseEntriesController\ChangeStateRequest;
+use App\Http\Requests\Home\WarehouseEntriesController\StoreRequest;
+use App\Http\Requests\Home\WarehouseEntriesController\UpdateBeforeShippingRequest;
+use App\Http\Requests\Home\WarehouseEntriesController\UpdateRequest;
 use App\Http\Requests\Traits\WarehouseEntriesController\IndexRequest;
 use App\Http\Requests\Traits\WarehouseEntriesController\PrintRequest;
 use App\Http\Requests\Traits\WarehouseEntriesController\ShowRequest;
@@ -12,6 +16,7 @@ use App\InboundOrder;
 use App\InboundOrderBox;
 use App\InboundOrderBoxItem;
 use App\InboundOrderStocktake;
+use App\OrderAddress;
 use App\ReturnPlanEntryBox;
 use App\ReturnPlanEntryBoxItem;
 use App\Services\AsyncTask\AsyncTaskService;
@@ -20,6 +25,7 @@ use App\Services\AsyncTask\ExcelWriter\Manager\Client\Inbound\ClientInboundOrder
 use App\Services\AsyncTask\ExcelWriter\Manager\Client\Inbound\InboundOrderShowExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\Service\Inbound\InboundOrderShowWriter;
 use App\Services\AsyncTask\ExcelWriter\Service\Inbound\InboundOrderWriter;
+use App\Services\ImageService;
 use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
 use App\Warehouse;
@@ -30,6 +36,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Milon\Barcode\Facades\DNS1DFacade;
 
 trait WarehouseEntriesController
 {
@@ -44,20 +51,32 @@ trait WarehouseEntriesController
         view()->share('routeNameSpace', $this->routeNameSpace());
     }
 
+    /**
+     * @desc 客户端头程单打印 - 无backendTask
+     * @param $id
+     * @param  PrintRequest  $request
+     * @return JsonResponse
+     * @throws LogicException
+     */
     public function print($id, PrintRequest $request)
     {
-        $warehouse_entry = $this->getResourceQuery()
-            ->with([
-                'boxes' => function ($q) {
-                    $q->orderBy('id', 'asc');
-                },
-                'boxes.items.commodity'
-            ])
+        $warehouseEntry = $this->getResourceQuery()
+            ->with(['boxes' => fn($q) => $q->orderBy('id', 'asc'), 'boxes.items.commodity', 'orders'])
             ->find($id);
-        if (!$warehouse_entry) {
-            return $this->response([], '入库单已删除，无法打印', 403);
+
+        if (!$warehouseEntry) {
+            throw new LogicException('入库单已删除，无法打印');
         }
-        return view('home.warehouse-entries.print', compact('warehouse_entry'));
+
+        $datetime = now()->format('Y-m-d H:i:s');
+        $address = OrderAddress::warehouseAddress(Auth::user(), $warehouseEntry->warehouse_id);
+
+        $warehouseEntry->boxes->each(function ($box) use ($warehouseEntry) {
+            $box->box_dns1d = DNS1DFacade::getBarcodePNG("{$warehouseEntry->entryId}.{$box->boxId}", "C128B", 1, 50);
+            $box->items->each(fn($item) => $item->imageUrl = ImageService::square($item->commodity->image));
+        });
+
+        return $this->response(['warehouse_entry' => $warehouseEntry, 'datetime' => $datetime, 'address' => $address]);
     }
 
     protected function dealBulkQuery($resourcesQuery, $isTransport, $filterZeroBoxEntry)
@@ -296,17 +315,12 @@ trait WarehouseEntriesController
         ]);
     }
 
-    public function changeState($id, Request $request)
+    public function changeState(ChangeStateRequest $request)
     {
         try {
-            $entry = $this->findResourceById($id);
+            $entry = $request->input('inboundOrder');
             $message = null;
-
             $eventName = $request->input('event');
-
-            if (!$entry) {
-                throw new LogicException('头程单不存在或已删除，不能执行该操作');
-            }
 
             if ($eventName == 'confirm' || $eventName == 'confirm_shipping') {
                 if ($entry->is_official_shipper && (!$entry->commercial_invoice_url || !$entry->packing_list_url || !$entry->customs_file_url)) {
@@ -348,8 +362,11 @@ trait WarehouseEntriesController
         }
     }
 
+    // 废弃
     protected function validateRequest($request)
     {
+        \App\Helper::deprecatedLog('WarehouseEntriesController::validateRequest');
+
         $isOfficial = $request->input('data.isOfficialShipper', null);
         $entryType = $request->input('data.entryType');
         $trackingNumber = Helper::removeBlank($request->input('data.trackingNumber'));
@@ -414,9 +431,9 @@ trait WarehouseEntriesController
         return $request->input('data');
     }
 
-    public function store(Request $request)
+    public function store(StoreRequest $request)
     {
-        $data = $this->validateRequest($request);
+        $data = $request->validated();
 
         DB::transaction(function () use ($data) {
             $warehouseEntryModelName = $this->getResourceModelName();
@@ -454,19 +471,11 @@ trait WarehouseEntriesController
         return $this->response();
     }
 
-    public function update($id, Request $request)
+    public function update(UpdateRequest $request)
     {
-        $warehouseEntry = $this->findResourceById($id);
+        $warehouseEntry = $request->input('inboundOrder');
 
-        if (!$warehouseEntry) {
-            throw new LogicException('订单不存在，请核对');
-        }
-
-        if ($warehouseEntry->state != InboundOrder::STATE_DRAFT) {
-            throw new LogicException('订单非草稿状态，请核对');
-        }
-
-        $data = $this->validateRequest($request);
+        $data = $request->validated();
 
         DB::transaction(function () use ($warehouseEntry, $data) {
             $warehouseEntry->update($data);
@@ -506,17 +515,9 @@ trait WarehouseEntriesController
     }
 
     // 已预约前修改
-    public function updateBeforeShipping($id, Request $request)
+    public function updateBeforeShipping(UpdateBeforeShippingRequest $request)
     {
-        $warehouseEntry = $this->findResourceById($id);
-        if (!$warehouseEntry) {
-            throw new LogicException('订单不存在，请核对');
-        }
-
-        // 已确认状态和在途状态可以修改
-        if ($warehouseEntry->state != InboundOrder::STATE_CONFIRMED && $warehouseEntry->state != InboundOrder::STATE_SHIPPING) {
-            throw new LogicException('订单非已确认状态和在途状态，请核对');
-        }
+        $warehouseEntry = $request->input('inboundOrder');
 
         $trackingNumber = $request->input('trackingNumber');
         $remark = $request->input('remark');
@@ -530,22 +531,6 @@ trait WarehouseEntriesController
 
         if ($boxes) {
             $data['boxes'] = $boxes;
-            $boxes = collect($boxes)->filter(function ($value, $key) {
-                if (!isset($value['items']) || count($value['items']) < 1) {
-                    return false;
-                }
-
-                $first = $value['items'][0];
-                if (!isset($first['id']) || !isset($first['count'])) {
-                    return false;
-                }
-
-                return true;
-            })->all();
-
-            if (count($boxes) < 1) {
-                throw new LogicException(__("exceptions.box-required"));
-            }
         }
 
         if ($remark) {

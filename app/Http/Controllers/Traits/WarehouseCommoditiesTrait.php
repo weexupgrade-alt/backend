@@ -503,16 +503,12 @@ trait WarehouseCommoditiesTrait
 
         // 计算 need_count，包括小包出库单和大宗非转运出库单的需求总数
         $needCounts = DB::table('outbound_orders')
-            ->leftJoin('order_items', function ($join) {
+            ->join('order_items', function ($join) {
                 $join->on('outbound_orders.id', '=', 'order_items.orderable_id')
-                    ->where('order_items.orderable_type', OutboundOrder::class);
+                    ->whereIn('order_items.orderable_type', [OutboundOrder::class, BulkOutboundOrder::class]);
             })
-            ->leftJoin('outbound_order_deliveries', 'outbound_orders.id', '=', 'outbound_order_deliveries.order_id')
-            ->leftJoin('outbound_order_delivery_items', 'outbound_order_deliveries.id', '=', 'outbound_order_delivery_items.delivery_id')
             ->whereNull('outbound_orders.deleted_at')
             ->whereNull('order_items.deleted_at')
-            ->whereNull('outbound_order_deliveries.deleted_at')
-            ->whereNull('outbound_order_delivery_items.deleted_at')
             ->where('outbound_orders.warehouse_id', $warehouseId)
             ->whereIn('outbound_orders.state', [
                 OutboundOrder::STATE_WAITING_FOR_SORT,
@@ -524,15 +520,14 @@ trait WarehouseCommoditiesTrait
                 BulkOutboundOrder::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
                 BulkOutboundOrder::STATE_WAITING_FOR_TRACKING,
                 BulkOutboundOrder::STATE_WAITING_FOR_PACKING_SLIP,
-                BulkOutboundOrder::STATE_WAITING_FOR_PACKING_SLIP,
             ])
             ->where('is_transport', false)
-            ->whereIn(DB::raw('COALESCE(order_items.commodity_id, outbound_order_delivery_items.commodity_id)'), $commodityIds)
+            ->whereIn('order_items.commodity_id', $commodityIds)
             ->select(
-                DB::raw('COALESCE(order_items.commodity_id, outbound_order_delivery_items.commodity_id) as commodity_id'),
-                DB::raw('SUM(COALESCE(order_items.count, 0) + COALESCE(outbound_order_delivery_items.count, 0)) as need_count')
+                'order_items.commodity_id',
+                DB::raw('SUM(order_items.count) as need_count')
             )
-            ->groupBy(DB::raw('COALESCE(order_items.commodity_id, outbound_order_delivery_items.commodity_id)'))
+            ->groupBy('order_items.commodity_id')
             ->get()
             ->mapWithKeys(function ($item) {
                 return [$item->commodity_id => $item->need_count];

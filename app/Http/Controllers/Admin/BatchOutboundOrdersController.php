@@ -7,24 +7,26 @@ use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
-use App\WarehouseStorage;
-use App\WarehouseStorageBoxCommodity;
-use Carbon\Carbon;
+use App\Services\DataType\Scopes\BulkOrderTypeScope;
+use Exception;
 use Illuminate\Http\Request;
-use App\Http\Controllers\Controller;
 use App\Http\Controllers\Traits\RobotCommonTrait;
 use App\Http\Requests\Admin\BatchOutboundOrders\BatchSortWithRobotRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\BulkPrintStateRequest;
+use App\Http\Requests\Admin\BatchOutboundOrders\CancelRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\CancelRobotSortRequest;
+use App\Http\Requests\Admin\BatchOutboundOrders\FinishRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\GetRobotSortStatusRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\HeldRobotSortReleaseRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\HoldRobotSortRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\IndexRequest;
+use App\Http\Requests\Admin\BatchOutboundOrders\PrintLabelsRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\PrintPickListRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\RemoveOrderFromRobotSortRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\ResendRobotSortRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\ShowRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\SortWithRobotRequest;
+use App\Http\Requests\Admin\BatchOutboundOrders\StoreRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\UpdateRobotSortRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\WaitSortRequest;
 use App\Jobs\Kafka\AdminBatchOutboundOrderBulkPrintLabels;
@@ -52,6 +54,7 @@ use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\InvalidCastException;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -65,6 +68,8 @@ class BatchOutboundOrdersController extends BaseController
     /**
      * @param Request $request
      * 通过Kafka连接文件服务进行批量打印Labels
+     * @return JsonResponse
+     * @throws LogicException|Exception
      */
     private function printLabelsByKafka(Request $request)
     {
@@ -100,10 +105,7 @@ class BatchOutboundOrdersController extends BaseController
         Helper::writeLog('kafka_batch_print_labels', $logIDs . ' | task hash ' . $taskHash);
 
         //检查是否存在同批次的后台任务
-        $baskendTaskQuery = BackendTask::query();
-        $baskendTaskQuery->whereJsonContains('params', ['taskHash' => $taskHash]);
-
-        $task = $baskendTaskQuery->first();
+        $task = BackendTask::whereJsonContains('params', ['taskHash' => $taskHash])->first();
 
         //由host选择强制重试
         if ($task && $task->status == BackendTask::STATUS_ENDED && $request->input('retry') == $task->id) {
@@ -115,8 +117,7 @@ class BatchOutboundOrdersController extends BaseController
         if ($task) {
             //任务已经存在，显示任务进度和结果
             Helper::writeLog('kafka_batch_print_labels', $logIDs . ' | data : ' . $task);
-            $html = view('admin.batch-outbound-orders.print-labels-v2', ['task' => $task]);
-            return response($html);
+            return $this->response(['task' => $task, 'error' => '']);
         }
 
         $imageUrls = $orders->map(function ($order) {
@@ -166,47 +167,19 @@ class BatchOutboundOrdersController extends BaseController
         } catch (LogicException $e) {
             $error = $e->getMessage();
         }
-        $html = view('admin.batch-outbound-orders.print-labels-v2', ['task' => null, 'error' => $error]);
-
-        return response($html);
+        return $this->response(['task' => null, 'error' => $error]);
     }
 
 
     /**
-     * @param Request $request
-     * @return void|\Illuminate\Contracts\Foundation\Application|\Illuminate\Http\RedirectResponse|\Illuminate\Routing\Redirector
+     * @desc 出库单|批量打印标签|一件代发&大宗类|分拣中、已分拣 - backendTask任务
+     * @param  PrintLabelsRequest  $request
+     * @return JsonResponse
      * @throws LogicException
-     * 打印标签
      */
-    public function printLabels(Request $request)
+    public function printLabels(PrintLabelsRequest $request)
     {
-        $ids = $request->input('ids');
-
-        if (empty($ids)) {
-            throw new LogicException('no ids found');
-        }
-
-        $count = count($ids);
-
-        if (!$count || !$ids) {
-            throw new LogicException('请选择分拣批次');
-        }
-
-        $type = null; // 判断打印类型
-        foreach ($ids as $id) {
-            /** @var OutboundOrderPickingBatch $batch */
-            $batch = OutboundOrderPickingBatch::withTrashed()->find($id);
-
-            if ($batch === null) {
-                throw new LogicException("分拣批次不存在");
-            }
-
-            if ($type === null) {
-                $type = $batch->batchable_type;
-            } elseif ($type != $batch->batchable_type) {
-                throw new LogicException("平台自提 和 代发，不能同时打印");
-            }
-        }
+        $type = $request->input('type');
 
         if ($type == OutboundOrder::class) {
             return $this->printLabelsByKafka($request);
@@ -286,13 +259,14 @@ class BatchOutboundOrdersController extends BaseController
 
         if (in_array($orderType, BulkOutboundOrder::supportOrderTypes())) {
             // 大宗订单
-            $query = BulkOutboundOrder::query();
+            $query = BulkOutboundOrder::query()->withoutGlobalScope(BulkOrderTypeScope::class);
         } else {
             // 小包订单
             $query = OutboundOrder::query();
         }
 
         $query = $query->withoutGlobalScope(OutboundOrderTypeScope::class)
+            ->with(['items', 'hasManyItems', 'boxes.items'])
             ->where('warehouse_id', $warehouseId)
             ->where('state', OutboundOrder::STATE_WAITING_FOR_SORT)
             ->where('order_type', $orderType);
@@ -409,31 +383,16 @@ class BatchOutboundOrdersController extends BaseController
 
 
     /**
-     * @param $id
+     * @param FinishRequest $request
      * @return \Illuminate\Http\JsonResponse
-     * @throws LogicException
      * 分拣完成
      */
-    public function finish($id)
+    public function finish(FinishRequest $request)
     {
         /** @var OutboundOrderPickingBatch $batchOrder */
-        $batchOrder = OutboundOrderPickingBatch::find($id);
-
-        // 拣货类型为机器人且有未完成作业时不支持完成
-        if (OutboundOrderPickingBatch::SORT_WITH_ROBOT == $batchOrder->sort_with) {
-            // 检查是否可以点完成
-            if (!$batchOrder->checkIsRobotCompleted()) {
-                throw new LogicException('拣货类型为机器人且有未完成的作业，不能完成批次');
-            }
-        } else {
-            // 人工拣货批次需要检查批次是否打印标签，机器人拣货批次打印标签是每个订单扫描出库时打印
-            if ($batchOrder->batchable_type == BulkOutboundOrder::class && $batchOrder->bulk_print_state != OutboundOrderPickingBatch::BULK_PRINT_SUCCESS) {
-                throw new LogicException('Label 未合成成功，不能完成批次');
-            }
-        }
+        $batchOrder = $request->input('batch');
 
         $batchOrder->runEvent('finish_sort');
-
         return $this->response();
     }
 
@@ -443,61 +402,31 @@ class BatchOutboundOrdersController extends BaseController
      * @return \Illuminate\Http\JsonResponse
      * 撤销分拣
      */
-    public function cancel($id)
+    public function cancel(CancelRequest $request)
     {
         /** @var OutboundOrderPickingBatch $batchOrder */
-        $batchOrder = OutboundOrderPickingBatch::query()
-            ->where('state', OutboundOrderPickingBatch::STATE_SORTING)
-            ->find($id);
+        $batchOrder = $request->input('batch');
 
-        if ($batchOrder) {
-            if (
-                $batchOrder->robot_job_created // 已创建拣货作业
-                && 0 != $batchOrder->robotOrderJobs() // 作业未全部删除
-                ->where('state', '<>', RobotOrderJob::STATE_DELETED)
-                    ->count()
-            ) {
-                throw new LogicException('该批次已创建机器人拣货作业，且作业未全部取消，不支持撤销');
-            }
-
-            DB::transaction(function () use ($batchOrder) {
-                $batchOrder->orders->each(function ($order) {
-                    $order->runEvent('cancel_sort');
-                });
-                $batchOrder->delete();
+        DB::transaction(function () use ($batchOrder) {
+            $batchOrder->orders->each(function ($order) {
+                $order->runEvent('cancel_sort');
             });
-        }
+            $batchOrder->delete();
+        });
 
         return $this->response();
     }
 
     /**
-     * @param Request $request
+     * @param StoreRequest $request
      * @return \Illuminate\Http\JsonResponse
      * @throws LogicException
      * 创建分拣批次
      */
-    public function store(Request $request)
+    public function store(StoreRequest $request)
     {
-        $ids = $request->input('ids', []);
-        $orderType = $request->input('orderType', null);
-
-        if (empty($ids)) {
-            throw new LogicException('批次订单为空 无法创建');
-        }
-        if (!$orderType) {
-            throw new LogicException('必须传订单类型 orderType 参数');
-        }
-
-        $this->validate($request, [
-            'sortWith' => [
-                Rule::in([
-                    OutboundOrderPickingBatch::SORT_WITH_MANUAL,
-                    OutboundOrderPickingBatch::SORT_WITH_ROBOT,
-                ])
-            ]
-        ]);
-
+        $ids = $request->input('ids');
+        $orderType = $request->input('orderType');
         $sortWith = $request->input('sortWith', OutboundOrderPickingBatch::SORT_WITH_MANUAL);
         $query = $orderType == OutboundOrder::TYPE_OUTBOUND_ORDER ? OutboundOrder::query() : BulkOutboundOrder::query();
         $ordersQuery = $query->whereIn('id', $ids);
@@ -754,9 +683,10 @@ class BatchOutboundOrdersController extends BaseController
     {
         $batchId = $request->input('id');
 
+        /** @var OutboundOrderPickingBatch $batch */
         $batch = OutboundOrderPickingBatch::withTrashed()->find($batchId);
 
-        if (!$batch) {
+        if (!$batch) { /** @phpstan-ignore-line */
             throw new LogicException('批次不存在');
         }
         if ($batch->batchable_type !== BulkOutboundOrder::class) {
@@ -798,6 +728,13 @@ class BatchOutboundOrdersController extends BaseController
         }
     }
 
+    /**
+     * @desc 出库单|打印拣货单|一件代发|分拣中、已分拣 - 无backendTask任务
+     * @param                        $id
+     * @param  PrintPickListRequest  $request
+     * @return JsonResponse
+     * @throws LogicException
+     */
     public function printPickList($id, PrintPickListRequest $request)
     {
         /** @var OutboundOrderPickingBatch $batchOutboundOrder */
@@ -806,8 +743,7 @@ class BatchOutboundOrdersController extends BaseController
         if (!\in_array($batchOutboundOrder->state, [OutboundOrderPickingBatch::STATE_SORTED, OutboundOrderPickingBatch::STATE_SORTING])) {
             throw new LogicException('状态为：' . $batchOutboundOrder->state . '，不能查看拣货单');
         }
-        $batch = OutboundOrderPickingBatch::find($id);
-        if ($batch->batchable_type == BulkOutboundOrder::class) {
+        if ($batchOutboundOrder->batchable_type == BulkOutboundOrder::class) {
             throw new LogicException('该类型的分拣批次，不能查看拣货单');
         }
 
@@ -843,19 +779,16 @@ class BatchOutboundOrdersController extends BaseController
             return $group->sortBy('container_id');
         });
         $pickLists = $groupedAndSorted->sortKeys()->collapse();
+        $pickLists->each(function ($pickList) {
+            $pickList->total_mounted_count = $pickList->container->total_mounted_count;
+        });
 
-        $html = view(
-            'admin.batch-outbound-orders.pick-list',
-            [
-                'pickLists' => $pickLists,
-                'id' => $id
-            ]
-        )->render();
-        return response($html);
+        return $this->response(['data' => $pickLists, 'meta' => ['id' => $id]]);
     }
 
     /**
      * 大宗打印标签
+     * @throws LogicException
      */
     public function bulkPrintLabels(Request $request)
     {
@@ -875,29 +808,17 @@ class BatchOutboundOrdersController extends BaseController
             }
         }
 
-        if ($count == 1) {
-            //只选了一个批次，直接显示下载连接
-            /** @var \App\OutboundOrderPickingBatch $batch */
-            $batch = OutboundOrderPickingBatch::find($ids[0]);
-            if ($batch->bulk_print_state == OutboundOrderPickingBatch::BULK_PRINT_SUCCESS) {
-                if ($batch->label_url) {
-                    echo '<a href="' . $batch->label_url . '">下载标签</a>';
-                } else {
-                    echo '标签地址为空，无法下载';
-                }
-            } else {
-                echo '批次状态异常，无法下载标签';
-            }
-        } else {
-            return $this->batchPrintLabelsByKafka($ids, $request);
-        }
+        return $this->batchPrintLabelsByKafka($ids, $request);
     }
 
     /**
-     * @param Request $request
-     * 通过Kafka连接文件服务进行批量打印Labels
+     * @desc 通过Kafka连接文件服务进行批量打印Labels
+     * @param           $ids
+     * @param  Request  $request
+     * @return JsonResponse
+     * @throws LogicException|Exception
      */
-    private function batchPrintLabelsByKafka($ids, $request)
+    private function batchPrintLabelsByKafka($ids, Request $request)
     {
 
         $logIDs = json_encode($ids);
@@ -922,12 +843,8 @@ class BatchOutboundOrdersController extends BaseController
         Helper::writeLog('kafka_bulk_batch_print_labels', $logIDs . ' | task hash ' . $taskHash);
 
         //检查是否存在同批次的后台任务
-        $baskendTaskQuery = BackendTask::query();
-        $baskendTaskQuery->whereJsonContains('params', ['taskHash' => $taskHash]);
-
-        $task = $baskendTaskQuery->first();
-
-        //由host选择强制重试
+        $task = BackendTask::whereJsonContains('params', ['taskHash' => $taskHash])->first();
+        //由host选择强制重试 | 如果任务一直卡在300那就不会重新创建一个新的任务 | 直到任务超时结束才会触发重试
         if ($task && $task->status == BackendTask::STATUS_ENDED && $request->input('retry') == $task->id) {
             Helper::writeLog('kafka_bulk_batch_print_labels', $logIDs . ' | force retried by host , task id : ' . $task->id);
             $task->delete();
@@ -937,8 +854,7 @@ class BatchOutboundOrdersController extends BaseController
         if ($task) {
             //任务已经存在，显示任务进度和结果
             Helper::writeLog('kafka_bulk_batch_print_labels', $logIDs . ' | data : ' . $task);
-            $html = view('admin.batch-outbound-orders.print-labels-v2', ['task' => $task]);
-            return response($html);
+            return $this->response(['task' => $task, 'error' => '']);
         }
 
         foreach ($orders as $order) {
@@ -976,9 +892,8 @@ class BatchOutboundOrdersController extends BaseController
         } catch (LogicException $e) {
             $error = $e->getMessage();
         }
-        $html = view('admin.batch-outbound-orders.print-labels-v2', ['task' => null, 'error' => $error]);
 
-        return response($html);
+        return $this->response(['task' => null, 'error' => $error]);
     }
 
     /**

@@ -10,6 +10,22 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 
+/**
+ * App\ImportTask
+ *
+ * @property string $id
+ * @property int $status 状态 0-未开始 1-已开始 2-处理完成
+ * @property string $file_path 处理文件路径
+ * @property string $type 任务类型
+ * @property string|null $terminate_message 任务终止消息
+ * @property string|null $started_at 开始时间
+ * @property string|null $ended_at 结束时间
+ * @property array|null $params 任务参数
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property array|null $progress
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ */
 class ImportTask extends Model
 {
     use SoftDeletes;

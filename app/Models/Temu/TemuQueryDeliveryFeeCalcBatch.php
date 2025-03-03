@@ -11,6 +11,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 /**
  * Class TemuQueryOrder
+ *
  * @package App\Models\Temu
  * @property int $user_id
  * @property int $calc_id
@@ -21,6 +22,14 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property array $price_list
  * @property bool $can_delivery default true
  * @property string $can_not_delivery_reason
+ * @property int $id
+ * @property string $batch_id 订单号
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read \App\Models\Temu\TemuQueryDeliveryFeeCalc|null $feeCalc
  */
 class TemuQueryDeliveryFeeCalcBatch extends Model implements Auditable
 {

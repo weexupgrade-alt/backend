@@ -2,7 +2,10 @@
 
 namespace Http\Controllers\Traits;
 
+use App\Commodity;
 use App\InboundOrder;
+use App\InboundOrderBox;
+use App\InboundOrderBoxItem;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -169,6 +172,80 @@ class WarehouseEntriesControllerTest extends TestCase
         $response->assertStatus(200);
     }
 
+    public function testPrintsWarehouseEntrySuccessfully()
+    {
+        $commodityList = [
+            'com1' => factory(Commodity::class)->create([
+                'user_id' => 80000,
+            ]),
+            'com2' => factory(Commodity::class)->create([
+                'user_id' => 80000,
+            ])
+        ];
+        // 组织一下测试数据
+        $warehouseEntry = factory(InboundOrder::class)->create([
+            'warehouse_id' => 1,
+            'user_id'      => 80000,
+        ]);
+        $box = factory(InboundOrderBox::class)->create([
+            'entry_id' => $warehouseEntry->id,
+        ]);
+        factory(InboundOrderBoxItem::class)->create([
+            'box_id'       => $box->id,
+            'commodity_id' => $commodityList['com1']->id,
+        ]);
+        factory(InboundOrderBoxItem::class)->create([
+            'box_id'       => $box->id,
+            'commodity_id' => $commodityList['com2']->id,
+        ]);
+        $user = User::query()->find(80000);
+        $response = $this->signIn($user)->get(route('home.warehouse-entries.print', ['id' => $warehouseEntry->id]));
+
+        $response->assertStatus(200);
+        $response->assertJsonStructure([
+            'data' => [
+                'warehouse_entry' => [
+                    'id',
+                    'entryId',
+                    'trackingNumber',
+                    'boxes' => [
+                        '*' => [
+                            'id',
+                            'boxId',
+                            'entry_id',
+                            'box_dns1d',
+                            'items' => [
+                                '*' => [
+                                    'id',
+                                    'commodity_id',
+                                    'box_id',
+                                    'imageUrl',
+                                    'commodity' => [
+                                        'id',
+                                        'SKU',
+                                        'barCode',
+                                        'declareEnglishName',
+                                        'declareChineseName',
+                                        'imageUrl'
+                                    ]
+                                ]
+                            ]
+                        ]
+                    ]
+                ],
+                'datetime',
+                'address' => [
+                    'id',
+                    'street1',
+                    'street2'
+                ]
+            ],
+            'meta',
+            'message',
+            'code'
+        ]);
+    }
+
     /**
      * @test
      * @group api-params-validate-query
@@ -192,5 +269,17 @@ class WarehouseEntriesControllerTest extends TestCase
         $response->assertStatus(400);
         $content = json_decode($response->content(), true);
         $this->assertEquals('id 的最小长度为 1 位', $content['message']);
+    }
+
+    public function testPrintWarehouseEntryWithNonExistentId()
+    {
+        $user = User::query()->find(80000);
+        $nonExistentId = 999;
+        $response = $this->signIn($user)->get(route('home.warehouse-entries.print', ['id' => $nonExistentId]));
+        $response->assertStatus(422);
+        $response->assertJson([
+            'message' => '入库单已删除，无法打印',
+            'code'    => 0
+        ]);
     }
 }
