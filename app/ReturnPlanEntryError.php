@@ -16,8 +16,32 @@ use Illuminate\Support\Facades\DB;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
+ * App\ReturnPlanEntryError
+ *
  * @property ReturnPlanEntry|null $entry
  * @property ReturnPlanEntryBox|null $entryBox
+ * @property int $id
+ * @property int|null $entry_id
+ * @property int|null $user_id
+ * @property string $state
+ * @property string $barcode
+ * @property int $count
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property string|null $new_barcode
+ * @property array|null $images
+ * @property string|null $tracking
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property string|null $claim_state
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\ChargeDetail[] $chargeDetails
+ * @property-read int|null $charge_details_count
+ * @property-read mixed $actions
+ * @property-read mixed $currency
+ * @property-read mixed $warehouse_id
+ * @property-read \App\WarehouseStorageBox|null $storageBox
+ * @property-read \App\User|null $user
  */
 class ReturnPlanEntryError extends Model implements Auditable
 {

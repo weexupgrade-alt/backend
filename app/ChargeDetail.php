@@ -9,8 +9,26 @@ use Illuminate\Database\Eloquent\Model;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
+ * App\ChargeDetail
+ *
  * @property numeric $chargeable_id
  * @property string $chargeable_type
+ * @property int $id
+ * @property string $name
+ * @property string $plan_amount
+ * @property string|null $amount
+ * @property \Illuminate\Support\Carbon $plan_paid_at
+ * @property \Illuminate\Support\Carbon|null $paid_at
+ * @property array|null $meta
+ * @property int $user_id
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property int|null $charge_schedules_id 关联的扣费计划id
+ * @property string $currency 多币种参数
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read Model|\Eloquent $chargeable
+ * @property-read \App\User $user
  */
 class ChargeDetail extends Model implements Auditable
 {

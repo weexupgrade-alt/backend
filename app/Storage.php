@@ -9,10 +9,16 @@ use App\Models\WarehouseStorageCommodityBacklog;
  * 因为当前大宗储位 和 小包储位 模型并未合并
  * 但有一些方法是共用的，所以这里抽象出一个父类
  * 避免需要在各自的类里面去实现，造成代码冗余
+ *
  * @property int $lock_count
  * @property int $warehouse_id
  * @property string $storage_area
  * @property int|null $commodity_id
+ * @property-read \Illuminate\Database\Eloquent\Collection|WarehouseStorageCommodityBacklog[] $backlogs
+ * @property-read int|null $backlogs_count
+ * @property-read mixed $total_mounted_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\WarehouseStorageBoxCommodity[] $storageCommodity
+ * @property-read int|null $storage_commodity_count
  */
 class Storage extends AppModel
 {

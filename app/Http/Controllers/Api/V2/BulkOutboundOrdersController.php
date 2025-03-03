@@ -399,7 +399,7 @@ class BulkOutboundOrdersController extends ApiController
                     return $box;
                 }),
                 'items' => $order->items->map(function ($item) use ($order) {
-                    $item->delivery_id = $order->id;
+                    $item->delivery_id = $order->id; /** @phpstan-ignore-line */
                     $item->load('commodity');
                     return $item;
                 }),

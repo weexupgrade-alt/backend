@@ -16,15 +16,35 @@ use Tymon\JWTAuth\Contracts\JWTSubject;
 
 /**
  * App\AdminUser
- * @package App
  *
+ * @package App
  * @property \App\AdminRole|null $role
  * @property int $id
  * @property string $email
  * @property int $role_id
  * @property int $password_verify
  * @property int $default_warehouse
- * @method static \Illuminate\Notifications\RoutesNotifications|User notify($value)
+ * @property string $name
+ * @property string $username
+ * @property string $password
+ * @property string|null $remember_token
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property int|null $parent_admin_id
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property-read \Kalnoy\Nestedset\Collection|\App\AdminUserPermission[] $adminUserPermissions
+ * @property-read int|null $admin_user_permissions_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read mixed $admin_user_permissions
+ * @property-read mixed $assigned_users
+ * @property-read mixed $is_special_admin
+ * @property-read mixed $role_name
+ * @property-read mixed $warehouse_code
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\DeprecatedUserManagerProfit[] $profits
+ * @property-read int|null $profits_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\User[] $users
+ * @property-read int|null $users_count
  */
 class AdminUser extends Authenticatable implements RoleUserContract, Auditable, JWTSubject
 {

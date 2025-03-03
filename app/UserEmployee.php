@@ -9,6 +9,27 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 use Tymon\JWTAuth\Contracts\JWTSubject;
 
+/**
+ * App\UserEmployee
+ *
+ * @property int $id
+ * @property int $user_id
+ * @property string $username
+ * @property string $password
+ * @property string $name
+ * @property string|null $remember_token
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property array $permissions
+ * @property bool $status
+ * @property int|null $default_warehouse
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read mixed $permission_list
+ * @property-read \App\UserEmployeeRole|null $role
+ * @property-read \App\User $user
+ */
 class UserEmployee extends AuthenticatableUser implements
     RoleUserContract,
     Auditable,

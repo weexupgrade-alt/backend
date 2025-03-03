@@ -10,6 +10,20 @@ use OwenIt\Auditing\Auditable as AuditableTrait;
 use OwenIt\Auditing\Contracts\Auditable;
 use Illuminate\Support\Str;
 
+/**
+ * App\Models\SequenceRecord
+ *
+ * @property int $id ID
+ * @property string $key 序列
+ * @property int $sequence_value 序列最新值
+ * @property bool $persistent 持久化，不进行清理
+ * @property int $expire_days 失效天数，0 为不失效
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ */
 class SequenceRecord extends Model implements Auditable
 {
     use HasSnowflakePrimary;

@@ -7,7 +7,12 @@ use Illuminate\Database\Eloquent\Model;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
+ * App\Address
+ *
  * @deprecated 已作废，addresses表已删除
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read \App\OutboundOrder|null $order
  */
 class Address extends Model implements Auditable
 {

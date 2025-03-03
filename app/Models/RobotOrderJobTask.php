@@ -14,9 +14,78 @@ use OwenIt\Auditing\Auditable as AuditableTrait;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
+ * App\Models\RobotOrderJobTask
  *
  * @property-read MorphTo $orderable
  * @package App\Models
+ * @property int $id
+ * @property int $job_id 关联作业ID
+ * @property int $warehouse_id 所属仓库编号
+ * @property int $container_id 储位ID
+ * @property string $storage_area 区域类型
+ * @property int $user_id 用户ID
+ * @property int $commodity_id 商品ID
+ * @property int $orderable_id 关联订单ID
+ * @property string $orderable_type 关联订单类型
+ * @property string $order_sn 关联订单SN
+ * @property string|null $order_line_id 任务相关的订单行号
+ * @property string|null $order_task_id 与任务相关的订单任务标识符
+ * @property string $state 任务状态
+ * @property string $cust_owner 客户或客户标识符
+ * @property string|null $site_id 上架作业的站点标识
+ * @property string|null $task_status 任务状态
+ * @property string $task_type 正在执行的任务类型
+ * @property int $task_sequence
+ * @property int $task_sub_sequence
+ * @property int $task_travel_priority
+ * @property string $task_location 仓库位置
+ * @property string|null $task_zone 仓库区域
+ * @property string|null $task_work_area 仓库工作区域
+ * @property int|null $task_qty 任务数量
+ * @property int|null $exec_qty 拣选数量
+ * @property string|null $exec_user 完成任务的用户
+ * @property string|null $exec_date 完成的日期
+ * @property string|null $exec_robot 完成任务的机器人
+ * @property string|null $execption_code 拣选异常代码
+ * @property string|null $execption_reason CODE为SHORT时额外参数
+ * @property string $item_no 商品编码SKU
+ * @property string $item_upc 商品barcode
+ * @property string|null $item_desc 物品描述
+ * @property string|null $item_style 物品样式
+ * @property string|null $item_color 物品颜色
+ * @property string|null $item_size 物品大小
+ * @property string|null $item_length 物品长
+ * @property string|null $item_width 物品宽
+ * @property string|null $item_height 物品高
+ * @property string|null $item_weight 物品重量
+ * @property string|null $item_image_url 物品的图像URL
+ * @property string|null $lot_no 物品的批号
+ * @property bool|null $capture_lot_no 是否在拣选过程中捕获批号
+ * @property string|null $serial_no 物品的序列号
+ * @property bool|null $capture_serial_no 是否在拣选过程中捕获序列号
+ * @property int|null $capture_serial_no_qty 需要捕获的序列号数量
+ * @property string|null $exec_barcode 用于确认拣选的物品的条形码的值
+ * @property string|null $custom_1
+ * @property string|null $custom_2
+ * @property string|null $custom_3
+ * @property string|null $custom_4
+ * @property string|null $custom_5
+ * @property string|null $custom_6
+ * @property string|null $custom_7
+ * @property string|null $custom_8
+ * @property string|null $custom_9
+ * @property string|null $custom_10
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property bool $order_completed 对应出库单是否已经分拣完成
+ * @property int|null $scan_user_id 扫描管理员ID
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read mixed $scan_user_name
+ * @property-read \App\Models\RobotOrderJob|null $job
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Models\RobotOrderJobPicking[] $picks
+ * @property-read int|null $picks_count
  */
 class RobotOrderJobTask extends Model implements Auditable
 {

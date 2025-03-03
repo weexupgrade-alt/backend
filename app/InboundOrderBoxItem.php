@@ -12,10 +12,33 @@ use Illuminate\Support\Facades\Auth;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
+ * App\InboundOrderBoxItem
+ *
  * @property Commodity $commodity
  * @property int $commodity_id
  * @property InboundOrderBox $box
  * @property InboundOrder $entry
+ * @property int $id
+ * @property int $box_id
+ * @property string|null $state
+ * @property int $count
+ * @property int $mounted_count
+ * @property int $real_count
+ * @property int $unqualified_count
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property string|null $put_on_at 上架时间
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read mixed $bar_code
+ * @property-read mixed $declare_chinese_name
+ * @property-read mixed $declare_english_name
+ * @property-read mixed $declare_value
+ * @property-read mixed $is_first_entry
+ * @property-read mixed $is_in_order
+ * @property-read mixed $s_k_u
+ * @property-read mixed $weight
  */
 class InboundOrderBoxItem extends Model implements Auditable
 {

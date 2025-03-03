@@ -14,6 +14,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
+ * App\BackendTask
+ *
  * @property array $targets
  * @property int $status
  * @property int $progress_current
@@ -23,6 +25,23 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string $download_url
  * @property string $error_log_download_url
  * @property string|null $error_log_json
+ * @property int $id
+ * @property string $type
+ * @property string $user_type
+ * @property int|null $user_id
+ * @property int $progress_total
+ * @property array|null $failed_ids
+ * @property array|null $params
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property int $is_read
+ * @property string $queue_name 队列名称
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read mixed $failed_num
+ * @property-read mixed $name
+ * @property-read mixed $status_name
  */
 class BackendTask extends Model implements Auditable
 {

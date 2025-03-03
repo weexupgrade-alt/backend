@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * 大宗批次 WarehouseStorageBoxCommodity 模型 和 小包批次模型 WarehousesStorageCommodity
  * 有很多逻辑类似，集中到这里，避免代码重复，也为了后续真正合并做准备
+ *
  * @property int $mounted_count
  * @property Carbon|null $released_at
  * @property Carbon|null $put_on_at
@@ -20,6 +21,9 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $id
  * @property int $commodity_id
  * @property int $count
+ * @property-read \Illuminate\Database\Eloquent\Collection|WarehouseStorageCommodityBacklog[] $backlogsDraft
+ * @property-read int|null $backlogs_draft_count
+ * @property-read \App\WarehouseStorage|null $container
  */
 class BoxItem extends Model
 {

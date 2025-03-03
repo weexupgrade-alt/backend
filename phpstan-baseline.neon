@@ -131,11 +131,6 @@ parameters:
 			path: app/Console/Commands/Manuals/Empty/EmptyCommodityStorage.php
 
 		-
-			message: "#^Called 'pluck' on Laravel collection, but could have been retrieved as a query\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Export/ExportCommodityStorage.php
-
-		-
 			message: "#^Comparison operation \"\\!\\=\" between array\\|bool\\|string\\|null and \\-1 results in an error\\.$#"
 			count: 2
 			path: app/Console/Commands/Manuals/Export/ExportCommodityStorage.php
@@ -501,11 +496,6 @@ parameters:
 			path: app/Http/Controllers/Admin/WarehouseStorageTaskController.php
 
 		-
-			message: "#^Called 'pluck' on Laravel collection, but could have been retrieved as a query\\.$#"
-			count: 1
-			path: app/Http/Controllers/Api/Temu/InventoryController.php
-
-		-
 			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
 			count: 4
 			path: app/Http/Controllers/Api/V1/BulkCommoditiesController.php
@@ -756,11 +746,6 @@ parameters:
 			path: app/Http/Controllers/Controller.php
 
 		-
-			message: "#^Access to an undefined property App\\\\Models\\\\ExternalShortLink\\:\\:\\$linkable\\.$#"
-			count: 1
-			path: app/Http/Controllers/External/TruckDeliveryOrderController.php
-
-		-
 			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$api_token\\.$#"
 			count: 1
 			path: app/Http/Controllers/Home/AccountController.php
@@ -799,11 +784,6 @@ parameters:
 			message: "#^Access to an undefined property App\\\\Commodity\\|Illuminate\\\\Database\\\\Eloquent\\\\Collection\\<App\\\\Commodity\\>\\:\\:\\$total_mounted_count\\.$#"
 			count: 1
 			path: app/Http/Controllers/Home/CommoditiesController.php
-
-		-
-			message: "#^Access to an undefined property App\\\\UserEmployee\\:\\:\\$user\\.$#"
-			count: 1
-			path: app/Http/Controllers/Home/EmployeeLoginController.php
 
 		-
 			message: "#^Call to an undefined method Illuminate\\\\Auth\\\\AuthManager\\:\\:factory\\(\\)\\.$#"
@@ -913,11 +893,6 @@ parameters:
 		-
 			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$confirmed_clause\\.$#"
 			count: 1
-			path: app/Http/Controllers/HomeController.php
-
-		-
-			message: "#^Called 'pluck' on Laravel collection, but could have been retrieved as a query\\.$#"
-			count: 2
 			path: app/Http/Controllers/HomeController.php
 
 		-
@@ -1076,26 +1051,6 @@ parameters:
 			path: app/LockableOrder.php
 
 		-
-			message: "#^Access to an undefined property App\\\\Models\\\\RobotPutawayJob\\:\\:\\$stocktake\\.$#"
-			count: 6
-			path: app/Models/RobotPutawayJob.php
-
-		-
-			message: "#^Access to an undefined property App\\\\Models\\\\RobotPutawayJob\\:\\:\\$tasks\\.$#"
-			count: 1
-			path: app/Models/RobotPutawayJob.php
-
-		-
-			message: "#^Access to an undefined property App\\\\Models\\\\RobotPutawayJob\\:\\:\\$tote\\.$#"
-			count: 3
-			path: app/Models/RobotPutawayJob.php
-
-		-
-			message: "#^Access to an undefined property App\\\\Models\\\\TruckDeliveryOrder\\:\\:\\$queryOrder\\.$#"
-			count: 4
-			path: app/Models/TruckDeliveryOrder.php
-
-		-
 			message: "#^Access to an undefined property object\\:\\:\\$freeChargeUntil\\.$#"
 			count: 1
 			path: app/Models/TruckDeliveryOrder.php
@@ -1104,21 +1059,6 @@ parameters:
 			message: "#^Access to an undefined property object\\:\\:\\$shipUnloadAt\\.$#"
 			count: 1
 			path: app/Models/TruckDeliveryOrder.php
-
-		-
-			message: "#^Access to an undefined property App\\\\Models\\\\TruckInboundOrder\\:\\:\\$outboundOrders\\.$#"
-			count: 5
-			path: app/Models/TruckInboundOrder.php
-
-		-
-			message: "#^Access to an undefined property App\\\\Models\\\\TruckOutboundOrder\\:\\:\\$address\\.$#"
-			count: 1
-			path: app/Models/TruckOutboundOrder.php
-
-		-
-			message: "#^Access to an undefined property App\\\\Models\\\\TruckOutboundOrder\\:\\:\\$inboundOrder\\.$#"
-			count: 11
-			path: app/Models/TruckOutboundOrder.php
 
 		-
 			message: "#^Access to an undefined property object\\:\\:\\$outbound_dest\\.$#"
@@ -1141,11 +1081,6 @@ parameters:
 			path: app/Models/TruckOutboundOrder.php
 
 		-
-			message: "#^Access to an undefined property App\\\\Models\\\\WarehouseStorageTask\\:\\:\\$bulkCommodity\\.$#"
-			count: 1
-			path: app/Models/WarehouseStorageTask.php
-
-		-
 			message: "#^Call to an undefined method App\\\\Commodity\\:\\:toCommodity\\(\\)\\.$#"
 			count: 1
 			path: app/Models/WarehouseStorageTask.php
@@ -1154,11 +1089,6 @@ parameters:
 			message: "#^Variable \\$request in empty\\(\\) always exists and is not falsy\\.$#"
 			count: 2
 			path: app/Models/WarehouseStorageTask.php
-
-		-
-			message: "#^Access to an undefined property App\\\\OutboundOrder\\:\\:\\$chargeDetails\\.$#"
-			count: 1
-			path: app/OutboundOrder.php
 
 		-
 			message: "#^Access to an undefined property App\\\\OutboundOrder\\:\\:\\$isUserDefinedChannelOrder\\.$#"
@@ -1187,11 +1117,6 @@ parameters:
 
 		-
 			message: "#^If condition is always true\\.$#"
-			count: 1
-			path: app/OutboundOrder.php
-
-		-
-			message: "#^Ternary operator condition is always false\\.$#"
 			count: 1
 			path: app/OutboundOrder.php
 
@@ -1239,11 +1164,6 @@ parameters:
 			message: "#^Call to an undefined method Illuminate\\\\Contracts\\\\Auth\\\\StatefulGuard\\:\\:setToken\\(\\)\\.$#"
 			count: 1
 			path: app/Resolvers/UserResolver.php
-
-		-
-			message: "#^Access to an undefined property App\\\\ReturnOrder\\:\\:\\$shipFrom\\.$#"
-			count: 1
-			path: app/ReturnOrder.php
 
 		-
 			message: "#^Access to an undefined property App\\\\ReturnPlanEntry\\:\\:\\$label_image_url\\.$#"
@@ -1649,11 +1569,6 @@ parameters:
 			message: "#^Static method App\\\\Services\\\\Payment\\\\JoinPaySDK\\\\utils\\\\SignUtil\\:\\:getSortedString\\(\\) invoked with 2 parameters, 1 required\\.$#"
 			count: 2
 			path: app/Services/Payment/JoinPaySDK/utils/RequestUtil.php
-
-		-
-			message: "#^Access to an undefined property App\\\\Models\\\\RobotPutawayJobTask\\:\\:\\$job\\.$#"
-			count: 2
-			path: app/Services/Robot/RobotPutawayService.php
 
 		-
 			message: "#^Variable \\$r might not be defined\\.$#"

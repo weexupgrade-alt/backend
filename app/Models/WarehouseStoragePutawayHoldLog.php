@@ -12,6 +12,27 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Auditable as AuditableTrait;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * App\Models\WarehouseStoragePutawayHoldLog
+ *
+ * @property int $id
+ * @property string $source_type 来源类型
+ * @property string|null $orderable_id 订单ID
+ * @property string|null $orderable_type 订单类型
+ * @property int $admin_id 操作HOST
+ * @property int $warehouse_id 仓库ID
+ * @property int $container_id 储位ID
+ * @property string $storage_area 储位类型
+ * @property int|null $commodity_id 产品ID
+ * @property int $count 产品数量
+ * @property string $held_at 锁定时间
+ * @property string|null $released_at 释放时间
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ */
 class WarehouseStoragePutawayHoldLog extends Model implements Auditable
 {
     use AuditableTrait;

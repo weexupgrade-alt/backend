@@ -9,9 +9,38 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
+ * App\OrderItem
+ *
  * @property string $lock_status
  * @property \App\Commodity $commodity
  * @property \App\OutboundOrder|BulkOutboundOrder|ReturnOrder|null $orderable
+ * @property int $id
+ * @property int $count
+ * @property int $orderable_id
+ * @property string $orderable_type
+ * @property int $commodity_id
+ * @property string|null $state
+ * @property array|null $meta
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property string|null $new_barcode 新条码
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read mixed $barcode
+ * @property-read mixed $declare_chinese_name
+ * @property-read mixed $declare_english_name
+ * @property-read mixed $declare_value
+ * @property-read mixed $height
+ * @property-read mixed $key
+ * @property-read mixed $length
+ * @property-read mixed $s_k_u
+ * @property-read mixed $stocktake
+ * @property-read mixed $weight
+ * @property-read mixed $width
+ * @property-read \Illuminate\Database\Eloquent\Collection|OutboundOrderDeliveryItemNewBarcode[] $newBarcodes
+ * @property-read int|null $new_barcodes_count
+ * @property-read \App\InboundOrderStocktake|null $stockTake
  */
 class OrderItem extends CommonOrderItem implements Auditable
 {

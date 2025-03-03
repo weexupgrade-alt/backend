@@ -19,6 +19,8 @@ use Illuminate\Support\Collection;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
+ * App\InboundOrderStocktake
+ *
  * @property Collection $items
  * @property Collection $boxes
  * @property string $container_standard
@@ -26,6 +28,22 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string $status
  * @property ReturnPlanEntryBox $returnBox
  * @property string $state
+ * @property int $id
+ * @property int $source_id 来源ID
+ * @property string $source 来源（头程/退件）
+ * @property int $user_id 用户ID
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property bool $is_robot_job 是否是机器人作业
+ * @property bool $is_transport 是否转运
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property string|null $load_type 整柜装载类型
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read int|null $boxes_count
+ * @property-read int|null $items_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\StateMachineLog[] $stateLogs
+ * @property-read int|null $state_logs_count
  */
 class InboundOrderStocktake extends Model implements Auditable
 {

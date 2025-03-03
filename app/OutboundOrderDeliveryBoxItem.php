@@ -9,14 +9,21 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 /**
  * Class BulkOutboundOrderDeliveryBoxItem
+ *
  * @package App
  * @property int $id
  * @property \Carbon\Carbon $created_at
  * @property \Carbon\Carbon $updated_at
  * @property \App\Commodity $commodity
- * @method   \App\OutboundOrderDeliveryBoxItem items()
+ * @method \App\OutboundOrderDeliveryBoxItem items()
  * @property OutboundOrderDeliveryBox $box
- *
+ * @property int $commodity_id
+ * @property int $box_id
+ * @property int $count
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read mixed $s_k_u
  */
 class OutboundOrderDeliveryBoxItem extends Model implements Auditable
 {

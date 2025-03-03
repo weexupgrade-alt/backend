@@ -13,6 +13,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 /**
  * Class TemuCooperationTrace
+ *
  * @package App\Models\Temu
  * @property int $id
  * @property string $intention_trace_sn
@@ -32,6 +33,15 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string $target_app_key
  * @property string $scene_id
  * @property string $sign
+ * @property string $state 跟进状态
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read int $status
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\StateMachineLog[] $stateLogs
+ * @property-read int|null $state_logs_count
  */
 class TemuCooperationTrace extends Model implements Auditable
 {

@@ -6,6 +6,23 @@ use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * App\CommodityPlan
+ *
+ * @property int $id ID
+ * @property string $plan_type 类型:合并/保留/修改/删除
+ * @property int|null $user_id 客户id
+ * @property int $from_commodity_id 来源ID
+ * @property int|null $to_commodity_id 去向ID
+ * @property string $state 计划状态
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property string|null $from_SKU 来源 SKU
+ * @property string|null $from_barCode 来源 barCode
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ */
 class CommodityPlan extends AppModel implements Auditable
 {
     use \OwenIt\Auditing\Auditable;

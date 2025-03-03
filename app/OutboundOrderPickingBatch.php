@@ -23,12 +23,33 @@ use Psr\Log\InvalidArgumentException as LogInvalidArgumentException;
 use Throwable;
 
 /**
+ * App\OutboundOrderPickingBatch
+ *
  * @property string|null $bulk_print_state
  * @property string|null $batchable_type
  * @property string|null $label_url
  * @property string|null $bulk_print_error
  * @property string|null $sort_with
  * @property Collection|null $orders
+ * @property int $id
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property string $state
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property int $warehouse_id
+ * @property string $sort_with 拣货方式：机器人/人工
+ * @property string|null $sort_area 拣货区域：流通区/rack,密集区/stack,混合/mix
+ * @property bool $robot_completed 机器人拣货是否完成
+ * @property bool $robot_job_created 机器人拣货作业是否创建
+ * @property-read EloquentCollection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read mixed $actions
+ * @property-read mixed $show_state
+ * @property-read int|null $orders_count
+ * @property-read EloquentCollection|RobotOrderJob[] $robotOrderJobs
+ * @property-read int|null $robot_order_jobs_count
+ * @property-read EloquentCollection|\App\StateMachineLog[] $stateLogs
+ * @property-read int|null $state_logs_count
  */
 class OutboundOrderPickingBatch extends Model implements Auditable
 {

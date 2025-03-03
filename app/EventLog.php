@@ -7,8 +7,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
+ * App\EventLog
+ *
  * @property string $event
  * @property array $meta
+ * @property-read Model|\Eloquent $actorable
+ * @property-read Model|\Eloquent $targetable
  */
 class EventLog extends Model
 {

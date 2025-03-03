@@ -42,6 +42,7 @@ use Psr\Container\NotFoundExceptionInterface;
 
 /**
  * App\OutboundOrder
+ *
  * @property int $id
  * @property bool|null $stock_sufficiency
  * @property mixed|null $dhl_packing_is_closeout
@@ -51,7 +52,7 @@ use Psr\Container\NotFoundExceptionInterface;
  * @property \App\Warehouse $warehouse
  * @property Collection $items
  * @protected int $item_count
- * @property     string|null $scan_order_at
+ * @property string|null $scan_order_at
  * @property int $custom_channel
  * @property array|null $ship_from
  * @property string|null $reference_1
@@ -60,6 +61,111 @@ use Psr\Container\NotFoundExceptionInterface;
  * @property string|null $warehouse_code
  * @property int|null $third_part_order_id
  * @package App
+ * @property string $orderId
+ * @property string|null $tracking_no
+ * @property string|null $ref_no
+ * @property string|null $package_type
+ * @property string $state
+ * @property string|null $type
+ * @property string|null $weight
+ * @property string|null $remark
+ * @property array|null $meta
+ * @property int $user_id
+ * @property int|null $batch_id
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property bool $label_fetched
+ * @property array|null $label_response
+ * @property string|float|null $actual_weight
+ * @property string|float|null $actual_length
+ * @property string|float|null $actual_width
+ * @property string|float|null $actual_height
+ * @property array|null $additional_charges
+ * @property string|null $shipping_charge
+ * @property string|null $shipping_charge_discount
+ * @property string|null $service_charge
+ * @property string|null $service_charge_rate
+ * @property string|null $fule_charge
+ * @property string|null $processing_charge
+ * @property string|null $processing_charge_discount
+ * @property string|float|null $packing_charge
+ * @property string|null $label_image_url
+ * @property array|null $price_table
+ * @property string|null $cn22_form_url
+ * @property string|null $shop_name
+ * @property string|null $order_type
+ * @property int|null $entry_id
+ * @property string|null $sku_info
+ * @property string $dimension_unit
+ * @property bool $is_package
+ * @property int $package_id
+ * @property string|null $erp_name
+ * @property string|null $erp_order_id
+ * @property int $warehouse_id
+ * @property string|null $delivery_info
+ * @property string|null $delivered_time
+ * @property string|null $arrived_shipping_time
+ * @property bool $is_imported
+ * @property bool $osm_packing_is_closeout
+ * @property array|null $charged_meta
+ * @property string|null $charged_error
+ * @property string|null $charged_failed_at
+ * @property array|null $shipping_channel_meta
+ * @property string|null $shopify_order_id shopify order id
+ * @property string|null $confirm_at
+ * @property string $currency 多币种参数
+ * @property int $item_count 商品数量
+ * @property string|null $sort_area 拣货区域：流通区/rack,密集区/stack,混合/mix
+ * @property mixed $dimension_info 尺寸信息
+ * @property \Illuminate\Support\Carbon|\Carbon\Carbon|null $robot_pick_failed_at 机器人拣货失败时间
+ * @property array|null $addtion_price_table
+ * @property int $auto_label
+ * @property string|null $bill_third_party_account
+ * @property string|null $bill_third_party_postal_code
+ * @property bool $is_mws
+ * @property string|null $shipment_id
+ * @property bool $is_transport
+ * @property string|null $last_printed_at 最后一次打印时间
+ * @property string|null $sales_name
+ * @property string|null $sales_order_id
+ * @property string|null $sales_order_meta
+ * @property string|null $source 订单来源
+ * @property array|null $state_table
+ * @property array|null $transport_meta
+ * @property string|null $type_backup 旧type备份,以后删除
+ * @property bool $is_robot_pickable 是否支持机器人拣货
+ * @property string|null $packing_slip_url 箱唛文件
+ * @property string|null $bill_of_landing 提货单
+ * @property int|null $sub_box_type 分箱类型
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\OutboundOrderDeliveryBox[] $boxes
+ * @property-read int|null $boxes_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\ChargeDetail[] $chargeDetails
+ * @property-read int|null $charge_details_count
+ * @property-read mixed $actions
+ * @property-read mixed $fule_rate
+ * @property-read mixed $has_volume_weight
+ * @property-read mixed $height
+ * @property-read mixed $length
+ * @property-read mixed $prices_table
+ * @property-read mixed $raw_label_image_url
+ * @property-read mixed $show_state
+ * @property-read mixed $sort_image_url
+ * @property-read mixed $sort_image_urls
+ * @property-read mixed $sort_index
+ * @property-read mixed $total_volume
+ * @property-read mixed $width
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\OrderItem[] $hasManyItems
+ * @property-read int|null $has_many_items_count
+ * @property-read int|null $items_count
+ * @property-read \App\OrderAddress|null $shipTo
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\StateMachineLog[] $stateLogs
+ * @property-read int|null $state_logs_count
+ * @property-read TemuQueryBatchOrderList|null $temuBatchOrder
+ * @property-read TemuQueryBulkBatchOrderList|null $temuBulkBatchOrder
+ * @property-read \App\User $user
  */
 class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChargeable
 {
