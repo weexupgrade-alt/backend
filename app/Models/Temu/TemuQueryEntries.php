@@ -207,8 +207,8 @@ class TemuQueryEntries extends Model implements Auditable
      */
     public function afterAccept()
     {
-        if ($this->entry) {
-            $this->entry->runEvent('confirm');
+        if ($this->entry) { /** @phpstan-ignore-line */
+            $this->entry->runEvent('confirm'); /** @phpstan-ignore-line */
         }
     }
 }

@@ -36,11 +36,11 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string $weight kg
  * @property string $drayage
  * @property int $entryCount
- * @property \Illuminate\Support\Carbon $predictedDeliveryStart
- * @property \Illuminate\Support\Carbon $predictedDeliveryEnd
+ * @property \Illuminate\Support\Carbon|\Carbon\Carbon $predictedDeliveryStart
+ * @property \Illuminate\Support\Carbon|\Carbon\Carbon $predictedDeliveryEnd
  * @property string|null $dock
- * @property \Illuminate\Support\Carbon|null $validBefore
- * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|\Carbon\Carbon|null $validBefore
+ * @property \Illuminate\Support\Carbon|\Carbon\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
  * @property string|null $client_remark 用户备注
  * @property string|null $host_remark HOST备注

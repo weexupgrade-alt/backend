@@ -63,7 +63,7 @@ class InventoryLogic
     public static function getInventoryInfo(Collection $inStock, array $wareHousesMap, Collection $onOrder): array
     {
         return $inStock
-            ->flatMap(fn (Commodity $item) => $item->warehouses->map(fn (CommodityWarehouse $subItem) => [/** @phpstan-ignore-line */
+            ->flatMap(fn (Commodity $item) => $item->warehouses->map(fn (CommodityWarehouse $subItem) => [
                 'cwSkuCode' => $item->SKU,
                 'cwWarehouseCode' => $wareHousesMap[$subItem->warehouse_id]['code'],
                 'cwWarehouseName' => $wareHousesMap[$subItem->warehouse_id]['code'],

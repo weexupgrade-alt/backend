@@ -16,7 +16,6 @@ use OwenIt\Auditing\Contracts\Auditable;
  * App\OutboundOrderDelivery
  *
  * @property mixed $order
- * @deprecated 
  * @property int $id
  * @property int $order_id
  * @property string|null $shipping_channel_key
@@ -85,6 +84,4 @@ class OutboundOrderDelivery extends AppModel implements Auditable
             implode(',', Helper::getCurrentRequestUUidAndUserAndRoleName()),
         ];
     }
-
-
 }

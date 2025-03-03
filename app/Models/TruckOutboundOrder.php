@@ -50,17 +50,17 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string|null $pallet_size 卡板尺寸
  * @property array|null $cargo_receipt 签收凭证
  * @property array|null $proof_of_delivery 送达凭证
- * @property \Illuminate\Support\Carbon|null $plan_fba_time 计划送FBA时间
- * @property \Illuminate\Support\Carbon|null $actual_fba_time 实际送FBA时间
- * @property \Illuminate\Support\Carbon|null $pallet_time 打托完成时间
- * @property \Illuminate\Support\Carbon|null $ready_time 等待发货时间
- * @property \Illuminate\Support\Carbon|null $shipping_time 发货时间
- * @property \Illuminate\Support\Carbon|null $pickup_time 揽收时间
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @property \Illuminate\Support\Carbon|null $paused_time 暂扣时间
- * @property string $shipping_fee 运费
- * @property string $custom_fee 自提费
+ * @property \Illuminate\Support\Carbon|\Carbon\Carbon|null $plan_fba_time 计划送FBA时间
+ * @property \Illuminate\Support\Carbon|\Carbon\Carbon|null $actual_fba_time 实际送FBA时间
+ * @property \Illuminate\Support\Carbon|\Carbon\Carbon|null $pallet_time 打托完成时间
+ * @property \Illuminate\Support\Carbon|\Carbon\Carbon|null $ready_time 等待发货时间
+ * @property \Illuminate\Support\Carbon|\Carbon\Carbon|null $shipping_time 发货时间
+ * @property \Illuminate\Support\Carbon|\Carbon\Carbon|null $pickup_time 揽收时间
+ * @property \Illuminate\Support\Carbon|\Carbon\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|\Carbon\Carbon|null $updated_at
+ * @property \Illuminate\Support\Carbon|\Carbon\Carbon|null $paused_time 暂扣时间
+ * @property string|float $shipping_fee 运费
+ * @property string|float $custom_fee 自提费
  * @property string|null $custom_contact 自提联系人
  * @property string|null $custom_mobile 自提联系电话
  * @property string|null $custom_pick_time 预约自提时间

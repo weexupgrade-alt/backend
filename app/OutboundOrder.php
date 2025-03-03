@@ -77,10 +77,10 @@ use Psr\Container\NotFoundExceptionInterface;
  * @property \Illuminate\Support\Carbon|null $updated_at
  * @property bool $label_fetched
  * @property array|null $label_response
- * @property string|null $actual_weight
- * @property string|null $actual_length
- * @property string|null $actual_width
- * @property string|null $actual_height
+ * @property string|float|null $actual_weight
+ * @property string|float|null $actual_length
+ * @property string|float|null $actual_width
+ * @property string|float|null $actual_height
  * @property array|null $additional_charges
  * @property string|null $shipping_charge
  * @property string|null $shipping_charge_discount
@@ -89,7 +89,7 @@ use Psr\Container\NotFoundExceptionInterface;
  * @property string|null $fule_charge
  * @property string|null $processing_charge
  * @property string|null $processing_charge_discount
- * @property string|null $packing_charge
+ * @property string|float|null $packing_charge
  * @property string|null $label_image_url
  * @property array|null $price_table
  * @property string|null $cn22_form_url
@@ -118,7 +118,7 @@ use Psr\Container\NotFoundExceptionInterface;
  * @property int $item_count 商品数量
  * @property string|null $sort_area 拣货区域：流通区/rack,密集区/stack,混合/mix
  * @property mixed $dimension_info 尺寸信息
- * @property \Illuminate\Support\Carbon|null $robot_pick_failed_at 机器人拣货失败时间
+ * @property \Illuminate\Support\Carbon|\Carbon\Carbon|null $robot_pick_failed_at 机器人拣货失败时间
  * @property array|null $addtion_price_table
  * @property int $auto_label
  * @property string|null $bill_third_party_account

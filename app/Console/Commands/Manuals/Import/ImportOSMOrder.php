@@ -98,7 +98,7 @@ class ImportOSMOrder extends Command
                     // 标记数据来源是导入，以区分完全由系统扫描出库的订单
                     $order->is_imported = true;
 
-                    $order->warehouse_id = $warehouseId;
+                    $order->warehouse_id = intval($warehouseId);
                     $order->state = 'sorted';
                     $order->save();
 

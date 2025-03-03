@@ -45,7 +45,7 @@ use Tymon\JWTAuth\Contracts\JWTSubject;
  * @property int|null $discounts_submitter_id
  * @property string|null $discounts_submit_at
  * @property int|null $discounts_reviewer_id
- * @property string|null $discounts_review_at
+ * @property string|\Carbon\Carbon|null $discounts_review_at
  * @property string|null $api_token
  * @property bool $can_use_bulk_service
  * @property bool $confirmed_bulk_clause
@@ -482,6 +482,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     public function getJWTCustomClaims()
     {
         return [
+            /** @psalm-suppress UndefinedThisPropertyFetch */
             'employee_token' => $this->employee_token ?: null
         ];
     }

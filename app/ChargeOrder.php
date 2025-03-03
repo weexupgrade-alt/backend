@@ -27,11 +27,11 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string $charge_order_id 系统生成唯一充值标识ID
  * @property string|null $charge_at 发起充值时间
  * @property string|null $sub_payment_name 支付平台对应支付子产品名称
- * @property string|null $req_payment_amount 提交给支付平台的充值金额，方便对账
- * @property string $service_fee_rate 服务费费率
- * @property string $service_fee_amount 服务费金额
- * @property string $actual_deposit_amount 服务费金额
- * @property string $current_exchange_rate 入账金额到支付金额转换汇率
+ * @property string|float|null $req_payment_amount 提交给支付平台的充值金额，方便对账
+ * @property string|float $service_fee_rate 服务费费率
+ * @property string|float $service_fee_amount 服务费金额
+ * @property string|float $actual_deposit_amount 服务费金额
+ * @property string|float $current_exchange_rate 入账金额到支付金额转换汇率
  * @property string|null $payment_amount_currency 充值支付金额提交给支付平台对应币种（汇聚为人民币）
  * @property \Illuminate\Support\Carbon|null $deleted_at
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits

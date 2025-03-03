@@ -65,6 +65,7 @@ class OrderAddress extends Model implements Auditable
             /** @phpstan-ignore-next-line */
             $identifier = $this->order?->order?->orderId;
         } else {
+            /** @phpstan-ignore-next-line */
             $identifier = $this->order?->orderId;
         }
         return [

@@ -32,6 +32,7 @@ trait CanResetPassword
             ];
             return Helper::frontendUrl() . '/password/confirm?' . http_build_query($params);
         };
+        /** @phpstan-ignore-next-line */
         $this->notify(new ResetPasswordNotification($token));
     }
 }

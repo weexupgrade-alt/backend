@@ -43,7 +43,7 @@ use Psr\Container\NotFoundExceptionInterface;
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
  * @property-read int|null $audits_count
  * @property-read mixed $item_ids
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\OutboundOrderDeliveryBoxItem[] $items
+ * @property \Illuminate\Database\Eloquent\Collection|\App\OutboundOrderDeliveryBoxItem[] $items
  * @property-read int|null $items_count
  */
 class OutboundOrderDeliveryBox extends AppModel implements Auditable

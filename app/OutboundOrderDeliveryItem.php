@@ -14,7 +14,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property mixed $total_mounted_count
  * @property mixed $storage_infos
  * @property OutboundOrder $order
- * @deprecated 
+ * @deprecated
  * @property int $id
  * @property int $delivery_id
  * @property int $count

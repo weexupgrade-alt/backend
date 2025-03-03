@@ -11,13 +11,13 @@ use OwenIt\Auditing\Contracts\Auditable;
  *
  * @property int $id
  * @property string $name
- * @property string $charge
- * @property string $length
- * @property string $width
- * @property string $height
+ * @property string|float $charge
+ * @property string|float $length
+ * @property string|float $width
+ * @property string|float $height
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
- * @property string $weight
+ * @property string|float $weight
  * @property string|null $barcode
  * @property string $currency 多币种参数
  * @property \Illuminate\Support\Carbon|null $deleted_at

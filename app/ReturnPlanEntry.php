@@ -28,7 +28,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string|null $contact
  * @property string|null $remark
  * @property string|null $questionRemark
- * @property-read int|null $boxes_count
+ * @property int|null $boxes_count
  * @property \Illuminate\Support\Carbon|null $deleted_at
  * @property int $user_id
  * @property \Illuminate\Support\Carbon|null $created_at
