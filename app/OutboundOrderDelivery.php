@@ -15,6 +15,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 /**
  * App\OutboundOrderDelivery
  *
+ * @deprecated
  * @property mixed $order
  * @property int $id
  * @property int $order_id
