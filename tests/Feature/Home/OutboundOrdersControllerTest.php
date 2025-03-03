@@ -1219,18 +1219,16 @@ class OutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testBatchPickingSlips()
     {
-
         // 测试空数据
         $this->signIn($this->user)->patchJson(route('home.outbound-orders.batch-picking-slips'), [
             'slips' => []
         ])->assertStatus(status: 400);
 
-
         // 测试超过最大数量限制
         $slips = [];
         for ($i = 0; $i < 51; $i++) {
             $slips[] = [
-                'tracking' => 'tracking' . $i,
+                'orderId' => $i,
                 'packing_slip_url' => 'picking-slip-of-xxx'
             ];
         }
@@ -1241,17 +1239,11 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $message = $response->json('message');
         $this->assertEquals('上传文件数不能超过50', $message);
 
-
-
         // 测试成功和失败的情况
         $order1 = factory(BulkOutboundOrder::class)->create([
             'user_id' => $this->user->id,
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
             'state' => OutboundOrder::STATE_DRAFT
-        ]);
-        $box1 = factory(OutboundOrderDeliveryBox::class)->create([
-            'order_id' => $order1->id,
-            'tracking_no' => 'tracking1'
         ]);
 
         $order2 = factory(BulkOutboundOrder::class)->create([
@@ -1260,22 +1252,17 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         ]);
         $order2->changeState(OutboundOrder::STATE_FINISHED); // 非草稿状态
 
-        $box2 = factory(OutboundOrderDeliveryBox::class)->create([
-            'order_id' => $order2->id,
-            'tracking_no' => 'tracking2'
-        ]);
-
         $slips = [
             [
-                'tracking' => 'tracking1',
+                'orderId' => $order1->orderId,
                 'packing_slip_url' => 'packing-slips-of-1'
             ],
             [
-                'tracking' => 'tracking2',
+                'orderId' => $order2->orderId,
                 'packing_slip_url' => 'packing-slips-of-2'
             ],
             [
-                'tracking' => 'tracking3', // 不存在的tracking
+                'orderId' => "999999", // 不存在的订单ID
                 'packing_slip_url' => 'packing-slips-of-3'
             ]
         ];
@@ -1289,15 +1276,14 @@ class OutboundOrdersControllerTest extends FeatureTestCase
 
         // 验证成功的结果
         $this->assertCount(1, $data['succeeds']);
-        $this->assertEquals('tracking1', $data['succeeds'][0]['tracking']);
-        $this->assertEquals($order1->id, $data['succeeds'][0]['id']);
+        $this->assertEquals($order1->orderId, $data['succeeds'][0]['orderId']);
         $this->assertEquals(Helper::ossUrl('packing-slips-of-1'), $order1->fresh()->packing_slip_url);
 
         // 验证失败的结果
         $this->assertCount(2, $data['fails']);
-        $this->assertEquals('tracking2', $data['fails'][0]['tracking']);
+        $this->assertEquals($order2->orderId, $data['fails'][0]['orderId']);
         $this->assertEquals('订单只有在草稿状态时才能上传箱唛', $data['fails'][0]['error']);
-        $this->assertEquals('tracking3', $data['fails'][1]['tracking']);
+        $this->assertEquals(999999, $data['fails'][1]['orderId']);
         $this->assertEquals('无法匹配到您的订单', $data['fails'][1]['error']);
     }
 }

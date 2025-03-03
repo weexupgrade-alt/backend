@@ -1525,26 +1525,26 @@ class OutboundOrdersController extends BaseController
         $fails = [];
         $succeeds = [];
 
-        // 以Tracking为文件名
+
+        // 以orderId为文件名
         foreach ($slips as $v) {
-            if (!is_array($v) || !isset($v['tracking']) || strlen(string: $v['tracking']) < 1) {
+            if (!is_array($v) || !isset($v['orderId'])) {
                 Helper::writeLog('debug', 'batchPickingSlips ERROR: json item wrong |' . json_encode($slips));
                 continue;
             }
-            $_tracking = $v['tracking'];
+            $orderId = $v['orderId'];
+
 
             try {
                 $matchedOrder = OutboundOrder::query()
-                    ->whereHas('boxes', function ($query) use ($_tracking) {
-                        $query->where('tracking_no', $_tracking);
-                    })
+                    ->where('orderId', $orderId)
                     ->where('user_id', $user->id)
-                    ->whereIn('order_type', [BulkOutboundOrder::TYPE_CUSTOMER_LABEL,    BulkOutboundOrder::TYPE_BILL_TO_THIRD])
+                    ->whereIn('order_type', [BulkOutboundOrder::TYPE_CUSTOMER_LABEL, BulkOutboundOrder::TYPE_BILL_TO_THIRD])
                     ->first();
 
                 if (!$matchedOrder) {
                     $fails[] = [
-                        'tracking' => $_tracking,
+                        'orderId' => $orderId,
                         'error' => '无法匹配到您的订单',
                     ];
                     continue;
@@ -1552,7 +1552,7 @@ class OutboundOrdersController extends BaseController
 
                 if ($matchedOrder->state !== OutboundOrder::STATE_DRAFT) {
                     $fails[] = [
-                        'tracking' => $_tracking,
+                        'orderId' => $orderId,
                         'error' => '订单只有在草稿状态时才能上传箱唛',
                     ];
                     continue;
@@ -1560,7 +1560,7 @@ class OutboundOrdersController extends BaseController
 
                 if (!isset($v['packing_slip_url']) || empty($v['packing_slip_url'])) {
                     $fails[] = [
-                        'tracking' => $_tracking,
+                        'orderId' => $orderId,
                         'error' => '箱唛文件未上传成功',
                     ];
                     continue;
@@ -1568,7 +1568,7 @@ class OutboundOrdersController extends BaseController
 
                 if (!starts_with($v['packing_slip_url'], 'packing-slips')) {
                     $fails[] = [
-                        'tracking' => $_tracking,
+                        'orderId' => $orderId,
                         'error' => '箱唛文件上传出错: url format wrong.',
                     ];
                     continue;
@@ -1578,12 +1578,12 @@ class OutboundOrdersController extends BaseController
                 $matchedOrder->packing_slip_url = $v['packing_slip_url'];
                 $matchedOrder->save();
                 $succeeds[] = [
-                    'tracking' => $_tracking,
+                    'orderId' => $orderId,
                     'id' => $matchedOrder->id,
                 ];
             } catch (\Exception $e) {
                 $fails[] = [
-                    'tracking' => $_tracking,
+                    'orderId' => $orderId,
                     'error' => $e->getMessage(),
                 ];
             }
