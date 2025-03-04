@@ -237,9 +237,12 @@ class OutboundOrdersController extends BaseController
                 ->orWhereIn('barCode', $querySkus)
                 ->get();
             if ($commodities->isNotEmpty()) {
-                $ordersQuery->join('order_items', 'outbound_orders.id', '=', 'order_items.orderable_id')
-                    ->select('outbound_orders.*')
-                    ->whereIn('order_items.commodity_id', $commodities->pluck('id'));
+                $ordersQuery->whereExists(function ($query) use ($commodities) {
+                    $query->select(DB::raw(1))
+                        ->from('order_items')
+                        ->whereColumn('outbound_orders.id', 'order_items.orderable_id')
+                        ->whereIn('order_items.commodity_id', $commodities->pluck('id'));
+                });
             }
         }
 
@@ -368,7 +371,7 @@ class OutboundOrdersController extends BaseController
             $isQueryWarehouse = true;
         }
         list($ordersQuery, $qParams, $removeTime) = $this->dealCommonQueries($request, $isQueryWarehouse);
-        $ordersQuery->with(['items.commodity', 'shipTo', 'boxes', 'hasManyItems.commodity']);
+        $ordersQuery->with(['items.commodity', 'shipTo','boxes', 'boxes.packingMaterial', 'boxes.items.commodity', 'hasManyItems.commodity']);
 
         if ($exportExcel) {
             $startTime = date('Y-m-d H:i:s', time());
