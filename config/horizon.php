@@ -260,7 +260,9 @@ return [
                     'temu:delivery-fee-calc',
                     'temu:bulk-order-confirm-status',
                     'temu:bulk-order-admin-delete-status',
-                    'temu:order-admin-delete-status'
+                    'temu:order-admin-delete-status',
+                    'temu:outbound-order-info-push',
+                    'temu:bulk-outbound-order-info-push',
                 ],
                 'balance' => 'false',
                 'processes' => 1,
@@ -474,7 +476,9 @@ return [
                     'temu:delivery-fee-calc',
                     'temu:bulk-order-confirm-status',
                     'temu:bulk-order-admin-delete-status',
-                    'temu:order-admin-delete-status'
+                    'temu:order-admin-delete-status',
+                    'temu:outbound-order-info-push',
+                    'temu:bulk-outbound-order-info-push',
                 ],
                 'balance' => 'false',
                 'processes' => 1,
@@ -688,7 +692,9 @@ return [
                     'temu:delivery-fee-calc',
                     'temu:bulk-order-confirm-status',
                     'temu:bulk-order-admin-delete-status',
-                    'temu:order-admin-delete-status'
+                    'temu:order-admin-delete-status',
+                    'temu:outbound-order-info-push',
+                    'temu:bulk-outbound-order-info-push',
                 ],
                 'balance' => 'false',
                 'processes' => 1,
@@ -903,7 +909,9 @@ return [
                     'temu:delivery-fee-calc',
                     'temu:bulk-order-confirm-status',
                     'temu:bulk-order-admin-delete-status',
-                    'temu:order-admin-delete-status'
+                    'temu:order-admin-delete-status',
+                    'temu:outbound-order-info-push',
+                    'temu:bulk-outbound-order-info-push',
                 ],
                 'balance' => 'false',
                 'processes' => 1,

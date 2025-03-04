@@ -29,8 +29,13 @@ trait TemuHttp
                 ->post($host, $request);
 
             $res = $response->json();
-            // 特殊处理一下 bg.certified.warehouse.token.info.push 接口 只用判断外层的success
-            if ($pushType === config('temu.common_uri.token-info-push') && $res['success']) {
+            // 特殊处理一下 token-info-push 和 outbound-order-info-push 接口 只用判断外层的success
+            $empty_result_arr = [
+                config('temu.common_uri.token-info-push'),
+                config('temu.common_uri.outbound-order-info-push'),
+                'bulk.' . config('temu.common_uri.outbound-order-info-push'),
+            ];
+            if (in_array($pushType, $empty_result_arr) && $res['success']) {
                 // 如果请求失败 会抛出异常 不会执行下面的代码
                 $logResponse = [
                     'status' => $response->status(),

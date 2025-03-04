@@ -52,7 +52,12 @@ class RePushErrorRequest extends Command
         // 打印输出出来，方便排查问题
         print_r($res);
 
-        if ($errLog->push_type === config('temu.common_uri.token-info-push') && $res['success']) {
+        $empty_result_arr = [
+            config('temu.common_uri.token-info-push'),
+            config('temu.common_uri.outbound-order-info-push'),
+            'bulk.' . config('temu.common_uri.outbound-order-info-push'),
+        ];
+        if (in_array($errLog->push_type, $empty_result_arr) && $res['success']) {
             // 如果请求失败 会抛出异常 不会执行下面的代码
             $logResponse = [
                 'status' => $response->status(),

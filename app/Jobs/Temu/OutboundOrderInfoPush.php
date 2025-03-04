@@ -1,0 +1,104 @@
+<?php
+
+namespace App\Jobs\Temu;
+
+use App\Jobs\Temu\Http\TemuHttp;
+use App\Jobs\Temu\Log\LogService;
+use App\Models\Temu\TemuQueryBatchOrderList;
+use App\OutboundOrder;
+use App\Services\Temu\Tools\TemuTools;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
+
+class OutboundOrderInfoPush implements ShouldQueue
+{
+    use Dispatchable;
+    use InteractsWithQueue;
+    use Queueable;
+    use SerializesModels;
+    use TemuHttp;
+    use LogService;
+
+    private OutboundOrder $outboundOrder;   // 出库单
+    private string $fromState;              // 转换前的状态
+    private string $toState;                // 转换到的状态
+
+    /**
+     * 一件代发出库单信息推送
+     * @param OutboundOrder $outboundOrder
+     * @param string $fromState
+     * @param string $toState
+     * @return void
+     * 4.7 出库单信息推送
+     * bg.certified.warehouse.outbound.order.info.push
+     */
+    public function __construct(OutboundOrder $outboundOrder, string $fromState, string $toState)
+    {
+        $this->outboundOrder = $outboundOrder;
+        $this->fromState = $fromState;
+        $this->toState = $toState;
+    }
+
+    /**
+     * Execute the job.
+     *
+     * @return void
+     */
+    public function handle(): void
+    {
+        // 加强校验：大宗订单不推送
+        if ($this->outboundOrder->isBulkOrder()) {
+            return;
+        }
+
+        $trackingNumber = $this->outboundOrder->tracking_no;
+        $carrierName = data_get(config('temu.carrier_map'), $this->outboundOrder->shipping_channel_key ?? '', '');
+        $temuOrderList = TemuQueryBatchOrderList::where('outbound_order_id', $this->outboundOrder->id)->first();
+        $temuBatchOrder = $temuOrderList->batchOrder;
+
+        $businessData = [
+            'statusChangeTime' => $temuOrderList->updated_at->timestamp,
+            'cwProviderCode' => config('temu.cw_provider_code'),
+            'cwProviderName' => config('temu.cw_provider_name'),
+            'trackingNumber' => $trackingNumber,
+            'carrierName' => $carrierName,
+            'wmsOrderSn' => $this->outboundOrder->orderId,
+            'cwWarehouseCode' => $temuBatchOrder->cw_warehouse_code ?? '',
+            'cwWarehouseName' => $temuBatchOrder->cw_warehouse_name ?? '',
+            'cwWarehouseRegion' => $temuBatchOrder->cw_warehouse_region_code ?? '',
+            'cwWarehouseCity' => '',
+            'cwWarehouseAddress' => '',
+            'receiveTime' => $temuOrderList->created_at->timestamp,
+            'shippingTime' => $temuOrderList->updated_at->timestamp,
+            'tailShippingMode' => 0,
+            'logisticsProduct' => data_get($temuBatchOrder->logistics_product_list, '0', ''),
+            'packageLength' => $this->outboundOrder->length,
+            'packageWidth' => $this->outboundOrder->width,
+            'packageHeight' => $this->outboundOrder->height,
+            'packageWeight' => $this->outboundOrder->weight,
+            // 'orderStatus' => $temuBatchOrder->status,
+            'skuInfoList' => [
+                'parentOrderSn' => $temuOrderList->batch_order_no,
+                'orderSn' => TemuTools::getSplitOrderListWithKey($temuOrderList->split_order_list, 'orderSn'),
+                'cwSkuCode' => TemuTools::getSplitOrderListWithKey($temuOrderList->split_order_list, 'cwSkuCode'),
+                'quantity' => TemuTools::getSplitOrderListWithKey($temuOrderList->split_order_list, 'qty'),
+            ],
+        ];
+
+        $uri = config('temu.common_uri.outbound-order-info-push');
+
+        $request = TemuTools::addRequestCommonParams($businessData, $uri);
+
+        $this->sendRequest($request, [
+            'user_id' => $this->outboundOrder->user_id,
+            'temu_query_batch_orders_id' => $temuOrderList->batch_id,
+            'temu_query_order_lists_id' => $temuOrderList->id,
+            'outbound_orders_id' => $this->outboundOrder->id,
+            'fromState' => $this->fromState,
+            'toState' => $this->toState,
+        ], $uri);
+    }
+}

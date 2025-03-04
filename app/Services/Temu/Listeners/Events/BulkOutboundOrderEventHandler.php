@@ -7,6 +7,7 @@ use App\Events\StateMachineAfterEvent;
 use App\Exceptions\LogicException;
 use App\Jobs\Temu\BulkOrderCancelStatus;
 use App\Jobs\Temu\BulkOrderStatusChange;
+use App\Jobs\Temu\BulkOutboundOrderInfoPush;
 use App\Models\Temu\TemuQueryBulkBatchOrderList;
 
 class BulkOutboundOrderEventHandler
@@ -49,6 +50,7 @@ class BulkOutboundOrderEventHandler
             case BulkOutboundOrder::STATE_FINISHED:
                 $temuOrder->runEvent('ship');
                 BulkOrderStatusChange::dispatch($model, $fromState, $toState)->onQueue('temu:bulk-order-status-change')->afterCommit();
+                BulkOutboundOrderInfoPush::dispatch($model, $fromState, $toState)->onQueue('temu:bulk-outbound-order-info-push')->afterCommit();
                 break;
             default:
                 break;
