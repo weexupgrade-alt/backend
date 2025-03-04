@@ -2,7 +2,11 @@
 
 namespace App;
 
+use App\Exceptions\ChargeException;
+use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
+use App\Exceptions\UserStatementException;
+use App\Http\Controllers\Admin\ScanOrderController;
 use App\Interfaces\PrintAble;
 use App\Jobs\Kafka\OutboundOrderLabelImageToPdf;
 use App\Jobs\Kafka\OutboundOrderLabelWatermark;
@@ -31,6 +35,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Collection;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -50,6 +56,8 @@ use Psr\Container\NotFoundExceptionInterface;
  * @property mixed|null $dhl_packing_request_id
  * @property string $sufficiency
  * @property \App\Warehouse $warehouse
+ * @property array|null $state_table
+ * @property Collection|MorphMany|HasManyThrough $deliveryItems
  * @property Collection $items
  * @protected int $item_count
  * @property string|null $scan_order_at
@@ -131,7 +139,6 @@ use Psr\Container\NotFoundExceptionInterface;
  * @property string|null $sales_order_id
  * @property string|null $sales_order_meta
  * @property string|null $source 订单来源
- * @property array|null $state_table
  * @property array|null $transport_meta
  * @property string|null $type_backup 旧type备份,以后删除
  * @property bool $is_robot_pickable 是否支持机器人拣货
@@ -196,6 +203,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             static::STATE_WAITING_FOR_PACKING_SLIP,
             static::STATE_WAITING_FOR_TRACKING,
             static::STATE_WAITING_FOR_SHIP,
+            static::STATE_WAITING_FOR_MEASUREMENT, // 待几何测量
             static::STATE_UNCHARGED, //未扣费
             static::STATE_CHARGING, // 扣费中
             static::STATE_FINISHED, //订单完成
@@ -302,6 +310,12 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 },
             ],
             [
+                // 几何设备扫码出库 扫描完成进入 带测量阶段
+                'name' => 'scan_finish',
+                'from' => static::STATE_SORTED,
+                'to' => static::STATE_WAITING_FOR_MEASUREMENT,
+            ],
+            [
                 //检查完成 进入到未扣费状态
                 'name' => 'check_finish',
                 'from' => static::STATE_SORTED,
@@ -317,7 +331,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             ],
             [
                 'name' => 'deduce_failed',
-                'from' => static::STATE_SORTED,
+                'from' => [static::STATE_SORTED, static::STATE_WAITING_FOR_MEASUREMENT],
                 'to' => static::STATE_UNCHARGED,
             ],
             [
@@ -341,7 +355,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             ],
             [
                 'name' => 'run_charge',
-                'from' => [static::STATE_SORTED, static::STATE_UNCHARGED],
+                'from' => [static::STATE_SORTED, static::STATE_UNCHARGED, static::STATE_WAITING_FOR_MEASUREMENT],
                 'to' => static::STATE_CHARGING,
             ],
             [
@@ -2775,7 +2789,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $bigBox = 0;
         $middleBox = 0;
 
-        if ($bigBox == 0) {
+        if ($bigBox == 0) {/** @phpstan-ignore-line */
             $trayCount = ceil($middleBox / 30);
         } else {
             $trayCount = ceil($middleBox / 20);
@@ -3457,5 +3471,94 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $array['items'] = isset($array['items']) && count($array['items']) > 0 ? $array['items'] : $this->hasManyItems;
         $array['ship_to'] = $this->shipToAddress();
         return $array;
+    }
+
+    /**
+     * User: Yan
+     * DateTime: 2024/11/6
+     * @param $id
+     * @param array $params
+     * @return array
+     * @throws LogicException
+     * 几何设备扫描出库回调回填数据
+     */
+    public function callbackUpdate($order, array $params): array
+    {
+        // 不分类型查询出库单
+        //检查商品重量是否匹配渠道要求
+        $actualWeight = $params['weight'];
+
+        // ZIPTO_USPS渠道 客户传的重量与实际重量 取大的重量为扫描重量
+        // 因为出口易以客户传的重量扣费
+        // 去掉渠道显性判断 ZIPTO_USPS 1. 是否取最大重量为扫描重量
+        /** @var OutboundOrder $order */
+        /** @var ShippingChannel $shippingChannel */
+        $shippingChannel = $order->getShippingChannel();
+        if ($shippingChannel) {
+            $actualWeight = $shippingChannel->calcActualWeight($order, $actualWeight);
+        }
+
+        $actualLength =  $params['length'];
+        $actualWidth  = $params['width'];
+        $actualHeight = $params['height'];
+
+        if (!is_numeric($actualLength) || !is_numeric($actualWidth) || !is_numeric($actualHeight)) {
+            throw new LogicException('实际长宽高必须都为数字，请检查输入');
+        }
+
+        [$actualLength, $actualWidth, $actualHeight] = Helper::fixAllDimensions((float)$actualLength, (float)$actualWidth, (float)$actualHeight, 'scan-order', $order);
+        //实际长宽高都填写的情况下进行校正
+        if (!Helper::isDimensionsCorrect($actualLength, $actualWidth, $actualHeight)) {
+            [$actualLength, $actualWidth, $actualHeight] = Helper::dimensionsCorrect($actualLength, $actualWidth, $actualHeight);
+        }
+
+        if ($actualWeight > pow(10, 8) || $actualHeight > pow(10, 8) || $actualWidth > pow(10, 8) || $actualLength > pow(10, 8)) {
+            throw new LogicException('长宽高、重量的最大值为100,000,000. 请检查是否超出最大值.');
+        }
+
+        $order->validateOrderItems();
+        $order->validateShippingChannel(true, [
+            'width' => $actualWidth,
+            'length' => $actualLength,
+            'height' => $actualHeight,
+            'weight' => $actualWeight,
+        ]);
+
+        DB::transaction(function () use (&$order, $actualWeight, $actualLength, $actualWidth, $actualHeight) {
+
+            $order->actual_weight = $actualWeight * 1000;
+            $order->actual_length = $actualLength;
+            $order->actual_width = $actualWidth;
+            $order->actual_height = $actualHeight;
+
+            $order->dimension_unit = 'cm';
+            // 保存测量完成时间
+            if ($order->state_table) {
+                $order->state_table = array_merge($order->state_table, [ShippingOrder::SCAN_MEASUREMENT_AT => Carbon::now()->toDateTimeString()]);
+            } else {
+                $order->state_table = [ShippingOrder::SCAN_MEASUREMENT_AT => Carbon::now()->toDateTimeString()];
+            }
+            $order->save();
+
+            if ($order->state == OutboundOrder::STATE_WAITING_FOR_MEASUREMENT) {// 待测量状态才需要变换状态
+                // 标记对应机器人作业已出库
+                RobotOrderJobTask::orderOutbound($order->id, OutboundOrder::class);
+
+                // 状态从 待测量 -> 未扣费 且 抛入扣费队列
+                // 大宗出库单
+                try {
+                    $order->charge();
+                } catch (ChargeException | UserStatementException | InventoryException | LogicException $e) {
+                    if ($order->canRunEvent('deduce_failed')) {
+                        $order->runEvent('deduce_failed');
+                    }
+                    throw new LogicException($e->getMessage() . '，订单已进入未扣费状态。');
+                }
+            }
+        });
+
+        return [
+            'data' => $order
+        ];
     }
 }

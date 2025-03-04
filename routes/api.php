@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V3\TruckQueryOrderController;
 use App\Http\Controllers\Api\V3\WarehousesController;
 use App\Http\Middleware\V3ApiModifyRequestResponseMiddleware;
 use App\Http\Requests\Api\V3\OutboundOrderCustomerLabelRequest;
+use App\Http\Middleware\ApiTokenMiddleware;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -297,4 +298,21 @@ Route::group(['namespace' => 'App\Http\Controllers\Api\V3', 'prefix' => 'v3'], f
                 ->name('api.v3.trucks.outbound-orders.show');
         });
     });
+});
+
+//不鉴权
+Route::group(['namespace' => 'App\Http\Controllers\Api\V3', 'prefix' => 'v3'], function () {
+//    Route::get(@deprecated
+//        'measure-upload-get',
+//        ['as' => 'api.v3.measure-upload-get', 'uses' => 'GeometryExternallyController@uploadGet']
+//    )->name('v3.measure-upload-get')->withoutMiddleware([ApiTokenMiddleware::class]);
+    // 几何业务接口
+    Route::post(
+        'measure-upload-post',
+        ['as' => 'api.v3.measure.upload.post', 'uses' => 'GeometryExternallyController@uploadPost']
+    )->name('api.v3.measure.upload.post')->withoutMiddleware([ApiTokenMiddleware::class]);
+//    Route::get(@deprecated
+//        'measure-pic',
+//        ['as'   => 'api.v3.measure-pic', 'uses' => 'GeometryExternallyController@uploadImage']
+//    )->name('v3.measure-pic')->withoutMiddleware([ApiTokenMiddleware::class]);
 });

@@ -106,10 +106,19 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::get('scan-order/uncharged', 'ScanOrderController@unchargedOrders')->name('admin.scan-order.uncharged');
     Route::patch('scan-order/batch-charge', 'ScanOrderController@batchCharge')->name('admin.scan-order.batch-charge');
     Route::patch('scan-order/{id}', 'ScanOrderController@update')->name('admin.scan-order.update');
+    Route::patch('scan-order-geometry/{id}', 'ScanOrderController@updateGeometryScan')->name('admin.scan-order.updateGeometryScan');
     Route::patch('scan-order/{id}/charge', 'ScanOrderController@charge')->name('admin.scan-order.charge');
     Route::patch('scan-order/{id}/revert', 'ScanOrderController@revert')->name('admin.scan-order.revert');
     Route::patch('scan-order/{id}/apply-packing-material', 'ScanOrderController@applyPackingMaterial')->name('admin.scan-order.apply-packing-material');
     Route::get('scan-order', 'ScanOrderController@index')->name('admin.scan-order.index');
+
+    // 大宗订单 扫描出库
+    // 和小包的 search 合并
+    // Route::patch('bulk-scan-order/batch-charge', 'BulkScanOrderController@batchCharge')->name('admin.bulk-scan-order.batch-charge');
+    // Route::patch('bulk-scan-order/{id}', 'BulkScanOrderController@update')->name('admin.bulk-scan-order.update');
+    // Route::patch('bulk-scan-order/{id}/charge', 'BulkScanOrderController@charge')->name('admin.bulk-scan-order.charge');
+    // Route::patch('bulk-scan-order/{id}/revert', 'BulkScanOrderController@revert')->name('admin.bulk-scan-order.revert');
+
 
     // 大宗订单相关
     Route::post('outbound-orders/{id}/get-label', 'OutboundOrdersController@getLabel')->name('admin.outbound-orders.get-label');

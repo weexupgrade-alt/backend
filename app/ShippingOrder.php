@@ -73,6 +73,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
     public const STATE_WAITING_FOR_PACKING_SLIP = 'waiting_for_packing_slip';
     public const STATE_WAITING_FOR_TRACKING = 'waiting_for_tracking';
     public const STATE_WAITING_FOR_SHIP = 'waiting_for_ship';
+    public const STATE_WAITING_FOR_MEASUREMENT = 'waiting_for_measurement';// 待测量 - 几何设备测量
     const STATE_UNCHARGED = 'uncharged';
     const STATE_CHARGING = 'charging';
     const STATE_FINISHED = 'finished';
@@ -105,6 +106,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
     public const TYPE_VC = 'vc';                           // VC
     public const TYPE_OUTBOUND_ORDER = 'outbound_order'; // 小包订单
 
+    public const SCAN_MEASUREMENT_AT = 'scan_measurement_at';//扫描测量时间
 
     protected static $typeSourceMap = [
         self::TYPE_TRANSFER => [

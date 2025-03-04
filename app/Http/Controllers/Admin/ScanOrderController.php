@@ -24,7 +24,9 @@ use App\Services\WeChatService;
 use App\ShippingChannel;
 use App\WxUser;
 use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class ScanOrderController extends BaseController
 {
@@ -120,7 +122,7 @@ class ScanOrderController extends BaseController
         // 大宗出库单
         if (BulkOutboundOrder::class == get_class($order)) {
             if (!in_array($order->order_type, BulkOutboundOrder::typesForScan())) {
-                throw new LogicException('该订单类型不能通过扫描来发货。1');
+                throw new LogicException('该订单类型不能通过扫描来发货。');
             }
 
             Helper::WriteLog('debug', "Bulk: finish order after scan:" . $order->id);
@@ -140,7 +142,7 @@ class ScanOrderController extends BaseController
                 $box->save();
             }
 
-            \DB::transaction(function () use (&$order) {
+            DB::transaction(function () use (&$order) {
                 $order->scan_order_at  = \Carbon\Carbon::now();
                 $order->save();
                 // 标记对应机器人作业已出库
@@ -214,7 +216,7 @@ class ScanOrderController extends BaseController
                 }
             }
 
-            \DB::transaction(function () use (&$order, $material, $actualWeight, $actualLength, $actualWidth, $actualHeight) {
+            DB::transaction(function () use (&$order, $material, $actualWeight, $actualLength, $actualWidth, $actualHeight) {
                 if ($material) {
                     $order->packing_charge = $material->charge;
                     $order->actual_height = $material->height;
@@ -252,6 +254,121 @@ class ScanOrderController extends BaseController
 
                 if ($order->canRunEvent('check_finish')) {
                     $order->runEvent('check_finish');
+                }
+            });
+        }
+
+        if ($order->isBulkOrder()) {
+            $order->tracking_no = $order->boxes->isNotEmpty() ? $order->boxes->first()->tracking_no : '';
+        }
+
+
+        return $this->response([
+            'data' => $order
+        ]);
+    }
+
+    /**
+     * @param $id
+     * @param Request $request
+     * @return JsonResponse
+     * @throws LogicException
+     * 用于几何扫描出库页的提交接口
+     * 1. 传统扫描出库需要验证实重，几何扫描出库不需要验证实重
+     * 2. 传统扫描出库需要更新机器人标识，几何扫描出库不需要更新机器人标识
+     * 3. 传统扫描出库由已分拣改变状态为已出库，几何扫描出库由已分拣改变状态为待测量
+     */
+    public function updateGeometryScan($id, Request $request)
+    {
+        // 不分类型查询出库单
+        $order = $this->getOneOrder($id);
+
+        // 大宗出库单
+        if (BulkOutboundOrder::class == get_class($order)) {
+            if (!in_array($order->order_type, BulkOutboundOrder::typesForScan())) {
+                throw new LogicException('该订单类型不能通过扫描来发货。');
+            }
+
+            Helper::WriteLog('debug', "Bulk: finish order after scan:" . $order->id);
+
+            // 校验和填写包材
+            $materialId = $request->input('material_id', "");
+            $box = $order->boxes->first();
+            if (!$materialId && $box->package_type) {
+                throw new LogicException('客户要求包材');
+            } elseif ($materialId) {
+                /** @var PackingMaterial $material */
+                $material = PackingMaterial::find($materialId);
+                if (!$box->isCorrectPackage($material)) {
+                    throw new LogicException("包材不匹配，客户要求：{$box->getPackageTypeName()} ，但选择了：{$material->name}($material->barcode)");
+                }
+                $box->packing_material_id = $materialId;
+                $box->save();
+            }
+
+            DB::transaction(function () use (&$order) {
+                $order->scan_order_at  = \Carbon\Carbon::now();
+                $order->save();
+
+               // 几何扫码出库
+                if ($order->canRunEvent('scan_finish')) {
+                    $order->runEvent('scan_finish');
+                }
+            });
+        } else {
+            /** @var OutboundOrder $order */
+            $order = $order;
+            $order->validateOrderItems();
+
+            $material = null;
+            $materialId = $request->json('material_id', "");
+
+            if (!$materialId && $order->is_package) {
+                return $this->response([], '客户要求包材', 422);
+            } elseif ($materialId) {
+                $material = PackingMaterial::find($materialId);
+                if (!$order->isCorrectPackage($material)) {
+                    return $this->response(
+                        [],
+                        "包材不匹配，客户要求：{$order->getPackageTypeName()} ，但选择了：{$material->name}($material->barcode)",
+                        422
+                    );
+                }
+            }
+            DB::transaction(function () use (
+                &$order,
+                $material,
+            ) {
+                if ($material) {
+                    $order->packing_charge = $material->charge;
+                    $order->actual_height = $material->height;
+                    $order->actual_width = $material->width;
+                    $order->actual_length = $material->length;
+                    $order->package_id = $material->id;
+                    $order->dimension_unit = 'in';
+                } else {
+                    $order->packing_charge = 0;
+                    $order->package_id = 0;
+                }
+
+                // 扫描出库，无法计算运费运费的订单，抛出提示信息
+                if (!isset($order->priceTable['sum'])) {
+                    throw new LogicException('订单无法计算价格');
+                }
+
+                // 保存扫码出库完成时间
+                $order->scan_order_at  = \Carbon\Carbon::now();
+                $order->dimension_unit = 'cm';
+                $order->save();
+
+                // 恢复已删除的订单
+                if (!is_null($order->deleted_at)) {
+                    $order->restore();
+                }
+
+                // 几何扫码出库->待测量
+                if ($order->canRunEvent('scan_finish')) {
+                    $order->runEvent('scan_finish');
                 }
             });
         }
