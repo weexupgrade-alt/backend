@@ -17,10 +17,10 @@ class TruckDeliveryOrderController extends ShortLinkController
         }
         $link = $this->getLink($code);
         $order = $link->linkable;
-        if ($link->linkable_type != TruckDeliveryOrder::class || empty($order)) {
+        if ($link->linkable_type != TruckDeliveryOrder::class || empty($order)) { /** @phpstan-ignore-line */
             throw new LogicException('未找到关联的送货单');
         }
-        return $order;
+        return $order; /** @phpstan-ignore-line */
     }
     public function limitedDetail(Request $request): JsonResponse
     {

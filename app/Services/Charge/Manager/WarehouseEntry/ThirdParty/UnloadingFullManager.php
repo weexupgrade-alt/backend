@@ -176,6 +176,7 @@ class UnloadingFullManager extends ChargeManager
         $extraParam = [
             'container_standard' => $this->containerStandard ?? "",
             'arrived_truck_count' => $arrivedTruckCount,
+            'load_type' => $this->chargeable->load_type ?? "",
             'is_live_unloading' => $this->chargeable->has_live_unloading_charge ?? false,
             'boxes_count' => $this->chargeable->boxes()->count(),
             'skus_count' => $this->chargeable

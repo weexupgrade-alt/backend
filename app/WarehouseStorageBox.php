@@ -10,10 +10,26 @@ use Illuminate\Support\Collection;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
+ * App\WarehouseStorageBox
+ *
  * @property WarehouseStorage $container
  * @property string $tracking_no
  * @property int|null $occupiedByOrder
  * @property Collection $boxMap
+ * @property int $id
+ * @property int $container_id 储位id
+ * @property string|null $boxId 箱子id
+ * @property string|null $storage_area 区域，rack（流通区），stack（密集区）
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read int|null $box_map_count
+ * @property-read \App\ReturnPlanEntryBox|null $entryBox
+ * @property-read mixed $user_id
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\WarehouseStorageBoxCommodity[] $items
+ * @property-read int|null $items_count
  */
 class WarehouseStorageBox extends Model implements Auditable
 {

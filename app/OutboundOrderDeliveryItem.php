@@ -8,11 +8,24 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
+ * App\OutboundOrderDeliveryItem
+ *
  * @property Commodity $commodity
  * @property mixed $total_mounted_count
  * @property mixed $storage_infos
  * @property OutboundOrder $order
  * @deprecated
+ * @property int $id
+ * @property int $delivery_id
+ * @property int $count
+ * @property int $commodity_id
+ * @property string|null $new_barcode
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property string|null $lock_status
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
  */
 class OutboundOrderDeliveryItem extends CommonOrderItem implements Auditable
 {

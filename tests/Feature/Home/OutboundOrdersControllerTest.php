@@ -5,6 +5,7 @@ namespace Tests\Feature\Home;
 use App\BackendTask;
 use App\BulkOutboundOrder;
 use App\Commodity;
+use App\Helper;
 use App\Jobs\BackendTaskProcessJob;
 use App\Models\WarehouseShippingChannel;
 use App\OrderAddress;
@@ -1210,5 +1211,79 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             ]
         )->assertStatus(422)
             ->assertSee('\u8bf7\u9009\u62e9\u5176\u4ed6\u6e20\u9053'); //请选择其他渠道
+    }
+
+
+    /**
+     * 测试三方订单 批量上传箱唛
+     */
+    public function testBatchPickingSlips()
+    {
+        // 测试空数据
+        $this->signIn($this->user)->patchJson(route('home.outbound-orders.batch-picking-slips'), [
+            'slips' => []
+        ])->assertStatus(status: 400);
+
+        // 测试超过最大数量限制
+        $slips = [];
+        for ($i = 0; $i < 51; $i++) {
+            $slips[] = [
+                'orderId' => $i,
+                'packing_slip_url' => 'picking-slip-of-xxx'
+            ];
+        }
+
+        $response = $this->signIn($this->user)->patchJson(route('home.outbound-orders.batch-picking-slips'), [
+            'slips' => $slips
+        ]);
+        $message = $response->json('message');
+        $this->assertEquals('上传文件数不能超过50', $message);
+
+        // 测试成功和失败的情况
+        $order1 = factory(BulkOutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'state' => OutboundOrder::STATE_DRAFT
+        ]);
+
+        $order2 = factory(BulkOutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'order_type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD,
+        ]);
+        $order2->changeState(OutboundOrder::STATE_FINISHED); // 非草稿状态
+
+        $slips = [
+            [
+                'orderId' => $order1->orderId,
+                'packing_slip_url' => 'packing-slips-of-1'
+            ],
+            [
+                'orderId' => $order2->orderId,
+                'packing_slip_url' => 'packing-slips-of-2'
+            ],
+            [
+                'orderId' => "999999", // 不存在的订单ID
+                'packing_slip_url' => 'packing-slips-of-3'
+            ]
+        ];
+
+        $response = $this->signIn($this->user)->patchJson(route('home.outbound-orders.batch-picking-slips'), [
+            'slips' => $slips
+        ]);
+        $response->assertStatus(200);
+
+        $data = $response->json('data');
+
+        // 验证成功的结果
+        $this->assertCount(1, $data['succeeds']);
+        $this->assertEquals($order1->orderId, $data['succeeds'][0]['orderId']);
+        $this->assertEquals(Helper::ossUrl('packing-slips-of-1'), $order1->fresh()->packing_slip_url);
+
+        // 验证失败的结果
+        $this->assertCount(2, $data['fails']);
+        $this->assertEquals($order2->orderId, $data['fails'][0]['orderId']);
+        $this->assertEquals('订单只有在草稿状态时才能上传箱唛', $data['fails'][0]['error']);
+        $this->assertEquals(999999, $data['fails'][1]['orderId']);
+        $this->assertEquals('无法匹配到您的订单', $data['fails'][1]['error']);
     }
 }

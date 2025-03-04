@@ -8,6 +8,22 @@ use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * App\DataScopePermission
+ *
+ * @property int $id
+ * @property string $handleable_type
+ * @property int $handleable_id
+ * @property int $warehouse_id
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property string|null $permission
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read Model|\Eloquent $handleable
+ * @property-read \App\Warehouse|null $warehouse
+ */
 class DataScopePermission extends Model implements Auditable
 {
     use HasSnowflakePrimary;

@@ -31,7 +31,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property      string $type
  * @property      string|null $order_type
  * @property      string|null $charged_error
- * @property      string|null $charged_failed_at
+ * @property      string|\Carbon\Carbon|null $charged_failed_at
  * @property      \Illuminate\Support\Carbon|null $deleted_at
  * @property      string $package_type
  * @property      string $shipping_channel_key
@@ -1502,7 +1502,6 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         }
 
         return $this->shipping_channel;
-
     }
 
     public function getTrackUrl()

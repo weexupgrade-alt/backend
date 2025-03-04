@@ -10,8 +10,25 @@ use OwenIt\Auditing\Contracts\Auditable;
 use OwenIt\Auditing\Auditable as AuditableTrait;
 
 /**
+ * App\Models\RobotToteBin
+ *
  * @property \App\Models\RobotTote $tote
  * @package App\Models
+ * @property int $id
+ * @property int $tote_id 料箱ID
+ * @property int $type_id 料箱类型ID
+ * @property int $warehouse_id 所属仓库编号
+ * @property string $inner_length 容器内部长
+ * @property string $inner_width 容器内部宽
+ * @property string $inner_height 容器内部高
+ * @property string|null $color 容器颜色
+ * @property string|null $label_sn 容器标签(LicensePLate)
+ * @property bool $occupied 是否被占用
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
  */
 class RobotToteBin extends Model implements Auditable
 {

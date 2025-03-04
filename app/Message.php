@@ -7,6 +7,8 @@ use OwenIt\Auditing\Contracts\Auditable;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
+ * App\Message
+ *
  * @property int $id
  * @property string $template
  * @property array $content
@@ -21,6 +23,11 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property string $SKU
  * @property string $barcode
  * @property string $original_barcode
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
  */
 class Message extends AppModel implements Auditable
 {

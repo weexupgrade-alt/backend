@@ -1851,7 +1851,6 @@ class ShippingNewChannel
     }
 
     /**
-     * @return false
      * 是否是国内渠道
      * 默认 否，子类可根据具体渠道需求重写
      * @return bool

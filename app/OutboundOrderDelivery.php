@@ -13,8 +13,31 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
- * @property mixed $order
+ * App\OutboundOrderDelivery
+ *
  * @deprecated
+ * @property mixed $order
+ * @property int $id
+ * @property int $order_id
+ * @property string|null $shipping_channel_key
+ * @property string|null $warehouse_code
+ * @property string|null $reference_1
+ * @property string|null $reference_2
+ * @property string|null $third_part_order_id
+ * @property string|null $packing_slip_url
+ * @property array|null $meta
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property string|null $bill_of_landing
+ * @property string|null $shipment_id
+ * @property bool $is_partnered
+ * @property string|null $shipment_type
+ * @property int $sub_box_type
+ * @property array|null $ship_from
+ * @property int $custom_channel 是否自提 0=不是  1=是
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
  */
 class OutboundOrderDelivery extends AppModel implements Auditable
 {
@@ -62,6 +85,4 @@ class OutboundOrderDelivery extends AppModel implements Auditable
             implode(',', Helper::getCurrentRequestUUidAndUserAndRoleName()),
         ];
     }
-
-
 }

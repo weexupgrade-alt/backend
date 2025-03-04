@@ -9,7 +9,12 @@ use Illuminate\Database\Eloquent\Model;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
+ * App\InventoryCheck
+ *
  * @deprecated 已作废，inventory_checks表已删除
+ * @property-read \App\AdminUser|null $adminUser
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
  */
 class InventoryCheck extends Model implements Auditable
 {

@@ -13,6 +13,7 @@ use Auth;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
+
 use function PHPUnit\Framework\isInstanceOf;
 
 class BulkOutboundOrdersController extends ApiController
@@ -240,7 +241,7 @@ class BulkOutboundOrdersController extends ApiController
                 $order->order_type = BulkOutboundOrder::sourceToType($order->source);
                 $order->save();
 
-                if (count($boxes) > 1){
+                if (count($boxes) > 1) {
                     throw new LogicException('只支持一个箱子');
                 }
 
@@ -281,7 +282,7 @@ class BulkOutboundOrdersController extends ApiController
                     return $box;
                 }),
                 'items' => $order->items->map(function ($item) use ($order) {
-                    $item->delivery_id = $order->id;
+                    $item->delivery_id = $order->id; /** @phpstan-ignore-line */
                     $item->load('commodity');
                     return $item;
                 }),

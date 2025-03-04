@@ -22,7 +22,7 @@ class UpdateRequest extends Request
             'barCode'            => [
                 'nullable',
                 'letters',
-                //'min:5', // todo 临时注释 等待系统中所有的 SKU 和条码都是 5 位以上 msg:gzy
+                'min:5',
                 'max:35',
                 'regex:/^[a-zA-Z\pN_-_-]+$/u',
                 Rule::unique('commodities')->whereNotIn('id', [$this->route('commodity')])
@@ -30,14 +30,14 @@ class UpdateRequest extends Request
             ],
             'SKU'                => [
                 'required',
-                //'min:5', // todo 临时注释 等待系统中所有的 SKU 和条码都是 5 位以上 msg:gzy
+                'min:5',
                 'max:35',
                 'regex:/^[a-zA-Z\pN_-_-]+$/u',
                 Rule::unique('commodities')->whereNotIn('id', [$this->route('commodity')])
                     ->whereNull('deleted_at'),
             ],
-            'declareEnglishName' => ['required', 'string', 'max:255'],
-            'declareChineseName' => ['required', 'string', 'max:255'],
+            'declareEnglishName' => ['required', 'string', 'max:255', 'not_regex:/[\n\r\t]/'],
+            'declareChineseName' => ['required', 'string', 'max:255', 'not_regex:/[\n\r\t]/'],
             'declareValue'       => ['required', 'numeric', 'min:0.01'],
             'weight'             => ['required', 'numeric', 'between:0.01,999999.99'],
             'length'             => ['required', 'numeric', 'between:0.01,999999.99'],
@@ -55,20 +55,22 @@ class UpdateRequest extends Request
             'id.min'      => 'ID 不能小于 1',
 
             'barCode.regex'  => '条码只能包含字母、数字、下划线和短横线',
-//            'barCode.min'    => '条码长度不能少于 5 个字符',
+            'barCode.min'    => '条码长度不能少于 5 个字符',
             'barCode.max'    => '条码长度不能超过 35 个字符',
             'barCode.unique' => '条码 已存在',
 
             'SKU.regex'  => 'SKU 只能包含字母、数字、下划线和短横线',
-//            'SKU.min'    => 'SKU 长度不能少于 5 个字符',
+            'SKU.min'    => 'SKU 长度不能少于 5 个字符',
             'SKU.max'    => 'SKU 长度不能超过 35 个字符',
             'SKU.unique' => 'SKU 已存在',
 
             'declareEnglishName.required' => '英文申报名称不能为空',
             'declareEnglishName.max'      => '英文申报名称长度不能超过 255 个字符',
+            'declareEnglishName.not_regex' => '英文申报名称不能包含特殊字符',
 
             'declareChineseName.required' => '中文申报名称不能为空',
             'declareChineseName.max'      => '中文申报名称长度不能超过 255 个字符',
+            'declareChineseName.not_regex' => '中文申报名称不能包含特殊字符',
 
             'declareValue.required' => '申报价值不能为空',
             'declareValue.numeric'  => '申报价值必须是数值',

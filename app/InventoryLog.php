@@ -10,7 +10,13 @@ use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
+ * App\InventoryLog
+ *
  * @property string $change_method
+ * @property-read \App\Commodity|null $commodity
+ * @property-read mixed $human_change_method
+ * @property-write mixed $remark
+ * @property-read \App\Warehouse|null $warehouse
  */
 class InventoryLog extends AppModel
 {

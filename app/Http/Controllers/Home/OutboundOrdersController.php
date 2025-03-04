@@ -9,6 +9,7 @@ use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
 use App\Helper;
 use App\Http\Controllers\Traits\PrintAction;
+use App\Http\Requests\Home\OutboundOrdersController\BatchPickingSlipsRequest;
 use App\Http\Requests\Home\OutboundOrdersController\BatchRevertRequest;
 use App\Http\Requests\Home\OutboundOrdersController\ChangeStateRequest;
 use App\Http\Requests\Home\OutboundOrdersController\EditRequest;
@@ -236,9 +237,12 @@ class OutboundOrdersController extends BaseController
                 ->orWhereIn('barCode', $querySkus)
                 ->get();
             if ($commodities->isNotEmpty()) {
-                $ordersQuery->join('order_items', 'outbound_orders.id', '=', 'order_items.orderable_id')
-                    ->select('outbound_orders.*')
-                    ->whereIn('order_items.commodity_id', $commodities->pluck('id'));
+                $ordersQuery->whereExists(function ($query) use ($commodities) {
+                    $query->select(DB::raw(1))
+                        ->from('order_items')
+                        ->whereColumn('outbound_orders.id', 'order_items.orderable_id')
+                        ->whereIn('order_items.commodity_id', $commodities->pluck('id'));
+                });
             }
         }
 
@@ -367,7 +371,7 @@ class OutboundOrdersController extends BaseController
             $isQueryWarehouse = true;
         }
         list($ordersQuery, $qParams, $removeTime) = $this->dealCommonQueries($request, $isQueryWarehouse);
-        $ordersQuery->with(['items.commodity', 'shipTo', 'boxes', 'hasManyItems.commodity']);
+        $ordersQuery->with(['items.commodity', 'shipTo','boxes', 'boxes.packingMaterial', 'boxes.items.commodity', 'hasManyItems.commodity']);
 
         if ($exportExcel) {
             $startTime = date('Y-m-d H:i:s', time());
@@ -1495,5 +1499,94 @@ class OutboundOrdersController extends BaseController
         Header("Accept-Length: " . $file_filesize);
         Header("Content-Disposition: attachment; filename=" . $file_basename);
         echo fread($file, $file_filesize);
+    }
+
+
+    /**
+     * 批量上传箱唛
+     * @throws \App\Exceptions\LogicException
+     * @return JsonResponse|mixed
+     */
+    public function batchPickingSlips(BatchPickingSlipsRequest $request)
+    {
+        $slips = $request->json('slips');
+        if (empty($slips) || !is_array($slips)) {
+            throw new LogicException('上传内容错误');
+        }
+        $user = Auth::user();
+
+        $max = 50;
+        if (count($slips) > $max) {
+            throw new LogicException('上传文件数不能超过' . $max);
+        }
+
+        $fails = [];
+        $succeeds = [];
+
+
+        // 以orderId为文件名
+        foreach ($slips as $v) {
+            if (!is_array($v) || !isset($v['orderId'])) {
+                Helper::writeLog('debug', 'batchPickingSlips ERROR: json item wrong |' . json_encode($slips));
+                continue;
+            }
+            $orderId = $v['orderId'];
+
+
+            try {
+                $matchedOrder = OutboundOrder::query()
+                    ->where('orderId', $orderId)
+                    ->where('user_id', $user->id)
+                    ->whereIn('order_type', [BulkOutboundOrder::TYPE_CUSTOMER_LABEL, BulkOutboundOrder::TYPE_BILL_TO_THIRD])
+                    ->first();
+
+                if (!$matchedOrder) {
+                    $fails[] = [
+                        'orderId' => $orderId,
+                        'error' => '无法匹配到您的订单',
+                    ];
+                    continue;
+                }
+
+                if ($matchedOrder->state !== OutboundOrder::STATE_DRAFT) {
+                    $fails[] = [
+                        'orderId' => $orderId,
+                        'error' => '订单只有在草稿状态时才能上传箱唛',
+                    ];
+                    continue;
+                }
+
+                if (!isset($v['packing_slip_url']) || empty($v['packing_slip_url'])) {
+                    $fails[] = [
+                        'orderId' => $orderId,
+                        'error' => '箱唛文件未上传成功',
+                    ];
+                    continue;
+                }
+
+                if (!starts_with($v['packing_slip_url'], 'packing-slips')) {
+                    $fails[] = [
+                        'orderId' => $orderId,
+                        'error' => '箱唛文件上传出错: url format wrong.',
+                    ];
+                    continue;
+                }
+
+                // 成功匹配，保存
+                $matchedOrder->packing_slip_url = $v['packing_slip_url'];
+                $matchedOrder->save();
+                $succeeds[] = [
+                    'orderId' => $orderId,
+                    'id' => $matchedOrder->id,
+                ];
+            } catch (\Exception $e) {
+                $fails[] = [
+                    'orderId' => $orderId,
+                    'error' => $e->getMessage(),
+                ];
+            }
+        }
+
+        return $this->response(['succeeds' => $succeeds, 'fails' => $fails]);
     }
 }

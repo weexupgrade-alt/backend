@@ -21,6 +21,8 @@ use Illuminate\Support\Facades\DB;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
+ * App\WarehouseStorage
+ *
  * @property int $maxcount 最大存放数量
  * @property string $storage_area 储位区域：流通区|密集区
  * @property bool $for_shipping
@@ -31,6 +33,36 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string|null $take_batch_time
  * @property Collection $backlogs
  * @property Collection $storageBoxes
+ * @property int $id
+ * @property string $container_id 储位编号
+ * @property int $warehouse_id 仓库id
+ * @property int|null $commodity_id 产品id
+ * @property int|null $user_id 用户id
+ * @property string|null $type 类型，box（装箱批次），truck（卡车批次），transport_box（整装箱转运批次），transport_truck（整卡车转运批次）
+ * @property string|null $source 来源，return_plan_entry（退仓计划），bulk_warehouse_entry（大宗头程上架），from_commodity（小包转大宗），scattered-put-away（零星上架）
+ * @property string|null $release_at 释放时间
+ * @property bool|null $is_full 是否放满
+ * @property int|null $lock_count 锁定数量
+ * @property int|null $numeric_container_id 数字储位编号
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property string|null $letter_container_id 字母前缀储位编号
+ * @property string $container_type 储位类型：default 和区域保持一致，tray 卡板区
+ * @property bool $is_transport 是否转运储位
+ * @property string $allow_type 允许的操作类型:all/全部,putaway/上架,outbound/下架
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\ReturnPlanEntryBox[] $boxes
+ * @property-read int|null $boxes_count
+ * @property-read mixed $can_count
+ * @property-read string $join_container_id
+ * @property-read mixed $total_mounted_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\WarehouseStorageHistory[] $histories
+ * @property-read int|null $histories_count
+ * @property-read int|null $storage_boxes_count
+ * @property-read int|null $storage_commodity_count
+ * @property-read \App\Warehouse $warehouse
  */
 class WarehouseStorage extends Storage implements Auditable
 {

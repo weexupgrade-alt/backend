@@ -108,14 +108,14 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             $response = $this->adminSignIn()->json('PATCH', 'admin/batch-outbound-orders/' . $batchOutboundOrder->id . '/finish', $body);
             $response->assertStatus(200);
 
-            // Label 未合成成功，不能完成批次
+            // 完成批次前，请先打印标签
             $batchOutboundOrder->batchable_type = BulkOutboundOrder::class;
             $batchOutboundOrder->bulk_print_state = OutboundOrderPickingBatch::BULK_PRINT_ERR;
             $batchOutboundOrder->save();
             $response = $this->adminSignIn()->json('PATCH', 'admin/batch-outbound-orders/' . $batchOutboundOrder->id . '/finish', $body);
             $response->assertStatus(400)
             ->assertJson([
-                'message' => 'Label 未合成成功，不能完成批次',
+                'message' => '完成批次前，请先打印标签',
                 'code' => 400,
             ]);
 

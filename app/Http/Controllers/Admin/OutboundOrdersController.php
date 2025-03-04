@@ -377,9 +377,12 @@ class OutboundOrdersController extends BaseController
             }
             if ($commodities->isNotEmpty()) {
                 $ordersQuery->whereIn('user_id', $commodities->pluck('user_id'))
-                    ->select('outbound_orders.*')
-                    ->join('order_items', 'outbound_orders.id', '=', 'order_items.orderable_id')
-                    ->whereIn('order_items.commodity_id', $commodities->pluck('id'));
+                    ->whereExists(function ($query) use ($commodities) {
+                        $query->select(DB::raw(1))
+                            ->from('order_items')
+                            ->whereColumn('outbound_orders.id', 'order_items.orderable_id')
+                            ->whereIn('order_items.commodity_id', $commodities->pluck('id'));
+                    });
             }
         }
 
@@ -507,7 +510,7 @@ class OutboundOrdersController extends BaseController
             }
         }
 
-        $ordersQuery->with(['items.commodity', 'shipTo','boxes']);
+        $ordersQuery->with(['items.commodity', 'shipTo','boxes', 'boxes.packingMaterial', 'boxes.items.commodity', 'hasManyItems.commodity']);
 
         if ($exportExcel) {
             $startTime = date('Y-m-d H:i:s', time());

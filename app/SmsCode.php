@@ -6,6 +6,19 @@ use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
+/**
+ * App\SmsCode
+ *
+ * @property int $id
+ * @property string $phone
+ * @property string $code
+ * @property int $status
+ * @property int $expire_time
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property int $mobile_country_code
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ */
 class SmsCode extends Model
 {
     use HasSnowflakePrimary;

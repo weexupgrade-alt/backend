@@ -444,6 +444,12 @@ return [
                 ],
             ],
             [
+                'name' => '批量上传匹配箱唛',
+                'values' => [
+                    'home.outbound-orders.batch-picking-slips'
+                ],
+            ],
+            [
                 'name' => '查看',
                 'values' => [
                     'home.outbound-orders.show',

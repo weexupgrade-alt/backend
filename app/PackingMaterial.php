@@ -6,6 +6,25 @@ use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * App\PackingMaterial
+ *
+ * @property int $id
+ * @property string $name
+ * @property string|float $charge
+ * @property string|float $length
+ * @property string|float $width
+ * @property string|float $height
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property string|float $weight
+ * @property string|null $barcode
+ * @property string $currency 多币种参数
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read mixed $full_barcode
+ */
 class PackingMaterial extends AppModel implements Auditable
 {
     use \OwenIt\Auditing\Auditable;

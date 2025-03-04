@@ -12,11 +12,25 @@ use Illuminate\Support\Facades\DB;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
+ * App\CommodityDiscard
+ *
  * @property int $id
  * @property int $user_id
  * @property int $state
  * @property int $count
  * @property \App\Commodity $commodity
+ * @property int $commodity_id 商品id
+ * @property int $warehouse_id 仓库ID
+ * @property string $remark 备注
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|WarehouseStorageCommodityBacklog[] $backlogs
+ * @property-read int|null $backlogs_count
+ * @property-read mixed $actions
+ * @property-read mixed $show_state
  */
 class CommodityDiscard extends AppModel implements Auditable
 {
