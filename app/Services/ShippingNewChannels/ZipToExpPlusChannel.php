@@ -84,18 +84,34 @@ class ZipToExpPlusChannel extends ShippingNewChannel
 
         // 遍历文件，匹配日期区间
         foreach ($osmZoneFiles as $file) {
-            // 从文件名中提取日期区间
-            preg_match('/(\d{6})-(\d{6})/', $file, $matches);
+            // 修改正则表达式匹配12位日期时间（YYMMDDHHMMSS格式）
+            preg_match('/(\d{12})-(\d{12})/', $file, $matches);
 
             if ($matches) {
                 $startDate = $matches[1];
                 $endDate = $matches[2];
 
-                // 将文件中的日期区间转为时间戳，开始时间为 00:00:00，结束时间为 23:59:59
-                $startTimestamp = strtotime('20' . substr($startDate, 0, 2) . '-' . substr($startDate, 2, 2) . '-' . substr($startDate, 4, 2) . ' 00:00:00');
-                $endTimestamp = strtotime('20' . substr($endDate, 0, 2) . '-' . substr($endDate, 2, 2) . '-' . substr($endDate, 4, 2) . ' 23:59:59');
+                // 构建完整日期时间格式（新增时分秒处理）
+                // 需要支持2100年后时（比如2099年维护系统），替换'20'为'21'即可
+                $startDateTimeStr = '20' . substr($startDate, 0, 2)   // 年
+                    . '-' . substr($startDate, 2, 2)               // 月
+                    . '-' . substr($startDate, 4, 2)               // 日
+                    . ' ' . substr($startDate, 6, 2)               // 小时
+                    . ':' . substr($startDate, 8, 2)               // 分钟
+                    . ':' . substr($startDate, 10, 2);             // 秒
 
-                // 检查当前日期是否在区间内
+
+                $endDateTimeStr = '20' . substr($endDate, 0, 2)
+                    . '-' . substr($endDate, 2, 2)
+                    . '-' . substr($endDate, 4, 2)
+                    . ' ' . substr($endDate, 6, 2)
+                    . ':' . substr($endDate, 8, 2)
+                    . ':' . substr($endDate, 10, 2);
+
+                // 直接转换完整时间戳（不再硬编码时分秒）
+                $startTimestamp = strtotime($startDateTimeStr);
+                $endTimestamp = strtotime($endDateTimeStr);
+
                 if ($currentTimestamp >= $startTimestamp && $currentTimestamp <= $endTimestamp) {
                     $remoteExtraZoneTableName = $file;
                     break;
@@ -111,11 +127,6 @@ class ZipToExpPlusChannel extends ShippingNewChannel
         // 还取不到的话，取渠道配置中的分区表
         if (empty($remoteExtraZoneTableName)) {
             $remoteExtraZoneTableName = parent::getRemoteExtraZoneTableName();
-        }
-
-        // 如果分区表取到了 osm_zone_250307-250430 且当前日期是 2025-03-07 20:00:00 之前，使用 osm_zone_250101-250306 分区表
-        if ($remoteExtraZoneTableName == 'osm_zone_250307-250430' && $currentTimestamp < strtotime('2025-03-07 20:00:00')) {
-            $remoteExtraZoneTableName = 'osm_zone_250101-250306';
         }
 
         return $remoteExtraZoneTableName;
