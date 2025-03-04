@@ -617,10 +617,8 @@ class ShippingNewChannel
             return 0;
         }
 
-        $volume = $order->calcVolume();
-
         // 默认单位为克（g）
-        $volumeWeight = round($volume / $volumeWeightParameter, 2) * 1000;
+        $volumeWeight = Helper::getVolumeWeight($order->calcVolume(), $volumeWeightParameter);
 
         // 大宗订单，非转运、未选择包材,体积重 = 原体积重 * 1.3
         if ($order->getOrderType() == \App\BulkOutboundOrder::class && !$order->is_transport && !$order->box->packingMaterial) {  /** @phpstan-ignore-line */
@@ -826,9 +824,18 @@ class ShippingNewChannel
 
     public function getRemoteExtraZoneTable()
     {
-        $zoneTableName = $this->getRemoteExtraTable();
+        $zoneTableName = $this->getRemoteExtraZoneTableName();
         $zoneTableFilePath = config_path() . '/shipping/zone_tables/remote_extra/' . $zoneTableName . '.csv';
         return static::readCsv($zoneTableFilePath);
+    }
+
+    /**
+     * 获取偏远地区邮编表文件名
+     * @return mixed
+     */
+    public function getRemoteExtraZoneTableName()
+    {
+        return $this->getAttribute('remote_extra_table');
     }
 
     /**
@@ -942,7 +949,7 @@ class ShippingNewChannel
 
     public function getMaxInWeightAndVolumeWeight($weight, $length, $width, $height)
     {
-        $volumeWeight = $this->getVolumeWeight($length, $width, $height);
+        $volumeWeight = Helper::getVolumeWeight($length * $width * $height, $this->getAttribute('vol_weight_parameter'));
         return max($weight, $volumeWeight);
     }
 
