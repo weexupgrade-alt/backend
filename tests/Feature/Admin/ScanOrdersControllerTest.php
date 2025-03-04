@@ -153,6 +153,53 @@ class ScanOrdersControllerTest extends FeatureTestCase
         $order->refresh();
         $this->assertEquals(OutboundOrder::STATE_WAITING_FOR_MEASUREMENT, $order->state);
     }
+
+    /**
+     * 测试几何扫描出库 三方上传成功
+     * @group OutboundOrdersGeometry2
+     */
+    public function testScanOrdersIsUpdateSuccessForThird()
+    {
+        $order = factory(BulkOutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL
+        ]);
+        factory(OutboundOrderDeliveryBox::class)->create([
+            'order_id' => $order->id,
+        ]);
+        $order->changeState(BulkOutboundOrder::STATE_SORTED);
+        $this->adminSignIn()->patchJson(
+            route('admin.scan-order.updateGeometryScan', ['id' => $order->id]),
+        )->assertStatus(200);
+        // 需要验证一下出库单状态
+        $order->refresh();
+        $this->assertEquals(BulkOutboundOrder::STATE_WAITING_FOR_MEASUREMENT, $order->state);
+    }
+
+    /**
+     * 测试几何扫描出库 三方直连成功
+     * @group OutboundOrdersGeometry2
+     */
+    public function testScanOrdersIsUpdateSuccessForBill()
+    {
+        $order = factory(BulkOutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'order_type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD
+        ]);
+        factory(OutboundOrderDeliveryBox::class)->create([
+            'order_id' => $order->id,
+        ]);
+        $order->changeState(BulkOutboundOrder::STATE_SORTED);
+        $this->adminSignIn()->patchJson(
+            route('admin.scan-order.updateGeometryScan', ['id' => $order->id]),
+        )->assertStatus(200);
+        // 需要验证一下出库单状态
+        $order->refresh();
+        $this->assertEquals(BulkOutboundOrder::STATE_WAITING_FOR_MEASUREMENT, $order->state);
+    }
+
     /**
      * 小包出库更新 - 成功且更新机器人作业
      * @group OutboundOrders

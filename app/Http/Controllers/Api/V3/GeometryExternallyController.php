@@ -18,9 +18,9 @@ class GeometryExternallyController extends ApiController
     /**
      * @throws LogicException
      */
-    public function __construct()
+    public function __construct($token = null)
     {
-        $authHeader = request()->header('token');
+        $authHeader = request()->header('token') ?? $token;
         $token = $authHeader ?? '';
         if (!$token) {
             throw new LogicException('Token 必须填写');
@@ -34,39 +34,42 @@ class GeometryExternallyController extends ApiController
     }
 
 
-    public function uploadGet(Request $request): JsonResponse
-    {
-        $params = request()->all();
-        $request->validate([
-            'barcode' => 'required|string',
-            'weight'  => 'required|numeric',
-            'length'  => 'required|integer',
-            'width'   => 'required|integer',
-            'height'  => 'required|integer',
-        ], [
-            'barcode.required' => 'barcode is required',
-            'barcode.string'   => 'barcode must be a string',
-            'weight.required'  => 'weight is required',
-            'weight.numeric'   => 'weight must be a number',
-            'length.required'  => 'length is required',
-            'length.integer'   => 'length must be an integer',
-            'width.required'   => 'width is required',
-            'width.integer'    => 'width must be an integer',
-            'height.required'  => 'height is required',
-            'height.integer'   => 'height must be an integer',
-        ]);
-        //日志记录请求体
-        Helper::writeLog('geometry-Externally-uploadGet', json_encode($params, true));
-
-        return response()->json([
-            'msg'          => 'success',
-            'success'      => true,
-            'route'        => 'A',
-            'totalCount'   => 10,
-            'currentCount' => 8,
-            'mainOrderNo'  => 'FBA000000001',
-        ]);
-    }
+//    /**
+//     * @deprecated
+//     */
+//    public function uploadGet(Request $request): JsonResponse
+//    {
+//        $params = request()->all();
+//        $request->validate([
+//            'barcode' => 'required|string',
+//            'weight'  => 'required|numeric',
+//            'length'  => 'required|integer',
+//            'width'   => 'required|integer',
+//            'height'  => 'required|integer',
+//        ], [
+//            'barcode.required' => 'barcode is required',
+//            'barcode.string'   => 'barcode must be a string',
+//            'weight.required'  => 'weight is required',
+//            'weight.numeric'   => 'weight must be a number',
+//            'length.required'  => 'length is required',
+//            'length.integer'   => 'length must be an integer',
+//            'width.required'   => 'width is required',
+//            'width.integer'    => 'width must be an integer',
+//            'height.required'  => 'height is required',
+//            'height.integer'   => 'height must be an integer',
+//        ]);
+//        //日志记录请求体
+//        Helper::writeLog('geometry-Externally-uploadGet', json_encode($params));
+//
+//        return response()->json([
+//            'msg'          => 'success',
+//            'success'      => true,
+//            'route'        => 'A',
+//            'totalCount'   => 10,
+//            'currentCount' => 8,
+//            'mainOrderNo'  => 'FBA000000001',
+//        ]);
+//    }
 
     /**
      * User: Yan
@@ -112,8 +115,8 @@ class GeometryExternallyController extends ApiController
                             if (str_starts_with($value, '1Z') && strlen($value) === 18) {
                                 $valid = true;
                             }
-                            // 3. 以 "420" 开头 且长度30位
-                            if (str_starts_with($value, '420') && strlen($value) === 30) {
+                            // 3. 以 "420" 开头 且长度30位 | 34位 z
+                            if (str_starts_with($value, '420') && (strlen($value) === 30 || strlen($value) === 34)) {
                                 $valid = true;
                             }
                             // 4. 仅包含数字 且长度34位
@@ -146,7 +149,7 @@ class GeometryExternallyController extends ApiController
                 }
             }
             //日志记录请求体
-            Helper::writeLog('geometry-Externally-uploadPost', json_encode($params, true));
+            Helper::writeLog('geometry-Externally-uploadPost', json_encode($params));
             $res = $this->geometryService->uploadPost($params);
             if ($res) {
                 return response()->json([
@@ -164,25 +167,28 @@ class GeometryExternallyController extends ApiController
         }
     }
 
-    public function uploadImage(Request $request): JsonResponse
-    {
-        $params = request()->all();
-        $request->validate([
-            'barcode' => 'required|string',
-            'image'   => 'required|string',
-        ], [
-            'barcode.required' => 'barcode is required',
-            'barcode.string'   => 'barcode must be a string',
-            'image.required'   => 'image is required',
-            'image.string'     => 'image must be a string',
-        ]);
-        //日志记录请求体
-        Helper::writeLog('geometry-Externally-uploadImage', json_encode($params, true));
-        return response()->json([
-            'msg'     => '上传成功',
-            'success' => true,
-        ]);
-    }
+//    /**
+//     * @deprecated
+//     */
+//    public function uploadImage(Request $request): JsonResponse
+//    {
+//        $params = request()->all();
+//        $request->validate([
+//            'barcode' => 'required|string',
+//            'image'   => 'required|string',
+//        ], [
+//            'barcode.required' => 'barcode is required',
+//            'barcode.string'   => 'barcode must be a string',
+//            'image.required'   => 'image is required',
+//            'image.string'     => 'image must be a string',
+//        ]);
+//        //日志记录请求体
+//        Helper::writeLog('geometry-Externally-uploadImage', json_encode($params));
+//        return response()->json([
+//            'msg'     => '上传成功',
+//            'success' => true,
+//        ]);
+//    }
 
 
     /**
@@ -199,6 +205,8 @@ class GeometryExternallyController extends ApiController
         $query2 = $tracking;
         if (str_starts_with($tracking, '420') && strlen($tracking) === 30) {
             $query2 = substr($tracking, -22);  // 截取后 22 位
+        } elseif (str_starts_with($tracking, '420') && strlen($tracking) === 34) {
+            $query2 = substr($tracking, -26);  // 截取后 26 位
         } elseif (ctype_digit($tracking) && strlen($tracking) === 34) {
             $query2 = substr($tracking, -12);  // 截取后 12 位
         } elseif (ctype_digit($tracking) && strlen($tracking) === 22) {
@@ -207,11 +215,11 @@ class GeometryExternallyController extends ApiController
 
         // query3: 处理 34 位 Tracking 规则
         $query3 = $tracking;
-        if (ctype_digit($tracking) && strlen($tracking) === 34) {
-//            1234567890123456789012345678901234
-            $query3 = substr($tracking, 11, 12); // 从第 12 位到第 23 位（不包含 23 位）
-        } elseif (str_starts_with($tracking, '420') && strlen($tracking) === 34) {
-            $query3 = substr($tracking, 12);  // 从第 13 位到结尾
+        if (str_starts_with($tracking, '420') && strlen($tracking) === 34) {
+            $query3 = substr($tracking, -22);
+        } elseif (ctype_digit($tracking) && strlen($tracking) === 34) {
+            // 从第 12 位到第 24 位（不包含 24 位）
+            $query3 = substr($tracking, 11, 12);
         }
 
         return [

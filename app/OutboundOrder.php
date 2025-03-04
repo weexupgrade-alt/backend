@@ -139,7 +139,6 @@ use Psr\Container\NotFoundExceptionInterface;
  * @property string|null $sales_order_id
  * @property string|null $sales_order_meta
  * @property string|null $source 订单来源
- * @property array|null $state_table
  * @property array|null $transport_meta
  * @property string|null $type_backup 旧type备份,以后删除
  * @property bool $is_robot_pickable 是否支持机器人拣货
@@ -2790,7 +2789,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $bigBox = 0;
         $middleBox = 0;
 
-        if ($bigBox == 0) {
+        if ($bigBox == 0) {/** @phpstan-ignore-line */
             $trayCount = ceil($middleBox / 30);
         } else {
             $trayCount = ceil($middleBox / 20);
@@ -3496,7 +3495,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         /** @var ShippingChannel $shippingChannel */
         $shippingChannel = $order->getShippingChannel();
         if ($shippingChannel) {
-            /** @phpstan-ignore-line */
             $actualWeight = $shippingChannel->calcActualWeight($order, $actualWeight);
         }
 
@@ -3526,7 +3524,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             'weight' => $actualWeight,
         ]);
 
-        \DB::transaction(function () use (&$order, $actualWeight, $actualLength, $actualWidth, $actualHeight) {
+        DB::transaction(function () use (&$order, $actualWeight, $actualLength, $actualWidth, $actualHeight) {
 
             $order->actual_weight = $actualWeight * 1000;
             $order->actual_length = $actualLength;

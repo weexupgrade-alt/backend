@@ -26,6 +26,7 @@ use App\WxUser;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class ScanOrderController extends BaseController
 {
@@ -121,7 +122,7 @@ class ScanOrderController extends BaseController
         // 大宗出库单
         if (BulkOutboundOrder::class == get_class($order)) {
             if (!in_array($order->order_type, BulkOutboundOrder::typesForScan())) {
-                throw new LogicException('该订单类型不能通过扫描来发货。1');
+                throw new LogicException('该订单类型不能通过扫描来发货。');
             }
 
             Helper::WriteLog('debug', "Bulk: finish order after scan:" . $order->id);
@@ -141,7 +142,7 @@ class ScanOrderController extends BaseController
                 $box->save();
             }
 
-            \DB::transaction(function () use (&$order) {
+            DB::transaction(function () use (&$order) {
                 $order->scan_order_at  = \Carbon\Carbon::now();
                 $order->save();
                 // 标记对应机器人作业已出库
@@ -215,7 +216,7 @@ class ScanOrderController extends BaseController
                 }
             }
 
-            \DB::transaction(function () use (&$order, $material, $actualWeight, $actualLength, $actualWidth, $actualHeight) {
+            DB::transaction(function () use (&$order, $material, $actualWeight, $actualLength, $actualWidth, $actualHeight) {
                 if ($material) {
                     $order->packing_charge = $material->charge;
                     $order->actual_height = $material->height;
@@ -258,9 +259,9 @@ class ScanOrderController extends BaseController
         }
 
         if ($order->isBulkOrder()) {
-            $order->shipping_channel_key = $order->deliveries->isNotEmpty() ? $order->deliveries->first()->shipping_channel_key : '';
-            $order->tracking_no = $order->deliveries->isNotEmpty() ? $order->deliveries->first()->boxes->first()->tracking_no : '';
+            $order->tracking_no = $order->boxes->isNotEmpty() ? $order->boxes->first()->tracking_no : '';
         }
+
 
         return $this->response([
             'data' => $order
@@ -285,14 +286,14 @@ class ScanOrderController extends BaseController
         // 大宗出库单
         if (BulkOutboundOrder::class == get_class($order)) {
             if (!in_array($order->order_type, BulkOutboundOrder::typesForScan())) {
-                throw new LogicException('该订单类型不能通过扫描来发货。1');
+                throw new LogicException('该订单类型不能通过扫描来发货。');
             }
 
             Helper::WriteLog('debug', "Bulk: finish order after scan:" . $order->id);
 
             // 校验和填写包材
             $materialId = $request->input('material_id', "");
-            $box = $order->deliveries->first()->boxes->first();
+            $box = $order->boxes->first();
             if (!$materialId && $box->package_type) {
                 throw new LogicException('客户要求包材');
             } elseif ($materialId) {
@@ -305,7 +306,7 @@ class ScanOrderController extends BaseController
                 $box->save();
             }
 
-            \DB::transaction(function () use (&$order) {
+            DB::transaction(function () use (&$order) {
                 $order->scan_order_at  = \Carbon\Carbon::now();
                 $order->save();
 
@@ -334,7 +335,7 @@ class ScanOrderController extends BaseController
                     );
                 }
             }
-            \DB::transaction(function () use (
+            DB::transaction(function () use (
                 &$order,
                 $material,
             ) {

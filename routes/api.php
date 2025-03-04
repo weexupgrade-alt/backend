@@ -302,17 +302,17 @@ Route::group(['namespace' => 'App\Http\Controllers\Api\V3', 'prefix' => 'v3'], f
 
 //不鉴权
 Route::group(['namespace' => 'App\Http\Controllers\Api\V3', 'prefix' => 'v3'], function () {
-    Route::get(
-        'measure-upload-get',
-        ['as' => 'api.v3.measure-upload-get', 'uses' => 'GeometryExternallyController@uploadGet']
-    )->name('v3.measure-upload-get')->withoutMiddleware([ApiTokenMiddleware::class]);
+//    Route::get(@deprecated
+//        'measure-upload-get',
+//        ['as' => 'api.v3.measure-upload-get', 'uses' => 'GeometryExternallyController@uploadGet']
+//    )->name('v3.measure-upload-get')->withoutMiddleware([ApiTokenMiddleware::class]);
     // 几何业务接口
     Route::post(
         'measure-upload-post',
         ['as' => 'api.v3.measure.upload.post', 'uses' => 'GeometryExternallyController@uploadPost']
     )->name('api.v3.measure.upload.post')->withoutMiddleware([ApiTokenMiddleware::class]);
-    Route::get(
-        'measure-pic',
-        ['as'   => 'api.v3.measure-pic', 'uses' => 'GeometryExternallyController@uploadImage']
-    )->name('v3.measure-pic')->withoutMiddleware([ApiTokenMiddleware::class]);
+//    Route::get(@deprecated
+//        'measure-pic',
+//        ['as'   => 'api.v3.measure-pic', 'uses' => 'GeometryExternallyController@uploadImage']
+//    )->name('v3.measure-pic')->withoutMiddleware([ApiTokenMiddleware::class]);
 });
