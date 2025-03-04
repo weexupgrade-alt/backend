@@ -73,7 +73,7 @@ class CommoditiesService
     public function stockInfoList($request): LengthAwarePaginator
     {
         $user = Auth::user();
-        $warehouseId = $request->input('warehouseId');
+        $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse()) ?? 1;
         $barCodeOrSKU = $request->input('barCodeOrSKU');
         $name = $request->input('name');
         $isEnabled = $request->input('isEnabled');

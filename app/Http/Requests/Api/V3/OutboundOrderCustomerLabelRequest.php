@@ -18,7 +18,7 @@ class OutboundOrderCustomerLabelRequest extends FormRequest
     {
         return array_merge([
             'items'                => 'required|array',
-            'items.*.commodityId'  => 'required|integer',
+            'items.*.commodityId'  => 'required|string',
             'items.*.count'        => 'required|integer',
             'labelImageFileBase64' => 'required|string|regex:/^data:image\/\w+;base64/',
             'packingSlipFileBase64' => 'nullable|string',
@@ -44,7 +44,6 @@ class OutboundOrderCustomerLabelRequest extends FormRequest
             'items.required'                => '产品不能为空',
             'items.array'                   => '产品格式错误',
             'items.*.commodityId.required'  => '产品id不能为空',
-            'items.*.commodityId.integer'   => '产品id格式错误',
             'items.*.count.required'        => '产品数量不能为空',
             'items.*.count.integer'         => '产品数量格式错误',
             'labelImageFileBase64.required' => '标签图片不能为空',
