@@ -293,8 +293,7 @@ class OutboundOrdersController extends BaseController
             /**
              * @psalm-suppress UndefinedMagicPropertyAssignment
              */
-            $order->scan_type_but_ignore = $order->scanTypeButIgnore();
-            /** @phpstan-ignore-line */
+            $order->scan_type_but_ignore = $order->scanTypeButIgnore(); /** @phpstan-ignore-line */
 
             $packingMaterials = PackingMaterial::query()->where('currency', $order->currency)->get();
             // 这一步将费用等的数据给计算出来，然后开始清除boxes的数据，boxes的数据在另外接口分页进行返回
@@ -438,7 +437,7 @@ class OutboundOrdersController extends BaseController
                 OutboundOrder::withTrashed()->whereIn('ref_no', $queryRefNos)
                     ->orWhereIn('reference_1', $queryRefNos)
                     ->orWhereIn('reference_2', $queryRefNos)
-                    ->pluck('id')->toArray(),
+                ->pluck('id')->toArray(),
                 $idIn
             );
 
@@ -474,7 +473,7 @@ class OutboundOrdersController extends BaseController
                 $subQuery->selectRaw('1')
                     ->from(DB::raw('(VALUES ' . implode(',', array_map(function ($id) {
                             return "($id)";
-                        }, $idIn)) . ') AS t(id)'))
+                    }, $idIn)) . ') AS t(id)'))
                     ->whereColumn('t.id', 'outbound_orders.id');
             });
         });
@@ -511,7 +510,7 @@ class OutboundOrdersController extends BaseController
             }
         }
 
-        $ordersQuery->with(['items.commodity', 'shipTo', 'boxes']);
+        $ordersQuery->with(['items.commodity', 'shipTo','boxes', 'boxes.packingMaterial', 'boxes.items.commodity', 'hasManyItems.commodity']);
 
         if ($exportExcel) {
             $startTime = date('Y-m-d H:i:s', time());
@@ -569,7 +568,7 @@ class OutboundOrdersController extends BaseController
                     'res' => $res,
                     'taskName' => $dataRedis['exportName'],
                     'id' => $makeData->getModelId()]);
-            } catch (LogicException|Exception $e) {
+            } catch (LogicException | Exception $e) {
                 $message = $e->getMessage();
                 $traceText = $e->getTraceAsString();
                 Feishu::sendNotifyText(
@@ -950,7 +949,7 @@ class OutboundOrdersController extends BaseController
                 $order->charge();
             } catch (LogicException $e) {
                 throw new LogicException($e->getMessage());
-            } catch (UserStatementException|Exception $e) {
+            } catch (UserStatementException | Exception $e) {
                 //余额不足 进入未扣费状态
                 if ($order->canRunEvent('deduce_failed')) {
                     $order->runEvent('deduce_failed');
@@ -1368,7 +1367,7 @@ class OutboundOrdersController extends BaseController
     /**
      * @desc 出库单-打印拣货单(批量中转)[等待分箱|等待tracking|等待箱唛]-无backendTask
      * @param $id
-     * @param PrintPickListRequest $request
+     * @param  PrintPickListRequest  $request
      * @return JsonResponse
      * @throws LogicException
      */
@@ -1392,8 +1391,7 @@ class OutboundOrdersController extends BaseController
         } else {
             // 非转运订单
             $pickLists = [];
-            foreach ($order->items as $orderItem) {
-                /** @phpstan-ignore-line */
+            foreach ($order->items as $orderItem) {  /** @phpstan-ignore-line */
                 // 读出下架方案，并按照储位合并
                 $backLogs = WarehouseStorageCommodityBacklog::with('commodity')->where([
                     'source_id' => $order->id,
@@ -1411,12 +1409,9 @@ class OutboundOrdersController extends BaseController
             }
 
             foreach ($pickLists as $pickList) {
-                $pickList->barcode = $pickList->commodity->barCode;
-                /** @phpstan-ignore-line */
-                $pickList->join_container_id = $pickList->container->join_container_id;
-                /** @phpstan-ignore-line */
-                $pickList->total_mounted_count = $pickList->container->total_mounted_count;
-                /** @phpstan-ignore-line */
+                $pickList->barcode = $pickList->commodity->barCode; /** @phpstan-ignore-line */
+                $pickList->join_container_id = $pickList->container->join_container_id; /** @phpstan-ignore-line */
+                $pickList->total_mounted_count = $pickList->container->total_mounted_count; /** @phpstan-ignore-line */
             }
             return $this->response(['order' => ['id' => $order->id, 'orderId' => $order->orderId], 'commodities' => null, 'pickLists' => $pickLists, 'is_transport' => false]);
         }
@@ -1426,7 +1421,7 @@ class OutboundOrdersController extends BaseController
     /**
      * @desc 打印分箱单(大宗类)[等待tracking|等待发货|已完成] - 无backendTask
      * @param $id
-     * @param PrintSubBoxListRequest $request
+     * @param  PrintSubBoxListRequest  $request
      * @return JsonResponse
      * @throws LogicException
      */
