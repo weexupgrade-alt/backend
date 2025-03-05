@@ -136,6 +136,7 @@ class OutboundOrdersController extends BaseController
                 return $this->response([], __("exceptions.unactivated-return-order-service"), 422);
             }
 
+            $order->makeHidden(['price_table','prices_table']);
             $data = $order->toArray();
 
             foreach ($data['items'] as $item) {
