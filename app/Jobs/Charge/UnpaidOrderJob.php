@@ -86,8 +86,8 @@ class UnpaidOrderJob implements ShouldQueue
 
         $total = count($this->ordersList);
 
-        // 每次处理 5 个，避免单任务超时，超过 5 个递归创建新任务
-        for ($i = 0; $i < 5 && !$this->ordersList->isEmpty(); $i++) {
+        // 每次处理 1 个，避免单任务超时触发重试
+        for ($i = 0; $i < 1 && !$this->ordersList->isEmpty(); $i++) {
             /** @var OutboundOrder $order */
             $order = $this->ordersList->shift();
             $orderInfo = ['order_id' => $order->orderId, 'order_index' => $i, 'remain_order_total' => $total];
