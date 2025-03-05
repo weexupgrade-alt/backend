@@ -3,7 +3,6 @@
 namespace Tests\Feature\Bulk;
 
 use App\BulkOutboundOrder;
-use App\OutboundOrderDeliveryBox;
 use App\User;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
@@ -31,14 +30,10 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
     public function testShowLabelImageUrlWhenCustomerLaber()
     {
         $this->withoutExceptionHandling();
+        $labelUrl = '/some-label-image-url';
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
-            'user_id' => $this->user->id
-        ]);
-
-        $labelUrl = '/some-label-image-url';
-        factory(OutboundOrderDeliveryBox::class)->create([
-            'order_id' => $bulkOutboundOrder->id,
+            'user_id' => $this->user->id,
             'label_image_url' => $labelUrl,
             'meta' => ['ups_label' => true]
         ]);
@@ -54,13 +49,10 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
     public function testShowLabelImageUrlWhenNotCustomerLaber()
     {
         $this->withoutExceptionHandling();
+        $labelUrl = '/some-label-image-url';
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
             'order_type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD,
-            'user_id' => $this->user->id
-        ]);
-        $labelUrl = '/some-label-image-url';
-        factory(OutboundOrderDeliveryBox::class)->create([
-           'order_id' => $bulkOutboundOrder->id,
+            'user_id' => $this->user->id,
             'label_image_url' => $labelUrl,
             'meta' => ['ups_label' => true]
         ]);

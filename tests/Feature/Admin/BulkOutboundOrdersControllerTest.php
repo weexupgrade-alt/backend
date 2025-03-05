@@ -6,7 +6,6 @@ use App\BackendTask;
 use App\BulkOutboundOrder;
 use App\Jobs\Kafka\AdminBulkOutboundOrderGetLabels;
 use App\Jobs\Kafka\AdminBulkOutboundOrderPrintLabels;
-use App\OutboundOrderDeliveryBox;
 use APp\Services\BackendTask\BTaskAdminBulkOutboundOrderGetLabels;
 use APp\Services\BackendTask\BTaskAdminBulkOutboundOrderPrintLabels;
 use Database\Seeders\AdminUserSeeder;
@@ -64,10 +63,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         $this->mockUserPanel([]);
 
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
-            'order_type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD
-        ]);
-        factory(OutboundOrderDeliveryBox::class)->create([
-            'order_id' => $bulkOutboundOrder->id,
+            'order_type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD,
             'label_image_url' => 'http://baidu.com/label-of-pdfs',
             'meta' => ['ups_label' => true]
         ]);
@@ -154,9 +150,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         $this->mockUserPanel([]);
 
 
-        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create();
-        factory(OutboundOrderDeliveryBox::class)->create([
-            'order_id' => $bulkOutboundOrder->id,
+        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
             'label_image_url' => 'http://baidu.com/label-of-pdfs',
             'meta' => ['ups_label' => true]
         ]);
@@ -201,14 +195,10 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         $concurrency = BTaskAdminBulkOutboundOrderPrintLabels::$concurrency;
         for ($i = 0; $i <= $concurrency; $i++) {
             $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
-                'order_type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD
-            ]);
-            factory(OutboundOrderDeliveryBox::class)->create([
-                'order_id' => $bulkOutboundOrder->id,
+                'order_type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD,
                 'label_image_url' => 'http://baidu.com/label-of-pdfs',
                 'meta' => ['ups_label' => true]
             ]);
-
             $response =  $this->adminSignIn()->get(
                 route("admin.outbound-orders.print-labels", ['ids' => $bulkOutboundOrder->id])
             );

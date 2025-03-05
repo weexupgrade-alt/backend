@@ -71,7 +71,15 @@ class BulkOutboundOrderService
             throw new LogicException('只支持一个箱子');
         }
         $reference_1 = $deliveries ? $deliveries['reference_1'] : null;
-        $order->createCustomerLabelOrderFromData($boxes[0], null, $reference_1);
+        $box = $boxes[0];
+        $order->createCustomerLabelOrderFromData([
+            'items' =>$box['items'],
+            'tracking_no' =>$box['tracking_no'],
+            'label_image_url' =>$box['label_image_url'] ?? null,
+            'label_image_base64' =>$box['label_image_base64'] ?? null,
+            'package_type' => $box['package_type'] ?? null,
+            'reference_1' => $reference_1,
+        ]);
         return $order;
     }
 }

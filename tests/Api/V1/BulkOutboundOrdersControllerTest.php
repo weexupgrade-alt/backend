@@ -31,7 +31,6 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         $this->user->balance = 1000;
         $this->user->save();
         $this->mockUserPanel($this->user->getAttributes());
-//        $this->withoutExceptionHandling();
     }
 
     /**
@@ -67,7 +66,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
                 ],
             ]
         )->assertStatus(422)
-            ->assertSeeText('\u521b\u5efa\u5931\u8d25: Box1 \u8d27\u7269\u4fe1\u606f\u4e0d\u5b8c\u6574');// 创建失败: Box1 货物信息不完整
+            ->assertSeeText('\u521b\u5efa\u5931\u8d25: Order \u8d27\u7269\u4fe1\u606f\u4e0d\u5b8c\u6574');// 创建失败: Box1 货物信息不完整
     }
 
     /**
@@ -174,8 +173,8 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
             "api/v1/bulk-outbound-orders",
             $data
         )->assertStatus(200);
-        $box = OutboundOrderDeliveryBox::latest('id')->first();
-        $this->assertEquals($box->package_type, OutboundOrder::PACKAGE_TYPE_BUBBLE);
+        $order = OutboundOrder::latest('id')->first();
+        $this->assertEquals($order->package_type, OutboundOrder::PACKAGE_TYPE_BUBBLE);
     }
 
     public function testIndex()

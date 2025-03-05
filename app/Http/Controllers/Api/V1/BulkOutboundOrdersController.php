@@ -245,7 +245,17 @@ class BulkOutboundOrdersController extends ApiController
                     throw new LogicException('只支持一个箱子');
                 }
 
-                $order->createCustomerLabelOrderFromData($boxes[0], $packingSlip);
+                $box = $boxes[0];
+                $order->createCustomerLabelOrderFromData([
+                    'items' => $box['items'],
+                    'tracking_no' => $box['tracking_no'],
+                    'label_image_url' => $box['label_image_url'] ?? null,
+                    'label_image_base64' => $box['label_image_base64'] ?? null,
+                    'package_type' => $box['package_type'] ?? null,
+                    'packing_slip_b64' => $packingSlip,
+                    'reference_1' => null,
+                    'packing_slip_url' => null
+                ]);
                 $order->confirm();
 
                 $res = ["orderId" => $order->orderId];

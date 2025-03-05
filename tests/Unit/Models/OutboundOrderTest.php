@@ -97,25 +97,20 @@ class OutboundOrderTest extends FeatureTestCase
             ]);
         });
 
-        // 创建 mock 订单对象而不是真实订单
-        $outboundOrder = Mockery::mock(OutboundOrder::class)->makePartial();
-        $outboundOrder->id = 3;
-        $outboundOrder->warehouse_id = 1;
-        $outboundOrder->order_type = OutboundOrder::TYPE_BILL_TO_THIRD;
-        $outboundOrder->bill_third_party_account = 'test';
-        $outboundOrder->bill_third_party_postal_code = '123456';
-        $outboundOrder->shipping_channel_key = "UPS_GRD";
+        $outboundOrder = factory(OutboundOrder::class)->create([
+            'id' => 3,
+            'warehouse_id' => 1,
+            'user_id' =>  $this->user->id,
+            'order_type' => OutboundOrder::TYPE_BILL_TO_THIRD,
+            'bill_third_party_account' => 'test',
+            'bill_third_party_postal_code' => '123456',
+            'shipping_channel_key' => "UPS_GRD",
+        ]);
 
         factory(OrderAddress::class)->create([
             'orderable_id' => $outboundOrder->id,
             'orderable_type' => BulkOutboundOrder::class,
         ]);
-
-        $box = Mockery::mock(OutboundOrderDeliveryBox::class, function (MockInterface $mock) {
-            $mock->shouldReceive('getLabel')->andThrow(new LogicException("server error"));
-        });
-
-        $outboundOrder->boxes = [$box];
 
         $this->expectException(LogicException::class);
         $this->expectExceptionMessage('server error');

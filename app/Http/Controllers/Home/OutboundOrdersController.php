@@ -760,18 +760,26 @@ class OutboundOrdersController extends BaseController
             $isTransport = $request->input('isTransport', false);
             $billThirdParty = $request->json('billThirdParty', []);
             $refNo = $request->input('refNo');
-            $box = $request->json('box');
+            $items = $request->json('items');
+            $tracking_no = $request->json('tracking_no');
+            $label_image_url = $request->json('label_image_url');
+            $label_image_base64 = $request->json('label_image_base64');
+            $package_type = $request->json('package_type');
             $packing_slip_url = $request->json('packing_slip_url', null);
             $boxes = $request->json('boxes'); // 转运会传
             $commodities = $request->json('commodities');
             $formData = $request->json('formData');
+            $ship_from = $request->json('ship_from');
+            $ship_to = $request->json('ship_to');
             $reference_1 = $request->json('reference_1');
+            $reference_2 = $request->json('reference_2');
+            $shipping_channel_key = $request->json('shipping_channel_key');
 
             if ($order->state != BulkOutboundOrder::STATE_DRAFT) {
                 throw new LogicException('State draft required.');
             }
 
-            DB::transaction(function () use ($packing_slip_url, $boxes, $commodities, $reference_1, $order, $warehouseId, $box, $formData, $billThirdParty, $isTransport, $refNo) {
+            DB::transaction(function () use ($ship_from, $ship_to, $shipping_channel_key, $reference_2, $tracking_no, $items, $label_image_url, $label_image_base64, $package_type, $packing_slip_url, $boxes, $commodities, $reference_1, $formData, $warehouseId, $billThirdParty, $isTransport, $refNo, $order) {
                 $order->setBillThirdPartyInOrder($billThirdParty);
 
                 $order->is_transport = $isTransport;
@@ -790,9 +798,27 @@ class OutboundOrdersController extends BaseController
                 });
 
                 if ($order->order_type == BulkOutboundOrder::TYPE_CUSTOMER_LABEL) {
-                    $order->createCustomerLabelOrderFromData($box, null, $reference_1, $packing_slip_url);
+                    $order->createCustomerLabelOrderFromData([
+                        'items' => $items,
+                        'tracking_no' => $tracking_no,
+                        'label_image_url' => $label_image_url,
+                        'label_image_base64' => $label_image_base64,
+                        'package_type' => $package_type,
+                        'packing_slip_b64' => null,
+                        'reference_1' => $reference_1,
+                        'packing_slip_url' => $packing_slip_url
+                    ]);
                 } elseif ($order->order_type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
-                    $order->createBillToThirdOrderFromData($box, $formData);
+                    $order->createBillToThirdOrderFromData([
+                        'ship_to' => $ship_to,
+                        'ship_from' => $ship_from,
+                        'reference_1' => $reference_1,
+                        'reference_2' => $reference_2,
+                        'shipping_channel_key' => $shipping_channel_key,
+                        'packing_slip_url' => $packing_slip_url,
+                        'package_type' => $package_type,
+                        'items' => $items,
+                    ]);
                 } else {
                     $order->createOrderFromData($commodities, $boxes, $formData, $order->is_transport);
                 }
@@ -893,7 +919,10 @@ class OutboundOrdersController extends BaseController
                 'warehouse_id ' => $originOrder->warehouse_id,
                 //same as create
                 'ref_no' => $originOrder->ref_no,
-                'is_transport' => $originOrder->is_transport
+                'is_transport' => $originOrder->is_transport,
+                'label_image_url' => null,
+                'tracking_no' => null,
+                'package_type' => $originOrder->package_type,
             ];
 
             $order = new BulkOutboundOrder($orderData);
@@ -903,25 +932,27 @@ class OutboundOrdersController extends BaseController
             ]);
             $order->save();
 
-            $boxData = [
-                'label_image_url' => null,
-                'tracking_no' => null,
-                'package_type' => $originOrder->boxes()->first()->package_type,
-            ];
-            foreach ($originOrder->boxes()->first()->items as $item) {
-                $boxData['items'][] = [
+            $items = [];
+            foreach ($originOrder->items as $item) {
+                $items[] = [
                     'id' => $item->commodity_id,
                     'count' => $item->count,
                 ];
             }
 
+            // 如果之前不是系统生成的 reference_2，则新订单的 reference_2 采用原来订单的值
+            $reference_2 = null;
+            if (!Helper::isGeneratedReference2($originOrder->reference_2, $originOrder->user_id, $originOrder->order_type)) {
+                $reference_2 = $originOrder->reference_2;
+            }
+
             $shipTo = $originOrder->shipToAddress()->first();
-            $formData = [
-                'shipping_channel_key' => $order->shipping_channel_key,
+            $order->createBillToThirdOrderFromData([
                 'ship_from' => [
                     "contact_name" => $order->ship_from ? $order->ship_from['contact_name'] : null,
                     "phone" => $order->ship_from ? $order->ship_from['phone'] : null,
                 ],
+                'items' => $items,
                 'ship_to' => [
                     'street1' => $shipTo->street1,
                     'street2' => $shipTo->street2,
@@ -934,16 +965,10 @@ class OutboundOrdersController extends BaseController
                     'contact_name' => $shipTo->contact_name,
                 ],
                 'reference_1' => $originOrder->reference_1,
-                'reference_2' => null,
+                'reference_2' => $reference_2,
                 'warehouseId' => $originOrder->warehouse_id,
-            ];
-
-            // 如果之前不是系统生成的 reference_2，则新订单的 reference_2 采用原来订单的值
-            if (!Helper::isGeneratedReference2($originOrder->reference_2, $originOrder->user_id, $originOrder->order_type)) {
-                $formData['reference_2'] = $originOrder->reference_2;
-            }
-
-            $order->createBillToThirdOrderFromData($boxData, $formData);
+                'shipping_channel_key' => $originOrder->shipping_channel_key,
+            ]);
         });
     }
 
@@ -1102,18 +1127,26 @@ class OutboundOrdersController extends BaseController
             $isTransport = $request->input('isTransport', false);
             $billThirdParty = $request->json('billThirdParty', []);
             $refNo = $request->input('refNo');
-            $box = $request->json('box');
+            $items = $request->json('items');
+            $tracking_no = $request->json('tracking_no');
+            $label_image_url = $request->json('label_image_url');
+            $label_image_base64 = $request->json('label_image_base64');
+            $package_type = $request->json('package_type');
             $packing_slip_url = $request->json('packing_slip_url', null);
             $boxes = $request->json('boxes'); // 转运会传
             $commodities = $request->json('commodities');
             $formData = $request->json('formData');
             $reference_1 = $request->json('reference_1');
+            $reference_2 = $request->json('reference_2');
+            $shipping_channel_key = $request->json('shipping_channel_key');
+            $ship_to = $request->json('ship_to');
+            $ship_from = $request->json('ship_from');
 
             if (is_null($orderType) || !in_array($orderType, BulkOutboundOrder::supportOrderTypes())) {
                 throw new LogicException("Unknown order type.");
             }
 
-            DB::transaction(function () use ($packing_slip_url, $boxes, $commodities, $reference_1, $formData, $warehouseId, $box, $billThirdParty, $isTransport, $refNo, $orderType) {
+            DB::transaction(function () use ($tracking_no, $items, $label_image_url, $label_image_base64, $package_type, $packing_slip_url, $boxes, $commodities, $reference_1, $reference_2, $shipping_channel_key, $ship_to, $ship_from, $formData, $warehouseId, $billThirdParty, $isTransport, $refNo, $orderType) {
                 $order = new BulkOutboundOrder();
 
                 $order->setBillThirdPartyInOrder($billThirdParty);
@@ -1130,15 +1163,32 @@ class OutboundOrdersController extends BaseController
                 $order->save();
 
                 if ($order->order_type == BulkOutboundOrder::TYPE_CUSTOMER_LABEL) {
-                    $order->createCustomerLabelOrderFromData($box, null, $reference_1, $packing_slip_url);
+                    $order->createCustomerLabelOrderFromData([
+                        'items' => $items,
+                        'tracking_no' => $tracking_no,
+                        'label_image_url' => $label_image_url,
+                        'label_image_base64' => $label_image_base64,
+                        'package_type' => $package_type,
+                        'packing_slip_b64' => null,
+                        'reference_1' => $reference_1,
+                        'packing_slip_url' => $packing_slip_url
+                    ]);
                 } elseif ($order->order_type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
-                    $order->createBillToThirdOrderFromData($box, $formData);
+                    $order->createBillToThirdOrderFromData([
+                        'ship_to' => $ship_to,
+                        'ship_from' => $ship_from,
+                        'reference_1' => $reference_1,
+                        'reference_2' => $reference_2,
+                        'shipping_channel_key' => $shipping_channel_key,
+                        'packing_slip_url' => $packing_slip_url,
+                        'package_type' => $package_type,
+                        'items' => $items,
+                    ]);
                 } else {
                     $order->createOrderFromData($commodities, $boxes, $formData, $isTransport);
                 }
             });
-        }
-        return $this->response();
+        } return $this->response();
     }
 
 
@@ -1588,5 +1638,12 @@ class OutboundOrdersController extends BaseController
         }
 
         return $this->response(['succeeds' => $succeeds, 'fails' => $fails]);
+    }
+
+    public function test()
+    {
+        \Queue::push(function() {
+            \App\Helper::writeLog('debug', "hello from queue");
+        });
     }
 }

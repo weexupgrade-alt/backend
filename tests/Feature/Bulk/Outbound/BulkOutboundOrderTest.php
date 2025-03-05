@@ -13,6 +13,7 @@ use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodes;
 use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodesTimeout;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\OrderItem;
+use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
 use App\PackingMaterial;
 use App\User;
@@ -83,10 +84,11 @@ class BulkOutboundOrderTest extends FeatureTestCase
         $container->save();
 
         $order = factory(BulkOutboundOrder::class)->create([
-            'order_type' => 'customer_label',
+            'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
             'state' => BulkOutboundOrder::STATE_WAITING_FOR_SORT,
             'warehouse_id' => 1,
             'user_id' => $this->user->id,
+            'label_image_url' => 'http://www.baidu.com',
         ]);
 
         $order->stock_sufficiency = true;
@@ -97,10 +99,6 @@ class BulkOutboundOrderTest extends FeatureTestCase
             'commodity_id' => $bulk->id,
             'warehouse_id' => $order->warehouse->id,
             'storage_area' => Warehouse::AREA_RACK,
-        ]);
-        factory(OutboundOrderDeliveryBox::class)->create([
-            'order_id' => $order->id,
-            'label_image_url' => 'http://www.baidu.com',
         ]);
         $order->items()->save(new OrderItem([
             'commodity_id' => $bulk->id,
@@ -175,9 +173,10 @@ class BulkOutboundOrderTest extends FeatureTestCase
         $commodityWarehouse->total_mounted_count = 100;
         $commodityWarehouse->save();
         $order = factory(BulkOutboundOrder::class)->create([
-            'order_type' => 'customer_label',
+            'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
             'warehouse_id' => 1,
             'user_id' => $this->user->id,
+            'label_image_url' => 'http://www.baidu.com',
         ]);
         $order->items()->save(new OrderItem([
             'commodity_id' => $bulk->id,

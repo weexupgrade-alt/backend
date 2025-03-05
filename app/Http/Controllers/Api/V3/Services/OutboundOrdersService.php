@@ -28,6 +28,7 @@ use Illuminate\Support\Facades\DB;
 class OutboundOrdersService
 {
     protected $baseQuery;
+
     /**
      * User: Yan
      * DateTime: 2024/12/8
@@ -203,7 +204,7 @@ class OutboundOrdersService
                 $subQuery->selectRaw('1')
                     ->from(DB::raw('(VALUES ' . implode(',', array_map(function ($id) {
                             return "($id)";
-                    }, $idIn)) . ') AS t(id)'))
+                        }, $idIn)) . ') AS t(id)'))
                     ->whereColumn('t.id', 'outbound_orders.id');
             });
         });
@@ -237,7 +238,7 @@ class OutboundOrdersService
             $order->has_custom_channel = $order->isCustomChannel();
             $order->references = $references;
         }
-        return  $pagination->setCollection($orders);
+        return $pagination->setCollection($orders);
     }
 
     /**
@@ -329,15 +330,15 @@ class OutboundOrdersService
             $addressData = $requestParams['consigneeAddress'];
             $items = $requestParams['items'];
             $orderData = [
-                'ref_no'               => $requestParams['refNo'],
-                'shop_name'            => $requestParams['shopName'],
-                'package_type'         => $requestParams['packageType'],
+                'ref_no' => $requestParams['refNo'],
+                'shop_name' => $requestParams['shopName'],
+                'package_type' => $requestParams['packageType'],
                 'shipping_channel_key' => $requestParams['shippingChannelKey'],
-                'is_sigcon'            => $requestParams['isSigcon'], // 是否要求签收 dhl: service -> 'DELCON', 'SIGCON'
-                'remark'               => $requestParams['remark'],
-                'postal_code'          => $addressData['postalCode'],
-                'warehouseId'          => $requestParams['warehouseId'] ?? Auth::user()->default_warehouse,
-                'order_type'           => $orderType
+                'is_sigcon' => $requestParams['isSigcon'], // 是否要求签收 dhl: service -> 'DELCON', 'SIGCON'
+                'remark' => $requestParams['remark'],
+                'postal_code' => $addressData['postalCode'],
+                'warehouseId' => $requestParams['warehouseId'] ?? Auth::user()->default_warehouse,
+                'order_type' => $orderType
             ];
             DB::transaction(function () use ($orderData, $items, $addressData, $orderType) {
                 $shippingChannelKey = $orderData['shipping_channel_key'];
@@ -427,6 +428,7 @@ class OutboundOrdersService
                 $packingSlipUrl = Helper::uploadBase64Image($packingSlipBase64, $key);
             }
             DB::transaction(function () use (
+                $requestParams,
                 $packingSlipUrl,
                 $boxes,
                 $reference_1,
@@ -445,7 +447,7 @@ class OutboundOrdersService
                 $order->is_transport = $isTransport;
                 $order->order_type = $orderType;
                 if ($isTransport) {
-                    $order->transport_meta = [['boxes' => $boxes ]]; // 会根据 transport_meta 这里的信息，来去找到对应的头程箱子：参见： transportEntryBoxes 方法
+                    $order->transport_meta = [['boxes' => $boxes]]; // 会根据 transport_meta 这里的信息，来去找到对应的头程箱子：参见： transportEntryBoxes 方法
                 }
 
                 $order->warehouse_id = $warehouseId;
@@ -454,10 +456,24 @@ class OutboundOrdersService
                 $order->save();
 
                 if ($order->order_type == BulkOutboundOrder::TYPE_CUSTOMER_LABEL) {
-                    $order->createCustomerLabelOrderFromData($box, null, $reference_1, $packingSlipUrl);
+                    $order->createCustomerLabelOrderFromData([
+                        'items' => $box['items'],
+                        'tracking_no' => $box['tracking_no'],
+                        'label_image_base64' => $box['label_image_base64'] ?? null,
+                        'package_type' => $box['package_type'] ?? null,
+                        'packing_slip_base64' => $packingSlipUrl,
+                        'reference_1' => $requestParams['reference_1'] ?? null,
+                    ]);
                 } elseif ($order->order_type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
-                    $formData['packing_slip_url'] = $packingSlipUrl;
-                    $order->createBillToThirdOrderFromData($box, $formData);
+                    $order->createBillToThirdOrderFromData([
+                        'items' => $box['items'],
+                        'packing_slip_url' => $packingSlipUrl,
+                        'ship_from' => $formData['ship_from'],
+                        'ship_to' => $formData['ship_to'],
+                        'reference_1' => $formData['reference_1'],
+                        'reference_2' => $formData['reference_2'],
+                        'shipping_channel_key' => $formData['shipping_channel_key'],
+                    ]);
                 }
             });
         }

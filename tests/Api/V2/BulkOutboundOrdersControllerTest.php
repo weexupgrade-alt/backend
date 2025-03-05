@@ -66,14 +66,15 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
 
         // 传递正确的包材选项，应该为 200
         $data['boxes'][0]['package_type'] = OutboundOrder::PACKAGE_TYPE_BUBBLE;
-        $this->withHeaders([
+        $testResponse = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->postJson(
             "api/v2/bulk-outbound-orders",
             $data
-        )->assertStatus(200);
-        $box = OutboundOrderDeliveryBox::latest('id')->first();
-        $this->assertEquals($box->package_type, OutboundOrder::PACKAGE_TYPE_BUBBLE);
+        );
+        $testResponse->assertStatus(200);
+        $order = BulkOutboundOrder::latest('id')->first();
+        $this->assertEquals($order->package_type, OutboundOrder::PACKAGE_TYPE_BUBBLE);
     }
 
     public function testIndex()

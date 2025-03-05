@@ -6,7 +6,6 @@ use App\Exceptions\LogicException;
 use App\Observers\ValidationTrackingObserver;
 use App\Services\Logistics\Ups;
 use App\Traits\HasSnowflakePrimary;
-use App\Traits\OrderMaterial;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -50,7 +49,6 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
-    use OrderMaterial;
     use SoftDeletes;
 
     //重要：如果把 order 加载起来的话，order 又会加载 boxes，会造成无限循环，需要隐藏
@@ -117,16 +115,7 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
         self::updating(function (OutboundOrderDeliveryBox $model) {
             $order = BulkOutboundOrder::query()->where("id", $model->order_id)->first();
             if (in_array($order->order_type, BulkOutboundOrder::typesForScan())) {
-                if (!is_null($model->tracking_no) && $model->isDirty('tracking_no')) {
-                    $trackingExCount = OutboundOrderDeliveryBox::where('tracking_no', $model->tracking_no)
-                        ->where('id', '!=', $model->id)
-                        ->where('created_at', '>', \now()->startOfDay()->addMonths(-6))
-                        ->whereHas('order')
-                        ->count();
-                    if ($trackingExCount > 0) {
-                        throw new LogicException('Tracking：' . $model->tracking_no . ' 已存在。');
-                    }
-                }
+                throw new LogicException("该订单类型不允许修改箱子信息。type: " . $order->order_type . ' orderId: ' . $order->orderId);
             }
         });
         self::updated(function (OutboundOrderDeliveryBox $model) {

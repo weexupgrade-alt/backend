@@ -585,7 +585,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
     // 可打印分箱单
     public function canPrintSubBox()
     {
-        return in_array(
+        return $this->order_type == self::TYPE_TRANSFER && in_array(
             $this->state,
             [
                 static::STATE_WAITING_FOR_TRACKING,
@@ -1146,7 +1146,11 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
 
     public function itemsWeight()
     {
-        return static::itemsSumWeight($this->items);
+        $items = $this->items;
+        if ($items->isEmpty()){
+            $items = $this->hasManyItems;
+        }
+        return static::itemsSumWeight($items);
     }
 
     public function itemsValue()
@@ -1420,7 +1424,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
      */
     public function getLabelImageUrlAttribute()
     {
-        if (!$this->getShippingChannel()) {
+        if (!$this->getShippingChannel() && $this->order_type != self::TYPE_CUSTOMER_LABEL) { // 三方上传，是没有渠道的， 但是有 label
             return null;
         }
 
@@ -1462,7 +1466,12 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
      */
     public function labelCropParams()
     {
-        $labelImageParams = $this->getShippingChannel()->labelImageParams();
+        $shippingChannel = $this->getShippingChannel();
+        if (is_null($shippingChannel)) {
+            return null;
+        }
+
+        $labelImageParams = $shippingChannel->labelImageParams();
 
         if (is_null($labelImageParams)) {
             return null;

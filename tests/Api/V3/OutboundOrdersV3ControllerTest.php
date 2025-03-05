@@ -435,21 +435,12 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             'warehouse_id' => 1,
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL, // 三方面单
         ]);
-        $box = factory(OutboundOrderDeliveryBox::class)->create([
-            'order_id' => $outboundOrder->id,
-            'type' => 'box',
-        ]);
         $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $outboundOrder->user_id,
             'weight' => 10,
             'length' => 10,
             'width' => 10,
             'height' => 10,
-        ]);
-        factory(OutboundOrderDeliveryBoxItem::class)->create([
-            'box_id' => $box->id,
-            'commodity_id' => $bulkCommodity->id,
-            'count' => 1,
         ]);
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token

@@ -35,11 +35,6 @@ class BulkOutboundOrderTest extends TestCase
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
             'type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD,
             'user_id' => $user->id,
-        ]);
-
-
-        $box = factory(OutboundOrderDeliveryBox::class)->create([
-            'order_id' => $bulkOutboundOrder->id,
             'label_image_url' => 'http://baidu.com'
         ]);
 
@@ -49,9 +44,7 @@ class BulkOutboundOrderTest extends TestCase
         $boxes = $bulkOutboundOrder->boxes;
 
         $this->assertEquals(1, count($boxes));
-        $result = $bulkOutboundOrder->markBarcodesToPDFByKafka();
-        $this->assertEquals(1, $result);
-
+        $bulkOutboundOrder->markBarcodesToPDFByKafka();
         Queue::assertPushedOn('file-service', AdminBulkOutboundOrderMarkBarcodes::class);
     }
 

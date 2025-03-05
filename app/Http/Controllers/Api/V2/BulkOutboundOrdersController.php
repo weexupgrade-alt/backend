@@ -234,7 +234,17 @@ class BulkOutboundOrdersController extends ApiController
                     throw new LogicException('只支持一个箱子');
                 }
 
-                $order->createCustomerLabelOrderFromData($boxes[0], $packingSlip);
+                $box = $boxes[0];
+                $order->createCustomerLabelOrderFromData([
+                    'items' => $box['items'],
+                    'tracking_no' => $box['tracking_no'],
+                    'label_image_url' => $box['label_image_url'] ?? null,
+                    'label_image_base64' => $box['label_image_base64'] ?? null,
+                    'package_type' => $box['package_type'] ?? null,
+                    'packing_slip_b64' => $packingSlip,
+                    'reference_1' => null,
+                    'packing_slip_url' => null
+                ]);
                 $order->confirm();
 
                 $res = ["orderId" => $order->orderId];
@@ -295,9 +305,20 @@ class BulkOutboundOrdersController extends ApiController
                 if (count($boxes) > 1) {
                     throw new LogicException('只支持一个箱子');
                 }
-                $order->createCustomerLabelOrderFromData($boxes[0], null, $formData ? $formData['reference_1'] : null);
-                $order->confirm();
 
+                $box = $boxes[0];
+                $order->createCustomerLabelOrderFromData([
+                    'items' => $box['items'],
+                    'tracking_no' => $box['tracking_no'],
+                    'label_image_url' => $box['label_image_url'] ?? null,
+                    'label_image_base64' => $box['label_image_base64'] ?? null,
+                    'package_type' => $box['package_type'] ?? null,
+                    'packing_slip_b64' => null,
+                    'reference_1' => $formData ? $formData['reference_1'] : null,
+                    'packing_slip_url' => null
+                ]);
+                dd($order->refresh()->toArray());
+                $order->confirm();
                 $res = ["orderId" => $order->orderId];
             } catch (\Exception $ex) {
                 throw new LogicException('创建失败: ' .  $ex->getMessage());
@@ -346,7 +367,21 @@ class BulkOutboundOrdersController extends ApiController
                 $order->order_type = $type;
                 $order->save();
 
-                $order->createBillToThirdOrderFromData($deliveries[0]['boxes'][0], $deliveries[0]['boxes']['formData']);
+                // 将 box 数据和表单数据合并传递
+                $boxData = $deliveries[0]['boxes'][0];
+                $order->createBillToThirdOrderFromData([
+                    'items' => $boxData['items'],
+                    'tracking_no' => $boxData['tracking_no'],
+                    'label_image_url' => $boxData['label_image_url'] ?? null,
+                    'label_image_base64' => $boxData['label_image_base64'] ?? null,
+                    'package_type' => $boxData['package_type'] ?? null,
+                    'packing_slip_url' => $boxData['packing_slip_url'] ?? null,
+                    'ship_from' => $deliveries[0]['warehouse_code'],
+                    'ship_to' => $deliveries[0]['ship_to'],
+                    'reference_1' => $deliveries[0]['reference_1'],
+                    'reference_2' => $deliveries[0]['reference_2'],
+                    'shipping_channel_key' => $deliveries[0]['shipping_channel_key'],
+                ]);
                 $order->confirm();
 
                 $res = ["orderId" => $order->orderId];
