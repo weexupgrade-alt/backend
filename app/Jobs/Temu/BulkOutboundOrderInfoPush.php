@@ -80,12 +80,12 @@ class BulkOutboundOrderInfoPush implements ShouldQueue
             'packageHeight' => $this->outboundOrder->height,
             'packageWeight' => $this->outboundOrder->weight,
             // 'orderStatus' => $temuBatchOrder->status,
-            'skuInfoList' => [
+            'skuInfoList' => array([
                 'parentOrderSn' => $temuOrderList->batch_order_no,
                 'orderSn' => TemuTools::getSplitOrderListWithKey($temuOrderList->split_order_list, 'orderSn'),
                 'cwSkuCode' => TemuTools::getSplitOrderListWithKey($temuOrderList->split_order_list, 'cwSkuCode'),
                 'quantity' => TemuTools::getSplitOrderListWithKey($temuOrderList->split_order_list, 'qty'),
-            ],
+            ]),
         ];
 
         $uri = config('temu.common_uri.outbound-order-info-push');
