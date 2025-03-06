@@ -42,29 +42,6 @@ class BulkOutboundOrderInfoPushTest extends FeatureTestCase
         $sku = array_get($temuMap->skus, 0);
         $this->commodity = Commodity::where('SKU', $sku)->first();
     }
-
-    /**
-     * @group Temu
-     * 测试三方面单出库单确认触发订单状态推送 - 成功
-     */
-    public function testOrderWaitForSortShippingInfoPushSuccess()
-    {
-        Queue::fake();
-        $batchOrderList = factory(TemuQueryBulkBatchOrderList::class)->create(['user_id' => $this->user->id]);
-        $outboundOrder = factory(BulkOutboundOrder::class)->create(['user_id' => $this->user->id,'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL]);
-        $outboundOrder->state = BulkOutboundOrder::STATE_UNCHARGED;
-        $outboundOrder->save();
-        // 关联 OutboundOrder 和 TemuQueryBulkBatchOrderList
-        $batchOrderList->bulk_outbound_order_id = $outboundOrder->id;
-        $batchOrderList->state = TemuQueryBulkBatchOrderList::STATE_SORTED;
-        $batchOrderList->save();
-        $batchOrder = $batchOrderList->bulkBatchOrder;
-        $batchOrder->state = TemuQueryBulkBatchOrder::STATE_SORTED;
-        $batchOrder->save();
-        $outboundOrder->runEvent('deduce_success');
-        $this->assertEquals(BulkOutboundOrder::STATE_FINISHED, $outboundOrder->refresh()->currentState());
-        Queue::assertPushedOn('temu:bulk-outbound-order-info-push', BulkOutboundOrderInfoPush::class);
-    }
     /**
      * @group Temu
      * 测试小包出库单信息推送 - 成功

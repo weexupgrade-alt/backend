@@ -50,7 +50,6 @@ class BulkOutboundOrderEventHandler
             case BulkOutboundOrder::STATE_FINISHED:
                 $temuOrder->runEvent('ship');
                 BulkOrderStatusChange::dispatch($model, $fromState, $toState)->onQueue('temu:bulk-order-status-change')->afterCommit();
-                BulkOutboundOrderInfoPush::dispatch($model, $fromState, $toState)->onQueue('temu:bulk-outbound-order-info-push')->afterCommit();
                 break;
             default:
                 break;
