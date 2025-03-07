@@ -103,7 +103,6 @@ class OutboundOrderDeliveryBoxesController extends BaseController
             $_tracking = $v['tracking'];
 
             try {
-
                 $matchedOrders = OutboundOrder::whereIn('order_type', $orderTypes)
                     ->where('tracking_no', $_tracking)
                     ->where('user_id', $user->id)

@@ -1642,7 +1642,7 @@ class OutboundOrdersController extends BaseController
 
     public function test()
     {
-        \Queue::push(function() {
+        \Queue::push(function () {
             \App\Helper::writeLog('debug', "hello from queue");
         });
     }

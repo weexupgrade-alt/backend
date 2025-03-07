@@ -175,11 +175,6 @@ class MigrateBoxDataToOrderCommand extends Command
 
     /**
      * 批量更新数据库表
-     *
-     * @param string $table 表名
-     * @param array $values 要更新的值的二维数组，每个元素必须包含主键
-     * @param string $index 主键列名
-     * @return int 更新的行数
      */
     private function batchUpdate($table, $values, $index)
     {
@@ -280,11 +275,6 @@ class MigrateBoxDataToOrderCommand extends Command
                 // 准备批量更新数据
                 $updateData = [];
                 foreach ($boxesByOrderId as $orderId => $orderBoxes) {
-                    if (empty($orderBoxes)) {
-                        $this->infoAndLog('订单ID: ' . $orderId . ' 没有箱子数据');
-                        continue;
-                    }
-
                     // 获取第一个箱子的数据
                     $firstBox = $orderBoxes[0];
 

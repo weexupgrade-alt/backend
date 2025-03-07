@@ -23,9 +23,7 @@ class BulkOutboundOrderTest extends TestCase
 
         Queue::fake();
 
-        $userInfo = [];
-
-        $this->mock('user_panel', function (MockInterface $mock) use ($userInfo) {
+        $this->mock('user_panel', function (MockInterface $mock) {
             $mock->shouldReceive('pushUser')->withAnyArgs();
             $mock->shouldReceive('getVendorConfig')->withAnyArgs();
         });
@@ -154,6 +152,11 @@ class BulkOutboundOrderTest extends TestCase
      */
     public function testmarkBarcodesToPDFByKafkaWithoutBox()
     {
+        $this->mock('user_panel', function (MockInterface $mock) {
+            $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+        });
+
         // 没有箱子是的正常的， 断言没有异常
         $this->expectNotToPerformAssertions(); // 表示此测试不执行任何断言，如果没有异常抛出则测试通过
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->make([
@@ -161,7 +164,6 @@ class BulkOutboundOrderTest extends TestCase
             'user_id' => 80000,
         ]);
         $bulkOutboundOrder->markBarcodesToPDFByKafka();
-
     }
 
     /**

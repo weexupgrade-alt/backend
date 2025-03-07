@@ -644,7 +644,7 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
 
     public function markBarcodesToPDFByKafka()
     {
-        if ($this->order_type == self::TYPE_TRANSFER){ //防御编程
+        if ($this->order_type == self::TYPE_TRANSFER) { //防御编程
             Feishu::sendNotifyText("订单{$this->orderId} 尝试打水印，不符合预期", Feishu::LEVEL_WARN);
             return ;
         }

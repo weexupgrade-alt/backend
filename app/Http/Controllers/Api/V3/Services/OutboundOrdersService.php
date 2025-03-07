@@ -204,7 +204,7 @@ class OutboundOrdersService
                 $subQuery->selectRaw('1')
                     ->from(DB::raw('(VALUES ' . implode(',', array_map(function ($id) {
                             return "($id)";
-                        }, $idIn)) . ') AS t(id)'))
+                    }, $idIn)) . ') AS t(id)'))
                     ->whereColumn('t.id', 'outbound_orders.id');
             });
         });
@@ -418,7 +418,6 @@ class OutboundOrdersService
             $formData = $requestParams['formData'] ?? [];
             $boxes = $requestParams['boxes'] ?? [];
             $box = $requestParams['box'] ?? [];
-            $reference_1 = $requestParams['reference_1'] ?? "";
             $packingSlipBase64 = $requestParams['packing_slip_base64'] ?? null;
             $packingSlipUrl = null;
             $year = date('Y');
@@ -431,7 +430,6 @@ class OutboundOrdersService
                 $requestParams,
                 $packingSlipUrl,
                 $boxes,
-                $reference_1,
                 $formData,
                 $warehouseId,
                 $box,

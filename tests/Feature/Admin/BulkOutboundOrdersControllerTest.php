@@ -149,7 +149,6 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
 
         $this->mockUserPanel([]);
 
-
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
             'label_image_url' => 'http://baidu.com/label-of-pdfs',
             'meta' => ['ups_label' => true]

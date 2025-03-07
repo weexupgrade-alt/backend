@@ -1147,8 +1147,8 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
     public function itemsWeight()
     {
         $items = $this->items;
-        if ($items->isEmpty()){
-            $items = $this->hasManyItems;
+        if ($items->isEmpty()) {
+            $items = $this->hasManyItems; /** @phpstan-ignore-line ,因为这里 hasManyItem 后面会去掉 */
         }
         return static::itemsSumWeight($items);
     }

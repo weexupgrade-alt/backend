@@ -181,10 +181,9 @@ class RobotOrderJobsAdminController extends Controller
 
                     // 去掉渠道显性判断 PAC_SS 11. 是否允许执行扣费
                     // PAC_SS 渠道,未填写价格不允许执行扣费
-                    /** @var ShippingChannel $shippingChannel */
+                    /** @var ShippingChannel|null $shippingChannel */
                     $shippingChannel = $order->getShippingChannel();
                     if ($shippingChannel && !$shippingChannel->canExecCharge($order)) {
-                        /** @phpstan-ignore-line */
                         throw new LogicException("订单：{$order->orderId} 为 {$order->shipping_channel_key} 渠道，未添加费用，不能扫描出库。");
                     }
                 } catch (LogicException $e) {
@@ -291,14 +290,13 @@ class RobotOrderJobsAdminController extends Controller
      */
     private function getOneOrder($id)
     {
-        /** @var OutboundOrder|BulkOutboundOrder $order */
+        /** @var OutboundOrder|BulkOutboundOrder|null $order */
         $order = OutboundOrder::query()
             ->withoutGlobalScope(OutboundOrderTypeScope::class)
             ->with('items.commodity')
             ->find($id);
 
         if (!$order) {
-            /** @phpstan-ignore-line */
             throw new LogicException("未找到订单记录");
         }
 

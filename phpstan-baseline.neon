@@ -441,11 +441,6 @@ parameters:
 			path: app/Http/Controllers/Admin/InventoryLogsController.php
 
 		-
-			message: "#^Left side of && is always true\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/OutboundOrdersController.php
-
-		-
 			message: "#^Negated boolean expression is always false\\.$#"
 			count: 2
 			path: app/Http/Controllers/Admin/OutboundOrdersController.php
@@ -1009,11 +1004,6 @@ parameters:
 			message: "#^Access to an undefined property object\\:\\:\\$result\\.$#"
 			count: 1
 			path: app/Jobs/Kafka/AdminBatchOutboundOrderBulkPrintLabels.php
-
-		-
-			message: "#^Anonymous function has an unused use \\$backendTaskId\\.$#"
-			count: 2
-			path: app/Jobs/Kafka/AdminBulkOutboundOrderMarkBarcodesTimeout.php
 
 		-
 			message: "#^Anonymous function has an unused use \\$log\\.$#"

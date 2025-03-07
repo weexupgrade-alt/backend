@@ -425,7 +425,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     /**
      * @return HasOne
      */
-    public function packingMaterial(){
+    public function packingMaterial()
+    {
         return $this->hasOne(PackingMaterial::class, 'id', 'package_id');
     }
 
@@ -1927,15 +1928,14 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     public function trackings($insertBr = false, $brCount = 2)
     {
-        $boxes = $this->boxes;
-
-        if (! $this->order_type == self::TYPE_TRANSFER){ // 非批量中转的订单，直接返回订单的tracking_no 即可
+        if (! $this->order_type == self::TYPE_TRANSFER) { // 非批量中转的订单，直接返回订单的tracking_no 即可
             return $this->tracking_no;
         }
 
+        $boxes = $this->boxes;
         $s = [];
         foreach ($boxes as $key => $box) {
-            $tracking = is_object($box) ? $box->tracking_no : $box;
+            $tracking = $box->tracking_no;
             $s = Helper::appendStr($s, $key, $tracking, $insertBr, $brCount);
         }
         return implode('', $s);
@@ -2258,7 +2258,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public function validateLable()
     {
         if (!$this->canGetLabel()) {
-            if ($this->isThird()){ // 三方直连 label 是在 订单这一层的
+            if ($this->isThird()) { // 三方直连 label 是在 订单这一层的
                 if (strlen($this->label_image_url) < 1) {
                     throw new LogicException('请上传Tracking为 ' . $this->tracking_no . ' 的箱子的Label');
                 }
@@ -3485,7 +3485,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         // 因为出口易以客户传的重量扣费
         // 去掉渠道显性判断 ZIPTO_USPS 1. 是否取最大重量为扫描重量
         /** @var OutboundOrder $order */
-        /** @var ShippingChannel $shippingChannel */
+        /** @var ShippingChannel|null $shippingChannel */
         $shippingChannel = $order->getShippingChannel();
         if ($shippingChannel) {
             $actualWeight = $shippingChannel->calcActualWeight($order, $actualWeight);

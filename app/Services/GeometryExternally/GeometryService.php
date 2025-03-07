@@ -6,7 +6,6 @@ use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\OutboundOrder;
-use App\OutboundOrderDeliveryBox;
 
 class GeometryService
 {
@@ -70,7 +69,7 @@ class GeometryService
             throw new LogicException('订单状态异常');
         }
 
-        if ($orderInfo->isBulkOrder()){
+        if ($orderInfo->isBulkOrder()) {
             $orderInfo = BulkOutboundOrder::find($orderInfo->id);
         }
 
