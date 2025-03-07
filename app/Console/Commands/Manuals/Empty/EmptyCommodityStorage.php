@@ -51,6 +51,7 @@ class EmptyCommodityStorage extends Command
     {
         $userIds = [];
         $warehouseIds = [];
+        $save = intval($this->option('save'));
 
         try {
             $warehouseIds = $warehouseIds ?: Warehouse::columnList('id');
@@ -83,7 +84,7 @@ class EmptyCommodityStorage extends Command
                     ->whereIn('user_id', $userIds)
                     ->get();
                 foreach ($orders as $order) {
-                    if ($this->option('save') === 1) {
+                    if ($save !== 0) {
                         $this->line("Delete stock sufficiency order: " . json_encode([
                                 "id" => $order->id,
                                 "orderId" => $order->orderId,
@@ -110,7 +111,7 @@ class EmptyCommodityStorage extends Command
                 $returnPlanErrors = ReturnPlanEntryError::where('user_id', $userId)->get();
                 $this->line('==> ' . $userId . ' Found return plan entry errors ' . count($returnPlanErrors) . '...');
 
-                if ($this->option('save') === 1) {
+                if ($save !== 0) {
                     foreach ($returnPlanErrors as $returnPlanError) {
                         $returnPlanError->delete();
                         $this->line('ReturnPlanError: ' . $returnPlanError->barcode . '[' . $returnPlanError->count . ']' . ' cleared...');
@@ -126,7 +127,7 @@ class EmptyCommodityStorage extends Command
                     if (count($storages) > 0) {
                         $this->line('==> ' . $userId . ' Found storages is_transport=true ' . '[' . $warehouseId . '] ' . count($storages) . '...');
                     }
-                    if ($this->option('save') !== 0) {
+                    if ($save !== 0) {
                         /** @var WarehouseStorage $storage */
                         foreach ($storages as $storage) {
                             //开启事务
@@ -187,7 +188,7 @@ class EmptyCommodityStorage extends Command
                         if (count($storages) > 0) {
                             $this->line($commodityId . '[' . $warehouseId . ']' . ' find storages is_transport=false ' . count($storages) . '...');
                         }
-                        if ($this->option('save') !== 0) {
+                        if ($save !== 0) {
                             /** @var WarehouseStorage $storage */
                             foreach ($storages as $storage) {
                                 //开启事务
@@ -235,7 +236,7 @@ class EmptyCommodityStorage extends Command
                         }
                     }
 
-                    if ($this->option('save') !== 0) {
+                    if ($save !== 0) {
                         foreach ($commodities as $commodity) {
                             $w = $commodity->warehouses()->where('warehouse_id', $warehouseId)->lockForUpdate()->first();
                             if (!$w) {
