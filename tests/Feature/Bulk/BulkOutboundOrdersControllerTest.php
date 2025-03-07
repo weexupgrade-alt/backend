@@ -39,7 +39,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         ]);
 
         $this->signIn($this->user)
-            ->get(route('home.outbound-orders.get-box-page-data', ['id' => $bulkOutboundOrder->id]))
+            ->get(route('home.outbound-orders.show', ['outbound_order' => $bulkOutboundOrder->id]))
             ->assertStatus(200)->assertSee($labelUrl);
     }
 
