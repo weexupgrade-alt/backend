@@ -275,11 +275,6 @@ class OrderPushCheck extends Command
                         if ($isFinishError) {
                             $error[] = "三方上传订单：orderListId：{$temuOrder->id}，batch_order_no：{$temuOrder->batch_order_no}，系统订单id：{$order->id}：{$order->orderId}，系统订单状态为：{$order->state}，但是temu订单没有成功的 finished 状态变更推送记录";
                         }
-                        // 订单信息推送
-                        $infoPushLog = $result->where('push_type', 'bulk.bg.certified.warehouse.outbound.order.info.push')->first();
-                        if (!$infoPushLog) {
-                            $error[] = "三方上传订单：orderListId：{$temuOrder->id}，batch_order_no：{$temuOrder->batch_order_no}，系统订单id：{$order->id}：{$order->orderId}，系统订单状态为：{$order->state}，但是temu订单没有成功的订单信息推送记录";
-                        }
                     }
 
                     // 看一下分拣完成的状态是否有推送，以下状态应该要推送一个分拣完成的状态变更
