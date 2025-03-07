@@ -61,10 +61,8 @@ class BulkOrderCustomerLabelManager extends BulkOutboundOrderManager
     {
         $charge = 0;
 
-        foreach ($this->chargeable->boxes as $box) {
-            if ($box->packingMaterial) {
-                $charge += $box->packingMaterial->charge;
-            }
+        if ($this->chargeable->packingMaterial) {
+            $charge += $this->chargeable->packingMaterial->charge;
         }
 
         //卡板（托盘）的包材费
@@ -87,67 +85,65 @@ class BulkOrderCustomerLabelManager extends BulkOutboundOrderManager
     {
         $charge = 0;
 
-        foreach ($this->chargeable->boxes as $box) {
-            $weight = $box->calculateBoxTotalWeight();
-            if ($box->packingMaterial) {
-                $weight += $box->packingMaterial->weight;
-            }
+        $weight = $this->chargeable->weight;
+        if ($this->chargeable->packingMaterial) {
+            $weight += $this->chargeable->packingMaterial->weight;
+        }
 
-            // TODO: 加币费用未确认
-            if ($weight <= 500) {
+        // TODO: 加币费用未确认
+        if ($weight <= 500) {
+            $charge += Helper::getCurrencyData([
+                Warehouse::CURRENCY_USD => 0.8,
+                Warehouse::CURRENCY_CAD => 4,
+            ], $this->chargeable->currency);
+        } elseif ($weight > 500 && $weight <= 1000) {
+            $charge += Helper::getCurrencyData([
+                Warehouse::CURRENCY_USD => 1,
+                Warehouse::CURRENCY_CAD => 4,
+            ], $this->chargeable->currency);
+        } elseif ($weight > 1000 && $weight <= 2000) {
+            $charge += Helper::getCurrencyData([
+                Warehouse::CURRENCY_USD => 1.5,
+                Warehouse::CURRENCY_CAD => 4,
+            ], $this->chargeable->currency);
+        } elseif ($weight > 2000 && $weight <= 3000) {
+            $charge += Helper::getCurrencyData([
+                Warehouse::CURRENCY_USD => 1.8,
+                Warehouse::CURRENCY_CAD => 4,
+            ], $this->chargeable->currency);
+        } elseif ($weight > 3000 && $weight <= 5000) {
+            $charge += Helper::getCurrencyData([
+                Warehouse::CURRENCY_USD => 2,
+                Warehouse::CURRENCY_CAD => 4,
+            ], $this->chargeable->currency);
+        } elseif ($weight > 5000 && $weight <= 10000) {
+            $charge += Helper::getCurrencyData([
+                Warehouse::CURRENCY_USD => 2.5,
+                Warehouse::CURRENCY_CAD => 4,
+            ], $this->chargeable->currency);
+        } elseif ($weight > 10000 && $weight <= 15000) {
+            $charge += Helper::getCurrencyData([
+                Warehouse::CURRENCY_USD => 3,
+                Warehouse::CURRENCY_CAD => 4,
+            ], $this->chargeable->currency);
+        } elseif ($weight > 15000 && $weight <= 20000) {
+            $charge += Helper::getCurrencyData([
+                Warehouse::CURRENCY_USD => 3.5,
+                Warehouse::CURRENCY_CAD => 4,
+            ], $this->chargeable->currency);
+        } else {
+            // $weight > 20000 && $weight <= 25000
+            $charge += Helper::getCurrencyData([
+                Warehouse::CURRENCY_USD => 4,
+                Warehouse::CURRENCY_CAD => 4,
+            ], $this->chargeable->currency);
+            // > 25000 部分的重量，累加金额
+            if ($weight > 25000) {
+                $money = ceil(($weight - 25000) / 5000) * 0.5;
                 $charge += Helper::getCurrencyData([
-                    Warehouse::CURRENCY_USD => 0.8,
+                    Warehouse::CURRENCY_USD => $money,
                     Warehouse::CURRENCY_CAD => 4,
                 ], $this->chargeable->currency);
-            } elseif ($weight > 500 && $weight <= 1000) {
-                $charge += Helper::getCurrencyData([
-                    Warehouse::CURRENCY_USD => 1,
-                    Warehouse::CURRENCY_CAD => 4,
-                ], $this->chargeable->currency);
-            } elseif ($weight > 1000 && $weight <= 2000) {
-                $charge += Helper::getCurrencyData([
-                    Warehouse::CURRENCY_USD => 1.5,
-                    Warehouse::CURRENCY_CAD => 4,
-                ], $this->chargeable->currency);
-            } elseif ($weight > 2000 && $weight <= 3000) {
-                $charge += Helper::getCurrencyData([
-                    Warehouse::CURRENCY_USD => 1.8,
-                    Warehouse::CURRENCY_CAD => 4,
-                ], $this->chargeable->currency);
-            } elseif ($weight > 3000 && $weight <= 5000) {
-                $charge += Helper::getCurrencyData([
-                    Warehouse::CURRENCY_USD => 2,
-                    Warehouse::CURRENCY_CAD => 4,
-                ], $this->chargeable->currency);
-            } elseif ($weight > 5000 && $weight <= 10000) {
-                $charge += Helper::getCurrencyData([
-                    Warehouse::CURRENCY_USD => 2.5,
-                    Warehouse::CURRENCY_CAD => 4,
-                ], $this->chargeable->currency);
-            } elseif ($weight > 10000 && $weight <= 15000) {
-                $charge += Helper::getCurrencyData([
-                    Warehouse::CURRENCY_USD => 3,
-                    Warehouse::CURRENCY_CAD => 4,
-                ], $this->chargeable->currency);
-            } elseif ($weight > 15000 && $weight <= 20000) {
-                $charge += Helper::getCurrencyData([
-                    Warehouse::CURRENCY_USD => 3.5,
-                    Warehouse::CURRENCY_CAD => 4,
-                ], $this->chargeable->currency);
-            } else {
-                // $weight > 20000 && $weight <= 25000
-                $charge += Helper::getCurrencyData([
-                    Warehouse::CURRENCY_USD => 4,
-                    Warehouse::CURRENCY_CAD => 4,
-                ], $this->chargeable->currency);
-                // > 25000 部分的重量，累加金额
-                if ($weight > 25000) {
-                    $money = ceil(($weight - 25000) / 5000) * 0.5;
-                    $charge += Helper::getCurrencyData([
-                        Warehouse::CURRENCY_USD => $money,
-                        Warehouse::CURRENCY_CAD => 4,
-                    ], $this->chargeable->currency);
-                }
             }
         }
 
