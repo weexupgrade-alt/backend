@@ -422,6 +422,7 @@ return [
                     'home.outbound-orders.store',
                     'home.outbound-orders.batch-store',
                     'amazon-warehouses',
+                    'home.outbound-orders.commodity_available_stock',
                 ],
             ],
             [
