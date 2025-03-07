@@ -124,13 +124,9 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             'commodity_id' => $bulkCommodity->id,
             'count'        => 1,
         ]);
-        factory(OutboundOrderDeliveryItem::class)->create([
-            'delivery_id'  => $delivery->id,
-            'commodity_id' => $bulkCommodity->id,
-        ]);
         factory(OrderAddress::class)->create([
-            'orderable_id'   => $delivery->id,
-            'orderable_type' => OutboundOrderDelivery::class,
+            'orderable_id'   => $order->id,
+            'orderable_type' => BulkOutboundOrder::class,
         ]);
         $response = $this->adminSignIn()->get(
             route("admin.batch-outbound-orders.print-labels", ['ids' => [$BulkBatchOutboundOrder->id]])

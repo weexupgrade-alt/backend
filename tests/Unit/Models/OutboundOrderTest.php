@@ -107,6 +107,11 @@ class OutboundOrderTest extends FeatureTestCase
             'shipping_channel_key' => "UPS_GRD",
         ]);
 
+        $shippingChannel = Mockery::mock(ShippingChannel::class, function (MockInterface $mock) {
+            $mock->shouldReceive('getLabel')->once()->andThrow(new LogicException("server error"));
+        });
+        $this->setPrivateValue($outboundOrder, 'api', $shippingChannel);
+
         factory(OrderAddress::class)->create([
             'orderable_id' => $outboundOrder->id,
             'orderable_type' => BulkOutboundOrder::class,

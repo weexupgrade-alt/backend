@@ -99,20 +99,7 @@ class OutboundOrdersController extends BaseController
         }
         $order = $order->first();
 
-        // 查不到小包订单，查大宗订单, 大宗三方订单的 tracking_no 是在 box 里面的
-        $deliveryBoxes = OutboundOrderDeliveryBox::query()
-            ->where('created_at', '>', now()->startOfDay()->addMonths(-6))
-            ->whereHas('order')
-            ->where(function ($query) use ($query1, $query2, $query3) {
-                $query->orWhere('tracking_no', $query1)
-                    ->orWhere('tracking_no', $query2);
-                if (strlen($query1) >= 34 && strlen($query3) >= 1) {
-                    $query->orWhere('tracking_no', $query3);
-                }
-            })
-            ->get();
-
-        if (is_null($order) && $deliveryBoxes->isEmpty()) {
+        if (is_null($order)) {
             return $this->response([], '未找到订单记录', 422);
         }
 
@@ -128,7 +115,8 @@ class OutboundOrdersController extends BaseController
             // PAC_SS 渠道,未填写价格不允许执行扣费
             /** @var ShippingChannel $shippingChannel */
             $shippingChannel = $order->getShippingChannel();
-            if ($shippingChannel && !$shippingChannel->canExecCharge($order)) { /** @phpstan-ignore-line */
+            if ($shippingChannel && !$shippingChannel->canExecCharge($order)) {
+                /** @phpstan-ignore-line */
                 throw new LogicException("订单：{$order->orderId} 为 {$order->shipping_channel_key} 渠道，未添加费用，不能扫描出库。");
             }
 
@@ -136,7 +124,7 @@ class OutboundOrdersController extends BaseController
                 return $this->response([], __("exceptions.unactivated-return-order-service"), 422);
             }
 
-            $order->makeHidden(['price_table','prices_table']);
+            $order->makeHidden(['price_table', 'prices_table']);
             $data = $order->toArray();
 
             foreach ($data['items'] as $item) {
@@ -158,27 +146,9 @@ class OutboundOrdersController extends BaseController
                     $newItems[] = $item;
                 }
             }
-        } elseif (($order && $order->isBulkOrder()) || $deliveryBoxes->isNotEmpty()) {
+        } elseif ($order && $order->isBulkOrder()) {
             /** @var BulkOutboundOrder $order */
             $order = $order; // 避免静态检查报错
-
-            // 大宗订单
-            $orderLists = [];
-            foreach ($deliveryBoxes as $_dBox) {
-                $orderLists[$_dBox->order_id] = $_dBox->order;
-            }
-            if (count($orderLists) > 1) {
-                $msg = '根据tracking查找到了多条订单：';
-                foreach ($orderLists as $_order) {
-                    $msg .= $_order->orderId . ', ';
-                }
-                $msg = rtrim($msg, ', ');
-                return $this->response([], $msg, 422);
-            }
-            if (count($orderLists) < 1) {
-                return $this->response([], '未找到可扫描类型的订单记录', 422);
-            }
-            $order = current($orderLists);
 
             if (!in_array($order->order_type, BulkOutboundOrder::typesForScan())) {
                 return $this->response([], '订单类型不正确，该订单类型为：' . $order->order_type, 422);
@@ -188,42 +158,34 @@ class OutboundOrdersController extends BaseController
                 return $this->response([], '订单状态不正确，该订单状态为：' . $humanState, 422);
             }
 
-            //$order = BulkOutboundOrder::find($order->id); //读取一堆附加数据
             $data = $order->toArray();
+            $newItems = [];
 
-            $boxes = $order->boxes;
-            if ($order->scanTypeButIgnore($boxes)) { //历史订单：如果一个订单有多个box，其中有tracking不相同的box。
-                return $this->response([], '订单：' . $order->orderId . ' 里的箱子包含有两种以上的tracking，请到大宗订单列表中操作发货。', 422);
-            }
-            foreach ($boxes as $_box) {
-                foreach ($_box->items as $item) {
-                    $exists = false;
-                    foreach ($newItems as $key => $newItem) {
-                        // 存在一样的商品 需要合并
-                        if ($newItem['commodity_id'] == $item->commodity_id) {
-                            $newItems[$key]['count'] += $item->count;
-                            $exists = true;
-                            break;
-                        }
-                    }
-                    if (!$exists) {
-                        $_new = [
-                            'commodity_id' => $item->commodity_id,
-                            'count' => $item->count,
-                            'commodity' => Commodity::query()->find($item->commodity_id)
-                        ];
-
-                        // 追溯合并前的 SKU
-                        $_new['commodity']['old_barCode'] = $_new['commodity']->platformBarCodes;
-                        $_new['commodity']['old_SKU'] = $_new['commodity']->platformSKUs;
-
-                        $newItems[] = $_new;
+            foreach ($order->hasManyItems as $item) {
+                $exists = false;
+                foreach ($newItems as $key => $newItem) {
+                    // 存在一样的商品 需要合并
+                    if ($newItem['commodity_id'] == $item->commodity_id) {
+                        $newItems[$key]['count'] += $item->count;
+                        $exists = true;
+                        break;
                     }
                 }
+                if (!$exists) {
+                    $_new = [
+                        'commodity_id' => $item->commodity_id,
+                        'count' => $item->count,
+                        'commodity' => Commodity::query()->find($item->commodity_id)
+                    ];
+
+                    // 追溯合并前的 SKU
+                    $_new['commodity']['old_barCode'] = $_new['commodity']->platformBarCodes;
+                    $_new['commodity']['old_SKU'] = $_new['commodity']->platformSKUs;
+                    $newItems[] = $_new;
+                }
             }
-            // 大宗的包材，是在箱子里面的。 而小包的包材是在订单里面的。
-            $data['package_type'] = $boxes->first()->package_type;
-            $data['label_image_url'] = $boxes->first()->label_image_url;
+            $data['package_type'] = $order->package_type;
+            $data['label_image_url'] = $order->label_image_url;
         }
 
         $data['items'] = $newItems;
@@ -294,7 +256,8 @@ class OutboundOrdersController extends BaseController
             /**
              * @psalm-suppress UndefinedMagicPropertyAssignment
              */
-            $order->scan_type_but_ignore = $order->scanTypeButIgnore(); /** @phpstan-ignore-line */
+            $order->scan_type_but_ignore = $order->scanTypeButIgnore();
+            /** @phpstan-ignore-line */
 
             $packingMaterials = PackingMaterial::query()->where('currency', $order->currency)->get();
             // 这一步将费用等的数据给计算出来，然后开始清除boxes的数据，boxes的数据在另外接口分页进行返回
@@ -438,7 +401,7 @@ class OutboundOrdersController extends BaseController
                 OutboundOrder::withTrashed()->whereIn('ref_no', $queryRefNos)
                     ->orWhereIn('reference_1', $queryRefNos)
                     ->orWhereIn('reference_2', $queryRefNos)
-                ->pluck('id')->toArray(),
+                    ->pluck('id')->toArray(),
                 $idIn
             );
 
@@ -474,7 +437,7 @@ class OutboundOrdersController extends BaseController
                 $subQuery->selectRaw('1')
                     ->from(DB::raw('(VALUES ' . implode(',', array_map(function ($id) {
                             return "($id)";
-                    }, $idIn)) . ') AS t(id)'))
+                        }, $idIn)) . ') AS t(id)'))
                     ->whereColumn('t.id', 'outbound_orders.id');
             });
         });
@@ -511,7 +474,7 @@ class OutboundOrdersController extends BaseController
             }
         }
 
-        $ordersQuery->with(['items.commodity', 'shipTo','boxes', 'boxes.packingMaterial', 'boxes.items.commodity', 'hasManyItems.commodity']);
+        $ordersQuery->with(['items.commodity', 'shipTo', 'boxes', 'boxes.packingMaterial', 'boxes.items.commodity', 'hasManyItems.commodity']);
 
         if ($exportExcel) {
             $startTime = date('Y-m-d H:i:s', time());
@@ -569,7 +532,7 @@ class OutboundOrdersController extends BaseController
                     'res' => $res,
                     'taskName' => $dataRedis['exportName'],
                     'id' => $makeData->getModelId()]);
-            } catch (LogicException | Exception $e) {
+            } catch (LogicException|Exception $e) {
                 $message = $e->getMessage();
                 $traceText = $e->getTraceAsString();
                 Feishu::sendNotifyText(
@@ -880,6 +843,7 @@ class OutboundOrdersController extends BaseController
     {
         $order = $this->getOneOrder($id);
 
+
         // 非大宗出库单
         if (BulkOutboundOrder::class != get_class($order)) {
             throw new LogicException("订单类型：{$order->order_type} 不支持该操作");
@@ -950,7 +914,7 @@ class OutboundOrdersController extends BaseController
                 $order->charge();
             } catch (LogicException $e) {
                 throw new LogicException($e->getMessage());
-            } catch (UserStatementException | Exception $e) {
+            } catch (UserStatementException|Exception $e) {
                 //余额不足 进入未扣费状态
                 if ($order->canRunEvent('deduce_failed')) {
                     $order->runEvent('deduce_failed');
@@ -1368,7 +1332,7 @@ class OutboundOrdersController extends BaseController
     /**
      * @desc 出库单-打印拣货单(批量中转)[等待分箱|等待tracking|等待箱唛]-无backendTask
      * @param $id
-     * @param  PrintPickListRequest  $request
+     * @param PrintPickListRequest $request
      * @return JsonResponse
      * @throws LogicException
      */
@@ -1392,7 +1356,8 @@ class OutboundOrdersController extends BaseController
         } else {
             // 非转运订单
             $pickLists = [];
-            foreach ($order->items as $orderItem) {  /** @phpstan-ignore-line */
+            foreach ($order->items as $orderItem) {
+                /** @phpstan-ignore-line */
                 // 读出下架方案，并按照储位合并
                 $backLogs = WarehouseStorageCommodityBacklog::with('commodity')->where([
                     'source_id' => $order->id,
@@ -1410,9 +1375,12 @@ class OutboundOrdersController extends BaseController
             }
 
             foreach ($pickLists as $pickList) {
-                $pickList->barcode = $pickList->commodity->barCode; /** @phpstan-ignore-line */
-                $pickList->join_container_id = $pickList->container->join_container_id; /** @phpstan-ignore-line */
-                $pickList->total_mounted_count = $pickList->container->total_mounted_count; /** @phpstan-ignore-line */
+                $pickList->barcode = $pickList->commodity->barCode;
+                /** @phpstan-ignore-line */
+                $pickList->join_container_id = $pickList->container->join_container_id;
+                /** @phpstan-ignore-line */
+                $pickList->total_mounted_count = $pickList->container->total_mounted_count;
+                /** @phpstan-ignore-line */
             }
             return $this->response(['order' => ['id' => $order->id, 'orderId' => $order->orderId], 'commodities' => null, 'pickLists' => $pickLists, 'is_transport' => false]);
         }
@@ -1422,7 +1390,7 @@ class OutboundOrdersController extends BaseController
     /**
      * @desc 打印分箱单(大宗类)[等待tracking|等待发货|已完成] - 无backendTask
      * @param $id
-     * @param  PrintSubBoxListRequest  $request
+     * @param PrintSubBoxListRequest $request
      * @return JsonResponse
      * @throws LogicException
      */

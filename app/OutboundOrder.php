@@ -421,6 +421,14 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return $this->hasMany(OutboundOrderDeliveryBox::class, 'order_id')->orderBy('id');
     }
 
+
+    /**
+     * @return HasOne
+     */
+    public function packingMaterial(){
+        return $this->hasOne(PackingMaterial::class, 'id', 'package_id');
+    }
+
     /**
      * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
      * 所属仓库

@@ -152,6 +152,7 @@ class GeneralParameterValidationTest extends TestCase
         $order = factory(BulkOutboundOrder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
+            'order_type' =>  BulkOutboundOrder::TYPE_TRANSFER,
         ]);
         $box = factory(OutboundOrderDeliveryBox::class)->create([
             'order_id' => $order->id,
@@ -237,11 +238,8 @@ class GeneralParameterValidationTest extends TestCase
         $user = User::query()->find(80000);
         $order = factory(BulkOutboundOrder::class)->create([
             'user_id' => 80000,
-            'order_type' => 'customer_label',
+            'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
             'warehouse_id' => 1,
-        ]);
-        factory(OutboundOrderDeliveryBox::class)->create([
-            'order_id' => $order->id,
             'tracking_no' => '123',
         ]);
         $bulkCommodity = factory(Commodity::class)->create([
@@ -258,16 +256,14 @@ class GeneralParameterValidationTest extends TestCase
             $request = [
                 'warehouse_id' => 1,
                 'type' => 'customer_label',
-                'box' => [
-                    'tracking_no' => $trackingNo,
-                    'label_image_base64' => 'zxczxc',
-                    'items' => [
-                        [
-                            'id' => $bulkCommodity->id,
-                            'count' => 1,
-                        ]
+                'tracking_no' => $trackingNo,
+                'label_image_base64' => 'zxczxc',
+                'items' => [
+                    [
+                        'id' => $bulkCommodity->id,
+                        'count' => 1,
                     ]
-                ],
+                ]
             ];
             $response = $this->signIn($user)->patchJson(
                 $url,
@@ -279,16 +275,14 @@ class GeneralParameterValidationTest extends TestCase
             $request = [
                 'warehouse_id' => 1,
                 'orderType' => 'customer_label',
-                'box' => [
-                    'tracking_no' => $trackingNo,
-                    'label_image_base64' => 'zxczxc',
-                    'items' => [
-                        [
-                            'id' => $bulkCommodity->id,
-                            'count' => 1,
-                        ]
+                'tracking_no' => $trackingNo,
+                'label_image_base64' => 'zxczxc',
+                'items' => [
+                    [
+                        'id' => $bulkCommodity->id,
+                        'count' => 1,
                     ]
-                ],
+                ]
             ];
             $response = $this->signIn($user)->patchJson(
                 $url,
@@ -567,6 +561,7 @@ class GeneralParameterValidationTest extends TestCase
             'warehouse_id' => 1,
             'reference_1' => 'reference_1',
             'reference_2' => '',
+            'order_type' => OutboundOrder::TYPE_TRANSFER,
         ]);
         $bulkOutboundOrderDeliveryBox = factory(OutboundOrderDeliveryBox::class)->create([
             'tracking_no' => '',

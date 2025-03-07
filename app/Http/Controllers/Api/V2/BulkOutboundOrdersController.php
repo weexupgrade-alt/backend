@@ -317,7 +317,6 @@ class BulkOutboundOrdersController extends ApiController
                     'reference_1' => $formData ? $formData['reference_1'] : null,
                     'packing_slip_url' => null
                 ]);
-                dd($order->refresh()->toArray());
                 $order->confirm();
                 $res = ["orderId" => $order->orderId];
             } catch (\Exception $ex) {

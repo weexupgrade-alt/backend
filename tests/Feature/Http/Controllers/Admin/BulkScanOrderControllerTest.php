@@ -4,6 +4,7 @@ namespace Tests\Feature\Http\Controllers\Admin;
 
 use App\BulkOutboundOrder;
 use App\Commodity;
+use App\OrderItem;
 use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
 use App\OutboundOrderDeliveryBoxItem;
@@ -61,6 +62,14 @@ class BulkScanOrderControllerTest extends FeatureTestCase
         $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
+
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $bulkCommodity['id'],
+            'count' => 1,
+        ]);
+
         $order->state = BulkOutboundOrder::STATE_SORTED;
         $order->save();
         $bodyList = array(
@@ -72,11 +81,6 @@ class BulkScanOrderControllerTest extends FeatureTestCase
                 ),
         );
         foreach ($bodyList as $body) {
-            /**
-             * url = /admin/outbound-orders/search
-             * method = GET
-             * body = [{"query1":"9632085000654902070400396439357919","query2":"396439357919"}]
-             */
             $response = $this->adminSignIn()->json('GET', 'admin/outbound-orders/search', $body);
             $response->assertStatus(200);
             $order = $response->json('data');
@@ -201,7 +205,7 @@ class BulkScanOrderControllerTest extends FeatureTestCase
             'material_id' => $material->id,
         ]);
         $response->assertStatus(200);
-        // 断言包材写入了 box
+        // 断言包材写入了 订单
         $this->assertEquals($order->refresh()->package_id, $material->id);
 
         // 断言有包材费：
@@ -238,10 +242,16 @@ class BulkScanOrderControllerTest extends FeatureTestCase
             'user_id' => $this->user->id,
         ]);
 
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $bulkCommodity,
+            'count' => 1,
+        ]);
+
         $bulkCommodity->platformBarCodes = $bulkCommodity->barCode . '-changed';
         $bulkCommodity->platformSKUs = $bulkCommodity->SKU . '-changed';
         $bulkCommodity->save();
-
 
         $order->state = BulkOutboundOrder::STATE_SORTED;
         $order->save();
