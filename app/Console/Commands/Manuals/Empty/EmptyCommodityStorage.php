@@ -93,6 +93,9 @@ class EmptyCommodityStorage extends Command
                     ->where('stock_sufficiency', true)
                     ->whereIn('user_id', $userIds)
                     ->get();
+                /**
+                 * @var \App\OutboundOrder $order
+                 */
                 foreach ($orders as $order) {
                     if ($save !== 0) {
                         $this->line("Delete stock sufficiency order: " . json_encode([
