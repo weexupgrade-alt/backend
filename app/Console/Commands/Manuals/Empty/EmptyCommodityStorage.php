@@ -64,14 +64,24 @@ class EmptyCommodityStorage extends Command
                     ->whereIn('user_id', $userIds)
                     ->get();
                 foreach ($orders as $order) {
-                    $this->line("Delete order: " . json_encode([
-                            "id" => $order->id,
-                            "orderId" => $order->orderId,
-                            "user_id" => $order->user_id,
-                            "state" => $order->state,
-                            "warehouse_id" => $order->warehouse_id,
-                        ]));
-                    $order->delete();
+                    if ($save !== 0) {
+                        $this->line("Delete draft order: " . json_encode([
+                                "id" => $order->id,
+                                "orderId" => $order->orderId,
+                                "user_id" => $order->user_id,
+                                "state" => $order->state,
+                                "warehouse_id" => $order->warehouse_id,
+                            ]));
+                        $order->delete();
+                    } else {
+                        $this->line("Found draft order: " . json_encode([
+                                "id" => $order->id,
+                                "orderId" => $order->orderId,
+                                "user_id" => $order->user_id,
+                                "state" => $order->state,
+                                "warehouse_id" => $order->warehouse_id,
+                            ]));
+                    }
                 }
             }
 
