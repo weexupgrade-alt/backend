@@ -161,6 +161,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         'user_id',
         'delivery_info',
         'delivered_time',
+        'delivery_expired',
         'arrived_shipping_time',
         'shopify_order_id',
         'order_type',

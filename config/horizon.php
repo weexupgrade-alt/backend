@@ -354,6 +354,13 @@ return [
                 'retry_after' => 90,
                 'sleep' => 3,
             ],
+            'supervisor-21' => [
+                'connection' => 'redis',
+                'queue' => ['sync_order_logistics_status'],
+                'balance' => 'false',
+                'processes' => 10, // 为了提高效率 10个进程
+                'tries' => 1,
+            ],
         ],
         'grey' => [
             'supervisor-1' => [
@@ -569,6 +576,13 @@ return [
                 'timeout' => env('QUEUE_TIMEOUT', 70),
                 'retry_after' => 90,
                 'sleep' => 3,
+            ],
+            'supervisor-21' => [
+                'connection' => 'redis',
+                'queue' => ['sync_order_logistics_status'],
+                'balance' => 'false',
+                'processes' => 10, // 为了提高效率 10个进程
+                'tries' => 1,
             ],
         ],
         'develop' => [
@@ -786,6 +800,13 @@ return [
                 'retry_after' => 90,
                 'sleep' => 3,
             ],
+            'supervisor-21' => [
+                'connection' => 'redis',
+                'queue' => ['sync_order_logistics_status'],
+                'balance' => 'false',
+                'processes' => 10, // 为了提高效率 10个进程
+                'tries' => 1,
+            ],
         ],
 
         'local' => [
@@ -1002,6 +1023,13 @@ return [
                 'timeout' => env('QUEUE_TIMEOUT', 70),
                 'retry_after' => 90,
                 'sleep' => 3,
+            ],
+            'supervisor-21' => [
+                'connection' => 'redis',
+                'queue' => ['sync_order_logistics_status'],
+                'balance' => 'false',
+                'processes' => 10, // 为了提高效率 10个进程
+                'tries' => 1,
             ],
         ],
     ],
