@@ -1380,9 +1380,12 @@ class OutboundOrdersController extends BaseController
 
             /** @var WarehouseStorageCommodityBacklog $pickList */
             foreach ($pickLists as $pickList) {
-                $pickList->barcode = $pickList->commodity->barCode; /** @phpstan-ignore-line */
-                $pickList->join_container_id = $pickList->container->join_container_id; /** @phpstan-ignore-line */
-                $pickList->total_mounted_count = $pickList->container->total_mounted_count; /** @phpstan-ignore-line */
+                /** @psalm-suppress UndefinedMagicPropertyAssignment */
+                $pickList->barcode = $pickList->commodity->barCode;  /** @phpstan-ignore-line */
+                /** @psalm-suppress UndefinedMagicPropertyAssignment */
+                $pickList->join_container_id = $pickList->container->join_container_id;  /** @phpstan-ignore-line */
+                /** @psalm-suppress UndefinedMagicPropertyAssignment */
+                $pickList->total_mounted_count = $pickList->container->total_mounted_count;  /** @phpstan-ignore-line */
             }
             return $this->response(['order' => ['id' => $order->id, 'orderId' => $order->orderId], 'commodities' => null, 'pickLists' => $pickLists, 'is_transport' => false]);
         }

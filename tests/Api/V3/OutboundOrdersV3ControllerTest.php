@@ -4,24 +4,18 @@ namespace Tests\Api\V3;
 
 use App\BulkOutboundOrder;
 use App\Commodity;
-use App\Helper;
 use App\Models\OutboundOrderLogistics;
 use App\Models\WarehouseShippingChannel;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
-use App\OutboundOrderDeliveryBoxItem;
-use App\OutboundOrderDeliveryItem;
 use App\PackingMaterial;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
-
-use function Symfony\Component\Translation\t;
 
 class OutboundOrdersV3ControllerTest extends FeatureTestCase
 {
@@ -898,7 +892,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         //找不到订单(Box)，请重新确认Tracking
         $response->assertStatus(422);
         $message = $response->json('message');
-        $this->assertStringContainsString('找不到订单(Box)，请重新确认Tracking', $message);
+        $this->assertStringContainsString('找不到订单，请重新确认Tracking', $message);
         //不传erp
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token

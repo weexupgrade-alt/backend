@@ -11,18 +11,17 @@ use App\Models\WarehouseShippingChannel;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
 use App\PackingMaterial;
 use App\Services\DataType\Scopes\OutboundOrderTypeScope;
 use App\ShippingChannel;
 use App\ShippingOrder;
 use App\User;
+use Auth;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 class OutboundOrdersService
@@ -60,7 +59,7 @@ class OutboundOrdersService
         $useIdIn = false;
         $this->baseQuery = OutboundOrder::query()
             ->withoutGlobalScope(OutboundOrderTypeScope::class)
-            ->where('user_id', Auth::user()->id);
+            ->where('user_id', Auth::id());
         $ordersQuery = $this->baseQuery
             ->with(['items', 'shipTo'])
             ->orderBy('created_at', $createdAtOrder)
@@ -122,7 +121,7 @@ class OutboundOrdersService
         if ($queryMultiOrderId) {
             $queryOrderIds = explode(',', $queryMultiOrderId);
             // 先提前找出订单，避免复杂的查询；
-            $idIn = array_merge(OutboundOrder::withTrashed()->where('user_id', Auth::user()->id)
+            $idIn = array_merge(OutboundOrder::withTrashed()->where('user_id', Auth::id())
                 ->whereIn('orderId', $queryOrderIds)
                 ->orWhereIn('tracking_no', $queryOrderIds)
                 ->orWhereIn('erp_order_id', $queryOrderIds)
@@ -137,7 +136,7 @@ class OutboundOrdersService
         }
         if ($multiErpOrderIds) {
             $multiErpOrderIds = explode(',', $multiErpOrderIds);
-            $idIn = array_merge(OutboundOrder::withTrashed()->where('user_id', Auth::user()->id)
+            $idIn = array_merge(OutboundOrder::withTrashed()->where('user_id', Auth::id())
                 ->orWhereIn('erp_order_id', $multiErpOrderIds)
                 ->pluck('id')->toArray(), $idIn);
             $useIdIn = true;
@@ -146,7 +145,7 @@ class OutboundOrdersService
         if ($queryRefNo) {
             $queryRefNos = explode(",", $queryRefNo);
             $idIn = array_merge(
-                OutboundOrder::withTrashed()->where('user_id', Auth::user()->id)
+                OutboundOrder::withTrashed()->where('user_id', Auth::id())
                     ->whereIn('ref_no', $queryRefNos)
                     ->orWhereIn('reference_1', $queryRefNos)
                     ->orWhereIn('reference_2', $queryRefNos)
@@ -161,7 +160,7 @@ class OutboundOrdersService
         if ($queryContactName) {
             $useIdIn = true;
 
-            $idIn = array_merge(OutboundOrder::withTrashed()->where('user_id', Auth::user()->id)->whereHas('shipTo', function ($query) use ($queryContactName) {
+            $idIn = array_merge(OutboundOrder::withTrashed()->where('user_id', Auth::id())->whereHas('shipTo', function ($query) use ($queryContactName) {
                 $query->where('contact_name', $queryContactName);
             })->pluck('id')->toArray(), $idIn);
             $removeTime = true;
@@ -256,7 +255,7 @@ class OutboundOrdersService
         }
         $order = OutboundOrder::query()
             ->withoutGlobalScope(OutboundOrderTypeScope::class)
-            ->where('user_id', Auth::user()->id);
+            ->where('user_id', Auth::id());
         if ($erpOrderId) {
             $order = $order->where('erp_order_id', $erpOrderId)
                 ->where('erp_name', User::ERP_DIANXIAOMI);
@@ -325,6 +324,8 @@ class OutboundOrdersService
                 $requestParams['consigneeAddress']['postalCode'] ?? '';
             $addressData = $requestParams['consigneeAddress'];
             $items = $requestParams['items'];
+            /** @var User $user */
+            $user = Auth::user();
             $orderData = [
                 'ref_no' => $requestParams['refNo'],
                 'shop_name' => $requestParams['shopName'],
@@ -333,7 +334,7 @@ class OutboundOrdersService
                 'is_sigcon' => $requestParams['isSigcon'], // 是否要求签收 dhl: service -> 'DELCON', 'SIGCON'
                 'remark' => $requestParams['remark'],
                 'postal_code' => $addressData['postalCode'],
-                'warehouseId' => $requestParams['warehouseId'] ?? Auth::user()->default_warehouse,
+                'warehouseId' => $requestParams['warehouseId'] ?? $user->default_warehouse,
                 'order_type' => $orderType
             ];
             DB::transaction(function () use ($orderData, $items, $addressData, $orderType) {
@@ -515,15 +516,17 @@ class OutboundOrdersService
      */
     public function updateTracking($trackingNo, $params)
     {
-        $box = OutboundOrderDeliveryBox::query()
-            ->whereHas('order', function ($query) {
-                $query->where('user_id', \auth()->id());
+        $order = OutboundOrder::where('user_id', Auth::id())
+            ->where(function ($query) use ($trackingNo) {
+                $query->where('tracking_no', $trackingNo)
+                    ->orWhereHas('boxes', function ($boxQuery) use ($trackingNo) {
+                        $boxQuery->where('tracking_no', $trackingNo);
+                    });
             })
-            ->where('tracking_no', $trackingNo)
             ->first();
 
-        if (!$box) {
-            throw new ApiV3Exception('找不到订单(Box)，请重新确认Tracking');
+        if (!$order) {
+            throw new ApiV3Exception('找不到订单，请重新确认Tracking');
         }
         $year = date('Y');
         $month = date('m');
@@ -545,13 +548,17 @@ class OutboundOrdersService
                 throw new ApiV3Exception('不支持的文件类型');
             }
             $labelImageUrl = Helper::uploadOss($params['labelImageFileBase64'], $fileKey, $type);
-            $box->label_image_url = $labelImageUrl;
-            $box->save();
-        }
 
-        $order = $box->order;
-        if (!$order) {
-            throw new ApiV3Exception('找不到订单，请重新确认Tracking');
+            if ($order->isTransfer()) {
+                $matchedBox = $order->boxes->where('tracking_no', $trackingNo)->first();
+                if ($matchedBox) {
+                    $matchedBox->label_image_url = $labelImageUrl;
+                    $matchedBox->save();
+                }
+            } else {
+                $order->label_image_url = $labelImageUrl;
+                $order->save();
+            }
         }
 
         if (isset($params['packingSlipFileBase64'])) {

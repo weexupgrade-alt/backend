@@ -299,45 +299,46 @@ class GeneralParameterValidationTest extends TestCase
      * @test
      * @group GeneralParameterValidationTest
      * @group GeneralParameterValidationTest-11
+     * @deprecated 接口已经废弃
      */
-    public function testV2UpdateTracking()
-    {
-        $user = User::query()->find(80000);
-        $order = factory(BulkOutboundOrder::class)->create([
-            'user_id' => 80000,
-            'warehouse_id' => 1,
-            'order_type' => BulkOutboundOrder::TYPE_TRANSFER
-        ]);
-
-        $url = route('api.v2.bulk-OutboundOrders.updateTracking');
-        $success = self::$testDataList['success'];
-        // 此请求有对 为空的情况做了特殊处理，所以需要去掉
-        unset($success[0], $success[1]);
-        foreach ($success as $trackingNo) {
-            factory(OutboundOrderDeliveryBox::class)->create([
-                'order_id' => $order->id,
-                'tracking_no' => $trackingNo,
-            ]);
-            $response = $this->apiSignIn($user)->post(
-                $url,
-                [
-                    'tracking_no' => $trackingNo,
-                ]
-            );
-            $response->assertOk();
-        }
-        foreach (self::$testDataList['fails'] as $trackingNo) {
-            $response = $this->apiSignIn($user)->post(
-                $url,
-                [
-                    'tracking_no' => $trackingNo,
-                ]
-            );
-            $response->assertStatus(400);
-            $content = json_decode($response->content(), true);
-            $this->assertEquals('跟踪号只能是数字或字母的组合', $content['message']);
-        }
-    }
+//    public function testV2UpdateTracking()
+//    {
+//        $user = User::query()->find(80000);
+//        $order = factory(BulkOutboundOrder::class)->create([
+//            'user_id' => 80000,
+//            'warehouse_id' => 1,
+//            'order_type' => BulkOutboundOrder::TYPE_TRANSFER
+//        ]);
+//
+//        $url = route('api.v2.bulk-OutboundOrders.updateTracking');
+//        $success = self::$testDataList['success'];
+//        // 此请求有对 为空的情况做了特殊处理，所以需要去掉
+//        unset($success[0], $success[1]);
+//        foreach ($success as $trackingNo) {
+//            factory(OutboundOrderDeliveryBox::class)->create([
+//                'order_id' => $order->id,
+//                'tracking_no' => $trackingNo,
+//            ]);
+//            $response = $this->apiSignIn($user)->post(
+//                $url,
+//                [
+//                    'tracking_no' => $trackingNo,
+//                ]
+//            );
+//            $response->assertOk();
+//        }
+//        foreach (self::$testDataList['fails'] as $trackingNo) {
+//            $response = $this->apiSignIn($user)->post(
+//                $url,
+//                [
+//                    'tracking_no' => $trackingNo,
+//                ]
+//            );
+//            $response->assertStatus(400);
+//            $content = json_decode($response->content(), true);
+//            $this->assertEquals('跟踪号只能是数字或字母的组合', $content['message']);
+//        }
+//    }
 
     /**
      * 工单管理的时候，创建工单的时候，验证追踪号是否能够正常验证

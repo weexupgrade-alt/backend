@@ -56,6 +56,7 @@ use Psr\Container\NotFoundExceptionInterface;
  * @property mixed|null $dhl_packing_request_id
  * @property string $sufficiency
  * @property \App\Warehouse $warehouse
+ *
  * @property array|null $state_table
  * @property Collection|MorphMany|HasManyThrough $deliveryItems
  * @property Collection $items
@@ -1951,7 +1952,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
      *
      * @param bool $insertBr
      * @param int $brCount
-     * @param bool $withCount
      */
     public function getCachedSkus($insertBr = false, $brCount = 2)
     {
@@ -2552,14 +2552,12 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         }
 
         // 检验 tracking_no 的格式
-        if ($tracking_no) {
-            Validator::make(
-                ['tracking_number' => $tracking_no],
-                GeneralParameterValidationParams::$validateTrackingNumber['rule'],
-                GeneralParameterValidationParams::$validateTrackingNumber['message']
-            )->validate();
-            $this->tracking_no = Helper::removeBlank($tracking_no);
-        }
+        Validator::make(
+            ['tracking_number' => $tracking_no],
+            GeneralParameterValidationParams::$validateTrackingNumber['rule'],
+            GeneralParameterValidationParams::$validateTrackingNumber['message']
+        )->validate();
+        $this->tracking_no = Helper::removeBlank($tracking_no);
 
         // 包材选项：
         if ($package_type && !OutboundOrder::isValidPackageTypes($package_type)) {

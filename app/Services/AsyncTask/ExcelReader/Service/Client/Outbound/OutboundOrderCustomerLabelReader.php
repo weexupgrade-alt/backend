@@ -8,8 +8,6 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\OutboundOrderDeliveryBox;
-use App\OutboundOrderDeliveryBoxItem;
 use App\Services\AsyncTask\ExcelReader\Manager\Client\Outbound\OutboundOrderCustomerLabelExcelReader;
 use App\Services\AsyncTask\ExcelReader\Service\ExcelReader;
 use App\Services\BackendTask\BackendTaskService;
@@ -29,8 +27,6 @@ class OutboundOrderCustomerLabelReader extends ExcelReader implements WithColumn
     private $rowsCount = 0;
 
     private $order;
-
-    private $box;
 
     private array $map = [
         '运单号'       => 'tracking_no',

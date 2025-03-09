@@ -1634,11 +1634,4 @@ class OutboundOrdersController extends BaseController
 
         return $this->response(['succeeds' => $succeeds, 'fails' => $fails]);
     }
-
-    public function test()
-    {
-        \Queue::push(function () {
-            \App\Helper::writeLog('debug', "hello from queue");
-        });
-    }
 }

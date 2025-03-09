@@ -60,7 +60,6 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         factory(OutboundOrderDeliveryBox::class)->create([
             'order_id' => $bulkOutboundOrder->id,
             'label_image_url' => 'http://baidu.com/label-of-pdfs',
-            'meta' => ['ups_label' => true]
         ]);
         foreach ($bodyList as $body) {
             /**

@@ -65,7 +65,6 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
             'order_type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD,
             'label_image_url' => 'http://baidu.com/label-of-pdfs',
-            'meta' => ['ups_label' => true]
         ]);
 
         $this->adminSignIn()->get(route("admin.outbound-orders.print-labels", [
@@ -168,7 +167,6 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
             'order_type' =>  BulkOutboundOrder::TYPE_BILL_TO_THIRD,
             'label_image_url' => 'http://baidu.com/label-of-pdfs',
-            'meta' => ['ups_label' => true]
         ]);
 
         $testResponse = $this->adminSignIn()->get(
@@ -214,7 +212,6 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
             $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
                 'order_type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD,
                 'label_image_url' => 'http://baidu.com/label-of-pdfs',
-                'meta' => ['ups_label' => true]
             ]);
             $response =  $this->adminSignIn()->get(
                 route("admin.outbound-orders.print-labels", ['ids' => $bulkOutboundOrder->id])

@@ -100,6 +100,7 @@ class BulkOrderTransferManager extends BulkOutboundOrderManager
 
         // 计费需要计算的额外参数
         $extraParam = [
+            'order_type' => $this->chargeable->order_type,
             'shipping_channel_key' => $shippingChannelKey,
             'postal_code' => $postalCode,
             'country_code' => $countryCode,

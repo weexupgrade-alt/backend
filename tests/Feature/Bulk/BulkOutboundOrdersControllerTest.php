@@ -35,7 +35,6 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
             'user_id' => $this->user->id,
             'label_image_url' => $labelUrl,
-            'meta' => ['ups_label' => true]
         ]);
 
         $this->signIn($this->user)
@@ -54,7 +53,6 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
             'order_type' => BulkOutboundOrder::TYPE_TRANSFER,
             'user_id' => $this->user->id,
             'label_image_url' => $labelUrl,
-            'meta' => ['ups_label' => true]
         ]);
         $testResponse = $this->signIn($this->user)
             ->get(route('home.outbound-orders.get-box-page-data', ['id' => $bulkOutboundOrder->id]));

@@ -26,23 +26,18 @@ class BulkOrderCustomerLabelManager extends BulkOutboundOrderManager
 
         $trayCount = $this->getTrayCount();
         $packingMaterialCharge = 0;
-        $boxesWeights = [];
-        foreach ($this->chargeable->boxes as $box) {
-            if ($box->packingMaterial) {
-                $packingMaterialCharge += $box->packingMaterial->charge;
-            }
-            $weight = $box->calculateBoxTotalWeight();
-            if ($box->packingMaterial) {
-                $weight += $box->packingMaterial->weight;
-            }
-            $boxesWeights[] = $weight;
+        $weight = $this->chargeable->weight;
+        if ($this->chargeable->packingMaterial) {
+            $packingMaterialCharge += $this->chargeable->packingMaterial->charge;
+            $weight += $this->chargeable->packingMaterial->weight;
         }
 
         // 计费需要计算的额外参数
         $extraParam = [
+            'order_type' => $this->chargeable->order_type,
             'tray_count' => $trayCount,
             'packing_material_charge' => $packingMaterialCharge,
-            'boxes_weights' => $boxesWeights,
+            'weight' => $weight,
             'chargeable_id' => $this->chargeable->id,
             'chargeable_class' => get_class($this->chargeable),
         ];

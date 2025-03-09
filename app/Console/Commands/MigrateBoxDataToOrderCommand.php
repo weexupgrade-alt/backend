@@ -7,6 +7,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Carbon;
 
 // phpcs:ignoreFile
+/**
+ * @psalm-suppress all
+ */
+
 class MigrateBoxDataToOrderCommand extends Command
 {
     private function infoAndLog($message)

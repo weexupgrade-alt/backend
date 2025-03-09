@@ -9,8 +9,6 @@ use App\Helper;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\OutboundOrderDeliveryBox;
-use App\OutboundOrderDeliveryBoxItem;
 use App\Services\AsyncTask\ExcelReader\Manager\Client\Outbound\OutboundOrderBillToThirdExcelReader;
 use App\Services\AsyncTask\ExcelReader\Service\ExcelReader;
 use App\Services\BackendTask\BackendTaskService;
@@ -28,7 +26,6 @@ use PhpOffice\PhpSpreadsheet\Cell\Cell;
 class OutboundOrderBillToThirdReader extends ExcelReader implements WithColumnLimit, OnEachRow, WithHeadingRow, WithCustomValueBinder
 {
     private $order = null;
-    private $box = null;
     private $map = [
         '参考号1' => 'reference_1',
         '参考号2' => 'reference_2',
@@ -168,20 +165,6 @@ class OutboundOrderBillToThirdReader extends ExcelReader implements WithColumnLi
             throw new Exception($e->getMessage());
         }
     }
-    /**
-     * @throws LogicException
-     * 创建箱子
-     */
-    private function createBoxes($order, $row, $rowIndex)
-    {
-        $newBox = new OutboundOrderDeliveryBox();
-        $newBox->type = 'box';
-        $newBox->package_type = $this->setPackageType($row);
-
-        $order->boxes()->save($newBox);
-
-        return $newBox;
-    }
 
     private function createAddress($row)
     {
@@ -203,7 +186,6 @@ class OutboundOrderBillToThirdReader extends ExcelReader implements WithColumnLi
      * User: Yan
      * DateTime: 2024/12/16
      * @param $order
-     * @param $box
      * @param $row
      * @param $rowIndex
      * @param $userId
