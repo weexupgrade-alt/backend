@@ -40,7 +40,7 @@ class OutboundOrderDeliveryBoxesController extends BaseController
         );
         $box = $this->findResource($id);
 
-        if ($box->order && $box->order->order_type !== OutboundOrder::TYPE_TRANSFER) {
+        if ($box->order && $box->order->isNotTransfer()) {
             return $this->response([], "该类型的订单 {$box->order->order_type} 不支持调用本接口", 422);
         }
 

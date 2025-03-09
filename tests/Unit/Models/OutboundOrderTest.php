@@ -109,6 +109,7 @@ class OutboundOrderTest extends FeatureTestCase
 
         $shippingChannel = Mockery::mock(ShippingChannel::class, function (MockInterface $mock) {
             $mock->shouldReceive('getLabel')->once()->andThrow(new LogicException("server error"));
+            $mock->shouldReceive('setBillThirdPartyInApi')->once()->andReturn([]);
         });
         $this->setPrivateValue($outboundOrder, 'api', $shippingChannel);
 

@@ -37,6 +37,7 @@ class BulkOutboundOrderDeliveryBoxesControllerTest extends FeatureTestCase
     {
         $trackIngNumber = "B828372303300021";
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
+            'order_type' => BulkOutboundOrder::TYPE_TRANSFER,
             'state' => BulkOutboundOrder::STATE_FINISHED
         ]);
         $bulkOutboundOrderDeliveryBox = factory(OutboundOrderDeliveryBox::class)->create([
@@ -130,7 +131,7 @@ class BulkOutboundOrderDeliveryBoxesControllerTest extends FeatureTestCase
     public function testUpdate()
     {
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
-            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'order_type' => BulkOutboundOrder::TYPE_TRANSFER,
             'state' => BulkOutboundOrder::STATE_FINISHED,
             'user_id' => 80000
         ]);

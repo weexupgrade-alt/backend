@@ -283,19 +283,12 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         putenv("KAFKA_ENABLE=true");
         $this->mockUserPanel([]);
 
-        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create();
-        factory(OutboundOrderDeliveryBox::class)->create([
-            'order_id' => $bulkOutboundOrder->id,
+        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
+            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
             'label_image_url' => 'http://baidu.com/label-of-pdfs',
-            'meta' => ['ups_label' => true]
         ]);
 
         foreach ($bodyList as $body) {
-            /**
-             * url = /admin/bulk-outbound-orders/489035255022489600/get-labels
-             * method = GET
-             * body = [{"token":"eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwOi8vMTcyLjMxLjM2LjE5L2FkbWluL2xvZ2luIiwiaWF0IjoxNjgxOTExNDQ5LCJleHAiOjE2ODE5OTc4NDksIm5iZiI6MTY4MTkxMTQ0OSwianRpIjoiY09BOUZPNDZPcjZIZVhkZCIsInN1YiI6IjciLCJwcnYiOiJkNDVmNGRiNjg4Y2I3ZWNlOTcyNjVmYWRhMGNjYWJhOWE1YzFiN2RmIn0.24OIeReQ3GmyyWOYT0M3K3PlNx6mlj8e2H3SBtZySzo","language":"zh_CN"}]
-             */
             $response = $this->adminSignIn()->json('GET', 'admin/outbound-orders/' . $bulkOutboundOrder->id . '/get-labels', $body);
             $response->assertStatus(200);
         }

@@ -467,6 +467,7 @@ class BatchStoreTest extends TestCase
 
         // 拿取最近创建的两个订单， 商品数量是否正常
         $bulkOrders = BulkOutboundOrder::query()->orderByDesc('id')->limit(2)->get();
+
         if (empty($bulkOrders)) {
             // 进行一个报错
             $this->fail();

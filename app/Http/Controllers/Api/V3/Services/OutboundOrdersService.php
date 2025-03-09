@@ -287,10 +287,6 @@ class OutboundOrdersService
             // 分页拿取箱子内的 items
             $order->boxesItemsBatch();
 
-            $order->boxes->each(function ($box) use ($order) {
-                $box->label_image_url = $order->order_type == BulkOutboundOrder::TYPE_CUSTOMER_LABEL ? $box->label_image_url : null;
-            });
-
             if (isset($order->price_table['items'])) {
                 $priceTable = $order->price_table;
                 foreach ($priceTable['items'] as $key => $item) {

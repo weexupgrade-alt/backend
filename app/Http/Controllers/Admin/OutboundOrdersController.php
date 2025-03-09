@@ -979,7 +979,9 @@ class OutboundOrdersController extends BaseController
         $imageUrls = [];
 
         if ($order->isThird()) {
-            $imageUrls[] = $order->label_image_url;
+            if ($order->label_image_url) {
+                $imageUrls[] = $order->label_image_url;
+            }
         } else {
             foreach ($order->boxes as $box) {
                 if ($box->isAutoUpsLabel()) {
@@ -1316,6 +1318,9 @@ class OutboundOrdersController extends BaseController
 
         if (is_null($order)) {
             throw new LogicException('订单不存在');
+        }
+        if ($order->isNotTransfer()) {
+            throw new LogicException('非批量中转订单，没有箱子数据');
         }
         $boxIds = $order->boxes->pluck('id')->toArray();
         $boxes = OutboundOrderDeliveryBox::query()

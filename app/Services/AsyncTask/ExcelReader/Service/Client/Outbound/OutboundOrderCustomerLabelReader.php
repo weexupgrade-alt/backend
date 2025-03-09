@@ -154,13 +154,8 @@ class OutboundOrderCustomerLabelReader extends ExcelReader implements WithColumn
                 $this->order->package_type = $this->setPackageType($row, $data['identifier']);
                 $this->order->order_type = BulkOutboundOrder::TYPE_CUSTOMER_LABEL;
                 $this->order->reference_1 = $row['reference_1'];
+                $this->order->tracking_no = Helper::removeBlank($row['tracking_no']);
                 $this->order->save();
-
-                $this->box = new OutboundOrderDeliveryBox();
-                $this->box->type = 'box';
-                $this->box->tracking_no = Helper::removeBlank($row['tracking_no']);
-                $this->box->package_type = $this->setPackageType($row, $data['identifier']);
-                $this->order->boxes()->save($this->box);
             }
 
             foreach ($data['commodities'] as $subordinate) {
@@ -178,12 +173,6 @@ class OutboundOrderCustomerLabelReader extends ExcelReader implements WithColumn
                 ]);
                 /** @psalm-suppress InvalidArgument */
                 $this->order->items()->save($orderItem);
-
-                $boxItem = new OutboundOrderDeliveryBoxItem();
-                $boxItem->commodity_id = $commodity->id;
-                $boxItem->count = $subordinate['count'];
-                /** @psalm-suppress InvalidArgument */
-                $this->box->items()->save($boxItem);
             }
             $service = BackendTaskService::makeFromExisted($id);
             $proJob = $service->processJob($data['identifier']);

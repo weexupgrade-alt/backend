@@ -646,7 +646,7 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
     {
         if ($this->order_type == self::TYPE_TRANSFER) { //防御编程
             Feishu::sendNotifyText("订单{$this->orderId} 尝试打水印，不符合预期", Feishu::LEVEL_WARN);
-            return ;
+            return;
         }
 
         $dataId = $this->id;
@@ -810,14 +810,17 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
 
         self::deleting(
             function (BulkOutboundOrder $model) {
-                $channel = $model->getShippingChannel();
-                foreach ($model->boxes as $box) {
-                    if ($box->meta['ups_label'] ?? false) {
-                        $adapter = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $channel);
-                        $api = $channel->getApiClassInstance($adapter);
-                        $api->voidShipping();
-                    }
-                }
+
+                // whj-note: 因为 voidShipping 函数没有实质的逻辑，所以这里注释掉，后面经确认可以删掉代码
+            //                $channel = $model->getShippingChannel();
+            //                foreach ($model->boxes as $box) {
+            //                    if ($box->meta['ups_label'] ?? false) {
+            //                        $adapter = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $channel);
+            //                        $api = $channel->getApiClassInstance($adapter);
+            //                        $api->voidShipping();
+            //                    }
+            //                }
+
                 SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_BULK_ORDER_CHANGE_STATE);
                 // 作废订单 释放占用数量
                 $model->freeStockSufficiency();
@@ -854,8 +857,14 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
     {
         $volume = 0;
 
-        foreach ($this->boxes as $box) {
-            $volume += $box->calculateTotalVolume();
+        if ($this->isNotTransfer()) { //批量中转订单
+            foreach ($this->hasManyItems as $item) {
+                $volume += $item->commodity->width * $item->commodity->height * $item->commodity->length * $item->count;
+            }
+        } else {
+            foreach ($this->boxes as $box) {
+                $volume += $box->calculateTotalVolume();
+            }
         }
 
         return $volume;

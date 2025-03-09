@@ -257,10 +257,8 @@ class ScanOrderController extends BaseController
             });
         }
 
-        if ($order->isBulkOrder()) {
-            $order->tracking_no = $order->boxes->isNotEmpty() ? $order->boxes->first()->tracking_no : '';
-        }
-
+        // 除了批量中转订单，其他订单 tracking_no 都在订单层
+        $order->tracking_no = $order->isTransfer() && $order->boxes->isNotEmpty() ? $order->boxes->first()->tracking_no : $order->tracking_no;
 
         return $this->response([
             'data' => $order

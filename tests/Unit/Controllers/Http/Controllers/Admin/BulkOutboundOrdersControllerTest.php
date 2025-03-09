@@ -163,7 +163,7 @@ class BulkOutboundOrdersControllerTest extends \Tests\TestCase
         $bulkCommodity = factory(Commodity::class)->create();
         $bulkOutbound = factory(BulkOutboundOrder::class)->create([
             'warehouse_id' => 1,
-            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'order_type' => BulkOutboundOrder::TYPE_TRANSFER,
             'user_id' => 80000,
         ]);
         // 1个箱子

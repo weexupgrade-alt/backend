@@ -650,6 +650,24 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
     }
 
     /**
+     * @return bool
+     * 是否批量中转订单
+     */
+    public function isTransfer()
+    {
+        return $this->order_type == self::TYPE_TRANSFER;
+    }
+
+    /**
+     * @return bool
+     * 是否 非批量中转订单
+     */
+    public function isNotTransfer()
+    {
+        return !$this->isTransfer();
+    }
+
+    /**
      * 有时候需要静态调用，判断类型是否是第三方上传和直连
      */
     public static function isThirdStatic($type)
@@ -1068,6 +1086,11 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
             return true;
         }
 
+        // 如果是 三方直连
+        if ($this->order_type == static::TYPE_BILL_TO_THIRD && $shippingChannel->validateThirdPartyAccount($this)) {
+            return true;
+        }
+
         return false;
     }
 
@@ -1402,7 +1425,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         $api = $this->getChannelApi();
 
         if ($this->isBillThirdParty()) {
-            $api->setBillThirdPartyInApi();
+            $api->setBillThirdPartyInApi($this->order_type);
         }
 
         $result = $api->getLabel();

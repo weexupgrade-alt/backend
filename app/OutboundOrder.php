@@ -684,7 +684,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
      */
     public function getLabel($scene = '')
     {
-        if ($this->order_type == self::TYPE_TRANSFER) {
+        if ($this->isTransfer()) { //批量中转订单，以 box 为单位来获得label
             $channel = $this->getShippingChannel();
             if (is_null($channel)) {
                 throw new LogicException("Cant found channel " . $this->getShippingChannelKey());
@@ -1906,8 +1906,12 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return '';
     }
 
+    /**
+     * @deprecated
+     */
     public function makeCachedTrackings($returnArray = false, $forceRefresh = false)
     {
+        \App\Helper::deprecatedLog('makeCachedTrackings');
         $field = static::CACHE_FIELD_TRACKINGS;
         list($dataCache, $flag) = DataCaches::getRefreshFlag(static::class, $this->id, $field);
         if (false !== $flag || $forceRefresh) {
@@ -1928,7 +1932,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     public function trackings($insertBr = false, $brCount = 2)
     {
-        if (! $this->order_type == self::TYPE_TRANSFER) { // 非批量中转的订单，直接返回订单的tracking_no 即可
+        if ($this->isNotTransfer()) { // 非批量中转的订单，直接返回订单的tracking_no 即可
             return $this->tracking_no;
         }
 
@@ -1948,7 +1952,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
      * @param int $brCount
      * @param bool $withCount
      */
-    public function getCachedSkus($insertBr = false, $brCount = 2, $withCount = false)
+    public function getCachedSkus($insertBr = false, $brCount = 2)
     {
         $items = $this->hasManyItems;
         $ret = [];
@@ -1956,16 +1960,17 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             $bulk = $items[$i]->commodity;
             /** @phpstan-ignore-next-line */
             $sku = $bulk ? $bulk->SKU : "";
-            if ($withCount) {
-                $sku .= '*' . $items[$i]->count;
-            }
             $ret = Helper::appendStr($ret, $i, $sku, $insertBr, $brCount);
         }
         return implode('', $ret);
     }
 
+    /**
+     * @deprecated
+     */
     public function makeCachedCommodities($forceRefresh = false)
     {
+        Helper::writeLog('debug', "makeCachedCommodities");
         $field = static::CACHE_FIELD_COMMODITIES;
         list($dataCache, $flag) = DataCaches::getRefreshFlag(static::class, $this->id, $field);
         if (false !== $flag || $forceRefresh) {
@@ -2308,6 +2313,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     public function calcBaseShippingCharge()
     {
+        if ($this->isNotTransfer()) {
+            throw new \LogicException("订单不是批量中转订单，不能计算运费");
+        }
         $channel = $this->getShippingChannel();
         if (!$channel) {
             return null;
@@ -2820,8 +2828,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             $packages[$volume]['id'] = $package->id;
         }
         krsort($packages); // 箱子体积按从大到小排序
-
-        // $largestPackage = current($packages);
 
         try {
             DB::transaction(
@@ -3433,7 +3439,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public function canChangeAddress()
     {
         // https://github.com/zipto/backend-app/issues/3242
-        if ($this->order_type == self::TYPE_TRANSFER) {
+        if ($this->isTransfer()) {
             if ($this->currentState() == self::STATE_WAITING_FOR_TRACKING) {
                 // 判断 订单 是否是 FedEx 或 Ups，若是，且 delivery 下的 box 的 label_image_url 有值，则不允许修改地址
                 // 去掉渠道显性判断 UPS_GRD 1. 不允许修改地址

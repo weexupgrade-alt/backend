@@ -131,19 +131,23 @@ class OutboundOrderBillToThirdReader extends ExcelReader implements WithColumnLi
             $this->order->is_transport = false;
             $this->order->user_id = $userId;
             $this->order->order_type = BulkoutboundOrder::TYPE_BILL_TO_THIRD;
+            $this->order->shipping_channel_key = $row['shipping_channel_key'];
+            $this->order->reference_1 = $row['reference_1'];
+            $this->order->reference_2 = $row['reference_2'];
+
             $this->order->setBillThirdPartyInOrder([
                 'bill_third_party_account'     => $row['bill_third_party_account'],
                 'bill_third_party_postal_code' => $row['bill_third_party_postal_code'],
             ]);
+            $this->order->package_type = $this->setPackageType($row);
 
             $this->order->save();
 
-            $this->createDelivery($row);
-            // 创建箱子
-            $this->box = $this->createBoxes($this->order, $row, $data['identifier']);
+            $this->createAddress($row);
+
             // 每次创建新订单， 清空订单商品数据
             foreach ($data['commodities'] as $commodity) {
-                $this->addCommodity($this->order, $this->box, $commodity, $data['identifier'], $userId);
+                $this->addCommodity($this->order, $commodity, $data['identifier'], $userId);
             }
             $service = BackendTaskService::makeFromExisted($id);
             $proJob = $service->processJob($data['identifier']);
@@ -179,14 +183,8 @@ class OutboundOrderBillToThirdReader extends ExcelReader implements WithColumnLi
         return $newBox;
     }
 
-    private function createDelivery($row)
+    private function createAddress($row)
     {
-        $this->order->update([
-            'shipping_channel_key' => $row['shipping_channel_key'],
-            'reference_1' => $row['reference_1'],
-            'reference_2' => $row['reference_2'],
-        ]);
-
         $addressData = [
             'street1' => $row['shipto|street1'],
             'street2' => $row['shipto|street2'] ?: null,
@@ -213,7 +211,7 @@ class OutboundOrderBillToThirdReader extends ExcelReader implements WithColumnLi
      * @throws LogicException
      * 添加商品
      */
-    private function addCommodity($order, $box, $row, $rowIndex, $userId)
+    private function addCommodity($order, $row, $rowIndex, $userId)
     {
         $commodity = $this->commodityQuery()
             ->withoutDisabled()
@@ -228,13 +226,6 @@ class OutboundOrderBillToThirdReader extends ExcelReader implements WithColumnLi
             'count' => $row['count']
         ]);
         $order->items()->save($orderItem);
-
-
-        $boxItem = new OutboundOrderDeliveryBoxItem();
-        $boxItem->commodity_id = $commodity->id;
-        $boxItem->count = $row['count'];
-        /** @psalm-suppress InvalidArgument */
-        $box->items()->save($boxItem);
     }
 
 

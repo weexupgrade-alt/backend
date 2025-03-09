@@ -6,6 +6,9 @@ use App\BulkOutboundOrder;
 use App\Helper;
 use Illuminate\Console\Command;
 
+/**
+ * @deprecated
+ */
 class RefreshBulkOutboundOrderCaches extends Command
 {
     /**
@@ -39,6 +42,7 @@ class RefreshBulkOutboundOrderCaches extends Command
      */
     public function handle()
     {
+        \App\Helper::deprecatedLog('RefreshBulkOutboundOrderCaches');
         $offset = $this->option('offset');
         $limit = $this->option('limit');
 

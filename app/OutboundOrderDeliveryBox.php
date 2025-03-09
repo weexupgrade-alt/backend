@@ -286,6 +286,9 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
 
     public function getLabel($channel = null, $boxIndex = null)
     {
+        if ($this->order && $this->order->isNotTransfer()) {
+            throw new \LogicException("当前订单类型为 {$this->order->order_type}, 不支持调用 OutboundOrderDeliveryBox::getLabel 方法");
+        }
 
         $channel = $channel ?: $this->order->getShippingChannel();
         $boxIndex = $boxIndex ?: $this->id;

@@ -100,7 +100,6 @@ class OutboundOrdersController extends BaseController
             throw new LogicException('找不到订单' . $id);
         }
 
-
         if ($order->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER) {
             // 小包需要的数据
             $order->load(['items.commodity', 'shipTo']);
@@ -118,10 +117,6 @@ class OutboundOrdersController extends BaseController
 
             // 分页拿取箱子内的 items
             $order->boxesItemsBatch();
-
-            $order->boxes->each(function ($box) use ($order) {
-                $box->label_image_url = $order->order_type == BulkOutboundOrder::TYPE_CUSTOMER_LABEL ? $box->label_image_url : null;
-            });
 
             if (isset($order->price_table['items'])) {
                 $priceTable = $order->price_table;
@@ -1380,9 +1375,7 @@ class OutboundOrdersController extends BaseController
             ->where('user_id', $user->id)
             ->where('warehouse_id', $warehouseId)
             ->whereIn('order_type', $orderTypes)
-            ->whereHas('boxes', function ($boxQuery) {
-                $boxQuery->whereNull('label_image_url');
-            });
+            ->whereNull('label_image_url');
         $query->setEagerLoads([]);
         if ($onlyCount) {
             return $this->response(['total' => $query->count()]);
@@ -1402,8 +1395,7 @@ class OutboundOrdersController extends BaseController
             $orders->makeHidden($hiddenAttribute);
         }
         foreach ($orders as $order) {
-            $order->makeCachedTrackings();
-            $order->trackings = rtrim($order->cached_trackings, '; ');
+            $order->trackings = $order->tracking_no;
         }
         return $this->response($orders);
     }
@@ -1420,6 +1412,9 @@ class OutboundOrdersController extends BaseController
         $order = BulkOutboundOrder::withTrashed()->find($id);
         if (!$order) {
             throw new LogicException('订单不存在');
+        }
+        if ($order->isNotTransfer()) {
+            throw new LogicException('当前订单为：' . $order->order_type . '类型，没有分箱信息');
         }
         $boxIds = $order->boxes->pluck('id')->toArray();
         /** @var mixed $boxes */
@@ -1446,7 +1441,7 @@ class OutboundOrdersController extends BaseController
     public function exportSubBoxes($id): JsonResponse
     {
         $order = OutboundOrder::find($id);
-        if (isset($order) && $order['order_type'] == 'outbound_order') {
+        if (isset($order) && $order->isNotTransfer()) {
             $data = [];
             foreach ($order->items as $item) {
                 $row['boxId'] = 'N/A';

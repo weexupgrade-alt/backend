@@ -51,7 +51,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         $this->withoutExceptionHandling();
         $labelUrl = '/some-label-image-url';
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
-            'order_type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD,
+            'order_type' => BulkOutboundOrder::TYPE_TRANSFER,
             'user_id' => $this->user->id,
             'label_image_url' => $labelUrl,
             'meta' => ['ups_label' => true]
