@@ -85,6 +85,22 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         $this->assertEquals(1, $taskCount);
         $this->assertNotNull($task->started_at);
 
+        // 测试不重试
+        $params = array_merge($task->params, [
+            'progress' => [
+                'result' => 0,
+            ],
+        ]);
+
+        $task->params = $params;
+        $task->status = BackendTask::STATUS_ENDED;
+        $task->save();
+
+        $response = $this->adminSignIn()->get(
+            route("admin.outbound-orders.print-labels", ['ids' => $bulkOutboundOrder->id])
+        )->assertStatus(200);
+        $response->assertSeeText('进度0%');
+
         //测试强制重试
         $task->status = BackendTask::STATUS_ENDED;
         $task->save();

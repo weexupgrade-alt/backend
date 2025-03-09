@@ -6,8 +6,10 @@ use App\Exceptions\ChargeException;
 use App\Helper;
 use App\InboundOrder;
 use App\InventoryLog;
+use App\Jobs\Charge\CompareChargeJob;
 use App\Services\Charge\ChargeItem;
 use App\Services\Notify\Feishu;
+use App\Services\UserPanel\UserPanelService;
 use App\Warehouse;
 use App\WarehouseStorage;
 use App\WarehouseStorageBox;
@@ -17,6 +19,8 @@ use Carbon\Carbon;
 
 class BulkTransportStorageHistoryManager extends ChargeManager
 {
+    public const PACKAGE_NAME_TRANSPORT_STORAGE = 'transport_storage';
+
     private $chargeBusyPerBox = 0.1;
 
     private $today;
@@ -96,6 +100,88 @@ class BulkTransportStorageHistoryManager extends ChargeManager
         ])->filter(function ($item, $key) {
             return $item && $item->base() > 0;
         })->toArray();
+    }
+    public function chargeItemsPeriodicallyUserPanel()
+    {
+        // TODO 替换时要把时间限制打开
+        $lastExecuted = $this->chargeable->last_executed_at;
+        if ($lastExecuted && Carbon::parse($lastExecuted)->diffInHours($this->today) < 12) {
+            // throw new ChargeException("last_paid_at was executed in 12 hours.");
+        }
+
+        $releasedAt = $this->chargeable->released_at;
+        if ($releasedAt) {
+            throw new ChargeException("released_at bulk storage found..");
+        }
+
+        // 开始计仓储费的时间 = 开始占用储位的时间 + 免租期
+        $startPaidAt = Carbon::parse($this->chargeable->held_at)->startOfHour()->addDays(WarehouseStorageHistory::FREE_DAYS);
+
+        $totalMountedCount = WarehouseStorageBoxCommodity::whereIn('box_id', $this->boxIds)->get()->filter(function ($item, $key) {
+            return $item->mounted_count >= 0;
+        })->sum("mounted_count");
+
+        if (count($this->boxIds) > 0 && $totalMountedCount <= 0) {
+            throw new ChargeException("bulk storage has box and item total mounted count is 0");
+        }
+
+        // 查询当前在占据的储位下依然存放的箱子tracking；因为是转运储位，其tracking应必然包含头程号；
+        $warehouseEntryId = "";
+        $currentBoxesCollect = WarehouseStorageBox::query()->where('container_id', $this->containerId)->get()->pluck('tracking_no')->unique();
+        if ($currentBoxesCollect->count() == 1) {
+            $first = $currentBoxesCollect->first();
+            if (starts_with($first, 'bulk_warehouse_entry-BA')) {
+                $warehouseEntryId = substr($first, 21);
+            } elseif (starts_with($first, InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY . '-' . InboundOrder::orderIdPrefix())) {
+                //大宗小包合并增加新的tracking格式：warehouse-entry-A810842011100001
+                $maxLen = strlen(InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY) + 1;
+                $warehouseEntryId = substr($first, $maxLen);
+            } elseif (starts_with($first, InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY . '-BA')) {
+                //由于历史数据存在问题所以还存在tracking格式：warehouse-entry-BA810842011100001
+                $warehouseEntryId = substr($first, strlen(InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY) + 1);
+            }
+        }
+
+        $service = app('user_panel');
+
+        $boxCount = count($this->boxIds);
+        $warehouseCode = $this->getWarehouseCode();
+        $warehouseId = $this->meta['warehouse_id'];
+        $currency = Warehouse::getCurrencyForWarehouseId($warehouseId);
+        $containerId = $this->chargeable->container->join_container_id;
+        $putOnDays = $this->chargeable->putOnDays();
+        // 计费需要计算的额外参数
+        $extraParam = [
+            'box_count' => $boxCount,
+            'put_on_days' => $putOnDays,
+            'warehouse_code' => $warehouseCode,
+            'inbound_order_id' => $warehouseEntryId,
+            'start_paid_at' => $startPaidAt->format('Y-m-d'),
+            'container_id' => $containerId,
+            'chargeable_id' => $this->chargeable->id,
+            'chargeable_class' => get_class($this->chargeable),
+        ];
+        $packageTable = $service->getChargePackages(
+            self::PACKAGE_NAME_TRANSPORT_STORAGE,
+            UserPanelService::PACKAGE_TYPE_STORAGE,
+            UserPanelService::CHARGE_TYPE_PERIODICALLY,
+            $currency,
+            $this->chargeable->user_id,
+            $warehouseId,
+            $extraParam
+        );
+
+        $priceTable = collect($packageTable)->filter(function ($item, $key) {
+            return $item && $item->base() > 0;
+        })->toArray();
+
+        $this->newMessage[] = data_get($priceTable, '*.meta.message');
+
+        return $priceTable;
+    }
+    public function doChargeSuccess()
+    {
+        CompareChargeJob::dispatch($this->chargeable, $this->totalPrice(), $this->meta())->onQueue('compare-charge');
     }
 
     public function executeChargePeriodically()

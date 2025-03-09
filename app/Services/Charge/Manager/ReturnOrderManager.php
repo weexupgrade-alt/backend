@@ -77,7 +77,7 @@ class ReturnOrderManager extends ChargeManager
     }
     public function doChargeSuccess()
     {
-        CompareChargeJob::dispatch($this->chargeable)->onQueue('compare-charge');
+        CompareChargeJob::dispatch($this->chargeable, $this->totalPrice())->onQueue('compare-charge');
     }
 
     public function executeChargeAtOnce($force = false)

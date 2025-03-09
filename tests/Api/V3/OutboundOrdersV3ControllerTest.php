@@ -620,10 +620,43 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
 
     /**
      * @return void
+     * 验证店小秘 DXM 的 ERP 出库单，上传文件的内容为 URL 走改写层 转为 BASE64
+     * @group outboundOrdersStore
+     */
+    public function testOutboundOrdersStoreBase64Test()
+    {
+        $commodity = factory(Commodity::class)->create(['user_id' => $this->user->id]);
+        $orderData = [
+            'items'                =>
+                [
+                    [
+                        'commodityId' => $commodity->id,
+                        'count'       => 1
+                    ]
+                ],
+
+            "labelImageFileBase64" => 'https://cdn-assets.iannil.net/images/VyBfFbzjgccU4bXFpWjxqjnCnDaP3qSDCkBO8gGo.jpeg',
+            "trackingNumber"       => "123456789",
+            "packageType"          => "plastic",
+            'reference1' => '987654321',
+            'warehouseId'          => 1,
+            'erpName'              => 'DXM',
+            'orderType'            => 'customer_label',
+            'packingSlipFileBase64' => 'https://cdn-assets.iannil.net/images/VyBfFbzjgccU4bXFpWjxqjnCnDaP3qSDCkBO8gGo.jpeg'
+        ];
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('POST', 'api/v3/outbound-orders', $orderData);
+        $response->assertStatus(200);
+    }
+
+    /**
+     * @return void
      * @group v3
      * @group outbound2
      * /api/v3/outbound-orders
      * 创建平台自提（上传）单
+     * @group v232
      */
     public function testCustomerLabel()
     {
@@ -636,14 +669,14 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
                         'count'       => 1
                     ]
                 ],
-            "labelImageFileBase64" => 'data:image/png;base64,' . base64_encode(file_get_contents(base_path('tests/files/test.png'))),
+            "labelImageFileBase64" => base64_encode(file_get_contents(base_path('tests/files/test.png'))),
             "trackingNumber"       => "123456789",
             "packageType"          => "plastic",
             'reference1' => '987654321',
             'warehouseId'          => 1,
             'erpName'              => 'Other',
             'orderType'            => 'customer_label',
-            'packingSlipFileBase64' => 'packing_slip_url'
+            'packingSlipFileBase64' => base64_encode(file_get_contents(base_path('tests/files/test.png')))
         ];
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token

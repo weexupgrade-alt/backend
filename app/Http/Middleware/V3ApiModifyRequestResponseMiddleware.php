@@ -21,9 +21,10 @@ class V3ApiModifyRequestResponseMiddleware
         // 获取策略
         $userId = Auth::user() ? Auth::user()->id : null;
         $ip = $request->ip();
-        // 正则表达式匹配 // 含有 User
+        $erpName = $request->erpName ?? null;
+        // 正则表达式匹配 // 含有 User 或者 ERP 的字符串
         $regexPattern = '/User/';
-        $strategies = $this->strategyManager->getStrategies($userId, $ip, $regexPattern);
+        $strategies = $this->strategyManager->getStrategies($userId, $ip, $regexPattern, $erpName);
 
         // 修改请求
         foreach ($strategies as $strategy) {

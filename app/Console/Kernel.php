@@ -29,6 +29,7 @@ use App\Console\Commands\Manuals\Permissions\AddPermissionsToRoleNew;
 use App\Console\Commands\Manuals\Permissions\UpdateRolePermissions;
 use App\Console\Commands\Manuals\Sync\SyncEbayOrderByExcel;
 use App\Console\Commands\Manuals\Sync\SyncOrdersLogisticsStatusV2;
+use App\Console\Commands\Manuals\Sync\SyncOrdersLogisticsStatusV3;
 use App\Console\Commands\Manuals\Temu\RePushErrorRequest;
 use App\Console\Commands\Manuals\User\ChangeContactInfo;
 use App\Console\Commands\Manuals\User\CreateEmailTokenForNull;
@@ -153,6 +154,7 @@ class Kernel extends ConsoleKernel
         // 同步
         SyncEbayOrderByExcel::class,
         SyncOrdersLogisticsStatusV2::class,
+        SyncOrdersLogisticsStatusV3::class,
 
         // 微信
 
