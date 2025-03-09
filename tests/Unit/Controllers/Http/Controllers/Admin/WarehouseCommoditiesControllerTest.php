@@ -7,6 +7,8 @@ use App\Commodity;
 use App\InboundOrder;
 use App\InboundOrderBox;
 use App\InboundOrderBoxItem;
+use App\Models\WarehouseStorageCommodityBacklog;
+use App\Models\WarehouseStorageTask;
 use App\Warehouse;
 use App\WarehouseStorage;
 use App\WarehouseStorageBox;
@@ -596,5 +598,105 @@ class WarehouseCommoditiesControllerTest extends TestCase
         $this->assertEquals(1, $content['data']['total']);
         // 设置的来源是 source, 那么 source 这里应该有储位数据
         $this->assertEquals(20, $content['data']['data'][0]['in_stock_count_detail']['bulk_warehouse_entry']);
+    }
+
+    /**
+     * 库存锁定数量
+     * @group testWarehouseCommoditiesLockTotalCount
+     * @return void
+     */
+    public function testWarehouseCommoditiesLockTotalCount()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+        // 大宗储位表
+        $storage = factory(WarehouseStorage::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'type' => WarehouseStorage::TYPE_BOX,
+            'storage_area' => Warehouse::AREA_RACK,
+            'commodity_id' => $commodity->id,
+            'is_transport' => false,
+        ]);
+
+        // 大宗箱子表
+        $box = factory(WarehouseStorageBox::class)->create([
+            'container_id' => $storage->id,
+        ]);
+
+        // 大宗箱子物品表
+        factory(WarehouseStorageBoxCommodity::class)->create([
+            'commodity_id' => $commodity->id,
+            'mounted_count' => 20,
+            'storage_area' => Warehouse::AREA_RACK,
+            'warehouse_id' => 1,
+            'source' => WarehouseStorage::SOURCE_WAREHOUSE_ENTRY,
+            'box_id' => $box->id,
+        ]);
+        // 开始进行查询
+        $baseUrl = 'admin.warehouse-commodities.index';
+
+        $response = $this->adminSignIn()->get(route($baseUrl))->assertOk();
+        $content = json_decode($response->content(), true);
+        // 首先 应该只能查出来一条库存记录
+        $this->assertEquals(1, $content['data']['total']);
+        //锁定数为 0
+        $this->assertEquals(0, $content['data']['data'][0]['in_stock_count_detail']['lock_total_count']);
+
+        //出库单
+        factory(WarehouseStorageCommodityBacklog::class)->create([
+            'warehouse_id' => 1,
+            'commodity_id' => $commodity->id,
+            'count' => 10,
+            'warehouses_storages_id' => $storage->id,
+            'status' => WarehouseStorageCommodityBacklog::STATUS_DRAFT,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_ORDER,
+        ]);
+
+        //弃置
+        factory(WarehouseStorageCommodityBacklog::class)->create([
+            'warehouse_id' => 1,
+            'commodity_id' => $commodity->id,
+            'count' => 10,
+            'warehouses_storages_id' => $storage->id,
+            'status' => WarehouseStorageCommodityBacklog::STATUS_DRAFT,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_COMMODITY_DISCARD,
+        ]);
+
+        //零星下架
+        factory(WarehouseStorageCommodityBacklog::class)->create([
+            'warehouse_id' => 1,
+            'commodity_id' => $commodity->id,
+            'count' => 10,
+            'warehouses_storages_id' => $storage->id,
+            'status' => WarehouseStorageCommodityBacklog::STATUS_DRAFT,
+            'source' => WarehouseStorageTask::SOURCE_SCATTERED_PUT_AWAY,
+        ]);
+
+        //跨区转移
+        factory(WarehouseStorageCommodityBacklog::class)->create([
+            'warehouse_id' => 1,
+            'commodity_id' => $commodity->id,
+            'count' => 10,
+            'warehouses_storages_id' => $storage->id,
+            'status' => WarehouseStorageCommodityBacklog::STATUS_DRAFT,
+            'source' => WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER,
+        ]);
+
+        //同区转移只生成 task
+        factory(WarehouseStorageTask::class)->create([
+            'warehouse_id' => 1,
+            'commodity_id' => $commodity->id,
+            'count' => 10,
+            'status' => WarehouseStorageCommodityBacklog::STATUS_DRAFT,
+            'source_type' => WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER,
+        ]);
+
+        $response = $this->adminSignIn()->get(route($baseUrl))->assertOk();
+        $content = json_decode($response->content(), true);
+        $this->assertEquals(1, $content['data']['total']);
+        //库存锁定数=50，同区转移+Backlog锁定之和
+        $this->assertEquals(50, $content['data']['data'][0]['in_stock_count_detail']['lock_total_count']);
     }
 }

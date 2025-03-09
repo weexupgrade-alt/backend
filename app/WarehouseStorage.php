@@ -890,9 +890,36 @@ class WarehouseStorage extends Storage implements Auditable
             ->get()
             ->groupBy('commodity_id');
 
+        //锁定库存 = 所有下架方案的锁定数量 + 库内转移数量
+        //同区域转移的数量不会生成下架方案，其它的全部有生成下架方案
+        $lockCommodityBackLogs = WarehouseStorageCommodityBacklog::query()
+            ->selectRaw("sum(count) as lock_count,commodity_id")
+            ->where('warehouse_id', $warehouseId)
+            ->whereIn('commodity_id', $commodityIds)
+            ->where('status', WarehouseStorageCommodityBacklog::STATUS_DRAFT)
+            ->groupBy('commodity_id')
+            ->get()
+            ->groupBy('commodity_id');
+
+        //同区域转移锁定数量
+        $lockTasks = WarehouseStorageTask::query()
+            ->selectRaw("sum(count) as lock_count,commodity_id")
+            ->where('warehouse_id', $warehouseId)
+            ->whereIn('commodity_id', $commodityIds)
+            ->where('source_type', WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER)
+            ->where("status", WarehouseStorageTask::STATUS_DRAFT)
+            ->groupBy('commodity_id')
+            ->get()->groupBy('commodity_id');
+
         $result = [];
         foreach ($commodityIds as $commodityId) {
             $commodityStorages = $storagesByCommodity->get($commodityId);
+            //下架方案总锁定数量
+            $backLogLockCount = $lockCommodityBackLogs->get($commodityId) ? $lockCommodityBackLogs->get($commodityId)[0]->lock_count : 0; /** @phpstan-ignore-line */
+            //同区域转移锁定数量
+            $taskLockCount = $lockTasks->get($commodityId) ? $lockTasks->get($commodityId)[0]->lock_count : 0; /** @phpstan-ignore-line */
+            //总锁定数量
+            $lockCountTotal = $backLogLockCount + $taskLockCount;
 
             // 如果没有库存，各项直接返回0
             if (!$commodityStorages) {
@@ -904,6 +931,7 @@ class WarehouseStorage extends Storage implements Auditable
                     'return_plan_entry' => 0,
                     'total' => 0,
                     'sorting_count' => 0,
+                    'lock_total_count' => 0,
                     'transport' => 0,
                     'non_transport' => 0,
                     'non_transport_available' => 0,
@@ -919,7 +947,8 @@ class WarehouseStorage extends Storage implements Auditable
                 'from_commodity' => 0,
                 'return_plan_entry' => 0,
                 'total' => $total,
-                'sorting_count' => $commodityStorages->first() ? $commodityStorages->first()->sorting_count : 0,/** @phpstan-ignore-line */
+                'sorting_count' => $commodityStorages->first() ? $commodityStorages->first()->sorting_count : 0, /** @phpstan-ignore-line */
+                'lock_total_count' => $lockCountTotal,//总锁定数量
             ], $commodityStorages->groupBy('source')->map(function ($item) {
                 return $item->sum('mounted_count');
             })->toArray());
