@@ -3,12 +3,17 @@
 namespace App\Jobs\Charge;
 
 use App\InboundOrder;
+use App\PutawayWarehouseCommodityBatch;
+use App\Services\Charge\Manager\BulkTransportStorageHistoryManager;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use App\Services\Charge\Manager\ChargeManager;
+use App\Services\Charge\Manager\PutCommodityBatchManager;
+use App\Services\Charge\Manager\ReturnBulkStorageHistoryManager;
+use App\WarehouseStorage;
 
 class CompareChargeJob implements ShouldQueue
 {
@@ -18,16 +23,24 @@ class CompareChargeJob implements ShouldQueue
     use SerializesModels;
 
     protected $chargeable;
+    protected $originTotalPrice;
+    protected $meta;
+
+    public $manager;
 
     /**
      * Create a new job instance.
      *
-     * @param $chargeable
+     * @param object $chargeable
+     * @param float $originTotalPrice
+     * @param array $meta
      * @return void
      */
-    public function __construct($chargeable)
+    public function __construct($chargeable, $originTotalPrice, $meta = [])
     {
         $this->chargeable = $chargeable;
+        $this->originTotalPrice = $originTotalPrice ?? 0; /** @phpstan-ignore-line */
+        $this->meta = $meta;
     }
 
     /**
@@ -41,9 +54,19 @@ class CompareChargeJob implements ShouldQueue
         if (get_class($this->chargeable) == InboundOrder::class) {
             $this->chargeable->setChargeType(InboundOrder::CHARGE_UNLOADING);
         }
-        /** @param ChargeManager $manager */
-        $manager = $this->chargeable->getChargeManager();
-        $manager->comparePriceTables();
+        if ($this->chargeable instanceof PutawayWarehouseCommodityBatch && $this->chargeable->parentBatch && $this->chargeable->parentBatch->source == WarehouseStorage::SOURCE_RETURN_PLAN_ENTRY) {
+            // 退仓扣费 Manager 和 普通仓储 chargeable 对象相同，需要单独处理
+            $this->manager = new ReturnBulkStorageHistoryManager($this->chargeable);
+        } else {
+            // 通常情况通过 chargeable 获取 Manager
+            $this->manager = $this->chargeable->getChargeManager();
+        }
+        if (in_array(get_class($this->manager), [PutCommodityBatchManager::class,ReturnBulkStorageHistoryManager::class, BulkTransportStorageHistoryManager::class,])) {
+            // 设置扣费周期
+            $this->manager->setChargeTerm(ChargeManager::CHARGE_TERM_PERIODICALLY);
+        }
+        $this->manager->setMeta($this->meta);
+        $this->manager->comparePriceTables($this->originTotalPrice);
         return 0;
     }
 }

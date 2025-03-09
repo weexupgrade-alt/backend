@@ -175,8 +175,8 @@ class UnloadingFullManager extends ChargeManager
         // 计费需要计算的额外参数
         $extraParam = [
             'container_standard' => $this->containerStandard ?? "",
-            'arrived_truck_count' => $arrivedTruckCount,
             'load_type' => $this->chargeable->load_type ?? "",
+            'arrived_truck_count' => $arrivedTruckCount,
             'is_live_unloading' => $this->chargeable->has_live_unloading_charge ?? false,
             'boxes_count' => $this->chargeable->boxes()->count(),
             'skus_count' => $this->chargeable
@@ -212,7 +212,7 @@ class UnloadingFullManager extends ChargeManager
 
     public function doChargeSuccess()
     {
-        CompareChargeJob::dispatch($this->chargeable)->onQueue('compare-charge');
+        CompareChargeJob::dispatch($this->chargeable, $this->totalPrice())->onQueue('compare-charge');
     }
 
     public function getChargeDiscountWithName($chargeName, $operator = '*')
