@@ -14,10 +14,11 @@ class StrategyManager
      * @param string $userId 用户 ID
      * @param string $ip 请求来源 IP
      * @param string $regexPattern 匹配的正则
+     * @param string|null $erpName ERP 名称
      * @return array 返回匹配到的策略实例数组
      * @throws Exception
      */
-    public function getStrategies(string $userId, string $ip, string $regexPattern): array
+    public function getStrategies(string $userId, string $ip, string $regexPattern, string $erpName = null): array
     {
         $strategies = [];
 
@@ -26,6 +27,9 @@ class StrategyManager
             $this->namespace . "V3ApiUser{$userId}Strategy",
             $this->namespace . "V3ApiIp{$this->sanitizeIp($ip)}Strategy",
         ];
+        if ($erpName) {
+            $classNames[] = $this->namespace . "V3ApiERP{$erpName}Strategy";
+        }
 
         // 根据正则模式动态添加策略类
         if (!empty($regexPattern)) {
@@ -35,7 +39,6 @@ class StrategyManager
             }
         }
         $classNames = array_unique($classNames);//移除重复
-
         // 检查类是否存在，存在则实例化并加入链中
         foreach ($classNames as $className) {
             if (class_exists($className)) {

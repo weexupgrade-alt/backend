@@ -3,6 +3,7 @@
 namespace Tests\Api\V3;
 
 use App\Http\Controllers\Api\V3\Strategy\Strategies\V3ApiDefaultStrategy;
+use App\Http\Controllers\Api\V3\Strategy\Strategies\V3ApiERPDXMStrategy;
 use App\Http\Controllers\Api\V3\Strategy\Strategies\V3ApiUser80000Strategy;
 use App\Http\Controllers\Api\V3\Strategy\StrategyManager;
 use Tests\TestCase;
@@ -36,7 +37,7 @@ class StrategyManagerTest extends TestCase
     }
 
     /**
-     * 验证在无匹配时返回默认策略
+     * 验证DXM erpName 命中
      *
      * @return void
      * @throws \Exception
@@ -48,9 +49,9 @@ class StrategyManagerTest extends TestCase
         $ip = '0.0.0.0';
         $pattern = '/NONO/';
 
-        $strategies = $this->strategyManager->getStrategies($userId, $ip, $pattern);
-
+        $strategies = $this->strategyManager->getStrategies($userId, $ip, $pattern, 'DXM');
         $this->assertCount(1, $strategies);
-        $this->assertInstanceOf(V3ApiDefaultStrategy::class, $strategies[0]);
+        // 断言 $strategies 里面有 V3ApiERPDXMStrategy
+        $this->assertInstanceOf(V3ApiERPDXMStrategy::class, $strategies[0]);
     }
 }
