@@ -433,6 +433,7 @@ class GeneralParameterValidationTest extends TestCase
             'warehouse_id' => 1,
             'reference_1' => 'reference_1',
             'reference_2' => '',
+            'order_type' => OutboundOrder::TYPE_TRANSFER,
         ]);
 
         $url = route('admin.outbound-order-deliveries.batch-upload-tracking', [
@@ -519,6 +520,7 @@ class GeneralParameterValidationTest extends TestCase
             'warehouse_id' => 1,
             'reference_1' => 'reference_1',
             'reference_2' => '',
+            'order_type' => OutboundOrder::TYPE_TRANSFER,
         ]);
 
         $url = route('home.outbound-order-deliveries.batch-upload-tracking', [
