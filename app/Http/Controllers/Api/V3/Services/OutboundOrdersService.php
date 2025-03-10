@@ -57,9 +57,10 @@ class OutboundOrdersService
         $removeTime = false;
         $idIn = [0]; //放一个1占位
         $useIdIn = false;
+        /** @psalm-suppress UndefinedClass */
         $this->baseQuery = OutboundOrder::query()
             ->withoutGlobalScope(OutboundOrderTypeScope::class)
-            ->where('user_id', Auth::id()); /** @psalm-suppress UndefinedClass */
+            ->where('user_id', Auth::id());
         $ordersQuery = $this->baseQuery
             ->with(['items', 'shipTo'])
             ->orderBy('created_at', $createdAtOrder)
@@ -121,7 +122,8 @@ class OutboundOrdersService
         if ($queryMultiOrderId) {
             $queryOrderIds = explode(',', $queryMultiOrderId);
             // 先提前找出订单，避免复杂的查询；
-            $idIn = array_merge(OutboundOrder::withTrashed()->where('user_id', Auth::id()) /** @psalm-suppress UndefinedClass */
+            /** @psalm-suppress UndefinedClass */
+            $idIn = array_merge(OutboundOrder::withTrashed()->where('user_id', Auth::id())
                 ->whereIn('orderId', $queryOrderIds)
                 ->orWhereIn('tracking_no', $queryOrderIds)
                 ->orWhereIn('erp_order_id', $queryOrderIds)
@@ -136,7 +138,8 @@ class OutboundOrdersService
         }
         if ($multiErpOrderIds) {
             $multiErpOrderIds = explode(',', $multiErpOrderIds);
-            $idIn = array_merge(OutboundOrder::withTrashed()->where('user_id', Auth::id()) /** @psalm-suppress UndefinedClass */
+            /** @psalm-suppress UndefinedClass */
+            $idIn = array_merge(OutboundOrder::withTrashed()->where('user_id', Auth::id())
                 ->orWhereIn('erp_order_id', $multiErpOrderIds)
                 ->pluck('id')->toArray(), $idIn);
             $useIdIn = true;
@@ -144,8 +147,9 @@ class OutboundOrdersService
         }
         if ($queryRefNo) {
             $queryRefNos = explode(",", $queryRefNo);
+            /** @psalm-suppress UndefinedClass */
             $idIn = array_merge(
-                OutboundOrder::withTrashed()->where('user_id', Auth::id()) /** @psalm-suppress UndefinedClass */
+                OutboundOrder::withTrashed()->where('user_id', Auth::id())
                     ->whereIn('ref_no', $queryRefNos)
                     ->orWhereIn('reference_1', $queryRefNos)
                     ->orWhereIn('reference_2', $queryRefNos)
@@ -159,11 +163,11 @@ class OutboundOrdersService
         }
         if ($queryContactName) {
             $useIdIn = true;
-
-            $idIn = array_merge(OutboundOrder::withTrashed()->where('user_id', Auth::id())  /** @psalm-suppress UndefinedClass */
+            /** @psalm-suppress UndefinedClass */
+            $idIn = array_merge(OutboundOrder::withTrashed()->where('user_id', Auth::id())
                 ->whereHas('shipTo', function ($query) use ($queryContactName) {
-                $query->where('contact_name', $queryContactName);
-            })->pluck('id')->toArray(), $idIn);
+                    $query->where('contact_name', $queryContactName);
+                })->pluck('id')->toArray(), $idIn);
             $removeTime = true;
         }
 
@@ -254,9 +258,10 @@ class OutboundOrdersService
         if ($orderId === null && $erpOrderId === null) {
             throw new ApiV3Exception('订单ID或者ERP订单ID必须传一个');
         }
+        /** @psalm-suppress UndefinedClass */
         $order = OutboundOrder::query()
             ->withoutGlobalScope(OutboundOrderTypeScope::class)
-            ->where('user_id', Auth::id()); /** @psalm-suppress UndefinedClass */
+            ->where('user_id', Auth::id());
         if ($erpOrderId) {
             $order = $order->where('erp_order_id', $erpOrderId)
                 ->where('erp_name', User::ERP_DIANXIAOMI);
@@ -326,7 +331,8 @@ class OutboundOrdersService
             $addressData = $requestParams['consigneeAddress'];
             $items = $requestParams['items'];
             /** @var User $user */
-            $user = Auth::user(); /** @psalm-suppress UndefinedClass */
+            /** @psalm-suppress UndefinedClass */
+            $user = Auth::user();
             $orderData = [
                 'ref_no' => $requestParams['refNo'],
                 'shop_name' => $requestParams['shopName'],
@@ -517,7 +523,8 @@ class OutboundOrdersService
      */
     public function updateTracking($trackingNo, $params)
     {
-        $order = OutboundOrder::where('user_id', Auth::id())  /** @psalm-suppress UndefinedClass */
+        /** @psalm-suppress UndefinedClass */
+        $order = OutboundOrder::where('user_id', Auth::id())
             ->where(function ($query) use ($trackingNo) {
                 $query->where('tracking_no', $trackingNo)
                     ->orWhereHas('boxes', function ($boxQuery) use ($trackingNo) {
