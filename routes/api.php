@@ -151,7 +151,6 @@ Route::group(['namespace' => 'App\Http\Controllers\Api\V2', 'prefix' => 'v2'], f
         Route::post('outbound-orders', ['as' => 'api.v2.outboundOrders.store', 'uses' => 'OutboundOrdersController@store']);
         Route::post('outbound-direct-orders', ['as' => 'api.v2.outboundDirectOrders.store', 'uses' => 'OutboundOrdersController@dierctOrder']);
         Route::post('bulk-outbound-orders', ['as' => 'api.v2.bulk-OutboundOrders.store', 'uses' => 'BulkOutboundOrdersController@store']);
-        Route::post('bulk-outbound-orders/update-tracking', ['as' => 'api.v2.bulk-OutboundOrders.updateTracking', 'uses' => 'BulkOutboundOrdersController@updateTracking']);
 
         Route::post('bulk-outbound-orders/customer-label', ['as' => 'api.v2.bulk-OutboundOrders.storeCustomerLabel', 'uses' => 'BulkOutboundOrdersController@storeCustomerLabel']);
         Route::post('bulk-outbound-orders/bill-to-third', ['as' => 'api.v2.bulk-OutboundOrders.storeBillToThird', 'uses' => 'BulkOutboundOrdersController@storeBillToThird']);

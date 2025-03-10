@@ -29,6 +29,10 @@ class OutboundOrderDeliveriesController extends Controller
     {
         $order = $request->input('order');
 
+        if ($order->isNotTransfer()) {
+            throw new LogicException("当前订单为 {$order->order_type}， 不支持该操作");
+        }
+
         $trackings = $request->input('tracking_numbers');
 
         $trackingList = explode(PHP_EOL, $trackings);

@@ -34,10 +34,9 @@ class BulkOrderCustomerLabelManager extends BulkOutboundOrderManager
 
         // 计费需要计算的额外参数
         $extraParam = [
-            'order_type' => $this->chargeable->order_type,
+            'order_weight' => $weight,
             'tray_count' => $trayCount,
             'packing_material_charge' => $packingMaterialCharge,
-            'weight' => $weight,
             'chargeable_id' => $this->chargeable->id,
             'chargeable_class' => get_class($this->chargeable),
         ];
