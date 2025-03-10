@@ -3,7 +3,10 @@
 namespace App\Console\Commands\Manuals\Empty;
 
 use App\Commodity;
+use App\CommodityDiscard;
 use App\InventoryLog;
+use App\Models\WarehouseStorageCommodityBacklog;
+use App\Models\WarehouseStorageTask;
 use App\OutboundOrder;
 use App\Providers\AppServiceProvider;
 use App\ReturnPlanEntryError;
@@ -191,6 +194,8 @@ class EmptyCommodityStorage extends Command
                     if (count($commodities) > 0) {
                         $this->line('==> ' . $userId . ' Found commodities ' . '[' . $warehouseId . '] ' . count($commodities) . '...');
                     }
+                    //待办任务处理
+                    $this->backlogAndTask($save, $warehouseId, $commodities);
                     //清非转运库存
                     foreach ($commodities as $commodity) {
                         $commodityId = $commodity->id;
@@ -316,5 +321,66 @@ class EmptyCommodityStorage extends Command
         $log->setMeta([]);
         $log->saveLog();
         return true;
+    }
+
+    /**
+     * 批量处理多个商品的库存锁定任务
+     * @param int $save
+     * @param int $warehouseId
+     * @param $commodity
+     * @return void
+     */
+    public function backlogAndTask(int $save, int $warehouseId, $commodity): void
+    {
+        $commodityIds = $commodity->pluck("id")->toArray();
+        //查找用户是否有存在未完成的backlogs任务
+        $backlogs = WarehouseStorageCommodityBacklog::query()
+            ->where('warehouse_id', $warehouseId)
+            ->where("commodity_id", $commodityIds)
+            ->where('status', WarehouseStorageCommodityBacklog::STATUS_DRAFT)
+            ->get();
+        if (count($backlogs) > 0) {
+            $this->line($commodityIds . '[' . $warehouseId . ']' . ' find backlogs status=draft ' . count($backlogs) . '...');
+        }
+        //弃置是没有task任务的，其它任务都可以通过task任务去取消掉
+        //出库单也没有task任务，且出库单会在上面直接处理和删除掉
+        $draftSources = [
+            WarehouseStorageCommodityBacklog::SOURCE_ORDER,//订单出库
+            WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,//大宗非转运订单
+            WarehouseStorageCommodityBacklog::SOURCE_COMMODITY_DISCARD, //弃置
+        ];
+        /**
+         * @var WarehouseStorageCommodityBacklog $backInfo
+         */
+        foreach ($backlogs as $backInfo) {
+            if (!in_array($backInfo->source, $draftSources)) {
+                $task = WarehouseStorageTask::query()
+                    ->where("id", $backInfo->source_id)
+                    ->where("status", WarehouseStorageTask::STATUS_DRAFT)
+                    ->first();
+                if ($task) {
+                    if ($save !== 0) {
+                        $task->cancel();
+                        $this->line('==> cancel  WarehouseStorageCommodityBacklog=id ' . $backInfo->id . '|source:' . $backInfo->source . ' and task cancel...');
+                    } else {
+                        $this->line('Found WarehouseStorageCommodityBacklog=id ' . $backInfo->id . '|source:' . $backInfo->source . ' task status is draft...');
+                    }
+                }
+            } elseif ($backInfo->source == WarehouseStorageCommodityBacklog::SOURCE_COMMODITY_DISCARD) {
+                //弃置任务取消
+                $commodityDiscard = CommodityDiscard::query()
+                    ->where('id', $backInfo->source_id)
+                    ->where("status", CommodityDiscard::STATE_DRAFT)
+                    ->first();
+                if ($commodityDiscard) {
+                    if ($save !== 0) {
+                        $commodityDiscard->cancel();
+                        $this->line('==> cancel  WarehouseStorageCommodityBacklog=id ' . $backInfo->id . '|source:' . $backInfo->source . ' and CommodityDiscard cancel...');
+                    } else {
+                        $this->line('Found WarehouseStorageCommodityBacklog=id ' . $backInfo->id . '|source:' . $backInfo->source . ' CommodityDiscard status is draft...');
+                    }
+                }
+            }
+        }
     }
 }
