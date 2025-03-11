@@ -2,6 +2,7 @@
 
 namespace Http\Controllers\Traits;
 
+use App\PackingMaterial;
 use Tests\Unit\UnitTestCase;
 
 class PackingMaterialControllerTest extends UnitTestCase
@@ -27,5 +28,28 @@ class PackingMaterialControllerTest extends UnitTestCase
         $this->get(route($baseUrl, [
             'packing_material' => 1
         ]))->assertOk();
+    }
+
+    public function testDestroy()
+    {
+        $url = 'admin.packing-materials.destroy';
+
+        $response = $this->adminSignIn()->delete(route($url, [
+            'packing_material' => 'asd'
+        ]));
+        $response->assertStatus(400);
+        $response->assertJson(['message' => 'id 必须是个整数']);
+
+        $response = $this->adminSignIn()->delete(route($url, [
+            'packing_material' => -123
+        ]));
+        $response->assertStatus(400);
+        $response->assertJson(['message' => 'id 参数不合法。']);
+
+        $package = factory(PackingMaterial::class)->create();
+        $response = $this->adminSignIn()->delete(route($url, [
+            'packing_material' => $package->id
+        ]));
+        $response->assertOk();
     }
 }

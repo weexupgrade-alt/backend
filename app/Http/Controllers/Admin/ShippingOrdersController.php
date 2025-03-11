@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Requests\Admin\ShippingOrdersController\EditOrderManuallyRequest;
+use App\Http\Requests\Admin\ShippingOrdersController\UpdateOrderManuallyRequest;
 use App\Jobs\Temu\OrderShippingInfoPush;
 use App\OutboundOrder;
 use App\ReturnOrder;
@@ -23,15 +24,8 @@ class ShippingOrdersController extends BaseController
         return $this->response($order);
     }
 
-    public function updateOrderManually(Request $request, $id)
+    public function updateOrderManually(UpdateOrderManuallyRequest $request, $id)
     {
-        if ($request->input('updateType') == 'tracking') {
-            // 验证下tacking_number参数
-            $request->validate(
-                GeneralParameterValidationParams::$validateTrackingNumber['rule'],
-                GeneralParameterValidationParams::$validateTrackingNumber['message'],
-            );
-        }
         $orderType = $request->input('orderType');
         $order = $this->findOrderByIdAndType($id, $orderType);
 
