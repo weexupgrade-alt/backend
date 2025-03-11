@@ -85,8 +85,8 @@ class MigrateBoxDataToOrderCommand extends Command
             ->whereIn('o.order_type', ['customer_label', 'bill_to_third'])
             ->whereNull('b.deleted_at')
             ->groupBy('o.id')
-            ->havingRaw('count(b.id) = 1') // 确保只有一个箱子
-            ->chunkById(1000, function ($orders) use (&$totalProcessed) {
+            ->orderBy('o.id')
+            ->chunk(5000, function ($orders) use (&$totalProcessed) {
                 $this->migrateSingleBoxData($orders->pluck('id')->toArray());
                 $totalProcessed += count($orders);
                 $this->infoAndLog("已处理 {$totalProcessed} 个单箱三方订单");
@@ -134,7 +134,7 @@ class MigrateBoxDataToOrderCommand extends Command
 
             // 准备批量更新数据
             $updateData = [];
-            
+
             // 预处理所有订单的更新数据
             foreach ($boxesByOrderId as $orderId => $box) {
                 if (!$box) {
@@ -145,7 +145,7 @@ class MigrateBoxDataToOrderCommand extends Command
                 $orderMeta = $orderMetaMap[$orderId] ?? [];
                 $boxMeta = json_decode($box->meta ?? '{}', true);
                 $metaValue = null;
-                
+
                 if (is_array($boxMeta)) {
                     $mergedMeta = array_merge($orderMeta, $boxMeta);
                     // 记录原箱子ID，方便后续追踪
@@ -156,7 +156,7 @@ class MigrateBoxDataToOrderCommand extends Command
                 // 为这个订单创建更新数据
                 $updateData[] = [
                     'id' => $orderId,
-                    'package_id' => $box->packing_material_id,
+                    'package_id' => $box->packing_material_id ?? 0, // 设置默认值为0，避免null值违反非空约束
                     'weight' => $box->weight,
                     'tracking_no' => $box->tracking_no,
                     'label_image_url' => $box->label_image_url,
@@ -188,7 +188,7 @@ class MigrateBoxDataToOrderCommand extends Command
 
         // 生成临时表名称
         $tempTable = "temp_" . uniqid();
-        
+
         try {
             // 获取字段列表（除主键外）
             $firstRow = reset($values);
@@ -196,39 +196,39 @@ class MigrateBoxDataToOrderCommand extends Command
             $fields = array_filter($fields, function($field) use ($index) {
                 return $field !== $index;
             });
-            
+
             // 将数据插入临时表以用于批量更新
             // 创建临时表
             $createTempTableSql = "CREATE TEMPORARY TABLE {$tempTable} AS SELECT ";
             $createTempTableSql .= implode(", ", array_merge([$index], $fields));
             $createTempTableSql .= " FROM {$table} WHERE 1=0";
-            
+
             DB::statement($createTempTableSql);
-            
+
             // 将数据批量插入临时表
             DB::table($tempTable)->insert($values);
-            
+
             // 构建批量更新SQL，从临时表更新到目标表
             $updateSql = "UPDATE {$table} SET ";
             $setStatements = [];
-            
+
             foreach ($fields as $field) {
                 $setStatements[] = "{$field} = temp.{$field}";
             }
-            
+
             $updateSql .= implode(", ", $setStatements);
             $updateSql .= " FROM {$tempTable} as temp WHERE {$table}.{$index} = temp.{$index}";
-            
+
             // 执行更新
             $affected = DB::statement($updateSql);
-            
+
             // 删除临时表
             DB::statement("DROP TABLE IF EXISTS {$tempTable}");
-            
+
             return $affected;
         } catch (\Exception $e) {
-            // 确保临时表被删除
-            DB::statement("DROP TABLE IF EXISTS {$tempTable}");
+            // 不要尝试删除临时表，让外层事务处理回滚所有操作
+            // 记录错误信息
             $this->infoAndLog('批量更新失败: ' . $e->getMessage());
             throw $e;
         }
@@ -319,7 +319,7 @@ class MigrateBoxDataToOrderCommand extends Command
                     // 添加到更新数据
                     $updateData[] = [
                         'id' => $orderId,
-                        'package_id' => $firstBox->packing_material_id,
+                        'package_id' => $firstBox->packing_material_id ?? 0, // 设置默认值为0，避免null值违反非空约束
                         'weight' => $totalWeight,
                         'tracking_no' => $firstBox->tracking_no,
                         'label_image_url' => $firstBox->label_image_url,
