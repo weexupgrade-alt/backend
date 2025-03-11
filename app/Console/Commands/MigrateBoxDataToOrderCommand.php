@@ -77,20 +77,87 @@ class MigrateBoxDataToOrderCommand extends Command
         $this->infoAndLog('开始迁移单箱三方订单数据...');
         $totalProcessed = 0;
 
-        // 分批获取单箱三方订单ID（排除多箱订单）
-        DB::table('outbound_orders as o')
-            ->select('o.id')
-            ->join('outbound_order_boxes as b', 'o.id', '=', 'b.order_id')
-            ->whereNotIn('o.id', $multiBoxOrderIds)
-            ->whereIn('o.order_type', ['customer_label', 'bill_to_third'])
-            ->whereNull('b.deleted_at')
-            ->groupBy('o.id')
-            ->orderBy('o.id')
-            ->chunk(5000, function ($orders) use (&$totalProcessed) {
-                $this->migrateSingleBoxData($orders->pluck('id')->toArray());
-                $totalProcessed += count($orders);
+
+        // 创建临时表存储多箱订单ID
+        $tempTable = 'temp_multi_box_orders_' . uniqid();
+        DB::statement("CREATE TEMPORARY TABLE {$tempTable} (order_id BIGINT PRIMARY KEY)");
+
+        // 分批插入数据到临时表
+        foreach (array_chunk($multiBoxOrderIds, 1000) as $chunk) {
+            $insertData = array_map(function($id) {
+                return ['order_id' => $id];
+            }, $chunk);
+            DB::table($tempTable)->insert($insertData);
+        }
+
+        $this->infoAndLog('已创建临时表存储 ' . count($multiBoxOrderIds) . ' 个多箱订单ID');
+
+        // 使用高效的JOIN查询代替whereNotIn，并分批处理单箱订单
+        $query = "SELECT o.id FROM outbound_orders o
+                  JOIN outbound_order_boxes b ON o.id = b.order_id
+                  LEFT JOIN {$tempTable} t ON o.id = t.order_id
+                  WHERE t.order_id IS NULL
+                  AND o.order_type IN ('customer_label', 'bill_to_third')
+                  AND b.deleted_at IS NULL
+                  GROUP BY o.id
+                  HAVING COUNT(b.id) = 1
+                  ORDER BY o.id";
+
+        // 在事务中使用游标
+        DB::beginTransaction();
+
+        try {
+            // 声明游标必须在事务块内
+            DB::statement("DECLARE single_box_cursor CURSOR FOR {$query}");
+
+            $batchSize = 1000;
+            $processing = true;
+
+            while ($processing) {
+                // 获取下一批数据
+                $result = DB::select("FETCH {$batchSize} FROM single_box_cursor");
+
+                if (empty($result)) {
+                    $processing = false;
+                    continue;
+                }
+
+                // 提取ID并处理
+                $batchIds = array_column($result, 'id');
+                $this->migrateSingleBoxData($batchIds);
+
+                $totalProcessed += count($batchIds);
                 $this->infoAndLog("已处理 {$totalProcessed} 个单箱三方订单");
-            });
+            }
+
+            // 关闭游标
+            DB::statement("CLOSE single_box_cursor");
+
+            // 提交事务
+            DB::commit();
+        } catch (\Exception $e) {
+            // 回滚事务
+            DB::rollBack();
+
+            // 记录错误
+            $this->infoAndLog("处理单箱三方订单出错: " . $e->getMessage());
+
+            // 如果有临时表，删除它
+            if (!empty($multiBoxOrderIds)) {
+                DB::statement("DROP TABLE IF EXISTS {$tempTable}");
+            }
+
+            throw $e;
+        }
+
+        // 如果有临时表，删除掉
+        if (!empty($multiBoxOrderIds)) {
+            try {
+                DB::statement("DROP TABLE IF EXISTS {$tempTable}");
+            } catch (\Exception $e) {
+                $this->infoAndLog("删除临时表失败: " . $e->getMessage());
+            }
+        }
 
         $this->infoAndLog("单箱三方订单处理完成，总共处理: {$totalProcessed} 个订单");
     }
@@ -157,7 +224,9 @@ class MigrateBoxDataToOrderCommand extends Command
                 $updateData[] = [
                     'id' => $orderId,
                     'package_id' => $box->packing_material_id ?? 0, // 设置默认值为0，避免null值违反非空约束
-                    'weight' => $box->weight,
+                    'weight' => $box->weight !== null && is_numeric($box->weight)
+                              ? min((float)$box->weight, 999999.99) // 限制最大值为999999.99 (NUMERIC(8,2)的上限)
+                              : 0, // 非数字或null则置为0
                     'tracking_no' => $box->tracking_no,
                     'label_image_url' => $box->label_image_url,
                     'package_type' => $box->package_type,
