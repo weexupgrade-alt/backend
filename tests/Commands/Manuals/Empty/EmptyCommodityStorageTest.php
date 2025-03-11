@@ -1,45 +1,35 @@
 <?php
 
-namespace Tests\Commands\Manuals;
+namespace Tests\Commands\Manuals\Empty;
 
 use App\Commodity;
 use App\CommodityDiscard;
-use App\CommodityWarehouse;
-use App\Console\Commands\BulkScatterImportCommand;
 use App\Console\Commands\Manuals\Empty\EmptyCommodityStorage;
+use App\InventoryLog;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
+use App\Models\WarehouseStorageTaskLog;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\User;
 use App\Warehouse;
-use App\WarehouseInventoryLog;
 use App\WarehouseStorage;
 use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
+use App\WarehouseStorageHistory;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
-use Illuminate\Foundation\Testing\WithFaker;
-use Mockery\Mock;
-use Symfony\Component\Console\Input\InputInterface;
-use Symfony\Component\Console\Output\ConsoleOutput;
-use Symfony\Component\Console\Output\OutputInterface;
+use Symfony\Component\Console\Tester\CommandTester;
 use Tests\FeatureTestCase;
-use Illuminate\Console\OutputStyle;
-use Symfony\Component\Console\Input\ArrayInput;
 
 class EmptyCommodityStorageTest extends FeatureTestCase
 {
     use DatabaseTransactions;
-    use WithFaker;
 
     public function setUp(): void
     {
         parent::setUp();
         $this->seed(TestingSeeder::class);
         $this->mockUserPanel([]);
-        $user = User::query()->first();
-        $this->user = $user;
     }
 
     /**
@@ -51,7 +41,7 @@ class EmptyCommodityStorageTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => 80000,
         ]);
-        // 大宗储位表
+        // 储位表
         $storage = factory(WarehouseStorage::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
@@ -61,15 +51,21 @@ class EmptyCommodityStorageTest extends FeatureTestCase
             'is_transport' => false,
         ]);
 
-        // 大宗箱子表
+        // 箱子表
         $box = factory(WarehouseStorageBox::class)->create([
             'container_id' => $storage->id,
         ]);
+        factory(WarehouseStorageHistory::class)->create([
+            'user_id' => 80000,
+            'type' => WarehouseStorage::TYPE_BOX,
+            'source' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
+            'container_id' => $storage->id,
+        ]);
 
-        // 大宗箱子物品表
+        // 箱子物品表
         factory(WarehouseStorageBoxCommodity::class)->create([
             'commodity_id' => $commodity->id,
-            'mounted_count' => 40,
+            'mounted_count' => 50,
             'storage_area' => Warehouse::AREA_RACK,
             'warehouse_id' => 1,
             'source' => WarehouseStorage::SOURCE_WAREHOUSE_ENTRY,
@@ -79,59 +75,66 @@ class EmptyCommodityStorageTest extends FeatureTestCase
         //弃置
         $commodityDiscard = factory(CommodityDiscard::class)->create([
             'state' => 0,
-            'commodity_id'=>$commodity->id,
+            'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
-            'user_id'=>$commodity->user_id,
+            'user_id' => $commodity->user_id,
             'count' => 10,
         ]);
-        factory(WarehouseStorageCommodityBacklog::class)->create([
+        $commodityDiscardLog = factory(WarehouseStorageCommodityBacklog::class)->create([
             'warehouse_id' => 1,
             'commodity_id' => $commodity->id,
             'count' => 10,
             'warehouses_storages_id' => $storage->id,
             'status' => WarehouseStorageCommodityBacklog::STATUS_DRAFT,
             'source' => WarehouseStorageCommodityBacklog::SOURCE_COMMODITY_DISCARD,
-            'source_id'=>$commodityDiscard->id
+            'source_id' => $commodityDiscard->id
         ]);
 
 
         //零星下架
-        $task = factory(WarehouseStorageTask::class)->create([
+        $scatteredPutAwayTask = factory(WarehouseStorageTask::class)->create([
             'warehouse_id' => 1,
             'commodity_id' => $commodity->id,
             'count' => 10,
             'status' => WarehouseStorageCommodityBacklog::STATUS_DRAFT,
             'source_type' => WarehouseStorageTask::SOURCE_SCATTERED_PUT_AWAY,
         ]);
-        factory(WarehouseStorageCommodityBacklog::class)->create([
+        $scatteredPutAwayLog = factory(WarehouseStorageCommodityBacklog::class)->create([
             'warehouse_id' => 1,
             'commodity_id' => $commodity->id,
             'count' => 10,
             'warehouses_storages_id' => $storage->id,
             'status' => WarehouseStorageCommodityBacklog::STATUS_DRAFT,
             'source' => WarehouseStorageTask::SOURCE_SCATTERED_PUT_AWAY,
-            'source_id'=>$task->id
+            'source_id' => $scatteredPutAwayTask->id
         ]);
 
         //跨区转移
-        $task = factory(WarehouseStorageTask::class)->create([
+        $crossAreaTransferTask = factory(WarehouseStorageTask::class)->create([
             'warehouse_id' => 1,
             'commodity_id' => $commodity->id,
             'count' => 10,
             'status' => WarehouseStorageCommodityBacklog::STATUS_DRAFT,
             'source_type' => WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER,
         ]);
-        factory(WarehouseStorageCommodityBacklog::class)->create([
+        $crossAreaTransferLog = factory(WarehouseStorageCommodityBacklog::class)->create([
             'warehouse_id' => 1,
             'commodity_id' => $commodity->id,
             'count' => 10,
             'warehouses_storages_id' => $storage->id,
             'status' => WarehouseStorageCommodityBacklog::STATUS_DRAFT,
             'source' => WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER,
+            'source_id' => $crossAreaTransferTask->id
+        ]);
+        factory(WarehouseStorageTaskLog::class)->create([
+            'task_id' => $crossAreaTransferTask->id,
+            'meta' => [
+                'from_container_id' => $storage->id,
+            ],
         ]);
 
         //同区转移只生成 task
-        factory(WarehouseStorageTask::class)->create([
+        $commodityTransferTask = factory(WarehouseStorageTask::class)->create([
             'warehouse_id' => 1,
             'commodity_id' => $commodity->id,
             'count' => 10,
@@ -139,44 +142,73 @@ class EmptyCommodityStorageTest extends FeatureTestCase
             'source_type' => WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER,
         ]);
 
-        $artisan = new EmptyCommodityStorage();
-        $this->setCommandOutput($artisan);
-        $this->setCommandInput($artisan,0);
-        $artisan->setLaravel(app());
-        $artisan->run(new ArrayInput(['--save' => 0]), new ConsoleOutput());
-    }
-
-    /**
-     * 设置命令的output属性
-     *
-     * @param EmptyCommodityStorage $command
-     * @return void
-     */
-    private function setCommandOutput(EmptyCommodityStorage $command): void
-    {
-        $reflector = new \ReflectionClass($command);
-        $property = $reflector->getProperty('output');
-        $property->setAccessible(true);
-
-        // 创建一个新的 OutputStyle 实例
-        $output = new OutputStyle(
-            new ArrayInput([]),
-            new ConsoleOutput()
-        );
-
-        $property->setValue($command, $output);
-    }
-
-    private function setCommandInput(EmptyCommodityStorage $command,$save=0): void
-    {
-        $reflector = new \ReflectionClass($command);
-        $inputProperty = $reflector->getProperty('input');
-        $inputProperty->setAccessible(true);
-
-        $input = new ArrayInput([
-            '--save' => $save, // 设置选项值
+        //出库单
+        $orderLogs = factory(WarehouseStorageCommodityBacklog::class)->create([
+            'warehouse_id' => 1,
+            'commodity_id' => $commodity->id,
+            'count' => 10,
+            'warehouses_storages_id' => $storage->id,
+            'status' => WarehouseStorageCommodityBacklog::STATUS_DRAFT,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_ORDER,
         ]);
 
-        $inputProperty->setValue($command, $input);
+        $artisan = new EmptyCommodityStorage();
+        $artisan->userIds = [80000];
+        $artisan->setLaravel(app()); // 设置 Laravel 应用实例
+
+        // 使用 CommandTester 测试命令
+        $tester = new CommandTester($artisan);
+        $tester->execute(['--save' => 1]);
+
+        $commodityDiscard->refresh();
+        $commodityDiscardLog->refresh();
+        //弃置已被取消
+        $this->assertEquals($commodityDiscard->state, CommodityDiscard::STATE_DELETED);
+        $this->assertEquals($commodityDiscardLog->status, WarehouseStorageCommodityBacklog::STATUS_CANCEL);
+
+        //零星已被取消
+        $scatteredPutAwayTask->refresh();
+        $scatteredPutAwayLog->refresh();
+        $this->assertEquals($scatteredPutAwayTask->status, WarehouseStorageTask::STATUS_CANCELED);
+        $this->assertEquals($scatteredPutAwayLog->status, WarehouseStorageCommodityBacklog::STATUS_CANCEL);
+
+        //跨区转移已被取消
+        $crossAreaTransferTask->refresh();
+        $crossAreaTransferLog->refresh();
+        $this->assertEquals($crossAreaTransferTask->status, WarehouseStorageTask::STATUS_CANCELED);
+        $this->assertEquals($crossAreaTransferLog->status, WarehouseStorageCommodityBacklog::STATUS_CANCEL);
+
+        //同区转移已被取消
+        $commodityTransferTask->refresh();
+        $this->assertEquals($commodityTransferTask->status, WarehouseStorageTask::STATUS_CANCELED);
+
+        //出库单锁定下架任务不会被取消
+        $orderLogs->refresh();
+        $this->assertEquals($orderLogs->status, WarehouseStorageCommodityBacklog::STATUS_DRAFT);
+
+        // 构造有货订单
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'stock_sufficiency' => true,
+        ]);
+        $order->changeState(OutboundOrder::STATE_SORTED);
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order->id,
+            'commodity_id' => $commodity->id,
+            'count' => 2,
+        ]);
+        $orderLogs->source_id = $order->id;
+        $orderLogs->save();
+
+        //执行脚本，出库单要被删除掉，锁定任务要取消掉
+        $tester->execute(['--save' => 1]);
+
+        $order->refresh();
+        $orderLogs->refresh();
+        //订单已被删除
+        $this->assertNotNull($order->deleted_at);
+        //锁定任务已被取消
+        $this->assertEquals($orderLogs->status, WarehouseStorageCommodityBacklog::STATUS_CANCEL);
     }
 }

@@ -35,7 +35,11 @@ class EmptyCommodityStorage extends Command
      */
     protected $description = '清空产品所有库存';
 
-    protected $userIds = [];
+    /**
+     * 方便单元测试,无其它用处
+     * @var array
+     */
+    public array $userIds = [];
 
     /**
      * Create a new command instance.
@@ -55,10 +59,11 @@ class EmptyCommodityStorage extends Command
     public function handle()
     {
         $userIds = [];
-        if (!empty($this->userIds)){
+        $warehouseIds = [];
+        //$this->userIds方便单元测试,无其它用处
+        if (!empty($this->userIds)) {
             $userIds = $this->userIds;
         }
-        $warehouseIds = [];
         $save = intval($this->option('save'));
 
         try {
@@ -366,7 +371,7 @@ class EmptyCommodityStorage extends Command
                     ->first();
                 if ($task) {
                     if ($save !== 0) {
-                        $task->cancel();
+                        $task->runEvent('cancel');
                         $this->line('==> cancel  WarehouseStorageCommodityBacklog.id:' . $backInfo->id . '|source:' . $backInfo->source . '|commodity_id:' . $backInfo->commodity_id . ' and task cancel...');
                     } else {
                         $this->line('Found WarehouseStorageCommodityBacklog.id:' . $backInfo->id . '|source:' . $backInfo->source . '|commodity_id:' . $backInfo->commodity_id . ' task status is draft...');
@@ -376,7 +381,7 @@ class EmptyCommodityStorage extends Command
                 //弃置任务取消
                 $commodityDiscard = CommodityDiscard::query()
                     ->where('id', $backInfo->source_id)
-                    ->where("status", CommodityDiscard::STATE_DRAFT)
+                    ->where("state", CommodityDiscard::STATE_DRAFT)
                     ->first();
                 if ($commodityDiscard) {
                     if ($save !== 0) {
@@ -406,7 +411,7 @@ class EmptyCommodityStorage extends Command
          */
         foreach ($commodityTransferTasks as $task) {
             if ($save !== 0) {
-                $task->cancel();
+                $task->runEvent('cancel');
                 $this->line('==> cancel  tasks.id:' . $task->id . '|source:' . $task->source_type . '|commodity_id:' . $task->commodity_id . ' and task cancel...');
             } else {
                 $this->line('Found tasks.id:' . $task->id . '|source:' . $task->source_type . '|commodity_id:' . $task->commodity_id . ' task status is draft...');
