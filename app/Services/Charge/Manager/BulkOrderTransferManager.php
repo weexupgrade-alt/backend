@@ -59,6 +59,7 @@ class BulkOrderTransferManager extends BulkOutboundOrderManager
         $changesCount = 0;
         $packingMaterialCharge = 0;
         $baseShippingCharge = 0;
+        $itemsCount = 0;
 
         $shippingChannelKey = $this->chargeable->shipping_channel_key;
         $isCustomChannel = $this->chargeable->isCustomChannel();
@@ -68,21 +69,20 @@ class BulkOrderTransferManager extends BulkOutboundOrderManager
 
         $channel = $this->chargeable->getShippingChannel();
 
+        foreach ($this->chargeable->items as $item) {
+            if ($item->newBarcodes) {
+                foreach ($item->newBarcodes as $newBarcode) {
+                    $changesCount += $newBarcode->count;
+                }
+            }
+            $itemsCount++;
+        }
         foreach ($this->chargeable->boxes as $box) {
             if ($box->packingMaterial) {
                 $packingMaterialCharge += $box->packingMaterial->charge;
             }
             $baseShippingCharge += $box->base_shipping_charge;
 
-            $itemsCount = 0;
-            foreach ($box->items as $item) {
-                if ($item->newBarcodes) {
-                    foreach ($item->newBarcodes as $newBarcode) {
-                        $changesCount += $newBarcode->count;
-                    }
-                }
-                $itemsCount++;
-            }
             if (!$channel) {
                 continue;
             }

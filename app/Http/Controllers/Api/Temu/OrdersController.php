@@ -168,14 +168,18 @@ class OrdersController extends TemuController
                     // 包裹详情，订单发运后即状态为 50 必填，平台面单可不填
                     $outboundOrder = $orderList->outboundOrder;
                     $res['result']['packageList'] = [
-                        'carrierName' => data_get(config('temu.carrier_map'), $outboundOrder->shipping_channel_key, ''),
-                        'trackingNumber' => $outboundOrder->tracking_no,
-                        'deliveryTime' => $orderList->updated_at->timestamp,
-                        'orderList' => [
-                            'orderSn' => TemuTools::getSplitOrderListWithKey($orderList->split_order_list, 'orderSn'),
-                            'cwSkuCode' => TemuTools::getSplitOrderListWithKey($orderList->split_order_list, 'cwSkuCode'),
-                            'qty' => TemuTools::getSplitOrderListWithKey($orderList->split_order_list, 'qty'),
-                        ],
+                        [
+                            'carrierName' => data_get(config('temu.carrier_map'), $outboundOrder->shipping_channel_key, ''),
+                            'trackingNumber' => $outboundOrder->tracking_no,
+                            'deliveryTime' => $orderList->updated_at->timestamp,
+                            'orderList' => [
+                                [
+                                'orderSn' => TemuTools::getSplitOrderListWithKey($orderList->split_order_list, 'orderSn'),
+                                'cwSkuCode' => TemuTools::getSplitOrderListWithKey($orderList->split_order_list, 'cwSkuCode'),
+                                'qty' => (int)TemuTools::getSplitOrderListWithKey($orderList->split_order_list, 'qty'),
+                                ]
+                            ],
+                        ]
                     ];
                 }
                 if ($temuQueryBatchOrder->state == TemuQueryBatchOrder::STATE_CANCELLED) {

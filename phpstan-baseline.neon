@@ -121,11 +121,6 @@ parameters:
 			path: app/Console/Commands/Manuals/Empty/EmptyCommodityStorage.php
 
 		-
-			message: "#^Strict comparison using \\=\\=\\= between array\\|bool\\|string\\|null and 1 will always evaluate to false\\.$#"
-			count: 2
-			path: app/Console/Commands/Manuals/Empty/EmptyCommodityStorage.php
-
-		-
 			message: "#^Ternary operator condition is always false\\.$#"
 			count: 1
 			path: app/Console/Commands/Manuals/Empty/EmptyCommodityStorage.php

@@ -68,6 +68,7 @@ use Psr\Container\NotFoundExceptionInterface;
  * @property string|null $shipping_channel_key
  * @property string|null $warehouse_code
  * @property int|null $third_part_order_id
+ * @property bool|null $delivery_expired
  * @package App
  * @property string $orderId
  * @property string|null $tracking_no

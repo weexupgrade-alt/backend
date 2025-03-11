@@ -9,6 +9,7 @@ use Exception;
 use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Str;
 use OSS\Credentials\StaticCredentialsProvider;
 use OSS\OssClient;
@@ -844,5 +845,129 @@ class Helper
         }
 
         return round($volume / $volumeWeightParameter, 2) * 1000;
+    }
+
+    /**
+     * 记录artisan命令日志
+     * @throws Exception
+     */
+    public static function artisanCommandLog(string $command, string $startTime)
+    {
+        $threshold = 500;
+        try {
+            Redis::connection()->ping();
+            if (!$startTime) {
+                $startTime = microtime(true); // 防止未取到起始时间，兜底...
+                //处理
+            }
+            $executionTime = microtime(true) - $startTime;
+            // 使用 Redis 哈希存储统计数据，键名为 artisan_stats:{command}
+            $statsKey = "artisan_stats:{$command}";
+            Redis::hincrby($statsKey, 'count', 1);
+            Redis::hincrbyfloat($statsKey, 'total_time', $executionTime);
+
+            // 如果本批次的开始时间不存在，则记录当前时间为批次开始时间
+            if (!Redis::hexists($statsKey, 'batch_start_time')) {
+                Redis::hset($statsKey, 'batch_start_time', microtime(true));
+            }
+            // 每次都更新批次结束时间为当前时间
+            Redis::hset($statsKey, 'batch_end_time', microtime(true));
+
+            // 更新最小时长和最大时长
+            $currentMin = Redis::hget($statsKey, 'min_time');
+            $currentMax = Redis::hget($statsKey, 'max_time');
+            if ($currentMin === false || $executionTime < (float)$currentMin) {
+                Redis::hset($statsKey, 'min_time', $executionTime);
+            }
+            if ($currentMax === false || $executionTime > (float)$currentMax) {
+                Redis::hset($statsKey, 'max_time', $executionTime);
+            }
+
+            // 获取总共 count 次命令执行的累计次数
+            $count = 0;
+            $statsKeys = Redis::keys("artisan_stats:*");
+            foreach ($statsKeys as $key) {
+                $stats = Redis::hgetall($key);
+                $cmdCount = isset($stats['count']) ? (int)$stats['count'] : 0;
+                $count += $cmdCount;
+            }
+            // 累计执行次数达到预设阈值时，聚合所有命令的统计数据并发送卡片消息
+            if ($count >= $threshold) {
+                $cursor = 0;
+                $statsKeys = [];
+                do {
+                    $result = Redis::connection()->scan($cursor, [
+                        'MATCH' => 'artisan_stats:*',
+                        'COUNT' => 500
+                    ]);
+
+                    $cursor = $result[0]; // 取新的游标
+                    $keys = $result[1];   // 获取的 key 列表
+
+                    $statsKeys = array_merge($statsKeys, $keys);
+                } while ($cursor != 0);
+
+                $rows = [];
+                $overallCount = 0;
+                $overallBatchStartTime = null;
+                $currentTime = microtime(true); // 飞书推送时刻
+
+                foreach ($statsKeys as $key) {
+                    $cmdName = str_replace("artisan_stats:", "", $key);
+                    $stats = Redis::hgetall($key);
+
+                    $cmdCount = (int)($stats['count'] ?? 0);
+                    $cmdTotalTime = (float)($stats['total_time'] ?? 0);
+                    $cmdMinTime = (float)($stats['min_time'] ?? 0);
+                    $cmdMaxTime = (float)($stats['max_time'] ?? 0);
+                    $cmdAvgTime = $cmdCount > 0 ? $cmdTotalTime / $cmdCount : 0;
+
+                    $overallCount += $cmdCount;
+                    $cmdBatchStartTime = (float)($stats['batch_start_time'] ?? $currentTime);
+                    if ($overallBatchStartTime === null || $cmdBatchStartTime < $overallBatchStartTime) {
+                        $overallBatchStartTime = $cmdBatchStartTime;
+                    }
+
+                    $rows[] = [
+                        "command"      => $cmdName,
+                        "count"        => $cmdCount,
+                        "total_time"   => $cmdTotalTime,
+                        "min_time"     => $cmdMinTime,
+                        "max_time"     => $cmdMaxTime,
+                        "average_time" => $cmdAvgTime
+                    ];
+                }
+
+                $countColumn = array_column($rows, 'count');
+                array_multisort($countColumn, SORT_DESC, $rows);
+
+                $startStr = date("Y-m-d H:i:s", (int)$overallBatchStartTime);
+                $endStr = date("Y-m-d H:i:s", (int)$currentTime);
+
+                $messageRows = array_map(function ($row) {
+                    return sprintf(
+                        "| %-50s | %-5d | %-8.2f | %-6.2f | %-6.2f | %-6.2f |",
+                        $row['command'],
+                        $row['count'],
+                        $row['total_time'],
+                        $row['min_time'],
+                        $row['max_time'],
+                        $row['average_time']
+                    );
+                }, $rows);
+
+                $message = "自 「{$startStr}」 开始，至 「{$endStr}」 结束，共统计 **{$overallCount}** 次 artisan 命令执行，统计信息如下：\n\n";
+                $message .= "| CMD | COUNT | TOTAL(s) | MIN(s) | MAX(s) | AVG(s) |\n";
+                $message .= "| -------------------------------------------------- | ---- | -------- | ------ | ------ | ------ |\n";
+                $message .= implode("\n", $messageRows);
+
+                if (!empty($statsKeys)) {
+                    Redis::del(...$statsKeys);
+                }
+                Feishu::sendNotifyText($message, Feishu::LEVEL_INFO, [Feishu::TAG_STORAGE]);
+            }
+        } catch (\Exception $e) {
+            Helper::writeLog('artisan_command_log_error', $e->getMessage());
+        }
     }
 }

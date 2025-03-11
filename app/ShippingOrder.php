@@ -161,6 +161,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         'user_id',
         'delivery_info',
         'delivered_time',
+        'delivery_expired',
         'arrived_shipping_time',
         'shopify_order_id',
         'order_type',
@@ -1073,35 +1074,37 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
 
     public function userViewPriceTable()
     {
-        $priceTable = $this->price_table;
+        // 取消遍历 原样返回   msg:20250305 微信群确定
+        return $this->price_table;
+//        $priceTable = $this->price_table;
 
-        if (!isset($priceTable['items'])) {
-            return $priceTable;
-        }
-
-        $baseChargeIndex = null;
-        $serviceChargeIndex = null;
-
-        foreach ($priceTable['items'] as $index => $item) {
-            // TODO 费用名称不标准，执行转换，如已存在订单全部统一费用名称，可删除本段代码
-            if ($item['name'] == '服务费') {
-                $serviceChargeIndex = $index;
-            }
-
-            if ($item['name'] == '基础运费' || $item['name'] == '运费') {
-                $baseChargeIndex = $index;
-            }
-        }
-
-        if ($serviceChargeIndex) {
-            $priceTable['items'][$baseChargeIndex]['price'] += $priceTable['items'][$serviceChargeIndex]['price'];
-            $priceTable['items'][$baseChargeIndex]['base'] += $priceTable['items'][$serviceChargeIndex]['price'];
-            unset($priceTable['items'][$serviceChargeIndex]);
-        }
-
-        $res = $priceTable;
-        $res['items'] = collect($priceTable['items'])->values();
-        return $res;
+//        if (!isset($priceTable['items'])) {
+//            return $priceTable;
+//        }
+//
+//        $baseChargeIndex = null;
+//        $serviceChargeIndex = null;
+//
+//        foreach ($priceTable['items'] as $index => $item) {
+//            // TODO 费用名称不标准，执行转换，如已存在订单全部统一费用名称，可删除本段代码
+//            if ($item['name'] == '服务费') {
+//                $serviceChargeIndex = $index;
+//            }
+//
+//            if ($item['name'] == '基础运费' || $item['name'] == '运费') {
+//                $baseChargeIndex = $index;
+//            }
+//        }
+//
+//        if ($serviceChargeIndex) {
+//            $priceTable['items'][$baseChargeIndex]['price'] += $priceTable['items'][$serviceChargeIndex]['price'];
+//            $priceTable['items'][$baseChargeIndex]['base'] += $priceTable['items'][$serviceChargeIndex]['price'];
+//            unset($priceTable['items'][$serviceChargeIndex]);
+//        }
+//
+//        $res = $priceTable;
+//        $res['items'] = collect($priceTable['items'])->values();
+//        return $res;
     }
 
     public function getPriceTableItem($name)

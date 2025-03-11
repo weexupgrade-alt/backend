@@ -20,7 +20,7 @@ class OutboundOrderCustomerLabelRequest extends FormRequest
             'items'                => 'required|array',
             'items.*.commodityId'  => 'required|string',
             'items.*.count'        => 'required|integer',
-            'labelImageFileBase64' => 'required|string|regex:/^data:image\/\w+;base64/',
+            'labelImageFileBase64' => 'required|string|regex:/^[a-zA-Z0-9\/\r\n+]+=*$/',
             'packingSlipFileBase64' => 'nullable|string',
             'trackingNumber'       => 'required|string',
             'packageType'          => 'string|in:' . implode(

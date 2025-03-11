@@ -55,6 +55,20 @@ class SwitchGetReadDatabaseMiddleware
         \App\Http\Controllers\Home\SupportTicketsController::class,
         \App\Http\Controllers\Home\UserEmployeeRolesController::class,
         \App\Http\Controllers\Home\UserEmployeesController::class,
+
+        //0306新增加入出库单和仓储管理
+        \App\Http\Controllers\Admin\OutboundOrdersController::class,
+        \App\Http\Controllers\Admin\BatchOutboundOrdersController::class,
+        \App\Http\Controllers\Admin\WarehouseStorageController::class,
+        \App\Http\Controllers\Admin\WarehouseCommoditiesController::class,
+        \App\Http\Controllers\Admin\CommodityDiscardController::class,
+        \App\Http\Controllers\Admin\InventoryLogsController::class,
+
+        \App\Http\Controllers\Home\OutboundOrdersController::class,
+        \App\Http\Controllers\Home\OutboundOrderDeliveriesController::class,
+        \App\Http\Controllers\Home\WarehouseCommoditiesController::class,
+        \App\Http\Controllers\Home\CommodityDiscardController::class,
+        \App\Http\Controllers\Home\InventoryLogsController::class,
     ];
 
     /**
