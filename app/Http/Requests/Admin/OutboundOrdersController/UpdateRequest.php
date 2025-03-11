@@ -25,9 +25,6 @@ class UpdateRequest extends FormRequest
                     $this->offsetSet('order', $order);
                 },
             ],
-            'tray_count' => [
-                'string',
-            ]
         ];
     }
 

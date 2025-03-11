@@ -28,11 +28,6 @@ class UpdateOrderManuallyRequest extends FormRequest
         ];
     }
 
-    public function messages()
-    {
-        return GeneralParameterValidationParams::$validateTrackingNumber['message'];
-    }
-
     protected function prepareForValidation()
     {
         $this->merge([

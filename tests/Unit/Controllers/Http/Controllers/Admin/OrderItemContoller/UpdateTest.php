@@ -40,14 +40,14 @@ class UpdateTest extends UnitTestCase
             'meta' => '123',
         ]);
         $response->assertStatus(400);
-        $response->assertJson(['message' =>'meta 必须是个数组']);
+        $response->assertJson(['message' => 'meta 必须是个数组']);
 
         $response = $this->adminSignIn()->patchJson(route($url, [
             'order_item' => $item->id,
         ]), [
-           'meta' => [
-               'test' => '123',
-           ],
+            'meta' => [
+                'test' => '123',
+            ],
         ]);
         $response->assertOk();
     }

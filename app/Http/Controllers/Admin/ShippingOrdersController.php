@@ -26,6 +26,14 @@ class ShippingOrdersController extends BaseController
 
     public function updateOrderManually(UpdateOrderManuallyRequest $request, $id)
     {
+        if ($request->input('updateType') == 'tracking') {
+            // 验证下tacking_number参数
+            $request->validate(
+                GeneralParameterValidationParams::$validateTrackingNumber['rule'],
+                GeneralParameterValidationParams::$validateTrackingNumber['message'],
+            );
+        }
+
         $orderType = $request->input('orderType');
         $order = $this->findOrderByIdAndType($id, $orderType);
 
