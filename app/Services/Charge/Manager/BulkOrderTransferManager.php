@@ -59,7 +59,6 @@ class BulkOrderTransferManager extends BulkOutboundOrderManager
         $changesCount = 0;
         $packingMaterialCharge = 0;
         $baseShippingCharge = 0;
-        $itemsCount = 0;
 
         $shippingChannelKey = $this->chargeable->shipping_channel_key;
         $isCustomChannel = $this->chargeable->isCustomChannel();
@@ -75,12 +74,12 @@ class BulkOrderTransferManager extends BulkOutboundOrderManager
                     $changesCount += $newBarcode->count;
                 }
             }
-            $itemsCount++;
         }
         foreach ($this->chargeable->boxes as $box) {
             if ($box->packingMaterial) {
                 $packingMaterialCharge += $box->packingMaterial->charge;
             }
+            $itemsCount = $box->items->count();
             $baseShippingCharge += $box->base_shipping_charge;
 
             if (!$channel) {
@@ -94,7 +93,7 @@ class BulkOrderTransferManager extends BulkOutboundOrderManager
                 'height' => $adapter->height,
                 'weight' => $adapter->weight,
                 'total_volume' => $adapter->total_volume,
-                'items_count' => $itemsCount
+                'items_count' => $itemsCount ?? 0
             ];
         }
 
