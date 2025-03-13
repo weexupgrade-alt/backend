@@ -972,7 +972,7 @@ class ShippingNewChannel
      */
     public function getVolWeightParameter()
     {
-        return null;
+        return $this->getAttribute('vol_weight_parameter') ?? null;
     }
 
     public function weightConvert($weight, $unit = 'g')
@@ -1104,11 +1104,9 @@ class ShippingNewChannel
 
     /**
      * @return array|mixed|null
-     * @deprecated 未查到有调用
      */
     public function getBusySeasonPrice()
     {
-        \App\Helper::deprecatedLog('ShippingChannel::getBusySeasonPrice');
         return [];
     }
 
@@ -1502,16 +1500,15 @@ class ShippingNewChannel
      * @param int|null $userId 用户 ID
      * @param int|null $warehouseId 仓库 ID
      * @param bool $noException 如果为 true，则不会抛出异常
-     * @return ShippingChannel|null 返回渠道对象
+     * @return ShippingNewChannel|null 返回渠道对象
      * @throws LogicException
 
      */
     public static function get($key, $userId = null, $warehouseId = null, $noException = false)
     {
-        $channelsConfig = config('shipping.channels');
-
-        // 获取渠道的配置信息
-        $channelsConfig = config('shipping.channels');
+        // 获取渠道的配置信息 从数据库获取
+        $channelsConfig =  ChannelsConfig::query()->get();
+        $channelsConfig = $channelsConfig->keyBy('key')->toArray();
         if (!isset($channelsConfig[$key])) {
             if ($noException) {
                 return null;
@@ -1523,11 +1520,6 @@ class ShippingNewChannel
         $channelConfig = $channelsConfig[$key];
         $channelConfig['key'] = $key;
 
-
-        // 获取数据库配置
-        $dbConfig = Setting::get(Setting::SHPPING_CHANNEL_CONFIG_PREFIX . $key);
-        $dbConfig = $dbConfig ?: [];
-
         // 获取面板配置
         $panelConfig = [];
         if ($userId && $warehouseId) {
@@ -1538,10 +1530,10 @@ class ShippingNewChannel
 
         // 合并配置
         $finalConfig = collect($channelConfig);
-        $attributes = $finalConfig->replaceRecursive($dbConfig)->replaceRecursive($panelConfig)->toArray();
+        $attributes = $finalConfig->replaceRecursive($panelConfig)->toArray();
 
         // 使用工厂类创建渠道实例
-        $channel = ShippingChannelFactory::create($key);
+        $channel = ShippingChannelFactory::createNewChannel($key);
         // 将配置应用到渠道对象
         $channel->applyConfig($attributes);
 
@@ -1574,16 +1566,14 @@ class ShippingNewChannel
     public static function all($userId = null, $warehouseId = null)
     {
         $service = app('user_panel');
-        $rawConfig = config('shipping.channels');
-
+        // 获取渠道的配置信息 从数据库获取
+        $rawConfig =  ChannelsConfig::query()->get();
+        $rawConfig = $rawConfig->keyBy('key')->toArray();
         $channels = [];
 
         foreach (array_keys($rawConfig) as $channelName) {
             $channelConfig = $rawConfig[$channelName];
             $channelConfig['key'] = $channelName;
-
-            $dbConfig = Setting::get(Setting::SHPPING_CHANNEL_CONFIG_PREFIX . $channelName); #数据库里的配置
-            $dbConfig = $dbConfig ?: [];
 
             $panelConfig = [];
             if ($userId && $warehouseId) {
@@ -1592,9 +1582,9 @@ class ShippingNewChannel
             }
 
             $finalConfig = collect($channelConfig);
-            $attributes = $finalConfig->replaceRecursive($dbConfig)->replaceRecursive($panelConfig)->toArray();
+            $attributes = $finalConfig->replaceRecursive($panelConfig)->toArray();
 
-            $channel = ShippingChannelFactory::create($channelName);
+            $channel = ShippingChannelFactory::createNewChannel($channelName);
             $channel->applyConfig($attributes);
             $channels[] = $channel;
         }
@@ -1863,10 +1853,11 @@ class ShippingNewChannel
     /**
      * @return array
      * 获取渠道 API 参数
+     * api_params
      */
     public function getApiParams(): array
     {
-        return [];
+        return $this->getAttribute('api_params') ?? [];
     }
 
     /**
@@ -1877,7 +1868,7 @@ class ShippingNewChannel
      */
     public function isUseWarehouseZone(): bool
     {
-        return false;
+        return $this->getAttribute('use_warehouse_zone') ?? false;
     }
 
     /**
@@ -1892,27 +1883,30 @@ class ShippingNewChannel
     }
 
     /**
-     * 获取渠道的长度限制
+     * 获取渠道的长度限制 todo
+     * length_limit
      */
     public function getLengthLimit()
     {
-        return null;
+        return $this->getAttribute('length_limit') ?? null;
     }
 
     /**
-     * 获取渠道的宽限制
+     * 获取渠道的宽限制 todo
+     * width_limit
      */
     public function getWidthLimit()
     {
-        return null;
+        return $this->getAttribute('width_limit') ?? null;
     }
 
     /**
-     * 获取渠道的高限制
+     * 获取渠道的高限制 todo
+     * height_limit
      */
     public function getHeightLimit()
     {
-        return null;
+        return $this->getAttribute('height_limit') ?? null;
     }
 
     /**
@@ -1921,19 +1915,20 @@ class ShippingNewChannel
      */
     public function getDimensionEquation()
     {
-        return null;
+        return $this->getAttribute('dimension_equation') ?? null;
     }
 
     /**
      * 获取渠道的尺寸限制
+     * dimension_limit
      */
     public function getDimensionLimit()
     {
-        return null;
+        return $this->getAttribute('dimension_limit') ?? 'g';
     }
 
     /**
-     * 获取渠道的尺寸限制单位todo
+     * 获取渠道的尺寸限制单位 todo
      * dimension_limit_unit
      */
     public function getDimensionLimitUnit(): string
@@ -1947,15 +1942,16 @@ class ShippingNewChannel
      */
     public function getPriceTableWeightUnit(): string
     {
-        return 'g';
+        return $this->getAttribute('price_table_weight_unit') ?? 'g';
     }
 
     /**
-     * 获取渠道的重量限制
+     * 获取渠道的重量限制 todo
+     * weight_limit
      */
     public function getWeightLimit()
     {
-        return null;
+        return $this->getAttribute('weight_limit') ?? null;
     }
 
     /**
@@ -1973,31 +1969,33 @@ class ShippingNewChannel
      */
     public function getRemoteExtraTable()
     {
-        return null;
+        return $this->getAttribute('remote_extra_table') ?? null;
     }
 
     /**
-     * 获取三边第一边数据
+     * 获取三边第一边数据 todo
      */
     public function getLongestSide()
     {
-        return null;
+        return $this->getAttribute('longest_side') ?? null;
     }
 
     /**
-     * 获取三边第二边数据
+     * 获取三边第二边数据 todo
+     * second_long_side
      */
     public function getSecondLongSide()
     {
-        return null;
+        return $this->getAttribute('second_long_side') ?? null;
     }
 
     /**
-     * 获取三边第三边数据
+     * 获取三边第三边数据 todo
+     * third_long_side
      */
     public function getThirdLongSide()
     {
-        return null;
+        return $this->getAttribute('third_long_side') ?? null;
     }
 
     /**
@@ -2013,7 +2011,7 @@ class ShippingNewChannel
     /**
      * 获取水印标签参数
      */
-    public function getLabelWatermarkParams()
+    public function getLabelWatermarkParams(): array
     {
         return [];
     }
@@ -2021,7 +2019,7 @@ class ShippingNewChannel
     /**
      * 获取标签图片参数
      */
-    public function getLabelImageParams()
+    public function getLabelImageParams(): array
     {
         return [];
     }
@@ -2033,28 +2031,28 @@ class ShippingNewChannel
      */
     public function isOutboundChannel(): bool
     {
-        return false;
+        return $this->getAttribute('outbound_channel') ?? false;
     }
 
     /**
      * 是否支持退件
-     * 默认 否，子类可根据具体渠道需求重写
+     * 默认 否，子类可根据具体渠道需求重写 todo
      * return_channel
      */
     public function isReturnChannel(): bool
     {
-        return false;
+        return $this->getAttribute('return_channel') ?? false;
     }
 
     /**
      * @return bool
      * 是否使用偏远分区
      * use_remote_zone
-     * 默认 否，子类可根据具体渠道需求重写
+     * 默认 否，子类可根据具体渠道需求重写 todo
      */
     public function isUseRemoteZone(): bool
     {
-        return false;
+        return $this->getAttribute('use_remote_zone') ?? false;
     }
 
     /**
@@ -2085,7 +2083,7 @@ class ShippingNewChannel
      */
     public function isDisabled(): bool
     {
-        return false;
+        return $this->getAttribute('disabled') ?? false;
     }
 
     /**
@@ -2112,7 +2110,7 @@ class ShippingNewChannel
      */
     public function getFuleRate()
     {
-         return null;
+         return $this->getAttribute('fule_rate') ?? null;
     }
 
     /**
@@ -2145,11 +2143,10 @@ class ShippingNewChannel
 
     /**
      * 获取 price 仅 USPS_PM_FR_LB 支持
-     * todo
      */
     public function getPrice()
     {
-        return null;
+        return $this->getAttribute('price') ?? null;
     }
 
     /**
@@ -2159,6 +2156,6 @@ class ShippingNewChannel
      */
     public function getRemoteExtraPriceValue(): array
     {
-        return [];
+        return $this->getAttribute('remote_extra_price') ?? [];
     }
 }

@@ -281,4 +281,12 @@ class UpsCadGrdChannel extends ShippingChannel
     {
         return $this->__call('getVolumeWeight', [$length, $width, $height]);
     }
+
+    /**
+     * __call专用 用于并行策略 后期会删除 20250226 gzy
+     */
+    public function getShippingZone($postalCode, $countryCode, $warehouseId)
+    {
+        return $this->__call('getShippingZone', [$postalCode, $countryCode, $warehouseId]);
+    }
 }

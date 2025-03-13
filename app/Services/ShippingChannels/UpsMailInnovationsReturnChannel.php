@@ -244,4 +244,9 @@ class UpsMailInnovationsReturnChannel extends ShippingChannel
     {
         return $this->__call('getVolumeWeight', [$length, $width, $height]);
     }
+
+    public function getShippingZone($postalCode, $countryCode, $warehouseId)
+    {
+        return $this->__call('getShippingZone', [$postalCode, $countryCode, $warehouseId]);
+    }
 }

@@ -558,7 +558,7 @@ class ShippingChannel
     public function shippingWeight(ShippingOrderInterface $order, $unit = 'lb')
     {
         $overLongWeight = $this->overLongWeight($order, $unit);
-//        dd($overLongWeight);
+
         $orderWeight = $this->orderWeight($order, $unit);
         $volumeWeight = $this->volumeWeight($order, $unit);
 
@@ -569,7 +569,7 @@ class ShippingChannel
     public function overLongWeight(ShippingOrderInterface $order, $unit = 'lb')
     {
         $extraCharge = $this->getExtraPrice($order, true);
-//dd(3333333);
+
         $overLongWeight = 0;
         if (empty($extraCharge['over_long_weight'])) {
             return $overLongWeight;
@@ -1499,8 +1499,6 @@ class ShippingChannel
      */
     public static function get($key, $userId = null, $warehouseId = null, $noException = false)
     {
-        $channelsConfig = config('shipping.channels');
-
         // 获取渠道的配置信息
         $channelsConfig = config('shipping.channels');
         if (!isset($channelsConfig[$key])) {
@@ -1518,6 +1516,7 @@ class ShippingChannel
         try {
             // 根据 key 找到正确的渠道子类
             $channel = ShippingChannelFactory::createNewChannel($key);
+            $channel->applyConfig($channelConfig);
             (new ShippingChannel())->verificationGet($channel, $key, $channelsConfig[$key]);
         } catch (\Throwable $e) {
             Helper::writeLog(
@@ -1629,16 +1628,22 @@ class ShippingChannel
                 // 这个可能会抛异常，所以 $funcValue 有值才对比，否则跳过
                 if ($funcValue) {
                     // 判断是否有该方法
-                    $funcValue == $channel->$method()
+                    $newFuncValue = $channel->$method();
+                    $funcValue == $newFuncValue
                         ?:
                         throw new LogicException("{$channelKey} 子类中 {$method} 方法返回值不正确");
                 }
                 continue;
             }
+            $newFuncValue = $channel->$method();
+            if (is_array($funcValue)) {
+                ksort($funcValue);
+                ksort($newFuncValue);
+            }
             // 判断值是否正确
-            $funcValue == $channel->$method()
-                ?:
+            if (json_encode($funcValue, JSON_UNESCAPED_UNICODE) !== json_encode($funcValue, JSON_UNESCAPED_UNICODE)) {
                 throw new LogicException("{$channelKey} 子类中 {$method} 方法返回值不正确");
+            }
         }
         return true;
     }

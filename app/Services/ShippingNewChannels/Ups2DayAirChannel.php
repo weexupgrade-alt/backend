@@ -28,34 +28,17 @@ class Ups2DayAirChannel extends ShippingNewChannel
     public function applyConfig(array $attributes): void
     {
         // 自定义特殊配置
-
+        $attributes['weight_limit_unit'] = $this->getWeightLimitUnit();
+        $attributes['dimension_limit_unit'] = $this->getDimensionLimitUnit();
+        $attributes['busy_season_time_slot'] = $this->getBusySeasonTimeSlot();
+        $attributes['busy_season_price'] = $this->getBusySeasonPrice();
+        $attributes['residential_extra_time'] = $this->getResidentialExtraTime();
+        $attributes['residential_extra_price'] = $this->getResidentialExtraPrice();
+        $attributes['label_watermark_params'] = $this->getLabelWatermarkParams();
+        $attributes['label_image_params'] = $this->getLabelImageParams();
+        $attributes['tracking_url'] = $this->tracking_url;
         // 将配置应用到渠道
         $this->attributes = $attributes;
-    }
-
-    /**
-     * @return array
-     * 获取 APi 参数
-     */
-    public function getApiParams(): array
-    {
-        return [
-            'Service' => [
-                'Code' => '02',
-            ],
-            'sigconPrice' => 6,
-            'requiredMeta' => ['service'],
-        ];
-    }
-
-    /**
-     * 获取体积参数
-     * 默认 获取文件数据，子类可根据具体渠道需求重写
-     * vol_weight_parameter
-     */
-    public function getVolWeightParameter(): int
-    {
-        return 5000;
     }
 
     /**
@@ -150,16 +133,6 @@ class Ups2DayAirChannel extends ShippingNewChannel
     }
 
     /**
-     * @return bool
-     * 是否使用仓库分区
-     * 默认 否，子类可根据具体渠道需求重写
-     */
-    public function isUseWarehouseZone(): bool
-    {
-        return true;
-    }
-
-    /**
      * @return array
      * 旺季时间段
      */
@@ -196,47 +169,12 @@ class Ups2DayAirChannel extends ShippingNewChannel
     }
 
     /**
-     * 获取偏远地区附加费表
-     * remote_extra_table
-     */
-    public function getRemoteExtraTable(): string
-    {
-        return 'ups_zone';
-    }
-
-    /**
      * 是否支持出库
      * 默认 否，子类可根据具体渠道需求重写
      */
     public function isOutboundChannel(): bool
     {
         return true;
-    }
-
-    /**
-     * @return string
-     * 渠道重量限制
-     * weight_limit
-     */
-    public function getWeightLimit(): string
-    {
-        return '0-67500';
-    }
-
-    /**
-     * @return array
-     * 获取偏远附加费
-     * remote_extra_price
-     */
-    public function getRemoteExtraPriceValue(): array
-    {
-        return [
-            'zonea' => 5.5,
-            'zoneb' => 6.5,
-            'mountainous' => 13.5,
-            'alaska' => 38,
-            'hawaii' => 16.5,
-        ];
     }
 
     /**
@@ -262,14 +200,5 @@ class Ups2DayAirChannel extends ShippingNewChannel
             'x' => '5',
             'y' => '25'
         ];
-    }
-
-    /**
-     * @return bool
-     * 是否禁用
-     */
-    public function isDisabled(): bool
-    {
-        return true;
     }
 }

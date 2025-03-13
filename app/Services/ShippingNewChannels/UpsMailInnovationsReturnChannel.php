@@ -28,23 +28,16 @@ class UpsMailInnovationsReturnChannel extends ShippingNewChannel
     public function applyConfig(array $attributes): void
     {
         // 自定义特殊配置
-
+        $attributes['weight_limit_unit'] = $this->getWeightLimitUnit();
+        $attributes['busy_season_time_slot'] = $this->getBusySeasonTimeSlot();
+        $attributes['busy_season_price'] = $this->getBusySeasonPrice();
+        $attributes['residential_extra_time'] = $this->getResidentialExtraTime();
+        $attributes['residential_extra_price'] = $this->getResidentialExtraPrice();
+        $attributes['label_watermark_params'] = $this->getLabelWatermarkParams();
+        $attributes['label_image_params'] = $this->getLabelImageParams();
+        $attributes['tracking_url'] = $this->tracking_url;
         // 将配置应用到渠道
         $this->attributes = $attributes;
-    }
-
-    /**
-     * @return array
-     * 获取 APi 参数
-     */
-    public function getApiParams(): array
-    {
-        return [
-            'Service' => [
-                'Code' => 'M7',
-                'ReturnLabelType' => 'SINGLE_MAIL_INNOVATIONS_RETURN',
-            ]
-        ];
     }
 
     /**
@@ -138,63 +131,6 @@ class UpsMailInnovationsReturnChannel extends ShippingNewChannel
         }
 
         return $price;
-    }
-
-    /**
-     * 获取体积参数
-     * 默认 获取文件数据，子类可根据具体渠道需求重写
-     * vol_weight_parameter
-     */
-    public function getVolWeightParameter(): int
-    {
-        return 10000;
-    }
-
-    /**
-     * @return bool
-     * 是否使用仓库分区
-     * 默认 否，子类可根据具体渠道需求重写
-     */
-    public function isUseWarehouseZone(): bool
-    {
-        return true;
-    }
-
-    /**
-     * @return bool
-     * 是否使用偏远地区
-     */
-    public function isUseRemoteZone(): bool
-    {
-        return true;
-    }
-
-    /**
-     * 是否支持退件
-     * 默认 否，子类可根据具体渠道需求重写
-     */
-    public function isReturnChannel(): bool
-    {
-        return true;
-    }
-
-    /**
-     * @return bool
-     * 是否禁用
-     */
-    public function isDisabled(): bool
-    {
-        return true;
-    }
-
-    /**
-     * @return string
-     * 渠道重量限制
-     * weight_limit
-     */
-    public function getWeightLimit(): string
-    {
-        return '0-31751.465';
     }
 
     /**
