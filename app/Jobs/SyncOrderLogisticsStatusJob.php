@@ -66,7 +66,7 @@ class SyncOrderLogisticsStatusJob implements ShouldQueue
                 $this->updateLogistics($order->id, $result);
                 if (empty($result['event_cn_description'])) { //有的可能正常响应（dhl），但是状态为空，记录该情况，然后跳过
                     $message = "$diff_time,$today,$company,$order->shipping_channel_key, $order->tracking_no,$order->id, $order->created_at, {$result['event_cn_description']}, {$result['event_time']}";
-                    Helper::writeLog("tracking/{$company}_success", $message);
+                    Helper::writeLog("tracking/success", $message);
                     $this->updateExpired($order, $company);
                     return 0;
                 }
@@ -94,16 +94,16 @@ class SyncOrderLogisticsStatusJob implements ShouldQueue
                 }
 
                 $message = "$diff_time,$today,$company,$order->shipping_channel_key, $order->tracking_no,$order->id, $order->created_at, {$result['event_cn_description']}, {$result['event_time']}";
-                Helper::writeLog("tracking/{$company}_success", $message);
+                Helper::writeLog("tracking/success", $message);
             } else {
                 $result_string = json_encode($result);
                 $message = "$diff_time,$today, $company,$order->shipping_channel_key, $order->tracking_no,$order->id, $order->created_at, $result_string";
-                Helper::writeLog("tracking/{$company}_fail", $message);
+                Helper::writeLog("tracking/fail", $message);
                 $this->updateExpired($order, $company);
             }
         } catch (\Exception $exception) {
             $message = "$diff_time,$today,$company,$order->shipping_channel_key, $order->tracking_no,$order->id, $order->created_at, {$exception->getMessage()}";
-            Helper::writeLog("tracking/{$company}_exception", $message);
+            Helper::writeLog("tracking/exception", $message);
             $this->updateExpired($order, $company);
         }
 
