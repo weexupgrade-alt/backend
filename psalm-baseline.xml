@@ -90,12 +90,6 @@
       <code>$offset</code>
     </InvalidArgument>
   </file>
-  <file src="app/Console/Commands/Manuals/Caches/RefreshBulkOutboundOrderCaches.php">
-    <InvalidArgument occurrences="2">
-      <code>$limit</code>
-      <code>$offset</code>
-    </InvalidArgument>
-  </file>
   <file src="app/Console/Commands/Manuals/Caches/RefreshOutboundOrderCaches.php">
     <InvalidReturnType occurrences="1">
       <code>mixed</code>
@@ -877,16 +871,6 @@
       <code>inputValueEmptyDefault</code>
     </UndefinedMagicMethod>
   </file>
-  <file src="app/Http/Controllers/Admin/Special/U82793/ImportController.php">
-    <TypeDoesNotContainType occurrences="2">
-      <code>!$tracking</code>
-      <code>$tracking</code>
-    </TypeDoesNotContainType>
-    <UndefinedClass occurrences="2">
-      <code>\DB</code>
-      <code>\DB</code>
-    </UndefinedClass>
-  </file>
   <file src="app/Http/Controllers/Admin/SupportTicketsController.php">
     <UndefinedClass occurrences="1">
       <code>\DB</code>
@@ -1030,14 +1014,6 @@
   </file>
   <file src="app/Http/Controllers/Api/V1/TruckQueryOrderController.php">
     <UndefinedClass occurrences="1">
-      <code>Auth</code>
-    </UndefinedClass>
-  </file>
-  <file src="app/Http/Controllers/Api/V2/BulkCommoditiesController.php">
-    <UndefinedClass occurrences="4">
-      <code>Auth</code>
-      <code>Auth</code>
-      <code>Auth</code>
       <code>Auth</code>
     </UndefinedClass>
   </file>
@@ -1431,11 +1407,6 @@
       <code>payload</code>
     </UndefinedInterfaceMethod>
   </file>
-  <file src="app/Http/Controllers/ResourcesController.php">
-    <UndefinedClass occurrences="1">
-      <code>\Route</code>
-    </UndefinedClass>
-  </file>
   <file src="app/Http/Controllers/ReturnPlan/IndexController.php">
     <UndefinedClass occurrences="1">
       <code>\Auth</code>
@@ -1771,11 +1742,6 @@
   <file src="app/Incrementer.php">
     <UndefinedClass occurrences="1">
       <code>DB</code>
-    </UndefinedClass>
-  </file>
-  <file src="app/InventoryCheck.php">
-    <UndefinedClass occurrences="1">
-      <code>Cache</code>
     </UndefinedClass>
   </file>
   <file src="app/Jobs/BackendTaskProcessJob.php">
@@ -2203,19 +2169,6 @@
       <code>static::$name</code>
     </UndefinedPropertyFetch>
   </file>
-  <file src="app/Services/Charge/Manager/BulkPutCommodityBatchManager.php">
-    <InvalidArgument occurrences="2">
-      <code>0</code>
-      <code>1</code>
-    </InvalidArgument>
-    <InvalidOperand occurrences="1">
-      <code>$originVolume</code>
-    </InvalidOperand>
-    <MissingDocblockType occurrences="2">
-      <code>public function executeChargePeriodically()</code>
-      <code>public function getStorageCharge()</code>
-    </MissingDocblockType>
-  </file>
   <file src="app/Services/Charge/Manager/BulkTransportStorageHistoryManager.php">
     <InvalidArgument occurrences="2">
       <code>0</code>
@@ -2276,12 +2229,6 @@
     </MissingDocblockType>
     <UndefinedClass occurrences="1">
       <code>\DB</code>
-    </UndefinedClass>
-  </file>
-  <file src="app/Services/DispatchService.php">
-    <UndefinedClass occurrences="2">
-      <code>Helper</code>
-      <code>Helper</code>
     </UndefinedClass>
   </file>
   <file src="app/Services/EBay/EBayService.php">
@@ -2581,14 +2528,6 @@
       <code>now()</code>
       <code>now()</code>
     </ImplicitToStringCast>
-  </file>
-  <file src="app/Services/TaskHandlers/OSMImportHandler.php">
-    <InvalidClass occurrences="1">
-      <code>CheckParamsInterface</code>
-    </InvalidClass>
-    <InvalidOperand occurrences="1">
-      <code>$row[0]</code>
-    </InvalidOperand>
   </file>
   <file src="app/Services/Temu/Business/TemuQueryBulkBatchOrderListService.php">
     <InvalidArgument occurrences="1">

@@ -1100,11 +1100,9 @@ class ShippingChannelmaster
 
     /**
      * @return array|mixed|null
-     * @deprecated 未查到有调用
      */
     public function getBusySeasonPrice()
     {
-        \App\Helper::deprecatedLog('ShippingChannel::getBusySeasonPrice');
         return $this->getAttribute('busy_season_price');
     }
 
@@ -1157,42 +1155,6 @@ class ShippingChannelmaster
         return ends_with($key, ['PLUS', '+']) || $key == 'ZIPTO_PS';
     }
 
-    // 废弃
-    // public function isZIPTOHDLTL()
-    // {
-    //     // 去掉渠道显性判断 ZIPTO_HD_LTL 1. 是否 ZIPTO_HD_LTL渠道「计划废弃」
-    //     return str_starts_with($this->getAttribute('key'), 'ZIPTO_HD_LTL');
-    // }
-
-    // 未使用，废弃
-    // public function isUPS()
-    // {
-    //     return 0 === strpos($this->getAttribute('key'), 'UPS_GRD');
-    // }
-
-    // 废弃
-    // public function isUPSCAD()
-    // {
-    //     // 去掉渠道显性判断 UPS_CAD_GRD 1. 未使用不做处理
-    //     return 0 === strpos($this->getAttribute('key'), 'UPS_CAD_GRD');
-    // }
-
-    /**
-     * @return bool
-     * @deprecated 未查到有调用
-     */
-    public function isPOSTCAD()
-    {
-        \App\Helper::deprecatedLog('ShippingChannel::isPOSTCAD');
-        // 去掉渠道显性判断 POST_CAD 1. 已废弃不做处理
-        return 0 === strpos($this->getAttribute('key'), 'POST_CAD');
-    }
-
-    // 废弃
-    // public function isUSPS()
-    // {
-    //     return 0 === strpos($this->getAttribute('key'), 'USPS');
-    // }
 
     /**
      * @return bool
@@ -1203,20 +1165,6 @@ class ShippingChannelmaster
     {
         return false;
     }
-
-    // 去掉渠道显性判断 FedEx_GRD 3. 未使用不做处理
-    // 废弃
-    // public function isFEDEX()
-    // {
-    //     return $this->getAttribute('key') == 'FedEx_GRD';
-    // }
-
-    // 去掉渠道显性判断 FedEx_GRD_LARGE 2. 未使用
-    // 废弃
-    // public function isFEDEXLARGE()
-    // {
-    //     return $this->getAttribute('key') == 'FedEx_GRD_LARGE';
-    // }
 
     /**
      * @param $weight

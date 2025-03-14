@@ -622,33 +622,6 @@ class OutboundOrdersController extends BaseController
         return $this->response(['totalTargetNum' => $totalTargetNum]);
     }
 
-    /**
-     * @deprecated 功能合并进 changeState
-     */
-    public function confirm(Request $request, $id)
-    {
-        Helper::deprecatedLog('OutboundOrdersController@confirm');
-        $order = $this->findById($id);
-
-        try {
-            if (!$order) {
-                throw new LogicException('找不到订单' . $id);
-            }
-
-            if (!$order->shipping_channel_key) {
-                throw new LogicException(__('exceptions.invalid-shipping-channel', ['key' => '']));
-            }
-
-            // 异步后台执行
-            $serviceClass = BTaskOutboundOrdersConfirm::class;
-            $this->subSpreadBatchConfirm($request, $serviceClass, [$id]);
-
-            return $this->response();
-        } catch (LogicException $e) {
-            return $this->response([], $e->getMessage(), 400);
-        }
-    }
-
     private function getShippingChannelMeta($shippingChannelKey, $orderData)
     {
         $shippingChannelMeta = null;

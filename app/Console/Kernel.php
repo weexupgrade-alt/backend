@@ -5,7 +5,6 @@ namespace App\Console;
 use AddLoadTypeToInboundOrders;
 use App\Console\Commands\BulkScatterImportCommand;
 use App\Console\Commands\Manuals\Caches\RefreshBatchOrderCaches;
-use App\Console\Commands\Manuals\Caches\RefreshBulkOutboundOrderCaches;
 use App\Console\Commands\Manuals\Charge\CheckChargeResults;
 use App\Console\Commands\Manuals\Charge\CompareChargePackageFromUserPanel;
 use App\Console\Commands\Manuals\Charge\CompareNoSchedules;
@@ -174,7 +173,6 @@ class Kernel extends ConsoleKernel
         ImportOSMOrder::class,
 
         // 缓存相关
-        RefreshBulkOutboundOrderCaches::class,
         RefreshBatchOrderCaches::class,
 
         // 一般扣费相关

@@ -536,23 +536,6 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         );
     }
 
-    /**
-     * @return bool
-     * @deprecated 未查到有调用
-     */
-    public function canCacheShippingCharge()
-    {
-        \App\Helper::deprecatedLog('ShippingOrder::canCacheShippingCharge');
-        return in_array(
-            $this->state,
-            [
-                static::STATE_WAITING_FOR_TRACKING,
-                static::STATE_WAITING_FOR_SHIP,
-                // static::STATE_UNCHARGED,
-            ]
-        );
-    }
-
     // 最早可打印拣货单时间
     public function canPrintBatchAt()
     {
@@ -745,35 +728,6 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
                 return trans('outbound-orders.waiting_for_tracking');
             case self::STATE_WAITING_FOR_PACKING_SLIP: // 等待上传箱唛
                 return trans('outbound-orders.waiting_for_packing_slip');
-        }
-    }
-
-    /**
-     * @param $air
-     * @deprecated 未查到有调用
-     */
-    public static function humanStateAir($air)
-    {
-        \App\Helper::deprecatedLog('ShippingOrder::humanStateAir');
-        switch ($air) {
-            case static::STATE_SORTED:
-                return trans('outbound-orders.sorted');
-            case static::STATE_DRAFT:
-                return trans('outbound-orders.draft');
-            case static::STATE_CONFIRMING:
-                return trans('outbound-orders.confirming');
-            case static::STATE_ACCOUNTING_INVENTORY:
-                return trans('outbound-orders.accounting-inventory');
-            case static::STATE_WAITING_FOR_SORT:
-                return trans('outbound-orders.waiting-for-sort');
-            case static::STATE_SORTING:
-                return trans('outbound-orders.sorting');
-            case static::STATE_UNCHARGED:
-                return trans('outbound-orders.sorted') . ' ' . trans('outbound-orders.uncharged');
-            case static::STATE_CHARGING:
-                return trans('outbound-orders.charging');
-            case static::STATE_FINISHED:
-                return trans('outbound-orders.completed');
         }
     }
 

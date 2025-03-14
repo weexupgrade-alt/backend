@@ -149,24 +149,6 @@ class OutboundOrderDeliveryBoxesController extends Controller
         return $this->response();
     }
 
-    /**
-     * @param $boxData
-     * @return void
-     * @throws LogicException
-     * @deprecated
-     */
-    protected function validateBoxData($boxData)
-    {
-        \App\Helper::deprecatedLog('validateBoxData');
-        if (count($boxData['items']) == 0) {
-            throw new LogicException('请选择箱内商品');
-        }
-
-        if (isset($boxData['weight']) && $boxData['weight'] < 1) {
-            throw new LogicException('请填写正确的箱子重量');
-        }
-    }
-
     protected function validateSubBoxType($type, $boxData)
     {
         if ($type == 0) {

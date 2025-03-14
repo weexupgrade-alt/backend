@@ -166,49 +166,4 @@ class CommoditiesController extends ApiController
         return response()->json($commodityList);
     }
 
-
-    /**
-     * @param $commodityWarehouses
-     * @return array
-     * @deprecated 未发现有调用此方法的地方
-     */
-    public function getTotalCount($commodityWarehouses)
-    {
-        Helper::deprecatedLog('api_v1_commodity_getTotalCount');
-        $result = [];
-        if ($commodityWarehouses->count() == 0) {
-            return $result;
-        }
-        $warehouse_ids = $commodityWarehouses->unique('warehouse_id')->pluck('warehouse_id');
-        $commodity_ids = $commodityWarehouses->pluck("commodity_id");
-
-        // sorting_count 即为当前占用数量
-        $usages = $commodityWarehouses->mapWithKeys(function ($item) {
-            return [$item->commodity_id . "_" . $item->warehouse_id => $item->sorting_count];
-        });
-
-        $storage_batch = WarehouseStorageBoxCommodity::whereIn('commodity_id', $commodity_ids)
-            ->where('mounted_count', '>', 0)
-            ->get();
-
-        $storage = []; //库存，按 商品id_仓库id 作为 key
-        foreach ($storage_batch as $batch) {
-            if (isset($storage[$batch->commodity_id . "_" . $batch->warehouse_id])) {
-                $storage[$batch->commodity_id . "_" . $batch->warehouse_id] += $batch->mounted_count;
-            } else {
-                $storage[$batch->commodity_id . "_" . $batch->warehouse_id] = $batch->mounted_count;
-            }
-        }
-
-        foreach ($commodity_ids as $commodity_id) {
-            foreach ($warehouse_ids as $warehouse_id) {
-                $key = $commodity_id . "_" . $warehouse_id;
-                $storage_count = isset($storage[$key]) && $storage[$key] > 0 ? $storage[$key] : 0;
-                $usage_count = isset($usages[$key]) && $usages[$key] > 0 ? $usages[$key] : 0;
-                $stockCount = $storage_count - $usage_count < 0 ? 0 : $storage_count - $usage_count;
-                $result[$commodity_id][$warehouse_id] = $stockCount;
-            }
-        }
-        return $result;
-    }
 }

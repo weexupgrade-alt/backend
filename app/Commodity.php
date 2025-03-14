@@ -604,21 +604,6 @@ class Commodity extends AppModel implements PrintAble, Auditable
     }
 
     /**
-     * @deprecated
-     * 调用这个函数的2个地方需要改，分别是：零星下架、和 PutAwayWarehouseEntry 脚本
-     * 但已经都不用了，
-     */
-    public function deduceCount($count, $changeMethod, $warehouseId, $remark = null)
-    {
-        Helper::deprecatedLog('Commodity.deduceCount');
-        if ($count > $this->totalCountByWarehouse($warehouseId)) {
-            throw new InventoryException('库存不足');
-        }
-        $manager = new WarehouseManager();
-        return $manager->outbound($this->id, $warehouseId, $count, $changeMethod, $this->id, $remark);
-    }
-
-    /**
      * @param $warehouseId
      * @param $area
      * @return int
