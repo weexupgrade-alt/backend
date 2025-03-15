@@ -367,7 +367,7 @@ class EmptyCommodityStorage extends Command
             if (!in_array($backInfo->source, $draftSources)) {
                 $task = WarehouseStorageTask::query()
                     ->where("id", $backInfo->source_id)
-                    ->where("status", WarehouseStorageTask::STATUS_DRAFT)
+                    ->whereIn("status", [WarehouseStorageTask::STATUS_DRAFT, WarehouseStorageTask::STATUS_STARTING])
                     ->first();
                 if ($task) {
                     if ($save !== 0) {
@@ -381,7 +381,7 @@ class EmptyCommodityStorage extends Command
                 //弃置任务取消
                 $commodityDiscard = CommodityDiscard::query()
                     ->where('id', $backInfo->source_id)
-                    ->where("state", CommodityDiscard::STATE_DRAFT)
+                    ->whereIn("state", [CommodityDiscard::STATE_DRAFT, CommodityDiscard::STATE_CONFIRM])
                     ->first();
                 if ($commodityDiscard) {
                     if ($save !== 0) {
@@ -399,7 +399,7 @@ class EmptyCommodityStorage extends Command
             ->where('warehouse_id', $warehouseId)
             ->whereIn("commodity_id", $commodityIds)
             ->where('source_type', WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER)
-            ->where('status', WarehouseStorageTask::STATUS_DRAFT)
+            ->whereIn('status', [WarehouseStorageTask::STATUS_DRAFT, WarehouseStorageTask::STATUS_STARTING])
             ->get();
         if (count($commodityTransferTasks) > 0) {
             $tasksCommodityIds = $backlogs->pluck("commodity_id")->unique()->toArray();
