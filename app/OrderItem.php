@@ -2,6 +2,7 @@
 
 namespace App;
 
+use App\Jobs\UpdateOrderItemCount;
 use App\Models\OutboundOrderDeliveryItemNewBarcode;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -174,14 +175,15 @@ class OrderItem extends CommonOrderItem implements Auditable
             function (OrderItem $model) {
                 $order = $model->getOrder();
                 if (!$order) {
-                    return ;
+                    return;
                 }
                 // 也可能是退货单，所以必须是出库单才能触发
                 if (! ($order instanceof OutboundOrder)) {
-                    return ;
+                    return;
                 }
-                $order->item_count = $order->getItemCount();
-                $order->save();
+
+                // 使用异步任务更新订单商品数量
+                UpdateOrderItemCount::dispatch($order->id, get_class($order));
             }
         );
     }

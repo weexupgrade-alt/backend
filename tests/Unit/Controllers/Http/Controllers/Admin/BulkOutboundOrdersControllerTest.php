@@ -149,7 +149,7 @@ class BulkOutboundOrdersControllerTest extends \Tests\TestCase
         $response->assertOk();
         // 查一下数据，看看 订单 里面 boxes 数据是不是空的， 是空的就对了
         $this->assertNotNull($content['data']);
-        $this->assertArrayNotHasKey('boxes',$content['data']);
+        $this->assertArrayNotHasKey('boxes', $content['data']);
     }
 
     /**
