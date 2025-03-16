@@ -15,17 +15,23 @@ use App\Http\Requests\Admin\BulkOutboundOrders\ParcelImgArchiveRequest as BulkOu
 use App\Http\Requests\Admin\BulkOutboundOrders\PrintPickListRequest;
 use App\Http\Requests\Admin\BulkOutboundOrders\PrintSubBoxListRequest;
 use App\Http\Requests\Admin\OutboundOrders\ParcelImgArchiveRequest;
+use App\Http\Requests\Admin\OutboundOrdersController\ChangeOrderShippingChannelRequest;
 use App\Http\Requests\Admin\OutboundOrdersController\ChangeShippingChannelRequest;
 use App\Http\Requests\Admin\OutboundOrdersController\ChangeStateRequest;
+use App\Http\Requests\Admin\OutboundOrdersController\CheckInventoriesRequest;
 use App\Http\Requests\Admin\OutboundOrdersController\DestroyAddtionPriceRequest;
+use App\Http\Requests\Admin\OutboundOrdersController\DestroyRequest;
 use App\Http\Requests\Admin\OutboundOrdersController\EditRequest;
+use App\Http\Requests\Admin\OutboundOrdersController\FinishSortRequest;
 use App\Http\Requests\Admin\OutboundOrdersController\GetLabelRequest;
 use App\Http\Requests\Admin\OutboundOrdersController\GetLabelsRequest;
 use App\Http\Requests\Admin\OutboundOrdersController\IndexRequest;
 use App\Http\Requests\Admin\OutboundOrdersController\SearchRequest;
 use App\Http\Requests\Admin\OutboundOrdersController\ShowRequest;
+use App\Http\Requests\Admin\OutboundOrdersController\SpreadBatchDeleteRequest;
 use App\Http\Requests\Admin\OutboundOrdersController\StoreAddtionPriceRequest;
 use App\Http\Requests\Admin\OutboundOrdersController\SubBoxRequest;
+use App\Http\Requests\Admin\OutboundOrdersController\UpdateRequest;
 use App\Jobs\Kafka\AdminBulkOutboundOrderGetLabels;
 use App\Jobs\Kafka\AdminBulkOutboundOrderPrintLabels;
 use App\Jobs\Temu\BulkOrderDeleteStatus;
@@ -609,16 +615,10 @@ class OutboundOrdersController extends BaseController
     }
 
 
-    public function spreadBatchDelete(Request $request)
+    public function spreadBatchDelete(SpreadBatchDeleteRequest $request)
     {
-        //只有某些状态的订单可以作废。
         //如果没有选定任何一种可作废的状态，直接返回0。（前端也应该判断是否出现按钮）
-        $currentState = $request->input('queryState');
-        if (!$currentState || !in_array($currentState, OutboundOrder::adminCanDeleteStates())) {
-            throw new LogicException('请先选择合适的状态。');
-        } else {
-            return $this->spreadBatchCommonDeal($request, BTaskAdminOutboundOrdersDelete::class);
-        }
+        return $this->spreadBatchCommonDeal($request, BTaskAdminOutboundOrdersDelete::class);
     }
 
     /**
@@ -695,25 +695,14 @@ class OutboundOrdersController extends BaseController
     /**
      * 变更订单物流渠道
      * @param mixed $id
-     * @param \Illuminate\Http\Request $request
+     * @param ChangeOrderShippingChannelRequest $request
      * @return JsonResponse|mixed
      */
-    public function changeOrderShippingChannel($id, Request $request)
+    public function changeOrderShippingChannel($id, ChangeOrderShippingChannelRequest $request)
     {
-        $order = OutboundOrder::find($id);
+        /** @var OutboundOrder $order */
+        $order = $request->input('order');
         $newChannelKey = $request->input('newChannelKey');
-
-        if ($order->isBulkOrder()) {
-            return $this->response([], '该类型的订单不支持变更渠道：' . $order->order_type, 400);
-        }
-
-        if (!$order) {
-            return $this->response([], '未查找到订单', 404);
-        }
-        // TEMU订单不能修改渠道
-        if ($order->isTemuOrder()) {
-            return $this->response([], '此订单已经提交给TEMU，无法修改订单信息', 404);
-        }
 
         try {
             $order->changeShippingChannel($newChannelKey);
@@ -730,7 +719,7 @@ class OutboundOrdersController extends BaseController
         return $this->response();
     }
 
-    public function destroy($id)
+    public function destroy($id, DestroyRequest $request)
     {
         /** @var Outboundorder|BulkOutboundOrder $order */
         $order = $this->getOneOrder($id);
@@ -750,9 +739,11 @@ class OutboundOrdersController extends BaseController
         DB::transaction(function () use ($order) {
             if ($order->isTemuOrder()) {
                 if (BulkOutboundOrder::class == get_class($order)) {
-                    BulkOrderDeleteStatus::dispatch($order, $order->state, $order->state)->onQueue('temu:bulk-order-admin-delete-status')->afterCommit();
+                    BulkOrderDeleteStatus::dispatch($order, $order->state, $order->state)
+                        ->onQueue('temu:bulk-order-admin-delete-status')->afterCommit();
                 } else {
-                    OrderDeleteStatus::dispatch($order, $order->state, $order->state)->onQueue('temu:order-admin-delete-status')->afterCommit();
+                    OrderDeleteStatus::dispatch($order, $order->state, $order->state)
+                        ->onQueue('temu:order-admin-delete-status')->afterCommit();
                 }
             } else {
                 $order->delete();
@@ -784,7 +775,7 @@ class OutboundOrdersController extends BaseController
      * @throws LogicException
      * @throws BindingResolutionException
      */
-    public function finishSort($id)
+    public function finishSort($id, FinishSortRequest $request)
     {
         /** @var Outboundorder|BulkOutboundOrder $order */
         $order = $this->getOneOrder($id);
@@ -1081,7 +1072,7 @@ class OutboundOrdersController extends BaseController
     }
 
 
-    public function checkInventories(Request $request)
+    public function checkInventories(CheckInventoriesRequest $request)
     {
         $ids = $request->input('ids');
         $ids = explode(',', $ids);
@@ -1439,14 +1430,12 @@ class OutboundOrdersController extends BaseController
         return $this->response(['order' => ['id' => $order->id, 'orderId' => $order->orderId], 'boxes' => $boxes]);
     }
 
-    public function update($id, Request $request)
+    public function update($id, UpdateRequest $request)
     {
-        $tray_count = $request->input('tray_count');
-        $order = BulkOutboundOrder::find($id);
+        /** @var BulkOutboundOrder $order */
+        $order = $request->input('order');
 
-        if (!$order) {
-            throw new LogicException("Order not found.");
-        }
+        $tray_count = $request->input('tray_count');
 
         $order->meta = array_merge($order->meta ?? [], ['tray_count' => $tray_count]);
         $order->save();
