@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Traits;
 
 use App\Http\Requests\Admin\PackingMaterials\IndexRequest;
 use App\Http\Requests\PackingMaterialsRequest;
+use App\Http\Requests\Traits\PackingMaterialController\DestroyRequest;
 use App\Http\Requests\Traits\PackingMaterialController\EditRequest;
 use App\PackingMaterial;
 
@@ -69,7 +70,7 @@ trait PackingMaterialController
         return $this->response();
     }
 
-    public function destroy($id)
+    public function destroy($id, DestroyRequest $request)
     {
         $material = $this->findResourceById($id);
         if ($material) {

@@ -121,7 +121,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'newChannelKey' => 'DHL_EC_EXP',
         ]);
         $response->assertStatus(400);
-        $this->assertEquals('该类型的订单不支持变更渠道：bill_to_third', $response->json('message'));
+        $this->assertEquals('该类型的订单不支持变更渠道bill_to_third', $response->json('message'));
     }
 
     /**

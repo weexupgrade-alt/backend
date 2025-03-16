@@ -172,13 +172,7 @@ class OrdersController extends TemuController
                             'carrierName' => data_get(config('temu.carrier_map'), $outboundOrder->shipping_channel_key, ''),
                             'trackingNumber' => $outboundOrder->tracking_no,
                             'deliveryTime' => $orderList->updated_at->timestamp,
-                            'orderList' => [
-                                [
-                                'orderSn' => TemuTools::getSplitOrderListWithKey($orderList->split_order_list, 'orderSn'),
-                                'cwSkuCode' => TemuTools::getSplitOrderListWithKey($orderList->split_order_list, 'cwSkuCode'),
-                                'qty' => (int)TemuTools::getSplitOrderListWithKey($orderList->split_order_list, 'qty'),
-                                ]
-                            ],
+                            'orderList' => collect($orderList->split_order_list)->flatMap(fn ($items) => $items)->toArray(),
                         ]
                     ];
                 }

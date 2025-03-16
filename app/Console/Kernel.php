@@ -44,6 +44,7 @@ use App\Console\Commands\Ones\Acl\AddInventoryLockDetailsPermissionsToAdminRole2
 use App\Console\Commands\Ones\Acl\AddPermissionsToAdminUserMoveReservationsToWarehouseEntry20241031;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewMoveReservationsToWarehouseEntry20241031;
 use App\Console\Commands\Ones\Acl\AddReturnOrderDestroyPermissionsToAdminRole20250112;
+use App\Console\Commands\Ones\Acl\UpdateUserEmployeePermission20250306;
 use App\Console\Commands\Ones\AddOriginTrackingNumberToTemuQueryBulkBatchOrders;
 use App\Console\Commands\Ones\AlterCommodityNeedMeasure;
 use App\Console\Commands\Ones\BigSmallMergeTwoStage\AddStorageTray\AddTrayStorage;
@@ -228,6 +229,7 @@ class Kernel extends ConsoleKernel
         AddPermissionsToRoleNewMoveReservationsToWarehouseEntry20241031::class,
         AddPermissionsToAdminUserMoveReservationsToWarehouseEntry20241031::class,
         AddInventoryLockDetailsPermissionsToAdminRole20250213::class,
+        UpdateUserEmployeePermission20250306::class,
 
         AddLoadTypeToInboundOrder20250214::class,
 
@@ -311,7 +313,7 @@ class Kernel extends ConsoleKernel
         RestoreSequenceRecordsCommand::class, // 手动恢复 sequence_records 表中的序列到 Redis
 
         // 去掉 delivery 层
-         MigrateDeliveryDataCommand::class,
+        MigrateDeliveryDataCommand::class,
         MigrateCommodityToCommodity::class,
 
         // 头程手动清点脚本
