@@ -1541,7 +1541,8 @@ class ShippingChannel
         // 合并配置
         $finalConfig = collect($channelConfig);
         $attributes = $finalConfig->replaceRecursive($dbConfig)->replaceRecursive($panelConfig)->toArray();
-
+        // 记录仓库 id
+        $attributes['warehouse_id'] = $warehouseId;
         // 使用工厂类创建渠道实例
         $channel = ShippingChannelFactory::create($key);
         // 将配置应用到渠道对象

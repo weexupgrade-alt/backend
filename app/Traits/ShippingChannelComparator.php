@@ -2,10 +2,12 @@
 
 namespace App\Traits;
 
+use App\AdminUser;
 use App\ChannelsConfig;
 use App\Helper;
+use App\Services\Factories\ShippingChannelFactory;
 use App\Services\Notify\Feishu;
-use App\ShippingNewChannel;
+use Illuminate\Support\Facades\Auth;
 use Throwable;
 
 use function AlibabaCloud\Client\json;
@@ -21,11 +23,37 @@ trait ShippingChannelComparator
             // 获取渠道类
             $oldChannel = get_class($this);
             // 取数据库配置
-            $newKey = ChannelsConfig::query()->where('name', $this->attributes['name'])->value('key');
-            $newChannel = ShippingNewChannel::get($newKey);
+            $key = $this->attributes['key']
+                ??
+                ChannelsConfig::query()->where('name', $this->attributes['name'])->value('key');
+            $warehouseId = $this->attributes['warehouse_id'] ?? null;
+            // 获取当前用户 id
+            $userId = Auth::id() ?? null;
+            // 获取渠道的配置信息 从数据库获取
+            $channelConfig =  ChannelsConfig::query()->where('key', $key)->first();
+            if ($channelConfig) {
+                $channelConfig = $channelConfig->toArray();
+                $channelConfig['key'] = $key;
+            }
+
+            // 获取面板配置
+            $panelConfig = [];
+            if ($userId && $warehouseId) {
+                $service = app('user_panel');
+                $panelConfig = $service->getVendorConfig($userId, $warehouseId, $key) ?: [];
+                $panelConfig = collect($panelConfig)->filter()->all();
+            }
+            // 合并配置
+            $finalConfig = collect($channelConfig);
+            $attributes = $finalConfig->replaceRecursive($panelConfig)->toArray();
+            // 使用工厂类创建渠道实例
+            $channel = ShippingChannelFactory::createNewChannel($key);
+            // 将配置应用到渠道对象
+            $channel->applyConfig($attributes);
 
             // 执行新版方法
-            $newResult = call_user_func_array([$newChannel, $method], $arguments);
+            $newResult = call_user_func_array([$channel, $method], $arguments);
+
             if (is_array($oldResult) && is_array($newResult)) {
                 unset($oldResult['extra_price_func']);
                 ksort($oldResult);
@@ -52,7 +80,7 @@ trait ShippingChannelComparator
                 }, $traceInfo);
                 $error = "【渠道抽象方法对比器 - 结果不一致】\n" .
                     "旧版渠道: `$oldChannel`\n" .
-                    "新版渠道: `$newKey`\n" .
+                    "新版渠道: `$key`\n" .
                     "调用方法: `$method`\n" .
                     "旧版结果: " . json_encode($oldResult, JSON_UNESCAPED_UNICODE) . "\n" .
                     "新版结果: " . json_encode($newResult, JSON_UNESCAPED_UNICODE) . "\n" .

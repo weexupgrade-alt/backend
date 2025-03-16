@@ -4,10 +4,8 @@ namespace Tests\Unit;
 
 use App\ChannelsConfig;
 use App\Exceptions\LogicException;
-use App\Services\FeatureFilter\Config;
 use App\ShippingChannel;
 use App\ShippingNewChannel;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -188,6 +186,9 @@ class ShippingChannelAbstractionTest extends TestCase
             }
             foreach ($old as $channelsOldKey => $channelsOldValue) {
                 // 判断数据库是否有这个字段
+                if ($channelsOldKey == 'warehouse_id') {
+                    continue;
+                }
                 if (array_key_exists($channelsOldKey, $new)) {
                     // 判断是否是 int类型 或者是 float类型
                     if (is_int($channelsOldValue) || is_float($channelsOldValue)) {
@@ -215,11 +216,5 @@ class ShippingChannelAbstractionTest extends TestCase
                 }
             }
         }
-    }
-
-    public function testGetAttribute()
-    {
-        $ss = \App\ShippingChannel::get('ZIPTO_EXP');
-        dd($ss->getAttribute('zone'));
     }
 }
