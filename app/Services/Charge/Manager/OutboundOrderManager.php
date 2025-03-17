@@ -17,6 +17,8 @@ class OutboundOrderManager extends ChargeManager
 {
     public const PACKAGE_NAME_OUTBOUND_ORDER = 'outbound_order';
 
+    private $chargeItemsAtOnceData = null; // 优化扣费速度
+
     public function __construct(OutboundOrder $shippingOrder)
     {
         $this->chargeable = $shippingOrder;
@@ -24,23 +26,26 @@ class OutboundOrderManager extends ChargeManager
 
     public function chargeItemsAtOnce()
     {
-        return collect([
-            $this->getShippingCharge(),
-            $this->getSigconCharge(),
-            $this->getHandleCharge(),
-            $this->getPackingCharge(),
-            $this->getServiceCharge(),
-            $this->getFuelCharge(),
-            $this->getResidentialExtraPrice(),
-            $this->getRemotePrice(),
-            $this->getOverLongPrice(),
-            $this->getOverWeightPrice(),
-            $this->getOverLargePrice(),
-            $this->getBusySeasonCharge(),
-            $this->getCalsurCharge()
-        ])->filter(function ($item, $key) {
-            return $item && $item->base() > 0;
-        })->toArray();
+        if (!$this->chargeItemsAtOnceData) {
+            $this->chargeItemsAtOnceData =  collect([
+                $this->getShippingCharge(),
+                $this->getSigconCharge(),
+                $this->getHandleCharge(),
+                $this->getPackingCharge(),
+                $this->getServiceCharge(),
+                $this->getFuelCharge(),
+                $this->getResidentialExtraPrice(),
+                $this->getRemotePrice(),
+                $this->getOverLongPrice(),
+                $this->getOverWeightPrice(),
+                $this->getOverLargePrice(),
+                $this->getBusySeasonCharge(),
+                $this->getCalsurCharge()
+            ])->filter(function ($item, $key) {
+                return $item && $item->base() > 0;
+            })->toArray();
+        }
+        return $this->chargeItemsAtOnceData;
     }
 
     private function isManualPriceTable()

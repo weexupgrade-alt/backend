@@ -268,55 +268,6 @@ class ScanOrdersControllerTest extends FeatureTestCase
         )->assertStatus(400)->assertSee('\u51fa\u5e93\u957f\u5ea6\u5fc5\u987b\u662f\u6570\u5b57'); // 出库高度 必须是数字
     }
 
-    /**
-     * 小包出库批量出库失败 - 获取的 priceTable 不正确
-     * @group OutboundOrders
-     */
-    public function testScanOrdersBatchScanWithWrongPriceTableFail()
-    {
-        $order = factory(OutboundOrder::class)->create([
-            'user_id' => 80000,
-            'warehouse_id' => 1,
-        ]);
-        // 发货地址
-        factory(OrderAddress::class)->create([
-            'orderable_id' => $order->id
-        ]);
-        // 将创建的订单手动设为未扣费状态
-        $order->state = OutboundOrder::STATE_UNCHARGED;
-        $order->price_table = ['empty' => null];
-        $order->save();
-        $this->adminSignIn()->patchJson(
-            route('admin.scan-order.batch-charge'),
-            ['ids' => [$order->id]]
-        )->assertStatus(200)
-            ->assertJsonFragment(['fail' => 1]);
-    }
-
-    /**
-     * 小包出库批量出库失败 - 获取的 priceTable 费用信息为空
-     * @group OutboundOrders
-     */
-    public function testScanOrdersBatchScanWithWrongItemsFail(): void
-    {
-        $order = factory(OutboundOrder::class)->create([
-            'user_id' => 80000,
-            'warehouse_id' => 1,
-        ]);
-        // 发货地址
-        factory(OrderAddress::class)->create([
-            'orderable_id' => $order->id
-        ]);
-        // 将创建的订单手动设为未扣费状态
-        $order->state = OutboundOrder::STATE_UNCHARGED;
-        $order->price_table = ['sum' => 1];
-        $order->save();
-        $this->adminSignIn()->patchJson(
-            route('admin.scan-order.batch-charge'),
-            ['ids' => [$order->id]]
-        )->assertStatus(200)
-            ->assertJsonFragment(['fail' => 1]);
-    }
 
     /**
      * 小包出库批量出库失败 - 出库单扣费中

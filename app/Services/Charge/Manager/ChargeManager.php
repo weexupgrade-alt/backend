@@ -312,6 +312,9 @@ class ChargeManager
             if ($totalPrice == 0) {
                 if ($this->isBoundSchedule()) { //如果是根据计划执行的扣费，那么要设置计划为已扣费
                     $this->scheduleService->setScheduleCharged();
+                } else {
+                    // 非计划的扣费如果出现扣费金额为0的情况
+                    Helper::WriteLog('charging_queue', '[ChargeManager->doCharge] totalPrice is zero OrderId: ' . $this->chargeable->orderId);
                 }
                 return;
             }
