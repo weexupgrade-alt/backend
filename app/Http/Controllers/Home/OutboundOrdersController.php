@@ -12,6 +12,7 @@ use App\Http\Controllers\Traits\PrintAction;
 use App\Http\Requests\Home\OutboundOrdersController\BatchPickingSlipsRequest;
 use App\Http\Requests\Home\OutboundOrdersController\BatchRevertRequest;
 use App\Http\Requests\Home\OutboundOrdersController\ChangeStateRequest;
+use App\Http\Requests\Home\OutboundOrdersController\CommodityAvailableStockRequest;
 use App\Http\Requests\Home\OutboundOrdersController\EditRequest;
 use App\Http\Requests\Home\OutboundOrdersController\IndexRequest;
 use App\Http\Requests\Home\OutboundOrdersController\LackLabelOrdersRequest;
@@ -45,6 +46,7 @@ use App\Services\SnowflakeService;
 use App\ShippingChannel;
 use App\ShippingOrder;
 use App\Warehouse;
+use App\WarehouseStorage;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Contracts\Container\BindingResolutionException;
@@ -366,7 +368,7 @@ class OutboundOrdersController extends BaseController
             $isQueryWarehouse = true;
         }
         list($ordersQuery, $qParams, $removeTime) = $this->dealCommonQueries($request, $isQueryWarehouse);
-        $ordersQuery->with(['items.commodity', 'shipTo','boxes', 'boxes.packingMaterial', 'boxes.items.commodity', 'hasManyItems.commodity']);
+        $ordersQuery->with(['items.commodity', 'shipTo', 'boxes', 'boxes.packingMaterial', 'boxes.items.commodity', 'hasManyItems.commodity']);
 
         if ($exportExcel) {
             $startTime = date('Y-m-d H:i:s', time());
@@ -781,7 +783,7 @@ class OutboundOrdersController extends BaseController
                 $order->warehouse_id = $warehouseId;
                 $order->ref_no = $refNo;
 
-                $order->transport_meta = $isTransport ? [['boxes' => $boxes ]] : null; // 会根据 transport_meta 这里的信息，来去找到对应的头程箱子：参见： transportEntryBoxes 方法
+                $order->transport_meta = $isTransport ? [['boxes' => $boxes]] : null; // 会根据 transport_meta 这里的信息，来去找到对应的头程箱子：参见： transportEntryBoxes 方法
 
                 $order->save();
 
@@ -1149,7 +1151,7 @@ class OutboundOrdersController extends BaseController
                 $order->is_transport = $isTransport;
                 $order->order_type = $orderType;
                 if ($isTransport) {
-                    $order->transport_meta = [['boxes' => $boxes ]]; // 会根据 transport_meta 这里的信息，来去找到对应的头程箱子：参见： transportEntryBoxes 方法
+                    $order->transport_meta = [['boxes' => $boxes]]; // 会根据 transport_meta 这里的信息，来去找到对应的头程箱子：参见： transportEntryBoxes 方法
                 }
 
                 $order->warehouse_id = $warehouseId;
@@ -1549,8 +1551,8 @@ class OutboundOrdersController extends BaseController
 
     /**
      * 批量上传箱唛
-     * @throws \App\Exceptions\LogicException
      * @return JsonResponse|mixed
+     * @throws \App\Exceptions\LogicException
      */
     public function batchPickingSlips(BatchPickingSlipsRequest $request)
     {
@@ -1633,5 +1635,34 @@ class OutboundOrdersController extends BaseController
         }
 
         return $this->response(['succeeds' => $succeeds, 'fails' => $fails]);
+    }
+
+    /**
+     * 获取商品可用库存
+     * @param CommodityAvailableStockRequest $request
+     * @return JsonResponse
+     */
+    public function commodityAvailableStock(CommodityAvailableStockRequest $request)
+    {
+        $multiSkuOrBarCode = $request->input('multiSkuOrBarCode');
+        /** @psalm-suppress UndefinedMagicMethod */
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
+
+        $query = Commodity::query();
+        $query = $query->withoutDisabled();
+        $queryMultiSkuOrBarCode = explode(',', $multiSkuOrBarCode);
+        $query->bySKU($queryMultiSkuOrBarCode);
+        $resources = $query->get();
+        $commodityIds = $resources->pluck('id')->toArray();
+        $countGroupByType = WarehouseStorage::getCountGroupByType($commodityIds, $warehouseId);
+        foreach ($resources as $info) {
+            /** @psalm-suppress UndefinedMagicPropertyAssignment */
+            $info->in_stock_count_detail = $countGroupByType[$info->id];
+            /** @psalm-suppress UndefinedMagicPropertyAssignment */
+            $info->in_stock_count = $countGroupByType[$info->id]['total'];
+        }
+        return $this->response([
+            'commodity' => $resources,
+        ]);
     }
 }

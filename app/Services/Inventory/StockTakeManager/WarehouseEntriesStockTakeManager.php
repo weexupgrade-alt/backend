@@ -45,7 +45,11 @@ class WarehouseEntriesStockTakeManager extends StockTakeManager
             throw new LogicException('装载类型必填');
         }
 
-        if ($this->getEntry()->state == InboundOrder::STATE_ON_SHELVES && $this->getEntry()->load_type != $this->loadType) {
+        if (
+            $this->getEntry()->entry_type == InboundOrder::TYPE_FULL
+            && $this->getEntry()->state == InboundOrder::STATE_ON_SHELVES
+            && $this->getEntry()->load_type != $this->loadType
+        ) {
             throw new LogicException('该入库单已上架且设置装载类型为' . $this->getEntry()->load_type . '，不可修改为' . $this->loadType);
         }
     }
