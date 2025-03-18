@@ -41,6 +41,8 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @method array chargeItems()
  * @package App
  * @property Collection|null $boxes
+ * @property string|null $bill_third_party_account
+ * @property string|null $bill_third_party_postal_code
  */
 abstract class ShippingOrder extends LockableOrder implements ShippingOrderInterface, Auditable
 {
@@ -1388,7 +1390,17 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
 
     public function getBillThirdParty()
     {
-        return [];
+        if (!$this->bill_third_party_account || !$this->bill_third_party_postal_code) {
+            if ($this->order_type == static::TYPE_BILL_TO_THIRD) {
+                throw new LogicException('bill third party account required.');
+            }
+            return [];
+        }
+
+        return [
+            'bill_third_party_account' => $this->bill_third_party_account,
+            'bill_third_party_postal_code' => $this->bill_third_party_postal_code,
+        ];
     }
 
     /**

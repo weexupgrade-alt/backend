@@ -291,6 +291,11 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
         }
 
         $channel = $channel ?: $this->order->getShippingChannel();
+
+        if (!$channel) {
+            throw new LogicException('渠道不存在 或不支持获取label');
+        }
+
         $boxIndex = $boxIndex ?: $this->id;
 
         $adapter = new BulkOutboundOrderDeliveryBoxShippingAdapter($this, $channel);
