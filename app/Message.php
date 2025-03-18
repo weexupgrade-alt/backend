@@ -7,6 +7,8 @@ use OwenIt\Auditing\Contracts\Auditable;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
+ * App\Message
+ *
  * @property int $id
  * @property string $template
  * @property array $content
@@ -16,6 +18,16 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property string $read_at
  * @property string $namespace
  * @property string $status
+ * @property string $order_no
+ * @property string $tracking_no
+ * @property string $SKU
+ * @property string $barcode
+ * @property string $original_barcode
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
  */
 class Message extends AppModel implements Auditable
 {
@@ -23,8 +35,8 @@ class Message extends AppModel implements Auditable
     use SoftDeletes;
     use HasSnowflakePrimary;
 
-    const STATUS_UNREAD = 'unread';
-    const STATUS_READ = 'read';
+    public const STATUS_UNREAD = 'unread';
+    public const STATUS_READ = 'read';
 
     protected $casts = [
         'content' => 'array',

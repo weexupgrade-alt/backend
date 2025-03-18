@@ -5,6 +5,7 @@ namespace App;
 /**
  * App\OutboundOrderBatch
  * 虚拟 model 方便设置产品拣货出库查询属性
+ *
  * @package App
  */
 class OutboundOrderBatch extends AppModel

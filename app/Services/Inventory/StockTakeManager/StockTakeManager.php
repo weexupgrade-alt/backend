@@ -21,6 +21,7 @@ class StockTakeManager
     public $containerStandard;
     public $hasLiveUnloadingCharge;
     public $isRobotJob;
+    public $loadType;
 
     public $stockTake;
 
@@ -40,7 +41,7 @@ class StockTakeManager
      */
     public $params;
 
-    public function __construct($commodities, $sourceType, $sourceId, $containerStandard = null, $hasLiveUnloadingCharge = false, $isRobotJob = false, $boxes = [], $tracking = null, $params = [])
+    public function __construct($commodities, $sourceType, $sourceId, $containerStandard = null, $hasLiveUnloadingCharge = false, $isRobotJob = false, $boxes = [], $tracking = null, $params = [], $loadType = null)
     {
         $this->commodities = $commodities;
         $this->sourceType = $sourceType;
@@ -51,6 +52,7 @@ class StockTakeManager
         $this->boxes = $boxes;
         $this->tracking = $tracking;
         $this->params = $params;
+        $this->loadType = $loadType;
     }
 
     /**
@@ -92,6 +94,7 @@ class StockTakeManager
         $model->is_robot_job = $this->isRobotJob;
         $model->user_id = $user->id;
         $model->is_transport = $this->sourceType == InboundOrderStocktake::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT ? true : false;
+        $model->load_type = $this->loadType;
         $model->save();
 
         // 记录保存的模型

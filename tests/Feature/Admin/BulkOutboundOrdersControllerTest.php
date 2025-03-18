@@ -6,7 +6,6 @@ use App\BackendTask;
 use App\BulkOutboundOrder;
 use App\Jobs\Kafka\AdminBulkOutboundOrderGetLabels;
 use App\Jobs\Kafka\AdminBulkOutboundOrderPrintLabels;
-use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
 use APp\Services\BackendTask\BTaskAdminBulkOutboundOrderGetLabels;
 use APp\Services\BackendTask\BTaskAdminBulkOutboundOrderPrintLabels;
@@ -67,11 +66,8 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
             'order_type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD
         ]);
-        $bulkOutboundOrderDelivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $bulkOutboundOrder->id
-        ]);
         factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $bulkOutboundOrderDelivery->id,
+            'order_id' => $bulkOutboundOrder->id,
             'label_image_url' => 'http://baidu.com/label-of-pdfs',
             'meta' => ['ups_label' => true]
         ]);
@@ -92,6 +88,22 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
 
         $this->assertEquals(1, $taskCount);
         $this->assertNotNull($task->started_at);
+
+        // 测试不重试
+        $params = array_merge($task->params, [
+            'progress' => [
+                'result' => 0,
+            ],
+        ]);
+
+        $task->params = $params;
+        $task->status = BackendTask::STATUS_ENDED;
+        $task->save();
+
+        $response = $this->adminSignIn()->get(
+            route("admin.outbound-orders.print-labels", ['ids' => $bulkOutboundOrder->id])
+        )->assertStatus(200);
+        $response->assertSeeText('进度0%');
 
         //测试强制重试
         $task->status = BackendTask::STATUS_ENDED;
@@ -139,7 +151,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
 
         $this->adminSignIn()->get(
             route("admin.outbound-orders.get-labels", ['id' => $bulkOutboundOrder->id])
-        )->assertStatus(400)->assertSeeText('no labels found');
+        )->assertStatus(422)->assertSeeText('no labels found');
     }
 
     /**
@@ -159,11 +171,8 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
 
 
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create();
-        $bulkOutboundOrderDelivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $bulkOutboundOrder->id
-        ]);
         factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $bulkOutboundOrderDelivery->id,
+            'order_id' => $bulkOutboundOrder->id,
             'label_image_url' => 'http://baidu.com/label-of-pdfs',
             'meta' => ['ups_label' => true]
         ]);
@@ -210,11 +219,8 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
             $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
                 'order_type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD
             ]);
-            $bulkOutboundOrderDelivery = factory(OutboundOrderDelivery::class)->create([
-                'order_id' => $bulkOutboundOrder->id
-            ]);
             factory(OutboundOrderDeliveryBox::class)->create([
-                'delivery_id' => $bulkOutboundOrderDelivery->id,
+                'order_id' => $bulkOutboundOrder->id,
                 'label_image_url' => 'http://baidu.com/label-of-pdfs',
                 'meta' => ['ups_label' => true]
             ]);

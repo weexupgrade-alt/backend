@@ -7,6 +7,25 @@ use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * App\CommodityDiscardRecord
+ *
+ * @property int $id
+ * @property string|null $entry_id
+ * @property int|null $user_id
+ * @property int|null $warehouse_id
+ * @property string|null $barCode
+ * @property string|null $container
+ * @property string|null $tracking
+ * @property int|null $number
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property int|null $container_id 储位id
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read \App\WarehouseStorage|null $storageContainer
+ */
 class CommodityDiscardRecord extends AppModel implements Auditable
 {
     use \OwenIt\Auditing\Auditable;

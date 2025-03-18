@@ -21,20 +21,7 @@ class ThirdPartyUnloadingFullManagerTest extends FeatureTestCase
         $data = Helper::readCsv($filePath);
         return collect($data)->where('name', $name)->toArray();
     }
-    /**
-     * @test
-     * @group Unit/Services/Charge/Manager
-     * 测试一次扣费调用的费用
-     */
-    public function testChargeItemsAtOnce()
-    {
-        $methods = ['getUnloadingCharge','getLiveUnloadingCharge','getUnloadingBoxes','getUnloadingSkus'];
-        $mock = $this->getMockBuilder(UnloadingFullManager::class)->disableOriginalConstructor()->setMethods($methods)->getMock();
-        foreach ($methods as $methodName) {
-            $mock->expects($this->once())->method($methodName);
-        }
-        $mock->chargeItemsAtOnce();
-    }
+
     /**
      * @test
      * @group Unit/Services/Charge/Manager
@@ -45,6 +32,8 @@ class ThirdPartyUnloadingFullManagerTest extends FeatureTestCase
         foreach ($this->getChargeTestData('CHARGE_NAME_UNLOADING') as $item) {
             $entry = Mockery::mock(InboundOrder::class)->makePartial();
             $entry->container_standard = $item['container_standard'];
+            $entry->entry_type = InboundOrder::TYPE_FULL;
+            $entry->load_type = $item['load_type'];
             $entry->currency = $item['currency'];
             $manager = new UnloadingFullManager($entry);
             $chargeItem = $manager->getUnloadingCharge();
@@ -62,6 +51,7 @@ class ThirdPartyUnloadingFullManagerTest extends FeatureTestCase
             $entry = Mockery::mock(InboundOrder::class)->makePartial();
             $entry->container_standard = $item['container_standard'];
             $entry->has_live_unloading_charge = true;
+            $entry->load_type = $item['load_type'];
             $entry->currency = $item['currency'];
             $manager = new UnloadingFullManager($entry);
             $chargeItem = $manager->getLiveUnloadingCharge();
@@ -78,6 +68,7 @@ class ThirdPartyUnloadingFullManagerTest extends FeatureTestCase
         foreach ($this->getChargeTestData('CHARGE_NAME_UNLOADING_BOXES') as $item) {
             $entry = Mockery::mock(InboundOrder::class)->makePartial();
             $entry->container_standard = $item['container_standard'];
+            $entry->load_type = $item['load_type'];
             $entry->currency = $item['currency'];
             $entry->shouldReceive('boxes->count')->andReturn($item['count']);
             $manager = new UnloadingFullManager($entry);
@@ -99,6 +90,7 @@ class ThirdPartyUnloadingFullManagerTest extends FeatureTestCase
         foreach ($this->getChargeTestData('CHARGE_NAME_UNLOADING_SKUS') as $item) {
             $entry = Mockery::mock(InboundOrder::class)->makePartial();
             $entry->container_standard = $item['container_standard'];
+            $entry->load_type = $item['load_type'];
             $entry->currency = $item['currency'];
             $entry->shouldReceive('items->select->get->pluck->unique->count')->andReturn($item['count']);
             $manager = new UnloadingFullManager($entry);

@@ -9,8 +9,6 @@ use App\Models\RobotOrderJobTask;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\OutboundOrderDelivery;
-use App\OutboundOrderDeliveryItem;
 use App\OutboundOrderPickingBatch;
 use App\User;
 use App\Warehouse;
@@ -78,6 +76,17 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
              */
             $response = $this->adminSignIn()->json('GET', 'admin/batch-outbound-orders/print-labels', $body);
             $response->assertStatus(200);
+
+            $body['ids'] = [
+                $batchOutboundOrder->id,
+                $batchOutboundOrder->id + 1,
+            ];
+            $response = $this->adminSignIn()->json('GET', 'admin/batch-outbound-orders/print-labels', $body);
+            $response->assertStatus(400)
+            ->assertJson([
+                'message' => '分拣批次不存在',
+                'code' => 400,
+            ]);
         }
     }
 
@@ -98,6 +107,25 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
              */
             $response = $this->adminSignIn()->json('PATCH', 'admin/batch-outbound-orders/' . $batchOutboundOrder->id . '/finish', $body);
             $response->assertStatus(200);
+
+            // 完成批次前，请先打印标签
+            $batchOutboundOrder->batchable_type = BulkOutboundOrder::class;
+            $batchOutboundOrder->bulk_print_state = OutboundOrderPickingBatch::BULK_PRINT_ERR;
+            $batchOutboundOrder->save();
+            $response = $this->adminSignIn()->json('PATCH', 'admin/batch-outbound-orders/' . $batchOutboundOrder->id . '/finish', $body);
+            $response->assertStatus(400)
+            ->assertJson([
+                'message' => '完成批次前，请先打印标签',
+                'code' => 400,
+            ]);
+
+            // 拣货批次不存在
+            $response = $this->adminSignIn()->json('PATCH', 'admin/batch-outbound-orders/' . $batchOutboundOrder->id + 1 . '/finish', $body);
+            $response->assertStatus(400)
+            ->assertJson([
+                'message' => '拣货批次不存在',
+                'code' => 400,
+            ]);
         }
     }
 
@@ -126,10 +154,10 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
          * body = [[]]
          */
         $response = $this->adminSignIn()->json('PATCH', 'admin/batch-outbound-orders/' . $batchOutboundOrder->id . '/finish');
-        $response->assertStatus(422);
+        $response->assertStatus(400);
         $response->assertExactJson([
             'message' => '拣货类型为机器人且有未完成的作业，不能完成批次',
-            'code' => 0,
+            'code' => 400,
         ]);
     }
 
@@ -185,6 +213,27 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
              */
             $response = $this->adminSignIn()->json('PATCH', 'admin/batch-outbound-orders/' . $batchOutboundOrder->id . '/cancel', $body);
             $response->assertStatus(200);
+            $batchOutboundOrder->refresh();
+            $this->assertNotNull($batchOutboundOrder->deleted_at);
+
+            // 拣货批次不存在
+            $response = $this->adminSignIn()->json('PATCH', 'admin/batch-outbound-orders/' . $batchOutboundOrder->id . '/cancel', $body);
+            $response->assertStatus(400)
+            ->assertJson([
+               'message' => '拣货批次不存在',
+                'code' => 400,
+            ]);
+
+            // 批次不是分拣中状态
+            $batchOutboundOrder->deleted_at = null;
+            $batchOutboundOrder->state = OutboundOrderPickingBatch::STATE_SORTED;
+            $batchOutboundOrder->save();
+            $response = $this->adminSignIn()->json('PATCH', 'admin/batch-outbound-orders/' . $batchOutboundOrder->id . '/cancel', $body);
+            $response->assertStatus(400)
+            ->assertJson([
+                'message' => '拣货批次不是「分拣中状态」不支持取消',
+                'code' => 400,
+            ]);
         }
     }
 
@@ -295,6 +344,34 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
              */
             $response = $this->adminSignIn()->json('POST', 'admin/batch-outbound-orders', $body);
             $response->assertStatus(200);
+
+            // sortWith 类型不正确
+            $body['sortWith'] = 'xfdsfd';
+            $response = $this->adminSignIn()->json('POST', 'admin/batch-outbound-orders', $body);
+            $response->assertStatus(400)
+            ->assertJson([
+             'message' => '选定的 分拣方式 是无效的',
+                'code' => 400,
+            ]);
+
+            // orderType 为空
+            unset($body['orderType']);
+            unset($body['sortWith']);
+            $response = $this->adminSignIn()->json('POST', 'admin/batch-outbound-orders', $body);
+            $response->assertStatus(400)
+            ->assertJson([
+               'message' => '订单类型 字段必须填写',
+                'code' => 400,
+            ]);
+
+            // ids为空
+            $body['ids'] = [];
+            $response = $this->adminSignIn()->json('POST', 'admin/batch-outbound-orders', $body);
+            $response->assertStatus(400)
+            ->assertJson([
+               'message' => '批次订单 字段必须填写',
+                'code' => 400,
+            ]);
         }
     }
 
@@ -353,11 +430,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
         $bulkOrder->changeState(BulkOutboundOrder::STATE_WAITING_FOR_SORT);
-        $delivery = \factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $bulkOrder->id,
-        ]);
-        \factory(OutboundOrderDeliveryItem::class)->create([
-            'delivery_id' => $delivery->id,
+        $bulkOrder->items()->create([
             'commodity_id' => $commodity->id,
             'count' => 2,
         ]);
@@ -598,10 +671,10 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         ]);
 
         $response = $this->adminSignIn()->patch('/admin/batch-outbound-orders/' . $batchOutboundOrder->id . '/cancel');
-        $response->assertStatus(422);
+        $response->assertStatus(400);
         $response->assertExactJson([
             'message' => '该批次已创建机器人拣货作业，且作业未全部取消，不支持撤销',
-            'code' => 0,
+            'code' => 400,
         ]);
     }
 

@@ -31,6 +31,7 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
 
     /**
      * 测试头程上架查询头程信息
+     * @group testSearchWarehouseFirstEntrySuccess
      */
     public function testSearchWarehouseFirstEntrySuccess()
     {
@@ -65,6 +66,10 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
             'count' => 2,
         ]);
         $warehouseEntry->changeState(InboundOrder::STATE_SHIPPING);
+        // 开启读写分离
+        config()->set('database.master_slave_connection.request_get_enabled', true);
+        //开启负载均衡
+        config()->set('database.master_slave_connection.read_db_load_balancer.enabled', true);
         $this->adminSignIn()->get(
             route('admin.warehouse-entries.search', [
                 'id' => $warehouseEntry->entryId,

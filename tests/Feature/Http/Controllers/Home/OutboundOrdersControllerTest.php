@@ -82,6 +82,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
 
     /**
      * @return void
+     * @group outbound-validation2
      */
     public function testSpreadBatchConfirm()
     {
@@ -591,6 +592,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $outboundOrder = factory(OutboundOrder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
+            'shipping_channel_key' => 'PAC_SS',
         ]);
         $outboundOrder->shipTo()->save($address);
         $bodyList = array(
@@ -705,6 +707,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     /**
      * 测试撤回TEMU订单到草稿失败
      * @group Temu
+     * @group outbound-validation
      */
     public function testCancelTemuOrderBlocked()
     {
@@ -741,6 +744,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     /**
      * 测试批量作废TEMU订单失败
      * @group Temu
+     * @group outbound-validation
      */
     public function testBatchDeleteTemuOrderBlocked()
     {
@@ -769,5 +773,45 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         )
             ->assertStatus(422) // 该订单目已发送至TEMU，请在TEMU中操作。
             ->assertSee('u8be5\u8ba2\u5355\u76ee\u5df2\u53d1\u9001\u81f3TEMU\uff0c\u8bf7\u5728TEMU\u4e2d\u64cd\u4f5c\u3002');
+    }
+
+    /**
+     * @return void
+     */
+    public function testCancelConfirmFail()
+    {
+        Queue::fake();
+        $address = factory(OrderAddress::class)->make();
+        $outboundOrder = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'shipping_channel_key' => 'USPS_PM',
+        ]);
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+        factory(OrderItem::class)->create([
+            'orderable_id' => $outboundOrder['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 1,
+        ]);
+        $outboundOrder->state = OutboundOrder::STATE_WAITING_FOR_SORT;
+        $outboundOrder->stock_sufficiency = true;
+        $outboundOrder->save();
+        $outboundOrder->shipTo()->save($address);
+
+        $response = $this->json('PATCH', 'home/outbound-orders/' . $outboundOrder->id . '/change-state', [
+            'event' => 'cancel_confirm',
+        ]);
+
+        $response->assertStatus(400);
+
+        $response->assertExactJson([
+            'data' => [],
+            'meta' => [],
+            'message' => '物流渠道USPS_PM无法撤为草稿，请核对',
+            'code' => 400,
+        ]);
     }
 }

@@ -4,7 +4,6 @@ namespace Tests\Unit\Models;
 
 use App\BulkOutboundOrder;
 use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodes;
-use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
 use App\Services\Notify\Feishu;
 use App\User;
@@ -38,19 +37,16 @@ class BulkOutboundOrderTest extends TestCase
             'user_id' => $user->id,
         ]);
 
-        $delivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $bulkOutboundOrder->id,
-        ]);
 
         $box = factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $delivery->id,
+            'order_id' => $bulkOutboundOrder->id,
             'label_image_url' => 'http://baidu.com'
         ]);
 
         $bulkOutboundOrder = BulkOutboundOrder::find($bulkOutboundOrder->id);
 
 
-        $boxes = $bulkOutboundOrder->deliveryBoxes();
+        $boxes = $bulkOutboundOrder->boxes;
 
         $this->assertEquals(1, count($boxes));
         $result = $bulkOutboundOrder->markBarcodesToPDFByKafka();
@@ -66,6 +62,7 @@ class BulkOutboundOrderTest extends TestCase
     {
         $this->mock("user_panel", function ($mock) {
             $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
             $mock->shouldReceive('getUser')->withAnyArgs()->andReturn([
                 'balance' => 10,
                 'credit' => 10,
@@ -146,17 +143,14 @@ class BulkOutboundOrderTest extends TestCase
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
             'order_type' => BulkOutboundOrder::TYPE_TRANSFER,
             'user_id' => $user->id,
+            'shipping_channel_key' => 'truck',
         ]);
 
         $bulkOutboundOrder->state = BulkOutboundOrder::STATE_UNCHARGED;
         $bulkOutboundOrder->save();
-        $delivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $bulkOutboundOrder->id,
-            'shipping_channel_key' => 'truck',
-        ]);
 
         factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $delivery->id,
+            'order_id' => $bulkOutboundOrder->id,
         ]);
 
         $bulkOutboundOrder = BulkOutboundOrder::find($bulkOutboundOrder->id);
@@ -177,7 +171,7 @@ class BulkOutboundOrderTest extends TestCase
             'user_id' => 80000,
         ]);
 
-        $boxes = $bulkOutboundOrder->deliveryBoxes();
+        $boxes = $bulkOutboundOrder->boxes;
 
         $this->assertEquals(0, count($boxes));
         $result = $bulkOutboundOrder->markBarcodesToPDFByKafka();
@@ -216,13 +210,6 @@ class BulkOutboundOrderTest extends TestCase
         });
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
             'type' => BulkOutboundOrder::TYPE_VC,
-        ]);
-        factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $bulkOutboundOrder->id,
-            'shipping_channel_key' => null
-        ]);
-        factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $bulkOutboundOrder->id,
             'shipping_channel_key' => 'UPS_GRD'
         ]);
 
@@ -246,14 +233,10 @@ class BulkOutboundOrderTest extends TestCase
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
             'type' => BulkOutboundOrder::TYPE_TRANSFER,
             'order_type' => BulkOutboundOrder::TYPE_TRANSFER,
+            'shipping_channel_key' => 'FedEx_GRD'
         ]);
         $bulkOutboundOrder->state = BulkOutboundOrder::STATE_WAITING_FOR_TRACKING;
         $bulkOutboundOrder->save();
-
-        factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $bulkOutboundOrder->id,
-            'shipping_channel_key' => 'FedEx_GRD'
-        ]);
 
         $this->assertTrue($bulkOutboundOrder->canChangeAddress());
     }
@@ -273,17 +256,13 @@ class BulkOutboundOrderTest extends TestCase
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
             'type' => BulkOutboundOrder::TYPE_TRANSFER,
             'order_type' => BulkOutboundOrder::TYPE_TRANSFER,
+            'shipping_channel_key' => 'FedEx_GRD'
         ]);
         $bulkOutboundOrder->state = BulkOutboundOrder::STATE_WAITING_FOR_TRACKING;
         $bulkOutboundOrder->save();
 
-        $delivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $bulkOutboundOrder->id,
-            'shipping_channel_key' => 'FedEx_GRD'
-        ]);
-
         factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $delivery->id,
+            'order_id' => $bulkOutboundOrder->id,
             'label_image_url' => 'dsfdsfd'
         ]);
 

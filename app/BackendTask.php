@@ -14,6 +14,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
+ * App\BackendTask
+ *
  * @property array $targets
  * @property int $status
  * @property int $progress_current
@@ -22,6 +24,24 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string|null $ended_at
  * @property string $download_url
  * @property string $error_log_download_url
+ * @property string|null $error_log_json
+ * @property int $id
+ * @property string $type
+ * @property string $user_type
+ * @property int|null $user_id
+ * @property int $progress_total
+ * @property array|null $failed_ids
+ * @property array|null $params
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property int $is_read
+ * @property string $queue_name 队列名称
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read mixed $failed_num
+ * @property-read mixed $name
+ * @property-read mixed $status_name
  */
 class BackendTask extends Model implements Auditable
 {
@@ -52,6 +72,16 @@ class BackendTask extends Model implements Auditable
         'params' => 'array',
         'failed_ids' => 'array',
     ];
+
+    public function generateTags(): array
+    {
+        //记录当前请求的批次uuid到tags里，方便关联分析串联审计日志
+        // , 请求批次uuid,操作人名称，操作人角色名
+        return [
+            "",
+            implode(',', Helper::getCurrentRequestUUidAndUserAndRoleName()),
+        ];
+    }
 
     public static function activeStatusList()
     {
@@ -158,7 +188,7 @@ class BackendTask extends Model implements Auditable
     protected static function decoratedSelects()
     {
         $selects = ['id', 'type', 'status', 'user_type', 'user_id', 'progress_total', 'progress_current',
-            'succeed_num', 'params', 'failed_ids', 'started_at', 'ended_at', 'created_at', 'is_read', 'download_url', 'error_log_download_url'];
+            'succeed_num', 'params', 'failed_ids', 'started_at', 'ended_at', 'created_at', 'is_read', 'download_url', 'error_log_download_url', 'error_log_json'];
         return $selects;
     }
 
@@ -290,5 +320,14 @@ class BackendTask extends Model implements Auditable
             ->where('user_type', $user->getMorphClass())
             ->where('ended_at', '>', Carbon::parse($now)->subSeconds(86400)); // 导出任务 保留24小时
         return $query->update(['is_read' => 1]);
+    }
+
+    public function getErrorLogJsonAttribute($value)
+    {
+        if (!empty($value)) {
+            $encodedValue = mb_convert_encoding($value, 'UTF-8', 'auto');
+            return json_decode($encodedValue, true) ?? null;
+        }
+        return null;
     }
 }

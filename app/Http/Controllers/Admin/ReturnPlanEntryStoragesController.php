@@ -4,7 +4,10 @@ namespace App\Http\Controllers\Admin;
 
 use App\Commodity;
 use App\Exceptions\LogicException;
-use App\OutboundOrderDeliveryItem;
+use App\Http\Requests\Admin\ReturnPlanEntryStoragesController\DeletePlanRequest;
+use App\Http\Requests\Admin\ReturnPlanEntryStoragesController\IndexRequest;
+use App\Http\Requests\Admin\ReturnPlanEntryStoragesController\WarehouseStorageRequest;
+use App\OrderItem;
 use App\Services\Inventory\Manager\BulkReturnPlanDeleteManager;
 use App\Services\Lock\SimpleRoughLock;
 use App\Warehouse;
@@ -16,7 +19,7 @@ use Illuminate\Http\Request;
 
 class ReturnPlanEntryStoragesController extends BaseController
 {
-    public function index(Request $request)
+    public function index(IndexRequest $request)
     {
         $this->validate($request, [
             'user_id' => 'integer|nullable',
@@ -34,9 +37,6 @@ class ReturnPlanEntryStoragesController extends BaseController
         $commodityId = $request->input('commodityId', null);
 
         if (1 == $groupByContainer) {
-            if (empty($commodityId)) {
-                return $this->response([], '商品ID必传', 400);
-            }
             // 获取储位信息
             $containers = WarehouseStorage::query()
                 ->where('commodity_id', $commodityId)
@@ -103,7 +103,7 @@ class ReturnPlanEntryStoragesController extends BaseController
         return $this->response(['data' => $items, 'meta' => compact('commodityTotal')]);
     }
 
-    public function warehouseStorage(Request $request)
+    public function warehouseStorage(WarehouseStorageRequest $request)
     {
         $containerId = $request->get('container_id', '');
         $storageArea = $request->get('storage_area', null);
@@ -134,9 +134,9 @@ class ReturnPlanEntryStoragesController extends BaseController
         return $this->response($trackings);
     }
 
-    public function deletePlan(Request $request)
+    public function deletePlan(DeletePlanRequest $request)
     {
-        SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_BULK_MAKING);
+        SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
 
         $ids = $request->get('ids');
         $ids = explode(",", $ids);
@@ -213,8 +213,8 @@ class ReturnPlanEntryStoragesController extends BaseController
         if ($type == 'commodity') {
             $commodIds = Commodity::whereIn('SKU', $value)->orWhereIn('barCode', $value)->pluck('id')->toArray();
 
-            $total = OutboundOrderDeliveryItem::whereIn('commodity_id', $commodIds)
-                ->whereHas('delivery.order', function ($query) {
+            $total = OrderItem::whereIn('commodity_id', $commodIds)
+                ->whereHas('orderable', function ($query) {
                     return $query->where('state', 'waiting_for_ship');
                 })
                 ->sum('count');

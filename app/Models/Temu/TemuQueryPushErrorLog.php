@@ -11,6 +11,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 /**
  * Class TemuQueryPushErrorLog
+ *
  * @package App\Models\Temu
  * @property int $id
  * @property int $user_id
@@ -26,7 +27,8 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property Carbon $created_at
  * @property Carbon $updated_at
  * @property Carbon $deleted_at
- *
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
  */
 class TemuQueryPushErrorLog extends Model implements Auditable
 {

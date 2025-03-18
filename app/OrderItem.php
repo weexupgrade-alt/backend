@@ -2,15 +2,45 @@
 
 namespace App;
 
-use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
+use App\Models\OutboundOrderDeliveryItemNewBarcode;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
+ * App\OrderItem
+ *
  * @property string $lock_status
  * @property \App\Commodity $commodity
+ * @property \App\OutboundOrder|BulkOutboundOrder|ReturnOrder|null $orderable
+ * @property int $id
+ * @property int $count
+ * @property int $orderable_id
+ * @property string $orderable_type
+ * @property int $commodity_id
+ * @property string|null $state
+ * @property array|null $meta
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property string|null $new_barcode 新条码
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read mixed $barcode
+ * @property-read mixed $declare_chinese_name
+ * @property-read mixed $declare_english_name
+ * @property-read mixed $declare_value
+ * @property-read mixed $height
+ * @property-read mixed $key
+ * @property-read mixed $length
+ * @property-read mixed $s_k_u
+ * @property-read mixed $stocktake
+ * @property-read mixed $weight
+ * @property-read mixed $width
+ * @property-read \Illuminate\Database\Eloquent\Collection|OutboundOrderDeliveryItemNewBarcode[] $newBarcodes
+ * @property-read int|null $new_barcodes_count
+ * @property-read \App\InboundOrderStocktake|null $stockTake
  */
 class OrderItem extends CommonOrderItem implements Auditable
 {
@@ -38,6 +68,16 @@ class OrderItem extends CommonOrderItem implements Auditable
         'stocktake',
     ];
 
+    public function generateTags(): array
+    {
+        //记录当前请求的批次uuid到tags里，方便关联分析串联审计日志
+        // 订单号, 请求批次uuid,操作人名称，操作人角色名
+        return [
+            $this->orderable?->orderId,
+            implode(',', Helper::getCurrentRequestUUidAndUserAndRoleName()),
+        ];
+    }
+
     public function getStocktakeAttribute()
     {
         return InboundOrderStocktake::query()
@@ -46,6 +86,9 @@ class OrderItem extends CommonOrderItem implements Auditable
             ->first();
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\MorphTo
+     */
     public function orderable()
     {
         return $this->morphTo();
@@ -71,7 +114,7 @@ class OrderItem extends CommonOrderItem implements Auditable
     {
         $order = $this->orderable;
 
-        if (!$order && $this->orderable_type == OutboundOrder::class) {
+        if (is_null($order) && $this->orderable_type == OutboundOrder::class) {
             $order = OutboundOrder::onlyTrashed()->find($this->orderable_id);
         }
 
@@ -82,7 +125,7 @@ class OrderItem extends CommonOrderItem implements Auditable
     {
         $order = $this->orderable;
 
-        if ($order && true === $order->isStockSufficiency()) {
+        if (!is_null($order) && true === $order->isStockSufficiency()) {
             $orderSortingCount = $this->count;
         } else {
             $orderSortingCount = 0;
@@ -119,15 +162,13 @@ class OrderItem extends CommonOrderItem implements Auditable
     {
         return [
             InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER => new Services\Inventory\Manager\OutboundOrderManager($this),
+            InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER => new Services\Inventory\Manager\BulkOutboundOrderManager($this),
         ];
     }
 
     public static function boot()
     {
         parent::boot();
-
-        // 进行创建时，查看准备创建的业务内是否存在准备合并的产品
-        self::observe(CommodityMergeBuCreatedObserver::class);
 
         self::saved(
             function (OrderItem $model) {
@@ -143,5 +184,60 @@ class OrderItem extends CommonOrderItem implements Auditable
                 $order->save();
             }
         );
+    }
+
+    public function newBarcodes()
+    {
+        return $this->hasMany(OutboundOrderDeliveryItemNewBarcode::class, 'item_id', 'id');
+    }
+
+    public function getKeyAttribute()
+    {
+        return $this->commodity_id;
+    }
+
+    public function getDeclareEnglishNameAttribute()
+    {
+        return $this->commodity->declareEnglishName;
+    }
+
+    public function getDeclareChineseNameAttribute()
+    {
+        return $this->commodity->declareChineseName;
+    }
+
+    public function getDeclareValueAttribute()
+    {
+        return $this->commodity->declareValue;
+    }
+
+    public function getWeightAttribute()
+    {
+        return $this->commodity->weight;
+    }
+
+    public function getHeightAttribute()
+    {
+        return $this->commodity->height;
+    }
+
+    public function getWidthAttribute()
+    {
+        return $this->commodity->width;
+    }
+
+    public function getLengthAttribute()
+    {
+        return $this->commodity->length;
+    }
+
+    public function getSKUAttribute()
+    {
+        return $this->commodity->SKU;
+    }
+
+    public function getBarcodeAttribute()
+    {
+        return $this->commodity->barCode;
     }
 }

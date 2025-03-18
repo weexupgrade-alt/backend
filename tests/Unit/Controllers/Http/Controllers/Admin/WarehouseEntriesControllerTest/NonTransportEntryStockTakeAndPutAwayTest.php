@@ -52,7 +52,8 @@ class NonTransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
             'entryId' => $this->faker->word(),
             'is_transport' => false,
             'is_truck' => $this->faker->boolean,
-            'entry_type' => InboundOrder::TYPE_FULL
+            'entry_type' => InboundOrder::TYPE_FULL,
+            'load_type' => InboundOrder::LOAD_TYPE_FLOOR,
         ]);
         $bulkCommodity = factory(Commodity::class)->create([
             'weight' => 1,
@@ -74,6 +75,7 @@ class NonTransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
             'source_id' => $warehouseEntry->id,
             'source_type' => InboundOrderStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT,
             'has_live_unloading_charge' => $this->faker->boolean,
+            'loadType' => InboundOrder::LOAD_TYPE_FLOOR,
         ];
 
         $response = $this->adminSignIn()->post(route('admin.warehouse-storage.stock-take'), $stockBody);

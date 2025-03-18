@@ -43,7 +43,7 @@ class BulkOrderStatusChange implements ShouldQueue
 
     // 定义状态可以触发这个事件&状态码
     public const ORDER_STATUS = [
-        BulkOutboundOrder::STATE_WAITING_FOR_SHIP => 40,    // 打包完成
+        BulkOutboundOrder::STATE_SORTED => 30,              // 分拣完成
         BulkOutboundOrder::STATE_FINISHED => 50,            // 发货完成
     ];
 

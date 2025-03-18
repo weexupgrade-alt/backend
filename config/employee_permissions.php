@@ -422,6 +422,7 @@ return [
                     'home.outbound-orders.store',
                     'home.outbound-orders.batch-store',
                     'amazon-warehouses',
+                    'home.outbound-orders.commodity_available_stock',
                 ],
             ],
             [
@@ -441,6 +442,12 @@ return [
                 'name' => '批量上传匹配Label',
                 'values' => [
                     'home.outbound-order-delivery-boxes.batch-labels'
+                ],
+            ],
+            [
+                'name' => '批量上传匹配箱唛',
+                'values' => [
+                    'home.outbound-orders.batch-picking-slips'
                 ],
             ],
             [

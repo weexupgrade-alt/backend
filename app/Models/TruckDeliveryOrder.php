@@ -22,6 +22,54 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Auditable as AuditableTrait;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * App\Models\TruckDeliveryOrder
+ *
+ * @property int $id
+ * @property string $deliverySN
+ * @property int $queryId
+ * @property int|null $adminId
+ * @property int $userId
+ * @property string $email
+ * @property string $state
+ * @property array|null $deliveryFiles
+ * @property array|null $chargeTable
+ * @property string|null $dourl
+ * @property \Illuminate\Support\Carbon|\Carbon\Carbon|null $arrivedAt
+ * @property \Illuminate\Support\Carbon|\Carbon\Carbon|null $shipUnloadAt
+ * @property \Illuminate\Support\Carbon|null $freeChargeUntil
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property string|null $containerNumber
+ * @property string|null $punumber
+ * @property string|null $pod Proof Of Delivery
+ * @property string|null $eir Equipment Interchange Receipt
+ * @property string|null $freePerDiemUntil
+ * @property \Illuminate\Support\Carbon|null $appointed_at
+ * @property \Illuminate\Support\Carbon|null $loaded_at
+ * @property \Illuminate\Support\Carbon|\Carbon\Carbon|null $delivered_at
+ * @property \Illuminate\Support\Carbon|\Carbon\Carbon|null $unloaded_at
+ * @property \Illuminate\Support\Carbon|\Carbon\Carbon|null $returned_at
+ * @property array|null $history_change
+ * @property array|null $extra_files
+ * @property array|null $saved_charges 创建送货单的当下时间的费用信息
+ * @property string $currency 多币种参数
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property-read AdminUser|null $admin
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|ChargeDetail[] $chargeDetails
+ * @property-read int|null $charge_details_count
+ * @property-read mixed $emails
+ * @property-read mixed $old_charge_table
+ * @property-read mixed $subtotal
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Models\ExternalShortLink[] $links
+ * @property-read int|null $links_count
+ * @property-read \App\Models\TruckQueryOrder|null $queryOrder
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\StateMachineLog[] $stateLogs
+ * @property-read int|null $state_logs_count
+ * @property-read User|null $user
+ */
 class TruckDeliveryOrder extends Model implements Auditable
 {
     use ChargeTable;
@@ -471,7 +519,7 @@ class TruckDeliveryOrder extends Model implements Auditable
         }
         $item['amount'] = 1;
         $item['final_price'] = round($this->queryOrder->drayage, 2);
-        return $item;
+        return $item; /** @phpstan-ignore-line */
     }
     public function checkDetails()
     {

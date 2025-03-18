@@ -20,6 +20,7 @@ use App\OutboundOrder;
 use App\Services\DataType\Scopes\OutboundOrderTypeScope;
 use App\Services\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
+use App\ShippingChannel;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -176,9 +177,13 @@ class RobotOrderJobsAdminController extends Controller
                         // 已经扫描出库贴上LABEL的订单不允许再次扫描，这个时候订单因为缺货等其他原因，可能还没有被标记为完成
                         throw new LogicException("订单：{$order->orderId} 已被扫描并已打印LABEL。");
                     }
+
+                    // 去掉渠道显性判断 PAC_SS 11. 是否允许执行扣费
                     // PAC_SS 渠道,未填写价格不允许执行扣费
-                    if ('PAC_SS' == $order->shipping_channel_key && !$order->getRawOriginal('price_table')) {
-                        throw new LogicException("订单：{$order->orderId} 为 PAC_SS 渠道，未添加费用，不能扫描出库。");
+                    /** @var ShippingChannel $shippingChannel */
+                    $shippingChannel = $order->getShippingChannel();
+                    if ($shippingChannel && !$shippingChannel->canExecCharge($order)) { /** @phpstan-ignore-line */
+                        throw new LogicException("订单：{$order->orderId} 为 {$order->shipping_channel_key} 渠道，未添加费用，不能扫描出库。");
                     }
                 } catch (LogicException $e) {
                     // 找到的出库单不符合出库条件

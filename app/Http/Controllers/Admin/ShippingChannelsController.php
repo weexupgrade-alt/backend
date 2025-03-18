@@ -89,7 +89,30 @@ class ShippingChannelsController extends Controller
 
     public function update($key, Request $request)
     {
-        $data = $request->all();
+        // 只更新指定的字段「前端页面表单允许修改的字段」
+        $data = $request->only([
+            'name',                 // 渠道名称
+            'chinese_name',         // 渠道中文名称
+            'english_name',         // 渠道英文名称
+            'disabled',             // 禁用渠道
+            'weight_limit',         // 重量限制
+            'weight_limit_unit',    // 重量单位
+            'length_limit',         // 长度限制
+            'width_limit',          // 宽度限制
+            'height_limit',         // 高度限制
+            'dimension_equation',   // 尺寸方程
+            'dimension_limit',      // 尺寸限制
+            'dimension_limit_unit', // 尺寸单位
+            'price',                // 价格
+            'service_charge_rate',  // 服务费比例
+            'fule_rate',            // 燃油费比例
+            'vol_weight_parameter', // 体积重参数
+        ]);
+
+        $data = array_filter($data, function ($value) {
+            return $value !== null && $value !== '';
+        });
+
         $prefix = "shipping-channel-config-";
         Setting::set($prefix . $key, $data);
         return $this->response();

@@ -23,11 +23,33 @@ use Psr\Log\InvalidArgumentException as LogInvalidArgumentException;
 use Throwable;
 
 /**
+ * App\OutboundOrderPickingBatch
+ *
  * @property string|null $bulk_print_state
  * @property string|null $batchable_type
  * @property string|null $label_url
  * @property string|null $bulk_print_error
+ * @property string|null $sort_with
  * @property Collection|null $orders
+ * @property int $id
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property string $state
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property int $warehouse_id
+ * @property string $sort_with 拣货方式：机器人/人工
+ * @property string|null $sort_area 拣货区域：流通区/rack,密集区/stack,混合/mix
+ * @property bool $robot_completed 机器人拣货是否完成
+ * @property bool $robot_job_created 机器人拣货作业是否创建
+ * @property-read EloquentCollection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read mixed $actions
+ * @property-read mixed $show_state
+ * @property-read int|null $orders_count
+ * @property-read EloquentCollection|RobotOrderJob[] $robotOrderJobs
+ * @property-read int|null $robot_order_jobs_count
+ * @property-read EloquentCollection|\App\StateMachineLog[] $stateLogs
+ * @property-read int|null $state_logs_count
  */
 class OutboundOrderPickingBatch extends Model implements Auditable
 {
@@ -65,6 +87,9 @@ class OutboundOrderPickingBatch extends Model implements Auditable
         'robotJobIds' => '机器人作业ids',
         'robotJobId' => '机器人作业',
         'robotJobs' => '机器人作业列表',
+        'orderType' => '订单类型',
+        'ids' => '批次订单',
+        'sortWith' => '分拣方式',
     ];
 
     protected $casts = [
@@ -247,9 +272,10 @@ class OutboundOrderPickingBatch extends Model implements Auditable
         $orderCount = 0;
         $commodityCount = 0;
         $commodityList = [];
-        // 如果小包分拣批次中包含PAC_SS订单，则该批次隐藏打印标签按钮
+        // 去掉渠道显性判断 PAC_SS 2. 是否用户自定义渠道
+        // 如果小包分拣批次中包含 PAC_SS「用户自定义渠道」 订单，则该批次隐藏打印标签按钮
         // https://github.com/zipto/backend-app/issues/1933
-        $pacSSCount = 0;
+        $userDefinedChannelOrderCount = 0;
         if ($this->batchable_type == OutboundOrder::class) {
             $query = OutboundOrder::query();
         } else {
@@ -262,8 +288,10 @@ class OutboundOrderPickingBatch extends Model implements Auditable
             ->get();
         foreach ($orders as $order) {
             if ($this->batchable_type == OutboundOrder::class) {
-                if ($order->shipping_channel_key == 'PAC_SS') {
-                    $pacSSCount++;
+                /** @var ShippingChannel $shippingChannel */
+                $shippingChannel = $order->getShippingChannel();
+                if ($shippingChannel && $shippingChannel->isUserDefined()) { /** @phpstan-ignore-line */
+                    $userDefinedChannelOrderCount++;
                 }
             }
             $order->setAppends([]);
@@ -280,7 +308,7 @@ class OutboundOrderPickingBatch extends Model implements Auditable
             'order_count' => $orderCount,
             'sku_count' => $skuCount,
             'commodity_count' => $commodityCount,
-            'pac_ss_count' => $pacSSCount,
+            'pac_ss_count' => $userDefinedChannelOrderCount,
         ];
     }
 

@@ -2,10 +2,12 @@
 
 namespace App\Console;
 
+use AddLoadTypeToInboundOrders;
 use App\Console\Commands\BulkScatterImportCommand;
 use App\Console\Commands\Manuals\Caches\RefreshBatchOrderCaches;
 use App\Console\Commands\Manuals\Caches\RefreshBulkOutboundOrderCaches;
 use App\Console\Commands\Manuals\Charge\CheckChargeResults;
+use App\Console\Commands\Manuals\Charge\CompareChargePackageFromUserPanel;
 use App\Console\Commands\Manuals\Charge\CompareNoSchedules;
 use App\Console\Commands\Manuals\Charge\DeleteLockForSchedulesMaking;
 use App\Console\Commands\Manuals\Charge\DeleteUnlockNotifiedKey;
@@ -27,22 +29,36 @@ use App\Console\Commands\Manuals\Permissions\AddPermissionsToRoleNew;
 use App\Console\Commands\Manuals\Permissions\UpdateRolePermissions;
 use App\Console\Commands\Manuals\Sync\SyncEbayOrderByExcel;
 use App\Console\Commands\Manuals\Sync\SyncOrdersLogisticsStatusV2;
+use App\Console\Commands\Manuals\Sync\SyncOrdersLogisticsStatusV3;
 use App\Console\Commands\Manuals\Temu\RePushErrorRequest;
 use App\Console\Commands\Manuals\User\ChangeContactInfo;
 use App\Console\Commands\Manuals\User\CreateEmailTokenForNull;
 use App\Console\Commands\Manuals\User\EmailForStrongPw;
 use App\Console\Commands\Manuals\User\ScanStrongPw;
 use App\Console\Commands\Manuals\User\SendVerifyEmail;
+use App\Console\Commands\Manuals\Incrementer\RestoreSequenceRecordsCommand;
+use App\Console\Commands\Manuals\Inbound\InboundOrderStockTakeCommand;
+use App\Console\Commands\Manuals\Inbound\InboundOrderPutAwayCommand;
+use App\Console\Commands\MigrateDeliveryDataCommand;
+use App\Console\Commands\Ones\Acl\AddInventoryLockDetailsPermissionsToAdminRole20250213;
 use App\Console\Commands\Ones\Acl\AddPermissionsToAdminUserMoveReservationsToWarehouseEntry20241031;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewMoveReservationsToWarehouseEntry20241031;
+use App\Console\Commands\Ones\Acl\AddReturnOrderDestroyPermissionsToAdminRole20250112;
+use App\Console\Commands\Ones\Acl\UpdateUserEmployeePermission20250306;
 use App\Console\Commands\Ones\AddOriginTrackingNumberToTemuQueryBulkBatchOrders;
 use App\Console\Commands\Ones\AlterCommodityNeedMeasure;
 use App\Console\Commands\Ones\BigSmallMergeTwoStage\AddStorageTray\AddTrayStorage;
 use App\Console\Commands\Ones\ClearDataCommand\ClearBulkCommodityData;
 use App\Console\Commands\Ones\ClearDataCommand\UpdateCommodityWarehousesStorageArea;
 use App\Console\Commands\Ones\ClearDataCommand\UpdateWarehouseStorageData;
+use App\Console\Commands\Ones\Commodity\MigrateCommodityToCommodity;
+use App\Console\Commands\Ones\Commodity\UpdateUserCommodityBarcodeAndSku;
 use App\Console\Commands\Ones\Fixtures\FixOldInventoryLogCommodityId;
-use App\Console\Commands\Ones\Incrementer\SyncSequenceToRedisCommand;
+use App\Console\Commands\Ones\Incrementer\SyncSequenceToRedisAndTableCommand;
+use App\Console\Commands\Ones\Release\Message\HandleMessageNamespaceHistoryData;
+use App\Console\Commands\Ones\Release\Message\HandleMessageOrderOnHistoryData;
+use App\Console\Commands\Ones\Incrementer\SyncCacheSequenceToRedisAndTableCommand;
+use App\Console\Commands\Ones\Release\InboundOrder\AddLoadTypeToInboundOrder20250214;
 use App\Console\Commands\Ones\ResetTimestampWithoutTimeZone;
 use App\Console\Commands\Ones\Robot\InitRobotToteAndBin;
 use App\Console\Commands\Ones\StatisticRepeatLockStockCommoditiesCommand;
@@ -88,6 +104,7 @@ use App\Console\Commands\Sys\TimingTask;
 use App\Console\Commands\Sys\Warehouse3\CheckWarehouseStorageCommodity;
 use App\Console\Commands\Sys\Warehouse3\CheckWarehouseStorageOccupyRelease;
 use App\Console\Commands\Sys\Warehouse3\CheckWarehouseStorageRack;
+use App\Console\Commands\Sys\SequenceSyncCheckCommand;
 use App\Services\Charge\Schedule\ScheduleServer;
 use Carbon\Carbon;
 use Illuminate\Console\Scheduling\Schedule;
@@ -138,6 +155,7 @@ class Kernel extends ConsoleKernel
         // 同步
         SyncEbayOrderByExcel::class,
         SyncOrdersLogisticsStatusV2::class,
+        SyncOrdersLogisticsStatusV3::class,
 
         // 微信
 
@@ -167,6 +185,8 @@ class Kernel extends ConsoleKernel
         CompareNoSchedules::class,
         ForeseeAllChargeables::class,
         CheckChargeResults::class,
+        // 扣费比较
+        CompareChargePackageFromUserPanel::class,
 
         //once扣费项流水检查
         CheckChargeOnceModeInvoices::class,
@@ -208,6 +228,10 @@ class Kernel extends ConsoleKernel
         // 把「预约入库」权限从「系统工具」移动到「头程单」下面
         AddPermissionsToRoleNewMoveReservationsToWarehouseEntry20241031::class,
         AddPermissionsToAdminUserMoveReservationsToWarehouseEntry20241031::class,
+        AddInventoryLockDetailsPermissionsToAdminRole20250213::class,
+        UpdateUserEmployeePermission20250306::class,
+
+        AddLoadTypeToInboundOrder20250214::class,
 
         // --- ones 一次性命令 结束 ---
         CheckCurrencyConsistenceCommand::class, // 定时脚本检验扣费时候的币种和原始订单是否一致
@@ -259,7 +283,9 @@ class Kernel extends ConsoleKernel
         // 新增小包储位
         AddStackStorage1::class,
 
-        SyncSequenceToRedisCommand::class,
+        SyncSequenceToRedisAndTableCommand::class,
+        SyncCacheSequenceToRedisAndTableCommand::class,
+        SequenceSyncCheckCommand::class,
         AutoOutboundForUsers::class,
         AutoCreateRobotPickBatch::class, // 自动创建机器人拣选批次x
         // temu检查
@@ -277,6 +303,23 @@ class Kernel extends ConsoleKernel
         UpdateCommodityWarehousesStorageArea::class,
         OpenAllUserSupportTicketsCommand::class, // 打开所有用户 开通工单功能
         AddOriginTrackingNumberToTemuQueryBulkBatchOrders::class, // 为temu查询大宗批次订单添加原始跟踪号
+        AddReturnOrderDestroyPermissionsToAdminRole20250112::class, // 给管理员分配退件订单删除权限
+
+        // 处理站内信历史数据脚本
+        HandleMessageOrderOnHistoryData::class,
+        HandleMessageNamespaceHistoryData::class,
+        UpdateUserCommodityBarcodeAndSku::class,
+
+        RestoreSequenceRecordsCommand::class, // 手动恢复 sequence_records 表中的序列到 Redis
+
+        // 去掉 delivery 层
+        MigrateDeliveryDataCommand::class,
+        MigrateCommodityToCommodity::class,
+
+        // 头程手动清点脚本
+        InboundOrderStockTakeCommand::class,
+        // 头程手动上架脚本
+        InboundOrderPutAwayCommand::class,
     ];
 
     /**
@@ -300,7 +343,7 @@ class Kernel extends ConsoleKernel
         //info('charge_schedule', [$scheduleRunTime2,$scheduleLockTime,$scheduleCheckStart,$scheduleCheckEnd]);
 
         $schedule->command(LockForSchedulesMaking::class, ['--lockSeconds=' . $scheduleLockDuration, "--lockType='Small'"])->dailyAt($scheduleLockTime)->onOneServer();
-        $schedule->command(LockForSchedulesMaking::class, ['--lockSeconds=' . $scheduleLockDuration, "--lockType='Bulk'"])->dailyAt($scheduleLockTime)->onOneServer();
+        //$schedule->command(LockForSchedulesMaking::class, ['--lockSeconds=' . $scheduleLockDuration, "--lockType='Bulk'"])->dailyAt($scheduleLockTime)->onOneServer();
 
         // 小包储位费
         $schedule->command(CommodityStoragesMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt($scheduleRunTime)->runInBackground()->onOneServer();
@@ -348,12 +391,8 @@ class Kernel extends ConsoleKernel
         // 异步任务轮询更新
         $schedule->command('sys:backend-task-poll-and-update-tasks')->everyFiveMinutes()->withoutOverlapping(30);
 
-        // 未扣费订单定期扣费
-        $schedule->command(UnpaidOrderSchedules::class)->dailyAt(UnpaidOrderSchedules::$time)->onOneServer();
-
-        // 未扣费订单定期扣费 北京时间9点执行一次，防止用户面板出账后给用户解禁
-        $schedule->command(UnpaidOrderSchedules::class)->dailyAt('09:00')->onOneServer();
-
+        // 未扣费订单定期扣费 北京时间 9点, 11点，13点，15点各执行一次，防止用户面板出账后给用户解禁
+        $schedule->command(UnpaidOrderSchedules::class)->cron('0 9,11,13,15 * * *')->withoutOverlapping()->onOneServer();
 
         $schedule->command(InventoryCheck::class)->dailyAt('08:10');
         $schedule->command(InventoryCheck2::class)->dailyAt('08:20');
@@ -387,6 +426,8 @@ class Kernel extends ConsoleKernel
         $schedule->command(OrderPushCheck::class)->everyFourHours()->runInBackground();
         // temu 统计
         $schedule->command(RoughStatistics::class)->dailyAt('11:00')->runInBackground();
+
+        $schedule->command(SequenceSyncCheckCommand::class)->hourly();
     }
 
     /**

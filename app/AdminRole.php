@@ -10,6 +10,23 @@ use Illuminate\Support\Facades\DB;
 use Lauthz\Facades\Enforcer;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * App\AdminRole
+ *
+ * @property int $id
+ * @property string $name
+ * @property string|null $description
+ * @property array $permissions
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read mixed $permission_list
+ * @property-read mixed $role_permissions
+ * @property-read \Kalnoy\Nestedset\Collection|\App\AdminRolePermission[] $rolePermissions
+ * @property-read int|null $role_permissions_count
+ */
 class AdminRole extends AppModel implements RoleContract, Auditable
 {
     use \OwenIt\Auditing\Auditable;

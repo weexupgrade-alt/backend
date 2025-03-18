@@ -4,6 +4,10 @@ namespace App\Http\Controllers\Admin;
 
 use App\Commodity;
 use App\Helper;
+use App\Http\Requests\Admin\ReturnPlanEntryErrorsController\ChangeBarcodePutAwayRequest;
+use App\Http\Requests\Admin\ReturnPlanEntryErrorsController\IndexRequest;
+use App\Http\Requests\Admin\ReturnPlanEntryErrorsController\ShowRequest;
+use App\Http\Requests\Admin\ReturnPlanEntryErrorsController\UpdateRequest;
 use App\InventoryLog;
 use App\PutawayWarehouseStorageBatch;
 use App\ReturnPlanEntry;
@@ -20,7 +24,7 @@ use Illuminate\Support\Facades\Validator;
 
 class ReturnPlanEntryErrorsController extends BaseController
 {
-    public function index(Request $request)
+    public function index(IndexRequest $request)
     {
         $this->validate($request, [
             'queryUserId' => 'integer',
@@ -71,20 +75,12 @@ class ReturnPlanEntryErrorsController extends BaseController
 
     /**
      * 大宗异常货物换标上架
-     * @param Request $request
+     * @param ChangeBarcodePutAwayRequest $request
      * @throws \App\Exceptions\LogicException
      * @throws \Illuminate\Validation\ValidationException
      */
-    public function changeBarcodePutAway(Request $request)
+    public function changeBarcodePutAway(ChangeBarcodePutAwayRequest $request)
     {
-        $commonShelvesValidate = StorageManager::validateShelvesArray();
-        unset($commonShelvesValidate['shelves_data.*.commodity_id']);
-        // 验证上架数据
-        Validator::make(
-            $request->all(),
-            $commonShelvesValidate,
-            StorageManager::validateShelvesErrorMessageArray()
-        )->validate();
         $id = $request->input('id');
         $shelvesData = $request->input('shelves_data');
         /** @var ReturnPlanEntryError|null $entryError */
@@ -208,18 +204,10 @@ class ReturnPlanEntryErrorsController extends BaseController
 
     /**
      * 认领条码并直接上架
-     * @param Request $request
+     * @param ChangeBarcodePutAwayRequest $request
      */
-    public function claimBarcodePutAway(Request $request)
+    public function claimBarcodePutAway(ChangeBarcodePutAwayRequest $request)
     {
-        $commonShelvesValidate = StorageManager::validateShelvesArray();
-        unset($commonShelvesValidate['shelves_data.*.commodity_id']);
-        // 验证上架数据
-        Validator::make(
-            $request->all(),
-            $commonShelvesValidate,
-            StorageManager::validateShelvesErrorMessageArray()
-        )->validate();
         $id = $request->input('id');
         $shelvesData = $request->input('shelves_data');
         /** @var ReturnPlanEntryError|null $entryError */
@@ -332,21 +320,21 @@ class ReturnPlanEntryErrorsController extends BaseController
         });
     }
 
-    public function edit($id)
+    public function edit($id, ShowRequest $request)
     {
         $error = ReturnPlanEntryError::query()->find($id);
 
         return $this->response($error);
     }
 
-    public function show($id)
+    public function show($id, ShowRequest $request)
     {
         $error = ReturnPlanEntryError::query()->find($id);
 
         return $this->response($error);
     }
 
-    public function update($id, Request $request)
+    public function update($id, UpdateRequest $request)
     {
         $error = ReturnPlanEntryError::query()->find($id);
         $images = [];
@@ -362,7 +350,7 @@ class ReturnPlanEntryErrorsController extends BaseController
         return $this->response($error);
     }
 
-    public function destroy($id)
+    public function destroy($id, ShowRequest $request)
     {
         $error = ReturnPlanEntryError::query()->find($id);
         if (!$error) {

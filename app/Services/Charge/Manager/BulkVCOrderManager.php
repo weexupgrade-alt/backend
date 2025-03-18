@@ -20,13 +20,14 @@ class BulkVCOrderManager extends BulkOutboundOrderManager
 
     public function getHandleCharge()
     {
-        $deliveriesCount = $this->chargeable->deliveries->count();
+        $deliveriesCount = 1;
         $charge = 100;
         $perCharge = 10;
 
-        if ($deliveriesCount > 10) {
-            $charge += ($deliveriesCount - 10) * $perCharge;
-        }
+        // 由于 delivery 不可能 > 10 ， 所以下面的代码注释掉
+        //        if ($deliveriesCount > 10) {
+        //            $charge += ($deliveriesCount - 10) * $perCharge;
+        //        }
 
         //卡板（托盘）的处理费
         $perTrayCharge = 5;

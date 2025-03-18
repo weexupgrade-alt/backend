@@ -54,6 +54,9 @@ return [
     'sender' => [
         'server_uri' => env("SENDERSERVICE_URI", "http://127.0.0.1:8081/")
     ],
+    'data_compass' => [
+        'server_uri' => env("DATACOMPASS_URI", "http://127.0.0.1:8789/")
+    ],
     'shortlink' => [
         'server_uri' => env("SHORTLINK_URI"),
     ],
@@ -143,5 +146,22 @@ return [
         'basic_token' => env('ROBOT_BASIC_TOKEN', 'TWNrQ999dG46cHBqM3lmKnE3Slg2YTM4UQ=='),
         'api_for_robot_token' => env('API_FOR_ROBOT_TOKEN', 'bG9jdXM6IXBHM3pfKTUqREFYbnJ1Rl0wRkY='),
         'api_for_robot_token_old' => env('API_FOR_ROBOT_TOKEN_OLD', ''),
+    ],
+
+    'geometry' => [
+        //几何智造对外开放接口固定token
+        'api_for_token' => (function () {
+            return json_decode(env('GEOMETRY_API_TOKENS', '[]'), true) ?: [
+                '3f7b2e8a4c6d1f9b5e9c8b3d2f1g7h4b4d8f2g6h1j9k7a3b9c5d1e8f',
+                '7a3b9c5d1e8f2b6c8d4e1f9g5a4b2c6d8e1f7g9h3i5j8k2l4m6n8o1p',
+                'b5e9c8b3d2f1g7h4b4d8f2g6h1j9k7a3b9c5d1e8f3f7b2e8a4c6d1f9b',
+                '4b4d8f2g6h1j9k7a3b9c5d1e8f3f7b2e8a4c6d1f9b5e9c8b3d2f1g7h',
+                '1j9k7a3b9c5d1e8f3f7b2e8a4c6d1f9b5e9c8b3d2f1g7h4b4d8f2g6h'
+            ];
+        })(),
+        'api_for_type' => [
+            'updateCommodities',//更新产品测量数据
+            'scanOutboundOrder',//扫码出库
+        ]
     ],
 ];

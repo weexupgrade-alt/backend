@@ -8,6 +8,7 @@ use App\Helper;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\OrderItem\PutAwayShelvesRequest;
 use App\Http\Requests\Admin\OrderItem\ShowRequest;
+use App\Http\Requests\Admin\OrderItem\UpdateRequest;
 use App\InventoryLog;
 use App\OrderItem;
 use App\OutboundOrder;
@@ -62,7 +63,7 @@ class OrderItemsController extends Controller
 
         $order = $item->orderable;
 
-        if (!$order) {
+        if (is_null($order)) {
             throw new LogicException("未找到订单，无法认领");
         }
 
@@ -134,7 +135,7 @@ class OrderItemsController extends Controller
             throw new LogicException("Invalid order item id");
         }
         $order = $item->orderable;
-        if (!$order) {
+        if (is_null($order)) {
             throw new LogicException("未找到订单，无法认领");
         }
         if ($order->state == OutboundOrder::STATE_FINISHED) {
@@ -248,7 +249,7 @@ class OrderItemsController extends Controller
     }
 
 
-    public function update($id, Request $request)
+    public function update($id, UpdateRequest $request)
     {
         $meta = $request->json('meta');
         /** @var OrderItem $item */

@@ -2,46 +2,45 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Controllers\Controller;
-use App\OutboundOrderDelivery;
+use App\Http\Requests\Admin\OutboundOrderDeliveryBoxesController\DeleteAllRequest;
+use App\Http\Requests\Admin\OutboundOrderDeliveryBoxesController\GetLabelRequest;
+use App\Http\Requests\Admin\OutboundOrderDeliveryBoxesController\StoreRequest;
+use App\Http\Requests\Admin\OutboundOrderDeliveryBoxesController\UpdateRequest;
+use App\Http\Requests\Admin\OutboundOrderDeliveryBoxesController\UploadTrackingRequest;
+use App\Http\Requests\Admin\OutboundOrderDeliveryBoxesController\DestroyRequest;
+use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
 use App\OutboundOrderDeliveryBoxItem;
-use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class OutboundOrderDeliveryBoxesController extends Controller
 {
-    public function getLabel($id)
+    public function getLabel(GetLabelRequest $request)
     {
-        $box = OutboundOrderDeliveryBox::find($id);
+        $box = $request->input('box');
         $box->getLabel();
 
         return $this->response();
     }
 
 
-    public function uploadTracking($id, Request $request)
+    public function uploadTracking(UploadTrackingRequest $request)
     {
-        // 验证下 tracking_no 是否合法
-        $request->validate(
-            GeneralParameterValidationParams::$validateTrackingNo['rule'],
-            GeneralParameterValidationParams::$validateTrackingNo['message'],
-        );
-        $box = OutboundOrderDeliveryBox::find($id);
+        $box = $request->input('box');
 
         $tracking_no = Helper::removeBlank($request->input('tracking_no'));
         $label       = $request->input('label_image_url');
         // labels/OdGR8b76BPZqr3FA36MI1j5nj4SpMFSsjsfW7VJl.pdf
 
-        $boxes = OutboundOrderDeliveryBox::where('outbound_order_delivery_boxes.tracking_no', $tracking_no)
-            ->leftjoin('outbound_order_deliveries', 'outbound_order_delivery_boxes.delivery_id', '=', 'outbound_order_deliveries.id')
-            ->leftjoin('bulk_outbound_orders', 'outbound_order_deliveries.order_id', '=', 'bulk_outbound_orders.id')
-            ->where('bulk_outbound_orders.state', 'finished')
-            ->select("outbound_order_delivery_boxes.*")
+        $boxes = OutboundOrderDeliveryBox::where('outbound_order_boxes.tracking_no', $tracking_no)
+            ->leftjoin('outbound_orders', 'outbound_order_boxes.order_id', '=', 'outbound_orders.id')
+            ->where('outbound_orders.state', 'finished')
+            ->select("outbound_order_boxes.*")
             ->get();
 
         if ($tracking_no && $boxes->isEmpty() === false) {
@@ -58,34 +57,21 @@ class OutboundOrderDeliveryBoxesController extends Controller
         return $this->response();
     }
 
-    public function store(Request $request)
+    public function store(StoreRequest $request)
     {
-        $deliveryId = $request->input('delivery_id');
-
-        $delivery = OutboundOrderDelivery::find($deliveryId);
-        $order = BulkOutboundOrder::query()->where("id", $delivery->order_id)->first();
-        if (!$delivery || !$order) {
-            return $this->response([], '不存在的大宗订单', 422);
-        }
-
-        $user = User::find($order->user_id);
-        if ($user->isLimited()) {
-            return $this->response([], '该用户还有欠费账单，无法分箱', 422);
-        }
-
+        $order = $request->input('order');
         $boxData = $request->json('box');
 
-        $this->validateBoxData($boxData);
-        $this->validateSubBoxType($delivery->sub_box_type, $boxData);
+        $this->validateSubBoxType($order->sub_box_type, $boxData);
 
-        $box = \DB::transaction(function () use ($delivery, $boxData) {
+        $box = DB::transaction(function () use ($order, $boxData) {
             $box = new OutboundOrderDeliveryBox([
                 'weight' => $boxData['weight'] ?? null,
                 'type' => 'box',
                 'packing_material_id' => $boxData['packing_material_id'],
             ]);
 
-            $delivery->boxes()->save($box);
+            $order->boxes()->save($box);
 
             foreach ($boxData['items'] as $itemData) {
                 $item = new OutboundOrderDeliveryBoxItem([
@@ -102,20 +88,14 @@ class OutboundOrderDeliveryBoxesController extends Controller
         return $this->response($box);
     }
 
-    public function update($id, Request $request)
+    public function update(UpdateRequest $request)
     {
-        $delivery_id = $request->input('delivery_id');
-        $delivery = OutboundOrderDelivery::find($delivery_id);
+        $order = $request->input('order');
 
         $boxData = $request->json('box');
-        $this->validateBoxData($boxData);
-        $this->validateSubBoxType($delivery->sub_box_type, $boxData);
+        $this->validateSubBoxType($order->sub_box_type, $boxData);
 
-        $box = OutboundOrderDeliveryBox::find($boxData['id']);
-
-        if ($box->delivery_id != $delivery->id) {
-            throw new LogicException('Delivery参数错误');
-        }
+        $box = $request->input('box');
 
         $box->update([
             'weight' => $boxData['weight'],
@@ -139,15 +119,11 @@ class OutboundOrderDeliveryBoxesController extends Controller
         return $this->response();
     }
 
-    public function deleteAllBox(Request $request, $id)
+    public function deleteAllBox(DeleteAllRequest $request)
     {
-        $delivery = OutboundOrderDelivery::find($id);
+        $order = $request->input('order');
 
-        if (!$delivery) {
-            throw new LogicException('Delivery参数错误');
-        }
-
-        $boxes = $delivery->boxes;
+        $boxes = $order->boxes;
         foreach ($boxes as $box) {
             $box->items()->each(function ($item) {
                 $item->delete();
@@ -158,11 +134,11 @@ class OutboundOrderDeliveryBoxesController extends Controller
         return $this->response();
     }
 
-    public function destroy($id)
+    public function destroy(DestroyRequest $request)
     {
-        $box = OutboundOrderDeliveryBox::find($id);
+        $box = $request->input('box');
         if ($box) {
-            if ($box->items()) { /** @phpstan-ignore-line */
+            if ($box->items()) {
                 $box->items()->each(function ($item) {
                     $item->delete();
                 });

@@ -21,6 +21,8 @@ use Illuminate\Support\Facades\DB;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
+ * App\WarehouseStorage
+ *
  * @property int $maxcount 最大存放数量
  * @property string $storage_area 储位区域：流通区|密集区
  * @property bool $for_shipping
@@ -31,6 +33,36 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string|null $take_batch_time
  * @property Collection $backlogs
  * @property Collection $storageBoxes
+ * @property int $id
+ * @property string $container_id 储位编号
+ * @property int $warehouse_id 仓库id
+ * @property int|null $commodity_id 产品id
+ * @property int|null $user_id 用户id
+ * @property string|null $type 类型，box（装箱批次），truck（卡车批次），transport_box（整装箱转运批次），transport_truck（整卡车转运批次）
+ * @property string|null $source 来源，return_plan_entry（退仓计划），bulk_warehouse_entry（大宗头程上架），from_commodity（小包转大宗），scattered-put-away（零星上架）
+ * @property string|null $release_at 释放时间
+ * @property bool|null $is_full 是否放满
+ * @property int|null $lock_count 锁定数量
+ * @property int|null $numeric_container_id 数字储位编号
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property string|null $letter_container_id 字母前缀储位编号
+ * @property string $container_type 储位类型：default 和区域保持一致，tray 卡板区
+ * @property bool $is_transport 是否转运储位
+ * @property string $allow_type 允许的操作类型:all/全部,putaway/上架,outbound/下架
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\ReturnPlanEntryBox[] $boxes
+ * @property-read int|null $boxes_count
+ * @property-read mixed $can_count
+ * @property-read string $join_container_id
+ * @property-read mixed $total_mounted_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\WarehouseStorageHistory[] $histories
+ * @property-read int|null $histories_count
+ * @property-read int|null $storage_boxes_count
+ * @property-read int|null $storage_commodity_count
+ * @property-read \App\Warehouse $warehouse
  */
 class WarehouseStorage extends Storage implements Auditable
 {
@@ -192,6 +224,16 @@ class WarehouseStorage extends Storage implements Auditable
             self::CAPACITY_STATUS_NOT_FULL => '储位未满',
             self::CAPACITY_STATUS_EMPTY => '储位为空',
             self::CAPACITY_STATUS_OVERSHOOT => '储位超放',
+        ];
+    }
+
+    public function generateTags(): array
+    {
+        //记录当前请求的批次uuid到tags里，方便关联分析串联审计日志
+        // , 请求批次uuid,操作人名称，操作人角色名
+        return [
+            sprintf("%s-%s-%s", $this->warehouse_id, $this->storage_area, $this->container_id),//仓库id-区域-储位号
+            implode(',', Helper::getCurrentRequestUUidAndUserAndRoleName()),
         ];
     }
 
@@ -848,9 +890,36 @@ class WarehouseStorage extends Storage implements Auditable
             ->get()
             ->groupBy('commodity_id');
 
+        //锁定库存 = 所有下架方案的锁定数量 + 库内转移数量
+        //同区域转移的数量不会生成下架方案，其它的全部有生成下架方案
+        $lockCommodityBackLogs = WarehouseStorageCommodityBacklog::query()
+            ->selectRaw("sum(count) as lock_count,commodity_id")
+            ->where('warehouse_id', $warehouseId)
+            ->whereIn('commodity_id', $commodityIds)
+            ->where('status', WarehouseStorageCommodityBacklog::STATUS_DRAFT)
+            ->groupBy('commodity_id')
+            ->get()
+            ->groupBy('commodity_id');
+
+        //同区域转移锁定数量
+        $lockTasks = WarehouseStorageTask::query()
+            ->selectRaw("sum(count) as lock_count,commodity_id")
+            ->where('warehouse_id', $warehouseId)
+            ->whereIn('commodity_id', $commodityIds)
+            ->where('source_type', WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER)
+            ->where("status", WarehouseStorageTask::STATUS_DRAFT)
+            ->groupBy('commodity_id')
+            ->get()->groupBy('commodity_id');
+
         $result = [];
         foreach ($commodityIds as $commodityId) {
             $commodityStorages = $storagesByCommodity->get($commodityId);
+            //下架方案总锁定数量
+            $backLogLockCount = $lockCommodityBackLogs->get($commodityId) ? $lockCommodityBackLogs->get($commodityId)[0]->lock_count : 0; /** @phpstan-ignore-line */
+            //同区域转移锁定数量
+            $taskLockCount = $lockTasks->get($commodityId) ? $lockTasks->get($commodityId)[0]->lock_count : 0; /** @phpstan-ignore-line */
+            //总锁定数量
+            $lockCountTotal = $backLogLockCount + $taskLockCount;
 
             // 如果没有库存，各项直接返回0
             if (!$commodityStorages) {
@@ -862,6 +931,7 @@ class WarehouseStorage extends Storage implements Auditable
                     'return_plan_entry' => 0,
                     'total' => 0,
                     'sorting_count' => 0,
+                    'lock_total_count' => 0,
                     'transport' => 0,
                     'non_transport' => 0,
                     'non_transport_available' => 0,
@@ -877,7 +947,8 @@ class WarehouseStorage extends Storage implements Auditable
                 'from_commodity' => 0,
                 'return_plan_entry' => 0,
                 'total' => $total,
-                'sorting_count' => $commodityStorages->first() ? $commodityStorages->first()->sorting_count : 0,/** @phpstan-ignore-line */
+                'sorting_count' => $commodityStorages->first() ? $commodityStorages->first()->sorting_count : 0, /** @phpstan-ignore-line */
+                'lock_total_count' => $lockCountTotal,//总锁定数量
             ], $commodityStorages->groupBy('source')->map(function ($item) {
                 return $item->sum('mounted_count');
             })->toArray());

@@ -5,15 +5,14 @@ namespace Tests\Feature\Home;
 use App\BackendTask;
 use App\BulkOutboundOrder;
 use App\Commodity;
+use App\Helper;
 use App\Jobs\BackendTaskProcessJob;
 use App\Models\WarehouseShippingChannel;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
 use App\OutboundOrderDeliveryBoxItem;
-use App\OutboundOrderDeliveryItem;
 use App\ShippingChannel;
 use App\User;
 use App\Warehouse;
@@ -513,21 +512,17 @@ class OutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testTransferOrdersDuplicateSuccess()
     {
+        $this->withoutExceptionHandling();
         $order = factory(BulkOutboundOrder::class)->create([
             'user_id' => $this->user->id,
             'warehouse_id' => 1,
             'is_transport' => false,
-            'order_type' => OutboundOrder::TYPE_TRANSFER
-        ]);
-
-
-        $delivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $order->id,
+            'order_type' => OutboundOrder::TYPE_TRANSFER,
             'shipping_channel_key' => 'UPS_GRD',
         ]);
 
         $box = factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $delivery->id,
+             'order_id' => $order->id,
         ]);
         $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
@@ -537,13 +532,13 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'commodity_id' => $bulkCommodity->id,
             'count' => 1,
         ]);
-        factory(OutboundOrderDeliveryItem::class)->create([
-            'delivery_id' => $delivery->id,
+        $order->items()->create([
             'commodity_id' => $bulkCommodity->id,
+            'count' => 1,
         ]);
         factory(OrderAddress::class)->create([
-            'orderable_id' => $delivery->id,
-            'orderable_type' => OutboundOrderDelivery::class,
+            'orderable_id' => $order->id,
+            'orderable_type' => OutboundOrder::class,
         ]);
 
         $this->signIn($order->user)->patchJson(
@@ -561,16 +556,12 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'user_id' => $this->user->id,
             'warehouse_id' => 1,
             'is_transport' => false,
-            'order_type' => OutboundOrder::TYPE_BILL_TO_THIRD
-        ]);
-
-        $delivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $order->id,
+            'order_type' => OutboundOrder::TYPE_BILL_TO_THIRD,
             'shipping_channel_key' => 'UPS_GRD',
         ]);
 
         $box = factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $delivery->id,
+            'order_id' => $order->id,
         ]);
         $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
@@ -580,13 +571,13 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'commodity_id' => $bulkCommodity->id,
             'count' => 1,
         ]);
-        factory(OutboundOrderDeliveryItem::class)->create([
-            'delivery_id' => $delivery->id,
+        $order->items()->create([
             'commodity_id' => $bulkCommodity->id,
+            'count' => 1,
         ]);
         factory(OrderAddress::class)->create([
-            'orderable_id' => $delivery->id,
-            'orderable_type' => OutboundOrderDelivery::class,
+            'orderable_id' => $order->id,
+            'orderable_type' => OutboundOrder::class,
         ]);
         $this->signIn($order->user)->patchJson(
             route('home.outbound-orders.duplicate', ['id' => $order->id])
@@ -603,16 +594,12 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'user_id' => $this->user->id,
             'warehouse_id' => 1,
             'is_transport' => true,
-            'order_type' => OutboundOrder::TYPE_TRANSFER
-        ]);
-
-        $delivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $order->id,
+            'order_type' => OutboundOrder::TYPE_TRANSFER,
             'shipping_channel_key' => 'UPS_GRD',
         ]);
 
         $box = factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $delivery->id,
+            'order_id' => $order->id,
         ]);
         $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
@@ -622,13 +609,13 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'commodity_id' => $bulkCommodity->id,
             'count' => 1,
         ]);
-        factory(OutboundOrderDeliveryItem::class)->create([
-            'delivery_id' => $delivery->id,
+        $order->items()->create([
             'commodity_id' => $bulkCommodity->id,
+            'count' => 1,
         ]);
         factory(OrderAddress::class)->create([
-            'orderable_id' => $delivery->id,
-            'orderable_type' => OutboundOrderDelivery::class,
+            'orderable_id' => $order->id,
+            'orderable_type' => OutboundOrder::class,
         ]);
         $this->signIn($order->user)->patchJson(
             route('home.outbound-orders.duplicate', ['id' => $order->id])
@@ -657,6 +644,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     /**
      * 小包出库确认订单 - 成功
      * @group OutboundOrders
+     * @group outbound-validation
      */
     public function testOutboundOrdersConfirmSuccess()
     {
@@ -675,6 +663,102 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                 'event' => 'confirm'
             ]
         )->assertStatus(200);
+    }
+
+    /**
+     * ChangeStateRequest 请求验证 - 成功和失败测试
+     * @group outbound-validation
+     */
+    public function testChangeStateRequestValidation()
+    {
+        $event = 'confirm';
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => 80000
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+
+        // `id` 不是整数
+        $response = $this->signIn($this->user)
+            ->patchJson(route('home.outbound-orders.change-state', ['id' => 'invalid-id']), [
+            'event' => $event,
+        ]);
+        $response->assertStatus(400)
+            ->assertJson([
+                'message' => 'id 必须是个整数',
+            ]);
+
+        // `id` 小于 1
+        $response = $this->signIn($this->user)
+            ->patchJson(route('home.outbound-orders.change-state', ['id' => 0]), [
+            'event' => $event,
+        ]);
+        $response->assertStatus(400)
+            ->assertJson([
+                'message' => 'id 的最小长度为 1 位',
+            ]);
+        $response = $this->signIn($this->user)
+            ->patchJson(route('home.outbound-orders.change-state', ['id' => $order->id]), [
+            'event' => '',
+        ]);
+        $response->assertStatus(400)
+            ->assertJson([
+                'message' => 'event 字段必须填写',
+            ]);
+
+        // `event` 不是字符串
+        $response = $this->signIn($this->user)
+            ->patchJson(route('home.outbound-orders.change-state', ['id' => $order->id]), [
+            'event' => 12345,
+        ]);
+        $response->assertStatus(400)
+            ->assertJson([
+                'message' => 'event 必须是字符串',
+            ]);
+    }
+
+    /**
+     * remarkSaveRequest 请求验证 - 成功和失败测试
+     * @group outbound-validation
+     */
+    public function testRemarkSaveRequestValidation()
+    {
+        $order = factory(BulkOutboundOrder::class)->create([
+            'user_id' => 80000
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+
+        // `id` 不是整数
+        $response = $this->signIn($this->user)
+            ->patchJson(route('home.outbound-orders.remark-save', ['id' => 'invalid-id']), [
+                'remark' => 'test remark',
+            ]);
+        $response->assertStatus(400)
+            ->assertJson([
+                'message' => 'id 必须是个整数',
+            ]);
+
+        // `id` 小于 1
+        $response = $this->signIn($this->user)
+            ->patchJson(route('home.outbound-orders.remark-save', ['id' => 0]), [
+                'remark' => 'test remark',
+            ]);
+        $response->assertStatus(400)
+            ->assertJson([
+                'message' => 'id 的最小长度为 1 位',
+            ]);
+
+        // 成功添加
+        $response = $this->signIn($this->user)
+            ->patchJson(route('home.outbound-orders.remark-save', ['id' => $order->id]), [
+                'remark' => 'test remark',
+            ]);
+        $response->assertStatus(200);
+        $order = BulkOutboundOrder::find($order->id);
+        $this->assertEquals('test remark', $order->remark);
     }
 
     /**
@@ -800,6 +884,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     /**
      * 小包出库批量取消确认订单 - 成功
      * @group OutboundOrders
+     * @group outbound-validation
      */
     public function testOutboundOrdersBatchRevertSuccess()
     {
@@ -815,8 +900,63 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     }
 
     /**
+     * 出库单 变更订单状态 - 请求验证
+     * @return void
+     * @group outbound-validation
+    */
+    public function testBatchRevertRequestValidation()
+    {
+        $order = factory(OutboundOrder::class)->create();
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+        $order->changeState(OutboundOrder::STATE_WAITING_FOR_SORT);
+        // 非整数类型的 ID
+        $response = $this->signIn($order->user)
+            ->patchJson(route('home.outbound-orders.batch-revert'), [
+                'ids' => ['invalid-string']
+            ]);
+        $response->assertStatus(400)
+            ->assertJson([
+                'message' => 'ids.0 必须是个整数',
+            ]);
+
+        // 小于 1 的 ID
+        $response = $this->signIn($order->user)
+            ->patchJson(route('home.outbound-orders.batch-revert'), [
+                'ids' => [0]
+            ]);
+        $response->assertStatus(400)
+            ->assertJson([
+                'message' => 'ids.0 的最小长度为 1 位',
+            ]);
+
+        // 无效的 Snowflake ID
+        $invalidSnowflakeId = 'abc123';
+        $response = $this->signIn($order->user)
+            ->patchJson(route('home.outbound-orders.batch-revert'), [
+                'ids' => [$invalidSnowflakeId]
+            ]);
+        $response->assertStatus(400)
+            ->assertJson([
+                'message' => 'ids.0 必须是个整数',
+            ]);
+
+        // 5. 测试空的 ids
+        $response = $this->signIn($order->user)
+            ->patchJson(route('home.outbound-orders.batch-revert'), [
+                'ids' => []
+            ]);
+        $response->assertStatus(400)
+            ->assertJson([
+                'message' => 'ids 字段必须填写',
+            ]);
+    }
+
+    /**
      * 小包出库分批确认订单 - 成功
      * @group OutboundOrders
+     * @group outbound-validation
      */
     public function testOutboundOrdersSpreadBatchConfirmSuccess()
     {
@@ -834,8 +974,56 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     }
 
     /**
+     * 小包出库分批确认订单 - 显性校验测试
+     * @group outbound-validation
+     */
+    public function testOutboundOrdersSpreadBatchConfirmRequestValidation()
+    {
+        $order = factory(OutboundOrder::class)->create();
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+        $order->changeState(OutboundOrder::STATE_DRAFT);
+
+        // `ids` 为非整数类型
+        $response = $this->signIn($order->user)
+            ->patchJson(route('home.outbound-orders.spread-batch-confirm'), [
+                'ids' => ['invalid-string'],
+                'currentState' => OutboundOrder::STATE_DRAFT
+            ]);
+        $response->assertStatus(400)
+            ->assertJson([
+                'message' => '出库单参数错误',
+            ]);
+
+        // `ids` 为小于 1 的值
+        $response = $this->signIn($order->user)
+            ->patchJson(route('home.outbound-orders.spread-batch-confirm'), [
+                'ids' => [0],
+                'currentState' => OutboundOrder::STATE_DRAFT
+            ]);
+        $response->assertStatus(400)
+            ->assertJson([
+                'message' => '出库单参数错误',
+            ]);
+
+        // `ids` 包含无效的 Snowflake ID
+        $invalidSnowflakeId = 'abc123';
+        $response = $this->signIn($order->user)
+            ->patchJson(route('home.outbound-orders.spread-batch-confirm'), [
+                'ids' => [$invalidSnowflakeId],
+                'currentState' => OutboundOrder::STATE_DRAFT
+            ]);
+        $response->assertStatus(400)
+            ->assertJson([
+                'message' => '出库单参数错误',
+            ]);
+    }
+
+    /**
      * 小包出库分批作废订单 - 成功
      * @group OutboundOrders
+     * @group outbound-validation
      */
     public function testOutboundOrdersSpreadBatchDeleteSuccess()
     {
@@ -850,6 +1038,53 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                 'currentState' => OutboundOrder::STATE_DRAFT
             ]
         )->assertStatus(200);
+    }
+
+    /**
+     * 小包出库分批作废订单 - 显性校验测试
+     * @group outbound-validation
+     */
+    public function testOutboundOrdersSpreadBatchDeleteRequestValidation()
+    {
+        $order = factory(OutboundOrder::class)->create();
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+        $order->changeState(OutboundOrder::STATE_DRAFT);
+
+        // `ids` 为非整数类型
+        $response = $this->signIn($order->user)
+            ->deleteJson(route('home.outbound-orders.spread-batch-delete'), [
+                'ids' => ['invalid-string'],
+                'currentState' => OutboundOrder::STATE_DRAFT
+            ]);
+        $response->assertStatus(400)
+            ->assertJson([
+                'message' => '出库单参数错误',
+            ]);
+
+        // `ids` 为小于 1 的值
+        $response = $this->signIn($order->user)
+            ->deleteJson(route('home.outbound-orders.spread-batch-delete'), [
+                'ids' => [0],
+                'currentState' => OutboundOrder::STATE_DRAFT
+            ]);
+        $response->assertStatus(400)
+            ->assertJson([
+                'message' => '出库单参数错误',
+            ]);
+
+        // `ids` 包含无效的 Snowflake ID
+        $invalidSnowflakeId = 'abc123';
+        $response = $this->signIn($order->user)
+            ->deleteJson(route('home.outbound-orders.spread-batch-delete'), [
+                'ids' => [$invalidSnowflakeId],
+                'currentState' => OutboundOrder::STATE_DRAFT
+            ]);
+        $response->assertStatus(400)
+            ->assertJson([
+                'message' => '出库单参数错误',
+            ]);
     }
 
     /**
@@ -976,5 +1211,79 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             ]
         )->assertStatus(422)
             ->assertSee('\u8bf7\u9009\u62e9\u5176\u4ed6\u6e20\u9053'); //请选择其他渠道
+    }
+
+
+    /**
+     * 测试三方订单 批量上传箱唛
+     */
+    public function testBatchPickingSlips()
+    {
+        // 测试空数据
+        $this->signIn($this->user)->patchJson(route('home.outbound-orders.batch-picking-slips'), [
+            'slips' => []
+        ])->assertStatus(status: 400);
+
+        // 测试超过最大数量限制
+        $slips = [];
+        for ($i = 0; $i < 51; $i++) {
+            $slips[] = [
+                'orderId' => $i,
+                'packing_slip_url' => 'picking-slip-of-xxx'
+            ];
+        }
+
+        $response = $this->signIn($this->user)->patchJson(route('home.outbound-orders.batch-picking-slips'), [
+            'slips' => $slips
+        ]);
+        $message = $response->json('message');
+        $this->assertEquals('上传文件数不能超过50', $message);
+
+        // 测试成功和失败的情况
+        $order1 = factory(BulkOutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'state' => OutboundOrder::STATE_DRAFT
+        ]);
+
+        $order2 = factory(BulkOutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'order_type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD,
+        ]);
+        $order2->changeState(OutboundOrder::STATE_FINISHED); // 非草稿状态
+
+        $slips = [
+            [
+                'orderId' => $order1->orderId,
+                'packing_slip_url' => 'packing-slips-of-1'
+            ],
+            [
+                'orderId' => $order2->orderId,
+                'packing_slip_url' => 'packing-slips-of-2'
+            ],
+            [
+                'orderId' => "999999", // 不存在的订单ID
+                'packing_slip_url' => 'packing-slips-of-3'
+            ]
+        ];
+
+        $response = $this->signIn($this->user)->patchJson(route('home.outbound-orders.batch-picking-slips'), [
+            'slips' => $slips
+        ]);
+        $response->assertStatus(200);
+
+        $data = $response->json('data');
+
+        // 验证成功的结果
+        $this->assertCount(1, $data['succeeds']);
+        $this->assertEquals($order1->orderId, $data['succeeds'][0]['orderId']);
+        $this->assertEquals(Helper::ossUrl('packing-slips-of-1'), $order1->fresh()->packing_slip_url);
+
+        // 验证失败的结果
+        $this->assertCount(2, $data['fails']);
+        $this->assertEquals($order2->orderId, $data['fails'][0]['orderId']);
+        $this->assertEquals('订单只有在草稿状态时才能上传箱唛', $data['fails'][0]['error']);
+        $this->assertEquals(999999, $data['fails'][1]['orderId']);
+        $this->assertEquals('无法匹配到您的订单', $data['fails'][1]['error']);
     }
 }

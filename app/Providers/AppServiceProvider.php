@@ -7,6 +7,7 @@ use App\DataCaches;
 use App\Helper;
 use App\Message;
 use App\Services\DispatchService;
+use App\Services\Notify\Feishu;
 use App\Services\Robot\RobotService;
 use App\Services\SingletonPool\SingletonPoolService;
 use App\Services\SnowflakeService;
@@ -14,6 +15,7 @@ use App\Services\UserPanel\UserPanelService;
 use Hashids\Hashids;
 use Illuminate\Http\Request;
 use Illuminate\Queue\Events\JobFailed;
+use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\ServiceProvider;
 use PayPal\Api\Payment;
@@ -150,9 +152,27 @@ class AppServiceProvider extends ServiceProvider
 
         \Event::listen('Illuminate\Console\Events\CommandStarting', function ($event) {
             Helper::WriteLog('artisan_command', json_encode($event));
+            $command = $event->command;
+            try {
+                // 先检查 Redis 是否可用
+                Redis::connection()->ping();
+                Redis::rpush("artisan:{$command}:start_times", microtime(true));
+            } catch (\Exception $e) {
+                Helper::writeLog('artisan_stats', $e->getMessage());
+            }
         });
+
         \Event::listen('Illuminate\Console\Events\CommandFinished', function ($event) {
             Helper::WriteLog('artisan_command', 'Finished: ' . $event->command . ' | ExitCode=' . $event->exitCode);
+            try {
+                Redis::connection()->ping();
+                $command = $event->command;
+                // 从对应列表中取出开始时间，计算本次执行时长
+                $startTime = Redis::lpop("artisan:{$command}:start_times");
+                Helper::artisanCommandLog($command, $startTime);
+            } catch (\Exception $e) {
+                Helper::WriteLog('artisan_command', 'Error: ' . $e->getMessage());
+            }
         });
 
         \Horizon::auth(function ($request) {
@@ -186,6 +206,10 @@ class AppServiceProvider extends ServiceProvider
 
         $this->app->singleton(App\Services\Sender\SenderService::class, function () {
             return new App\Services\Sender\SenderService();
+        });
+
+        $this->app->singleton(App\Services\DataCompass\DataCompassService::class, function () {
+            return new App\Services\DataCompass\DataCompassService();
         });
     }
 }

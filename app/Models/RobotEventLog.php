@@ -9,6 +9,28 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 use OwenIt\Auditing\Auditable as AuditableTrait;
 
+/**
+ * App\Models\RobotEventLog
+ *
+ * @property int $id
+ * @property int $jobable_id 关联任务/子任务ID
+ * @property string $jobable_type 关联任务/子任务类型
+ * @property string $event_name 事件名称
+ * @property string|null $event_info 事件信息
+ * @property string|null $request_id 请求ID
+ * @property string $originator 事件发起方
+ * @property array $meta
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property string|null $event_result 事件结果
+ * @property bool $is_exception 是否异常
+ * @property string|null $exception_code 异常编号
+ * @property string|null $exception_reason 异常原因
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read Model|\Eloquent $jobable
+ */
 class RobotEventLog extends Model implements Auditable
 {
     use AuditableTrait;

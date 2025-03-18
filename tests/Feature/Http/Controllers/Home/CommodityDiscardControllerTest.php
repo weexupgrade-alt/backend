@@ -420,17 +420,21 @@ class CommodityDiscardControllerTest extends FeatureTestCase
 
     /**
      * 小包弃置批量确认参数不正确
-     * @group commodity-discards
+     * @group commodity-discards2
      */
     public function testDiscardBatchConfirmFail()
     {
-        $this->putJson(
+        $response = $this->putJson(
             route('home.commodity-discard.batch-confirm'),
             [
                 'ids' => '1,2,3',
             ]
-        )->assertStatus(400)
-        ->assertSee('参数格式不正确');
+        );
+        $response->assertStatus(400);
+        $response->assertJson([
+            'message' => 'ids 必须是个数组',
+            'code' => 400,
+        ]);
     }
 
     /**

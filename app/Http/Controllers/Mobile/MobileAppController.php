@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Mobile;
 use App\AdminUser;
 use App\Exceptions\LogicException;
 use App\Http\Controllers\Controller;
+use App\Models\AdminLogin;
 use App\Models\AppCodeLogin;
 use Illuminate\Http\Request;
 
@@ -31,7 +32,18 @@ class MobileAppController extends Controller
         $adminId = AppCodeLogin::useCode($code);
         $user = AdminUser::findOrFail($adminId);
         $token = auth('admin')->login($user); /** @phpstan-ignore-line */
-
+        $payload = auth('admin')->payload(); /** @phpstan-ignore-line */
+        // 更新登录信息
+        AdminLogin::updateOrCreate(
+            [
+                'admin_id' => $adminId,
+                'source' => 'App'
+            ],
+            [
+                'last_login' => now(), // IssuedAt JWT签发时间
+                'jwt_id' => $payload->get('jti'), // JWT唯一标识
+            ]
+        );
         return response()->json([
             'access_token' => $token,
             'user' => $user,

@@ -25,7 +25,7 @@ class MessageHelperTest extends UnitTestCase
         $this->assertEquals('80000', $message['recipient_id']);
         $this->assertEquals('user', $message['recipient_type']);
         $this->assertEquals(0, $message['warehouse_id']);
-        $this->assertEquals('main', $message['namespace']);
+        $this->assertEquals('inventory_reminder', $message['namespace']);
         $this->assertEquals('unread', $message['status']);
         $this->assertNull($message['read_at']);
         $this->assertEquals(json_encode([
@@ -46,7 +46,7 @@ class MessageHelperTest extends UnitTestCase
         $this->assertEquals('80000', $message['recipient_id']);
         $this->assertEquals('user', $message['recipient_type']);
         $this->assertEquals(0, $message['warehouse_id']);
-        $this->assertEquals('main', $message['namespace']);
+        $this->assertEquals('support', $message['namespace']);
         $this->assertEquals('unread', $message['status']);
         $this->assertNull($message['read_at']);
         $this->assertEquals(json_encode([
@@ -67,7 +67,7 @@ class MessageHelperTest extends UnitTestCase
         $this->assertEquals('80000', $message['recipient_id']);
         $this->assertEquals('user', $message['recipient_type']);
         $this->assertEquals('1', $message['warehouse_id']);
-        $this->assertEquals('main', $message['namespace']);
+        $this->assertEquals('inbound', $message['namespace']);
         $this->assertEquals('unread', $message['status']);
         $this->assertNull($message['read_at']);
         $this->assertEquals(json_encode([
@@ -88,7 +88,7 @@ class MessageHelperTest extends UnitTestCase
         $this->assertEquals('80000', $message['recipient_id']);
         $this->assertEquals('user', $message['recipient_type']);
         $this->assertEquals('1', $message['warehouse_id']);
-        $this->assertEquals('main', $message['namespace']);
+        $this->assertEquals('outbound', $message['namespace']);
         $this->assertEquals('unread', $message['status']);
         $this->assertNull($message['read_at']);
         $this->assertEquals(json_encode([
@@ -109,7 +109,7 @@ class MessageHelperTest extends UnitTestCase
         $this->assertEquals('80000', $message['recipient_id']);
         $this->assertEquals('user', $message['recipient_type']);
         $this->assertEquals('1', $message['warehouse_id']);
-        $this->assertEquals('main', $message['namespace']);
+        $this->assertEquals('change_notification', $message['namespace']);
         $this->assertEquals('unread', $message['status']);
         $this->assertNull($message['read_at']);
         $this->assertEquals(json_encode([
@@ -130,7 +130,7 @@ class MessageHelperTest extends UnitTestCase
         $this->assertEquals('80000', $message['recipient_id']);
         $this->assertEquals('user', $message['recipient_type']);
         $this->assertEquals('1', $message['warehouse_id']);
-        $this->assertEquals('main', $message['namespace']);
+        $this->assertEquals('outbound', $message['namespace']);
         $this->assertEquals('unread', $message['status']);
         $this->assertNull($message['read_at']);
         $this->assertEquals(json_encode([
@@ -153,7 +153,7 @@ class MessageHelperTest extends UnitTestCase
         $this->assertEquals('80000', $message['recipient_id']);
         $this->assertEquals('user', $message['recipient_type']);
         $this->assertEquals('1', $message['warehouse_id']);
-        $this->assertEquals('main', $message['namespace']);
+        $this->assertEquals('balance_reminder', $message['namespace']);
         $this->assertEquals('unread', $message['status']);
         $this->assertNull($message['read_at']);
         $this->assertEquals(json_encode([
@@ -191,7 +191,7 @@ class MessageHelperTest extends UnitTestCase
         $this->assertEquals('80000', $message['recipient_id']);
         $this->assertEquals('user', $message['recipient_type']);
         $this->assertEquals('0', $message['warehouse_id']);
-        $this->assertEquals('main', $message['namespace']);
+        $this->assertEquals('support', $message['namespace']);
         $this->assertEquals('unread', $message['status']);
         $this->assertNull($message['read_at']);
         $this->assertEquals(json_encode([]), json_encode($message['content']));
@@ -230,7 +230,7 @@ class MessageHelperTest extends UnitTestCase
         $this->assertEquals('80000', $message['recipient_id']);
         $this->assertEquals('user', $message['recipient_type']);
         $this->assertEquals('1', $message['warehouse_id']);
-        $this->assertEquals('main', $message['namespace']);
+        $this->assertEquals('inbound', $message['namespace']);
         $this->assertEquals('unread', $message['status']);
         $this->assertNull($message['read_at']);
         $this->assertEquals(json_encode([
@@ -252,7 +252,7 @@ class MessageHelperTest extends UnitTestCase
         $this->assertEquals('80000', $message['recipient_id']);
         $this->assertEquals('user', $message['recipient_type']);
         $this->assertEquals('1', $message['warehouse_id']);
-        $this->assertEquals('main', $message['namespace']);
+        $this->assertEquals('change_notification', $message['namespace']);
         $this->assertEquals('unread', $message['status']);
         $this->assertNull($message['read_at']);
         $this->assertEquals(json_encode([
@@ -279,7 +279,7 @@ class MessageHelperTest extends UnitTestCase
         $this->assertEquals('1', $message['recipient_id']);
         $this->assertEquals('admin', $message['recipient_type']);
         $this->assertEquals($entry->warehouse_id, $message['warehouse_id']);
-        $this->assertEquals('create_entry', $message['namespace']);
+        $this->assertEquals('inbound', $message['namespace']);
         $this->assertEquals('unread', $message['status']);
         $this->assertNull($message['read_at']);
         $this->assertEquals(json_encode([
@@ -306,7 +306,7 @@ class MessageHelperTest extends UnitTestCase
         $this->assertEquals('1', $message['recipient_id']);
         $this->assertEquals('admin', $message['recipient_type']);
         $this->assertEquals($entry->warehouse_id, $message['warehouse_id']);
-        $this->assertEquals('return_plan', $message['namespace']);
+        $this->assertEquals('inbound', $message['namespace']);
         $this->assertEquals('unread', $message['status']);
         $this->assertNull($message['read_at']);
         $this->assertEquals(json_encode([
@@ -335,7 +335,7 @@ class MessageHelperTest extends UnitTestCase
         $this->assertEquals('1', $message['recipient_id']);
         $this->assertEquals('admin', $message['recipient_type']);
         $this->assertEquals(1, $message['warehouse_id']);
-        $this->assertEquals('main', $message['namespace']);
+        $this->assertEquals('change_notification', $message['namespace']);
         $this->assertEquals('unread', $message['status']);
         $this->assertNull($message['read_at']);
         $this->assertEquals(json_encode([
@@ -365,7 +365,7 @@ class MessageHelperTest extends UnitTestCase
         $this->assertEquals('1', $message['recipient_id']);
         $this->assertEquals('admin', $message['recipient_type']);
         $this->assertEquals(1, $message['warehouse_id']);
-        $this->assertEquals('main', $message['namespace']);
+        $this->assertEquals('change_notification', $message['namespace']);
         $this->assertEquals('unread', $message['status']);
         $this->assertNull($message['read_at']);
         $this->assertEquals(json_encode([
@@ -393,7 +393,7 @@ class MessageHelperTest extends UnitTestCase
         $this->assertEquals('1', $message['recipient_id']);
         $this->assertEquals('admin', $message['recipient_type']);
         $this->assertEquals($entry->warehouse_id, $message['warehouse_id']);
-        $this->assertEquals('main', $message['namespace']);
+        $this->assertEquals('inbound', $message['namespace']);
         $this->assertEquals('unread', $message['status']);
         $this->assertNull($message['read_at']);
         $this->assertEquals(json_encode([

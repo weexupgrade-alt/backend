@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\DB;
 
 class ReturnBulkStorageHistoryManager extends PutCommodityBatchManager
 {
+    public const PACKAGE_NAME_RETURN_PLAN_STORAGE = 'return_plan_storage';
     // 执行扣费的周期(天)
     private $costTerm = 1;
 
@@ -128,6 +129,77 @@ class ReturnBulkStorageHistoryManager extends PutCommodityBatchManager
         ])->filter(function ($item, $key) {
             return $item && $item->base() > 0;
         })->toArray();
+    }
+    public function chargeItemsPeriodicallyUserPanel()
+    {
+        // TODO 替换时要把时间限制打开
+        $boxItems = $this->getChargeableBoxItems();
+        // Helper::WriteLog('charge_schedule', 'ReturnBulkStorageHistoryManager getChargeableBoxItems: ' . $this->chargeable->id . '|' . json_encode($boxItems->toArray()));
+        $boxes = [];
+
+        //先对item检查一遍，再逐一计费，并累加
+        foreach ($boxItems as $boxItem) {
+            $lastExecuted = $boxItem->last_executed_at;
+            if ($lastExecuted && Carbon::parse($lastExecuted)->diffInHours($this->today) < 12) {
+                // throw new ChargeException("last_paid_at was executed in 12 hours. itemId=" . $boxItem->id);
+            }
+            if ($boxItem->commodity_id !== $this->chargeable->commodity_id) {
+                throw new \Exception("boxItem commodity_id not equal to batch commodity_id. itemId=" . $boxItem->id);
+            }
+            $currentStorageHistory = $boxItem->container->currentHistory();
+            $releasedAt = $currentStorageHistory->released_at;
+            if ($releasedAt) {
+                throw new ChargeException("released_at storage found. itemId=" . $boxItem->id);
+            }
+            if ($currentStorageHistory->isTransport()) {
+                throw new ChargeException("storage charge of box item can't be from transport container. itemId=" . $boxItem->id);
+            }
+            $startPaidAt = Carbon::parse($boxItem->put_on_at)->startOfHour();
+            $boxes[] = [
+                'put_on_days' => $boxItem->putOnDays(),
+                'count' => $boxItem->mounted_count,
+                'start_paid_at' => $startPaidAt->format('Y-m-d'),
+            ];
+        }
+        $service = app('user_panel');
+
+        $length = $this->commodity->length;
+        $width = $this->commodity->width;
+        $height = $this->commodity->height;
+        $weight = $this->commodity->weight;
+        $barCode = $this->commodity->barCode;
+        $warehouseCode = $this->getWarehouseCode();
+        $warehouseId = $this->meta['warehouse_id'];
+        $currency = Warehouse::getCurrencyForWarehouseId($warehouseId);
+        // 计费需要计算的额外参数
+        $extraParam = [
+            'length' => $length,
+            'width' => $width,
+            'height' => $height,
+            'weight' => $weight,
+            'boxes' => $boxes,
+            'barcode' => $barCode,
+            'warehouse_code' => $warehouseCode,
+            'chargeable_id' => $this->chargeable->id,
+            'chargeable_class' => get_class($this->chargeable),
+        ];
+        $packageTable = $service->getChargePackages(
+            self::PACKAGE_NAME_RETURN_PLAN_STORAGE,
+            UserPanelService::PACKAGE_TYPE_STORAGE,
+            UserPanelService::CHARGE_TYPE_PERIODICALLY,
+            $currency,
+            $this->commodity->user_id,
+            $warehouseId,
+            $extraParam
+        );
+
+        $priceTable = collect($packageTable)->filter(function ($item, $key) {
+            return $item && $item->base() > 0;
+        })->toArray();
+
+        $this->newMessage[] = data_get($priceTable, '*.meta.message');
+
+        return $priceTable;
     }
 
     // 重写组织数据来源

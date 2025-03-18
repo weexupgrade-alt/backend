@@ -36,4 +36,16 @@ interface ShippingOrderInterface
 
     // 需要签名签收，收签名费
     public function isSigcon();
+
+    public function getWeight();
+
+    public function getLength();
+
+    public function getWidth();
+
+    public function getHeight();
+
+    public function getActualWeight();
+
+    public function totalVolume();
 }

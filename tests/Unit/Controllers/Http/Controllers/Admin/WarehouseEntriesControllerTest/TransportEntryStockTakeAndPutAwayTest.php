@@ -7,7 +7,9 @@ use App\InboundOrder;
 use App\InboundOrderBox;
 use App\InboundOrderBoxItem;
 use App\InboundOrderStocktake;
+use App\Services\Charge\Manager\WarehouseEntry\ThirdParty\UnloadingFullManager;
 use App\Services\Charge\Manager\WarehouseEntry\ThirdParty\UnloadingPartlyManager;
+use App\Services\UserPanel\UserPanelService;
 use App\User;
 use App\Warehouse;
 use App\WarehouseStorage;
@@ -351,7 +353,6 @@ class TransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
         $response->assertOk();
         $stockId = $response->json('data.id');
 
-        $stock = InboundOrderStocktake::query()->where('id', $stockId)->first();
         // 对第一次清点进行上架
         $bulkWarehouseStorage = WarehouseStorage::query()
             ->where('storage_area', Warehouse::AREA_STACK)
@@ -362,6 +363,24 @@ class TransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
         $bulkWarehouseStorage->warehouse_id = $CADWarehouse->id;
         $bulkWarehouseStorage->save();
 
+        $warehouseEntry->refresh();
+        // 即将调用的获取价格表的函数
+        $call_arg = [
+            UnloadingFullManager::PACKAGE_NAME_THIRDPARTY_PARTLY,
+            UserPanelService::PACKAGE_TYPE_INBOUND_ORDER,
+            UserPanelService::CHARGE_TYPE_AT_ONCE,
+            $warehouseEntry->currency,
+            $warehouseEntry->user_id,
+            $warehouseEntry->warehouse_id,
+            [
+                "container_standard" => $warehouseEntry->container_standard,
+                'arrived_truck_count' => $warehouseEntry->arrived_truck_count,
+                "is_live_unloading" => $warehouseEntry->has_live_unloading_charge,
+                "boxes_count" => $warehouseEntry->boxes()->count(),
+                "skus_count" => 1,
+            ]
+        ];
+        $this->mockUserPanel([], ['getChargePackages' => ['args' => $call_arg]]);
         $this->adminSignIn()->post(route('admin.warehouse-entries.do-put-away'), [
             'id' => $warehouseEntry->id,
             'stocktake_id' => $stockId,
@@ -375,15 +394,54 @@ class TransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
             ]
         ])->assertOk();
 
-        // 这个费用会记录到日志中，所以断言能在日志中看到：
-        $this->assertStringContainsString(
-            '{"type":"unloading-charge","order_id":' . $warehouseEntry->id . ',"arrivedTruckCount":1,"perBoxCharge":5}',
-            file_get_contents(storage_path('logs/warehouse-entry-charge.log'))
-        );
-
-        // 后续再次调用到 UnloadingPartlyManager 的 getUnloadingCharge 方法时，不再收取，应该返回 0
-        $manager = new UnloadingPartlyManager($warehouseEntry->refresh());
-        $this->assertEquals($manager->getUnloadingCharge()->base(), 0);
+        // 清点第二个箱子
+        $stockBody = [
+            'boxes' => [[
+                'id' => $warehouseEntryBox->last()->id,
+                'weight' => 10,
+                'length' => 10,
+                'width' => 10,
+                'height' => 10,
+            ]],
+            'source_id' => $warehouseEntry->id,
+            'source_type' => InboundOrderStocktake::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT,
+            'container_standard' => "40GP",
+            'has_live_unloading_charge' => false,
+            "is_truck" => true,
+            "arrivedTruckCount" => 1
+        ];
+        $response = $this->adminSignIn()->post(route('admin.warehouse-storage.stock-take'), $stockBody);
+        $response->assertOk();
+        $stockId = $response->json('data.id');
+        // 即将调用的获取价格表的函数
+        $call_arg = [
+            UnloadingFullManager::PACKAGE_NAME_THIRDPARTY_PARTLY,
+            UserPanelService::PACKAGE_TYPE_INBOUND_ORDER,
+            UserPanelService::CHARGE_TYPE_AT_ONCE,
+            $warehouseEntry->currency,
+            $warehouseEntry->user_id,
+            $warehouseEntry->warehouse_id,
+            [
+                "container_standard" => $warehouseEntry->container_standard,
+                'arrived_truck_count' => 0,// 后续再次调用到 UnloadingPartlyManager 的 getUnloadingCharge 方法时，不再收取，应该返回 0
+                "is_live_unloading" => $warehouseEntry->has_live_unloading_charge,
+                "boxes_count" => $warehouseEntry->boxes()->count(),
+                "skus_count" => 1,
+            ]
+        ];
+        $this->mockUserPanel([], ['getChargePackages' => ['args' => $call_arg]]);
+        $this->adminSignIn()->post(route('admin.warehouse-entries.do-put-away'), [
+            'id' => $warehouseEntry->id,
+            'stocktake_id' => $stockId,
+            'shelves_data' => [
+                [
+                    "box_id" => $warehouseEntryBox->last()->id,
+                    "storage_area" => $bulkWarehouseStorage->storage_area,
+                    "container_id" => $bulkWarehouseStorage->container_id,
+                    "is_full" => false,
+                ],
+            ]
+        ])->assertOk();
     }
 
     /**

@@ -24,6 +24,7 @@ class ReturnPlanEntryTest extends FeatureTestCase
         $this->assertContains('delete', $entry->getAdminActions());
         $entry->delete();
         $this->assertNotContains('delete', $entry->getAdminActions());
+        $this->assertNotContains('view', $entry->getAdminActions());
     }
 
     public function testGetUserActions()

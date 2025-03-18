@@ -76,6 +76,221 @@ class DoPutAwayStorageTest extends TestCase
     }
 
     /**
+     * 多个产品上架一个储位的情况，在此处验证一下
+     * @return void
+     */
+    public function testMultipleCommodityToOneStorage()
+    {
+        $commodity1 = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+        $commodity2 = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+
+        // 整理清点数据
+        $entry = factory(InboundOrder::class)->create([
+            'warehouse_id' => 1
+        ]);
+        $stockTake = factory(InboundOrderStocktake::class)->create([
+            'status' => InboundOrderStocktake::STATUS_PRINTED,
+        ]);
+        $stockTake->status = InboundOrderStocktake::STATUS_PRINTED;
+        $stockTake->save();
+        $item1 = factory(InboundOrderStocktakeItem::class)->create([
+            'commodity_id' => $commodity1->id,
+            'count' => 30,
+            'stocktake_id' => $stockTake->id,
+        ]);
+        $item2 = factory(InboundOrderStocktakeItem::class)->create([
+            'commodity_id' => $commodity2->id,
+            'count' => 30,
+            'stocktake_id' => $stockTake->id,
+        ]);
+
+        // 拿出来一个储位，整理上架数据
+        $storage = WarehouseStorage::query()
+            ->where('storage_area', Warehouse::AREA_STACK)
+            ->whereNull('commodity_id')
+            ->where('warehouse_id', 1)
+            ->where('allow_type', 'all')
+            ->orderBy('id')
+            ->first();
+
+        $requestData = [
+            'id' => $entry->id,
+            'stocktake_id' => $stockTake->id,
+            'shelves_data' => [
+                [
+                    'commodity_id' => $commodity1->id,
+                    'SKU' => $commodity1->SKU,
+                    'barCode' => $commodity1->barCode,
+                    'storage_area' => Warehouse::AREA_STACK,
+                    'container_id' => $storage->container_id,
+                    'container_type' => $storage->container_type,
+                    'count' => 30,
+                    'maxcount' => '100',
+                    'stocktake_item_id' => $item1->id,
+                ],
+                [
+                    'commodity_id' => $commodity2->id,
+                    'SKU' => $commodity2->SKU,
+                    'barCode' => $commodity2->barCode,
+                    'storage_area' => Warehouse::AREA_STACK,
+                    'container_id' => $storage->container_id,
+                    'container_type' => $storage->container_type,
+                    'count' => 30,
+                    'maxcount' => '100',
+                    'stocktake_item_id' => $item2->id,
+                ],
+            ],
+        ];
+        $response = $this->adminSignIn()->post(route('admin.warehouse-entries.do-put-away'), $requestData);
+        $response->assertStatus(422);
+        $this->assertEquals($response->json()['message'], "barCode：{$commodity1->barCode}、{$commodity2->barCode}，产品填写的储位是相同的，请进行检查");
+    }
+
+    /**
+     * 上架的头程单有多个箱子， 不同的箱子里面有相同的产品
+     * @return void
+     */
+    public function testMultipleBoxAndSameCommodity()
+    {
+        $commodity1 = factory(Commodity::class)->create();
+        $commodity2 = factory(Commodity::class)->create();
+        $commodity3 = factory(Commodity::class)->create();
+
+        $entry = factory(InboundOrder::class)->create([
+            'warehouse_id' => 1,
+        ]);
+        // 一号箱子，两个产品， 1， 和 2， 各10个
+        $box1 = factory(InboundOrderBox::class)->create([
+            'entry_id' => $entry->id,
+            'boxId' => 1,
+        ]);
+        $item1ForBox1 = factory(InboundOrderBoxItem::class)->create([
+            'commodity_id' => $commodity1->id,
+            'count' => 10,
+            'box_id' => $box1->id,
+            'real_count' => 0,
+            'mounted_count' => 0,
+        ]);
+        $item2ForBox1 = factory(InboundOrderBoxItem::class)->create([
+            'commodity_id' => $commodity2->id,
+            'count' => 10,
+            'box_id' => $box1->id,
+            'real_count' => 0,
+            'mounted_count' => 0,
+        ]);
+
+        // 二号箱子， 三个产品， 1,2,3 各10个
+        $box2 = factory(InboundOrderBox::class)->create([
+           'entry_id' => $entry->id,
+           'boxId' => 2,
+        ]);
+        $item1ForBox2 = factory(InboundOrderBoxItem::class)->create([
+            'commodity_id' => $commodity1->id,
+            'count' => 10,
+            'box_id' => $box2->id,
+            'real_count' => 0,
+            'mounted_count' => 0,
+        ]);
+        $item2ForBox2 = factory(InboundOrderBoxItem::class)->create([
+            'commodity_id' => $commodity2->id,
+            'count' => 10,
+            'box_id' => $box2->id,
+            'real_count' => 0,
+            'mounted_count' => 0,
+        ]);
+        $item3ForBox2 = factory(InboundOrderBoxItem::class)->create([
+            'commodity_id' => $commodity3->id,
+            'count' => 10,
+            'box_id' => $box2->id,
+            'real_count' => 0,
+            'mounted_count' => 0,
+        ]);
+
+        // 制作清点数据，
+        $stockTake = factory(InboundOrderStocktake::class)->create([
+            'status' => InboundOrderStocktake::STATUS_PRINTED,
+        ]);
+        $stockTake->status = InboundOrderStocktake::STATUS_PRINTED;
+        $stockTake->save();
+
+        $item1 = factory(InboundOrderStocktakeItem::class)->create([
+            'commodity_id' => $commodity1->id,
+            'count' => 30,
+            'stocktake_id' => $stockTake->id,
+            'box_id' => '1,2',
+        ]);
+        $item2 = factory(InboundOrderStocktakeItem::class)->create([
+            'commodity_id' => $commodity2->id,
+            'count' => 20,
+            'stocktake_id' => $stockTake->id,
+            'box_id' => '1,2',
+        ]);
+        $item3 = factory(InboundOrderStocktakeItem::class)->create([
+            'commodity_id' => $commodity3->id,
+            'count' => 10,
+            'stocktake_id' => $stockTake->id,
+            'box_id' => 2,
+        ]);
+
+        // 找三个密集区储位，准备上架使用
+        $storage = WarehouseStorage::query()
+            ->where('storage_area', Warehouse::AREA_STACK)
+            ->whereNull('commodity_id')
+            ->where('warehouse_id', 1)
+            ->where('allow_type', 'all')
+            ->orderBy('id')
+            ->limit(3)
+            ->get();
+
+        // 准备上架数据
+        $requestData = [
+           'id' => $entry->id,
+           'stocktake_id' => $stockTake->id,
+           'shelves_data' => [
+               [
+                   'commodity_id' => $commodity1->id,
+                   'SKU' => $commodity1->SKU,
+                   'storage_area' => Warehouse::AREA_STACK,
+                   'container_id' => $storage[0]->container_id,
+                   'container_type' => $storage[0]->container_type,
+                   'count' => 30,
+                   'maxcount' => '100',
+                   'stocktake_item_id' => $item1->id,
+               ],
+               [
+                   'commodity_id' => $commodity2->id,
+                   'SKU' => $commodity2->SKU,
+                   'storage_area' => Warehouse::AREA_STACK,
+                   'container_id' => $storage[1]->container_id,
+                   'container_type' => $storage[1]->container_type,
+                   'count' => 20,
+                   'maxcount' => '100',
+                   'stocktake_item_id' => $item2->id,
+               ],
+               [
+                   'commodity_id' => $commodity3->id,
+                   'SKU' => $commodity3->SKU,
+                   'storage_area' => Warehouse::AREA_STACK,
+                   'container_id' => $storage[2]->container_id,
+                   'container_type' => $storage[2]->container_type,
+                   'count' => 10,
+                   'maxcount' => '100',
+                   'stocktake_item_id' => $item3->id,
+               ],
+           ],
+        ];
+        $response = $this->adminSignIn()->post(route('admin.warehouse-entries.do-put-away'), $requestData);
+        $response->assertOk();
+
+        $this->assertEquals(10, $item1ForBox1->refresh()->toArray()['real_count']);
+        $this->assertEquals(20, $item1ForBox2->refresh()->toArray()['real_count']);
+    }
+
+    /**
      * 普通上架一个卡板区，查看能否上架成功，并且查看出入库日志是否正常
      * @group test-ordinary-tray-put-away
      */

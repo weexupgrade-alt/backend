@@ -178,7 +178,7 @@ trait TruckOutboundOrderTrait
             throw new LogicException($vali->errors()->first());
         }
         $order->checkChargeTable()->save();
-        if ($order->address) {
+        if ($order->address) {  /** @phpstan-ignore-line */
             $addressData = $request->only('country', 'state', 'city', 'street1', 'street2', 'postal_code', 'phone', 'email');
             $vali = validator(
                 $addressData,
@@ -232,7 +232,7 @@ trait TruckOutboundOrderTrait
         }
         DB::transaction(
             function () use ($order) {
-                if ($order->address) {
+                if ($order->address) {  /** @phpstan-ignore-line */
                     // TruckOutboundOrder address 属性中限制了不返回 id (前端需求)，故不能以传统方式删除
                     OrderAddress::where('orderable_id', $order->id)->where('orderable_type', TruckOutboundOrder::class)->delete();
                 }

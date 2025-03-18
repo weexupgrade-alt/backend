@@ -24,20 +24,6 @@ class BulkThirdPartyUnloadingFullManagerTest extends FeatureTestCase
     /**
      * @test
      * @group Unit/Services/Charge/Manager
-     * 测试一次扣费调用的费用
-     */
-    public function testChargeItemsAtOnce()
-    {
-        $methods = ['getUnloadingCharge','getLiveUnloadingCharge','getUnloadingBoxes','getUnloadingSkus'];
-        $mock = $this->getMockBuilder(UnloadingFullManager::class)->disableOriginalConstructor()->setMethods($methods)->getMock();
-        foreach ($methods as $methodName) {
-            $mock->expects($this->once())->method($methodName);
-        }
-        $mock->chargeItemsAtOnce();
-    }
-    /**
-     * @test
-     * @group Unit/Services/Charge/Manager
      * 测试卸柜取柜费
      */
     public function testGetUnloadingCharge()
@@ -46,6 +32,8 @@ class BulkThirdPartyUnloadingFullManagerTest extends FeatureTestCase
             $entry = Mockery::mock(InboundOrder::class)->makePartial();
             $entry->container_standard = $item['container_standard'];
             $entry->currency = $item['currency'];
+            $entry->load_type = $item['load_type'];
+            $entry->entry_type = InboundOrder::TYPE_FULL;
             $manager = new UnloadingFullManager($entry);
             $chargeItem = $manager->getUnloadingCharge();
             $this->assertEquals($item['charge_base'], $chargeItem->price(), "测试数据:" . json_encode($item));

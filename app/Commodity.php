@@ -22,12 +22,15 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redis;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
+ * App\Commodity
+ *
  * @property mixed $declareChineseName
  * @property mixed $declareEnglishName
  * @property mixed $category_id
@@ -41,9 +44,58 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property mixed $user_id
  * @property mixed $platformBarCodes
  * @property mixed $platformSKUs
+ * @property mixed $in_stock_count_detail
+ * @property mixed $in_stock_count
+ * @property bool $has_container_rack
+ * @property mixed $container_rack
+ * @property bool $has_container_stack
+ * @property int $need_count
+ * @property int $shipping_count
  * @property User $user
  * @package App
  * @property int|null $unique_commodity_id
+ * @property int $id
+ * @property string|null $barCode
+ * @property string|null $description
+ * @property string|null $declareValue
+ * @property string|null $platformSKU
+ * @property string|null $hsCode
+ * @property string|null $provenance
+ * @property bool|null $hasBattery
+ * @property string|null $state
+ * @property string|null $image
+ * @property string|null $url
+ * @property int|null $sorting_count
+ * @property int|null $deprecated_storage_count
+ * @property int|null $lower_than
+ * @property string|null $shopify_id
+ * @property string|null $merged_at
+ * @property int|null $merged_commodity_id
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\ChargeDetail[] $chargeDetails
+ * @property-read int|null $charge_details_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\InboundOrderBoxItem[] $entryBoxItems
+ * @property-read int|null $entry_box_items_count
+ * @property mixed $bar_code
+ * @property-read mixed $category_name
+ * @property-read mixed $declare_name
+ * @property-read mixed $image_url
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\DataScopePermission[] $handleItems
+ * @property-read int|null $handle_items_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\ReturnPlanEntryBoxItem[] $returnBoxItem
+ * @property-read int|null $return_box_item_count
+ * @property-write mixed $declare_chinese_name
+ * @property-write mixed $declare_english_name
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\WarehouseStorageBoxCommodity[] $storageItems
+ * @property-read int|null $storage_items_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\WarehouseStorage[] $warehouseStorage
+ * @property-read int|null $warehouse_storage_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\CommodityWarehouse[] $warehouses
+ * @property-read int|null $warehouses_count
  */
 class Commodity extends AppModel implements PrintAble, Auditable
 {
@@ -98,7 +150,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
          * app/Http/Controllers/Traits/CommoditiesController.php
          * 中对 barCode 的校验添加了唯一性检查
          */
-        'barCode' => ['nullable','letters','min:5','max:35'], // 涉及唯一性检查，修改时需要注意
+        'barCode' => ['nullable', 'letters', 'min:5', 'max:35'], // 涉及唯一性检查，修改时需要注意
         /**
          * app/Http/Controllers/Traits/CommoditiesController.php
          * app/Services/ExcelReader/CommodityReader.php
@@ -153,6 +205,16 @@ class Commodity extends AppModel implements PrintAble, Auditable
                 'label' => 'isEnabled',
                 'options' => 'enums.commodity-enable'
             ],
+        ];
+    }
+
+    public function generateTags(): array
+    {
+        //记录当前请求的批次uuid到tags里，方便关联分析串联审计日志
+        // 商品SKU, 请求批次uuid,操作人名称，操作人角色名
+        return [
+            $this->SKU,
+            implode(',', Helper::getCurrentRequestUUidAndUserAndRoleName()),
         ];
     }
 
@@ -868,10 +930,19 @@ class Commodity extends AppModel implements PrintAble, Auditable
     {
         parent::boot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
-        self::created(function ($model) {
+        self::creating(function ($model) {
             if (!$model->barCode) {
-                $model->fillBarCode();
+                $model->barCode = self::calcBarCode($model->user_id);
+                $model->setAttribute('barCode', $model->barCode);
             }
+            if (static::query()->where('barCode', $model->barCode)->exists()) {
+                throw new LogicException("barCode：{$model->barCode} 已存在，请重新填写");
+            }
+            if (static::query()->where('SKU', $model->SKU)->exists()) {
+                throw new LogicException("SKU：{$model->SKU} 已存在，请重新填写");
+            }
+        });
+        self::created(function ($model) {
             if ($model->warehouses() && $model->warehouses->isEmpty()) {
                 $model->fillWarehouse();
             }
@@ -1245,8 +1316,8 @@ class Commodity extends AppModel implements PrintAble, Auditable
             Helper::writeLog(
                 'update_size_and_weight',
                 `商品ID:{$this->id},BarCode:{$this->barCode},` . $this->need_measure ? '全仓库' : '非全仓库' . '首次上架;' . PHP_EOL .
-                `原尺寸:{$this->length}x{$this->width}x{$this->height},重量:{$this->weight};` . PHP_EOL .
-                `新尺寸：{$updateLength}x{$updateWidth}x{$updateHeight},重量:{$updateWeight}`
+                    `原尺寸:{$this->length}x{$this->width}x{$this->height},重量:{$this->weight};` . PHP_EOL .
+                    `新尺寸：{$updateLength}x{$updateWidth}x{$updateHeight},重量:{$updateWeight}`
             );
             // 尺寸重量修正以后，将是否需要测量设置为 false
             $this->need_measure = false;

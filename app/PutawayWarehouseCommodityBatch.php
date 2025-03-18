@@ -12,7 +12,21 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 /**
  * App\PutawayWarehouseCommodityBatch
+ *
  * @property Commodity|null $commodity
+ * @property int $id
+ * @property int $parent_batch_id bulk_warehouses_put_storage_batch的id
+ * @property int $commodity_id 大宗商品id
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property string $currency 多币种参数
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\ChargeDetail[] $chargeDetails
+ * @property-read int|null $charge_details_count
+ * @property-read mixed $user_id
+ * @property-read \App\PutawayWarehouseStorageBatch|null $parentBatch
  */
 class PutawayWarehouseCommodityBatch extends Model implements Auditable
 {

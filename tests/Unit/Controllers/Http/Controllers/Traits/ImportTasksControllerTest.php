@@ -22,4 +22,13 @@ class ImportTasksControllerTest extends UnitTestCase
         $content = json_decode($response->content(), true);
         $this->assertEquals('import_task 参数不合法', $content['message']);
     }
+
+    public function testStore()
+    {
+        $url = 'import-tasks.store';
+
+        $response = $this->adminSignIn()->post(route($url));
+        $response->assertStatus(400);
+        $response->assertJson(['message' => 'file 字段必须填写']);
+    }
 }

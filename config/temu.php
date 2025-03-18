@@ -35,15 +35,16 @@ return [
     'cw_provider_code' => 'ZIPTO',
     'cw_provider_name' => '至美通',
     'common_uri' => [
-        'sku-change-info-push' => 'bg.certified.warehouse.sku.info.change.push',                      // 2.2 商品信息变更推送接口
+        'sku-change-info-push'                => 'bg.certified.warehouse.sku.info.change.push',       // 2.2 商品信息变更推送接口
         'warehouse-stock-apply-change-status' => 'bg.warehouse.stock.apply.change.status',            // 11.2 备货入库委托单状态回传接口
-        'warehouse-stock-apply-received' => 'bg.certified.warehouse.stock.apply.received',            // 11.3 备货入库委托单收货数量回传接口
-        'warehouse-inventory-change-push' => 'bg.certified.warehouse.inventory.change.push',          // 3.3 对接仓推送库存变动流水接口
-        'delivery-fee-calc-push' => 'bg.certified.warehouse.delivery.fee.calc.push',                  // 6.2 预估派送费用推送接口
-        'order-shipping-info-push' => 'bg.certified.warehouse.order.shippingInfo.push',               // 4.3 合作仓推送订单发运信息
-        'order-status-change' => 'bg.certified.warehouse.order.status.change',                        // 4.4 合作仓订单状态变更接口
-        'token-info-push' => 'bg.certified.warehouse.token.info.push',                                // 1.1 授权信息推送接口
-        'cooperation-change-push' => 'bg.certified.warehouse.cooperation.change',                     // 10.1 合作意向推送接口
+        'warehouse-stock-apply-received'      => 'bg.certified.warehouse.stock.apply.received',       // 11.3 备货入库委托单收货数量回传接口
+        'warehouse-inventory-change-push'     => 'bg.certified.warehouse.inventory.change.push',      // 3.3 对接仓推送库存变动流水接口
+        'delivery-fee-calc-push'              => 'bg.certified.warehouse.delivery.fee.calc.push',     // 6.2 预估派送费用推送接口
+        'order-shipping-info-push'            => 'bg.certified.warehouse.order.shippingInfo.push',    // 4.3 合作仓推送订单发运信息
+        'order-status-change'                 => 'bg.certified.warehouse.order.status.change',        // 4.4 合作仓订单状态变更接口
+        'outbound-order-info-push'            => 'bg.certified.warehouse.outbound.order.info.push',   // 4.7 出库单信息推送接口
+        'token-info-push'                     => 'bg.certified.warehouse.token.info.push',            // 1.1 授权信息推送接口
+        'cooperation-change-push'             => 'bg.certified.warehouse.cooperation.change',         // 10.1 合作意向推送接口
     ],
     'supported_shipping_channels' => [                                                               // 小包仓库支持的物流产品
         'IL1' => [
@@ -53,7 +54,7 @@ return [
             'DHL_EC_EXP',
             'ZIPTO_EXP',
             'ZIPTO_EXP_PLUS',
-            'DHL_EC_EXP_PLUS'
+            'DHL_EC_EXP_PLUS',
         ],
         'CA1' => [
             'FedEx_GRD_LARGE',
@@ -70,16 +71,18 @@ return [
     ],
     'supported_bulk_shipping_channels' => [                                                         // 大宗三方上传支持的物流产品
         'IL1' => [
-           'UPS Ground',
-           'UPS Next Day Air Early',
-           'UPS Next Day Air',
-           'UPS 2nd Day Air',
-           'UPS 3 Day Select',
-           'UPS Surepost',
-           'UPS Next Day Saver',
-           'FedEx',
-           'FedEx Ground',
-           'FedEx Ground Economy'
+            'UPS Ground',
+            'UPS Next Day Air Early',
+            'UPS Next Day Air',
+            'UPS 2nd Day Air',
+            'UPS 3 Day Select',
+            'UPS Surepost',
+            'UPS Next Day Saver',
+            'FedEx',
+            'FedEx Ground',
+            'FedEx Ground Economy',
+            'USPS Ground Advantage',
+            'UPS Next Day Air Saver'
         ],
         'CA1' => [
             'UPS Ground',
@@ -91,7 +94,9 @@ return [
             'UPS Next Day Saver',
             'FedEx',
             'FedEx Ground',
-            'FedEx Ground Economy'
+            'FedEx Ground Economy',
+            'USPS Ground Advantage',
+            'UPS Next Day Air Saver'
         ],
         'NC1' => [
             'UPS Ground',
@@ -103,7 +108,9 @@ return [
             'UPS Next Day Saver',
             'FedEx',
             'FedEx Ground',
-            'FedEx Ground Economy'
+            'FedEx Ground Economy',
+            'USPS Ground Advantage',
+            'UPS Next Day Air Saver'
         ],
         'TX1' => [
             'UPS Ground',
@@ -115,7 +122,9 @@ return [
             'UPS Next Day Saver',
             'FedEx',
             'FedEx Ground',
-            'FedEx Ground Economy'
+            'FedEx Ground Economy',
+            'USPS Ground Advantage',
+            'UPS Next Day Air Saver'
         ],
     ],
     'supported_warehouses' => [

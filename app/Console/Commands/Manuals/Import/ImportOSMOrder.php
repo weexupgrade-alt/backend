@@ -65,16 +65,20 @@ class ImportOSMOrder extends Command
                     ->first();
                 if ($order) {
                     if ($row[0] !== $row[1]) {
+                        // 去掉渠道显性判断 ZIPTO_PS 1. 渠道名称转换，暂时无法去掉
                         if ($order->shipping_channel_key == 'ZIPTO_PS') {
                             $order->shipping_channel_key = 'ZIPTO_LTWT';
                         } elseif (
+                            // 去掉渠道显性判断 ZIPTO_LTWT 2. 渠道名称转换，暂时无法去掉
                             $order->shipping_channel_key == 'ZIPTO_LTWT'
                         ) {
                             $order->shipping_channel_key = 'ZIPTO_PS';
                         } elseif (
+                            // 去掉渠道显性判断 ZIPTO_EXP_PLUS 2. 渠道名称转换，暂时无法去掉
                             $order->shipping_channel_key == 'ZIPTO_EXP_PLUS'
                         ) {
                             $order->shipping_channel_key = 'ZIPTO_EXP';
+                        // 去掉渠道显性判断 ZIPTO_EXP 3. 渠道名称转换，暂时无法去掉
                         } elseif ($order->shipping_channel_key == 'ZIPTO_EXP') {
                             $order->shipping_channel_key = 'ZIPTO_EXP_PLUS';
                         }
@@ -94,7 +98,7 @@ class ImportOSMOrder extends Command
                     // 标记数据来源是导入，以区分完全由系统扫描出库的订单
                     $order->is_imported = true;
 
-                    $order->warehouse_id = $warehouseId;
+                    $order->warehouse_id = intval($warehouseId);
                     $order->state = 'sorted';
                     $order->save();
 

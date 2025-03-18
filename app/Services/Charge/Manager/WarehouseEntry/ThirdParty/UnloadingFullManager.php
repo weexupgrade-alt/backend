@@ -2,8 +2,10 @@
 
 namespace App\Services\Charge\Manager\WarehouseEntry\ThirdParty;
 
+use App\Exceptions\LogicException;
 use App\Helper;
 use App\InboundOrder;
+use App\Jobs\Charge\CompareChargeJob;
 use App\Services\Charge\ChargeItem;
 use App\Services\Charge\Manager\ChargeManager;
 use App\Services\UserPanel\UserPanelService;
@@ -15,10 +17,18 @@ class UnloadingFullManager extends ChargeManager
     protected $containerStandard = null;
     protected $chargeClass = null;
 
+    public const PACKAGE_NAME_THIRDPARTY_FULL = 'thirdparty_full';
+    public const PACKAGE_NAME_THIRDPARTY_PARTLY = 'thirdparty_partly';
+    public const PACKAGE_NAME_THIRDPARTY_EXPRESS = 'thirdparty_express';
+
     public function __construct(InboundOrder $entry)
     {
-        $this->chargesMap = [
-            static::getChargeName('CHARGE_NAME_UNLOADING') => [
+        if (InboundOrder::TYPE_FULL == $entry->entry_type && !in_array($entry->load_type, [InboundOrder::LOAD_TYPE_FLOOR, InboundOrder::LOAD_TYPE_PALLET])) {
+            throw new LogicException("整柜类型的入库单装载类型不能为 null");
+        }
+
+        $unloadingChargesMap = [
+            InboundOrder::LOAD_TYPE_FLOOR => [
                 '20GP' => Helper::getCurrencyData([
                     Warehouse::CURRENCY_USD => 300.00,
                     Warehouse::CURRENCY_CAD => 400.00,
@@ -36,6 +46,27 @@ class UnloadingFullManager extends ChargeManager
                     Warehouse::CURRENCY_CAD => 700.00,
                 ], $entry->currency),
             ],
+            InboundOrder::LOAD_TYPE_PALLET => [
+                '20GP' => Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => 150.00,
+                    Warehouse::CURRENCY_CAD => 400.00,
+                ], $entry->currency),
+                '40GP' => Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => 225.00,
+                    Warehouse::CURRENCY_CAD => 600.00,
+                ], $entry->currency),
+                '40HQ' => Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => 250.00,
+                    Warehouse::CURRENCY_CAD => 650.00,
+                ], $entry->currency),
+                '45HQ' => Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => 275.00,
+                    Warehouse::CURRENCY_CAD => 700.00,
+                ], $entry->currency),
+            ],
+        ];
+
+        $this->chargesMap = [
             static::getChargeName('CHARGE_NAME_LIVE_UNLOADING') => [
                 '20GP' => Helper::getCurrencyData([
                     Warehouse::CURRENCY_USD => 50.00,
@@ -91,9 +122,24 @@ class UnloadingFullManager extends ChargeManager
                 ], $entry->currency),
             ],
         ];
+
+        if (InboundOrder::TYPE_FULL == $entry->entry_type) {
+            $this->chargesMap[static::getChargeName('CHARGE_NAME_UNLOADING')] = $unloadingChargesMap[$entry->load_type];
+        }
+
         $this->chargeable = $entry;
         $this->containerStandard = $entry->container_standard;
         $this->chargeClass = UserPanelService::TYPE_COMMON_COMMODITY;
+    }
+
+    public function getPackageNameMap($model)
+    {
+        $map = [
+            UnloadingFullManager::class => static::PACKAGE_NAME_THIRDPARTY_FULL,
+            UnloadingPartlyManager::class => static::PACKAGE_NAME_THIRDPARTY_PARTLY,
+            UnloadingExpressManager::class => static::PACKAGE_NAME_THIRDPARTY_EXPRESS
+        ];
+        return $map[$model];
     }
 
     public function chargeItemsAtOnce()
@@ -108,6 +154,52 @@ class UnloadingFullManager extends ChargeManager
         })->toArray();
     }
 
+    public function chargeItemsAtOnceUserPanel()
+    {
+        $service = app('user_panel');
+
+        $arrivedTruckCount = 0;
+        // 查看散卡头程是否有卡板数量, 如果有卡板数量且第一次上架，那么加币收取 5c 一托，美元不收取费用
+        // 现在只有在卡车类型下 才填写的有卡板数量，所以这里加上卡车类型的限制
+        if ($this instanceof UnloadingPartlyManager &&  $this->chargeable->is_truck == true && $this->chargeable->state != InboundOrder::STATE_ON_SHELVES) {
+            $arrivedTruckCount = !empty($this->chargeable->arrived_truck_count) ? intval($this->chargeable->arrived_truck_count) : 0;
+            if ($arrivedTruckCount > 0) {
+                // 如果收取了这个费用， 记录下具体的箱数，以及订单id
+                Helper::writeLog('warehouse-entry-charge', json_encode([
+                    'type' => 'unloading-charge',
+                    'order_id' => $this->chargeable->id,
+                    'arrivedTruckCount' => $arrivedTruckCount,
+                ]));
+            }
+        }
+        // 计费需要计算的额外参数
+        $extraParam = [
+            'container_standard' => $this->containerStandard ?? "",
+            'load_type' => $this->chargeable->load_type ?? "",
+            'arrived_truck_count' => $arrivedTruckCount,
+            'is_live_unloading' => $this->chargeable->has_live_unloading_charge ?? false,
+            'boxes_count' => $this->chargeable->boxes()->count(),
+            'skus_count' => $this->chargeable
+                            ->items()
+                            ->select('commodity_id')
+                            ->get()
+                            ->pluck('commodity_id')
+                            ->unique()
+                            ->count(),
+            'chargeable_id' => $this->chargeable->id,
+            'chargeable_class' => get_class($this->chargeable),
+        ];
+        return $service->getChargePackages(
+            $this->getPackageNameMap(get_class($this)),
+            UserPanelService::PACKAGE_TYPE_INBOUND_ORDER,
+            UserPanelService::CHARGE_TYPE_AT_ONCE,
+            $this->chargeable->currency,
+            $this->chargeable->user_id,
+            $this->chargeable->warehouse_id,
+            $extraParam
+        );
+    }
+
     public function executeChargeAtOnce($force = false)
     {
         $meta = $this->priceTable();
@@ -120,17 +212,7 @@ class UnloadingFullManager extends ChargeManager
 
     public function doChargeSuccess()
     {
-        // $service = app('user_panel');
-        // $commodities = $this->chargeable->items();
-        // foreach($commodities as $commodity) {
-        //     $service->writeProductLog(
-        //         $this->getChargeOwner(),
-        //         $this->chargeable->warehouse_id,
-        //         $commodity->id,
-        //         get_class($commodity),
-        //         "putaway"
-        //     );
-        // }
+        CompareChargeJob::dispatch($this->chargeable, $this->totalPrice())->onQueue('compare-charge');
     }
 
     public function getChargeDiscountWithName($chargeName, $operator = '*')

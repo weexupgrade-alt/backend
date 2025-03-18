@@ -6,7 +6,6 @@ use App\Exceptions\LogicException;
 use App\Models\Temu\TemuQueryEntries;
 use App\Observers\UserDisableObserver;
 use App\Services\BackendTask\BackendTaskService;
-use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
 use App\Services\Inventory\AssignWarehouse;
 use App\Services\Inventory\Manager\WarehouseEntryManager;
 use App\Traits\CurrencyStorage;
@@ -18,10 +17,13 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
+ * App\InboundOrder
+ *
  * @property int $item_count
  * @property int $item_real_count
  * @property int $item_mounted_count
@@ -33,6 +35,57 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string $put_on_at
  * @property \Illuminate\Database\Eloquent\Collection|\App\InboundOrder|\App\InboundOrderBox[] $boxes
  * @method static InboundOrder orderIdPrefix()
+ * @property int $id
+ * @property string $entryId
+ * @property string|null $trackingNumber
+ * @property bool $selfDelivery
+ * @property string $weight
+ * @property string|null $delivery
+ * @property string|null $state
+ * @property string|null $sender
+ * @property string|null $address
+ * @property string|null $zipCode
+ * @property string|null $contact
+ * @property string|null $remark
+ * @property string|null $questionRemark
+ * @property int $user_id
+ * @property-read int|null $boxes_count
+ * @property int $warehouse_id
+ * @property string|null $commercial_invoice_url
+ * @property string|null $packing_list_url
+ * @property string|null $customs_file_url
+ * @property string|null $entry_type
+ * @property bool $is_official_shipper
+ * @property bool $has_live_unloading_charge
+ * @property string|null $container_standard
+ * @property string $currency
+ * @property bool $is_truck
+ * @property bool $is_transport
+ * @property int $count_status
+ * @property array|null $state_table
+ * @property int $arrived_truck_count
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property string|null $load_type 整柜装载类型
+ * @property-read Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read Collection|\App\ChargeDetail[] $chargeDetails
+ * @property-read int|null $charge_details_count
+ * @property-read mixed $actions
+ * @property-read mixed $show_state
+ * @property-read mixed $total_items_count
+ * @property-read mixed $total_items_mounted_count
+ * @property-read mixed $total_items_put_count
+ * @property-read mixed $total_items_real_count
+ * @property-read int|null $items_count
+ * @property-read Collection|\App\OutboundOrder[] $orders
+ * @property-read int|null $orders_count
+ * @property-read \App\InboundOrderReservation|null $reservation
+ * @property-read Collection|\App\StateMachineLog[] $stateLogs
+ * @property-read int|null $state_logs_count
+ * @property-read Collection|\App\InboundOrderStocktake[] $stockTake
+ * @property-read int|null $stock_take_count
+ * @property-read TemuQueryEntries|null $temuEntry
  */
 class InboundOrder extends AppModel implements Auditable
 {
@@ -68,6 +121,10 @@ class InboundOrder extends AppModel implements Auditable
     public const CHARGE_UNLOADING_THIRDPARTY_PARTLY = 'unloading_thirdparty_partly';
     public const CHARGE_UNLOADING_THIRDPARTY_EXPRESS = 'unloading_thirdparty_express';
 
+    // 货柜装载类型：卸货所需时间和劳动力的不同
+    public const LOAD_TYPE_FLOOR  = 'floor';    // 落地柜 / 地板散装 - 货物直接塞满货柜
+    public const LOAD_TYPE_PALLET = 'pallet';   // 打板柜 / 托盘整装 - 货物预先打好装在托盘上，再把托盘装进货柜
+
     protected $chargeManager = null;
     protected $chargeType = null;
 
@@ -95,6 +152,7 @@ class InboundOrder extends AppModel implements Auditable
         'has_live_unloading_charge', // 是否有当场卸柜费
         'container_standard', // 货柜规格
         'currency',
+        'load_type', // 整柜装载类型
     ];
 
     protected $appends = [
@@ -223,6 +281,16 @@ class InboundOrder extends AppModel implements Auditable
         ];
 
         $this->createMachine($states, $defaultState, $events);
+    }
+
+    public function generateTags(): array
+    {
+        //记录当前请求的批次uuid到tags里，方便关联分析串联审计日志
+        // ASN编码, 请求批次uuid,操作人名称，操作人角色名
+        return [
+            $this->entryId,
+            implode(',', Helper::getCurrentRequestUUidAndUserAndRoleName()),
+        ];
     }
 
     public function getActionsAttribute()
@@ -583,22 +651,10 @@ class InboundOrder extends AppModel implements Auditable
     public static function calcEntryId($user_id)
     {
         $today = date('ymd');
-        $key = $user_id . $today . 'warehouseentry';
-
-        $entryId = 1;
-
-        if (Cache::has($key)) {
-            $oldEntryId = Cache::get($key);
-            $entryId = intval($oldEntryId) + 1;
-        }
-
-        $entryId = str_pad($entryId, 4, '0', STR_PAD_LEFT);
-
-        $expiresAt = Carbon::now()->addDays(2);
-
-        Cache::put($key, $entryId, $expiresAt);
-
-        return static::orderIdPrefix() . $user_id . $today . $entryId;
+        $namespace = 'inboundorder' . $user_id . $today;
+        $orderId = Incrementer::nextVal($namespace);
+        $orderId = str_pad($orderId, 4, '0', STR_PAD_LEFT);
+        return static::orderIdPrefix() . $user_id . $today . $orderId;
     }
 
     protected static function orderIdPrefix()
@@ -951,8 +1007,6 @@ class InboundOrder extends AppModel implements Auditable
         parent::boot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
         self::currencyBoot();
-        // 业务删除时，标明业务结束
-        self::observe(CommodityMergeBuCreatedObserver::class);
 
         self::creating(function ($model) {
             $model->entryId = self::calcEntryId($model->user_id);

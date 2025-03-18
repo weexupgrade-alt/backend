@@ -7,7 +7,13 @@ use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
 
 /**
+ * App\ModelLog
+ *
  * @deprecated 随后面清理出入库日志相关类时，一起删除掉
+ * @property-read mixed $after_quantity
+ * @property-read mixed $before_quantity
+ * @property-read mixed $type
+ * @property-read Model|\Eloquent $logable
  */
 class ModelLog extends Model
 {

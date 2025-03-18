@@ -3,7 +3,11 @@
 namespace App\Http\Controllers\Api\Temu;
 
 use App\Http\Requests\Temu\OrdersController\OrderCreateRequest;
+use App\Http\Requests\Temu\OrdersController\OrderInfoRequest;
 use App\Models\Temu\TemuQueryBatchOrder;
+use App\Models\Temu\TemuQueryBatchOrderList;
+use App\Models\Temu\TemuQueryBulkBatchOrder;
+use App\Models\Temu\TemuQueryBulkBatchOrderList;
 use App\Services\Notify\TemuNotify;
 use App\Services\Temu\Abstract\TemuService;
 use App\Services\Temu\Business\TemuQueryBatchOrderService;
@@ -132,5 +136,96 @@ class OrdersController extends TemuController
                 'serverTime' => time()
             ];
         }
+    }
+
+    /**
+     * @desc 4.6 合作仓订单信息查询
+     * bg.certified.warehouse.order.info.get
+     * 包含小包单和大宗单
+     * @param OrderInfoRequest $request
+     * @return array
+     */
+    public function orderInfo(OrderInfoRequest $request)
+    {
+        $batchOrderNo = $request->json('batchOrderNo'); // 批次单号
+        // 业务逻辑
+        try {
+            $temuQueryBatchOrder = TemuQueryBatchOrder::withTrashed()->where('batch_order_no', $batchOrderNo)->first();
+            if ($temuQueryBatchOrder) {
+                $orderList = TemuQueryBatchOrderList::withTrashed()->where('batch_id', $temuQueryBatchOrder->id)->first();
+                $res = [
+                'success' => true,
+                'errorCode' => 0,
+                'result' => [
+                    'batchOrderNo' => $temuQueryBatchOrder->batch_order_no,
+                    'warehouseCode' => $temuQueryBatchOrder->cw_warehouse_code,
+                    'logisticsProductCode' => data_get($temuQueryBatchOrder->logistics_product_list, '0', ''),
+                    'orderStatus' => $temuQueryBatchOrder->status,
+                ],
+                'serverTime' => time()
+                ];
+                if ($temuQueryBatchOrder->state == TemuQueryBatchOrder::STATE_SHIPPED) {
+                    // 包裹详情，订单发运后即状态为 50 必填，平台面单可不填
+                    $outboundOrder = $orderList->outboundOrder;
+                    $res['result']['packageList'] = [
+                        [
+                            'carrierName' => data_get(config('temu.carrier_map'), $outboundOrder->shipping_channel_key, ''),
+                            'trackingNumber' => $outboundOrder->tracking_no,
+                            'deliveryTime' => $orderList->updated_at->timestamp,
+                            'orderList' => collect($orderList->split_order_list)->flatMap(fn ($items) => $items)->toArray(),
+                        ]
+                    ];
+                }
+                if ($temuQueryBatchOrder->state == TemuQueryBatchOrder::STATE_CANCELLED) {
+                    $res['result']['failReason'] = $orderList->delete_reason;
+                }
+                return $res;
+            }
+            $temuQueryBulkBatchOrder = TemuQueryBulkBatchOrder::withTrashed()->where('batch_order_no', $batchOrderNo)->first();
+            if ($temuQueryBulkBatchOrder) {
+                $res = [
+                'success' => true,
+                'errorCode' => 0,
+                'result' => [
+                    'batchOrderNo' => $temuQueryBulkBatchOrder->batch_order_no,
+                    'warehouseCode' => $temuQueryBulkBatchOrder->cw_warehouse_code,
+                    'logisticsProductCode' => data_get($temuQueryBulkBatchOrder->logistics_product_list, '0', ''),
+                    'orderStatus' => $temuQueryBulkBatchOrder->status,
+                ],
+                'serverTime' => time()
+                ];
+                if ($temuQueryBulkBatchOrder->state == TemuQueryBatchOrder::STATE_CANCELLED) {
+                    $orderList = TemuQueryBulkBatchOrderList::withTrashed()->where('bulk_batch_id', $temuQueryBulkBatchOrder->id)->first();
+                    $res['result']['failReason'] = $orderList->delete_reason;
+                }
+                return $res;
+            }
+        } catch (\Exception $e) {
+            $message = $e->getMessage();
+            // 飞书通知
+            TemuNotify::responseError(self::ORDER_INFO_GET_FAILED['msg'] . ':' . $message, $e);
+            return [
+                'success' => false,
+                'errorCode' => self::ORDER_INFO_GET_FAILED['code'],
+                'errorMsg' => self::ORDER_INFO_GET_FAILED['msg'] . ':' . $message,
+                'result' => [
+                    'batchOrderNo' => $batchOrderNo,
+                    'orderStatus' => 99
+                ],
+                'serverTime' => time()
+            ];
+        }
+
+        // 未查询到订单
+        return [
+            'success' => false,
+            'errorCode' => self::ORDER_NOT_FOUND['code'],
+            'errorMsg' => self::ORDER_NOT_FOUND['msg'],
+            'result' => [
+                'batchOrderNo' => $batchOrderNo,
+                'orderStatus' => 99
+            ],
+            'serverTime' => time()
+        ];
     }
 }

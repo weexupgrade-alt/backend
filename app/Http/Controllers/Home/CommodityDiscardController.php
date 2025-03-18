@@ -6,6 +6,9 @@ use App\Commodity;
 use App\CommodityDiscard;
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\Http\Requests\Home\CommodityDiscardController\BatchCancelRequest;
+use App\Http\Requests\Home\CommodityDiscardController\BatchConfirmRequest;
+use App\Http\Requests\Home\CommodityDiscardController\IndexRequest;
 use App\Services\BackendTask\BTaskCommodityDiscardCancel;
 use App\Services\BackendTask\BTaskCommodityDiscardConfirm;
 use Illuminate\Http\Request;
@@ -72,7 +75,7 @@ class CommodityDiscardController extends BaseController
         return $service->getTotalTargetNum();
     }
 
-    public function index(Request $request)
+    public function index(IndexRequest $request)
     {
         $query = $this->getQueries($request);
         $records = $query->orderBy('id', 'desc')->paginate(request('perPage', 20));
@@ -166,7 +169,7 @@ class CommodityDiscardController extends BaseController
     /**
      * 批量作废
      */
-    public function batchCancel(Request $request)
+    public function batchCancel(BatchCancelRequest $request)
     {
         try {
             $totalTargetNum = $this->dealBatchQueries($request, BTaskCommodityDiscardCancel::class);
@@ -179,7 +182,7 @@ class CommodityDiscardController extends BaseController
     /**
      * 批量确认
      */
-    public function batchConfirm(Request $request)
+    public function batchConfirm(BatchConfirmRequest $request)
     {
         try {
             $totalTargetNum = $this->dealBatchQueries($request, BTaskCommodityDiscardConfirm::class);

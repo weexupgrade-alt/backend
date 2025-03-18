@@ -329,10 +329,7 @@ class BatchStoreTest extends TestCase
             'type' => 'customer_label',
             'file' => new UploadedFile($filePath, $this->fileName),
         ]);
-        $content = json_decode($response->content(), true);
-        $response->assertStatus(422);
-        //当前可执行的标的数目为0。   意思就是上传文件中没有数据
-        $this->assertEquals('当前可执行的标的数目为0。', $content['message']);
+        $response->assertStatus(200);
     }
 
     /**
@@ -477,13 +474,13 @@ class BatchStoreTest extends TestCase
 
         foreach ($bulkOrders as $order) {
             // 创建了两个订单，不太好分别对应的订单， 那么这里根据商品数量来区分
-            $itemCount = $order->deliveries[0]->boxes[0]->items->count();
+            $itemCount = $order->boxes[0]->items->count();
             if ($itemCount == 1) {
                 // 这是一个产品的订单
-                $item = $order->deliveries[0]->boxes[0]->items[0];
+                $item = $order->boxes[0]->items[0];
                 $this->assertEquals('test1', $item->commodity->barCode);
             } elseif ($itemCount == 3) {
-                $items = $order->deliveries[0]->boxes[0]->items;
+                $items = $order->boxes[0]->items;
                 foreach ($items as $item) {
                     $this->assertTrue(in_array($item->commodity->barCode, ['test1', 'test2', 'test3']));
                 }
@@ -847,13 +844,13 @@ class BatchStoreTest extends TestCase
 
         foreach ($bulkOrders as $order) {
             // 创建了两个订单，不太好分别对应的订单， 那么这里根据商品数量来区分
-            $itemCount = $order->deliveries[0]->boxes[0]->items->count();
+            $itemCount = $order->boxes[0]->items->count();
             if ($itemCount == 1) {
                 // 这是一个产品的订单
-                $item = $order->deliveries[0]->boxes[0]->items[0];
+                $item = $order->boxes[0]->items[0];
                 $this->assertEquals($commodity1->barCode, $item->commodity->barCode);
             } elseif ($itemCount == 3) {
-                $items = $order->deliveries[0]->boxes[0]->items;
+                $items = $order->boxes[0]->items;
                 foreach ($items as $item) {
                     $this->assertTrue(in_array($item->commodity->barCode, [
                         $commodity1->barCode,

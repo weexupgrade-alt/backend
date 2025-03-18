@@ -10,6 +10,8 @@ use App\Models\RobotOrderJobTask;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
+use App\OutboundOrderDeliveryBox;
+use App\PackingMaterial;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -34,6 +36,7 @@ class ScanOrdersControllerTest extends FeatureTestCase
     /**
      * 小包出库批量出库 - 成功
      * @group OutboundOrders
+     * @group outbound-validation
      */
     public function testScanOrdersBatchScanSuccess()
     {
@@ -55,8 +58,57 @@ class ScanOrdersControllerTest extends FeatureTestCase
     }
 
     /**
+     * 扫码出库 显性校验
+     * @group outbound-validation
+     */
+    public function testScanOrdersValidation()
+    {
+        // 非整数类型的 ID
+        $response = $this->adminSignIn()
+            ->patchJson(route('admin.scan-order.batch-charge'), [
+                'ids' => ['invalid-string']
+            ]);
+        $response->assertStatus(400)
+            ->assertJson([
+                'message' => 'ids.0 必须是个整数',
+            ]);
+
+        // 小于 1 的 ID
+        $response = $this->adminSignIn()
+            ->patchJson(route('admin.scan-order.batch-charge'), [
+                'ids' => [0]
+            ]);
+        $response->assertStatus(400)
+            ->assertJson([
+                'message' => 'ids.0 的最小长度为 1 位',
+            ]);
+
+        // 无效的 Snowflake ID
+        $invalidSnowflakeId = 'abc123';
+        $response = $this->adminSignIn()
+            ->patchJson(route('admin.scan-order.batch-charge'), [
+                'ids' => [$invalidSnowflakeId]
+            ]);
+        $response->assertStatus(400)
+            ->assertJson([
+                'message' => 'ids.0 必须是个整数',
+            ]);
+
+        // 5. 测试空的 ids
+        $response = $this->adminSignIn()
+            ->patchJson(route('admin.scan-order.batch-charge'), [
+                'ids' => []
+            ]);
+        $response->assertStatus(400)
+            ->assertJson([
+                'message' => 'ids 字段必须填写',
+            ]);
+    }
+
+    /**
      * 小包出库更新 - 成功
      * @group OutboundOrders
+     * @group outbound-validation
      */
     public function testScanOrdersUpdateSuccess()
     {
@@ -79,9 +131,81 @@ class ScanOrdersControllerTest extends FeatureTestCase
             ]
         )->assertStatus(200);
     }
+
+    /**
+     * @return void
+     * 测试几何扫描出库 小包成功
+     * @group OutboundOrdersGeometry
+     */
+    public function testScanOrdersIsUpdateSuccess()
+    {
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+        ]);
+        // 发货地址
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+        $order->changeState(OutboundOrder::STATE_SORTED);
+        $this->adminSignIn()->patchJson(
+            route('admin.scan-order.updateGeometryScan', ['id' => $order->id]),
+        )->assertStatus(200);
+        // 需要验证一下出库单状态
+        $order->refresh();
+        $this->assertEquals(OutboundOrder::STATE_WAITING_FOR_MEASUREMENT, $order->state);
+    }
+
+    /**
+     * 测试几何扫描出库 三方上传成功
+     * @group OutboundOrdersGeometry2
+     */
+    public function testScanOrdersIsUpdateSuccessForThird()
+    {
+        $order = factory(BulkOutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL
+        ]);
+        factory(OutboundOrderDeliveryBox::class)->create([
+            'order_id' => $order->id,
+        ]);
+        $order->changeState(BulkOutboundOrder::STATE_SORTED);
+        $this->adminSignIn()->patchJson(
+            route('admin.scan-order.updateGeometryScan', ['id' => $order->id]),
+        )->assertStatus(200);
+        // 需要验证一下出库单状态
+        $order->refresh();
+        $this->assertEquals(BulkOutboundOrder::STATE_WAITING_FOR_MEASUREMENT, $order->state);
+    }
+
+    /**
+     * 测试几何扫描出库 三方直连成功
+     * @group OutboundOrdersGeometry2
+     */
+    public function testScanOrdersIsUpdateSuccessForBill()
+    {
+        $order = factory(BulkOutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'order_type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD
+        ]);
+        factory(OutboundOrderDeliveryBox::class)->create([
+            'order_id' => $order->id,
+        ]);
+        $order->changeState(BulkOutboundOrder::STATE_SORTED);
+        $this->adminSignIn()->patchJson(
+            route('admin.scan-order.updateGeometryScan', ['id' => $order->id]),
+        )->assertStatus(200);
+        // 需要验证一下出库单状态
+        $order->refresh();
+        $this->assertEquals(BulkOutboundOrder::STATE_WAITING_FOR_MEASUREMENT, $order->state);
+    }
+
     /**
      * 小包出库更新 - 成功且更新机器人作业
      * @group OutboundOrders
+     * @group outbound-validation
      */
     public function testScanOrdersUpdateMarkOrderJobSuccess()
     {
@@ -120,6 +244,7 @@ class ScanOrdersControllerTest extends FeatureTestCase
     /**
      * 小包出库更新 - 失败，实际长宽高不是数字
      * @group OutboundOrders
+     * @group outbound-validation
      */
     public function testScanOrdersUpdateFailedWithWrongDimensions()
     {
@@ -142,7 +267,7 @@ class ScanOrdersControllerTest extends FeatureTestCase
                 'actual_width' => array_pop($dimensions),
                 'actual_height' => array_pop($dimensions),
             ]
-        )->assertStatus(400)->assertSee('\u51fa\u5e93\u957f\u5ea6 \u5fc5\u987b\u662f\u6570\u5b57'); // 出库高度 必须是数字
+        )->assertStatus(400)->assertSee('\u51fa\u5e93\u957f\u5ea6\u5fc5\u987b\u662f\u6570\u5b57'); // 出库高度 必须是数字
     }
 
     /**
@@ -332,6 +457,40 @@ class ScanOrdersControllerTest extends FeatureTestCase
         $order->refresh();
         // 订单状态回到等待发货
         $this->assertEquals(OutboundOrder::STATE_WAITING_FOR_SHIP, $order->state);
+    }
+
+    /**
+     * @return void
+     * @group outbound-validation
+     */
+    public function testApplyPackingMaterialValidation()
+    {
+        $material = factory(PackingMaterial::class)->create([
+            'charge' => 10.0,
+            'height' => 10,
+            'width' => 10,
+            'length' => 10,
+        ]);
+
+        // 创建订单
+        $order = factory(OutboundOrder::class)->create();
+
+        $response = $this->adminSignIn()->json(
+            'PATCH',
+            route('admin.scan-order.apply-packing-material', ['id' => $order->id]),
+            [
+            'material_id' => $material->id,
+            ]
+        );
+        $response->assertStatus(200);
+
+        // 检查订单是否更新
+        $updatedOrder = $order->fresh();
+        $this->assertEquals($material->charge, $updatedOrder->packing_charge);
+        $this->assertEquals($material->height, $updatedOrder->actual_height);
+        $this->assertEquals($material->width, $updatedOrder->actual_width);
+        $this->assertEquals($material->length, $updatedOrder->actual_length);
+        $this->assertEquals('cm', $updatedOrder->dimension_unit);
     }
 
     /**

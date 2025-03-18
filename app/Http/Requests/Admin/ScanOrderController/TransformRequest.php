@@ -15,7 +15,7 @@ class TransformRequest extends FormRequest
             new SnowflakeId('id'),
             'bail',
         ];
-        $rules['actual_weight'] =[
+        $rules['actual_weight'] = [
             'required',
             'numeric',
             'min:1',
@@ -30,7 +30,6 @@ class TransformRequest extends FormRequest
         $rules['actual_length'] = $dimensionRule;
         $rules['actual_width'] = $dimensionRule;
         $rules['actual_height'] = $dimensionRule;
-        
         return $rules;
     }
 }

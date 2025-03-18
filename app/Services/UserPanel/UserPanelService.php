@@ -9,6 +9,7 @@ use App\Helper;
 use App\OutboundOrder;
 use App\PutawayWarehouseCommodityBatch;
 use App\ReturnOrder;
+use App\Services\Charge\ChargeItem;
 use App\User;
 use App\Warehouse;
 use App\WarehouseStorage;
@@ -62,6 +63,18 @@ class UserPanelService
     public const DISCOUNT_TYPE_RETURN_ORDER = "return_order"; // 退件订单
     public const DISCOUNT_TYPE_RETURN_PLAN_STORAGE = "return_plan_storage"; // 退仓仓储
     public const DISCOUNT_TYPE_NORMAL_STORAGE = "normal_storage"; // 普通仓储
+
+    // 计费类型
+    public const CHARGE_TYPE_AT_ONCE = "at_once";
+    public const CHARGE_TYPE_PERIODICALLY = "periodically";
+    public const CHARGE_TYPE_MULTIPLE = "multiple";
+
+    // 计费套餐类型
+    public const PACKAGE_TYPE_INBOUND_ORDER = 'inbound_order';
+    public const PACKAGE_TYPE_OUTBOUND_ORDER = 'outbound_order';
+    public const PACKAGE_TYPE_RETURN_PLAN = 'return_plan';
+    public const PACKAGE_TYPE_RETURN_ORDER = 'return_order';
+    public const PACKAGE_TYPE_STORAGE = 'storage';
 
     public const KEY_PRODUCT_ACTIVE_MAX = "active_max";
     public const KEY_PRODUCT_HAS_BATTERY = "has_battery";
@@ -1174,18 +1187,20 @@ class UserPanelService
         $message = '';
 
         // 记录三级的请求链路
-        if (!empty($trace[1])) {
+        /** @phpstan-ignore-next-line */
+        if (isset($trace[1]) && !empty($trace[1])) {
             $class0 = $trace[1]['class'];
             $method0 = $trace[1]['function'];
             $message .= '当前请求类：' . $class0 . '：' . $method0 . '()；';
 
-            if (!empty($trace[2])) {
+            if (isset($trace[3]) && !empty($trace[2])) {
                 $class1 = $trace[2]['class'];
                 $method1 = $trace[2]['function'];
                 $message .= '上一级请求类：' . $class1 . '：' . $method1 . '()；';
             }
 
-            if (!empty($trace[3])) {
+            /** @phpstan-ignore-next-line */
+            if (isset($trace[3]) && !empty($trace[3])) {
                 $class2 = $trace[3]['class'];
                 $method2 = $trace[3]['function'];
                 $message .= '上一级请求类：' . $class2 . '：' . $method2 . '()；';
@@ -1193,5 +1208,40 @@ class UserPanelService
 
             Helper::writeLog('user-panel-request', $message);
         }
+    }
+
+    /**
+     * 用户面板请求计费套餐
+     * @param string $packageName 计费套餐名称
+     * @param string $packageType 计费套餐类型
+     * @param string $chargeType 计费类型
+     * @param string $currency 币种
+     * @param int $userId 用户id
+     * @param int $warehouseId 仓库id
+     * @param array $extraParam 计费需要的额外参数
+     */
+    public function getChargePackages($packageName, $packageType, $chargeType, $currency, $userId, $warehouseId, $extraParam = [])
+    {
+        $common = [
+            'package_name' => $packageName,
+            'package_type' => $packageType,
+            'charge_type' => $chargeType,
+            'currency' => $currency,
+            'user_id' => $userId,
+            'warehouse_id' => $warehouseId,
+        ];
+        $data = array_merge($common, $extraParam);
+
+        $packageTable = $this->request('ChargePackages', 'POST', '/charge_packages/get_charges', ['json' => $data], 'data', 'throw');
+
+        // 将获取的列表型价格表转换为 ChargeItem 集合
+        $priceTable = [];
+        foreach ($packageTable as $price) {
+            $chargeItem = new ChargeItem($price['name'], $price['base'], ['discount' => $price['discount']], [], $price['meta']);
+            if ($chargeItem->base() > 0) { // 过滤价格为 0 的数据
+                $priceTable[] = $chargeItem;
+            }
+        }
+        return $priceTable;
     }
 }

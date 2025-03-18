@@ -98,10 +98,9 @@ class OutboundCustomerLabelReaderTest extends FeatureTestCase
         $this->assertEquals(OutboundOrder::PACKAGE_TYPE_CUSTOM, $order->package_type);
         $this->assertEquals(BulkOutboundOrder::TYPE_CUSTOMER_LABEL, $order->order_type);
         // 查询数据库订单发货是否成功
-        $delivery = $order->deliveries()->first();
-        $this->assertEquals($data['reference_1'], $delivery->reference_1);
+        $this->assertEquals($data['reference_1'], $order->reference_1);
         // 查询数据库订单发货箱子是否成功
-        $box = $delivery->boxes()->first();
+        $box = $order->boxes()->first();
         $this->assertEquals('box', $box->type);
         $this->assertEquals($data['tracking_no'], $box->tracking_no);
         $this->assertEquals(OutboundOrder::PACKAGE_TYPE_CUSTOM, $box->package_type);

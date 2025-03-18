@@ -7,6 +7,7 @@ use App\Exceptions\LogicException;
 use App\Jobs\Temu\OrderCancelStatus;
 use App\Jobs\Temu\OrderShippingInfoPush;
 use App\Jobs\Temu\OrderStatusChange;
+use App\Jobs\Temu\OutboundOrderInfoPush;
 use App\Models\Temu\TemuQueryBatchOrderList;
 use App\OutboundOrder;
 
@@ -57,6 +58,7 @@ class OutboundOrderEventHandler
             case OutboundOrder::STATE_FINISHED:
                 $temuOrder->runEvent('ship');
                 OrderStatusChange::dispatch($model, $fromState, $toState)->onQueue('temu:order-status-change')->afterCommit();
+                OutboundOrderInfoPush::dispatch($model, $fromState, $toState)->onQueue('temu:outbound-order-info-push')->afterCommit();
                 break;
             default:
                 break;

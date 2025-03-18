@@ -7,6 +7,7 @@ use App\Events\StateMachineAfterEvent;
 use App\Exceptions\LogicException;
 use App\Jobs\Temu\BulkOrderCancelStatus;
 use App\Jobs\Temu\BulkOrderStatusChange;
+use App\Jobs\Temu\BulkOutboundOrderInfoPush;
 use App\Models\Temu\TemuQueryBulkBatchOrderList;
 
 class BulkOutboundOrderEventHandler

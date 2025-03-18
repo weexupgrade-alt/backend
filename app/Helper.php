@@ -2,11 +2,14 @@
 
 namespace App;
 
+use App\Exceptions\ApiV3Exception;
 use App\Exceptions\LogicException;
 use App\Services\Notify\Feishu;
 use Exception;
 use Illuminate\Routing\Route;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Str;
 use OSS\Credentials\StaticCredentialsProvider;
 use OSS\OssClient;
@@ -221,7 +224,7 @@ class Helper
             return $aliyunImg;
         } catch (\Exception $e) {
             Helper::writeLog('oss-upload-images-error', $e->getMessage());
-            throw new LogicException($e->getMessage());
+            throw new ApiV3Exception($e->getMessage());
         }
     }
 
@@ -464,6 +467,9 @@ class Helper
 
     public static function getBase64Extension($base64)
     {
+        if (strpos($base64, 'data:') === 0) {
+            $base64 = substr($base64, strpos($base64, ',') + 1);
+        }
         $prefix = strtoupper(substr($base64, 0, 5));
         switch ($prefix) {
             case "IVBOR":
@@ -487,6 +493,12 @@ class Helper
             case "MQOWM":
             case "77U/M":
                 return "srt";
+            case "UESDB":
+            case "UEsDB":
+                return "xlsx";
+            case "TVFtZ":
+            case "TVFTZ":
+                return "xls";
             default:
                 return '';
         }
@@ -676,7 +688,7 @@ class Helper
 
     /**
      * @desc   将数组的key转换为下划线命名
-     * @param  array  $preData
+     * @param array $preData
      * @return array
      */
     public static function arrayKeyToSnake(array $preData): array
@@ -690,9 +702,9 @@ class Helper
 
     /**
      * @desc   判断是否为系统生成的参考号2
-     * @param  string  $referenceString
-     * @param  int  $userId
-     * @param  string  $orderType
+     * @param string $referenceString
+     * @param int $userId
+     * @param string $orderType
      * @return bool
      */
     public static function isGeneratedReference2($referenceString, $userId, $orderType)
@@ -748,6 +760,214 @@ class Helper
         } catch (Exception $e) {
             Helper::writeLog('deprecated', "deprecatedLog error: " . $e->getMessage() . " | " . $e->getTraceAsString());
             Feishu::sendNotifyText("deprecatedLog error: " . $e->getMessage());
+        }
+    }
+
+    /**
+     * 记录当前请求的批次uuid和登录用户和角色到tags里，方便关联分析串联审计日志
+     * @return array
+     */
+    public static function getCurrentRequestUUidAndUserAndRoleName(): array
+    {
+        $uuidRequestUuidKey = 'app.audit_tags_requests';
+        if (app()->runningInConsole()) {
+            //终端时key值加上pid来区分，防止混乱
+            $uuidRequestUuidKey = $uuidRequestUuidKey . (function_exists('posix_getpid') ? posix_getpid() : getmypid());
+        }
+        $tagsRequests = config($uuidRequestUuidKey);
+        if (!$tagsRequests) {
+            config([$uuidRequestUuidKey => [
+                'uuid' => \Illuminate\Support\Str::uuid(),
+            ]]);
+            $tagsRequests = config($uuidRequestUuidKey);
+        }
+        // 判断是否是命令行、job中运行
+        if (app()->runningInConsole()) {
+            $userName = $tagsRequests['user_name'] ?? '';
+            $roleName = $tagsRequests['role_name'] ?? '';
+        } else {
+            $userName = Auth::user() ? (Auth::user()->username ?? Auth::user()->name) : '';
+            $roleName = Auth::user()?->role?->name;
+        }
+        $tagsRequests['user_name'] = $userName;
+        $tagsRequests['role_name'] = $roleName;
+        return $tagsRequests;
+    }
+
+    /**
+     * 结合 getCurrentRequestUUidAndUserAndRoleName 方法配合使用。此方法为重新设置当前请求的批次uuid和登录用户和角色到tags里
+     * @param array $data
+     * @param $isForce
+     * @return array
+     */
+    public static function setCurrentRequestUUidAndUserAndRoleName(array $data, bool $isForce = false): array|null
+    {
+        $uuidRequestUuidKey = 'app.audit_tags_requests';
+        if (app()->runningInConsole()) {
+            //终端时key值加上pid来区分，防止混乱
+            $uuidRequestUuidKey = $uuidRequestUuidKey . (function_exists('posix_getpid') ? posix_getpid() : getmypid());
+        }
+        $tagsRequests = config($uuidRequestUuidKey);
+        $userName = '';
+        if (isset($data['user_name'])) {
+            $userName = $data['user_name'];
+        } else {
+            $userName = Auth::user() ? (Auth::user()->username ?? Auth::user()->name) : '';
+        }
+        $roleName = '';
+        if (isset($data['role_name'])) {
+            $roleName = $data['role_name'];
+        } else {
+            $roleName = Auth::user()?->role?->name ?? '';
+        }
+        if ((!$tagsRequests || $isForce) && isset($data['uuid'])) {
+            $setVals = [$uuidRequestUuidKey => [
+                'uuid' => $data['uuid'],
+                'user_name' => $userName,
+                'role_name' => $roleName,
+            ]];
+            config($setVals);
+            $tagsRequests = config($uuidRequestUuidKey);
+        }
+        return $tagsRequests;
+    }
+
+    /**
+     * 获取体积重量
+     * @param mixed $volume
+     * @param mixed $volumeWeightParameter
+     * @return float|null
+     */
+    public static function getVolumeWeight($volume, $volumeWeightParameter)
+    {
+        if (is_null($volumeWeightParameter)) {
+            return null;
+        }
+
+        return round($volume / $volumeWeightParameter, 2) * 1000;
+    }
+
+    /**
+     * 记录artisan命令日志
+     * @throws Exception
+     */
+    public static function artisanCommandLog(string $command, string $startTime)
+    {
+        $threshold = 500;
+        try {
+            Redis::connection()->ping();
+            if (!$startTime) {
+                $startTime = microtime(true); // 防止未取到起始时间，兜底...
+                //处理
+            }
+            $executionTime = microtime(true) - $startTime;
+            // 使用 Redis 哈希存储统计数据，键名为 artisan_stats:{command}
+            $statsKey = "artisan_stats:{$command}";
+            Redis::hincrby($statsKey, 'count', 1);
+            Redis::hincrbyfloat($statsKey, 'total_time', $executionTime);
+
+            // 如果本批次的开始时间不存在，则记录当前时间为批次开始时间
+            if (!Redis::hexists($statsKey, 'batch_start_time')) {
+                Redis::hset($statsKey, 'batch_start_time', microtime(true));
+            }
+            // 每次都更新批次结束时间为当前时间
+            Redis::hset($statsKey, 'batch_end_time', microtime(true));
+
+            // 更新最小时长和最大时长
+            $currentMin = Redis::hget($statsKey, 'min_time');
+            $currentMax = Redis::hget($statsKey, 'max_time');
+            if ($currentMin === false || $executionTime < (float)$currentMin) {
+                Redis::hset($statsKey, 'min_time', $executionTime);
+            }
+            if ($currentMax === false || $executionTime > (float)$currentMax) {
+                Redis::hset($statsKey, 'max_time', $executionTime);
+            }
+
+            // 获取总共 count 次命令执行的累计次数
+            $count = 0;
+            $statsKeys = Redis::keys("artisan_stats:*");
+            foreach ($statsKeys as $key) {
+                $stats = Redis::hgetall($key);
+                $cmdCount = isset($stats['count']) ? (int)$stats['count'] : 0;
+                $count += $cmdCount;
+            }
+            // 累计执行次数达到预设阈值时，聚合所有命令的统计数据并发送卡片消息
+            if ($count >= $threshold) {
+                $cursor = 0;
+                $statsKeys = [];
+                do {
+                    $result = Redis::connection()->scan($cursor, [
+                        'MATCH' => 'artisan_stats:*',
+                        'COUNT' => 500
+                    ]);
+
+                    $cursor = $result[0]; // 取新的游标
+                    $keys = $result[1];   // 获取的 key 列表
+
+                    $statsKeys = array_merge($statsKeys, $keys);
+                } while ($cursor != 0);
+
+                $rows = [];
+                $overallCount = 0;
+                $overallBatchStartTime = null;
+                $currentTime = microtime(true); // 飞书推送时刻
+
+                foreach ($statsKeys as $key) {
+                    $cmdName = str_replace("artisan_stats:", "", $key);
+                    $stats = Redis::hgetall($key);
+
+                    $cmdCount = (int)($stats['count'] ?? 0);
+                    $cmdTotalTime = (float)($stats['total_time'] ?? 0);
+                    $cmdMinTime = (float)($stats['min_time'] ?? 0);
+                    $cmdMaxTime = (float)($stats['max_time'] ?? 0);
+                    $cmdAvgTime = $cmdCount > 0 ? $cmdTotalTime / $cmdCount : 0;
+
+                    $overallCount += $cmdCount;
+                    $cmdBatchStartTime = (float)($stats['batch_start_time'] ?? $currentTime);
+                    if ($overallBatchStartTime === null || $cmdBatchStartTime < $overallBatchStartTime) {
+                        $overallBatchStartTime = $cmdBatchStartTime;
+                    }
+
+                    $rows[] = [
+                        "command"      => $cmdName,
+                        "count"        => $cmdCount,
+                        "total_time"   => $cmdTotalTime,
+                        "min_time"     => $cmdMinTime,
+                        "max_time"     => $cmdMaxTime,
+                        "average_time" => $cmdAvgTime
+                    ];
+                }
+
+                $countColumn = array_column($rows, 'count');
+                array_multisort($countColumn, SORT_DESC, $rows);
+
+                $startStr = date("Y-m-d H:i:s", (int)$overallBatchStartTime);
+                $endStr = date("Y-m-d H:i:s", (int)$currentTime);
+
+                $messageRows = array_map(function ($row) {
+                    return sprintf(
+                        "| %-50s | %-5d | %-8.2f | %-6.2f | %-6.2f | %-6.2f |",
+                        $row['command'],
+                        $row['count'],
+                        $row['total_time'],
+                        $row['min_time'],
+                        $row['max_time'],
+                        $row['average_time']
+                    );
+                }, $rows);
+
+                $message = "自 「{$startStr}」 开始，至 「{$endStr}」 结束，共统计 **{$overallCount}** 次 artisan 命令执行，统计信息如下：\n\n";
+                $message .= "| CMD | COUNT | TOTAL(s) | MIN(s) | MAX(s) | AVG(s) |\n";
+                $message .= "| -------------------------------------------------- | ---- | -------- | ------ | ------ | ------ |\n";
+                $message .= implode("\n", $messageRows);
+
+                if (!empty($statsKeys)) {
+                    Redis::del(...$statsKeys);
+                }
+                Feishu::sendNotifyText($message, Feishu::LEVEL_INFO, [Feishu::TAG_STORAGE]);
+            }
+        } catch (\Exception $e) {
+            Helper::writeLog('artisan_command_log_error', $e->getMessage());
         }
     }
 }

@@ -23,6 +23,7 @@ abstract class BackendTaskService
     public static $maxTargetsNum = 1000;
 
     public static $maxRunTime = 3600 * 3; // 超时时长
+    public static $excelMaxRunTime = 3600 * 1.5; // 超时时长
 
     protected static $types = [];
 
@@ -261,24 +262,25 @@ abstract class BackendTaskService
 
     public function dispatch($specificQueue = null)
     {
-        if (!is_null($specificQueue)) {
-            $queue = $specificQueue;
-        } else {
-            // 批量确认任务，根据规则选择不同队列 https://github.com/zipto/backend-app/issues/3412
-            $queue = $this->queueSelectionByRules(
-                static::$type,
-                $this->model->user_id,
-                count($this->model->targets)
-            );
-            Helper::writeLog(
-                static::$logFile,
-                'Queue Selection'
-                    . ', type => ' . static::$type
-                    . ', userId => ' . $this->model->user_id
-                    . ', targetsCount => ' . count($this->model->targets)
-                    . ', queue => ' . $queue
-            );
-            if (!$queue) {
+
+        // 批量确认任务，根据规则选择不同队列 https://github.com/zipto/backend-app/issues/3412
+        $queue = $this->queueSelectionByRules(
+            static::$type,
+            $this->model->user_id,
+            count($this->model->targets)
+        );
+        Helper::writeLog(
+            static::$logFile,
+            'Queue Selection'
+            . ', type => ' . static::$type
+                . ', userId => ' . $this->model->user_id
+                . ', targetsCount => ' . count($this->model->targets)
+                . ', queue => ' . $queue
+        );
+        if (!$queue) {
+            if (!is_null($specificQueue)) {
+                $queue = $specificQueue;
+            } else {
                 //交替使用两个队列，防止堵死
                 $queue = 'backend_task';
                 $queueCacheKey = 'BACKEND_TASK|QUEUE_SEQ';
@@ -353,6 +355,10 @@ abstract class BackendTaskService
             $targets[$targetId] = [
             ];
         }
+        $originAudit = [
+            'request_audit' => \Helper::getCurrentRequestUUidAndUserAndRoleName(),
+        ];
+        $originParams = array_merge($originParams, $originAudit);
         return [$targets, $originParams, count($targets)];
     }
 
@@ -430,8 +436,8 @@ abstract class BackendTaskService
     /**
      * @param $targetId
      * @param $target
-     * @throws \Exception
      * @return int $succeedNum=成功数加N
+     * @throws \Exception
      */
     abstract protected function doJob($targetId, &$target): int;
 
@@ -530,7 +536,7 @@ abstract class BackendTaskService
                 continue;
             }
             $_target['status'] = BackendTask::TARGET_STATUS_FAILED;
-            $_target['error'] = '任务超时';
+            $_target['error'] = '任务超时，请重试';
             $_target['errLine'] = 0;
             $newFailedIds[$_targetId] = 1;
             //把执行中的标记给去除
@@ -543,6 +549,7 @@ abstract class BackendTaskService
         $this->model->progress_current = $this->model->progress_total;
         $this->model->status = BackendTask::STATUS_ENDED;
         $this->model->ended_at = $now;
+        $this->model->error_log_json = ['messages' => ['任务超时']];
         if (is_null($this->model->started_at)) {
             $this->model->started_at = $now;
         }
@@ -555,12 +562,12 @@ abstract class BackendTaskService
      * 是否结束或超时
      * @return bool
      */
-    public function canEndByTimeout()
+    public function canEndByTimeout($maxRunTime = null)
     {
         if ($this->model->status === BackendTask::STATUS_ENDED) {
             return false;
         }
-        $timeoutPoint = Carbon::now()->subSeconds(static::$maxRunTime);
+        $timeoutPoint = Carbon::now()->subSeconds($maxRunTime ?? static::$maxRunTime);
         if ($this->model->created_at > $timeoutPoint) {
             return false;
         }
@@ -573,9 +580,11 @@ abstract class BackendTaskService
         return $this->model->progress_total;
     }
 
-    public function getDetails()
+    public function getDetails($isDecorateTask = true)
     {
-        BackendTask::decorateTask($this->model);
+        if ($isDecorateTask) {
+            BackendTask::decorateTask($this->model);
+        }
         $details = $this->model->toArray();
         $details['failedDetails'] = [];
         foreach ($this->model->targets as $tId => $t) {
@@ -602,6 +611,6 @@ abstract class BackendTaskService
         $date = time();
         return ($userId ? $userId . '-' : null) .
             ($warehouseCode ? $warehouseCode . '-' : null) .
-            $date . '—' . static::$name  . $postfix;
+            $date . '—' . static::$name . $postfix;
     }
 }

@@ -58,12 +58,13 @@ class TemuNotify extends NotifyServer
     /**
      * @desc 发送推送异常通知
      * @param $content
+     * @param  string  $level
      * @return void
      */
-    public static function pushError($content): void
+    public static function pushError($content, string $level = Feishu::LEVEL_ERROR): void
     {
         $msg = self::$pushError . "\n" . $content;
-        self::sendInfo($msg, [Feishu::TAG_TEMU_ZIPTO_PUSH], Feishu::LEVEL_ERROR);
+        self::sendInfo($msg, [Feishu::TAG_TEMU_ZIPTO_PUSH], $level);
     }
 
     /**
