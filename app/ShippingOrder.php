@@ -498,21 +498,14 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         return in_array($this->state, static::adminCanDeleteStates()) && is_null($this->deleted_at);
     }
 
+    /**
+     * 是否可以导出分箱
+     * 当前只有批量中转订单有分箱
+     * @return bool
+     */
     public function canExportSubox()
     {
-        if ($this->isSmallOrder()) {
-            //小包
-            return !in_array(
-                $this->state,
-                [
-                    static::STATE_DRAFT,
-                    static::STATE_CONFIRMING,
-                    static::STATE_ACCOUNTING_INVENTORY,
-                    static::STATE_CHARGING
-                ]
-            );
-        } else {
-            //大宗
+        if ($this->isTransfer()) {
             return !in_array(
                 $this->state,
                 [
@@ -522,6 +515,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
                 ]
             );
         }
+        return false;
     }
 
     // 可打印拣货单
