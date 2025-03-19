@@ -35,6 +35,8 @@ class TkOrderOutboundOrderMap extends Pivot implements Auditable
     use SoftDeletes;
     use HasSnowflakePrimary;
 
+    protected $table = 'tk_order_outbound_order_maps';
+
     public static array $withPivot = [
         'user_id',
         'package_id',

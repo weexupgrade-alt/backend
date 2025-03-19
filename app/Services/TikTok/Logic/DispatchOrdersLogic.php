@@ -54,8 +54,8 @@ class DispatchOrdersLogic
                 'street1'      => $consignee['address_line1'],
                 'street2'      => $consignee['address_line2'] ?? '',
                 'street3'      => $consignee['address_line3'] ?? '',
-                'state'        => $consignee['district_info'][1]['address_name'],
-                'city'         => $consignee['district_info'][3]['address_name'],
+                'state'        => isset($consignee['district_info'][1]['address_name']) ? $consignee['district_info'][1]['address_name'] : '',
+                'city'         => isset($consignee['district_info'][3]['address_name']) ? $consignee['district_info'][3]['address_name'] : '',
                 'postal_code'  => $consignee['postal_code'],
                 'email'        => $consignee['email'] ?? '',
             ];

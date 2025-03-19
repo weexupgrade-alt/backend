@@ -6,6 +6,7 @@ use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Models\Tiktok\TiktokQueryOrder;
 use App\Models\Tiktok\TkOriginalOrder;
+use App\Models\WarehouseShippingChannel;
 use App\OutboundOrder;
 use App\Services\Temu\Tools\TemuTools;
 use App\Services\TikTok\Exceptions\TiktokException;
@@ -27,6 +28,19 @@ class ShippingChannelLogic
         'FedEx_GRD_LARGE'
     ];
 
+
+    /**
+     * @desc 获取可用的物流渠道
+     *
+     * @param  string $warehouseCode
+     *
+     * @return array
+     */
+    public static function getAvailableShippingChannel($warehouseCode): array
+    {
+        $warehouseId = Warehouse::where('code', $warehouseCode)->value('id');
+        return array_intersect(WarehouseShippingChannel::getWarehouseBindChannelList($warehouseId), self::SHIPPING_CHANNEL_KEY);
+    }
 
     /**
      * @desc 获取包裹最低运费的物流渠道
@@ -66,7 +80,7 @@ class ShippingChannelLogic
      */
     public static function computeShippingChannelFee(TkOriginalOrder $order, array $address, array $package): Collection
     {
-        return collect(self::SHIPPING_CHANNEL_KEY)
+        return collect(self::getAvailableShippingChannel($order->warehouse_code))
             ->map(function ($channel) use ($order, $address, $package) {
                 $packageId = $package['package_id'];
                 $userId = $order->user_id;
