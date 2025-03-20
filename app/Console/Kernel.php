@@ -45,6 +45,7 @@ use App\Console\Commands\Ones\Acl\AddPermissionsToAdminUserMoveReservationsToWar
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewMoveReservationsToWarehouseEntry20241031;
 use App\Console\Commands\Ones\Acl\AddReturnOrderDestroyPermissionsToAdminRole20250112;
 use App\Console\Commands\Ones\Acl\UpdateUserEmployeePermission20250306;
+use App\Console\Commands\Ones\Acl\AddShippingChannelTransformPermissionsToAdminRole20250320;
 use App\Console\Commands\Ones\AddOriginTrackingNumberToTemuQueryBulkBatchOrders;
 use App\Console\Commands\Ones\AlterCommodityNeedMeasure;
 use App\Console\Commands\Ones\BigSmallMergeTwoStage\AddStorageTray\AddTrayStorage;
@@ -320,6 +321,8 @@ class Kernel extends ConsoleKernel
         InboundOrderStockTakeCommand::class,
         // 头程手动上架脚本
         InboundOrderPutAwayCommand::class,
+        // 给有扫描出库权限的管理员分配权限
+        AddShippingChannelTransformPermissionsToAdminRole20250320::class,
     ];
 
     /**
