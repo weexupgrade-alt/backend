@@ -161,26 +161,6 @@ class UpsCadGrdChannel extends ShippingNewChannel
     }
 
     /**
-     * @param $customPostalCode
-     * @return bool
-     * 是否是偏远区
-     */
-    public function isRemoteZone($customPostalCode): bool
-    {
-        $codeList = config('shipping.remote_area_zone');
-        $remoteKey = $this->getRemoteZoneTable();
-
-        if (
-            in_array(substr($customPostalCode, 0, 5), $codeList[$remoteKey])
-            || in_array(substr($customPostalCode, 0, 3), $codeList[$remoteKey])
-        ) {
-            return true;
-        }
-
-        return false;
-    }
-
-    /**
      * @return string
      * 获取偏远区表名
      */
@@ -195,15 +175,6 @@ class UpsCadGrdChannel extends ShippingNewChannel
     public function getRemoteFilterMethod(): string
     {
         return 'interval';
-    }
-
-    /**
-     * 是否支持出库
-     * 默认 否，子类可根据具体渠道需求重写
-     */
-    public function isOutboundChannel(): bool
-    {
-        return true;
     }
 
     /**

@@ -32,13 +32,6 @@ class ShippingChannelAbstractionTest extends TestCase
         $list = config('shipping.channels');//获取配置
 
         foreach ($list as $channelKey => $config) {
-            // 只检查个别配置 v1.0.0
-            if (
-                !in_array($channelKey, ['FedEx_GRD', 'FedEx_GRD_LARGE', 'POST_CAD','UPS_2_DAY_AIR',
-                'UPS_CAD_GRD','UPS_GRD','UPS_Mail_Innovations_Return','ZIPTO_EXP'])
-            ) {
-                continue;
-            }
             // USPS_FC_PACKAGE 转这种 UspsFcPackageChannel 格式
             $parts = explode('_', $channelKey);
             $parts = array_map(function ($word) {
@@ -95,9 +88,8 @@ class ShippingChannelAbstractionTest extends TestCase
             foreach ($config as $funcKey => $funcValue) {
                 $method = 'get' . str_replace(' ', '', ucwords(str_replace('_', ' ', $funcKey)));
                 $this->assertTrue(method_exists($channel, $method));
-                $funcArr[] = 'getProvinceExtraPrice'; // 处理业务的方法 所以不对比配置
-                if (in_array($method, $funcArr)) {
-                    continue;
+                if ($method == 'getProvinceExtraPrice') {
+                    $method = 'getProvinceExtraPriceValue';
                 }
                 if ($method == 'getRemoteExtraPrice') {
                     // 方法名被占用 修改方法名
@@ -173,10 +165,10 @@ class ShippingChannelAbstractionTest extends TestCase
     {
         $oldChannels = new ShippingChannel();
         $newChannels = new ShippingNewChannel();
-        // 取出所有 key  只检查个别配置 v1.0.0
-        $keys = ['FedEx_GRD', 'FedEx_GRD_LARGE', 'POST_CAD','UPS_2_DAY_AIR',
-                 'UPS_CAD_GRD','UPS_GRD','UPS_Mail_Innovations_Return','ZIPTO_EXP'];
-        foreach ($keys as $key) {
+        // 验证下 提交过来的渠道是否是合法渠道
+        $configChannel = config('shipping.channels');
+        $allChannels = array_keys($configChannel);
+        foreach ($allChannels as $key) {
             // 获取get()方法 返回值
             try {
                 $old = $oldChannels->get($key)->toArray();

@@ -120,6 +120,7 @@ class ReturnOrderReader extends ExcelReader implements WithColumnLimit, OnEachRo
      */
     public function setRow(array $data, int $userId, int $id): bool
     {
+        $service = BackendTaskService::makeFromExisted($id);
         try {
             DB::beginTransaction();
             $row = [];
@@ -175,7 +176,6 @@ class ReturnOrderReader extends ExcelReader implements WithColumnLimit, OnEachRo
                 'commodity_id' => $commodity->id,
                 'count'        => $itemCount
             ]);
-            $service = BackendTaskService::makeFromExisted($id);
             if (isset($data['identifier'])) {
                 $proJob = $service->processJob($data['identifier']);
                 if ($proJob) {
@@ -187,6 +187,7 @@ class ReturnOrderReader extends ExcelReader implements WithColumnLimit, OnEachRo
             return false;
         } catch (LogicException $e) {
             DB::rollBack();
+            $service->dealFailedJobs($data['identifier'], $e);
             throw new LogicException($e->getMessage());
         } catch (Exception $e) {
             $message = $e->getMessage();

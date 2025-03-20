@@ -28,7 +28,7 @@ trait ShippingChannelComparator
                 ChannelsConfig::query()->where('name', $this->attributes['name'])->value('key');
             $warehouseId = $this->attributes['warehouse_id'] ?? null;
             // 获取当前用户 id
-            $userId = Auth::id() ?? null;
+            $userId = auth('admin')->user() ? true : Auth::guard('web')->id();
             // 获取渠道的配置信息 从数据库获取
             $channelConfig =  ChannelsConfig::query()->where('key', $key)->first();
             if ($channelConfig) {

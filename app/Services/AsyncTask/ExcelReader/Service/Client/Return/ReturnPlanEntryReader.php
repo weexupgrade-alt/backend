@@ -99,6 +99,7 @@ class ReturnPlanEntryReader extends ExcelReader implements WithColumnLimit, OnEa
      */
     public function setRow(array $orderData, int $userId, int $id): bool
     {
+        $service = BackendTaskService::makeFromExisted($id);
         try {
             DB::beginTransaction();
 
@@ -158,7 +159,6 @@ class ReturnPlanEntryReader extends ExcelReader implements WithColumnLimit, OnEa
                     'count' => $row['count']
                 ]);
             }
-            $service = BackendTaskService::makeFromExisted($id);
             $proJob = $service->processJob($orderData['identifier']);
             if (!$proJob) {
                 DB::rollBack();
@@ -168,6 +168,7 @@ class ReturnPlanEntryReader extends ExcelReader implements WithColumnLimit, OnEa
             return true;
         } catch (LogicException $e) {
             DB::rollBack();
+            $service->dealFailedJobs($orderData['identifier'], $e);
             throw new LogicException($e->getMessage());
         } catch (Exception $e) {
             $message = $e->getMessage();

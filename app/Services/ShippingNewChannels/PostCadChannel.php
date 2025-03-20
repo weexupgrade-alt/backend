@@ -146,15 +146,6 @@ class PostCadChannel extends ShippingNewChannel
     }
 
     /**
-     * 是否支持出库
-     * 默认 否，子类可根据具体渠道需求重写
-     */
-    public function isOutboundChannel(): bool
-    {
-        return true;
-    }
-
-    /**
      * 获取水印标签参数
      * label_watermark_params
      */

@@ -169,15 +169,6 @@ class Ups2DayAirChannel extends ShippingNewChannel
     }
 
     /**
-     * 是否支持出库
-     * 默认 否，子类可根据具体渠道需求重写
-     */
-    public function isOutboundChannel(): bool
-    {
-        return true;
-    }
-
-    /**
      * @return array
      * 获取标签图片参数
      * label_image_params

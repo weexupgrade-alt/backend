@@ -1559,17 +1559,10 @@ class ShippingChannel
      * 1. 成员属性类
      * 2. is 开头的 bool 类型方法
      * 3. get 开头的方法
-     * @throws LogicException
      */
     public function verificationGet($channel, $channelKey, $config): bool
     {
         $methods = [];
-        if (
-            !in_array($channelKey, ['FedEx_GRD', 'FedEx_GRD_LARGE', 'POST_CAD','UPS_2_DAY_AIR',
-                                    'UPS_CAD_GRD','UPS_GRD','UPS_Mail_Innovations_Return','ZIPTO_EXP'])
-        ) {
-            return true;
-        }
         // 1. 遍历配置中属性
         $keysToCheck = ['name', 'zone_table', 'tracking_url', 'price_table', 'chinese_name', 'english_name', 'api'];
         foreach ($config as $keyCheck => $valueCheck) {

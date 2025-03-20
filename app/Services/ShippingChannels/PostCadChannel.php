@@ -265,4 +265,68 @@ class PostCadChannel extends ShippingChannel
     {
         return $this->__call('getShippingZone', [$postalCode, $countryCode, $warehouseId]);
     }
+
+    /**
+     * __call专用 用于并行策略 后期会删除 20250226 gzy
+     */
+    public function isRemoteZone($customPostalCode)
+    {
+        return $this->__call('isRemoteZone', [$customPostalCode]);
+    }
+
+    /**
+     * __call专用 用于并行策略 后期会删除 20250226 gzy
+     */
+    public function dimensionAvailable($length, $width, $height)
+    {
+        return $this->__call('dimensionAvailable', [$length, $width, $height]);
+    }
+
+    /**
+     * __call专用 用于并行策略 后期会删除 20250226 gzy
+     */
+    public function volumeAvailable($length, $width, $height)
+    {
+        return $this->__call('volumeAvailable', [$length, $width, $height]);
+    }
+
+    /**
+     * __call专用 用于并行策略 后期会删除 20250226 gzy
+     */
+    public function longestSideAvailable($length, $width, $height, $position = 0)
+    {
+        return $this->__call('longestSideAvailable', [$length, $width, $height, $position]);
+    }
+
+    /**
+     * __call专用 用于并行策略 后期会删除 20250226 gzy
+     */
+    public function available($weight, $length, $width, $height)
+    {
+        return $this->__call('available', [$weight, $length, $width, $height]);
+    }
+
+    /**
+     * __call专用 用于并行策略 后期会删除 20250226 gzy
+     */
+    public function gToLb($weight)
+    {
+        return $this->__call('gToLb', [$weight]);
+    }
+
+    /**
+     * __call专用 用于并行策略 后期会删除 20250226 gzy
+     */
+    public function gToOz($weight)
+    {
+        return $this->__call('gToOz', [$weight]);
+    }
+
+    /**
+     * __call专用 用于并行策略 后期会删除 20250226 gzy
+     */
+    public function gToKg($weight)
+    {
+        return $this->__call('gToKg', [$weight]);
+    }
 }

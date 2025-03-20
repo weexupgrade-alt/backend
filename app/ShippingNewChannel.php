@@ -339,6 +339,21 @@ class ShippingNewChannel
     // 无后续计费逻辑的偏远地区邮编检查，返回是否为偏远地区；
     public function isRemoteZone($customPostalCode): bool
     {
+        if (!$this->isUseRemoteZone()) {
+            return false;
+        }
+
+        $codeList = config('shipping.remote_area_zone');
+        $remoteKey = $this->getRemoteZoneTable();
+
+        if (
+            in_array(substr($customPostalCode, 0, 5), $codeList[$remoteKey])
+            ||
+            in_array(substr($customPostalCode, 0, 3), $codeList[$remoteKey])
+        ) {
+            return true;
+        }
+
         return false;
     }
 
@@ -694,7 +709,7 @@ class ShippingNewChannel
      */
     public function isSetZoneTable(): bool
     {
-        return true;
+        return !!$this->getAttribute('zone_table', false);
     }
 
     /**
@@ -703,7 +718,7 @@ class ShippingNewChannel
      */
     public function isSetPriceTable(): bool
     {
-        return true;
+        return !!$this->getAttribute('price_table', false);
     }
 
     public function getRemoteExtraZoneOfPostalCode($shipToPostalCode)
@@ -861,7 +876,7 @@ class ShippingNewChannel
             $warehouseId = $warehouseId ? $warehouseId : 1;
         }
 
-        $zoneTableName = $this->zone_table . $warehouseId;
+        $zoneTableName = $this->attributes['zone_table'] . $warehouseId;
         $zoneTableFilePath = config_path() . '/shipping/zone_tables/' . $zoneTableName . '.csv';
 
         if (!file_exists($zoneTableFilePath)) {
@@ -881,13 +896,13 @@ class ShippingNewChannel
     public function getPriceTable($tableType = 'price_table')
     {
         //有配置价格表
-        if (isset($this->$tableType)) {
-            if (is_array($this->$tableType)) {
+        if (isset($this->attributes[$tableType])) {
+            if (is_array($this->attributes[$tableType])) {
                 //价格表数组
-                return $this->$tableType;
+                return $this->attributes[$tableType];
             } else {
                 //价格表配置文件
-                $priceTableFilePath = config_path() . '/shipping/price_tables/' . $this->$tableType . '.csv';
+                $priceTableFilePath = config_path() . '/shipping/price_tables/' . $this->attributes[$tableType] . '.csv';
                 return static::readCsv($priceTableFilePath);
             }
         } else {
@@ -949,7 +964,7 @@ class ShippingNewChannel
 
     public function getMaxInWeightAndVolumeWeight($weight, $length, $width, $height)
     {
-        $volumeWeight = Helper::getVolumeWeight($length * $width * $height, $this->getAttribute('vol_weight_parameter'));
+        $volumeWeight = Helper::getVolumeWeight($length * $width * $height, $this->getVolWeightParameter());
         return max($weight, $volumeWeight);
     }
 
@@ -990,8 +1005,11 @@ class ShippingNewChannel
         return $this->labelParamsToString($this->getLabelWatermarkParams());
     }
 
-    public function labelParamsToString($config)
+    public function labelParamsToString($key)
     {
+
+        $config = $this->getAttribute($key);
+
         if (is_null($config)) {
             return null;
         }
@@ -1924,7 +1942,7 @@ class ShippingNewChannel
      */
     public function getDimensionLimit()
     {
-        return $this->getAttribute('dimension_limit') ?? 'g';
+        return $this->getAttribute('dimension_limit') ?? null;
     }
 
     /**
@@ -2157,5 +2175,15 @@ class ShippingNewChannel
     public function getRemoteExtraPriceValue(): array
     {
         return $this->getAttribute('remote_extra_price') ?? [];
+    }
+
+    /**
+     * @return array
+     * //特定发件或收件省/州附加运费 ZIPTO_HD_LTL
+     * province_extra_price
+     */
+    public function getProvinceExtraPriceValue(): array
+    {
+        return [];
     }
 }
