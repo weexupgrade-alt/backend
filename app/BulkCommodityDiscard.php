@@ -4,8 +4,8 @@ namespace App;
 
 use App\Exceptions\LogicException;
 use App\Models\WarehouseStorageCommodityBacklog;
+use App\Services\Global\SysLock\SimpleRoughLock;
 use App\Services\Inventory\WarehouseManager;
-use App\Services\Lock\SimpleRoughLock;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
 use OwenIt\Auditing\Contracts\Auditable;

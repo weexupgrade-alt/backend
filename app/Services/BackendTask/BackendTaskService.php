@@ -7,7 +7,7 @@ use App\BackendTask;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Jobs\BackendTaskProcessJob;
-use App\Services\Lock\LockDefine;
+use App\Services\Global\SysLock\LockDefine;
 use App\User;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;

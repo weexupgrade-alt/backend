@@ -3,7 +3,7 @@
 namespace App\Services\Notify;
 
 use App\Helper;
-use App\Services\SnowflakeService;
+use App\Services\Global\SnowflakeService;
 use Exception;
 
 class TemuNotify extends NotifyServer

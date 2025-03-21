@@ -4,7 +4,7 @@ namespace App;
 
 use App\Interfaces\RoleUserContract;
 use App\Observers\UserDisableObserver;
-use App\Services\RequestCache;
+use App\Services\Global\RequestCache;
 use App\Services\Sender\SenderService;
 use App\Services\UserPanel\UserPanelService;
 use App\Services\WeChatService;

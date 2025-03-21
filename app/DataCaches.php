@@ -2,7 +2,7 @@
 
 namespace App;
 
-use App\Services\SingletonPool\PoolDataCaches;
+use App\Services\Global\SingletonPool\PoolDataCaches;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
 

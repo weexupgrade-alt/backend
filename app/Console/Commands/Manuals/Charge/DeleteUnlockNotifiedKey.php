@@ -4,7 +4,7 @@ namespace App\Console\Commands\Manuals\Charge;
 
 use App\Console\Commands\Sys\Charge\CheckSchedulesMakingSituation;
 use App\Helper;
-use App\Services\Lock\SimpleRoughLock;
+use App\Services\Global\SysLock\SimpleRoughLock;
 use Illuminate\Console\Command;
 
 class DeleteUnlockNotifiedKey extends Command

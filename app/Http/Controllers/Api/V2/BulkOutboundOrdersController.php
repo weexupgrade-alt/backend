@@ -7,7 +7,7 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Requests\Api\V2\BulkOutboundOrdersController\StoreCustomerLabelRequest;
 use App\OutboundOrderDeliveryBox;
-use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
+use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\User;
 use App\Warehouse;
 use Carbon\Carbon;
