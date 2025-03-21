@@ -2376,7 +2376,7 @@
       <code>\DB</code>
     </UndefinedClass>
   </file>
-  <file src="app/Services/LoadBalancer/WeightedRandomBalancer.php">
+  <file src="app/Services/Global/LoadBalancer/WeightedRandomBalancer.php">
     <InvalidScalarArgument occurrences="1">
       <code>$totalWeight</code>
     </InvalidScalarArgument>
@@ -2567,7 +2567,7 @@
       <code>$value != $price</code>
     </TypeDoesNotContainType>
   </file>
-  <file src="app/Services/SingletonPool/SingletonPoolAbstract.php">
+  <file src="app/Services/Global/SingletonPool/SingletonPoolAbstract.php">
     <RedundantCast occurrences="1">
       <code>(string)$errMsg</code>
     </RedundantCast>

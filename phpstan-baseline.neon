@@ -1141,7 +1141,7 @@ parameters:
 			path: app/OutboundOrderPickingBatch.php
 
 		-
-			message: "#^Access to an undefined property App\\\\Services\\\\SingletonPool\\\\SingletonPoolService\\:\\:\\$isConstructedAsSingleton\\.$#"
+			message: "#^Access to an undefined property App\\\\Services\\\\Global\\\\SingletonPool\\\\SingletonPoolService\\:\\:\\$isConstructedAsSingleton\\.$#"
 			count: 1
 			path: app/Providers/AppServiceProvider.php
 
@@ -1383,12 +1383,12 @@ parameters:
 		-
 			message: "#^Negated boolean expression is always true\\.$#"
 			count: 1
-			path: app/Services/Lock/SimpleRoughLock.php
+			path: app/Services/Global/SysLock/SimpleRoughLock.php
 
 		-
-			message: "#^Unsafe call to private method App\\\\Services\\\\Lock\\\\SimpleRoughLock\\:\\:key\\(\\) through static\\:\\:\\.$#"
+			message: "#^Unsafe call to private method App\\\\Services\\\\Global\\\\SysLock\\\\SimpleRoughLock\\:\\:key\\(\\) through static\\:\\:\\.$#"
 			count: 5
-			path: app/Services/Lock/SimpleRoughLock.php
+			path: app/Services/Global/SysLock/SimpleRoughLock.php
 
 		-
 			message: "#^Access to an undefined property App\\\\ReturnPlanEntry\\:\\:\\$count\\.$#"
@@ -1561,9 +1561,9 @@ parameters:
 			path: app/Services/Sales/WalmartService.php
 
 		-
-			message: "#^Access to an undefined property App\\\\Services\\\\SingletonPool\\\\SingletonPoolService\\:\\:\\$isConstructedAsSingleton\\.$#"
+			message: "#^Access to an undefined property App\\\\Services\\\\Global\\\\SingletonPool\\\\SingletonPoolService\\:\\:\\$isConstructedAsSingleton\\.$#"
 			count: 1
-			path: app/Services/SingletonPool/SingletonPoolAbstract.php
+			path: app/Services/Global/SingletonPool/SingletonPoolAbstract.php
 
 		-
 			message: "#^Interface app\\\\Services\\\\TaskHandlers\\\\CheckParamsInterface referenced with incorrect case\\: App\\\\Services\\\\TaskHandlers\\\\CheckParamsInterface\\.$#"
