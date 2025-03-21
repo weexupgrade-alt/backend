@@ -36,11 +36,13 @@ class UpdateTest extends UnitTestCase
             'service_charge_rate'    => 0.1,
             'fule_rate'              => 0.25,
             'vol_weight_parameter'   => 9000,
+            'other_disabled_parameter'   => 'other_disabled_parameter',
         ];
 
         foreach ($datasUpdate as $key => $dataUpdate) {
             $channelDatas[$key] = $dataUpdate;
         }
+        array_push($channelDatas['enabled_parameters'], 'disabled', 'price', 'service_charge_rate', 'fule_rate');
 
         $response = $this->patchJson(route($baseUrl, $channelKey), $channelDatas);
         $response->assertStatus(200);
@@ -65,7 +67,18 @@ class UpdateTest extends UnitTestCase
         // 所有字段返回的从参数是否正确
         foreach ($channelDatas as $key => $channelData) {
             $this->assertEquals($channelData, $data[$key]); // 渠道编辑页面
-            $this->assertEquals($channelData, $channelFromBusiness[$key]); // 业务中获取的渠道参数
+
+            // 不要的参数和「未启用」被过滤掉的参数
+            if (
+                in_array($key, [
+                'common_parameters',
+                'other_disabled_parameter',
+                ])
+            ) {
+                $this->assertFalse(isset($channelFromBusiness[$key])); // 业务中获取的渠道参数
+            } else {
+                $this->assertEquals($channelData, $channelFromBusiness[$key]); // 业务中获取的渠道参数
+            }
         }
     }
 
