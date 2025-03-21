@@ -87,6 +87,10 @@ class ShippingChannelAbstractionTest extends TestCase
             // 3. get 方法类型的字段对比
             foreach ($config as $funcKey => $funcValue) {
                 $method = 'get' . str_replace(' ', '', ucwords(str_replace('_', ' ', $funcKey)));
+                $funcArr[] = 'getEnabledParameters'; // 处理业务的方法 所以不对比配置
+                if (in_array($method, $funcArr)) {
+                    continue;
+                }
                 $this->assertTrue(method_exists($channel, $method));
                 if ($method == 'getProvinceExtraPrice') {
                     $method = 'getProvinceExtraPriceValue';

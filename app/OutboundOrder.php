@@ -3487,7 +3487,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     {
         // 不分类型查询出库单
         //检查商品重量是否匹配渠道要求
-        $actualWeight = $params['weight'];
+        $actualWeight = $params['weight'] * 1000;
 
         // ZIPTO_USPS渠道 客户传的重量与实际重量 取大的重量为扫描重量
         // 因为出口易以客户传的重量扣费
@@ -3527,7 +3527,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         DB::transaction(function () use (&$order, $actualWeight, $actualLength, $actualWidth, $actualHeight) {
 
-            $order->actual_weight = $actualWeight * 1000;
+            $order->actual_weight = $actualWeight;
             $order->actual_length = $actualLength;
             $order->actual_width = $actualWidth;
             $order->actual_height = $actualHeight;

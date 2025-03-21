@@ -1605,12 +1605,13 @@ class ShippingChannel
         // 3. get 方法类型的字段对比
         foreach ($config as $funcKey => $funcValue) {
             $method = 'get' . str_replace(' ', '', ucwords(str_replace('_', ' ', $funcKey)));
-            if (!method_exists($channel, $method)) {
-                throw new LogicException("{$channelKey} 子类中不存在方法 {$method}");
-            }
             $funcArr[] = 'getProvinceExtraPrice'; // 处理业务的方法 所以不对比配置
+            $funcArr[] = 'getEnabledParameters'; // 处理业务的方法 所以不对比配置
             if (in_array($method, $funcArr)) {
                 continue;
+            }
+            if (!method_exists($channel, $method)) {
+                throw new LogicException("{$channelKey} 子类中不存在方法 {$method}");
             }
             if ($method == 'getRemoteExtraPrice') {
                 // 方法名被占用 修改方法名

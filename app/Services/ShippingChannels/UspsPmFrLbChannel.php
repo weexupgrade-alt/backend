@@ -246,28 +246,4 @@ class UspsPmFrLbChannel extends ShippingChannel
     {
         return $this->__call('available', [$weight, $length, $width, $height]);
     }
-
-    /**
-     * __call专用 用于并行策略 后期会删除 20250226 gzy
-     */
-    public function gToLb($weight)
-    {
-        return $this->__call('gToLb', [$weight]);
-    }
-
-    /**
-     * __call专用 用于并行策略 后期会删除 20250226 gzy
-     */
-    public function gToOz($weight)
-    {
-        return $this->__call('gToOz', [$weight]);
-    }
-
-    /**
-     * __call专用 用于并行策略 后期会删除 20250226 gzy
-     */
-    public function gToKg($weight)
-    {
-        return $this->__call('gToKg', [$weight]);
-    }
 }

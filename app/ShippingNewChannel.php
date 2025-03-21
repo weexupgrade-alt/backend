@@ -859,17 +859,17 @@ class ShippingNewChannel
     public function getZoneTable($warehouseId = null)
     {
         // 无分区表
-        if (!isset($this->zone_table)) {
+        if (!isset($this->attributes['zone_table'])) {
             return null;
         }
 
         // 分区表数组
-        if (is_array($this->zone_table)) {
-            return $this->zone_table;
+        if (is_array($this->attributes['zone_table'])) {
+            return $this->attributes['zone_table'];
         }
 
         // 分仓文件
-        if (!$this->isUseWarehouseZone()) {
+        if ($this->getAttribute('use_warehouse_zone', 'false') != 'true') {
             $warehouseId = "";
         } else {
             // 有分仓但没有指定仓库ID 默认用1号仓库
