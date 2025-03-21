@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Exceptions\LogicException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ShippingChannelsController\BatchQueryWarehouseChannelsRequest;
 use App\Http\Requests\Admin\ShippingChannelsController\IndexRequest;
+use App\Http\Requests\Admin\ShippingChannelsController\UpdateRequest;
 use App\Models\WarehouseShippingChannel;
 use App\Setting;
 use App\ShippingChannel;
@@ -89,36 +91,26 @@ class ShippingChannelsController extends Controller
         return $this->response(compact('channel_file', 'channel_current', 'key'));
     }
 
-    public function update($key, Request $request)
+    public function update($key, UpdateRequest $request)
     {
         $data = $request->except([
             // 排除通用参数字段
             'common_parameters'
         ]);
 
-        // 只更新指定的字段「前端页面表单允许修改的字段」
-        // $data = $request->only([
-        //     'name',                 // 渠道名称
-        //     'chinese_name',         // 渠道中文名称
-        //     'english_name',         // 渠道英文名称
-        //     'disabled',             // 禁用渠道
-        //     'weight_limit',         // 重量限制
-        //     'weight_limit_unit',    // 重量单位
-        //     'length_limit',         // 长度限制
-        //     'width_limit',          // 宽度限制
-        //     'height_limit',         // 高度限制
-        //     'dimension_equation',   // 尺寸方程
-        //     'dimension_limit',      // 尺寸限制
-        //     'dimension_limit_unit', // 尺寸单位
-        //     'price',                // 价格
-        //     'service_charge_rate',  // 服务费比例
-        //     'fule_rate',            // 燃油费比例
-        //     'vol_weight_parameter', // 体积重参数
-        // ]);
+        // 通用参数是否全部提交
+        // 判断 common_parameters 中的字段是否全部在 $data 中
+        $dataKeys = array_keys($data);
+        $commonDiff = array_diff(ShippingChannel::COMMON_PARAMETERS, $dataKeys);
+        if (!empty($commonDiff)) {
+            throw new LogicException('通用参数未全部提交: ' . implode(',', $commonDiff));
+        }
 
-        // $data = array_filter($data, function ($value) {
-        //     return $value !== null && $value !== '';
-        // });
+        // 已启用参数是否全部提交
+        $enableDiff = array_diff($data['enabled_parameters'], $dataKeys);
+        if (!empty($enableDiff)) {
+            throw new LogicException('已启用参数未全部提交: ' . implode(',', $enableDiff));
+        }
 
         $prefix = "shipping-channel-config-";
         Setting::set($prefix . $key, $data);

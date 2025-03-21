@@ -94,4 +94,68 @@ class UpdateTest extends UnitTestCase
             $this->assertNotNull($channel_file['common_parameters']);
         }
     }
+
+    /**
+     * @test
+     */
+    public function testUpdateValidate()
+    {
+        $this->adminSignIn();
+        $baseUrl = 'admin.shipping-channels.update';
+
+        $channelKey = 'FedEx_GRD_LARGE';
+        $channelDatas = config('shipping.channels.' . $channelKey);
+        $channelDatas['key'] = $channelKey;
+        $enabledParameters = $channelDatas['enabled_parameters'];
+
+        $datasUpdate = [
+            'name'                   => $channelDatas['name'] . 'updated',
+            'chinese_name'           => $channelDatas['chinese_name'] . 'updated',
+            'english_name'           => $channelDatas['english_name'] . 'updated',
+            'disabled'               => false,
+            'weight_limit'           => 10,
+            'weight_limit_unit'      => 'g',
+            'length_limit'           => 20,
+            'width_limit'            => 30,
+            'height_limit'           => 40,
+            'dimension_equation'     => 'H+2(W+L)',
+            'dimension_limit'        => 50,
+            'dimension_limit_unit'   => 'm',
+            'price'                  => 10,
+            'service_charge_rate'    => 0.1,
+            'fule_rate'              => 0.25,
+            'vol_weight_parameter'   => 9000,
+        ];
+
+        foreach ($datasUpdate as $key => $dataUpdate) {
+            $channelDatas[$key] = $dataUpdate;
+        }
+
+        unset($channelDatas['enabled_parameters']);
+        $response = $this->patchJson(route($baseUrl, $channelKey), $channelDatas);
+        $response->assertStatus(400);
+        $content = json_decode($response->content(), true);
+        $this->assertEquals('已启用的参数 字段必须填写', $content['message']);
+
+        $channelDatas['enabled_parameters'] = 'dsfds';
+        $response = $this->patchJson(route($baseUrl, $channelKey), $channelDatas);
+        $response->assertStatus(400);
+        $content = json_decode($response->content(), true);
+        $this->assertEquals('已启用的参数 必须是个数组', $content['message']);
+
+        $channelDatas['enabled_parameters'] = $enabledParameters;
+        unset($channelDatas['key']);
+        $response = $this->patchJson(route($baseUrl, $channelKey), $channelDatas);
+        $response->assertStatus(422);
+        $content = json_decode($response->content(), true);
+        $this->assertEquals('通用参数未全部提交: key', $content['message']);
+
+        $channelDatas['key'] = $channelKey;
+        unset($channelDatas['dimension_limit_unit']);
+        unset($channelDatas['price_table']);
+        $response = $this->patchJson(route($baseUrl, $channelKey), $channelDatas);
+        $response->assertStatus(422);
+        $content = json_decode($response->content(), true);
+        $this->assertEquals('已启用参数未全部提交: dimension_limit_unit,price_table', $content['message']);
+    }
 }
