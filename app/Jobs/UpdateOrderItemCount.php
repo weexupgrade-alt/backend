@@ -25,13 +25,6 @@ class UpdateOrderItemCount implements ShouldQueue, ShouldBeUnique
     protected $orderId;
 
     /**
-     * 订单类型
-     *
-     * @var string
-     */
-    protected $orderType;
-
-    /**
      * 任务尝试次数
      *
      * @var int
@@ -47,14 +40,11 @@ class UpdateOrderItemCount implements ShouldQueue, ShouldBeUnique
 
     /**
      * @param int $orderId
-     * @param string $orderType
      * @return void
      */
-    public function __construct(int $orderId, string $orderType)
+    public function __construct(int $orderId)
     {
         $this->orderId = $orderId;
-        $this->orderType = $orderType;
-
         // 设置延迟5分钟执行
         $this->delay(now()->addMinutes(5));
     }
@@ -66,11 +56,6 @@ class UpdateOrderItemCount implements ShouldQueue, ShouldBeUnique
      */
     public function handle()
     {
-        // 只处理出库单
-        if ($this->orderType !== OutboundOrder::class) {
-            return;
-        }
-
         $order = OutboundOrder::find($this->orderId);
         if (!$order) {
             return;
@@ -83,12 +68,10 @@ class UpdateOrderItemCount implements ShouldQueue, ShouldBeUnique
 
     /**
      * 获取任务的唯一ID
-     *
-     * @return string
      */
     public function uniqueId()
     {
-        return $this->orderType . '_' . $this->orderId;
+        return $this->orderId;
     }
 
     /**

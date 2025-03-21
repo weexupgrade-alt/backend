@@ -183,7 +183,7 @@ class OrderItem extends CommonOrderItem implements Auditable
                 }
 
                 // 使用异步任务更新订单商品数量
-                UpdateOrderItemCount::dispatch($order->id, get_class($order));
+                UpdateOrderItemCount::dispatch($order->id);
             }
         );
     }
