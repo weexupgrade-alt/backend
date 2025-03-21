@@ -56,6 +56,9 @@ class UpdateTest extends UnitTestCase
             $this->assertEquals($dataUpdate, $data[$key]);
         }
 
+        $this->assertNotNull($data['enabled_parameters']);
+        $this->assertNotNull($data['common_parameters']);
+
         // 业务中获取的渠道参数
         $channelFromBusiness = ShippingChannel::get($channelKey)->toArray();
 
@@ -63,6 +66,32 @@ class UpdateTest extends UnitTestCase
         foreach ($channelDatas as $key => $channelData) {
             $this->assertEquals($channelData, $data[$key]); // 渠道编辑页面
             $this->assertEquals($channelData, $channelFromBusiness[$key]); // 业务中获取的渠道参数
+        }
+    }
+
+    /**
+     * @test
+     */
+    public function testEditSuccess()
+    {
+        $this->adminSignIn();
+
+        $channels = \App\ShippingChannel::all()->map(fn($model) => $model->toArray());
+
+        // 生成动态表头
+        $channelKeys = $channels->pluck('key')->all();
+
+        foreach ($channelKeys as $channelKey) {
+            // 渠道编辑页面返回的参数是否正确
+            $response = $this->get(route('admin.shipping-channels.edit', $channelKey));
+            $channel_current = json_decode($response->getContent(), true)['data']['channel_current'];
+            $channel_file = json_decode($response->getContent(), true)['data']['channel_file'];
+
+            $this->assertNotNull($channel_current['enabled_parameters']);
+            $this->assertNotNull($channel_current['common_parameters']);
+
+            $this->assertNotNull($channel_file['enabled_parameters']);
+            $this->assertNotNull($channel_file['common_parameters']);
         }
     }
 }

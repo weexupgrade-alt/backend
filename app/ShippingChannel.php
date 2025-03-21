@@ -16,6 +16,17 @@ class ShippingChannel
 {
     public const SERVICE_DELCON = 'DELCON';
     public const SERVICE_SIGCON = 'SIGCON';
+    public const COMMON_PARAMETERS = [
+        'api',
+        'busy_season_price',
+        'busy_season_time_slot',
+        'chinese_name',
+        'english_name',
+        'key',
+        'name',
+        'residential_extra_price',
+        'residential_extra_time',
+    ];
 
     /**
      * @var string

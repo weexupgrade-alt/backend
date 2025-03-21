@@ -30,5 +30,12 @@ return [
         ],
         // 旺季住宅地址收费金额
         'residential_extra_price' => 0,
+        'enabled_parameters' => [
+            'domestic_channel',
+            'international_channel',
+            'label_watermark_params',
+            'outbound_channel',
+            'return_channel',
+        ]
     ]
 ];

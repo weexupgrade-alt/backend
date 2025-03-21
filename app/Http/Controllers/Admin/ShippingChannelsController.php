@@ -80,38 +80,45 @@ class ShippingChannelsController extends Controller
     public function edit($key)
     {
         $channel_file = ShippingChannel::get($key)->toArray(); #文件里的配置
+        $channel_file['common_parameters'] = ShippingChannel::COMMON_PARAMETERS;
         $db_config = Setting::get(Setting::SHPPING_CHANNEL_CONFIG_PREFIX . $key); #数据库里的配置
         $db_config = $db_config ?: [];
         $channel_current = collect($channel_file)->replaceRecursive($db_config)->toArray();
+        $channel_current['common_parameters'] = ShippingChannel::COMMON_PARAMETERS;
         unset($channel_current['api_params']['extra_price_func']);
         return $this->response(compact('channel_file', 'channel_current', 'key'));
     }
 
     public function update($key, Request $request)
     {
-        // 只更新指定的字段「前端页面表单允许修改的字段」
-        $data = $request->only([
-            'name',                 // 渠道名称
-            'chinese_name',         // 渠道中文名称
-            'english_name',         // 渠道英文名称
-            'disabled',             // 禁用渠道
-            'weight_limit',         // 重量限制
-            'weight_limit_unit',    // 重量单位
-            'length_limit',         // 长度限制
-            'width_limit',          // 宽度限制
-            'height_limit',         // 高度限制
-            'dimension_equation',   // 尺寸方程
-            'dimension_limit',      // 尺寸限制
-            'dimension_limit_unit', // 尺寸单位
-            'price',                // 价格
-            'service_charge_rate',  // 服务费比例
-            'fule_rate',            // 燃油费比例
-            'vol_weight_parameter', // 体积重参数
+        $data = $request->except([
+            // 排除通用参数字段
+            'common_parameters'
         ]);
 
-        $data = array_filter($data, function ($value) {
-            return $value !== null && $value !== '';
-        });
+        // 只更新指定的字段「前端页面表单允许修改的字段」
+        // $data = $request->only([
+        //     'name',                 // 渠道名称
+        //     'chinese_name',         // 渠道中文名称
+        //     'english_name',         // 渠道英文名称
+        //     'disabled',             // 禁用渠道
+        //     'weight_limit',         // 重量限制
+        //     'weight_limit_unit',    // 重量单位
+        //     'length_limit',         // 长度限制
+        //     'width_limit',          // 宽度限制
+        //     'height_limit',         // 高度限制
+        //     'dimension_equation',   // 尺寸方程
+        //     'dimension_limit',      // 尺寸限制
+        //     'dimension_limit_unit', // 尺寸单位
+        //     'price',                // 价格
+        //     'service_charge_rate',  // 服务费比例
+        //     'fule_rate',            // 燃油费比例
+        //     'vol_weight_parameter', // 体积重参数
+        // ]);
+
+        // $data = array_filter($data, function ($value) {
+        //     return $value !== null && $value !== '';
+        // });
 
         $prefix = "shipping-channel-config-";
         Setting::set($prefix . $key, $data);

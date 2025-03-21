@@ -46,6 +46,20 @@ return [
         'label_watermark_params' => $watermarkParams,
         'tracking_url' => 'http://osmart.osmworldwide.us/tracking/results?trackingNumbers=',
         'disabled' => true,
+        'enabled_parameters' => [
+            'api_params',
+            'disabled',
+            'label_watermark_params',
+            'price_table',
+            'price_table_weight_unit',
+            'tracking_url',
+            'use_remote_zone',
+            'use_warehouse_zone',
+            'vol_weight_parameter',
+            'weight_limit',
+            'weight_limit_unit',
+            'zone_table',
+        ]
     ],
     'ZIPTO_LTWT' => [
         'name' => 'ZIPTO Lightweight Parcel',
@@ -81,5 +95,19 @@ return [
         'label_watermark_params' => $watermarkParams,
         'tracking_url' => 'http://osmart.osmworldwide.us/tracking/results?trackingNumbers=',
         'disabled' => true,
+        'enabled_parameters' => [
+            'api_params',
+            'disabled',
+            'label_watermark_params',
+            'price_table',
+            'price_table_weight_unit',
+            'tracking_url',
+            'use_remote_zone',
+            'use_warehouse_zone',
+            'vol_weight_parameter',
+            'weight_limit',
+            'weight_limit_unit',
+            'zone_table',
+        ]
     ],
 ];
