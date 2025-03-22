@@ -34,7 +34,7 @@ class UpdateOrderItemCountTest extends FeatureTestCase
         $order = factory(OutboundOrder::class)->create([
           'item_count' => 0
         ]);
-        
+
         // 多次分发相同的任务
         UpdateOrderItemCount::dispatch($order->id);
         UpdateOrderItemCount::dispatch($order->id);
