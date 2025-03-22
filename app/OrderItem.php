@@ -12,7 +12,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 /**
  * App\OrderItem
  *
- * @property string $lock_status
+ * @property string|null $lock_status
  * @property \App\Commodity $commodity
  * @property \App\OutboundOrder|BulkOutboundOrder|ReturnOrder|null $orderable
  * @property int $id

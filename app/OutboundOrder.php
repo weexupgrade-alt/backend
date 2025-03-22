@@ -57,7 +57,6 @@ use Psr\Container\NotFoundExceptionInterface;
  * @property string $sufficiency
  * @property \App\Warehouse $warehouse
  * @property array|null $state_table
- * @property Collection|MorphMany|HasManyThrough $deliveryItems
  * @property Collection $items
  * @protected int $item_count
  * @property string|null $scan_order_at
