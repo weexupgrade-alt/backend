@@ -475,6 +475,7 @@ class OutboundOrdersService
                         'reference_1' => $formData['reference_1'],
                         'reference_2' => $formData['reference_2'],
                         'shipping_channel_key' => $formData['shipping_channel_key'],
+                        'package_type' => $formData['package_type'],
                     ]);
                 }
             });

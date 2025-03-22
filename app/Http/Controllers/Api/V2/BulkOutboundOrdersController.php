@@ -163,7 +163,7 @@ class BulkOutboundOrdersController extends ApiController
                     'label_image_url' => $box['label_image_url'] ?? null,
                     'label_image_base64' => $box['label_image_base64'] ?? null,
                     'package_type' => $box['package_type'] ?? null,
-                    'packing_slip_b64' => $packingSlip,
+                    'packing_slip_base64' => $packingSlip,
                     'reference_1' => null,
                     'packing_slip_url' => null
                 ]);
@@ -235,7 +235,7 @@ class BulkOutboundOrdersController extends ApiController
                     'label_image_url' => $box['label_image_url'] ?? null,
                     'label_image_base64' => $box['label_image_base64'] ?? null,
                     'package_type' => $box['package_type'] ?? null,
-                    'packing_slip_b64' => null,
+                    'packing_slip_base64' => null,
                     'reference_1' => $formData ? $formData['reference_1'] : null,
                     'packing_slip_url' => null
                 ]);
@@ -290,18 +290,16 @@ class BulkOutboundOrdersController extends ApiController
 
                 // 将 box 数据和表单数据合并传递
                 $boxData = $deliveries[0]['boxes'][0];
+                $formData = $deliveries[0];
                 $order->createBillToThirdOrderFromData([
                     'items' => $boxData['items'],
-                    'tracking_no' => $boxData['tracking_no'],
-                    'label_image_url' => $boxData['label_image_url'] ?? null,
-                    'label_image_base64' => $boxData['label_image_base64'] ?? null,
                     'package_type' => $boxData['package_type'] ?? null,
                     'packing_slip_url' => $boxData['packing_slip_url'] ?? null,
-                    'ship_from' => $deliveries[0]['warehouse_code'],
-                    'ship_to' => $deliveries[0]['ship_to'],
-                    'reference_1' => $deliveries[0]['reference_1'],
-                    'reference_2' => $deliveries[0]['reference_2'],
-                    'shipping_channel_key' => $deliveries[0]['shipping_channel_key'],
+                    'ship_from' => $formData['ship_from'],
+                    'ship_to' => $formData['ship_to'],
+                    'reference_1' => $formData['reference_1'],
+                    'reference_2' => $formData['reference_2'],
+                    'shipping_channel_key' => $formData['shipping_channel_key'],
                 ]);
                 $order->confirm();
 

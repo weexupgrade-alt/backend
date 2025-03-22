@@ -801,7 +801,7 @@ class OutboundOrdersController extends BaseController
                         'label_image_url' => $label_image_url,
                         'label_image_base64' => $label_image_base64,
                         'package_type' => $package_type,
-                        'packing_slip_b64' => null,
+                        'packing_slip_base64' => null,
                         'reference_1' => $reference_1,
                         'packing_slip_url' => $packing_slip_url
                     ]);
@@ -943,7 +943,7 @@ class OutboundOrdersController extends BaseController
                 $reference_2 = $originOrder->reference_2;
             }
 
-            $shipTo = $originOrder->shipToAddress()->first();
+            $shipTo = $originOrder->shipToAddress();
             $order->createBillToThirdOrderFromData([
                 'ship_from' => [
                     "contact_name" => $order->ship_from ? $order->ship_from['contact_name'] : null,
@@ -1166,7 +1166,7 @@ class OutboundOrdersController extends BaseController
                         'label_image_url' => $label_image_url,
                         'label_image_base64' => $label_image_base64,
                         'package_type' => $package_type,
-                        'packing_slip_b64' => null,
+                        'packing_slip_base64' => null,
                         'reference_1' => $reference_1,
                         'packing_slip_url' => $packing_slip_url
                     ]);
@@ -1185,7 +1185,8 @@ class OutboundOrdersController extends BaseController
                     $order->createOrderFromData($commodities, $boxes, $formData, $isTransport);
                 }
             });
-        } return $this->response();
+        }
+        return $this->response();
     }
 
 
