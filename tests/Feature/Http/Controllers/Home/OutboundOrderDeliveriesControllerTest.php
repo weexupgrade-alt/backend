@@ -3,6 +3,7 @@
 namespace Tests\Feature\Http\Controllers\Home;
 
 use App\BulkOutboundOrder;
+use App\OutboundOrder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
 
@@ -298,6 +299,7 @@ class OutboundOrderDeliveriesControllerTest extends FeatureTestCase
         );
         foreach ($bodyList as $body) {
             $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
+                'order_type' => OutboundOrder::TYPE_TRANSFER,
                 'user_id' => 80000,
             ]);
             /**

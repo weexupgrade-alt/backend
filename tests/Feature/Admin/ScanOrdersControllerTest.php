@@ -8,7 +8,6 @@ use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
 use App\OrderAddress;
 use App\OutboundOrder;
-use App\OutboundOrderDeliveryBox;
 use App\PackingMaterial;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
@@ -165,9 +164,6 @@ class ScanOrdersControllerTest extends FeatureTestCase
             'warehouse_id' => 1,
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL
         ]);
-        factory(OutboundOrderDeliveryBox::class)->create([
-            'order_id' => $order->id,
-        ]);
         $order->changeState(BulkOutboundOrder::STATE_SORTED);
         $this->adminSignIn()->patchJson(
             route('admin.scan-order.updateGeometryScan', ['id' => $order->id]),
@@ -187,9 +183,6 @@ class ScanOrdersControllerTest extends FeatureTestCase
             'user_id' => 80000,
             'warehouse_id' => 1,
             'order_type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD
-        ]);
-        factory(OutboundOrderDeliveryBox::class)->create([
-            'order_id' => $order->id,
         ]);
         $order->changeState(BulkOutboundOrder::STATE_SORTED);
         $this->adminSignIn()->patchJson(

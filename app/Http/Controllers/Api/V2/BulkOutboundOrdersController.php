@@ -105,84 +105,6 @@ class BulkOutboundOrdersController extends ApiController
         return response()->json($order->makeHidden(['price_table', 'user'])->makeVisible('order_price_table')->toArray());
     }
 
-    public function updateTracking(Request $request)
-    {
-        \App\Helper::deprecatedLog('v2.BulkOutboundOrdersController.updateTracking');
-        // 验证下箱子里面的tracking_no参数是否合法
-        $request->validate(
-            GeneralParameterValidationParams::$validateTrackingNo['rule'],
-            GeneralParameterValidationParams::$validateTrackingNo['message'],
-        );
-
-        $tracking = $request->input('tracking_no');
-        if (strlen($tracking) < 1) {
-            return response()->json(['message' => '请输入Tracking'], 400);
-        }
-
-        $box = OutboundOrderDeliveryBox::query()
-            ->whereHas('order', function ($query) {
-                $query->where('user_id', \auth()->id());
-            })
-            ->where('tracking_no', $tracking)
-            ->first();
-
-
-        if (!$box) {
-            return response()->json(['message' => '找不到订单(Box)，请重新确认Tracking'], 400);
-        }
-        $year = date('Y');
-        $month = date('m');
-
-        if ($request->hasFile('label_image')) {
-            $realPath = $request->file('label_image')->getRealPath();
-
-            $ext = $request->file('label_image')->getClientOriginalExtension();
-
-            $filetype = ['jpg', 'jpeg', 'gif', 'bmp', 'png'];
-
-            if ($ext == 'pdf') {
-                $fileKey = "label-of-pdfs/{$year}/{$month}/" . Helper::createUuid();
-                $type = 'application/pdf';
-            }
-
-            if (in_array($ext, $filetype)) {
-                $fileKey = "label-of-images/{$year}/{$month}/" . Helper::createUuid();
-                $type = 'image/' . $ext;
-            }
-
-            $res = Helper::uploadOss($realPath, $fileKey, $type);
-
-            $box->label_image_url = $fileKey;
-            $box->save();
-        }
-
-        $order = $box->order;
-
-        if (is_null($order)) {
-            return response()->json(['message' => '找不到订单，请重新确认Tracking'], 400);
-        }
-
-        if ($request->hasFile('packing_slip')) {
-            $fileKey = "packing-slips/{$year}/{$month}/" . Helper::createUuid();
-            $realPath = $request->file('packing_slip')->getRealPath();
-            $ext = $request->file('packing_slip')->getClientOriginalExtension();
-            $filetype = ['jpg', 'jpeg', 'gif', 'bmp', 'png'];
-
-            if ($ext == 'pdf') {
-                $type = 'application/pdf';
-            }
-
-            if (in_array($ext, $filetype)) {
-                $type = 'image/' . $ext;
-            }
-            Helper::uploadOss($realPath, $fileKey, $type);
-            $order->packing_slip_url = $fileKey;
-            $order->save();
-        }
-
-        return response()->json();
-    }
-
     public function store(Request $request)
     {
         \App\Helper::deprecatedLog('v2.BulkOutboundOrdersController.store');
@@ -234,7 +156,17 @@ class BulkOutboundOrdersController extends ApiController
                     throw new LogicException('只支持一个箱子');
                 }
 
-                $order->createCustomerLabelOrderFromData($boxes[0], $packingSlip);
+                $box = $boxes[0];
+                $order->createCustomerLabelOrderFromData([
+                    'items' => $box['items'],
+                    'tracking_no' => $box['tracking_no'],
+                    'label_image_url' => $box['label_image_url'] ?? null,
+                    'label_image_base64' => $box['label_image_base64'] ?? null,
+                    'package_type' => $box['package_type'] ?? null,
+                    'packing_slip_base64' => $packingSlip,
+                    'reference_1' => null,
+                    'packing_slip_url' => null
+                ]);
                 $order->confirm();
 
                 $res = ["orderId" => $order->orderId];
@@ -295,9 +227,19 @@ class BulkOutboundOrdersController extends ApiController
                 if (count($boxes) > 1) {
                     throw new LogicException('只支持一个箱子');
                 }
-                $order->createCustomerLabelOrderFromData($boxes[0], null, $formData ? $formData['reference_1'] : null);
-                $order->confirm();
 
+                $box = $boxes[0];
+                $order->createCustomerLabelOrderFromData([
+                    'items' => $box['items'],
+                    'tracking_no' => $box['tracking_no'],
+                    'label_image_url' => $box['label_image_url'] ?? null,
+                    'label_image_base64' => $box['label_image_base64'] ?? null,
+                    'package_type' => $box['package_type'] ?? null,
+                    'packing_slip_base64' => null,
+                    'reference_1' => $formData ? $formData['reference_1'] : null,
+                    'packing_slip_url' => null
+                ]);
+                $order->confirm();
                 $res = ["orderId" => $order->orderId];
             } catch (\Exception $ex) {
                 throw new LogicException('创建失败: ' .  $ex->getMessage());
@@ -346,7 +288,19 @@ class BulkOutboundOrdersController extends ApiController
                 $order->order_type = $type;
                 $order->save();
 
-                $order->createBillToThirdOrderFromData($deliveries[0]['boxes'][0], $deliveries[0]['boxes']['formData']);
+                // 将 box 数据和表单数据合并传递
+                $boxData = $deliveries[0]['boxes'][0];
+                $formData = $deliveries[0];
+                $order->createBillToThirdOrderFromData([
+                    'items' => $boxData['items'],
+                    'package_type' => $boxData['package_type'] ?? null,
+                    'packing_slip_url' => $boxData['packing_slip_url'] ?? null,
+                    'ship_from' => $formData['ship_from'],
+                    'ship_to' => $formData['ship_to'],
+                    'reference_1' => $formData['reference_1'],
+                    'reference_2' => $formData['reference_2'],
+                    'shipping_channel_key' => $formData['shipping_channel_key'],
+                ]);
                 $order->confirm();
 
                 $res = ["orderId" => $order->orderId];

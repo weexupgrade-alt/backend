@@ -4,6 +4,7 @@ namespace Tests\Api\V2;
 
 use App\BulkOutboundOrder;
 use App\Commodity;
+use App\Helper;
 use App\Models\Temu\TemuQueryBulkBatchOrderList;
 use App\OrderAddress;
 use App\OrderItem;
@@ -66,14 +67,20 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
 
         // 传递正确的包材选项，应该为 200
         $data['boxes'][0]['package_type'] = OutboundOrder::PACKAGE_TYPE_BUBBLE;
-        $this->withHeaders([
+        $testResponse = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->postJson(
             "api/v2/bulk-outbound-orders",
             $data
-        )->assertStatus(200);
-        $box = OutboundOrderDeliveryBox::latest('id')->first();
-        $this->assertEquals($box->package_type, OutboundOrder::PACKAGE_TYPE_BUBBLE);
+        );
+        $testResponse->assertStatus(200);
+        $order = BulkOutboundOrder::latest('id')->first();
+        $this->assertEquals($order->package_type, OutboundOrder::PACKAGE_TYPE_BUBBLE);
+        $this->assertEquals($order->tracking_no, '782987105309');
+        $this->assertEquals($order->warehouse_id, 1);
+        $this->assertEquals($order->erp_name, User::ERP_JHERP);
+        $this->assertEquals($order->erp_order_id, '247573862-C2');
+        $this->assertEquals($order->label_image_url, Helper::ossUrl('/label-of-pdfs/testurl'));
     }
 
     public function testIndex()

@@ -77,17 +77,14 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         ]);
 
         $this->customLabelFormData = [
-            'box' => [
-                '_id' => 'gbFKtv',
-                'items' => [
+            'items' => [
                     [
                         'id' => $this->bulkCommodity->id,
                         'count' => $this->faker->numberBetween(1, 100)
                     ]
                 ],
-                'label_image_url' => 'https://cdn-assets.iannil.net/label-of-pdfs/2023/11/label-of-pdfs-7295-B800002311150002.pdf',
-                'tracking_no' => $this->faker->word()
-            ],
+            'label_image_url' => 'https://cdn-assets.iannil.net/label-of-pdfs/2023/11/label-of-pdfs-7295-B800002311150002.pdf',
+            'tracking_no' => $this->faker->word(),
             'reference_1' => $this->faker->word(),
             'orderType' => 'customer_label',
             'warehouseId' => $this->warehouse->id,
@@ -127,7 +124,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $response->assertStatus(422);
         $response->assertJsonFragment(
             [
-                'message' => 'Box1 Tracking重复'
+                'message' => 'Order Tracking重复'
             ]
         );
     }
@@ -224,6 +221,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testCustomerLabelBulkOutboundOrdersUpdateSuccess()
     {
+        $this->withoutExceptionHandling();
         $order = factory(BulkOutboundOrder::class)->create([
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
             'user_id' => $this->user->id,
@@ -237,17 +235,14 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $this->signIn($this->user)->patchJson(
             route('home.outbound-orders.update', ['outbound_order' => $order->id]),
             [
-                'box' => [
-                    '_id' => 'gbFKtv',
-                    'items' => [
-                        [
-                            'id' => $this->bulkCommodity->id,
-                            'count' => $this->faker->numberBetween(1, 100)
-                        ]
-                    ],
-                    'label_image_url' => 'https://cdn-assets.iannil.net/label-of-pdfs/2023/11/label-of-pdfs-7295-B800002311150002.pdf',
-                    'tracking_no' => $this->faker->word(),
+                'items' => [
+                    [
+                        'id' => $this->bulkCommodity->id,
+                        'count' => $this->faker->numberBetween(1, 100)
+                    ]
                 ],
+                'label_image_url' => 'https://cdn-assets.iannil.net/label-of-pdfs/2023/11/label-of-pdfs-7295-B800002311150002.pdf',
+                'tracking_no' => $this->faker->word(),
                 'packing_slip_url' => 'packing_slip_url',
                 'reference_1' => $this->faker->word(),
                 'warehouseId' => $this->warehouse->id,
@@ -283,27 +278,27 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     public function testCreateCustomerLabelBulkOutboundOrdersWithMaterial()
     {
         // 传一个错误的包材，应该会校验出来
-        $this->customLabelFormData['box']['package_type'] = 'abc';
+        $this->customLabelFormData['package_type'] = 'abc';
         $this->signIn($this->user)
             ->postJson(route('home.outbound-orders.store'), $this->customLabelFormData)
             ->assertStatus(422);
 
         // 不传递包材，能正常创建
-        $this->customLabelFormData['box']['package_type'] = null;
+        $this->customLabelFormData['package_type'] = null;
         $this->signIn($this->user)
             ->postJson(route('home.outbound-orders.store'), $this->customLabelFormData)
             ->assertStatus(200);
         $order = BulkOutboundOrder::latest('id')->first();
-        $this->assertEquals($order->boxes()->first()->package_type, null);
+        $this->assertEquals($order->package_type, null);
 
         // 传递一个正确的包材，能正常创建
-        $this->customLabelFormData['box']['package_type'] = OutboundOrder::PACKAGE_TYPE_BUBBLE;
-        $this->customLabelFormData['box']['tracking_no'] = date('YmdHis') . rand(1, 1000);
+        $this->customLabelFormData['package_type'] = OutboundOrder::PACKAGE_TYPE_BUBBLE;
+        $this->customLabelFormData['tracking_no'] = date('YmdHis') . rand(1, 1000);
         $this->signIn($this->user)
             ->postJson(route('home.outbound-orders.store'), $this->customLabelFormData)
             ->assertStatus(200);
         $order = BulkOutboundOrder::latest('id')->first();
-        $this->assertEquals($order->boxes()->first()->package_type, OutboundOrder::PACKAGE_TYPE_BUBBLE);
+        $this->assertEquals($order->package_type, OutboundOrder::PACKAGE_TYPE_BUBBLE);
     }
 
     /**
@@ -314,70 +309,61 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     public function testCreateBillToThirdBulkOutboundOrdersWithMaterial()
     {
         $data = [
-            'box' => [
-                '_id' => '484911874228490240',
-                'items' => [
-                    [
-                        'id' => $this->bulkCommodity->id,
-                        'count' => 1,
-                    ],
-                ],
-                'label_image_url' => null,
-                'tracking_no' => null,
-            ],
-            'formData' => [
-                'ship_from' => [
-                    'phone' => null,
-                    'contact_name' => null,
-                ],
-                'reference_1' => '1843373',
-                'reference_2' => '20230407_82793_BILL_TO_THIRD_7',
-                'shipping_channel_key' => 'UPS_GRD',
-                'billThirdParty' => [
-                    'bill_third_party_account' => 'R863V3',
-                    'bill_third_party_postal_code' => '29180',
-                ],
-                'packing_slip_url' => 'packing_slip_url',
-                'ship_to' => [
-                    'contact_name' => 'Verol Simon',
-                    'phone' => '(214) 668-8076',
-                    'email' => null,
-                    'street1' => '3128 Crest Ridge Dr',
-                    'street2' => null,
-                    'country' => 'US',
-                    'state' => 'TX',
-                    'city' => 'Dallas',
-                    'postal_code' => '75228',
+            'items' => [
+                [
+                    'id' => $this->bulkCommodity->id,
+                    'count' => 1,
                 ],
             ],
+            'label_image_url' => null,
+            'tracking_no' => null,
+            'ship_from' => [
+                'phone' => null,
+                'contact_name' => null,
+            ],
+            'reference_1' => '1843373',
+            'reference_2' => '20230407_82793_BILL_TO_THIRD_7',
+            'shipping_channel_key' => 'UPS_GRD',
             'billThirdParty' => [
                 'bill_third_party_account' => 'R863V3',
                 'bill_third_party_postal_code' => '29180',
+            ],
+            'packing_slip_url' => 'packing_slip_url',
+            'ship_to' => [
+                'contact_name' => 'Verol Simon',
+                'phone' => '(214) 668-8076',
+                'email' => null,
+                'street1' => '3128 Crest Ridge Dr',
+                'street2' => null,
+                'country' => 'US',
+                'state' => 'TX',
+                'city' => 'Dallas',
+                'postal_code' => '75228',
             ],
             'orderType' => 'bill_to_third',
         ];
 
         // 发一个错误的包材，应该会校验出来
-        $data['box']['package_type'] = 'abc';
+        $data['package_type'] = 'abc';
         $this->signIn($this->user)
             ->postJson(route('home.outbound-orders.store'), $data)
             ->assertStatus(422);
 
         // 不传递包材，能正常创建
-        $data['box']['package_type'] = null;
+        $data['package_type'] = null;
         $this->signIn($this->user)
             ->postJson(route('home.outbound-orders.store'), $data)
             ->assertStatus(200);
         $order = BulkOutboundOrder::latest('id')->first();
-        $this->assertEquals($order->boxes()->first()->package_type, null);
+        $this->assertEquals($order->package_type, null);
 
         // 不传递包材，能正常创建
-        $data['box']['package_type'] = OutboundOrder::PACKAGE_TYPE_BUBBLE;
+        $data['package_type'] = OutboundOrder::PACKAGE_TYPE_BUBBLE;
         $this->signIn($this->user)
             ->postJson(route('home.outbound-orders.store'), $data)
             ->assertStatus(200);
         $order = BulkOutboundOrder::latest('id')->first();
-        $this->assertEquals($order->boxes()->first()->package_type, OutboundOrder::PACKAGE_TYPE_BUBBLE);
+        $this->assertEquals($order->package_type, OutboundOrder::PACKAGE_TYPE_BUBBLE);
         $this->assertEquals($order->refresh()->packing_slip_url, Helper::ossUrl('packing_slip_url'));
     }
 
@@ -649,44 +635,35 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $commodityWarehouse->save();
 
         $formData = [
-            'box' => [
-                '_id' => '484911874228490240',
-                'items' => [
-                    [
-                        'id' => $this->bulkCommodity->id,
-                        'count' => 1,
-                    ],
-                ],
-                'label_image_url' => null,
-                'tracking_no' => null,
-            ],
-            'formData' => [
-                'ship_from' => [
-                    'phone' => null,
-                    'contact_name' => null,
-                ],
-                'reference_1' => '1843373',
-                'reference_2' => '20230407_82793_BILL_TO_THIRD_7',
-                'shipping_channel_key' => 'FedEx_GRD',
-                'billThirdParty' => [
-                    'bill_third_party_account' => 'R863V3',
-                    'bill_third_party_postal_code' => '29180',
-                ],
-                'ship_to' => [
-                    'contact_name' => 'Verol Simon',
-                    'phone' => '(214) 668-8076',
-                    'email' => null,
-                    'street1' => '3128 Crest Ridge Dr',
-                    'street2' => null,
-                    'country' => 'US',
-                    'state' => 'TX',
-                    'city' => 'Dallas',
-                    'postal_code' => '75228',
+            'items' => [
+                [
+                    'id' => $this->bulkCommodity->id,
+                    'count' => 1,
                 ],
             ],
+            'label_image_url' => null,
+            'tracking_no' => null,
+            'ship_from' => [
+                'phone' => null,
+                'contact_name' => null,
+            ],
+            'reference_1' => '1843373',
+            'reference_2' => '20230407_82793_BILL_TO_THIRD_7',
+            'shipping_channel_key' => 'FedEx_GRD',
             'billThirdParty' => [
                 'bill_third_party_account' => 'R863V3',
                 'bill_third_party_postal_code' => '29180',
+            ],
+            'ship_to' => [
+                'contact_name' => 'Verol Simon',
+                'phone' => '(214) 668-8076',
+                'email' => null,
+                'street1' => '3128 Crest Ridge Dr',
+                'street2' => null,
+                'country' => 'US',
+                'state' => 'TX',
+                'city' => 'Dallas',
+                'postal_code' => '75228',
             ],
             'orderType' => 'bill_to_third',
         ];
@@ -700,7 +677,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                 'event' => 'confirm'
             ]
         );
-        $testResponse->assertStatus(400);
+        $testResponse->assertStatus(400); //为了断言： 订单获取label失败， 服务不可用，请联系物流渠道
 
         $formData['deliveries'][0]['formData']['shipping_channel_key'] = 'FedEx_GRD';
         $this->signIn($this->user)->postJson(route('home.outbound-orders.store'), $formData);
@@ -713,7 +690,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                 'event' => 'confirm'
             ]
         );
-        $testResponse->assertStatus(400);
+        $testResponse->assertStatus(400); //为了断言： 订单获取label失败， 服务不可用，请联系物流渠道
 
         $formData['deliveries'][0]['formData']['shipping_channel_key'] = 'FedEx_GRD_LARGE';
         $this->signIn($this->user)->postJson(route('home.outbound-orders.store'), $formData);
@@ -730,6 +707,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             ]
         );
         $testResponse->assertStatus(400);
+        $message = $testResponse->json('message');
+        $this->assertEquals('bill third party account required.', $message);
     }
 
     /**

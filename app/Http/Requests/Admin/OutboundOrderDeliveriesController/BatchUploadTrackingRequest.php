@@ -18,13 +18,14 @@ class BatchUploadTrackingRequest extends FormRequest
                 'bail',
                 new SnowflakeId('id'),
                 function ($attribute, $value, $fail) {
+                    /** @var OutboundOrder|null $order */
                     $order = OutboundOrder::query()->find($value);
                     if (empty($order)) {
                         return $fail("找不到订单");
                     }
-                    // 如果是小包订单，直接抛出异常
-                    if ($order->isSmallOrder()) {
-                        throw new LogicException('小包订单不支持此操作');
+                    // 如果不是批量中转订单，直接抛出异常
+                    if ($order->isNotTransfer()) {
+                        throw new LogicException("当前订单为 {$order->order_type}， 不支持该操作");
                     }
                     $this->offsetSet('order', $order);
                 },

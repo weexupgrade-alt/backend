@@ -431,11 +431,6 @@ parameters:
 			path: app/Http/Controllers/Admin/InventoryLogsController.php
 
 		-
-			message: "#^Left side of && is always true\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/OutboundOrdersController.php
-
-		-
 			message: "#^Negated boolean expression is always false\\.$#"
 			count: 2
 			path: app/Http/Controllers/Admin/OutboundOrdersController.php
@@ -513,11 +508,6 @@ parameters:
 		-
 			message: "#^Anonymous function has an unused use \\$deliveries\\.$#"
 			count: 1
-			path: app/Http/Controllers/Api/V1/BulkOutboundOrdersController.php
-
-		-
-			message: "#^Variable \\$fileKey might not be defined\\.$#"
-			count: 2
 			path: app/Http/Controllers/Api/V1/BulkOutboundOrdersController.php
 
 		-
@@ -646,18 +636,8 @@ parameters:
 			path: app/Http/Controllers/Api/V2/BulkOutboundOrdersController.php
 
 		-
-			message: "#^Variable \\$fileKey might not be defined\\.$#"
-			count: 2
-			path: app/Http/Controllers/Api/V2/BulkOutboundOrdersController.php
-
-		-
 			message: "#^Variable \\$orderMeta in isset\\(\\) is never defined\\.$#"
 			count: 1
-			path: app/Http/Controllers/Api/V2/BulkOutboundOrdersController.php
-
-		-
-			message: "#^Variable \\$type might not be defined\\.$#"
-			count: 2
 			path: app/Http/Controllers/Api/V2/BulkOutboundOrdersController.php
 
 		-
@@ -1001,11 +981,6 @@ parameters:
 			path: app/Jobs/Kafka/AdminBatchOutboundOrderBulkPrintLabels.php
 
 		-
-			message: "#^Anonymous function has an unused use \\$backendTaskId\\.$#"
-			count: 2
-			path: app/Jobs/Kafka/AdminBulkOutboundOrderMarkBarcodesTimeout.php
-
-		-
 			message: "#^Anonymous function has an unused use \\$log\\.$#"
 			count: 1
 			path: app/Jobs/Kafka/AdminBulkOutboundOrderMarkBarcodesTimeout.php
@@ -1103,11 +1078,6 @@ parameters:
 		-
 			message: "#^Call to protected static method getBarcodePNGPath\\(\\) of class Milon\\\\Barcode\\\\DNS1D\\.$#"
 			count: 3
-			path: app/OutboundOrder.php
-
-		-
-			message: "#^If condition is always true\\.$#"
-			count: 1
 			path: app/OutboundOrder.php
 
 		-

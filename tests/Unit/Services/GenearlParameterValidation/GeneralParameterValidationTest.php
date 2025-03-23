@@ -152,6 +152,7 @@ class GeneralParameterValidationTest extends TestCase
         $order = factory(BulkOutboundOrder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
+            'order_type' =>  BulkOutboundOrder::TYPE_TRANSFER,
         ]);
         $box = factory(OutboundOrderDeliveryBox::class)->create([
             'order_id' => $order->id,
@@ -237,11 +238,8 @@ class GeneralParameterValidationTest extends TestCase
         $user = User::query()->find(80000);
         $order = factory(BulkOutboundOrder::class)->create([
             'user_id' => 80000,
-            'order_type' => 'customer_label',
+            'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
             'warehouse_id' => 1,
-        ]);
-        factory(OutboundOrderDeliveryBox::class)->create([
-            'order_id' => $order->id,
             'tracking_no' => '123',
         ]);
         $bulkCommodity = factory(Commodity::class)->create([
@@ -258,16 +256,14 @@ class GeneralParameterValidationTest extends TestCase
             $request = [
                 'warehouse_id' => 1,
                 'type' => 'customer_label',
-                'box' => [
-                    'tracking_no' => $trackingNo,
-                    'label_image_base64' => 'zxczxc',
-                    'items' => [
-                        [
-                            'id' => $bulkCommodity->id,
-                            'count' => 1,
-                        ]
+                'tracking_no' => $trackingNo,
+                'label_image_base64' => 'zxczxc',
+                'items' => [
+                    [
+                        'id' => $bulkCommodity->id,
+                        'count' => 1,
                     ]
-                ],
+                ]
             ];
             $response = $this->signIn($user)->patchJson(
                 $url,
@@ -279,16 +275,14 @@ class GeneralParameterValidationTest extends TestCase
             $request = [
                 'warehouse_id' => 1,
                 'orderType' => 'customer_label',
-                'box' => [
-                    'tracking_no' => $trackingNo,
-                    'label_image_base64' => 'zxczxc',
-                    'items' => [
-                        [
-                            'id' => $bulkCommodity->id,
-                            'count' => 1,
-                        ]
+                'tracking_no' => $trackingNo,
+                'label_image_base64' => 'zxczxc',
+                'items' => [
+                    [
+                        'id' => $bulkCommodity->id,
+                        'count' => 1,
                     ]
-                ],
+                ]
             ];
             $response = $this->signIn($user)->patchJson(
                 $url,
@@ -305,45 +299,46 @@ class GeneralParameterValidationTest extends TestCase
      * @test
      * @group GeneralParameterValidationTest
      * @group GeneralParameterValidationTest-11
+     * @deprecated 接口已经废弃
      */
-    public function testV2UpdateTracking()
-    {
-        $user = User::query()->find(80000);
-        $order = factory(BulkOutboundOrder::class)->create([
-            'user_id' => 80000,
-            'warehouse_id' => 1,
-            'order_type' => BulkOutboundOrder::TYPE_TRANSFER
-        ]);
-
-        $url = route('api.v2.bulk-OutboundOrders.updateTracking');
-        $success = self::$testDataList['success'];
-        // 此请求有对 为空的情况做了特殊处理，所以需要去掉
-        unset($success[0], $success[1]);
-        foreach ($success as $trackingNo) {
-            factory(OutboundOrderDeliveryBox::class)->create([
-                'order_id' => $order->id,
-                'tracking_no' => $trackingNo,
-            ]);
-            $response = $this->apiSignIn($user)->post(
-                $url,
-                [
-                    'tracking_no' => $trackingNo,
-                ]
-            );
-            $response->assertOk();
-        }
-        foreach (self::$testDataList['fails'] as $trackingNo) {
-            $response = $this->apiSignIn($user)->post(
-                $url,
-                [
-                    'tracking_no' => $trackingNo,
-                ]
-            );
-            $response->assertStatus(400);
-            $content = json_decode($response->content(), true);
-            $this->assertEquals('跟踪号只能是数字或字母的组合', $content['message']);
-        }
-    }
+//    public function testV2UpdateTracking()
+//    {
+//        $user = User::query()->find(80000);
+//        $order = factory(BulkOutboundOrder::class)->create([
+//            'user_id' => 80000,
+//            'warehouse_id' => 1,
+//            'order_type' => BulkOutboundOrder::TYPE_TRANSFER
+//        ]);
+//
+//        $url = route('api.v2.bulk-OutboundOrders.updateTracking');
+//        $success = self::$testDataList['success'];
+//        // 此请求有对 为空的情况做了特殊处理，所以需要去掉
+//        unset($success[0], $success[1]);
+//        foreach ($success as $trackingNo) {
+//            factory(OutboundOrderDeliveryBox::class)->create([
+//                'order_id' => $order->id,
+//                'tracking_no' => $trackingNo,
+//            ]);
+//            $response = $this->apiSignIn($user)->post(
+//                $url,
+//                [
+//                    'tracking_no' => $trackingNo,
+//                ]
+//            );
+//            $response->assertOk();
+//        }
+//        foreach (self::$testDataList['fails'] as $trackingNo) {
+//            $response = $this->apiSignIn($user)->post(
+//                $url,
+//                [
+//                    'tracking_no' => $trackingNo,
+//                ]
+//            );
+//            $response->assertStatus(400);
+//            $content = json_decode($response->content(), true);
+//            $this->assertEquals('跟踪号只能是数字或字母的组合', $content['message']);
+//        }
+//    }
 
     /**
      * 工单管理的时候，创建工单的时候，验证追踪号是否能够正常验证
@@ -438,6 +433,7 @@ class GeneralParameterValidationTest extends TestCase
             'warehouse_id' => 1,
             'reference_1' => 'reference_1',
             'reference_2' => '',
+            'order_type' => OutboundOrder::TYPE_TRANSFER,
         ]);
 
         $url = route('admin.outbound-order-deliveries.batch-upload-tracking', [
@@ -524,6 +520,7 @@ class GeneralParameterValidationTest extends TestCase
             'warehouse_id' => 1,
             'reference_1' => 'reference_1',
             'reference_2' => '',
+            'order_type' => OutboundOrder::TYPE_TRANSFER,
         ]);
 
         $url = route('home.outbound-order-deliveries.batch-upload-tracking', [
@@ -567,6 +564,7 @@ class GeneralParameterValidationTest extends TestCase
             'warehouse_id' => 1,
             'reference_1' => 'reference_1',
             'reference_2' => '',
+            'order_type' => OutboundOrder::TYPE_TRANSFER,
         ]);
         $bulkOutboundOrderDeliveryBox = factory(OutboundOrderDeliveryBox::class)->create([
             'tracking_no' => '',

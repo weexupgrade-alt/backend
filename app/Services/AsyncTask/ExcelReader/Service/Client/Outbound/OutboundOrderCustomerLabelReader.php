@@ -8,8 +8,6 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\OutboundOrderDeliveryBox;
-use App\OutboundOrderDeliveryBoxItem;
 use App\Services\AsyncTask\ExcelReader\Manager\Client\Outbound\OutboundOrderCustomerLabelExcelReader;
 use App\Services\AsyncTask\ExcelReader\Service\ExcelReader;
 use App\Services\BackendTask\BackendTaskService;
@@ -29,8 +27,6 @@ class OutboundOrderCustomerLabelReader extends ExcelReader implements WithColumn
     private $rowsCount = 0;
 
     private $order;
-
-    private $box;
 
     private array $map = [
         '运单号'       => 'tracking_no',
@@ -155,13 +151,8 @@ class OutboundOrderCustomerLabelReader extends ExcelReader implements WithColumn
                 $this->order->package_type = $this->setPackageType($row, $data['identifier']);
                 $this->order->order_type = BulkOutboundOrder::TYPE_CUSTOMER_LABEL;
                 $this->order->reference_1 = $row['reference_1'];
+                $this->order->tracking_no = Helper::removeBlank($row['tracking_no']);
                 $this->order->save();
-
-                $this->box = new OutboundOrderDeliveryBox();
-                $this->box->type = 'box';
-                $this->box->tracking_no = Helper::removeBlank($row['tracking_no']);
-                $this->box->package_type = $this->setPackageType($row, $data['identifier']);
-                $this->order->boxes()->save($this->box);
             }
 
             foreach ($data['commodities'] as $subordinate) {
@@ -179,12 +170,6 @@ class OutboundOrderCustomerLabelReader extends ExcelReader implements WithColumn
                 ]);
                 /** @psalm-suppress InvalidArgument */
                 $this->order->items()->save($orderItem);
-
-                $boxItem = new OutboundOrderDeliveryBoxItem();
-                $boxItem->commodity_id = $commodity->id;
-                $boxItem->count = $subordinate['count'];
-                /** @psalm-suppress InvalidArgument */
-                $this->box->items()->save($boxItem);
             }
             $proJob = $service->processJob($data['identifier']);
             if (!$proJob) {

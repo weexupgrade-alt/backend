@@ -9,8 +9,6 @@ use App\Models\RobotOrderJobPicking;
 use App\Models\RobotOrderJobTask;
 use App\Models\RobotToteBin;
 use App\OutboundOrder;
-use App\OutboundOrderDeliveryBox;
-use App\OutboundOrderDeliveryBoxItem;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
@@ -38,6 +36,7 @@ class RobotOrderJobsBulkControllerTest extends FeatureTestCase
         $order = factory(BulkOutboundOrder::class)->create([
             'user_id' => 80000,
             'order_type' => OutboundOrder::TYPE_BILL_TO_THIRD,
+            'label_image_url' => "label-image-url",
         ]);
 
         $task = factory(RobotOrderJobTask::class)->create([
@@ -45,23 +44,7 @@ class RobotOrderJobsBulkControllerTest extends FeatureTestCase
             'orderable_type' => BulkOutboundOrder::class
         ]);
 
-        $box = factory(OutboundOrderDeliveryBox::class)->create([
-            'order_id' => $order->id,
-            'label_image_url' => "label-image-url",
-        ]);
         $order->items()->create([
-            'commodity_id' => $task->commodity_id,
-            'count' => 11,
-        ]);
-
-        factory(OutboundOrderDeliveryBoxItem::class)->create([
-            'box_id' => $box->id,
-            'commodity_id' => $task->commodity_id,
-            'count' => 11,
-        ]);
-
-        factory(OutboundOrderDeliveryBoxItem::class)->create([
-            'box_id' => $box->id,
             'commodity_id' => $task->commodity_id,
             'count' => 11,
         ]);
@@ -108,6 +91,7 @@ class RobotOrderJobsBulkControllerTest extends FeatureTestCase
         $order = factory(BulkOutboundOrder::class)->create([
             'user_id' => 80000,
             'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
+            'label_image_url' => "label-image-url",
         ]);
 
         $task = factory(RobotOrderJobTask::class)->create([
@@ -115,23 +99,7 @@ class RobotOrderJobsBulkControllerTest extends FeatureTestCase
             'orderable_type' => BulkOutboundOrder::class
         ]);
 
-        $box = factory(OutboundOrderDeliveryBox::class)->create([
-            'order_id' => $order->id,
-            'label_image_url' => "label-image-url",
-        ]);
         $order->items()->create([
-            'commodity_id' => $task->commodity_id,
-            'count' => 11,
-        ]);
-
-        factory(OutboundOrderDeliveryBoxItem::class)->create([
-            'box_id' => $box->id,
-            'commodity_id' => $task->commodity_id,
-            'count' => 11,
-        ]);
-
-        factory(OutboundOrderDeliveryBoxItem::class)->create([
-            'box_id' => $box->id,
             'commodity_id' => $task->commodity_id,
             'count' => 11,
         ]);
@@ -183,6 +151,7 @@ class RobotOrderJobsBulkControllerTest extends FeatureTestCase
         $order = factory(BulkOutboundOrder::class)->create([
             'user_id' => 80000,
             'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
+            'label_image_url' => "label-image-url",
         ]);
         $task = factory(RobotOrderJobTask::class)->create([
             'orderable_id' => $order->id,
@@ -199,22 +168,7 @@ class RobotOrderJobsBulkControllerTest extends FeatureTestCase
         ]);
         $order = BulkOutboundOrder::find($task->orderable_id);
 
-        $box = factory(OutboundOrderDeliveryBox::class)->create([
-            'order_id' => $order->id,
-            'label_image_url' => "label-image-url",
-        ]);
         $order->items()->create([
-            'commodity_id' => $task->commodity_id,
-            'count' => 11,
-        ]);
-        factory(OutboundOrderDeliveryBoxItem::class)->create([
-            'box_id' => $box->id,
-            'commodity_id' => $task->commodity_id,
-            'count' => 11,
-        ]);
-
-        factory(OutboundOrderDeliveryBoxItem::class)->create([
-            'box_id' => $box->id,
             'commodity_id' => $task->commodity_id,
             'count' => 11,
         ]);

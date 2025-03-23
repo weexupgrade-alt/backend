@@ -12,8 +12,6 @@ use App\Models\TemuSkuMap;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\OutboundOrderDeliveryBox;
-use App\OutboundOrderDeliveryBoxItem;
 use App\Services\Temu\Tools\TemuTools;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -140,21 +138,12 @@ class OutboundOrderFeeControllerTest extends FeatureTestCase
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL, // 三方面单
             'shipping_channel_key' => null,
         ]);
-        $box = factory(OutboundOrderDeliveryBox::class)->create([
-            'order_id' => $outboundOrder->id,
-            'type' => 'box',
-        ]);
         $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $outboundOrder->user_id,
             'weight' => 10,
             'length' => 10,
             'width' => 10,
             'height' => 10,
-        ]);
-        factory(OutboundOrderDeliveryBoxItem::class)->create([
-            'box_id' => $box->id,
-            'commodity_id' => $bulkCommodity->id,
-            'count' => 1,
         ]);
         $outboundOrder->items()->create([
             'commodity_id' => $bulkCommodity->id,

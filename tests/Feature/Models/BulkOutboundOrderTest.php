@@ -155,10 +155,6 @@ class BulkOutboundOrderTest extends FeatureTestCase
             'warehouse_id' => 1,
             'stock_sufficiency' => true,
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
-        ]);
-
-        factory(OutboundOrderDeliveryBox::class)->create([
-            'order_id' => $bulkOrder->id,
             'label_image_url' => 'http://www.baidu.com'
         ]);
 

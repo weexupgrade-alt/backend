@@ -29,7 +29,7 @@ use Illuminate\Support\Facades\Redis;
  * @property array|null $meta
  * @method trashed()
  * @method bool isThird()
- * @method int markBarcodesToPDFByKafka()
+ * @method void markBarcodesToPDFByKafka()
  * @method bool labelImageWatermarkByKafka()
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\OrderItem[] $hasManyItems
  */

@@ -149,8 +149,15 @@ class OutboundOrderDeliveryBoxesController extends Controller
         return $this->response();
     }
 
+    /**
+     * @param $boxData
+     * @return void
+     * @throws LogicException
+     * @deprecated
+     */
     protected function validateBoxData($boxData)
     {
+        \App\Helper::deprecatedLog('validateBoxData');
         if (count($boxData['items']) == 0) {
             throw new LogicException('请选择箱内商品');
         }

@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Validator;
 
 class OutboundOrderDeliveriesController extends Controller
 {
-/**
+    /**
      * 批量更新订单箱子的 tracking
      * @param int $id 订单ID
      * @param BatchUploadTrackingRequest $request
@@ -28,6 +28,10 @@ class OutboundOrderDeliveriesController extends Controller
     public function batchUploadTracking($id, BatchUploadTrackingRequest $request)
     {
         $order = $request->input('order');
+
+        if ($order->isNotTransfer()) {
+            throw new LogicException("当前订单为 {$order->order_type}， 不支持该操作");
+        }
 
         $trackings = $request->input('tracking_numbers');
 

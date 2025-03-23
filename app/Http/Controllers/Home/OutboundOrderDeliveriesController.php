@@ -48,9 +48,9 @@ class OutboundOrderDeliveriesController extends BaseController
             throw new LogicException('找不到订单');
         }
 
-        // 如果是小包订单，直接抛出异常
-        if ($order->isSmallOrder()) {
-            throw new LogicException('小包订单不支持此操作');
+        // 如果不是批量中转订单，直接抛出异常
+        if ($order->isNotTransfer()) {
+            throw new LogicException("当前订单为 {$order->order_type}， 不支持该操作");
         }
 
         $trackings = $request->input('tracking_numbers');

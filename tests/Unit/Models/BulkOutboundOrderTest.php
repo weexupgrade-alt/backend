@@ -23,9 +23,7 @@ class BulkOutboundOrderTest extends TestCase
 
         Queue::fake();
 
-        $userInfo = [];
-
-        $this->mock('user_panel', function (MockInterface $mock) use ($userInfo) {
+        $this->mock('user_panel', function (MockInterface $mock) {
             $mock->shouldReceive('pushUser')->withAnyArgs();
             $mock->shouldReceive('getVendorConfig')->withAnyArgs();
         });
@@ -33,25 +31,14 @@ class BulkOutboundOrderTest extends TestCase
         $user = factory(User::class)->create();
 
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
-            'type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD,
+            'order_type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD,
             'user_id' => $user->id,
-        ]);
-
-
-        $box = factory(OutboundOrderDeliveryBox::class)->create([
-            'order_id' => $bulkOutboundOrder->id,
-            'label_image_url' => 'http://baidu.com'
+            'label_image_url' => 'label-of-pdf/hello'
         ]);
 
         $bulkOutboundOrder = BulkOutboundOrder::find($bulkOutboundOrder->id);
 
-
-        $boxes = $bulkOutboundOrder->boxes;
-
-        $this->assertEquals(1, count($boxes));
-        $result = $bulkOutboundOrder->markBarcodesToPDFByKafka();
-        $this->assertEquals(1, $result);
-
+        $bulkOutboundOrder->markBarcodesToPDFByKafka();
         Queue::assertPushedOn('file-service', AdminBulkOutboundOrderMarkBarcodes::class);
     }
 
@@ -165,17 +152,18 @@ class BulkOutboundOrderTest extends TestCase
      */
     public function testmarkBarcodesToPDFByKafkaWithoutBox()
     {
-        $this->expectExceptionMessage("确认失败，未找到订单的箱子信息");
+        $this->mock('user_panel', function (MockInterface $mock) {
+            $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+        });
+
+        // 没有箱子是的正常的， 断言没有异常
+        $this->expectNotToPerformAssertions(); // 表示此测试不执行任何断言，如果没有异常抛出则测试通过
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->make([
             'type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD,
             'user_id' => 80000,
         ]);
-
-        $boxes = $bulkOutboundOrder->boxes;
-
-        $this->assertEquals(0, count($boxes));
-        $result = $bulkOutboundOrder->markBarcodesToPDFByKafka();
-        $this->assertEquals(0, $result);
+        $bulkOutboundOrder->markBarcodesToPDFByKafka();
     }
 
     /**

@@ -37,9 +37,7 @@ class BulkScanOrdersControllerTest extends FeatureTestCase
             'warehouse_id' => 1,
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
-        factory(OutboundOrderDeliveryBox::class)->create([
-            'order_id' => $order->id,
-        ]);
+
         $order->changeState(BulkOutboundOrder::STATE_SORTED);
         // 拣货作业
         $robotTask = factory(RobotOrderJobTask::class)->create([
