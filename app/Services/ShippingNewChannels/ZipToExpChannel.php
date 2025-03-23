@@ -31,7 +31,16 @@ class ZipToExpChannel extends ShippingNewChannel
     public function applyConfig(array $attributes): void
     {
         // 自定义特殊配置
-
+        $attributes['weight_limit_unit'] = $this->getWeightLimitUnit();
+        $attributes['dimension_limit_unit'] = $this->getDimensionLimitUnit();
+        $attributes['busy_season_time_slot'] = $this->getBusySeasonTimeSlot();
+        $attributes['busy_season_price'] = $this->getBusySeasonPrice();
+        $attributes['residential_extra_time'] = $this->getResidentialExtraTime();
+        $attributes['residential_extra_price'] = 0;
+        $attributes['volume_equation'] = $this->getVolumeEquation();
+        $attributes['volume_limit'] = $this->getVolumeLimit();
+        $attributes['label_watermark_params'] = $this->getLabelWatermarkParams();
+        $attributes['tracking_url'] = $this->tracking_url;
         // 将配置应用到渠道
         $this->attributes = $attributes;
     }
@@ -254,97 +263,6 @@ class ZipToExpChannel extends ShippingNewChannel
         return [
             'start_at' => '2022-10-31',
             'end_at'   => '2023-01-15', // 截止日期是计算到了当天最后一毫秒
-        ];
-    }
-
-//    /**
-//     *  获取体积参数
-//     *  默认 获取文件数据，子类可根据具体渠道需求重写
-//     * vol_weight_parameter
-//     */
-//    public function getVolWeightParameter(): int
-//    {
-//        return 6000;
-//    }
-
-    /**
-     * @return bool
-     * 是否使用偏远分区
-     * 默认 否，子类可根据具体渠道需求重写
-     */
-    public function isUseRemoteZone(): bool
-    {
-        return true;
-    }
-
-    /**
-     * 获取偏远地区附加费表
-     * remote_extra_table
-     */
-    public function getRemoteExtraTable(): string
-    {
-        return 'osm_zone';
-    }
-
-    /**
-     * @return bool
-     * 是否使用仓库分区
-     * 默认 否，子类可根据具体渠道需求重写
-     */
-    public function isUseWarehouseZone(): bool
-    {
-        return true;
-    }
-
-    /**
-     * @return string
-     * 渠道重量限制
-     * weight_limit
-     */
-    public function getWeightLimit(): string
-    {
-        return '0-450)';
-    }
-
-    /**
-     * @return string
-     * 渠道第一边限制
-     * longest_side
-     */
-    public function getLongestSide(): string
-    {
-        return '0-54)';
-    }
-
-    /**
-     * @return string
-     * 渠道第二边限制
-     * second_long_side
-     */
-    public function getSecondLongSide(): string
-    {
-        return '0-42)';
-    }
-
-    /**
-     * @return string
-     * 渠道第三边限制
-     * third_long_side
-     */
-    public function getThirdLongSide(): string
-    {
-        return '0-35)';
-    }
-
-    /**
-     * @return array
-     * 获取偏远附加费
-     * remote_extra_price
-     */
-    public function getRemoteExtraPriceValue(): array
-    {
-        return [
-            'default' => 1.25,
         ];
     }
 

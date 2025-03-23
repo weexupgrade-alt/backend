@@ -12,7 +12,14 @@ class PostCadChannel extends ShippingNewChannel
     public function applyConfig(array $attributes): void
     {
         // 自定义特殊配置
-
+        $attributes['weight_limit_unit'] = $this->getWeightLimitUnit();
+        $attributes['dimension_limit_unit'] = $this->getDimensionLimitUnit();
+        $attributes['busy_season_time_slot'] = $this->getBusySeasonTimeSlot();
+        $attributes['busy_season_price'] = $this->getBusySeasonPrice();
+        $attributes['residential_extra_time'] = $this->getResidentialExtraTime();
+        $attributes['residential_extra_price'] = '0';
+        $attributes['domestic_channel'] = $this->isDomesticChannel();
+        $attributes['label_watermark_params'] = $this->getLabelWatermarkParams();
         // 将配置应用到渠道
         $this->attributes = $attributes;
     }
@@ -24,20 +31,6 @@ class PostCadChannel extends ShippingNewChannel
     protected string $zone_table = 'post_cad_ground';
     protected string $price_table = 'post_cad_ground';
 
-    /**
-     * @return array
-     * API 参数
-     */
-    public function getApiParams(): array
-    {
-        return [
-            'Service' => [
-                'Code' => '03',
-                'ReturnLabelType' => 'RETURN_ORDER',
-            ],
-            'sigconPrice' => 3.5,
-        ];
-    }
     /**
      * 获取附加费，渠道配置文件中的 extra_price_func 方法，迁移到此处执行
      * @param ShippingOrderInterface $order
@@ -150,92 +143,6 @@ class PostCadChannel extends ShippingNewChannel
             'start_at' => '2022-10-31',
             'end_at'   => '2023-01-15', // 截止日期是计算到了当天最后一毫秒
         ];
-    }
-
-    /**
-     * @return bool
-     * 是否使用仓库分区
-     */
-    public function isUseWarehouseZone(): bool
-    {
-        return true;
-    }
-
-    /**
-     * 是否支持出库
-     * 默认 否，子类可根据具体渠道需求重写
-     */
-    public function isOutboundChannel(): bool
-    {
-        return true;
-    }
-
-    /**
-     * 是否支持退件
-     * 默认 否，子类可根据具体渠道需求重写
-     */
-    public function isReturnChannel(): bool
-    {
-        return true;
-    }
-
-    /**
-     * @return string
-     * 获取渠道的尺寸方程
-     * 长+2(宽+高)
-     */
-    public function getDimensionEquation(): string
-    {
-        return 'L+2(W+H)';
-    }
-
-    /**
-     * 获取偏远地区附加费表
-     * remote_extra_table
-     * 默认 不支持null，子类可根据具体渠道需求重写
-     */
-    public function getRemoteExtraTable(): string
-    {
-        return 'ups_zone';
-    }
-
-    /**
-     * 获取体积参数
-     * 默认 获取文件数据，子类可根据具体渠道需求重写
-     */
-    public function getVolWeightParameter(): int
-    {
-        return 5000;
-    }
-
-    /**
-     * @return string
-     * 渠道长度限制
-     * length_limit
-     */
-    public function getLengthLimit(): string
-    {
-        return '<200';
-    }
-
-    /**
-     * 获取渠道的尺寸限制
-     * @return string
-     * dimension_limit
-     */
-    public function getDimensionLimit(): string
-    {
-        return '<300';
-    }
-
-    /**
-     * @return string
-     * 渠道重量限制
-     * weight_limit
-     */
-    public function getWeightLimit(): string
-    {
-        return '0-30000)';
     }
 
     /**

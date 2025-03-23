@@ -12,7 +12,16 @@ class UpsCadGrdChannel extends ShippingNewChannel
     public function applyConfig(array $attributes): void
     {
         // 自定义特殊配置
-
+        $attributes['weight_limit_unit'] = $this->getWeightLimitUnit();
+        $attributes['dimension_limit_unit'] = $this->getDimensionLimitUnit();
+        $attributes['busy_season_time_slot'] = $this->getBusySeasonTimeSlot();
+        $attributes['busy_season_price'] = $this->getBusySeasonPrice();
+        $attributes['residential_extra_time'] = $this->getResidentialExtraTime();
+        $attributes['residential_extra_price'] = $this->getResidentialExtraPrice();
+        $attributes['remote_zone_table'] = $this->getremoteZoneTable();
+        $attributes['remote_filter_method'] = $this->getremoteFilterMethod();
+        $attributes['label_watermark_params'] = $this->getLabelWatermarkParams();
+        $attributes['label_image_params'] = $this->getLabelImageParams();
         // 将配置应用到渠道
         $this->attributes = $attributes;
     }
@@ -23,21 +32,6 @@ class UpsCadGrdChannel extends ShippingNewChannel
     protected string $api = 'ups_cad';
     protected string $price_table = 'ups_cad_ground';
     protected string $zone_table = 'ups_cad_ground';
-
-    /**
-     * @return array
-     * API 参数
-     */
-    public function getApiParams(): array
-    {
-        return [
-            'Service' => [
-                'Code' => '11',
-                'ReturnLabelType' => 'RETURN_ORDER',
-            ],
-            'sigconPrice' => 5,
-        ];
-    }
 
     /**
      * @return array
@@ -167,44 +161,6 @@ class UpsCadGrdChannel extends ShippingNewChannel
     }
 
     /**
-     * @return bool
-     * 是否使用仓库分区
-     */
-    public function isUseWarehouseZone(): bool
-    {
-        return true;
-    }
-
-    /**
-     * @return bool
-     * 是否使用偏远分区
-     */
-    public function isUseRemoteZone(): bool
-    {
-        return true;
-    }
-
-    /**
-     * @param $customPostalCode
-     * @return bool
-     * 是否是偏远区
-     */
-    public function isRemoteZone($customPostalCode): bool
-    {
-        $codeList = config('shipping.remote_area_zone');
-        $remoteKey = $this->getRemoteZoneTable();
-
-        if (
-            in_array(substr($customPostalCode, 0, 5), $codeList[$remoteKey])
-            || in_array(substr($customPostalCode, 0, 3), $codeList[$remoteKey])
-        ) {
-            return true;
-        }
-
-        return false;
-    }
-
-    /**
      * @return string
      * 获取偏远区表名
      */
@@ -219,97 +175,6 @@ class UpsCadGrdChannel extends ShippingNewChannel
     public function getRemoteFilterMethod(): string
     {
         return 'interval';
-    }
-
-    /**
-     * 是否支持出库
-     * 默认 否，子类可根据具体渠道需求重写
-     */
-    public function isOutboundChannel(): bool
-    {
-        return true;
-    }
-
-    /**
-     * 是否支持退件
-     * 默认 否，子类可根据具体渠道需求重写
-     */
-    public function isReturnChannel(): bool
-    {
-        return true;
-    }
-
-    /**
-     * 获取渠道的尺寸方程
-     */
-    public function getDimensionEquation(): string
-    {
-        return 'L+2(W+H)';
-    }
-
-    /**
-     * 获取偏远地区附加费表
-     * remote_extra_table
-     * 默认 不支持null，子类可根据具体渠道需求重写
-     */
-    public function getRemoteExtraTable(): string
-    {
-        return 'ups_cad_zone';
-    }
-
-    /**
-     * 获取体积参数
-     * 默认 获取文件数据，子类可根据具体渠道需求重写
-     * vol_weight_parameter
-     */
-    public function getVolWeightParameter(): int
-    {
-        return 5000;
-    }
-
-    /**
-     * @return string
-     * 渠道长度限制
-     * length_limit
-     */
-    public function getLengthLimit(): string
-    {
-        return '<274';
-    }
-
-    /**
-     * 获取渠道的尺寸限制
-     * @return string
-     * dimension_limit
-     */
-    public function getDimensionLimit(): string
-    {
-        return '<419';
-    }
-
-    /**
-     * @return string
-     * 渠道重量限制
-     * weight_limit
-     */
-    public function getWeightLimit(): string
-    {
-        return '0-67500)';
-    }
-
-    /**
-     * @return array
-     * 获取偏远附加费
-     * remote_extra_price
-     */
-    public function getRemoteExtraPriceValue(): array
-    {
-        return [
-            'zonea' => 4,
-            'zoneb' => 4,
-            'zonec' => 16,
-            'zoned' => 40,
-        ];
     }
 
     /**

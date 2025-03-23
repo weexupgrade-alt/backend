@@ -851,7 +851,7 @@ class Helper
      * 记录artisan命令日志
      * @throws Exception
      */
-    public static function artisanCommandLog(string $command, string $startTime)
+    public static function artisanCommandLog(string $command, string $startTime = null)
     {
         $threshold = 500;
         try {
