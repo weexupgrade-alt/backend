@@ -88,7 +88,7 @@ class OrderCancelController extends TemuController
         $userId = auth()->id();
 
         if (!$temuQueryBatchOrder && !$temuQueryBulkBatchOrder) {
-            throw new LogicException('Cancellation failed, batch order number does not exist', self::CANCEL_FAIL);
+            throw new LogicException('Order cancel failed. Please double check your order number or status.', self::CANCEL_FAIL);
         }
 
         if ($temuQueryBatchOrder) {
@@ -99,7 +99,7 @@ class OrderCancelController extends TemuController
                 ->canDeleted()->whereIn('id', $outboundOrderIds)->get();
             // 检查是否可以全部删除
             if ($orders->count() != count($outboundOrderIds)) {
-                throw new LogicException('Cancellation failed, some order statuses do not allow cancellation', self::CANCEL_FAIL);
+                throw new LogicException('Order cancel failed. Please double check your order number or status.', self::CANCEL_FAIL);
             }
             $temuQueryBatchOrder->setDeleteReason(TemuQueryBatchOrderList::DELETE_REASON_TEMU_OPERATION);
             $temuQueryBatchOrder->runEvent('cancel');
@@ -113,7 +113,7 @@ class OrderCancelController extends TemuController
             });
             // 检查是否可以全部删除
             if ($canDeleteCount != count($outboundOrderIds)) {
-                throw new LogicException('Cancellation failed, some bulk order statuses do not allow cancellation', self::CANCEL_FAIL);
+                throw new LogicException('Order cancel failed. Please double check your order number or status.', self::CANCEL_FAIL);
             }
             $temuQueryBulkBatchOrder->setDeleteReason(TemuQueryBulkBatchOrderList::DELETE_REASON_TEMU_OPERATION);
             $temuQueryBulkBatchOrder->runEvent('cancel');

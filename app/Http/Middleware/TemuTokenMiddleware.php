@@ -25,11 +25,11 @@ class TemuTokenMiddleware
         'temu.logistics.product.list.batch.get'         // 批量查询某个仓库支持的物流产品
     ];
 
-    private const MIDDLEWARE_NOT_FOUND_TOKEN = ['code' => '100040', 'msg' => 'Not Found Token'];
-    private const MIDDLEWARE_UNAUTHORIZED_TEMU_USER = ['code' => '100041', 'msg' => 'UNAUTHORIZED TEMU USER'];
-    private const MIDDLEWARE_WRONG_CUSTOM_CODE = ['code' => '100042', 'msg' => 'WRONG CUSTOM CODE'];
-    private const MIDDLEWARE_AUTH_FAILED = ['code' => '100043', 'msg' => 'AUTH FAILED'];
-    private const MIDDLEWARE_UNAUTHORIZED_USER = ['code' => '100045', 'msg' => 'Unauthorized User'];
+    private const MIDDLEWARE_NOT_FOUND_TOKEN = ['code' => '100040', 'msg' => 'Authorization failed. Please check your credentials.'];
+    private const MIDDLEWARE_UNAUTHORIZED_TEMU_USER = ['code' => '100041', 'msg' => 'Authorization failed. Please check your credentials.'];
+    private const MIDDLEWARE_WRONG_CUSTOM_CODE = ['code' => '100042', 'msg' => 'Authorization failed. Please check your credentials.'];
+    private const MIDDLEWARE_AUTH_FAILED = ['code' => '100043', 'msg' => 'Authorization failed. Please check your credentials.'];
+    private const MIDDLEWARE_UNAUTHORIZED_USER = ['code' => '100045', 'msg' => 'Authorization failed. Please check your credentials.'];
 
 
     /**
