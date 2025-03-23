@@ -479,7 +479,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
      */
     public function getItemCount()
     {
-        return $this->items->sum('count');
+        return $this->hasManyItems->sum('count');
     }
 
     /**
@@ -1497,6 +1497,10 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public function requestRefund()
     {
         if (is_null($this->tracking_no)) {
+            return false;
+        }
+
+        if (!$this->getShippingChannel()){
             return false;
         }
 
