@@ -942,15 +942,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         \DB::transaction(function () {
             $this->refresh(); // 获得最新状态
-            // 保存价格表，提高处理速度
-            $this->savePriceTable();
-            if (!isset($this->priceTable['sum'])) {
-                throw new LogicException('订单无法计算价格');
-            }
-
-            if (!isset($this->priceTable['items']) or count($this->priceTable['items']) <= 0) {
-                throw new LogicException('费用信息不能为空');
-            }
 
             if ($this->state == static::STATE_FINISHED) {
                 throw new LogicException('订单已完成，无法重复扣费');

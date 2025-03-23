@@ -871,16 +871,6 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
     {
         $this->refresh();
 
-        $priceTable = $this->priceTable;
-
-        if (!isset($priceTable['sum'])) {
-            throw new LogicException(__("exceptions.invalid-order-price"));
-        }
-
-        if (!isset($priceTable['items']) || count($priceTable['items']) <= 0) {
-            throw new LogicException('费用信息不能为空');
-        }
-
         if ($this->state == static::STATE_CHARGING) {
             throw new LogicException('订单扣费中，无法重复扣费');
         }
@@ -891,11 +881,18 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         if (!$this->canRunEvent('run_charge')) {
             throw new LogicException('订单不是已分拣或未扣费状态, 无法扣费..');
         }
-
         // 扣费中状态
         $this->runEvent('run_charge');
+
+        $queue = 'charge';
+        $firstCommodityId = null;
+        if (count($this->items) > 0) {
+            $firstCommodityId = $this->items->first()->commodity_id;
+            $queue = 'charge-' . $firstCommodityId % 2;
+        }
         // 分发到待扣费队列
-        Jobs\ChargeJob::dispatch($this, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('charge')->afterCommit();
+        Jobs\ChargeJob::dispatch($this, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue($queue)->afterCommit();
+        Helper::WriteLog('charging_queue', '[ShippingOrder->charge] dispatch OrderId=' . $this->orderId . ' firstCommodityId=' . $firstCommodityId . ' queue=' . $queue);
     }
 
     // IChargeable implements
