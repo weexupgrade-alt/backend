@@ -39,7 +39,7 @@ class DispatchOrdersLogic
                 'user_id'              => $shopInfo->user_id,
                 'warehouse_id'         => TikTokTools::getWarehouse($order->warehouse_code)->id,
                 'ref_no'               => 'tiktok一件代发-普通单-出库单-' . $order->tk_order_id,
-                'shipping_channel_key' => '',                   # 分包之后计算获取
+                'shipping_channel_key' => '',                                                       # 分包之后计算获取
                 'is_sigcon'            => false,
                 'remark'               => 'tiktok一件代发-普通单-出库单-' . $order->tk_order_id,
                 'items'                => [],
@@ -54,8 +54,8 @@ class DispatchOrdersLogic
                 'street1'      => $consignee['address_line1'],
                 'street2'      => $consignee['address_line2'] ?? '',
                 'street3'      => $consignee['address_line3'] ?? '',
-                'state'        => isset($consignee['district_info'][1]['address_name']) ? $consignee['district_info'][1]['address_name'] : '',
-                'city'         => isset($consignee['district_info'][3]['address_name']) ? $consignee['district_info'][3]['address_name'] : '',
+                'state'        => $consignee['district_info'][1]['address_name'] ?? '',
+                'city'         => $consignee['district_info'][3]['address_name'] ?? '',
                 'postal_code'  => $consignee['postal_code'],
                 'email'        => $consignee['email'] ?? '',
             ];
@@ -111,7 +111,7 @@ class DispatchOrdersLogic
             DB::commit();
 
             // 分发订单确认队列
-            OrderConfirmStatus::dispatch($shopInfo, collect([$order]), $outboundOrder)->onQueue('tiktok:order_confirm_status')->afterCommit();
+            OrderConfirmStatus::dispatch($shopInfo, collect([$order]), $outboundOrder)->onQueue('tiktok:order-confirm-status')->afterCommit();
         } catch (Throwable $e) {
             DB::rollBack();
             $order->update(['state' => TkOriginalOrder::STATE_EXCEPTION, 'abnormal_reason' => $e->getMessage()]);

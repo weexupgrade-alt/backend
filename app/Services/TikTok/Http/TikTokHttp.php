@@ -39,9 +39,9 @@ trait TikTokHttp
                 ->contentType($contentType);
 
             if ($contentType === 'application/json') {
-                $response = $client->$method($tkHost, $postData);       # 这里不走中转
+                $response = $client->$method($host, $postData);
             } else {
-                $response = $client->$method($tkHost);                  # 这里不走中转
+                $response = $client->$method($host);
             }
 
             $res = $response->json();
@@ -147,7 +147,6 @@ trait TikTokHttp
      */
     public static function packageFulfillmentInformationFeedback(string $requestType, ThirdPartyShopInfo $shopInfo, array $formData, array $append, string $logLevel): array
     {
-
         $host = config("tiktok.common_url.{$requestType}.host");
         $uri = config("tiktok.common_url.{$requestType}.uri");
         $method = config("tiktok.common_url.{$requestType}.method");
@@ -350,6 +349,7 @@ trait TikTokHttp
             'host'              => $message['host'],
             'origin_host'       => $message['origin_host'],
         ]);
+        // TODO: 保存成功日志到数据库
     }
 
 
@@ -369,5 +369,6 @@ trait TikTokHttp
             'host'              => $message['host'],
             'origin_host'       => $message['origin_host'],
         ]);
+        // TODO: 保存失败日志到数据库
     }
 }

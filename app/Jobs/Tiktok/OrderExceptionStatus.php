@@ -126,7 +126,7 @@ class OrderExceptionStatus implements ShouldQueue
                 'from_state'           => $this->fromState,
                 'to_state'             => $this->toState,
                 'tag'                  => $this->tag,
-                'tk_original_order_id' => $tkOriginalOrders->pluck('id')->toArray(),
+                'tk_original_order_id' => $this->outboundOrder->tkOriginalOrder->pluck('id')->toArray(),
                 'msg'                  => '小包单-系统回滚出库单到草稿状态(如库存核算失败)',
                 'error'                => $exception->getMessage(),
                 'trace'                => $exception->getTraceAsString(),

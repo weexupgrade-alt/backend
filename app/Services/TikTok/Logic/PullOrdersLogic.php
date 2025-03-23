@@ -32,13 +32,13 @@ class PullOrdersLogic
         $shopInfo = $config->thirdPartyShopInfo;
         // 检查并且根据情况刷新token
         $checkToken = ShopTokenLogic::checkAndRefreshToken($shopInfo);
-        
+
         if (!$checkToken['success']) {
             // 不更新店铺拉取订单时间批次
             throw new TiktokException(TiktokException::TOKEN_EXPIRED['msg'] . ':' . $checkToken['msg'], TiktokException::TOKEN_EXPIRED['code']);
         }
         $pullResult = self::getOrders($shopInfo, $pullTime);
-        
+
         if (!$pullResult['success']) {
             // 不更新店铺拉取订单时间批次
             throw new TiktokException(TiktokException::PULL_FAIL['msg'] . ':' . $pullResult['msg'], TiktokException::PULL_FAIL['code']);
@@ -107,7 +107,7 @@ class PullOrdersLogic
         static $orders = [];
         // 拉取订单
         $queryData = [
-            'page_size'   => config('tiktok.common_url.get-order-list.page_size')
+            'page_size' => config('tiktok.common_url.get-order-list.page_size')
         ];
 
         if ($nextPageToken) {
@@ -115,8 +115,7 @@ class PullOrdersLogic
         }
 
         $postData = [
-            // 'create_time_ge' => $pullTime['pull_time_start'],
-            'create_time_ge' => 0,                              // TODO 暂时固定为0
+            'create_time_ge' => $pullTime['pull_time_start'],
             'create_time_lt' => $pullTime['pull_time_end'],
             // 'is_buyer_request_cancel' => true                // TODO 这个参数是干啥的过滤掉的是啥样的订单  Whether the buyer has initiated an order cancellation request.
         ];
@@ -162,7 +161,7 @@ class PullOrdersLogic
 
         $ids = $orders->pluck('tk_order_id')->implode(',');
         $queryData = [
-            'ids'         => $ids
+            'ids' => $ids
         ];
 
         $append = [

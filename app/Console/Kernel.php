@@ -435,6 +435,10 @@ class Kernel extends ConsoleKernel
         $schedule->command(RoughStatistics::class)->dailyAt('11:00')->runInBackground();
 
         $schedule->command(SequenceSyncCheckCommand::class)->hourly();
+        // tiktok 拉取订单 每个小时执行一次 如果任务还在执行则不执行 24小时内互斥
+        $schedule->command(PullOrders::class)->hourly()->runInBackground()->onOneServer()->withoutOverlapping();
+        // tiktok 分发订单 每个小时执行一次 如果任务还在执行则不执行 24小时内互斥
+        $schedule->command(DispatchOrders::class)->hourly()->runInBackground()->onOneServer()->withoutOverlapping();
     }
 
     /**

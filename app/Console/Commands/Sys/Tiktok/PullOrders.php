@@ -27,7 +27,7 @@ class PullOrders extends Command
      * @var string
      */
     protected $description = '定时拉取tiktok订单';     // 每个小时扫一下用户配置的时间，拉取订单
-    private int $wholeHourTime;                 // 当前脚本执行整点时间
+    private int $wholeHourTime;                     // 当前脚本执行整点时间
 
     /**
      * Create a new command instance.

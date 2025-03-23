@@ -18,9 +18,17 @@ return [
         'b_app_key'              => 'd0e5b517c183f4cae65c0fdcebd5ad55',
         'b_app_secret'           => '710c57d85743ff191a931a4d50ac8700',
         'b_provider_id'          => "7470772149211072274",
-        'environment_value_enum' => ['local', 'develop']
+        'environment_value_enum' => ['local', 'develop', 'grey']
     ],
     'common_url'                       => [
+        'search-products' => [
+            'host'         => 'https://open-api.tiktokglobalshop.com',
+            'uri'          => '/product/202502/products/search',
+            'method'       => 'POST',
+            'content_type' => 'application/json',
+            'page_size'    => 100,
+            'status' => 'ACTIVATE',  //ALL, DRAFT, PENDING, FAILED, ACTIVATE, SELLER_DEACTIVATED, PLATFORM_DEACTIVATED, FREEZE, DELETED
+        ],
         'get-token'                                => [
             // ?app_key={appKey}&app_secret={ppSecret}&auth_code={shopCode}&grant_type=authorized_code
             'host'         => 'https://auth.tiktok-shops.com',

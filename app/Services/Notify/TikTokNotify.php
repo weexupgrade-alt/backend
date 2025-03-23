@@ -18,6 +18,7 @@ class TikTokNotify extends NotifyServer
     protected static string $confirmOrderFail = '【TikTok-一件代发订单确认失败】';
     protected static string $markPackageAsShippedFail = '【TikTok-标记包裹为已发货失败】';
     protected static string $packageFulfillmentInformationFeedbackFail = '【TikTok-包裹履约信息反馈失败】';
+    protected static string $searchProductsFail = '【TikTok-搜索商品失败】';
     protected static string $orderExceptionNotify = '【TikTok-订单异常通知】';
     protected static string $commonErrorNotify = '【TikTok-店铺通用错误通知】';
 

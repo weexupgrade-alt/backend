@@ -13,5 +13,5 @@ class TiktokException extends \Exception
     public const MORE_THAN_ONE_WAREHOUSE = ['code' => 200007, 'msg' => '三方被合单的订单的仓库数量大于1'];
     public const UN_SUPPORT_LOGISTICS_PRODUCT = ['code' => 200008, 'msg' => '三方单不支持的物流渠道'];
     public const UN_CAN_USED_LOGISTICS_PRODUCT_CODE = ['code' => 200009, 'msg' => '一件代发没有可用的物流渠道'];
-
+    public const SEARCH_PRODUCTS_FAIL = ['code' => 200010, 'msg' => 'SEARCH_PRODUCTS_FAIL'];
 }
