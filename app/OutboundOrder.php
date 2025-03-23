@@ -17,6 +17,8 @@ use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
 use App\Models\Temu\TemuQueryBatchOrderList;
 use App\Models\Temu\TemuQueryBulkBatchOrderList;
+use App\Models\Tiktok\TkOrderOutboundOrderMap;
+use App\Models\Tiktok\TkOriginalOrder;
 use App\Models\WarehouseStorageTask;
 use App\Observers\UserDisableObserver;
 use App\Observers\ValidationTrackingObserver;
@@ -32,6 +34,7 @@ use Carbon\Carbon;
 use DNS1D;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Collection;
@@ -507,6 +510,13 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return $this->hasOne(TemuQueryBulkBatchOrderList::class, 'bulk_outbound_order_id');
     }
 
+    public function tkOriginalOrder(): belongsToMany
+    {
+        return $this->belongsToMany(TkOriginalOrder::class, 'tk_order_outbound_order_maps', 'outbound_order_id', 'tk_original_order_id')
+            ->using(TkOrderOutboundOrderMap::class)
+            ->withTimestamps()
+            ->withPivot(TkOrderOutboundOrderMap::$withPivot);
+    }
 
     /**
      * 判断是否是 temu 订单

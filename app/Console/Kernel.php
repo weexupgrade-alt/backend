@@ -106,6 +106,8 @@ use App\Console\Commands\Sys\Warehouse3\CheckWarehouseStorageCommodity;
 use App\Console\Commands\Sys\Warehouse3\CheckWarehouseStorageOccupyRelease;
 use App\Console\Commands\Sys\Warehouse3\CheckWarehouseStorageRack;
 use App\Console\Commands\Sys\SequenceSyncCheckCommand;
+use App\Console\Commands\Sys\Tiktok\DispatchOrders;
+use App\Console\Commands\Sys\Tiktok\PullOrders;
 use App\Services\Charge\Schedule\ScheduleServer;
 use Carbon\Carbon;
 use Illuminate\Console\Scheduling\Schedule;
@@ -322,6 +324,9 @@ class Kernel extends ConsoleKernel
         InboundOrderStockTakeCommand::class,
         // 头程手动上架脚本
         InboundOrderPutAwayCommand::class,
+        // TikTok相关
+        PullOrders::class,
+        DispatchOrders::class,
     ];
 
     /**
