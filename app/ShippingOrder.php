@@ -988,9 +988,15 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         return $shippingChannel ? $shippingChannel->getAttribute('fule_rate') : 0;
     }
 
+    /**
+     * @return bool
+     * @throws LogicException
+     * @deprecated 没有哪个渠道配置了： label_watermark_params.barCode 属性
+     */
     public function needBarCodeOnLabel()
     {
-        return isset($this->getShippingChannel()->getAttribute('label_watermark_params')['barCode']);
+        \App\Helper::deprecatedLog('needBarCodeOnLabel');
+        return $this->getShippingChannel() && isset($this->getShippingChannel()->getAttribute('label_watermark_params')['barCode']);
     }
 
     public function hasPriceBeforeLabel()
