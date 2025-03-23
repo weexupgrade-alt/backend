@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Route;
  */
 class SwitchGetReadDatabaseMiddleware
 {
+    /*
     private array $controllers = [
         //client产品管理
         \App\Http\Controllers\Home\CommoditiesController::class,
@@ -70,6 +71,7 @@ class SwitchGetReadDatabaseMiddleware
         \App\Http\Controllers\Home\CommodityDiscardController::class,
         \App\Http\Controllers\Home\InventoryLogsController::class,
     ];
+    */
 
     /**
      * Handle an incoming request.
@@ -120,8 +122,9 @@ class SwitchGetReadDatabaseMiddleware
             $isSwitchSlaveRead = true;
         }
 
-        if ($method === 'GET' && in_array($controller, $this->controllers) && $isSwitchSlaveRead) {
-            //切换当前数据库为主从读写分享
+        //in_array($controller, $this->controllers)
+        if ($method === 'GET' && $isSwitchSlaveRead) {
+            //切换当前数据库为主从读写分离
             Helper::switchReadDatabase(true);
         }
     }

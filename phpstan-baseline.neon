@@ -116,11 +116,6 @@ parameters:
 			path: app/Console/Commands/Manuals/CommodityTransferCommand.php
 
 		-
-			message: "#^Empty array passed to foreach\\.$#"
-			count: 2
-			path: app/Console/Commands/Manuals/Empty/EmptyCommodityStorage.php
-
-		-
 			message: "#^Ternary operator condition is always false\\.$#"
 			count: 1
 			path: app/Console/Commands/Manuals/Empty/EmptyCommodityStorage.php
@@ -1377,11 +1372,6 @@ parameters:
 
 		-
 			message: "#^Call to an undefined method object\\:\\:save\\(\\)\\.$#"
-			count: 1
-			path: app/Services/Inventory/WarehouseManager.php
-
-		-
-			message: "#^Negated boolean expression is always false\\.$#"
 			count: 1
 			path: app/Services/Inventory/WarehouseManager.php
 

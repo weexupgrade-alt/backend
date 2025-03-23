@@ -20,6 +20,7 @@ use App\WarehouseStorage;
 use App\WarehouseStorageHistory;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Redis;
 
 class WarehouseManager
@@ -302,14 +303,27 @@ class WarehouseManager
         Helper::writeLog('backlog', 'outbound: ' . $commodityId . ' '
             . $warehouseId . ' ' . $needCount . ' ' . $changeMethod . ' ' . $sourceId);
         // 找出下架方案
-        $backLogs = WarehouseStorageCommodityBacklog::where([
-            'commodity_id' => $commodityId,
-            'warehouse_id' => $warehouseId,
-            'source_id' => $sourceId,
-            'source' => $sourceType,
-            'status' => WarehouseStorageCommodityBacklog::STATUS_DRAFT,
-        ])->get();
-        Helper::writeLog('backlog', $backLogs);
+        $backLogs = WarehouseStorageCommodityBacklog::query()
+            ->with(['batch', 'batch.commodity', 'container'])
+            ->where([
+                'commodity_id' => $commodityId,
+                'warehouse_id' => $warehouseId,
+                'source_id' => $sourceId,
+                'source' => $sourceType,
+                'status' => WarehouseStorageCommodityBacklog::STATUS_DRAFT,
+            ])
+            ->get();
+        // 根据查询出来的batch（储位箱子物品表），去批量查询储位
+        // 这一步主要是为了 下架方案超大批量的情况下，减少查询次数
+        $storages = WarehouseStorage::query()
+            ->whereIn('container_id', $backLogs->pluck('container_id')->unique()->toArray())
+            ->where('warehouse_id', $warehouseId)
+            ->get()
+            ->groupBy('container_id');
+
+        Helper::writeLog('backlog', $backLogs->map(function ($b) {
+            return $b->getAttributes();
+        }));
         if ($backLogs->isEmpty()) {
             $message = "出库任务 {$sourceId}, {$sourceType} 未有下架方案";
             if ($sourceType == WarehouseStorageCommodityBacklog::SOURCE_ORDER) {
@@ -324,7 +338,7 @@ class WarehouseManager
 
         $sortingCount = $commodity->sortingCountByWarehouse($warehouseId);
 
-        \DB::transaction(function () use ($meta, $needCount, $sortingCount, $warehouseId, $commodity, $backLogs, $changeMethod, $remark) {
+        \DB::transaction(function () use ($meta, $needCount, $sortingCount, $warehouseId, $commodity, $backLogs, $changeMethod, $remark, $storages) {
 
             $commodityWarehouse = $commodity->commodityWarehouse($warehouseId, true);
             $beforeQuantity = $commodityWarehouse->total_mounted_count;
@@ -341,6 +355,9 @@ class WarehouseManager
                 MessageHelper::createLowerThanStorageMessage($commodity->user_id, $commodity->SKU, $commodity->lower_than, $warehouseId);
             }
 
+            // 根据下架方案拿取本次下架总共需要扣减的数量
+            $backLogsSumCount = $backLogs->sum('count');
+
             foreach ($backLogs as $backLog) {
                 // 修改下架方案状态
                 $backLog->status = WarehouseStorageCommodityBacklog::STATUS_CONFIRM;
@@ -353,12 +370,20 @@ class WarehouseManager
                 Helper::writeLog('backlog', 'current batch: ');
                 Helper::writeLog('backlog', $batch);
                 $batch->mounted_count -= $backLog->count;
+                // 释放储位箱子物品表
+                if ($batch->mounted_count <= 0) {
+                    $batch->released_at = Carbon::now();
+                }
+
                 $batch->save();
-                // 释放储位的同时，释放储位箱子
-                $batch->tryRelease();
                 //注意箱子在container->tryRelease()同时会释放掉箱子。所以此处不需要提前释放
                 //因为流通区储位释放时如果是存在密集区储位则不会释放流通区的
                 //$batch->box->tryRelease();
+
+                // 将之前查询出来的储位信息，重新赋值给 箱子物品表
+                $batch->container = $storages[$batch->container_id]
+                    ->where('storage_area', $batch->storage_area)
+                    ->first() ?? null;
                 if (!$batch->container) {
                     throw new InventoryException('找不到储位' . $batch->container_id);
                 }
@@ -378,11 +403,10 @@ class WarehouseManager
                 $log->setMeta($meta);
                 $log->saveLog();
 
-                // 更新 total_mounted_count
-                $batch->commodity->deduceWarehouseMountedCount($backLog->count, $warehouseId);
-
                 $beforeQuantity -= $backLog->count;
             }
+            // 批量更新 total_mounted_count
+            $commodity->deduceWarehouseMountedCount($backLogsSumCount, $warehouseId);
         });
 
         return true;

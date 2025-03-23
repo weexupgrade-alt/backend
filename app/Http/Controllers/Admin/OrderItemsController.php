@@ -8,6 +8,7 @@ use App\Helper;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\OrderItem\PutAwayShelvesRequest;
 use App\Http\Requests\Admin\OrderItem\ShowRequest;
+use App\Http\Requests\Admin\OrderItem\UpdateRequest;
 use App\InventoryLog;
 use App\OrderItem;
 use App\OutboundOrder;
@@ -248,7 +249,7 @@ class OrderItemsController extends Controller
     }
 
 
-    public function update($id, Request $request)
+    public function update($id, UpdateRequest $request)
     {
         $meta = $request->json('meta');
         /** @var OrderItem $item */
