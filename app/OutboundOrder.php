@@ -1142,13 +1142,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             return null;
         }
 
-        $labelImage = $imageUrl;
-
-        if ($this->needBarCodeOnLabel()) {
-            $labelImage = $this->addBarCodeToImage($labelImage);
-        }
-
-        return $labelImage;
+        return $imageUrl;
     }
 
     public function getCn22FormUrlAttribute()
