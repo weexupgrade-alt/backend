@@ -328,12 +328,39 @@ class BulkOutboundOrdersController extends ApiController
     }
 
 
-        /**
+    /**
      * 由于现在大宗订单去掉了 delivery 这一层
      * 但是对外接口，响应又需要保持一致， 所以这里做一层中转
      */
     public function reverseDelivery(BulkOutboundOrder $order)
     {
+        $items = $order->items->map(function ($item) use ($order) {
+            $item->delivery_id = $order->id;
+            /** @phpstan-ignore-line */
+            $item->load('commodity');
+            return $item;
+        });
+        $box = [
+            'id' => $order->id,
+            'delivery_id' => $order->id,
+            'state' => null,
+            'meta' => null,
+            'packing_material_id' => $order->package_id,
+            'weight' => $order->weight,
+            'weight_unit' =>'g',
+            'type' => 'box',
+            'base_shipping_charge' => null,
+            'tracking_no' => $order->tracking_no,
+            'label_image_url' => $order->label_image_url,
+            'created_at' => $order->created_at,
+            'updated_at' => $order->updated_at,
+            'deleted_at' => $order->deleted_at,
+            'base_shipping_additional_charge' => null,
+            'package_type' => $order->package_type,
+            'dimension_info' => null,
+            'order_id' => $order->id,
+            'items' => $items
+        ];
         $deliveries = [
             [
                 'id' => $order->id,
@@ -347,19 +374,10 @@ class BulkOutboundOrdersController extends ApiController
                 'ship_from' => $order->ship_from,
                 'ship_to' => $order->shipTo,
                 'custom_channel' => $order->custom_channel == 1,
-                'boxes' => $order->boxes->map(function ($box) use ($order) {
-                    // 增加一个 delivery_id 字段
-                    $box->delivery_id = $order->id;
-                    return $box;
-                }),
-                'items' => $order->items->map(function ($item) use ($order) {
-                    $item->delivery_id = $order->id; /** @phpstan-ignore-line */
-                    $item->load('commodity');
-                    return $item;
-                }),
+                'boxes' => [$box],
+                'items' => $items,
             ]
         ];
-
         $order->deliveries = $deliveries;  /** @phpstan-ignore-line */
         return $order;
     }
