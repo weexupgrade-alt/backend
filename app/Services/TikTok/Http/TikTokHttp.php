@@ -135,6 +135,133 @@ trait TikTokHttp
         }
     }
 
+    /**
+     * @desc 发送请求
+     *
+     * @param  string              $requestType
+     * @param  array               $queryData
+     * @param  array               $append
+     * @param  string              $accessToken
+     *
+     * @return array
+     */
+    public static function sendRequestWithoutShopInfo(string $requestType, array $queryData, array $append, string $accessToken = ''): array
+    {
+        if (!in_array($requestType, ['get-token','get-shop'])) {
+            return ['success' => false, 'msg' => '请求类型不正确', 'data' => []];
+        }
+
+        if ($requestType != 'get-token' && empty($accessToken)) {
+            return ['success' => false, 'msg' => 'accessToken必传', 'data' => []];
+        }
+        $shopInfo = $append;
+
+        $host = config("tiktok.common_url.{$requestType}.host");
+        $uri = config("tiktok.common_url.{$requestType}.uri");
+        $contentType = config("tiktok.common_url.{$requestType}.content_type");
+        $method = config("tiktok.common_url.{$requestType}.method");
+
+        $queryData['app_key'] = config('tiktok.env') === 'prod' ? config('tiktok.prod.app_key') : config('tiktok.test.app_key');
+
+        if ($requestType != 'get-token') {
+            $queryData['timestamp'] = time();
+            $queryData['sign'] = TikTokTools::makeSign($uri, $contentType, $queryData, []);
+        }
+
+        $url = $host . $uri . '?' . http_build_query($queryData);
+        [$host, $tkHost] = TikTokHttp::getHost($url);
+
+        try {
+            $client = Http::timeout(4)
+                ->retry(3, 1000)
+                ->contentType($contentType);
+
+            if ($requestType != 'get-token') {
+                $client->withHeaders(['x-tts-access-token' => $accessToken]);
+            }
+
+            $response = $client->$method($host);
+
+            $res = $response->json();
+
+            $message = [
+                'request_type' => $requestType,
+                'request'      => [
+                    'query_data' => $queryData,
+                ],
+                'shop_info'    => $shopInfo,
+                'response'     => $res,
+                'method'       => $method,
+                'append'       => $append,
+                'request_id'   => TikTokTools::makeUniqueRequestId(),
+                'host'         => $host,
+                'origin_host'  => $tkHost
+            ];
+            if ($res['code'] !== 0) {
+                self::saveFailLog($message);
+
+                return ['success' => false, 'msg' => $res['message'], 'data' => $res['data']];
+            } else {
+                self::saveSuccessLog($message);
+
+                return ['success' => true, 'msg' => $res['message'], 'data' => $res['data']];
+            }
+        } catch (\Illuminate\Http\Client\ConnectionException $e) {
+            $message = [
+                'request_type' => $requestType,
+                'request'      => [
+                    'query_data' => $queryData,
+                ],
+                'shop_info'    => $shopInfo,
+                'response'     => ['error' => 'http链接错误: ' . $e->getMessage()],
+                'method'       => $method,
+                'append'       => $append,
+                'request_id'   => TikTokTools::makeUniqueRequestId(),
+                'host'         => $host,
+                'origin_host'  => $tkHost,
+            ];
+            self::saveFailLog($message);
+
+            return ['success' => false, 'msg' => $e->getMessage(), 'data' => []];
+        } catch (\Illuminate\Http\Client\RequestException $e) {
+            $message = [
+                'request_type' => $requestType,
+                'request'      => [
+                    'query_data' => $queryData,
+                ],
+                'response'     => [
+                    'status' => $e->response->status(),
+                    'body'   => $e->response->json()
+                ],
+                'shop_info'    => $shopInfo,
+                'method'       => $method,
+                'append'       => $append,
+                'request_id'   => TikTokTools::makeUniqueRequestId(),
+                'host'         => $host,
+                'origin_host'  => $tkHost,
+            ];
+            self::saveFailLog($message);
+
+            return ['success' => false, 'msg' => $e->getMessage(), 'data' => []];
+        } catch (\Exception $e) {
+            $message = [
+                'request_type' => $requestType,
+                'request'      => [
+                    'query_data' => $queryData,
+                ],
+                'shop_info'    => $shopInfo,
+                'response'     => ['error' => 'curl错误or代码异常: ' . $e->getMessage()],
+                'method'       => $method,
+                'append'       => $append,
+                'request_id'   => TikTokTools::makeUniqueRequestId(),
+                'host'         => $host,
+                'origin_host'  => $tkHost,
+            ];
+            self::saveFailLog($message);
+
+            return ['success' => false, 'msg' => $e->getMessage(), 'data' => []];
+        }
+    }
 
     /**
      * @desc   订单出库后推送订单出库信息请求
