@@ -2497,6 +2497,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         // 创建时跟踪号重复则弹框提醒
         $existsTracking = OutboundOrder::query()
             ->where('tracking_no', $tracking_no)
+            ->where('id', '!=', $this->id)
             ->where('created_at', '>', \now()->startOfDay()->addMonths(-6))
             ->exists();
 
