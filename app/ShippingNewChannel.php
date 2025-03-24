@@ -2118,9 +2118,9 @@ class ShippingNewChannel
      * 获取体积限制
      * 默认 null，子类可根据具体渠道需求重写
      */
-    public function getVolumeLimit(): string
+    public function getVolumeLimit()
     {
-        return '<55000';
+        return null;
     }
 
     /**
