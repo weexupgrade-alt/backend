@@ -4,6 +4,8 @@ namespace App\Services\TikTok\Http;
 
 use App\Helper;
 use App\Models\Tiktok\ThirdPartyShopInfo;
+use App\Models\Tiktok\TkRequestErrorLog;
+use App\Models\Tiktok\TkRequestSuccessLog;
 use App\Services\Notify\TikTokNotify;
 use App\Services\TikTok\Tools\TikTokTools;
 use Illuminate\Support\Facades\Http;
@@ -268,7 +270,7 @@ trait TikTokHttp
      *
      * @return array
      */
-    public static function getRequestConfig(ThirdPartyShopInfo $shopInfo, array $queryData, array $postData, string $requestType): array
+    private static function getRequestConfig(ThirdPartyShopInfo $shopInfo, array $queryData, array $postData, string $requestType): array
     {
         $host = config("tiktok.common_url.{$requestType}.host");
         $originUri = config("tiktok.common_url.{$requestType}.uri");
@@ -311,7 +313,7 @@ trait TikTokHttp
      *
      * @return array
      */
-    public static function getHost(string $url): array
+    private static function getHost(string $url): array
     {
         // 根据环境选择不同的url
         $env = config('tiktok.env');
@@ -338,7 +340,7 @@ trait TikTokHttp
      *
      * @param  array  $message
      */
-    public static function saveSuccessLog(array $message): void
+    private static function saveSuccessLog(array $message): void
     {
         Helper::writeLog('tiktok-request-success-log', [
             'request_type'      => $message['request_type'],
@@ -349,7 +351,18 @@ trait TikTokHttp
             'host'              => $message['host'],
             'origin_host'       => $message['origin_host'],
         ]);
-        // TODO: 保存成功日志到数据库
+        TKRequestSuccessLog::create([
+            'user_id'     => $message['shop_info']['user_id'],
+            'request_type' => $message['request_type'],
+            'shop_info'    => $message['shop_info'],
+            'request'      => $message['request'],
+            'response'     => $message['response'],
+            'method'       => $message['method'],
+            'append'       => $message['append'],
+            'request_id'   => $message['request_id'],
+            'host'         => $message['host'],
+            'origin_host'  => $message['origin_host'],
+        ]);
     }
 
 
@@ -358,7 +371,7 @@ trait TikTokHttp
      *
      * @param  array  $message
      */
-    public static function saveFailLog(array $message): void
+    private static function saveFailLog(array $message): void
     {
         Helper::writeLog('tiktok-request-fail-log', [
             'request_type'      => $message['request_type'],
@@ -369,6 +382,17 @@ trait TikTokHttp
             'host'              => $message['host'],
             'origin_host'       => $message['origin_host'],
         ]);
-        // TODO: 保存失败日志到数据库
+        TkRequestErrorLog::create([
+            'user_id'     => $message['shop_info']['user_id'],
+            'request_type' => $message['request_type'],
+            'shop_info'    => $message['shop_info'],
+            'request'      => $message['request'],
+            'response'     => $message['response'],
+            'method'       => $message['method'],
+            'append'       => $message['append'],
+            'request_id'   => $message['request_id'],
+            'host'         => $message['host'],
+            'origin_host'  => $message['origin_host'],
+        ]);
     }
 }
