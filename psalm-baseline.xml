@@ -26,13 +26,6 @@
       <code>$unionQuery</code>
     </InvalidArgument>
   </file>
-  <file src="app/BulkCommodityDiscard.php">
-    <UndefinedThisPropertyFetch occurrences="3">
-      <code>$this-&gt;id</code>
-      <code>$this-&gt;id</code>
-      <code>$this-&gt;id</code>
-    </UndefinedThisPropertyFetch>
-  </file>
   <file src="app/BulkOutboundOrder.php">
     <ImplicitToStringCast occurrences="2">
       <code>Carbon::now()</code>
