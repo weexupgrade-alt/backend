@@ -1,35 +1,37 @@
 <?php
 
-namespace App\Http\Requests\Admin\BulkOutboundOrders;
+namespace App\Http\Requests\Admin\OutboundOrdersController;
 
 use App\BulkOutboundOrder;
+use App\Exceptions\LogicException;
 use App\Rules\SnowflakeId;
 use Illuminate\Foundation\Http\FormRequest;
 
-class ShowRequest extends FormRequest
+class UpdateRequest extends FormRequest
 {
     public function rules(): array
     {
         return [
             'id' => [
-                'required',
+               'required',
                 'integer',
                 new SnowflakeId('id'),
                 'bail',
                 function ($attribute, $value, $fail) {
-                    if (!$order = BulkOutboundOrder::query()->withTrashed()->find($value)) {
-                        return $fail('对应订单不存在');
+                    $order = BulkOutboundOrder::query()->find($value);
+                    if (!$order) {
+                        throw new LogicException("Order not found.");
                     }
                     $this->offsetSet('order', $order);
-                }
-            ]
+                },
+            ],
         ];
     }
 
-    protected function prepareForValidation(): void
+    protected function prepareForValidation()
     {
         $this->merge([
-            'id' => $this->route('bulk_outbound_order')
+            'id' => $this->route('outbound_order'),
         ]);
     }
 }

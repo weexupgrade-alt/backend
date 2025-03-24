@@ -88,6 +88,7 @@ class OutboundOrderTransferReader extends ExcelReader implements WithColumnLimit
      */
     public function setRow(array $orderData, int $userId, int $id): bool
     {
+        $service = BackendTaskService::makeFromExisted($id);
         try {
             DB::beginTransaction();
 
@@ -160,7 +161,6 @@ class OutboundOrderTransferReader extends ExcelReader implements WithColumnLimit
                     ]));
                 }
             }
-            $service = BackendTaskService::makeFromExisted($id);
             $proJob = $service->processJob($orderData['identifier']);
             if (!$proJob) {
                 DB::rollBack();
@@ -170,6 +170,7 @@ class OutboundOrderTransferReader extends ExcelReader implements WithColumnLimit
             return true;
         } catch (LogicException $e) {
             DB::rollBack();
+            $service->dealFailedJobs($orderData['identifier'], $e);
             throw new LogicException($e->getMessage());
         } catch (Exception $e) {
             $message = $e->getMessage();

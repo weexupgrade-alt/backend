@@ -4,6 +4,7 @@ namespace Tests\Api\V2;
 
 use App\BulkOutboundOrder;
 use App\Commodity;
+use App\Helper;
 use App\Models\Temu\TemuQueryBulkBatchOrderList;
 use App\OrderAddress;
 use App\OrderItem;
@@ -75,6 +76,11 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         $testResponse->assertStatus(200);
         $order = BulkOutboundOrder::latest('id')->first();
         $this->assertEquals($order->package_type, OutboundOrder::PACKAGE_TYPE_BUBBLE);
+        $this->assertEquals($order->tracking_no, '782987105309');
+        $this->assertEquals($order->warehouse_id, 1);
+        $this->assertEquals($order->erp_name, User::ERP_JHERP);
+        $this->assertEquals($order->erp_order_id, '247573862-C2');
+        $this->assertEquals($order->label_image_url, Helper::ossUrl('/label-of-pdfs/testurl'));
     }
 
     public function testIndex()

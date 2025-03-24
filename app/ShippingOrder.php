@@ -41,6 +41,8 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @method array chargeItems()
  * @package App
  * @property Collection|null $boxes
+ * @property string|null $bill_third_party_account
+ * @property string|null $bill_third_party_postal_code
  */
 abstract class ShippingOrder extends LockableOrder implements ShippingOrderInterface, Auditable
 {
@@ -496,21 +498,14 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         return in_array($this->state, static::adminCanDeleteStates()) && is_null($this->deleted_at);
     }
 
+    /**
+     * 是否可以导出分箱
+     * 当前只有批量中转订单有分箱
+     * @return bool
+     */
     public function canExportSubox()
     {
-        if ($this->isSmallOrder()) {
-            //小包
-            return !in_array(
-                $this->state,
-                [
-                    static::STATE_DRAFT,
-                    static::STATE_CONFIRMING,
-                    static::STATE_ACCOUNTING_INVENTORY,
-                    static::STATE_CHARGING
-                ]
-            );
-        } else {
-            //大宗
+        if ($this->isTransfer()) {
             return !in_array(
                 $this->state,
                 [
@@ -520,6 +515,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
                 ]
             );
         }
+        return false;
     }
 
     // 可打印拣货单
@@ -843,16 +839,6 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
     {
         $this->refresh();
 
-        $priceTable = $this->priceTable;
-
-        if (!isset($priceTable['sum'])) {
-            throw new LogicException(__("exceptions.invalid-order-price"));
-        }
-
-        if (!isset($priceTable['items']) || count($priceTable['items']) <= 0) {
-            throw new LogicException('费用信息不能为空');
-        }
-
         if ($this->state == static::STATE_CHARGING) {
             throw new LogicException('订单扣费中，无法重复扣费');
         }
@@ -863,11 +849,18 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         if (!$this->canRunEvent('run_charge')) {
             throw new LogicException('订单不是已分拣或未扣费状态, 无法扣费..');
         }
-
         // 扣费中状态
         $this->runEvent('run_charge');
+
+        $queue = 'charge';
+        $firstCommodityId = null;
+        if (count($this->items) > 0) {
+            $firstCommodityId = $this->items->first()->commodity_id;
+            $queue = 'charge-' . $firstCommodityId % 2;
+        }
         // 分发到待扣费队列
-        Jobs\ChargeJob::dispatch($this, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('charge');
+        Jobs\ChargeJob::dispatch($this, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue($queue)->afterCommit();
+        Helper::WriteLog('charging_queue', '[ShippingOrder->charge] dispatch OrderId=' . $this->orderId . ' firstCommodityId=' . $firstCommodityId . ' queue=' . $queue);
     }
 
     // IChargeable implements
@@ -1342,7 +1335,17 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
 
     public function getBillThirdParty()
     {
-        return [];
+        if (!$this->bill_third_party_account || !$this->bill_third_party_postal_code) {
+            if ($this->order_type == static::TYPE_BILL_TO_THIRD) {
+                throw new LogicException('bill third party account required.');
+            }
+            return [];
+        }
+
+        return [
+            'bill_third_party_account' => $this->bill_third_party_account,
+            'bill_third_party_postal_code' => $this->bill_third_party_postal_code,
+        ];
     }
 
     /**

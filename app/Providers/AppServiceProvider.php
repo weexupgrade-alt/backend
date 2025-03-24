@@ -148,26 +148,30 @@ class AppServiceProvider extends ServiceProvider
 
         \Event::listen('Illuminate\Console\Events\CommandStarting', function ($event) {
             Helper::WriteLog('artisan_command', json_encode($event));
-            $command = $event->command;
-            try {
-                // 先检查 Redis 是否可用
-                Redis::connection()->ping();
-                Redis::rpush("artisan:{$command}:start_times", microtime(true));
-            } catch (\Exception $e) {
-                Helper::writeLog('artisan_stats', $e->getMessage());
+            if (!\Illuminate\Support\Facades\App::environment("testing")) {
+                try {
+                    $command = $event->command;
+                    // 先检查 Redis 是否可用
+                    Redis::connection()->ping();
+                    Redis::rpush("artisan:{$command}:start_times", microtime(true));
+                } catch (\Exception $e) {
+                    Helper::writeLog('artisan_stats', $e->getMessage());
+                }
             }
         });
 
         \Event::listen('Illuminate\Console\Events\CommandFinished', function ($event) {
             Helper::WriteLog('artisan_command', 'Finished: ' . $event->command . ' | ExitCode=' . $event->exitCode);
-            try {
-                Redis::connection()->ping();
-                $command = $event->command;
+            if (!\Illuminate\Support\Facades\App::environment("testing")) {
+                try {
+                    $command = $event->command;
+                    Redis::connection()->ping();
                 // 从对应列表中取出开始时间，计算本次执行时长
-                $startTime = Redis::lpop("artisan:{$command}:start_times");
-                Helper::artisanCommandLog($command, $startTime);
-            } catch (\Exception $e) {
-                Helper::WriteLog('artisan_command', 'Error: ' . $e->getMessage());
+                    $startTime = Redis::lpop("artisan:{$command}:start_times");
+                    Helper::artisanCommandLog($command, $startTime);
+                } catch (\Exception $e) {
+                    Helper::WriteLog('artisan_command', 'Error: ' . $e->getMessage());
+                }
             }
         });
 

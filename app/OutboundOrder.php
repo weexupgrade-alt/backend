@@ -58,7 +58,6 @@ use Psr\Container\NotFoundExceptionInterface;
  * @property \App\Warehouse $warehouse
  *
  * @property array|null $state_table
- * @property Collection|MorphMany|HasManyThrough $deliveryItems
  * @property Collection $items
  * @protected int $item_count
  * @property string|null $scan_order_at
@@ -952,15 +951,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         \DB::transaction(function () {
             $this->refresh(); // 获得最新状态
-            // 保存价格表，提高处理速度
-            $this->savePriceTable();
-            if (!isset($this->priceTable['sum'])) {
-                throw new LogicException('订单无法计算价格');
-            }
-
-            if (!isset($this->priceTable['items']) or count($this->priceTable['items']) <= 0) {
-                throw new LogicException('费用信息不能为空');
-            }
 
             if ($this->state == static::STATE_FINISHED) {
                 throw new LogicException('订单已完成，无法重复扣费');
@@ -3411,7 +3401,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     {
         // 不分类型查询出库单
         //检查商品重量是否匹配渠道要求
-        $actualWeight = $params['weight'];
+        $actualWeight = $params['weight'] * 1000;
 
         // ZIPTO_USPS渠道 客户传的重量与实际重量 取大的重量为扫描重量
         // 因为出口易以客户传的重量扣费
@@ -3451,7 +3441,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         DB::transaction(function () use (&$order, $actualWeight, $actualLength, $actualWidth, $actualHeight) {
 
-            $order->actual_weight = $actualWeight * 1000;
+            $order->actual_weight = $actualWeight;
             $order->actual_length = $actualLength;
             $order->actual_width = $actualWidth;
             $order->actual_height = $actualHeight;

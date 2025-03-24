@@ -1,11 +1,11 @@
 <?php
 
-namespace App\Http\Requests\Admin\BulkOutboundOrders;
+namespace App\Http\Requests\Admin\OutboundOrdersController;
 
 use App\Rules\SnowflakeId;
 use Illuminate\Foundation\Http\FormRequest;
 
-class EditTrackingRequest extends FormRequest
+class FinishSortRequest extends FormRequest
 {
     public function rules(): array
     {
@@ -13,17 +13,16 @@ class EditTrackingRequest extends FormRequest
             'id' => [
                 'required',
                 'integer',
-                'min:1',
-                new SnowflakeId('id'),
                 'bail',
+                new SnowflakeId('id')
             ],
         ];
     }
 
-    protected function prepareForValidation(): void
+    protected function prepareForValidation()
     {
         $this->merge([
-            'id' => $this->route('id'),
+            'id' => $this->route('id')
         ]);
     }
 }

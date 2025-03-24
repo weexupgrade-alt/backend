@@ -3,13 +3,14 @@
 namespace App\Http\Controllers\Traits;
 
 use App\Http\Requests\Traits\ImportTasksController\ShowRequest;
+use App\Http\Requests\Traits\ImportTasksController\StoreRequest;
 use App\ImportTask;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
 trait ImportTasksController
 {
-    public function store(Request $request)
+    public function store(StoreRequest $request)
     {
         $task = $this->buildImportTaskFromRequest($request);
         $task->save();

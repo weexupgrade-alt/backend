@@ -3,7 +3,10 @@
 namespace App\Console\Commands\Manuals\Empty;
 
 use App\Commodity;
+use App\CommodityDiscard;
 use App\InventoryLog;
+use App\Models\WarehouseStorageCommodityBacklog;
+use App\Models\WarehouseStorageTask;
 use App\OutboundOrder;
 use App\Providers\AppServiceProvider;
 use App\ReturnPlanEntryError;
@@ -33,6 +36,12 @@ class EmptyCommodityStorage extends Command
     protected $description = '清空产品所有库存';
 
     /**
+     * 方便单元测试,无其它用处
+     * @var array
+     */
+    public array $userIds = [];
+
+    /**
      * Create a new command instance.
      *
      * @return void
@@ -51,6 +60,10 @@ class EmptyCommodityStorage extends Command
     {
         $userIds = [];
         $warehouseIds = [];
+        //$this->userIds方便单元测试,无其它用处
+        if (!empty($this->userIds)) {
+            $userIds = $this->userIds;
+        }
         $save = intval($this->option('save'));
 
         try {
@@ -191,6 +204,8 @@ class EmptyCommodityStorage extends Command
                     if (count($commodities) > 0) {
                         $this->line('==> ' . $userId . ' Found commodities ' . '[' . $warehouseId . '] ' . count($commodities) . '...');
                     }
+                    //待办任务处理
+                    $this->backlogAndTask($save, $warehouseId, $commodities);
                     //清非转运库存
                     foreach ($commodities as $commodity) {
                         $commodityId = $commodity->id;
@@ -316,5 +331,91 @@ class EmptyCommodityStorage extends Command
         $log->setMeta([]);
         $log->saveLog();
         return true;
+    }
+
+    /**
+     * 批量处理多个商品的库存锁定任务
+     * @param int $save
+     * @param int $warehouseId
+     * @param $commodity
+     * @return void
+     */
+    public function backlogAndTask(int $save, int $warehouseId, $commodity): void
+    {
+        $commodityIds = $commodity->pluck("id")->toArray();
+        //查找用户是否有存在未完成的backlogs任务
+        $backlogs = WarehouseStorageCommodityBacklog::query()
+            ->where('warehouse_id', $warehouseId)
+            ->whereIn("commodity_id", $commodityIds)
+            ->where('status', WarehouseStorageCommodityBacklog::STATUS_DRAFT)
+            ->get();
+        if (count($backlogs) > 0) {
+            $backlogsCommodityIds = $backlogs->pluck("commodity_id")->unique()->toArray();
+            $this->line(implode(",", $backlogsCommodityIds) . '[' . $warehouseId . ']' . ' find backlogs status=draft ' . count($backlogs) . '...');
+        }
+        //弃置是没有task任务的，其它任务都可以通过task任务去取消掉
+        //出库单也没有task任务，且出库单会在上面直接处理和删除掉
+        $draftSources = [
+            WarehouseStorageCommodityBacklog::SOURCE_ORDER,//订单出库
+            WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,//大宗非转运订单
+            WarehouseStorageCommodityBacklog::SOURCE_COMMODITY_DISCARD, //弃置
+        ];
+        /**
+         * @var WarehouseStorageCommodityBacklog $backInfo
+         */
+        foreach ($backlogs as $backInfo) {
+            if (!in_array($backInfo->source, $draftSources)) {
+                $task = WarehouseStorageTask::query()
+                    ->where("id", $backInfo->source_id)
+                    ->whereIn("status", [WarehouseStorageTask::STATUS_DRAFT, WarehouseStorageTask::STATUS_STARTING])
+                    ->first();
+                if ($task) {
+                    if ($save !== 0) {
+                        $task->runEvent('cancel');
+                        $this->line('==> cancel  WarehouseStorageCommodityBacklog.id:' . $backInfo->id . '|source:' . $backInfo->source . '|commodity_id:' . $backInfo->commodity_id . ' and task cancel...');
+                    } else {
+                        $this->line('Found WarehouseStorageCommodityBacklog.id:' . $backInfo->id . '|source:' . $backInfo->source . '|commodity_id:' . $backInfo->commodity_id . ' task status is draft...');
+                    }
+                }
+            } elseif ($backInfo->source == WarehouseStorageCommodityBacklog::SOURCE_COMMODITY_DISCARD) {
+                //弃置任务取消
+                $commodityDiscard = CommodityDiscard::query()
+                    ->where('id', $backInfo->source_id)
+                    ->whereIn("state", [CommodityDiscard::STATE_DRAFT, CommodityDiscard::STATE_CONFIRM])
+                    ->first();
+                if ($commodityDiscard) {
+                    if ($save !== 0) {
+                        $commodityDiscard->cancel();
+                        $this->line('==> cancel  WarehouseStorageCommodityBacklog.id:' . $backInfo->id . '|source:' . $backInfo->source . '|commodity_id:' . $backInfo->commodity_id . ' and CommodityDiscard cancel...');
+                    } else {
+                        $this->line('Found WarehouseStorageCommodityBacklog.id:' . $backInfo->id . '|source:' . $backInfo->source . '|commodity_id:' . $backInfo->commodity_id . ' CommodityDiscard status is draft...');
+                    }
+                }
+            }
+        }
+
+        //同区转移只存在task表数据
+        $commodityTransferTasks = WarehouseStorageTask::query()
+            ->where('warehouse_id', $warehouseId)
+            ->whereIn("commodity_id", $commodityIds)
+            ->where('source_type', WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER)
+            ->whereIn('status', [WarehouseStorageTask::STATUS_DRAFT, WarehouseStorageTask::STATUS_STARTING])
+            ->get();
+        if (count($commodityTransferTasks) > 0) {
+            $tasksCommodityIds = $backlogs->pluck("commodity_id")->unique()->toArray();
+            $this->line(implode(",", $tasksCommodityIds) . '[' . $warehouseId . ']' . ' find commodity_transfer tasks status=draft ' . count($commodityTransferTasks) . '...');
+        }
+        //取消同区转移任务
+        /**
+         * @var WarehouseStorageTask $task
+         */
+        foreach ($commodityTransferTasks as $task) {
+            if ($save !== 0) {
+                $task->runEvent('cancel');
+                $this->line('==> cancel  tasks.id:' . $task->id . '|source:' . $task->source_type . '|commodity_id:' . $task->commodity_id . ' and task cancel...');
+            } else {
+                $this->line('Found tasks.id:' . $task->id . '|source:' . $task->source_type . '|commodity_id:' . $task->commodity_id . ' task status is draft...');
+            }
+        }
     }
 }

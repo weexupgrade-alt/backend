@@ -312,6 +312,9 @@ class ChargeManager
             if ($totalPrice == 0) {
                 if ($this->isBoundSchedule()) { //如果是根据计划执行的扣费，那么要设置计划为已扣费
                     $this->scheduleService->setScheduleCharged();
+                } else {
+                    // 非计划的扣费如果出现扣费金额为0的情况
+                    Helper::WriteLog('charging_queue', '[ChargeManager->doCharge] totalPrice is zero OrderId: ' . $this->chargeable->orderId);
                 }
                 return;
             }
@@ -974,7 +977,7 @@ class ChargeManager
         $userPanelSum = 0;
         $originSum = $originTotalPrice;
         $threshold = 0;
-        $message = "【{$managerClass}】「{$chargeableClass}」{$this->chargeable->id}";
+        $message = "【{$managerClass}】「{$chargeableClass}」{$this->chargeable->id}" . PHP_EOL;
 
         try {
             if ($this->isAtOnce()) {
@@ -996,7 +999,7 @@ class ChargeManager
             $userPanelArr = array_values(array_map($mapFunc, $userPanel));
             $userPanelSum = round(array_sum(data_get($userPanelArr, '*.price', 0)), 2);
 
-            if (abs((float)bcsub((string)$originSum, (string)$userPanelSum, 2)) > $threshold) { // 若原始价格与用户面板计算的对不上，则重新获取一遍主服务计算价格
+            if ($originSum != $userPanelSum) { // 若原始价格与用户面板计算的对不上，则重新获取一遍主服务计算价格
                 if ($this->isAtOnce()) {
                     $origin = $this->chargeItemsAtOnce();
                 }
@@ -1019,17 +1022,19 @@ class ChargeManager
             return $message;
         }
 
-        if (abs((float)bcsub((string)$originSum, (string)$userPanelSum, 2)) > $threshold) {
-            $message = "主服务与用户面板计算价格表有误：" . PHP_EOL;
+        $message .= "主服务计算总价:{$originSum}";
+        if ($originSum != $userPanelSum) {
+            $message .= PHP_EOL . "主服务与用户面板计算价格表有误：" . PHP_EOL;
             $message .= '```JSON' . PHP_EOL;
             $message .= '// 主服务价格表：' . PHP_EOL ;
             $message .= json_encode($originArr, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) . PHP_EOL;
             $message .= '// 用户面板价格表：'  . PHP_EOL;
             $message .= json_encode($userPanelArr, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) . PHP_EOL;
             $message .= '```' . PHP_EOL;
-            Feishu::sendNotifyText($message, Feishu::LEVEL_WARN, [Feishu::TAG_CHARGE]);
+            if (abs((float)bcsub((string)$originSum, (string)$userPanelSum, 2)) > $threshold) {
+                Feishu::sendNotifyText($message, Feishu::LEVEL_WARN, [Feishu::TAG_CHARGE]);
+            }
         }
-        $message .= "计算总价:{$originSum}";
         Helper::writeLog('compare_charge', $message);
         return $message;
     }

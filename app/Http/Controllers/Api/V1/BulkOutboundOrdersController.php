@@ -6,7 +6,6 @@ use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\OutboundOrder;
-use App\OutboundOrderDeliveryBox;
 use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\User;
 use App\Warehouse;
@@ -14,8 +13,6 @@ use Auth;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
-
-use function PHPUnit\Framework\isInstanceOf;
 
 class BulkOutboundOrdersController extends ApiController
 {
@@ -260,7 +257,7 @@ class BulkOutboundOrdersController extends ApiController
                     'label_image_url' => $box['label_image_url'] ?? null,
                     'label_image_base64' => $box['label_image_base64'] ?? null,
                     'package_type' => $box['package_type'] ?? null,
-                    'packing_slip_b64' => $packingSlip,
+                    'packing_slip_base64' => $packingSlip,
                     'reference_1' => null,
                     'packing_slip_url' => null
                 ]);

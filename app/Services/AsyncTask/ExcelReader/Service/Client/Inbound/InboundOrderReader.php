@@ -115,6 +115,7 @@ class InboundOrderReader extends ExcelReader implements WithColumnLimit, OnEachR
      */
     public function setRow(array $data, int $userId, int $id): bool
     {
+        $service = BackendTaskService::makeFromExisted($id);
         try {
             DB::beginTransaction();
             if (!empty($data['trackingNumber'])) {
@@ -164,7 +165,6 @@ class InboundOrderReader extends ExcelReader implements WithColumnLimit, OnEachR
                 $this->warehouseEntry->item_count += $row['count'];
                 $this->warehouseEntry->save();
             }
-            $service = BackendTaskService::makeFromExisted($id);
             $proJob = $service->processJob($data['identifier']);
             if (!$proJob) {
                 DB::rollBack();
@@ -174,6 +174,7 @@ class InboundOrderReader extends ExcelReader implements WithColumnLimit, OnEachR
             return true;
         } catch (LogicException $e) {
             DB::rollBack();
+            $service->dealFailedJobs($data['identifier'], $e);
             throw new LogicException($e->getMessage());
         } catch (Exception $e) {
             $message = $e->getMessage();

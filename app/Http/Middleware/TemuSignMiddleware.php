@@ -10,8 +10,8 @@ use Illuminate\Http\Response;
 
 class TemuSignMiddleware
 {
-    private const SIGN_ERROR = ['code' => '100003', 'msg' => 'Sign Error'];
-    private const SIGN_MISSING = ['code' => '100004', 'msg' => 'Sign Missing'];
+    private const SIGN_ERROR = ['code' => '100003', 'msg' => 'Authorization failed. Please check your credentials.'];
+    private const SIGN_MISSING = ['code' => '100004', 'msg' => 'Authorization failed. Please check your credentials.'];
 
     /**
      * 请求数据签名校验 & 响应数据签名添加

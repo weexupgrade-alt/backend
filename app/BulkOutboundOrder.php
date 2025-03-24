@@ -857,7 +857,7 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
     {
         $volume = 0;
 
-        if ($this->isNotTransfer()) { //批量中转订单
+        if ($this->isNotTransfer()) { //非批量中转订单
             foreach ($this->hasManyItems as $item) {
                 $volume += $item->commodity->width * $item->commodity->height * $item->commodity->length * $item->count;
             }

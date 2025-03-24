@@ -127,6 +127,7 @@ class OutboundOrderCustomerLabelReader extends ExcelReader implements WithColumn
      */
     public function setRow(array $data, int $userId, int $id): bool
     {
+        $service = BackendTaskService::makeFromExisted($id);
         try {
             DB::beginTransaction();
             $row = [];
@@ -170,7 +171,6 @@ class OutboundOrderCustomerLabelReader extends ExcelReader implements WithColumn
                 /** @psalm-suppress InvalidArgument */
                 $this->order->items()->save($orderItem);
             }
-            $service = BackendTaskService::makeFromExisted($id);
             $proJob = $service->processJob($data['identifier']);
             if (!$proJob) {
                 DB::rollBack();
@@ -180,6 +180,7 @@ class OutboundOrderCustomerLabelReader extends ExcelReader implements WithColumn
             return true;
         } catch (LogicException $e) {
             DB::rollBack();
+            $service->dealFailedJobs($data['identifier'], $e);
             throw new LogicException($e->getMessage());
         } catch (Exception $e) {
             $message = $e->getMessage();

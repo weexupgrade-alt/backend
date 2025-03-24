@@ -103,6 +103,7 @@ class OutboundOrderBillToThirdReader extends ExcelReader implements WithColumnLi
      */
     public function setRow(array $data, int $userId, int $id): bool
     {
+        $service = BackendTaskService::makeFromExisted($id);
         try {
             DB::beginTransaction();
             $row = [];
@@ -146,7 +147,6 @@ class OutboundOrderBillToThirdReader extends ExcelReader implements WithColumnLi
             foreach ($data['commodities'] as $commodity) {
                 $this->addCommodity($this->order, $commodity, $data['identifier'], $userId);
             }
-            $service = BackendTaskService::makeFromExisted($id);
             $proJob = $service->processJob($data['identifier']);
             if (!$proJob) {
                 DB::rollBack();
@@ -156,6 +156,7 @@ class OutboundOrderBillToThirdReader extends ExcelReader implements WithColumnLi
             return true;
         } catch (LogicException $e) {
             DB::rollBack();
+            $service->dealFailedJobs($data['identifier'], $e);
             throw new LogicException($e->getMessage());
         } catch (Exception $e) {
             $message = $e->getMessage();

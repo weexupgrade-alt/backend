@@ -63,7 +63,10 @@ class ShippingOrdersControllerTest extends FeatureTestCase
         // 订单已作废
         $outboundOrder = factory(OutboundOrder::class)->create();
         $outboundOrder->delete();
-        $response = $this->adminSignIn()->json('PATCH', 'admin/shipping-orders/' . $outboundOrder->id);
+        $response = $this->adminSignIn()->json('PATCH', 'admin/shipping-orders/' . $outboundOrder->id, [
+            'orderType' => 'outbound',
+            'updateType' => 'price',
+        ]);
         $response->assertStatus(422);
         $response->assertExactJson([
             'message' => '订单不存在或已作废',
@@ -71,7 +74,10 @@ class ShippingOrdersControllerTest extends FeatureTestCase
         ]);
 
         // 订单不存在
-        $response = $this->adminSignIn()->json('PATCH', 'admin/shipping-orders/234092893274923840932');
+        $response = $this->adminSignIn()->json('PATCH', 'admin/shipping-orders/2932', [
+            'orderType' => 'outbound',
+            'updateType' => 'price',
+        ]);
         $response->assertStatus(422);
         $response->assertExactJson([
             'message' => '订单不存在或已作废',

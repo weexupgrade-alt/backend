@@ -18,9 +18,11 @@ use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
-use Illuminate\Support\Facades\DB;
 use Tests\FeatureTestCase;
 use Tests\Traits\SignIn;
+use App\InboundOrder;
+use App\InboundOrderBox;
+use App\InboundOrderBoxItem;
 
 class OutboundOrdersControllerTest extends FeatureTestCase
 {
@@ -707,5 +709,142 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $testResponse->assertStatus(400);
         $message = $testResponse->json('message');
         $this->assertEquals('bill third party account required.', $message);
+    }
+
+    /**
+     * 大宗出库单创建 - transfer + 转运（is_transport=true）- 成功
+     * @test
+     * @group feature/bulk
+     */
+    public function testCreateTransferBulkOutboundOrdersWithTransportSuccess()
+    {
+        $this->commodityWarehouseCreateOrUpdate([
+            'commodity_id' => $this->bulkCommodity->id,
+            'warehouse_id' => $this->warehouse->id,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
+
+        // 创建一个头程（入库单）
+        $inboundOrder = factory(InboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'warehouse_id' => $this->warehouse->id,
+            'is_transport' => true, // 标记为转运头程
+            'entry_type' => InboundOrder::TYPE_EXPRESS, // 快递类型
+        ]);
+
+        $inboundBoxes = [];
+        $boxesData = [];
+        $boxAndItemCount = 3;
+
+        for ($i = 0; $i < $boxAndItemCount; $i++) {
+            // 创建头程的箱子
+            $inboundBox = factory(InboundOrderBox::class)->create([
+                'entry_id' => $inboundOrder->id,
+                'state' => InboundOrderBox::STATE_CHECKED, // 标记为已上架
+            ]);
+
+            // 在箱子中添加商品
+            factory(InboundOrderBoxItem::class)->create([
+                'box_id' => $inboundBox->id,
+                'commodity_id' => factory(Commodity::class)->create([
+                    'user_id' => $this->user->id,
+                ])->id,
+                'count' => 1, // 每个箱子放1个商品
+                'mounted_count' => 1, // 可用数量
+            ]);
+
+            $inboundBoxes[] = $inboundBox;
+
+            // 添加到提交数据中
+            $boxesData[] = [
+                'box_id' => $inboundBox->id,
+                'items' => [
+                    [
+                        'commodity_id' => $this->bulkCommodity->id,
+                        'count' => 1
+                    ]
+                ]
+            ];
+        }
+
+        $container = factory(WarehouseStorage::class)->create([
+            'warehouse_id' => $this->warehouse->id,
+            'type' => WarehouseStorage::TYPE_BOX,
+            'user_id' => $this->user->id,
+            'storage_area' => Warehouse::AREA_RACK,
+            'commodity_id' => $this->bulkCommodity->id,
+            'maxcount' => 1000,
+            'is_transport' => true,
+        ]);
+
+        $storageBox = factory(WarehouseStorageBox::class)->create([
+            'container_id' => $container,
+        ]);
+
+        $item = factory(WarehouseStorageBoxCommodity::class)->create([
+            'commodity_id' => $this->bulkCommodity->id,
+            'box_id' => $storageBox->id,
+            'mounted_count' => 100,
+            'count' => 100,
+            'storage_area' => Warehouse::AREA_RACK,
+            'container_id' => $container->container_id,
+            'warehouse_id' => $this->warehouse->id,
+        ]);
+        $container->take_batch_time = $item->put_on_at;
+        $container->take_batch_id = $item->id;
+        $container->save();
+
+        $commodityWarehouse = $this->bulkCommodity->commodityWarehouse(1);
+        $commodityWarehouse->total_mounted_count = 100;
+        $commodityWarehouse->save();
+
+        // 确保InboundOrderBox存在并可以通过ID找到
+        $boxFromDB = InboundOrderBox::find($inboundBoxes[0]->id);
+        $this->assertNotNull($boxFromDB, "无法通过ID找到入库箱子");
+
+        $formData = [
+            'orderType' => 'transfer',
+            'isTransport' => true, // 设置为转运
+            'boxes' => $boxesData, // 提交100个箱子
+            'formData' => [
+                'consigneeAddress' => [
+                    'company_name' => '测试公司',
+                    'street1' => '测试地址1',
+                    'street2' => '测试地址2',
+                    'state' => '测试州',
+                    'city' => '测试城市',
+                    'postal_code' => '123456',
+                    'country' => '中国'
+                ],
+                'sub_box_type' => false,
+                'warehouse_code' => '测试仓库代码',
+                'third_part_order_id' => $this->faker->numberBetween(1, 10000),
+                'reference_1' => $this->faker->word(),
+                'shipping_channel_key' => 'UPS_GRD'  // 添加物流渠道
+            ],
+            'entryId' => $inboundOrder->id, // 设置转运头程ID
+            "warehouseId" => $this->warehouse->id
+        ];
+
+        // 发送请求并验证响应
+        $response = $this->signIn($this->user)->postJson(route('home.outbound-orders.store'), $formData);
+        $response->assertOk();
+
+        // 验证订单是否成功创建并且是转运类型
+        $order = BulkOutboundOrder::query()->orderBy('id', 'desc')->first();
+        $this->assertNotNull($order);
+        $this->assertEquals('transfer', $order->order_type);
+        $this->assertEquals(true, $order->is_transport);
+
+        $this->assertEquals($boxAndItemCount, $order->items()->count());
+        $this->assertEquals(1, $order->items()->first()->count);
+
+        // 验证收货地址是否正确
+        $this->assertNotNull($order->shipTo);
+        $this->assertEquals('测试公司', $order->shipTo->company_name);
+        $this->assertEquals('测试地址1', $order->shipTo->street1);
+        $this->assertEquals('测试城市', $order->shipTo->city);
+        $this->assertEquals('中国', $order->shipTo->country);
+        $this->assertEquals($boxAndItemCount, $order->boxes()->count(), "应该创建{$boxAndItemCount}个出库箱子");
     }
 }
