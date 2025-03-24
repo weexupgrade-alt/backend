@@ -4,10 +4,12 @@ namespace App\Services\TikTok\Logic;
 
 use App\Commodity;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Models\Tiktok\TiktokQueryOrder;
 use App\Models\Tiktok\TkOriginalOrder;
 use App\Models\WarehouseShippingChannel;
 use App\OutboundOrder;
+use App\Services\Notify\Feishu;
 use App\Services\Temu\Tools\TemuTools;
 use App\Services\TikTok\Exceptions\TiktokException;
 use App\Services\TikTok\Tools\TikTokTools;
@@ -64,8 +66,30 @@ class ShippingChannelLogic
         if (!$lowestFeeItem) {
             throw new TiktokException(TiktokException::UN_CAN_USED_LOGISTICS_PRODUCT_CODE['msg'], TiktokException::UN_CAN_USED_LOGISTICS_PRODUCT_CODE['code']);
         }
+        self::saveLog($feeList, $order, $address, $package);
 
         return $lowestFeeItem['logisticsProductCode'];
+    }
+
+
+    /**
+     * @desc 保存包裹运费预估结果
+     *
+     * @param  Collection       $feeList
+     * @param  TkOriginalOrder  $order
+     * @param  array            $address
+     * @param  array            $package
+     *
+     * @return void
+     */
+    private static function saveLog(Collection $feeList, TkOriginalOrder $order, array $address, array $package): void
+    {
+        Helper::writeLog('tiktok-compute-shipping-channel-fee', [
+            'order'   => $order,
+            'address' => $address,
+            'package' => $package,
+            'feeList' => $feeList
+        ], Feishu::LEVEL_INFO);
     }
 
 
@@ -78,7 +102,7 @@ class ShippingChannelLogic
      *
      * @return Collection
      */
-    public static function computeShippingChannelFee(TkOriginalOrder $order, array $address, array $package): Collection
+    private static function computeShippingChannelFee(TkOriginalOrder $order, array $address, array $package): Collection
     {
         return collect(self::getAvailableShippingChannel($order->warehouse_code))
             ->map(function ($channel) use ($order, $address, $package) {
