@@ -26,7 +26,7 @@ class ShopTokenLogic
         // 店铺授权已过期
         if (time() >= $shopInfo->refresh_token_expire_in) {
             // 授权已过期飞书 error 通知
-            TikTokNotify::tkShopAuthExpirationReminder($shopInfo, Feishu::LEVEL_ERROR);
+            TikTokNotify::tkShopAuthExpirationReminder($shopInfo, Feishu::LEVEL_INFO);
             // 关闭店铺拉取订单
             $shopInfo->tkPullOrderUserConfig()->update(['enable' => false]);
 
@@ -34,7 +34,7 @@ class ShopTokenLogic
         }
         // 授权即将期前推送飞书 warn 通知
         if (time() >= $shopInfo->refresh_token_expire_in - self::$beforeRefreshTokenExpireTime) {
-            TikTokNotify::tkShopBeforeAuthExpirationReminder($shopInfo, Feishu::LEVEL_WARN);
+            TikTokNotify::tkShopBeforeAuthExpirationReminder($shopInfo, Feishu::LEVEL_INFO);
         }
         // token 过期或即将过期
         if (time() >= $shopInfo->access_token_expire_in - self::$beforeTokenExpireTime) {

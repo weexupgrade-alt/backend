@@ -3,6 +3,7 @@
 namespace App\Services\Notify;
 
 use App\Helper;
+use App\MessageHelper;
 use App\Models\Tiktok\ThirdPartyShopInfo;
 use App\Services\SnowflakeService;
 
@@ -33,13 +34,21 @@ class TikTokNotify extends NotifyServer
      */
     public static function tkShopAuthExpirationReminder(ThirdPartyShopInfo $shopInfo, string $level): void
     {
-        $content = self::generateContent($shopInfo);
-        $msg = self::$authExpirationError . "\n" . self::generateMessage($content);
-        self::sendInfo($msg, [Feishu::TAG_TIKTOK], $level);
-
+        $content = '至美通用户id：' . $shopInfo->user_id . "\n" .
+            'tiktok店铺id：' . $shopInfo->shop_id . "\n" .
+            '店铺名称：' . $shopInfo->shop_name . "\n" .
+            '授权到期时间：' . date('Y-m-d H:i:s', $shopInfo->refresh_token_expire_in);
+        $msg = self::$authExpirationError . "\n" .
+            '日志id：' . SnowflakeService::getInstance()->getRequestId() . "\n" .
+            '通知内容：' . "\n" .
+            $content;
         self::sendInfo($msg, [Feishu::TAG_TIKTOK], $level);
         self::saveAuthExpirationError($msg, $level);
-        // TODO: 触发邮件或者短信通知
+        MessageHelper::sendMessageToUser('tk_shop_auth_expiration_reminder', $shopInfo->user_id, [
+            'shop_id'                 => $shopInfo->shop_id,
+            'shop_name'               => $shopInfo->shop_name,
+            'refresh_token_expire_in' => date('Y-m-d H:i:s', $shopInfo->refresh_token_expire_in),
+        ]);
     }
 
 
@@ -69,7 +78,7 @@ class TikTokNotify extends NotifyServer
     public static function tkShopBeforeAuthExpirationReminder(ThirdPartyShopInfo $shopInfo, string $level): void
     {
         $content = '至美通用户id：' . $shopInfo->user_id . "\n" .
-            '店铺id：' . $shopInfo->shop_id . "\n" .
+            'tiktok店铺id：' . $shopInfo->shop_id . "\n" .
             '店铺名称：' . $shopInfo->shop_name . "\n" .
             '授权到期时间：' . date('Y-m-d H:i:s', $shopInfo->refresh_token_expire_in);
 
@@ -80,7 +89,11 @@ class TikTokNotify extends NotifyServer
 
         self::sendInfo($msg, [Feishu::TAG_TIKTOK], $level);
         self::saveBeforeAuthExpirationWarn($msg, $level);
-        // TODO: 触发邮件或者短信通知
+        MessageHelper::sendMessageToUser('tk_shop_before_auth_expiration_reminder', $shopInfo->user_id, [
+            'shop_id'                 => $shopInfo->shop_id,
+            'shop_name'               => $shopInfo->shop_name,
+            'refresh_token_expire_in' => date('Y-m-d H:i:s', $shopInfo->refresh_token_expire_in),
+        ]);
     }
 
 
@@ -111,7 +124,7 @@ class TikTokNotify extends NotifyServer
     public static function tkRequestFailNotify(string $requestType, ThirdPartyShopInfo $shopInfo, string $message, string $level): void
     {
         $content = '至美通用户id：' . $shopInfo->user_id . "\n" .
-            '店铺id：' . $shopInfo->shop_id . "\n" .
+            'tiktok店铺id：' . $shopInfo->shop_id . "\n" .
             '店铺名称：' . $shopInfo->shop_name . "\n" .
             '错误信息：' . $message . "\n";
 
@@ -154,7 +167,7 @@ class TikTokNotify extends NotifyServer
     public static function tkShopConfirmBulkOrderFail(ThirdPartyShopInfo $shopInfo, string $message, string $level): void
     {
         $content = '至美通用户id：' . $shopInfo->user_id . "\n" .
-            '店铺id：' . $shopInfo->shop_id . "\n" .
+            'tiktok店铺id：' . $shopInfo->shop_id . "\n" .
             '店铺名称：' . $shopInfo->shop_name . "\n" .
             '错误信息：' . $message . "\n";
         $msg = self::$confirmBulkOrderFail . "\n" .
@@ -186,7 +199,7 @@ class TikTokNotify extends NotifyServer
     public static function tkShopConfirmOrderFail(ThirdPartyShopInfo $shopInfo, string $message, string $level): void
     {
         $content = '至美通用户id：' . $shopInfo->user_id . "\n" .
-            '店铺id：' . $shopInfo->shop_id . "\n" .
+            'tiktok店铺id：' . $shopInfo->shop_id . "\n" .
             '店铺名称：' . $shopInfo->shop_name . "\n" .
             '错误信息：' . $message . "\n";
         $msg = self::$confirmOrderFail . "\n" .
@@ -218,7 +231,7 @@ class TikTokNotify extends NotifyServer
     public static function tkShopOrderExceptionNotify(ThirdPartyShopInfo $shopInfo, string $message, string $level): void
     {
         $content = '至美通用户id：' . $shopInfo->user_id . "\n" .
-            '店铺id：' . $shopInfo->shop_id . "\n" .
+            'tiktok店铺id：' . $shopInfo->shop_id . "\n" .
             '店铺名称：' . $shopInfo->shop_name . "\n" .
             '错误信息：' . $message . "\n";
         $msg = self::$orderExceptionNotify . "\n" .
@@ -250,7 +263,7 @@ class TikTokNotify extends NotifyServer
     public static function tkShopCommonErrorNotify(ThirdPartyShopInfo $shopInfo, string $message, string $level): void
     {
         $content = '至美通用户id：' . $shopInfo->user_id . "\n" .
-            '店铺id：' . $shopInfo->shop_id . "\n" .
+            'tiktok店铺id：' . $shopInfo->shop_id . "\n" .
             '店铺名称：' . $shopInfo->shop_name . "\n" .
             '错误信息：' . $message . "\n";
         $msg = self::$commonErrorNotify . "\n" .

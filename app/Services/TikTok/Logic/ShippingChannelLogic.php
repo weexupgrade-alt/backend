@@ -32,11 +32,11 @@ class ShippingChannelLogic
     /**
      * @desc 获取可用的物流渠道
      *
-     * @param  string $warehouseCode
+     * @param  string  $warehouseCode
      *
      * @return array
      */
-    public static function getAvailableShippingChannel($warehouseCode): array
+    public static function getAvailableShippingChannel(string $warehouseCode): array
     {
         $warehouseId = Warehouse::where('code', $warehouseCode)->value('id');
         return array_intersect(WarehouseShippingChannel::getWarehouseBindChannelList($warehouseId), self::SHIPPING_CHANNEL_KEY);
