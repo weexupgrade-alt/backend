@@ -38,8 +38,6 @@ use App\Console\Commands\Manuals\User\SendVerifyEmail;
 use App\Console\Commands\Manuals\Incrementer\RestoreSequenceRecordsCommand;
 use App\Console\Commands\Manuals\Inbound\InboundOrderStockTakeCommand;
 use App\Console\Commands\Manuals\Inbound\InboundOrderPutAwayCommand;
-use App\Console\Commands\MigrateBoxDataToOrderCommand;
-use App\Console\Commands\MigrateDeliveryDataCommand;
 use App\Console\Commands\Ones\Acl\AddInventoryLockDetailsPermissionsToAdminRole20250213;
 use App\Console\Commands\Ones\Acl\AddPermissionsToAdminUserMoveReservationsToWarehouseEntry20241031;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewMoveReservationsToWarehouseEntry20241031;
@@ -312,9 +310,7 @@ class Kernel extends ConsoleKernel
         RestoreSequenceRecordsCommand::class, // 手动恢复 sequence_records 表中的序列到 Redis
 
         // 去掉 delivery 层
-        MigrateDeliveryDataCommand::class,
         MigrateCommodityToCommodity::class,
-        MigrateBoxDataToOrderCommand::class,
 
         // 头程手动清点脚本
         InboundOrderStockTakeCommand::class,

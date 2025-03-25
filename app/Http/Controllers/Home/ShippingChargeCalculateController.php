@@ -150,7 +150,6 @@ class ShippingChargeCalculateController extends BaseController
 
         return $this->response($res);
     }
-
 }
 
 // @codingStandardsIgnoreStart

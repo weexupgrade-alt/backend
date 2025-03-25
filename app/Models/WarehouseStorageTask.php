@@ -395,13 +395,7 @@ class WarehouseStorageTask extends Model implements Auditable
     {
         $lock = Commodity::banByConcurrency($this->commodity_id, $this->warehouse_id, 'finishTask');
 
-        // 大转小
-        if (in_array($this->source_type, self::putAwayCommoditySource())) {
-            $this->finishBulkCommodityChangeType();
-        } elseif ($this->source_type == self::SOURCE_COMMODITIES_CHANGE_TYPE) {
-            // 小转大
-            $this->finishCommodityChangeType();
-        } elseif ($this->source_type == self::SOURCE_SCATTERED_PUT_AWAY) {
+        if ($this->source_type == self::SOURCE_SCATTERED_PUT_AWAY) {
             // 零星下架
             $manager = new WarehouseManager();
             $manager->outbound(

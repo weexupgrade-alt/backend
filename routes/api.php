@@ -116,8 +116,6 @@ Route::group(['namespace' => 'App\Http\Controllers\Api\V2', 'prefix' => 'v2'], f
             return $request->user();
         });
 
-        // 创建头程
-        Route::post('warehouse-entries', ['as' => 'api.v2.warehouse-entries.store', 'uses' => 'WarehouseEntriesController@store']);
 
         // 库存信息查询
         Route::get('bulk-commodities/{key}/stockInfo', ['as' => 'api.v2.bulk-commodities.stockInfo', 'uses' => 'BulkCommoditiesController@stockInfo']);

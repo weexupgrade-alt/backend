@@ -1122,7 +1122,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         $items = $this->items;
         if ($items->isEmpty()) {
             /** @psalm-suppress UndefinedThisPropertyFetch */
-            $items = $this->hasManyItems; /** @phpstan-ignore-line ,因为这里 hasManyItem 后面会去掉 */
+            $items = $this->hasManyItems;
         }
         return static::itemsSumWeight($items);
     }
@@ -1302,21 +1302,6 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         return $weight;
     }
 
-
-    /**
-     * get order volume weight
-     *
-     * @param integer|float $volWeightParameter
-     * @return float
-     * @deprecated 未查到有调用
-     */
-    public function getVolumeWeight($volWeightParameter)
-    {
-        \App\Helper::deprecatedLog('ShippingOrder::getVolumeWeight');
-        $volume = $this->calcVolume(); // 体积 立方厘米
-        // 处以体积参数后 单位为kg 转换为g
-        return round($volume / $volWeightParameter, 2) * 1000;
-    }
 
     /**
      * calc order volume according order width\length and height
@@ -1559,30 +1544,6 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
     abstract protected function getUserActions();
 
     abstract protected function getBackendTaskMark();
-
-    /**
-     * @return bool
-     * @throws LogicException
-     * @deprecated 未查到有调用
-     */
-    public function isSetZoneTable()
-    {
-        \App\Helper::deprecatedLog('ShippingOrder::isSetZoneTable');
-        $channel = $this->getShippingChannel();
-        return $channel->isSetZoneTable();
-    }
-
-    /**
-     * @return bool
-     * @throws LogicException
-     * @deprecated 未查到有调用
-     */
-    public function isSetPriceTable()
-    {
-        \App\Helper::deprecatedLog('ShippingOrder::isSetPriceTable');
-        $channel = $this->getShippingChannel();
-        return $channel->isSetPriceTable();
-    }
 
     /**
      * get shipping channel api

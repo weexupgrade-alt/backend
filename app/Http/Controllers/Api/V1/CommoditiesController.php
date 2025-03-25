@@ -165,5 +165,4 @@ class CommoditiesController extends ApiController
 
         return response()->json($commodityList);
     }
-
 }
