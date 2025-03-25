@@ -10,4 +10,10 @@ Route::group(['namespace' => 'Tiktok', 'middleware' => ['auth.guard:web', 'auth'
     Route::post('bind-product-sku', ['as' => 'tiktok.bind-product-sku', 'uses' => 'ProductController@bindProductSku']);
     // 绑定货主店铺
     Route::post('auth-shop', ['as' => 'tiktok.auth-shop', 'uses' => 'ShopController@authShop']);
+    // 获取货主店铺仓库映射
+    Route::get('warehouse-map', ['as' => 'tiktok.warehouse-map', 'uses' => 'WarehouseController@warehouseMap']);
+    // 绑定货主店铺仓库映射
+    Route::post('bind-warehouse', ['as' => 'tiktok.bind-warehouse', 'uses' => 'WarehouseController@bindWarehouse']);
+    // 获取货主tk店铺仓库列表
+    Route::get('tk-warehouse-list', ['as' => 'tiktok.tk-warehouse-list', 'uses' => 'WarehouseController@getTkWareHoseList']);
 });

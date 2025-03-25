@@ -66,7 +66,7 @@ trait TikTokHttp
                 TikTokNotify::tkRequestFailNotify($requestType, $shopInfo, json_encode($message, JSON_UNESCAPED_UNICODE), $logLevel);
                 self::saveFailLog($message);
 
-                return ['success' => false, 'msg' => $res['message'], 'data' => $res['data']];
+                return ['success' => false, 'msg' => $res['message'], 'data' => $res['data'] ?? []];
             } else {
                 self::saveSuccessLog($message);
 
@@ -203,7 +203,7 @@ trait TikTokHttp
                 TikTokNotify::tkShopAuthFailNotify($requestType, json_encode($message, JSON_UNESCAPED_UNICODE), $logLevel);
                 self::saveFailLog($message);
 
-                return ['success' => false, 'msg' => $res['message'], 'data' => []];
+                return ['success' => false, 'msg' => $res['message'], 'data' => $res['data'] ?? []];
             } else {
                 self::saveSuccessLog($message);
 
@@ -337,7 +337,7 @@ trait TikTokHttp
                 TikTokNotify::tkRequestFailNotify($requestType, $shopInfo, json_encode($message, JSON_UNESCAPED_UNICODE), $logLevel);
                 self::saveFailLog($message);
 
-                return ['success' => false, 'msg' => $res['msg'], 'data' => []];
+                return ['success' => false, 'msg' => $res['msg'], 'data' => $res['data'] ?? []];
             } else {
                 self::saveSuccessLog($message);
 

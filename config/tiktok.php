@@ -29,6 +29,12 @@ return [
             'page_size'    => 100,
             'status' => 'ACTIVATE',  //ALL, DRAFT, PENDING, FAILED, ACTIVATE, SELLER_DEACTIVATED, PLATFORM_DEACTIVATED, FREEZE, DELETED
         ],
+        'get-warehouse-list' => [
+            'host'         => 'https://open-api.tiktokglobalshop.com',
+            'uri'          => '/logistics/202309/warehouses',
+            'method'       => 'GET',
+            'content_type' => 'application/from-data',
+        ],
         'get-token'                                => [
             // ?app_key={appKey}&app_secret={ppSecret}&auth_code={shopCode}&grant_type=authorized_code
             'host'         => 'https://auth.tiktok-shops.com',

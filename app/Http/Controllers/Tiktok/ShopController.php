@@ -10,6 +10,7 @@ use App\Services\TikTok\Exceptions\TiktokException;
 use App\Services\TikTok\Http\TikTokHttp;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
@@ -25,7 +26,7 @@ class ShopController extends TiktokController
      */
     public function shopList(): JsonResponse
     {
-        $shopList = ThirdPartyShopInfo::where('user_id', Auth()->user()->id)->get();
+        $shopList = ThirdPartyShopInfo::where('user_id', Auth::id())->get();
         return $this->response([
             'data' => $shopList,
         ]);
@@ -42,7 +43,7 @@ class ShopController extends TiktokController
      */
     public function authShop(Request $request): JsonResponse
     {
-        $userId = Auth()->user()->id;
+        $userId = Auth::id();
         $code = $request->input('code');
         $append = ['user_id' => $userId, 'code' => $code];
 
@@ -94,16 +95,19 @@ class ShopController extends TiktokController
             $tkPullOrderUserConfig = TkPullOrderUserConfig::where('third_party_shop_info_id', $shopInfo->id)->where('user_id', $userId)->exists();
             TkPullOrderUserConfig::updateOrCreate(
                 ['third_party_shop_info_id' => $shopInfo->id, 'user_id' => $userId],
-                array_merge(['enable' => true], ($tkPullOrderUserConfig
-                    ? []
-                    : [
-                        'interval_time'        => 1,
-                        'interval_time_unit'   => 'HOUR',
-                        'pull_time_start'      => 0,
-                        'pull_time_end'        => 0,
-                        'next_pull_time_start' => 0,
-                        'enable'               => false,                    // 并没有做仓库映射 不能拉取订单
-                    ]))
+                array_merge(
+                    ['enable' => true],
+                    ($tkPullOrderUserConfig
+                        ? []
+                        : [
+                            'interval_time'        => 1,
+                            'interval_time_unit'   => 'HOUR',
+                            'pull_time_start'      => 0,
+                            'pull_time_end'        => 0,
+                            'next_pull_time_start' => 0,
+                            'enable'               => true,
+                    ])
+                )
             );
             DB::commit();
         } catch (Throwable $th) {

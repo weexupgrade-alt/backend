@@ -12,6 +12,7 @@ use App\Services\TikTok\Http\TikTokHttp;
 use App\Services\TikTok\Logic\ShopTokenLogic;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Throwable;
 
 class ProductController extends TiktokController
@@ -28,13 +29,14 @@ class ProductController extends TiktokController
     public function productList(Request $request): JsonResponse
     {
         try {
-            $thirdPartyId = $request->get('third_party_id');
-            $shopInfo = ThirdPartyShopInfo::where('id', $thirdPartyId)->first();
+            $shopId = $request->get('shop_id');
             $nextPageToken = $request->get('next_page_token');
-
+            $shopInfo = ThirdPartyShopInfo::where('shop_id', $shopId)
+                ->where('user_id', Auth::id())
+                ->first();
+            throw_if(!$shopInfo, TiktokException::SHOP_NOT_EXIST['msg'], TiktokException::SHOP_NOT_EXIST['code']);
             // 检查并且根据情况刷新token
             $checkToken = ShopTokenLogic::checkAndRefreshToken($shopInfo);
-
             if (!$checkToken['success']) {
                 throw new TiktokException(TiktokException::TOKEN_EXPIRED['msg'] . ':' . $checkToken['msg'], TiktokException::TOKEN_EXPIRED['code']);
             }
@@ -42,7 +44,6 @@ class ProductController extends TiktokController
             $queryData = [
                 'page_size' => config('tiktok.common_url.search-products.page_size')
             ];
-
             if ($nextPageToken) {
                 $queryData['page_token'] = $nextPageToken;
             }
@@ -54,7 +55,7 @@ class ProductController extends TiktokController
             ];
 
             $append = [
-                'third_party_id'  => $thirdPartyId,
+                'shop_id'         => $shopId,
                 'next_page_token' => $nextPageToken
             ];
 
@@ -62,7 +63,7 @@ class ProductController extends TiktokController
 
             if ($productLists['success']) {
                 return $this->response([
-                    'data' => $productLists['data'] + ['third_party_id' => $thirdPartyId],
+                    'data' => $productLists['data'] + ['shop_id' => $shopId],
                 ]);
             } else {
                 throw new TiktokException(TiktokException::SEARCH_PRODUCTS_FAIL['msg'] . ':' . $productLists['msg'], TiktokException::SEARCH_PRODUCTS_FAIL['code']);
@@ -75,32 +76,45 @@ class ProductController extends TiktokController
         }
     }
 
+
     /**
      * @desc 绑定商品sku
+     *
      * @param  Request  $request
      *
      * @return JsonResponse
      */
     public function bindProductSku(Request $request)
     {
-        $thirdPartyId = $request->post('third_party_id');
+        $shopId = $request->post('shop_id');
         $thirdPartyProductId = $request->post('third_party_product_id');
         $thirdPartySkuId = $request->post('third_party_sku_id');
         $sellerSku = $request->post('seller_sku');
         $localSkuId = $request->post('local_sku_id');
         $localSellerSku = $request->post('local_seller_sku');
+        $shopInfo = ThirdPartyShopInfo::where('shop_id', $shopId)
+            ->where('user_id', Auth::id())
+            ->first();
+        $thirdPartyId = $shopInfo->id;
+        if (!$shopInfo) {
+            return response()->json(['message' => TiktokException::SHOP_NOT_EXIST['msg'], 'code' => TiktokException::SHOP_NOT_EXIST['code']], 422);
+        }
         // 校验下本地sku是否存在
         Commodity::where('id', $localSkuId)->firstOrFail();
-        $thirdPartyShopCommodityMap = ThirdPartyShopCommodityMap::updateOrInsert([
-            'third_party_sku_id' => $thirdPartySkuId,
+        ThirdPartyShopCommodityMap::updateOrCreate([
+            'third_party_sku_id'       => $thirdPartySkuId,
+            'third_party_shop_info_id' => $thirdPartyId
         ], [
+            'user_id'                  => Auth::id(),
             'third_party_shop_info_id' => $thirdPartyId,
             'third_party_product_id'   => $thirdPartyProductId,
             'third_party_sku_id'       => $thirdPartySkuId,
             'third_party_seller_sku'   => $sellerSku,
             'local_sku_id'             => $localSkuId,
-            'local_seller_sku'         => $localSellerSku
+            'local_seller_sku'         => $localSellerSku,
+            'platform'                 => 'TIKTOK'
         ]);
+
         return $this->response();
     }
 }
