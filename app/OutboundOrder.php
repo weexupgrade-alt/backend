@@ -6,7 +6,6 @@ use App\Exceptions\ChargeException;
 use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
-use App\Http\Controllers\Admin\ScanOrderController;
 use App\Interfaces\PrintAble;
 use App\Jobs\Kafka\OutboundOrderLabelImageToPdf;
 use App\Jobs\Kafka\OutboundOrderLabelWatermark;
@@ -23,11 +22,11 @@ use App\Observers\ValidationTrackingObserver;
 use App\Services\BackendTask\BackendTaskService;
 use App\Services\Charge\IChargeable;
 use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
+use App\Services\Internal\Notify\Feishu;
+use App\Services\Internal\UserPanel\UserPanelService;
 use App\Services\Lock\LockDefine;
 use App\Services\Lock\SimpleRoughLock;
-use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
-use App\Services\UserPanel\UserPanelService;
 use Carbon\Carbon;
 use DNS1D;
 use Illuminate\Contracts\Container\BindingResolutionException;
@@ -35,8 +34,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Collection;
-use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -2566,7 +2563,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 // 请求文件内容
                 $base64Data = Helper::curl($label_image_url, false, false, true);
                 if ($base64Data === false) {
-                    \App\Services\Notify\Feishu::sendNotifyText('label_image_url 下载失败，原地址' . $label_image_url, Feishu::LEVEL_INFO, [
+                    Services\Internal\Notify\Feishu::sendNotifyText('label_image_url 下载失败，原地址' . $label_image_url, Feishu::LEVEL_INFO, [
                         Feishu::TAG_TIMEOUT
                     ]);
                     throw new LogicException('label_image_url 下载失败，原地址' . $label_image_url);
@@ -2595,13 +2592,13 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                         Helper::writeLog('debug', $processedLabelImageUrl);
                     }
                 } catch (LogicException $e) {
-                    \App\Services\Notify\Feishu::sendNotifyText("failed " . str_limit($e->getMessage(), 3000), Feishu::LEVEL_ERROR, [
+                    Services\Internal\Notify\Feishu::sendNotifyText("failed " . str_limit($e->getMessage(), 3000), Feishu::LEVEL_ERROR, [
                         Feishu::TAG_EXCEPTION
                     ]);
                     throw new LogicException($e->getMessage());
                 } catch (\Exception $e) {
                     Log::info("图片转PDF失败:", [$e->getMessage()]);
-                    \App\Services\Notify\Feishu::sendNotifyText(str_limit("orderId:{$this->orderId}--" . $e->getMessage(), 3000), Feishu::LEVEL_ERROR, [
+                    Services\Internal\Notify\Feishu::sendNotifyText(str_limit("orderId:{$this->orderId}--" . $e->getMessage(), 3000), Feishu::LEVEL_ERROR, [
                         Feishu::TAG_EXCEPTION
                     ]);
                     throw new LogicException('PDF 处理异常，请重新检查提交');
@@ -2625,13 +2622,13 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     Helper::writeLog('debug', $processedLabelImageUrl);
                 }
             } catch (LogicException $e) {
-                \App\Services\Notify\Feishu::sendNotifyText("failed " . str_limit($e->getMessage(), 3000), Feishu::LEVEL_ERROR, [
+                Services\Internal\Notify\Feishu::sendNotifyText("failed " . str_limit($e->getMessage(), 3000), Feishu::LEVEL_ERROR, [
                     Feishu::TAG_EXCEPTION
                 ]);
                 throw new LogicException($e->getMessage());
             } catch (\Exception $e) {
                 Log::info("图片转PDF失败:$key", [$e->getMessage()]);
-                \App\Services\Notify\Feishu::sendNotifyText(str_limit("orderId:{$this->orderId}--" . $e->getMessage(), 3000), Feishu::LEVEL_ERROR, [
+                Services\Internal\Notify\Feishu::sendNotifyText(str_limit("orderId:{$this->orderId}--" . $e->getMessage(), 3000), Feishu::LEVEL_ERROR, [
                     Feishu::TAG_EXCEPTION
                 ]);
             }

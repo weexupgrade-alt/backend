@@ -2,6 +2,8 @@
 
 namespace App\Services\Notify;
 
+use App\Services\Internal\Notify\Feishu;
+
 class NotifyServer
 {
     protected static $title = '';

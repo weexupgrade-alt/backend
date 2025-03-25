@@ -12,7 +12,7 @@ use App\OrderItem;
 use App\Services\AsyncTask\ExcelReader\Manager\Client\Outbound\OutboundOrderTransferExcelReader;
 use App\Services\AsyncTask\ExcelReader\Service\ExcelReader;
 use App\Services\BackendTask\BackendTaskService;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use App\Warehouse;
 use Exception;
 use Illuminate\Support\Facades\DB;

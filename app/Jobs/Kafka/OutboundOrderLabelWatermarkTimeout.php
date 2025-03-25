@@ -2,7 +2,7 @@
 
 namespace App\Jobs\Kafka;
 
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use Carbon\Carbon;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -101,7 +101,7 @@ class OutboundOrderLabelWatermarkTimeout implements ShouldQueue
 
                     $retryText = ($retry ? '，重新发送打水印请求' : '，到达重试上限，回滚为草稿') . '，已重试次数' . $retryTimes;
                     $notifyText = "小包出库单 {$order->orderId} 打水印超时" . $retryText;
-                    \App\Services\Notify\Feishu::sendNotifyText($notifyText, Feishu::LEVEL_WARN, [
+                    \App\Services\Internal\Notify\Feishu::sendNotifyText($notifyText, Feishu::LEVEL_WARN, [
                         Feishu::TAG_WATERMARK,
                         Feishu::TAG_OUTBOUND_ORDER
                     ]);

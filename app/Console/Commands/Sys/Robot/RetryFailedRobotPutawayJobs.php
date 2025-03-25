@@ -5,7 +5,7 @@ namespace App\Console\Commands\Sys\Robot;
 use App\Helper;
 use App\Models\RobotEventLog;
 use App\Models\RobotPutawayJob;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
 use Carbon\Carbon;
 use Illuminate\Console\Command;

@@ -3,7 +3,7 @@
 namespace App;
 
 use App\Exceptions\LogicException;
-use App\Services\Logistics\Dhl;
+use App\Services\Internal\Logistics\Dhl;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\WordToPdf;
 use Carbon\Carbon;

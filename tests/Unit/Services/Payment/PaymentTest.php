@@ -4,7 +4,7 @@ namespace Payment;
 
 use App\ChargeOrder;
 use App\Http\Controllers\Home\OnlineChargeController;
-use App\Services\ExchangeRate;
+use App\Services\External\ExchangeRate;
 use App\User;
 use App\Warehouse;
 use Database\Seeders\AdminUserSeeder;

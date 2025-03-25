@@ -7,7 +7,7 @@ use App\Exceptions\LogicException;
 use App\Jobs\Robot\RobotEventLogUpdateJob;
 use App\Models\RobotEventLog;
 use App\Models\RobotOrderJob;
-use App\Services\Robot\RobotOrderJobService;
+use App\Services\External\Robot\RobotOrderJobService;
 use Illuminate\Database\Eloquent\Builder;
 
 class BTaskRobotOrderJobHeldRelease extends BackendTaskService

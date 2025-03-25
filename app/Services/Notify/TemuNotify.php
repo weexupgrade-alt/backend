@@ -3,6 +3,7 @@
 namespace App\Services\Notify;
 
 use App\Helper;
+use App\Services\Internal\Notify\Feishu;
 use App\Services\SnowflakeService;
 use Exception;
 

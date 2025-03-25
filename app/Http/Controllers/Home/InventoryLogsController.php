@@ -10,7 +10,7 @@ use App\InventoryLog;
 use App\Services\AsyncTask\AsyncTaskService;
 use App\Services\AsyncTask\ExcelWriter\Manager\Client\Warehouse\InventoryLogExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\Service\Warehouse\InventoryLogWriter;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use App\Services\SnowflakeService;
 use App\Warehouse;
 use App\WarehouseInventoryLog;

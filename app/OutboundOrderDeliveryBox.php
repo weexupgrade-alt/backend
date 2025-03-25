@@ -4,7 +4,6 @@ namespace App;
 
 use App\Exceptions\LogicException;
 use App\Observers\ValidationTrackingObserver;
-use App\Services\Logistics\Ups;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;

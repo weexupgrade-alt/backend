@@ -3,7 +3,7 @@
 namespace App\Console\Commands\Sys\Warehouse3;
 
 use App\Helper;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
 use App\WarehouseStorage;
 use App\WarehouseStorageBoxCommodity;

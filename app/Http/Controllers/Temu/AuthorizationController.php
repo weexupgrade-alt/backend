@@ -8,7 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Jobs\Temu\Http\TemuHttp;
 use App\Jobs\Temu\Log\LogService;
 use App\Models\TemuSkuMap;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use App\Services\Notify\TemuNotify;
 use App\Services\SnowflakeService;
 use App\Services\Temu\Tools\TemuTools;

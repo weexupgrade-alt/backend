@@ -5,7 +5,7 @@ namespace App\Console\Commands\Sys;
 use App\BulkOutboundOrder;
 use App\Helper;
 use App\OutboundOrder;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
 use App\Warehouse;
 use Carbon\Carbon;

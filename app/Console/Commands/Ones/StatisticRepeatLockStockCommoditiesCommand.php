@@ -10,7 +10,7 @@ use App\LockableOrder;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\Services\BusinessEvents\BusinessEventsInventory;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
 use App\Warehouse;
 use App\WarehouseStorage;

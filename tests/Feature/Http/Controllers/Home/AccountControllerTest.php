@@ -3,7 +3,7 @@
 namespace Tests\Feature\Http\Controllers\Home;
 
 use App\EmailCode;
-use App\Services\Sender\SenderService;
+use App\Services\Internal\Sender\SenderService;
 use App\SmsCode;
 use App\User;
 use Database\Seeders\TestingSeeder;

@@ -2,15 +2,14 @@
 
 namespace Tests\Unit\Jobs;
 
+use App\Jobs\SyncOrderLogisticsStatusJob;
 use App\OutboundOrder;
 use App\User;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
-use App\Services\Logistics\LogisticsService;
 use Mockery;
-use App\Jobs\SyncOrderLogisticsStatusJob;
 use Tests\FeatureTestCase;
 
 class SyncOrderLogisticsStatusJobTest extends FeatureTestCase

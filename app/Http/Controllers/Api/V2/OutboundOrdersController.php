@@ -8,7 +8,7 @@ use App\Models\WarehouseShippingChannel;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\Services\Logistics\LogisticsService;
+use App\Services\Internal\Logistics\LogisticsService;
 use App\ShippingChannel;
 use App\User;
 use App\Warehouse;

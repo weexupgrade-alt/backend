@@ -10,7 +10,7 @@ use App\OrderItem;
 use App\OutboundOrder;
 use App\OutboundOrderPickingBatch;
 use App\Services\DataType\Scopes\BulkOrderTypeScope;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use App\Warehouse;
 use Barryvdh\Reflection\DocBlock\Type\Collection;
 use Illuminate\Console\Command;

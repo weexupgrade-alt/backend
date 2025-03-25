@@ -2,7 +2,7 @@
 
 namespace App\Jobs\Temu\Http;
 
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use App\Services\Notify\TemuNotify;
 use App\Services\Temu\Tools\TemuTools;
 use Illuminate\Support\Facades\Http;

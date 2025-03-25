@@ -41,7 +41,7 @@ use App\Services\BackendTask\BackendTaskService;
 use App\Services\BackendTask\BTaskOutboundOrdersConfirm;
 use App\Services\BackendTask\BTaskOutboundOrdersDelete;
 use App\Services\DataType\Scopes\OutboundOrderTypeScope;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use App\Services\SnowflakeService;
 use App\ShippingChannel;
 use App\ShippingOrder;
@@ -55,7 +55,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Validator;
 
 class OutboundOrdersController extends BaseController
 {

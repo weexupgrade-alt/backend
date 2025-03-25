@@ -18,7 +18,7 @@ use App\Services\Charge\Manager\PutCommodityBatchManager;
 use App\Services\Charge\Manager\ReturnBulkStorageHistoryManager;
 use App\Services\Charge\Schedule\ScheduleBulkTransportStorageHistory;
 use App\Services\Charge\Schedule\ScheduleCommodityStorage;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use App\Warehouse;
 use App\WarehouseStorage;
 use App\WarehouseStorageBox;

@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Admin\Special\U82793;
 
 use App\Helper;
 use App\Http\Controllers\Admin\BaseController;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use Illuminate\Http\Request;
 
 /**
@@ -230,7 +230,7 @@ class ImportController extends BaseController
     {
         Helper::deprecatedLog('importBulkWarehouseEntries');
         set_time_limit(0);
-        \App\Services\Notify\Feishu::sendNotifyText("import-" . static::USER_ID . "-from-csv importBulkWarehouseEntries started...", Feishu::LEVEL_INFO, [
+        \App\Services\Internal\Notify\Feishu::sendNotifyText("import-" . static::USER_ID . "-from-csv importBulkWarehouseEntries started...", Feishu::LEVEL_INFO, [
             Feishu::TAG_BULK_OUTBOUND_ORDER,
         ]);
 
@@ -295,13 +295,13 @@ class ImportController extends BaseController
             } catch (\Exception $exception) {
                 Helper::writeLog("import-" . static::USER_ID . "-from-csv", $exception->getMessage());
                 Helper::writeLog("import-" . static::USER_ID . "-from-csv", $exception->getTraceAsString());
-                \App\Services\Notify\Feishu::sendNotifyText("import-" . static::USER_ID . "-from-csv failed " . str_limit($exception->getTraceAsString(), 3000), Feishu::LEVEL_ERROR, [
+                \App\Services\Internal\Notify\Feishu::sendNotifyText("import-" . static::USER_ID . "-from-csv failed " . str_limit($exception->getTraceAsString(), 3000), Feishu::LEVEL_ERROR, [
                     Feishu::TAG_BULK_OUTBOUND_ORDER,
                 ]);
             }
         }
 
-        \App\Services\Notify\Feishu::sendNotifyText("import-" . static::USER_ID . "-from-csv importBulkWarehouseEntries ended...", Feishu::LEVEL_INFO, [
+        \App\Services\Internal\Notify\Feishu::sendNotifyText("import-" . static::USER_ID . "-from-csv importBulkWarehouseEntries ended...", Feishu::LEVEL_INFO, [
             Feishu::TAG_BULK_OUTBOUND_ORDER,
         ]);
 
@@ -322,7 +322,7 @@ class ImportController extends BaseController
     {
         Helper::deprecatedLog('importBulkOutboundOrders');
         set_time_limit(0);
-        \App\Services\Notify\Feishu::sendNotifyText("import-" . static::USER_ID . "-from-csv importBulkOutboundOrders started...", Feishu::LEVEL_INFO, [
+        \App\Services\Internal\Notify\Feishu::sendNotifyText("import-" . static::USER_ID . "-from-csv importBulkOutboundOrders started...", Feishu::LEVEL_INFO, [
             Feishu::TAG_BULK_OUTBOUND_ORDER,
         ]);
 
@@ -404,13 +404,13 @@ class ImportController extends BaseController
             } catch (\Exception $exception) {
                 Helper::writeLog("import-" . static::USER_ID . "-from-csv", $exception->getMessage());
                 Helper::writeLog("import-" . static::USER_ID . "-from-csv", $exception->getTraceAsString());
-                \App\Services\Notify\Feishu::sendNotifyText("import-" . static::USER_ID . "-from-csv failed " . str_limit($exception->getTraceAsString(), 3000), Feishu::LEVEL_ERROR, [
+                \App\Services\Internal\Notify\Feishu::sendNotifyText("import-" . static::USER_ID . "-from-csv failed " . str_limit($exception->getTraceAsString(), 3000), Feishu::LEVEL_ERROR, [
                     Feishu::TAG_BULK_OUTBOUND_ORDER
                 ]);
             }
         }
 
-        \App\Services\Notify\Feishu::sendNotifyText("import-" . static::USER_ID . "-from-csv importBulkOutboundOrders ended...", Feishu::LEVEL_INFO, [
+        \App\Services\Internal\Notify\Feishu::sendNotifyText("import-" . static::USER_ID . "-from-csv importBulkOutboundOrders ended...", Feishu::LEVEL_INFO, [
             Feishu::TAG_BULK_OUTBOUND_ORDER,
         ]);
 

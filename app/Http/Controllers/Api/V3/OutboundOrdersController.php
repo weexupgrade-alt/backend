@@ -11,7 +11,6 @@ use App\Http\Requests\Api\V3\OutboundOrderRequest;
 use App\Models\OutboundOrderLogistics;
 use App\OutboundOrder;
 use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
-use App\Services\Logistics\LogisticsService;
 use App\ShippingOrder;
 use Exception;
 use Illuminate\Http\JsonResponse;

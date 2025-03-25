@@ -16,7 +16,7 @@ use App\Services\AsyncTask\AsyncTaskService;
 use App\Services\AsyncTask\ExcelReader\Service\Client\Return\ReturnOrderReader;
 use App\Services\AsyncTask\ExcelWriter\Manager\Client\Return\ReturnOrderClientExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\Service\Return\ReturnOrderWriter;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use App\Services\SnowflakeService;
 use App\User;
 use App\Warehouse;

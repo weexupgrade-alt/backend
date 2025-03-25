@@ -18,7 +18,7 @@ use App\Models\RobotOrderJobTask;
 use App\Models\RobotToteBin;
 use App\OutboundOrder;
 use App\Services\DataType\Scopes\OutboundOrderTypeScope;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
 use App\ShippingChannel;
 use Illuminate\Database\Eloquent\Builder;

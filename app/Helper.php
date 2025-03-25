@@ -4,7 +4,7 @@ namespace App;
 
 use App\Exceptions\ApiV3Exception;
 use App\Exceptions\LogicException;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use Exception;
 use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\Auth;

@@ -3,7 +3,7 @@
 namespace App\Services\AsyncTask\ExcelReader\Service;
 
 use App\Models\TruckQueryOrder;
-use App\Services\GoogleGeoService;
+use App\Services\External\GoogleGeoService;
 use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\SkipsEmptyRows;
 use Maatwebsite\Excel\Concerns\ToCollection;

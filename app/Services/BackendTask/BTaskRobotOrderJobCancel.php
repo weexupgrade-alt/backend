@@ -5,7 +5,7 @@ namespace App\Services\BackendTask;
 use App\AdminUser;
 use App\Models\RobotEventLog;
 use App\Models\RobotOrderJob;
-use App\Services\Robot\RobotOrderJobService;
+use App\Services\External\Robot\RobotOrderJobService;
 use Illuminate\Database\Eloquent\Builder;
 use LogicException;
 

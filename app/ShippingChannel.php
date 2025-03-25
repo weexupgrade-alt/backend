@@ -6,11 +6,11 @@ use App\Exceptions\LogicException;
 use App\Services\Charge\ChargeItem;
 use App\Services\Charge\Manager\ChargeManager;
 use App\Services\Factories\ShippingChannelFactory;
-use App\Services\Logistics\Carrier;
+use App\Services\Internal\Logistics\Carrier;
+use App\Services\Internal\Notify\Feishu;
 use App\Services\SingletonPool\PoolShippingChannel;
-use Webit\Util\EvalMath\EvalMath;
-use App\Services\Notify\Feishu;
 use Illuminate\Support\Facades\Cache;
+use Webit\Util\EvalMath\EvalMath;
 
 class ShippingChannel
 {
@@ -893,7 +893,7 @@ class ShippingChannel
      * get api instance
      *
      * @param $order \App\ShippingOrderInterface
-     * @return \App\Services\Logistics\Carrier
+     * @return \App\Services\Internal\Logistics\Carrier
      */
     public function getApiClassInstance(ShippingOrderInterface $order)
     {

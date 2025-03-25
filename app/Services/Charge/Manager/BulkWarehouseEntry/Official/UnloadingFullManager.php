@@ -4,7 +4,7 @@ namespace App\Services\Charge\Manager\BulkWarehouseEntry\Official;
 
 use App\InboundOrder;
 use App\Services\Charge\Manager\WarehouseEntry\Official\UnloadingFullManager as WarehouseUnloadingFullManager;
-use App\Services\UserPanel\UserPanelService;
+use App\Services\Internal\UserPanel\UserPanelService;
 
 /**
  * @deprecated

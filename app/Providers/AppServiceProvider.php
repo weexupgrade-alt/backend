@@ -6,12 +6,11 @@ use App;
 use App\DataCaches;
 use App\Helper;
 use App\Message;
-use App\Services\DispatchService;
-use App\Services\Notify\Feishu;
-use App\Services\Robot\RobotService;
+use App\Services\External\Robot\RobotService;
+use App\Services\Internal\Dispatch\DispatchService;
+use App\Services\Internal\UserPanel\UserPanelService;
 use App\Services\SingletonPool\SingletonPoolService;
 use App\Services\SnowflakeService;
-use App\Services\UserPanel\UserPanelService;
 use Hashids\Hashids;
 use Illuminate\Http\Request;
 use Illuminate\Queue\Events\JobFailed;
@@ -36,13 +35,13 @@ class AppServiceProvider extends ServiceProvider
         try {
             DataCaches::doubleMarkAndClear();
         } catch (\Exception $e) {
-            App\Services\Notify\NotifyServer::sendError(Helper::exceptionMsg($e), [App\Services\Notify\Feishu::TAG_SYSTEM], App\Services\Notify\Feishu::LEVEL_ERROR, false);
+            App\Services\Notify\NotifyServer::sendError(Helper::exceptionMsg($e), [App\Services\Internal\Notify\Feishu::TAG_SYSTEM], App\Services\Internal\Notify\Feishu::LEVEL_ERROR, false);
         }
 
         try {
             app(SingletonPoolService::class)->clear();
         } catch (\Exception $e) {
-            App\Services\Notify\NotifyServer::sendError(Helper::exceptionMsg($e), [App\Services\Notify\Feishu::TAG_SYSTEM], App\Services\Notify\Feishu::LEVEL_ERROR, false);
+            App\Services\Notify\NotifyServer::sendError(Helper::exceptionMsg($e), [App\Services\Internal\Notify\Feishu::TAG_SYSTEM], App\Services\Internal\Notify\Feishu::LEVEL_ERROR, false);
         }
     }
 
@@ -184,7 +183,7 @@ class AppServiceProvider extends ServiceProvider
         });
 
         $this->app->singleton('AliLog', function () {
-            return new App\Services\AliLog();
+            return new App\Services\External\Ali\AliLog();
         });
 
         $this->app->singleton(App\Services\RequestCache::class, function () {
@@ -208,12 +207,12 @@ class AppServiceProvider extends ServiceProvider
             return new App\Observers\UserDisableObserver();
         });
 
-        $this->app->singleton(App\Services\Sender\SenderService::class, function () {
-            return new App\Services\Sender\SenderService();
+        $this->app->singleton(App\Services\Internal\Sender\SenderService::class, function () {
+            return new App\Services\Internal\Sender\SenderService();
         });
 
-        $this->app->singleton(App\Services\DataCompass\DataCompassService::class, function () {
-            return new App\Services\DataCompass\DataCompassService();
+        $this->app->singleton(App\Services\Internal\DataCompass\DataCompassService::class, function () {
+            return new App\Services\Internal\DataCompass\DataCompassService();
         });
     }
 }

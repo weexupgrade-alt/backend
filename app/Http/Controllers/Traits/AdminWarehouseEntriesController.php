@@ -21,11 +21,11 @@ use App\Services\AsyncTask\ExcelWriter\Manager\Host\Inbound\InboundOrderExcelWri
 use App\Services\AsyncTask\ExcelWriter\Manager\Host\Inbound\InboundOrderHostShowExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\Service\Inbound\InboundOrderShowWriter;
 use App\Services\AsyncTask\ExcelWriter\Service\Inbound\InboundOrderWriter;
+use App\Services\External\WeChatService;
 use App\Services\ImageService;
+use App\Services\Internal\Notify\Feishu;
 use App\Services\Inventory\StorageManager\StorageManager;
-use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
-use App\Services\WeChatService;
 use App\Warehouse;
 use App\WarehouseStorage;
 use App\WarehouseStorageBoxCommodity;

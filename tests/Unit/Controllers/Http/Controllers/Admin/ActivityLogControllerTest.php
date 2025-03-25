@@ -2,12 +2,12 @@
 
 namespace Http\Controllers\Admin;
 
+use App\Services\Internal\DataCompass\DataCompassService;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
 use Tests\Traits\SignIn;
-use App\Services\DataCompass\DataCompassService;
 
 class ActivityLogControllerTest extends FeatureTestCase
 {

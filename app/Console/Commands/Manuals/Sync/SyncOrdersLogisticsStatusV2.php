@@ -6,7 +6,7 @@ use App\Helper;
 use App\Models\OutboundOrderLogistics;
 use App\OrderAddress;
 use App\OutboundOrder;
-use App\Services\Logistics\LogisticsService;
+use App\Services\Internal\Logistics\LogisticsService;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;

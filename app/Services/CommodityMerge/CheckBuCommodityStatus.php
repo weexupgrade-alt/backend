@@ -4,7 +4,7 @@ namespace App\Services\CommodityMerge;
 
 use App\Commodity;
 use App\Helper;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use Illuminate\Database\Eloquent\Model;
 
 /**

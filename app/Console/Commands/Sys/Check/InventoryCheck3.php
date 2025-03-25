@@ -10,7 +10,7 @@ use App\InventoryLog;
 use App\OutboundOrder;
 use App\ReturnOrder;
 use App\ReturnPlanEntry;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use App\WarehouseInventoryLog;
 use Illuminate\Console\Command;
 

@@ -6,7 +6,7 @@ use App\Helper;
 use App\Jobs\Charge\CompareChargeJob;
 use App\ReturnPlanEntry;
 use App\Services\Charge\ChargeItem;
-use App\Services\UserPanel\UserPanelService;
+use App\Services\Internal\UserPanel\UserPanelService;
 use App\Warehouse;
 
 class ReturnPlanEntryManager extends ChargeManager

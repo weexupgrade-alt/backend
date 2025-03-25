@@ -8,7 +8,7 @@ use App\Helper;
 use App\PutawayWarehouseCommodityBatch;
 use App\Services\Charge\ChargeItem;
 use App\Services\Charge\Schedule\ScheduleDealer;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
 use App\Warehouse;
 use App\WarehouseStorage;

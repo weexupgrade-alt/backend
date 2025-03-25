@@ -4,7 +4,7 @@ namespace App\Services\Payment;
 
 use App\ChargeOrder;
 use App\Incrementer;
-use App\Services\Payment\JoinPaySDK\exceptions\ExistPaidException;
+use App\Services\External\Payment\JoinPaySDK\exceptions\ExistPaidException;
 use Carbon\Carbon;
 
 class PaymentService

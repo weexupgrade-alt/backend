@@ -4,7 +4,7 @@ namespace App\Console\Commands\Sys\Charge;
 
 use App\ChargeOrder;
 use App\Helper;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use App\Services\Payment\PaymentService;
 use Carbon\Carbon;
 

@@ -5,7 +5,7 @@ namespace App\Services\Charge\Manager;
 use App\Jobs\Charge\CompareChargeJob;
 use App\ReturnOrder;
 use App\Services\Charge\ChargeItem;
-use App\Services\UserPanel\UserPanelService;
+use App\Services\Internal\UserPanel\UserPanelService;
 
 class ReturnOrderManager extends ChargeManager
 {

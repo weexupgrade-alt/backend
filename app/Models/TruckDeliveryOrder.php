@@ -9,7 +9,7 @@ use App\Helper;
 use App\Incrementer;
 use App\MessageHelper;
 use App\Services\Charge\Manager\TruckDeliveryOrderManager;
-use App\Services\Sender\SenderService;
+use App\Services\Internal\Sender\SenderService;
 use App\Traits\ChargeTable;
 use App\Traits\CurrencyStorage;
 use App\Traits\HasSnowflakePrimary;
