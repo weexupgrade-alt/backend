@@ -6,12 +6,12 @@ use App\Http\Controllers\Traits\ResponseJSON;
 use App\Models\Tiktok\ThirdPartyShopInfo;
 use App\Models\Tiktok\TkPullOrderUserConfig;
 use App\Services\Notify\Feishu;
-use App\Services\Notify\TikTokNotify;
+use App\Services\TikTok\Exceptions\TiktokException;
 use App\Services\TikTok\Http\TikTokHttp;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use LogicException;
+use Throwable;
 
 class ShopController extends TiktokController
 {
@@ -20,6 +20,7 @@ class ShopController extends TiktokController
 
     /**
      * 店铺列表
+     *
      * @return JsonResponse
      */
     public function shopList(): JsonResponse
@@ -29,78 +30,88 @@ class ShopController extends TiktokController
             'data' => $shopList,
         ]);
     }
+
+
     /**
-     * @desc 绑定货主店铺
+     * 授权店铺
+     *
      * @param  Request  $request
      *
      * @return JsonResponse
+     * @throws Throwable
      */
-    public function bindShopInfo(Request $request): JsonResponse
+    public function authShop(Request $request): JsonResponse
     {
         $userId = Auth()->user()->id;
         $code = $request->input('code');
-
-        $append = ['user_id' => $userId];
+        $append = ['user_id' => $userId, 'code' => $code];
 
         try {
-            $getTokenRes = TikTokHttp::sendRequestWithoutShopInfo('get-token', ['auth_code' => $code ,'grant_type' => 'authorized_code'], $append);
-
-            if ($getTokenRes['success'] !== true) {
-                throw new LogicException($getTokenRes['msg'] ?? '请求TikTok失败');
+            $authShop = TikTokHttp::authShopRequest('get-token', ['auth_code' => $code], [], $append, Feishu::LEVEL_WARN);
+            if (!$authShop['success']) {
+                throw new TiktokException(TiktokException::SHOP_AUTH_FAIL['msg'] . ':' . $authShop['msg'], TiktokException::SHOP_AUTH_FAIL['code']);
             }
 
-            $accessToken = $getTokenRes['data']['access_token'];
-            $getShopRes = TikTokHttp::sendRequestWithoutShopInfo('get-shop', [], $append, $accessToken);
+            $accessToken = $authShop['data']['access_token'] ?? throw new TiktokException(TiktokException::NO_AUTH_ACCESS_TOKEN['msg'], TiktokException::NO_AUTH_ACCESS_TOKEN['code']);
 
-            if ($getShopRes['success'] !== true) {
-                throw new LogicException($getShopRes['msg'] ?? '请求TikTok失败');
+            $getShopRes = TikTokHttp::authShopRequest('get-shop', [], [], $append, Feishu::LEVEL_WARN, $accessToken);
+            if (!$getShopRes['success']) {
+                throw new TiktokException(TiktokException::GET_SHOP_FAIL['msg'] . ':' . $getShopRes['msg'], TiktokException::GET_SHOP_FAIL['code']);
             }
 
             $shopInfoData = collect($getShopRes['data']['shops'])->filter(fn($item) => strtoupper($item['region']) == 'US');
-            if (count($shopInfoData) !== 1) {
-                throw new LogicException('货主店铺信息中包含多个US区域的店铺');
+            if ($shopInfoData->isEmpty()) {
+                throw new TiktokException(TiktokException::NO_SHOP['msg'], TiktokException::NO_SHOP['code']);
+            }
+            if ($shopInfoData->count() > 1) {
+                throw new TiktokException(TiktokException::MORE_THAN_ONE_SHOP['msg'], TiktokException::MORE_THAN_ONE_SHOP['code']);
             }
 
-            $userTypeMap = ['SELLER','CREATOR','PARTNER'];
+            $userTypeMap = ['SELLER', 'CREATOR', 'PARTNER'];
             DB::beginTransaction();
             $shopInfo = ThirdPartyShopInfo::updateOrCreate(
-                ['user_id' => $userId],
+                ['shop_id' => $shopInfoData->first()['id'], 'user_id' => $userId],
                 [
-                    'user_id' => $userId,
-                    'shop_id' => $shopInfoData[0]['id'],
-                    'shop_name' => $shopInfoData[0]['name'],
-                    'tk_shop_cipher' => $shopInfoData[0]['cipher'],
-                    'tk_shop_code' => $shopInfoData[0]['code'],
-                    'platform' => 'TIKTOK',
-                    'tk_user_type' => $userTypeMap[$getTokenRes['data']['user_type']] ?? 'SELLER',
-                    'shop_access_token' => $getTokenRes['data']['access_token'],
-                    'shop_refresh_token' => $getTokenRes['data']['refresh_token'],
-                    'access_token_expire_in' => $getTokenRes['data']['access_token_expire_in'],
-                    'refresh_token_expire_in' => $getTokenRes['data']['refresh_token_expire_in'],
-                    'tk_open_id' => $getTokenRes['data']['open_id'],
-                    'tk_seller_base_region' => $getTokenRes['data']['seller_base_region'],
-                    'tk_seller_name' => $getTokenRes['data']['seller_name'],
+                    'user_id'                 => $userId,
+                    'shop_id'                 => $shopInfoData->first()['id'],
+                    'shop_name'               => $shopInfoData->first()['name'],
+                    'tk_shop_cipher'          => $shopInfoData->first()['cipher'],
+                    'tk_shop_code'            => $shopInfoData->first()['code'],
+                    'platform'                => 'TIKTOK',
+                    'tk_user_type'            => $userTypeMap[$authShop['data']['user_type']] ?? 'SELLER',
+                    'shop_access_token'       => $authShop['data']['access_token'],
+                    'shop_refresh_token'      => $authShop['data']['refresh_token'],
+                    'access_token_expire_in'  => $authShop['data']['access_token_expire_in'],
+                    'refresh_token_expire_in' => $authShop['data']['refresh_token_expire_in'],
+                    'tk_open_id'              => $authShop['data']['open_id'] ?? '',
+                    'tk_seller_base_region'   => $authShop['data']['seller_base_region'] ?? '',
+                    'tk_seller_name'          => $authShop['data']['seller_name'] ?? '',
+                    'tk_granted_scopes'       => $authShop['data']['granted_scopes'] ?? [],
                 ],
             );
+
+            // 判断是不是二次授权
+            $tkPullOrderUserConfig = TkPullOrderUserConfig::where('third_party_shop_info_id', $shopInfo->id)->where('user_id', $userId)->exists();
             TkPullOrderUserConfig::updateOrCreate(
-                ['user_id' => $userId],
-                [
-                    'user_id' => $userId,
-                    'third_party_shop_info_id' => $shopInfo->id,
-                    'first_pull' => true,
-                    'enable' => true,
-                    'interval_time' => 1,
-                    'interval_time_unit' => 'HOUR'
-                ]
+                ['third_party_shop_info_id' => $shopInfo->id, 'user_id' => $userId],
+                array_merge(['enable' => true], ($tkPullOrderUserConfig
+                    ? []
+                    : [
+                        'interval_time'        => 1,
+                        'interval_time_unit'   => 'HOUR',
+                        'pull_time_start'      => 0,
+                        'pull_time_end'        => 0,
+                        'next_pull_time_start' => 0,
+                        'enable'               => false,                    // 并没有做仓库映射 不能拉取订单
+                    ]))
             );
             DB::commit();
-        } catch (\Throwable $th) {
+        } catch (Throwable $th) {
             DB::rollBack();
-            $message = "至美通用户id：${userId}绑定货主店铺失败" . PHP_EOL;
-            $message .=  $th->getMessage() . PHP_EOL;
-            $message .= $th->getTraceAsString();
-            TikTokNotify::sendInfo($message, [Feishu::TAG_TIKTOK], Feishu::LEVEL_WARN);
-            return $this->response([], $th->getMessage(), 422);
+            return response()->json([
+                'message' => $th->getMessage(),
+                'code'    => $th->getCode(),
+            ], 422);
         }
         return $this->response();
     }

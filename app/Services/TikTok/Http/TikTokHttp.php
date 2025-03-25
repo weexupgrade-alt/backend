@@ -135,37 +135,38 @@ trait TikTokHttp
         }
     }
 
+
     /**
-     * @desc 发送请求
+     * @desc 店铺授权请求
      *
-     * @param  string              $requestType
-     * @param  array               $queryData
-     * @param  array               $append
-     * @param  string              $accessToken
+     * @param  string  $requestType
+     * @param  array   $queryData
+     * @param  array   $postData
+     * @param  array   $append
+     * @param  string  $logLevel
+     * @param  string  $accessToken
      *
      * @return array
      */
-    public static function sendRequestWithoutShopInfo(string $requestType, array $queryData, array $append, string $accessToken = ''): array
+    public static function authShopRequest(string $requestType, array $queryData, array $postData, array $append, string $logLevel, string $accessToken = ''): array
     {
-        if (!in_array($requestType, ['get-token','get-shop'])) {
-            return ['success' => false, 'msg' => '请求类型不正确', 'data' => []];
-        }
-
-        if ($requestType != 'get-token' && empty($accessToken)) {
-            return ['success' => false, 'msg' => 'accessToken必传', 'data' => []];
-        }
-        $shopInfo = $append;
-
+        $logShopInfo = [
+            'user_id'   => $append['user_id'],
+            'shop_id'   => '',
+            'shop_name' => '',
+        ];
         $host = config("tiktok.common_url.{$requestType}.host");
         $uri = config("tiktok.common_url.{$requestType}.uri");
         $contentType = config("tiktok.common_url.{$requestType}.content_type");
         $method = config("tiktok.common_url.{$requestType}.method");
-
         $queryData['app_key'] = config('tiktok.env') === 'prod' ? config('tiktok.prod.app_key') : config('tiktok.test.app_key');
 
-        if ($requestType != 'get-token') {
+        if ($requestType === 'get-token') {
+            $queryData['app_secret'] = config('tiktok.env') === 'prod' ? config('tiktok.prod.app_secret') : config('tiktok.test.app_secret');
+            $queryData['grant_type'] = 'authorized_code';
+        } else {
             $queryData['timestamp'] = time();
-            $queryData['sign'] = TikTokTools::makeSign($uri, $contentType, $queryData, []);
+            $queryData['sign'] = TikTokTools::makeSign($uri, $contentType, $queryData, $postData);
         }
 
         $url = $host . $uri . '?' . http_build_query($queryData);
@@ -176,7 +177,7 @@ trait TikTokHttp
                 ->retry(3, 1000)
                 ->contentType($contentType);
 
-            if ($requestType != 'get-token') {
+            if ($requestType === 'get-shop') {
                 $client->withHeaders(['x-tts-access-token' => $accessToken]);
             }
 
@@ -186,10 +187,11 @@ trait TikTokHttp
 
             $message = [
                 'request_type' => $requestType,
+                'shop_info'    => $logShopInfo,
                 'request'      => [
                     'query_data' => $queryData,
+                    'post_data'  => $postData
                 ],
-                'shop_info'    => $shopInfo,
                 'response'     => $res,
                 'method'       => $method,
                 'append'       => $append,
@@ -198,9 +200,10 @@ trait TikTokHttp
                 'origin_host'  => $tkHost
             ];
             if ($res['code'] !== 0) {
+                TikTokNotify::tkShopAuthFailNotify($requestType, json_encode($message, JSON_UNESCAPED_UNICODE), $logLevel);
                 self::saveFailLog($message);
 
-                return ['success' => false, 'msg' => $res['message'], 'data' => $res['data']];
+                return ['success' => false, 'msg' => $res['message'], 'data' => []];
             } else {
                 self::saveSuccessLog($message);
 
@@ -209,10 +212,11 @@ trait TikTokHttp
         } catch (\Illuminate\Http\Client\ConnectionException $e) {
             $message = [
                 'request_type' => $requestType,
+                'shop_info'    => $logShopInfo,
                 'request'      => [
                     'query_data' => $queryData,
+                    'post_data'  => $postData
                 ],
-                'shop_info'    => $shopInfo,
                 'response'     => ['error' => 'http链接错误: ' . $e->getMessage()],
                 'method'       => $method,
                 'append'       => $append,
@@ -220,36 +224,40 @@ trait TikTokHttp
                 'host'         => $host,
                 'origin_host'  => $tkHost,
             ];
+            TikTokNotify::tkShopAuthFailNotify($requestType, json_encode($message, JSON_UNESCAPED_UNICODE), $logLevel);
             self::saveFailLog($message);
 
             return ['success' => false, 'msg' => $e->getMessage(), 'data' => []];
         } catch (\Illuminate\Http\Client\RequestException $e) {
             $message = [
                 'request_type' => $requestType,
+                'shop_info'    => $logShopInfo,
                 'request'      => [
                     'query_data' => $queryData,
+                    'post_data'  => $postData
                 ],
                 'response'     => [
                     'status' => $e->response->status(),
                     'body'   => $e->response->json()
                 ],
-                'shop_info'    => $shopInfo,
                 'method'       => $method,
                 'append'       => $append,
                 'request_id'   => TikTokTools::makeUniqueRequestId(),
                 'host'         => $host,
                 'origin_host'  => $tkHost,
             ];
+            TikTokNotify::tkShopAuthFailNotify($requestType, json_encode($message, JSON_UNESCAPED_UNICODE), $logLevel);
             self::saveFailLog($message);
 
             return ['success' => false, 'msg' => $e->getMessage(), 'data' => []];
         } catch (\Exception $e) {
             $message = [
                 'request_type' => $requestType,
+                'shop_info'    => $logShopInfo,
                 'request'      => [
                     'query_data' => $queryData,
+                    'post_data'  => $postData
                 ],
-                'shop_info'    => $shopInfo,
                 'response'     => ['error' => 'curl错误or代码异常: ' . $e->getMessage()],
                 'method'       => $method,
                 'append'       => $append,
@@ -257,11 +265,13 @@ trait TikTokHttp
                 'host'         => $host,
                 'origin_host'  => $tkHost,
             ];
+            TikTokNotify::tkShopAuthFailNotify($requestType, json_encode($message, JSON_UNESCAPED_UNICODE), $logLevel);
             self::saveFailLog($message);
 
             return ['success' => false, 'msg' => $e->getMessage(), 'data' => []];
         }
     }
+
 
     /**
      * @desc   订单出库后推送订单出库信息请求
@@ -387,6 +397,7 @@ trait TikTokHttp
         }
     }
 
+
     /**
      * @desc 获取请求配置
      *
@@ -432,6 +443,7 @@ trait TikTokHttp
 
         return [$host, $tkOriginHost, $contentType, $method];
     }
+
 
     /**
      * @desc 获取host
@@ -479,7 +491,7 @@ trait TikTokHttp
             'origin_host'       => $message['origin_host'],
         ]);
         TKRequestSuccessLog::create([
-            'user_id'     => $message['shop_info']['user_id'],
+            'user_id'      => $message['shop_info']['user_id'],
             'request_type' => $message['request_type'],
             'shop_info'    => $message['shop_info'],
             'request'      => $message['request'],
@@ -510,7 +522,7 @@ trait TikTokHttp
             'origin_host'       => $message['origin_host'],
         ]);
         TkRequestErrorLog::create([
-            'user_id'     => $message['shop_info']['user_id'],
+            'user_id'      => $message['shop_info']['user_id'],
             'request_type' => $message['request_type'],
             'shop_info'    => $message['shop_info'],
             'request'      => $message['request'],

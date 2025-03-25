@@ -20,6 +20,8 @@ class TikTokNotify extends NotifyServer
     protected static string $markPackageAsShippedFail = '【TikTok-标记包裹为已发货失败】';
     protected static string $packageFulfillmentInformationFeedbackFail = '【TikTok-包裹履约信息反馈失败】';
     protected static string $searchProductsFail = '【TikTok-搜索商品失败】';
+    protected static string $getTokenFail = '【TikTok-获取token失败】';
+    protected static string $getShopFail = '【TikTok-获取店铺信息失败】';
     protected static string $orderExceptionNotify = '【TikTok-订单异常通知】';
     protected static string $commonErrorNotify = '【TikTok-店铺通用错误通知】';
 
@@ -111,6 +113,7 @@ class TikTokNotify extends NotifyServer
         ], $level);
     }
 
+
     /**
      * @desc tk标记包裹为已发货失败通知
      *
@@ -128,6 +131,28 @@ class TikTokNotify extends NotifyServer
             '店铺名称：' . $shopInfo->shop_name . "\n" .
             '错误信息：' . $message . "\n";
 
+        $con = self::convertToCamelCaseWithFail($requestType);
+        $msg = self::$$con . "\n" .
+            '日志id：' . SnowflakeService::getInstance()->getRequestId() . "\n" .
+            '通知内容：' . "\n" .
+            $content;
+
+        self::sendInfo($msg, [Feishu::TAG_TIKTOK], $level);
+    }
+
+
+    /**
+     * @desc tk店铺授权认证失败通知
+     *
+     * @param  string  $requestType
+     * @param  string  $message
+     * @param  string  $level
+     *
+     * @return void
+     */
+    public static function tkShopAuthFailNotify(string $requestType, string $message, string $level): void
+    {
+        $content = '错误信息：' . $message . "\n";
         $con = self::convertToCamelCaseWithFail($requestType);
         $msg = self::$$con . "\n" .
             '日志id：' . SnowflakeService::getInstance()->getRequestId() . "\n" .
@@ -178,6 +203,15 @@ class TikTokNotify extends NotifyServer
         self::saveConfirmBulkOrderFail($msg, $level);
     }
 
+
+    /**
+     * @desc 保存平台自提（上传）订单确认失败日志
+     *
+     * @param  string  $content
+     * @param          $level
+     *
+     * @return void
+     */
     public static function saveConfirmBulkOrderFail(string $content, $level): void
     {
         Helper::writeLog('tiktok-shop-confirm-bulk-order-fail', [
@@ -210,6 +244,15 @@ class TikTokNotify extends NotifyServer
         self::saveConfirmOrderFail($msg, $level);
     }
 
+
+    /**
+     * @desc 保存一件代发订单确认失败日志
+     *
+     * @param  string  $content
+     * @param          $level
+     *
+     * @return void
+     */
     public static function saveConfirmOrderFail(string $content, $level): void
     {
         Helper::writeLog('tiktok-shop-confirm-order-fail', [
@@ -242,6 +285,15 @@ class TikTokNotify extends NotifyServer
         self::saveOrderExceptionNotify($msg, $level);
     }
 
+
+    /**
+     * @desc 保存tk订单被标记异常日志
+     *
+     * @param  string  $content
+     * @param          $level
+     *
+     * @return void
+     */
     public static function saveOrderExceptionNotify(string $content, $level): void
     {
         Helper::writeLog('tiktok-shop-order-exception-notify', [
@@ -252,7 +304,7 @@ class TikTokNotify extends NotifyServer
 
 
     /**
-     * @desc tk订单被标记异常通知
+     * @desc tk通用异常通知
      *
      * @param  ThirdPartyShopInfo  $shopInfo
      * @param  string              $message
@@ -274,6 +326,15 @@ class TikTokNotify extends NotifyServer
         self::saveCommonErrorNotify($msg, $level);
     }
 
+
+    /**
+     * @desc 保存tk通用异常日志
+     *
+     * @param  string  $content
+     * @param          $level
+     *
+     * @return void
+     */
     public static function saveCommonErrorNotify(string $content, $level): void
     {
         Helper::writeLog('tiktok-shop-common-error-notify', [

@@ -53,6 +53,12 @@ class PullOrders extends Command
         $configs = TkPullOrderUserConfig::where('enable', true)->get();
         // 每个配置等于一个店铺
         $configs->each(function (TkPullOrderUserConfig $config) {
+            $shopInfo = $config->thirdPartyShopInfo;
+            $warehouseMap = $shopInfo->tk_warehouse_map;
+            if (empty($warehouseMap)) {
+                // 没有做仓库映射的不拉取订单
+                return;
+            }
             $pullTimeInfo = $config->first_pull ? $config->computeFirstPullTime($this->wholeHourTime) : $config->computePullTime($this->wholeHourTime);
             if ($config->first_pull || $this->wholeHourTime >= $config->next_pull_time_start) {
                 // 每次拉取不管成功失败或者是没有订单都创建批次信息

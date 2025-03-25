@@ -9,5 +9,5 @@ Route::group(['namespace' => 'Tiktok', 'middleware' => ['auth.guard:web', 'auth'
     // 绑定货主货物和商品sku
     Route::post('bind-product-sku', ['as' => 'tiktok.bind-product-sku', 'uses' => 'ProductController@bindProductSku']);
     // 绑定货主店铺
-    Route::post('bind-shop-info', ['as' => 'tiktok.bind-shop-info', 'uses' => 'ShopController@bindShopInfo']);
+    Route::post('auth-shop', ['as' => 'tiktok.auth-shop', 'uses' => 'ShopController@authShop']);
 });

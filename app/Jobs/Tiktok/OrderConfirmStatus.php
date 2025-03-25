@@ -109,6 +109,7 @@ class OrderConfirmStatus implements ShouldQueue
                 'outbound_order_id'    => $outboundOrder->id,
                 'reason'               => $reason,
                 'error_message'        => $errorMessage,
+                'trace'                => $th->getTraceAsString(),
             ];
             // 飞书通知
             TikTokNotify::tkShopConfirmOrderFail($this->shopInfo, json_encode($appendData, JSON_UNESCAPED_UNICODE), Feishu::LEVEL_ERROR);
