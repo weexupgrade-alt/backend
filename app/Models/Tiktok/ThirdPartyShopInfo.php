@@ -4,6 +4,7 @@ namespace App\Models\Tiktok;
 
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Auditable as AuditableTrait;
@@ -61,5 +62,10 @@ class ThirdPartyShopInfo extends Model implements Auditable
     public function tkPullOrderUserConfig(): HasOne
     {
         return $this->hasOne(TkPullOrderUserConfig::class);
+    }
+
+    public function thirdPartyShopCommodityMap(): HasMany
+    {
+        return $this->hasMany(ThirdPartyShopCommodityMap::class);
     }
 }

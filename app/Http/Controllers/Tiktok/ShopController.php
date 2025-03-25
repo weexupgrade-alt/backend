@@ -100,8 +100,8 @@ class ShopController extends TiktokController
                     ($tkPullOrderUserConfig
                         ? []
                         : [
-                            'interval_time'        => 1,
-                            'interval_time_unit'   => 'HOUR',
+                            'interval_time'        => config('tiktok.env') !== 'production' ? config('tiktok.test.interval_time') : config('tiktok.prod.interval_time'),
+                            'interval_time_unit'   => config('tiktok.env') !== 'production' ? config('tiktok.test.interval_time_unit') : config('tiktok.prod.interval_time_unit'),
                             'pull_time_start'      => 0,
                             'pull_time_end'        => 0,
                             'next_pull_time_start' => 0,

@@ -57,7 +57,6 @@ class ShippingChannelLogic
     public static function getShippingChannelKey(TkOriginalOrder $order, array $address, array $package): string
     {
         $feeList = self::computeShippingChannelFee($order, $address, $package);
-        // TODO 是否需要记录日志 记录运费预估结果
         $lowestFeeItem = $feeList
             ->filter(fn($item) => $item['canDelivery'])
             ->sortBy(fn($item) => $item['totalFee'])
@@ -66,6 +65,7 @@ class ShippingChannelLogic
         if (!$lowestFeeItem) {
             throw new TiktokException(TiktokException::UN_CAN_USED_LOGISTICS_PRODUCT_CODE['msg'], TiktokException::UN_CAN_USED_LOGISTICS_PRODUCT_CODE['code']);
         }
+        // 日志记录运费预估结果
         self::saveLog($feeList, $order, $address, $package);
 
         return $lowestFeeItem['logisticsProductCode'];

@@ -10,9 +10,6 @@ use App\Services\TikTok\Tools\TikTokTools;
 
 class ShopTokenLogic
 {
-    private static int $beforeTokenExpireTime = 60 * 60 * 2;             // 提前2小时刷新token
-    private static int $beforeRefreshTokenExpireTime = 60 * 60 * 24 * 7; // 提前7天告知用户重新授权
-
 
     /**
      * @desc 检查token是否过期
@@ -23,6 +20,8 @@ class ShopTokenLogic
      */
     public static function checkAndRefreshToken(ThirdPartyShopInfo $shopInfo): array
     {
+        $beforeTokenExpireTime = config('tiktok.env') !== 'production' ? config('tiktok.test.before_token_expire_time') : config('tiktok.prod.before_token_expire_time');
+        $beforeRefreshTokenExpireTime = config('tiktok.env') !== 'production' ? config('tiktok.test.before_refresh_token_expire_time') : config('tiktok.prod.before_refresh_token_expire_time');
         // 店铺授权已过期
         if (time() >= $shopInfo->refresh_token_expire_in) {
             // 授权已过期飞书 error 通知
@@ -33,11 +32,11 @@ class ShopTokenLogic
             return ['success' => false, 'msg' => TiktokException::AUTH_EXPIRED['msg']];
         }
         // 授权即将期前推送飞书 warn 通知
-        if (time() >= $shopInfo->refresh_token_expire_in - self::$beforeRefreshTokenExpireTime) {
+        if (time() >= $shopInfo->refresh_token_expire_in - $beforeRefreshTokenExpireTime) {
             TikTokNotify::tkShopBeforeAuthExpirationReminder($shopInfo, Feishu::LEVEL_INFO);
         }
         // token 过期或即将过期
-        if (time() >= $shopInfo->access_token_expire_in - self::$beforeTokenExpireTime) {
+        if (time() >= $shopInfo->access_token_expire_in - $beforeTokenExpireTime) {
             // 刷新token
             return TikTokTools::refreshToken($shopInfo);
         }

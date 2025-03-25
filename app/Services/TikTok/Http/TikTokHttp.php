@@ -159,10 +159,10 @@ trait TikTokHttp
         $uri = config("tiktok.common_url.{$requestType}.uri");
         $contentType = config("tiktok.common_url.{$requestType}.content_type");
         $method = config("tiktok.common_url.{$requestType}.method");
-        $queryData['app_key'] = config('tiktok.env') === 'prod' ? config('tiktok.prod.app_key') : config('tiktok.test.app_key');
+        $queryData['app_key'] = config('tiktok.env') !== 'production' ? config('tiktok.test.app_key') : config('tiktok.prod.app_key');
 
         if ($requestType === 'get-token') {
-            $queryData['app_secret'] = config('tiktok.env') === 'prod' ? config('tiktok.prod.app_secret') : config('tiktok.test.app_secret');
+            $queryData['app_secret'] = config('tiktok.env') !== 'production' ? config('tiktok.test.app_secret') : config('tiktok.prod.app_secret');
             $queryData['grant_type'] = 'authorized_code';
         } else {
             $queryData['timestamp'] = time();
@@ -293,11 +293,11 @@ trait TikTokHttp
         $url = $host . $uri;
         [$host, $tkHost] = self::getHost($url);
 
-        $formData['provider_id'] = config('tiktok.env') === 'prod' ? config('tiktok.prod.b_provider_id') : config('tiktok.test.b_provider_id');
+        $formData['provider_id'] = config('tiktok.env') !== 'production' ? config('tiktok.test.b_provider_id') : config('tiktok.prod.b_provider_id');
         $paramJson = json_encode($formData, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
         $queryData = [
-            'app_key'    => config('tiktok.env') === 'prod' ? config('tiktok.prod.b_app_key') : config('tiktok.test.b_app_key'),
+            'app_key'    => config('tiktok.env') !== 'production' ? config('tiktok.test.b_app_key') : config('tiktok.prod.b_app_key'),
             'param_json' => $paramJson,
             'timestamp'  => time(),
             'version'    => '1.0'
@@ -425,13 +425,13 @@ trait TikTokHttp
 
         if ($requestType === 'refresh-token') {
             $queryData = [
-                'app_key'       => config('tiktok.env') === 'prod' ? config('tiktok.prod.app_key') : config('tiktok.test.app_key'),
-                'app_secret'    => config('tiktok.env') === 'prod' ? config('tiktok.prod.app_secret') : config('tiktok.test.app_secret'),
+                'app_key'       => config('tiktok.env') !== 'production' ? config('tiktok.test.app_key') : config('tiktok.prod.app_key'),
+                'app_secret'    => config('tiktok.env') !== 'production' ? config('tiktok.test.app_secret') : config('tiktok.prod.app_secret'),
                 'refresh_token' => $shopInfo->shop_refresh_token,
                 'grant_type'    => 'refresh_token'
             ];
         } else {
-            $queryData['app_key'] = config('tiktok.env') === 'prod' ? config('tiktok.prod.app_key') : config('tiktok.test.app_key');
+            $queryData['app_key'] = config('tiktok.env') !== 'production' ? config('tiktok.test.app_key') : config('tiktok.prod.app_key');
             $queryData['timestamp'] = time();
             $queryData['shop_cipher'] = $shopInfo->tk_shop_cipher;
         }

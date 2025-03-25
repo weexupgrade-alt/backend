@@ -3,33 +3,41 @@
 return [
     'env'                              => env('APP_ENV', 'local'),
     'prod'                             => [
-        'app_key'                => '6f91mla9h3hnb',
-        'app_secret'             => '9d391fba8104268fb372530e429d05ffa397e12e',
-        'dispatch'               => 'https://api.ziptousa.com/transfer?a=',
-        'b_app_key'              => 'd0e5b517c183f4cae65c0fdcebd5ad55',
-        'b_app_secret'           => '710c57d85743ff191a931a4d50ac8700',
-        'b_provider_id'          => "7470772149211072274",
-        'environment_value_enum' => ['production']
+        'app_key'                          => '6f91mla9h3hnb',
+        'app_secret'                       => '9d391fba8104268fb372530e429d05ffa397e12e',
+        'dispatch'                         => 'https://api.ziptousa.com/transfer?a=',
+        'b_app_key'                        => 'd0e5b517c183f4cae65c0fdcebd5ad55',
+        'b_app_secret'                     => '710c57d85743ff191a931a4d50ac8700',
+        'b_provider_id'                    => "7470772149211072274",
+        'environment_value_enum'           => ['production'],
+        'before_token_expire_time'         => 60 * 60 * 2,                              // 提前2小时刷新token
+        'before_refresh_token_expire_time' => 60 * 60 * 24 * 7,                         // 提前7天告知用户重新授权
+        'interval_time'                   => 1,
+        'interval_time_unit'              => 'HOUR',
     ],
     'test'                             => [
-        'app_key'                => '6f91mla9h3hnb',
-        'app_secret'             => '9d391fba8104268fb372530e429d05ffa397e12e',
-        'dispatch'               => 'https://dev-api.ziptousa.com/transfer?a=',
-        'b_app_key'              => 'd0e5b517c183f4cae65c0fdcebd5ad55',
-        'b_app_secret'           => '710c57d85743ff191a931a4d50ac8700',
-        'b_provider_id'          => "7470772149211072274",
-        'environment_value_enum' => ['local', 'develop', 'grey']
+        'app_key'                          => '6f91mla9h3hnb',
+        'app_secret'                       => '9d391fba8104268fb372530e429d05ffa397e12e',
+        'dispatch'                         => 'https://dev-api.ziptousa.com/transfer?a=',
+        'b_app_key'                        => 'd0e5b517c183f4cae65c0fdcebd5ad55',
+        'b_app_secret'                     => '710c57d85743ff191a931a4d50ac8700',
+        'b_provider_id'                    => "7470772149211072274",
+        'environment_value_enum'           => ['local', 'develop', 'grey'],
+        'before_token_expire_time'         => 60 * 60 * 2,                              // 提前2小时刷新token
+        'before_refresh_token_expire_time' => 60 * 60 * 24 * 7,                         // 提前7天告知用户重新授权
+        'interval_time'                   => 1,
+        'interval_time_unit'              => 'HOUR',
     ],
     'common_url'                       => [
-        'search-products' => [
+        'search-products'                          => [
             'host'         => 'https://open-api.tiktokglobalshop.com',
             'uri'          => '/product/202502/products/search',
             'method'       => 'POST',
             'content_type' => 'application/json',
             'page_size'    => 100,
-            'status' => 'ACTIVATE',  //ALL, DRAFT, PENDING, FAILED, ACTIVATE, SELLER_DEACTIVATED, PLATFORM_DEACTIVATED, FREEZE, DELETED
+            'status'       => 'ACTIVATE',  //ALL, DRAFT, PENDING, FAILED, ACTIVATE, SELLER_DEACTIVATED, PLATFORM_DEACTIVATED, FREEZE, DELETED
         ],
-        'get-warehouse-list' => [
+        'get-warehouse-list'                       => [
             'host'         => 'https://open-api.tiktokglobalshop.com',
             'uri'          => '/logistics/202309/warehouses',
             'method'       => 'GET',

@@ -61,7 +61,7 @@ class TikTokTools
      */
     public static function makeSign(string $uri, string $contentType, array $queryData, array $postData = []): string
     {
-        $appSecret = config('tiktok.env') === 'prod' ? config('tiktok.prod.app_secret') : config('tiktok.test.app_secret');
+        $appSecret = config('tiktok.env') !== 'production' ? config('tiktok.test.app_secret') : config('tiktok.prod.app_secret');
         unset($queryData['sign'], $queryData['access_token']);
         ksort($queryData);
         $str = $uri . implode('', array_map(fn($key, $value) => $key . $value, array_keys($queryData), $queryData));
@@ -83,7 +83,7 @@ class TikTokTools
      */
     public static function makeFeedbackSign(array $data): string
     {
-        $appSecret = config('tiktok.env') === 'prod' ? config('tiktok.prod.b_app_secret') : config('tiktok.test.b_app_secret');
+        $appSecret = config('tiktok.env') !== 'production' ? config('tiktok.test.b_app_secret') : config('tiktok.prod.b_app_secret');
         // 排序数据
         ksort($data);
         // 拼接字符串
@@ -201,8 +201,10 @@ class TikTokTools
 
     /**
      * @desc 检查大宗三方上传物流渠道是否支持
-     * @param string $warehouseCode
-     * @param string $logistic
+     *
+     * @param  string  $warehouseCode
+     * @param  string  $logistic
+     *
      * @return bool
      */
     public static function checkBulkSupportLogisticsProduct(string $warehouseCode, string $logistic): bool

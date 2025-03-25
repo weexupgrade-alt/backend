@@ -30,36 +30,34 @@ class PullOrdersLogic
     public static function pullOrders(TkPullOrderUserConfig $config, array $pullTime, TkPullOrderLog $tkTkPullOrderLog): void
     {
         $shopInfo = $config->thirdPartyShopInfo;
-        // 检查并且根据情况刷新token
         $checkToken = ShopTokenLogic::checkAndRefreshToken($shopInfo);
 
         if (!$checkToken['success']) {
-            // 不更新店铺拉取订单时间批次
             throw new TiktokException(TiktokException::TOKEN_EXPIRED['msg'] . ':' . $checkToken['msg'], TiktokException::TOKEN_EXPIRED['code']);
         }
         $pullResult = self::getOrders($shopInfo, $pullTime);
 
         if (!$pullResult['success']) {
-            // 不更新店铺拉取订单时间批次
             throw new TiktokException(TiktokException::PULL_FAIL['msg'] . ':' . $pullResult['msg'], TiktokException::PULL_FAIL['code']);
         }
-        // 拿到了订单列表
-        $orders = $pullResult['orders'];
 
+        $orders = $pullResult['orders'];
         if (empty($orders)) {
             return;
         }
-        // 通过至美通仓库映射过滤订单
+
         $warehouseMap = $shopInfo->tk_warehouse_map;
         // 通过仓库映射过滤订单 && 过滤掉不需要的订单状态 && 过滤掉不需要的履约类型
         $tkOrderLists = collect($orders)->filter(function (array $order) use ($warehouseMap) {
-            return array_key_exists($order['warehouse_id'], $warehouseMap) && !in_array($order['status'], self::$withOutStatus) && in_array($order['fulfillment_type'], self::$withFulfillmentType);
+            return array_key_exists($order['warehouse_id'], $warehouseMap)
+                && !in_array($order['status'], self::$withOutStatus)
+                && in_array($order['fulfillment_type'], self::$withFulfillmentType);
         });
 
         if ($tkOrderLists->isEmpty()) {
             return;
         }
-        // 保存拉取的订单
+
         self::saveTkOrders($shopInfo, $tkOrderLists, $tkTkPullOrderLog);
     }
 
@@ -92,6 +90,7 @@ class PullOrdersLogic
             $order
         ));
     }
+
 
     /**
      * @desc 递归拉取订单
@@ -141,6 +140,7 @@ class PullOrdersLogic
         return ['success' => true, 'orders' => $orders, 'msg' => 'success'];
     }
 
+
     /**
      * @desc  依据tk订单号获取每个订单详情 && 更新订单信息
      *
@@ -160,13 +160,8 @@ class PullOrdersLogic
         }
 
         $ids = $orders->pluck('tk_order_id')->implode(',');
-        $queryData = [
-            'ids' => $ids
-        ];
-
-        $append = [
-            'ids' => $ids
-        ];
+        $queryData = ['ids' => $ids];
+        $append = ['ids' => $ids];
 
         $orderDetails = TikTokHttp::sendRequest('get-order-detail', $shopInfo, $queryData, [], $append, Feishu::LEVEL_ERROR);
         if (!$orderDetails['success']) {
@@ -182,7 +177,7 @@ class PullOrdersLogic
             $tkOrder = array_merge([
                 'buyer_user_id'   => $order['user_id'],
                 'tk_warehouse_id' => $order['warehouse_id'],
-                'warehouse_code'  => $shopInfo->tk_warehouse_map[$order['warehouse_id']]
+                'warehouse_code'  => $shopInfo->tk_warehouse_map[$order['warehouse_id']] ?? '',
             ], array_diff_key($order, array_flip(['id', 'user_id', 'warehouse_id'])));
 
             $tkOriginalOrder->update($tkOrder);

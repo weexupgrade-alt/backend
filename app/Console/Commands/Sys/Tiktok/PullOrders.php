@@ -54,11 +54,11 @@ class PullOrders extends Command
         // 每个配置等于一个店铺
         $configs->each(function (TkPullOrderUserConfig $config) {
             $shopInfo = $config->thirdPartyShopInfo;
-            $warehouseMap = $shopInfo->tk_warehouse_map;
-            if (empty($warehouseMap)) {
-                // 没有做仓库映射的不拉取订单
+            if (empty($shopInfo->tk_warehouse_map) || $shopInfo->thirdPartyShopCommodityMap->isEmpty()) {
+                // 如果没有配置仓库映射或者没有配置商品映射则不拉取订单
                 return;
             }
+
             $pullTimeInfo = $config->first_pull ? $config->computeFirstPullTime($this->wholeHourTime) : $config->computePullTime($this->wholeHourTime);
             if ($config->first_pull || $this->wholeHourTime >= $config->next_pull_time_start) {
                 // 每次拉取不管成功失败或者是没有订单都创建批次信息
@@ -77,9 +77,9 @@ class PullOrders extends Command
                     // 如果拉取成功则更新本次拉取时间范围以及下次拉取被触发时间
                     $config->update($pullTimeInfo + ['first_pull' => false]);
                     DB::commit();
-                } catch (\Exception $e) {
+                } catch (Throwable $e) {
                     DB::rollBack();
-                    $tkTkPullOrderLog->update(['pull_status' => 'FAIL', 'pull_error_message' => $e->getMessage()]);
+                    $tkTkPullOrderLog->update(['pull_status' => 'FAIL', 'pull_error_message' => $e->getMessage() . '调用堆栈:' . $e->getTraceAsString()]);
                 }
             }
         });
