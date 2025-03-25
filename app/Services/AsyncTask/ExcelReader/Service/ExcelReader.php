@@ -5,6 +5,8 @@ namespace App\Services\AsyncTask\ExcelReader\Service;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Services\AsyncTask\AsyncTaskService;
+use App\Services\AsyncTask\ExcelReader\Service\Client\Inbound\InboundOrderReader;
+use App\Services\AsyncTask\ExcelReader\Service\Client\Outbound\OutboundOrderReader;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 use Maatwebsite\Excel\Facades\Excel;
@@ -48,18 +50,22 @@ class ExcelReader extends DefaultValueBinder
         if ($diff) {
             throw new LogicException('上传文件格式不正确，表头不匹配，请检查');
         }
-        //不算表头 从第二行开始 第一列有值的行数，给他对应的行数
+        // 从第二行开始（跳过表头），筛选出任意一列（1、2、3列）有值的行，并生成对应的行数
         $taskIds = $excelData->slice(1)->filter(function ($row) {
-            return $row;
+            // 如果子类是 OutboundOrderReader 只管 1、2列
+            if (get_class($this) == OutboundOrderReader::class) {
+                return !empty($row[0]) || !empty($row[1]);
+            }
+            return !empty($row[0]) || !empty($row[1]) || !empty($row[2]);
         })->keys()->map(function ($key) {
-            return $key + 1;
+                return $key + 1;
         })->toArray();
         $fileKey = sprintf(
             "asyncExcel/%s/%s/%s.%s",
-            date('Y'),
-            date('m'),
-            Helper::createUuid(),
-            $file->getClientOriginalExtension()
+            date('Y'),  // 当前年份
+            date('m'),  // 当前月份
+            Helper::createUuid(),  // 生成唯一的文件名
+            $file->getClientOriginalExtension()  // 获取文件的原始扩展名
         );
         $realPath = $file->getRealPath();
         $fileUrl = Helper::uploadOss($realPath, $fileKey, 'excel');
