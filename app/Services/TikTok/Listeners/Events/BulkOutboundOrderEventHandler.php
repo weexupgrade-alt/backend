@@ -32,7 +32,7 @@ class BulkOutboundOrderEventHandler
 
         // 检查是不是tk的订单
         $tkOriginOrders = $model->tkOriginalOrder()->get();
-        if (empty($tkOriginOrders)) {
+        if ($tkOriginOrders->isEmpty()) {
             return;
         }
 

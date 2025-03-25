@@ -18,6 +18,7 @@ use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
+use Illuminate\Support\Facades\Queue;
 use Tests\FeatureTestCase;
 
 class BulkOrderConfirmStatusTest extends FeatureTestCase
@@ -52,10 +53,12 @@ class BulkOrderConfirmStatusTest extends FeatureTestCase
      */
     public function testTiktokBulkOutboundOrderConfirmSuccess()
     {
+        Queue::fake();
         $bulkOrder = factory(BulkOutboundOrder::class)->create([
             'user_id' => $this->userId,
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
             'warehouse_id' => $this->warehouse->id,
+            'label_image_url' => $this->faker->url,
         ]);
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->userId,
@@ -108,6 +111,6 @@ class BulkOrderConfirmStatusTest extends FeatureTestCase
         ]);
         $job = new BulkOrderConfirmStatus($this->shopInfo, collect([$tkOrder]), $bulkOrder);
         $job->handle();
-        $this->assertEquals(OutboundOrder::STATE_WAITING_FOR_SORT, $bulkOrder->refresh()->currentState());
+        $this->assertEquals(OutboundOrder::STATE_ACCOUNTING_INVENTORY, $bulkOrder->refresh()->currentState());
     }
 }

@@ -14,7 +14,7 @@ use Tests\Traits\SignIn;
 
 class ShopControllerTest extends TestCase
 {
-    // use DatabaseTransactions;
+    use DatabaseTransactions;
     use WithFaker;
     use SignIn;
 
@@ -23,7 +23,6 @@ class ShopControllerTest extends TestCase
     public function setUp(): void
     {
         parent::setUp();
-        $this->artisan('migrate');
         if (!defined('LARAVEL_START')) {
             define('LARAVEL_START', microtime(true));
         }
@@ -85,7 +84,7 @@ class ShopControllerTest extends TestCase
                 "request_id" => "202203070749000101890810281E8C70B7",
             ]))
             ->whenEmpty(Http::response());
-        $this->signIn($this->user)->postJson(route('tiktok.bind-shop-info'), ['code' => $this->faker->word()])->assertOk();
+        $this->signIn($this->user)->postJson(route('tiktok.auth-shop'), ['code' => $this->faker->word()])->assertOk();
         $this->assertEquals(1, ThirdPartyShopInfo::count());
         $this->assertEquals(1, TkPullOrderUserConfig::count());
     }

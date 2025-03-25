@@ -705,6 +705,8 @@ class OutboundOrdersController extends BaseController
                     OrderDeleteStatus::dispatch($order, $order->state, $order->state)
                         ->onQueue('temu:order-admin-delete-status')->afterCommit();
                 }
+            } elseif ($order->isTiktokOrder()) {
+                // TODO: TK 取消订单操作
             } else {
                 $order->delete();
             }

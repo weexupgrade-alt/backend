@@ -528,6 +528,20 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         }
         return $this->temuBulkBatchOrder()->exists();
     }
+    /**
+     * 判断是否是 Tiktok 订单
+     */
+    public function isTiktokOrder(): bool
+    {
+        return $this->tkOriginalOrder()->exists();
+    }
+    /**
+     * 判断是否是 第三方合作平台订单
+     */
+    public function isPlatformOrder(): bool
+    {
+        return $this->isTemuOrder() || $this->isTiktokOrder();
+    }
 
     public function canDelete()
     {
@@ -576,14 +590,14 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             // 去掉渠道显性判断 USPS_FC_PACKAGE 1. 是否可以退回草稿 否
             // 去掉渠道显性判断 USPS_PM 4. 是否可以退回草稿 否
             // 去掉渠道显性判断 USPS_PM_FR_LB 1. 是否可以退回草稿 否
-            if ($channel && $channel->canCancelConfirm() && $this->state == static::STATE_WAITING_FOR_SORT && !$this->isTemuOrder()) {
+            if ($channel && $channel->canCancelConfirm() && $this->state == static::STATE_WAITING_FOR_SORT && !$this->isPlatformOrder()) {
                 $actions[] = 'cancel-confirm';
-            } elseif ($this->isBulkOrder() && $this->state == static::STATE_WAITING_FOR_SORT && !$this->isTemuOrder()) {
+            } elseif ($this->isBulkOrder() && $this->state == static::STATE_WAITING_FOR_SORT && !$this->isPlatformOrder()) {
                 $actions[] = 'cancel-confirm';
             }
         }
 
-        if ($this->canDelete() && !$this->isTemuOrder()) {
+        if ($this->canDelete() && !$this->isPlatformOrder()) {
             $actions[] = 'delete';
         }
 
