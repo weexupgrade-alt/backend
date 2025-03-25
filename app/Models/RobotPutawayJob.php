@@ -380,7 +380,7 @@ class RobotPutawayJob extends Model implements Auditable
     public function releaseStorageLock()
     {
 //        $storageNumberList = $this->tasks()->pluck('storage_area', 'container_id')->unique()->toArray();
-        $storageNumberList = $this->tasks()
+        $storageNumberList = $this->tasks
             ->map(fn($item) => [$item['container_id'] => $item['storage_area']])
             ->toArray();
         $storageManager = new StorageManager();
@@ -390,13 +390,15 @@ class RobotPutawayJob extends Model implements Auditable
          * 此处释放了储位的排他锁，需要主动检查一下储位上的产品数量是否为 0
          * 若为 0 ，则释放储位
          * */
-        foreach ($storageNumberList as $containerId => $storageArea) {
-            $storage = WarehouseStorage::where('container_id', $containerId)
-                                        ->where('storage_area', $storageArea)
-                                        ->where('warehouse_id', $this->warehouse_id)
-                                        ->first();
-            if ($storage) {
-                $storage->tryRelease();
+        foreach ($storageNumberList as $lockData) {
+            foreach ($lockData as $containerId => $storageArea) {
+                $storage = WarehouseStorage::where('container_id', $containerId)
+                    ->where('storage_area', $storageArea)
+                    ->where('warehouse_id', $this->warehouse_id)
+                    ->first();
+                if ($storage) {
+                    $storage->tryRelease();
+                }
             }
         }
     }

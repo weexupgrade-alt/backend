@@ -653,8 +653,6 @@ class WarehouseStorageTask extends Model implements Auditable
         // 获取上架数据
         $shelvesData = $request->input('shelves_data', null);
 
-        // 执行上架操作之前，锁定准备上架的这批储位
-        $storageNumberList = collect($shelvesData)->pluck('storage_area', 'container_id')->toArray();
         $shelvesCount = collect($shelvesData)->pluck('count')->sum();
         if ($shelvesCount != intval($count)) {
             throw new LogicException('上架数量和小转大的商品数量不一致');
@@ -665,6 +663,8 @@ class WarehouseStorageTask extends Model implements Auditable
         StorageManager::tempBulkEntriesPutAwayNotRack($shelvesData);
 
         $storageManager = new StorageManager('bulk_commodity');
+        // 执行上架操作之前，锁定准备上架的这批储位
+        $storageNumberList = $storageManager->getPutAwayContainerAndArea($shelvesData);
         // 查看 是否有其他管理员正在执行上架操作
         $storageManager->batchStorageIsLock($storageNumberList, $warehouseId);
 
@@ -744,13 +744,13 @@ class WarehouseStorageTask extends Model implements Auditable
         // 获取上架数据
         $shelvesData = $request->input('shelves_data', null);
 
-        // 执行上架操作之前，锁定准备上架的这批储位
-        $storageNumberList = collect($shelvesData)->pluck('storage_area', 'container_id')->toArray();
         $shelvesCount = collect($shelvesData)->pluck('count')->sum();
         if ($shelvesCount != intval($count)) {
             throw new LogicException('上架数量和大转小的商品数量不一致');
         }
         $storageManager = new StorageManager();
+        // 执行上架操作之前，锁定准备上架的这批储位
+        $storageNumberList = $storageManager->getPutAwayContainerAndArea($shelvesData);
         // 查看 是否有其他管理员正在执行上架操作
         $storageManager->batchStorageIsLock($storageNumberList, $warehouseId);
 
