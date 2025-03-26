@@ -21,14 +21,19 @@ class CommoditiesService
     /**
      * User: Yan
      * DateTime: 2024/12/7
+     * @param $request
      * @param string|null $barCodeOrSKU
      * @param string|null $name
      * 获取产品列表
-     * @param $isEnabled
+     * @param null $isEnabled
      * @return LengthAwarePaginator
      */
-    public function index(string $barCodeOrSKU = null, string $name = null, $isEnabled = null): LengthAwarePaginator
-    {
+    public function index(
+        $request,
+        string $barCodeOrSKU = null,
+        string $name = null,
+        $isEnabled = null,
+    ): LengthAwarePaginator {
         $commoditiesQuery = Commodity::query()->where('user_id', Auth::user()->id)
             ->orderBy('id');
         if (isset($barCodeOrSKU)) {
@@ -46,7 +51,7 @@ class CommoditiesService
         if ($isEnabled) {
             $commoditiesQuery = $commoditiesQuery->where('state', $isEnabled);
         }
-        return $commoditiesQuery->paginate(request('limit', 50));
+        return $commoditiesQuery->paginate($request->input('limit', 50));
     }
 
     /**
@@ -120,7 +125,7 @@ class CommoditiesService
                 });
             });
 
-        $resources = $commodityQuery->paginate(request('perPage', 20));
+        $resources = $commodityQuery->paginate($request->input('limit', 50));
 
         $commodityIds = $resources->pluck('id')->toArray();
         $countGroupByType = WarehouseStorage::getCountGroupByType($commodityIds, $warehouseId);

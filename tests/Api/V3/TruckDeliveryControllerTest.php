@@ -124,6 +124,25 @@ class TruckDeliveryControllerTest extends FeatureTestCase
             )->assertStatus(200);
         }
     }
+
+    /**
+     * @group TruckService
+     * 查看入单列表 limit 不能超过 100
+     */
+    public function testDeliveryLimit()
+    {
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json(
+            'GET',
+            route("api.v3.trucks.deliveries.index"),
+            ['erpName' => 'Other', 'limit' => 101]
+        );
+        $response->assertStatus(422);
+        $responseData = json_decode($response->content(), true);
+        $this->assertEquals('limit参数最大值为100', $responseData['message']);
+    }
+
     /**
      * 用户未开通卡车业务
      * @group TruckServiceV32

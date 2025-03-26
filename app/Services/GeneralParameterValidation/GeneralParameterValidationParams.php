@@ -115,6 +115,22 @@ class GeneralParameterValidationParams
         'erpName.required' => 'ERP名称必须填写',
         'erpName.string'   => 'ERP名称必须是字符串',
     ];
+
+    /**
+     * @return array[]
+     * 验证Limit参数通用规则
+     */
+    public static function validateLimit(): array
+    {
+        return [
+            'limit' => ['nullable', 'integer', 'min:1', 'max:100'],
+        ];
+    }
+    public static array $validateLimitMessage = [
+        'limit.integer' => 'limit参数必须是整数',
+        'limit.min'     => 'limit参数最小值为1',
+        'limit.max'     => 'limit参数最大值为100',
+    ];
     // ------------通用验证函数---------
 
     /**

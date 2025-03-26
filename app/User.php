@@ -412,6 +412,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                 'Other1',
                 User::ERP_DIANXIAOMI
             ], true),
+            81130 => $erpName === User::ERP_JHERP,
             default => false,
         };
     }

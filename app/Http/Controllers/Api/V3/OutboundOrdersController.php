@@ -39,8 +39,14 @@ class OutboundOrdersController extends ApiController
     public function index(OutboundOrderIndexRequest $request): JsonResponse
     {
         $request->validate(
-            GeneralParameterValidationParams::validateErpName(),
-            GeneralParameterValidationParams::$validateErpNameMessage
+            array_merge(
+                GeneralParameterValidationParams::validateErpName(),
+                GeneralParameterValidationParams::validateLimit()
+            ),
+            array_merge(
+                GeneralParameterValidationParams::$validateErpNameMessage,
+                GeneralParameterValidationParams::$validateLimitMessage
+            )
         );
         $data = $this->outboundOrdersService->index($request);
         return $this->response($data);
@@ -216,12 +222,14 @@ class OutboundOrdersController extends ApiController
         \App\Helper::deprecatedLog('v3.updateTracking');
         // 验证下箱子里面的tracking_no参数是否合法
         $request->validate(
-            GeneralParameterValidationParams::$validateTrackingNo['rule'],
-            GeneralParameterValidationParams::$validateTrackingNo['message'],
-        );
-        $request->validate(
-            GeneralParameterValidationParams::validateErpName(),
-            GeneralParameterValidationParams::$validateErpNameMessage
+            array_merge(
+                GeneralParameterValidationParams::validateErpName(),
+                GeneralParameterValidationParams::$validateTrackingNo['rule'],
+            ),
+            array_merge(
+                GeneralParameterValidationParams::$validateErpNameMessage,
+                GeneralParameterValidationParams::$validateTrackingNo['message'],
+            )
         );
         $this->outboundOrdersService->updateTracking($trackingNo, $request->all());
         return $this->response();
