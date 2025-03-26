@@ -2278,13 +2278,13 @@
       <code>\DB</code>
     </UndefinedClass>
   </file>
-  <file src="app/Services/DispatchService.php">
+  <file src="app/Services/Internal/DispatchService.php">
     <UndefinedClass occurrences="2">
       <code>Helper</code>
       <code>Helper</code>
     </UndefinedClass>
   </file>
-  <file src="app/Services/EBay/EBayService.php">
+  <file src="app/Services/External/EBay/EBayService.php">
     <InvalidOperand occurrences="1">
       <code>$order-&gt;weight</code>
     </InvalidOperand>
@@ -2292,12 +2292,12 @@
       <code>Helper</code>
     </UndefinedClass>
   </file>
-  <file src="app/Services/ExchangeRate.php">
+  <file src="app/Services/External/ExchangeRate.php">
     <UndefinedMethod occurrences="1">
       <code>getElementsByTagName</code>
     </UndefinedMethod>
   </file>
-  <file src="app/Services/GoogleGeoService.php">
+  <file src="app/Services/External/GoogleGeoService.php">
     <ImplicitToStringCast occurrences="1">
       <code>$response-&gt;getBody()</code>
     </ImplicitToStringCast>
@@ -2381,13 +2381,13 @@
       <code>$totalWeight</code>
     </InvalidScalarArgument>
   </file>
-  <file src="app/Services/Logistics/Asendia.php">
+  <file src="app/Services/Internal/Logistics/Asendia.php">
     <NoInterfaceProperties occurrences="2">
       <code>$this-&gt;order-&gt;orderId</code>
       <code>$this-&gt;order-&gt;weight</code>
     </NoInterfaceProperties>
   </file>
-  <file src="app/Services/Logistics/Carrier.php">
+  <file src="app/Services/Internal/Logistics/Carrier.php">
     <InvalidScalarArgument occurrences="2">
       <code>rand()</code>
       <code>rand()</code>
@@ -2399,12 +2399,12 @@
       <code>Log</code>
     </UndefinedClass>
   </file>
-  <file src="app/Services/Logistics/Dhl.php">
+  <file src="app/Services/Internal/Logistics/Dhl.php">
     <InvalidOperand occurrences="1">
       <code>$this-&gt;order-&gt;weight</code>
     </InvalidOperand>
   </file>
-  <file src="app/Services/Logistics/FedEx.php">
+  <file src="app/Services/Internal/Logistics/FedEx.php">
     <NoInterfaceProperties occurrences="11">
       <code>$this-&gt;order-&gt;actual_weight</code>
       <code>$this-&gt;order-&gt;height</code>
@@ -2419,7 +2419,7 @@
       <code>$this-&gt;order-&gt;width</code>
     </NoInterfaceProperties>
   </file>
-  <file src="app/Services/Logistics/FedExLarge.php">
+  <file src="app/Services/Internal/Logistics/FedExLarge.php">
     <NoInterfaceProperties occurrences="6">
       <code>$this-&gt;order-&gt;actual_weight</code>
       <code>$this-&gt;order-&gt;height</code>
@@ -2429,7 +2429,7 @@
       <code>$this-&gt;order-&gt;width</code>
     </NoInterfaceProperties>
   </file>
-  <file src="app/Services/Logistics/LogisticsService.php">
+  <file src="app/Services/Internal/Logistics/LogisticsService.php">
     <NoInterfaceProperties occurrences="4">
       <code>$this-&gt;order-&gt;height</code>
       <code>$this-&gt;order-&gt;length</code>
@@ -2437,12 +2437,12 @@
       <code>$this-&gt;order-&gt;width</code>
     </NoInterfaceProperties>
   </file>
-  <file src="app/Services/Logistics/Osm.php">
+  <file src="app/Services/Internal/Logistics/Osm.php">
     <InvalidOperand occurrences="1">
       <code>$this-&gt;order-&gt;weight</code>
     </InvalidOperand>
   </file>
-  <file src="app/Services/Logistics/PostCad.php">
+  <file src="app/Services/Internal/Logistics/PostCad.php">
     <UndefinedMagicPropertyFetch occurrences="8">
       <code>$this-&gt;order-&gt;height</code>
       <code>$this-&gt;order-&gt;height</code>
@@ -2454,7 +2454,7 @@
       <code>$this-&gt;order-&gt;width</code>
     </UndefinedMagicPropertyFetch>
   </file>
-  <file src="app/Services/Logistics/Ups.php">
+  <file src="app/Services/Internal/Logistics/Ups.php">
     <NoInterfaceProperties occurrences="11">
       <code>$this-&gt;order-&gt;actual_weight</code>
       <code>$this-&gt;order-&gt;height</code>
@@ -2472,7 +2472,7 @@
       <code>LogicException</code>
     </UndefinedDocblockClass>
   </file>
-  <file src="app/Services/Logistics/VoidCarrier.php">
+  <file src="app/Services/Internal/Logistics/VoidCarrier.php">
     <InvalidNullableReturnType occurrences="1">
       <code>array</code>
     </InvalidNullableReturnType>
@@ -2480,7 +2480,7 @@
       <code>null</code>
     </NullableReturnStatement>
   </file>
-  <file src="app/Services/Notify/Feishu.php">
+  <file src="app/Services/Internal/Notify/Feishu.php">
     <ForbiddenCode occurrences="1">
       <code>var_dump($exception-&gt;getMessage())</code>
     </ForbiddenCode>
@@ -2494,13 +2494,13 @@
       <code>\Log</code>
     </UndefinedClass>
   </file>
-  <file src="app/Services/Payment/JoinPaySDK/utils/AESUtil.php">
+  <file src="app/Services/External/Payment/JoinPaySDK/utils/AESUtil.php">
     <InvalidScalarArgument occurrences="2">
       <code>SDKException::BIZ_ERROR</code>
       <code>SDKException::BIZ_ERROR</code>
     </InvalidScalarArgument>
   </file>
-  <file src="app/Services/Payment/JoinPaySDK/utils/RSAUtil.php">
+  <file src="app/Services/External/Payment/JoinPaySDK/utils/RSAUtil.php">
     <InvalidScalarArgument occurrences="7">
       <code>SDKException::BIZ_ERROR</code>
       <code>SDKException::BIZ_ERROR</code>
@@ -2511,7 +2511,7 @@
       <code>SDKException::BIZ_ERROR</code>
     </InvalidScalarArgument>
   </file>
-  <file src="app/Services/Payment/JoinPaySDK/utils/RequestUtil.php">
+  <file src="app/Services/External/Payment/JoinPaySDK/utils/RequestUtil.php">
     <InvalidReturnStatement occurrences="1">
       <code>$response</code>
     </InvalidReturnStatement>
@@ -2545,7 +2545,7 @@
       <code>$secretKey</code>
     </TypeDoesNotContainType>
   </file>
-  <file src="app/Services/Payment/JoinPaySDK/utils/SignUtil.php">
+  <file src="app/Services/External/Payment/JoinPaySDK/utils/SignUtil.php">
     <InvalidScalarArgument occurrences="2">
       <code>SDKException::BIZ_ERROR</code>
       <code>SDKException::BIZ_ERROR</code>
@@ -2557,7 +2557,7 @@
       <code>\DB</code>
     </UndefinedClass>
   </file>
-  <file src="app/Services/Sales/WalmartService.php">
+  <file src="app/Services/External/Sales/WalmartService.php">
     <UndefinedClass occurrences="1">
       <code>\Log</code>
     </UndefinedClass>

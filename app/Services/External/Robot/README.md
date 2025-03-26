@@ -36,7 +36,7 @@ App\Services\Robot\RobotService
 在代码中任何地方：
 
 ```php
-
+use App\Services\External\Robot\RobotService;
 
 ...
 
@@ -62,7 +62,7 @@ $robotService->orderJob($data);
 调用示例：
 
 ```php
-
+use App\Services\External\Robot\RobotOrderJobService;
 
 ...
 

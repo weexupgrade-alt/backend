@@ -4,7 +4,6 @@ namespace App\Services\Internal\DataCompass;
 
 use App\Exceptions\LogicException;
 use App\Helper;
-use App\Services\DataCompass\支持2种格式：1;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
 use Illuminate\Support\Arr;
