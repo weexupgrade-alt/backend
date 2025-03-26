@@ -29,6 +29,12 @@ class TikTokNotify extends NotifyServer
     protected static string $shipByTkCombineOrder = '【TikTok-三方上传合单】';
     protected static string $shipByTkNormalOrder = '【TikTok-三方上传普通订单】';
     protected static string $shipBySellerNormalOrder = '【TikTok-一件代发普通单】';
+    protected static string $adminDeleteNotify = '【TikTok-管理员删除订单通知】';
+    protected static string $cancelOrderFail = '【TikTok-删除一件代发订单失败】';
+    protected static string $cancelBulkOrderFail = '【TikTok-删除三方面单订单失败】';
+    protected static string $requestCancelOrderFail = '【TikTok-请求取消一件代发订单失败】';
+    protected static string $requestCancelBulkOrderFail = '【TikTok-请求取消三方面单订单失败】';
+    protected static string $cancellationNotify = '【TikTok-订单删除通知】';
 
 
     /**
@@ -41,16 +47,17 @@ class TikTokNotify extends NotifyServer
      */
     public static function tkShopAuthExpirationReminder(ThirdPartyShopInfo $shopInfo, string $level): void
     {
+        $logId = TikTokTools::makeUniqueRequestId();
         $content = '至美通用户id：' . $shopInfo->user_id . "\n" .
             'tiktok店铺id：' . $shopInfo->shop_id . "\n" .
             '店铺名称：' . $shopInfo->shop_name . "\n" .
             '授权到期时间：' . date('Y-m-d H:i:s', $shopInfo->refresh_token_expire_in);
         $msg = self::$authExpirationError . "\n" .
-            '日志id：' . SnowflakeService::getInstance()->getRequestId() . "\n" .
+            '日志id：' . $logId . "\n" .
             '通知内容：' . "\n" .
             $content;
         self::sendInfo($msg, [Feishu::TAG_TIKTOK], $level);
-        self::saveAuthExpirationError($msg, $level);
+        self::saveAuthExpirationError($logId, $msg, $level);
         MessageHelper::sendMessageToUser('tk_shop_auth_expiration_reminder', $shopInfo->user_id, [
             'shop_id'                 => $shopInfo->shop_id,
             'shop_name'               => $shopInfo->shop_name,
@@ -62,13 +69,14 @@ class TikTokNotify extends NotifyServer
     /**
      * @desc 保存店铺授权过期提醒日志
      *
+     * @param  string  $logId
      * @param  string  $content
      * @param  string  $level
      */
-    public static function saveAuthExpirationError(string $content, string $level): void
+    public static function saveAuthExpirationError(string $logId, string $content, string $level): void
     {
         Helper::writeLog('tiktok-shop-auth-expiration-reminder', [
-            'append'  => ['push_id' => SnowflakeService::getInstance()->getRequestId()],
+            'append'  => ['push_id' => $logId],
             'content' => $content,
         ], $level);
     }
@@ -84,18 +92,18 @@ class TikTokNotify extends NotifyServer
      */
     public static function tkShopBeforeAuthExpirationReminder(ThirdPartyShopInfo $shopInfo, string $level): void
     {
+        $logId = TikTokTools::makeUniqueRequestId();
         $content = '至美通用户id：' . $shopInfo->user_id . "\n" .
             'tiktok店铺id：' . $shopInfo->shop_id . "\n" .
             '店铺名称：' . $shopInfo->shop_name . "\n" .
             '授权到期时间：' . date('Y-m-d H:i:s', $shopInfo->refresh_token_expire_in);
-
         $msg = self::$authExpirationReminder . "\n" .
-            '日志id：' . SnowflakeService::getInstance()->getRequestId() . "\n" .
+            '日志id：' . $logId . "\n" .
             '通知内容：' . "\n" .
             $content;
 
         self::sendInfo($msg, [Feishu::TAG_TIKTOK], $level);
-        self::saveBeforeAuthExpirationWarn($msg, $level);
+        self::saveBeforeAuthExpirationWarn($logId, $msg, $level);
         MessageHelper::sendMessageToUser('tk_shop_before_auth_expiration_reminder', $shopInfo->user_id, [
             'shop_id'                 => $shopInfo->shop_id,
             'shop_name'               => $shopInfo->shop_name,
@@ -107,13 +115,14 @@ class TikTokNotify extends NotifyServer
     /**
      * @desc 保存店铺授权快到期提醒日志
      *
+     * @param  string  $logId
      * @param  string  $content
      * @param  string  $level
      */
-    public static function saveBeforeAuthExpirationWarn(string $content, string $level): void
+    public static function saveBeforeAuthExpirationWarn(string $logId, string $content, string $level): void
     {
         Helper::writeLog('tiktok-shop-before-auth-expiration-reminder', [
-            'append'  => ['push_id' => SnowflakeService::getInstance()->getRequestId()],
+            'append'  => ['push_id' => $logId],
             'content' => $content,
         ], $level);
     }
@@ -184,6 +193,25 @@ class TikTokNotify extends NotifyServer
         return $camelCase . 'Fail';
     }
 
+    /**
+     * @desc tk取消订单通知
+     *
+     * @param  string  $requestType
+     * @param  string  $message
+     * @param  string  $level
+     *
+     * @return void
+     */
+    public static function tkOrderCancellationNotify(string $message, string $level): void
+    {
+        $content = '错误信息：' . $message . "\n";
+        $msg = self::$cancellationNotify . "\n" .
+            '日志id：' . SnowflakeService::getInstance()->getRequestId() . "\n" .
+            '通知内容：' . "\n" .
+            $content;
+
+        self::sendInfo($msg, [Feishu::TAG_TIKTOK], $level);
+    }
 
     /**
      * @desc tk分发订单失败通知

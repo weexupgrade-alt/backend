@@ -95,7 +95,13 @@ return [
             'uri'          => '/supply_chain/gwh/package_fulfillment_information_feedback',
             'method'       => 'POST',
             'content_type' => 'application/x-www-form-urlencoded',
-        ]
+        ],
+        'cancel-order'                  => [
+            'host'         => 'https://open-api.tiktokglobalshop.com',
+            'uri'          => '/return_refund/202309/cancellations',
+            'method'       => 'POST',
+            'content_type' => 'application/json',
+        ],
     ],
     'supported_shipping_channels'      => [                                                               // 小包仓库支持的物流产品
         'IL1' => [

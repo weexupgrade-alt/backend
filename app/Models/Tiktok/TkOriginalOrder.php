@@ -88,6 +88,7 @@ class TkOriginalOrder extends Model implements Auditable
     public const STATE_BULK_ORDER_CONFIRM_FAIL = 'BULK_ORDER_CONFIRM_FAIL';
     public const STATE_ORDER_CONFIRM_FAIL = 'ORDER_CONFIRM_FAIL';
     public const STATE_SHIPPING_FAILED = 'SHIPPING_FAILED';
+    public const STATE_ADMIN_DELETE = 'ADMIN_DELETE';
     public const FEEDBACK_SUCCESS = 'FEEDBACK_SUCCESS';
     public const FEEDBACK_FAILED = 'FEEDBACK_FAILED';
 
