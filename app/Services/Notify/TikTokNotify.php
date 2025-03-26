@@ -181,164 +181,45 @@ class TikTokNotify extends NotifyServer
 
 
     /**
-     * @desc tk平台自提（上传）订单确认失败通知
+     * @desc tk平台订单异步任务失败通知
      *
      * @param  ThirdPartyShopInfo  $shopInfo
+     * @param  string              $jobType
      * @param  string              $message
      * @param  string              $level
      *
      * @return void
      */
-    public static function tkShopConfirmBulkOrderFail(ThirdPartyShopInfo $shopInfo, string $message, string $level): void
+    public static function tkOrderJobFail(ThirdPartyShopInfo $shopInfo, string $jobType, string $message, string $level): void
     {
         $content = '至美通用户id：' . $shopInfo->user_id . "\n" .
             'tiktok店铺id：' . $shopInfo->shop_id . "\n" .
             '店铺名称：' . $shopInfo->shop_name . "\n" .
             '错误信息：' . $message . "\n";
-        $msg = self::$confirmBulkOrderFail . "\n" .
+        $msg = self::$$jobType . "\n" .
             '日志id：' . SnowflakeService::getInstance()->getRequestId() . "\n" .
             '通知内容：' . "\n" .
             $content;
         self::sendInfo($msg, [Feishu::TAG_TIKTOK], $level);
-        self::saveConfirmBulkOrderFail($msg, $level);
+        self::saveOrderJobFail($msg, $jobType, $level);
     }
 
 
     /**
-     * @desc 保存平台自提（上传）订单确认失败日志
+     * @desc 保存平订单异步任务失败日志
      *
      * @param  string  $content
      * @param          $level
      *
      * @return void
      */
-    public static function saveConfirmBulkOrderFail(string $content, $level): void
+    public static function saveOrderJobFail(string $content, string $jobType, $level): void
     {
-        Helper::writeLog('tiktok-shop-confirm-bulk-order-fail', [
-            'append'  => ['push_id' => SnowflakeService::getInstance()->getRequestId()],
-            'content' => $content,
-        ], $level);
-    }
-
-
-    /**
-     * @desc tk一件代发订单确认失败通知
-     *
-     * @param  ThirdPartyShopInfo  $shopInfo
-     * @param  string              $message
-     * @param  string              $level
-     *
-     * @return void
-     */
-    public static function tkShopConfirmOrderFail(ThirdPartyShopInfo $shopInfo, string $message, string $level): void
-    {
-        $content = '至美通用户id：' . $shopInfo->user_id . "\n" .
-            'tiktok店铺id：' . $shopInfo->shop_id . "\n" .
-            '店铺名称：' . $shopInfo->shop_name . "\n" .
-            '错误信息：' . $message . "\n";
-        $msg = self::$confirmOrderFail . "\n" .
-            '日志id：' . SnowflakeService::getInstance()->getRequestId() . "\n" .
-            '通知内容：' . "\n" .
-            $content;
-        self::sendInfo($msg, [Feishu::TAG_TIKTOK], $level);
-        self::saveConfirmOrderFail($msg, $level);
-    }
-
-
-    /**
-     * @desc 保存一件代发订单确认失败日志
-     *
-     * @param  string  $content
-     * @param          $level
-     *
-     * @return void
-     */
-    public static function saveConfirmOrderFail(string $content, $level): void
-    {
-        Helper::writeLog('tiktok-shop-confirm-order-fail', [
-            'append'  => ['push_id' => SnowflakeService::getInstance()->getRequestId()],
-            'content' => $content,
-        ], $level);
-    }
-
-
-    /**
-     * @desc tk订单被标记异常通知
-     *
-     * @param  ThirdPartyShopInfo  $shopInfo
-     * @param  string              $message
-     * @param  string              $level
-     *
-     * @return void
-     */
-    public static function tkShopOrderExceptionNotify(ThirdPartyShopInfo $shopInfo, string $message, string $level): void
-    {
-        $content = '至美通用户id：' . $shopInfo->user_id . "\n" .
-            'tiktok店铺id：' . $shopInfo->shop_id . "\n" .
-            '店铺名称：' . $shopInfo->shop_name . "\n" .
-            '错误信息：' . $message . "\n";
-        $msg = self::$orderExceptionNotify . "\n" .
-            '日志id：' . SnowflakeService::getInstance()->getRequestId() . "\n" .
-            '通知内容：' . "\n" .
-            $content;
-        self::sendInfo($msg, [Feishu::TAG_TIKTOK], $level);
-        self::saveOrderExceptionNotify($msg, $level);
-    }
-
-
-    /**
-     * @desc 保存tk订单被标记异常日志
-     *
-     * @param  string  $content
-     * @param          $level
-     *
-     * @return void
-     */
-    public static function saveOrderExceptionNotify(string $content, $level): void
-    {
-        Helper::writeLog('tiktok-shop-order-exception-notify', [
-            'append'  => ['push_id' => SnowflakeService::getInstance()->getRequestId()],
-            'content' => $content,
-        ], $level);
-    }
-
-
-    /**
-     * @desc tk通用异常通知
-     *
-     * @param  ThirdPartyShopInfo  $shopInfo
-     * @param  string              $message
-     * @param  string              $level
-     *
-     * @return void
-     */
-    public static function tkShopCommonErrorNotify(ThirdPartyShopInfo $shopInfo, string $message, string $level): void
-    {
-        $content = '至美通用户id：' . $shopInfo->user_id . "\n" .
-            'tiktok店铺id：' . $shopInfo->shop_id . "\n" .
-            '店铺名称：' . $shopInfo->shop_name . "\n" .
-            '错误信息：' . $message . "\n";
-        $msg = self::$commonErrorNotify . "\n" .
-            '日志id：' . SnowflakeService::getInstance()->getRequestId() . "\n" .
-            '通知内容：' . "\n" .
-            $content;
-        self::sendInfo($msg, [Feishu::TAG_TIKTOK], $level);
-        self::saveCommonErrorNotify($msg, $level);
-    }
-
-
-    /**
-     * @desc 保存tk通用异常日志
-     *
-     * @param  string  $content
-     * @param          $level
-     *
-     * @return void
-     */
-    public static function saveCommonErrorNotify(string $content, $level): void
-    {
-        Helper::writeLog('tiktok-shop-common-error-notify', [
-            'append'  => ['push_id' => SnowflakeService::getInstance()->getRequestId()],
+        Helper::writeLog('tiktok-shop-order-job-fail', [
+            'append'  => [
+                'push_id' => SnowflakeService::getInstance()->getRequestId(),
+                'job_type' => $jobType
+            ],
             'content' => $content,
         ], $level);
     }

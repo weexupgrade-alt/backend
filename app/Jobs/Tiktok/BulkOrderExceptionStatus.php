@@ -123,7 +123,7 @@ class BulkOrderExceptionStatus implements ShouldQueue
                 'tk_original_order_id'   => $this->bulkOutboundOrder->tkOriginalOrder()->get()->pluck('id')->toArray(),
                 'msg'                    => '三方带面单-系统回滚出库单到草稿状态(如库存核算失败)',
             ];
-            TikTokNotify::tkShopOrderExceptionNotify($this->shopInfo, json_encode($message, JSON_UNESCAPED_UNICODE), Feishu::LEVEL_WARN);
+            TikTokNotify::tkOrderJobFail($this->shopInfo, 'orderExceptionNotify', json_encode($message, JSON_UNESCAPED_UNICODE), Feishu::LEVEL_WARN);
             DB::commit();
         } catch (Throwable $e) {
             DB::rollBack();
@@ -137,7 +137,7 @@ class BulkOrderExceptionStatus implements ShouldQueue
                 'error'                  => $e->getMessage(),
                 'trace'                  => $e->getTraceAsString()
             ];
-            TikTokNotify::tkShopCommonErrorNotify($this->shopInfo, json_encode($message, JSON_UNESCAPED_UNICODE), Feishu::LEVEL_ERROR);
+            TikTokNotify::tkOrderJobFail($this->shopInfo, 'commonErrorNotify', json_encode($message, JSON_UNESCAPED_UNICODE), Feishu::LEVEL_ERROR);
         }
     }
 }

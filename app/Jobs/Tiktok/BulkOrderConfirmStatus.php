@@ -109,7 +109,7 @@ class BulkOrderConfirmStatus implements ShouldQueue
             ];
 
             // 飞书通知
-            TikTokNotify::tkShopConfirmBulkOrderFail($this->shopInfo, json_encode($appendData, JSON_UNESCAPED_UNICODE), Feishu::LEVEL_ERROR);
+            TikTokNotify::tkOrderJobFail($this->shopInfo, 'confirmBulkOrderFail', json_encode($appendData, JSON_UNESCAPED_UNICODE), Feishu::LEVEL_ERROR);
 
             $detachOrders = function () {
                 // tk订单解绑 合单从大宗单找打tk单 一个大宗单对应多个tk单

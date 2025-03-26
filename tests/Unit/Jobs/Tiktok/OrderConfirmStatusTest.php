@@ -124,4 +124,54 @@ class OrderConfirmStatusTest extends FeatureTestCase
         $job->handle();
         $this->assertEquals(OutboundOrder::STATE_ACCOUNTING_INVENTORY, $order->refresh()->currentState());
     }
+    /**
+     * @group Tiktok
+     * 测试推送一件代发出库单确认队列 - 库存不足
+     */
+    public function testTiktokOutboundOrderConfirmFail()
+    {
+        Queue::fake();
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->userId,
+            'order_type' => OutboundOrder::TYPE_OUTBOUND_ORDER,
+            'warehouse_id' => $this->warehouse->id,
+            'shipping_channel_key' => 'PAC_SS',
+        ]);
+        // 绑定可用渠道
+        factory(WarehouseShippingChannel::class)->create(['warehouse_id' => $this->warehouse->id, 'channel_key' => 'PAC_SS']);
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->userId,
+            'length' => 10,
+            'width'  => 10,
+            'height' => 10,
+            'weight' => 10
+        ]);
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order->id,
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity->id,
+            'count' => 1,
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+        factory(CommodityWarehouse::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $this->warehouse->id,
+            'storage_area' => Warehouse::AREA_RACK,
+            'total_mounted_count' => 10,
+        ]);
+        // 关联 TK 单
+        $tkOrder = factory(TkOriginalOrder::class)->create(['user_id' => $this->userId, 'split_or_combine_tag' => TkOriginalOrder::NORMAL_TAG]);
+        factory(TkOrderOutboundOrderMap::class)->create([
+            'user_id'              => $this->userId,
+            'tk_original_order_id' => $tkOrder->id,
+            'tk_order_id'          => $tkOrder->tk_order_id,
+            'outbound_order_id'    => $order->id,
+        ]);
+        $job = new OrderConfirmStatus($this->shopInfo, collect([$tkOrder]), $order);
+        $job->handle();
+        $this->assertTrue($order->refresh()->trashed()); // 订单异常被删除
+        $this->assertEquals(0, $tkOrder->refresh()->outboundOrders()->count()); // TK解除关联
+    }
 }

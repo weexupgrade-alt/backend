@@ -113,4 +113,44 @@ class BulkOrderConfirmStatusTest extends FeatureTestCase
         $job->handle();
         $this->assertEquals(OutboundOrder::STATE_ACCOUNTING_INVENTORY, $bulkOrder->refresh()->currentState());
     }
+    /**
+     * @group Tiktok
+     * 测试推送带面单出库单确认队列 - 库存不足
+     */
+    public function testTiktokBulkOutboundOrderConfirmFail()
+    {
+        Queue::fake();
+        $bulkOrder = factory(BulkOutboundOrder::class)->create([
+            'user_id' => $this->userId,
+            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'warehouse_id' => $this->warehouse->id,
+            'label_image_url' => $this->faker->url,
+        ]);
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->userId,
+        ]);
+        factory(OrderItem::class)->create([
+            'orderable_id' => $bulkOrder->id,
+            'orderable_type' => BulkOutboundOrder::class,
+            'commodity_id' => $commodity->id,
+            'count' => 1,
+        ]);
+        factory(CommodityWarehouse::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $this->warehouse->id,
+            'storage_area' => Warehouse::AREA_RACK,
+            'total_mounted_count' => 10,
+        ]);
+        $tkOrder = factory(TkOriginalOrder::class)->create(['user_id' => $this->userId, 'split_or_combine_tag' => TkOriginalOrder::NORMAL_TAG]);
+        factory(TkOrderOutboundOrderMap::class)->create([
+            'user_id'              => $this->userId,
+            'tk_original_order_id' => $tkOrder->id,
+            'tk_order_id'          => $tkOrder->tk_order_id,
+            'outbound_order_id'    => $bulkOrder->id,
+        ]);
+        $job = new BulkOrderConfirmStatus($this->shopInfo, collect([$tkOrder]), $bulkOrder);
+        $job->handle();
+        $this->assertTrue($bulkOrder->refresh()->trashed()); // 订单异常被删除
+        $this->assertEquals(0, $tkOrder->refresh()->bulkOutboundOrders()->count()); // TK解除关联
+    }
 }

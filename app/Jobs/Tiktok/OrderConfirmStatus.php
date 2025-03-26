@@ -112,7 +112,7 @@ class OrderConfirmStatus implements ShouldQueue
                 'trace'                => $th->getTraceAsString(),
             ];
             // 飞书通知
-            TikTokNotify::tkShopConfirmOrderFail($this->shopInfo, json_encode($appendData, JSON_UNESCAPED_UNICODE), Feishu::LEVEL_ERROR);
+            TikTokNotify::tkOrderJobFail($this->shopInfo, 'confirmOrderFail', json_encode($appendData, JSON_UNESCAPED_UNICODE), Feishu::LEVEL_ERROR);
 
             $detachOrders = function () {
                 // tk订单解绑
