@@ -1212,4 +1212,20 @@ class OutboundOrderTest extends FeatureTestCase
         $order->changeState(OutboundOrder::STATE_ACCOUNTING_INVENTORY);
         $this->assertEquals(OutboundOrder::STATE_ACCOUNTING_INVENTORY, $order->show_state);
     }
+
+    /**
+     * PAC_SS 渠道应当无法计算运费
+     */
+    public function testCalcBaseShippingChargeWhilePACSS()
+    {
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'state' => 'draft',
+            'shipping_channel_key' => 'PAC_SS',
+            'warehouse_id' => 1,
+            'label_image_url' => '',
+            'order_type' => OutboundOrder::TYPE_TRANSFER
+        ]);
+        $this->assertEquals(null, $order->calcBaseShippingCharge());
+    }
 }

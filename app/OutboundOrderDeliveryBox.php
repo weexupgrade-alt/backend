@@ -290,6 +290,10 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
             throw new \LogicException("当前订单类型为 {$this->order->order_type}, 不支持调用 OutboundOrderDeliveryBox::getLabel 方法");
         }
 
+        if ($this->order->isUserDefinedChannelOrder()) {
+            throw new \LogicException("订单渠道为 {$this->order->shipping_channel_key}, 不支持自动获取 label ");
+        }
+
         $channel = $channel ?: $this->order->getShippingChannel();
 
         if (!$channel) {
