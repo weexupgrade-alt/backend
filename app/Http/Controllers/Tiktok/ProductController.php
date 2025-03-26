@@ -100,7 +100,10 @@ class ProductController extends TiktokController
             return response()->json(['message' => TiktokException::SHOP_NOT_EXIST['msg'], 'code' => TiktokException::SHOP_NOT_EXIST['code']], 422);
         }
         // 校验下本地sku是否存在
-        Commodity::where('id', $localSkuId)->firstOrFail();
+        $commodity = Commodity::where('id', $localSkuId)->exists();
+        if (!$commodity) {
+            return response()->json(['message' => TiktokException::LOCAL_COMMODITY_NOT_EXIST['msg'], 'code'    => TiktokException::LOCAL_COMMODITY_NOT_EXIST['code']], 422);
+        }
         ThirdPartyShopCommodityMap::updateOrCreate([
             'third_party_sku_id'       => $thirdPartySkuId,
             'third_party_shop_info_id' => $thirdPartyId
@@ -136,7 +139,7 @@ class ProductController extends TiktokController
             return response()->json(['message' => TiktokException::SHOP_NOT_EXIST['msg'], 'code' => TiktokException::SHOP_NOT_EXIST['code']], 422);
         }
         $bindList = $shopInfo->thirdPartyShopCommodityMap()->get();
-        
+
         return $this->response(['data' => $bindList]);
     }
 }

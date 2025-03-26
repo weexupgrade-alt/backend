@@ -21,4 +21,5 @@ class TiktokException extends \Exception
     public const SEARCH_PRODUCTS_FAIL = ['code' => 200010, 'msg' => 'SEARCH_PRODUCTS_FAIL'];
     public const SHOP_NOT_EXIST = ['code' => 200016, 'msg' => 'SHOP_NOT_EXIST'];
     public const NOT_IN_ALLOW_WAREHOUSE_LIST = ['code' => 200017, 'msg' => 'NOT_IN_ALLOW_WAREHOUSE_LIST'];
+    public const LOCAL_COMMODITY_NOT_EXIST = ['code' => 200018, 'msg' => 'LOCAL_COMMODITY_NOT_EXIST'];
 }
