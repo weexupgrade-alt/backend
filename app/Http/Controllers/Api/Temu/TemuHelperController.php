@@ -16,13 +16,16 @@ class TemuHelperController extends TemuController
     }
 
 
-    public function test()
+    public function test(Request $request)
     {
-        // $pull = new PullOrders();
-        // $pull->handle();
-
-        $dispatch = new DispatchOrders();
-        $dispatch->handle();
+        $type = $request->input('type');
+        if ($type == 'pull') {
+            $pull = new PullOrders();
+            $pull->handle();
+        } else {
+            $dispatch = new DispatchOrders();
+            $dispatch->handle();
+        }
         return 'test';
     }
 }
