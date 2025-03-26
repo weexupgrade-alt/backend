@@ -116,7 +116,7 @@ class PullOrdersLogic
         $postData = [
             'create_time_ge' => $pullTime['pull_time_start'],
             'create_time_lt' => $pullTime['pull_time_end'],
-            // 'is_buyer_request_cancel' => true                // TODO 这个参数是干啥的过滤掉的是啥样的订单  Whether the buyer has initiated an order cancellation request.
+            'is_buyer_request_cancel' => false                // TODO 这个参数是干啥的过滤掉的是啥样的订单  Whether the buyer has initiated an order cancellation request.
         ];
 
         $append = [

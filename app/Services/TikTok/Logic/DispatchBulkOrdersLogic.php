@@ -128,7 +128,7 @@ class DispatchBulkOrdersLogic
         } catch (Throwable $e) {
             DB::rollBack();
             // 标记订单为异常
-            $order->update(['state' => TkOriginalOrder::STATE_EXCEPTION, 'abnormal_reason' => $e->getMessage()]);
+            $order->update(['state' => TkOriginalOrder::STATE_EXCEPTION, 'abnormal_reason' => $e->getMessage() . '三方上传拆单分发失败：' . $e->getTraceAsString()]);
         }
     }
 
@@ -244,7 +244,7 @@ class DispatchBulkOrdersLogic
             DB::rollBack();
             // 标记订单为异常
             $orders->each(function (TkOriginalOrder $order) use ($e) {
-                $order->update(['state' => TkOriginalOrder::STATE_EXCEPTION, 'abnormal_reason' => $e->getMessage()]);
+                $order->update(['state' => TkOriginalOrder::STATE_EXCEPTION, 'abnormal_reason' => $e->getMessage() . '三方上传合单分发失败：' . $e->getTraceAsString()]);
             });
         }
     }
@@ -352,7 +352,7 @@ class DispatchBulkOrdersLogic
         } catch (Throwable $e) {
             DB::rollBack();
             // 标记订单为异常
-            $order->update(['state' => TkOriginalOrder::STATE_EXCEPTION, 'abnormal_reason' => $e->getMessage()]);
+            $order->update(['state' => TkOriginalOrder::STATE_EXCEPTION, 'abnormal_reason' => $e->getMessage() . '三方上传普通单分发失败：' . $e->getTraceAsString()]);
         }
     }
 }

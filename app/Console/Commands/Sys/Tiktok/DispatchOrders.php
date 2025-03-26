@@ -72,6 +72,7 @@ class DispatchOrders extends Command
     public function refreshOrders(): void
     {
         TkOriginalOrder::whereIn('state', self::REFRESH_ORDER_STATUS)
+            ->where('created_at', '<=', Carbon::createFromTimestamp($this->wholeHourTime)->subHour())
             ->get()
             ->groupBy('third_party_shop_info_id') # 按店铺分组
             ->each(function (Collection $orders) {

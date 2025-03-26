@@ -152,9 +152,11 @@ class OrderShippingInfoPush implements ShouldQueue
         $markRes = TikTokHttp::sendRequest('mark-package-as-shipped', $shopInfo, $queryData, $postData, $append, Feishu::LEVEL_ERROR);
 
         if ($markRes['success']) {
+            $markData = $markRes['data'];
             // 更新一下中间表的状态 拆单 outbound_order -> tk_original_order  1
             $tkOrders->each(fn(TkOriginalOrder $item) => $item->pivot->update([
                 'state'                  => TkOrderOutboundOrderMap::MARK_AS_SHIPPED,
+                'package_id'             => $markData['package_id'] ?? '',
                 'shipping_provider_id'   => $shippingProviderId,
                 'shipping_provider_name' => $shippingChannelKey,
                 'tracking_number'        => $trackingNumber

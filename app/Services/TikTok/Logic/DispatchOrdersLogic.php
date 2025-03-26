@@ -114,7 +114,7 @@ class DispatchOrdersLogic
             OrderConfirmStatus::dispatch($shopInfo, collect([$order]), $outboundOrder)->onQueue('tiktok:order-confirm-status')->afterCommit();
         } catch (Throwable $e) {
             DB::rollBack();
-            $order->update(['state' => TkOriginalOrder::STATE_EXCEPTION, 'abnormal_reason' => $e->getMessage()]);
+            $order->update(['state' => TkOriginalOrder::STATE_EXCEPTION, 'abnormal_reason' => $e->getMessage() . '小包普通单分发失败：' . $e->getTraceAsString() ]);
         }
     }
 }
