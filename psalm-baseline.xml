@@ -2278,7 +2278,7 @@
       <code>\DB</code>
     </UndefinedClass>
   </file>
-  <file src="app/Services/Internal/DispatchService.php">
+  <file src="app/Services/Internal/Dispatch/DispatchService.php">
     <UndefinedClass occurrences="2">
       <code>Helper</code>
       <code>Helper</code>

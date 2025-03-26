@@ -3,7 +3,6 @@
 namespace App\Services\Internal\Logistics;
 
 use App\DimensionWithUnit;
-use App\Services\Logistics\LogicException;
 use App\ShippingChannel;
 use App\WeightConverter;
 use Carbon\Carbon;
