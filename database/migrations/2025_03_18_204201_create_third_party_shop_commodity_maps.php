@@ -20,7 +20,7 @@ class CreateThirdPartyShopCommodityMaps extends Migration
             $table->unsignedBigInteger('third_party_shop_info_id')->comment('第三方店铺信息 ID');
             $table->unsignedBigInteger('third_party_product_id')->comment('第三方商品 ID');
             $table->unsignedBigInteger('third_party_sku_id')->comment('第三方 SKU ID');
-            $table->string('third_party_seller_sku')->comment('第三方 SKU 名称');
+            $table->string('third_party_seller_sku')->nullable()->comment('第三方 SKU 名称');
             $table->jsonb('third_party_sku_info')->nullable()->comment('第三方 SKU 信息');
             $table->unsignedBigInteger('local_sku_id')->comment('本地 SKU ID');
             $table->string('local_seller_sku')->comment('本地 SKU 名称');

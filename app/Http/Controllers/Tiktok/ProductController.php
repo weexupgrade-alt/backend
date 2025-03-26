@@ -20,7 +20,7 @@ class ProductController extends TiktokController
     use ResponseJSON;
 
     /**
-     * 查询tiktok商品列表
+     * 查询tiktok店铺商品列表
      *
      * @param  Request  $request
      *
@@ -78,7 +78,7 @@ class ProductController extends TiktokController
 
 
     /**
-     * @desc 绑定商品sku
+     * @desc 绑定商货
      *
      * @param  Request  $request
      *
@@ -89,7 +89,7 @@ class ProductController extends TiktokController
         $shopId = $request->post('shop_id');
         $thirdPartyProductId = $request->post('third_party_product_id');
         $thirdPartySkuId = $request->post('third_party_sku_id');
-        $sellerSku = $request->post('seller_sku');
+        $thirdPartySellerSku = $request->post('third_party_seller_sku');
         $localSkuId = $request->post('local_sku_id');
         $localSellerSku = $request->post('local_seller_sku');
         $shopInfo = ThirdPartyShopInfo::where('shop_id', $shopId)
@@ -109,12 +109,34 @@ class ProductController extends TiktokController
             'third_party_shop_info_id' => $thirdPartyId,
             'third_party_product_id'   => $thirdPartyProductId,
             'third_party_sku_id'       => $thirdPartySkuId,
-            'third_party_seller_sku'   => $sellerSku,
+            'third_party_seller_sku'   => $thirdPartySellerSku,
             'local_sku_id'             => $localSkuId,
             'local_seller_sku'         => $localSellerSku,
             'platform'                 => 'TIKTOK'
         ]);
 
         return $this->response();
+    }
+
+
+    /**
+     * @desc 获取已绑定商货列表
+     *
+     * @param  Request  $request
+     *
+     * @return JsonResponse
+     */
+    public function bindList(Request $request): JsonResponse
+    {
+        $shopId = $request->post('shop_id');
+        $shopInfo = ThirdPartyShopInfo::where('shop_id', $shopId)
+            ->where('user_id', Auth::id())
+            ->first();
+        if (!$shopInfo) {
+            return response()->json(['message' => TiktokException::SHOP_NOT_EXIST['msg'], 'code' => TiktokException::SHOP_NOT_EXIST['code']], 422);
+        }
+        $bindList = $shopInfo->thirdPartyShopCommodityMap()->get();
+        
+        return $this->response(['data' => $bindList]);
     }
 }

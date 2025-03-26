@@ -59,7 +59,14 @@ class WarehouseController extends TiktokController
         if (!$thirdPartyShopInfo) {
             return response()->json(['message' => TiktokException::SHOP_NOT_EXIST['msg'], 'code' => TiktokException::SHOP_NOT_EXIST['code']], 422);
         }
-
+        $chooseWarehouseList = array_values($warehouseMap);
+        $allWarehouseList = config('tiktok.supported_warehouses');
+        // 检查选择的仓库是不是在仓库列表中
+        foreach ($chooseWarehouseList as $chooseWarehouse) {
+            if (!in_array($chooseWarehouse, $allWarehouseList)) {
+                return response()->json(['message' => TiktokException::NOT_IN_ALLOW_WAREHOUSE_LIST['msg'], 'code' => TiktokException::NOT_IN_ALLOW_WAREHOUSE_LIST['code']], 422);
+            }
+        }
         $thirdPartyShopInfo->tk_warehouse_map = $warehouseMap;
         $thirdPartyShopInfo->save();
 
@@ -92,6 +99,9 @@ class WarehouseController extends TiktokController
 
         $warehouseList = TikTokHttp::sendRequest('get-warehouse-list', $shop, [], [], $append, Feishu::LEVEL_ERROR);
 
-        return $this->response(['data' => $warehouseList['data']['warehouses'] ?? []]);
+        // 过滤一下只返回 SALES_WAREHOUSE 类型的仓库 不返回 RETURN_WAREHOUSE 退货仓库
+        $saleWarehouseList = collect($warehouseList['data']['warehouses'] ?? [])->filter(fn($item) => strtolower($item['type']) == strtolower('SALES_WAREHOUSE'))->values();
+
+        return $this->response(['data' => $saleWarehouseList]);
     }
 }

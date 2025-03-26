@@ -20,4 +20,5 @@ class TiktokException extends \Exception
     public const UN_CAN_USED_LOGISTICS_PRODUCT_CODE = ['code' => 200009, 'msg' => '一件代发没有可用的物流渠道'];
     public const SEARCH_PRODUCTS_FAIL = ['code' => 200010, 'msg' => 'SEARCH_PRODUCTS_FAIL'];
     public const SHOP_NOT_EXIST = ['code' => 200016, 'msg' => 'SHOP_NOT_EXIST'];
+    public const NOT_IN_ALLOW_WAREHOUSE_LIST = ['code' => 200017, 'msg' => 'NOT_IN_ALLOW_WAREHOUSE_LIST'];
 }
