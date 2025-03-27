@@ -18,7 +18,7 @@ class CreateTkOriginalOrders extends Migration
             $table->id();
             $table->unsignedBigInteger('tk_pull_order_log_id')->nullable()->comment('TK拉取订单日志 ID (额外字段)');
             $table->unsignedBigInteger('third_party_shop_info_id')->nullable()->comment('第三方店铺信息 ID (额外字段)');
-            $table->string('tk_order_id')->nullable()->comment('TK订单 ID (转化字段)');
+            $table->string('tk_order_id')->nullable()->unique()->comment('TK订单 ID (转化字段)');
             $table->unsignedBigInteger('user_id')->nullable()->comment('至美通用户 ID (额外字段)');
             $table->string('tk_warehouse_id')->nullable()->comment('TK仓库 ID (额外字段)');
             $table->string('warehouse_code')->nullable()->comment('货主仓库编码');
