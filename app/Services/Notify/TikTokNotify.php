@@ -6,6 +6,7 @@ use App\Helper;
 use App\MessageHelper;
 use App\Models\Tiktok\ThirdPartyShopInfo;
 use App\Services\SnowflakeService;
+use App\Services\TikTok\Tools\TikTokTools;
 
 class TikTokNotify extends NotifyServer
 {
@@ -115,25 +116,25 @@ class TikTokNotify extends NotifyServer
 
 
     /**
-     * @desc tk标记包裹为已发货失败通知
+     * @desc tk请求失败通知
      *
      * @param  string              $requestType
      * @param  ThirdPartyShopInfo  $shopInfo
-     * @param  string              $message
+     * @param  array               $message
      * @param  string              $level
      *
      * @return void
      */
-    public static function tkRequestFailNotify(string $requestType, ThirdPartyShopInfo $shopInfo, string $message, string $level): void
+    public static function tkRequestFailNotify(string $requestType, ThirdPartyShopInfo $shopInfo, array $message, string $level): void
     {
         $content = '至美通用户id：' . $shopInfo->user_id . "\n" .
             'tiktok店铺id：' . $shopInfo->shop_id . "\n" .
             '店铺名称：' . $shopInfo->shop_name . "\n" .
-            '错误信息：' . $message . "\n";
+            '错误信息：' . json_encode($message, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n";
 
         $con = self::convertToCamelCaseWithFail($requestType);
         $msg = self::$$con . "\n" .
-            '日志id：' . SnowflakeService::getInstance()->getRequestId() . "\n" .
+            '日志id：' . $message['request_id'] . "\n" .
             '通知内容：' . "\n" .
             $content;
 
@@ -145,17 +146,17 @@ class TikTokNotify extends NotifyServer
      * @desc tk店铺授权认证失败通知
      *
      * @param  string  $requestType
-     * @param  string  $message
+     * @param  array   $message
      * @param  string  $level
      *
      * @return void
      */
-    public static function tkShopAuthFailNotify(string $requestType, string $message, string $level): void
+    public static function tkShopAuthFailNotify(string $requestType, array $message, string $level): void
     {
-        $content = '错误信息：' . $message . "\n";
+        $content = '错误信息：' . json_encode($message, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n";
         $con = self::convertToCamelCaseWithFail($requestType);
         $msg = self::$$con . "\n" .
-            '日志id：' . SnowflakeService::getInstance()->getRequestId() . "\n" .
+            '日志id：' . $message['request_id'] . "\n" .
             '通知内容：' . "\n" .
             $content;
 
@@ -185,39 +186,42 @@ class TikTokNotify extends NotifyServer
      *
      * @param  ThirdPartyShopInfo  $shopInfo
      * @param  string              $jobType
-     * @param  string              $message
+     * @param  array               $message
      * @param  string              $level
      *
      * @return void
      */
-    public static function tkOrderJobFail(ThirdPartyShopInfo $shopInfo, string $jobType, string $message, string $level): void
+    public static function tkOrderJobFail(ThirdPartyShopInfo $shopInfo, string $jobType, array $message, string $level): void
     {
+        $logId = TikTokTools::makeUniqueRequestId();
         $content = '至美通用户id：' . $shopInfo->user_id . "\n" .
             'tiktok店铺id：' . $shopInfo->shop_id . "\n" .
             '店铺名称：' . $shopInfo->shop_name . "\n" .
-            '错误信息：' . $message . "\n";
+            '错误信息：' . json_encode($message, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n";
         $msg = self::$$jobType . "\n" .
-            '日志id：' . SnowflakeService::getInstance()->getRequestId() . "\n" .
+            '日志id：' . $logId . "\n" .
             '通知内容：' . "\n" .
             $content;
         self::sendInfo($msg, [Feishu::TAG_TIKTOK], $level);
-        self::saveOrderJobFail($msg, $jobType, $level);
+        self::saveOrderJobFail($logId, $msg, $jobType, $level);
     }
 
 
     /**
      * @desc 保存平订单异步任务失败日志
      *
+     * @param  string  $logId
      * @param  string  $content
+     * @param  string  $jobType
      * @param          $level
      *
      * @return void
      */
-    public static function saveOrderJobFail(string $content, string $jobType, $level): void
+    public static function saveOrderJobFail(string $logId, string $content, string $jobType, $level): void
     {
         Helper::writeLog('tiktok-shop-order-job-fail', [
             'append'  => [
-                'push_id' => SnowflakeService::getInstance()->getRequestId(),
+                'push_id'  => $logId,
                 'job_type' => $jobType
             ],
             'content' => $content,

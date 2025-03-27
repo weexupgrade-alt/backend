@@ -60,10 +60,10 @@ class OrderShippingInfoPush implements ShouldQueue
      */
     private function getTag(OutboundOrder $outboundOrder): string
     {
-        $splitOrCombineTag = strtolower($outboundOrder->tkOriginalOrder()->first()->split_or_combine_tag);
-        if ($splitOrCombineTag == strtolower(TkOriginalOrder::SPLIT_TAG)) {
+        $tag = strtolower($outboundOrder->tkOriginalOrder()->first()->split_or_combine_tag);
+        if ($tag == strtolower(TkOriginalOrder::SPLIT_TAG)) {
             return TkOriginalOrder::SPLIT_TAG;
-        } elseif ($splitOrCombineTag == strtolower(TkOriginalOrder::COMBINE_TAG)) {
+        } elseif ($tag == strtolower(TkOriginalOrder::COMBINE_TAG)) {
             return TkOriginalOrder::COMBINE_TAG;
         } else {
             return TkOriginalOrder::NORMAL_TAG;
@@ -88,7 +88,7 @@ class OrderShippingInfoPush implements ShouldQueue
         }
 
         $tkOrders = $this->outboundOrder->tkOriginalOrder()->get();
-        // 合单只发一次请求
+        // 一个包裹包含多个tk订单, 如果是合单并且已经发运了, 那么不再发运
         if ($this->tag == TkOriginalOrder::COMBINE_TAG && $tkOrders->first()->pivot->state == TkOrderOutboundOrderMap::MARK_AS_SHIPPED) {
             return;
         }
@@ -116,8 +116,7 @@ class OrderShippingInfoPush implements ShouldQueue
             ->unique()
             ->toArray();
 
-        // 如果是拆单或者是单个单 会查到一个tk的订单号
-        // 如果是合单  会查到多个tk的订单号
+        // 拆单或者是单个单是一个tk的订单 合单多个tk的订单
         $tkOrderIds = $tkOrders->map(fn(TkOriginalOrder $item) => $item->tk_order_id);
 
         // 组装请求数据
@@ -141,7 +140,7 @@ class OrderShippingInfoPush implements ShouldQueue
             'outbound_order_id'    => $this->outboundOrder->id,
         ];
 
-        // TODO 拆单或者是合单都是发一次请求
+        // TODO 合并类型的订单一个包裹有多个tk订单,需要发多次请求,目前只处理普通单
         // if ($this->tag == 'split' || $this->tag == 'normal') {
         //     // 如果是拆单那就是发一次请求
         //
@@ -153,7 +152,7 @@ class OrderShippingInfoPush implements ShouldQueue
 
         if ($markRes['success']) {
             $markData = $markRes['data'];
-            // 更新一下中间表的状态 拆单 outbound_order -> tk_original_order  1
+            // 更新一下中间表的状态 拆单1个tk订单 合单多个tk订单
             $tkOrders->each(fn(TkOriginalOrder $item) => $item->pivot->update([
                 'state'                  => TkOrderOutboundOrderMap::MARK_AS_SHIPPED,
                 'package_id'             => $markData['package_id'] ?? '',
@@ -162,40 +161,50 @@ class OrderShippingInfoPush implements ShouldQueue
                 'tracking_number'        => $trackingNumber
             ]));
         } else {
-            // 更新一下中间表的状态 拆单 outbound_order -> tk_original_order  1
+            // 更新一下中间表的状态 更新一下中间表的状态 拆单1个tk订单 合单多个tk订单
             $tkOrders->each(fn(TkOriginalOrder $item) => $item->pivot->update([
                 'state'                  => TkOrderOutboundOrderMap::MARK_AS_SHIPPED_FAILED,
                 'shipping_provider_id'   => $shippingProviderId,
                 'shipping_provider_name' => $shippingChannelKey,
                 'tracking_number'        => $trackingNumber
             ]));
-            if ($this->tag == TkOriginalOrder::COMBINE_TAG) {
-                // 合单 一个出库单对应多个tk订单
-                $this->outboundOrder->tkOriginalOrder->each(function ($tkOriginalOrder) use ($markRes) {
-                    // 解除订单关联
-                    $tkOriginalOrder->outboundOrders()->detach($this->outboundOrder->id);
-                    // 标记订单为异常
-                    $tkOriginalOrder->state = TkOriginalOrder::STATE_SHIPPING_FAILED;
-                    $tkOriginalOrder->abnormal_reason = $markRes['msg'];
-                    $tkOriginalOrder->save();
-                });
-                // 删除出库单
-                $this->outboundOrder->delete();
-            } else {
-                $tkOriginalOrder = $this->outboundOrder->tkOriginalOrder->first();
-                // 拆单 一个tk订单对应多个出库单 删除被拆到的出库单
-                $tkOriginalOrder->outboundOrders()->get()->each(function ($outboundOrder) use ($tkOriginalOrder) {
-                    // 解除关联
-                    $tkOriginalOrder->outboundOrders()->detach($outboundOrder->id);
-                    // 删除出库单
-                    $outboundOrder->delete();
-                    // TODO 是不是可能有的出库单无法被删除的情况？
-                });
-                // 标记被拆的单为异常
+            $this->liftRelation($markRes);
+        }
+    }
+
+
+    /**
+     * 解除关联
+     *
+     * @param  array  $markRes
+     *
+     * @return void
+     */
+    private function liftRelation(array $markRes): void
+    {
+        if ($this->tag == TkOriginalOrder::COMBINE_TAG) {
+            // 合单 一个出库单对应多个tk订单
+            $this->outboundOrder->tkOriginalOrder->each(function ($tkOriginalOrder) use ($markRes) {
+                // 解除这个tk订单对应的出库单 && 删除小包出库订单 && 标记被拆的单为异常
+                $tkOriginalOrder->outboundOrders()->detach($this->outboundOrder->id);
                 $tkOriginalOrder->state = TkOriginalOrder::STATE_SHIPPING_FAILED;
                 $tkOriginalOrder->abnormal_reason = $markRes['msg'];
                 $tkOriginalOrder->save();
-            }
+            });
+            $this->outboundOrder->delete();
+        } else {
+            // 拆单 一个tk订单对应多个出库单 删除被拆到的出库单
+            $tkOriginalOrder = $this->outboundOrder->tkOriginalOrder->first();
+            $tkOriginalOrder->outboundOrders()->get()->each(function ($outboundOrder) use ($tkOriginalOrder) {
+                // 解除这个tk订单对应的出库单 && 删除小包出库订单
+                $tkOriginalOrder->outboundOrders()->detach($outboundOrder->id);
+                $outboundOrder->delete();
+                // TODO 是不是可能有的出库单无法被删除的情况？
+            });
+            // 标记被拆的单为异常
+            $tkOriginalOrder->state = TkOriginalOrder::STATE_SHIPPING_FAILED;
+            $tkOriginalOrder->abnormal_reason = $markRes['msg'];
+            $tkOriginalOrder->save();
         }
     }
 }

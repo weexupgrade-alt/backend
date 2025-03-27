@@ -64,7 +64,7 @@ class BulkOrderConfirmStatus implements ShouldQueue
             DB::transaction(function () use ($bulkOutboundOrder) {
                 // 检查库存是否足够
                 $orderItems = $bulkOutboundOrder->items()->get();
-                $commodityNeeds = $orderItems->groupBy('commodity_id')->map(fn ($items) => $items->sum('count'));
+                $commodityNeeds = $orderItems->groupBy('commodity_id')->map(fn($items) => $items->sum('count'));
                 $inSufficientCommodities = [];
                 foreach ($commodityNeeds as $commodityId => $needCount) {
                     $commodity = Commodity::find($commodityId);
@@ -109,7 +109,7 @@ class BulkOrderConfirmStatus implements ShouldQueue
             ];
 
             // 飞书通知
-            TikTokNotify::tkOrderJobFail($this->shopInfo, 'confirmBulkOrderFail', json_encode($appendData, JSON_UNESCAPED_UNICODE), Feishu::LEVEL_ERROR);
+            TikTokNotify::tkOrderJobFail($this->shopInfo, 'confirmBulkOrderFail', $appendData, Feishu::LEVEL_ERROR);
 
             $detachOrders = function () {
                 // tk订单解绑 合单从大宗单找打tk单 一个大宗单对应多个tk单

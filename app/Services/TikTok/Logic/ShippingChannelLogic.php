@@ -19,7 +19,7 @@ use Throwable;
 
 class ShippingChannelLogic
 {
-    // 一件代发支持的物流渠道
+    // 一件代发支持的物流渠道迁移到配置文件
     public const SHIPPING_CHANNEL_KEY = [
         'DHL_EC_EXP_PLUS',
         'UPS_GRD',
@@ -41,7 +41,7 @@ class ShippingChannelLogic
     public static function getAvailableShippingChannel(string $warehouseCode): array
     {
         $warehouseId = Warehouse::where('code', $warehouseCode)->value('id');
-        return array_intersect(WarehouseShippingChannel::getWarehouseBindChannelList($warehouseId), self::SHIPPING_CHANNEL_KEY);
+        return array_intersect(WarehouseShippingChannel::getWarehouseBindChannelList($warehouseId), array_keys(config('tiktok.carrier_map')));
     }
 
     /**

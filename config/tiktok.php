@@ -12,8 +12,8 @@ return [
         'environment_value_enum'           => ['production'],
         'before_token_expire_time'         => 60 * 60 * 2,                              // 提前2小时刷新token
         'before_refresh_token_expire_time' => 60 * 60 * 24 * 7,                         // 提前7天告知用户重新授权
-        'interval_time'                   => 1,
-        'interval_time_unit'              => 'HOUR',
+        'interval_time'                    => 1,
+        'interval_time_unit'               => 'HOUR',
     ],
     'test'                             => [
         'app_key'                          => '6f91mla9h3hnb',
@@ -25,8 +25,8 @@ return [
         'environment_value_enum'           => ['local', 'develop', 'grey'],
         'before_token_expire_time'         => 60 * 60 * 2,                              // 提前2小时刷新token
         'before_refresh_token_expire_time' => 60 * 60 * 24 * 7,                         // 提前7天告知用户重新授权
-        'interval_time'                   => 1,
-        'interval_time_unit'              => 'HOUR',
+        'interval_time'                    => 1,
+        'interval_time_unit'               => 'HOUR',
     ],
     'common_url'                       => [
         'search-products'                          => [
@@ -149,10 +149,10 @@ return [
         'UPS_GRD'         => 'UPS',
         'FedEx_GRD_LARGE' => 'FedEx'
     ],
-    //TODO 需要确认
+    // 已确认物流商id不会因为店铺变化而变化
     'shipping_provider_id_map'         => [
-        'USPS'  => 7117858858072016686,
-        'UPS'   => 7117859084333745966,
-        'FedEx' => 7129720299146184490
+        'USPS'  => '7117858858072016686',
+        'UPS'   => '7117859084333745966',
+        'FedEx' => '7129720299146184490'
     ],
 ];

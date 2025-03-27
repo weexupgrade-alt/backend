@@ -63,7 +63,7 @@ trait TikTokHttp
                 'origin_host'  => $tkHost
             ];
             if ($res['code'] !== 0) {
-                TikTokNotify::tkRequestFailNotify($requestType, $shopInfo, json_encode($message, JSON_UNESCAPED_UNICODE), $logLevel);
+                TikTokNotify::tkRequestFailNotify($requestType, $shopInfo, $message, $logLevel);
                 self::saveFailLog($message);
 
                 return ['success' => false, 'msg' => $res['message'], 'data' => $res['data'] ?? []];
@@ -87,7 +87,7 @@ trait TikTokHttp
                 'host'         => $host,
                 'origin_host'  => $tkHost,
             ];
-            TikTokNotify::tkRequestFailNotify($requestType, $shopInfo, json_encode($message, JSON_UNESCAPED_UNICODE), $logLevel);
+            TikTokNotify::tkRequestFailNotify($requestType, $shopInfo, $message, $logLevel);
             self::saveFailLog($message);
 
             return ['success' => false, 'msg' => $e->getMessage(), 'data' => []];
@@ -109,7 +109,7 @@ trait TikTokHttp
                 'host'         => $host,
                 'origin_host'  => $tkHost,
             ];
-            TikTokNotify::tkRequestFailNotify($requestType, $shopInfo, json_encode($message, JSON_UNESCAPED_UNICODE), $logLevel);
+            TikTokNotify::tkRequestFailNotify($requestType, $shopInfo, $message, $logLevel);
             self::saveFailLog($message);
 
             return ['success' => false, 'msg' => $e->getMessage(), 'data' => []];
@@ -128,7 +128,7 @@ trait TikTokHttp
                 'host'         => $host,
                 'origin_host'  => $tkHost,
             ];
-            TikTokNotify::tkRequestFailNotify($requestType, $shopInfo, json_encode($message, JSON_UNESCAPED_UNICODE), $logLevel);
+            TikTokNotify::tkRequestFailNotify($requestType, $shopInfo, $message, $logLevel);
             self::saveFailLog($message);
 
             return ['success' => false, 'msg' => $e->getMessage(), 'data' => []];
@@ -200,7 +200,7 @@ trait TikTokHttp
                 'origin_host'  => $tkHost
             ];
             if ($res['code'] !== 0) {
-                TikTokNotify::tkShopAuthFailNotify($requestType, json_encode($message, JSON_UNESCAPED_UNICODE), $logLevel);
+                TikTokNotify::tkShopAuthFailNotify($requestType, $message, $logLevel);
                 self::saveFailLog($message);
 
                 return ['success' => false, 'msg' => $res['message'], 'data' => $res['data'] ?? []];
@@ -224,7 +224,7 @@ trait TikTokHttp
                 'host'         => $host,
                 'origin_host'  => $tkHost,
             ];
-            TikTokNotify::tkShopAuthFailNotify($requestType, json_encode($message, JSON_UNESCAPED_UNICODE), $logLevel);
+            TikTokNotify::tkShopAuthFailNotify($requestType, $message, $logLevel);
             self::saveFailLog($message);
 
             return ['success' => false, 'msg' => $e->getMessage(), 'data' => []];
@@ -246,7 +246,7 @@ trait TikTokHttp
                 'host'         => $host,
                 'origin_host'  => $tkHost,
             ];
-            TikTokNotify::tkShopAuthFailNotify($requestType, json_encode($message, JSON_UNESCAPED_UNICODE), $logLevel);
+            TikTokNotify::tkShopAuthFailNotify($requestType, $message, $logLevel);
             self::saveFailLog($message);
 
             return ['success' => false, 'msg' => $e->getMessage(), 'data' => []];
@@ -265,7 +265,7 @@ trait TikTokHttp
                 'host'         => $host,
                 'origin_host'  => $tkHost,
             ];
-            TikTokNotify::tkShopAuthFailNotify($requestType, json_encode($message, JSON_UNESCAPED_UNICODE), $logLevel);
+            TikTokNotify::tkShopAuthFailNotify($requestType, $message, $logLevel);
             self::saveFailLog($message);
 
             return ['success' => false, 'msg' => $e->getMessage(), 'data' => []];
@@ -334,7 +334,7 @@ trait TikTokHttp
 
             if ($res['code'] !== 0) {
                 // TODO 是否需要判断内层错误码 待定
-                TikTokNotify::tkRequestFailNotify($requestType, $shopInfo, json_encode($message, JSON_UNESCAPED_UNICODE), $logLevel);
+                TikTokNotify::tkRequestFailNotify($requestType, $shopInfo, $message, $logLevel);
                 self::saveFailLog($message);
 
                 return ['success' => false, 'msg' => $res['msg'], 'data' => $res['data'] ?? []];
@@ -355,7 +355,7 @@ trait TikTokHttp
                 'host'         => $host,
                 'origin_host'  => $tkHost,
             ];
-            TikTokNotify::tkRequestFailNotify($requestType, $shopInfo, json_encode($message, JSON_UNESCAPED_UNICODE), $logLevel);
+            TikTokNotify::tkRequestFailNotify($requestType, $shopInfo, $message, $logLevel);
             self::saveFailLog($message);
 
             return ['success' => false, 'msg' => $e->getMessage(), 'data' => []];
@@ -374,7 +374,7 @@ trait TikTokHttp
                 'host'         => $host,
                 'origin_host'  => $tkHost,
             ];
-            TikTokNotify::tkRequestFailNotify($requestType, $shopInfo, json_encode($message, JSON_UNESCAPED_UNICODE), $logLevel);
+            TikTokNotify::tkRequestFailNotify($requestType, $shopInfo, $message, $logLevel);
             self::saveFailLog($message);
 
             return ['success' => false, 'msg' => $e->getMessage(), 'data' => []];
@@ -390,7 +390,7 @@ trait TikTokHttp
                 'host'         => $host,
                 'origin_host'  => $tkHost,
             ];
-            TikTokNotify::tkRequestFailNotify($requestType, $shopInfo, json_encode($message, JSON_UNESCAPED_UNICODE), $logLevel);
+            TikTokNotify::tkRequestFailNotify($requestType, $shopInfo, $message, $logLevel);
             self::saveFailLog($message);
 
             return ['success' => false, 'msg' => $e->getMessage(), 'data' => []];
