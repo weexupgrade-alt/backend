@@ -120,7 +120,7 @@ class BulkOrderConfirmStatus implements ShouldQueue
 
             if ($tag === strtolower(TkOriginalOrder::SPLIT_TAG)) {
                 // 拆单 一个tk单对应多个大宗出库单
-                $firstTkOriginalOrder->BulkOutboundOrders()->get()->each(function (BulkOutboundOrder $bulkOutboundOrder) use ($firstTkOriginalOrder) {
+                $firstTkOriginalOrder->BulkOutboundOrders->each(function (BulkOutboundOrder $bulkOutboundOrder) use ($firstTkOriginalOrder) {
                     // 解除这个单下关联的N个大宗出库单
                     $firstTkOriginalOrder->BulkOutboundOrders()->detach($bulkOutboundOrder->id);
                     $bulkOutboundOrder->delete();
