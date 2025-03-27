@@ -8,6 +8,8 @@ use App\Models\Tiktok\TkOriginalOrder;
 use App\OutboundOrder;
 use App\Services\Internal\Abstract\InternalService;
 use App\Services\Internal\Business\OutboundOrderService;
+use App\Services\Notify\Feishu;
+use App\Services\Notify\TikTokNotify;
 use App\Services\TikTok\Tools\TikTokTools;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -31,9 +33,9 @@ class DispatchOrdersLogic
      */
     public static function shipBySellerNormalOrder(TkOriginalOrder $order): void
     {
+        $shopInfo = $order->thirdPartyShopInfo;
         try {
             DB::beginTransaction();
-            $shopInfo = $order->thirdPartyShopInfo;
 
             $data = [
                 'user_id'              => $shopInfo->user_id,
@@ -115,6 +117,8 @@ class DispatchOrdersLogic
         } catch (Throwable $e) {
             DB::rollBack();
             $order->update(['state' => TkOriginalOrder::STATE_EXCEPTION, 'abnormal_reason' => $e->getMessage() . '小包普通单分发失败：' . $e->getTraceAsString()]);
+            // 飞书通知
+            TikTokNotify::dispatchOrderFail($shopInfo, 'shipBySellerNormalOrder', ['msg' => $e->getMessage(), 'trace' => $e->getTraceAsString(), 'tk_order_id' => $order->tk_order_id], Feishu::LEVEL_ERROR);
         }
     }
 }

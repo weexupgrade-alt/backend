@@ -7,6 +7,8 @@ use App\Models\Tiktok\ThirdPartyShopCommodityMap;
 use App\Models\Tiktok\TkOriginalOrder;
 use App\Services\Internal\Abstract\InternalService;
 use App\Services\Internal\Business\BulkOutboundOrderService;
+use App\Services\Notify\Feishu;
+use App\Services\Notify\TikTokNotify;
 use App\Services\TikTok\Exceptions\TiktokException;
 use App\Services\TikTok\Http\TikTokHttp;
 use App\Services\TikTok\Tools\TikTokTools;
@@ -31,6 +33,7 @@ class DispatchBulkOrdersLogic
     public static function shipByTkSplitOrder(TkOriginalOrder $order): void
     {
         // 最小事务单元-一个tk订单就是一个事务单元
+        $shopInfo = $order->thirdPartyShopInfo;
         try {
             DB::beginTransaction();
             $shippingProviderName = $order->shipping_provider;
@@ -44,7 +47,6 @@ class DispatchBulkOrdersLogic
             $deliveries = [
                 'reference_1' => 'tiktok平台自提-上传-拆分单-出库单-' . $order->tk_order_id,
             ];
-            $shopInfo = $order->thirdPartyShopInfo;
             // 拿到当前订单里所有的tk_sku_id
             $allTkSkuIds = collect($order->line_items)->pluck('sku_id')->unique();
             // 去映射表查商品在至美通里的id
@@ -129,6 +131,7 @@ class DispatchBulkOrdersLogic
             DB::rollBack();
             // 标记订单为异常
             $order->update(['state' => TkOriginalOrder::STATE_EXCEPTION, 'abnormal_reason' => $e->getMessage() . '三方上传拆单分发失败：' . $e->getTraceAsString()]);
+            TikTokNotify::dispatchOrderFail($shopInfo, 'shipByTkSplitOrder', ['msg' => $e->getMessage(), 'trace' => $e->getTraceAsString(), 'tk_order_id' => $order->tk_order_id], Feishu::LEVEL_ERROR);
         }
     }
 
@@ -144,6 +147,7 @@ class DispatchBulkOrdersLogic
      */
     public static function shipByTkCombineOrder(Collection $orders, string $packageId): void
     {
+        $shopInfo = $orders->first()->thirdPartyShopInfo;
         try {
             DB::beginTransaction();
             // 检查所有的tk订单的仓库id是否一致
@@ -163,7 +167,6 @@ class DispatchBulkOrdersLogic
             $deliveries = [
                 'reference_1' => 'tiktok平台自提-上传-合并单-出库单-' . $orders->pluck('tk_order_id')->implode('-'),
             ];
-            $shopInfo = $orders->first()->thirdPartyShopInfo;
 
             // 拿到当前订单里所有的tk_sku_id
             $allTkSkuIds = $orders->pluck('line_items.*.sku_id')->flatten()->unique();
@@ -246,6 +249,7 @@ class DispatchBulkOrdersLogic
             $orders->each(function (TkOriginalOrder $order) use ($e) {
                 $order->update(['state' => TkOriginalOrder::STATE_EXCEPTION, 'abnormal_reason' => $e->getMessage() . '三方上传合单分发失败：' . $e->getTraceAsString()]);
             });
+            TikTokNotify::dispatchOrderFail($shopInfo, 'shipByTkCombineOrder', ['msg' => $e->getMessage(), 'trace' => $e->getTraceAsString(), 'tk_order_id' => $orders->pluck('tk_order_id')->toArray()], Feishu::LEVEL_ERROR);
         }
     }
 
@@ -261,6 +265,7 @@ class DispatchBulkOrdersLogic
     public static function shipByTkNormalOrder(TkOriginalOrder $order): void
     {
         // 最小事务单元-一个tk订单就是一个事务单元
+        $shopInfo = $order->thirdPartyShopInfo;
         try {
             DB::beginTransaction();
             $shippingProviderName = $order->shipping_provider;
@@ -274,7 +279,6 @@ class DispatchBulkOrdersLogic
             $deliveries = [
                 'reference_1' => 'tiktok平台自提-上传-普通单-出库单-' . $order->tk_order_id,
             ];
-            $shopInfo = $order->thirdPartyShopInfo;
             // 拿到当前订单里所有的tk_sku_id
             $allTkSkuIds = collect($order->line_items)->pluck('sku_id')->unique();
             // 去映射表查商品在至美通里的id
@@ -353,6 +357,7 @@ class DispatchBulkOrdersLogic
             DB::rollBack();
             // 标记订单为异常
             $order->update(['state' => TkOriginalOrder::STATE_EXCEPTION, 'abnormal_reason' => $e->getMessage() . '三方上传普通单分发失败：' . $e->getTraceAsString()]);
+            TikTokNotify::dispatchOrderFail($shopInfo, 'shipByTkNormalOrder', ['msg' => $e->getMessage(), 'trace' => $e->getTraceAsString(), 'tk_order_id' => $order->tk_order_id], Feishu::LEVEL_ERROR);
         }
     }
 }

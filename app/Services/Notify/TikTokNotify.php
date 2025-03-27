@@ -25,6 +25,10 @@ class TikTokNotify extends NotifyServer
     protected static string $getShopFail = '【TikTok-获取店铺信息失败】';
     protected static string $orderExceptionNotify = '【TikTok-订单异常通知】';
     protected static string $commonErrorNotify = '【TikTok-店铺通用错误通知】';
+    protected static string $shipByTkSplitOrder = '【TikTok-三方上传拆单】';
+    protected static string $shipByTkCombineOrder = '【TikTok-三方上传合单】';
+    protected static string $shipByTkNormalOrder = '【TikTok-三方上传普通订单】';
+    protected static string $shipBySellerNormalOrder = '【TikTok-一件代发普通单】';
 
 
     /**
@@ -178,6 +182,52 @@ class TikTokNotify extends NotifyServer
         $camelCase .= implode('', array_map('ucfirst', $parts));
 
         return $camelCase . 'Fail';
+    }
+
+
+    /**
+     * @desc tk分发订单失败通知
+     *
+     * @param  ThirdPartyShopInfo  $shopInfo
+     * @param  string              $dispatchType
+     * @param  array               $message
+     * @param  string              $level
+     *
+     * @return void
+     */
+    public static function dispatchOrderFail(ThirdPartyShopInfo $shopInfo, string $dispatchType, array $message, string $level): void
+    {
+        $logId = TikTokTools::makeUniqueRequestId();
+        $content = '至美通用户id：' . $shopInfo->user_id . "\n" .
+            'tiktok店铺id：' . $shopInfo->shop_id . "\n" .
+            '店铺名称：' . $shopInfo->shop_name . "\n" .
+            '错误信息：' . json_encode($message, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n";
+        $msg = self::$$dispatchType . "\n" .
+            '日志id：' . $logId . "\n" .
+            '通知内容：' . "\n" .
+            $content;
+        self::sendInfo($msg, [Feishu::TAG_TIKTOK], $level);
+        self::saveDispatchOrderJobFail($logId, $msg, $dispatchType, $level);
+    }
+
+    /**
+     * @desc 保存分发订单失败日志
+     * @param  string  $logId
+     * @param  string  $content
+     * @param  string  $jobType
+     * @param          $level
+     *
+     * @return void
+     */
+    public static function saveDispatchOrderJobFail(string $logId, string $content, string $jobType, $level): void
+    {
+        Helper::writeLog('tiktok-shop-dispatch-order-fail', [
+            'append'  => [
+                'push_id'  => $logId,
+                'job_type' => $jobType
+            ],
+            'content' => $content,
+        ], $level);
     }
 
 
