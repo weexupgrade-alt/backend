@@ -50,11 +50,11 @@ class BulkOrderConfirmStatus implements ShouldQueue
     {
         /** @var TkOriginalOrder $firstTkOriginalOrder */
         $firstTkOriginalOrder = $this->orders->first();                                         # tk订单
-        $splitOrCombineTag = strtolower($firstTkOriginalOrder->split_or_combine_tag);           # 拆单或合单标记
+        $tag = strtolower($firstTkOriginalOrder->split_or_combine_tag);                         # 拆单或合单标记
         $bulkOutboundOrder = $this->bulkOutboundOrder;                                          # 大宗出库订单
 
-        // 特殊情况处理 特殊情况处理 拆单外部是循环处理 如果某个失败了 后续的都不处理 TODO：后续补充
-        if ($splitOrCombineTag === strtolower(TkOriginalOrder::SPLIT_TAG) && $firstTkOriginalOrder->state === TkOriginalOrder::STATE_BULK_ORDER_CONFIRM_FAIL) {
+        // 特殊情况处理 特殊情况处理 拆单外部是循环处理 如果某个失败了 后续的都不处理
+        if ($tag === strtolower(TkOriginalOrder::SPLIT_TAG) && $firstTkOriginalOrder->state === TkOriginalOrder::STATE_BULK_ORDER_CONFIRM_FAIL) {
             $firstTkOriginalOrder->BulkOutboundOrders()->detach($bulkOutboundOrder->id);
             $bulkOutboundOrder->delete();
             return;
@@ -85,7 +85,7 @@ class BulkOrderConfirmStatus implements ShouldQueue
             $reasonSuffix = '-bulk_outbound_order_id：' . $tkOrderIdsStr;
             $reasonPrefix = 'tk三方单确认失败：';
 
-            $reasonType = match ($splitOrCombineTag) {
+            $reasonType = match ($tag) {
                 strtolower(TkOriginalOrder::SPLIT_TAG) => '拆单',
                 strtolower(TkOriginalOrder::COMBINE_TAG) => '合单',
                 default => '普通单',
@@ -118,7 +118,7 @@ class BulkOrderConfirmStatus implements ShouldQueue
                 $this->bulkOutboundOrder->delete();
             };
 
-            if ($splitOrCombineTag === strtolower(TkOriginalOrder::SPLIT_TAG)) {
+            if ($tag === strtolower(TkOriginalOrder::SPLIT_TAG)) {
                 // 拆单 一个tk单对应多个大宗出库单
                 $firstTkOriginalOrder->BulkOutboundOrders()->get()->each(function (BulkOutboundOrder $bulkOutboundOrder) use ($firstTkOriginalOrder) {
                     // 解除这个单下关联的N个大宗出库单

@@ -76,7 +76,7 @@ class OutboundOrderInfoPush implements ShouldQueue
             return;
         }
 
-        // 拆单 一个outbound_order_id对应一个tk_original_order_id 合并 一个outbound_order_id对应多个tk_original_order_id
+        // 拆单 多个outbound_order_id对应一个tk_original_order_id 合并 一个outbound_order_id对应多个tk_original_order_id
         $tkOrders = $this->outboundOrder->tkOriginalOrder()->get();
         $shopInfo = $tkOrders->first()->thirdPartyShopInfo;
 

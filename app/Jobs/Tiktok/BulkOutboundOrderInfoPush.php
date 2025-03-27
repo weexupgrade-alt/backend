@@ -75,8 +75,7 @@ class BulkOutboundOrderInfoPush implements ShouldQueue
             return;
         }
 
-        // 拆单|单个单 一条记录
-        // 合单 多条记录
+        // 拆单 多个outbound_order_id对应一个tk_original_order_id 合并 一个outbound_order_id对应多个tk_original_order_id
         $tkOrders = $this->bulkOutboundOrder->tkOriginalOrder()->get();
         $shopInfo = $tkOrders->first()->thirdPartyShopInfo;
 
@@ -104,7 +103,7 @@ class BulkOutboundOrderInfoPush implements ShouldQueue
             'package' => [
                 [
                     'package_id'              => $packageId,
-                    // 'order_id'                => $tkOrderId,  //TODO 确认一个包裹多个tk订单怎么处理
+                    // 'order_id'                => $tkOrderId,
                     'create_time'             => $createTime,
                     'pickup_time'             => $pickupTime,
                     'shipping_origin_country' => $shippingOriginCountry,
@@ -118,7 +117,7 @@ class BulkOutboundOrderInfoPush implements ShouldQueue
             ]
         ];
 
-        // 不是合单
+        // 已确认非必传或者是传其中一个 当一个包裹包含多个tk订单的时候，这里就先这样处理
         if ($this->tag !== TkOriginalOrder::COMBINE_TAG) {
             $formData['package'][0]['order_ids'] = $tkOrderIds;
         }
@@ -133,7 +132,8 @@ class BulkOutboundOrderInfoPush implements ShouldQueue
         $feedback = TikTokHttp::packageFulfillmentInformationFeedback('package-fulfillment-information-feedback', $shopInfo, $formData, $append, Feishu::LEVEL_ERROR);
         $state = $feedback['success'] ? TkOrderOutboundOrderMap::FEEDBACK_SUCCESS : TkOrderOutboundOrderMap::FEEDBACK_FAILED;
         $tkOrderState = $feedback['success'] ? TkOriginalOrder::FEEDBACK_SUCCESS : TkOriginalOrder::FEEDBACK_FAILED;
-        // 更新一下中间表的状态 拆单 outbound_order -> tk_original_order  1
+
+        // 更新一下中间表的状态 拆单 拆的时候只会更新一条中间表记录 合单 会更新多条中间表记录
         $tkOrders->each(fn(TkOriginalOrder $item) => $item->pivot->update(['state' => $state]));
         // 更新tk原始订单状态
         $tkOriginalOrders = $this->bulkOutboundOrder->tkOriginalOrder;
@@ -143,10 +143,10 @@ class BulkOutboundOrderInfoPush implements ShouldQueue
                 $tkOriginalOrder->save();
             });
         } else {
+            // 暂定 拆单的时候一个包裹成功,直接标记订单成功
             $tkOriginalOrder = $tkOriginalOrders->first();
             $tkOriginalOrder->state = $tkOrderState;
             $tkOriginalOrder->save();
-            // TODO 拆单的时候一个包裹成功,直接标记订单成功？？？
         }
     }
 }
