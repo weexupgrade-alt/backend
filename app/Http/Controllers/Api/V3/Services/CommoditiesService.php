@@ -48,7 +48,7 @@ class CommoditiesService
                     ->orWhere('declareEnglishName', $name);
             });
         }
-        if ($isEnabled) {
+        if ($isEnabled) {/** @phpstan-ignore-line */
             $commoditiesQuery = $commoditiesQuery->where('state', $isEnabled);
         }
         return $commoditiesQuery->paginate($request->input('limit', 50));
@@ -208,13 +208,17 @@ class CommoditiesService
             ->get()->mapWithKeys(function ($item) {
                 return [$item->commodity_id => $item];
             })->toArray();
-
         /** @var Commodity $info */
         foreach ($resources->items() as $info) {
             /** @psalm-suppress UndefinedMagicPropertyAssignment */
-            $info->in_stock_count_detail = $countGroupByType[$info->id];
+//            $info->in_stock_count_detail = $countGroupByType[$info->id];
             /** @psalm-suppress UndefinedMagicPropertyAssignment */
-            $info->in_stock_count = $countGroupByType[$info->id]['total'];
+            $info->in_stock_count_detail = (object)[];
+            $info->in_stock_count_detail->in_stock_count = $countGroupByType[$info->id]['total']; // 剩余库存
+            /** @psalm-suppress UndefinedMagicPropertyAssignment */
+            $info->in_stock_count_detail->available_stock_count = $countGroupByType[$info->id]['total'] - $countGroupByType[$info->id]['lock_total_count']; // 可用库存
+            /** @psalm-suppress UndefinedMagicPropertyAssignment */
+            $info->in_stock_count_detail->sorting_count = $countGroupByType[$info->id]['lock_total_count']; // 被锁定的库存
             // 储位信息
             /** @psalm-suppress UndefinedMagicPropertyAssignment */
             $info->has_container_rack = key_exists($info->id, $rackContainers);
@@ -222,9 +226,9 @@ class CommoditiesService
             $info->container_rack = $info->has_container_rack ? $rackContainers[$info->id] : null;
             /** @psalm-suppress UndefinedMagicPropertyAssignment */
             $info->has_container_stack = key_exists($info->id, $stackContainers);
-
-            $info->need_count = key_exists($info->id, $needCounts) ? $needCounts[$info->id] : 0;
-            $info->shipping_count = key_exists($info->id, $shippingCounts) ? $shippingCounts[$info->id] : 0;
+//
+//            $info->need_count = key_exists($info->id, $needCounts) ? $needCounts[$info->id] : 0;
+//            $info->shipping_count = key_exists($info->id, $shippingCounts) ? $shippingCounts[$info->id] : 0;
         }
         return $resources;
     }
@@ -355,9 +359,14 @@ class CommoditiesService
             })->toArray();
 
         /** @psalm-suppress UndefinedMagicPropertyAssignment */
-        $resources->in_stock_count_detail = $countGroupByType[$resources->id];
+//        $resources->in_stock_count_detail = $countGroupByType[$resources->id];
+        $resources->in_stock_count_detail = (object)[];
         /** @psalm-suppress UndefinedMagicPropertyAssignment */
-        $resources->in_stock_count = $countGroupByType[$resources->id]['total'];
+        $resources->in_stock_count_detail->in_stock_count = $countGroupByType[$resources->id]['total']; // 剩余库存
+        /** @psalm-suppress UndefinedMagicPropertyAssignment */
+        $resources->in_stock_count_detail->available_stock_count = $countGroupByType[$resources->id]['total'] - $countGroupByType[$resources->id]['lock_total_count']; // 可用库存
+        /** @psalm-suppress UndefinedMagicPropertyAssignment */
+        $resources->in_stock_count_detail->sorting_count = $countGroupByType[$resources->id]['lock_total_count']; // 被锁定的库存
         // 储位信息
         /** @psalm-suppress UndefinedMagicPropertyAssignment */
         $resources->has_container_rack = key_exists($resources->id, $rackContainers);
@@ -365,8 +374,8 @@ class CommoditiesService
         $resources->container_rack = $resources->has_container_rack ? $rackContainers[$resources->id] : null;
         /** @psalm-suppress UndefinedMagicPropertyAssignment */
         $resources->has_container_stack = key_exists($resources->id, $stackContainers);
-        $resources->need_count = key_exists($resources->id, $needCounts) ? $needCounts[$resources->id] : 0;
-        $resources->shipping_count = key_exists($resources->id, $shippingCounts) ? $shippingCounts[$resources->id] : 0;
+//        $resources->need_count = key_exists($resources->id, $needCounts) ? $needCounts[$resources->id] : 0;
+//        $resources->shipping_count = key_exists($resources->id, $shippingCounts) ? $shippingCounts[$resources->id] : 0;
         return $resources;
     }
 }
