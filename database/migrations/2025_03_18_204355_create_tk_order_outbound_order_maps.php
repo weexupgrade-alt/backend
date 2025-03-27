@@ -18,7 +18,7 @@ class CreateTkOrderOutboundOrderMaps extends Migration
             $table->id();
             $table->unsignedBigInteger('user_id')->nullable()->comment('至美通用户 ID');
             $table->unsignedBigInteger('tk_original_order_id')->nullable()->comment('tk订单 ID');
-            $table->string('tk_order_id')->unique()->comment('tk订单号');
+            $table->string('tk_order_id')->comment('tk订单号');
             $table->unsignedBigInteger('outbound_order_id')->comment('至美通出库单 ID');
             $table->string('package_id')->nullable()->comment('包裹 ID');
             $table->jsonb('order_line_item_ids')->nullable()->comment('订单行项目 ID');
