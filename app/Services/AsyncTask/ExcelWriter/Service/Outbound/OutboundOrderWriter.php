@@ -66,7 +66,6 @@ class OutboundOrderWriter extends DefaultWriter
             '收件电话',
             '创建时间',
             '扫描出库时间',
-//            'Arrived Shipping Partner Facility的时间',
             'Delivered的时间',
             '订单商品',
             '条码',
@@ -212,6 +211,9 @@ class OutboundOrderWriter extends DefaultWriter
             if ($item->isTransfer()) {
                 $weight = $item->boxes ? $item->boxes->flatten()->sum('weight') : 0;
                 $tracking = $item->trackings(true, 2);
+            } else if ($item->isThird()){
+                // 临时方案， 因为三方订单没有保存 charged_meta ，所以 $item->charged_meta['weight'] 会读不到重量
+                $weight = $item->weight;
             }
             list($sum, $priceList) = $this->getPriceList($item);
 
