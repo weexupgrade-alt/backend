@@ -32,12 +32,12 @@ class CancelOrdersLogic
     public static function requestCancelOrder(TkOriginalOrder $tkOriginalOrder, OutboundOrder $outboundOrder, string $cancelType): void
     {
         $shopInfo = $tkOriginalOrder->thirdPartyShopInfo;
-        $lineItemSkus = collect($tkOriginalOrder->line_items)->pluck('sku_id')->toArray();
+        $skuInfo = collect($tkOriginalOrder->line_items)->groupBy('sku_id')->map(fn($item, $key) => ['sku_id' => (string)$key,'quantity' => $item->count()])->toArray();
 
         $postData = [
             'order_id' => $tkOriginalOrder->tk_order_id,
-            'skus' => $lineItemSkus,
-            'order_line_item_ids' => join(',', $lineItemSkus),
+            'skus' => array_values($skuInfo),
+            'order_line_item_ids' => collect($tkOriginalOrder->line_items)->pluck('id')->toArray(),
             'cancel_reason' => self::getCancelReason($cancelType),
         ];
         $append = [
@@ -69,12 +69,12 @@ class CancelOrdersLogic
     public static function requestCancelBulkOrder(TkOriginalOrder $tkOriginalOrder, BulkOutboundOrder $outboundOrder, string $cancelType): void
     {
         $shopInfo = $tkOriginalOrder->thirdPartyShopInfo;
-        $lineItemSkus = collect($tkOriginalOrder->line_items)->pluck('sku_id')->toArray();
+        $skuInfo = collect($tkOriginalOrder->line_items)->groupBy('sku_id')->map(fn($item, $key) => ['sku_id' => (string)$key,'quantity' => $item->count()])->toArray();
 
         $postData = [
             'order_id' => $tkOriginalOrder->tk_order_id,
-            'skus' => $lineItemSkus,
-            'order_line_item_ids' => join(',', $lineItemSkus),
+            'skus' => array_values($skuInfo),
+            'order_line_item_ids' => collect($tkOriginalOrder->line_items)->pluck('id')->toArray(),
             'cancel_reason' => self::getCancelReason($cancelType),
         ];
         $append = [
@@ -146,7 +146,7 @@ class CancelOrdersLogic
     public static function getCancelReason(string $cancelType): string
     {
         if ($cancelType == self::TYPE_ADMIN_DELETE) {
-            return self::CANCEL_REASON_LIST['seller_cancel_paid_reason_buyer_requested_cancellation'];
+            return 'seller_cancel_paid_reason_buyer_requested_cancellation';
         }
         return '';
     }
