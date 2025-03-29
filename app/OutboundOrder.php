@@ -1476,7 +1476,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             return false;
         }
 
-        if (!$this->getShippingChannel()){
+        if (!$this->getShippingChannel()) {
             return false;
         }
 

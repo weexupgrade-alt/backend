@@ -211,7 +211,7 @@ class OutboundOrderWriter extends DefaultWriter
             if ($item->isTransfer()) {
                 $weight = $item->boxes ? $item->boxes->flatten()->sum('weight') : 0;
                 $tracking = $item->trackings(true, 2);
-            } else if ($item->isThird()){
+            } elseif ($item->isThird()) {
                 // 临时方案， 因为三方订单没有保存 charged_meta ，所以 $item->charged_meta['weight'] 会读不到重量
                 $weight = $item->weight;
             }

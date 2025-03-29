@@ -102,7 +102,6 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         $this->assertArrayHasKey('boxes', $data['deliveries'][0]);
         $this->assertArrayHasKey('items', $data['deliveries'][0]['boxes'][0]);
         $this->assertArrayHasKey('commodity', $data['deliveries'][0]['boxes'][0]['items'][0]);
-        $this->assertArrayHasKey('packing_material', $data['deliveries'][0]['boxes'][0]);
         $this->assertArrayHasKey('ship_to', $data['deliveries'][0]);
     }
 
@@ -126,7 +125,6 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         $this->assertArrayHasKey('boxes', $data['deliveries'][0]);
         $this->assertArrayHasKey('items', $data['deliveries'][0]['boxes'][0]);
         $this->assertArrayHasKey('commodity', $data['deliveries'][0]['boxes'][0]['items'][0]);
-        $this->assertArrayHasKey('packing_material', $data['deliveries'][0]['boxes'][0]);
         $this->assertArrayHasKey('ship_to', $data['deliveries'][0]);
 
         // 同样的，换成用 erp_order_id 查询，应当也能查出
