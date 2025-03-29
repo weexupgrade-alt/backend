@@ -5,7 +5,7 @@ namespace App\Services\TikTok\Listeners\Events;
 use App\Events\StateMachineAfterEvent;
 use App\Jobs\Tiktok\OrderExceptionStatus;
 use App\Jobs\Tiktok\OrderShippingInfoPush;
-use App\Jobs\Tiktok\OutboundOrderInfoPush;
+use App\Jobs\Tiktok\OrderInfoPush;
 use App\OutboundOrder;
 
 class OutboundOrderEventHandler
@@ -50,7 +50,7 @@ class OutboundOrderEventHandler
                 }
                 break;
             case OutboundOrder::STATE_FINISHED:
-                OutboundOrderInfoPush::dispatch($model, $fromState, $toState)->onQueue('tiktok:outbound-order-info-push')->afterCommit();
+                OrderInfoPush::dispatch($model, $fromState, $toState)->onQueue('tiktok:outbound-order-info-push')->afterCommit();
                 break;
             default:
                 break;

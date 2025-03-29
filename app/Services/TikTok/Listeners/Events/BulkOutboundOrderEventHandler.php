@@ -5,7 +5,7 @@ namespace App\Services\TikTok\Listeners\Events;
 use App\BulkOutboundOrder;
 use App\Events\StateMachineAfterEvent;
 use App\Jobs\Tiktok\BulkOrderExceptionStatus;
-use App\Jobs\Tiktok\BulkOutboundOrderInfoPush;
+use App\Jobs\Tiktok\BulkOrderInfoPush;
 
 class BulkOutboundOrderEventHandler
 {
@@ -42,7 +42,7 @@ class BulkOutboundOrderEventHandler
                 BulkOrderExceptionStatus::dispatch($model, $fromState, $toState)->onQueue('tiktok:bulk-order-exception-status')->afterCommit();
                 break;
             case BulkOutboundOrder::STATE_FINISHED:
-                BulkOutboundOrderInfoPush::dispatch($model, $fromState, $toState)->onQueue('tiktok:bulk-order-info-push')->afterCommit();
+                BulkOrderInfoPush::dispatch($model, $fromState, $toState)->onQueue('tiktok:bulk-order-info-push')->afterCommit();
                 break;
             default:
                 break;

@@ -2,9 +2,9 @@
 
 namespace App\Jobs\Tiktok;
 
-use App\BulkOutboundOrder;
 use App\Models\Tiktok\TkOrderOutboundOrderMap;
 use App\Models\Tiktok\TkOriginalOrder;
+use App\OutboundOrder;
 use App\Services\Notify\Feishu;
 use App\Services\TikTok\Http\TikTokHttp;
 use Illuminate\Bus\Queueable;
@@ -13,7 +13,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 
-class BulkOutboundOrderInfoPush implements ShouldQueue
+class OrderInfoPush implements ShouldQueue
 {
     use Dispatchable;
     use InteractsWithQueue;
@@ -22,7 +22,7 @@ class BulkOutboundOrderInfoPush implements ShouldQueue
     use TikTokHttp;
 
 
-    private BulkOutboundOrder $bulkOutboundOrder;   // 出库单
+    private OutboundOrder $outboundOrder;   // 出库单
     private string $fromState;              // 转换前的状态
     private string $toState;                // 转换到的状态
     private string $tag;                    // 拆分或合并标签
@@ -31,29 +31,30 @@ class BulkOutboundOrderInfoPush implements ShouldQueue
     /**
      * 一件代发出库单信息推送
      *
-     * @param  BulkOutboundOrder  $bulkOutboundOrder
-     * @param  string             $fromState
-     * @param  string             $toState
+     * @param  OutboundOrder  $outboundOrder
+     * @param  string         $fromState
+     * @param  string         $toState
      *
+     * @return void
      */
-    public function __construct(BulkOutboundOrder $bulkOutboundOrder, string $fromState, string $toState)
+    public function __construct(OutboundOrder $outboundOrder, string $fromState, string $toState)
     {
-        $this->bulkOutboundOrder = $bulkOutboundOrder;
+        $this->outboundOrder = $outboundOrder;
         $this->fromState = $fromState;
         $this->toState = $toState;
-        $this->tag = $this->getTag($bulkOutboundOrder);
+        $this->tag = $this->getTag($outboundOrder);
     }
 
     /**
      * 获取订单标签
      *
-     * @param  BulkOutboundOrder  $bulkOutboundOrder
+     * @param  OutboundOrder  $outboundOrder
      *
      * @return string
      */
-    private function getTag(BulkOutboundOrder $bulkOutboundOrder): string
+    private function getTag(OutboundOrder $outboundOrder): string
     {
-        $tag = strtolower($bulkOutboundOrder->tkOriginalOrder()->first()->split_or_combine_tag);
+        $tag = strtolower($outboundOrder->tkOriginalOrder()->first()->split_or_combine_tag);
         if ($tag == strtolower(TkOriginalOrder::SPLIT_TAG)) {
             return TkOriginalOrder::SPLIT_TAG;
         } elseif ($tag == strtolower(TkOriginalOrder::COMBINE_TAG)) {
@@ -70,29 +71,27 @@ class BulkOutboundOrderInfoPush implements ShouldQueue
      */
     public function handle(): void
     {
-        // 加强校验：小包订单不推送
-        if ($this->bulkOutboundOrder->isSmallOrder()) {
+        // 加强校验：大宗订单不推送
+        if ($this->outboundOrder->isBulkOrder()) {
             return;
         }
 
         // 拆单 多个outbound_order_id对应一个tk_original_order_id 合并 一个outbound_order_id对应多个tk_original_order_id
-        $tkOrders = $this->bulkOutboundOrder->tkOriginalOrder()->get();
+        $tkOrders = $this->outboundOrder->tkOriginalOrder()->get();
         $shopInfo = $tkOrders->first()->thirdPartyShopInfo;
 
         // 合单 一个outbound_order_id对应多个tk_original_order_id 但是package_id是一样的
         $packageId = (string)$tkOrders->first()->pivot->package_id;
         $tkOrderIds = $tkOrders->pluck('tk_order_id')->implode(',');
-        $createTime = $this->bulkOutboundOrder->created_at->toDateTimeString();
-        $pickupTime = $this->bulkOutboundOrder->confirm_at;
+        $createTime = $this->outboundOrder->created_at->toDateTimeString();
+        $pickupTime = $this->outboundOrder->confirm_at;
         $shippingOriginCountry = 'US';
         $timeZone = 'UTC+8';
-        $shippedTime = $this->bulkOutboundOrder->updated_at->toDateTimeString();
-        $handOverTime = $this->bulkOutboundOrder->created_at->toDateTimeString();
+        $shippedTime = $this->outboundOrder->updated_at->toDateTimeString();
+        $handOverTime = $this->outboundOrder->created_at->toDateTimeString();
         $shippingProviderId = (string)$tkOrders->first()->pivot->shipping_provider_id;
-        // 直接取分发的时候的tracking_number
-        $trackingNumber = (string)$tkOrders->first()->pivot->tracking_number;
-        // 取箱子里的sku
-        $skuList = $this->bulkOutboundOrder->items->map(function ($item) {
+        $trackingNumber = (string)$this->outboundOrder->tracking_no;
+        $skuList = $this->outboundOrder->items->map(function ($item) {
             return [
                 'quantity' => (string)$item->count,
             ];
@@ -116,7 +115,6 @@ class BulkOutboundOrderInfoPush implements ShouldQueue
                 ]
             ]
         ];
-
         // 已确认非必传或者是传其中一个 当一个包裹包含多个tk订单的时候，这里就先这样处理
         if ($this->tag !== TkOriginalOrder::COMBINE_TAG) {
             $formData['package'][0]['order_ids'] = $tkOrderIds;
@@ -129,6 +127,7 @@ class BulkOutboundOrderInfoPush implements ShouldQueue
             'package_id' => $packageId,
             'order_ids'  => $tkOrderIds,
         ];
+
         $feedback = TikTokHttp::packageFulfillmentInformationFeedback('package-fulfillment-information-feedback', $shopInfo, $formData, $append, Feishu::LEVEL_ERROR);
         $state = $feedback['success'] ? TkOrderOutboundOrderMap::FEEDBACK_SUCCESS : TkOrderOutboundOrderMap::FEEDBACK_FAILED;
         $tkOrderState = $feedback['success'] ? TkOriginalOrder::FEEDBACK_SUCCESS : TkOriginalOrder::FEEDBACK_FAILED;
@@ -136,7 +135,7 @@ class BulkOutboundOrderInfoPush implements ShouldQueue
         // 更新一下中间表的状态 拆单 拆的时候只会更新一条中间表记录 合单 会更新多条中间表记录
         $tkOrders->each(fn(TkOriginalOrder $item) => $item->pivot->update(['state' => $state]));
         // 更新tk原始订单状态
-        $tkOriginalOrders = $this->bulkOutboundOrder->tkOriginalOrder;
+        $tkOriginalOrders = $this->outboundOrder->tkOriginalOrder;
         if ($this->tag == TkOriginalOrder::COMBINE_TAG) {
             $tkOriginalOrders->each(function ($tkOriginalOrder) use ($tkOrderState) {
                 $tkOriginalOrder->state = $tkOrderState;
