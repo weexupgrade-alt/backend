@@ -96,7 +96,13 @@ return [
             'method'       => 'POST',
             'content_type' => 'application/x-www-form-urlencoded',
         ],
-        'cancel-order'                  => [
+        'request-cancel-order'                  => [
+            'host'         => 'https://open-api.tiktokglobalshop.com',
+            'uri'          => '/return_refund/202309/cancellations',
+            'method'       => 'POST',
+            'content_type' => 'application/json',
+        ],
+        'request-cancel-bulk-order'                  => [
             'host'         => 'https://open-api.tiktokglobalshop.com',
             'uri'          => '/return_refund/202309/cancellations',
             'method'       => 'POST',
