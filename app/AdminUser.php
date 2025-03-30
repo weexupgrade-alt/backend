@@ -3,7 +3,7 @@
 namespace App;
 
 use App\Interfaces\RoleUserContract;
-use App\Services\SingletonPool\PoolAdminUserOwnUsers;
+use App\Services\Global\SingletonPool\PoolAdminUserOwnUsers;
 use App\Traits\AdminRoleUser;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -214,11 +214,6 @@ class AdminUser extends Authenticatable implements RoleUserContract, Auditable, 
         }
 
         return $permissions;
-    }
-
-    public function messageIdentification()
-    {
-        return $this->id . 'admin';
     }
 
 

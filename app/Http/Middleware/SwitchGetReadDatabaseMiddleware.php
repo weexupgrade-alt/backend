@@ -107,7 +107,7 @@ class SwitchGetReadDatabaseMiddleware
         if ($enabled) {
             $type = $readDbLoadBalanceConfig['type'] ?? '';
             $servers = $readDbLoadBalanceConfig['servers'] ?? [];
-            $loadBalancer = \App\Services\LoadBalancer\LoadBalancerFactory::create($type, $servers);
+            $loadBalancer = \App\Services\Global\LoadBalancer\LoadBalancerFactory::create($type, $servers);
             $userId = Auth::user() ? Auth::user()->id : 0;
             //以 “ip-用户id“ 为KEY 来做一致性哈希算法
             $loadBalancerKey = sprintf("%s-%d", $request->getClientIp(), $userId);

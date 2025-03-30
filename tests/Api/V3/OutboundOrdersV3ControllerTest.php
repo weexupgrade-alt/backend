@@ -288,6 +288,19 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
     }
 
     /**
+     * @group v3
+     * 出库单列表 limit 最大值为 100
+     */
+    public function testIndexLimit()
+    {
+        //limit 大于 100
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->get(route('api.v3.outboundOrders.index', ['limit' => 101]));
+        $response->assertStatus(400);
+    }
+
+    /**
      * User: Yan
      * DateTime: 2024/12/10
      * @return void

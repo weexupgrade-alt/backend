@@ -2,7 +2,7 @@
 
 namespace App\Services\Inventory\Logger;
 
-use App\Services\SnowflakeService;
+use App\Services\Global\SnowflakeService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Redis;
 

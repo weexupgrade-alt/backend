@@ -4,13 +4,9 @@ namespace App\Http\Controllers\Api\V2;
 
 use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
-use App\Helper;
 use App\Http\Requests\Api\V2\BulkOutboundOrdersController\StoreCustomerLabelRequest;
-use App\OutboundOrderDeliveryBox;
-use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\User;
 use App\Warehouse;
-use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -29,153 +25,6 @@ class BulkOutboundOrdersController extends ApiController
             ])->where('user_id', \auth()->id());
             return $next($request);
         });
-    }
-
-    public function index(Request $request)
-    {
-        \App\Helper::deprecatedLog('v2.BulkOutboundOrdersController.index');
-        $warehouseId = $request->input('warehouse_id');
-        $startDate = $request->input('from');
-        $endDate   = $request->input('to');
-        $orderIds = $request->input('orderIds');
-        $erpName = $request->input('erp_name');
-
-        if (!$erpName) {
-            return response()->json(['message' => 'ERP名称必须填写'], 400);
-        }
-
-        if (!User::isERPSupported($erpName)) {
-            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
-        }
-
-        if ($startDate) {
-            $from = Carbon::parse($startDate)->startOfDay();
-            $to = $endDate ? Carbon::parse($endDate)->endOfDay() : Carbon::now();
-            $this->baseQuery->whereBetween('created_at', [$from, $to]);
-        }
-
-        if ($warehouseId) {
-            $this->baseQuery->where('warehouse_id', $warehouseId);
-        }
-
-        if ($orderIds) {
-            $orderIds = explode(",", $orderIds);
-            if (count($orderIds) > 50) {
-                return response()->json(['message' => '指定订单ID总数不能超过50个'], 400);
-            }
-            $this->baseQuery->whereIn('orderId', collect($orderIds)->filter());
-        }
-
-        $data = $this->baseQuery->paginate($request->get('limit', 15));
-
-        foreach ($data as &$order) {
-            $order = $this->reverseDelivery($order);
-        }
-
-        return response()->json($data->makeHidden(['price_table', 'user'])->makeVisible('order_price_table')->toArray());
-    }
-
-    public function show($queryValue)
-    {
-        \App\Helper::deprecatedLog('v2.BulkOutboundOrdersController.show');
-        $erpName = request('erp_name');
-        $queryType = request('query_type', 'orderId');
-
-        if (!$erpName) {
-            return response()->json(['message' => 'ERP名称必须填写'], 400);
-        }
-
-        if (!User::isERPSupported($erpName)) {
-            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
-        }
-
-        if ($queryType == 'erp_order_id') {
-            $order = $this->baseQuery->where([
-                'erp_order_id' =>  $queryValue,
-                'erp_name' => $erpName,
-            ])->first();
-        } else {
-            $order = $this->baseQuery->where('orderId', $queryValue)->first();
-        }
-
-        if (!$order) {
-            return response()->json(['message' => '找不到订单，请重新确认订单号'], 400);
-        }
-        $order = $this->reverseDelivery($order);
-        return response()->json($order->makeHidden(['price_table', 'user'])->makeVisible('order_price_table')->toArray());
-    }
-
-    public function store(Request $request)
-    {
-        \App\Helper::deprecatedLog('v2.BulkOutboundOrdersController.store');
-        $erpName = $request->input('erp_name');
-        $erpOrderId = $request->input('erp_order_id');
-        $warehouseId = $request->input('warehouse_id');
-        $type = $request->input('type');
-        $packingSlip = $request->input('packing_slip_base64');
-        $orderMeta = $request->json('order_meta');
-        $deliveries = $request->json('deliveries');
-        $boxes = $request->json('boxes');
-
-        if ($type != BulkOutboundOrder::SOURCE_WAYFAIR) {
-            return response()->json(['message' => '不支持的大宗订单类型'], 400);
-        }
-        $orderSource = $type;
-
-        if (!isset($erpName) || !isset($erpOrderId)) {
-            return response()->json(['message' => 'ERP名称或ERP订单ID必须填写'], 400);
-        }
-
-        if (!User::isERPSupported($erpName)) {
-            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
-        }
-
-        if (!$warehouseId || !Warehouse::isSupported($warehouseId)) {
-            return response()->json(['message' => '仓库ID未填写或仓库ID非法'], 400);
-        }
-
-        $res = null;
-
-        DB::transaction(function () use ($erpName, $erpOrderId, $warehouseId, $packingSlip, $orderMeta, $deliveries, $boxes, $orderSource, &$res) {
-            try {
-                $order = new BulkOutboundOrder();
-                $order->erp_name = $erpName;
-                $order->erp_order_id = $erpOrderId;
-
-                if (isset($orderMeta['poNumber'])) {
-                    $order->sales_order_meta = json_encode(['poNumber' => $orderMeta['poNumber']]);
-                }
-
-                $order->warehouse_id = $warehouseId;
-                $order->user_id = \auth()->id();
-                $order->source = $orderSource;
-                $order->order_type = BulkOutboundOrder::sourceToType($order->source);
-                $order->save();
-
-                if (count($boxes) > 1) {
-                    throw new LogicException('只支持一个箱子');
-                }
-
-                $box = $boxes[0];
-                $order->createCustomerLabelOrderFromData([
-                    'items' => $box['items'],
-                    'tracking_no' => $box['tracking_no'],
-                    'label_image_url' => $box['label_image_url'] ?? null,
-                    'label_image_base64' => $box['label_image_base64'] ?? null,
-                    'package_type' => $box['package_type'] ?? null,
-                    'packing_slip_base64' => $packingSlip,
-                    'reference_1' => null,
-                    'packing_slip_url' => null
-                ]);
-                $order->confirm();
-
-                $res = ["orderId" => $order->orderId];
-            } catch (\Exception $ex) {
-                throw new LogicException('创建失败: ' .  $ex->getMessage());
-            }
-        });
-
-        return response()->json($res, 200);
     }
 
     public function storeCustomerLabel(StoreCustomerLabelRequest $request)

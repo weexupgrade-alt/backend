@@ -830,7 +830,8 @@ return [
                     'admin.scan-order.charge',
                     'admin.scan-order.revert',
                     'admin.scan-order.apply-packing-material',
-                    'admin.scan-order.update'
+                    'admin.scan-order.update',
+                    'admin.scan-order.shipping-channel-transform'
                 ],
             ],
             [

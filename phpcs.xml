@@ -4,6 +4,7 @@
 
     <!-- Scan Folder Settings -->
     <file>app</file>
+    <exclude-pattern>resources/*</exclude-pattern>
 
     <!-- Default Settings -->
     <arg name="colors"/>

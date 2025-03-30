@@ -58,8 +58,8 @@ class ScatteredPutAwayController extends BaseController
         $shelvesData = $request->input('shelves_data', null);
         $warehouseId = $request->inputValueEmptyDefault('warehouse_id', Commodity::currentWarehouse());
         // 执行上架操作之前，锁定准备上架的这批储位
-        $storageNumberList = collect($shelvesData)->pluck('storage_area', 'container_id')->toArray();
         $storageManager = new StorageManager();
+        $storageNumberList = $storageManager->getPutAwayContainerAndArea($shelvesData);
         // 查看 是否有其他管理员正在执行上架操作
         $storageManager->batchStorageIsLock($storageNumberList, $warehouseId);
 

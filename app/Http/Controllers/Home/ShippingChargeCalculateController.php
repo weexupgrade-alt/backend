@@ -150,29 +150,6 @@ class ShippingChargeCalculateController extends BaseController
 
         return $this->response($res);
     }
-
-    /**
-     * @param ShippingChannel $channel
-     * @param $postalCode
-     * @return mixed|null
-     * @throws LogicException
-     * @deprecated
-     */
-    protected function getShippingZone(ShippingChannel $channel, $postalCode)
-    {
-        Helper::deprecatedLog('ShippingChargeCalculateController.getShippingZone');
-        if ($channel->getAttribute('zone_table')) {
-            if ($channel->isInternationalChannel()) {
-                //国际渠道通过国家代码获取分区
-                return null;
-            } else {
-                //国内渠道通过邮编获取分区
-                return $channel->getZoneOfPostalCode($postalCode);
-            }
-        } else {
-            return null;
-        }
-    }
 }
 
 // @codingStandardsIgnoreStart

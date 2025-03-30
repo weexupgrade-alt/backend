@@ -86,7 +86,7 @@ class BulkCommoditiesControllerTest extends FeatureTestCase
 
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->json('GET', 'api/v2/commodities/' . $commodity->barCode . '/stockInfo', [
+        ])->json('GET', 'api/v1/commodities/' . $commodity->barCode . '/stockInfo', [
             'erp_name' => User::ERP_MABANG,
             'warehouse_id' => 1
         ]);
@@ -98,7 +98,7 @@ class BulkCommoditiesControllerTest extends FeatureTestCase
         //验证大宗的接口有保留
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->json('GET', 'api/v2/bulk-commodities/' . $commodity->barCode . '/stockInfo', [
+        ])->json('GET', 'api/v1/bulk-commodities/' . $commodity->barCode . '/stockInfo', [
             'erp_name' => User::ERP_MABANG,
             'warehouse_id' => 1
         ]);
@@ -139,7 +139,7 @@ class BulkCommoditiesControllerTest extends FeatureTestCase
         //验证大宗的接口有保留
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->json('GET', 'api/v2/commodity-stock-infos', [
+        ])->json('GET', 'api/v1/commodity-stock-infos', [
             'erp_name' => User::ERP_MABANG,
             'warehouse_id' => 1
         ]);
@@ -153,7 +153,7 @@ class BulkCommoditiesControllerTest extends FeatureTestCase
 
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->json('GET', 'api/v2/bulk-commodity-stock-infos', [
+        ])->json('GET', 'api/v1/bulk-commodity-stock-infos', [
             'erp_name' => User::ERP_MABANG,
             'warehouse_id' => 1
         ]);

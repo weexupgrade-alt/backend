@@ -8,7 +8,7 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use App\LockableOrder;
 use App\OutboundOrder;
-use App\Services\Lock\LockDefine;
+use App\Services\Global\SysLock\LockDefine;
 use App\Services\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
 use Carbon\Carbon;

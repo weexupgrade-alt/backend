@@ -6,7 +6,6 @@ use App\Exceptions\ChargeException;
 use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
-use App\Http\Controllers\Admin\ScanOrderController;
 use App\Interfaces\PrintAble;
 use App\Jobs\Kafka\OutboundOrderLabelImageToPdf;
 use App\Jobs\Kafka\OutboundOrderLabelWatermark;
@@ -22,11 +21,11 @@ use App\Observers\UserDisableObserver;
 use App\Observers\ValidationTrackingObserver;
 use App\Services\BackendTask\BackendTaskService;
 use App\Services\Charge\IChargeable;
-use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
-use App\Services\Lock\LockDefine;
-use App\Services\Lock\SimpleRoughLock;
+use App\Services\Global\SnowflakeService;
+use App\Services\Global\SysLock\LockDefine;
+use App\Services\Global\SysLock\SimpleRoughLock;
+use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\Services\Notify\Feishu;
-use App\Services\SnowflakeService;
 use App\Services\UserPanel\UserPanelService;
 use Carbon\Carbon;
 use DNS1D;
@@ -35,8 +34,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Collection;
-use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -1847,79 +1844,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         }
     }
 
-    /**
-     * @param $item
-     * @return string
-     * @deprecated
-     */
-    public function getDeliveredTime($item)
-    {
-        \App\Helper::deprecatedLog('OutboundOrder::getDeliveredTime');
-        if ($item->delivered_time) {
-            $shippingChannel = \App\ShippingChannel::getFromPool(
-                $item->shipping_channel_key,
-                $item->user_id,
-                $item->warehouse_id,
-                true
-            );
-
-            // 去掉渠道显性判断 zipto_exp 1. 方法已弃用，暂不处理
-            if ($shippingChannel->getAttribute('api') == 'osm' || $shippingChannel->getAttribute('api') == 'zipto_exp') {
-                $arr = explode(" ", trim(strtolower($item->delivered_time)));
-                $months = [
-                    'january' => 1,
-                    'february' => 2,
-                    'march' => 3,
-                    'april' => 4,
-                    'may' => 5,
-                    'june' => 6,
-                    'july' => 7,
-                    'august' => 8,
-                    'september' => 9,
-                    'october' => 10,
-                    'november' => 11,
-                    'december' => 12
-                ];
-                if (count($arr) == 2) {
-                    if (isset($arr[0]) && isset($arr[1])) {
-                        if (!isset($months[$arr[0]])) {
-                            return '';
-                        }
-                        return rtrim($months[$arr[0]] . " " . $arr[1], ",");
-                    }
-                    return "";
-                }
-            }
-            return $item->delivered_time;
-        }
-
-        return '';
-    }
-
-    /**
-     * @deprecated
-     */
-    public function makeCachedTrackings($returnArray = false, $forceRefresh = false)
-    {
-        \App\Helper::deprecatedLog('makeCachedTrackings');
-        $field = static::CACHE_FIELD_TRACKINGS;
-        list($dataCache, $flag) = DataCaches::getRefreshFlag(static::class, $this->id, $field);
-        if (false !== $flag || $forceRefresh) {
-            $trackings = '';
-            foreach ($this->boxes as $box) {
-                if (strlen($box->tracking_no) > 0) {
-                    $trackings .= $box->tracking_no . '; '; //这个格式是为了让CSV导出可以直接使用
-                }
-            }
-            $dataCache->updateCache($field, $trackings, false);
-        }
-
-        $this->cached_trackings = $dataCache->getCache($field);
-        if ($returnArray) {
-            return explode('; ', rtrim($this->cached_trackings, ';'));
-        }
-    }
-
     public function trackings($insertBr = false, $brCount = 2)
     {
         if ($this->isNotTransfer()) { // 非批量中转的订单，直接返回订单的tracking_no 即可
@@ -2307,6 +2231,11 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         }
         $channel = $this->getShippingChannel();
         if (!$channel) {
+            return null;
+        }
+
+        // PAC_SS 渠道需要自行填写运费，不需要计算
+        if ($this->isUserDefinedChannelOrder()) {
             return null;
         }
 
@@ -3260,6 +3189,58 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         }
     }
 
+    /**
+     * 扫描出库时转换订单渠道
+     */
+    public function shippingChannelTransform($scanParams)
+    {
+        $result = [
+            'origin_shipping_channel' => $this->shipping_channel_key, // 订单渠道
+            'charge_shipping_channel' => '', // 计费渠道
+            'transformed' => false,
+            'transform_reason' => '', //转换原因
+            'charge_weight' => $scanParams['weight'],
+        ];
+
+        $channel = ShippingChannel::get(
+            $this->shipping_channel_key,
+            $this->user_id,
+            $this->warehouse_id
+        );
+
+        // 测试是否符合渠道要求
+        try {
+            $this->validateShippingChannel(true, $scanParams);
+        } catch (\Exception $e) {
+            if (!$channel->canTransformPackage()) {
+                throw new LogicException('渠道校验错误，且无法转换，错误信息：' . $e->getMessage());
+            }
+            // 标记转换原因
+            $result['transform_reason'] = $e->getMessage();
+            // 如果当前渠道是大包，则转小包
+            if ($channel->isPlusPackage()) {
+                $this->shipping_channel_key = $channel->transform2NormalPackage();
+            } else {
+                $this->shipping_channel_key = $channel->transform2PlusPackage();
+            }
+            $channel = ShippingChannel::get(
+                $this->shipping_channel_key,
+                $this->user_id,
+                $this->warehouse_id
+            );
+            try {
+                $this->validateShippingChannel(true, $scanParams);
+                $result['transformed'] = true;
+            } catch (\Exception $e) {
+                throw new LogicException('源渠道校验错误，尝试转换为 ' . $this->shipping_channel_key . '后，依然校验错误：' . $e->getMessage());
+            }
+        }
+
+        $result['charge_shipping_channel'] = $this->shipping_channel_key;
+
+        return $result;
+    }
+
     /*** 是否自提 */
     public function isCustomChannel(): bool
     {
@@ -3504,14 +3485,26 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         }
 
         $order->validateOrderItems();
-        $order->validateShippingChannel(true, [
-            'width' => $actualWidth,
-            'length' => $actualLength,
-            'height' => $actualHeight,
-            'weight' => $actualWeight,
-        ]);
 
-        DB::transaction(function () use (&$order, $actualWeight, $actualLength, $actualWidth, $actualHeight) {
+        $shippingChannelTransform = null;
+        // 一件代发订单尝试进行渠道转换
+        if ($order->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER) {
+            $shippingChannelTransform = $order->shippingChannelTransform([
+                'weight' => $actualWeight,
+                'length' => $actualLength,
+                'width' => $actualWidth,
+                'height' => $actualHeight,
+            ]);
+        } else {
+            $order->validateShippingChannel(true, [
+                'width' => $actualWidth,
+                'length' => $actualLength,
+                'height' => $actualHeight,
+                'weight' => $actualWeight,
+            ]);
+        }
+
+        DB::transaction(function () use (&$order, $actualWeight, $actualLength, $actualWidth, $actualHeight, $shippingChannelTransform) {
 
             $order->actual_weight = $actualWeight;
             $order->actual_length = $actualLength;
@@ -3525,6 +3518,13 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             } else {
                 $order->state_table = [ShippingOrder::SCAN_MEASUREMENT_AT => Carbon::now()->toDateTimeString()];
             }
+
+            if ($shippingChannelTransform) {
+                $order->shipping_channel_key = $shippingChannelTransform['charge_shipping_channel'];
+                $meta = ['shipping_channel_transform' => $shippingChannelTransform];
+                $order->meta = $order->meta ? array_merge($order->meta, $meta) : $meta;
+            }
+
             $order->save();
 
             if ($order->state == OutboundOrder::STATE_WAITING_FOR_MEASUREMENT) {// 待测量状态才需要变换状态

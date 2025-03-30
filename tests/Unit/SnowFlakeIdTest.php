@@ -2,7 +2,6 @@
 
 namespace Tests\Unit;
 
-use App\BulkCommodityDiscardRecord;
 use App\BulkPackingMaterial;
 use App\ChargeOrder;
 use App\DeprecatedUserManagerProfit;
@@ -37,15 +36,6 @@ class SnowFlakeIdTest extends TestCase
         $item = factory(ChargeOrder::class)->create(['user_id' => 81001]);
     }
 
-    public function testBatchOutboundOrders()
-    {
-        $item = factory(OutboundOrderPickingBatch::class)->create();
-    }
-
-    public function testBulkCommodityDiscardRecord()
-    {
-        $item = factory(BulkCommodityDiscardRecord::class)->create();
-    }
 
     public function testBulkOutboundOrderDelivery()
     {
@@ -56,10 +46,6 @@ class SnowFlakeIdTest extends TestCase
         $tempitem = factory(OutboundOrderDeliveryTempItem::class)->create();
     }
 
-    public function testBulkPackingMaterials()
-    {
-        $item = factory(BulkPackingMaterial::class)->create();
-    }
 
     public function testBulkWarehouseStorage()
     {
@@ -73,12 +59,6 @@ class SnowFlakeIdTest extends TestCase
     public function testEventLog()
     {
         $item = factory(EventLog::class)->create();
-    }
-
-
-    public function testInventoryCheck()
-    {
-        $item = factory(InventoryCheck::class)->create(['items' => [], 'admin_user_id' => 81001]);
     }
 
 

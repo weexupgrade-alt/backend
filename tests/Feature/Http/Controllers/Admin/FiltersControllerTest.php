@@ -72,9 +72,6 @@ class FiltersControllerTest extends FeatureTestCase
                 'filterId' => 'return-orders:3', // 退件订单列表
             ],
             [
-                'filterId' => 'bulk-commodities:6', // 大宗弃置订单列表
-            ],
-            [
                 'filterId' => 'bulk-warehouse-entries:3', // 大宗头程入库管理
             ],
             [

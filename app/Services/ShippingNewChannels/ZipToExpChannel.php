@@ -278,4 +278,13 @@ class ZipToExpChannel extends ShippingNewChannel
             'y' => '130'
         ];
     }
+
+    /**
+     * 获取体积限制
+     * 默认 null，子类可根据具体渠道需求重写
+     */
+    public function getVolumeLimit(): string
+    {
+        return '<55000';
+    }
 }

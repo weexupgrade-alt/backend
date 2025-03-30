@@ -27,6 +27,7 @@ class Handler extends ExceptionHandler
         LogicException::class,
         ApiV3Exception::class,
         InventoryException::class,
+        TransferException::class
     ];
 
     /**

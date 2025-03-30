@@ -33,111 +33,6 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         $this->mockUserPanel($this->user->getAttributes());
     }
 
-    public function testStoreWithMaterial()
-    {
-        $commodity = factory(Commodity::class)->create([
-            'user_id' => $this->user->id
-        ]);
-        $data = [
-            'erp_name' => User::ERP_JHERP,
-            'erp_order_id' => '247573862-C2',
-            'warehouse_id' => 1,
-            'type' => BulkOutboundOrder::SOURCE_WAYFAIR,
-            'boxes' => [
-                [
-                    'tracking_no' => '782987105309',
-                    'label_image_url' => 'label-of-pdfs/testurl',
-                    'items' => [
-                        [
-                            'id' => $commodity->id,
-                            'count' => 1,
-                        ],
-                    ]
-                ]
-            ],
-        ];
-        // 传递一个错误的包材选项，应该为 422
-        $data['boxes'][0]['package_type'] = 'WRONG';
-        $this->withHeaders([
-            'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->postJson(
-            "api/v2/bulk-outbound-orders",
-            $data
-        )->assertStatus(422);
-
-        // 传递正确的包材选项，应该为 200
-        $data['boxes'][0]['package_type'] = OutboundOrder::PACKAGE_TYPE_BUBBLE;
-        $testResponse = $this->withHeaders([
-            'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->postJson(
-            "api/v2/bulk-outbound-orders",
-            $data
-        );
-        $testResponse->assertStatus(200);
-        $order = BulkOutboundOrder::latest('id')->first();
-        $this->assertEquals($order->package_type, OutboundOrder::PACKAGE_TYPE_BUBBLE);
-        $this->assertEquals($order->tracking_no, '782987105309');
-        $this->assertEquals($order->warehouse_id, 1);
-        $this->assertEquals($order->erp_name, User::ERP_JHERP);
-        $this->assertEquals($order->erp_order_id, '247573862-C2');
-        $this->assertEquals($order->label_image_url, Helper::ossUrl('/label-of-pdfs/testurl'));
-    }
-
-    public function testIndex()
-    {
-        $this->withoutExceptionHandling();
-        $this->prepareData();
-        $response = $this->withHeaders([
-            'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->get(route('api.v2.bulk-outboundOrders.index', [
-            'erp_name' => User::ERP_MABANG
-        ]));
-        $response->assertStatus(200);
-        $data = $response->json('0');
-        // 断言有关联
-        $this->assertArrayHasKey('items', $data);
-        $this->assertArrayHasKey('deliveries', $data);
-        $this->assertArrayHasKey('items', $data['deliveries'][0]);
-        $this->assertArrayHasKey('commodity', $data['deliveries'][0]['items'][0]);
-        $this->assertArrayHasKey('boxes', $data['deliveries'][0]);
-        $this->assertArrayHasKey('items', $data['deliveries'][0]['boxes'][0]);
-        $this->assertArrayHasKey('commodity', $data['deliveries'][0]['boxes'][0]['items'][0]);
-        $this->assertArrayHasKey('ship_to', $data['deliveries'][0]);
-    }
-
-    public function testShow()
-    {
-        $this->withoutExceptionHandling();
-        $order = $this->prepareData();
-
-        $response = $this->withHeaders([
-            'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->get(route('api.v2.bulk-outboundOrders.show', [
-            'queryValue' => $order->orderId,
-            'erp_name' => User::ERP_MABANG
-        ]));
-        $response->assertStatus(200);
-        $data = $response->json();
-        $this->assertArrayHasKey('items', $data);
-        $this->assertArrayHasKey('deliveries', $data);
-        $this->assertArrayHasKey('items', $data['deliveries'][0]);
-        $this->assertArrayHasKey('commodity', $data['deliveries'][0]['items'][0]);
-        $this->assertArrayHasKey('boxes', $data['deliveries'][0]);
-        $this->assertArrayHasKey('items', $data['deliveries'][0]['boxes'][0]);
-        $this->assertArrayHasKey('commodity', $data['deliveries'][0]['boxes'][0]['items'][0]);
-        $this->assertArrayHasKey('ship_to', $data['deliveries'][0]);
-
-        // 同样的，换成用 erp_order_id 查询，应当也能查出
-        $response = $this->withHeaders([
-            'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->get(route('api.v2.bulk-outboundOrders.show', [
-            'erp_name' => User::ERP_MABANG,
-            'queryValue' => $order->erp_order_id,
-            'query_type' => 'erp_order_id',
-        ]));
-        $response->assertSee($order->orderId);
-    }
-
     public function prepareData()
     {
         $order = factory(BulkOutboundOrder::class)->create([
@@ -170,6 +65,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         ]);
         return $order;
     }
+  
     /**
      * 测试作废TEMU订单失败
      * @group Temu

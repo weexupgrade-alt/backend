@@ -2,7 +2,7 @@
 
 namespace Tests\Unit\Services;
 
-use App\Services\SortedSetTimeService;
+use App\Services\Global\SortedSetTimeService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Redis;
 use Tests\TestCase;

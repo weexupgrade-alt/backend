@@ -143,17 +143,6 @@ class FeatureTestCase extends TestCase
     }
 
     /**
-     * mock dispatch_service
-     * @return void
-     */
-    public function mockDispatchService()
-    {
-        $this->mock('dispatch_service', function (MockInterface $mock) {
-            $mock->shouldReceive('updateUser')->withAnyArgs();
-        });
-    }
-
-    /**
      * 指定用户登录host
      * @param array $userInfo 用户数据数组
      * @return FeatureTestCase
