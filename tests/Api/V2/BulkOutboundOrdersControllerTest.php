@@ -33,7 +33,6 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         $this->mockUserPanel($this->user->getAttributes());
     }
 
-
     public function prepareData()
     {
         $order = factory(BulkOutboundOrder::class)->create([
@@ -66,6 +65,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         ]);
         return $order;
     }
+
     /**
      * 测试作废TEMU订单失败
      * @group Temu

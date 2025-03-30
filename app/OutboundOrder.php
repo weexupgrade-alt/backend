@@ -473,7 +473,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
      */
     public function getItemCount()
     {
-        return $this->items->sum('count');
+        return $this->hasManyItems->sum('count');
     }
 
     /**
@@ -1139,13 +1139,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             return null;
         }
 
-        $labelImage = $imageUrl;
-
-        if ($this->needBarCodeOnLabel()) {
-            $labelImage = $this->addBarCodeToImage($labelImage);
-        }
-
-        return $labelImage;
+        return $imageUrl;
     }
 
     public function getCn22FormUrlAttribute()
@@ -1476,6 +1470,10 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public function requestRefund()
     {
         if (is_null($this->tracking_no)) {
+            return false;
+        }
+
+        if (!$this->getShippingChannel()) {
             return false;
         }
 
@@ -2428,6 +2426,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         // 创建时跟踪号重复则弹框提醒
         $existsTracking = OutboundOrder::query()
             ->where('tracking_no', $tracking_no)
+            ->where('id', '!=', $this->id)
             ->where('created_at', '>', \now()->startOfDay()->addMonths(-6))
             ->exists();
 
