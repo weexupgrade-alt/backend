@@ -3193,6 +3193,58 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         }
     }
 
+    /**
+     * 扫描出库时转换订单渠道
+     */
+    public function shippingChannelTransform($scanParams)
+    {
+        $result = [
+            'origin_shipping_channel' => $this->shipping_channel_key, // 订单渠道
+            'charge_shipping_channel' => '', // 计费渠道
+            'transformed' => false,
+            'transform_reason' => '', //转换原因
+            'charge_weight' => $scanParams['weight'],
+        ];
+
+        $channel = ShippingChannel::get(
+            $this->shipping_channel_key,
+            $this->user_id,
+            $this->warehouse_id
+        );
+
+        // 测试是否符合渠道要求
+        try {
+            $this->validateShippingChannel(true, $scanParams);
+        } catch (\Exception $e) {
+            if (!$channel->canTransformPackage()) {
+                throw new LogicException('渠道校验错误，且无法转换，错误信息：' . $e->getMessage());
+            }
+            // 标记转换原因
+            $result['transform_reason'] = $e->getMessage();
+            // 如果当前渠道是大包，则转小包
+            if ($channel->isPlusPackage()) {
+                $this->shipping_channel_key = $channel->transform2NormalPackage();
+            } else {
+                $this->shipping_channel_key = $channel->transform2PlusPackage();
+            }
+            $channel = ShippingChannel::get(
+                $this->shipping_channel_key,
+                $this->user_id,
+                $this->warehouse_id
+            );
+            try {
+                $this->validateShippingChannel(true, $scanParams);
+                $result['transformed'] = true;
+            } catch (\Exception $e) {
+                throw new LogicException('源渠道校验错误，尝试转换为 ' . $this->shipping_channel_key . '后，依然校验错误：' . $e->getMessage());
+            }
+        }
+
+        $result['charge_shipping_channel'] = $this->shipping_channel_key;
+
+        return $result;
+    }
+
     /*** 是否自提 */
     public function isCustomChannel(): bool
     {
@@ -3437,14 +3489,26 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         }
 
         $order->validateOrderItems();
-        $order->validateShippingChannel(true, [
-            'width' => $actualWidth,
-            'length' => $actualLength,
-            'height' => $actualHeight,
-            'weight' => $actualWeight,
-        ]);
 
-        DB::transaction(function () use (&$order, $actualWeight, $actualLength, $actualWidth, $actualHeight) {
+        $shippingChannelTransform = null;
+        // 一件代发订单尝试进行渠道转换
+        if ($order->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER) {
+            $shippingChannelTransform = $order->shippingChannelTransform([
+                'weight' => $actualWeight,
+                'length' => $actualLength,
+                'width' => $actualWidth,
+                'height' => $actualHeight,
+            ]);
+        } else {
+            $order->validateShippingChannel(true, [
+                'width' => $actualWidth,
+                'length' => $actualLength,
+                'height' => $actualHeight,
+                'weight' => $actualWeight,
+            ]);
+        }
+
+        DB::transaction(function () use (&$order, $actualWeight, $actualLength, $actualWidth, $actualHeight, $shippingChannelTransform) {
 
             $order->actual_weight = $actualWeight;
             $order->actual_length = $actualLength;
@@ -3458,6 +3522,13 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             } else {
                 $order->state_table = [ShippingOrder::SCAN_MEASUREMENT_AT => Carbon::now()->toDateTimeString()];
             }
+
+            if ($shippingChannelTransform) {
+                $order->shipping_channel_key = $shippingChannelTransform['charge_shipping_channel'];
+                $meta = ['shipping_channel_transform' => $shippingChannelTransform];
+                $order->meta = $order->meta ? array_merge($order->meta, $meta) : $meta;
+            }
+
             $order->save();
 
             if ($order->state == OutboundOrder::STATE_WAITING_FOR_MEASUREMENT) {// 待测量状态才需要变换状态
