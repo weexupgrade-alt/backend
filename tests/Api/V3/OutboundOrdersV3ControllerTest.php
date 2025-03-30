@@ -4,24 +4,18 @@ namespace Tests\Api\V3;
 
 use App\BulkOutboundOrder;
 use App\Commodity;
-use App\Helper;
 use App\Models\OutboundOrderLogistics;
 use App\Models\WarehouseShippingChannel;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
-use App\OutboundOrderDeliveryBoxItem;
-use App\OutboundOrderDeliveryItem;
 use App\PackingMaterial;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
-
-use function Symfony\Component\Translation\t;
 
 class OutboundOrdersV3ControllerTest extends FeatureTestCase
 {
@@ -435,21 +429,12 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             'warehouse_id' => 1,
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL, // 三方面单
         ]);
-        $box = factory(OutboundOrderDeliveryBox::class)->create([
-            'order_id' => $outboundOrder->id,
-            'type' => 'box',
-        ]);
         $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $outboundOrder->user_id,
             'weight' => 10,
             'length' => 10,
             'width' => 10,
             'height' => 10,
-        ]);
-        factory(OutboundOrderDeliveryBoxItem::class)->create([
-            'box_id' => $box->id,
-            'commodity_id' => $bulkCommodity->id,
-            'count' => 1,
         ]);
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
@@ -907,7 +892,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         //找不到订单(Box)，请重新确认Tracking
         $response->assertStatus(422);
         $message = $response->json('message');
-        $this->assertStringContainsString('找不到订单(Box)，请重新确认Tracking', $message);
+        $this->assertStringContainsString('找不到订单，请重新确认Tracking', $message);
         //不传erp
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token

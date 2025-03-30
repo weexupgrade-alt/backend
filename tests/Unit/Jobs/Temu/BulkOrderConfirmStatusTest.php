@@ -7,8 +7,6 @@ use App\Commodity;
 use App\Jobs\Temu\BulkOrderConfirmStatus;
 use App\Models\Temu\TemuQueryBulkBatchOrderList;
 use App\Models\TemuSkuMap;
-use App\OutboundOrderDeliveryBox;
-use App\OutboundOrderDeliveryBoxItem;
 use App\Services\Temu\Tools\TemuTools;
 use App\User;
 use Database\Seeders\TestingSeeder;
@@ -70,27 +68,14 @@ class BulkOrderConfirmStatusTest extends FeatureTestCase
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
             'shipping_channel_key' => 'UPS_GRD',
         ]);
-        $box = factory(OutboundOrderDeliveryBox::class)->create([
-            'order_id' => $bulkOrder->id,
-        ]);
         $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
         $bulkCommodity2 = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        factory(OutboundOrderDeliveryBoxItem::class)->create([
-            'box_id' => $box->id,
-            'commodity_id' => $bulkCommodity->id,
-            'count' => 1,
-        ]);
         $bulkOrder->items()->create([
             'commodity_id' => $bulkCommodity->id,
-            'count' => 1,
-        ]);
-        factory(OutboundOrderDeliveryBoxItem::class)->create([
-            'box_id' => $box->id,
-            'commodity_id' => $bulkCommodity2->id,
             'count' => 1,
         ]);
         $bulkOrder->items()->create([

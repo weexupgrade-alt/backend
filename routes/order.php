@@ -91,9 +91,6 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::resource('outbound-orders', 'OutboundOrdersController', ['as' => 'admin']);
     Route::patch('outbound-orders/{id}/finish-sort', 'OutboundOrdersController@finishSort')->name('admin.outbound-orders.finishSort');
 
-    // 小包出库单 包裹照、尺寸照片、尺寸数据存档
-    Route::post('outbound-orders/{id}/parcel-img-archive', 'OutboundOrdersController@parcelImgArchive')->name('admin.outbound-orders.parcel-img-archive');
-
     // 分拣相关：
     Route::get('batch-outbound-orders/wait_sort', 'BatchOutboundOrdersController@waitSort')->name("admin.batch-outbound-orders.wait-sort");
 

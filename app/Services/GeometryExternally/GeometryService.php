@@ -2,10 +2,10 @@
 
 namespace App\Services\GeometryExternally;
 
+use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\OutboundOrder;
-use App\OutboundOrderDeliveryBox;
 
 class GeometryService
 {
@@ -38,6 +38,8 @@ class GeometryService
         if (!$commodityInfo) {
             throw new LogicException('商品不存在');
         }
+        // 重量$params['weight'] 单位 kg 转换为 g
+        $params['weight'] = $params['weight'] * 1000;
         /** @var Commodity $commodityInfo */
         $commodityInfo->updateSizeAndWeight($params['length'], $params['height'], $params['width'], $params['weight']);
         return true;
@@ -59,25 +61,6 @@ class GeometryService
                 ->orWhere('tracking_no', $params['query3']);
         }
         $orderInfo = $orderInfo->first();
-        $query1 = $params['query1'];
-        $query2 = $params['query2'];
-        $query3 = $params['query3'];
-
-        if (is_null($orderInfo)) {
-            // 查不到小包订单，查大宗订单, 大宗三方订单的 tracking_no 是在 box 里面的
-            $deliveryBoxes = OutboundOrderDeliveryBox::query()
-                ->where('created_at', '>', now()->startOfDay()->addMonths(-6))
-                ->whereHas('order')
-                ->where(function ($query) use ($query1, $query2, $query3) {
-                    $query->orWhere('tracking_no', $query1)
-                        ->orWhere('tracking_no', $query2);
-                    if (strlen($query1) >= 34 && strlen($query3) >= 1) {
-                        $query->orWhere('tracking_no', $query3);
-                    }
-                })
-                ->first();
-            $orderInfo = $deliveryBoxes->order;
-        }
 
         if (is_null($orderInfo)) {
             throw new LogicException('未找到订单记录');
@@ -86,6 +69,10 @@ class GeometryService
         // 非待测量的状态不允许扫描
         if ($orderInfo->state != OutboundOrder::STATE_WAITING_FOR_MEASUREMENT) {
             throw new LogicException('订单状态异常');
+        }
+
+        if ($orderInfo->isBulkOrder()) {
+            $orderInfo = BulkOutboundOrder::find($orderInfo->id);
         }
 
         /** @var OutboundOrder $orderInfo */

@@ -23,9 +23,7 @@ class TransformRequest extends FormRequest
         ];
         $dimensionRule = [
             'nullable',
-            'numeric',
-            'min:1',
-            'max:999999'
+            'numeric'
         ];
         $rules['actual_length'] = $dimensionRule;
         $rules['actual_width'] = $dimensionRule;

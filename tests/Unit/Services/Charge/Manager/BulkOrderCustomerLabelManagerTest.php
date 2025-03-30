@@ -4,7 +4,6 @@ namespace Tests\Unit\Services\Charge\Manager;
 
 use App\BulkOutboundOrder;
 use App\Helper;
-use App\OutboundOrderDeliveryBox;
 use App\PackingMaterial;
 use App\Services\Charge\Manager\BulkOrderCustomerLabelManager;
 use App\User;
@@ -76,21 +75,19 @@ class BulkOrderCustomerLabelManagerTest extends FeatureTestCase
             ['charge_base' => 4,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 24000,'material_weight' => 1000,'tray_count' => 0],
             ['charge_base' => 4.5,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 29000,'material_weight' => 1000,'tray_count' => 0],
             ['charge_base' => 8,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 29000,'material_weight' => 1000,'tray_count' => 0],
-            ['charge_base' => 6,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 2,'box_weight' => 10000,'material_weight' => 10,'tray_count' => 0],
-            ['charge_base' => 8,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 2,'box_weight' => 10000,'material_weight' => 10,'tray_count' => 0],
-            ['charge_base' => 5.6,'currency' => 'USD','discount' => 0.1,'deliveries_count' => 1,'boxes_count' => 2,'box_weight' => 10000,'material_weight' => 10,'tray_count' => 10],
-            ['charge_base' => 10.8,'currency' => 'CAD','discount' => 0.1,'deliveries_count' => 1,'boxes_count' => 2,'box_weight' => 10000,'material_weight' => 10,'tray_count' => 10],
+            ['charge_base' => 3,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 10000,'material_weight' => 10,'tray_count' => 0],
+            ['charge_base' => 4,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 10000,'material_weight' => 10,'tray_count' => 0],
+            ['charge_base' => 5.3,'currency' => 'USD','discount' => 0.1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 10000,'material_weight' => 10,'tray_count' => 10],
+            ['charge_base' => 10.4,'currency' => 'CAD','discount' => 0.1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 10000,'material_weight' => 10,'tray_count' => 10],
         ];
         foreach ($testList as $item) {
             $order = Mockery::mock(BulkOutboundOrder::class)->makePartial();
-            $box = Mockery::mock(OutboundOrderDeliveryBox::class)->makePartial();
             $material = Mockery::mock(PackingMaterial::class)->makePartial();
             $manager = Mockery::mock(BulkOrderCustomerLabelManager::class)->makePartial();
-            $box->shouldReceive('calculateBoxTotalWeight')->andReturn($item['box_weight']);
             $order->shouldReceive('getProcessingChargeDiscount')->andReturn($item['discount']); // 获取折扣
+            $order->shouldReceive('getWeightAttribute')->andReturn($item['box_weight']); // 设置订单重量
             $material->weight = $item['material_weight'];
-            $box->packingMaterial = $material;
-            $order->boxes = array_fill(0, $item['boxes_count'], $box);
+            $order->packingMaterial = $material;
             $order->user = $this->user;
             $order->currency = $item['currency'];
             $order->meta = ['tray_count' => $item['tray_count']];
@@ -110,22 +107,20 @@ class BulkOrderCustomerLabelManagerTest extends FeatureTestCase
             ['charge_base' => 20,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'material_charge' => 0,'tray_count' => 1],
             ['charge_base' => 2.2,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'material_charge' => 2.2,'tray_count' => 0],
             ['charge_base' => 2.3,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'material_charge' => 2.3,'tray_count' => 0],
-            ['charge_base' => 11,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 5,'material_charge' => 2.2,'tray_count' => 0],
-            ['charge_base' => 11.5,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 5,'material_charge' => 2.3,'tray_count' => 0],
-            ['charge_base' => 41,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 5,'material_charge' => 2.2,'tray_count' => 2],
-            ['charge_base' => 51.5,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 5,'material_charge' => 2.3,'tray_count' => 2],
-            ['charge_base' => 4.1,'currency' => 'USD','discount' => 0.1,'deliveries_count' => 1,'boxes_count' => 5,'material_charge' => 2.2,'tray_count' => 2],
-            ['charge_base' => 5.15,'currency' => 'CAD','discount' => 0.1,'deliveries_count' => 1,'boxes_count' => 5,'material_charge' => 2.3,'tray_count' => 2],
+            ['charge_base' => 2.2,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'material_charge' => 2.2,'tray_count' => 0],
+            ['charge_base' => 2.3,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'material_charge' => 2.3,'tray_count' => 0],
+            ['charge_base' => 32.2,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'material_charge' => 2.2,'tray_count' => 2],
+            ['charge_base' => 42.3,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'material_charge' => 2.3,'tray_count' => 2],
+            ['charge_base' => 3.22,'currency' => 'USD','discount' => 0.1,'deliveries_count' => 1,'boxes_count' => 5,'material_charge' => 2.2,'tray_count' => 2],
+            ['charge_base' => 4.23,'currency' => 'CAD','discount' => 0.1,'deliveries_count' => 1,'boxes_count' => 5,'material_charge' => 2.3,'tray_count' => 2],
         ];
         foreach ($testList as $item) {
             $order = Mockery::mock(BulkOutboundOrder::class)->makePartial();
-            $box = Mockery::mock(OutboundOrderDeliveryBox::class)->makePartial();
             $material = Mockery::mock(PackingMaterial::class)->makePartial();
             $manager = Mockery::mock(BulkOrderCustomerLabelManager::class)->makePartial();
             $order->shouldReceive('getPackageChargeDiscount')->andReturn($item['discount']); // 获取折扣
             $material->charge = $item['material_charge'];
-            $box->packingMaterial = $material;
-            $order->boxes = array_fill(0, $item['boxes_count'], $box);
+            $order->packingMaterial = $material;
             $order->user = $this->user;
             $order->meta = ['tray_count' => $item['tray_count']];
             $order->currency = $item['currency'];

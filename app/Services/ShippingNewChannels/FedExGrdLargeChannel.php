@@ -33,26 +33,16 @@ class FedExGrdLargeChannel extends ShippingNewChannel
     public function applyConfig(array $attributes): void
     {
         // 自定义特殊配置
-
+        $attributes['weight_limit_unit'] = $this->getWeightLimitUnit();
+        $attributes['dimension_limit_unit'] = $this->getDimensionLimitUnit();
+        $attributes['busy_season_time_slot'] = $this->getBusySeasonTimeSlot();
+        $attributes['busy_season_price'] = $this->getBusySeasonPrice();
+        $attributes['residential_extra_time'] = $this->getResidentialExtraTime();
+        $attributes['residential_extra_price'] = $this->getResidentialExtraPrice();
+        $attributes['label_watermark_params'] = $this->getLabelWatermarkParams();
+        $attributes['tracking_url'] = $this->tracking_url;
         // 将配置应用到渠道
         $this->attributes = $attributes;
-    }
-
-    /**
-     * @return array
-     * 获取 Api 参数
-     */
-    public function getApiParams(): array
-    {
-        return [
-            'Service' => [
-                'Code' => 'ULC',
-            ],
-            // 自有FedEx渠道，支持签名费
-            'sigconPrice' => 5,
-            'requiredMeta' => ['service'],
-            'switch' => [],
-        ];
     }
 
     /**
@@ -253,54 +243,6 @@ class FedExGrdLargeChannel extends ShippingNewChannel
     }
 
     /**
-     * 获取渠道的尺寸方程
-     * dimension_equation
-     */
-    public function getDimensionEquation(): string
-    {
-        return 'L+2(W+H)';
-    }
-
-    /**
-     * 获取体积参数
-     * 默认 获取文件数据，子类可根据具体渠道需求重写
-     * vol_weight_parameter
-     */
-    public function getVolWeightParameter(): int
-    {
-        return 8000;
-    }
-
-    /**
-     * @return bool
-     * 是否使用仓库分区
-     * 默认 否，子类可根据具体渠道需求重写
-     */
-    public function isUseWarehouseZone(): bool
-    {
-        return true;
-    }
-
-    /**
-     * @return bool
-     * 是否使用偏远地区
-     */
-    public function isUseRemoteZone(): bool
-    {
-        return true;
-    }
-
-    /**
-     * 获取偏远地区附加费表
-     * remote_extra_table
-     * 默认 不支持null，子类可根据具体渠道需求重写
-     */
-    public function getRemoteExtraTable(): string
-    {
-        return 'fedex_zone';
-    }
-
-    /**
      * @return array
      * 旺季时间段
      */
@@ -358,70 +300,6 @@ class FedExGrdLargeChannel extends ShippingNewChannel
         return [
             'start_at' => '2022-10-31',
             'end_at'   => '2023-01-15', // 截止日期是计算到了当天最后一毫秒
-        ];
-    }
-
-    /**
-     * @return string
-     * 渠道重量限制
-     * weight_limit
-     */
-    public function getWeightLimit(): string
-    {
-        return '0-67500)';
-    }
-
-    /**
-     * @return string
-     * 渠道宽度限制
-     * width_limit
-     */
-    public function getWidthLimit(): string
-    {
-        return '<272';
-    }
-
-    /**
-     * @return string
-     * 渠道长度限制
-     * length_limit
-     */
-    public function getLengthLimit(): string
-    {
-        return '<272';
-    }
-
-    /**
-     * @return string
-     * 渠道高度限制
-     * height_limit
-     */
-    public function getHeightLimit(): string
-    {
-        return '<272';
-    }
-
-    /**
-     * 获取渠道的尺寸限制
-     * @return string
-     * dimension_limit
-     */
-    public function getDimensionLimit(): string
-    {
-        return '<=407';
-    }
-
-    /**
-     * @return array
-     * 获取偏远附加费
-     * remote_extra_price
-     */
-    public function getRemoteExtraPriceValue(): array
-    {
-        return [
-            'zonea' => 3.5,
-            'zoneb' => 4,
-            'mountainous' => 18,
         ];
     }
 

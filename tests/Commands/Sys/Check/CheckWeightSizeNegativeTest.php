@@ -77,7 +77,9 @@ class CheckWeightSizeNegativeTest extends FeatureTestCase
      */
     public function testCheckBulkOutboundOrderDeliveryBox()
     {
-        $order = factory(BulkOutboundOrder::class)->create();
+        $order = factory(BulkOutboundOrder::class)->create([
+            'order_type' => OutboundOrder::TYPE_TRANSFER
+        ]);
         $box = factory(OutboundOrderDeliveryBox::class)->create([
             'order_id' => $order->id,
         ]);
