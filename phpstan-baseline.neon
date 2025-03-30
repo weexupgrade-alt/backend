@@ -41,21 +41,6 @@ parameters:
 			path: app/Console/Commands/Manuals/Caches/RefreshBatchOrderCaches.php
 
 		-
-			message: "#^Comparison operation \"\\<\" between array\\|bool\\|string\\|null and 0 results in an error\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Caches/RefreshBulkOutboundOrderCaches.php
-
-		-
-			message: "#^Comparison operation \"\\<\\=\" between array\\|bool\\|string\\|null and 0 results in an error\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Caches/RefreshBulkOutboundOrderCaches.php
-
-		-
-			message: "#^Comparison operation \"\\>\" between array\\|string\\|true and 1000 results in an error\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Caches/RefreshBulkOutboundOrderCaches.php
-
-		-
 			message: "#^Access to an undefined property App\\\\ChargeDetail\\:\\:\\$sum\\.$#"
 			count: 2
 			path: app/Console/Commands/Manuals/Charge/CheckChargeResults.php
@@ -451,21 +436,6 @@ parameters:
 			path: app/Http/Controllers/Admin/ScatteredPutAwayController.php
 
 		-
-			message: "#^Negated boolean expression is always false\\.$#"
-			count: 2
-			path: app/Http/Controllers/Admin/Special/U82793/ImportController.php
-
-		-
-			message: "#^Variable \\$entries might not be defined\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/Special/U82793/ImportController.php
-
-		-
-			message: "#^Variable \\$orders might not be defined\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/Special/U82793/ImportController.php
-
-		-
 			message: "#^Relation 'order' is not found in App\\\\DeprecatedUserStatement model\\.$#"
 			count: 1
 			path: app/Http/Controllers/Admin/UserStatementsController.php
@@ -601,31 +571,6 @@ parameters:
 			path: app/Http/Controllers/Api/V1/TruckQueryOrderController.php
 
 		-
-			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
-			count: 4
-			path: app/Http/Controllers/Api/V2/BulkCommoditiesController.php
-
-		-
-			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Pagination\\\\LengthAwarePaginator\\:\\:\\$data\\.$#"
-			count: 1
-			path: app/Http/Controllers/Api/V2/BulkCommoditiesController.php
-
-		-
-			message: "#^Call to an undefined method Illuminate\\\\Contracts\\\\Pagination\\\\LengthAwarePaginator\\:\\:makeHidden\\(\\)\\.$#"
-			count: 1
-			path: app/Http/Controllers/Api/V2/BulkCommoditiesController.php
-
-		-
-			message: "#^Negated boolean expression is always false\\.$#"
-			count: 2
-			path: app/Http/Controllers/Api/V2/BulkCommoditiesController.php
-
-		-
-			message: "#^Anonymous function has an unused use \\$deliveries\\.$#"
-			count: 1
-			path: app/Http/Controllers/Api/V2/BulkOutboundOrdersController.php
-
-		-
 			message: "#^If condition is always true\\.$#"
 			count: 1
 			path: app/Http/Controllers/Api/V2/BulkOutboundOrdersController.php
@@ -639,46 +584,6 @@ parameters:
 			message: "#^Variable \\$orderMeta in isset\\(\\) is never defined\\.$#"
 			count: 1
 			path: app/Http/Controllers/Api/V2/BulkOutboundOrdersController.php
-
-		-
-			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
-			count: 4
-			path: app/Http/Controllers/Api/V2/CommoditiesController.php
-
-		-
-			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Pagination\\\\LengthAwarePaginator\\:\\:\\$data\\.$#"
-			count: 1
-			path: app/Http/Controllers/Api/V2/CommoditiesController.php
-
-		-
-			message: "#^Call to an undefined method Illuminate\\\\Contracts\\\\Pagination\\\\LengthAwarePaginator\\:\\:makeHidden\\(\\)\\.$#"
-			count: 1
-			path: app/Http/Controllers/Api/V2/CommoditiesController.php
-
-		-
-			message: "#^Negated boolean expression is always false\\.$#"
-			count: 2
-			path: app/Http/Controllers/Api/V2/CommoditiesController.php
-
-		-
-			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
-			count: 1
-			path: app/Http/Controllers/Api/V2/FileUploadController.php
-
-		-
-			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
-			count: 4
-			path: app/Http/Controllers/Api/V2/OutboundOrdersController.php
-
-		-
-			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
-			count: 2
-			path: app/Http/Controllers/Api/V2/ShippingChannelsController.php
-
-		-
-			message: "#^PHPDoc tag @var has invalid value \\(\\)\\: Unexpected token \"\\\\n     \", expected type at offset 15$#"
-			count: 3
-			path: app/Http/Controllers/Api/V2/ShippingChannelsController.php
 
 		-
 			message: "#^Access to an undefined property App\\\\User\\:\\:\\$employeeLoginUrl\\.$#"
@@ -1046,16 +951,6 @@ parameters:
 			path: app/Models/TruckOutboundOrder.php
 
 		-
-			message: "#^Call to an undefined method App\\\\Commodity\\:\\:toCommodity\\(\\)\\.$#"
-			count: 1
-			path: app/Models/WarehouseStorageTask.php
-
-		-
-			message: "#^Variable \\$request in empty\\(\\) always exists and is not falsy\\.$#"
-			count: 2
-			path: app/Models/WarehouseStorageTask.php
-
-		-
 			message: "#^Access to an undefined property App\\\\OutboundOrder\\:\\:\\$isUserDefinedChannelOrder\\.$#"
 			count: 1
 			path: app/OutboundOrder.php
@@ -1129,11 +1024,6 @@ parameters:
 			message: "#^Access to an undefined property App\\\\ReturnPlanEntry\\:\\:\\$label_image_url\\.$#"
 			count: 1
 			path: app/ReturnPlanEntry.php
-
-		-
-			message: "#^Left side of && is always true\\.$#"
-			count: 1
-			path: app/ReturnPlanEntryBox.php
 
 		-
 			message: "#^Variable \\$entry in isset\\(\\) always exists and is not nullable\\.$#"
@@ -1224,16 +1114,6 @@ parameters:
 			message: "#^Property App\\\\Services\\\\Charge\\\\Manager\\\\BulkOutboundOrderManager\\:\\:\\$subDays is never read, only written\\.$#"
 			count: 1
 			path: app/Services/Charge/Manager/BulkOutboundOrderManager.php
-
-		-
-			message: "#^Call to an undefined static method App\\\\WarehouseStorageBoxCommodity\\:\\:getBulkPriceTable\\(\\)\\.$#"
-			count: 2
-			path: app/Services/Charge/Manager/BulkPutCommodityBatchManager.php
-
-		-
-			message: "#^PHPDoc tag @throws has invalid value \\(\\)\\: Unexpected token \"\\\\n     \", expected type at offset 18$#"
-			count: 2
-			path: app/Services/Charge/Manager/BulkPutCommodityBatchManager.php
 
 		-
 			message: "#^Negated boolean expression is always false\\.$#"
@@ -1536,11 +1416,6 @@ parameters:
 			path: app/Services/SingletonPool/SingletonPoolAbstract.php
 
 		-
-			message: "#^Interface app\\\\Services\\\\TaskHandlers\\\\CheckParamsInterface referenced with incorrect case\\: App\\\\Services\\\\TaskHandlers\\\\CheckParamsInterface\\.$#"
-			count: 1
-			path: app/Services/TaskHandlers/OSMImportHandler.php
-
-		-
 			message: "#^Negated boolean expression is always false\\.$#"
 			count: 1
 			path: app/Services/Temu/Listeners/Events/BulkOutboundOrderEventHandler.php
@@ -1642,16 +1517,6 @@ parameters:
 
 		-
 			message: "#^If condition is always true\\.$#"
-			count: 1
-			path: app/WarehouseStorageBoxCommodity.php
-
-		-
-			message: "#^Negated boolean expression is always false\\.$#"
-			count: 2
-			path: app/WarehouseStorageBoxCommodity.php
-
-		-
-			message: "#^Result of \\|\\| is always false\\.$#"
 			count: 1
 			path: app/WarehouseStorageBoxCommodity.php
 

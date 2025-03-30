@@ -216,11 +216,6 @@ class AdminUser extends Authenticatable implements RoleUserContract, Auditable, 
         return $permissions;
     }
 
-    public function messageIdentification()
-    {
-        return $this->id . 'admin';
-    }
-
 
     /**
      * 分配角色
