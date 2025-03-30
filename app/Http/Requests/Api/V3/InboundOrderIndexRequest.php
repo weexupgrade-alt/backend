@@ -22,12 +22,13 @@ class InboundOrderIndexRequest extends FormRequest
             'createdAtDateRange'   => 'nullable|string|regex:/^\d{4}-\d{2}-\d{2} - \d{4}-\d{2}-\d{2}$/',//创建时间范围
             'isTransport'          => Rule::in(GeneralParameterValidationParams::$validateBoolean),
             'isOfficialShipper'    => Rule::in(GeneralParameterValidationParams::$validateBoolean),
-        ], GeneralParameterValidationParams::validateErpName());
+        ], GeneralParameterValidationParams::validateErpName(), GeneralParameterValidationParams::validateLimit());
     }
 
     public function messages(): array
     {
-        return array_merge([
+        return array_merge(
+            [
             'multiEntryIds.string'          => '入库单ID必须是字符串',
             'warehouseId.integer'           => '仓库ID必须是整数',
             'warehouseId.min'               => '仓库ID必须大于0',
@@ -35,6 +36,9 @@ class InboundOrderIndexRequest extends FormRequest
             'multiTrackingNumbers.string'   => '运单号或柜号必须是字符串',
             'createdAtDateRange.string'     => '创建时间范围必须是字符串',
             'createdAtDateRange.date_range' => '创建时间范围格式错误',
-        ], GeneralParameterValidationParams::$validateErpNameMessage);
+            ],
+            GeneralParameterValidationParams::$validateErpNameMessage,
+            GeneralParameterValidationParams::$validateLimitMessage
+        );
     }
 }

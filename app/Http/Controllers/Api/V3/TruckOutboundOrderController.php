@@ -26,8 +26,14 @@ class TruckOutboundOrderController extends ApiController
         }
         $validator = validator(
             request()->all(),
-            GeneralParameterValidationParams::validateErpName(),
-            GeneralParameterValidationParams::$validateErpNameMessage
+            array_merge(
+                GeneralParameterValidationParams::validateErpName(),
+                GeneralParameterValidationParams::validateLimit()
+            ),
+            array_merge(
+                GeneralParameterValidationParams::$validateErpNameMessage,
+                GeneralParameterValidationParams::$validateLimitMessage
+            )
         );
         if ($validator->fails()) {
             throw new ApiV3Exception($validator->errors()->first());

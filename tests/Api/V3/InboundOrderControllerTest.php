@@ -326,6 +326,20 @@ class InboundOrderControllerTest extends FeatureTestCase
     }
 
     /**
+     * 查询入库单列表 limit不能超过 100
+     * /api/v3/inbound-orders
+     */
+    public function testIndexLimit()
+    {
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('GET', 'api/v3/inbound-orders', ['erpName' => 'Other', 'limit' => 101]);
+        $response->assertStatus(400);
+        $responseData = json_decode($response->content(), true);
+        $this->assertEquals('limit参数最大值为100', $responseData['message']);
+    }
+
+    /**
      * User: Yan
      * DateTime: 2024/12/12
      * 查询入库单列表
