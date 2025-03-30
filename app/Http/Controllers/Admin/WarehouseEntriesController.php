@@ -5,9 +5,11 @@ namespace App\Http\Controllers\Admin;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Http\Controllers\Traits\AdminWarehouseEntriesController;
+use App\Http\Requests\Admin\WarehouseEntries\PreprocessInboundBoxRequest;
 use App\Http\Requests\Admin\WarehouseEntries\ShelvesStorageInfoRequest;
 use App\Http\Requests\Admin\WarehouseEntries\SpreadBatchDeleteRequest;
 use App\InboundOrder;
+use App\InboundOrderBox;
 use App\InboundOrderStocktake;
 use App\InboundOrderStocktakeItem;
 use App\Models\InboundOrderStocktakeBox;
@@ -164,5 +166,27 @@ class WarehouseEntriesController extends BaseController
         $cacheStorageTime = collect($data['data'])->max('cacheStorageTime');
         $data['cacheStorageTime'] = $cacheStorageTime;
         return $this->response(compact('data'));
+    }
+
+    /**
+     * 头程箱子预处理接口
+     * @param PreprocessInboundBoxRequest $request
+     * @return JsonResponse
+     * @throws LogicException
+     */
+    public function preprocessInboundBox(PreprocessInboundBoxRequest $request)
+    {
+        /** @var InboundOrderBox $box */
+        $box = $request->input('box');
+        // 处理箱子状态
+        if ($box->canRunEvent('receive')) {
+            $box->runEvent('receive');
+        }
+        return $this->response($box);
+    }
+
+    public function bindBoxTracking()
+    {
+
     }
 }

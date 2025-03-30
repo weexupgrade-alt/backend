@@ -237,6 +237,7 @@ class InboundOrder extends AppModel implements Auditable
                     $this->beforeConfirm();
                 },
                 'after' => function () {
+                    $this->updateBoxState();
                 },
             ],
             [
@@ -281,6 +282,18 @@ class InboundOrder extends AppModel implements Auditable
         ];
 
         $this->createMachine($states, $defaultState, $events);
+    }
+
+    /**
+     * 订单确认之后，修改订单箱子状态
+     * @return void
+     * @throws LogicException
+     */
+    public function updateBoxState(): void
+    {
+        $this->boxes->each(function (InboundOrderBox $box) {
+            $box->runEvent('confirm');
+        });
     }
 
     public function generateTags(): array

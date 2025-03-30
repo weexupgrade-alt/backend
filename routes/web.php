@@ -284,6 +284,16 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     /**
      * 储位3.0新增接口 结束
      */
+    // 头程箱子预处理接口
+    Route::get(
+        'warehouse-entries/preprocess-inbound-box',
+        'WarehouseEntriesController@preprocessInboundBox'
+    )->name('admin.warehouse-entries.preprocess-inbound-box');
+    // 绑定头程箱子tracking
+    Route::post(
+        'warehouse-entries/bind-box-tracking',
+        'WarehouseEntriesController@bindBoxTracking'
+    )->name('admin.warehouse-entries.bind-box-tracking');
 
     // 入库单
     Route::delete('warehouse-entries/spread-batch-delete', 'WarehouseEntriesController@spreadBatchDelete')->name('admin.warehouse-entries.spread-batch-delete');
