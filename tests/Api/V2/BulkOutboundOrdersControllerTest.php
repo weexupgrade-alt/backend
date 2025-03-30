@@ -65,7 +65,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         ]);
         return $order;
     }
-  
+
     /**
      * 测试作废TEMU订单失败
      * @group Temu
