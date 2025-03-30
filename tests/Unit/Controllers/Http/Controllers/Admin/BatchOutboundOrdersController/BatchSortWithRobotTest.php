@@ -6,7 +6,6 @@ use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Models\RobotOrderJob;
 use App\OutboundOrder;
-use App\OutboundOrderDeliveryBox;
 use App\OutboundOrderPickingBatch;
 use App\Warehouse;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -245,13 +244,10 @@ class BatchSortWithRobotTest extends RobotTestCase
                 'shipping_channel_key' => 'ZIPTO_EXP',
                 'warehouse_id' => $warehouseId,
                 'stock_sufficiency' => true,
-                'batch_id' => $batchOutboundOrder->id
-            ]);
-            $bulkOutbound->changeState(BulkOutboundOrder::STATE_SORTING);
-            factory(OutboundOrderDeliveryBox::class)->create([
-                'order_id' => $bulkOutbound->id,
+                'batch_id' => $batchOutboundOrder->id,
                 'label_image_url' => "label-image-url",
             ]);
+            $bulkOutbound->changeState(BulkOutboundOrder::STATE_SORTING);
             $bulkOutbound->items()->create([
                 'commodity_id' => $bulkCommodity->id,
                 'count' => 1,

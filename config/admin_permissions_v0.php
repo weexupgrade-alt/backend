@@ -614,13 +614,6 @@ return [
                     'admin.scan-order.revert',
                 ],
             ],
-            [
-                'key' => 'outbound-orders-parcel-img-archive',
-                'name' => '小包订单包裹照片存档',
-                'values' => [
-                    'admin.outbound-orders.parcel-img-archive'
-                ],
-            ]
         ],
     ],
     [

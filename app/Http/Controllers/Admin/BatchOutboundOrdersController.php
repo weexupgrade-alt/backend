@@ -629,13 +629,9 @@ class BatchOutboundOrdersController extends BaseController
         $labelUrls = [];
         $orderLabelIndex = [];
         foreach ($orders as $order) {
-            $boxNo = 1;
-            foreach ($order->boxes as $box) {
-                if ($box->label_image_url) {
-                    $labelUrls[] = $box->label_image_url;
-                    $orderLabelIndex[] = [$order->orderId, $boxNo];
-                    $boxNo++;
-                }
+            if ($order->label_image_url) {
+                $labelUrls[] = $order->label_image_url;
+                $orderLabelIndex[] = [$order->orderId, 1];
             }
         }
 

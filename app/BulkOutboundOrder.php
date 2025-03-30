@@ -12,6 +12,7 @@ use App\Services\BackendTask\BackendTaskService;
 use App\Services\Charge\IChargeable;
 use App\Services\DataType\Scopes\BulkOrderTypeScope;
 use App\Services\Global\SysLock\SimpleRoughLock;
+use App\Services\Notify\Feishu;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -643,40 +644,32 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
 
     public function markBarcodesToPDFByKafka()
     {
+        if ($this->order_type == self::TYPE_TRANSFER) { //防御编程
+            Feishu::sendNotifyText("订单{$this->orderId} 尝试打水印，不符合预期", Feishu::LEVEL_WARN);
+            return;
+        }
 
         $dataId = $this->id;
         $orderId = $this->orderId;
         \App\Helper::writeLog("kafka_bulk_box_add_watermark", "dataid : {$dataId} , order id : {$orderId} start");
 
-        //箱子总数
-        $boxCount = count($this->boxes);
-        \App\Helper::writeLog("kafka_bulk_box_add_watermark", "delivery box count:{$boxCount}");
-
-        if ($boxCount == 0) {
-            \App\Helper::writeLog("kafka_bulk_box_add_watermark", "error : box count is 0 , back to draft");
-            throw new LogicException("确认失败，未找到订单的箱子信息");
-        }
-
         $boxSkiped = 0; // 跳过的箱子数
 
         $boxLabels = [];
 
-        foreach ($this->boxes as $box) {
-            $pdfUrl = $box->getLabelImageUrl('pdf');
-
-            $text = [];
-            foreach ($box->items as $item) {
-                $text[] = $item->commodity->barCode . " * " . $item->count;
-                $text[] = $item->commodity->SKU . " * " . $item->count;
-                $text[] = $item->orderItem()->getLabelContainers();
-            }
-            $watermarkText = trim(implode("\n", $text), "\n");
-
-            $boxLabels[] = ['id' => $box->id, 'pdf' => $pdfUrl, 'watermarkText' => $watermarkText];
+        $text = [];
+        foreach ($this->hasManyItems as $item) {
+            $text[] = $item->commodity->barCode . " * " . $item->count;
+            $text[] = $item->commodity->SKU . " * " . $item->count;
+            $text[] = $item->getLabelContainers();
         }
+        $watermarkText = trim(implode("\n", $text), "\n");
+
+        $pdfUrl = $this->label_image_url;
+        $boxLabels[] = ['pdf' => $pdfUrl, 'watermarkText' => $watermarkText];
 
         foreach ($boxLabels as $label) {
-            list($boxId, $pdfUrl, $watermarkText) = array_values($label);
+            list($pdfUrl, $watermarkText) = array_values($label);
 
             $taskHash = hash('sha256', $pdfUrl);
 
@@ -688,8 +681,6 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
             $message['dataId'] = $dataId;
             $message['orderId'] = $orderId;
             $message['backendTaskId'] = $this->backendTaskId;
-            $message['boxCount'] = $boxCount;
-            $message['ids'] = $boxId;
             $message['fileUrls'] = [$pdfUrl];
             $message['watermark'] = [
                 'type' => 'text',
@@ -705,18 +696,15 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
 
             AdminBulkOutboundOrderMarkBarcodes::dispatch($message);
             AdminBulkOutboundOrderMarkBarcodesTimeout::dispatch($message);
-            \App\Helper::writeLog("kafka_bulk_box_add_watermark", "box id:{$boxId} dispatched");
+            \App\Helper::writeLog("kafka_bulk_box_add_watermark", "orderId : {$orderId} , pdfUrl : {$pdfUrl} , watermarkText : {$watermarkText} dipatched");
         }
         Redis::set('bulk_outbound_order_watermark_counter_' . $orderId, $boxSkiped);
-
-        return $boxCount;
     }
 
 
     public function markBarcodesToPDF()
     {
         $this->markBarcodesToPDFByKafka();
-        return;
     }
 
     // IChargeable implements
@@ -822,14 +810,17 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
 
         self::deleting(
             function (BulkOutboundOrder $model) {
-                $channel = $model->getShippingChannel();
-                foreach ($model->boxes as $box) {
-                    if ($box->meta['ups_label'] ?? false) {
-                        $adapter = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $channel);
-                        $api = $channel->getApiClassInstance($adapter);
-                        $api->voidShipping();
-                    }
-                }
+
+                // whj-note: 因为 voidShipping 函数没有实质的逻辑，所以这里注释掉，后面经确认可以删掉代码
+            //                $channel = $model->getShippingChannel();
+            //                foreach ($model->boxes as $box) {
+            //                    if ($box->meta['ups_label'] ?? false) {
+            //                        $adapter = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $channel);
+            //                        $api = $channel->getApiClassInstance($adapter);
+            //                        $api->voidShipping();
+            //                    }
+            //                }
+
                 SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_BULK_ORDER_CHANGE_STATE);
                 // 作废订单 释放占用数量
                 $model->freeStockSufficiency();
@@ -866,8 +857,14 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
     {
         $volume = 0;
 
-        foreach ($this->boxes as $box) {
-            $volume += $box->calculateTotalVolume();
+        if ($this->isNotTransfer()) { //非批量中转订单
+            foreach ($this->hasManyItems as $item) {
+                $volume += $item->commodity->width * $item->commodity->height * $item->commodity->length * $item->count;
+            }
+        } else {
+            foreach ($this->boxes as $box) {
+                $volume += $box->calculateTotalVolume();
+            }
         }
 
         return $volume;

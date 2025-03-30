@@ -153,7 +153,7 @@ class OutboundOrderWriter extends DefaultWriter
     {
         $skus = [];
         $barCodes = [];
-        foreach ($item->items as $_orderItem) {
+        foreach ($item->hasManyItems as $_orderItem) {
             $commodity = $_orderItem->commodity;
             if (!$commodity) {
                 continue;
@@ -209,15 +209,9 @@ class OutboundOrderWriter extends DefaultWriter
             $tracking = $item->tracking_no;
             $shipping_channel_key = $item->shipping_channel_key;
             $commodityProps = $this->getCommodityProps($item);
-            if ($item->isBulkOrder()) {
+            if ($item->isTransfer()) {
                 $weight = $item->boxes ? $item->boxes->flatten()->sum('weight') : 0;
                 $tracking = $item->trackings(true, 2);
-                $commodityProps['SKUs'] = $item->hasManyItems->reduce(function ($carry, $item) {
-                    return $carry . $item->commodity->SKU . "*" . $item->count . "; ";
-                }, '');
-                $commodityProps['barCodes'] = $item->hasManyItems->reduce(function ($carry, $item) {
-                    return $carry . $item->commodity->barCode . "*" . $item->count . "; ";
-                }, '');
             }
             list($sum, $priceList) = $this->getPriceList($item);
 

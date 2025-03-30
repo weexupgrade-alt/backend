@@ -3,6 +3,7 @@
 namespace Tests\Feature\Http\Controllers\Bulk;
 
 use App\BulkOutboundOrder;
+use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
@@ -94,6 +95,7 @@ class OutboundOrderDeliveryBoxesControllerTest extends FeatureTestCase
         $this->hostUserLoginBefore();
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
             'user_id' => 80000,
+            'order_type' => OutboundOrder::TYPE_TRANSFER,
             'state' => BulkOutboundOrder::STATE_FINISHED,
         ]);
         $bulkOutboundOrderDeliveryBox = factory(OutboundOrderDeliveryBox::class)->create([

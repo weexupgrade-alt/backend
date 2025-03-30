@@ -6,7 +6,6 @@ use App\Exceptions\LogicException;
 use App\Observers\ValidationTrackingObserver;
 use App\Services\Logistics\Ups;
 use App\Traits\HasSnowflakePrimary;
-use App\Traits\OrderMaterial;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -50,7 +49,6 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
-    use OrderMaterial;
     use SoftDeletes;
 
     //重要：如果把 order 加载起来的话，order 又会加载 boxes，会造成无限循环，需要隐藏
@@ -117,16 +115,7 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
         self::updating(function (OutboundOrderDeliveryBox $model) {
             $order = BulkOutboundOrder::query()->where("id", $model->order_id)->first();
             if (in_array($order->order_type, BulkOutboundOrder::typesForScan())) {
-                if (!is_null($model->tracking_no) && $model->isDirty('tracking_no')) {
-                    $trackingExCount = OutboundOrderDeliveryBox::where('tracking_no', $model->tracking_no)
-                        ->where('id', '!=', $model->id)
-                        ->where('created_at', '>', \now()->startOfDay()->addMonths(-6))
-                        ->whereHas('order')
-                        ->count();
-                    if ($trackingExCount > 0) {
-                        throw new LogicException('Tracking：' . $model->tracking_no . ' 已存在。');
-                    }
-                }
+                throw new LogicException("该订单类型不允许修改箱子信息。type: " . $order->order_type . ' orderId: ' . $order->orderId);
             }
         });
         self::updated(function (OutboundOrderDeliveryBox $model) {
@@ -297,8 +286,20 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
 
     public function getLabel($channel = null, $boxIndex = null)
     {
+        if ($this->order && $this->order->isNotTransfer()) {
+            throw new \LogicException("当前订单类型为 {$this->order->order_type}, 不支持调用 OutboundOrderDeliveryBox::getLabel 方法");
+        }
+
+        if ($this->order->isUserDefinedChannelOrder()) {
+            throw new \LogicException("订单渠道为 {$this->order->shipping_channel_key}, 不支持自动获取 label ");
+        }
 
         $channel = $channel ?: $this->order->getShippingChannel();
+
+        if (!$channel) {
+            throw new LogicException('渠道不存在 或不支持获取label');
+        }
+
         $boxIndex = $boxIndex ?: $this->id;
 
         $adapter = new BulkOutboundOrderDeliveryBoxShippingAdapter($this, $channel);

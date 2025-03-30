@@ -19,16 +19,13 @@ class BatchLabelsTest extends UnitTestCase
         $order = factory(BulkOutboundOrder::class)->create([
             'user_id' => $user->id,
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'tracking_no' => '1234567890',
+            'label_image_url' => 'label-of-1234567890',
         ]);
         // 首先测试在草稿状态下是可以上传的
         $order->state = BulkOutboundOrder::STATE_DRAFT;
         $order->save();
 
-        factory(OutboundOrderDeliveryBox::class)->create([
-            'order_id' => $order->id,
-            'tracking_no' => '1234567890',
-            'label_image_url' => 'label-of-1234567890',
-        ]);
         $response = $this->patchJson(route($url), [
             'labels' => [
                 [

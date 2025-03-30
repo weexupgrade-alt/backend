@@ -8,7 +8,6 @@ use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
 use App\Models\RobotUser;
 use App\OrderItem;
-use App\OutboundOrderDeliveryBox;
 use App\OutboundOrderPickingBatch;
 use App\Warehouse;
 use App\WarehouseStorage;
@@ -79,10 +78,6 @@ class RobotOrderJobCallbackTest extends TestCase
             'batch_id' => $batchOutboundOrder->id
         ]);
         $bulkOutbound->changeState(BulkOutboundOrder::STATE_SORTING);
-        factory(OutboundOrderDeliveryBox::class)->create([
-            'order_id' => $bulkOutbound->id,
-            'label_image_url' => "label-image-url",
-        ]);
         $item = new OrderItem([
             'commodity_id' => $bulkCommodity->id,
             'count' => 1,
@@ -197,10 +192,6 @@ class RobotOrderJobCallbackTest extends TestCase
             'batch_id' => $batchOutboundOrder->id
         ]);
         $bulkOutbound->changeState(BulkOutboundOrder::STATE_SORTING);
-        factory(OutboundOrderDeliveryBox::class)->create([
-            'order_id' => $bulkOutbound->id,
-            'label_image_url' => "label-image-url",
-        ]);
         $item = new OrderItem([
             'commodity_id' => $bulkCommodity->id,
             'count' => 1,

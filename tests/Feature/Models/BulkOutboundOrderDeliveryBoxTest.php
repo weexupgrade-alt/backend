@@ -4,12 +4,14 @@ namespace Tests\Feature\Models;
 
 use App\BulkOutboundOrder;
 use App\Commodity;
+use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
 use App\OutboundOrderDeliveryBoxItem;
 use App\PackingMaterial;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use LogicException;
 use Tests\FeatureTestCase;
 
 class BulkOutboundOrderDeliveryBoxTest extends FeatureTestCase
@@ -102,5 +104,26 @@ class BulkOutboundOrderDeliveryBoxTest extends FeatureTestCase
 
         $box->setAttribute('label_image_url', '/label-image-of-test/2023/10/5a88e506-16db-4b72-8666-e79d961e7e5b.pdf');
         $this->assertStringContainsString('x-oss-process=image/resize,w_1200,limit_0/crop,w_1200,h_1800', $box->getLabelImageUrl());
+    }
+
+
+    /**
+     * PAC_SS 渠道应当无法获得 label, 需要抛出异常
+     */
+    public function testGetLabelWhilePACSS()
+    {
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create([
+            'order_type' => OutboundOrder::TYPE_TRANSFER,
+            'shipping_channel_key' => 'PAC_SS',
+        ]);
+
+        $box = factory(OutboundOrderDeliveryBox::class)->create([
+            'order_id' => $bulkOutboundOrder->id,
+        ]);
+
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('订单渠道为 PAC_SS, 不支持自动获取 label');
+
+        $box->getLabel();
     }
 }

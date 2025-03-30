@@ -89,6 +89,7 @@ class CommodityReader extends ExcelReader implements WithColumnLimit, OnEachRow,
      */
     public function setRow(array $data, int $userId, int $id): bool
     {
+        $service = BackendTaskService::makeFromExisted($id);
         try {
             DB::beginTransaction();
             $row = [];
@@ -125,7 +126,6 @@ class CommodityReader extends ExcelReader implements WithColumnLimit, OnEachRow,
             $this->commodity = new Commodity($row);
             $this->commodity->save();
             # 更新backendTask任务
-            $service = BackendTaskService::makeFromExisted($id);
             $proJob = $service->processJob($data['identifier']);
             if ($proJob) {
                 DB::commit();
@@ -135,6 +135,7 @@ class CommodityReader extends ExcelReader implements WithColumnLimit, OnEachRow,
             return false;
         } catch (LogicException $e) {
             DB::rollBack();
+            $service->dealFailedJobs($data['identifier'], $e);
             throw new LogicException($e->getMessage());
         } catch (Exception $e) {
             $message = $e->getMessage();

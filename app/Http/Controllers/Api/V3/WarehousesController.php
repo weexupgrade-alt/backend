@@ -18,16 +18,23 @@ class WarehousesController extends ApiController
      * DateTime: 2024/12/7
      * @return JsonResponse
      * 获取仓库列表
-     * @throws ValidationException
      */
     public function index(Request $request): JsonResponse
     {
         $request->validate(
-            GeneralParameterValidationParams::validateErpName(),
-            GeneralParameterValidationParams::$validateErpNameMessage
+            array_merge(
+                GeneralParameterValidationParams::validateErpName(),
+                GeneralParameterValidationParams::validateLimit()
+            ),
+            array_merge(
+                GeneralParameterValidationParams::$validateErpNameMessage,
+                GeneralParameterValidationParams::$validateLimitMessage
+            )
         );
-        $warehouses = Warehouse::getActiveWarehouses();
-        return $this->response($warehouses);
+        $warehouses = Warehouse::query()
+            ->where('active', true)
+            ->orderBy('code', 'asc')->paginate($request->input('limit', 50));
+        return $this->response($warehouses->items());
     }
 
     /**

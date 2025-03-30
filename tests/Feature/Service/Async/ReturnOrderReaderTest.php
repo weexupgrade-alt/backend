@@ -286,11 +286,10 @@ class ReturnOrderReaderTest extends FeatureTestCase
     {
         // 创建异步任务
         $createBackendTask = $this->reader->pushProcess(
-            CommodityExcelReader::class,
+            ReturnOrderExcelReader::class,
             '',
             ['2']
         );
-
         // 获取一个仓库代码
         $warehouse = Warehouse::query()->first();
 

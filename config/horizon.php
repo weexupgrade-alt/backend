@@ -361,6 +361,20 @@ return [
                 'processes' => 10, // 为了提高效率 10个进程
                 'tries' => 1,
             ],
+            'supervisor-22' => [
+                'connection' => 'redis',
+                'queue' => ['charge-0'],
+                'balance' => 'false',
+                'processes' => 1,
+                'tries' => 1,
+            ],
+            'supervisor-23' => [
+                'connection' => 'redis',
+                'queue' => ['charge-1'],
+                'balance' => 'false',
+                'processes' => 1,
+                'tries' => 1,
+            ],
         ],
         'grey' => [
             'supervisor-1' => [
@@ -582,6 +596,20 @@ return [
                 'queue' => ['sync_order_logistics_status'],
                 'balance' => 'false',
                 'processes' => 10, // 为了提高效率 10个进程
+                'tries' => 1,
+            ],
+            'supervisor-22' => [
+                'connection' => 'redis',
+                'queue' => ['charge-0'],
+                'balance' => 'false',
+                'processes' => 1,
+                'tries' => 1,
+            ],
+            'supervisor-23' => [
+                'connection' => 'redis',
+                'queue' => ['charge-1'],
+                'balance' => 'false',
+                'processes' => 1,
                 'tries' => 1,
             ],
         ],
@@ -807,6 +835,20 @@ return [
                 'processes' => 10, // 为了提高效率 10个进程
                 'tries' => 1,
             ],
+            'supervisor-22' => [
+                'connection' => 'redis',
+                'queue' => ['charge-0'],
+                'balance' => 'false',
+                'processes' => 1,
+                'tries' => 1,
+            ],
+            'supervisor-23' => [
+                'connection' => 'redis',
+                'queue' => ['charge-1'],
+                'balance' => 'false',
+                'processes' => 1,
+                'tries' => 1,
+            ],
         ],
 
         'local' => [
@@ -1029,6 +1071,20 @@ return [
                 'queue' => ['sync_order_logistics_status'],
                 'balance' => 'false',
                 'processes' => 10, // 为了提高效率 10个进程
+                'tries' => 1,
+            ],
+            'supervisor-22' => [
+                'connection' => 'redis',
+                'queue' => ['charge-0'],
+                'balance' => 'false',
+                'processes' => 1,
+                'tries' => 1,
+            ],
+            'supervisor-23' => [
+                'connection' => 'redis',
+                'queue' => ['charge-1'],
+                'balance' => 'false',
+                'processes' => 1,
                 'tries' => 1,
             ],
         ],

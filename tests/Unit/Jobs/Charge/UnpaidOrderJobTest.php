@@ -8,7 +8,6 @@ use App\Exceptions\LogicException;
 use App\Jobs\Charge\UnpaidOrderJob;
 use App\OrderAddress;
 use App\OutboundOrder;
-use App\OutboundOrderDeliveryBox;
 use App\Services\Notify\Feishu;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -192,18 +191,14 @@ class UnpaidOrderJobTest extends TestCase
     {
         //创建未扣费订单1
         $order = factory(BulkOutboundOrder::class)->create([
-            'order_type' => 'customer_label',
+            'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
             'state' => BulkOutboundOrder::STATE_UNCHARGED,
             'warehouse_id' => 1,
             'shipping_channel_key' => 'UPS_GRD',
+            'label_image_url' => 'http://baidu.com'
         ]);
         $order->state = BulkOutboundOrder::STATE_UNCHARGED;
         $order->refresh();
-
-        factory(OutboundOrderDeliveryBox::class)->create([
-            'order_id' => $order->id,
-            'label_image_url' => 'http://baidu.com'
-        ]);
 
         $redisKey = UnpaidOrderSchedules::$redisKey . '_bulk';
         Redis::set(

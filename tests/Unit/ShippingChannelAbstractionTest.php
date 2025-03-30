@@ -2,8 +2,11 @@
 
 namespace Tests\Unit;
 
+use App\ChannelsConfig;
+use App\Exceptions\LogicException;
 use App\ShippingChannel;
 use App\ShippingNewChannel;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
@@ -11,6 +14,8 @@ use Tests\TestCase;
  */
 class ShippingChannelAbstractionTest extends TestCase
 {
+    use RefreshDatabase;
+
     /**
      * @return void
      * @throws \ReflectionException
@@ -27,13 +32,6 @@ class ShippingChannelAbstractionTest extends TestCase
         $list = config('shipping.channels');//获取配置
 
         foreach ($list as $channelKey => $config) {
-            // 只检查个别配置 v1.0.0
-            if (
-                !in_array($channelKey, ['FedEx_GRD', 'FedEx_GRD_LARGE', 'POST_CAD','UPS_2_DAY_AIR',
-                'UPS_CAD_GRD','UPS_GRD','UPS_Mail_Innovations_Return','ZIPTO_EXP'])
-            ) {
-                continue;
-            }
             // USPS_FC_PACKAGE 转这种 UspsFcPackageChannel 格式
             $parts = explode('_', $channelKey);
             $parts = array_map(function ($word) {
@@ -44,10 +42,8 @@ class ShippingChannelAbstractionTest extends TestCase
             }, $parts);
             $channel = implode('', $parts) . 'Channel';
             $channel = 'App\Services\ShippingNewChannels\\' . $channel;
-
             // 实例化对象
-            // 不往对象中传参数，因为这个是抽象类，不需要传参数 只需要实例化从抽象类的子类对比配置
-            $channel = new $channel();
+            $channel = new $channel((new ShippingNewChannel())->get($channelKey)->toArray());
             // 断言$channel 是否有 $config 作为子类
             $this->assertInstanceOf(ShippingNewChannel::class, $channel);
 
@@ -91,10 +87,13 @@ class ShippingChannelAbstractionTest extends TestCase
             // 3. get 方法类型的字段对比
             foreach ($config as $funcKey => $funcValue) {
                 $method = 'get' . str_replace(' ', '', ucwords(str_replace('_', ' ', $funcKey)));
-                $this->assertTrue(method_exists($channel, $method));
-                $funcArr[] = 'getProvinceExtraPrice'; // 处理业务的方法 所以不对比配置
+                $funcArr[] = 'getEnabledParameters'; // 处理业务的方法 所以不对比配置
                 if (in_array($method, $funcArr)) {
                     continue;
+                }
+                $this->assertTrue(method_exists($channel, $method));
+                if ($method == 'getProvinceExtraPrice') {
+                    $method = 'getProvinceExtraPriceValue';
                 }
                 if ($method == 'getRemoteExtraPrice') {
                     // 方法名被占用 修改方法名
@@ -112,6 +111,105 @@ class ShippingChannelAbstractionTest extends TestCase
 //                var_dump('======================================');
 //                var_dump($channelKey,$method ,$channel->$method(),$funcValue,$config,$funcKey);
                 $this->assertEquals($funcValue, $channel->$method());
+            }
+        }
+    }
+
+    /**
+     * 检查数据库的渠道配置是否和配置文件一致
+     * @group db-channels
+     * 1. 从数据库中获取渠道配置
+     * 2. 从配置文件中获取渠道配置
+     * 3. 对比数据库和配置文件的渠道配置
+     * 4. 断言数据库和配置文件的渠道配置一致
+     */
+    public function testChannelsConfigDoShippingChannel()
+    {
+        $list = config('shipping.channels');
+        $dbChannel = ChannelsConfig::query()->get();
+        $dbChannel = $dbChannel->keyBy('key')->toArray();
+        foreach ($list as $channelKey => $channel) {
+            // 判断是否查到了
+            $dbConfig = $dbChannel[$channelKey] ?? [];
+            $this->assertNotEmpty($dbConfig);
+            foreach ($channel as $key => $value) {
+                // 判断数据库是否有这个字段
+                if (array_key_exists($key, $dbConfig)) {
+                    // 判断是否是 int类型 或者是 float类型
+                    if (is_int($value) || is_float($value)) {
+                        $this->assertEquals(
+                            round($value, 3),
+                            round($dbConfig[$key], 3)
+                        );
+                    } elseif (is_array($dbConfig[$key])) {
+                        // 处理数组类型
+                        if (isset($value['extra_price_func'])) {
+                            unset($value['extra_price_func']);
+                        }
+                        ksort($dbConfig[$key]);
+                        ksort($value);
+                        $this->assertEquals(
+                            $value,
+                            $dbConfig[$key]
+                        );
+                    } else {
+                        $this->assertEquals($value, $dbConfig[$key]);
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * @return void
+     * 对比新渠道 get() 方法 和 旧渠道父类 get() 方法
+     * @throws LogicException
+     */
+    public function testOldGetDoNewGet()
+    {
+        $oldChannels = new ShippingChannel();
+        $newChannels = new ShippingNewChannel();
+        // 验证下 提交过来的渠道是否是合法渠道
+        $configChannel = config('shipping.channels');
+        $allChannels = array_keys($configChannel);
+        foreach ($allChannels as $key) {
+            // 获取get()方法 返回值
+            try {
+                $old = $oldChannels->get($key)->toArray();
+                $new = $newChannels->get($key)->toArray();
+            } catch (LogicException $e) {
+                throw new LogicException($e->getMessage());
+            }
+            foreach ($old as $channelsOldKey => $channelsOldValue) {
+                // 判断数据库是否有这个字段
+                if ($channelsOldKey == 'warehouse_id') {
+                    continue;
+                }
+                if (array_key_exists($channelsOldKey, $new)) {
+                    // 判断是否是 int类型 或者是 float类型
+                    if (is_int($channelsOldValue) || is_float($channelsOldValue)) {
+                        $this->assertEquals(
+                            round($channelsOldValue, 3),
+                            round($new[$channelsOldKey], 3)
+                        );
+                    } elseif (is_array($new[$channelsOldKey])) {// 处理数组的情况
+                        if (isset($channelsOldValue['extra_price_func'])) {
+                            unset($channelsOldValue['extra_price_func']);
+                        }
+                        ksort($new[$channelsOldKey]);
+                        ksort($channelsOldValue);
+                        // 如果是有效的 JSON 字符串
+                        $this->assertEquals(
+                            $channelsOldValue,
+                            $new[$channelsOldKey]
+                        );
+                    } else {
+                        $this->assertEquals($channelsOldValue, $new[$channelsOldKey]);
+                    }
+                } else {
+                    var_dump($channelsOldValue);
+                    throw new LogicException("渠道：{$key} 缺少字段：{$channelsOldKey}");
+                }
             }
         }
     }
