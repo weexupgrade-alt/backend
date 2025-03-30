@@ -129,7 +129,6 @@ class AccountControllerTest extends FeatureTestCase
     public function testChangeEmail()
     {
         Mail::fake();
-        $this->mockDispatchService([]);
         $email = "1174756632@qq.com";
         $emailCode = "251154";
         $mobile = "17318068320";

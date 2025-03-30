@@ -1849,79 +1849,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         }
     }
 
-    /**
-     * @param $item
-     * @return string
-     * @deprecated
-     */
-    public function getDeliveredTime($item)
-    {
-        \App\Helper::deprecatedLog('OutboundOrder::getDeliveredTime');
-        if ($item->delivered_time) {
-            $shippingChannel = \App\ShippingChannel::getFromPool(
-                $item->shipping_channel_key,
-                $item->user_id,
-                $item->warehouse_id,
-                true
-            );
-
-            // 去掉渠道显性判断 zipto_exp 1. 方法已弃用，暂不处理
-            if ($shippingChannel->getAttribute('api') == 'osm' || $shippingChannel->getAttribute('api') == 'zipto_exp') {
-                $arr = explode(" ", trim(strtolower($item->delivered_time)));
-                $months = [
-                    'january' => 1,
-                    'february' => 2,
-                    'march' => 3,
-                    'april' => 4,
-                    'may' => 5,
-                    'june' => 6,
-                    'july' => 7,
-                    'august' => 8,
-                    'september' => 9,
-                    'october' => 10,
-                    'november' => 11,
-                    'december' => 12
-                ];
-                if (count($arr) == 2) {
-                    if (isset($arr[0]) && isset($arr[1])) {
-                        if (!isset($months[$arr[0]])) {
-                            return '';
-                        }
-                        return rtrim($months[$arr[0]] . " " . $arr[1], ",");
-                    }
-                    return "";
-                }
-            }
-            return $item->delivered_time;
-        }
-
-        return '';
-    }
-
-    /**
-     * @deprecated
-     */
-    public function makeCachedTrackings($returnArray = false, $forceRefresh = false)
-    {
-        \App\Helper::deprecatedLog('makeCachedTrackings');
-        $field = static::CACHE_FIELD_TRACKINGS;
-        list($dataCache, $flag) = DataCaches::getRefreshFlag(static::class, $this->id, $field);
-        if (false !== $flag || $forceRefresh) {
-            $trackings = '';
-            foreach ($this->boxes as $box) {
-                if (strlen($box->tracking_no) > 0) {
-                    $trackings .= $box->tracking_no . '; '; //这个格式是为了让CSV导出可以直接使用
-                }
-            }
-            $dataCache->updateCache($field, $trackings, false);
-        }
-
-        $this->cached_trackings = $dataCache->getCache($field);
-        if ($returnArray) {
-            return explode('; ', rtrim($this->cached_trackings, ';'));
-        }
-    }
-
     public function trackings($insertBr = false, $brCount = 2)
     {
         if ($this->isNotTransfer()) { // 非批量中转的订单，直接返回订单的tracking_no 即可
@@ -2309,6 +2236,11 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         }
         $channel = $this->getShippingChannel();
         if (!$channel) {
+            return null;
+        }
+
+        // PAC_SS 渠道需要自行填写运费，不需要计算
+        if ($this->isUserDefinedChannelOrder()) {
             return null;
         }
 

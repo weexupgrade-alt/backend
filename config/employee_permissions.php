@@ -467,6 +467,7 @@ return [
                     'home.commodities.index',
                     'home.outbound-orders.get-box-page-data',
                     'amazon-warehouses',
+                    'home.outbound-orders.commodity_available_stock',
                 ],
             ],
             [

@@ -18,7 +18,6 @@ class WeChatService
 {
     public function getAccessToken()
     {
-        Helper::deprecatedLog('wechat-service');
         $appId  = config('weixin.app_id');
         $secret = config('weixin.appsecret');
 
@@ -34,7 +33,6 @@ class WeChatService
 
     public function sendTpl($templateId, $params, $openId)
     {
-        Helper::deprecatedLog('wechat-service');
         $token  = $this->getAccessToken();
         $url    = 'https://api.weixin.qq.com/cgi-bin/message/template/send?access_token=' . $token;
         $params = ["touser" => $openId,

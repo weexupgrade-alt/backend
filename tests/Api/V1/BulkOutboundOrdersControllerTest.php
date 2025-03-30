@@ -224,7 +224,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         // 同样的，换成用 erp_order_id 查询，应当也能查出
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->get(route('api.v2.bulk-outboundOrders.show', [
+        ])->get(route('api.v1.bulk-outboundOrders.show', [
             'erp_name' => User::ERP_MABANG,
             'queryValue' => $order->erp_order_id,
             'query_type' => 'erp_order_id',

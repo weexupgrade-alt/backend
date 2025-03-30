@@ -6,7 +6,6 @@ use App;
 use App\DataCaches;
 use App\Helper;
 use App\Message;
-use App\Services\DispatchService;
 use App\Services\Notify\Feishu;
 use App\Services\Robot\RobotService;
 use App\Services\SingletonPool\SingletonPoolService;
@@ -130,9 +129,6 @@ class AppServiceProvider extends ServiceProvider
 
         $this->app->singleton('user_panel', function () {
             return new UserPanelService();
-        });
-        $this->app->singleton('dispatch_service', function () {
-            return new DispatchService();
         });
 
         $this->app->singleton('robotService', function () {

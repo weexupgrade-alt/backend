@@ -945,21 +945,6 @@ class ShippingChannel
         return max($weight, $volumeWeight);
     }
 
-    /**
-     * @deprecated 弃用
-     */
-    public function getVolumeWeight($length, $width, $height)
-    {
-        \App\Helper::deprecatedLog('ShippingChannel::getVolumeWeight');
-        $volume = $length * $width * $height;
-        $volumeWeightParameter = $this->getAttribute('vol_weight_parameter');
-
-        if (is_null($volumeWeightParameter)) {
-            return null;
-        }
-
-        return round($volume / $volumeWeightParameter, 2) * 1000;
-    }
 
     /**
      * 获取体积参数
@@ -1103,11 +1088,9 @@ class ShippingChannel
 
     /**
      * @return array|mixed|null
-     * @deprecated 未查到有调用
      */
     public function getBusySeasonPrice()
     {
-        \App\Helper::deprecatedLog('ShippingChannel::getBusySeasonPrice');
         return $this->getAttribute('busy_season_price');
     }
 
@@ -1157,43 +1140,6 @@ class ShippingChannel
         $key = $this->getAttribute('key');
         return ends_with($key, ['PLUS', '+']) || $key == 'ZIPTO_PS';
     }
-
-    // 废弃
-    // public function isZIPTOHDLTL()
-    // {
-    //     // 去掉渠道显性判断 ZIPTO_HD_LTL 1. 是否 ZIPTO_HD_LTL渠道「计划废弃」
-    //     return str_starts_with($this->getAttribute('key'), 'ZIPTO_HD_LTL');
-    // }
-
-    // 未使用，废弃
-    // public function isUPS()
-    // {
-    //     return 0 === strpos($this->getAttribute('key'), 'UPS_GRD');
-    // }
-
-    // 废弃
-    // public function isUPSCAD()
-    // {
-    //     // 去掉渠道显性判断 UPS_CAD_GRD 1. 未使用不做处理
-    //     return 0 === strpos($this->getAttribute('key'), 'UPS_CAD_GRD');
-    // }
-
-    /**
-     * @return bool
-     * @deprecated 未查到有调用
-     */
-    public function isPOSTCAD()
-    {
-        \App\Helper::deprecatedLog('ShippingChannel::isPOSTCAD');
-        // 去掉渠道显性判断 POST_CAD 1. 已废弃不做处理
-        return 0 === strpos($this->getAttribute('key'), 'POST_CAD');
-    }
-
-    // 废弃
-    // public function isUSPS()
-    // {
-    //     return 0 === strpos($this->getAttribute('key'), 'USPS');
-    // }
 
     public function isDHL()
     {
@@ -2195,9 +2141,9 @@ class ShippingChannel
      * 获取体积限制
      * 默认 null，子类可根据具体渠道需求重写
      */
-    public function getVolumeLimit(): string
+    public function getVolumeLimit()
     {
-        return '<55000';
+        return null;
     }
 
     /**

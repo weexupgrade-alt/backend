@@ -28,14 +28,13 @@ class CommoditiesController extends ApiController
      * @param CommoditiesIndexRequest $request
      * @return JsonResponse
      * 获取产品列表
-     * @throws ValidationException
      */
     public function index(CommoditiesIndexRequest $request): JsonResponse
     {
         $barCodeOrSKU = $request->input('barCodeOrSKU');
         $name = $request->input('name');
         $isEnabled = $request->input('isEnabled');
-        $commodities = $this->commoditiesService->index($barCodeOrSKU, $name, $isEnabled);
+        $commodities = $this->commoditiesService->index($request, $barCodeOrSKU, $name, $isEnabled);
 
         return $this->response($commodities);
     }

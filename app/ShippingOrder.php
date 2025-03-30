@@ -532,23 +532,6 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         );
     }
 
-    /**
-     * @return bool
-     * @deprecated 未查到有调用
-     */
-    public function canCacheShippingCharge()
-    {
-        \App\Helper::deprecatedLog('ShippingOrder::canCacheShippingCharge');
-        return in_array(
-            $this->state,
-            [
-                static::STATE_WAITING_FOR_TRACKING,
-                static::STATE_WAITING_FOR_SHIP,
-                // static::STATE_UNCHARGED,
-            ]
-        );
-    }
-
     // 最早可打印拣货单时间
     public function canPrintBatchAt()
     {
@@ -741,35 +724,6 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
                 return trans('outbound-orders.waiting_for_tracking');
             case self::STATE_WAITING_FOR_PACKING_SLIP: // 等待上传箱唛
                 return trans('outbound-orders.waiting_for_packing_slip');
-        }
-    }
-
-    /**
-     * @param $air
-     * @deprecated 未查到有调用
-     */
-    public static function humanStateAir($air)
-    {
-        \App\Helper::deprecatedLog('ShippingOrder::humanStateAir');
-        switch ($air) {
-            case static::STATE_SORTED:
-                return trans('outbound-orders.sorted');
-            case static::STATE_DRAFT:
-                return trans('outbound-orders.draft');
-            case static::STATE_CONFIRMING:
-                return trans('outbound-orders.confirming');
-            case static::STATE_ACCOUNTING_INVENTORY:
-                return trans('outbound-orders.accounting-inventory');
-            case static::STATE_WAITING_FOR_SORT:
-                return trans('outbound-orders.waiting-for-sort');
-            case static::STATE_SORTING:
-                return trans('outbound-orders.sorting');
-            case static::STATE_UNCHARGED:
-                return trans('outbound-orders.sorted') . ' ' . trans('outbound-orders.uncharged');
-            case static::STATE_CHARGING:
-                return trans('outbound-orders.charging');
-            case static::STATE_FINISHED:
-                return trans('outbound-orders.completed');
         }
     }
 
@@ -1350,21 +1304,6 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
 
 
     /**
-     * get order volume weight
-     *
-     * @param integer|float $volWeightParameter
-     * @return float
-     * @deprecated 未查到有调用
-     */
-    public function getVolumeWeight($volWeightParameter)
-    {
-        \App\Helper::deprecatedLog('ShippingOrder::getVolumeWeight');
-        $volume = $this->calcVolume(); // 体积 立方厘米
-        // 处以体积参数后 单位为kg 转换为g
-        return round($volume / $volWeightParameter, 2) * 1000;
-    }
-
-    /**
      * calc order volume according order width\length and height
      *
      * @return float
@@ -1605,30 +1544,6 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
     abstract protected function getUserActions();
 
     abstract protected function getBackendTaskMark();
-
-    /**
-     * @return bool
-     * @throws LogicException
-     * @deprecated 未查到有调用
-     */
-    public function isSetZoneTable()
-    {
-        \App\Helper::deprecatedLog('ShippingOrder::isSetZoneTable');
-        $channel = $this->getShippingChannel();
-        return $channel->isSetZoneTable();
-    }
-
-    /**
-     * @return bool
-     * @throws LogicException
-     * @deprecated 未查到有调用
-     */
-    public function isSetPriceTable()
-    {
-        \App\Helper::deprecatedLog('ShippingOrder::isSetPriceTable');
-        $channel = $this->getShippingChannel();
-        return $channel->isSetPriceTable();
-    }
 
     /**
      * get shipping channel api

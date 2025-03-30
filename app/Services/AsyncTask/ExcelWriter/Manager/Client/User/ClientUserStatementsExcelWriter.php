@@ -2,7 +2,6 @@
 
 namespace App\Services\AsyncTask\ExcelWriter\Manager\Client\User;
 
-use App\DeprecatedUserStatement;
 use App\Services\BackendTask\BackendTaskService;
 use App\User;
 use Illuminate\Database\Eloquent\Builder;
