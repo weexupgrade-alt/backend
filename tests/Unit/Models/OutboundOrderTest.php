@@ -5,6 +5,7 @@ namespace Tests\Unit\Models;
 use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Exceptions\LogicException;
+use App\Exceptions\TransferException;
 use App\InventoryLog;
 use App\Jobs\Inventory\AvaiInventoryIncreaseJob;
 use App\Jobs\Kafka\OutboundOrderLabelImageToPdf;
@@ -16,7 +17,6 @@ use App\Models\WarehouseStorageTask;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\OutboundOrderDeliveryBox;
 use App\ShippingChannel;
 use App\User;
 use App\Warehouse;
@@ -906,6 +906,77 @@ class OutboundOrderTest extends FeatureTestCase
         // 此时补货任务应当已经取消了
         $this->assertEquals($task->refresh()->status, WarehouseStorageTask::STATUS_CANCELED);
     }
+
+    /**
+     * 断言订单在有商品转移待办任务时，应当抛出 TransferException 异常
+     */
+    public function testTryLockItemsWhileOrderHasTransferTask()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        $this->commodityWarehouseCreateOrUpdate([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'state' => 'draft',
+            'shipping_channel_key' => 'ZIPTO_EXP',
+            'warehouse_id' => 1,
+            'label_image_url' => '',
+        ]);
+        $item = factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 1,
+        ]);
+        // 创建一个商品的转移任务
+        factory(WarehouseStorageTask::class)->create([
+            'status' => WarehouseStorageTask::STATUS_DRAFT,
+            'source_type' => WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER,
+            'source_id' => $commodity->id,
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'count' => 1,
+            'user_id' => $this->user->id,
+        ]);
+
+        $container = factory(WarehouseStorage::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $order->warehouse->id,
+            'release_at' => null,
+            'storage_area' => Warehouse::AREA_RACK,
+            'container_id' => mt_rand(93000, 94000),
+            'type' => WarehouseStorage::TYPE_BOX,
+        ]);
+        $box = factory(WarehouseStorageBox::class)->create([
+            'container_id' => $container->id,
+        ]);
+        $batch = factory(WarehouseStorageBoxCommodity::class)->create([
+            'count' => 100,
+            'mounted_count' => 100,
+            'user_id' => $order->user->id,
+            'commodity_id' => $commodity->id,
+            'container_id' => $container->container_id,
+            'warehouse_id' => $order->warehouse->id,
+            'released_at' => null,
+            'storage_area' => Warehouse::AREA_RACK,
+            'box_id' => $box->id,
+        ]);
+        $container->take_batch_id = $batch->id;
+        $container->take_batch_time = $batch->put_on_at;
+        $container->save();
+
+        $order->stock_sufficiency = true;
+        $order->save();
+
+        $this->expectException(TransferException::class);
+        $order->tryLockItems();
+    }
+
 
     public function testItemsToDescriptionPackageLabel()
     {
