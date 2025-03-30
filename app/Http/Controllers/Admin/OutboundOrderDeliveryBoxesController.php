@@ -29,6 +29,11 @@ class OutboundOrderDeliveryBoxesController extends Controller
     }
 
 
+    /**
+     * @param UploadTrackingRequest $request
+     * @return \Illuminate\Http\JsonResponse
+     * 在批量中转订单，发货环节，有上传跟踪号,,添加费用的功能 会调用这个接口
+     */
     public function uploadTracking(UploadTrackingRequest $request)
     {
         $box = $request->input('box');

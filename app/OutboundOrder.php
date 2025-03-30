@@ -2239,6 +2239,11 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             return null;
         }
 
+        // PAC_SS 渠道需要自行填写运费，不需要计算
+        if ($this->isUserDefinedChannelOrder()) {
+            return null;
+        }
+
         try {
             $updateBoxes = [];
             foreach ($this->boxes as $box) {
