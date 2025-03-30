@@ -7,7 +7,7 @@ use App\AdminUserPermission;
 use App\Http\Controllers\Traits\ResponseJSON;
 use App\Models\AdminLogin;
 use App\Models\AdminVersion;
-use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
+use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use Closure;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;

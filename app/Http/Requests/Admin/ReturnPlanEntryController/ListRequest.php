@@ -3,7 +3,7 @@
 namespace App\Http\Requests\Admin\ReturnPlanEntryController;
 
 use App\ReturnPlanEntry;
-use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
+use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 

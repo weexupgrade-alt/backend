@@ -3,7 +3,7 @@
 namespace App\Console\Commands\Manuals\Charge;
 
 use App\Helper;
-use App\Services\Lock\SimpleRoughLock;
+use App\Services\Global\SysLock\SimpleRoughLock;
 use Illuminate\Console\Command;
 
 class DeleteLockForSchedulesMaking extends Command

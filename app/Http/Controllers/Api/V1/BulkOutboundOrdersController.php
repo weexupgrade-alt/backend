@@ -6,7 +6,7 @@ use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\OutboundOrder;
-use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
+use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\User;
 use App\Warehouse;
 use Auth;

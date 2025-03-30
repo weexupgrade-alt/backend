@@ -9,7 +9,7 @@ use App\Services\BackendTask\BTaskAdminCommodityStorageCharge;
 use App\Services\BackendTask\BTaskAdminReturnBulkStorageHistoryCharge;
 use App\Services\Charge\Schedule\ScheduleDealer;
 use App\Services\Charge\Schedule\ScheduleServer;
-use App\Services\Lock\SimpleRoughLock;
+use App\Services\Global\SysLock\SimpleRoughLock;
 use App\Services\Notify\ChargeScheduleNotify;
 use App\Services\Notify\Feishu;
 use Carbon\Carbon;

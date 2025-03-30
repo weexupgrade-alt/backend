@@ -3,7 +3,6 @@
 namespace App\Http\Requests\Admin\ShippingOrdersController;
 
 use App\Rules\SnowflakeId;
-use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateOrderManuallyRequest extends FormRequest

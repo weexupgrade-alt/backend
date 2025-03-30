@@ -18,18 +18,15 @@ use App\Models\TemuSkuMap;
 use App\Services\AsyncTask\AsyncTaskService;
 use App\Services\AsyncTask\ExcelReader\Service\Client\Commodity\CommodityReader;
 use App\Services\AsyncTask\ExcelWriter\Manager\Client\Commodity\CommoditiesExcelWriter;
+use App\Services\Global\SnowflakeService;
 use App\Services\Notify\Feishu;
-use App\Services\SnowflakeService;
-use App\User;
 use App\Warehouse;
 use App\WarehouseStorage;
 use Exception;
-use Illuminate\Database\Query\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 
 trait CommoditiesController
 {

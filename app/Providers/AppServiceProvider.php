@@ -8,8 +8,8 @@ use App\Helper;
 use App\Message;
 use App\Services\Notify\Feishu;
 use App\Services\Robot\RobotService;
-use App\Services\SingletonPool\SingletonPoolService;
-use App\Services\SnowflakeService;
+use App\Services\Global\SingletonPool\SingletonPoolService;
+use App\Services\Global\SnowflakeService;
 use App\Services\UserPanel\UserPanelService;
 use Hashids\Hashids;
 use Illuminate\Http\Request;
@@ -183,8 +183,8 @@ class AppServiceProvider extends ServiceProvider
             return new App\Services\AliLog();
         });
 
-        $this->app->singleton(App\Services\RequestCache::class, function () {
-            return new App\Services\RequestCache();
+        $this->app->singleton(App\Services\Global\RequestCache::class, function () {
+            return new App\Services\Global\RequestCache();
         });
 
         $this->app->singleton('PaypalPayment', function () {

@@ -3,10 +3,8 @@
 namespace App\Http\Controllers\Api\V3;
 
 use App\Exceptions\ApiV3Exception;
-use App\Exceptions\LogicException;
 use App\Http\Requests\Api\V3\ErpNameIsWareHouseIdRequest;
-use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
-use App\User;
+use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\Warehouse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;

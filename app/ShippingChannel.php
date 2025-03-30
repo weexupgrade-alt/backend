@@ -6,11 +6,11 @@ use App\Exceptions\LogicException;
 use App\Services\Charge\ChargeItem;
 use App\Services\Charge\Manager\ChargeManager;
 use App\Services\Factories\ShippingChannelFactory;
+use App\Services\Global\SingletonPool\PoolShippingChannel;
 use App\Services\Logistics\Carrier;
-use App\Services\SingletonPool\PoolShippingChannel;
-use Webit\Util\EvalMath\EvalMath;
 use App\Services\Notify\Feishu;
 use Illuminate\Support\Facades\Cache;
+use Webit\Util\EvalMath\EvalMath;
 
 class ShippingChannel
 {

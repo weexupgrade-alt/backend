@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests\Admin\WarehousesStorage;
 
-use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
+use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Foundation\Http\FormRequest;
 
 class ContainerRequest extends FormRequest

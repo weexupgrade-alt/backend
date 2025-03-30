@@ -3,7 +3,7 @@
 namespace App\Http\Requests\Admin\OutboundOrdersController;
 
 use App\Rules\IntegerArraySnowflakeId;
-use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
+use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 

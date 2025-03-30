@@ -25,9 +25,9 @@ use App\Services\AsyncTask\ExcelWriter\Manager\Client\Inbound\ClientInboundOrder
 use App\Services\AsyncTask\ExcelWriter\Manager\Client\Inbound\InboundOrderShowExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\Service\Inbound\InboundOrderShowWriter;
 use App\Services\AsyncTask\ExcelWriter\Service\Inbound\InboundOrderWriter;
-use App\Services\ImageService;
+use App\Services\Global\ImageService;
+use App\Services\Global\SnowflakeService;
 use App\Services\Notify\Feishu;
-use App\Services\SnowflakeService;
 use App\Warehouse;
 use App\WarehouseStorageBoxCommodity;
 use Carbon\Carbon;
