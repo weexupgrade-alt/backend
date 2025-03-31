@@ -102,6 +102,10 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
 
     Route::resource('batch-outbound-orders', 'BatchOutboundOrdersController', ['as' => 'admin']);
 
+    // 混合拣货相关
+    Route::get('outbound-order-jobs', 'OutboundOrderJobsController@index')->name('admin.outbound-order-jobs.index');
+    Route::get('outbound-order-job-tasks', 'OutboundOrderJobsController@task')->name('admin.outbound-order-jobs.task');
+
     // 扫描出库相关
     Route::get('scan-order/uncharged', 'ScanOrderController@unchargedOrders')->name('admin.scan-order.uncharged');
     Route::patch('scan-order/batch-charge', 'ScanOrderController@batchCharge')->name('admin.scan-order.batch-charge');

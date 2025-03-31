@@ -1,0 +1,102 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Http\Controllers\Traits\ChainQuerySearch;
+use App\Http\Controllers\Traits\RobotCommonTrait;
+use App\Http\Requests\Admin\OutboundOrderJobsController\OutboundOrderJobsRequest;
+use App\Http\Requests\Admin\OutboundOrderJobsController\OutboundOrderJobTasksRequest;
+use App\Models\OutboundOrderJob;
+use App\Models\OutboundOrderJobTask;
+use App\Services\DataType\Scopes\OutboundOrderTypeScope;
+use Illuminate\Database\Eloquent\Builder;
+
+class OutboundOrderJobsController extends Controller
+{
+    use ChainQuerySearch;
+    use RobotCommonTrait;
+
+    public function __construct()
+    {
+        $this->checkWarehouseSupport();
+    }
+
+    public function index(OutboundOrderJobsRequest $request)
+    {
+        $searchList = [
+            'equals' => ['id', 'state', 'job_method', 'warehouse_id', 'admin_id', 'robot_id', 'robot_sn', 'tote_id', 'tote_sn', 'batch_id', 'bin_id', 'label_sn'],
+            'between' => ['job_date'],
+        ];
+
+        // tasks 查询条件
+        $orderId = $request->input('orderId');
+        $barcodeOrSku = $request->input('barcodeOrSku');
+        $withTrashed = $request->input('withTrashed', true); // 是否显示已删除的作业
+        $filterFailed = $request->input('filterFailed', false); // 是否筛选已失败的作业
+
+        $query = $this->chainQueryWithRequest(
+            OutboundOrderJob::query()
+                ->when($withTrashed, function (Builder $query) {
+                    $query->withTrashed();
+                })
+                ->when($filterFailed, function (Builder $query) {
+                    $query->whereIn('state', [
+                        OutboundOrderJob::STATE_FAILED,
+                        OutboundOrderJob::STATE_MANUAL_SORTED,
+                        OutboundOrderJob::STATE_DESTROYED,
+                    ]);
+                })
+                ->orderByDesc('created_at'),
+            $request,
+            $searchList
+        );
+
+        $query = $query->whereHas('tasks', function ($query) use ($orderId, $barcodeOrSku) {
+            $query->withTrashed()
+                ->withoutGlobalScope(OutboundOrderTypeScope::class);
+            $orderId && $query->where('order_sn', $orderId);
+            if ($barcodeOrSku) {
+                $query->where(function ($subQuery) use ($barcodeOrSku) {
+                    $subQuery->where('item_no', $barcodeOrSku)
+                        ->orWhere('item_upc', $barcodeOrSku);
+                });
+            }
+        });
+
+        $res = $query->with('tasks', function ($query) {
+            $query->with('picks');
+        })->paginate(request('perPage', 20));
+        return $this->response($res);
+    }
+
+    public function task(OutboundOrderJobTasksRequest $request)
+    {
+        $searchList = [
+            'equals' => ['state', 'task_type', 'job_id', 'container_id', 'storage_area', 'item_no', 'item_upc'],
+            'like' => [],
+            'between' => ['created_at'],
+        ];
+
+        $batchId = $request->input('batchId');
+        $withTrashed = $request->input('withTrashed', true); // 是否显示已删除的子任务
+
+        $query = $this->chainQueryWithRequest(
+            OutboundOrderJobTask::query()
+                ->when($withTrashed, function (Builder $query) {
+                    $query->withTrashed();
+                })
+                ->when($batchId, function (Builder $query) use ($batchId) {
+                    $query->whereHas('job', function (Builder $query) use ($batchId) {
+                        $query->where('batch_id', $batchId);
+                    });
+                })
+                ->with('picks')
+                ->orderByDesc('created_at'),
+            $request,
+            $searchList
+        );
+        $res = $query->paginate(request('perPage', 20));
+        return $this->response($res);
+    }
+}
