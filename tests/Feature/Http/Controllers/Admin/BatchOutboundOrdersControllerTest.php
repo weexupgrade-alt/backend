@@ -4,6 +4,7 @@ namespace Tests\Feature\Http\Controllers\Admin;
 
 use App\BulkOutboundOrder;
 use App\Commodity;
+use App\Models\OutboundOrderJob;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
 use App\Models\WarehouseStorageCommodityBacklog;
@@ -696,5 +697,61 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
 
         $response = $this->adminSignIn()->patch('/admin/batch-outbound-orders/' . $batchOutboundOrder->id . '/cancel');
         $response->assertStatus(200);
+    }
+
+    /**
+     * 已创建混合拣货作业的批次的取消 - fail
+     * @test
+     * @group feature/http
+     */
+    public function testCancelBatchOutboundOrderHybridJobCreatedFail()
+    {
+        $batchOutboundOrder = \factory(OutboundOrderPickingBatch::class)->create([
+            'hybrid_job_created' => true
+        ]);
+
+        \factory(OutboundOrderJob::class)->create([
+            'batch_id' => $batchOutboundOrder->id,
+            'state' => OutboundOrderJob::STATE_CREATED
+        ]);
+
+        $response = $this->adminSignIn()->patch('/admin/batch-outbound-orders/' . $batchOutboundOrder->id . '/cancel');
+        $response->assertStatus(400);
+        $response->assertExactJson([
+            'message' => '该批次已创建混合拣货作业，且作业未全部取消，不支持撤销',
+            'code' => 400,
+        ]);
+    }
+
+    /**
+     * 已创建混合拣货作业且作业全部删除的批次的取消 - Success
+     * @test
+     * @group feature/http
+     */
+    public function testCancelBatchOutboundOrderHybridJobCreatedAndDeletedSuccess()
+    {
+        $batchOutboundOrder = \factory(OutboundOrderPickingBatch::class)->create([
+            'robot_job_created' => true
+        ]);
+
+        $outboundOrder = factory(OutboundOrder::class)->create([
+            'batch_id' => $batchOutboundOrder->id
+        ]);
+        $outboundOrder->state = OutboundOrder::STATE_SORTING;
+        $outboundOrder->save();
+
+        \factory(OutboundOrderJob::class)->create([
+            'batch_id' => $batchOutboundOrder->id,
+            'state' => OutboundOrderJob::STATE_DELETED
+        ]);
+
+        $response = $this->adminSignIn()->patch('/admin/batch-outbound-orders/' . $batchOutboundOrder->id . '/cancel');
+        $response->assertStatus(200);
+
+        $outboundOrder->refresh();
+        $this->assertNull($outboundOrder->batch_id);
+
+        $batchOutboundOrder->refresh();
+        $this->assertNotNull($batchOutboundOrder->deleted_at);
     }
 }
