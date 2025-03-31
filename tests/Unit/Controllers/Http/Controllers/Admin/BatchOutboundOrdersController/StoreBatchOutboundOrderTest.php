@@ -4,6 +4,9 @@ namespace Tests\Unit\Controllers\Http\Controllers\Admin\BatchOutboundOrdersContr
 
 use App\Commodity;
 use App\Jobs\Robot\OrderJob\BatchOutboundOrderCreateRobotOrderJob;
+use App\Models\OutboundOrderJob;
+use App\Models\OutboundOrderJobEventLog;
+use App\Models\OutboundOrderJobTask;
 use App\Models\RobotOrderJob;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\OrderItem;
@@ -13,6 +16,7 @@ use App\User;
 use App\Warehouse;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Queue;
 use InvalidArgumentException as GlobalInvalidArgumentException;
 use PHPUnit\Framework\ExpectationFailedException;
@@ -420,21 +424,50 @@ class StoreBatchOutboundOrderTest extends RobotTestCase
     }
 
     /**
-     * storeBatchOutboundOrder - 纯流通区拣货 - 成功
+     * storeSortWithHybridSortAreaRack - 混合拣货模式 - 纯流通区拣货 - 成功
      * @test
      * @group Unit/Controllers
      */
     public function testStoreSortWithHybridSortAreaRackSuccess()
     {
         $response = $this->storeBatchOutboundOrderSpecifySortArea(OutboundOrderPickingBatch::SORT_AREA_RACK, OutboundOrderPickingBatch::SORT_WITH_HYBRID);
-
         $response->assertOk();
+
+        $query = OutboundOrderPickingBatch::query()
+        ->where('sort_area', OutboundOrderPickingBatch::SORT_AREA_RACK)
+        ->where('sort_with', OutboundOrderPickingBatch::SORT_WITH_HYBRID)
+        ->where('hybrid_job_created', true);
+
         $this->assertEquals(
             1,
-            OutboundOrderPickingBatch::query()
-                ->where('sort_area', OutboundOrderPickingBatch::SORT_AREA_RACK)
-                ->where('sort_with', OutboundOrderPickingBatch::SORT_WITH_HYBRID)
+            $query->count()
+        );
+
+        $batchOutboundOrder = $query->first();
+
+        foreach ($batchOutboundOrder->outboundOrderJobs as $orderJob) {
+            $this->assertGreaterThan(
+                0,
+                OutboundOrderJobTask::query()->where('job_id', $orderJob->id)->count()
+            );
+
+
+            $this->assertEquals(
+                1,
+                OutboundOrderJobEventLog::query()->where('jobable_id', $orderJob->id)
+                    ->where('event_name', 'NEW')
+                    ->where('jobable_type', OutboundOrderJob::class)
+                    ->count()
+            );
+        }
+
+        $this->assertEquals(
+            10,
+            OutboundOrderJob::query()
+                ->where('batch_id', $batchOutboundOrder->id)
+                ->where('state', RobotOrderJob::STATE_CREATED)
                 ->count()
         );
+        $this->assertNull(Cache::get('batch_create_hybrid_job_' . $batchOutboundOrder->id));
     }
 }

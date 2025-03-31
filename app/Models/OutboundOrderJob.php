@@ -7,6 +7,7 @@ use App\Exceptions\LogicException;
 use App\OutboundOrder;
 use App\OutboundOrderPickingBatch;
 use App\Services\Notify\Feishu;
+use App\Services\Robot\RobotService;
 use App\Traits\HasSnowflakePrimary;
 use Exception;
 use GuzzleHttp\Exception\GuzzleException;
@@ -313,6 +314,96 @@ class OutboundOrderJob extends Model implements Auditable
     public function robot()
     {
         return $this->belongsTo(Robot::class, 'robot_id');
+    }
+
+    /**
+     * 创建 OutboundOrderJobEventLog
+     * @param array $data
+     * @param string $name
+     * @return mixed OutboundOrderJobEventLogId
+     */
+    public static function createEventLog(array $data, string $name)
+    {
+        $outboundOrderJobEventLog = OutboundOrderJobEventLog::create([
+            'jobable_id'    => $data['JobId'],
+            'jobable_type'  => OutboundOrderJob::class,
+            'event_name'    => $data['EventType'],
+            'event_info'    => '',
+            'request_id'    => $data['RequestId'],
+            'originator'    => 'ZIPTO',
+            'meta'          => $data,
+        ]);
+
+        return $outboundOrderJobEventLog->id;
+    }
+
+    /**
+     * 新建作业 Event
+     * @return mixed robotEventLogId
+     * @throws BindingResolutionException
+     * @throws NotFoundExceptionInterface
+     * @throws ContainerExceptionInterface
+     */
+    public function newEvent()
+    {
+        $orderJobData = [
+            'EventType' => $this->is_new_hold ? 'NEWHOLD' : 'NEW',
+            'JobId' => $this->id,
+            'JobDate' => $this->created_at->format('Y-m-d\TH:i:s'),
+            'JobPriority' => $this->job_priority,
+            'JobPriorityGroup' => $this->job_priority_group,
+            'RequestId' => RobotService::createRequestId(),
+            'SingleUnit' => $this->single_unit ? 'true' : 'false',
+            'JobTasks' => [
+                'OrderJobTask' => [
+                    // 多个 OrderJobTask 根据传入的数据结构进行转换
+                ]
+            ],
+        ];
+
+        // 循环接收到的 tasks 进行组装
+        $orderJobData['JobTasks']['OrderJobTask'] = self::formatTaskData($this);
+        return self::createEventLog($orderJobData, 'orderJob');
+    }
+
+    /**
+     * 格式化 task 数据
+     * @param OutboundOrderJob $orderJob
+     * @return array
+     */
+    private static function formatTaskData(OutboundOrderJob $orderJob): array
+    {
+        $orderJobTasks = [];
+        foreach ($orderJob->tasks as $orderJobTask) {
+            $orderJobTasks[] = [
+                'JobTaskId' => $orderJobTask->id,
+                'OrderId' => $orderJobTask->order_sn,
+                'OrderLineId' => $orderJobTask->order_line_id,
+                'OrderTaskId' => $orderJobTask->order_task_id,
+                'CustOwner' => $orderJobTask->cust_owner, // 固定值 zipto
+                'SiteId' => $orderJobTask->site_id,
+                'TaskType' => $orderJobTask->task_type,
+                // 'TaskSequence' => '',
+                // 'TaskSubSequence' => '',
+                // 'TaskTravelPriority' => '',
+                'TaskLocation' => $orderJobTask->task_location,
+                // 'TaskZone' => '',
+                // 'TaskWorkArea' => '',
+                'TaskQty' => $orderJobTask->task_qty,
+                'ItemNo' => $orderJobTask->item_no,
+                'ItemUPC' => $orderJobTask->item_upc,
+                'ItemDesc' => $orderJobTask->item_desc,
+                // 'ItemStyle' => '',
+                // 'ItemColor' => '',
+                // 'ItemSize' => '',
+                'ItemLength' => $orderJobTask->item_length,
+                'ItemWidth' => $orderJobTask->item_width,
+                'ItemHeight' => $orderJobTask->item_height,
+                'ItemWeight' => $orderJobTask->item_weight,
+                'ItemImageUrl' => $orderJobTask->item_image_url,
+            ];
+        }
+        return $orderJobTasks;
     }
 
     /**
