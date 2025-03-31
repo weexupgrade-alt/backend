@@ -380,7 +380,7 @@ return [
                 'queue' => [
                     'tiktok:order-shipping-info-push',
                     'tiktok:order-exception-status',
-                    'tiktok:outbound-order-info-push',
+                    'tiktok:order-info-push',
                     'tiktok:order-confirm-status',
                     'tiktok:order-request-cancel',
                     'tiktok:order-cancel-status',
@@ -638,7 +638,7 @@ return [
                 'queue' => [
                     'tiktok:order-shipping-info-push',
                     'tiktok:order-exception-status',
-                    'tiktok:outbound-order-info-push',
+                    'tiktok:order-info-push',
                     'tiktok:order-confirm-status',
                     'tiktok:order-request-cancel',
                     'tiktok:order-cancel-status',
@@ -896,7 +896,7 @@ return [
                 'queue' => [
                     'tiktok:order-shipping-info-push',
                     'tiktok:order-exception-status',
-                    'tiktok:outbound-order-info-push',
+                    'tiktok:order-info-push',
                     'tiktok:order-confirm-status',
                     'tiktok:order-request-cancel',
                     'tiktok:order-cancel-status',
@@ -1155,7 +1155,7 @@ return [
                 'queue' => [
                     'tiktok:order-shipping-info-push',
                     'tiktok:order-exception-status',
-                    'tiktok:outbound-order-info-push',
+                    'tiktok:order-info-push',
                     'tiktok:order-confirm-status',
                     'tiktok:order-request-cancel',
                     'tiktok:order-cancel-status',

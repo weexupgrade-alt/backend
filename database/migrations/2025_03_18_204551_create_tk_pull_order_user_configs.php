@@ -27,7 +27,7 @@ class CreateTkPullOrderUserConfigs extends Migration
             $table->integer('next_pull_time_start')->nullable()->comment('下次拉取开始时间 包含');
             $table->timestamps();
             $table->softDeletes();
-            $table->index(['user_id']);
+            $table->index(['user_id', 'third_party_shop_info_id']);
         });
     }
 

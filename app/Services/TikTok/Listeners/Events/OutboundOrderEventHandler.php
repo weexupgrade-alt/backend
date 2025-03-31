@@ -50,7 +50,7 @@ class OutboundOrderEventHandler
                 }
                 break;
             case OutboundOrder::STATE_FINISHED:
-                OrderInfoPush::dispatch($model, $fromState, $toState)->onQueue('tiktok:outbound-order-info-push')->afterCommit();
+                OrderInfoPush::dispatch($model, $fromState, $toState)->onQueue('tiktok:order-info-push')->afterCommit();
                 break;
             default:
                 break;
