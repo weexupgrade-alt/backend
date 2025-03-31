@@ -3,8 +3,7 @@
 namespace App\Http\Requests\Api\V3;
 
 use App\OutboundOrder;
-use App\Rules\ERPSupportedValidation;
-use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
+use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Foundation\Http\FormRequest;
 
 class OutboundOrderRequest extends FormRequest

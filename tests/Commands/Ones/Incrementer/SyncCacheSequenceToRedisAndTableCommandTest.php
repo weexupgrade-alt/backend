@@ -72,5 +72,4 @@ class SyncCacheSequenceToRedisAndTableCommandTest extends TestCase
         $namespace = $namespacePrefix . '99999' . 'xxxxxx';
         $this->assertNull(Redis::connection('sequence')->get($namespace));
     }
-
 }

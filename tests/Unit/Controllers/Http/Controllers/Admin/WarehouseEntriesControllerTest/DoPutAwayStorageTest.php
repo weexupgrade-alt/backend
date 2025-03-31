@@ -10,6 +10,7 @@ use App\InboundOrderBoxItem;
 use App\InboundOrderStocktake;
 use App\InboundOrderStocktakeItem;
 use App\InventoryLog;
+use App\Models\WarehouseStoragePutawayHoldLog;
 use App\PutawayWarehouseStorageBatch;
 use App\Warehouse;
 use App\WarehouseInventoryLog;
@@ -73,6 +74,148 @@ class DoPutAwayStorageTest extends TestCase
         ]);
 
         return [$stockTake->id, $item->id];
+    }
+
+    /**
+     * 测试一下没有释放锁定储位的情况
+     * @test
+     * @group zpc-test-no-hold-logs
+     * @return void
+     */
+    public function testNoHoldLogs()
+    {
+        $shelvesData = [
+            'id' => '720803610883133440',
+            'stocktake_id' => '741482725722165248',
+            'shelves_data' => [
+                [
+                    'id' => '556458004304760835',
+                    'container_id' => '1130',
+                    'warehouse_id' => 2,
+                    'commodity_id' => '413503953456730112',
+                    'user_id' => 81904,
+                    'type' => null,
+                    'source' => null,
+                    'storage_area' => 'stack',
+                    'release_at' => null,
+                    'maxcount' => 1600,
+                    'is_full' => false,
+                    'lock_count' => 0,
+                    'take_batch_id' => '713229220188393472',
+                    'take_batch_time' => '2024-12-27 11:26:08',
+                    'numeric_container_id' => null,
+                    'created_at' => null,
+                    'updated_at' => '2025-02-28T19:41:16.000000Z',
+                    'letter_container_id' => null,
+                    'container_type' => 'default',
+                    'is_transport' => false,
+                    'allow_type' => 'all',
+                    'deleted_at' => null,
+                    'total_mounted_count' => 8,
+                    'join_container_id' => '1130',
+                    'can_count' => 1592,
+                    'isNewStorage' => false,
+                    'force' => true,
+                    'SKU' => 'A-93016-B',
+                    'barCode' => 'A-93016-B',
+                    'need_count' => 16,
+                    'initialized' => true,
+                    'cacheStorageTime' => 0,
+                    'stock_count' => 16,
+                    'stocktake_item_id' => '741482726837850112',
+                    'count' => '16',
+                ],
+                [
+                    'id' => 21130,
+                    'container_id' => '1130',
+                    'warehouse_id' => 2,
+                    'commodity_id' => '504940519793758208',
+                    'user_id' => 81904,
+                    'type' => null,
+                    'source' => null,
+                    'storage_area' => 'rack',
+                    'release_at' => null,
+                    'maxcount' => '2100',
+                    'is_full' => false,
+                    'lock_count' => 0,
+                    'take_batch_id' => '694752292909486080',
+                    'take_batch_time' => '2024-11-06 11:45:26',
+                    'numeric_container_id' => null,
+                    'created_at' => '2022-03-26T14:20:20.000000Z',
+                    'updated_at' => '2025-03-04T22:04:04.000000Z',
+                    'letter_container_id' => null,
+                    'container_type' => 'default',
+                    'is_transport' => false,
+                    'allow_type' => 'all',
+                    'deleted_at' => null,
+                    'total_mounted_count' => 1,
+                    'join_container_id' => '1130',
+                    'can_count' => 1799,
+                    'isNewStorage' => false,
+                    'force' => true,
+                    'SKU' => 'TBS001-4-ORB',
+                    'barCode' => 'TBS001-4-ORB',
+                    'need_count' => 20,
+                    'initialized' => true,
+                    'cacheStorageTime' => 0,
+                    'stock_count' => 20,
+                    'stocktake_item_id' => '741482728763035648',
+                    'count' => '20',
+                ]
+            ],
+        ];
+        // 开始整理上架数据
+        // 首先是清点数据
+        $stockTakeId = $shelvesData['stocktake_id'];
+        $entryId = $shelvesData['id'];
+
+        $entry = factory(InboundOrder::class)->create([
+            'id' => $entryId,
+            'warehouse_id' => 2,
+        ]);
+
+        $stockTake = factory(InboundOrderStocktake::class)->create([
+            'id' => $stockTakeId,
+            'status' => InboundOrderStocktake::STATUS_PRINTED,
+        ]);
+        $stockTake->status = InboundOrderStocktake::STATUS_PRINTED;
+        $stockTake->save();
+
+        // 整理清点详情
+        foreach ($shelvesData['shelves_data'] as $data) {
+            // 创建储位
+            $storage = factory(WarehouseStorage::class)->create([
+                'container_id' => $data['container_id'],
+                'warehouse_id' => 2,
+                'storage_area' => $data['storage_area'],
+                'commodity_id' => null,
+                'user_id' => null,
+            ]);
+
+            // 创建对应产品
+            $commodity = factory(Commodity::class)->create([
+                'id' => $data['commodity_id'],
+                'SKU' => $data['SKU'],
+                'barCode' => $data['barCode'],
+                'user_id' => 81904,
+            ]);
+
+            $stockTakeItem = factory(InboundOrderStocktakeItem::class)->create([
+                'id' => $data['stocktake_item_id'],
+                'count' => $data['count'],
+                'stocktake_id' => $stockTakeId,
+                'warehouse_id' => 2,
+                'commodity_id' => $data['commodity_id'],
+            ]);
+        }
+
+        $response = $this->adminSignIn()->post(route('admin.warehouse-entries.do-put-away'), $shelvesData);
+        $response->assertOk();
+        // 查看下储位锁定情况
+        $logs = WarehouseStoragePutawayHoldLog::query()->get();
+        $logs->each(function ($log) {
+            $this->assertNotNull($log->released_at);
+        });
     }
 
     /**

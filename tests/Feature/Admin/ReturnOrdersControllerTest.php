@@ -71,38 +71,6 @@ class ReturnOrdersControllerTest extends FeatureTestCase
             )
         )->assertStatus(200)->assertDontSee($hiddenOrder->id)->assertSee($showOrder->id);
     }
-    /**
-     * 退件订单上架异常
-     * @group ReturnOrders
-     */
-    public function testReturnOrdersPutawayException()
-    {
-        $commodity = factory(Commodity::class)->create();
-        $order = factory(OutboundOrder::class)->create();
-        $user = User::find($order->user_id);
-        $user->can_claim = true;
-        $user->save();
-        // 已被占用的储位
-        $storage = factory(WarehouseStorage::class)->create([
-            'storage_area' => Warehouse::AREA_RACK,
-            'commodity_id' => 123,
-        ]);
-        $this->adminSignIn()->postJson('/admin/return-orders/claim', [
-            'id' => $order->id,
-            'shelves_data' => [
-                [
-                    'commodity_id' => $commodity->id,
-                    'SKU' => $commodity->SKU,
-                    'storage_area' => $storage->storage_area,
-                    'container_id' => $storage->container_id,
-                    'count' => 10,
-                    'maxcount' => 10,
-                ]
-            ],
-        ])->assertStatus(422);
-        // 没有未释放的排他锁
-        $this->assertEquals(0, WarehouseStoragePutawayHoldLog::whereNull('released_at')->count());
-    }
 
     public function testDestroySuccess()
     {

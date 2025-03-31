@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests\Admin\WarehouseEntries;
 
-use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
+use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\Services\Inventory\StorageManager\ShelvesManager;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;

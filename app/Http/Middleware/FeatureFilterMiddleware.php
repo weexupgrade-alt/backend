@@ -2,7 +2,7 @@
 
 namespace App\Http\Middleware;
 
-use App\Services\FeatureFilter\FeatureFilterService;
+use App\Services\Global\QueryFilter\FeatureFilter\FeatureFilterService;
 use Closure;
 use Illuminate\Http\Request;
 

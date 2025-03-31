@@ -29,6 +29,11 @@ class OutboundOrderDeliveryBoxesController extends Controller
     }
 
 
+    /**
+     * @param UploadTrackingRequest $request
+     * @return \Illuminate\Http\JsonResponse
+     * 在批量中转订单，发货环节，有上传跟踪号,,添加费用的功能 会调用这个接口
+     */
     public function uploadTracking(UploadTrackingRequest $request)
     {
         $box = $request->input('box');
@@ -147,24 +152,6 @@ class OutboundOrderDeliveryBoxesController extends Controller
         }
 
         return $this->response();
-    }
-
-    /**
-     * @param $boxData
-     * @return void
-     * @throws LogicException
-     * @deprecated
-     */
-    protected function validateBoxData($boxData)
-    {
-        \App\Helper::deprecatedLog('validateBoxData');
-        if (count($boxData['items']) == 0) {
-            throw new LogicException('请选择箱内商品');
-        }
-
-        if (isset($boxData['weight']) && $boxData['weight'] < 1) {
-            throw new LogicException('请填写正确的箱子重量');
-        }
     }
 
     protected function validateSubBoxType($type, $boxData)

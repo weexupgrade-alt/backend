@@ -9,8 +9,8 @@ use App\InboundOrderBox;
 use App\InboundOrderStocktake;
 use App\InboundOrderWarehouseStorageBoxMap;
 use App\Models\WarehouseStoragePutawayHoldLog;
-use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
-use App\Services\SortedSetTimeService;
+use App\Services\Global\SortedSetTimeService;
+use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\Warehouse;
 use App\WarehouseStorage;
 use Illuminate\Database\Eloquent\Builder;
@@ -227,17 +227,31 @@ class StorageManager
      */
     public function batchStorageIsLock(array $storageNumberList, int $warehouseId)
     {
-        foreach ($storageNumberList as $containerId => $storageArea) {
-            if (empty($containerId)) {
-                Helper::writeLog('put-away-lock-error', '准备锁定头程，但是储位id为空:' . json_encode($storageNumberList));
-                continue;
-            }
-            $lockStr = sprintf(self::PUT_AWAY_LOCK, $warehouseId, $containerId, $storageArea);
-            $lock = Cache::get($lockStr);
-            if ($lock) {
-                throw new LogicException('储位：' . $containerId . ' 正在执行上架操作，请稍后重试');
+        foreach ($storageNumberList as $lockData) {
+            foreach ($lockData as $containerId => $storageArea) {
+                if (empty($containerId)) {
+                    Helper::writeLog('put-away-lock-error', '准备锁定头程，但是储位id为空:' . json_encode($storageNumberList));
+                    continue;
+                }
+                $lockStr = sprintf(self::PUT_AWAY_LOCK, $warehouseId, $containerId, $storageArea);
+                $lock = Cache::get($lockStr);
+                if ($lock) {
+                    throw new LogicException('储位：' . $containerId . ' 正在执行上架操作，请稍后重试');
+                }
             }
         }
+    }
+
+    /**
+     * 获取本次上架的储位和储位区域信息
+     * @param $shelvesData
+     * @return array
+     */
+    public function getPutAwayContainerAndArea($shelvesData): array
+    {
+        return collect($shelvesData)
+            ->map(fn($item) => [$item['container_id'] => $item['storage_area']])
+            ->toArray();
     }
 
     /**
@@ -273,10 +287,17 @@ class StorageManager
      */
     public function batchStorageDeleteLock(array $storageNumberList, int $warehouseId, string $sourceType): void
     {
-        foreach ($storageNumberList as $containerId => $storageArea) {
-            $lockStr = sprintf(self::PUT_AWAY_LOCK, $warehouseId, $containerId, $storageArea);
-            Cache::forget($lockStr);
-            WarehouseStoragePutawayHoldLog::releaseExclusiveLock($warehouseId, $containerId, $storageArea, $sourceType);
+        foreach ($storageNumberList as $lockData) {
+            foreach ($lockData as $containerId => $storageArea) {
+                $lockStr = sprintf(self::PUT_AWAY_LOCK, $warehouseId, $containerId, $storageArea);
+                Cache::forget($lockStr);
+                WarehouseStoragePutawayHoldLog::releaseExclusiveLock(
+                    $warehouseId,
+                    $containerId,
+                    $storageArea,
+                    $sourceType
+                );
+            }
         }
     }
 

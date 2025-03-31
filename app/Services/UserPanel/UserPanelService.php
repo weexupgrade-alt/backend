@@ -117,27 +117,6 @@ class UserPanelService
     }
 
     /**
-     * 整理返回用户面板中定义的name常量，暂时用途主要用于数据验证
-     * @return string[]
-     * @deprecated
-     */
-    public static function getUserPanelNameList(): array
-    {
-        \App\Helper::deprecatedLog('UserPanelService::getUserPanelNameList');
-        return [
-            self::NAME_SHIPPING,
-            self::NAME_HANDLE,
-            self::NAME_PACKING,
-            self::NAME_STORAGE,
-            self::NAME_TRANSPORT_STORAGE,
-            self::NAME_STORAGE_BUSY_SEASON_ADDTION,
-            self::NAME_CHANGE_BARCODE,
-            self::NAME_PICKUP_SELF,
-            self::NAME_LIVE_UNLOADING,
-        ];
-    }
-
-    /**
      * 整理返回用户面板中定义的discount_type常量，暂时用途主要用于数据验证
      * @return string[]
      */
@@ -687,35 +666,6 @@ class UserPanelService
         ]);
     }
 
-    /**
-     * 参数说明：
-     * number: $user_id
-     * number|string: $warehouse_id
-     * string: $name
-     * string: $mode
-     * string: $bill_uuid
-     * date: $billed_at
-     * string|number: $identifier
-     * string: $identifier_type
-     * in or out: $direction
-     * $page
-     * $per_page
-     * string: $currency
-     */
-    /**
-     * @param array $queryData
-     * @return mixed
-     * @throws GuzzleException
-     * @throws LogicException
-     * @deprecated
-     */
-    public function getInvoicesForTransfer(array $queryData): mixed
-    {
-        \App\Helper::deprecatedLog('UserPanelService::getInvoicesForTransfer');
-        return $this->requestAuthentic('Invoices', "GET", "/invoices", [
-            'query' => $queryData
-        ]);
-    }
 
     /**
      * 账单批量查询
@@ -798,23 +748,6 @@ class UserPanelService
     {
         return $this->requestAuthentic("TruckCharge", "POST", "/truck_charges/u/{$userId}/save", [
             'json' => $postData
-        ]);
-    }
-
-    /**
-     * 文档地址：https://app.apifox.com/project/873221/apis/api-94848335
-     * 未出账流水
-     * @param array $postData
-     * @return mixed
-     * @throws GuzzleException
-     * @throws LogicException
-     * @deprecated
-     */
-    public function postStatementsNoBills(array $postData): mixed
-    {
-        \App\Helper::deprecatedLog('UserPanelService::postStatementsNoBills');
-        return $this->requestAuthentic("Statements", "POST", "/invoices/paid_but_no_bills", [
-            'json' => $postData,
         ]);
     }
 
@@ -1024,24 +957,6 @@ class UserPanelService
     {
         return $this->request("User Charge", "POST", "/users/{$user->id}/charge", [
             "json" => [
-                "amount" => $amount,
-                "order_id" => $orderId,
-                "remark" => $remark,
-                "meta" => $meta,
-                "is_online" => $isOnline,
-                'currency' => $currency
-            ],
-        ], 'data', 'throw');
-    }
-
-    /**
-     * @deprecated
-     */
-    public function chargeForUserId($userId, $amount, $currency, $isOnline = true, $orderId = null, $remark = null, $meta = null)
-    {
-        \App\Helper::deprecatedLog('UserPanelService::chargeForUserId');
-        return $this->request("User Charge", "POST", "/users/{$userId}/charge", [
-            'json' => [
                 "amount" => $amount,
                 "order_id" => $orderId,
                 "remark" => $remark,

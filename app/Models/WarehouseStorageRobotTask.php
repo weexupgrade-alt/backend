@@ -4,7 +4,7 @@ namespace App\Models;
 
 use App\Commodity;
 use App\InboundOrderStocktake;
-use App\Services\Lock\SimpleRoughLock;
+use App\Services\Global\SysLock\SimpleRoughLock;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\StateMachine;
 use Illuminate\Support\Facades\Cache;

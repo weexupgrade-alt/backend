@@ -15,11 +15,12 @@ use App\Http\Requests\Admin\ScanOrderController\ChargeRequest;
 use App\Http\Requests\Admin\ScanOrderController\RevertRequest;
 use App\Http\Requests\Admin\ScanOrderController\UnchargedOrdersRequest;
 use App\Http\Requests\Admin\ScanOrderController\UpdateRequest;
+use App\Http\Requests\Admin\ScanOrderController\TransformRequest;
 use App\Models\RobotOrderJobTask;
 use App\OutboundOrder;
 use App\PackingMaterial;
 use App\Services\DataType\Scopes\OutboundOrderTypeScope;
-use App\Services\Lock\SimpleRoughLock;
+use App\Services\Global\SysLock\SimpleRoughLock;
 use App\Services\WeChatService;
 use App\ShippingChannel;
 use App\WxUser;
@@ -162,11 +163,13 @@ class ScanOrderController extends BaseController
         }
 
         $order->validateOrderItems();
-        $order->validateShippingChannel(true, [
-            'width' => $actualWidth,
-            'length' => $actualLength,
-            'height' => $actualHeight,
+
+        $shippingChannelTransform = null;
+        $shippingChannelTransform = $order->shippingChannelTransform([
             'weight' => $actualWeight,
+            'length' => $actualLength,
+            'width' => $actualWidth,
+            'height' => $actualHeight,
         ]);
 
         $material = null;
@@ -181,7 +184,7 @@ class ScanOrderController extends BaseController
             }
         }
 
-        DB::transaction(function () use (&$order, $material, $actualWeight, $actualLength, $actualWidth, $actualHeight) {
+        \DB::transaction(function () use (&$order, $material, $actualWeight, $actualLength, $actualWidth, $actualHeight, $shippingChannelTransform) {
             if ($material) {
                 $order->packing_charge = $material->charge;
                 $order->actual_height = $material->height;
@@ -204,6 +207,11 @@ class ScanOrderController extends BaseController
                 throw new LogicException('订单无法计算价格');
             }
 
+            if (!$order->isThird() && $shippingChannelTransform) {
+                $order->shipping_channel_key = $shippingChannelTransform['charge_shipping_channel'];
+                $meta = ['shipping_channel_transform' => $shippingChannelTransform];
+                $order->meta = $order->meta ? array_merge($order->meta, $meta) : $meta;
+            }
             // 保存扫码出库完成时间
             $order->scan_order_at  = \Carbon\Carbon::now();
             $order->dimension_unit = 'cm';
@@ -478,5 +486,62 @@ class ScanOrderController extends BaseController
         } catch (\Exception $exception) {
             Helper::WriteLog('send_error', "Bulk:" . $exception->getMessage());
         }
+    }
+
+        /**
+     * 一件代发扫描出库时进行渠道转换
+     * @param TransformRequest $request
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function shippingChannelTransform(TransformRequest $request)
+    {
+        try {
+            $id = $request->input('id');
+            /** @var OutboundOrder $order */
+            $order = OutboundOrder::query()->find($id);
+
+            if (!$order) { /** @phpstan-ignore-line */
+                throw new LogicException('订单不存在');
+            }
+
+            if ($order->order_type != OutboundOrder::TYPE_OUTBOUND_ORDER) {
+                throw new LogicException('仅一件代发订单支持渠道转换');
+            }
+
+            $scanParams = [
+                'weight' => $request->input('actual_weight'),
+                'length' => $request->input('actual_length'),
+                'width' => $request->input('actual_width'),
+                'height' => $request->input('actual_height'),
+            ];
+            $result =  $order->shippingChannelTransform($scanParams);
+            // 记录转换结果
+            \App\Helper::writeLog('shipping_channel_transform', json_encode(
+                [
+                    'request' => $request->all(),
+                    'result' => $result
+                ]
+            ));
+        } catch (LogicException $e) {
+            // 记录逻辑异常
+            \App\Helper::writeLog('shipping_channel_transform', json_encode(
+                [
+                    'request' => $request->all(),
+                    'logic_exception' => $e->getMessage()
+                ]
+            ));
+            throw new LogicException($e->getMessage());
+        } catch (\Exception $e) {
+            // 记录其它异常
+            \App\Helper::writeLog('shipping_channel_transform', json_encode(
+                [
+                    'request' => $request->all(),
+                    'exception' => $e->getMessage()
+                ]
+            ));
+            throw new LogicException($e->getMessage());
+        }
+
+        return $this->response($result);
     }
 }

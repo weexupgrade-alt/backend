@@ -18,4 +18,4 @@ parameters:
     checkMissingIterableValueType: false
 
 rules:
-	- App\Services\Phpstan\CheckModelToArrayRule
+	- App\Services\Global\StaticAnalysis\Phpstan\CheckModelToArrayRule

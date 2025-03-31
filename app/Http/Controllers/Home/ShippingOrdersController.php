@@ -6,7 +6,7 @@ use App\Helper;
 use App\Http\Requests\Home\ShippingOrdersController\EditOrderManuallyRequest;
 use App\OutboundOrder;
 use App\ReturnOrder;
-use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
+use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use Auth;
 use Illuminate\Http\Request;
 
