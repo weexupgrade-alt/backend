@@ -500,8 +500,8 @@ class OutboundOrdersService
                     throw new ApiV3Exception('订单不存在: ' . $orderId);
                 }
 
-                if ($order->isTemuOrder()) {
-                    throw new ApiV3Exception('该订单目已发送至TEMU，请在TEMU中操作。');
+                if ($order->isPlatformOrder()) {
+                    throw new ApiV3Exception('该订单目已发送至第三方合作平台，无法操作。');
                 }
                 $orderToDelete = $order->order_type ==
                 OutboundOrder::TYPE_OUTBOUND_ORDER ? $order : BulkOutboundOrder::query()->where('orderId', $orderIds)->first();
