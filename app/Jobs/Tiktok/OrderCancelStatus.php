@@ -24,7 +24,7 @@ class OrderCancelStatus implements ShouldQueue
     use SerializesModels;
 
     private ThirdPartyShopInfo $shopInfo;
-    private Collection $orders;
+    private Collection $tkOrders;
     private OutboundOrder $outboundOrder;
 
 
@@ -33,10 +33,10 @@ class OrderCancelStatus implements ShouldQueue
      *
      * @return void
      */
-    public function __construct(ThirdPartyShopInfo $shopInfo, Collection $orders)
+    public function __construct(ThirdPartyShopInfo $shopInfo, Collection $tkOrders)
     {
         $this->shopInfo = $shopInfo;
-        $this->orders = $orders;
+        $this->tkOrders = $tkOrders;
     }
 
 
@@ -48,16 +48,16 @@ class OrderCancelStatus implements ShouldQueue
     public function handle(): void
     {
         /** @var TkOriginalOrder $firstTkOriginalOrder */
-        $firstTkOriginalOrder = $this->orders->first();                                      # tk订单
+        $firstTkOriginalOrder = $this->tkOrders->first();                                      # tk订单
         $splitOrCombineTag = strtolower($firstTkOriginalOrder->split_or_combine_tag);        # 拆单或合单标记
         $outboundOrder = $firstTkOriginalOrder->outboundOrders()->first();
 
         try {
             DB::transaction(function () {
-                CancelOrdersLogic::cancelOrder($this->orders);
+                CancelOrdersLogic::cancelOrder($this->tkOrders);
             });
             $message = 'outbound_order_id：' . $outboundOrder->id;
-            $message .= "，tk订单id：" . $this->orders->pluck('tk_order_id')->implode(',') . PHP_EOL;
+            $message .= "，tk订单id：" . $this->tkOrders->pluck('tk_order_id')->implode(',') . PHP_EOL;
             $message .= '取消原因：' . $firstTkOriginalOrder->cancel_reason;
             if ($firstTkOriginalOrder->state == TkOriginalOrder::STATE_ADMIN_DELETE) {
                 $message .= '(管理员删单)';
@@ -66,7 +66,7 @@ class OrderCancelStatus implements ShouldQueue
         } catch (\Throwable $th) {
             // tk一件代发取消失败
             $errorMessage = $th->getMessage();
-            $tkOrderIdsStr = $outboundOrder->id . '，tk订单id：' . $this->orders->pluck('tk_order_id')->implode(',');
+            $tkOrderIdsStr = $outboundOrder->id . '，tk订单id：' . $this->tkOrders->pluck('tk_order_id')->implode(',');
             $reasonSuffix = '-outbound_order_id：' . $tkOrderIdsStr;
             $reasonPrefix = 'tk一件代发取消失败：';
 
@@ -82,12 +82,12 @@ class OrderCancelStatus implements ShouldQueue
                 'shop_id'              => $this->shopInfo->id,
                 'shop_name'            => $this->shopInfo->shop_name,
                 'user_id'              => $this->shopInfo->user_id,
-                'tk_order_id'          => $this->orders->pluck('tk_order_id')->toArray(),
-                'status'               => $this->orders->pluck('status')->toArray(),
-                'state'                => $this->orders->pluck('state')->toArray(),
-                'split_or_combine_tag' => $this->orders->pluck('split_or_combine_tag')->toArray(),
-                'shipping_type'        => $this->orders->pluck('shipping_type')->toArray(),
-                'fulfillment_type'     => $this->orders->pluck('fulfillment_type')->toArray(),
+                'tk_order_id'          => $this->tkOrders->pluck('tk_order_id')->toArray(),
+                'status'               => $this->tkOrders->pluck('status')->toArray(),
+                'state'                => $this->tkOrders->pluck('state')->toArray(),
+                'split_or_combine_tag' => $this->tkOrders->pluck('split_or_combine_tag')->toArray(),
+                'shipping_type'        => $this->tkOrders->pluck('shipping_type')->toArray(),
+                'fulfillment_type'     => $this->tkOrders->pluck('fulfillment_type')->toArray(),
                 'outbound_order_id'    => $outboundOrder->id,
                 'reason'               => $reason,
                 'error_message'        => $errorMessage,

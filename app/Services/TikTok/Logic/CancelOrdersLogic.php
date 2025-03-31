@@ -20,6 +20,8 @@ class CancelOrdersLogic
         'seller_cancel_paid_reason_address_not_deliver'          => 'Unable to deliver to buyer address',
         'seller_cancel_paid_reason_buyer_requested_cancellation' => 'Buyer requested cancellation',
     ];
+
+
     /**
      * @desc 请求取消一件代发订单
      *
@@ -46,9 +48,11 @@ class CancelOrdersLogic
         ];
 
         $res = TikTokHttp::sendRequest('request-cancel-order', $shopInfo, [], $postData, $append, Feishu::LEVEL_ERROR);
+
         if ($res['success'] !== true) {
             throw new LogicException("取消订单失败：" . $res['msg']);
         }
+
         if ($cancelType == self::TYPE_ADMIN_DELETE) {
             // 保存订单状态为管理员删单
             $tkOriginalOrder->state = TkOriginalOrder::STATE_ADMIN_DELETE;
@@ -57,12 +61,14 @@ class CancelOrdersLogic
 
         // 后续订单删除逻辑在订单取消的 Webhook 中执行
     }
+
+
     /**
-     * @desc 请求取消三方面单订单
+     * @desc 请求取消三方上传单订单
      *
-     * @param  TkOriginalOrder  $tkOriginalOrder
-     * @param  OutboundOrder    $outboundOrder
-     * @param  string           $cancelType
+     * @param  TkOriginalOrder    $tkOriginalOrder
+     * @param  BulkOutboundOrder  $outboundOrder
+     * @param  string             $cancelType
      *
      * @throws LogicException
      */
@@ -83,9 +89,11 @@ class CancelOrdersLogic
         ];
 
         $res = TikTokHttp::sendRequest('request-cancel-bulk-order', $shopInfo, [], $postData, $append, Feishu::LEVEL_ERROR);
+
         if ($res['success'] !== true) {
             throw new LogicException("取消订单失败：" . $res['msg']);
         }
+
         if ($cancelType == self::TYPE_ADMIN_DELETE) {
             // 保存订单状态为管理员删单
             $tkOriginalOrder->state = TkOriginalOrder::STATE_ADMIN_DELETE;
@@ -94,6 +102,8 @@ class CancelOrdersLogic
 
         // 后续订单删除逻辑在订单取消的 Webhook 中执行
     }
+
+
     /**
      * @desc 删除订单
      *
@@ -114,6 +124,7 @@ class CancelOrdersLogic
         if (count($diff) > 0) {
             throw new LogicException("Tk订单更新有误，原始订单ID:" . join(',', $orderIds) . ",更新订单ID:" . join(',', $updatedIds));
         }
+        /** @var TkOriginalOrder $tkOriginalOrder */
         $tkOriginalOrder = $tkOrders->first();
         $tkOriginalOrder->refresh();
         if ($tkOriginalOrder->status !== 'CANCELLED') {
@@ -136,6 +147,8 @@ class CancelOrdersLogic
             $tkOrder->delete();
         });
     }
+
+
     /**
      * @desc 获取取消原因
      *
@@ -150,6 +163,8 @@ class CancelOrdersLogic
         }
         return '';
     }
+
+
     /**
      * @desc 获取取消原因
      *

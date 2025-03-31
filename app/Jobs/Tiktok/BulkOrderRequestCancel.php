@@ -2,7 +2,6 @@
 
 namespace App\Jobs\Tiktok;
 
-use App\Models\Tiktok\ThirdPartyShopInfo;
 use App\Models\Tiktok\TkOriginalOrder;
 use App\BulkOutboundOrder;
 use App\Services\Notify\Feishu;
@@ -23,8 +22,8 @@ class BulkOrderRequestCancel implements ShouldQueue
     use Queueable;
     use SerializesModels;
 
-    private BulkOutboundOrder $outboundOrder;
-    private Collection $orders;
+    private BulkOutboundOrder $bulkOutboundOrder;
+    private Collection $tkOrders;
 
 
     /**
@@ -32,9 +31,9 @@ class BulkOrderRequestCancel implements ShouldQueue
      *
      * @return void
      */
-    public function __construct(BulkOutboundOrder $outboundOrder)
+    public function __construct(BulkOutboundOrder $bulkOutboundOrder)
     {
-        $this->outboundOrder = $outboundOrder;
+        $this->bulkOutboundOrder = $bulkOutboundOrder;
     }
 
 
@@ -45,24 +44,26 @@ class BulkOrderRequestCancel implements ShouldQueue
      */
     public function handle(): void
     {
-        $outboundOrder = $this->outboundOrder;
-        $this->orders = $outboundOrder->tkOriginalOrder()->get();
+        $bulkOutboundOrder = $this->bulkOutboundOrder;
+        // 合并单找到多个tk订单 拆分单找到一个tk订单
+        $this->tkOrders = $bulkOutboundOrder->tkOriginalOrder()->get();
 
         /** @var TkOriginalOrder $firstTkOriginalOrder */
-        $firstTkOriginalOrder = $this->orders->first();                                      # tk订单
+        $firstTkOriginalOrder = $this->tkOrders->first();                                    # tk订单
         $splitOrCombineTag = strtolower($firstTkOriginalOrder->split_or_combine_tag);        # 拆单或合单标记
         $shopInfo = $firstTkOriginalOrder->thirdPartyShopInfo;
 
         try {
-            DB::transaction(function () use ($outboundOrder) {
-                foreach ($this->orders as $tkOrder) {
-                    CancelOrdersLogic::requestCancelBulkOrder($tkOrder, $outboundOrder, CancelOrdersLogic::TYPE_ADMIN_DELETE);
+            DB::transaction(function () use ($bulkOutboundOrder) {
+                // 循环取消tk订单
+                foreach ($this->tkOrders as $tkOrder) {
+                    CancelOrdersLogic::requestCancelBulkOrder($tkOrder, $bulkOutboundOrder, CancelOrdersLogic::TYPE_ADMIN_DELETE);
                 }
             });
         } catch (\Throwable $th) {
             // tk三方面单取消失败
             $errorMessage = $th->getMessage();
-            $tkOrderIdsStr = $outboundOrder->id . '，tk订单id：' . $this->orders->pluck('tk_order_id')->implode(',');
+            $tkOrderIdsStr = $bulkOutboundOrder->id . '，tk订单id：' . $this->tkOrders->pluck('tk_order_id')->implode(',');
             $reasonSuffix = '-outbound_order_id：' . $tkOrderIdsStr;
             $reasonPrefix = 'tk请求三方面单取消失败：';
 
@@ -78,13 +79,13 @@ class BulkOrderRequestCancel implements ShouldQueue
                 'shop_id'              => $shopInfo->id,
                 'shop_name'            => $shopInfo->shop_name,
                 'user_id'              => $shopInfo->user_id,
-                'tk_order_id'          => $this->orders->pluck('tk_order_id')->toArray(),
-                'status'               => $this->orders->pluck('status')->toArray(),
-                'state'                => $this->orders->pluck('state')->toArray(),
-                'split_or_combine_tag' => $this->orders->pluck('split_or_combine_tag')->toArray(),
-                'shipping_type'        => $this->orders->pluck('shipping_type')->toArray(),
-                'fulfillment_type'     => $this->orders->pluck('fulfillment_type')->toArray(),
-                'outbound_order_id'    => $outboundOrder->id,
+                'tk_order_id'          => $this->tkOrders->pluck('tk_order_id')->toArray(),
+                'status'               => $this->tkOrders->pluck('status')->toArray(),
+                'state'                => $this->tkOrders->pluck('state')->toArray(),
+                'split_or_combine_tag' => $this->tkOrders->pluck('split_or_combine_tag')->toArray(),
+                'shipping_type'        => $this->tkOrders->pluck('shipping_type')->toArray(),
+                'fulfillment_type'     => $this->tkOrders->pluck('fulfillment_type')->toArray(),
+                'outbound_order_id'    => $bulkOutboundOrder->id,
                 'reason'               => $reason,
                 'error_message'        => $errorMessage,
                 'trace'                => $th->getTraceAsString(),

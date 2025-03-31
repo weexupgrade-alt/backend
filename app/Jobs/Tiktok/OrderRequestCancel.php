@@ -2,7 +2,6 @@
 
 namespace App\Jobs\Tiktok;
 
-use App\Models\Tiktok\ThirdPartyShopInfo;
 use App\Models\Tiktok\TkOriginalOrder;
 use App\OutboundOrder;
 use App\Services\Notify\Feishu;
@@ -24,7 +23,7 @@ class OrderRequestCancel implements ShouldQueue
     use SerializesModels;
 
     private OutboundOrder $outboundOrder;
-    private Collection $orders;
+    private Collection $tkOrders;
 
 
     /**
@@ -46,23 +45,23 @@ class OrderRequestCancel implements ShouldQueue
     public function handle(): void
     {
         $outboundOrder = $this->outboundOrder;
-        $this->orders = $outboundOrder->tkOriginalOrder()->get();
+        $this->tkOrders = $outboundOrder->tkOriginalOrder()->get();
 
         /** @var TkOriginalOrder $firstTkOriginalOrder */
-        $firstTkOriginalOrder = $this->orders->first();                                      # tk订单
+        $firstTkOriginalOrder = $this->tkOrders->first();                                      # tk订单
         $splitOrCombineTag = strtolower($firstTkOriginalOrder->split_or_combine_tag);        # 拆单或合单标记
         $shopInfo = $firstTkOriginalOrder->thirdPartyShopInfo;
 
         try {
             DB::transaction(function () use ($outboundOrder) {
-                foreach ($this->orders as $tkOrder) {
+                foreach ($this->tkOrders as $tkOrder) {
                     CancelOrdersLogic::requestCancelOrder($tkOrder, $outboundOrder, CancelOrdersLogic::TYPE_ADMIN_DELETE);
                 }
             });
         } catch (\Throwable $th) {
             // tk一件代发取消失败
             $errorMessage = $th->getMessage();
-            $tkOrderIdsStr = $outboundOrder->id . '，tk订单id：' . $this->orders->pluck('tk_order_id')->implode(',');
+            $tkOrderIdsStr = $outboundOrder->id . '，tk订单id：' . $this->tkOrders->pluck('tk_order_id')->implode(',');
             $reasonSuffix = '-outbound_order_id：' . $tkOrderIdsStr;
             $reasonPrefix = 'tk请求一件代发取消失败：';
 
@@ -78,12 +77,12 @@ class OrderRequestCancel implements ShouldQueue
                 'shop_id'              => $shopInfo->id,
                 'shop_name'            => $shopInfo->shop_name,
                 'user_id'              => $shopInfo->user_id,
-                'tk_order_id'          => $this->orders->pluck('tk_order_id')->toArray(),
-                'status'               => $this->orders->pluck('status')->toArray(),
-                'state'                => $this->orders->pluck('state')->toArray(),
-                'split_or_combine_tag' => $this->orders->pluck('split_or_combine_tag')->toArray(),
-                'shipping_type'        => $this->orders->pluck('shipping_type')->toArray(),
-                'fulfillment_type'     => $this->orders->pluck('fulfillment_type')->toArray(),
+                'tk_order_id'          => $this->tkOrders->pluck('tk_order_id')->toArray(),
+                'status'               => $this->tkOrders->pluck('status')->toArray(),
+                'state'                => $this->tkOrders->pluck('state')->toArray(),
+                'split_or_combine_tag' => $this->tkOrders->pluck('split_or_combine_tag')->toArray(),
+                'shipping_type'        => $this->tkOrders->pluck('shipping_type')->toArray(),
+                'fulfillment_type'     => $this->tkOrders->pluck('fulfillment_type')->toArray(),
                 'outbound_order_id'    => $outboundOrder->id,
                 'reason'               => $reason,
                 'error_message'        => $errorMessage,

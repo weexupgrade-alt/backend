@@ -7,18 +7,28 @@ use App\Jobs\Tiktok\BulkOrderCancelStatus;
 use App\Jobs\Tiktok\OrderCancelStatus;
 use App\Models\Tiktok\ThirdPartyShopInfo;
 use App\Models\Tiktok\TkOriginalOrder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class ApiController extends Controller
 {
-    public function webhook(Request $request)
+    /**
+     * @desc  TikTok回调
+     *
+     * @param  Request  $request
+     *
+     * @return JsonResponse
+     */
+    public function webhook(Request $request): JsonResponse
     {
         $type = $request->input('type');
         $shopId = $request->input('shop_id');
         $shopInfo = ThirdPartyShopInfo::where('shop_id', $shopId)->first();
+
         if (!$shopInfo) {
             return $this->response();
         }
+
         try {
             if ($type == '11') {
                 $this->cancellation($request, $shopInfo);
@@ -30,10 +40,18 @@ class ApiController extends Controller
         return $this->response();
     }
 
+
+    /**
+     * @desc   取消订单
+     *
+     * @param  Request             $request
+     * @param  ThirdPartyShopInfo  $shopInfo
+     *
+     * @return void
+     */
     private function cancellation(Request $request, ThirdPartyShopInfo $shopInfo)
     {
         $data = $request->json('data');
-
         if ($data['cancel_status'] != 'CANCELLATION_REQUEST_COMPLETE') {
             return;
         }
@@ -42,10 +60,13 @@ class ApiController extends Controller
         if (!$tkOrder) {
             return;
         }
-        // TK订单取消完成
+
+        // 取消小包单
         if ($tkOrder->shipping_type == TkOriginalOrder::SHIPPING_TYPE_SELLER) {
             OrderCancelStatus::dispatch($shopInfo, collect([$tkOrder]))->onQueue('tiktok:order-cancel-status');
         }
+
+        // 取消三方上传订单
         if ($tkOrder->shipping_type == TkOriginalOrder::SHIPPING_TYPE_TIKTOK) {
             BulkOrderCancelStatus::dispatch($shopInfo, collect([$tkOrder]))->onQueue('tiktok:bulk-order-cancel-status');
         }
