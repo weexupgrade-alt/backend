@@ -121,6 +121,7 @@ class BulkScanOrderControllerTest extends FeatureTestCase
      */
     public function testUpdate()
     {
+        $this->withoutExceptionHandling();
         $bodyList = array(
             0 =>
                 array(),
@@ -184,6 +185,7 @@ class BulkScanOrderControllerTest extends FeatureTestCase
         $order = factory(BulkOutboundOrder::class)->create([
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
             'package_type' => OutboundOrder::PACKAGE_TYPE_BUBBLE,
+            'is_package' => true,
         ]);
         $order->state = BulkOutboundOrder::STATE_WAITING_FOR_SHIP;
         $order->save();
