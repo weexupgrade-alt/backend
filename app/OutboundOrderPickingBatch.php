@@ -71,6 +71,7 @@ class OutboundOrderPickingBatch extends Model implements Auditable
 
     public const SORT_WITH_MANUAL   = 'manual';
     public const SORT_WITH_ROBOT    = 'robot';
+    public const SORT_WITH_HYBRID    = 'hybrid'; // 混合拣货模式，人工+料箱，并在未来接入手持设备
 
     public const SORT_AREA_RACK     = 'rack';
     public const SORT_AREA_STACK    = 'stack';

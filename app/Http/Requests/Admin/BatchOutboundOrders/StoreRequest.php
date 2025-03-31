@@ -30,6 +30,7 @@ class StoreRequest extends Request
                 Rule::in([
                     OutboundOrderPickingBatch::SORT_WITH_ROBOT,
                     OutboundOrderPickingBatch::SORT_WITH_MANUAL,
+                    OutboundOrderPickingBatch::SORT_WITH_HYBRID,
                 ])
             ]
         ];

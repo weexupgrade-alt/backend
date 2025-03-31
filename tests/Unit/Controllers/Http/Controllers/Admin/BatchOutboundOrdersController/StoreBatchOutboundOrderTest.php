@@ -418,4 +418,23 @@ class StoreBatchOutboundOrderTest extends RobotTestCase
         $robotPickable = $order->checkRobotPickable();
         $this->assertNotTrue($robotPickable);
     }
+
+    /**
+     * storeBatchOutboundOrder - 纯流通区拣货 - 成功
+     * @test
+     * @group Unit/Controllers
+     */
+    public function testStoreSortWithHybridSortAreaRackSuccess()
+    {
+        $response = $this->storeBatchOutboundOrderSpecifySortArea(OutboundOrderPickingBatch::SORT_AREA_RACK, OutboundOrderPickingBatch::SORT_WITH_HYBRID);
+
+        $response->assertOk();
+        $this->assertEquals(
+            1,
+            OutboundOrderPickingBatch::query()
+                ->where('sort_area', OutboundOrderPickingBatch::SORT_AREA_RACK)
+                ->where('sort_with', OutboundOrderPickingBatch::SORT_WITH_HYBRID)
+                ->count()
+        );
+    }
 }
