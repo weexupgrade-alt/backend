@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Http\Controllers\Traits\AdminWarehouseEntriesController;
+use App\Http\Requests\Admin\WarehouseEntries\BindBoxTrackingRequest;
 use App\Http\Requests\Admin\WarehouseEntries\PreprocessInboundBoxRequest;
 use App\Http\Requests\Admin\WarehouseEntries\ShelvesStorageInfoRequest;
 use App\Http\Requests\Admin\WarehouseEntries\SpreadBatchDeleteRequest;
@@ -12,6 +13,7 @@ use App\InboundOrder;
 use App\InboundOrderBox;
 use App\InboundOrderStocktake;
 use App\InboundOrderStocktakeItem;
+use App\MessageHelper;
 use App\Models\InboundOrderStocktakeBox;
 use App\Services\BackendTask\BTaskAdminWarehouseEntriesDelete;
 use App\Services\Inventory\StorageManager\ShelvesManager;
@@ -185,8 +187,36 @@ class WarehouseEntriesController extends BaseController
         return $this->response($box);
     }
 
-    public function bindBoxTracking()
+    public function bindBoxTracking(BindBoxTrackingRequest $request)
     {
+        // 进行tracking 的绑定， 以及给客户发送站内信
+        /** @var InboundOrderBox $box */
+        $box = $request->input('box');
+        /** @var InboundOrder $inbound */
+        $inbound = $request->input('inbound');
+        $trackingNo = $request->input('tracking_no');
 
+        // tracking 在半年内不能重复绑定
+        $existe = InboundOrderBox::query()
+            ->where('created_at', '>=', now()->subDays(180))
+            ->where('tracking_no', $trackingNo)
+            ->exists();
+        if ($existe) {
+            throw new LogicException('该追踪号在半年内已经绑定过，请更换一个');
+        }
+
+        $box->tracking_no = $trackingNo;
+        $box->save();
+
+        // 发送站内信
+        MessageHelper::bindingBoxTrackingSuccess(
+            $inbound->user_id,
+            $inbound->entryId,
+            $box->boxId,
+            $trackingNo,
+            $inbound->warehouse_id
+        );
+
+        return $this->response();
     }
 }

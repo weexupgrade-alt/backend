@@ -14,6 +14,7 @@ use App\Http\Requests\Traits\AdminWarehouseEntriesController\PrintRequest;
 use App\Http\Requests\Traits\AdminWarehouseEntriesController\SearchRequest;
 use App\Http\Requests\Traits\AdminWarehouseEntriesController\ShowRequest;
 use App\InboundOrder;
+use App\InboundOrderBox;
 use App\InboundOrderStocktake;
 use App\Rules\SnowflakeId;
 use App\Services\AsyncTask\AsyncTaskService;
@@ -420,6 +421,21 @@ trait AdminWarehouseEntriesController
 
         if (!$entry->canPutAway()) {
             throw new LogicException("当前头程状态 " . $entry->state . " 无法上架");
+        }
+
+        // 这里进行一个判断，如果是快递相关头程， 则必须填写箱子号
+        if ($entry->entry_type == InboundOrder::TYPE_EXPRESS) {
+            if (is_null($boxId)) {
+                throw new LogicException('快递类型头程上架时必须填写箱子号');
+            }
+
+            $box = $entry->boxes->where('boxId', $boxId)->first();
+            if (!$box) {
+                throw new LogicException('没有查找到对应箱子');
+            }
+            if ($box->state != InboundOrderBox::STATE_RECEIVED) {
+                throw new LogicException('对应箱子还未进行预处理，不能清点上架');
+            }
         }
 
         if (is_null($boxId)) {

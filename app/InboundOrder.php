@@ -285,6 +285,21 @@ class InboundOrder extends AppModel implements Auditable
     }
 
     /**
+     * 计算当前头程单已经预处理箱子内的产品数量
+     * @return integer
+     */
+    public function calGetReceivedCount()
+    {
+        return $this->boxes->whereIn('state', [
+            InboundOrderBox::STATE_RECEIVED,
+            InboundOrderBox::STATE_STOCKTAKE,
+            InboundOrderBox::STATE_CHECKED,
+        ])->sum(function ($box) {
+            return $box->items->sum('count');
+        });
+    }
+
+    /**
      * 订单确认之后，修改订单箱子状态
      * @return void
      * @throws LogicException

@@ -20,6 +20,20 @@ class MessageHelper
         );
     }
 
+    public static function bindingBoxTrackingSuccess($userId, $inboundNo, $boxId, $trackingNo, $warehouseId)
+    {
+        self::sendMessageToUser(
+            'binding_box_tracking_success',
+            $userId,
+            [
+                'order_no' => $inboundNo,
+                'box' => $boxId,
+                'tracking_no' => $trackingNo,
+            ],
+            $warehouseId
+        );
+    }
+
     public static function createNewSupportTicketReplyMessage($userId)
     {
         static::sendMessageToUser(

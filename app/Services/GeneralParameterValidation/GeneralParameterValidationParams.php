@@ -10,6 +10,16 @@ class GeneralParameterValidationParams
     // 以下函数在改动之前，查看调用的地方，此处的验证是通用性质的验证
     // -------------------------------------------------------
 
+    // 验证 tracking_no 必填通用规则
+    public static array $validateTrackingNoRequired = [
+        'rule' => [
+            'tracking_no' => 'required|regex:/^[a-zA-Z0-9]+$/',
+        ],
+        'message' => [
+            'tracking_no.regex' => '跟踪号只能是数字或字母的组合',
+        ]
+    ];
+
     // 验证 tracking_no 参数通用规则
     public static array $validateTrackingNo = [
         'rule' => [

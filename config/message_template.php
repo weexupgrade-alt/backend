@@ -14,7 +14,18 @@ return [
         ],
         'group' => 'balance_reminder',
     ],
-
+    'binding_box_tracking_success' => [
+        'zh_CN' => '您的入库单：:order_no 对应箱子 :box （:tracking_no）已经到库，正在进行预处理。',
+        'en' => 'Your inbound order :order_no corresponds to box :box (:tracking_no) has been received and we are currently processing it.',
+        'params' => [
+            'order_no' => 'order_no',
+            'SKU' => null,
+            'barcode' => null,
+            'original_barcode' => null,
+            'tracking_no' => 'tracking_no',
+        ],
+        'group' => 'inbound',
+    ],
     'insufficient_balance_delivery' => [
         'zh_CN' => '您当前账户余额不足（:amount元），:orderId订单无法发货，订单金额:orderamount，请安排充值。',
         'en' => 'Your balance is low, in case our service is holding up, would please charge at your convenience.',

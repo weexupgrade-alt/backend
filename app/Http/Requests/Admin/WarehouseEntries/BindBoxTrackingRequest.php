@@ -11,7 +11,7 @@ class BindBoxTrackingRequest extends FormRequest
 {
     public function rules(): array
     {
-        return [
+        $rules = [
             'boxId' => [
                 'required',
                 'min:1',
@@ -26,20 +26,21 @@ class BindBoxTrackingRequest extends FormRequest
                     if ($box->state != InboundOrderBox::STATE_RECEIVED) {
                         return $fail('箱子还未进行预处理，不能绑定tracking');
                     }
+                    $inbound = $box->entry;
+                    if (!$inbound) {
+                        return $fail('箱子没有查找到对应的入库单');
+                    }
                     $this->offsetSet('box', $box);
+                    $this->offsetSet('inbound', $inbound);
                 },
             ],
-            'tracking_no' => [
-                'required',
-                GeneralParameterValidationParams::$validateTrackingNo['rule']['tracking_no'],
-            ],
         ];
+
+        return array_merge($rules, GeneralParameterValidationParams::$validateTrackingNoRequired['rule']);
     }
 
     public function messages(): array
     {
-        return [
-            GeneralParameterValidationParams::$validateTrackingNo['message']['tracking_no.regex']
-        ];
+        return array_merge([], GeneralParameterValidationParams::$validateTrackingNoRequired['message']);
     }
 }

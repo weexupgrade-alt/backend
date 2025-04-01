@@ -27,6 +27,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string $length 长
  * @property string $width 宽
  * @property string $height 高
+ * @property string $trakcing_no 追踪号
  * @property \Illuminate\Support\Carbon|null $deleted_at
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
  * @property-read int|null $audits_count
