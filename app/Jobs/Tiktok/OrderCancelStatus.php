@@ -58,7 +58,7 @@ class OrderCancelStatus implements ShouldQueue
 
         try {
             DB::transaction(function () {
-                CancelOrdersLogic::cancelOrder($this->tkOrder);
+                CancelOrdersLogic::cancelOrder($this->tkOrder, $this->tag);
             });
             $message = '一件代发' . $reasonType . '取消成功' . '\n';
             $message .= "，tk订单id：" . $this->tkOrder->tk_order_id . '\n';

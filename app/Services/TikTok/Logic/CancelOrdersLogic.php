@@ -118,10 +118,11 @@ class CancelOrdersLogic
      * @desc 删除订单 - TK订单和至美通订单
      *
      * @param  TkOriginalOrder  $tkOrder
+     * @param  string           $tag
      *
      * @throws LogicException
      */
-    public static function bulkCancelOrder(TkOriginalOrder $tkOrder): void
+    public static function bulkCancelOrder(TkOriginalOrder $tkOrder, string $tag): void
     {
         // 更新订单状态
         $res = PullOrdersLogic::getOrderDetail(collect([$tkOrder]));
@@ -135,12 +136,12 @@ class CancelOrdersLogic
             throw new LogicException("Tk订单更新有误,原始订单ID:" . join(',', $orderIds) . ",更新订单ID:" . join(',', $updatedIds));
         }
 
-        $tkOrder->refresh();
+        $tkOrder->refresh();                    # 取消刷新订单以后tag会被覆盖为none
         if ($tkOrder->status !== 'CANCELLED') {
             throw new LogicException("尝试删除未取消的订单：" . $tkOrder->id);
         }
 
-        if (strtolower($tkOrder->split_or_combine_tag) == strtolower(TkOriginalOrder::COMBINE_TAG)) {
+        if (strtolower($tag) == strtolower(TkOriginalOrder::COMBINE_TAG)) {
             $bulkOutboundOrder = $tkOrder->bulkOutboundOrders()->first();
             // 解除订单关联
             $tkOrder->bulkOutboundOrders()->detach($bulkOutboundOrder->id);
@@ -169,10 +170,11 @@ class CancelOrdersLogic
      * @desc 删除订单 - TK订单和至美通订单
      *
      * @param  TkOriginalOrder  $tkOrder
+     * @param  string           $tag
      *
      * @throws LogicException
      */
-    public static function cancelOrder(TkOriginalOrder $tkOrder): void
+    public static function cancelOrder(TkOriginalOrder $tkOrder, string $tag): void
     {
         // 更新订单状态
         $res = PullOrdersLogic::getOrderDetail(collect([$tkOrder]));
@@ -191,7 +193,7 @@ class CancelOrdersLogic
             throw new LogicException("尝试删除未取消的订单：" . $tkOrder->id);
         }
 
-        if (strtolower($tkOrder->split_or_combine_tag) == strtolower(TkOriginalOrder::COMBINE_TAG)) {
+        if (strtolower($tag) == strtolower(TkOriginalOrder::COMBINE_TAG)) {
             $outboundOrder = $tkOrder->outboundOrders()->first();
             // 解除订单关联
             $tkOrder->outboundOrders()->detach($outboundOrder->id);

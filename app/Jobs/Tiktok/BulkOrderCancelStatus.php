@@ -56,7 +56,7 @@ class BulkOrderCancelStatus implements ShouldQueue
 
         try {
             DB::transaction(function () {
-                CancelOrdersLogic::bulkCancelOrder($this->tkOrder);
+                CancelOrdersLogic::bulkCancelOrder($this->tkOrder, $this->tag);
             });
             $message = '三方上传' . $reasonType . '取消成功' . '\n';
             $message .= "，tk订单id：" . $this->tkOrder->tk_order_id . '\n';
