@@ -55,7 +55,7 @@ class BulkOrderConfirmStatus implements ShouldQueue
 
         // 特殊情况处理 特殊情况处理 拆单外部是循环处理 如果某个失败了 后续的都不处理
         if ($tag === strtolower(TkOriginalOrder::SPLIT_TAG) && $firstTkOriginalOrder->state === TkOriginalOrder::STATE_BULK_ORDER_CONFIRM_FAIL) {
-            $firstTkOriginalOrder->BulkOutboundOrders()->detach($bulkOutboundOrder->id);
+            $firstTkOriginalOrder->bulkOutboundOrders()->detach($bulkOutboundOrder->id);
             $bulkOutboundOrder->delete();
             return;
         }
@@ -82,7 +82,7 @@ class BulkOrderConfirmStatus implements ShouldQueue
             // tk三方单确认失败
             $errorMessage = $th->getMessage();
             $tkOrderIdsStr = $bulkOutboundOrder->id . '，tk订单id：' . $this->orders->pluck('tk_order_id')->implode(',');
-            $reasonSuffix = '-bulk_outbound_order_id：' . $tkOrderIdsStr;
+            $reasonSuffix = 'bulk_outbound_order_id：' . $tkOrderIdsStr;
             $reasonPrefix = 'tk三方单确认失败：';
 
             $reasonType = match ($tag) {
@@ -120,9 +120,9 @@ class BulkOrderConfirmStatus implements ShouldQueue
 
             if ($tag === strtolower(TkOriginalOrder::SPLIT_TAG)) {
                 // 拆单 一个tk单对应多个大宗出库单
-                $firstTkOriginalOrder->BulkOutboundOrders->each(function (BulkOutboundOrder $bulkOutboundOrder) use ($firstTkOriginalOrder) {
+                $firstTkOriginalOrder->bulkOutboundOrders->each(function (BulkOutboundOrder $bulkOutboundOrder) use ($firstTkOriginalOrder) {
                     // 解除这个单下关联的N个大宗出库单
-                    $firstTkOriginalOrder->BulkOutboundOrders()->detach($bulkOutboundOrder->id);
+                    $firstTkOriginalOrder->bulkOutboundOrders()->detach($bulkOutboundOrder->id);
                     $bulkOutboundOrder->delete();
                 });
             } else {

@@ -63,12 +63,12 @@ class ApiController extends Controller
 
         // 取消小包单
         if ($tkOrder->shipping_type == TkOriginalOrder::SHIPPING_TYPE_SELLER) {
-            OrderCancelStatus::dispatch($shopInfo, collect([$tkOrder]))->onQueue('tiktok:order-cancel-status');
+            OrderCancelStatus::dispatch($shopInfo, $tkOrder)->onQueue('tiktok:order-cancel-status');
         }
 
         // 取消三方上传订单
         if ($tkOrder->shipping_type == TkOriginalOrder::SHIPPING_TYPE_TIKTOK) {
-            BulkOrderCancelStatus::dispatch($shopInfo, collect([$tkOrder]))->onQueue('tiktok:bulk-order-cancel-status');
+            BulkOrderCancelStatus::dispatch($shopInfo, $tkOrder)->onQueue('tiktok:bulk-order-cancel-status');
         }
     }
 }

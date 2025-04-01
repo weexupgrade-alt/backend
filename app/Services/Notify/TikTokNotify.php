@@ -196,7 +196,6 @@ class TikTokNotify extends NotifyServer
     /**
      * @desc tk取消订单通知
      *
-     * @param  string  $requestType
      * @param  string  $message
      * @param  string  $level
      *
@@ -204,7 +203,7 @@ class TikTokNotify extends NotifyServer
      */
     public static function tkOrderCancellationNotify(string $message, string $level): void
     {
-        $content = '错误信息：' . $message . "\n";
+        $content = '通知信息：' . $message . "\n";
         $msg = self::$cancellationNotify . "\n" .
             '日志id：' . TikTokTools::makeUniqueRequestId() . "\n" .
             '通知内容：' . "\n" .

@@ -196,7 +196,7 @@ class TkOriginalOrder extends Model implements Auditable
             ->withPivot(TkOrderOutboundOrderMap::$withPivot);
     }
 
-    public function BulkOutboundOrders(): BelongsToMany
+    public function bulkOutboundOrders(): BelongsToMany
     {
         return $this
             ->belongsToMany(BulkOutboundOrder::class, 'tk_order_outbound_order_maps', 'tk_original_order_id', 'outbound_order_id')

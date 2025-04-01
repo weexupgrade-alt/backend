@@ -91,7 +91,7 @@ class BulkOrderExceptionStatus implements ShouldQueue
                 // 合单 一个出库单对应多个tk订单
                 $this->bulkOutboundOrder->tkOriginalOrder->each(function ($tkOriginalOrder) {
                     // 解除订单关联
-                    $tkOriginalOrder->BulkOutboundOrders()->detach($this->bulkOutboundOrder->id);
+                    $tkOriginalOrder->bulkOutboundOrders()->detach($this->bulkOutboundOrder->id);
                     // 标记订单为异常
                     $tkOriginalOrder->state = TkOriginalOrder::STATE_EXCEPTION;
                     $tkOriginalOrder->abnormal_reason = '三方带面单-system_rollback:label错误or追踪号错误';
@@ -102,11 +102,11 @@ class BulkOrderExceptionStatus implements ShouldQueue
             } else {
                 $tkOriginalOrder = $this->bulkOutboundOrder->tkOriginalOrder->first();
                 // 拆单 一个tk订单对应多个出库单 删除被拆到的出库单
-                $tkOriginalOrder->BulkOutboundOrders->each(function ($outboundOrder) use ($tkOriginalOrder) {
+                $tkOriginalOrder->bulkOutboundOrders->each(function ($bulkOutboundOrder) use ($tkOriginalOrder) {
                     // 解除关联
-                    $tkOriginalOrder->BulkOutboundOrders()->detach($outboundOrder->id);
+                    $tkOriginalOrder->bulkOutboundOrders()->detach($bulkOutboundOrder->id);
                     // 删除出库单
-                    $outboundOrder->delete();
+                    $bulkOutboundOrder->delete();
                     // TODO 是不是可能有的出库单无法被删除的情况？
                 });
                 // 标记被拆的单为异常

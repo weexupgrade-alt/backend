@@ -2,6 +2,7 @@
 
 namespace App\Jobs\Tiktok;
 
+use App\Models\Tiktok\ThirdPartyShopInfo;
 use App\Models\Tiktok\TkOriginalOrder;
 use App\OutboundOrder;
 use App\Services\Notify\Feishu;
@@ -14,6 +15,7 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 class OrderRequestCancel implements ShouldQueue
 {
@@ -24,6 +26,8 @@ class OrderRequestCancel implements ShouldQueue
 
     private OutboundOrder $outboundOrder;
     private Collection $tkOrders;
+    private string $tag;
+    private ThirdPartyShopInfo $shopInfo;
 
 
     /**
@@ -34,6 +38,30 @@ class OrderRequestCancel implements ShouldQueue
     public function __construct(OutboundOrder $outboundOrder)
     {
         $this->outboundOrder = $outboundOrder;
+        // 合并单找到多个tk订单 拆分单找到一个tk订单
+        $this->tkOrders = $outboundOrder->tkOriginalOrder()->get();
+        $this->tag = $this->getTag($outboundOrder);
+        $this->shopInfo = $this->tkOrders->first()->thirdPartyShopInfo;
+    }
+
+
+    /**
+     * 获取订单标签
+     *
+     * @param  OutboundOrder  $outboundOrder
+     *
+     * @return string
+     */
+    private function getTag(OutboundOrder $outboundOrder): string
+    {
+        $tag = strtolower($outboundOrder->tkOriginalOrder()->first()->split_or_combine_tag);
+        if ($tag == strtolower(TkOriginalOrder::SPLIT_TAG)) {
+            return TkOriginalOrder::SPLIT_TAG;
+        } elseif ($tag == strtolower(TkOriginalOrder::COMBINE_TAG)) {
+            return TkOriginalOrder::COMBINE_TAG;
+        } else {
+            return TkOriginalOrder::NORMAL_TAG;
+        }
     }
 
 
@@ -44,28 +72,20 @@ class OrderRequestCancel implements ShouldQueue
      */
     public function handle(): void
     {
-        $outboundOrder = $this->outboundOrder;
-        $this->tkOrders = $outboundOrder->tkOriginalOrder()->get();
-
-        /** @var TkOriginalOrder $firstTkOriginalOrder */
-        $firstTkOriginalOrder = $this->tkOrders->first();                                      # tk订单
-        $splitOrCombineTag = strtolower($firstTkOriginalOrder->split_or_combine_tag);        # 拆单或合单标记
-        $shopInfo = $firstTkOriginalOrder->thirdPartyShopInfo;
-
         try {
-            DB::transaction(function () use ($outboundOrder) {
+            DB::transaction(function () {
                 foreach ($this->tkOrders as $tkOrder) {
-                    CancelOrdersLogic::requestCancelOrder($tkOrder, $outboundOrder, CancelOrdersLogic::TYPE_ADMIN_DELETE);
+                    CancelOrdersLogic::requestCancelOrder($this->shopInfo, $tkOrder, $this->outboundOrder, CancelOrdersLogic::TYPE_ADMIN_DELETE);
                 }
             });
-        } catch (\Throwable $th) {
+        } catch (Throwable $th) {
             // tk一件代发取消失败
             $errorMessage = $th->getMessage();
-            $tkOrderIdsStr = $outboundOrder->id . '，tk订单id：' . $this->tkOrders->pluck('tk_order_id')->implode(',');
-            $reasonSuffix = '-outbound_order_id：' . $tkOrderIdsStr;
+            $tkOrderIdsStr = $this->outboundOrder->id . '，tk订单id：' . $this->tkOrders->pluck('tk_order_id')->implode(',');
+            $reasonSuffix = 'outbound_order_id：' . $tkOrderIdsStr;
             $reasonPrefix = 'tk请求一件代发取消失败：';
 
-            $reasonType = match ($splitOrCombineTag) {
+            $reasonType = match ($this->tag) {
                 strtolower(TkOriginalOrder::SPLIT_TAG) => '拆单',
                 strtolower(TkOriginalOrder::COMBINE_TAG) => '合单',
                 default => '普通单',
@@ -74,22 +94,22 @@ class OrderRequestCancel implements ShouldQueue
             $reason = $reasonPrefix . $reasonType . $reasonSuffix;
 
             $appendData = [
-                'shop_id'              => $shopInfo->id,
-                'shop_name'            => $shopInfo->shop_name,
-                'user_id'              => $shopInfo->user_id,
+                'shop_id'              => $this->shopInfo->id,
+                'shop_name'            => $this->shopInfo->shop_name,
+                'user_id'              => $this->shopInfo->user_id,
                 'tk_order_id'          => $this->tkOrders->pluck('tk_order_id')->toArray(),
                 'status'               => $this->tkOrders->pluck('status')->toArray(),
                 'state'                => $this->tkOrders->pluck('state')->toArray(),
                 'split_or_combine_tag' => $this->tkOrders->pluck('split_or_combine_tag')->toArray(),
                 'shipping_type'        => $this->tkOrders->pluck('shipping_type')->toArray(),
                 'fulfillment_type'     => $this->tkOrders->pluck('fulfillment_type')->toArray(),
-                'outbound_order_id'    => $outboundOrder->id,
+                'outbound_order_id'    => $this->outboundOrder->id,
                 'reason'               => $reason,
                 'error_message'        => $errorMessage,
                 'trace'                => $th->getTraceAsString(),
             ];
             // 飞书通知
-            TikTokNotify::tkOrderJobFail($shopInfo, 'requestCancelOrderFail', $appendData, Feishu::LEVEL_WARN);
+            TikTokNotify::tkOrderJobFail($this->shopInfo, 'requestCancelOrderFail', $appendData, Feishu::LEVEL_WARN);
         }
     }
 }

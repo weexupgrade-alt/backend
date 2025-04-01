@@ -4,11 +4,11 @@ namespace App\Services\TikTok\Logic;
 
 use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
+use App\Models\Tiktok\ThirdPartyShopInfo;
 use App\Models\Tiktok\TkOriginalOrder;
 use App\OutboundOrder;
 use App\Services\Notify\Feishu;
 use App\Services\TikTok\Http\TikTokHttp;
-use Illuminate\Support\Collection;
 
 class CancelOrdersLogic
 {
@@ -28,22 +28,26 @@ class CancelOrdersLogic
     /**
      * @desc 请求取消一件代发订单
      *
-     * @param  TkOriginalOrder  $tkOriginalOrder
-     * @param  OutboundOrder    $outboundOrder
-     * @param  string           $cancelType
+     * @param  ThirdPartyShopInfo  $shopInfo
+     * @param  TkOriginalOrder     $tkOriginalOrder
+     * @param  OutboundOrder       $outboundOrder
+     * @param  string              $cancelType
      *
      * @throws LogicException
      */
-    public static function requestCancelOrder(TkOriginalOrder $tkOriginalOrder, OutboundOrder $outboundOrder, string $cancelType): void
+    public static function requestCancelOrder(ThirdPartyShopInfo $shopInfo, TkOriginalOrder $tkOriginalOrder, OutboundOrder $outboundOrder, string $cancelType): void
     {
-        $shopInfo = $tkOriginalOrder->thirdPartyShopInfo;
-        $skuInfo = collect($tkOriginalOrder->line_items)->groupBy('sku_id')->map(fn($item, $key) => ['sku_id' => (string)$key,'quantity' => $item->count()])->toArray();
+        $skuInfo = collect($tkOriginalOrder->line_items)
+            ->groupBy('sku_id')
+            ->map(fn($item, $key) => ['sku_id' => (string)$key, 'quantity' => $item->count()])
+            ->values()
+            ->toArray();
 
         $postData = [
-            'order_id' => $tkOriginalOrder->tk_order_id,
-            'skus' => array_values($skuInfo),
-            'order_line_item_ids' => collect($tkOriginalOrder->line_items)->pluck('id')->toArray(),
-            'cancel_reason' => self::getCancelReason($cancelType),
+            'order_id'            => $tkOriginalOrder->tk_order_id,
+            'skus'                => $skuInfo,
+            'order_line_item_ids' => collect($tkOriginalOrder->line_items)->pluck('id')->values()->toArray(),
+            'cancel_reason'       => self::getCancelReason($cancelType),
         ];
         $append = [
             'original_order' => $tkOriginalOrder,
@@ -53,7 +57,7 @@ class CancelOrdersLogic
         $res = TikTokHttp::sendRequest('request-cancel-order', $shopInfo, [], $postData, $append, Feishu::LEVEL_ERROR);
 
         if ($res['success'] !== true) {
-            throw new LogicException("取消订单失败：" . $res['msg']);
+            throw new LogicException("取消一件代发订单失败：" . $res['msg']);
         }
 
         if ($cancelType == self::TYPE_ADMIN_DELETE) {
@@ -61,7 +65,6 @@ class CancelOrdersLogic
             $tkOriginalOrder->state = TkOriginalOrder::STATE_ADMIN_DELETE;
             $tkOriginalOrder->save();
         }
-
         // 后续订单删除逻辑在订单取消的 Webhook 中执行
     }
 
@@ -69,23 +72,28 @@ class CancelOrdersLogic
     /**
      * @desc 请求取消三方上传单订单
      *
-     * @param  TkOriginalOrder    $tkOriginalOrder
-     * @param  BulkOutboundOrder  $outboundOrder
-     * @param  string             $cancelType
+     * @param  ThirdPartyShopInfo  $shopInfo
+     * @param  TkOriginalOrder     $tkOriginalOrder
+     * @param  BulkOutboundOrder   $outboundOrder
+     * @param  string              $cancelType
      *
      * @throws LogicException
      */
-    public static function requestCancelBulkOrder(TkOriginalOrder $tkOriginalOrder, BulkOutboundOrder $outboundOrder, string $cancelType): void
+    public static function requestCancelBulkOrder(ThirdPartyShopInfo $shopInfo, TkOriginalOrder $tkOriginalOrder, BulkOutboundOrder $outboundOrder, string $cancelType): void
     {
-        $shopInfo = $tkOriginalOrder->thirdPartyShopInfo;
-        $skuInfo = collect($tkOriginalOrder->line_items)->groupBy('sku_id')->map(fn($item, $key) => ['sku_id' => (string)$key,'quantity' => $item->count()])->toArray();
+        $skuInfo = collect($tkOriginalOrder->line_items)
+            ->groupBy('sku_id')
+            ->map(fn($item, $key) => ['sku_id' => (string)$key, 'quantity' => $item->count()])
+            ->values()
+            ->toArray();
 
         $postData = [
-            'order_id' => $tkOriginalOrder->tk_order_id,
-            'skus' => array_values($skuInfo),
-            'order_line_item_ids' => collect($tkOriginalOrder->line_items)->pluck('id')->toArray(),
-            'cancel_reason' => self::getCancelReason($cancelType),
+            'order_id'            => $tkOriginalOrder->tk_order_id,
+            'skus'                => $skuInfo,
+            'order_line_item_ids' => collect($tkOriginalOrder->line_items)->pluck('id')->values()->toArray(),
+            'cancel_reason'       => self::getCancelReason($cancelType),
         ];
+
         $append = [
             'original_order' => $tkOriginalOrder,
             'outbound_order' => $outboundOrder
@@ -93,8 +101,8 @@ class CancelOrdersLogic
 
         $res = TikTokHttp::sendRequest('request-cancel-bulk-order', $shopInfo, [], $postData, $append, Feishu::LEVEL_ERROR);
 
-        if ($res['success'] !== true) {
-            throw new LogicException("取消订单失败：" . $res['msg']);
+        if (!$res['success']) {
+            throw new LogicException("取消三方上传订单失败：" . $res['msg']);
         }
 
         if ($cancelType == self::TYPE_ADMIN_DELETE) {
@@ -102,7 +110,6 @@ class CancelOrdersLogic
             $tkOriginalOrder->state = TkOriginalOrder::STATE_ADMIN_DELETE;
             $tkOriginalOrder->save();
         }
-
         // 后续订单删除逻辑在订单取消的 Webhook 中执行
     }
 
@@ -110,57 +117,97 @@ class CancelOrdersLogic
     /**
      * @desc 删除订单 - TK订单和至美通订单
      *
-     * @param  Collection $tkOrders
+     * @param  TkOriginalOrder  $tkOrder
      *
      * @throws LogicException
      */
-    public static function cancelOrder(Collection $tkOrders): void
+    public static function bulkCancelOrder(TkOriginalOrder $tkOrder): void
     {
         // 更新订单状态
-        $res = PullOrdersLogic::getOrderDetail($tkOrders);
-        if ($res['success'] !== true) {
+        $res = PullOrdersLogic::getOrderDetail(collect([$tkOrder]));
+        if (!$res['success']) {
             throw new LogicException("更新订单详情失败：" . $res['msg']);
         }
+
         $updatedIds = collect($res['orders'])->pluck('id')->toArray();
-        $orderIds = $tkOrders->pluck('tk_order_id')->toArray();
-        $diff = array_diff($updatedIds, $orderIds);
-        if (count($diff) > 0) {
-            throw new LogicException("Tk订单更新有误，原始订单ID:" . join(',', $orderIds) . ",更新订单ID:" . join(',', $updatedIds));
+        $orderIds = [$tkOrder->tk_order_id];
+        if (array_diff($updatedIds, $orderIds)) {
+            throw new LogicException("Tk订单更新有误,原始订单ID:" . join(',', $orderIds) . ",更新订单ID:" . join(',', $updatedIds));
         }
 
-        // 至美通订单通过TK订单关联关系查询
-        $outboundOrders = collect();
-        $tkOrders->map(function ($tkOrder) use (&$outboundOrders) {
-            /** @var TkOriginalOrder $tkOrder */
-            $tkOrder->refresh();
-            if ($tkOrder->status !== 'CANCELLED') {
-                throw new LogicException("尝试删除未取消的订单：" . $tkOrder->id);
-            }
-            if ($tkOrder->shipping_type == TkOriginalOrder::SHIPPING_TYPE_SELLER) {
-                // 解除关联
-                $tkOrder->outboundOrders()->detach($tkOrder->outboundOrders->pluck('id')->toArray());
-                // 将关联的至美通订单加入待删除列表, 并确保唯一性
-                $outboundOrders = $outboundOrders->union($tkOrder->outboundOrders()->get());
-            }
-            if ($tkOrder->shipping_type == TkOriginalOrder::SHIPPING_TYPE_TIKTOK) {
-                $tkOrder->BulkOutboundOrders()->detach($tkOrder->BulkOutboundOrders->pluck('id')->toArray());
-                $outboundOrders = $outboundOrders->union($tkOrder->BulkOutboundOrders()->get());
-            }
-            $tkOrder->delete();
-        });
+        $tkOrder->refresh();
+        if ($tkOrder->status !== 'CANCELLED') {
+            throw new LogicException("尝试删除未取消的订单：" . $tkOrder->id);
+        }
 
-        // 批量删除至美通订单
-        $outboundOrders->map(function ($outboundOrder) {
-            // TODO: ZIPTO 订单出库后无法删除，但TK单仍可取消
+        if (strtolower($tkOrder->split_or_combine_tag) == strtolower(TkOriginalOrder::COMBINE_TAG)) {
+            $bulkOutboundOrder = $tkOrder->bulkOutboundOrders()->first();
+            // 解除订单关联
+            $tkOrder->bulkOutboundOrders()->detach($bulkOutboundOrder->id);
+            // 删除出库单
+            $bulkOutboundOrder->delete();
+        } else {
+            // 拆单 一个tk订单对应多个出库单 删除被拆到的出库单
+            $tkOrder->bulkOutboundOrders->each(function ($bulkOutboundOrder) use ($tkOrder) {
+                // 解除关联
+                $tkOrder->bulkOutboundOrders()->detach($bulkOutboundOrder->id);
+                // 删除出库单
+                $bulkOutboundOrder->delete();
+                // TODO 是不是可能有的出库单无法被删除的情况？
+            });
+        }
+    }
+
+
+    /**
+     * @desc 删除订单 - TK订单和至美通订单
+     *
+     * @param  TkOriginalOrder  $tkOrder
+     *
+     * @throws LogicException
+     */
+    public static function cancelOrder(TkOriginalOrder $tkOrder): void
+    {
+        // 更新订单状态
+        $res = PullOrdersLogic::getOrderDetail(collect([$tkOrder]));
+        if (!$res['success']) {
+            throw new LogicException("更新订单详情失败：" . $res['msg']);
+        }
+
+        $updatedIds = collect($res['orders'])->pluck('id')->toArray();
+        $orderIds = [$tkOrder->tk_order_id];
+        if (array_diff($updatedIds, $orderIds)) {
+            throw new LogicException("Tk订单更新有误,原始订单ID:" . join(',', $orderIds) . ",更新订单ID:" . join(',', $updatedIds));
+        }
+
+        $tkOrder->refresh();
+        if ($tkOrder->status !== 'CANCELLED') {
+            throw new LogicException("尝试删除未取消的订单：" . $tkOrder->id);
+        }
+
+        if (strtolower($tkOrder->split_or_combine_tag) == strtolower(TkOriginalOrder::COMBINE_TAG)) {
+            $outboundOrder = $tkOrder->outboundOrders()->first();
+            // 解除订单关联
+            $tkOrder->outboundOrders()->detach($outboundOrder->id);
+            // 删除出库单
             $outboundOrder->delete();
-        });
+        } else {
+            // 拆单 一个tk订单对应多个出库单 删除被拆到的出库单
+            $tkOrder->outboundOrders->each(function ($outboundOrder) use ($tkOrder) {
+                // 解除关联
+                $tkOrder->outboundOrders()->detach($outboundOrder->id);
+                // 删除出库单
+                $outboundOrder->delete();
+                // TODO 是不是可能有的出库单无法被删除的情况？
+            });
+        }
     }
 
 
     /**
      * @desc 获取取消原因
      *
-     * @param  string           $cancelType
+     * @param  string  $cancelType
      *
      * @return string
      */
@@ -173,7 +220,7 @@ class CancelOrdersLogic
     /**
      * @desc 获取取消原因
      *
-     * @param  string           $cancelType
+     * @param  string  $cancelType
      *
      * @return string
      */
