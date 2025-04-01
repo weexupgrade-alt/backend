@@ -124,7 +124,12 @@ class BulkScanOrderControllerTest extends FeatureTestCase
         $this->withoutExceptionHandling();
         $bodyList = array(
             0 =>
-                array(),
+                array(
+                    'actual_weight' => 100,
+                    'actual_length' => 100,
+                    'actual_width' => 100,
+                    'actual_height' => 100,
+                ),
         );
         $this->mockUserPanel([
             'id' => 80000,
@@ -140,11 +145,6 @@ class BulkScanOrderControllerTest extends FeatureTestCase
         $order->state = BulkOutboundOrder::STATE_WAITING_FOR_SHIP;
         $order->save();
         foreach ($bodyList as $body) {
-            /**
-             * url = /admin/bulk-scan-order/482355997709570048
-             * method = PATCH
-             * body = [[]]
-             */
             $response = $this->adminSignIn()->json('PATCH', 'admin/scan-order/' . $order->id, $body);
             $response->assertStatus(200);
         }
@@ -205,6 +205,10 @@ class BulkScanOrderControllerTest extends FeatureTestCase
         $material = factory(PackingMaterial::class)->create(['barcode' => 'PAK_PAD_ABC']);
         $response = $this->adminSignIn()->json('PATCH', 'admin/scan-order/' . $order->id, [
             'material_id' => $material->id,
+            'actual_weight' => 100,
+            'actual_length' => 100,
+            'actual_width' => 100,
+            'actual_height' => 100,
         ]);
         $response->assertStatus(200);
         // 断言包材写入了 订单

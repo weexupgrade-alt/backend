@@ -132,18 +132,13 @@ class ScanOrderControllerTest extends FeatureTestCase
             0 =>
                 array(
                     'actual_weight' => 1,
-                    'actual_height' => null,
-                    'actual_length' => null,
-                    'actual_width' => null,
+                    'actual_height' => 1,
+                    'actual_length' => 1,
+                    'actual_width' => 1,
                     'material_id' => null,
                 ),
         );
         foreach ($bodyList as $body) {
-            /**
-             * url = /admin/scan-order/482381770629713920
-             * method = PATCH
-             * body = [{"actual_weight":null,"actual_height":null,"actual_length":null,"actual_width":null,"material_id":null}]
-             */
             $response = $this->adminSignIn()->json('PATCH', 'admin/scan-order/' . $order->id, $body);
             $response->assertStatus(200);
         }

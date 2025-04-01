@@ -105,7 +105,6 @@ class ScanOrdersControllerTest extends FeatureTestCase
     }
 
 
-
     /**
      * @return void
      * 测试几何扫描出库 -成功
@@ -153,7 +152,10 @@ class ScanOrdersControllerTest extends FeatureTestCase
         ]);
         $order->changeState(OutboundOrder::STATE_SORTED);
         $response = $this->adminSignIn()->patchJson(
-            route('admin.scan-order.update', ['id' => $order->id]),
+            route('admin.scan-order.update', [
+                'id' => $order->id,
+                'actual_weight' => 100,
+            ]),
         );
         $response->assertStatus(422);
         $response->assertJson([
@@ -468,7 +470,7 @@ class ScanOrdersControllerTest extends FeatureTestCase
             'PATCH',
             route('admin.scan-order.apply-packing-material', ['id' => $order->id]),
             [
-            'material_id' => $material->id,
+                'material_id' => $material->id,
             ]
         );
         $response->assertStatus(200);
