@@ -48,19 +48,20 @@ class BulkOrderCancelStatus implements ShouldQueue
         /** @var TkOriginalOrder $firstTkOriginalOrder */
         $firstTkOriginalOrder = $this->tkOrders->first();                                      # tk订单
         $splitOrCombineTag = strtolower($firstTkOriginalOrder->split_or_combine_tag);          # 拆单或合单标记
-        $bulkOutboundOrder = $firstTkOriginalOrder->BulkOutboundOrders()->first();
+        $bulkOutboundOrders = $firstTkOriginalOrder->BulkOutboundOrders;
 
+        // 合单时会有多个TK订单，拆单、普通单情况下只有一个TK单
         if ($splitOrCombineTag === strtolower(TkOriginalOrder::COMBINE_TAG)) {
-            $this->tkOrders = $bulkOutboundOrder->tkOriginalOrder()->get();
+            $this->tkOrders = $bulkOutboundOrders->first()->tkOriginalOrder()->get();
         }
 
         try {
             DB::transaction(function () {
                 CancelOrdersLogic::cancelOrder($this->tkOrders);
             });
-            $message = 'outbound_order_id：' . $bulkOutboundOrder->id;
+            $message = 'outbound_order_id：' . $bulkOutboundOrders->pluck('id')->implode(',');
             $message .= "，tk订单id：" . $this->tkOrders->pluck('tk_order_id')->implode(',') . PHP_EOL;
-            $message .= '取消原因：' . $firstTkOriginalOrder->cancel_reason;
+            $message .= '取消原因：' . $this->tkOrders->pluck('cancel_reason')->unique()->implode(',');
             if ($firstTkOriginalOrder->state == TkOriginalOrder::STATE_ADMIN_DELETE) {
                 $message .= '(管理员删单)';
             }
@@ -68,7 +69,7 @@ class BulkOrderCancelStatus implements ShouldQueue
         } catch (\Throwable $th) {
             // tk一件代发取消失败
             $errorMessage = $th->getMessage();
-            $tkOrderIdsStr = $bulkOutboundOrder->id . '，tk订单id：' . $this->tkOrders->pluck('tk_order_id')->implode(',');
+            $tkOrderIdsStr = $bulkOutboundOrders->pluck('id')->implode(',') . '，tk订单id：' . $this->tkOrders->pluck('tk_order_id')->implode(',');
             $reasonSuffix = '-outbound_order_id：' . $tkOrderIdsStr;
             $reasonPrefix = 'tk一件代发取消失败：';
 
@@ -90,7 +91,7 @@ class BulkOrderCancelStatus implements ShouldQueue
                 'split_or_combine_tag' => $this->tkOrders->pluck('split_or_combine_tag')->toArray(),
                 'shipping_type'        => $this->tkOrders->pluck('shipping_type')->toArray(),
                 'fulfillment_type'     => $this->tkOrders->pluck('fulfillment_type')->toArray(),
-                'outbound_order_id'    => $bulkOutboundOrder->id,
+                'outbound_order_id'    => $bulkOutboundOrders->pluck('id')->toArray(),
                 'reason'               => $reason,
                 'error_message'        => $errorMessage,
                 'trace'                => $th->getTraceAsString(),

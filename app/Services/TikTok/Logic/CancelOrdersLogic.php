@@ -13,12 +13,15 @@ use Illuminate\Support\Collection;
 class CancelOrdersLogic
 {
     public const TYPE_ADMIN_DELETE = 'admin-delete';
+    public const TYPE_OUT_OF_STOCK = 'out-of-stock';
+    public const TYPE_SHIPPING_CHANNEL_ERROR = 'shipping-channel-error';
+    public const TYPE_ADDRESS_NOT_DELIVER = 'address-not-deliver';
 
     public const CANCEL_REASON_LIST = [
-        'seller_cancel_reason_out_of_stock'                      => 'Out of stock',
-        'seller_cancel_reason_wrong_price'                       => 'Pricing error',
-        'seller_cancel_paid_reason_address_not_deliver'          => 'Unable to deliver to buyer address',
-        'seller_cancel_paid_reason_buyer_requested_cancellation' => 'Buyer requested cancellation',
+        self::TYPE_OUT_OF_STOCK           => 'seller_cancel_reason_out_of_stock',
+        self::TYPE_SHIPPING_CHANNEL_ERROR => 'seller_cancel_reason_wrong_price',
+        self::TYPE_ADDRESS_NOT_DELIVER    => 'seller_cancel_paid_reason_address_not_deliver',
+        self::TYPE_ADMIN_DELETE           => 'seller_cancel_paid_reason_buyer_requested_cancellation',
     ];
 
 
@@ -105,7 +108,7 @@ class CancelOrdersLogic
 
 
     /**
-     * @desc 删除订单
+     * @desc 删除订单 - TK订单和至美通订单
      *
      * @param  Collection $tkOrders
      *
@@ -124,27 +127,32 @@ class CancelOrdersLogic
         if (count($diff) > 0) {
             throw new LogicException("Tk订单更新有误，原始订单ID:" . join(',', $orderIds) . ",更新订单ID:" . join(',', $updatedIds));
         }
-        /** @var TkOriginalOrder $tkOriginalOrder */
-        $tkOriginalOrder = $tkOrders->first();
-        $tkOriginalOrder->refresh();
-        if ($tkOriginalOrder->status !== 'CANCELLED') {
-            throw new LogicException("尝试删除未取消的订单：" . $tkOriginalOrder->id);
-        }
-        $outboundOrders = [];
-        if ($tkOriginalOrder->shipping_type == TkOriginalOrder::SHIPPING_TYPE_SELLER) {
-            $outboundOrders = $tkOriginalOrder->outboundOrders;
-        }
-        if ($tkOriginalOrder->shipping_type == TkOriginalOrder::SHIPPING_TYPE_TIKTOK) {
-            $outboundOrders = $tkOriginalOrder->BulkOutboundOrders;
-        }
 
+        // 至美通订单通过TK订单关联关系查询
+        $outboundOrders = collect();
+        $tkOrders->map(function ($tkOrder) use (&$outboundOrders) {
+            /** @var TkOriginalOrder $tkOrder */
+            $tkOrder->refresh();
+            if ($tkOrder->status !== 'CANCELLED') {
+                throw new LogicException("尝试删除未取消的订单：" . $tkOrder->id);
+            }
+            if ($tkOrder->shipping_type == TkOriginalOrder::SHIPPING_TYPE_SELLER) {
+                // 解除关联
+                $tkOrder->outboundOrders()->detach($tkOrder->outboundOrders->pluck('id')->toArray());
+                // 将关联的至美通订单加入待删除列表, 并确保唯一性
+                $outboundOrders = $outboundOrders->union($tkOrder->outboundOrders()->get());
+            }
+            if ($tkOrder->shipping_type == TkOriginalOrder::SHIPPING_TYPE_TIKTOK) {
+                $tkOrder->BulkOutboundOrders()->detach($tkOrder->BulkOutboundOrders->pluck('id')->toArray());
+                $outboundOrders = $outboundOrders->union($tkOrder->BulkOutboundOrders()->get());
+            }
+            $tkOrder->delete();
+        });
+
+        // 批量删除至美通订单
         $outboundOrders->map(function ($outboundOrder) {
             // TODO: ZIPTO 订单出库后无法删除，但TK单仍可取消
             $outboundOrder->delete();
-        });
-        // 若有合单的情况，批量删除
-        $tkOrders->map(function ($tkOrder) {
-            $tkOrder->delete();
         });
     }
 
@@ -158,10 +166,7 @@ class CancelOrdersLogic
      */
     public static function getCancelReason(string $cancelType): string
     {
-        if ($cancelType == self::TYPE_ADMIN_DELETE) {
-            return 'seller_cancel_paid_reason_buyer_requested_cancellation';
-        }
-        return '';
+        return self::CANCEL_REASON_LIST[$cancelType] ?? '';
     }
 
 

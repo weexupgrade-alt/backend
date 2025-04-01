@@ -73,7 +73,7 @@ class OrderCancelStatusTest extends FeatureTestCase
         ]);
         // 关联 TK 单
         $tkOrder = factory(TkOriginalOrder::class)->create(['user_id' => $this->userId, 'split_or_combine_tag' => TkOriginalOrder::NORMAL_TAG]);
-        factory(TkOrderOutboundOrderMap::class)->create([
+        $map = factory(TkOrderOutboundOrderMap::class)->create([
             'user_id'              => $this->userId,
             'tk_original_order_id' => $tkOrder->id,
             'tk_order_id'          => $tkOrder->tk_order_id,
@@ -96,5 +96,42 @@ class OrderCancelStatusTest extends FeatureTestCase
         $job->handle();
         $this->assertTrue($tkOrder->refresh()->trashed());
         $this->assertTrue($order->refresh()->trashed());
+        $this->assertTrue($map->refresh()->trashed());
+    }
+
+    /**
+     * @group Tiktok
+     * 测试推送一件代发请求取消 - 失败
+     */
+    public function testTiktokOrderRequestCancelFail()
+    {
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->userId,
+            'order_type' => OutboundOrder::TYPE_OUTBOUND_ORDER,
+        ]);
+        // 关联 TK 单
+        $tkOrder = factory(TkOriginalOrder::class)->create(['user_id' => $this->userId, 'split_or_combine_tag' => TkOriginalOrder::NORMAL_TAG]);
+        factory(TkOrderOutboundOrderMap::class)->create([
+            'user_id'              => $this->userId,
+            'tk_original_order_id' => $tkOrder->id,
+            'tk_order_id'          => $tkOrder->tk_order_id,
+            'outbound_order_id'    => $order->id,
+        ]);
+        // 获取订单详情时的 Mock 数据
+        Http::fake([
+            '*' => Http::response(json_encode(['code' => 0,'message' => 'Success', 'data' => ['next_page_token' => '','orders' => [
+                $this->generateOrder([
+                    'id' => $tkOrder->tk_order_id,
+                    'warehouse_id' => $this->tkWarehouseId ,
+                    'shipping_type' => TkOriginalOrder::SHIPPING_TYPE_SELLER,
+                    'status' => 'AWAITING_SHIPMENT',
+                    'split_or_combine_tag' => '',
+                ])
+            ]]]), 200)
+        ]) ;
+        $job = new OrderCancelStatus($tkOrder->thirdPartyShopInfo, collect([$tkOrder]));
+        $job->handle();
+        $this->assertFalse($tkOrder->refresh()->trashed());
+        $this->assertFalse($order->refresh()->trashed());
     }
 }

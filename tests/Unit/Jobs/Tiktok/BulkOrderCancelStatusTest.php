@@ -62,7 +62,7 @@ class BulkOrderCancelStatusTest extends FeatureTestCase
 
     /**
      * @group Tiktok
-     * 测试推送一件代发请求取消
+     * 测试推送三方面单请求取消
      */
     public function testTiktokOrderRequestCancelSuccess()
     {
@@ -73,13 +73,13 @@ class BulkOrderCancelStatusTest extends FeatureTestCase
         // 关联 TK 单
         $tkOrder1 = factory(TkOriginalOrder::class)->create(['user_id' => $this->userId, 'split_or_combine_tag' => TkOriginalOrder::COMBINE_TAG]);
         $tkOrder2 = factory(TkOriginalOrder::class)->create(['user_id' => $this->userId, 'split_or_combine_tag' => TkOriginalOrder::COMBINE_TAG , 'packages' => $tkOrder1->packages]);
-        factory(TkOrderOutboundOrderMap::class)->create([
+        $map1 = factory(TkOrderOutboundOrderMap::class)->create([
             'user_id'              => $this->userId,
             'tk_original_order_id' => $tkOrder1->id,
             'tk_order_id'          => $tkOrder1->tk_order_id,
             'outbound_order_id'    => $order->id,
         ]);
-        factory(TkOrderOutboundOrderMap::class)->create([
+        $map2 = factory(TkOrderOutboundOrderMap::class)->create([
             'user_id'              => $this->userId,
             'tk_original_order_id' => $tkOrder2->id,
             'tk_order_id'          => $tkOrder2->tk_order_id,
@@ -111,5 +111,7 @@ class BulkOrderCancelStatusTest extends FeatureTestCase
         $this->assertTrue($tkOrder1->refresh()->trashed());
         $this->assertTrue($tkOrder2->refresh()->trashed());
         $this->assertTrue($order->refresh()->trashed());
+        $this->assertTrue($map1->refresh()->trashed());
+        $this->assertTrue($map2->refresh()->trashed());
     }
 }

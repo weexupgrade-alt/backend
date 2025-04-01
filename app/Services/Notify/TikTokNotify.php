@@ -206,7 +206,7 @@ class TikTokNotify extends NotifyServer
     {
         $content = '错误信息：' . $message . "\n";
         $msg = self::$cancellationNotify . "\n" .
-            '日志id：' . SnowflakeService::getInstance()->getRequestId() . "\n" .
+            '日志id：' . TikTokTools::makeUniqueRequestId() . "\n" .
             '通知内容：' . "\n" .
             $content;
 
