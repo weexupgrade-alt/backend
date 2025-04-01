@@ -64,7 +64,7 @@ class OutboundOrderJobsControllerTest extends FeatureTestCase
             }
 
             $response = $this->adminSignIn()->get(
-                route("admin.outbound-order-jobs.index", $queryData),
+                route("admin.hybrid-picking.outbound-order-jobs.index", $queryData),
             );
 
             $response->assertStatus(200);
@@ -78,7 +78,7 @@ class OutboundOrderJobsControllerTest extends FeatureTestCase
         $dateStart = Carbon::now()->subDays(1)->format('Y-m-d');
         $dateEnd = Carbon::now()->addDays(1)->format('Y-m-d');
         $this->adminSignIn()->get(
-            route("admin.outbound-order-jobs.index", ['job_date' => $dateStart . ' - ' . $dateEnd]),
+            route("admin.hybrid-picking.outbound-order-jobs.index", ['job_date' => $dateStart . ' - ' . $dateEnd]),
         )->assertStatus(200)
         ->assertSee($job->id)
         ->assertSee($task->id);
@@ -109,7 +109,7 @@ class OutboundOrderJobsControllerTest extends FeatureTestCase
                 ];
             }
             $this->adminSignIn()->get(
-                route("admin.outbound-order-jobs.task", $queryData),
+                route("admin.hybrid-picking.outbound-order-jobs.task", $queryData),
             )->assertStatus(200)
             ->assertSee($task->id);
         }
@@ -117,7 +117,7 @@ class OutboundOrderJobsControllerTest extends FeatureTestCase
         $dateStart = Carbon::now()->subDays(1)->format('Y-m-d');
         $dateEnd = Carbon::now()->addDays(1)->format('Y-m-d');
         $this->adminSignIn()->get(
-            route("admin.outbound-order-jobs.task", ['created_at' => $dateStart . ' - ' . $dateEnd]),
+            route("admin.hybrid-picking.outbound-order-jobs.task", ['created_at' => $dateStart . ' - ' . $dateEnd]),
         )->assertStatus(200)
         ->assertSee($task->id);
     }

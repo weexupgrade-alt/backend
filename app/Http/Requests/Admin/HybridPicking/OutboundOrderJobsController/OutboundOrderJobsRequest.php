@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Requests\Admin\OutboundOrderJobsController;
+namespace App\Http\Requests\Admin\HybridPicking\OutboundOrderJobsController;
 
 use App\Models\OutboundOrderJob;
 use Illuminate\Foundation\Http\FormRequest;

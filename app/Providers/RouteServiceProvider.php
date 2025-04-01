@@ -56,6 +56,8 @@ class RouteServiceProvider extends ServiceProvider
         $this->mapTemuRoute();
 
         $this->mapTemuInnerRoute();
+
+        $this->mapHybridPickingRoute();
     }
 
     protected function mapBulkRoute()
@@ -151,5 +153,12 @@ class RouteServiceProvider extends ServiceProvider
         Route::prefix('temu/')
             ->namespace($this->namespace)
             ->group(base_path('routes/temuInner.php'));
+    }
+
+    protected function mapHybridPickingRoute()
+    {
+        Route::middleware('web')
+            ->namespace($this->namespace)
+            ->group(base_path('routes/hybridPicking.php'));
     }
 }

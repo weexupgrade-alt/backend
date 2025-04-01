@@ -1,12 +1,12 @@
 <?php
 
-namespace App\Http\Controllers\Admin;
+namespace App\Http\Controllers\HybridPicking;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Traits\ChainQuerySearch;
 use App\Http\Controllers\Traits\RobotCommonTrait;
-use App\Http\Requests\Admin\OutboundOrderJobsController\OutboundOrderJobsRequest;
-use App\Http\Requests\Admin\OutboundOrderJobsController\OutboundOrderJobTasksRequest;
+use App\Http\Requests\Admin\HybridPicking\OutboundOrderJobsController\OutboundOrderJobsRequest;
+use App\Http\Requests\Admin\HybridPicking\OutboundOrderJobsController\OutboundOrderJobTasksRequest;
 use App\Models\OutboundOrderJob;
 use App\Models\OutboundOrderJobTask;
 use App\Services\DataType\Scopes\OutboundOrderTypeScope;
