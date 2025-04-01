@@ -144,8 +144,10 @@ class CancelOrdersLogic
             $bulkOutboundOrder = $tkOrder->bulkOutboundOrders()->first();
             // 解除订单关联
             $tkOrder->bulkOutboundOrders()->detach($bulkOutboundOrder->id);
-            // 删除出库单
-            $bulkOutboundOrder->delete();
+            if ($bulkOutboundOrder->tkOriginalOrder()->count() == 0) {
+                // 删除出库单
+                $bulkOutboundOrder->delete();
+            }
         } else {
             // 拆单 一个tk订单对应多个出库单 删除被拆到的出库单
             $tkOrder->bulkOutboundOrders->each(function ($bulkOutboundOrder) use ($tkOrder) {
@@ -189,8 +191,10 @@ class CancelOrdersLogic
             $outboundOrder = $tkOrder->outboundOrders()->first();
             // 解除订单关联
             $tkOrder->outboundOrders()->detach($outboundOrder->id);
-            // 删除出库单
-            $outboundOrder->delete();
+            if ($outboundOrder->tkOriginalOrder()->count() == 0) {
+                // 删除出库单
+                $outboundOrder->delete();
+            }
         } else {
             // 拆单 一个tk订单对应多个出库单 删除被拆到的出库单
             $tkOrder->outboundOrders->each(function ($outboundOrder) use ($tkOrder) {
