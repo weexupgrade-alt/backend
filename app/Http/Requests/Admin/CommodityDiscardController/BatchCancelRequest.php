@@ -2,10 +2,7 @@
 
 namespace App\Http\Requests\Admin\CommodityDiscardController;
 
-use App\AdminRole;
-use App\Rules\IntegerArraySnowflakeId;
-use App\Rules\SnowflakeId;
-use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
+use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Foundation\Http\FormRequest;
 
 class BatchCancelRequest extends FormRequest

@@ -69,16 +69,16 @@ class EmptyCommodityStorage extends Command
         try {
             $warehouseIds = $warehouseIds ?: Warehouse::columnList('id');
 
-            // 废弃草稿状态的订单
+            // 废弃非完成的订单
             foreach ($warehouseIds as $warehouseId) {
                 $orders = \App\OutboundOrder::query()
-                    ->whereIn('state', [OutboundOrder::STATE_DRAFT])
+                    ->whereNotIn('state', [OutboundOrder::STATE_FINISHED])
                     ->where('warehouse_id', $warehouseId)
                     ->whereIn('user_id', $userIds)
                     ->get();
                 foreach ($orders as $order) {
                     if ($save !== 0) {
-                        $this->line("Delete draft order: " . json_encode([
+                        $this->line("Delete order: " . json_encode([
                                 "id" => $order->id,
                                 "orderId" => $order->orderId,
                                 "user_id" => $order->user_id,
@@ -87,41 +87,7 @@ class EmptyCommodityStorage extends Command
                             ]));
                         $order->delete();
                     } else {
-                        $this->line("Found draft order: " . json_encode([
-                                "id" => $order->id,
-                                "orderId" => $order->orderId,
-                                "user_id" => $order->user_id,
-                                "state" => $order->state,
-                                "warehouse_id" => $order->warehouse_id,
-                            ]));
-                    }
-                }
-            }
-
-
-            //清空脚本合并时也要记得自动作废有锁库存订单
-            foreach ($warehouseIds as $warehouseId) {
-                $orders = \App\OutboundOrder::query()
-                    ->where('warehouse_id', $warehouseId)
-                    ->where('stock_sufficiency', true)
-                    ->whereIn('user_id', $userIds)
-                    ->get();
-                /**
-                 * @var \App\OutboundOrder $order
-                 */
-                foreach ($orders as $order) {
-                    if ($save !== 0) {
-                        $this->line("Delete stock sufficiency order: " . json_encode([
-                                "id" => $order->id,
-                                "orderId" => $order->orderId,
-                                "user_id" => $order->user_id,
-                                "state" => $order->state,
-                                "warehouse_id" => $order->warehouse_id,
-                            ]));
-                        //删除订单会有事件触发到有释放时锁定的库存
-                        $order->delete();
-                    } else {
-                        $this->line("Found stock sufficiency order: " . json_encode([
+                        $this->line("Found order: " . json_encode([
                                 "id" => $order->id,
                                 "orderId" => $order->orderId,
                                 "user_id" => $order->user_id,

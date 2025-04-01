@@ -462,34 +462,6 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
 
     /**
      * @return void
-     * @deprecated
-     */
-//    public function testPrintLabels()
-//    {
-//        Queue::fake();
-//        putenv("KAFKA_ENABLE=true");
-//        $this->mockUserPanel([]);
-//        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
-//            'order_type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD,
-//            'label_image_url' => 'http://baidu.com/label-of-pdfs',
-//            'meta' => ['ups_label' => true]
-//        ]);
-//
-//        $bodyList = array(
-//            0 =>
-//                array(
-//                    'ids' => $bulkOutboundOrder->id,
-//                    'language' => 'zh_CN',
-//                ),
-//        );
-//        foreach ($bodyList as $body) {
-//            $response = $this->adminSignIn()->json('GET', 'admin/outbound-orders/print-labels', $body);
-//            $response->assertStatus(200);
-//        }
-//    }
-
-    /**
-     * @return void
      */
     public function testGetLastPrintedAt()
     {

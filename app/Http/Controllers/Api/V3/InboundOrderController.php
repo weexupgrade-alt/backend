@@ -10,7 +10,7 @@ use App\Http\Controllers\Api\V3\Services\InboundOrderService;
 use App\Http\Requests\Api\V3\InboundOrderIndexRequest;
 use App\Http\Requests\Api\V3\InboundOrderRequest;
 use App\InboundOrder;
-use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
+use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;

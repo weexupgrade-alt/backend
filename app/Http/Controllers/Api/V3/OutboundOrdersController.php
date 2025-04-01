@@ -10,7 +10,7 @@ use App\Http\Requests\Api\V3\OutboundOrderIndexRequest;
 use App\Http\Requests\Api\V3\OutboundOrderRequest;
 use App\Models\OutboundOrderLogistics;
 use App\OutboundOrder;
-use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
+use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\ShippingOrder;
 use Exception;
 use Illuminate\Http\JsonResponse;
@@ -38,8 +38,14 @@ class OutboundOrdersController extends ApiController
     public function index(OutboundOrderIndexRequest $request): JsonResponse
     {
         $request->validate(
-            GeneralParameterValidationParams::validateErpName(),
-            GeneralParameterValidationParams::$validateErpNameMessage
+            array_merge(
+                GeneralParameterValidationParams::validateErpName(),
+                GeneralParameterValidationParams::validateLimit()
+            ),
+            array_merge(
+                GeneralParameterValidationParams::$validateErpNameMessage,
+                GeneralParameterValidationParams::$validateLimitMessage
+            )
         );
         $data = $this->outboundOrdersService->index($request);
         return $this->response($data);
@@ -215,12 +221,14 @@ class OutboundOrdersController extends ApiController
         \App\Helper::deprecatedLog('v3.updateTracking');
         // 验证下箱子里面的tracking_no参数是否合法
         $request->validate(
-            GeneralParameterValidationParams::$validateTrackingNo['rule'],
-            GeneralParameterValidationParams::$validateTrackingNo['message'],
-        );
-        $request->validate(
-            GeneralParameterValidationParams::validateErpName(),
-            GeneralParameterValidationParams::$validateErpNameMessage
+            array_merge(
+                GeneralParameterValidationParams::validateErpName(),
+                GeneralParameterValidationParams::$validateTrackingNo['rule'],
+            ),
+            array_merge(
+                GeneralParameterValidationParams::$validateErpNameMessage,
+                GeneralParameterValidationParams::$validateTrackingNo['message'],
+            )
         );
         $this->outboundOrdersService->updateTracking($trackingNo, $request->all());
         return $this->response();

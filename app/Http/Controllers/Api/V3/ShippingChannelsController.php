@@ -7,7 +7,7 @@ use App\Exceptions\ApiV3Exception;
 use App\Exceptions\LogicException;
 use App\Http\Controllers\Api\V3\Services\ShippingChannelsService;
 use App\Http\Requests\Api\V3\ShippingChargeCalculateRequest;
-use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
+use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 

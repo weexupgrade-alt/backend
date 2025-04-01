@@ -2,9 +2,7 @@
 
 namespace App\Http\Requests\Home\CommodityDiscardController;
 
-use App\AdminRole;
-use App\Rules\SnowflakeId;
-use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
+use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Foundation\Http\FormRequest;
 
 class IndexRequest extends FormRequest

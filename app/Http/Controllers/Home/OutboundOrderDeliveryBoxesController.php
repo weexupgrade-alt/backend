@@ -8,7 +8,7 @@ use App\Helper;
 use App\Http\Requests\Home\OutboundOrderDeliveryBoxesController\BatchLabelsRequest;
 use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
-use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
+use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Http\Request;
 
 class OutboundOrderDeliveryBoxesController extends BaseController

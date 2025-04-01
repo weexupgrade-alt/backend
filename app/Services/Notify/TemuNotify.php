@@ -3,9 +3,10 @@
 namespace App\Services\Notify;
 
 use App\Helper;
+use App\Services\Global\SnowflakeService;
 use App\Services\Internal\Notify\Feishu;
-use App\Services\SnowflakeService;
 use Exception;
+use Throwable;
 
 class TemuNotify extends NotifyServer
 {
@@ -70,12 +71,14 @@ class TemuNotify extends NotifyServer
 
     /**
      * @desc 发送小包出库单异步确认失败通知
-     * @param $content
-     * @param Exception $e
-     * @param string $pushType
+     *
+     * @param             $content
+     * @param  Throwable  $e
+     * @param  string     $pushType
+     *
      * @return void
      */
-    public static function temuConfirmWarn($content, Exception $e, string $pushType): void
+    public static function temuConfirmWarn($content, Throwable $e, string $pushType): void
     {
         $msg = self::$confirmWarn . "\n" . '推送类型：' . $pushType . "\n" . '请求数据：' . $content . "\n" . '请求id：' . SnowflakeService::getInstance()->getRequestId() . "\n" . '异常信息：' . $e->getMessage() . "\n" . '异常堆栈：' . $e->getTraceAsString();
         self::sendInfo($msg, [Feishu::TAG_TEMU_CONFIRM_WARN], Feishu::LEVEL_WARN);

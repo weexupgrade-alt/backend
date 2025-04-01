@@ -11,7 +11,7 @@ namespace App\Http\Controllers\Home;
 
 use App\Http\Requests\Home\SupportTicketsController\IndexRequest;
 use App\Http\Requests\Home\SupportTicketsController\ShowRequest;
-use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
+use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\SupportTicket;
 use Carbon\Carbon;
 use Illuminate\Http\Request;

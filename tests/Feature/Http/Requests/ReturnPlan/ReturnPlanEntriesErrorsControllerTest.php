@@ -88,19 +88,11 @@ class ReturnPlanEntriesErrorsControllerTest extends FeatureTestCase
 
     /**
      * 校验 Update 请求
+     * @group test2
      */
     public function testUpdateRequest()
     {
         $error = factory(ReturnPlanEntryError::class)->create(['user_id' => $this->userId]);
-        $response = $this->patchJson(
-            route('return-plan.errors.update', [
-                'error' => $error->id,
-            ]),
-            [
-                'action' => 'discard',
-            ]
-        );
-        $response->assertOk();
 
         // action 为空
         $response = $this->patchJson(

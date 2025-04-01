@@ -13,7 +13,7 @@ class OpenAllUserSupportTicketsCommand extends Command
 
     public function handle()
     {
-        \DB::transaction(function ()  {
+        \DB::transaction(function () {
             User::query()
                 ->where('support_tickets', false)
                 ->get()

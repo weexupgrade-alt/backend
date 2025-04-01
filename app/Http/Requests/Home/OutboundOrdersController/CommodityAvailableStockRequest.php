@@ -2,9 +2,8 @@
 
 namespace App\Http\Requests\Home\OutboundOrdersController;
 
-use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
+use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 class CommodityAvailableStockRequest extends FormRequest
 {

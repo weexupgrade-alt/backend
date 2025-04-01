@@ -4,8 +4,8 @@ namespace App;
 
 use App\Exceptions\LogicException;
 use App\Models\WarehouseStorageCommodityBacklog;
+use App\Services\Global\SysLock\SimpleRoughLock;
 use App\Services\Inventory\WarehouseManager;
-use App\Services\Lock\SimpleRoughLock;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;

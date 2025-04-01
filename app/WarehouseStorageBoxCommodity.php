@@ -142,17 +142,6 @@ class WarehouseStorageBoxCommodity extends BoxItem implements Auditable
         return $this->belongsTo(PutawayWarehouseStorageBatch::class, 'storage_batch_id');
     }
 
-    /**
-     * @deprecated 未见有调用
-     */
-    public function currentContainer()
-    {
-        \App\Helper::deprecatedLog('WarehouseStorageBoxCommodity.currentContainer');
-        if (!$this->box || !$this->box->container) {
-            return null;
-        }
-        return $this->box->container->currentHistory();
-    }
 
     public function getUserIdAttribute()
     {
