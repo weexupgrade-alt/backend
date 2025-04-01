@@ -2,8 +2,8 @@
 
 namespace App;
 
-use App\Models\OutboundOrderJob;
-use App\Models\OutboundOrderJobTask;
+use App\Models\HybridPickingOrderJob;
+use App\Models\HybridPickingOrderJobTask;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
 use App\Models\WarehouseStorageCommodityBacklog;
@@ -51,7 +51,7 @@ use Throwable;
  * @property-read mixed $show_state
  * @property-read int|null $orders_count
  * @property-read EloquentCollection|RobotOrderJob[] $robotOrderJobs
- * @property-read EloquentCollection|OutboundOrderJob[] $outboundOrderJobs
+ * @property-read EloquentCollection|HybridPickingOrderJob[] $hybridPickingOrderJobs
  * @property-read int|null $robot_order_jobs_count
  * @property-read EloquentCollection|\App\StateMachineLog[] $stateLogs
  * @property-read int|null $state_logs_count
@@ -221,9 +221,9 @@ class OutboundOrderPickingBatch extends Model implements Auditable
     /**
      * @return \Illuminate\Database\Eloquent\Relations\HasMany
      */
-    public function outboundOrderJobs()
+    public function hybridPickingOrderJobs()
     {
-        return $this->hasMany(OutboundOrderJob::class, 'batch_id');
+        return $this->hasMany(HybridPickingOrderJob::class, 'batch_id');
     }
 
     public function getShowStateAttribute()
@@ -611,17 +611,17 @@ class OutboundOrderPickingBatch extends Model implements Auditable
         // 拣货类型为混合拣货且未完成时进行检查
         if (self::SORT_WITH_HYBRID == $this->sort_with) {
             // 查询未完成作业对的数量
-            $notCompleteNum = $this->outboundOrderJobs()
+            $notCompleteNum = $this->hybridPickingOrderJobs()
                 ->whereNotIn('state', [
-                    OutboundOrderJob::STATE_CANCELED,
-                    OutboundOrderJob::STATE_FAILED,
-                    OutboundOrderJob::STATE_SORTED,
-                    OutboundOrderJob::STATE_SCANNED,
-                    OutboundOrderJob::STATE_OUTBOUND,
-                    OutboundOrderJob::STATE_COMPLETED,
-                    OutboundOrderJob::STATE_MANUAL_SORTED,
-                    OutboundOrderJob::STATE_DESTROYED,
-                    OutboundOrderJob::STATE_DELETED,
+                    HybridPickingOrderJob::STATE_CANCELED,
+                    HybridPickingOrderJob::STATE_FAILED,
+                    HybridPickingOrderJob::STATE_SORTED,
+                    HybridPickingOrderJob::STATE_SCANNED,
+                    HybridPickingOrderJob::STATE_OUTBOUND,
+                    HybridPickingOrderJob::STATE_COMPLETED,
+                    HybridPickingOrderJob::STATE_MANUAL_SORTED,
+                    HybridPickingOrderJob::STATE_DESTROYED,
+                    HybridPickingOrderJob::STATE_DELETED,
                 ])
                 ->count();
 
@@ -647,15 +647,15 @@ class OutboundOrderPickingBatch extends Model implements Auditable
 
                 $singleUnit = 1 == $order->items->count() ? true : false;
                 // 创建 orderJob
-                /** @var OutboundOrderJob $orderJob */
-                $orderJob = OutboundOrderJob::create([
+                /** @var HybridPickingOrderJob $orderJob */
+                $orderJob = HybridPickingOrderJob::create([
                     'warehouse_id'  => $this->warehouse_id,
                     'batch_id'  => $this->id,
                     'admin_id'      => $adminId,
-                    'state'         => OutboundOrderJob::STATE_CREATED,
+                    'state'         => HybridPickingOrderJob::STATE_CREATED,
                     'is_new_hold'   => false,
                     'job_date'      => \now(),
-                    'job_method'    =>  $singleUnit ? OutboundOrderJob::JOB_METHOD_SINGLE : OutboundOrderJob::JOB_METHOD_STANDARD,
+                    'job_method'    =>  $singleUnit ? HybridPickingOrderJob::JOB_METHOD_SINGLE : HybridPickingOrderJob::JOB_METHOD_STANDARD,
                     'job_priority'  => 0,
                     // 'job_priority_group'  => null,
                     'single_unit'   => $singleUnit,
@@ -676,11 +676,11 @@ class OutboundOrderPickingBatch extends Model implements Auditable
                         'order_sn'              => $order->orderId,
                         // 'order_line_id'         => '',                           // 任务相关的订单行号 sku 顺序
                         // 'order_task_id'         =>  '生成规则',                  // 与任务相关的订单任务标识符 - 自己生成 - 唯一 直接用 task 表主键id
-                        'state'                 => OutboundOrderJobTask::STATE_CREATED,    // 任务状态
+                        'state'                 => HybridPickingOrderJobTask::STATE_CREATED,    // 任务状态
                         'cust_owner'            => 'ZIPTO',                             // 客户或客户标识符，固定值 ZIPTO
                         'site_id'               => $order->warehouse->code,             // 上架作业的站点标识 - 仓库英文编号
                         // 'task_status'           => '',                               // task 状态，回调时处理
-                        'task_type'             => OutboundOrderJobTask::TASK_TYPE_PICK,   // 正在执行的任务类型
+                        'task_type'             => HybridPickingOrderJobTask::TASK_TYPE_PICK,   // 正在执行的任务类型
                         // 'task_sequence'         => 0,                                   // 目前未使用
                         // 'task_sub_sequence'     => 0,                                   // 目前未使用
                         // 'task_travel_priority'  => 0,                                   // 目前未使用
@@ -754,7 +754,7 @@ class OutboundOrderPickingBatch extends Model implements Auditable
                     // 单个 sku 但是商品数量大于 1 时，更新为 standard 模式
                     if ($orderJob->single_unit && $item->count > 1) {
                         $orderJob->single_unit = false;
-                        $orderJob->job_method = OutboundOrderJob::JOB_METHOD_STANDARD;
+                        $orderJob->job_method = HybridPickingOrderJob::JOB_METHOD_STANDARD;
                         $orderJob->save();
                     }
                 }
@@ -769,14 +769,14 @@ class OutboundOrderPickingBatch extends Model implements Auditable
         });
 
         // 创建新建作业 Event
-        $outboundOrderJobs = [];
-        /** @var OutboundOrderJob $outboundOrderJob */
-        foreach ($this->outboundOrderJobs as $outboundOrderJob) {
-            $outboundOrderJobs[$outboundOrderJob->id] = $outboundOrderJob->newEvent();
+        $hybridPickingOrderJobs = [];
+        /** @var HybridPickingOrderJob $hybridPickingOrderJob */
+        foreach ($this->hybridPickingOrderJobs as $hybridPickingOrderJob) {
+            $hybridPickingOrderJobs[$hybridPickingOrderJob->id] = $hybridPickingOrderJob->newEvent();
         }
 
         // 如果批次对应的订单已经全部删除，检查批次的「是否完成混合拣货」
-        if (0 == count($outboundOrderJobs)) {
+        if (0 == count($hybridPickingOrderJobs)) {
             $this->checkIsHybridCompleted();
         }
     }

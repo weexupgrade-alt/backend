@@ -4,7 +4,7 @@ namespace Tests\Feature\Http\Controllers\Admin;
 
 use App\BulkOutboundOrder;
 use App\Commodity;
-use App\Models\OutboundOrderJob;
+use App\Models\HybridPickingOrderJob;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
 use App\Models\WarehouseStorageCommodityBacklog;
@@ -710,9 +710,9 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             'hybrid_job_created' => true
         ]);
 
-        \factory(OutboundOrderJob::class)->create([
+        \factory(HybridPickingOrderJob::class)->create([
             'batch_id' => $batchOutboundOrder->id,
-            'state' => OutboundOrderJob::STATE_CREATED
+            'state' => HybridPickingOrderJob::STATE_CREATED
         ]);
 
         $response = $this->adminSignIn()->patch('/admin/batch-outbound-orders/' . $batchOutboundOrder->id . '/cancel');
@@ -740,9 +740,9 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         $outboundOrder->state = OutboundOrder::STATE_SORTING;
         $outboundOrder->save();
 
-        \factory(OutboundOrderJob::class)->create([
+        \factory(HybridPickingOrderJob::class)->create([
             'batch_id' => $batchOutboundOrder->id,
-            'state' => OutboundOrderJob::STATE_DELETED
+            'state' => HybridPickingOrderJob::STATE_DELETED
         ]);
 
         $response = $this->adminSignIn()->patch('/admin/batch-outbound-orders/' . $batchOutboundOrder->id . '/cancel');

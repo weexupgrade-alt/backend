@@ -7,8 +7,8 @@ use App\Exceptions\LogicException;
 use App\OutboundOrder;
 use App\OutboundOrderPickingBatch;
 use App\Services\Notify\Feishu;
-use App\Services\Robot\RobotService;
 use App\Traits\HasSnowflakePrimary;
+use App\Traits\HybridPickingTrait;
 use Exception;
 use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Contracts\Container\BindingResolutionException;
@@ -28,9 +28,9 @@ use RuntimeException;
 use Throwable;
 
 /**
- * App\Models\OutboundOrderJob
+ * App\Models\HybridPickingOrderJob
  *
- * @property \Illuminate\Database\Eloquent\Collection|\App\Models\OutboundOrderJobTask[] $tasks.
+ * @property \Illuminate\Database\Eloquent\Collection|\App\Models\HybridPickingOrderJobTask[] $tasks.
  * @property int $id
  * @property string $state
  * @property \App\Models\Robot $robot
@@ -63,16 +63,17 @@ use Throwable;
  * @property-read bool $can_cancel
  * @property-read mixed $last_callback_event
  * @property-read mixed $last_request_event
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\Models\OutboundOrderJobPicking[] $picks
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Models\HybridPickingOrderJobPicking[] $picks
  * @property-read int|null $picks_count
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\Models\OutboundOrderJobTask[] $tasks
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Models\HybridPickingOrderJobTask[] $tasks
  * @property-read int|null $tasks_count
  */
-class OutboundOrderJob extends Model implements Auditable
+class HybridPickingOrderJob extends Model implements Auditable
 {
     use AuditableTrait;
     use HasSnowflakePrimary;
     use SoftDeletes;
+    use HybridPickingTrait;
 
     public const STATE_CREATED = 'CREATED'; // 已创建
     public const STATE_PROCESSING = 'PROCESSING'; // 处理中
@@ -156,7 +157,7 @@ class OutboundOrderJob extends Model implements Auditable
 
     protected static function booted()
     {
-        self::deleting(function (OutboundOrderJob $model) {
+        self::deleting(function (HybridPickingOrderJob $model) {
             // 将 job 更新已删除状态
             $model->state = self::STATE_DELETED;
             $model->save();
@@ -221,14 +222,14 @@ class OutboundOrderJob extends Model implements Auditable
      */
     public function getLastRequestEventAttribute()
     {
-        $OutboundOrderJobEventLog = OutboundOrderJobEventLog::query()
-            ->where('jobable_type', OutboundOrderJob::class)
+        $HybridPickingOrderJobEventLog = HybridPickingOrderJobEventLog::query()
+            ->where('jobable_type', HybridPickingOrderJob::class)
             ->where('jobable_id', $this->id)
             ->where('originator', 'ZIPTO')
             ->orderByDesc('created_at')
             ->first();
 
-        return $OutboundOrderJobEventLog->event_result ?? '';
+        return $HybridPickingOrderJobEventLog->event_result ?? '';
     }
 
     /**
@@ -238,8 +239,8 @@ class OutboundOrderJob extends Model implements Auditable
      */
     public function getLastCallbackEventAttribute()
     {
-        $OutboundOrderJobEventLog = OutboundOrderJobEventLog::query()
-            ->where('jobable_type', OutboundOrderJob::class)
+        $HybridPickingOrderJobEventLog = HybridPickingOrderJobEventLog::query()
+            ->where('jobable_type', HybridPickingOrderJob::class)
             ->where('jobable_id', $this->id)
             ->where(function (Builder $query) {
                 $query->whereNull('request_id')
@@ -251,7 +252,7 @@ class OutboundOrderJob extends Model implements Auditable
             ->orderByDesc('id')
             ->first();
 
-        return $OutboundOrderJobEventLog->event_result ?? '';
+        return $HybridPickingOrderJobEventLog->event_result ?? '';
     }
 
     /**
@@ -264,7 +265,7 @@ class OutboundOrderJob extends Model implements Auditable
         if (
             !\in_array(
                 $this->state,
-                [OutboundOrderJob::STATE_PROCESSING]
+                [HybridPickingOrderJob::STATE_PROCESSING]
             )
             || $this->picks->count() > 0
         ) {
@@ -289,7 +290,7 @@ class OutboundOrderJob extends Model implements Auditable
      */
     public function tasks()
     {
-        return $this->hasMany(OutboundOrderJobTask::class, 'job_id')->withTrashed();
+        return $this->hasMany(HybridPickingOrderJobTask::class, 'job_id')->withTrashed();
     }
 
     /**
@@ -298,7 +299,7 @@ class OutboundOrderJob extends Model implements Auditable
      */
     public function picks()
     {
-        return $this->hasMany(OutboundOrderJobPicking::class, 'job_id')->withTrashed();
+        return $this->hasMany(HybridPickingOrderJobPicking::class, 'job_id')->withTrashed();
     }
 
     public function tote()
@@ -317,27 +318,6 @@ class OutboundOrderJob extends Model implements Auditable
     }
 
     /**
-     * 创建 OutboundOrderJobEventLog
-     * @param array $data
-     * @param string $name
-     * @return mixed OutboundOrderJobEventLogId
-     */
-    public static function createEventLog(array $data, string $name)
-    {
-        $outboundOrderJobEventLog = OutboundOrderJobEventLog::create([
-            'jobable_id'    => $data['JobId'],
-            'jobable_type'  => OutboundOrderJob::class,
-            'event_name'    => $data['EventType'],
-            'event_info'    => '',
-            'request_id'    => $data['RequestId'],
-            'originator'    => 'ZIPTO',
-            'meta'          => $data,
-        ]);
-
-        return $outboundOrderJobEventLog->id;
-    }
-
-    /**
      * 新建作业 Event
      * @return mixed robotEventLogId
      * @throws BindingResolutionException
@@ -352,7 +332,7 @@ class OutboundOrderJob extends Model implements Auditable
             'JobDate' => $this->created_at->format('Y-m-d\TH:i:s'),
             'JobPriority' => $this->job_priority,
             'JobPriorityGroup' => $this->job_priority_group,
-            'RequestId' => RobotService::createRequestId(),
+            'RequestId' => self::createRequestId(),
             'SingleUnit' => $this->single_unit ? 'true' : 'false',
             'JobTasks' => [
                 'OrderJobTask' => [
@@ -363,15 +343,15 @@ class OutboundOrderJob extends Model implements Auditable
 
         // 循环接收到的 tasks 进行组装
         $orderJobData['JobTasks']['OrderJobTask'] = self::formatTaskData($this);
-        return self::createEventLog($orderJobData, 'orderJob');
+        return self::createEventLog($orderJobData);
     }
 
     /**
      * 格式化 task 数据
-     * @param OutboundOrderJob $orderJob
+     * @param HybridPickingOrderJob $orderJob
      * @return array
      */
-    private static function formatTaskData(OutboundOrderJob $orderJob): array
+    private static function formatTaskData(HybridPickingOrderJob $orderJob): array
     {
         $orderJobTasks = [];
         foreach ($orderJob->tasks as $orderJobTask) {
@@ -411,7 +391,7 @@ class OutboundOrderJob extends Model implements Auditable
      * @param array $requestData
      * @return void
      */
-    public function jobCallback(array $requestData, OutboundOrderJobEventLog $OutboundOrderJobEventLog)
+    public function jobCallback(array $requestData, HybridPickingOrderJobEventLog $HybridPickingOrderJobEventLog)
     {
         // 拣货作业回调
         $orderJob = $this;
@@ -449,21 +429,21 @@ class OutboundOrderJob extends Model implements Auditable
      */
     public function checkTaskScaned()
     {
-        $this->checkTaskStateAndSave(OutboundOrderJobTask::STATE_SCANNED, self::STATE_SCANNED);
+        $this->checkTaskStateAndSave(HybridPickingOrderJobTask::STATE_SCANNED, self::STATE_SCANNED);
     }
     /**
      * 检查作业所属批次的拣货任务是否全部出库完成
      */
     public function checkTaskOutbounded()
     {
-        $this->checkTaskStateAndSave(OutboundOrderJobTask::STATE_OUTBOUND, self::STATE_OUTBOUND);
+        $this->checkTaskStateAndSave(HybridPickingOrderJobTask::STATE_OUTBOUND, self::STATE_OUTBOUND);
     }
     /**
      * 检查作业所属批次的拣货任务是否全部完成
      */
     public function checkTaskCompleted()
     {
-        $this->checkTaskStateAndSave(OutboundOrderJobTask::STATE_COMPLETED, self::STATE_COMPLETED);
+        $this->checkTaskStateAndSave(HybridPickingOrderJobTask::STATE_COMPLETED, self::STATE_COMPLETED);
     }
 
     /**
@@ -509,7 +489,7 @@ class OutboundOrderJob extends Model implements Auditable
      * @param string $errorMsg
      * @param array $requestData
      * @param string $exceptionCode
-     * @param OutboundOrderJobEventLog $OutboundOrderJobEventLog
+     * @param HybridPickingOrderJobEventLog $HybridPickingOrderJobEventLog
      * @param bool $throw
      * @return void
      * @throws InvalidArgumentException
@@ -522,14 +502,14 @@ class OutboundOrderJob extends Model implements Auditable
      * @throws ContainerExceptionInterface
      * @throws GuzzleException
      */
-    public static function handleErrorMsg(string $errorMsg, array $requestData, string $exceptionCode, OutboundOrderJobEventLog $OutboundOrderJobEventLog, bool $throw = false)
+    public static function handleErrorMsg(string $errorMsg, array $requestData, string $exceptionCode, HybridPickingOrderJobEventLog $HybridPickingOrderJobEventLog, bool $throw = false)
     {
-        // 更新 OutboundOrderJobEventLog
-        $OutboundOrderJobEventLog->is_exception = true;
-        $OutboundOrderJobEventLog->exception_code = $exceptionCode;
-        $OutboundOrderJobEventLog->exception_reason = $errorMsg;
-        $OutboundOrderJobEventLog->event_result .= '-异常';
-        $OutboundOrderJobEventLog->save();
+        // 更新 HybridPickingOrderJobEventLog
+        $HybridPickingOrderJobEventLog->is_exception = true;
+        $HybridPickingOrderJobEventLog->exception_code = $exceptionCode;
+        $HybridPickingOrderJobEventLog->exception_reason = $errorMsg;
+        $HybridPickingOrderJobEventLog->event_result .= '-异常';
+        $HybridPickingOrderJobEventLog->save();
 
         $errorMsg .= \PHP_EOL . \json_encode($requestData, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES);
 

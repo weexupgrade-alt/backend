@@ -9,7 +9,7 @@ use OwenIt\Auditing\Auditable as AuditableTrait;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
- * App\Models\OutboundOrderJobPicking
+ * App\Models\HybridPickingOrderJobPicking
  *
  * @package App\Models
  * @property int $id
@@ -33,9 +33,9 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property \Illuminate\Support\Carbon|null $deleted_at
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
  * @property-read int|null $audits_count
- * @property-read \App\Models\OutboundOrderJob|null $job
+ * @property-read \App\Models\HybridPickingOrderJob|null $job
  */
-class OutboundOrderJobPicking extends Model implements Auditable
+class HybridPickingOrderJobPicking extends Model implements Auditable
 {
     use AuditableTrait;
     use HasSnowflakePrimary;
@@ -61,6 +61,6 @@ class OutboundOrderJobPicking extends Model implements Auditable
 
     public function job()
     {
-        return $this->belongsTo(OutboundOrderJob::class, 'job_id');
+        return $this->belongsTo(HybridPickingOrderJob::class, 'job_id');
     }
 }

@@ -2,14 +2,14 @@
 
 namespace Tests\Feature\Admin;
 
-use App\Models\OutboundOrderJob;
-use App\Models\OutboundOrderJobTask;
+use App\Models\HybridPickingOrderJob;
+use App\Models\HybridPickingOrderJobTask;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
 
-class OutboundOrderJobsControllerTest extends FeatureTestCase
+class HybridPickingOrderJobsControllerTest extends FeatureTestCase
 {
     use WithFaker;
 
@@ -26,11 +26,11 @@ class OutboundOrderJobsControllerTest extends FeatureTestCase
      */
     public function testOutboundOrderJobsListSuccess()
     {
-        $job = factory(OutboundOrderJob::class)->create();
+        $job = factory(HybridPickingOrderJob::class)->create();
         $job->tote_sn = $job->tote->tote_sn;
         $job->robot_sn = $job->robot->robot_sn;
         $job->save();
-        $task = factory(OutboundOrderJobTask::class)->create([
+        $task = factory(HybridPickingOrderJobTask::class)->create([
             'job_id' => $job->id,
         ]);
         $query_list = ['id', 'state','job_method','warehouse_id','admin_id','robot_id', 'robot_sn','tote_id', 'tote_sn', 'batch_id', 'orderId', 'barcodeOrSku', 'bin_id', 'label_sn', 'withTrashed', 'filterFailed'];
@@ -64,7 +64,7 @@ class OutboundOrderJobsControllerTest extends FeatureTestCase
             }
 
             $response = $this->adminSignIn()->get(
-                route("admin.hybrid-picking.outbound-order-jobs.index", $queryData),
+                route("admin.hybrid-picking.order-jobs.index", $queryData),
             );
 
             $response->assertStatus(200);
@@ -78,7 +78,7 @@ class OutboundOrderJobsControllerTest extends FeatureTestCase
         $dateStart = Carbon::now()->subDays(1)->format('Y-m-d');
         $dateEnd = Carbon::now()->addDays(1)->format('Y-m-d');
         $this->adminSignIn()->get(
-            route("admin.hybrid-picking.outbound-order-jobs.index", ['job_date' => $dateStart . ' - ' . $dateEnd]),
+            route("admin.hybrid-picking.order-jobs.index", ['job_date' => $dateStart . ' - ' . $dateEnd]),
         )->assertStatus(200)
         ->assertSee($job->id)
         ->assertSee($task->id);
@@ -90,7 +90,7 @@ class OutboundOrderJobsControllerTest extends FeatureTestCase
      */
     public function testOutboundOrderJobTasksListSuccess()
     {
-        $task = factory(OutboundOrderJobTask::class)->create();
+        $task = factory(HybridPickingOrderJobTask::class)->create();
         $query_list = ['id', 'state','task_type','job_id','container_id','storage_area','item_no','item_upc', 'withTrashed', 'batchId'];
         foreach ($query_list as $key) {
             $queryData = [
@@ -109,7 +109,7 @@ class OutboundOrderJobsControllerTest extends FeatureTestCase
                 ];
             }
             $this->adminSignIn()->get(
-                route("admin.hybrid-picking.outbound-order-jobs.task", $queryData),
+                route("admin.hybrid-picking.order-jobs.task", $queryData),
             )->assertStatus(200)
             ->assertSee($task->id);
         }
@@ -117,7 +117,7 @@ class OutboundOrderJobsControllerTest extends FeatureTestCase
         $dateStart = Carbon::now()->subDays(1)->format('Y-m-d');
         $dateEnd = Carbon::now()->addDays(1)->format('Y-m-d');
         $this->adminSignIn()->get(
-            route("admin.hybrid-picking.outbound-order-jobs.task", ['created_at' => $dateStart . ' - ' . $dateEnd]),
+            route("admin.hybrid-picking.order-jobs.task", ['created_at' => $dateStart . ' - ' . $dateEnd]),
         )->assertStatus(200)
         ->assertSee($task->id);
     }

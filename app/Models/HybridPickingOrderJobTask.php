@@ -14,7 +14,7 @@ use OwenIt\Auditing\Auditable as AuditableTrait;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
- * App\Models\OutboundOrderJobTask
+ * App\Models\HybridPickingOrderJobTask
  *
  * @property-read MorphTo $orderable
  * @package App\Models
@@ -83,11 +83,11 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
  * @property-read int|null $audits_count
  * @property-read mixed $scan_user_name
- * @property-read \App\Models\OutboundOrderJob|null $job
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\Models\OutboundOrderJobPicking[] $picks
+ * @property-read \App\Models\HybridPickingOrderJob|null $job
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Models\HybridPickingOrderJobPicking[] $picks
  * @property-read int|null $picks_count
  */
-class OutboundOrderJobTask extends Model implements Auditable
+class HybridPickingOrderJobTask extends Model implements Auditable
 {
     use AuditableTrait;
     use HasSnowflakePrimary;
@@ -170,7 +170,7 @@ class OutboundOrderJobTask extends Model implements Auditable
             $model->order_task_id = $model->id;
         });
 
-        self::deleting(function (OutboundOrderJobTask $model) {
+        self::deleting(function (HybridPickingOrderJobTask $model) {
             // 将 task 更新已删除状态
             $model->state = self::STATE_DELETED;
             $model->save();
@@ -206,7 +206,7 @@ class OutboundOrderJobTask extends Model implements Auditable
      */
     public function job()
     {
-        return $this->belongsTo(OutboundOrderJob::class, 'job_id');
+        return $this->belongsTo(HybridPickingOrderJob::class, 'job_id');
     }
 
     /**
@@ -215,7 +215,7 @@ class OutboundOrderJobTask extends Model implements Auditable
      */
     public function picks()
     {
-        return $this->hasMany(OutboundOrderJobPicking::class, 'task_id')->withTrashed();
+        return $this->hasMany(HybridPickingOrderJobPicking::class, 'task_id')->withTrashed();
     }
 
     /**

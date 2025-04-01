@@ -3,7 +3,7 @@
 namespace Database\Factories;
 
 use App\AdminUser;
-use App\Models\OutboundOrderJob;
+use App\Models\HybridPickingOrderJob;
 use App\OutboundOrderPickingBatch;
 use Carbon\Carbon;
 use App\Models\Robot;
@@ -12,7 +12,7 @@ use Faker\Generator as Faker;
 
 /** @var \Illuminate\Database\Eloquent\Factory $factory */
 $factory->define(
-    OutboundOrderJob::class,
+    HybridPickingOrderJob::class,
     function (Faker $faker) {
         $toteBin = \factory(RobotToteBin::class)->create();
         return [
@@ -30,7 +30,7 @@ $factory->define(
             'batch_id' => function () {
                 return factory(OutboundOrderPickingBatch::class)->create()->id;
             },
-            'state' => $faker->randomElement(OutboundOrderJob::getStateLists()),
+            'state' => $faker->randomElement(HybridPickingOrderJob::getStateLists()),
             'job_date' => Carbon::now(),
             'job_method' => $faker->randomElement(['STANDARD','SINGLE']),
             'created_at' => Carbon::now(),

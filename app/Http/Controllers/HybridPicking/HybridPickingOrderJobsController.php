@@ -4,25 +4,25 @@ namespace App\Http\Controllers\HybridPicking;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Traits\ChainQuerySearch;
-use App\Http\Controllers\Traits\RobotCommonTrait;
-use App\Http\Requests\Admin\HybridPicking\OutboundOrderJobsController\OutboundOrderJobsRequest;
-use App\Http\Requests\Admin\HybridPicking\OutboundOrderJobsController\OutboundOrderJobTasksRequest;
-use App\Models\OutboundOrderJob;
-use App\Models\OutboundOrderJobTask;
+use App\Http\Controllers\Traits\HybridPickingCommonTrait;
+use App\Http\Requests\Admin\HybridPicking\HybridPickingOrderJobsController\HybridPickingOrderJobsRequest;
+use App\Http\Requests\Admin\HybridPicking\HybridPickingOrderJobsController\HybridPickingOrderJobTasksRequest;
+use App\Models\HybridPickingOrderJob;
+use App\Models\HybridPickingOrderJobTask;
 use App\Services\DataType\Scopes\OutboundOrderTypeScope;
 use Illuminate\Database\Eloquent\Builder;
 
-class OutboundOrderJobsController extends Controller
+class HybridPickingOrderJobsController extends Controller
 {
     use ChainQuerySearch;
-    use RobotCommonTrait;
+    use HybridPickingCommonTrait;
 
     public function __construct()
     {
         $this->checkWarehouseSupport();
     }
 
-    public function index(OutboundOrderJobsRequest $request)
+    public function index(HybridPickingOrderJobsRequest $request)
     {
         $searchList = [
             'equals' => ['id', 'state', 'job_method', 'warehouse_id', 'admin_id', 'robot_id', 'robot_sn', 'tote_id', 'tote_sn', 'batch_id', 'bin_id', 'label_sn'],
@@ -36,15 +36,15 @@ class OutboundOrderJobsController extends Controller
         $filterFailed = $request->input('filterFailed', false); // 是否筛选已失败的作业
 
         $query = $this->chainQueryWithRequest(
-            OutboundOrderJob::query()
+            HybridPickingOrderJob::query()
                 ->when($withTrashed, function (Builder $query) {
                     $query->withTrashed();
                 })
                 ->when($filterFailed, function (Builder $query) {
                     $query->whereIn('state', [
-                        OutboundOrderJob::STATE_FAILED,
-                        OutboundOrderJob::STATE_MANUAL_SORTED,
-                        OutboundOrderJob::STATE_DESTROYED,
+                        HybridPickingOrderJob::STATE_FAILED,
+                        HybridPickingOrderJob::STATE_MANUAL_SORTED,
+                        HybridPickingOrderJob::STATE_DESTROYED,
                     ]);
                 })
                 ->orderByDesc('created_at'),
@@ -70,7 +70,7 @@ class OutboundOrderJobsController extends Controller
         return $this->response($res);
     }
 
-    public function task(OutboundOrderJobTasksRequest $request)
+    public function task(HybridPickingOrderJobTasksRequest $request)
     {
         $searchList = [
             'equals' => ['state', 'task_type', 'job_id', 'container_id', 'storage_area', 'item_no', 'item_upc'],
@@ -82,7 +82,7 @@ class OutboundOrderJobsController extends Controller
         $withTrashed = $request->input('withTrashed', true); // 是否显示已删除的子任务
 
         $query = $this->chainQueryWithRequest(
-            OutboundOrderJobTask::query()
+            HybridPickingOrderJobTask::query()
                 ->when($withTrashed, function (Builder $query) {
                     $query->withTrashed();
                 })

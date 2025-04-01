@@ -10,7 +10,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 use OwenIt\Auditing\Auditable as AuditableTrait;
 
 /**
- * App\Models\OutboundOrderJobEventLog
+ * App\Models\HybridPickingOrderJobEventLog
  *
  * @property int $id
  * @property int $jobable_id 关联任务/子任务ID
@@ -31,7 +31,7 @@ use OwenIt\Auditing\Auditable as AuditableTrait;
  * @property-read int|null $audits_count
  * @property-read Model|\Eloquent $jobable
  */
-class OutboundOrderJobEventLog extends Model implements Auditable
+class HybridPickingOrderJobEventLog extends Model implements Auditable
 {
     use AuditableTrait;
     use HasSnowflakePrimary;
@@ -101,8 +101,8 @@ class OutboundOrderJobEventLog extends Model implements Auditable
 
     public function getJobableTypeAttribute($value)
     {
-        if (OutboundOrderJob::class == $value) {
-            return 'outboundOrderJob';
+        if (HybridPickingOrderJob::class == $value) {
+            return 'hybridPickingOrderJob';
         } else {
             return $value;
         }

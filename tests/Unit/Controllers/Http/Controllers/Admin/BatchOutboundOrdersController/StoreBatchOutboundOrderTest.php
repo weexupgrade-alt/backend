@@ -4,9 +4,9 @@ namespace Tests\Unit\Controllers\Http\Controllers\Admin\BatchOutboundOrdersContr
 
 use App\Commodity;
 use App\Jobs\Robot\OrderJob\BatchOutboundOrderCreateRobotOrderJob;
-use App\Models\OutboundOrderJob;
-use App\Models\OutboundOrderJobEventLog;
-use App\Models\OutboundOrderJobTask;
+use App\Models\HybridPickingOrderJob;
+use App\Models\HybridPickingOrderJobEventLog;
+use App\Models\HybridPickingOrderJobTask;
 use App\Models\RobotOrderJob;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\OrderItem;
@@ -445,25 +445,25 @@ class StoreBatchOutboundOrderTest extends RobotTestCase
 
         $batchOutboundOrder = $query->first();
 
-        foreach ($batchOutboundOrder->outboundOrderJobs as $orderJob) {
+        foreach ($batchOutboundOrder->hybridPickingOrderJobs as $orderJob) {
             $this->assertGreaterThan(
                 0,
-                OutboundOrderJobTask::query()->where('job_id', $orderJob->id)->count()
+                HybridPickingOrderJobTask::query()->where('job_id', $orderJob->id)->count()
             );
 
 
             $this->assertEquals(
                 1,
-                OutboundOrderJobEventLog::query()->where('jobable_id', $orderJob->id)
+                HybridPickingOrderJobEventLog::query()->where('jobable_id', $orderJob->id)
                     ->where('event_name', 'NEW')
-                    ->where('jobable_type', OutboundOrderJob::class)
+                    ->where('jobable_type', HybridPickingOrderJob::class)
                     ->count()
             );
         }
 
         $this->assertEquals(
             10,
-            OutboundOrderJob::query()
+            HybridPickingOrderJob::query()
                 ->where('batch_id', $batchOutboundOrder->id)
                 ->where('state', RobotOrderJob::STATE_CREATED)
                 ->count()

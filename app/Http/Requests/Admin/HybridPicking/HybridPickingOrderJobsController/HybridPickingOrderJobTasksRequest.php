@@ -1,12 +1,12 @@
 <?php
 
-namespace App\Http\Requests\Admin\HybridPicking\OutboundOrderJobsController;
+namespace App\Http\Requests\Admin\HybridPicking\HybridPickingOrderJobsController;
 
-use App\Models\OutboundOrderJobTask;
+use App\Models\HybridPickingOrderJobTask;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-class OutboundOrderJobTasksRequest extends FormRequest
+class HybridPickingOrderJobTasksRequest extends FormRequest
 {
     /**
      * Get the validation rules that apply to the request.
@@ -18,11 +18,11 @@ class OutboundOrderJobTasksRequest extends FormRequest
         return [
             'state' => [
                 'nullable',
-                Rule::in(OutboundOrderJobTask::getStateLists())
+                Rule::in(HybridPickingOrderJobTask::getStateLists())
             ],
             'task_type' => [
                 'nullable',
-                Rule::in(OutboundOrderJobTask::getTaskTypes())
+                Rule::in(HybridPickingOrderJobTask::getTaskTypes())
             ],
             'job_id' => 'numeric|gt:0|nullable',
             'tote_id' => 'numeric|gt:0|nullable',
