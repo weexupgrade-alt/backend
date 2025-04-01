@@ -3,7 +3,7 @@
 namespace App\Http\Requests\Admin\ReturnPlanEntryErrorsController;
 
 use App\Rules\SnowflakeId;
-use App\Services\Inventory\StorageManager\StorageManager;
+use App\Services\Business\Inventory\StorageManager\StorageManager;
 use Illuminate\Foundation\Http\FormRequest;
 
 class ChangeBarcodePutAwayRequest extends FormRequest

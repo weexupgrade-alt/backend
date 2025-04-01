@@ -162,8 +162,8 @@ class OrderItem extends CommonOrderItem implements Auditable
     protected function inventoryTypesMap()
     {
         return [
-            InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER => new Services\Inventory\Manager\OutboundOrderManager($this),
-            InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER => new Services\Inventory\Manager\BulkOutboundOrderManager($this),
+            InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER => new Services\Business\Inventory\Manager\OutboundOrderManager($this),
+            InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER => new Services\Business\Inventory\Manager\BulkOutboundOrderManager($this),
         ];
     }
 

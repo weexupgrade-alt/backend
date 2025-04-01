@@ -3,7 +3,7 @@
 namespace App\Models;
 
 use App\Exceptions\LogicException;
-use App\Services\Inventory\StorageManager\StorageManager;
+use App\Services\Business\Inventory\StorageManager\StorageManager;
 use App\Traits\HasSnowflakePrimary;
 use App\WarehouseStorage;
 use Carbon\Carbon;

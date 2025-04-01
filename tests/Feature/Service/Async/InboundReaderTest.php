@@ -4,15 +4,15 @@ namespace Tests\Feature\Service\Async;
 
 use App\BackendTask;
 use App\Commodity;
+use App\Exceptions\LogicException;
 use App\InboundOrder;
-use App\Services\AsyncTask\ExcelReader\Manager\Client\Inbound\InboundOrderExcelReader;
-use App\Services\AsyncTask\ExcelReader\Service\Client\Inbound\InboundOrderReader;
+use App\Services\Business\AsyncTask\ExcelReader\Manager\Client\Inbound\InboundOrderExcelReader;
+use App\Services\Business\AsyncTask\ExcelReader\Service\Client\Inbound\InboundOrderReader;
 use App\User;
 use App\Warehouse;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
-use App\Exceptions\LogicException;
 
 class InboundReaderTest extends FeatureTestCase
 {

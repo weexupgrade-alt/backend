@@ -5,15 +5,15 @@ namespace Tests\Feature\Service\Async;
 use App\BackendTask;
 use App\BulkOutboundOrder;
 use App\Commodity;
+use App\Exceptions\LogicException;
 use App\OutboundOrder;
-use App\Services\AsyncTask\ExcelReader\Manager\Client\Outbound\OutboundOrderTransferExcelReader;
-use App\Services\AsyncTask\ExcelReader\Service\Client\Outbound\OutboundOrderTransferReader;
+use App\Services\Business\AsyncTask\ExcelReader\Manager\Client\Outbound\OutboundOrderTransferExcelReader;
+use App\Services\Business\AsyncTask\ExcelReader\Service\Client\Outbound\OutboundOrderTransferReader;
 use App\User;
 use App\Warehouse;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
-use App\Exceptions\LogicException;
 
 class OutboundOrderTransferReaderTest extends FeatureTestCase
 {

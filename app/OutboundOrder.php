@@ -19,8 +19,8 @@ use App\Models\Temu\TemuQueryBulkBatchOrderList;
 use App\Models\WarehouseStorageTask;
 use App\Observers\UserDisableObserver;
 use App\Observers\ValidationTrackingObserver;
-use App\Services\BackendTask\BackendTaskService;
-use App\Services\Charge\IChargeable;
+use App\Services\Business\BackendTask\BackendTaskService;
+use App\Services\Business\Charge\IChargeable;
 use App\Services\Global\SnowflakeService;
 use App\Services\Global\SysLock\LockDefine;
 use App\Services\Global\SysLock\SimpleRoughLock;
@@ -1901,12 +1901,12 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public function chargeItemsMap()
     {
         return [
-            static::TYPE_OUTBOUND_ORDER => new Services\Charge\Manager\OutboundOrderManager($this),
-            static::TYPE_RETURN_ORDER => new Services\Charge\Manager\ReturnOrderClaimManager($this),
-            static::TYPE_TRANSFER => new Services\Charge\Manager\BulkOrderTransferManager($this),
-            static::TYPE_CUSTOMER_LABEL => new Services\Charge\Manager\BulkOrderCustomerLabelManager($this),
-            static::TYPE_BILL_TO_THIRD => new Services\Charge\Manager\BulkOrderBillToThirdManager($this),
-            static::TYPE_VC => new Services\Charge\Manager\BulkVCOrderManager($this),
+            static::TYPE_OUTBOUND_ORDER => new Services\Business\Charge\Manager\OutboundOrderManager($this),
+            static::TYPE_RETURN_ORDER => new Services\Business\Charge\Manager\ReturnOrderClaimManager($this),
+            static::TYPE_TRANSFER => new Services\Business\Charge\Manager\BulkOrderTransferManager($this),
+            static::TYPE_CUSTOMER_LABEL => new Services\Business\Charge\Manager\BulkOrderCustomerLabelManager($this),
+            static::TYPE_BILL_TO_THIRD => new Services\Business\Charge\Manager\BulkOrderBillToThirdManager($this),
+            static::TYPE_VC => new Services\Business\Charge\Manager\BulkVCOrderManager($this),
         ];
     }
 

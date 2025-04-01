@@ -13,7 +13,7 @@ use App\OrderItem;
 use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
 use App\PackingMaterial;
-use App\Services\DataType\Scopes\OutboundOrderTypeScope;
+use App\Scopes\OutboundOrderTypeScope;
 use App\ShippingChannel;
 use App\ShippingOrder;
 use App\User;

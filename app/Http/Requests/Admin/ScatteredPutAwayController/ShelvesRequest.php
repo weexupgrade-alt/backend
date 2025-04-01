@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests\Admin\ScatteredPutAwayController;
 
-use App\Services\Inventory\StorageManager\StorageManager;
+use App\Services\Business\Inventory\StorageManager\StorageManager;
 use Illuminate\Foundation\Http\FormRequest;
 
 class ShelvesRequest extends FormRequest

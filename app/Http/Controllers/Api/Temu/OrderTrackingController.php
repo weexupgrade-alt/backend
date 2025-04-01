@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Api\Temu;
 use App\Http\Requests\Temu\OrderTrackingController\OrderTrackingRequest;
 use App\Models\OutboundOrderLogistics;
 use App\OutboundOrder;
-use App\Services\Notify\TemuNotify;
+use App\Services\Business\Notify\TemuNotify;
 use Illuminate\Http\Request;
 
 class OrderTrackingController extends TemuController

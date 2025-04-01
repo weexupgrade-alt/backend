@@ -2,7 +2,7 @@
 
 namespace Tests\Unit\Services\Charge\Manager;
 
-use App\Services\Charge\Manager\ChargeManager;
+use App\Services\Business\Charge\Manager\ChargeManager;
 use App\ShippingOrder;
 use Mockery;
 use Tests\Unit\Services\UserPanelServiceTest;

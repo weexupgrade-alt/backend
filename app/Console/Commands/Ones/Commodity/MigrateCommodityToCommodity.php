@@ -6,7 +6,7 @@ use App\Commodity;
 use App\InventoryLog;
 use App\PutawayWarehouseCommodityBatch;
 use App\PutawayWarehouseStorageBatch;
-use App\Services\Inventory\Logger\WarehousePutAwayLogBuilder;
+use App\Services\Business\Inventory\Logger\WarehousePutAwayLogBuilder;
 use App\Warehouse;
 use App\WarehouseInventoryLog;
 use App\WarehouseStorage;

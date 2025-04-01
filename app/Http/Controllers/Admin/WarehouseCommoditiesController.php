@@ -7,7 +7,7 @@ use App\Http\Controllers\Traits\WarehouseCommoditiesTrait;
 use App\Http\Requests\Admin\WarehouseCommoditiesController\BatchRequest;
 use App\Http\Requests\Admin\WarehouseCommoditiesController\IndexRequest;
 use App\Http\Requests\Admin\WarehouseCommoditiesController\UpdateContainerRequest;
-use App\Services\BusinessEvents\BusinessEventsInventory;
+use App\Services\Business\BusinessEvents\BusinessEventsInventory;
 use App\Services\Internal\DataCompass\DataCompassService;
 use App\Warehouse;
 use App\WarehouseStorage;

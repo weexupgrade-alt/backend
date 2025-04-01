@@ -73,7 +73,7 @@ class ChargeSchedules extends Model implements Auditable
         $ret = [];
         if (isset($this->price_table['items']) && is_array($this->price_table['items'])) {
             foreach ($this->price_table['items'] as $v) {
-                $ret[] = \App\Services\Charge\ChargeItem::fromArray($v);
+                $ret[] = Services\Business\Charge\ChargeItem::fromArray($v);
             }
         }
         return $ret;

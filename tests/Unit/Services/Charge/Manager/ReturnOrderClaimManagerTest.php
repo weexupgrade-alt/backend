@@ -3,7 +3,7 @@
 namespace Tests\Unit\Services\Charge\Manager;
 
 use App\OutboundOrder;
-use App\Services\Charge\Manager\ReturnOrderClaimManager;
+use App\Services\Business\Charge\Manager\ReturnOrderClaimManager;
 use Mockery;
 use Tests\FeatureTestCase;
 

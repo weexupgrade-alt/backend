@@ -173,7 +173,7 @@ class OutboundOrderReaderTest extends FeatureTestCase
      */
     public function testSetPackageType()
     {
-        $reader = new \App\Services\AsyncTask\ExcelReader\Service\Client\Outbound\OutboundOrderReader();
+        $reader = new \App\Services\Business\AsyncTask\ExcelReader\Service\Client\Outbound\OutboundOrderReader();
         // 断言会抛出异常
         $this->expectException(LogicException::class);
         $this->expectExceptionMessage("Line: 1 是否添加包材必填");

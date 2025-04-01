@@ -4,7 +4,7 @@ namespace Tests\Unit\Services\Charge\Manager;
 
 use App\Helper;
 use App\InboundOrder;
-use App\Services\Charge\Manager\WarehouseEntry\Official\UnloadingFullManager;
+use App\Services\Business\Charge\Manager\WarehouseEntry\Official\UnloadingFullManager;
 use Mockery;
 use Tests\FeatureTestCase;
 

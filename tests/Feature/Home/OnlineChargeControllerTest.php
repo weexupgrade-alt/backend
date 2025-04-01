@@ -5,7 +5,7 @@ namespace Tests\Feature\Home;
 use App\ChargeOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
-use App\Services\Payment\JoinPayUniService;
+use App\Services\Business\Payment\JoinPayUniService;
 use App\User;
 use App\Warehouse;
 use Database\Seeders\TestingSeeder;
