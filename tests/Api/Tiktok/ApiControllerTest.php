@@ -9,6 +9,7 @@ use App\Models\Tiktok\TkOrderOutboundOrderMap;
 use App\Models\Tiktok\TkOriginalOrder;
 use App\OutboundOrder;
 use Database\Seeders\TestingSeeder;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Queue;
 use Tests\FeatureTestCase;
@@ -16,6 +17,7 @@ use Tests\FeatureTestCase;
 class ApiControllerTest extends FeatureTestCase
 {
     use WithFaker;
+    use DatabaseTransactions;
 
     private $userId;
 
@@ -43,6 +45,7 @@ class ApiControllerTest extends FeatureTestCase
             'user_id' => $this->userId,
             'shipping_type' => TkOriginalOrder::SHIPPING_TYPE_SELLER,
             'split_or_combine_tag' => TkOriginalOrder::NORMAL_TAG,
+            'state' => TkOriginalOrder::STATE_DISTRIBUTED,
         ]);
         factory(TkOrderOutboundOrderMap::class)->create([
             'user_id'              => $this->userId,
@@ -87,6 +90,7 @@ class ApiControllerTest extends FeatureTestCase
             'user_id' => $this->userId,
             'shipping_type' => TkOriginalOrder::SHIPPING_TYPE_TIKTOK,
             'split_or_combine_tag' => TkOriginalOrder::NORMAL_TAG,
+            'state' => TkOriginalOrder::STATE_DISTRIBUTED,
         ]);
         factory(TkOrderOutboundOrderMap::class)->create([
             'user_id'              => $this->userId,

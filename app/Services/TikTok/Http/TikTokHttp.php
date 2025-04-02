@@ -170,7 +170,7 @@ trait TikTokHttp
         }
 
         $url = $host . $uri . '?' . http_build_query($queryData);
-        [$host, $tkHost] = TikTokHttp::getHost($url);
+        [$host, $tkHost] = self::getHost($url);
 
         try {
             $client = Http::timeout(4)

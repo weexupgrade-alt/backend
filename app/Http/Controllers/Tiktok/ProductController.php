@@ -4,6 +4,9 @@ namespace App\Http\Controllers\Tiktok;
 
 use App\Commodity;
 use App\Http\Controllers\Traits\ResponseJSON;
+use App\Http\Requests\Tiktok\BindListRequest;
+use App\Http\Requests\Tiktok\BindProductSkuRequest;
+use App\Http\Requests\Tiktok\ProductListRequest;
 use App\Models\Tiktok\ThirdPartyShopCommodityMap;
 use App\Models\Tiktok\ThirdPartyShopInfo;
 use App\Services\Notify\Feishu;
@@ -22,11 +25,11 @@ class ProductController extends TiktokController
     /**
      * 查询tiktok店铺商品列表
      *
-     * @param  Request  $request
+     * @param  ProductListRequest  $request
      *
      * @return JsonResponse
      */
-    public function productList(Request $request): JsonResponse
+    public function productList(ProductListRequest $request): JsonResponse
     {
         try {
             $shopId = $request->get('shop_id');
@@ -59,6 +62,7 @@ class ProductController extends TiktokController
                 'next_page_token' => $nextPageToken
             ];
 
+            /** @psalm-suppress UndefinedClass */
             $productLists = TikTokHttp::sendRequest('search-products', $shopInfo, $queryData, $postData, $append, Feishu::LEVEL_ERROR);
 
             if ($productLists['success']) {
@@ -80,11 +84,11 @@ class ProductController extends TiktokController
     /**
      * @desc 绑定商货
      *
-     * @param  Request  $request
+     * @param  BindProductSkuRequest  $request
      *
      * @return JsonResponse
      */
-    public function bindProductSku(Request $request)
+    public function bindProductSku(BindProductSkuRequest $request)
     {
         $shopId = $request->post('shop_id');
         $thirdPartyProductId = $request->post('third_party_product_id');
@@ -95,12 +99,12 @@ class ProductController extends TiktokController
         $shopInfo = ThirdPartyShopInfo::where('shop_id', $shopId)
             ->where('user_id', Auth::id())
             ->first();
-        $thirdPartyId = $shopInfo->id;
         if (!$shopInfo) {
             return response()->json(['message' => TiktokException::SHOP_NOT_EXIST['msg'], 'code' => TiktokException::SHOP_NOT_EXIST['code']], 422);
         }
+        $thirdPartyId = $shopInfo->id;
         // 校验下本地sku是否存在
-        $commodity = Commodity::where('id', $localSkuId)->exists();
+        $commodity = Commodity::where('id', $localSkuId)->where('user_id', Auth::id())->exists();
         if (!$commodity) {
             return response()->json(['message' => TiktokException::LOCAL_COMMODITY_NOT_EXIST['msg'], 'code'    => TiktokException::LOCAL_COMMODITY_NOT_EXIST['code']], 422);
         }
@@ -125,13 +129,13 @@ class ProductController extends TiktokController
     /**
      * @desc 获取已绑定商货列表
      *
-     * @param  Request  $request
+     * @param  BindListRequest  $request
      *
      * @return JsonResponse
      */
-    public function bindList(Request $request): JsonResponse
+    public function bindList(BindListRequest $request): JsonResponse
     {
-        $shopId = $request->post('shop_id');
+        $shopId = $request->get('shop_id');
         $shopInfo = ThirdPartyShopInfo::where('shop_id', $shopId)
             ->where('user_id', Auth::id())
             ->first();

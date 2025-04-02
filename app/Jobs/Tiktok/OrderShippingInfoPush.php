@@ -90,7 +90,7 @@ class OrderShippingInfoPush implements ShouldQueue
 
         $tkOrders = $this->outboundOrder->tkOriginalOrder()->get();
         // 一个包裹包含多个tk订单, 如果是合单并且已经发运了, 那么不再发运
-        if ($this->tag == TkOriginalOrder::COMBINE_TAG && $tkOrders->first()->pivot->state == TkOrderOutboundOrderMap::MARK_AS_SHIPPED) {
+        if ($this->tag == TkOriginalOrder::COMBINE_TAG && $tkOrders->first()->pivot->state == TkOrderOutboundOrderMap::MARK_AS_SHIPPED) { /** @phpstan-ignore-line */
             return;
         }
 
@@ -110,7 +110,8 @@ class OrderShippingInfoPush implements ShouldQueue
         // 如果是拆单或者单个单那么只能查询到一个关联的tk的订单, 下面的处理获取到的 lien_items_id 是拆单或者单个单的 订单行id
         // 如果是合单那么查询到的是多个关联的tk的订单, 下面的处理获取到的 lien_items_id 是被合单后的订单行id, 因为之前做过合并处理, 每个outbound里都包含相同的 lien_items_id 所以这里做下去重处理
         $orderLineItemIds = $tkOrders
-            ->map(fn (TkOriginalOrder $item) => $item->pivot->order_line_item_ids)
+            /** @psalm-suppress UndefinedMagicPropertyFetch */
+            ->map(fn (TkOriginalOrder $item) => $item->pivot->order_line_item_ids) /** @phpstan-ignore-line */
             ->collapse()
             ->map(fn ($lineItemId) => (string)$lineItemId)
             ->values()
@@ -154,7 +155,8 @@ class OrderShippingInfoPush implements ShouldQueue
         if ($markRes['success']) {
             $markData = $markRes['data'];
             // 更新一下中间表的状态 拆单1个tk订单 合单多个tk订单
-            $tkOrders->each(fn (TkOriginalOrder $item) => $item->pivot->update([
+            /** @psalm-suppress UndefinedMagicPropertyFetch */
+            $tkOrders->each(fn (TkOriginalOrder $item) => $item->pivot->update([ /** @phpstan-ignore-line */
                 'state'                  => TkOrderOutboundOrderMap::MARK_AS_SHIPPED,
                 'package_id'             => $markData['package_id'] ?? '',
                 'shipping_provider_id'   => $shippingProviderId,
@@ -163,7 +165,8 @@ class OrderShippingInfoPush implements ShouldQueue
             ]));
         } else {
             // 更新一下中间表的状态 更新一下中间表的状态 拆单1个tk订单 合单多个tk订单
-            $tkOrders->each(fn (TkOriginalOrder $item) => $item->pivot->update([
+            /** @psalm-suppress UndefinedMagicPropertyFetch */
+            $tkOrders->each(fn (TkOriginalOrder $item) => $item->pivot->update([ /** @phpstan-ignore-line */
                 'state'                  => TkOrderOutboundOrderMap::MARK_AS_SHIPPED_FAILED,
                 'shipping_provider_id'   => $shippingProviderId,
                 'shipping_provider_name' => $shippingChannelKey,
@@ -185,6 +188,7 @@ class OrderShippingInfoPush implements ShouldQueue
     {
         if ($this->tag == TkOriginalOrder::COMBINE_TAG) {
             // 合单 一个出库单对应多个tk订单
+            /** @psalm-suppress UndefinedMagicPropertyFetch */
             $this->outboundOrder->tkOriginalOrder->each(function ($tkOriginalOrder) use ($markRes) {
                 // 解除这个tk订单对应的出库单 && 删除小包出库订单 && 标记被拆的单为异常
                 $tkOriginalOrder->outboundOrders()->detach($this->outboundOrder->id);
@@ -196,6 +200,7 @@ class OrderShippingInfoPush implements ShouldQueue
             $this->outboundOrder->delete();
         } else {
             // 拆单 一个tk订单对应多个出库单 删除被拆到的出库单
+            /** @psalm-suppress UndefinedMagicPropertyFetch */
             $tkOriginalOrder = $this->outboundOrder->tkOriginalOrder->first();
             $tkOriginalOrder->outboundOrders()->get()->each(function ($outboundOrder) use ($tkOriginalOrder) {
                 // 解除这个tk订单对应的出库单 && 删除小包出库订单

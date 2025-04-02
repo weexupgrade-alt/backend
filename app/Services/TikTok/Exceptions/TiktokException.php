@@ -32,5 +32,4 @@ class TiktokException extends \Exception
     // 检查订单异常
     public const CHECK_ORDER_FAIL = ['code' => 200023, 'msg' => 'CHECK_ORDER_FAIL'];
     public const ORDER_HAS_CHANGE = ['code' => 200024, 'msg' => 'ORDER_HAS_CHANGE'];
-
 }

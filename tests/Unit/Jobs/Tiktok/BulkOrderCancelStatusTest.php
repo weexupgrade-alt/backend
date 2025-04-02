@@ -71,8 +71,17 @@ class BulkOrderCancelStatusTest extends FeatureTestCase
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
         // 关联 TK 单
-        $tkOrder1 = factory(TkOriginalOrder::class)->create(['user_id' => $this->userId, 'split_or_combine_tag' => TkOriginalOrder::COMBINE_TAG]);
-        $tkOrder2 = factory(TkOriginalOrder::class)->create(['user_id' => $this->userId, 'split_or_combine_tag' => TkOriginalOrder::COMBINE_TAG , 'packages' => $tkOrder1->packages]);
+        $tkOrder1 = factory(TkOriginalOrder::class)->create([
+            'user_id' => $this->userId,
+            'split_or_combine_tag' => TkOriginalOrder::COMBINE_TAG,
+            'state' => TkOriginalOrder::STATE_ADMIN_DELETE,
+        ]);
+        $tkOrder2 = factory(TkOriginalOrder::class)->create([
+            'user_id' => $this->userId,
+            'split_or_combine_tag' => TkOriginalOrder::COMBINE_TAG ,
+            'packages' => $tkOrder1->packages,
+            'state' => TkOriginalOrder::STATE_ADMIN_DELETE,
+        ]);
         $map1 = factory(TkOrderOutboundOrderMap::class)->create([
             'user_id'              => $this->userId,
             'tk_original_order_id' => $tkOrder1->id,
@@ -86,32 +95,37 @@ class BulkOrderCancelStatusTest extends FeatureTestCase
             'outbound_order_id'    => $order->id,
         ]);
         // 获取订单详情时的 Mock 数据
-        Http::fake([
-            '*' => Http::response(json_encode(['code' => 0,'message' => 'Success', 'data' => ['next_page_token' => '','orders' => [
-                $this->generateOrder([
-                    'id' => $tkOrder1->tk_order_id,
-                    'warehouse_id' => $this->tkWarehouseId ,
-                    'shipping_type' => TkOriginalOrder::SHIPPING_TYPE_TIKTOK,
-                    'status' => 'CANCELLED',
-                    'split_or_combine_tag' => 'COMBINED',
-                    'cancel_reason' => 'Buyer requested cancellation'
-                ]),
-                $this->generateOrder([
-                    'id' => $tkOrder2->tk_order_id,
-                    'warehouse_id' => $this->tkWarehouseId ,
-                    'shipping_type' => TkOriginalOrder::SHIPPING_TYPE_TIKTOK,
-                    'status' => 'CANCELLED',
-                    'split_or_combine_tag' => 'COMBINED',
-                    'cancel_reason' => 'Buyer requested cancellation'
-                ])
-            ]]]), 200)
-        ]) ;
-        $job = new BulkOrderCancelStatus($tkOrder1->thirdPartyShopInfo, collect([$tkOrder1, $tkOrder2]));
-        $job->handle();
+        Http::fakeSequence()
+            ->push(json_encode(['code' => 0,'message' => 'Success', 'data' => ['next_page_token' => '','orders' => [
+                    $this->generateOrder([
+                        'id' => $tkOrder1->tk_order_id,
+                        'warehouse_id' => $this->tkWarehouseId ,
+                        'shipping_type' => TkOriginalOrder::SHIPPING_TYPE_TIKTOK,
+                        'status' => 'CANCELLED',
+                        'split_or_combine_tag' => 'COMBINED',
+                        'cancel_reason' => 'Buyer requested cancellation'
+                    ]),
+                ]]]))
+            ->push(json_encode(['code' => 0,'message' => 'Success', 'data' => ['next_page_token' => '','orders' => [
+                    $this->generateOrder([
+                        'id' => $tkOrder2->tk_order_id,
+                        'warehouse_id' => $this->tkWarehouseId ,
+                        'shipping_type' => TkOriginalOrder::SHIPPING_TYPE_TIKTOK,
+                        'status' => 'CANCELLED',
+                        'split_or_combine_tag' => 'COMBINED',
+                        'cancel_reason' => 'Buyer requested cancellation'
+                    ])
+                ]]]));
+
+        $job1 = new BulkOrderCancelStatus($tkOrder1->thirdPartyShopInfo, $tkOrder1);
+        $job1->handle();
         $this->assertTrue($tkOrder1->refresh()->trashed());
-        $this->assertTrue($tkOrder2->refresh()->trashed());
-        $this->assertTrue($order->refresh()->trashed());
         $this->assertTrue($map1->refresh()->trashed());
+        $this->assertTrue($order->refresh()->trashed());
+
+        $job2 = new BulkOrderCancelStatus($tkOrder2->thirdPartyShopInfo, $tkOrder2);
+        $job2->handle();
+        $this->assertTrue($tkOrder2->refresh()->trashed());
         $this->assertTrue($map2->refresh()->trashed());
     }
 }

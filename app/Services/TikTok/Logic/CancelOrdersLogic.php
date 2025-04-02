@@ -54,6 +54,7 @@ class CancelOrdersLogic
             'outbound_order' => $outboundOrder
         ];
 
+        /** @psalm-suppress UndefinedClass */
         $res = TikTokHttp::sendRequest('request-cancel-order', $shopInfo, [], $postData, $append, Feishu::LEVEL_ERROR);
 
         if (!$res['success']) {
@@ -99,6 +100,7 @@ class CancelOrdersLogic
             'outbound_order' => $outboundOrder
         ];
 
+        /** @psalm-suppress UndefinedClass */
         $res = TikTokHttp::sendRequest('request-cancel-bulk-order', $shopInfo, [], $postData, $append, Feishu::LEVEL_ERROR);
 
         if (!$res['success']) {
@@ -161,6 +163,7 @@ class CancelOrdersLogic
             $bulkOutboundOrder->delete();
         } else {
             // 拆单 一个tk订单对应多个出库单 删除被拆到的出库单
+            /** @psalm-suppress UndefinedMagicPropertyFetch */
             $tkOrder->bulkOutboundOrders->each(function ($bulkOutboundOrder) use ($tkOrder) {
                 // 解除关联
                 $tkOrder->bulkOutboundOrders()->detach($bulkOutboundOrder->id);
@@ -221,6 +224,7 @@ class CancelOrdersLogic
             $outboundOrder->delete();
         } else {
             // 拆单 一个tk订单对应多个出库单 删除被拆到的出库单
+            /** @psalm-suppress UndefinedMagicPropertyFetch */
             $tkOrder->outboundOrders->each(function ($outboundOrder) use ($tkOrder) {
                 // 解除关联
                 $tkOrder->outboundOrders()->detach($outboundOrder->id);

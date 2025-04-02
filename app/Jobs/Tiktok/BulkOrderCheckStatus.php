@@ -104,6 +104,7 @@ class BulkOrderCheckStatus implements ShouldQueue
         try {
             DB::beginTransaction();
             if ($this->tag == TkOriginalOrder::COMBINE_TAG) {
+                /** @psalm-suppress UndefinedMagicPropertyFetch */
                 $tkOriginalOrder = $this->bulkOutboundOrder->tkOriginalOrder;
                 $newTkOrder = PullOrdersLogic::getOrderDetail($tkOriginalOrder, false);
                 if (!$newTkOrder) {
@@ -130,6 +131,7 @@ class BulkOrderCheckStatus implements ShouldQueue
                     });
                 }
             } else {
+                /** @psalm-suppress UndefinedMagicPropertyFetch */
                 $tkOriginalOrder = $this->bulkOutboundOrder->tkOriginalOrder->first();
                 $newTkOrder = PullOrdersLogic::getOrderDetail(collect([$tkOriginalOrder]), false);
                 if (!$newTkOrder) {

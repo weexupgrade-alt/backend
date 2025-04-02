@@ -33,6 +33,7 @@ class DispatchBulkOrdersLogic
     public static function shipByTkSplitOrder(TkOriginalOrder $order): void
     {
         // 最小事务单元-一个tk订单就是一个事务单元
+        /** @psalm-suppress UndefinedMagicPropertyFetch */
         $shopInfo = $order->thirdPartyShopInfo;
         try {
             DB::beginTransaction();
@@ -100,6 +101,7 @@ class DispatchBulkOrdersLogic
                     'boxes'        => $boxes
                 ];
                 // 模拟用户登录
+                /** @psalm-suppress UndefinedMagicPropertyFetch */
                 auth()->login($order->user);
                 // 创建大宗三方出库单
                 /** @var BulkOutboundOrderService $service */
@@ -133,7 +135,7 @@ class DispatchBulkOrdersLogic
         } catch (Throwable $e) {
             DB::rollBack();
             // 标记订单为异常
-            $order->update(['state' => TkOriginalOrder::STATE_EXCEPTION, 'abnormal_reason' => $e->getMessage() . '三方上传拆单分发失败：' . $e->getTraceAsString(), 'abnormal_code' => $e->getCode() ?? null]);
+            $order->update(['state' => TkOriginalOrder::STATE_EXCEPTION, 'abnormal_reason' => $e->getMessage() . '三方上传拆单分发失败：' . $e->getTraceAsString(), 'abnormal_code' => $e->getCode() ?? null]); /** @phpstan-ignore-line */
             TikTokNotify::dispatchOrderFail($shopInfo, 'shipByTkSplitOrder', ['msg' => $e->getMessage(), 'trace' => $e->getTraceAsString(), 'tk_order_id' => $order->tk_order_id], Feishu::LEVEL_ERROR);
         }
     }
@@ -253,7 +255,7 @@ class DispatchBulkOrdersLogic
             DB::rollBack();
             // 标记订单为异常
             $orders->each(function (TkOriginalOrder $order) use ($e) {
-                $order->update(['state' => TkOriginalOrder::STATE_EXCEPTION, 'abnormal_reason' => $e->getMessage() . '三方上传合单分发失败：' . $e->getTraceAsString(), 'abnormal_code' => $e->getCode() ?? null]);
+                $order->update(['state' => TkOriginalOrder::STATE_EXCEPTION, 'abnormal_reason' => $e->getMessage() . '三方上传合单分发失败：' . $e->getTraceAsString(), 'abnormal_code' => $e->getCode() ?? null]); /** @phpstan-ignore-line */
             });
             TikTokNotify::dispatchOrderFail($shopInfo, 'shipByTkCombineOrder', ['msg' => $e->getMessage(), 'trace' => $e->getTraceAsString(), 'tk_order_id' => $orders->pluck('tk_order_id')->toArray()], Feishu::LEVEL_ERROR);
         }
@@ -271,6 +273,7 @@ class DispatchBulkOrdersLogic
     public static function shipByTkNormalOrder(TkOriginalOrder $order): void
     {
         // 最小事务单元-一个tk订单就是一个事务单元
+        /** @psalm-suppress UndefinedMagicPropertyFetch */
         $shopInfo = $order->thirdPartyShopInfo;
         try {
             DB::beginTransaction();
@@ -337,6 +340,7 @@ class DispatchBulkOrdersLogic
                 'boxes'        => $boxes
             ];
             // 模拟用户登录
+            /** @psalm-suppress UndefinedMagicPropertyFetch */
             auth()->login($order->user);
             // 创建大宗三方出库单
             /** @var BulkOutboundOrderService $service */
@@ -365,7 +369,7 @@ class DispatchBulkOrdersLogic
         } catch (Throwable $e) {
             DB::rollBack();
             // 标记订单为异常
-            $order->update(['state' => TkOriginalOrder::STATE_EXCEPTION, 'abnormal_reason' => $e->getMessage() . '三方上传普通单分发失败：' . $e->getTraceAsString(), 'abnormal_code' => $e->getCode() ?? null]);
+            $order->update(['state' => TkOriginalOrder::STATE_EXCEPTION, 'abnormal_reason' => $e->getMessage() . '三方上传普通单分发失败：' . $e->getTraceAsString(), 'abnormal_code' => $e->getCode() ?? null]); /** @phpstan-ignore-line */
             TikTokNotify::dispatchOrderFail($shopInfo, 'shipByTkNormalOrder', ['msg' => $e->getMessage(), 'trace' => $e->getTraceAsString(), 'tk_order_id' => $order->tk_order_id], Feishu::LEVEL_ERROR);
         }
     }

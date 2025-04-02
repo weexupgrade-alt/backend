@@ -4,7 +4,6 @@ namespace Tests\Unit\Jobs\Tiktok;
 
 use App\Commodity;
 use App\Jobs\Tiktok\OrderCancelStatus;
-use App\Jobs\Tiktok\OrderRequestCancel;
 use App\Models\Tiktok\ThirdPartyShopCommodityMap;
 use App\Models\Tiktok\TkOrderOutboundOrderMap;
 use App\Models\Tiktok\TkOriginalOrder;
@@ -92,7 +91,7 @@ class OrderCancelStatusTest extends FeatureTestCase
                 ])
             ]]]), 200)
         ]) ;
-        $job = new OrderCancelStatus($tkOrder->thirdPartyShopInfo, collect([$tkOrder]));
+        $job = new OrderCancelStatus($tkOrder->thirdPartyShopInfo, $tkOrder);
         $job->handle();
         $this->assertTrue($tkOrder->refresh()->trashed());
         $this->assertTrue($order->refresh()->trashed());
@@ -129,7 +128,7 @@ class OrderCancelStatusTest extends FeatureTestCase
                 ])
             ]]]), 200)
         ]) ;
-        $job = new OrderCancelStatus($tkOrder->thirdPartyShopInfo, collect([$tkOrder]));
+        $job = new OrderCancelStatus($tkOrder->thirdPartyShopInfo, $tkOrder);
         $job->handle();
         $this->assertFalse($tkOrder->refresh()->trashed());
         $this->assertFalse($order->refresh()->trashed());

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Tiktok;
 
 use App\Http\Controllers\Traits\ResponseJSON;
+use App\Http\Requests\Tiktok\ShopAuthRequest;
 use App\Models\Tiktok\ThirdPartyShopInfo;
 use App\Models\Tiktok\TkPullOrderUserConfig;
 use App\Services\Notify\Feishu;
@@ -36,12 +37,12 @@ class ShopController extends TiktokController
     /**
      * 授权店铺
      *
-     * @param  Request  $request
+     * @param  ShopAuthRequest  $request
      *
      * @return JsonResponse
      * @throws Throwable
      */
-    public function authShop(Request $request): JsonResponse
+    public function authShop(ShopAuthRequest $request): JsonResponse
     {
         $userId = Auth::id();
         $code = $request->input('code');

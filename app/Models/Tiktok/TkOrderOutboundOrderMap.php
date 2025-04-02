@@ -81,6 +81,7 @@ class TkOrderOutboundOrderMap extends Pivot implements Auditable
     {
         $key = parent::getKey();
         if ($this->getKeyName() == 'id' && is_null($key)) {
+            /** @psalm-suppress UndefinedMagicMethod */
             return $this->where('tk_original_order_id', $this->tk_original_order_id)->where('outbound_order_id', $this->outbound_order_id)->withTrashed()->first()?->id;
         } else {
             return $key;

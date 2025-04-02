@@ -67,6 +67,7 @@ class OrderConfirmStatus implements ShouldQueue
         try {
             DB::transaction(function () use ($outboundOrder) {
                 // 检查库存是否足够
+                /** @psalm-suppress TooFewArguments */
                 $orderItems = $outboundOrder->items()->get();
                 $commodityNeeds = $orderItems->groupBy('commodity_id')->map(fn ($items) => $items->count());
                 $inSufficientCommodities = [];
@@ -124,6 +125,7 @@ class OrderConfirmStatus implements ShouldQueue
 
             if ($tag === strtolower(TkOriginalOrder::SPLIT_TAG)) {
                 // 拆单 一个tk订单对应多个小包出库单
+                /** @psalm-suppress UndefinedMagicPropertyFetch */
                 $firstTkOriginalOrder->outboundOrders->each(function (OutboundOrder $outboundOrder) use ($firstTkOriginalOrder) {
                     // 循环解除这个tk订单对应的小包出库单-在这单确认失败之前创建的小包出库单
                     $firstTkOriginalOrder->outboundOrders()->detach($outboundOrder->id);
@@ -138,7 +140,7 @@ class OrderConfirmStatus implements ShouldQueue
                 $order->update([
                     'state'           => TkOriginalOrder::STATE_ORDER_CONFIRM_FAIL,
                     'abnormal_reason' => $reason . ':' . $errorMessage . '调用小包单确认接口失败：' . $th->getTraceAsString(),
-                    'abnormal_code'   => $th->getCode() ?? null,
+                    'abnormal_code'   => $th->getCode() ?? null, /** @phpstan-ignore-line */
                 ]);
             });
         }

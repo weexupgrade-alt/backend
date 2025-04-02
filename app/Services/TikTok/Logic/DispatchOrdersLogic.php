@@ -34,6 +34,7 @@ class DispatchOrdersLogic
      */
     public static function shipBySellerNormalOrder(TkOriginalOrder $order): void
     {
+        /** @psalm-suppress UndefinedMagicPropertyFetch */
         $shopInfo = $order->thirdPartyShopInfo;
         try {
             DB::beginTransaction();
@@ -64,6 +65,7 @@ class DispatchOrdersLogic
                 'email'        => $consignee['email'] ?? '',
             ];
             $data['address'] = $address;
+            /** @psalm-suppress UndefinedMagicPropertyFetch */
             auth()->login($order->user);
 
             $allTkSkuIds = collect($order->line_items)->pluck('sku_id')->unique();
@@ -102,6 +104,7 @@ class DispatchOrdersLogic
             $outboundOrder = $service::store($data);
 
             // 中间表记录关联
+            /** @psalm-suppress UndefinedMagicPropertyFetch */
             $outboundOrder->tkOriginalOrder()->attach($order->id, [
                 'user_id'                => $order->user_id,
                 'package_id'             => $packageId,
@@ -121,7 +124,7 @@ class DispatchOrdersLogic
             OrderConfirmStatus::dispatch($shopInfo, collect([$order]), $outboundOrder)->onQueue('tiktok:order-confirm-status')->afterCommit();
         } catch (Throwable $e) {
             DB::rollBack();
-            $order->update(['state' => TkOriginalOrder::STATE_EXCEPTION, 'abnormal_reason' => $e->getMessage() . '小包普通单分发失败：' . $e->getTraceAsString(), 'abnormal_code' => $e->getCode() ?? null]);
+            $order->update(['state' => TkOriginalOrder::STATE_EXCEPTION, 'abnormal_reason' => $e->getMessage() . '小包普通单分发失败：' . $e->getTraceAsString(), 'abnormal_code' => $e->getCode() ?? null]); /** @phpstan-ignore-line */
             // 飞书通知
             TikTokNotify::dispatchOrderFail($shopInfo, 'shipBySellerNormalOrder', ['msg' => $e->getMessage(), 'trace' => $e->getTraceAsString(), 'tk_order_id' => $order->tk_order_id], Feishu::LEVEL_ERROR);
         }

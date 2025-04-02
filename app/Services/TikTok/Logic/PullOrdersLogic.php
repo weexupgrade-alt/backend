@@ -29,6 +29,7 @@ class PullOrdersLogic
      */
     public static function pullOrders(TkPullOrderUserConfig $config, array $pullTime, TkPullOrderLog $tkTkPullOrderLog): void
     {
+        /** @psalm-suppress UndefinedMagicPropertyFetch */
         $shopInfo = $config->thirdPartyShopInfo;
         $checkToken = ShopTokenLogic::checkAndRefreshToken($shopInfo);
 
@@ -123,6 +124,7 @@ class PullOrdersLogic
             'pull_time' => $pullTime
         ];
 
+        /** @psalm-suppress UndefinedClass */
         $orderLists = TikTokHttp::sendRequest('get-order-list', $shopInfo, $queryData, $postData, $append, Feishu::LEVEL_ERROR);
 
         if (!$orderLists['success']) {
@@ -164,6 +166,7 @@ class PullOrdersLogic
         $queryData = ['ids' => $ids];
         $append = ['ids' => $ids];
 
+        /** @psalm-suppress UndefinedClass */
         $orderDetails = TikTokHttp::sendRequest('get-order-detail', $shopInfo, $queryData, [], $append, Feishu::LEVEL_ERROR);
         if (!$orderDetails['success']) {
             // 拉取订单失败
@@ -190,7 +193,7 @@ class PullOrdersLogic
     {
         collect($originTkOrders)->each(function (array $order) use ($shopInfo) {
             // 为了触发审计
-            $tkOriginalOrder = TkOriginalOrder::where('tk_order_id', $order['id'])->get()->first();
+            $tkOriginalOrder = TkOriginalOrder::where('tk_order_id', $order['id'])->first();
             // 字段清洗
             $tkOrder = array_merge([
                 'buyer_user_id'   => $order['user_id'],

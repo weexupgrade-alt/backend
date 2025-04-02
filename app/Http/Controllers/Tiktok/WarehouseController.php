@@ -3,12 +3,14 @@
 namespace App\Http\Controllers\Tiktok;
 
 use App\Http\Controllers\Traits\ResponseJSON;
+use App\Http\Requests\Tiktok\BindWarehouseRequest;
+use App\Http\Requests\Tiktok\TkWarehouseListRequest;
+use App\Http\Requests\Tiktok\WarehouseMapRequest;
 use App\Models\Tiktok\ThirdPartyShopInfo;
 use App\Services\Notify\Feishu;
 use App\Services\TikTok\Exceptions\TiktokException;
 use App\Services\TikTok\Http\TikTokHttp;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class WarehouseController extends TiktokController
@@ -20,11 +22,11 @@ class WarehouseController extends TiktokController
     /**
      * 获取仓库映射
      *
-     * @param  Request  $request
+     * @param  WarehouseMapRequest  $request
      *
      * @return JsonResponse
      */
-    public function warehouseMap(Request $request): JsonResponse
+    public function warehouseMap(WarehouseMapRequest $request): JsonResponse
     {
         $shopId = $request->get('shop_id');
         $thirdPartyShopInfo = ThirdPartyShopInfo::where('shop_id', $shopId)
@@ -44,11 +46,11 @@ class WarehouseController extends TiktokController
     /**
      * 绑定仓库
      *
-     * @param  Request  $request
+     * @param  BindWarehouseRequest  $request
      *
      * @return JsonResponse
      */
-    public function bindWarehouse(Request $request): JsonResponse
+    public function bindWarehouse(BindWarehouseRequest $request): JsonResponse
     {
         $shopId = $request->post('shop_id');
         $warehouseMap = $request->post('warehouse_map');
@@ -77,11 +79,11 @@ class WarehouseController extends TiktokController
     /**
      * 获取仓库列表
      *
-     * @param  Request  $request
+     * @param  TkWarehouseListRequest  $request
      *
      * @return JsonResponse
      */
-    public function getTkWareHoseList(Request $request): JsonResponse
+    public function getTkWareHoseList(TkWarehouseListRequest $request): JsonResponse
     {
         $shopId = $request->post('shop_id');
 

@@ -29,7 +29,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string $status                                 订单状态: UNPAID|ON_HOLD|AWAITING_SHIPMENT|PARTIALLY_SHIPPING|AWAITING_COLLECTION|IN_TRANSIT|DELIVERED|COMPLETED|CANCELLED
  * @property string $state                                  订单处理状态
  * @property string $abnormal_reason                        异常原因
- * @property string $abnormal_code                          异常code
+ * @property int    $abnormal_code                          异常code
  * @property array  $recipient_address                      收货地址详情对象
  * @property array  $packages                               packages 数组
  * @property array  $line_items                             订单条目详情数组

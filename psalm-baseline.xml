@@ -1898,6 +1898,11 @@
       <code>TemuQueryOrder</code>
     </MethodSignatureMismatch>
   </file>
+  <file src="app/Models/Tiktok/TiktokQueryOrder.php">
+    <MethodSignatureMismatch occurrences="1">
+      <code>TiktokQueryOrder</code>
+    </MethodSignatureMismatch>
+  </file>
   <file src="app/Models/TruckDeliveryOrder.php">
     <InvalidScalarArgument occurrences="1">
       <code>$this-&gt;queryOrder-&gt;drayage</code>

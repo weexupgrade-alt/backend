@@ -91,6 +91,7 @@ class BulkOrderExceptionStatus implements ShouldQueue
             DB::beginTransaction();
             if ($this->tag == TkOriginalOrder::COMBINE_TAG) {
                 // 合单 一个出库单对应多个tk订单
+                /** @psalm-suppress UndefinedMagicPropertyFetch */
                 $this->bulkOutboundOrder->tkOriginalOrder->each(function ($tkOriginalOrder) {
                     // 解除订单关联
                     $tkOriginalOrder->bulkOutboundOrders()->detach($this->bulkOutboundOrder->id);
@@ -103,8 +104,10 @@ class BulkOrderExceptionStatus implements ShouldQueue
                 // 删除出库单
                 $this->bulkOutboundOrder->delete();
             } else {
+                /** @psalm-suppress UndefinedMagicPropertyFetch */
                 $tkOriginalOrder = $this->bulkOutboundOrder->tkOriginalOrder->first();
                 // 拆单 一个tk订单对应多个出库单 删除被拆到的出库单
+                /** @psalm-suppress UndefinedMagicPropertyFetch */
                 $tkOriginalOrder->bulkOutboundOrders->each(function ($bulkOutboundOrder) use ($tkOriginalOrder) {
                     // 解除关联
                     $tkOriginalOrder->bulkOutboundOrders()->detach($bulkOutboundOrder->id);

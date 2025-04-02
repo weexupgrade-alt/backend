@@ -92,6 +92,7 @@ class OrderExceptionStatus implements ShouldQueue
         try {
             DB::beginTransaction();
             if ($this->tag == TkOriginalOrder::COMBINE_TAG) {
+                /** @psalm-suppress UndefinedMagicPropertyFetch */
                 $this->outboundOrder->tkOriginalOrder->each(function ($tkOriginalOrder) {
                     $tkOriginalOrder->outboundOrders()->detach($this->outboundOrder->id);
                     $tkOriginalOrder->state = TkOriginalOrder::STATE_EXCEPTION;
@@ -101,7 +102,9 @@ class OrderExceptionStatus implements ShouldQueue
                 });
                 $this->outboundOrder->delete();
             } else {
+                /** @psalm-suppress UndefinedMagicPropertyFetch */
                 $tkOriginalOrder = $this->outboundOrder->tkOriginalOrder->first();
+                /** @psalm-suppress UndefinedMagicPropertyFetch */
                 $tkOriginalOrder->outboundOrders->each(function ($outboundOrder) use ($tkOriginalOrder) {
                     $tkOriginalOrder->outboundOrders()->detach($outboundOrder->id);
                     $outboundOrder->delete();

@@ -26,8 +26,25 @@ class ShopControllerTest extends TestCase
         if (!defined('LARAVEL_START')) {
             define('LARAVEL_START', microtime(true));
         }
+        $this->mock("user_panel", function ($mock) {
+            $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('getUser')->withAnyArgs();
+            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+        });
         $this->seed(TestingSeeder::class);
         $this->user = User::first();
+    }
+
+    /**
+     * @group Tiktok
+     * 测试店铺列表
+     */
+    public function testTiktokShopListSuccess()
+    {
+        $shop = factory(ThirdPartyShopInfo::class)->create(['user_id' => $this->user->id]);
+        $this->signIn($this->user)->get(route('tiktok.shop-list'))
+            ->assertOk()
+            ->assertJsonFragment(['shop_id' => (string)$shop->shop_id]);
     }
 
     /**

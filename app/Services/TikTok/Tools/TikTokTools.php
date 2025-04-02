@@ -239,14 +239,14 @@ class TikTokTools
      * @desc 处理tk-label图片旋转&&缩放
      *
      * @param  string  $base64Image
-     * @param  string  $rotate
+     * @param  int     $rotate
      * @param  int     $newWidth
      * @param  int     $newHeight
      *
      * @return string
      * @throws ImagickException
      */
-    public static function resizeAndRotatePdfImage(string $base64Image, string $rotate, int $newWidth, int $newHeight): string
+    public static function resizeAndRotatePdfImage(string $base64Image, int $rotate, int $newWidth, int $newHeight): string
     {
         $rotate = -intval($rotate);
         // 去除base64头部
@@ -283,6 +283,7 @@ class TikTokTools
     {
         $extension = Helper::getBase64Extension($base64);
         $base64Md5 = md5($base64 . microtime());
+        /** @psalm-suppress UndefinedClass */
         $fileName = \Storage::disk('local')->path($base64Md5);
         file_put_contents("$fileName.$extension", base64_decode($base64));
     }

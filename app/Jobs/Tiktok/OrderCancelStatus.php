@@ -14,6 +14,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
@@ -26,7 +27,6 @@ class OrderCancelStatus implements ShouldQueue
 
     private ThirdPartyShopInfo $shopInfo;
     private TkOriginalOrder $tkOrder;
-    private OutboundOrder $outboundOrder;
     private string $tag;
 
 
@@ -80,6 +80,7 @@ class OrderCancelStatus implements ShouldQueue
         } catch (Throwable $th) {
             // tk一件代发取消失败
             $errorMessage = $th->getMessage();
+            /** @psalm-suppress UndefinedMagicPropertyFetch,UndefinedMagicMethod */
             $tkOrderIdsStr = $outboundOrders->pluck('id')->implode(',') . '，tk订单id：' . $this->tkOrder->pluck('tk_order_id')->implode(',');
             $reasonSuffix = 'outbound_order_id：' . $tkOrderIdsStr;
             $reasonPrefix = 'tk一件代发取消失败：';

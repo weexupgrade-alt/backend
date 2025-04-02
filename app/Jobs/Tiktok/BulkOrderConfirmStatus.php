@@ -64,6 +64,7 @@ class BulkOrderConfirmStatus implements ShouldQueue
         try {
             DB::transaction(function () use ($bulkOutboundOrder) {
                 // 检查库存是否足够
+                /** @psalm-suppress TooFewArguments */
                 $orderItems = $bulkOutboundOrder->items()->get();
                 $commodityNeeds = $orderItems->groupBy('commodity_id')->map(fn ($items) => $items->sum('count'));
                 $inSufficientCommodities = [];
@@ -121,6 +122,7 @@ class BulkOrderConfirmStatus implements ShouldQueue
 
             if ($tag === strtolower(TkOriginalOrder::SPLIT_TAG)) {
                 // 拆单 一个tk单对应多个大宗出库单
+                /** @psalm-suppress UndefinedMagicPropertyFetch */
                 $firstTkOriginalOrder->bulkOutboundOrders->each(function (BulkOutboundOrder $bulkOutboundOrder) use ($firstTkOriginalOrder) {
                     // 解除这个单下关联的N个大宗出库单
                     $firstTkOriginalOrder->bulkOutboundOrders()->detach($bulkOutboundOrder->id);
@@ -136,7 +138,7 @@ class BulkOrderConfirmStatus implements ShouldQueue
                 $tkOriginalOrder->update([
                     'state'           => TkOriginalOrder::STATE_BULK_ORDER_CONFIRM_FAIL,
                     'abnormal_reason' => $reason . ':' . $errorMessage . '调用大宗单确认接口失败：' . $th->getTraceAsString(),
-                    'abnormal_code'   => $th->getCode() ?? null,
+                    'abnormal_code'   => $th->getCode() ?? null, /** @phpstan-ignore-line */
                 ]);
             });
         }

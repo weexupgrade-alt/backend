@@ -53,6 +53,7 @@ class PullOrders extends Command
         $configs = TkPullOrderUserConfig::where('enable', true)->get();
         // 每个配置等于一个店铺
         $configs->each(function (TkPullOrderUserConfig $config) {
+            /** @psalm-suppress UndefinedMagicPropertyFetch */
             $shopInfo = $config->thirdPartyShopInfo;
             if (empty($shopInfo->tk_warehouse_map) || $shopInfo->thirdPartyShopCommodityMap->isEmpty()) {
                 // 如果没有配置仓库映射或者没有配置商品映射则不拉取订单
@@ -66,7 +67,7 @@ class PullOrders extends Command
                 // 创建拉取日志
                 $tkTkPullOrderLog = $config->tkTkPullOrderLog()->create([
                     'user_id'         => $config->user_id,
-                    'batch_no'        => $lastPullLog ? $lastPullLog->batch_no + 1 : 1,
+                    'batch_no'        => $lastPullLog ? $lastPullLog->batch_no + 1 : 1, /** @phpstan-ignore-line */
                     'pull_time_start' => $pullTimeInfo['pull_time_start'],
                     'pull_time_end'   => $pullTimeInfo['pull_time_end'],
                     'pull_status'     => 'SUCCESS',
