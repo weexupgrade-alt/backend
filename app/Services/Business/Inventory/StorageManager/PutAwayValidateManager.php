@@ -2,7 +2,6 @@
 
 namespace App\Services\Business\Inventory\StorageManager;
 
-use;
 use App\Commodity;
 use App\CommodityWarehouse;
 use App\Exceptions\InventoryException;
