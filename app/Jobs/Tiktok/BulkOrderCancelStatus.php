@@ -68,8 +68,8 @@ class BulkOrderCancelStatus implements ShouldQueue
                 CancelOrdersLogic::bulkCancelOrder($this->tkOrder, $this->tag);
             });
             $message = '三方上传' . $reasonType . '取消成功' . "\n";
-            $message .= "，tk订单id：" . $this->tkOrder->tk_order_id . "\n";
-            $message .= 'bulk_outbound_order_id：' . $bulkOutboundOrders->pluck('id')->implode(',');
+            $message .= "tk订单id：" . $this->tkOrder->tk_order_id . "\n";
+            $message .= 'bulk_outbound_order_id：' . $bulkOutboundOrders->pluck('id')->implode(',') . "\n";
             $message .= '取消原因：' . $this->tkOrder->cancel_reason . "\n";
             if ($this->tkOrder->state == TkOriginalOrder::STATE_ADMIN_DELETE) {
                 $message .= '(管理员删单)';

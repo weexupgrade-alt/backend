@@ -70,8 +70,8 @@ class OrderCancelStatus implements ShouldQueue
                 CancelOrdersLogic::cancelOrder($this->tkOrder, $this->tag);
             });
             $message = '一件代发' . $reasonType . '取消成功' . "\n";
-            $message .= "，tk订单id：" . $this->tkOrder->tk_order_id . "\n";
-            $message .= 'outbound_order_id：' . $outboundOrders->pluck('id')->implode(',');
+            $message .= "tk订单id：" . $this->tkOrder->tk_order_id . "\n";
+            $message .= 'outbound_order_id：' . $outboundOrders->pluck('id')->implode(',') . "\n";
             $message .= '取消原因：' . $this->tkOrder->cancel_reason . "\n";
             if ($this->tkOrder->state == TkOriginalOrder::STATE_ADMIN_DELETE) {
                 $message .= '(管理员删单)';
@@ -81,7 +81,7 @@ class OrderCancelStatus implements ShouldQueue
             // tk一件代发取消失败
             $errorMessage = $th->getMessage();
             $tkOrderIdsStr = $outboundOrders->pluck('id')->implode(',') . '，tk订单id：' . $this->tkOrder->pluck('tk_order_id')->implode(',');
-            $reasonSuffix = '-outbound_order_id：' . $tkOrderIdsStr;
+            $reasonSuffix = 'outbound_order_id：' . $tkOrderIdsStr;
             $reasonPrefix = 'tk一件代发取消失败：';
             $reason = $reasonPrefix . $reasonType . $reasonSuffix;
             $appendData = [
