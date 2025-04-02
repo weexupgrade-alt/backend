@@ -56,7 +56,7 @@ class CancelOrdersLogic
 
         $res = TikTokHttp::sendRequest('request-cancel-order', $shopInfo, [], $postData, $append, Feishu::LEVEL_ERROR);
 
-        if ($res['success'] !== true) {
+        if (!$res['success']) {
             throw new LogicException("取消一件代发订单失败：" . $res['msg']);
         }
 
