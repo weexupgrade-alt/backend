@@ -71,6 +71,7 @@ class ApiController extends Controller
         if (!$tkOrder) {
             return;
         }
+        // TODO 这里需要考虑仓库就是订单的实际的状态 如果不能删除那就不要往下继续处理了 && 管理员删单是不是也必须是在一定状态下可以删？
         // 只处理已分发并且没有出现异常的订单
         if (in_array($tkOrder->state, self::CANCEL_STATE)) {
             // 取消小包单
