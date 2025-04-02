@@ -72,7 +72,7 @@ class DispatchOrders extends Command
     public function refreshOrders(): void
     {
         TkOriginalOrder::whereIn('state', self::REFRESH_ORDER_STATUS)
-            ->where('created_at', '<=', Carbon::createFromTimestamp($this->wholeHourTime)->subHour())
+            // ->where('created_at', '<=', Carbon::createFromTimestamp($this->wholeHourTime)->subHour())
             ->get()
             ->groupBy('third_party_shop_info_id') # 按店铺分组
             ->each(function (Collection $orders) {
@@ -92,7 +92,7 @@ class DispatchOrders extends Command
     {
         // 根据订单状态和创建时间筛选出需要分发的订单
         $undistributedOrders = TkOriginalOrder::whereIn('state', self::DISPATCH_ORDER_STATUS)
-            ->where('created_at', '<=', Carbon::createFromTimestamp($this->wholeHourTime)->subHour())
+            // ->where('created_at', '<=', Carbon::createFromTimestamp($this->wholeHourTime)->subHour())
             ->get();
         // 按照 shipping_type 分组
         $undistributedOrders->groupBy('shipping_type')->each(function (Collection $orders, string $shippingType) {
