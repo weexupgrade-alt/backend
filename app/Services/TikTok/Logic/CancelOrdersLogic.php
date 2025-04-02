@@ -21,7 +21,7 @@ class CancelOrdersLogic
         self::TYPE_OUT_OF_STOCK           => 'seller_cancel_reason_out_of_stock',
         self::TYPE_SHIPPING_CHANNEL_ERROR => 'seller_cancel_reason_wrong_price',
         self::TYPE_ADDRESS_NOT_DELIVER    => 'seller_cancel_paid_reason_address_not_deliver',
-        self::TYPE_ADMIN_DELETE           => 'seller_cancel_paid_reason_address_not_deliver',
+        self::TYPE_ADMIN_DELETE           => 'seller_cancel_paid_reason_buyer_requested_cancellation',
     ];
 
 
