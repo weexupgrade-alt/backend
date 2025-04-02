@@ -147,10 +147,13 @@ class CancelOrdersLogic
             $bulkOutboundOrder->tkOriginalOrder->each(function ($tkOriginalOrder) use ($bulkOutboundOrder) {
                 // 解除订单关联
                 $tkOriginalOrder->bulkOutboundOrders()->detach($bulkOutboundOrder->id);
-                // 标记订单为异常
-                $tkOriginalOrder->state = TkOriginalOrder::STATE_PACKAGE_CHANGE;
-                $tkOriginalOrder->abnormal_reason = '三方带面单-合并单其中一个订单被取消';
-                $tkOriginalOrder->save();
+                // 如果订单状态不是管理员删单
+                if ($tkOriginalOrder->state !== TkOriginalOrder::STATE_ADMIN_DELETE) {
+                    // 标记订单为package_change
+                    $tkOriginalOrder->state = TkOriginalOrder::STATE_PACKAGE_CHANGE;
+                    $tkOriginalOrder->abnormal_reason = '三方带面单-合并单其中一个订单被取消';
+                    $tkOriginalOrder->save();
+                }
             });
             // 删除tk订单
             $tkOrder->delete();
@@ -204,10 +207,13 @@ class CancelOrdersLogic
             $outboundOrder->tkOriginalOrder->each(function ($tkOriginalOrder) use ($outboundOrder) {
                 // 解除订单关联
                 $tkOriginalOrder->outboundOrders()->detach($outboundOrder->id);
-                // 标记订单为异常
-                $tkOriginalOrder->state = TkOriginalOrder::STATE_PACKAGE_CHANGE;
-                $tkOriginalOrder->abnormal_reason = '一件代发-合并单其中一个订单被取消';
-                $tkOriginalOrder->save();
+                // 如果订单状态不是管理员删单
+                if ($tkOriginalOrder->state !== TkOriginalOrder::STATE_ADMIN_DELETE) {
+                    // 标记订单为package_change
+                    $tkOriginalOrder->state = TkOriginalOrder::STATE_PACKAGE_CHANGE;
+                    $tkOriginalOrder->abnormal_reason = '一件代发-合并单其中一个订单被取消';
+                    $tkOriginalOrder->save();
+                }
             });
             // 删除tk订单
             $tkOrder->delete();
