@@ -51,7 +51,7 @@ class OrderCancelStatus implements ShouldQueue
     public function handle(): void
     {
         $outboundOrders = $this->tkOrder->outboundOrders()->get();
-        if ($this->tag == strtolower(TkOriginalOrder::COMBINE_TAG) && $outboundOrders->isEmpty() && $this->tkOrder->state == TkOriginalOrder::STATE_PACKAGE_CHANGE) {
+        if ($this->tag == strtolower(TkOriginalOrder::COMBINE_TAG) && $outboundOrders->isEmpty() && ($this->tkOrder->state == TkOriginalOrder::STATE_PACKAGE_CHANGE || $this->tkOrder->state == TkOriginalOrder::STATE_ADMIN_DELETE)) {
             // 表明是合并订单里的另外一个订单也被取消了
             // 刷新新订单 && 删除原订单
             PullOrdersLogic::getOrderDetail(collect([$this->tkOrder]));
@@ -69,10 +69,10 @@ class OrderCancelStatus implements ShouldQueue
             DB::transaction(function () {
                 CancelOrdersLogic::cancelOrder($this->tkOrder, $this->tag);
             });
-            $message = '一件代发' . $reasonType . '取消成功' . '\n';
-            $message .= "，tk订单id：" . $this->tkOrder->tk_order_id . '\n';
+            $message = '一件代发' . $reasonType . '取消成功' . "\n";
+            $message .= "，tk订单id：" . $this->tkOrder->tk_order_id . "\n";
             $message .= 'outbound_order_id：' . $outboundOrders->pluck('id')->implode(',');
-            $message .= '取消原因：' . $this->tkOrder->cancel_reason . '\n';
+            $message .= '取消原因：' . $this->tkOrder->cancel_reason . "\n";
             if ($this->tkOrder->state == TkOriginalOrder::STATE_ADMIN_DELETE) {
                 $message .= '(管理员删单)';
             }
