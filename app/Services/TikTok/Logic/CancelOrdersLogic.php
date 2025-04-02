@@ -143,14 +143,19 @@ class CancelOrdersLogic
 
         if (strtolower($tag) == strtolower(TkOriginalOrder::COMBINE_TAG)) {
             $bulkOutboundOrder = $tkOrder->bulkOutboundOrders()->first();
-            // 解除订单关联
-            $tkOrder->bulkOutboundOrders()->detach($bulkOutboundOrder->id);
+            // 合单 一个出库单对应多个tk订单
+            $bulkOutboundOrder->tkOriginalOrder->each(function ($tkOriginalOrder) use ($bulkOutboundOrder) {
+                // 解除订单关联
+                $tkOriginalOrder->bulkOutboundOrders()->detach($bulkOutboundOrder->id);
+                // 标记订单为异常
+                $tkOriginalOrder->state = TkOriginalOrder::STATE_PACKAGE_CHANGE;
+                $tkOriginalOrder->abnormal_reason = '三方带面单-合并单其中一个订单被取消';
+                $tkOriginalOrder->save();
+            });
             // 删除tk订单
             $tkOrder->delete();
-            if ($bulkOutboundOrder->tkOriginalOrder()->count() == 0) {
-                // 删除出库单
-                $bulkOutboundOrder->delete();
-            }
+            // 删除出库单
+            $bulkOutboundOrder->delete();
         } else {
             // 拆单 一个tk订单对应多个出库单 删除被拆到的出库单
             $tkOrder->bulkOutboundOrders->each(function ($bulkOutboundOrder) use ($tkOrder) {
@@ -195,14 +200,19 @@ class CancelOrdersLogic
 
         if (strtolower($tag) == strtolower(TkOriginalOrder::COMBINE_TAG)) {
             $outboundOrder = $tkOrder->outboundOrders()->first();
-            // 解除订单关联
-            $tkOrder->outboundOrders()->detach($outboundOrder->id);
+            // 合单 一个出库单对应多个tk订单
+            $outboundOrder->tkOriginalOrder->each(function ($tkOriginalOrder) use ($outboundOrder) {
+                // 解除订单关联
+                $tkOriginalOrder->outboundOrders()->detach($outboundOrder->id);
+                // 标记订单为异常
+                $tkOriginalOrder->state = TkOriginalOrder::STATE_PACKAGE_CHANGE;
+                $tkOriginalOrder->abnormal_reason = '一件代发-合并单其中一个订单被取消';
+                $tkOriginalOrder->save();
+            });
             // 删除tk订单
             $tkOrder->delete();
-            if ($outboundOrder->tkOriginalOrder()->count() == 0) {
-                // 删除出库单
-                $outboundOrder->delete();
-            }
+            // 删除出库单
+            $outboundOrder->delete();
         } else {
             // 拆单 一个tk订单对应多个出库单 删除被拆到的出库单
             $tkOrder->outboundOrders->each(function ($outboundOrder) use ($tkOrder) {

@@ -13,6 +13,12 @@ use Throwable;
 
 class ApiController extends Controller
 {
+    // 定义要处理的取消订单的状态
+    public const CANCEL_STATE = [
+        TkOriginalOrder::STATE_DISTRIBUTED,
+        TkOriginalOrder::STATE_PACKAGE_CHANGE,
+    ];
+
     /**
      * @desc  TikTok回调
      *
@@ -65,7 +71,7 @@ class ApiController extends Controller
             return;
         }
         // 只处理已分发并且没有出现异常的订单
-        if ($tkOrder->state === TkOriginalOrder::STATE_DISTRIBUTED) {
+        if (in_array($tkOrder->state, self::CANCEL_STATE)) {
             // 取消小包单
             if ($tkOrder->shipping_type == TkOriginalOrder::SHIPPING_TYPE_SELLER) {
                 OrderCancelStatus::dispatch($shopInfo, $tkOrder)->onQueue('tiktok:order-cancel-status');

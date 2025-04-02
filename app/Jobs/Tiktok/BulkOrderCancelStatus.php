@@ -7,6 +7,7 @@ use App\Models\Tiktok\TkOriginalOrder;
 use App\Services\Notify\Feishu;
 use App\Services\Notify\TikTokNotify;
 use App\Services\TikTok\Logic\CancelOrdersLogic;
+use App\Services\TikTok\Logic\PullOrdersLogic;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -48,6 +49,14 @@ class BulkOrderCancelStatus implements ShouldQueue
     public function handle(): void
     {
         $bulkOutboundOrders = $this->tkOrder->bulkOutboundOrders()->get();
+        if ($this->tag == strtolower(TkOriginalOrder::COMBINE_TAG) && $bulkOutboundOrders->isEmpty() && $this->tkOrder->state == TkOriginalOrder::STATE_PACKAGE_CHANGE) {
+            // 表明是合并订单里的另外一个订单也被取消了
+            // 刷新新订单 && 删除原订单
+            PullOrdersLogic::getOrderDetail(collect([$this->tkOrder]));
+            $this->tkOrder->delete();
+            return;
+        }
+
         $reasonType = match ($this->tag) {
             strtolower(TkOriginalOrder::SPLIT_TAG) => '拆单',
             strtolower(TkOriginalOrder::COMBINE_TAG) => '合单',
