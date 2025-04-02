@@ -2502,7 +2502,7 @@
       <code>\Log</code>
     </UndefinedClass>
   </file>
-  <file src="app/Services/Business/ShippingChannels/ZipToExpChannel.php">
+  <file src="app/Services/Business/ShippingChannels/ShippingChannels/ZipToExpChannel.php">
     <TypeDoesNotContainType occurrences="1">
       <code>$value != $price</code>
     </TypeDoesNotContainType>

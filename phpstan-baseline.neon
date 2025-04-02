@@ -851,7 +851,7 @@ parameters:
 			path: app/Http/Middleware/ValidateSourceMiddleware.php
 
 		-
-			message: "#^Interface app\\\\Services\\\\TaskHandlers\\\\CheckParamsInterface referenced with incorrect case\\: App\\\\Services\\\\TaskHandlers\\\\CheckParamsInterface\\.$#"
+			message: "#^Interface app\\\\Services\\\\Business\\\\TaskHandlers\\\\CheckParamsInterface referenced with incorrect case\\: App\\\\Services\\\\TaskHandlers\\\\CheckParamsInterface\\.$#"
 			count: 2
 			path: app/ImportTask.php
 
