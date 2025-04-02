@@ -37,16 +37,16 @@ class CancelOrdersLogic
      */
     public static function requestCancelOrder(ThirdPartyShopInfo $shopInfo, TkOriginalOrder $tkOriginalOrder, OutboundOrder $outboundOrder, string $cancelType): void
     {
-        $skuInfo = collect($tkOriginalOrder->line_items)
-            ->groupBy('sku_id')
-            ->map(fn ($item, $key) => ['sku_id' => (string)$key, 'quantity' => $item->count()])
-            ->values()
-            ->toArray();
+        // $skuInfo = collect($tkOriginalOrder->line_items)
+        //     ->groupBy('sku_id')
+        //     ->map(fn ($item, $key) => ['sku_id' => (string)$key, 'quantity' => $item->count()])
+        //     ->values()
+        //     ->toArray();
 
         $postData = [
             'order_id'            => $tkOriginalOrder->tk_order_id,
-            'skus'                => $skuInfo,
-            'order_line_item_ids' => collect($tkOriginalOrder->line_items)->pluck('id')->values()->toArray(),
+            // 'skus'                => $skuInfo,
+            // 'order_line_item_ids' => collect($tkOriginalOrder->line_items)->pluck('id')->values()->toArray(),
             'cancel_reason'       => self::getCancelReason($cancelType),
         ];
         $append = [
@@ -81,16 +81,16 @@ class CancelOrdersLogic
      */
     public static function requestCancelBulkOrder(ThirdPartyShopInfo $shopInfo, TkOriginalOrder $tkOriginalOrder, BulkOutboundOrder $outboundOrder, string $cancelType): void
     {
-        $skuInfo = collect($tkOriginalOrder->line_items)
-            ->groupBy('sku_id')
-            ->map(fn ($item, $key) => ['sku_id' => (string)$key, 'quantity' => $item->count()])
-            ->values()
-            ->toArray();
+        // $skuInfo = collect($tkOriginalOrder->line_items)
+        //     ->groupBy('sku_id')
+        //     ->map(fn ($item, $key) => ['sku_id' => (string)$key, 'quantity' => $item->count()])
+        //     ->values()
+        //     ->toArray();
 
         $postData = [
             'order_id'            => $tkOriginalOrder->tk_order_id,
-            'skus'                => $skuInfo,
-            'order_line_item_ids' => collect($tkOriginalOrder->line_items)->pluck('id')->values()->toArray(),
+            // 'skus'                => $skuInfo,
+            // 'order_line_item_ids' => collect($tkOriginalOrder->line_items)->pluck('id')->values()->toArray(),
             'cancel_reason'       => self::getCancelReason($cancelType),
         ];
 

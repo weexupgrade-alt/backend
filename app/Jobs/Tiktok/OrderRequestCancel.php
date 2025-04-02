@@ -109,7 +109,7 @@ class OrderRequestCancel implements ShouldQueue
                 'trace'                => $th->getTraceAsString(),
             ];
             // 飞书通知
-            TikTokNotify::tkOrderJobFail($this->shopInfo, 'requestCancelOrderFail', $appendData, Feishu::LEVEL_WARN);
+            TikTokNotify::tkOrderJobFail($this->shopInfo, 'adminCancelOrderFail', $appendData, Feishu::LEVEL_WARN);
         }
     }
 }
