@@ -17,6 +17,7 @@ class ApiController extends Controller
     public const CANCEL_STATE = [
         TkOriginalOrder::STATE_DISTRIBUTED,
         TkOriginalOrder::STATE_PACKAGE_CHANGE,
+        TkOriginalOrder::STATE_ADMIN_DELETE
     ];
 
     /**
