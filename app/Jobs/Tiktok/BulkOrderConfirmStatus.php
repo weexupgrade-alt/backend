@@ -64,7 +64,7 @@ class BulkOrderConfirmStatus implements ShouldQueue
             DB::transaction(function () use ($bulkOutboundOrder) {
                 // 检查库存是否足够
                 $orderItems = $bulkOutboundOrder->items()->get();
-                $commodityNeeds = $orderItems->groupBy('commodity_id')->map(fn($items) => $items->sum('count'));
+                $commodityNeeds = $orderItems->groupBy('commodity_id')->map(fn ($items) => $items->sum('count'));
                 $inSufficientCommodities = [];
                 foreach ($commodityNeeds as $commodityId => $needCount) {
                     $commodity = Commodity::find($commodityId);

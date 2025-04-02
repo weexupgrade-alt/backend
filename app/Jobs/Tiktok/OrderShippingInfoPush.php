@@ -109,15 +109,15 @@ class OrderShippingInfoPush implements ShouldQueue
         // 如果是拆单或者单个单那么只能查询到一个关联的tk的订单, 下面的处理获取到的 lien_items_id 是拆单或者单个单的 订单行id
         // 如果是合单那么查询到的是多个关联的tk的订单, 下面的处理获取到的 lien_items_id 是被合单后的订单行id, 因为之前做过合并处理, 每个outbound里都包含相同的 lien_items_id 所以这里做下去重处理
         $orderLineItemIds = $tkOrders
-            ->map(fn(TkOriginalOrder $item) => $item->pivot->order_line_item_ids)
+            ->map(fn (TkOriginalOrder $item) => $item->pivot->order_line_item_ids)
             ->collapse()
-            ->map(fn($lineItemId) => (string)$lineItemId)
+            ->map(fn ($lineItemId) => (string)$lineItemId)
             ->values()
             ->unique()
             ->toArray();
 
         // 拆单或者是单个单是一个tk的订单 合单多个tk的订单
-        $tkOrderIds = $tkOrders->map(fn(TkOriginalOrder $item) => $item->tk_order_id);
+        $tkOrderIds = $tkOrders->map(fn (TkOriginalOrder $item) => $item->tk_order_id);
 
         // 组装请求数据
         $queryData = [
@@ -153,7 +153,7 @@ class OrderShippingInfoPush implements ShouldQueue
         if ($markRes['success']) {
             $markData = $markRes['data'];
             // 更新一下中间表的状态 拆单1个tk订单 合单多个tk订单
-            $tkOrders->each(fn(TkOriginalOrder $item) => $item->pivot->update([
+            $tkOrders->each(fn (TkOriginalOrder $item) => $item->pivot->update([
                 'state'                  => TkOrderOutboundOrderMap::MARK_AS_SHIPPED,
                 'package_id'             => $markData['package_id'] ?? '',
                 'shipping_provider_id'   => $shippingProviderId,
@@ -162,7 +162,7 @@ class OrderShippingInfoPush implements ShouldQueue
             ]));
         } else {
             // 更新一下中间表的状态 更新一下中间表的状态 拆单1个tk订单 合单多个tk订单
-            $tkOrders->each(fn(TkOriginalOrder $item) => $item->pivot->update([
+            $tkOrders->each(fn (TkOriginalOrder $item) => $item->pivot->update([
                 'state'                  => TkOrderOutboundOrderMap::MARK_AS_SHIPPED_FAILED,
                 'shipping_provider_id'   => $shippingProviderId,
                 'shipping_provider_name' => $shippingChannelKey,

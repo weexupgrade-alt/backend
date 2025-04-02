@@ -60,7 +60,7 @@ class ShopController extends TiktokController
                 throw new TiktokException(TiktokException::GET_SHOP_FAIL['msg'] . ':' . $getShopRes['msg'], TiktokException::GET_SHOP_FAIL['code']);
             }
 
-            $shopInfoData = collect($getShopRes['data']['shops'])->filter(fn($item) => strtoupper($item['region']) == 'US');
+            $shopInfoData = collect($getShopRes['data']['shops'])->filter(fn ($item) => strtoupper($item['region']) == 'US');
             if ($shopInfoData->isEmpty()) {
                 throw new TiktokException(TiktokException::NO_SHOP['msg'], TiktokException::NO_SHOP['code']);
             }

@@ -73,7 +73,7 @@ class WarehouseController extends TiktokController
         return $this->response();
     }
 
-    
+
     /**
      * 获取仓库列表
      *
@@ -100,7 +100,7 @@ class WarehouseController extends TiktokController
         $warehouseList = TikTokHttp::sendRequest('get-warehouse-list', $shop, [], [], $append, Feishu::LEVEL_ERROR);
 
         // 过滤一下只返回 SALES_WAREHOUSE 类型的仓库 不返回 RETURN_WAREHOUSE 退货仓库
-        $saleWarehouseList = collect($warehouseList['data']['warehouses'] ?? [])->filter(fn($item) => strtolower($item['type']) == strtolower('SALES_WAREHOUSE'))->values();
+        $saleWarehouseList = collect($warehouseList['data']['warehouses'] ?? [])->filter(fn ($item) => strtolower($item['type']) == strtolower('SALES_WAREHOUSE'))->values();
 
         return $this->response(['data' => $saleWarehouseList]);
     }

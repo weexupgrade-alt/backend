@@ -58,8 +58,8 @@ class ShippingChannelLogic
     {
         $feeList = self::computeShippingChannelFee($order, $address, $package);
         $lowestFeeItem = $feeList
-            ->filter(fn($item) => $item['canDelivery'])
-            ->sortBy(fn($item) => $item['totalFee'])
+            ->filter(fn ($item) => $item['canDelivery'])
+            ->sortBy(fn ($item) => $item['totalFee'])
             ->first();
 
         if (!$lowestFeeItem) {

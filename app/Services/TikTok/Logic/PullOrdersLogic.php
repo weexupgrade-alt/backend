@@ -85,7 +85,7 @@ class PullOrdersLogic
                 'state'                    => TkOriginalOrder::STATE_UNDISTRIBUTED                          #额外字段
             ], array_diff_key($order, array_flip(['id', 'user_id', 'warehouse_id'])));
             // 字段清洗 过滤掉原始请求中不需要的字段
-        })->each(fn($order) => TKOriginalOrder::updateOrCreate(
+        })->each(fn ($order) => TKOriginalOrder::updateOrCreate(
             ['tk_order_id' => $order['tk_order_id']],
             $order
         ));

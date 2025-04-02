@@ -10,7 +10,6 @@ use App\Services\TikTok\Tools\TikTokTools;
 
 class ShopTokenLogic
 {
-
     /**
      * @desc 检查token是否过期
      *

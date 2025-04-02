@@ -238,7 +238,7 @@ class DispatchBulkOrdersLogic
             });
 
             // 更新所有订单状态为已分发
-            $orders->each(fn(TkOriginalOrder $order) => $order->update(['state' => TkOriginalOrder::STATE_DISTRIBUTED]));
+            $orders->each(fn (TkOriginalOrder $order) => $order->update(['state' => TkOriginalOrder::STATE_DISTRIBUTED]));
             DB::commit();
 
             // 确认大宗出库单状态

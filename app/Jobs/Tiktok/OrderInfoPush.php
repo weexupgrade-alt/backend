@@ -133,7 +133,7 @@ class OrderInfoPush implements ShouldQueue
         $tkOrderState = $feedback['success'] ? TkOriginalOrder::FEEDBACK_SUCCESS : TkOriginalOrder::FEEDBACK_FAILED;
 
         // 更新一下中间表的状态 拆单 拆的时候只会更新一条中间表记录 合单 会更新多条中间表记录
-        $tkOrders->each(fn(TkOriginalOrder $item) => $item->pivot->update(['state' => $state]));
+        $tkOrders->each(fn (TkOriginalOrder $item) => $item->pivot->update(['state' => $state]));
         // 更新tk原始订单状态
         $tkOriginalOrders = $this->outboundOrder->tkOriginalOrder;
         if ($this->tag == TkOriginalOrder::COMBINE_TAG) {

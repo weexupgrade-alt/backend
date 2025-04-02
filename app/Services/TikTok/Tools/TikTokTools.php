@@ -64,7 +64,7 @@ class TikTokTools
         $appSecret = config('tiktok.env') !== 'production' ? config('tiktok.test.app_secret') : config('tiktok.prod.app_secret');
         unset($queryData['sign'], $queryData['access_token']);
         ksort($queryData);
-        $str = $uri . implode('', array_map(fn($key, $value) => $key . $value, array_keys($queryData), $queryData));
+        $str = $uri . implode('', array_map(fn ($key, $value) => $key . $value, array_keys($queryData), $queryData));
         if ($contentType === 'application/json') {
             $str .= json_encode($postData, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         }

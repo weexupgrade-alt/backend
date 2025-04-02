@@ -39,7 +39,7 @@ class CancelOrdersLogic
     {
         $skuInfo = collect($tkOriginalOrder->line_items)
             ->groupBy('sku_id')
-            ->map(fn($item, $key) => ['sku_id' => (string)$key, 'quantity' => $item->count()])
+            ->map(fn ($item, $key) => ['sku_id' => (string)$key, 'quantity' => $item->count()])
             ->values()
             ->toArray();
 
@@ -83,7 +83,7 @@ class CancelOrdersLogic
     {
         $skuInfo = collect($tkOriginalOrder->line_items)
             ->groupBy('sku_id')
-            ->map(fn($item, $key) => ['sku_id' => (string)$key, 'quantity' => $item->count()])
+            ->map(fn ($item, $key) => ['sku_id' => (string)$key, 'quantity' => $item->count()])
             ->values()
             ->toArray();
 
