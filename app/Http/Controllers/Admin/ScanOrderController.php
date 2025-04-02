@@ -165,13 +165,14 @@ class ScanOrderController extends BaseController
         $order->validateOrderItems();
 
         $shippingChannelTransform = null;
-        $shippingChannelTransform = $order->shippingChannelTransform([
-            'weight' => $actualWeight,
-            'length' => $actualLength,
-            'width' => $actualWidth,
-            'height' => $actualHeight,
-        ]);
-
+        if (!$order->isThird()) { // 一件代发订单才需要转换渠道
+            $shippingChannelTransform = $order->shippingChannelTransform([
+                'weight' => $actualWeight,
+                'length' => $actualLength,
+                'width' => $actualWidth,
+                'height' => $actualHeight,
+            ]);
+        }
         $material = null;
         $materialId = $request->json('material_id', "");
 
