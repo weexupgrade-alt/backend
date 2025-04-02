@@ -306,7 +306,7 @@ class TemuTools
      */
     public static function encryption(string $content): string
     {
-        $publicKey = file_get_contents(app_path('Services/Temu/Secret/rsa_public_key.pem'));
+        $publicKey = file_get_contents(app_path('Services/Business/ThirdpartyLogicServices/Temu/Service/Secret/rsa_public_key.pem'));
         if (!$publicKey) {
             throw new Exception('Public key not found');
         }
@@ -361,7 +361,7 @@ class TemuTools
      */
     public static function decryption(string $ciphertext): string
     {
-        $privateKey = file_get_contents(app_path('Services/Temu/Secret/rsa_private_key.pem'));
+        $privateKey = file_get_contents(app_path('Services/Business/ThirdpartyLogicServices/Temu/Service/Secret/rsa_private_key.pem'));
         if (!$privateKey) {
             throw new Exception('Private key not found');
         }
