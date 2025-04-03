@@ -697,12 +697,32 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     }
 
     /**
+     * @return string
+     * 获得原始的 label链接 来打水印
+     */
+    public function getOriginLabelForMark()
+    {
+        // 如果打过水印了，那么就用原始的
+        if ($this->meta && $this->meta['watermarked'] && $this->meta['origin_label']) {
+            return Helper::ossUrl($this->meta['origin_label']);
+        }
+        // 走到这里，就是没有打过水印，那么就用当前的，并且把当前的保存到 meta
+        if ($this->label_image_url) {
+            // 如果第一次打印，保存 label 原始图片到 meta
+            $data = ['origin_label' => $this->attributes['label_image_url']];
+            $this->meta = $this->meta ? array_merge($this->meta, $data) : $data;
+            $this->save();
+            return $this->label_image_url;
+        }
+        return null;
+    }
+
+    /**
      * Label 图片打水印
      * @return bool
      */
     public function labelImageWatermarkByKafka($scene = '')
     {
-
         $originUrl = Helper::ossUrl($this->attributes['label_image_url']);
         if ($originUrl == '') {
             if ($this->isShippingLabelRequired()) {
@@ -721,16 +741,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             return false;
         }
 
-        // 如果已经打印过，使用 meta 中的 origin_label，即使用原始label
-        // 怎么样是否打印过，未打印是这样： /label-of-images/2023/10/label-image-of-3197-O800002310100005，会包含 orderId
-        if (!str_contains($originUrl, $this->orderId) && isset($this->meta['origin_label'])) {
-            $originUrl = Helper::ossUrl($this->meta['origin_label']);
-        } else {
-            // 如果第一次打印，保存 label 原始图片到 meta
-            $data = ['origin_label' => $this->attributes['label_image_url']];
-            $this->meta = $this->meta ? array_merge($this->meta, $data) : $data;
-            $this->save();
-        }
+        $originUrl = $this->getOriginLabelForMark();
 
         // 如果是已经打过了水印，那么再次打，不能添加 QueryString
         // 如果未打过水印，那么 label 地址是类似: /label-of-images/2023/10/label-image-of-3197-O800002310100005
