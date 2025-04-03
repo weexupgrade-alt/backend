@@ -3,12 +3,12 @@
 namespace App\Jobs\Tiktok;
 
 use App\Commodity;
-use App\Exceptions\LogicException;
 use App\Models\Tiktok\ThirdPartyShopInfo;
 use App\Models\Tiktok\TkOriginalOrder;
 use App\OutboundOrder;
 use App\Services\Notify\Feishu;
 use App\Services\Notify\TikTokNotify;
+use App\Services\TikTok\Exceptions\TiktokException;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -26,7 +26,7 @@ class OrderConfirmStatus implements ShouldQueue
     use SerializesModels;
 
     private ThirdPartyShopInfo $shopInfo;
-    private Collection $orders;                 # tk订单集合
+    private Collection $tkOrders;                 # tk订单集合
     private OutboundOrder $outboundOrder;
 
 
@@ -35,10 +35,10 @@ class OrderConfirmStatus implements ShouldQueue
      *
      * @return void
      */
-    public function __construct(ThirdPartyShopInfo $shopInfo, Collection $orders, OutboundOrder $outboundOrder)
+    public function __construct(ThirdPartyShopInfo $shopInfo, Collection $tkOrders, OutboundOrder $outboundOrder)
     {
         $this->shopInfo = $shopInfo;
-        $this->orders = $orders;
+        $this->tkOrders = $tkOrders;
         $this->outboundOrder = $outboundOrder;
     }
 
@@ -51,7 +51,7 @@ class OrderConfirmStatus implements ShouldQueue
     public function handle(): void
     {
         /** @var TkOriginalOrder $firstTkOriginalOrder */
-        $firstTkOriginalOrder = $this->orders->first();                                      # tk订单
+        $firstTkOriginalOrder = $this->tkOrders->first();                                      # tk订单
         $tag = strtolower($firstTkOriginalOrder->split_or_combine_tag);                      # 拆单或合单标记
         $outboundOrder = $this->outboundOrder;
 
@@ -78,15 +78,15 @@ class OrderConfirmStatus implements ShouldQueue
                     }
                 }
                 if (!empty($inSufficientCommodities)) {
-                    throw new LogicException(implode(';', $inSufficientCommodities));
+                    throw new TiktokException(TiktokException::OUT_OF_STOCK['msg'] . ':' . implode(';', $inSufficientCommodities), TiktokException::OUT_OF_STOCK['code']);
                 }
                 $outboundOrder->runEvent("confirm");
             });
         } catch (Throwable $th) {
             // tk小包出库单确认失败
             $errorMessage = $th->getMessage();
-            $tkOrderIdsStr = $outboundOrder->id . '，tk订单id：' . $this->orders->pluck('tk_order_id')->implode(',');
-            $reasonSuffix = '-outbound_order_id：' . $tkOrderIdsStr;
+            $tkOrderIdsStr = $outboundOrder->id . '，tk订单id：' . $this->tkOrders->pluck('tk_order_id')->implode(',');
+            $reasonSuffix = 'outbound_order_id：' . $tkOrderIdsStr;
             $reasonPrefix = 'tk小包单确认失败：';
 
             $reasonType = match ($tag) {
@@ -101,12 +101,12 @@ class OrderConfirmStatus implements ShouldQueue
                 'shop_id'              => $this->shopInfo->id,
                 'shop_name'            => $this->shopInfo->shop_name,
                 'user_id'              => $this->shopInfo->user_id,
-                'tk_order_id'          => $this->orders->pluck('tk_order_id')->toArray(),
-                'status'               => $this->orders->pluck('status')->toArray(),
-                'state'                => $this->orders->pluck('state')->toArray(),
-                'split_or_combine_tag' => $this->orders->pluck('split_or_combine_tag')->toArray(),
-                'shipping_type'        => $this->orders->pluck('shipping_type')->toArray(),
-                'fulfillment_type'     => $this->orders->pluck('fulfillment_type')->toArray(),
+                'tk_order_id'          => $this->tkOrders->pluck('tk_order_id')->toArray(),
+                'status'               => $this->tkOrders->pluck('status')->toArray(),
+                'state'                => $this->tkOrders->pluck('state')->toArray(),
+                'split_or_combine_tag' => $this->tkOrders->pluck('split_or_combine_tag')->toArray(),
+                'shipping_type'        => $this->tkOrders->pluck('shipping_type')->toArray(),
+                'fulfillment_type'     => $this->tkOrders->pluck('fulfillment_type')->toArray(),
                 'outbound_order_id'    => $outboundOrder->id,
                 'reason'               => $reason,
                 'error_message'        => $errorMessage,
@@ -117,14 +117,14 @@ class OrderConfirmStatus implements ShouldQueue
 
             $detachOrders = function () {
                 // tk订单解绑
-                $this->outboundOrder->tkOriginalOrder()->detach($this->orders->pluck('id')->toArray());
+                $this->outboundOrder->tkOriginalOrder()->detach($this->tkOrders->pluck('id')->toArray());
                 // 删除小包出库订单
                 $this->outboundOrder->delete();
             };
 
             if ($tag === strtolower(TkOriginalOrder::SPLIT_TAG)) {
                 // 拆单 一个tk订单对应多个小包出库单
-                $firstTkOriginalOrder->outboundOrders()->get()->each(function (OutboundOrder $outboundOrder) use ($firstTkOriginalOrder) {
+                $firstTkOriginalOrder->outboundOrders->each(function (OutboundOrder $outboundOrder) use ($firstTkOriginalOrder) {
                     // 循环解除这个tk订单对应的小包出库单-在这单确认失败之前创建的小包出库单
                     $firstTkOriginalOrder->outboundOrders()->detach($outboundOrder->id);
                     $outboundOrder->delete();
@@ -134,8 +134,12 @@ class OrderConfirmStatus implements ShouldQueue
             }
 
             // 多个或者一个tk单去更新下订单状态为 异常->小包单确认失败
-            $this->orders->each(function (TkOriginalOrder $order) use ($reason, $errorMessage, $th) {
-                $order->update(['state' => TkOriginalOrder::STATE_ORDER_CONFIRM_FAIL, 'abnormal_reason' => $reason . ':' . $errorMessage . '调用小包单确认接口失败：' . $th->getTraceAsString()]);
+            $this->tkOrders->each(function (TkOriginalOrder $order) use ($reason, $errorMessage, $th) {
+                $order->update([
+                    'state'           => TkOriginalOrder::STATE_ORDER_CONFIRM_FAIL,
+                    'abnormal_reason' => $reason . ':' . $errorMessage . '调用小包单确认接口失败：' . $th->getTraceAsString(),
+                    'abnormal_code'   => $th->getCode() ?? null,
+                ]);
             });
         }
     }

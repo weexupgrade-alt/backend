@@ -28,6 +28,7 @@ class CreateTkOriginalOrders extends Migration
             $table->string('status')->nullable()->comment('订单状态: UNPAID|ON_HOLD|AWAITING_SHIPMENT|PARTIALLY_SHIPPING|AWAITING_COLLECTION|IN_TRANSIT|DELIVERED|COMPLETED|CANCELLED');
             $table->string('state')->nullable()->comment('订单处理状态 (额外字段)');
             $table->text('abnormal_reason')->nullable()->comment('异常原因');
+            $table->unsignedBigInteger('abnormal_code')->nullable()->comment('异常code (额外字段)');
             $table->jsonb('recipient_address')->nullable()->comment('收货地址详情对象');
             $table->jsonb('packages')->nullable()->comment('packages 数组');
             $table->jsonb('line_items')->nullable()->comment('订单条目详情数组');

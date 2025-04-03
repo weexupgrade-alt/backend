@@ -22,10 +22,10 @@ class BulkOrderInfoPush implements ShouldQueue
     use TikTokHttp;
 
 
-    private BulkOutboundOrder $bulkOutboundOrder;   // 出库单
-    private string $fromState;              // 转换前的状态
-    private string $toState;                // 转换到的状态
-    private string $tag;                    // 拆分或合并标签
+    private BulkOutboundOrder $bulkOutboundOrder;       // 出库单
+    private string $fromState;                          // 转换前的状态
+    private string $toState;                            // 转换到的状态
+    private string $tag;                                // 拆分或合并标签
 
 
     /**

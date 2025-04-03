@@ -9,6 +9,7 @@ use App\Models\Tiktok\ThirdPartyShopInfo;
 use App\Models\Tiktok\TkOriginalOrder;
 use App\Services\Notify\Feishu;
 use App\Services\Notify\TikTokNotify;
+use App\Services\TikTok\Exceptions\TiktokException;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -72,6 +73,7 @@ class BulkOrderExceptionStatus implements ShouldQueue
         }
     }
 
+
     /**
      * Execute the job.
      *
@@ -95,6 +97,7 @@ class BulkOrderExceptionStatus implements ShouldQueue
                     // 标记订单为异常
                     $tkOriginalOrder->state = TkOriginalOrder::STATE_EXCEPTION;
                     $tkOriginalOrder->abnormal_reason = '三方带面单-system_rollback:label错误or追踪号错误';
+                    $tkOriginalOrder->abnormal_code = TiktokException::ORDER_ROLLBACK['code'];
                     $tkOriginalOrder->save();
                 });
                 // 删除出库单
@@ -107,11 +110,12 @@ class BulkOrderExceptionStatus implements ShouldQueue
                     $tkOriginalOrder->bulkOutboundOrders()->detach($bulkOutboundOrder->id);
                     // 删除出库单
                     $bulkOutboundOrder->delete();
-                    // TODO 是不是可能有的出库单无法被删除的情况？
+                    // 是不是可能有的出库单无法被删除的情况 这里可能性不大
                 });
                 // 标记被拆的单为异常
                 $tkOriginalOrder->state = TkOriginalOrder::STATE_EXCEPTION;
                 $tkOriginalOrder->abnormal_reason = '三方带面单-system_rollback:label错误or追踪号错误';
+                $tkOriginalOrder->abnormal_code = TiktokException::ORDER_ROLLBACK['code'];
                 $tkOriginalOrder->save();
             }
 
@@ -121,9 +125,9 @@ class BulkOrderExceptionStatus implements ShouldQueue
                 'to_state'               => $this->toState,
                 'tag'                    => $this->tag,
                 'tk_original_order_id'   => $this->bulkOutboundOrder->tkOriginalOrder()->get()->pluck('id')->toArray(),
-                'msg'                    => '三方带面单-系统回滚出库单到草稿状态(如库存核算失败)',
+                'msg'                    => '三方带面单-system_rollback:label错误or追踪号错误',
             ];
-            TikTokNotify::tkOrderJobFail($this->shopInfo, 'orderExceptionNotify', $message, Feishu::LEVEL_WARN);
+            TikTokNotify::tkOrderJobFail($this->shopInfo, 'bulkOrderExceptionNotify', $message, Feishu::LEVEL_WARN);
             DB::commit();
         } catch (Throwable $e) {
             DB::rollBack();
@@ -133,7 +137,7 @@ class BulkOrderExceptionStatus implements ShouldQueue
                 'to_state'               => $this->toState,
                 'tag'                    => $this->tag,
                 'tk_original_order_id'   => $this->bulkOutboundOrder->tkOriginalOrder()->get()->pluck('id')->toArray(),
-                'msg'                    => '三方带面单-系统回滚出库单到草稿状态(如库存核算失败)',
+                'msg'                    => '回滚tiktok订单失败',
                 'error'                  => $e->getMessage(),
                 'trace'                  => $e->getTraceAsString()
             ];

@@ -44,10 +44,10 @@ class CancelOrdersLogic
         //     ->toArray();
 
         $postData = [
-            'order_id'            => $tkOriginalOrder->tk_order_id,
+            'order_id'      => $tkOriginalOrder->tk_order_id,
             // 'skus'                => $skuInfo,
             // 'order_line_item_ids' => collect($tkOriginalOrder->line_items)->pluck('id')->values()->toArray(),
-            'cancel_reason'       => self::getCancelReason($cancelType),
+            'cancel_reason' => self::getCancelReason($cancelType),
         ];
         $append = [
             'original_order' => $tkOriginalOrder,
@@ -88,10 +88,10 @@ class CancelOrdersLogic
         //     ->toArray();
 
         $postData = [
-            'order_id'            => $tkOriginalOrder->tk_order_id,
+            'order_id'      => $tkOriginalOrder->tk_order_id,
             // 'skus'                => $skuInfo,
             // 'order_line_item_ids' => collect($tkOriginalOrder->line_items)->pluck('id')->values()->toArray(),
-            'cancel_reason'       => self::getCancelReason($cancelType),
+            'cancel_reason' => self::getCancelReason($cancelType),
         ];
 
         $append = [
@@ -244,21 +244,5 @@ class CancelOrdersLogic
     public static function getCancelReason(string $cancelType): string
     {
         return self::CANCEL_REASON_LIST[$cancelType] ?? '';
-    }
-
-
-    /**
-     * @desc 获取取消原因
-     *
-     * @param  string  $cancelType
-     *
-     * @return string
-     */
-    public static function getCancelState(string $cancelType): string
-    {
-        if ($cancelType == self::TYPE_ADMIN_DELETE) {
-            return TkOriginalOrder::STATE_ADMIN_DELETE;
-        }
-        return TkOriginalOrder::STATE_EXCEPTION;
     }
 }

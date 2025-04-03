@@ -9,6 +9,7 @@ use App\Models\Tiktok\TkOriginalOrder;
 use App\OutboundOrder;
 use App\Services\Notify\Feishu;
 use App\Services\Notify\TikTokNotify;
+use App\Services\TikTok\Exceptions\TiktokException;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -51,6 +52,7 @@ class OrderExceptionStatus implements ShouldQueue
         $this->tag = $this->getTag($outboundOrder);
     }
 
+
     /**
      * 获取订单标签
      *
@@ -73,6 +75,7 @@ class OrderExceptionStatus implements ShouldQueue
         }
     }
 
+
     /**
      * Execute the job.
      *
@@ -88,34 +91,33 @@ class OrderExceptionStatus implements ShouldQueue
 
         try {
             DB::beginTransaction();
-            $tkOriginalOrders = $this->outboundOrder->tkOriginalOrder;
             if ($this->tag == TkOriginalOrder::COMBINE_TAG) {
-                $tkOriginalOrders->each(function ($tkOriginalOrder) {
+                $this->outboundOrder->tkOriginalOrder->each(function ($tkOriginalOrder) {
                     $tkOriginalOrder->outboundOrders()->detach($this->outboundOrder->id);
-                    $tkOriginalOrder->update([
-                        'state'           => TkOriginalOrder::STATE_EXCEPTION,
-                        'abnormal_reason' => '小包单-system_rollback:label错误or追踪号错误'
-                    ]);
+                    $tkOriginalOrder->state = TkOriginalOrder::STATE_EXCEPTION;
+                    $tkOriginalOrder->abnormal_reason = '小包单-system_rollback:label错误or追踪号错误';
+                    $tkOriginalOrder->abnormal_code = TiktokException::ORDER_ROLLBACK['code'];
+                    $tkOriginalOrder->save();
                 });
                 $this->outboundOrder->delete();
             } else {
-                $tkOriginalOrder = $tkOriginalOrders->first();
+                $tkOriginalOrder = $this->outboundOrder->tkOriginalOrder->first();
                 $tkOriginalOrder->outboundOrders->each(function ($outboundOrder) use ($tkOriginalOrder) {
                     $tkOriginalOrder->outboundOrders()->detach($outboundOrder->id);
                     $outboundOrder->delete();
                 });
-                $tkOriginalOrder->update([
-                    'state'           => TkOriginalOrder::STATE_EXCEPTION,
-                    'abnormal_reason' => '小包单-system_rollback:label错误or追踪号错误'
-                ]);
+                $tkOriginalOrder->state = TkOriginalOrder::STATE_EXCEPTION;
+                $tkOriginalOrder->abnormal_reason = '小包单-system_rollback:label错误or追踪号错误';
+                $tkOriginalOrder->abnormal_code = TiktokException::ORDER_ROLLBACK['code'];
+                $tkOriginalOrder->save();
             }
             $message = [
                 'outbound_order_id'    => $this->outboundOrder->id,
                 'from_state'           => $this->fromState,
                 'to_state'             => $this->toState,
                 'tag'                  => $this->tag,
-                'tk_original_order_id' => $tkOriginalOrders->pluck('id')->toArray(),
-                'msg'                  => '小包单-系统回滚出库单到草稿状态(如库存核算失败)',
+                'tk_original_order_id' => $this->outboundOrder->tkOriginalOrder()->get()->pluck('id')->toArray(),
+                'msg'                  => '小包单-system_rollback:label错误or追踪号错误',
             ];
             TikTokNotify::tkOrderJobFail($this->shopInfo, 'orderExceptionNotify', $message, Feishu::LEVEL_WARN);
             DB::commit();
@@ -126,8 +128,8 @@ class OrderExceptionStatus implements ShouldQueue
                 'from_state'           => $this->fromState,
                 'to_state'             => $this->toState,
                 'tag'                  => $this->tag,
-                'tk_original_order_id' => $this->outboundOrder->tkOriginalOrder->pluck('id')->toArray(),
-                'msg'                  => '小包单-系统回滚出库单到草稿状态(如库存核算失败)',
+                'tk_original_order_id' => $this->outboundOrder->tkOriginalOrder()->get()->pluck('id')->toArray(),
+                'msg'                  => '回滚tiktok订单失败',
                 'error'                => $exception->getMessage(),
                 'trace'                => $exception->getTraceAsString(),
             ];

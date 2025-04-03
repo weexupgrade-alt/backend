@@ -10,6 +10,7 @@ use App\Services\Internal\Abstract\InternalService;
 use App\Services\Internal\Business\OutboundOrderService;
 use App\Services\Notify\Feishu;
 use App\Services\Notify\TikTokNotify;
+use App\Services\TikTok\Exceptions\TiktokException;
 use App\Services\TikTok\Tools\TikTokTools;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -37,6 +38,7 @@ class DispatchOrdersLogic
         try {
             DB::beginTransaction();
 
+            // 至美通出库单数据
             $data = [
                 'user_id'              => $shopInfo->user_id,
                 'warehouse_id'         => TikTokTools::getWarehouse($order->warehouse_code)->id,
@@ -81,6 +83,9 @@ class DispatchOrdersLogic
                 'shipping_provider_name' => '',             # 一件代发单分发的时候没有物流商
                 'items'                  => $lienItems->groupBy('sku_id')->map(function (Collection $lineItems, string $skuId) use ($bulkCommoditiesSkuMap) {
                     $bulkCommodity = $bulkCommoditiesSkuMap->get($skuId);
+                    if (!$bulkCommodity) {
+                        throw new TiktokException(TiktokException::COMMODITY_NOT_BIND['msg'], TiktokException::COMMODITY_NOT_BIND['code']);
+                    }
 
                     return [
                         'key'   => $bulkCommodity->local_sku_id,
@@ -116,7 +121,7 @@ class DispatchOrdersLogic
             OrderConfirmStatus::dispatch($shopInfo, collect([$order]), $outboundOrder)->onQueue('tiktok:order-confirm-status')->afterCommit();
         } catch (Throwable $e) {
             DB::rollBack();
-            $order->update(['state' => TkOriginalOrder::STATE_EXCEPTION, 'abnormal_reason' => $e->getMessage() . '小包普通单分发失败：' . $e->getTraceAsString()]);
+            $order->update(['state' => TkOriginalOrder::STATE_EXCEPTION, 'abnormal_reason' => $e->getMessage() . '小包普通单分发失败：' . $e->getTraceAsString(), 'abnormal_code' => $e->getCode() ?? null]);
             // 飞书通知
             TikTokNotify::dispatchOrderFail($shopInfo, 'shipBySellerNormalOrder', ['msg' => $e->getMessage(), 'trace' => $e->getTraceAsString(), 'tk_order_id' => $order->tk_order_id], Feishu::LEVEL_ERROR);
         }

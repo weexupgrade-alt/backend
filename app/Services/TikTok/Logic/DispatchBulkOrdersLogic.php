@@ -68,6 +68,9 @@ class DispatchBulkOrdersLogic
                         'shipping_provider_name' => $items->first()['shipping_provider_name'],
                         'items'                  => $items->groupBy('sku_id')->map(function (Collection $lineItems, string $skuId) use ($bulkCommoditiesSkuMap) {
                             $bulkCommodity = $bulkCommoditiesSkuMap->get($skuId);
+                            if (!$bulkCommodity) {
+                                throw new TiktokException(TiktokException::COMMODITY_NOT_BIND['msg'], TiktokException::COMMODITY_NOT_BIND['code']);
+                            }
 
                             return [
                                 'id'    => $bulkCommodity->local_sku_id,
@@ -130,7 +133,7 @@ class DispatchBulkOrdersLogic
         } catch (Throwable $e) {
             DB::rollBack();
             // 标记订单为异常
-            $order->update(['state' => TkOriginalOrder::STATE_EXCEPTION, 'abnormal_reason' => $e->getMessage() . '三方上传拆单分发失败：' . $e->getTraceAsString()]);
+            $order->update(['state' => TkOriginalOrder::STATE_EXCEPTION, 'abnormal_reason' => $e->getMessage() . '三方上传拆单分发失败：' . $e->getTraceAsString(), 'abnormal_code' => $e->getCode() ?? null]);
             TikTokNotify::dispatchOrderFail($shopInfo, 'shipByTkSplitOrder', ['msg' => $e->getMessage(), 'trace' => $e->getTraceAsString(), 'tk_order_id' => $order->tk_order_id], Feishu::LEVEL_ERROR);
         }
     }
@@ -188,6 +191,9 @@ class DispatchBulkOrdersLogic
                 'shipping_provider_name' => $lienItems->first()['shipping_provider_name'],
                 'items'                  => $lienItems->groupBy('sku_id')->map(function (Collection $lineItems, string $skuId) use ($bulkCommoditiesSkuMap) {
                     $bulkCommodity = $bulkCommoditiesSkuMap->get($skuId);
+                    if (!$bulkCommodity) {
+                        throw new TiktokException(TiktokException::COMMODITY_NOT_BIND['msg'], TiktokException::COMMODITY_NOT_BIND['code']);
+                    }
 
                     return [
                         'id'    => $bulkCommodity->local_sku_id,
@@ -247,7 +253,7 @@ class DispatchBulkOrdersLogic
             DB::rollBack();
             // 标记订单为异常
             $orders->each(function (TkOriginalOrder $order) use ($e) {
-                $order->update(['state' => TkOriginalOrder::STATE_EXCEPTION, 'abnormal_reason' => $e->getMessage() . '三方上传合单分发失败：' . $e->getTraceAsString()]);
+                $order->update(['state' => TkOriginalOrder::STATE_EXCEPTION, 'abnormal_reason' => $e->getMessage() . '三方上传合单分发失败：' . $e->getTraceAsString(), 'abnormal_code' => $e->getCode() ?? null]);
             });
             TikTokNotify::dispatchOrderFail($shopInfo, 'shipByTkCombineOrder', ['msg' => $e->getMessage(), 'trace' => $e->getTraceAsString(), 'tk_order_id' => $orders->pluck('tk_order_id')->toArray()], Feishu::LEVEL_ERROR);
         }
@@ -300,6 +306,9 @@ class DispatchBulkOrdersLogic
                 'shipping_provider_name' => $lienItems->first()['shipping_provider_name'],
                 'items'                  => $lienItems->groupBy('sku_id')->map(function (Collection $lineItems, string $skuId) use ($bulkCommoditiesSkuMap) {
                     $bulkCommodity = $bulkCommoditiesSkuMap->get($skuId);
+                    if (!$bulkCommodity) {
+                        throw new TiktokException(TiktokException::COMMODITY_NOT_BIND['msg'], TiktokException::COMMODITY_NOT_BIND['code']);
+                    }
 
                     return [
                         'id'    => $bulkCommodity->local_sku_id,
@@ -356,7 +365,7 @@ class DispatchBulkOrdersLogic
         } catch (Throwable $e) {
             DB::rollBack();
             // 标记订单为异常
-            $order->update(['state' => TkOriginalOrder::STATE_EXCEPTION, 'abnormal_reason' => $e->getMessage() . '三方上传普通单分发失败：' . $e->getTraceAsString()]);
+            $order->update(['state' => TkOriginalOrder::STATE_EXCEPTION, 'abnormal_reason' => $e->getMessage() . '三方上传普通单分发失败：' . $e->getTraceAsString(), 'abnormal_code' => $e->getCode() ?? null]);
             TikTokNotify::dispatchOrderFail($shopInfo, 'shipByTkNormalOrder', ['msg' => $e->getMessage(), 'trace' => $e->getTraceAsString(), 'tk_order_id' => $order->tk_order_id], Feishu::LEVEL_ERROR);
         }
     }

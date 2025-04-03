@@ -6,6 +6,7 @@ use App\Models\Tiktok\TkOrderOutboundOrderMap;
 use App\Models\Tiktok\TkOriginalOrder;
 use App\OutboundOrder;
 use App\Services\Notify\Feishu;
+use App\Services\TikTok\Exceptions\TiktokException;
 use App\Services\TikTok\Http\TikTokHttp;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -189,6 +190,7 @@ class OrderShippingInfoPush implements ShouldQueue
                 $tkOriginalOrder->outboundOrders()->detach($this->outboundOrder->id);
                 $tkOriginalOrder->state = TkOriginalOrder::STATE_SHIPPING_FAILED;
                 $tkOriginalOrder->abnormal_reason = $markRes['msg'];
+                $tkOriginalOrder->abnormal_code = TiktokException::MARK_AS_SHIPPED_FAIL['code'];
                 $tkOriginalOrder->save();
             });
             $this->outboundOrder->delete();
@@ -199,11 +201,12 @@ class OrderShippingInfoPush implements ShouldQueue
                 // 解除这个tk订单对应的出库单 && 删除小包出库订单
                 $tkOriginalOrder->outboundOrders()->detach($outboundOrder->id);
                 $outboundOrder->delete();
-                // TODO 是不是可能有的出库单无法被删除的情况？
+                // 这里不太可能会出现一个单子无法被删除的情况,因为是一起确认订单的所以状态不会差的太多
             });
             // 标记被拆的单为异常
             $tkOriginalOrder->state = TkOriginalOrder::STATE_SHIPPING_FAILED;
             $tkOriginalOrder->abnormal_reason = $markRes['msg'];
+            $tkOriginalOrder->abnormal_code = TiktokException::MARK_AS_SHIPPED_FAIL['code'];
             $tkOriginalOrder->save();
         }
     }
