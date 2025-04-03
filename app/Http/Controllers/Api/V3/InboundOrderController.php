@@ -33,12 +33,13 @@ class InboundOrderController extends ApiController
      * 创建入库单
      * @throws ApiV3Exception
      * @throws LogicException
+     * @throws ValidationException
      */
     public function store(InboundOrderRequest $request): JsonResponse
     {
         $requestData = $this->validateRequest($request);
-        $this->inboundOrderService->store($requestData);
-        return $this->response();
+        $res = $this->inboundOrderService->store($requestData);
+        return $this->response($res);
     }
 
     /**
@@ -47,7 +48,6 @@ class InboundOrderController extends ApiController
      * @param InboundOrderIndexRequest $request
      * @return JsonResponse 头程入库单列表
      * 入库单列表
-     * @throws ValidationException
      * @throws ApiV3Exception
      */
     public function index(InboundOrderIndexRequest $request): JsonResponse

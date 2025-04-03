@@ -241,6 +241,7 @@ class OutboundOrdersService
             $references[] = ["reference_1" => $order->reference_1, "reference_2" => $order->reference_2];
             $order->has_custom_channel = $order->isCustomChannel();
             $order->references = $references;
+            unset($order->user);
         }
         return $pagination->setCollection($orders);
     }
@@ -344,7 +345,7 @@ class OutboundOrdersService
                 'warehouseId' => $requestParams['warehouseId'] ?? $user->default_warehouse,
                 'order_type' => $orderType
             ];
-            DB::transaction(function () use ($orderData, $items, $addressData, $orderType) {
+            return DB::transaction(function () use ($orderData, $items, $addressData, $orderType) {
                 $shippingChannelKey = $orderData['shipping_channel_key'];
                 $userId = \auth()->id();
                 $warehouseId = $orderData['warehouseId'];
@@ -413,6 +414,7 @@ class OutboundOrdersService
                 if ($shippingChannel != null) {
                     $shippingChannel->verifyOrderShippingLimits($order);
                 }
+                return ['orderId' => $order->orderId];
             });
         } else {
             $warehouseId = $requestParams['warehouseId'];
@@ -430,7 +432,7 @@ class OutboundOrdersService
                 $key = "packing-slips/{$year}/{$month}/" . Helper::createUuid();
                 $packingSlipUrl = Helper::uploadBase64Image($packingSlipBase64, $key);
             }
-            DB::transaction(function () use (
+            return DB::transaction(function () use (
                 $requestParams,
                 $packingSlipUrl,
                 $boxes,
@@ -478,6 +480,7 @@ class OutboundOrdersService
                         'package_type' => $formData['package_type'],
                     ]);
                 }
+                return ['orderId' => $order->orderId];
             });
         }
     }
