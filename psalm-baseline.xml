@@ -2224,7 +2224,7 @@
       <code>\DB</code>
     </UndefinedClass>
   </file>
-  <file src="app/Services/EBay/EBayService.php">
+  <file src="app/Services/External/EBay/EBayService.php">
     <InvalidOperand occurrences="1">
       <code>$order-&gt;weight</code>
     </InvalidOperand>
