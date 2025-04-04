@@ -192,6 +192,7 @@ class OrderCheckStatus implements ShouldQueue
         return collect($orders)->contains(function ($order) use ($tkOriginalOrder) {
             $cancelled = strtolower($order['status']) == strtolower(TkOriginalOrder::CANCELLED);
             $tagChanged = $this->transferTag($order['split_or_combine_tag'] ?? '') != $this->tag;
+            // todo 小包单拉过来的时候没有packageId信息，所以要么发运信息的时候更新订单这里再判断
             // $matchedOrder = $tkOriginalOrder->firstWhere('tk_order_id', $order['id']);
             // if (!$matchedOrder) {
             //     return true;
