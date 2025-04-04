@@ -196,7 +196,12 @@ class BulkOrderCheckStatus implements ShouldQueue
             if (!$matchedOrder) {
                 return true;
             }
-            $packageLabelChanged = ($matchedOrder->packages[0]['id'] ?? null) != ($order['packages'][0]['id'] ?? null);
+            // 1. 拆分单取消 标记不变&&包裹不变
+            // 2. 合并单取消 标记会变&&包裹会变
+            // 3. 普通单取消 标记不变&&包裹不变
+            $oldPackageIds = collect($matchedOrder->packages)->pluck('id')->toArray();
+            $newPackageIds = collect($order['packages'] ?? [])->pluck('id')->toArray();
+            $packageLabelChanged = !empty(array_diff($oldPackageIds, $newPackageIds));
             return $cancelled || $tagChanged || $packageLabelChanged;
         });
     }
