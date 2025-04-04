@@ -4,6 +4,7 @@ namespace App\Services\TikTok\Listeners\Events;
 
 use App\BulkOutboundOrder;
 use App\Events\StateMachineAfterEvent;
+use App\Jobs\Tiktok\BulkOrderCheckStatus;
 use App\Jobs\Tiktok\BulkOrderExceptionStatus;
 use App\Jobs\Tiktok\BulkOrderInfoPush;
 
@@ -43,6 +44,12 @@ class BulkOutboundOrderEventHandler
                 break;
             case BulkOutboundOrder::STATE_FINISHED:
                 BulkOrderInfoPush::dispatch($model, $fromState, $toState)->onQueue('tiktok:bulk-order-info-push')->afterCommit();
+                break;
+            case BulkOutboundOrder::STATE_SORTING:
+                if ($fromState == BulkOutboundOrder::STATE_WAITING_FOR_SORT) {
+                    // 仅在从等待拣货状态切换到拣货中状态时触发
+                    BulkOrderCheckStatus::dispatch($model, $fromState, $toState)->onQueue('tiktok:bulk-order-check-status')->afterCommit();
+                }
                 break;
             default:
                 break;

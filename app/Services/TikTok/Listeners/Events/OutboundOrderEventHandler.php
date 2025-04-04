@@ -3,6 +3,7 @@
 namespace App\Services\TikTok\Listeners\Events;
 
 use App\Events\StateMachineAfterEvent;
+use App\Jobs\Tiktok\OrderCheckStatus;
 use App\Jobs\Tiktok\OrderExceptionStatus;
 use App\Jobs\Tiktok\OrderShippingInfoPush;
 use App\Jobs\Tiktok\OrderInfoPush;
@@ -51,6 +52,12 @@ class OutboundOrderEventHandler
                 break;
             case OutboundOrder::STATE_FINISHED:
                 OrderInfoPush::dispatch($model, $fromState, $toState)->onQueue('tiktok:order-info-push')->afterCommit();
+                break;
+            case OutboundOrder::STATE_SORTING:
+                if ($fromState == OutboundOrder::STATE_WAITING_FOR_SORT) {
+                    // 仅在从等待拣货状态切换到拣货中状态时触发
+                    OrderCheckStatus::dispatch($model, $fromState, $toState)->onQueue('tiktok:order-check-status')->afterCommit();
+                }
                 break;
             default:
                 break;

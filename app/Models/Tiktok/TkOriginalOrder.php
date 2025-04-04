@@ -80,6 +80,7 @@ class TkOriginalOrder extends Model implements Auditable
     public const SHIPPING_TYPE_SELLER = 'SELLER';
     public const AWAITING_SHIPMENT = 'AWAITING_SHIPMENT';
     public const AWAITING_COLLECTION = 'AWAITING_COLLECTION';
+    public const CANCELLED = 'CANCELLED';
     public const SPLIT_TAG = 'SPLIT';
     public const COMBINE_TAG = 'COMBINED';
     public const NORMAL_TAG = 'NORMAL';

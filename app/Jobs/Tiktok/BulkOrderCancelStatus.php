@@ -98,7 +98,7 @@ class BulkOrderCancelStatus implements ShouldQueue
                 'trace'                  => $th->getTraceAsString(),
             ];
             // 飞书通知
-            TikTokNotify::tkOrderJobFail($this->shopInfo, 'cancelBulkOrderFail', $appendData, Feishu::LEVEL_WARN);
+            TikTokNotify::tkOrderJobNotify($this->shopInfo, 'cancelBulkOrderFail', $appendData, Feishu::LEVEL_WARN);
         }
     }
 }

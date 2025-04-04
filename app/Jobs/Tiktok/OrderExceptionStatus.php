@@ -119,7 +119,7 @@ class OrderExceptionStatus implements ShouldQueue
                 'tk_original_order_id' => $this->outboundOrder->tkOriginalOrder()->get()->pluck('id')->toArray(),
                 'msg'                  => '小包单-system_rollback:label错误or追踪号错误',
             ];
-            TikTokNotify::tkOrderJobFail($this->shopInfo, 'orderExceptionNotify', $message, Feishu::LEVEL_WARN);
+            TikTokNotify::tkOrderJobNotify($this->shopInfo, 'orderExceptionNotify', $message, Feishu::LEVEL_WARN);
             DB::commit();
         } catch (Throwable $exception) {
             DB::rollBack();
@@ -133,7 +133,7 @@ class OrderExceptionStatus implements ShouldQueue
                 'error'                => $exception->getMessage(),
                 'trace'                => $exception->getTraceAsString(),
             ];
-            TikTokNotify::tkOrderJobFail($this->shopInfo, 'commonErrorNotify', $message, Feishu::LEVEL_ERROR);
+            TikTokNotify::tkOrderJobNotify($this->shopInfo, 'commonErrorNotify', $message, Feishu::LEVEL_ERROR);
         }
     }
 }

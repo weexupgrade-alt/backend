@@ -36,6 +36,8 @@ class TikTokNotify extends NotifyServer
     protected static string $requestCancelBulkOrderFail = '【TikTok-请求取消平台自提（上传）订单失败】';
     protected static string $adminCancelBulkOrderFail = '【TikTok-管理员删除平台自提（上传）订单失败】';
     protected static string $adminCancelOrderFail = '【TikTok-管理员删除一件代发订单失败】';
+    protected static string $bulkOrderChangeNotify = '【TikTok-平台自提（上传）订单变更通知】';
+    protected static string $orderChangeNotify = '【TikTok-一件代发订单变更通知】';
     protected static string $cancellationNotify = '【TikTok-订单删除通知】';
 
 
@@ -270,7 +272,7 @@ class TikTokNotify extends NotifyServer
      *
      * @return void
      */
-    public static function tkOrderJobFail(ThirdPartyShopInfo $shopInfo, string $jobType, array $message, string $level): void
+    public static function tkOrderJobNotify(ThirdPartyShopInfo $shopInfo, string $jobType, array $message, string $level): void
     {
         $logId = TikTokTools::makeUniqueRequestId();
         $content = '至美通用户id：' . $shopInfo->user_id . "\n" .

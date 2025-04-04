@@ -114,8 +114,8 @@ class PullOrdersLogic
         }
 
         $postData = [
-            'create_time_ge' => $pullTime['pull_time_start'],
-            'create_time_lt' => $pullTime['pull_time_end'],
+            'create_time_ge'          => $pullTime['pull_time_start'],
+            'create_time_lt'          => $pullTime['pull_time_end'],
             'is_buyer_request_cancel' => false                // TODO 这个参数是干啥的过滤掉的是啥样的订单  Whether the buyer has initiated an order cancellation request.
         ];
 
@@ -145,10 +145,11 @@ class PullOrdersLogic
      * @desc  依据tk订单号获取每个订单详情 && 更新订单信息
      *
      * @param  Collection  $orders
+     * @param  bool        $refresh
      *
      * @return array
      */
-    public static function getOrderDetail(Collection $orders): array
+    public static function getOrderDetail(Collection $orders, bool $refresh = true): array
     {
         /** @var ThirdPartyShopInfo $shopInfo */
         $shopInfo = $orders->first()->thirdPartyShopInfo;
@@ -169,8 +170,25 @@ class PullOrdersLogic
             return ['success' => false, 'orders' => [], 'msg' => '获取订单详情失败:' . $orderDetails['msg']];
         }
 
-        // 更新订单信息
-        collect($orderDetails['data']['orders'])->each(function (array $order) use ($shopInfo) {
+        if ($refresh) {
+            // 更新订单信息
+            self::updateOrders($orderDetails['data']['orders'], $shopInfo);
+        }
+
+        return ['success' => true, 'orders' => $orderDetails['data']['orders'], 'msg' => 'success'];
+    }
+
+    /**
+     * @desc 更新订单信息
+     *
+     * @param  array               $originTkOrders
+     * @param  ThirdPartyShopInfo  $shopInfo
+     *
+     * @return void
+     */
+    public static function updateOrders(array $originTkOrders, ThirdPartyShopInfo $shopInfo): void
+    {
+        collect($originTkOrders)->each(function (array $order) use ($shopInfo) {
             // 为了触发审计
             $tkOriginalOrder = TkOriginalOrder::where('tk_order_id', $order['id'])->get()->first();
             // 字段清洗
@@ -182,7 +200,5 @@ class PullOrdersLogic
 
             $tkOriginalOrder->update($tkOrder);
         });
-
-        return ['success' => true, 'orders' => $orderDetails['data']['orders'], 'msg' => 'success'];
     }
 }

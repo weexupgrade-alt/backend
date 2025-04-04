@@ -29,5 +29,8 @@ class TiktokException extends \Exception
     // 通用
     public const OUT_OF_STOCK = ['code' => 200021, 'msg' => 'OUT_OF_STOCK'];
     public const ORDER_ROLLBACK = ['code' => 200022, 'msg' => 'ORDER_ROLLBACK'];
+    // 检查订单异常
+    public const CHECK_ORDER_FAIL = ['code' => 200023, 'msg' => 'CHECK_ORDER_FAIL'];
+    public const ORDER_HAS_CHANGE = ['code' => 200024, 'msg' => 'ORDER_HAS_CHANGE'];
 
 }
