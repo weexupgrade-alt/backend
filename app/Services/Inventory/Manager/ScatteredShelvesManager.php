@@ -3,13 +3,14 @@
 namespace App\Services\Inventory\Manager;
 
 use App\Commodity;
+use App\Exceptions\LogicException;
+use App\InboundOrder;
 use App\InventoryLog;
 use App\PutawayWarehouseStorageBatch;
 use App\Services\Inventory\WarehouseManager;
 use App\Warehouse;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
-use LogicException;
 
 class ScatteredShelvesManager extends InventoryManager
 {
@@ -47,17 +48,65 @@ class ScatteredShelvesManager extends InventoryManager
     }
 
     /**
+     * 零星上架成功后执行的操作
+     * 主要用来处理头程预处理相关的数据
+     * @return void
+     */
+    public function doInventorySuccess()
+    {
+        $isPreprocess = $this->externalData['isPreprocess'] ?? null;
+        if (!$isPreprocess) {
+            return;
+        }
+        // 拿取对应头程数据
+        $entryId = $this->externalData['entryId'];
+        $boxId = $this->externalData['boxId'];
+
+        // 如果是预处理上架 则需要修改头程已经上架的数量，以及将对应上架数量填入头程的箱子中
+        $inbound = InboundOrder::query()->where('entryId', $entryId)->first();
+        if (!$inbound) {
+            throw new LogicException('指定上架的入库单不存在');
+        }
+        $box = $inbound->boxes()->where('boxId', $boxId)->first();
+        if (!$box) {
+            throw new LogicException('指定上架的入库单箱子不存在');
+        }
+
+        // 头程已上架数量修改
+        $inbound->item_mounted_count += $this->inventoryChangeCount;
+        $inbound->item_real_count += $this->inventoryChangeCount;
+        $inbound->save();
+
+        // 产品是否在箱子内的判断已经在控制层做过判断了，此处直接查询到进行数据修改
+        $item = $box->items()->where('commodity_id', $this->inventoryable->id)->first();
+        $item->real_count += $this->inventoryChangeCount;
+        $item->mounted_count += $this->inventoryChangeCount;
+        $item->save();
+    }
+
+    /**
      * 零星上架
      * @param array $shelvesData 上架参数
      * @param int $warehouseId 仓库ID
+     * @param bool|null $isPreprocess 是否零星预处理上架，默认否
+     * @param string|null $entryId 入库单ID
+     * @param string|null $boxId 入库单箱子号
      * @return array
      */
-    public static function putAway($shelvesData, $warehouseId)
+    public static function putAway($shelvesData, $warehouseId, $isPreprocess = null, $entryId = null, $boxId = null)
     {
         $res = [];
         /** @var string $now */
         $now = Carbon::now();
-        DB::transaction(function () use ($shelvesData, $warehouseId, &$res, $now) {
+        DB::transaction(function () use (
+            $shelvesData,
+            $warehouseId,
+            &$res,
+            $now,
+            $isPreprocess,
+            $entryId,
+            $boxId
+        ) {
 
             // 零星上下架 每次都是上架一个商品，这里从传入数据中拿到商品信息
             $commodityId = collect($shelvesData)->pluck('commodity_id')->unique()->toArray()[0];
@@ -103,6 +152,9 @@ class ScatteredShelvesManager extends InventoryManager
                             'commodity_id' => $commodityId,
                             'storageBatch' => $storageBatch,
                             'now' => $now,
+                            'isPreprocess' => $isPreprocess,
+                            'entryId' => $entryId,
+                            'boxId' => $boxId,
                         ]
                     )
                 );

@@ -13,19 +13,19 @@ class PreprocessInboundBoxTest extends UnitTestCase
         $url = 'admin.warehouse-entries.preprocess-inbound-box';
         $this->adminSignIn();
 
-        $response = $this->get(route($url));
+        $response = $this->patch(route($url));
         $response->assertStatus(400);
         $response->assertJson([
             'message' => '入库单不能为空'
         ]);
 
-        $response = $this->get(route($url, ['entryId' => '1234567890']));
+        $response = $this->patch(route($url, ['entryId' => '1234567890']));
         $response->assertStatus(400);
         $response->assertJson([
            'message' => '入库单格式错误，缺少.来分割入库单和箱子'
         ]);
 
-        $response = $this->get(route($url, ['entryId' => '1234567890.1234567890']));
+        $response = $this->patch(route($url, ['entryId' => '1234567890.1234567890']));
         $response->assertStatus(400);
         $response->assertJson([
             'message' => '入库单不存在'
@@ -39,13 +39,13 @@ class PreprocessInboundBoxTest extends UnitTestCase
         $box->state = InboundOrderBox::STATE_WAIT;
         $box->save();
 
-        $response = $this->get(route($url, ['entryId' => "{$order->entryId}.1234567890"]));
+        $response = $this->patch(route($url, ['entryId' => "{$order->entryId}.1234567890"]));
         $response->assertStatus(400);
         $response->assertJson([
            'message' => '入库单对应箱子：1234567890，不存在'
         ]);
 
-        $response = $this->get(route($url, ['entryId' => "{$order->entryId}.{$box->boxId}"]));
+        $response = $this->patch(route($url, ['entryId' => "{$order->entryId}.{$box->boxId}"]));
         $response->assertStatus(200);
 
         $box->refresh();

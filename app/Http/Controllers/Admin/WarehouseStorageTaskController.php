@@ -18,6 +18,8 @@ use App\Http\Requests\Admin\WarehouseStorageTask\IndexRequest;
 use App\Http\Requests\Admin\WarehouseStorageTask\ShowRequest;
 use App\Http\Requests\Admin\WarehouseStorageTask\StartRequest;
 use App\Http\Requests\Admin\WarehouseStorageTask\TransferSearchRequest;
+use App\InboundOrder;
+use App\InboundOrderBox;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
 use App\OrderItem;
@@ -445,6 +447,39 @@ class WarehouseStorageTaskController extends BaseController
         $warehouseId = $request->input('warehouse_id', Commodity::currentWarehouse());
         $count = $request->input('count');
 
+        $entryId = $request->input('entry_id', null);
+        $boxId = $request->input('box_id', null);
+        $isPreprocess = $request->input('is_preprocess', null);
+
+        // 这里要看下指定头程箱子上架的情况下，数据是否正确
+        if ($isPreprocess) {
+            $inbound = InboundOrder::query()->where('entryId', $entryId)->first();
+            if (!$inbound) {
+                throw new LogicException('指定下架的入库单不存在');
+            }
+            if ($inbound->entry_type != InboundOrder::TYPE_EXPRESS) {
+                throw new LogicException('只有快递类型头程单可以进行预处理零星下架');
+            }
+            $box = $inbound->boxes()->where('boxId', $boxId)->first();
+            if (!$box) {
+                throw new LogicException('指定下架的入库单箱子不存在');
+            }
+            if (
+                !in_array($box->state, [
+                    InboundOrderBox::STATE_CHECKED,
+                    InboundOrderBox::STATE_STOCKTAKE,
+                    InboundOrderBox::STATE_RECEIVED,
+                ])
+            ) {
+                throw new LogicException('指定的入库单箱子状态不正确，请先完成预处理操作');
+            }
+            // 判读一下， 本次需要上架的产品，是否在头程箱子中
+            $boxItemCommodityIds = $box->items()->where('commodity_id', $commodityId)->exists();
+            if (!$boxItemCommodityIds) {
+                throw new LogicException('本次下架的产品，不在指定的头程箱子中');
+            }
+        }
+
         /** @var Commodity $commodity */
         $commodity = Commodity::find($commodityId);
 
@@ -465,6 +500,17 @@ class WarehouseStorageTaskController extends BaseController
                 $commodityId, //零星下架，source 就先填充 商品id
                 WarehouseStorageTask::SOURCE_SCATTERED_PUT_AWAY,
             );
+
+            // 如果是预处理零星下架， 一些信息需要储存起来
+            if ($isPreprocess) {
+                $task->log()->create([
+                    'meta' => [
+                        'entry_id' => $entryId,
+                        'box_id' => $boxId,
+                        'is_preprocess' => $isPreprocess,
+                    ],
+                ]);
+            }
             $task['exist'] = false;
         } else {
             $task['exist'] = true;

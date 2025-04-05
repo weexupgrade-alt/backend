@@ -3,9 +3,12 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Commodity;
+use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Requests\Admin\ScatteredPutAwayController\IndexRequest;
 use App\Http\Requests\Admin\ScatteredPutAwayController\ShelvesRequest;
+use App\InboundOrder;
+use App\InboundOrderBox;
 use App\Services\Inventory\Manager\ScatteredShelvesManager;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\WarehouseStorage;
@@ -56,6 +59,10 @@ class ScatteredPutAwayController extends BaseController
     {
         $res = '';
         $shelvesData = $request->input('shelves_data', null);
+        $entryId = $request->input('entry_id', null);
+        $boxId = $request->input('box_id', null);
+        $isPreprocess = $request->input('is_preprocess', null);
+
         $warehouseId = $request->inputValueEmptyDefault('warehouse_id', Commodity::currentWarehouse());
         // 执行上架操作之前，锁定准备上架的这批储位
         $storageNumberList = collect($shelvesData)->pluck('storage_area', 'container_id')->toArray();
@@ -63,8 +70,47 @@ class ScatteredPutAwayController extends BaseController
         // 查看 是否有其他管理员正在执行上架操作
         $storageManager->batchStorageIsLock($storageNumberList, $warehouseId);
 
+        // 这里要看下指定头程箱子上架的情况下，数据是否正确
+        if ($isPreprocess) {
+            $inbound = InboundOrder::query()->where('entryId', $entryId)->first();
+            if (!$inbound) {
+                throw new LogicException('指定上架的入库单不存在');
+            }
+            if ($inbound->entry_type != InboundOrder::TYPE_EXPRESS) {
+                throw new LogicException('只有快递类型头程单可以进行预处理零星上架');
+            }
+            $box = $inbound->boxes()->where('boxId', $boxId)->first();
+            if (!$box) {
+                throw new LogicException('指定上架的入库单箱子不存在');
+            }
+            if (
+                !in_array($box->state, [
+                    InboundOrderBox::STATE_CHECKED,
+                    InboundOrderBox::STATE_STOCKTAKE,
+                    InboundOrderBox::STATE_RECEIVED,
+                ])
+            ) {
+                throw new LogicException('指定的入库单箱子状态不正确，请先完成预处理操作');
+            }
+            // 判读一下， 本次需要上架的产品，是否在头程箱子中
+            $shelvesCommodityIds = collect($shelvesData)->pluck('commodity_id')->toArray();
+            $boxItemCommodityIds = $box->items()->whereIn('commodity_id', $shelvesCommodityIds)->exists();
+            if (!$boxItemCommodityIds) {
+                throw new LogicException('本次上架的产品，不在指定的头程箱子中');
+            }
+        }
+
         try {
-            DB::transaction(function () use (&$res, $storageNumberList, $storageManager, $warehouseId, $shelvesData) {
+            DB::transaction(function () use (
+                &$res,
+                $storageNumberList,
+                $storageManager,
+                $warehouseId,
+                $shelvesData,
+                $isPreprocess,
+                $entryId,
+                $boxId
+            ) {
                 // 进行尝试占用的判断，查看这批上架是否符合规范
                 WarehouseStorage::tryHoldJudge($shelvesData, $warehouseId);
                 // 储位排他锁
@@ -77,14 +123,22 @@ class ScatteredPutAwayController extends BaseController
                     $shelvesData
                 );
                 // 执行上架，增加库存
-                $res = ScatteredShelvesManager::putAway($shelvesData, $warehouseId);
+                $res = ScatteredShelvesManager::putAway($shelvesData, $warehouseId, $isPreprocess, $entryId, $boxId);
 
                 // 解除储位锁定
-                $storageManager->batchStorageDeleteLock($storageNumberList, $warehouseId, StorageManager::SOURCE_TYPE_SCATTER_PUTAWAY);
+                $storageManager->batchStorageDeleteLock(
+                    $storageNumberList,
+                    $warehouseId,
+                    StorageManager::SOURCE_TYPE_SCATTER_PUTAWAY
+                );
             });
         } catch (\Throwable $e) {
             // 解除储位锁定
-            $storageManager->batchStorageDeleteLock($storageNumberList, $warehouseId, StorageManager::SOURCE_TYPE_SCATTER_PUTAWAY);
+            $storageManager->batchStorageDeleteLock(
+                $storageNumberList,
+                $warehouseId,
+                StorageManager::SOURCE_TYPE_SCATTER_PUTAWAY
+            );
             // 记录下系统级异常错误信息
             if ($e instanceof \Exception) {
                 Helper::writeLog('warehouse_3_0_error_info', json_encode(['小包零星上架异常', $e->getMessage(), $e->getTraceAsString()]));

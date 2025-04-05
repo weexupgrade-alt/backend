@@ -52,10 +52,8 @@ class SearchTest extends UnitTestCase
         $box->state = InboundOrderBox::STATE_RECEIVED;
         $box->save();
 
-        $response = $this->adminSignIn()->get(route($url, [
+        $this->adminSignIn()->get(route($url, [
             'id' => $inbound->entryId . '.' . $box->boxId,
-        ]));
-        print_r($response->json());
-        die;
+        ]))->assertOk();
     }
 }

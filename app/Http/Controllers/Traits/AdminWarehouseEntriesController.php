@@ -701,6 +701,19 @@ trait AdminWarehouseEntriesController
             return $this->response([], '未找到对应的入库单，请核对', 404);
         }
 
+        // 在这里进行一个判断，
+        // 如果是快递类型的头程上架，那么上架数量，+ 已上架数量，
+        // 是否超过了 箱子预处理的最大数量
+        if ($entry->entry_type == InboundOrder::TYPE_EXPRESS) {
+            $totalPutCount = $entry->item_real_count;
+            $needPutCount = collect($shelvesData)->sum('count');
+            // 预处理数量
+            $receivedCount = $entry->calGetReceivedCount();
+            if ($needPutCount + $totalPutCount > $receivedCount) {
+                throw new LogicException('本次清点需要上架的数量，加上此入库单已经上架的数量，已经超过了预处理箱子内产品的数量');
+            }
+        }
+
         // 是否为卡车批次以及实到的卡板数（每个卡板包含多个箱子，每个卡板对应一个卡车储位）
         $isTruck = $entry->is_truck ?? null;
         $arrivedTruckCount = $entry->arrived_truck_count ?? null;

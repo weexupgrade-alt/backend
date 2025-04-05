@@ -60,6 +60,7 @@ class WarehouseEntriesStockTakeManager extends StockTakeManager
 
         // 在这里需要进行一个判断，本次清点的箱子，是否已经清点过了, 仅限快递模式
         if ($this->getEntry()->entry_type == InboundOrder::TYPE_EXPRESS) {
+            // 首先判断箱子状态是否已经是预处理状态
             $stockTakeBoxIds = collect($this->commodities)->pluck('box_id')->unique();
             if ($stockTakeBoxIds->count() > 1) {
                 throw new LogicException('快递类型的入库单，每次只能清点一个箱子内的物品');
@@ -83,6 +84,14 @@ class WarehouseEntriesStockTakeManager extends StockTakeManager
                         throw new LogicException('该入库单箱子已经清点过了，不能重复清点');
                     }
                 });
+
+            // 查找到这个箱子
+            $box = $this->getEntry()->boxes()
+                ->where('boxId', $stockTakeBoxIds->first())
+                ->first();
+            if ($box->state != InboundOrderBox::STATE_RECEIVED) {
+                throw new LogicException('该箱子状态不是预处理状态，不能进行清点');
+            }
 
             // 在这里继续计算一下， 当前需要上架的数量 + 已经上架的数量，是否大于预处理的数量
             $totalPutCount = $this->getEntry()->item_real_count;

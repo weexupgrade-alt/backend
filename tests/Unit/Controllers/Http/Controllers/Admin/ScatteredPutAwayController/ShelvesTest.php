@@ -533,4 +533,123 @@ class ShelvesTest extends TestCase
         $response = $this->adminSignIn()->post($url, $requestData);
         $response->assertStatus(200);
     }
+
+    /**
+     * 测试一下预处理头程上架
+     * @return void
+     */
+    public function testPreprocessInboundBox()
+    {
+        $url = route('admin.scattered-put-away.shelves');
+        $warehouseId = 1;
+        $commodity1 = factory(Commodity::class)->create();
+
+        // 查找一个流通区储位
+        $storage = WarehouseStorage::query()
+            ->where('storage_area', Warehouse::AREA_RACK)
+            ->whereNull('commodity_id')
+            ->where('warehouse_id', $warehouseId)
+            ->orderBy('id')
+            ->first();
+        // 整理需要上架的商品数据
+        $requestData = [
+            'warehouse_id' => $warehouseId,
+            'is_preprocess' => true,
+        ];
+        $shelvesData = [
+            [
+                'commodity_id' => $commodity1->id,
+                'SKU' => $commodity1->SKU,
+                'storage_area' => $storage->storage_area,
+                'container_id' => $storage->container_id,
+                'count' => 10,
+                'maxcount' => '10',
+            ]
+        ];
+        $requestData['shelves_data'] = $shelvesData;
+
+        $response = $this->adminSignIn()->post($url, $requestData);
+        $response->assertStatus(400)
+            ->assertJson([
+                'message' => '预处理零星上架，入库单不能为空',
+            ]);
+
+        $requestData['entry_id'] = '1234567890';
+        $response = $this->adminSignIn()->post($url, $requestData);
+        $response->assertStatus(400)
+            ->assertJson([
+                'message' => '预处理零星上架，入库单箱子号不能为空',
+            ]);
+
+        $requestData['box_id'] = '1';
+        $response = $this->adminSignIn()->post($url, $requestData);
+        $response->assertStatus(422)
+            ->assertJson([
+               'message' => '指定上架的入库单不存在',
+            ]);
+
+        $inbound = factory(InboundOrder::class)->create([
+            'warehouse_id' => $warehouseId,
+        ]);
+        $requestData['entry_id'] = $inbound->entryId;
+        $response = $this->adminSignIn()->post($url, $requestData);
+        $response->assertStatus(422)
+            ->assertJson([
+              'message' => '只有快递类型头程单可以进行预处理零星上架',
+            ]);
+
+        $inbound = factory(InboundOrder::class)->create([
+            'warehouse_id' => $warehouseId,
+            'entry_type' => InboundOrder::TYPE_EXPRESS,
+            'item_mounted_count' => 0,
+            'item_real_count' => 0,
+        ]);
+        $requestData['entry_id'] = $inbound->entryId;
+        $response = $this->adminSignIn()->post($url, $requestData);
+        $response->assertStatus(422)
+            ->assertJson([
+              'message' => '指定上架的入库单箱子不存在',
+            ]);
+
+        $box = factory(InboundOrderBox::class)->create([
+            'entry_id' => $inbound->id,
+            'boxId' => 1,
+        ]);
+        $response = $this->adminSignIn()->post($url, $requestData);
+        $response->assertStatus(422)
+            ->assertJson([
+                'message' => '指定的入库单箱子状态不正确，请先完成预处理操作',
+            ]);
+
+        // 处理箱子状态，改为预处理
+        $box->state = InboundOrderBox::STATE_RECEIVED;
+        $box->save();
+        // 生成一下箱子内的商品
+        $boxItem = factory(InboundOrderBoxItem::class)->create([
+            'box_id' => $box->id,
+            'commodity_id' => 1234567890,
+            'count' => 10,
+            'mounted_count' => 0,
+            'real_count' => 0,
+        ]);
+        $response = $this->adminSignIn()->post($url, $requestData);
+        $response->assertStatus(422)
+            ->assertJson([
+                'message' => '本次上架的产品，不在指定的头程箱子中',
+            ]);
+
+        $boxItem->commodity_id = $commodity1->id;
+        $boxItem->save();
+        $response = $this->adminSignIn()->post($url, $requestData);
+        $response->assertOk();
+
+        // 查看一下上架后的一些状态
+        $inbound->refresh();
+        $this->assertEquals(10, $inbound->item_mounted_count);
+        $this->assertEquals(10, $inbound->item_real_count);
+
+        $boxItem->refresh();
+        $this->assertEquals(10, $boxItem->mounted_count);
+        $this->assertEquals(10, $boxItem->real_count);
+    }
 }

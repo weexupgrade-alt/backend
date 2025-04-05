@@ -13,13 +13,13 @@ class BindBoxTrackingTest extends UnitTestCase
         $url = 'admin.warehouse-entries.bind-box-tracking';
         $this->adminSignIn();
 
-        $this->post(route($url))
+        $this->patch(route($url))
             ->assertStatus(400)
             ->assertJson([
                 'message' => 'box id 字段必须填写'
             ]);
 
-        $this->post(route($url), [
+        $this->patch(route($url), [
             'boxId' => '1234567890'
         ])
             ->assertStatus(400)
@@ -28,7 +28,7 @@ class BindBoxTrackingTest extends UnitTestCase
             ]);
 
         $box = factory(InboundOrderBox::class)->create();
-        $this->post(route($url), [
+        $this->patch(route($url), [
             'boxId' => $box->id
         ])
             ->assertStatus(400)
@@ -39,7 +39,7 @@ class BindBoxTrackingTest extends UnitTestCase
         $box->state = InboundOrderBox::STATE_RECEIVED;
         $box->save();
 
-        $this->post(route($url), [
+        $this->patch(route($url), [
             'boxId' => $box->id
         ])
             ->assertStatus(400)
@@ -47,7 +47,7 @@ class BindBoxTrackingTest extends UnitTestCase
                 'message' => 'tracking no 字段必须填写'
             ]);
 
-        $this->post(route($url), [
+        $this->patch(route($url), [
             'boxId' => $box->id,
             'tracking_no' => '123456@#$7890'
         ])
@@ -57,7 +57,7 @@ class BindBoxTrackingTest extends UnitTestCase
             ]);
 
         // 尝试一下追踪号重复的情况
-        $this->post(route($url), [
+        $this->patch(route($url), [
             'boxId' => $box->id,
             'tracking_no' => $box->tracking_no
         ])
@@ -66,7 +66,7 @@ class BindBoxTrackingTest extends UnitTestCase
                 'message' => '该追踪号在半年内已经绑定过，请更换一个'
             ]);
 
-        $this->post(route($url), [
+        $this->patch(route($url), [
             'boxId' => $box->id,
             'tracking_no' => '1234567890'
         ])

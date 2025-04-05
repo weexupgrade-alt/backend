@@ -11,7 +11,19 @@ class ShelvesRequest extends FormRequest
     {
         return array_merge(
             [
-                'shelves_data' => 'required|array',
+                'shelves_data' => [
+                    'required',
+                    'array',
+                ],
+                'is_preprocess' => 'nullable',
+                'entry_id' => [
+                    'required_with:is_preprocess',
+                    'string',
+                ],
+                'box_id' => [
+                    'required_with:is_preprocess',
+                    'string',
+                ],
             ],
             StorageManager::validateShelvesArray()
         );
@@ -23,6 +35,8 @@ class ShelvesRequest extends FormRequest
             [
                 'shelves_data.required' => '上架数据不存在',
                 'shelves_data.array' => '上架数据格式错误',
+                'entry_id.required_with' => '预处理零星上架，入库单不能为空',
+                'box_id.required_with' => '预处理零星上架，入库单箱子号不能为空',
             ],
             StorageManager::validateShelvesErrorMessageArray()
         );

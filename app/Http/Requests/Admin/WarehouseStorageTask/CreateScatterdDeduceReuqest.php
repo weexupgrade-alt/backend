@@ -23,10 +23,28 @@ class CreateScatterdDeduceReuqest extends FormRequest
                 'integer',
                 'bail',
             ],
+            'is_preprocess' => 'nullable',
+            'entry_id' => [
+                'required_with:is_preprocess',
+                'string',
+            ],
+            'box_id' => [
+                'required_with:is_preprocess',
+                'string',
+            ],
         ];
         return array_merge(
             $rules,
             GeneralParameterValidationParams::$validateWarehouseId['rule']
         );
+    }
+
+
+    public function messages()
+    {
+        return [
+                'entry_id.required_with' => '预处理零星下架，入库单不能为空',
+                'box_id.required_with' => '预处理零星下架，入库单箱子号不能为空',
+            ];
     }
 }
