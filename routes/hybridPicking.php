@@ -11,4 +11,7 @@ Route::group(['namespace' => 'HybridPicking', 'prefix' => 'admin/hybrid-picking'
     Route::post('order-job-result', 'HybridPickingController@orderJobResult')->name('order-job-result');
 
     Route::get('event-logs', 'HybridPickingEventLogsController@index')->name('event-logs.index');
+
+    // 混合拣货-扫描查询订单
+    Route::get('scan-order', 'HybridPickingOrderJobsController@scanOrder')->name('scan-order');
 });

@@ -25,6 +25,7 @@ trait HybridPickingCommonTrait
     {
         // 混合拣货服务与机器人共用料箱配置
         $scanable = config('robot_tote_label')['scanable'];
+        /** @psalm-suppress UndefinedClass */
         return HybridPickingTrait::configMatching($scanable, $labelSn);
     }
 }
