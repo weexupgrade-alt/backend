@@ -339,41 +339,43 @@ class WarehouseManager
 
         $sortingCount = $commodity->sortingCountByWarehouse($warehouseId);
 
-        \DB::transaction(function () use ($meta, $needCount, $sortingCount, $warehouseId, $commodity, $backLogs, $changeMethod, $remark, $storages, $sourceId) {
-            // 拿取对应任务
-            // 这里主要查看是否是预处理零星下架，如果是的话，则需要去处理一些数据
-            $task = WarehouseStorageTask::query()->find($sourceId);
-            if ($task->source_type == WarehouseStorageTask::SOURCE_SCATTERED_PUT_AWAY) {
-                $log = $task->log ?? null;
-                if ($log) {
-                    // 查看对应数据，是否属于预处理零星下架
-                    $logMeta = $log->meta;
-                    $isPreprocess = $logMeta['is_preprocess'] ?? false;
-                    if ($isPreprocess) {
-                        // 拿取对应数据
-                        $entryId = $logMeta['entry_id'] ?? null;
-                        $boxId = $logMeta['box_id'] ?? null;
+        \DB::transaction(function () use ($meta, $needCount, $sortingCount, $warehouseId, $commodity, $backLogs, $changeMethod, $remark, $storages, $sourceId, $sourceType) {
+            if ($sourceType == InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY) {
+                // 这里主要查看是否是预处理零星下架，如果是的话，则需要去处理一些数据
+                // 拿取对应任务
+                $task = WarehouseStorageTask::query()->find($sourceId);
+                if ($task->source_type == WarehouseStorageTask::SOURCE_SCATTERED_PUT_AWAY) {
+                    $log = $task->log ?? null;
+                    if ($log) {
+                        // 查看对应数据，是否属于预处理零星下架
+                        $logMeta = $log->meta;
+                        $isPreprocess = $logMeta['is_preprocess'] ?? false;
+                        if ($isPreprocess) {
+                            // 拿取对应数据
+                            $entryId = $logMeta['entry_id'] ?? null;
+                            $boxId = $logMeta['box_id'] ?? null;
 
-                        // 如果是预处理上架 则需要修改头程已经上架的数量，以及将对应上架数量填入头程的箱子中
-                        $inbound = InboundOrder::query()->where('entryId', $entryId)->first();
-                        if (!$inbound) {
-                            throw new LogicException('指定下架的入库单不存在');
+                            // 如果是预处理上架 则需要修改头程已经上架的数量，以及将对应上架数量填入头程的箱子中
+                            $inbound = InboundOrder::query()->where('entryId', $entryId)->first();
+                            if (!$inbound) {
+                                throw new LogicException('指定下架的入库单不存在');
+                            }
+                            $box = $inbound->boxes()->where('boxId', $boxId)->first();
+                            if (!$box) {
+                                throw new LogicException('指定下架的入库单箱子不存在');
+                            }
+
+                            // 头程已上架数量修改
+                            $inbound->item_mounted_count -= $needCount;
+                            $inbound->item_real_count -= $needCount;
+                            $inbound->save();
+
+                            // 产品是否在箱子内的判断已经在控制层做过判断了，此处直接查询到进行数据修改
+                            $item = $box->items()->where('commodity_id', $commodity->id)->first();
+                            $item->real_count -= $needCount;
+                            $item->mounted_count -= $needCount;
+                            $item->save();
                         }
-                        $box = $inbound->boxes()->where('boxId', $boxId)->first();
-                        if (!$box) {
-                            throw new LogicException('指定下架的入库单箱子不存在');
-                        }
-
-                        // 头程已上架数量修改
-                        $inbound->item_mounted_count -= $needCount;
-                        $inbound->item_real_count -= $needCount;
-                        $inbound->save();
-
-                        // 产品是否在箱子内的判断已经在控制层做过判断了，此处直接查询到进行数据修改
-                        $item = $box->items()->where('commodity_id', $commodity->id)->first();
-                        $item->real_count -= $needCount;
-                        $item->mounted_count -= $needCount;
-                        $item->save();
                     }
                 }
             }

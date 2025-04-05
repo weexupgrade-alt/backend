@@ -203,8 +203,7 @@ class WarehouseEntriesStockTakeManager extends StockTakeManager
                     ->whereIn('boxId', $boxIds)
                     ->get()
                     ->each(function (InboundOrderBox $box) {
-                        $box->state = InboundOrderBox::STATE_STOCKTAKE;
-                        $box->save();
+                        $box->runEvent('stock_take');
                     });
             });
 

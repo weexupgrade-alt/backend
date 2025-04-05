@@ -131,7 +131,7 @@ class WareHouseEntriesControllerTest extends TestCase
             'user_id' => 80000,
             'warehouse_id' => 1,
             'entryId' => $this->faker->word(),
-            'entry_type' => InboundOrder::TYPE_EXPRESS
+            'entry_type' => InboundOrder::TYPE_PARTLY
         ]);
         $box = factory(InboundOrderBox::class)->create([
             'entry_id' => $entry->id,

@@ -4,7 +4,7 @@ namespace App\Http\Requests\Admin\WarehouseEntries;
 
 use App\InboundOrderBox;
 use App\Rules\SnowflakeId;
-use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
+use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Foundation\Http\FormRequest;
 
 class BindBoxTrackingRequest extends FormRequest

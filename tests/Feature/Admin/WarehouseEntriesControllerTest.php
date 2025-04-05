@@ -43,7 +43,7 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
             'user_id' => $Commodity->user_id,
             'warehouse_id' => 1,
             'entryId' => $this->faker->word(),
-            'entry_type' => InboundOrder::TYPE_EXPRESS
+            'entry_type' => InboundOrder::TYPE_PARTLY
         ]);
         $warehouseEntryBox = factory(InboundOrderBox::class)->create([
             'entry_id' => $warehouseEntry->id,
@@ -75,8 +75,9 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
                 'id' => $warehouseEntry->entryId,
             ])
         )->assertStatus(200)
-        ->assertJsonFragment(['isFirstEntry' => true]);
+            ->assertJsonFragment(['isFirstEntry' => true]);
     }
+
     /**
      * 测试大宗头程上架查询头程信息(boxId)
      */
@@ -90,7 +91,7 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
             'user_id' => $Commodity->user_id,
             'warehouse_id' => 1,
             'entryId' => $this->faker->word(),
-            'entry_type' => InboundOrder::TYPE_EXPRESS
+            'entry_type' => InboundOrder::TYPE_PARTLY,
         ]);
         $warehouseEntryBox = factory(InboundOrderBox::class)->create([
             'entry_id' => $warehouseEntry->id,
