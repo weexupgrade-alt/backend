@@ -4,7 +4,7 @@ namespace App\Services\AsyncTask;
 
 use App\BackendTask;
 use App\Exceptions\LogicException;
-use App\Services\Lock\LockDefine;
+use App\Services\Global\SysLock\LockDefine;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;

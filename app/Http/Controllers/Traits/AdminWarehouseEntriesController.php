@@ -22,10 +22,10 @@ use App\Services\AsyncTask\ExcelWriter\Manager\Host\Inbound\InboundOrderExcelWri
 use App\Services\AsyncTask\ExcelWriter\Manager\Host\Inbound\InboundOrderHostShowExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\Service\Inbound\InboundOrderShowWriter;
 use App\Services\AsyncTask\ExcelWriter\Service\Inbound\InboundOrderWriter;
-use App\Services\ImageService;
+use App\Services\Global\ImageService;
+use App\Services\Global\SnowflakeService;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\Services\Notify\Feishu;
-use App\Services\SnowflakeService;
 use App\Services\WeChatService;
 use App\Warehouse;
 use App\WarehouseStorage;
@@ -737,8 +737,8 @@ trait AdminWarehouseEntriesController
 //        StorageManager::tempBulkEntriesPutAwayNotRack($shelvesData);
 
         // 执行上架操作之前，锁定准备上架的这批储位
-        $storageNumberList = collect($shelvesData)->pluck('storage_area', 'container_id')->toArray();
         $storageManager = new StorageManager();
+        $storageNumberList = $storageManager->getPutAwayContainerAndArea($shelvesData);
         // 查看 是否有其他管理员正在执行上架操作
         $storageManager->batchStorageIsLock($storageNumberList, $entry->warehouse_id);
 

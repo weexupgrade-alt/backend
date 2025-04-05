@@ -3,7 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Helper;
-use App\Services\SnowflakeService;
+use App\Services\Global\SnowflakeService;
 use Closure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;

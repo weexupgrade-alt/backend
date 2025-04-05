@@ -8,7 +8,7 @@ use App\Http\Controllers\Api\V3\Services\CommoditiesService;
 use App\Http\Requests\Api\V3\CommoditiesIndexRequest;
 use App\Http\Requests\Api\V3\CommodityStockInfoIndexRequest;
 use App\Http\Requests\Api\V3\ErpNameWareHouseIdRequest;
-use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
+use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -28,14 +28,13 @@ class CommoditiesController extends ApiController
      * @param CommoditiesIndexRequest $request
      * @return JsonResponse
      * 获取产品列表
-     * @throws ValidationException
      */
     public function index(CommoditiesIndexRequest $request): JsonResponse
     {
         $barCodeOrSKU = $request->input('barCodeOrSKU');
         $name = $request->input('name');
         $isEnabled = $request->input('isEnabled');
-        $commodities = $this->commoditiesService->index($barCodeOrSKU, $name, $isEnabled);
+        $commodities = $this->commoditiesService->index($request, $barCodeOrSKU, $name, $isEnabled);
 
         return $this->response($commodities);
     }

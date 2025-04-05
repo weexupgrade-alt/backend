@@ -82,6 +82,23 @@ class CommoditiesControllerTest extends FeatureTestCase
 
     /**
      * @group v3
+     * 产品列表查询 limit 不能超过 100
+     */
+    public function testIndexLimit()
+    {
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('GET', $this->commoditiesUrl, [
+            'erpName' => 'Other',
+            'limit' => 101
+        ]);
+        $response->assertStatus(400);
+        $responseData = json_decode($response->content(), true);
+        $this->assertEquals('limit参数最大值为100', $responseData['message']);
+    }
+
+    /**
+     * @group v3
      * 仓库列表
      * /api/v3/warehouses
      */
@@ -107,6 +124,23 @@ class CommoditiesControllerTest extends FeatureTestCase
         $response->assertStatus(400);
         $responseData = json_decode($response->content(), true);
         $this->assertEquals('不支持的ERP, 请联系客服', $responseData['message']);
+    }
+
+    /**
+     * @group v3
+     * 仓库列表查询 limit 不能超过 100
+     */
+    public function testWarehousesLimit()
+    {
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('GET', $this->warehousesUrl, [
+            'erpName' => 'Other',
+            'limit' => 101
+        ]);
+        $response->assertStatus(400);
+        $responseData = json_decode($response->content(), true);
+        $this->assertEquals('limit参数最大值为100', $responseData['message']);
     }
 
     /**
@@ -310,6 +344,24 @@ class CommoditiesControllerTest extends FeatureTestCase
         $response->assertStatus(400);
         $responseData = json_decode($response->content(), true);
         $this->assertEquals('不支持的ERP, 请联系客服', $responseData['message']);
+    }
+
+    /**
+     * @group v3
+     * 库存产品列表查询 limit 不能超过 100
+     */
+    public function testStockInfoListLimit()
+    {
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('GET', $this->stockInfoUrl, [
+            'erpName' => 'Other',
+            'warehouseId' => 1,
+            'limit' => 101
+        ]);
+        $response->assertStatus(400);
+        $responseData = json_decode($response->content(), true);
+        $this->assertEquals('limit参数最大值为100', $responseData['message']);
     }
 
     /**

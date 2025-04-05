@@ -2,10 +2,7 @@
 
 namespace App\Http\Requests\Home\OutboundOrderDeliveryBoxesController;
 
-use App\Rules\IntegerArraySnowflakeId;
-use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 class BatchLabelsRequest extends FormRequest
 {

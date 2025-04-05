@@ -9,7 +9,7 @@ use App\Models\RobotPutawayJob;
 use App\OutboundOrderPickingBatch;
 use App\Services\BackendTask\BTaskRobotTransferPutawayJobCancel;
 use App\Services\BackendTask\BTaskRobotWarehouseEntryPutawayJobCancel;
-use App\Services\Lock\SimpleRoughLock;
+use App\Services\Global\SysLock\SimpleRoughLock;
 use App\Services\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
 use Carbon\Carbon;

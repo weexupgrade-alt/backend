@@ -2,7 +2,7 @@
 
 namespace App;
 
-use App\Services\SingletonPool\PoolDataSchemaColumnListing;
+use App\Services\Global\SingletonPool\PoolDataSchemaColumnListing;
 use Illuminate\Database\Eloquent\Model;
 
 class DataSchema

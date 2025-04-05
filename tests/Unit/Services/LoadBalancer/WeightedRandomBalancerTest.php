@@ -2,8 +2,8 @@
 
 namespace Tests\Unit\Services\LoadBalancer;
 
+use App\Services\Global\LoadBalancer\WeightedRandomBalancer;
 use Tests\TestCase;
-use App\Services\LoadBalancer\WeightedRandomBalancer;
 
 class WeightedRandomBalancerTest extends TestCase
 {

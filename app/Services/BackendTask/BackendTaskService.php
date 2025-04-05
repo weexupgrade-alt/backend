@@ -7,7 +7,7 @@ use App\BackendTask;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Jobs\BackendTaskProcessJob;
-use App\Services\Lock\LockDefine;
+use App\Services\Global\SysLock\LockDefine;
 use App\User;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -23,7 +23,7 @@ abstract class BackendTaskService
     public static $maxTargetsNum = 1000;
 
     public static $maxRunTime = 3600 * 3; // 超时时长
-    public static $excelMaxRunTime = 3600 * 1.5; // 超时时长
+    public static $excelMaxRunTime = 60 * 10; // 超时时长
 
     protected static $types = [];
 

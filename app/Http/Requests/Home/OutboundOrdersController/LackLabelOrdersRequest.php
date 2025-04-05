@@ -2,8 +2,7 @@
 
 namespace App\Http\Requests\Home\OutboundOrdersController;
 
-use App\Rules\SnowflakeId;
-use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
+use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Foundation\Http\FormRequest;
 
 class LackLabelOrdersRequest extends FormRequest

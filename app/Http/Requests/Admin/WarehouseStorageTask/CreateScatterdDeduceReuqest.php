@@ -3,7 +3,7 @@
 namespace App\Http\Requests\Admin\WarehouseStorageTask;
 
 use App\Rules\SnowflakeId;
-use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
+use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Foundation\Http\FormRequest;
 
 class CreateScatterdDeduceReuqest extends FormRequest
