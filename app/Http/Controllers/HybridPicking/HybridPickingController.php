@@ -1,0 +1,107 @@
+<?php
+
+namespace App\Http\Controllers\HybridPicking;
+
+use App\Exceptions\LogicException;
+use App\Http\Controllers\Controller;
+use App\Jobs\HybridPicking\HybridPickingCallbackJob;
+use App\Models\HybridPickingOrderJob;
+use App\Models\HybridPickingOrderJobEventLog;
+use App\Services\Notify\Feishu;
+use Illuminate\Http\Request;
+
+class HybridPickingController extends Controller
+{
+    protected function commonCheck(Request $request)
+    {
+        $requestData = $request->all();
+
+        // 同一个 requestId 的回调是否已处理
+        $processed = false;
+        if (isset($requestData['RequestId'])) {
+            $processed = HybridPickingOrderJobEventLog::query()
+            ->where('jobable_type', HybridPickingOrderJob::class)
+            ->where('jobable_id', $requestData['JobId'])
+            ->where('request_id', $requestData['RequestId'])
+            ->where('event_name', $requestData['EventType'])
+            ->exists();
+        }
+
+        // 处理过，则对日志进行标记
+        if ($processed) {
+            $requestData['remark'] = '回调已处理，跳过。';
+        }
+
+        // 写入回调日志
+        $eventResult = HybridPickingOrderJob::$callbackEventsMap[$requestData['EventType']] ?? '';
+
+        if ($requestData['EventType'] == 'PICKCOMPLETE') {
+            $tasks = $requestData['JobTasks']['OrderJobResultTask'];
+            if (0 == count(array_filter($tasks, 'is_array'))) {
+                $tasks = [$tasks];
+            }
+            $exceptions = collect($tasks)->map(function ($item) {
+                return [
+                    'IsException' => isset($item['ExceptionCode']) && !empty($item['ExceptionCode']),
+                    'ExceptionCode'   => $item['ExceptionCode'] ?? '',
+                    'ExceptionReason' => $item['ExceptionReason'] ?? ''
+                ];
+            });
+            if ($exceptions->sum('IsException') > 0) {
+                $eventResult .= '-异常';
+                $array = $exceptions->toArray();
+                $requestData['IsException'] = true;
+                $requestData['ExceptionCode'] = join(',', array_column($array, 'ExceptionCode'));
+                $requestData['ExceptionReason'] = join(',', array_column($array, 'ExceptionReason'));
+            }
+        }
+
+        /** @var HybridPickingOrderJobEventLog $hybridPickingOrderJobEventLog */
+        $hybridPickingOrderJobEventLog = HybridPickingOrderJob::callBackLog($requestData, HybridPickingOrderJob::class, $eventResult);
+
+        return [$requestData,$processed,$hybridPickingOrderJobEventLog];
+    }
+
+    /**
+     * orderJobResult
+     */
+    public function orderJobResult(Request $request)
+    {
+        try {
+            list($requestData,$processed,$hybridPickingOrderJobEventLog) = $this->commonCheck($request);
+            // 未处理过则进行回调处理
+            if (!$processed) {
+               /** @var HybridPickingOrderJob $orderJob */
+                $orderJob = HybridPickingOrderJob::query()->withTrashed()->find($requestData['JobId']);
+
+                if (!$orderJob) { /** @phpstan-ignore-line */
+                    $errorMsg = '混合拣货回调异常：作业不存在';
+                    Feishu::sendNotifyText($errorMsg . $request->getContent(), Feishu::LEVEL_ERROR, [
+                        Feishu::TAG_HYBRID_PICKING
+                    ]);
+                    $hybridPickingOrderJobEventLog->is_exception = true;
+                    $hybridPickingOrderJobEventLog->exception_code = HybridPickingOrderJobEventLog::EXCEPTION_JOB_NOT_FOUND;
+                    $hybridPickingOrderJobEventLog->exception_reason = $errorMsg;
+                    $hybridPickingOrderJobEventLog->save();
+                } else {
+                    HybridPickingCallbackJob::dispatch([
+                        'hybrid_picking_order_job_id' => $orderJob->id,
+                        'requestData' => $requestData,
+                        'hybridPickingOrderJobEventLogId' => $hybridPickingOrderJobEventLog->id,
+                    ]);
+                }
+            }
+        } catch (LogicException $e) {
+            return response([
+                'message' => 'Fail',
+                'errorInfo' => $e->getMessage(),
+                'code' => 422,
+            ], 422);
+        }
+
+        return response([
+            'message' => 'success',
+            'code' => 200,
+        ], 200);
+    }
+}

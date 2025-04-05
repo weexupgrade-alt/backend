@@ -2,6 +2,7 @@
 
 namespace App\Traits;
 
+use App\Helper;
 use App\Models\HybridPickingOrderJob;
 use App\Models\HybridPickingOrderJobEventLog;
 use Godruoyi\Snowflake\LaravelSequenceResolver;
@@ -71,5 +72,44 @@ trait HybridPickingTrait
         ]);
 
         return $hybridPickingOrderJobEventLog->id;
+    }
+
+    /**
+     * 写入混合拣货回调日志
+     * @param array $callbackData
+     * @param string $jobType
+     * @param string $eventResult
+     * @return mixed
+     * @throws BindingResolutionException
+     */
+    public static function callBackLog(array $callbackData, string $jobType, string $eventResult = '')
+    {
+        // 往日志文件写入请求日志
+        Helper::WriteLog(
+            'hybrid-picking-callback',
+            [
+                'request_name' => $jobType,
+                'data' => $callbackData,
+            ]
+        );
+
+        // 往数据库写入请求日志
+        if (HybridPickingOrderJob::class == $jobType) {
+            $hybridPickingOrderJobEventLog = HybridPickingOrderJobEventLog::create([
+                'jobable_id'       => $callbackData['JobId'] ?? 0,
+                'jobable_type'     => $jobType,
+                'event_name'       => $callbackData['EventType'] ?? '',
+                'event_info'       => $callbackData['EventInfo'] ?? '',
+                'request_id'       => $callbackData['RequestId'] ?? null,
+                'originator'       => 'WAREHOUSE',
+                'meta'             => $callbackData,
+                'event_result'     => $eventResult,
+                'is_exception'     => $callbackData['IsException'] ?? false,
+                'exception_code'   => $callbackData['ExceptionCode'] ?? '',
+                'exception_reason' => $callbackData['ExceptionReason'] ?? '',
+            ]);
+        }
+
+        return $hybridPickingOrderJobEventLog ?? null;
     }
 }

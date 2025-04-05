@@ -12,7 +12,6 @@ use App\Traits\HybridPickingTrait;
 use Exception;
 use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Contracts\Container\BindingResolutionException;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\InvalidCastException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -228,13 +227,14 @@ class HybridPickingOrderJob extends Model implements Auditable
             ->where('jobable_id', $this->id)
             ->where('originator', 'ZIPTO')
             ->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->first();
 
         return $hybridPickingOrderJobEventLog->event_result ?? '';
     }
 
     /**
-     * 获取最后的事件
+     * 获取最后回调事件
      * @return mixed
      * @throws InvalidArgumentException
      */
@@ -243,11 +243,7 @@ class HybridPickingOrderJob extends Model implements Auditable
         $hybridPickingOrderJobEventLog = HybridPickingOrderJobEventLog::query()
             ->where('jobable_type', HybridPickingOrderJob::class)
             ->where('jobable_id', $this->id)
-            ->where(function (Builder $query) {
-                $query->whereNull('request_id')
-                    ->orWhere('request_id', '');
-            })
-            ->where('originator', 'LOCUS')
+            ->where('originator', 'WAREHOUSE')
             ->orderByDesc('created_at')
             //解决同时间排序问题，所以加上id字段
             ->orderByDesc('id')
@@ -463,6 +459,188 @@ class HybridPickingOrderJob extends Model implements Auditable
                 });
 
                 break;
+            case 'PICKCOMPLETE':
+                // 拣选完成结果，根据 ExceptionCode 判断异常进行处理
+                $tasks = $requestData['JobTasks']['OrderJobResultTask'];
+                // @wangdeer 一维数组转二维「机器人拣货，如果只有一个 task 就是一维数组，所以需要统一转换为二位数组」，「混合拣货暂时保留这个特性」
+                if (0 == count(array_filter($tasks, 'is_array'))) {
+                    $tasks = [$tasks];
+                }
+
+                DB::transaction(function () use ($tasks, $orderJob, $requestData, $hybridPickingOrderJobEventLog) {
+                    $exceptionCount = 0;
+                    $hasToteFullException = false;
+
+                    foreach ($tasks as $task) {
+                        // 只处理 PICK 类型的 task 回调
+                        if (HybridPickingOrderJobTask::TASK_TYPE_PICK == $task['TaskType']) {
+                            $hybridPickingOrderJobTask = HybridPickingOrderJobTask::query()
+                                ->withTrashed()
+                                ->where('id', $task['JobTaskId'])
+                                ->first();
+
+                            // 查询料格是否存在
+                            $toteBin = RobotToteBin::query()
+                                ->where('label_sn', $requestData['ToteId'])
+                                ->first();
+
+                            // 插入 pick 记录
+                            $hybridPickingOrderJobTask->picks()->create([
+                                'job_id'        => $hybridPickingOrderJobTask->job_id,
+                                'eventlog_id'   => $hybridPickingOrderJobEventLog->id,
+                                'tote_id'       => $toteBin->tote->id,
+                                'tote_sn'       => $toteBin->tote->tote_sn,
+                                'bin_id'        => $toteBin->id,
+                                'label_sn'      => $toteBin->label_sn,
+                                'task_qty'      => $task['TaskQty'],
+                                'exec_qty'      => $task['ExecQty'],
+                                'exec_user'     => $task['ExecUser'],
+                                'exec_date'     => $task['ExecDate'],
+                                'exec_robot'    => $task['ExecRobot'],
+                                'task_location' => $task['TaskLocation'],
+                                'execption_code'    => $task['ExceptionCode'] ?? null,
+                                'execption_reason'  => $task['ExceptionReason'] ?? null,
+                            ]);
+
+                            // 如果未拣够，累加已拣数量
+                            if ($hybridPickingOrderJobTask->exec_qty < $hybridPickingOrderJobTask->task_qty) {
+                                $hybridPickingOrderJobTask->exec_qty += $task['ExecQty'];
+                            } else {
+                                Feishu::sendNotifyText(
+                                    '混合拣货回调异常：'
+                                    . \PHP_EOL . '重复拣货，请检查'
+                                    . \PHP_EOL . \json_encode($requestData, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES),
+                                    Feishu::LEVEL_WARN,
+                                    [Feishu::TAG_HYBRID_PICKING]
+                                );
+                            }
+
+                            // 更新 jobTask
+                            $hybridPickingOrderJobTask->exec_user = $task['ExecUser'];
+                            $hybridPickingOrderJobTask->exec_date = $task['ExecDate'];
+                            $hybridPickingOrderJobTask->exec_robot = $task['ExecRobot'];
+
+                            // 异常标记失败
+                            if (
+                                (!empty($task['ExceptionCode']) || !empty($task['ExceptionReason']))
+                                && ($task['ExecQty'] != $hybridPickingOrderJobTask->task_qty)
+                            ) {
+                                !empty($task['ExceptionCode']) && $hybridPickingOrderJobTask->execption_code = $task['ExceptionCode'];
+                                !empty($task['ExceptionReason']) && $hybridPickingOrderJobTask->execption_reason = $task['ExceptionReason'];
+
+                                $exceptionCount++;
+
+                                if (!empty($task['ExceptionCode'])) {
+                                    // 标记 toteFull
+                                    if (HybridPickingOrderJobTask::EXCEPTION_CODE_TOTEFULL == $task['ExceptionCode']) {
+                                        $hasToteFullException = true;
+                                    }
+
+                                    // 不是 TOTEFULL 标记失败
+                                    if (HybridPickingOrderJobTask::EXCEPTION_CODE_TOTEFULL != $task['ExceptionCode']) {
+                                        $hybridPickingOrderJobTask->state = HybridPickingOrderJobTask::STATE_FAILED;
+                                    }
+
+                                    // SHORT 标记对应的出库单拣货失败
+                                    if (HybridPickingOrderJobTask::EXCEPTION_CODE_SHORT == $task['ExceptionCode']) {
+                                        /** @var OutboundOrder|BulkOutboundOrder $outboundOrder */
+                                        $outboundOrder = $hybridPickingOrderJobTask->orderable;
+                                        // $outboundOrder->robot_pick_failed_at = Carbon::now();
+                                        $outboundOrder->save();
+                                    }
+
+                                    // SHORT & TOTEFULL 以外的异常推送飞书
+                                    if (
+                                        !in_array($task['ExceptionCode'], [
+                                            HybridPickingOrderJobTask::EXCEPTION_CODE_SHORT,
+                                            HybridPickingOrderJobTask::EXCEPTION_CODE_TOTEFULL,
+                                        ])
+                                    ) {
+                                        Feishu::sendNotifyText(
+                                            '混合拣货回调异常：'
+                                            . \PHP_EOL . '拣选数量' . $task['ExecQty'] . '与任务数量' . $hybridPickingOrderJobTask->task_qty . '不一致。'
+                                            . \PHP_EOL . \json_encode($requestData, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES),
+                                            Feishu::LEVEL_ERROR,
+                                            [Feishu::TAG_HYBRID_PICKING]
+                                        );
+                                    }
+                                }
+                            // 无异常
+                            } else {
+                                // 检查 task 数量是否拣够
+                                if ($hybridPickingOrderJobTask->task_qty == $hybridPickingOrderJobTask->exec_qty) {
+                                    $hybridPickingOrderJobTask->state = HybridPickingOrderJobTask::STATE_SORTED;
+                                } else {
+                                    Feishu::sendNotifyText(
+                                        '混合拣货回调异常：'
+                                        . \PHP_EOL . 'PICKCOMPLETE 拣选数量' . $task['ExecQty'] . '与累计拣选数量' . $hybridPickingOrderJobTask->exec_qty . '不一致。'
+                                        . \PHP_EOL . \json_encode($requestData, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES),
+                                        Feishu::LEVEL_ERROR,
+                                        [Feishu::TAG_HYBRID_PICKING]
+                                    );
+                                }
+                            }
+                            $hybridPickingOrderJobTask->save();
+                        }
+                    }
+
+                    /** @var OutboundOrder|BulkOutboundOrder $outboundOrder */
+                    $outboundOrder = $orderJob->tasks[0]->orderable;
+
+                    // 全部完成
+                    // 作业下属子任务是否全部完成
+                    if (
+                        0 == $orderJob->tasks()
+                            ->where('state', '<>', HybridPickingOrderJobTask::STATE_SORTED)
+                            ->count()
+                    ) {
+                        $orderJob->state = HybridPickingOrderJob::STATE_SORTED;
+                        // 订单完成拣货
+                        self::processOutboundOrder($outboundOrder, 'finish_sort', $requestData);
+
+                        // 子任务已全部完成，还有异常，说明回调顺序错乱
+                        if ($exceptionCount > 0) {
+                            Feishu::sendNotifyText(
+                                '混合拣货回调异常：'
+                                . \PHP_EOL . 'PICKCOMPLETE 回调顺序错乱，请检查'
+                                . \PHP_EOL . \json_encode($requestData, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES),
+                                Feishu::LEVEL_WARN,
+                                [Feishu::TAG_HYBRID_PICKING]
+                            );
+                        }
+                    // 有未完成 task
+                    } else {
+                        // 没有「totefull」处理中的任务，肯定有失败的任务
+                        if (!$hasToteFullException) {
+                            // 有失败的任务，标记作业失败
+                            $orderJob->state = HybridPickingOrderJob::STATE_FAILED;
+                            $orderJob->save();
+
+                            // 作业下属子任务全部失败且 picks exec_qty 总和 = 0，则标记作业取消，并将作业订单退回到等待分拣状态
+                            if (
+                                0 == $orderJob->tasks()
+                                    ->where('state', '<>', HybridPickingOrderJobTask::STATE_FAILED)
+                                    ->count()
+                                && 0 == $orderJob->picks()->sum('exec_qty')
+                            ) {
+                                // 标记因为取消，订单退回到等待分拣状态
+                                $orderJob->state = HybridPickingOrderJob::STATE_CANCELED;
+                                self::processOutboundOrder($outboundOrder, 'cancel_sort', $requestData);
+                            }
+                        }
+                    }
+                    $orderJob->save();
+
+                    // 作业结束释放料箱-料格
+                    $orderJob->releaseToteBin();
+                });
+
+                // 检查作业所属批次的拣货作业是否全部完成
+                /** @var OutboundOrderPickingBatch $batchOutboundOrder */
+                $batchOutboundOrder = OutboundOrderPickingBatch::query()->find($orderJob->batch_id);
+                $batchOutboundOrder->checkIsHybridCompleted();
+
+                break;
         }
     }
 
@@ -531,7 +709,7 @@ class HybridPickingOrderJob extends Model implements Auditable
         // 如果订单已删除则发送飞书通知 warn
         if (null != $outboundOrder->deleted_at) {
             Feishu::sendNotifyText(
-                '机器人 orderJobResult 回调异常：'
+                '混合拣货回调异常：'
                 . \PHP_EOL . '订单-' . $outboundOrder->orderId . '-已删除'
                 . \PHP_EOL . \json_encode($requestData, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES)
             );
@@ -584,7 +762,7 @@ class HybridPickingOrderJob extends Model implements Auditable
         } else {
             // 直接推送飞书
             Feishu::sendNotifyText($errorMsg, Feishu::LEVEL_ERROR, [
-                Feishu::TAG_ROBOT,
+                Feishu::TAG_HYBRID_PICKING,
             ]);
         }
     }

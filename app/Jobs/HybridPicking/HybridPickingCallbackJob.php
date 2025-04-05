@@ -1,9 +1,10 @@
 <?php
 
-namespace App\Jobs\OutboundOrderPicking;
+namespace App\Jobs\HybridPicking;
 
 use App\Helper;
-use App\OutboundOrderPickingBatch;
+use App\Models\HybridPickingOrderJob;
+use App\Models\HybridPickingOrderJobEventLog;
 use Exception;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Container\BindingResolutionException;
@@ -11,11 +12,10 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Support\Facades\Cache;
 use Psr\Log\InvalidArgumentException;
 use Throwable;
 
-class OutboundOrderPickingBatchCreateOrderJob implements ShouldQueue
+class HybridPickingCallbackJob implements ShouldQueue
 {
     use Dispatchable;
     use InteractsWithQueue;
@@ -42,19 +42,16 @@ class OutboundOrderPickingBatchCreateOrderJob implements ShouldQueue
     public function handle()
     {
         try {
-            /** @var OutboundOrderPickingBatch $batchOutboundOrder */
-            $batchOutboundOrder = OutboundOrderPickingBatch::query()
-                ->where('id', $this->recipients['outbound_order_picking_batch_id'])
+            /** @var HybridPickingOrderJob $hybridPickingOrderJob */
+            $hybridPickingOrderJob = HybridPickingOrderJob::query()
+                ->withTrashed()
+                ->where('id', $this->recipients['hybrid_picking_order_job_id'])
                 ->firstOrFail();
 
-            if (!$batchOutboundOrder->hybrid_job_created) {
-                $batchOutboundOrder->createOutboundOrderJob(
-                    $this->recipients['admin_id'],
-                );
-            }
-
-            // 创建完成后解锁
-            Cache::forget('batch_create_hybrid_job_' . $batchOutboundOrder->id);
+            $hybridPickingOrderJob->jobCallback(
+                $this->recipients['requestData'],
+                HybridPickingOrderJobEventLog::query()->find($this->recipients['hybridPickingOrderJobEventLogId'])
+            );
         } catch (\Throwable $th) {
             throw new Exception($th->getMessage());
         }
@@ -71,9 +68,7 @@ class OutboundOrderPickingBatchCreateOrderJob implements ShouldQueue
      */
     public function failed(Exception $exception)
     {
-        Helper::WriteLog('outbound_order_job_queue', "create hybrid order job error：" . $exception->getMessage());
-        // 失败后解锁
-        Cache::forget('batch_create_hybrid_job_' . $this->recipients['outbound_order_picking_batch_id']);
+        Helper::WriteLog('hybrid_picking_order_job_queue', "order job callback error：" . $exception->getMessage());
         throw $exception;
     }
 }

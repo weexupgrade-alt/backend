@@ -30,10 +30,10 @@ use App\Http\Requests\Admin\BatchOutboundOrders\SortWithRobotRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\StoreRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\UpdateRobotSortRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\WaitSortRequest;
+use App\Jobs\HybridPicking\HybridPickingCreateOrderJob;
 use App\Jobs\Kafka\AdminBatchOutboundOrderBulkPrintLabels;
 use App\Jobs\Kafka\AdminBatchOutboundOrderPrintLabels;
 use App\Jobs\Kafka\AdminBulkBatchOutboundOrderPrintLabels;
-use App\Jobs\OutboundOrderPicking\OutboundOrderPickingBatchCreateOrderJob;
 use App\Jobs\Robot\OrderJob\BatchOutboundOrderCreateRobotOrderJob;
 use App\Models\RobotOrderJob;
 use App\Models\WarehouseStorageCommodityBacklog;
@@ -546,7 +546,7 @@ class BatchOutboundOrdersController extends BaseController
             // 给该批次上锁，状态更新完成以后解锁
             Cache::put('batch_create_hybrid_job_' . $batch->id, 1);
 
-            OutboundOrderPickingBatchCreateOrderJob::dispatch([
+            HybridPickingCreateOrderJob::dispatch([
                 'admin_id' => \auth('admin')->id(),
                 'outbound_order_picking_batch_id' => $batch->id,
             ]);

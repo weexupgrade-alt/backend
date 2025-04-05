@@ -54,47 +54,33 @@ class HybridPickingTestCase extends FeatureTestCase
         $order->stock_sufficiency = true;
         $order->save();
 
-        $commodity = factory(Commodity::class)->create([
-            'user_id' => $user->id,
-        ]);
+        for ($i = 0; $i < 4; $i++) {
+            $commodity = factory(Commodity::class)->create([
+                'user_id' => $user->id,
+            ]);
 
-        $orderItem = factory(OrderItem::class)->create([
-            'orderable_id' => $order->id,
-            'orderable_type' => OutboundOrder::class,
-            'commodity_id' => $commodity->id,
-            'count' => \random_int(1, 100),
-        ]);
-        $orderItem->lock_status = OrderItem::SKU_SUFFINCIENCY;
-        $orderItem->save();
+            $orderItem = factory(OrderItem::class)->create([
+                'orderable_id' => $order->id,
+                'orderable_type' => OutboundOrder::class,
+                'commodity_id' => $commodity->id,
+                'count' => \random_int(1, 100),
+            ]);
+            $orderItem->lock_status = OrderItem::SKU_SUFFINCIENCY;
+            $orderItem->save();
 
-        if (Warehouse::AREA_RACK == $storageArea) {
-            $this->factoryWarehouseStorage($commodity, $order, $storageArea);
-        } elseif (Warehouse::AREA_STACK == $storageArea) {
-            $this->factoryWarehouseStorage($commodity, $order, $storageArea);
-        } else {
-            $this->factoryWarehouseStorage($commodity, $order, Warehouse::AREA_RACK);
+            $container = factory(WarehouseStorage::class)->create([
+                'commodity_id' => $commodity->id,
+                'storage_area' => $storageArea,
+                'warehouse_id' => $order->warehouse->id,
+            ]);
 
-            for ($i = 0; $i < 4; $i++) {
-                $commodity = factory(Commodity::class)->create([
-                    'user_id' => $user->id,
-                ]);
-
-                $orderItem = factory(OrderItem::class)->create([
-                    'orderable_id' => $order->id,
-                    'orderable_type' => OutboundOrder::class,
-                    'commodity_id' => $commodity->id,
-                    'count' => \random_int(1, 100),
-                ]);
-                $orderItem->lock_status = OrderItem::SKU_SUFFINCIENCY;
-                $orderItem->save();
-
-                // 流通区
-                if ($i % 2 == 0) {
-                    $this->factoryWarehouseStorage($commodity, $order, Warehouse::AREA_RACK);
-                // 密集区
-                } else {
-                    $this->factoryWarehouseStorage($commodity, $order, Warehouse::AREA_STACK);
+            for ($j = 0; $j < 3; $j++) {
+                // mock 两个相同储位的下架方案
+                if (0 == $j % 2) {
+                    $this->factoryWarehouseStorage($commodity, $order, $storageArea, $container);
+                    continue;
                 }
+                $this->factoryWarehouseStorage($commodity, $order, $storageArea);
             }
         }
 

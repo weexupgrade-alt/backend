@@ -6,4 +6,7 @@ Route::group(['namespace' => 'HybridPicking', 'prefix' => 'admin/hybrid-picking'
     // 混合拣货相关
     Route::get('order-jobs', 'HybridPickingOrderJobsController@index')->name('order-jobs.index');
     Route::get('order-job-tasks', 'HybridPickingOrderJobsController@task')->name('order-jobs.task');
+
+    // 混合拣货作业回调
+    Route::post('order-job-result', 'HybridPickingController@orderJobResult')->name('order-job-result');
 });

@@ -638,7 +638,7 @@ class OutboundOrderPickingBatch extends Model implements Auditable
         return $this->hybrid_completed;
     }
 
-    public function createOutboundOrderJob($adminId)
+    public function createHybridPickingOrderJob($adminId)
     {
         DB::transaction(function () use ($adminId) {
             /** @var OutboundOrder|BulkOutboundOrder $order */
