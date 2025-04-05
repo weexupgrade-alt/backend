@@ -340,7 +340,12 @@ class WarehouseManager
         $sortingCount = $commodity->sortingCountByWarehouse($warehouseId);
 
         \DB::transaction(function () use ($meta, $needCount, $sortingCount, $warehouseId, $commodity, $backLogs, $changeMethod, $remark, $storages, $sourceId, $sourceType) {
-            if ($sourceType == InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY) {
+            if (
+                in_array($sourceType, [
+                    WarehouseStorageTask::SOURCE_BULK_SCATTERED_PUT_AWAY,
+                    WarehouseStorageTask::SOURCE_SCATTERED_PUT_AWAY,
+                ])
+            ) {
                 // 这里主要查看是否是预处理零星下架，如果是的话，则需要去处理一些数据
                 // 拿取对应任务
                 $task = WarehouseStorageTask::query()->find($sourceId);

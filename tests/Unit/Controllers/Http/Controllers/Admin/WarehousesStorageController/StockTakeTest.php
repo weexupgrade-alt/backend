@@ -71,6 +71,8 @@ class StockTakeTest extends FeatureTestCase
             'entry_id' => $entry->id,
             'boxId' => 1,
         ]);
+        $entryBox1->state = InboundOrderBox::STATE_WAIT;
+        $entryBox1->save();
         $entryBoxItem1 = factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity1->id,
             'box_id' => $entryBox1->id,
@@ -79,6 +81,8 @@ class StockTakeTest extends FeatureTestCase
             'entry_id' => $entry->id,
             'boxId' => 2,
         ]);
+        $entryBox2->state = InboundOrderBox::STATE_WAIT;
+        $entryBox2->save();
         $entryBoxItem2 = factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity1->id,
             'box_id' => $entryBox2->id,
@@ -172,6 +176,9 @@ class StockTakeTest extends FeatureTestCase
             'entry_id' => $onShelfEntry->id,
             'boxId' => 1,
         ]);
+        $onShelfEntryBox->state = InboundOrderBox::STATE_WAIT;
+        $onShelfEntryBox->save();
+
         factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity1->id,
             'box_id' => $onShelfEntryBox->id,
@@ -189,6 +196,9 @@ class StockTakeTest extends FeatureTestCase
             'entry_id' => $entry->id,
             'boxId' => 1,
         ]);
+        $entryBox->state = InboundOrderBox::STATE_WAIT;
+        $entryBox->save();
+
         $entryBoxItem1 = factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity1->id,
             'box_id' => $entryBox->id,
@@ -408,6 +418,8 @@ class StockTakeTest extends FeatureTestCase
             'entry_id' => $entry->id,
             'boxId' => 1,
         ]);
+        $entryBox->state = InboundOrderBox::STATE_WAIT;
+        $entryBox->save();
         factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity1->id,
             'box_id' => $entryBox->id,
@@ -511,6 +523,9 @@ class StockTakeTest extends FeatureTestCase
             'entry_id' => $entry->id,
             'boxId' => 1,
         ]);
+        $entryBox->state = InboundOrderBox::STATE_WAIT;
+        $entryBox->save();
+
         factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity1->id,
             'box_id' => $entryBox->id,
@@ -534,9 +549,10 @@ class StockTakeTest extends FeatureTestCase
                 ]
             ],
         ];
-        $this->adminSignIn()
-            ->post(route('admin.warehouse-storage.stock-take'), $requestData)
-            ->assertStatus(200);
+        $response = $this->adminSignIn()
+            ->post(route('admin.warehouse-storage.stock-take'), $requestData);
+        print_r($response->json());die;
+        $response->assertStatus(200);
         $commodity1->refresh();
         $this->assertEquals(33, $commodity1->length);
         $this->assertEquals(22, $commodity1->width);
@@ -853,12 +869,15 @@ class StockTakeTest extends FeatureTestCase
             'is_transport' => false,
             'is_truck' => false,
             'is_official_shipper' => false,
-            'entry_type' => InboundOrder::TYPE_EXPRESS
+            'entry_type' => InboundOrder::TYPE_PARTLY
         ]);
         $warehouseEntryBox = factory(InboundOrderBox::class)->create([
             'entry_id' => $warehouseEntry->id,
             'state' => InboundOrderBox::STATE_WAIT,
         ]);
+        $warehouseEntryBox->state = InboundOrderBox::STATE_WAIT;
+        $warehouseEntryBox->save();
+
         $item = factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'box_id' => $warehouseEntryBox->id,
@@ -876,13 +895,15 @@ class StockTakeTest extends FeatureTestCase
                 'height' => $bulkCommodity->height,
                 'count' => 100,
                 'unqualified_count' => 0,
+                'box_id' => $warehouseEntryBox->boxId,
             ]],
             'source_id' => $warehouseEntry->id,
             'source_type' => InboundOrderStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT,
             'container_standard' => "40GP",
             'has_live_unloading_charge' => false,
         ];
-        $this->adminSignIn()->post(route('admin.warehouse-storage.stock-take'), $stockBody)->assertOk();
+        $response = $this->adminSignIn()->post(route('admin.warehouse-storage.stock-take'), $stockBody);
+        $response->assertOk();
 
         $warehouseEntryBox->refresh();
 
