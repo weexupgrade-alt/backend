@@ -2,9 +2,9 @@
 
 namespace Database\Factories;
 
+use App\Models\HybridPickingOrderJob;
 use App\Models\HybridPickingOrderJobEventLog;
 use Carbon\Carbon;
-use App\Models\RobotOrderJob;
 use Faker\Generator as Faker;
 
 /** @var \Illuminate\Database\Eloquent\Factory $factory */
@@ -13,9 +13,9 @@ $factory->define(
     function (Faker $faker) {
         return [
             'jobable_id' => function () {
-                return \factory(RobotOrderJob::class)->create()->id;
+                return \factory(HybridPickingOrderJob::class)->create()->id;
             },
-            'jobable_type'  => RobotOrderJob::class,
+            'jobable_type'  => HybridPickingOrderJob::class,
             'event_name'    => $faker->randomElement([
                 'ACCEPT',
                 'REJECT',

@@ -9,4 +9,6 @@ Route::group(['namespace' => 'HybridPicking', 'prefix' => 'admin/hybrid-picking'
 
     // 混合拣货作业回调
     Route::post('order-job-result', 'HybridPickingController@orderJobResult')->name('order-job-result');
+
+    Route::get('event-logs', 'HybridPickingEventLogsController@index')->name('event-logs.index');
 });
