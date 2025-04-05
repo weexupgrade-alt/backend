@@ -55,9 +55,10 @@ trait HybridPickingTrait
      * EventType: 事件类型,
      * RequestId: 请求ID,
      * 其他字段根据实际情况添加
+     * @param string $originator 事件来源，默认为 'ZIPTO'
      * @return mixed OutboundOrderJobEventLogId
      */
-    public static function createEventLog(array $data)
+    public static function createEventLog(array $data, $originator = 'ZIPTO')
     {
         $hybridPickingOrderJobEventLog = HybridPickingOrderJobEventLog::create([
             'jobable_id'    => $data['JobId'],
@@ -65,7 +66,7 @@ trait HybridPickingTrait
             'event_name'    => $data['EventType'],
             'event_info'    => '',
             'request_id'    => $data['RequestId'],
-            'originator'    => 'ZIPTO',
+            'originator'    => $originator,
             'meta'          => $data,
         ]);
 

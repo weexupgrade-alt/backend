@@ -13,6 +13,7 @@ use Illuminate\Http\Request;
 use App\Http\Controllers\Traits\RobotCommonTrait;
 use App\Http\Requests\Admin\BatchOutboundOrders\BatchSortWithRobotRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\BulkPrintStateRequest;
+use App\Http\Requests\Admin\BatchOutboundOrders\CancelHybridPickingRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\CancelRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\CancelRobotSortRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\FinishRequest;
@@ -1210,5 +1211,23 @@ class BatchOutboundOrdersController extends BaseController
             ->orderByDesc('created_at')
             ->paginate($perPage);
         return $this->response($robotOrderJobs);
+    }
+
+    /**
+     * 取消混合拣货作业
+     * @param CancelHybridPickingRequest $request
+     * @return JsonResponse
+     * @throws BindingResolutionException
+     */
+    public function cancelHybridPicking(CancelHybridPickingRequest $request)
+    {
+        $this->checkWarehouseSupport();
+        $data = $request->all();
+        $hybridPickingOrderJobs = $data['hybridPickingOrderJobs'];
+
+        // 取消混合拣货作业
+        OutboundOrderPickingBatch::cancelHybridPicking($hybridPickingOrderJobs);
+
+        return $this->response();
     }
 }

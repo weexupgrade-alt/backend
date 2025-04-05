@@ -18,6 +18,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use OwenIt\Auditing\Auditable as AuditableTrait;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -222,14 +223,14 @@ class HybridPickingOrderJob extends Model implements Auditable
      */
     public function getLastRequestEventAttribute()
     {
-        $HybridPickingOrderJobEventLog = HybridPickingOrderJobEventLog::query()
+        $hybridPickingOrderJobEventLog = HybridPickingOrderJobEventLog::query()
             ->where('jobable_type', HybridPickingOrderJob::class)
             ->where('jobable_id', $this->id)
             ->where('originator', 'ZIPTO')
             ->orderByDesc('created_at')
             ->first();
 
-        return $HybridPickingOrderJobEventLog->event_result ?? '';
+        return $hybridPickingOrderJobEventLog->event_result ?? '';
     }
 
     /**
@@ -239,7 +240,7 @@ class HybridPickingOrderJob extends Model implements Auditable
      */
     public function getLastCallbackEventAttribute()
     {
-        $HybridPickingOrderJobEventLog = HybridPickingOrderJobEventLog::query()
+        $hybridPickingOrderJobEventLog = HybridPickingOrderJobEventLog::query()
             ->where('jobable_type', HybridPickingOrderJob::class)
             ->where('jobable_id', $this->id)
             ->where(function (Builder $query) {
@@ -252,7 +253,7 @@ class HybridPickingOrderJob extends Model implements Auditable
             ->orderByDesc('id')
             ->first();
 
-        return $HybridPickingOrderJobEventLog->event_result ?? '';
+        return $hybridPickingOrderJobEventLog->event_result ?? '';
     }
 
     /**
@@ -319,7 +320,7 @@ class HybridPickingOrderJob extends Model implements Auditable
 
     /**
      * 新建作业 Event
-     * @return mixed robotEventLogId
+     * @return mixed OutboundOrderJobEventLogId
      * @throws BindingResolutionException
      * @throws NotFoundExceptionInterface
      * @throws ContainerExceptionInterface
@@ -343,6 +344,27 @@ class HybridPickingOrderJob extends Model implements Auditable
 
         // 循环接收到的 tasks 进行组装
         $orderJobData['JobTasks']['OrderJobTask'] = self::formatTaskData($this);
+        return self::createEventLog($orderJobData);
+    }
+
+    /**
+     * 取消作业 Event
+     * @return mixed
+     * @throws BindingResolutionException
+     * @throws NotFoundExceptionInterface
+     * @throws ContainerExceptionInterface
+     */
+    public function cancelEvent()
+    {
+        $orderJobData = [
+            'EventType' => 'CANCEL',
+            'JobId' => $this->id,
+            'JobDate' => \now()->format('Y-m-d\TH:i:s'),
+            'JobPriority' => $this->job_priority,
+            'JobPriorityGroup' => $this->job_priority_group,
+            'RequestId' => self::createRequestId(),
+        ];
+
         return self::createEventLog($orderJobData);
     }
 
@@ -391,13 +413,56 @@ class HybridPickingOrderJob extends Model implements Auditable
      * @param array $requestData
      * @return void
      */
-    public function jobCallback(array $requestData, HybridPickingOrderJobEventLog $HybridPickingOrderJobEventLog)
+    public function jobCallback(array $requestData, HybridPickingOrderJobEventLog $hybridPickingOrderJobEventLog)
     {
         // 拣货作业回调
         $orderJob = $this;
 
         switch ($requestData['EventType']) {
-            // TODO
+            case 'TOTEINDUCT':
+                // 料箱放置
+                // 查询料格是否存在
+                $toteBin = RobotToteBin::query()
+                    ->where('label_sn', $requestData['ToteId'])
+                    ->first();
+
+                // 料箱-料格不存在
+                if (!$toteBin) {
+                    self::handleErrorMsg(
+                        '混合拣货回调异常：料箱不存在',
+                        $requestData,
+                        HybridPickingOrderJobEventLog::EXCEPTION_TOTE_NOT_FOUND,
+                        $hybridPickingOrderJobEventLog,
+                        true
+                    );
+                }
+
+                DB::transaction(function () use ($orderJob, $toteBin) {
+                    // 占用料箱-料格
+                    $toteBin->occupied = true;
+                    $toteBin->save();
+
+                    // 更新作业
+                    $orderJob->robot_id =  null;
+                    $orderJob->robot_sn = null;
+                    $orderJob->tote_id = $toteBin->tote->id;
+                    $orderJob->tote_sn = $toteBin->tote->tote_sn;
+                    $orderJob->bin_id = $toteBin->id;
+                    $orderJob->label_sn = $toteBin->label_sn;
+                    $orderJob->state = HybridPickingOrderJob::STATE_PROCESSING;
+                    $orderJob->save();
+
+                    // 更新任务状态
+                    /** @var HybridPickingOrderJobTask $task */
+                    foreach ($orderJob->tasks as $task) {
+                        if (HybridPickingOrderJobTask::STATE_CREATED == $task->state) {
+                            $task->state = HybridPickingOrderJobTask::STATE_PROCESSING;
+                            $task->save();
+                        }
+                    }
+                });
+
+                break;
         }
     }
 
@@ -489,7 +554,7 @@ class HybridPickingOrderJob extends Model implements Auditable
      * @param string $errorMsg
      * @param array $requestData
      * @param string $exceptionCode
-     * @param HybridPickingOrderJobEventLog $HybridPickingOrderJobEventLog
+     * @param HybridPickingOrderJobEventLog $hybridPickingOrderJobEventLog
      * @param bool $throw
      * @return void
      * @throws InvalidArgumentException
@@ -502,14 +567,14 @@ class HybridPickingOrderJob extends Model implements Auditable
      * @throws ContainerExceptionInterface
      * @throws GuzzleException
      */
-    public static function handleErrorMsg(string $errorMsg, array $requestData, string $exceptionCode, HybridPickingOrderJobEventLog $HybridPickingOrderJobEventLog, bool $throw = false)
+    public static function handleErrorMsg(string $errorMsg, array $requestData, string $exceptionCode, HybridPickingOrderJobEventLog $hybridPickingOrderJobEventLog, bool $throw = false)
     {
         // 更新 HybridPickingOrderJobEventLog
-        $HybridPickingOrderJobEventLog->is_exception = true;
-        $HybridPickingOrderJobEventLog->exception_code = $exceptionCode;
-        $HybridPickingOrderJobEventLog->exception_reason = $errorMsg;
-        $HybridPickingOrderJobEventLog->event_result .= '-异常';
-        $HybridPickingOrderJobEventLog->save();
+        $hybridPickingOrderJobEventLog->is_exception = true;
+        $hybridPickingOrderJobEventLog->exception_code = $exceptionCode;
+        $hybridPickingOrderJobEventLog->exception_reason = $errorMsg;
+        $hybridPickingOrderJobEventLog->event_result .= '-异常';
+        $hybridPickingOrderJobEventLog->save();
 
         $errorMsg .= \PHP_EOL . \json_encode($requestData, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES);
 

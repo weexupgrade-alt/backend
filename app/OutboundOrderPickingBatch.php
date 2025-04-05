@@ -96,6 +96,9 @@ class OutboundOrderPickingBatch extends Model implements Auditable
         'orderType' => '订单类型',
         'ids' => '批次订单',
         'sortWith' => '分拣方式',
+        'hybridPickingJobIds' => '混合拣货作业ids',
+        'hybridPickingJobId' => '混合拣货作业',
+        'hybridPickingJob' => '混合拣货作业列表',
     ];
 
     protected $casts = [
@@ -779,5 +782,28 @@ class OutboundOrderPickingBatch extends Model implements Auditable
         if (0 == count($hybridPickingOrderJobs)) {
             $this->checkIsHybridCompleted();
         }
+    }
+
+    /**
+     * 取消混合拣货作业
+     * @param EloquentCollection $hybridPickingOrderJobs
+     * @return void
+     * @throws BindingResolutionException
+     * @throws Exception
+     * @throws LogInvalidArgumentException
+     * @throws Throwable
+     */
+    public static function cancelHybridPicking(EloquentCollection $hybridPickingOrderJobs)
+    {
+        DB::transaction(function () use ($hybridPickingOrderJobs) {
+            /** @var HybridPickingOrderJob $hybridPickingOrderJob */
+            foreach ($hybridPickingOrderJobs as $hybridPickingOrderJob) {
+                $hybridPickingOrderJob->state = HybridPickingOrderJob::STATE_CANCELED;
+                $hybridPickingOrderJob->save();
+
+                // 释放料箱
+                $hybridPickingOrderJob->releaseToteBin();
+            }
+        });
     }
 }
