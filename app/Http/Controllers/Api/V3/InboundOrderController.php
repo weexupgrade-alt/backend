@@ -84,6 +84,7 @@ class InboundOrderController extends ApiController
         $params = $request->all();
         $isOfficial = $request->input('isOfficialShipper', null);
         $entryType = $request->input('entryType');
+        $loadType = $request->input('loadType');
         $trackingNumber = Helper::removeBlank($request->input('trackingNumber'));
         $commercialInvoiceFile = $request->input('commercialInvoiceFileBase64');
         $packingListFile = $request->input('customsFileBase64');
@@ -139,6 +140,7 @@ class InboundOrderController extends ApiController
         return [
             'is_official_shipper'    => $isOfficial,
             'entry_type'             => $entryType,
+            'load_type'              => $loadType,
             'trackingNumber'         => $trackingNumber,
             'commercial_invoice_url' => $commercialInvoiceFile,
             'packing_list_url'       => $packingListFile,

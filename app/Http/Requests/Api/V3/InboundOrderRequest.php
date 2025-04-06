@@ -2,8 +2,10 @@
 
 namespace App\Http\Requests\Api\V3;
 
+use App\InboundOrder;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class InboundOrderRequest extends FormRequest
 {
@@ -24,8 +26,16 @@ class InboundOrderRequest extends FormRequest
             'boxes.*.items'               => 'required|array',
             'boxes.*.items.*.commodityId' => 'required|string',
             'boxes.*.items.*.count'       => 'required|integer|min:1',
-            'warehouseId'                 =>
-                GeneralParameterValidationParams::$validateWarehouseIdBig['rule']['warehouseId'],
+            'warehouseId'                 => GeneralParameterValidationParams::$validateWarehouseIdBig['rule']['warehouseId'],
+            'loadType'               => [
+                'nullable',
+                'string',
+                'required_if:entryType,full',
+                Rule::in([
+                    InboundOrder::LOAD_TYPE_FLOOR,
+                    InboundOrder::LOAD_TYPE_PALLET
+                ]),
+            ],
         ], GeneralParameterValidationParams::validateErpName());
     }
 
@@ -62,6 +72,8 @@ class InboundOrderRequest extends FormRequest
             'boxes.*.items.*.count.min'               => '产品数量不能小于1',
             'warehouseId.integer'                     => '仓库ID必须是整数',
             'warehouseId.min'                         => '仓库ID必须大于0',
+            'loadType.required_if'                    => '发货类型为「整柜」时，装载类型必填',
+            'loadType.in'                             => '选定的装载类型是无效的',
         ], GeneralParameterValidationParams::$validateErpNameMessage);
     }
 }
