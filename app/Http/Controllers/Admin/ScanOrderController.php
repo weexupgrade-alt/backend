@@ -21,7 +21,7 @@ use App\OutboundOrder;
 use App\PackingMaterial;
 use App\Services\DataType\Scopes\OutboundOrderTypeScope;
 use App\Services\Global\SysLock\SimpleRoughLock;
-use App\Services\WeChatService;
+use App\Services\External\WeChatService;
 use App\ShippingChannel;
 use App\WxUser;
 use Carbon\Carbon;

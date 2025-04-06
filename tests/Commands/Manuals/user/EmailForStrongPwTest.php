@@ -3,7 +3,7 @@
 namespace Commands\Manuals\user;
 
 use App\Console\Commands\Manuals\User\ScanStrongPw;
-use App\Services\Sender\SenderService;
+use App\Services\Internal\Sender\SenderService;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use GuzzleHttp\Psr7\Response;

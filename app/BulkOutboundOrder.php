@@ -12,7 +12,7 @@ use App\Services\BackendTask\BackendTaskService;
 use App\Services\Charge\IChargeable;
 use App\Services\DataType\Scopes\BulkOrderTypeScope;
 use App\Services\Global\SysLock\SimpleRoughLock;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;

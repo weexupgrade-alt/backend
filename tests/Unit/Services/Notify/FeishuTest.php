@@ -2,9 +2,9 @@
 
 namespace Tests\Unit\Services\Notify;
 
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
+use App\Services\Internal\Sender\SenderService;
 use App\Services\Notify\NotifyServer;
-use App\Services\Sender\SenderService;
 use GuzzleHttp\Psr7\Response;
 use Mockery;
 use Tests\TestCase;

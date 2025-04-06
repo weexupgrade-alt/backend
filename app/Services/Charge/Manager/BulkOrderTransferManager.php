@@ -6,8 +6,8 @@ use App\BulkOutboundOrderDeliveryBoxShippingAdapter;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Services\Charge\ChargeItem;
-use App\Services\Notify\Feishu;
-use App\Services\UserPanel\UserPanelService;
+use App\Services\Internal\Notify\Feishu;
+use App\Services\Internal\UserPanel\UserPanelService;
 use App\Warehouse;
 
 class BulkOrderTransferManager extends BulkOutboundOrderManager

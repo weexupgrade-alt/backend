@@ -7,7 +7,7 @@ use App\Services\Charge\ChargeItem;
 use App\Services\Charge\Manager\ChargeManager;
 use App\Services\Factories\ShippingChannelFactory;
 use App\Services\Global\SingletonPool\PoolShippingChannel;
-use App\Services\Logistics\Carrier;
+use App\Services\Internal\Logistics\Carrier;
 use Illuminate\Support\Facades\Cache;
 use Webit\Util\EvalMath\EvalMath;
 
@@ -915,7 +915,7 @@ class ShippingNewChannel
      * get api instance
      *
      * @param $order \App\ShippingOrderInterface
-     * @return \App\Services\Logistics\Carrier
+     * @return \App\Services\Internal\Logistics\Carrier
      */
     public function getApiClassInstance(ShippingOrderInterface $order)
     {

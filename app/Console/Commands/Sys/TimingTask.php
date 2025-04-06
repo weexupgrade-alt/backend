@@ -10,7 +10,7 @@ use App\Services\Charge\Manager\BulkTransportStorageHistoryManager;
 use App\Services\Charge\Manager\ChargeManager;
 use App\Services\Charge\Manager\CommodityStorageManager;
 use App\Services\Charge\Manager\ReturnBulkStorageHistoryManager;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
 use App\WarehouseStorageBoxCommodity;
 use App\WarehouseStorageHistory;

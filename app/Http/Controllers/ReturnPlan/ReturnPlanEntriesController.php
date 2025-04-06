@@ -25,7 +25,7 @@ use App\Services\AsyncTask\ExcelReader\Service\Client\Return\ReturnPlanEntryRead
 use App\Services\AsyncTask\ExcelWriter\Manager\Client\Return\UserReturnPlanEntryExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\Service\Return\UserReturnPlanEntryWriter;
 use App\Services\Global\SnowflakeService;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use App\Warehouse;
 use Carbon\Carbon;
 use DB;

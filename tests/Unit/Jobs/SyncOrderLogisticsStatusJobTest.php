@@ -2,15 +2,14 @@
 
 namespace Tests\Unit\Jobs;
 
+use App\Jobs\SyncOrderLogisticsStatusJob;
 use App\OutboundOrder;
 use App\User;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
-use App\Services\Logistics\LogisticsService;
 use Mockery;
-use App\Jobs\SyncOrderLogisticsStatusJob;
 use Tests\FeatureTestCase;
 
 class SyncOrderLogisticsStatusJobTest extends FeatureTestCase
@@ -137,7 +136,7 @@ class SyncOrderLogisticsStatusJobTest extends FeatureTestCase
         // $curl = $this->getFunctionMock('App\Services\Logistics', 'curl_exec');
         // $curl->expects($this->any())->willReturn(json_encode($curlReturn));
 
-        $mock = Mockery::mock('overload:App\Services\Logistics\LogisticsService');
+        $mock = Mockery::mock('overload:App\Services\Internal\Logistics\LogisticsService');
         $mock->shouldReceive('getTrackingStatusV2')->andReturn($curlReturn);
 
         //测试 ups 处理
@@ -195,7 +194,7 @@ class SyncOrderLogisticsStatusJobTest extends FeatureTestCase
 
         // $curl = $this->getFunctionMock('App\Services\Logistics', 'curl_exec');
         // $curl->expects($this->any())->willReturn(json_encode($curlReturn));
-         $mock = Mockery::mock('overload:App\Services\Logistics\LogisticsService');
+         $mock = Mockery::mock('overload:App\Services\Internal\Logistics\LogisticsService');
         $mock->shouldReceive('getTrackingStatusV2')->andReturn($curlReturn);
 
         $job = new SyncOrderLogisticsStatusJob($outboundOrder, 'ups', 'ups');
@@ -224,7 +223,7 @@ class SyncOrderLogisticsStatusJobTest extends FeatureTestCase
         $curlReturn = [
         ];
 
-        $mock = Mockery::mock('overload:App\Services\Logistics\LogisticsService');
+        $mock = Mockery::mock('overload:App\Services\Internal\Logistics\LogisticsService');
         $mock->shouldReceive('getTrackingStatusV2')->andReturn($curlReturn);
 
         $job = new SyncOrderLogisticsStatusJob($outboundOrder, 'ups', 'ups');
@@ -253,7 +252,7 @@ class SyncOrderLogisticsStatusJobTest extends FeatureTestCase
         $curlReturn = [
         ];
 
-        $mock = Mockery::mock('overload:App\Services\Logistics\LogisticsService');
+        $mock = Mockery::mock('overload:App\Services\Internal\Logistics\LogisticsService');
         $mock->shouldReceive('getTrackingStatusV2')->andReturn($curlReturn);
 
         $job = new SyncOrderLogisticsStatusJob($outboundOrder, 'ups', 'ups');

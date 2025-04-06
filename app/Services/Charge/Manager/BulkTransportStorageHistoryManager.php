@@ -8,8 +8,8 @@ use App\InboundOrder;
 use App\InventoryLog;
 use App\Jobs\Charge\CompareChargeJob;
 use App\Services\Charge\ChargeItem;
-use App\Services\Notify\Feishu;
-use App\Services\UserPanel\UserPanelService;
+use App\Services\Internal\Notify\Feishu;
+use App\Services\Internal\UserPanel\UserPanelService;
 use App\Warehouse;
 use App\WarehouseStorage;
 use App\WarehouseStorageBox;
@@ -269,7 +269,7 @@ class BulkTransportStorageHistoryManager extends ChargeManager
         if ($warehouseEntryId) {
             $warehouseEntryId = $warehouseEntryId . ', ';
         } else {
-            \App\Services\Notify\Feishu::sendNotifyText('WarehouseStorage ID ' . $this->containerId . ' 当前关联的箱子未查到头程号...', Feishu::LEVEL_WARN, [
+            \App\Services\Internal\Notify\Feishu::sendNotifyText('WarehouseStorage ID ' . $this->containerId . ' 当前关联的箱子未查到头程号...', Feishu::LEVEL_WARN, [
                 Feishu::TAG_BULK_OUTBOUND_ORDER, Feishu::TAG_STORAGE
             ]);
         }

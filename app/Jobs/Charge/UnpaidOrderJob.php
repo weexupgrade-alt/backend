@@ -4,11 +4,11 @@ namespace App\Jobs\Charge;
 
 use App\BulkOutboundOrder;
 use App\Console\Commands\Sys\Charge\UnpaidOrderSchedules;
+use App\Exceptions\LogicException;
 use App\Helper;
 use App\OutboundOrder;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
-use App\Exceptions\LogicException;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;

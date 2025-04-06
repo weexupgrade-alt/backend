@@ -5,7 +5,7 @@ namespace Tests\Commands\Sys\Robot;
 use App\Models\RobotEventLog;
 use App\Models\RobotOrderJob;
 use App\Models\RobotPutawayJob;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;

@@ -11,7 +11,7 @@ use App\Services\Charge\Schedule\ScheduleDealer;
 use App\Services\Charge\Schedule\ScheduleServer;
 use App\Services\Global\SysLock\SimpleRoughLock;
 use App\Services\Notify\ChargeScheduleNotify;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Redis;

@@ -7,7 +7,7 @@ use App\Exceptions\LogicException;
 use App\Jobs\Robot\RobotEventLogUpdateJob;
 use App\Models\RobotEventLog;
 use App\Models\RobotPutawayJob;
-use App\Services\Robot\RobotPutawayService;
+use App\Services\External\Robot\RobotPutawayService;
 use Illuminate\Database\Eloquent\Builder;
 
 class BTaskRobotWarehouseEntryPutawayJobCancel extends BackendTaskService

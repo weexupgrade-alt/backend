@@ -2,6 +2,8 @@
 
 namespace App\Services\Notify;
 
+use App\Services\Internal\Notify\Feishu;
+
 class ChargeScheduleNotify extends NotifyServer
 {
     protected static $title = '【扣费计划】';

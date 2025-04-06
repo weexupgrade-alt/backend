@@ -3,15 +3,15 @@
 namespace App\Services\Payment;
 
 use App\Helper;
-use App\Services\ExchangeRate;
-use App\Services\Notify\Feishu;
+use App\Services\External\ExchangeRate;
+use App\Services\External\Payment\JoinPaySDK\entity\Request;
+use App\Services\External\Payment\JoinPaySDK\entity\SecretKey;
+use App\Services\External\Payment\JoinPaySDK\exceptions\ExistPaidException;
+use App\Services\External\Payment\JoinPaySDK\utils\RequestUtil;
+use App\Services\External\Payment\JoinPaySDK\utils\RSAUtil;
+use App\Services\External\Payment\JoinPaySDK\utils\SignUtil;
+use App\Services\Internal\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
-use App\Services\Payment\JoinPaySDK\entity\Request;
-use App\Services\Payment\JoinPaySDK\entity\SecretKey;
-use App\Services\Payment\JoinPaySDK\exceptions\ExistPaidException;
-use App\Services\Payment\JoinPaySDK\utils\RequestUtil;
-use App\Services\Payment\JoinPaySDK\utils\RSAUtil;
-use App\Services\Payment\JoinPaySDK\utils\SignUtil;
 use Exception;
 use Illuminate\Support\Str;
 

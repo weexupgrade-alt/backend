@@ -9,7 +9,7 @@ use App\Jobs\Charge\CompareChargeJob;
 use App\OutboundOrder;
 use App\RangeMatcher;
 use App\Services\Charge\ChargeItem;
-use App\Services\UserPanel\UserPanelService;
+use App\Services\Internal\UserPanel\UserPanelService;
 use App\ShippingChannel;
 use App\Warehouse;
 

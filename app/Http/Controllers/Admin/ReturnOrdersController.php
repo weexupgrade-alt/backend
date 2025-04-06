@@ -18,7 +18,7 @@ use App\Services\AsyncTask\ExcelWriter\Manager\Host\Return\ReturnOrderExcelWrite
 use App\Services\AsyncTask\ExcelWriter\Service\Return\ReturnOrderWriter;
 use App\Services\Global\SnowflakeService;
 use App\Services\Inventory\StorageManager\StorageManager;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use App\Warehouse;
 use App\WarehouseStorage;
 use Carbon\Carbon;

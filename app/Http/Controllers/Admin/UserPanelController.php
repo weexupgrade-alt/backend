@@ -27,8 +27,8 @@ use App\Services\AsyncTask\ExcelWriter\Manager\Host\User\HostUserStatementsExcel
 use App\Services\AsyncTask\ExcelWriter\Service\User\UserPanelExportWriter;
 use App\Services\Global\SnowflakeService;
 use App\Services\Global\SysLock\SimpleRoughLock;
-use App\Services\Notify\Feishu;
-use App\Services\UserPanel\UserPanelService;
+use App\Services\Internal\Notify\Feishu;
+use App\Services\Internal\UserPanel\UserPanelService;
 use Exception;
 use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Http\JsonResponse;

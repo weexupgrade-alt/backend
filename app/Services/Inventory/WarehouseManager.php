@@ -15,7 +15,7 @@ use App\Services\Global\SysLock\SimpleRoughLock;
 use App\Services\Inventory\Logger\WarehouseOutboundLogBuilder;
 use App\Services\Inventory\Logger\WarehousePutAwayLogBuilder;
 use App\Services\Inventory\StorageManager\ShelvesManager;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use App\WarehouseStorage;
 use App\WarehouseStorageHistory;
 use Carbon\Carbon;

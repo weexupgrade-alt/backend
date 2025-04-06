@@ -5,7 +5,7 @@ namespace Tests\Unit\Models;
 use App\BulkOutboundOrder;
 use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Tests\FeatureTestCase;

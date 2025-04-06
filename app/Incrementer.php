@@ -2,11 +2,11 @@
 
 namespace App;
 
+use App\Jobs\SequenceRecordJob;
+use App\Models\SequenceRecord;
+use App\Services\Internal\Notify\Feishu;
 use DB;
 use Illuminate\Support\Facades\Redis;
-use App\Jobs\SequenceRecordJob;
-use App\Services\Notify\Feishu;
-use App\Models\SequenceRecord;
 
 class Incrementer
 {

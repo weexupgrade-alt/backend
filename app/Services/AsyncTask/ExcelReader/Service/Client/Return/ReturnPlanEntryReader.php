@@ -9,7 +9,7 @@ use App\ReturnPlanEntry;
 use App\Services\AsyncTask\ExcelReader\Manager\Client\Return\ReturnPlanEntryExcelReader;
 use App\Services\AsyncTask\ExcelReader\Service\ExcelReader;
 use App\Services\BackendTask\BackendTaskService;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use App\User;
 use App\Warehouse;
 use Exception;

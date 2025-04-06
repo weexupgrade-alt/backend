@@ -4,6 +4,7 @@ namespace App\Services\Notify;
 
 use App\Helper;
 use App\Services\Global\SnowflakeService;
+use App\Services\Internal\Notify\Feishu;
 use Exception;
 use Throwable;
 

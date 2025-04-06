@@ -4,7 +4,7 @@ namespace App\Services\AsyncTask\ExcelReader\Service;
 
 use App\Helper;
 use App\OutboundOrder;
-use App\Services\EBay\EBayService;
+use App\Services\External\EBay\EBayService;
 use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\ToCollection;
 use Maatwebsite\Excel\Concerns\WithColumnLimit;

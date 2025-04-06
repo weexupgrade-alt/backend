@@ -4,7 +4,7 @@ namespace App\Services\Charge\Manager;
 
 use App\Helper;
 use App\Services\Charge\ChargeItem;
-use App\Services\UserPanel\UserPanelService;
+use App\Services\Internal\UserPanel\UserPanelService;
 use App\Warehouse;
 
 class BulkOrderBillToThirdManager extends BulkOutboundOrderManager

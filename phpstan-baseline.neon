@@ -1168,7 +1168,7 @@ parameters:
 		-
 			message: "#^Variable \\$params might not be defined\\.$#"
 			count: 1
-			path: app/Services/EBay/EBayService.php
+			path: app/Services/External/EBay/EBayService.php
 
 		-
 			message: "#^Call to an undefined method App\\\\Services\\\\Inventory\\\\Logger\\\\Logger\\:\\:buildLog\\(\\)\\.$#"
@@ -1243,162 +1243,162 @@ parameters:
 		-
 			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$orderId\\.$#"
 			count: 1
-			path: app/Services/Logistics/Asendia.php
+			path: app/Services/Internal/Logistics/Asendia.php
 
 		-
 			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$weight\\.$#"
 			count: 1
-			path: app/Services/Logistics/Asendia.php
+			path: app/Services/Internal/Logistics/Asendia.php
 
 		-
 			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$orderId\\.$#"
 			count: 1
-			path: app/Services/Logistics/Carrier.php
+			path: app/Services/Internal/Logistics/Carrier.php
 
 		-
 			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$height\\.$#"
 			count: 2
-			path: app/Services/Logistics/FedEx.php
+			path: app/Services/Internal/Logistics/FedEx.php
 
 		-
 			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$length\\.$#"
 			count: 2
-			path: app/Services/Logistics/FedEx.php
+			path: app/Services/Internal/Logistics/FedEx.php
 
 		-
 			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$orderId\\.$#"
 			count: 1
-			path: app/Services/Logistics/FedEx.php
+			path: app/Services/Internal/Logistics/FedEx.php
 
 		-
 			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$total_volume\\.$#"
 			count: 1
-			path: app/Services/Logistics/FedEx.php
+			path: app/Services/Internal/Logistics/FedEx.php
 
 		-
 			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$user_id\\.$#"
 			count: 1
-			path: app/Services/Logistics/FedEx.php
+			path: app/Services/Internal/Logistics/FedEx.php
 
 		-
 			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$weight\\.$#"
 			count: 1
-			path: app/Services/Logistics/FedEx.php
+			path: app/Services/Internal/Logistics/FedEx.php
 
 		-
 			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$width\\.$#"
 			count: 2
-			path: app/Services/Logistics/FedEx.php
+			path: app/Services/Internal/Logistics/FedEx.php
 
 		-
 			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$height\\.$#"
 			count: 1
-			path: app/Services/Logistics/FedExLarge.php
+			path: app/Services/Internal/Logistics/FedExLarge.php
 
 		-
 			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$length\\.$#"
 			count: 1
-			path: app/Services/Logistics/FedExLarge.php
+			path: app/Services/Internal/Logistics/FedExLarge.php
 
 		-
 			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$total_volume\\.$#"
 			count: 1
-			path: app/Services/Logistics/FedExLarge.php
+			path: app/Services/Internal/Logistics/FedExLarge.php
 
 		-
 			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$user_id\\.$#"
 			count: 1
-			path: app/Services/Logistics/FedExLarge.php
+			path: app/Services/Internal/Logistics/FedExLarge.php
 
 		-
 			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$width\\.$#"
 			count: 1
-			path: app/Services/Logistics/FedExLarge.php
+			path: app/Services/Internal/Logistics/FedExLarge.php
 
 		-
 			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$height\\.$#"
 			count: 1
-			path: app/Services/Logistics/LogisticsService.php
+			path: app/Services/Internal/Logistics/LogisticsService.php
 
 		-
 			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$length\\.$#"
 			count: 1
-			path: app/Services/Logistics/LogisticsService.php
+			path: app/Services/Internal/Logistics/LogisticsService.php
 
 		-
 			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$weight\\.$#"
 			count: 1
-			path: app/Services/Logistics/LogisticsService.php
+			path: app/Services/Internal/Logistics/LogisticsService.php
 
 		-
 			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$width\\.$#"
 			count: 1
-			path: app/Services/Logistics/LogisticsService.php
+			path: app/Services/Internal/Logistics/LogisticsService.php
 
 		-
 			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$height\\.$#"
 			count: 2
-			path: app/Services/Logistics/Ups.php
+			path: app/Services/Internal/Logistics/Ups.php
 
 		-
 			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$length\\.$#"
 			count: 2
-			path: app/Services/Logistics/Ups.php
+			path: app/Services/Internal/Logistics/Ups.php
 
 		-
 			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$orderId\\.$#"
 			count: 1
-			path: app/Services/Logistics/Ups.php
+			path: app/Services/Internal/Logistics/Ups.php
 
 		-
 			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$total_volume\\.$#"
 			count: 1
-			path: app/Services/Logistics/Ups.php
+			path: app/Services/Internal/Logistics/Ups.php
 
 		-
 			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$user_id\\.$#"
 			count: 1
-			path: app/Services/Logistics/Ups.php
+			path: app/Services/Internal/Logistics/Ups.php
 
 		-
 			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$weight\\.$#"
 			count: 1
-			path: app/Services/Logistics/Ups.php
+			path: app/Services/Internal/Logistics/Ups.php
 
 		-
 			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$width\\.$#"
 			count: 2
-			path: app/Services/Logistics/Ups.php
+			path: app/Services/Internal/Logistics/Ups.php
 
 		-
-			message: "#^PHPDoc tag @throws with type App\\\\Services\\\\Logistics\\\\LogicException is not subtype of Throwable$#"
+			message: "#^PHPDoc tag @throws with type App\\\\Services\\\\Internal\\\\Logistics\\\\LogicException is not subtype of Throwable$#"
 			count: 1
-			path: app/Services/Logistics/Ups.php
+			path: app/Services/Internal/Logistics/Ups.php
 
 		-
-			message: "#^Method App\\\\Services\\\\Logistics\\\\VoidCarrier\\:\\:getLabel\\(\\) should return array but returns null\\.$#"
+			message: "#^Method App\\\\Services\\\\Internal\\\\Logistics\\\\VoidCarrier\\:\\:getLabel\\(\\) should return array but returns null\\.$#"
 			count: 1
-			path: app/Services/Logistics/VoidCarrier.php
+			path: app/Services/Internal/Logistics/VoidCarrier.php
 
 		-
-			message: "#^Unsafe access to private property App\\\\Services\\\\Payment\\\\JoinPaySDK\\\\utils\\\\HttpUtil\\:\\:\\$_CAINFO through static\\:\\:\\.$#"
+			message: "#^Unsafe access to private property App\\\\Services\\\\External\\\\Payment\\\\JoinPaySDK\\\\utils\\\\HttpUtil\\:\\:\\$_CAINFO through static\\:\\:\\.$#"
 			count: 2
-			path: app/Services/Payment/JoinPaySDK/utils/HttpUtil.php
+			path: app/Services/External/Payment/JoinPaySDK/utils/HttpUtil.php
 
 		-
 			message: "#^Negated boolean expression is always false\\.$#"
 			count: 2
-			path: app/Services/Payment/JoinPaySDK/utils/RequestUtil.php
+			path: app/Services/External/Payment/JoinPaySDK/utils/RequestUtil.php
 
 		-
-			message: "#^Static method App\\\\Services\\\\Payment\\\\JoinPaySDK\\\\utils\\\\SignUtil\\:\\:getSortedString\\(\\) invoked with 2 parameters, 1 required\\.$#"
+			message: "#^Static method App\\\\Services\\\\External\\\\Payment\\\\JoinPaySDK\\\\utils\\\\SignUtil\\:\\:getSortedString\\(\\) invoked with 2 parameters, 1 required\\.$#"
 			count: 2
-			path: app/Services/Payment/JoinPaySDK/utils/RequestUtil.php
+			path: app/Services/External/Payment/JoinPaySDK/utils/RequestUtil.php
 
 		-
 			message: "#^Variable \\$r might not be defined\\.$#"
 			count: 1
-			path: app/Services/Sales/WalmartService.php
+			path: app/Services/External/Sales/WalmartService.php
 
 		-
 			message: "#^Access to an undefined property App\\\\Services\\\\Global\\\\SingletonPool\\\\SingletonPoolService\\:\\:\\$isConstructedAsSingleton\\.$#"

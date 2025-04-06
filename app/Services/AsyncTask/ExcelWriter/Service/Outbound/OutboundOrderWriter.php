@@ -4,7 +4,7 @@ namespace App\Services\AsyncTask\ExcelWriter\Service\Outbound;
 
 use App\OutboundOrder;
 use App\Services\AsyncTask\ExcelWriter\Service\DefaultWriter;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 
 class OutboundOrderWriter extends DefaultWriter
 {

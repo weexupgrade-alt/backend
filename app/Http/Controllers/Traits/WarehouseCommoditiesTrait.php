@@ -17,7 +17,7 @@ use App\Services\AsyncTask\ExcelWriter\Manager\Host\Warehouse\WarehouseCommoditi
 use App\Services\AsyncTask\ExcelWriter\Service\Warehouse\WarehouseCommodityHostWriter;
 use App\Services\AsyncTask\ExcelWriter\Service\Warehouse\WarehouseCommodityWriter;
 use App\Services\Global\SnowflakeService;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use App\Warehouse;
 use App\WarehouseStorage;
 use App\WarehouseStorageBox;

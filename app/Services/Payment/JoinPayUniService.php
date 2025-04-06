@@ -4,7 +4,7 @@ namespace App\Services\Payment;
 
 use App\Helper;
 use App\Http\Controllers\Home\OnlineChargeController;
-use App\Services\ExchangeRate;
+use App\Services\External\ExchangeRate;
 use App\Warehouse;
 use Exception;
 use GuzzleHttp\Client;

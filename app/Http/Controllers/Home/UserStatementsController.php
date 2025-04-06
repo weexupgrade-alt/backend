@@ -9,7 +9,7 @@ use App\Http\Requests\Home\UserStatements\UserStatementsBillRequest;
 use App\Services\AsyncTask\AsyncTaskService;
 use App\Services\AsyncTask\ExcelWriter\Manager\Client\User\ClientUserStatementsExcelWriter;
 use App\Services\Global\SnowflakeService;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 

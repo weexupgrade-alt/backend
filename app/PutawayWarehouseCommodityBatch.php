@@ -3,7 +3,7 @@
 namespace App;
 
 use App\Services\Charge\Manager\PutCommodityBatchManager;
-use App\Services\UserPanel\UserPanelService;
+use App\Services\Internal\UserPanel\UserPanelService;
 use App\Traits\CurrencyStorage;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;

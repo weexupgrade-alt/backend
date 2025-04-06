@@ -10,7 +10,7 @@ use App\Helper;
 use App\Services\Charge\AddtionChargeItem;
 use App\Services\Charge\ChargeItem;
 use App\Services\Charge\Schedule\ScheduleServer;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use App\User;
 use Carbon\Carbon;
 use Illuminate\Contracts\Container\BindingResolutionException;

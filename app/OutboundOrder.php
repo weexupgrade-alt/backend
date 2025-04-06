@@ -25,8 +25,8 @@ use App\Services\Global\SnowflakeService;
 use App\Services\Global\SysLock\LockDefine;
 use App\Services\Global\SysLock\SimpleRoughLock;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
-use App\Services\Notify\Feishu;
-use App\Services\UserPanel\UserPanelService;
+use App\Services\Internal\Notify\Feishu;
+use App\Services\Internal\UserPanel\UserPanelService;
 use Carbon\Carbon;
 use DNS1D;
 use Illuminate\Contracts\Container\BindingResolutionException;
@@ -2494,7 +2494,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 // 请求文件内容
                 $base64Data = Helper::curl($label_image_url, false, false, true);
                 if ($base64Data === false) {
-                    \App\Services\Notify\Feishu::sendNotifyText('label_image_url 下载失败，原地址' . $label_image_url, Feishu::LEVEL_INFO, [
+                    Services\Internal\Notify\Feishu::sendNotifyText('label_image_url 下载失败，原地址' . $label_image_url, Feishu::LEVEL_INFO, [
                         Feishu::TAG_TIMEOUT
                     ]);
                     throw new LogicException('label_image_url 下载失败，原地址' . $label_image_url);
@@ -2523,13 +2523,13 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                         Helper::writeLog('debug', $processedLabelImageUrl);
                     }
                 } catch (LogicException $e) {
-                    \App\Services\Notify\Feishu::sendNotifyText("failed " . str_limit($e->getMessage(), 3000), Feishu::LEVEL_ERROR, [
+                    Services\Internal\Notify\Feishu::sendNotifyText("failed " . str_limit($e->getMessage(), 3000), Feishu::LEVEL_ERROR, [
                         Feishu::TAG_EXCEPTION
                     ]);
                     throw new LogicException($e->getMessage());
                 } catch (\Exception $e) {
                     Log::info("图片转PDF失败:", [$e->getMessage()]);
-                    \App\Services\Notify\Feishu::sendNotifyText(str_limit("orderId:{$this->orderId}--" . $e->getMessage(), 3000), Feishu::LEVEL_ERROR, [
+                    Services\Internal\Notify\Feishu::sendNotifyText(str_limit("orderId:{$this->orderId}--" . $e->getMessage(), 3000), Feishu::LEVEL_ERROR, [
                         Feishu::TAG_EXCEPTION
                     ]);
                     throw new LogicException('PDF 处理异常，请重新检查提交');
@@ -2553,13 +2553,13 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     Helper::writeLog('debug', $processedLabelImageUrl);
                 }
             } catch (LogicException $e) {
-                \App\Services\Notify\Feishu::sendNotifyText("failed " . str_limit($e->getMessage(), 3000), Feishu::LEVEL_ERROR, [
+                Services\Internal\Notify\Feishu::sendNotifyText("failed " . str_limit($e->getMessage(), 3000), Feishu::LEVEL_ERROR, [
                     Feishu::TAG_EXCEPTION
                 ]);
                 throw new LogicException($e->getMessage());
             } catch (\Exception $e) {
                 Log::info("图片转PDF失败:$key", [$e->getMessage()]);
-                \App\Services\Notify\Feishu::sendNotifyText(str_limit("orderId:{$this->orderId}--" . $e->getMessage(), 3000), Feishu::LEVEL_ERROR, [
+                Services\Internal\Notify\Feishu::sendNotifyText(str_limit("orderId:{$this->orderId}--" . $e->getMessage(), 3000), Feishu::LEVEL_ERROR, [
                     Feishu::TAG_EXCEPTION
                 ]);
             }

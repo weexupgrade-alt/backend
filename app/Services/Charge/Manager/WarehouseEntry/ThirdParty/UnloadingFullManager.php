@@ -8,7 +8,7 @@ use App\InboundOrder;
 use App\Jobs\Charge\CompareChargeJob;
 use App\Services\Charge\ChargeItem;
 use App\Services\Charge\Manager\ChargeManager;
-use App\Services\UserPanel\UserPanelService;
+use App\Services\Internal\UserPanel\UserPanelService;
 use App\Warehouse;
 
 class UnloadingFullManager extends ChargeManager

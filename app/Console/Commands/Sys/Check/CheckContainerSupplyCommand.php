@@ -4,7 +4,7 @@ namespace App\Console\Commands\Sys\Check;
 
 use App\Commodity;
 use App\Helper;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use App\Warehouse;
 use App\WarehouseStorage;
 use Carbon\Carbon;
