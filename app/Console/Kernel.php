@@ -104,6 +104,8 @@ use App\Console\Commands\Sys\Warehouse3\CheckWarehouseStorageCommodity;
 use App\Console\Commands\Sys\Warehouse3\CheckWarehouseStorageOccupyRelease;
 use App\Console\Commands\Sys\Warehouse3\CheckWarehouseStorageRack;
 use App\Console\Commands\Sys\SequenceSyncCheckCommand;
+use App\Console\Commands\Sys\Tiktok\DispatchOrders;
+use App\Console\Commands\Sys\Tiktok\PullOrders;
 use App\Services\Charge\Schedule\ScheduleServer;
 use Carbon\Carbon;
 use Illuminate\Console\Scheduling\Schedule;
@@ -319,6 +321,9 @@ class Kernel extends ConsoleKernel
         InboundOrderPutAwayCommand::class,
         // 给有扫描出库权限的管理员分配权限
         AddShippingChannelTransformPermissionsToAdminRole20250320::class,
+        // TikTok相关
+        PullOrders::class,
+        DispatchOrders::class,
     ];
 
     /**
@@ -425,6 +430,10 @@ class Kernel extends ConsoleKernel
         $schedule->command(RoughStatistics::class)->dailyAt('11:00')->runInBackground();
 
         $schedule->command(SequenceSyncCheckCommand::class)->hourly();
+        // tiktok 拉取订单 每个小时执行一次 如果任务还在执行则不执行 24小时内互斥
+        // $schedule->command(PullOrders::class)->hourly()->runInBackground()->onOneServer()->withoutOverlapping();
+        // tiktok 分发订单 每个小时执行一次 如果任务还在执行则不执行 24小时内互斥
+        // $schedule->command(DispatchOrders::class)->hourly()->runInBackground()->onOneServer()->withoutOverlapping();
     }
 
     /**
