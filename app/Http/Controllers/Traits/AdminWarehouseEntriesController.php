@@ -16,6 +16,7 @@ use App\Http\Requests\Traits\AdminWarehouseEntriesController\ShowRequest;
 use App\InboundOrder;
 use App\InboundOrderBox;
 use App\InboundOrderStocktake;
+use App\InboundOrderStocktakeItem;
 use App\Rules\SnowflakeId;
 use App\Services\AsyncTask\AsyncTaskService;
 use App\Services\AsyncTask\ExcelWriter\Manager\Host\Inbound\InboundOrderExcelWriter;
@@ -704,7 +705,27 @@ trait AdminWarehouseEntriesController
         // 在这里进行一个判断，
         // 如果是快递类型的头程上架，那么上架数量，+ 已上架数量，
         // 是否超过了 箱子预处理的最大数量
-        if ($entry->entry_type == InboundOrder::TYPE_EXPRESS) {
+        if ($entry->entry_type == InboundOrder::TYPE_EXPRESS && !$entry->is_transport) {
+            // 查看本次上架的箱子，有哪些是已经上架过的，上架过的，不允许在此上架
+            // 拿取本次上架的所有清点单详情id
+            $stocktakeItems = collect($shelvesData)->pluck('stocktake_item_id')->unique()->toArray();
+            // 拿取所有清点详情内的箱子id
+            $stocktakeItemBoxIds = InboundOrderStocktakeItem::query()
+                ->whereIn('id', $stocktakeItems)
+                ->get()
+                ->flatMap(fn($item) => explode(',', $item->box_id))
+                ->unique()
+                ->filter()
+                ->values()
+                ->toArray();
+            $entry->boxes()
+                ->whereIn('boxId', $stocktakeItemBoxIds)
+                ->get()
+                ->each(function (InboundOrderBox $box) {
+                    if ($box->state == InboundOrderBox::STATE_CHECKED) {
+                        throw new LogicException('箱子 ' . $box->boxId . ' 已经上架过，不能再次上架');
+                    }
+                });
             $totalPutCount = $entry->item_real_count;
             $needPutCount = collect($shelvesData)->sum('count');
             // 预处理数量

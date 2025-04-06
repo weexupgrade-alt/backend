@@ -591,6 +591,8 @@ class ShelvesTest extends TestCase
         $inbound = factory(InboundOrder::class)->create([
             'warehouse_id' => $warehouseId,
         ]);
+        $inbound->state = InboundOrder::STATE_SHIPPING;
+        $inbound->save();
         $requestData['entry_id'] = $inbound->entryId;
         $response = $this->adminSignIn()->post($url, $requestData);
         $response->assertStatus(422)
@@ -604,6 +606,8 @@ class ShelvesTest extends TestCase
             'item_mounted_count' => 0,
             'item_real_count' => 0,
         ]);
+        $inbound->state = InboundOrder::STATE_SHIPPING;
+        $inbound->save();
         $requestData['entry_id'] = $inbound->entryId;
         $response = $this->adminSignIn()->post($url, $requestData);
         $response->assertStatus(422)

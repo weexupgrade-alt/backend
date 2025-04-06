@@ -58,7 +58,7 @@ class WarehouseEntriesStockTakeManager extends StockTakeManager
             throw new LogicException('该入库单已上架且设置装载类型为' . $this->getEntry()->load_type . '，不可修改为' . $this->loadType);
         }
 
-        // 在这里需要进行一个判断，本次清点的箱子，是否已经清点过了, 仅限快递模式
+        // 在这里需要进行一个判断，本次清点的箱子，是否已经清点过了, 仅限快递模式，转运的在转运控制器内判断
         if ($this->getEntry()->entry_type == InboundOrder::TYPE_EXPRESS) {
             // 首先判断箱子状态是否已经是预处理状态
             $stockTakeBoxIds = collect($this->commodities)->pluck('box_id')->unique();
@@ -194,18 +194,19 @@ class WarehouseEntriesStockTakeManager extends StockTakeManager
             }
         }
         // 获取本次清点的箱子，将箱子状态修改为已清点
-        collect($this->commodities)
+        $boxIds = collect($this->commodities)
             ->pluck('box_id')
             ->unique()
-            ->each(function ($boxId) use ($entry) {
-                $boxIds = explode(',', $boxId);
-                $entry->boxes()
-                    ->whereIn('boxId', $boxIds)
-                    ->get()
-                    ->each(function (InboundOrderBox $box) {
-                        $box->state = InboundOrderBox::STATE_STOCKTAKE;
-                        $box->save();
-                    });
+            ->flatMap(fn($item) => explode(',', $item))
+            ->filter()
+            ->values()
+            ->toArray();
+        $entry->boxes()
+            ->whereIn('boxId', $boxIds)
+            ->get()
+            ->each(function (InboundOrderBox $box) {
+                $box->state = InboundOrderBox::STATE_STOCKTAKE;
+                $box->save();
             });
 
         return $this->stockTake;

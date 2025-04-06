@@ -198,6 +198,8 @@ class CreateScatterdDeduceTest extends UnitTestCase
             'item_mounted_count' => 250,
             'item_real_count' => 250,
         ]);
+        $inbound->state = InboundOrder::STATE_ON_SHELVES;
+        $inbound->save();
         $response = $this->adminSignIn()->post(route("admin.storage-task.create-scatterd-deduce", [
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,

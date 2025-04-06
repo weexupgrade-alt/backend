@@ -76,6 +76,9 @@ class ScatteredPutAwayController extends BaseController
             if (!$inbound) {
                 throw new LogicException('指定上架的入库单不存在');
             }
+            if ($inbound->state == InboundOrder::STATE_DRAFT) {
+                throw new LogicException('指定上架的入库单是草稿状态，无法预处理上架');
+            }
             if ($inbound->entry_type != InboundOrder::TYPE_EXPRESS) {
                 throw new LogicException('只有快递类型头程单可以进行预处理零星上架');
             }

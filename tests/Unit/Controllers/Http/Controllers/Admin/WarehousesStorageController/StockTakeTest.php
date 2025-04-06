@@ -551,7 +551,6 @@ class StockTakeTest extends FeatureTestCase
         ];
         $response = $this->adminSignIn()
             ->post(route('admin.warehouse-storage.stock-take'), $requestData);
-        print_r($response->json());die;
         $response->assertStatus(200);
         $commodity1->refresh();
         $this->assertEquals(33, $commodity1->length);
