@@ -290,6 +290,7 @@ class InboundOrder extends AppModel implements Auditable
      */
     public function calGetReceivedCount()
     {
+        /** @psalm-suppress UndefinedMagicMethod */
         return $this->boxes->whereIn('state', [
             InboundOrderBox::STATE_RECEIVED,
             InboundOrderBox::STATE_STOCKTAKE,
@@ -306,6 +307,7 @@ class InboundOrder extends AppModel implements Auditable
      */
     public function updateBoxState(): void
     {
+        /** @psalm-suppress UndefinedMagicMethod */
         $this->boxes->each(function (InboundOrderBox $box) {
             $box->runEvent('confirm');
         });
