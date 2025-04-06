@@ -35,7 +35,7 @@ class BulkOrderBillToThirdManager extends BulkOutboundOrderManager
 
         // 计费需要计算的额外参数
         $extraParam = [
-            'order_weight' => $weight,
+            'order_weight' => (float)$weight,
             'tray_count' => $trayCount,
             'packing_material_charge' => $packingMaterialCharge,
             'chargeable_id' => $this->chargeable->id,
