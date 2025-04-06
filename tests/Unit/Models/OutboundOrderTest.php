@@ -10,6 +10,8 @@ use App\InventoryLog;
 use App\Jobs\Inventory\AvaiInventoryIncreaseJob;
 use App\Jobs\Kafka\OutboundOrderLabelImageToPdf;
 use App\Jobs\Kafka\OutboundOrderLabelWatermark;
+use App\Models\HybridPickingOrderJob;
+use App\Models\HybridPickingOrderJobTask;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
 use App\Models\WarehouseStorageCommodityBacklog;
@@ -1075,6 +1077,21 @@ class OutboundOrderTest extends FeatureTestCase
         $outboundOrder->markRobotOrderJobTasks();
         $this->assertEquals(RobotOrderJobTask::STATE_COMPLETED, $robotTask->refresh()->state);
         $this->assertEquals(RobotOrderJob::STATE_COMPLETED, $robotTask->job->refresh()->state);
+        $this->assertTrue($robotTask->refresh()->order_completed);
+    }
+
+    /**
+     * 完成分拣时，标记对应混合拣货任务已分拣 - 成功
+     * @group Unit/Models
+     */
+    public function testMarkHybridPickingOrderJobTaskWhenSortedOutboundOrderSuccess()
+    {
+        $robotTask = factory(HybridPickingOrderJobTask::class)->create();
+        $outboundOrder = OutboundOrder::find($robotTask->orderable_id);
+        $this->assertFalse($robotTask->refresh()->order_completed);
+        $outboundOrder->markHybridPickingOrderJobTasks();
+        $this->assertEquals(HybridPickingOrderJobTask::STATE_COMPLETED, $robotTask->refresh()->state);
+        $this->assertEquals(HybridPickingOrderJob::STATE_COMPLETED, $robotTask->job->refresh()->state);
         $this->assertTrue($robotTask->refresh()->order_completed);
     }
 

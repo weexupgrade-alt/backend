@@ -10,6 +10,7 @@ use App\Interfaces\PrintAble;
 use App\Jobs\Kafka\OutboundOrderLabelImageToPdf;
 use App\Jobs\Kafka\OutboundOrderLabelWatermark;
 use App\Jobs\Kafka\OutboundOrderLabelWatermarkTimeout;
+use App\Models\HybridPickingOrderJobTask;
 use App\Models\OutboundOrderDeliveryItemNewBarcode;
 use App\Models\OutboundOrderLogistics;
 use App\Models\RobotOrderJob;
@@ -349,6 +350,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     $this->calCommodityWeight();
                     // 标记关联的机器人任务已出库
                     $this->markRobotOrderJobTasks();
+
+                    // 标记关联的混合拣货任务已出库
+                    $this->markHybridPickingOrderJobTasks();
                 },
             ],
             [
@@ -1824,6 +1828,14 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public function markRobotOrderJobTasks()
     {
         RobotOrderJobTask::orderComplete($this->id, self::class);
+    }
+
+    /**
+     * 标记关联的混合拣货任务为已完成
+     */
+    public function markHybridPickingOrderJobTasks()
+    {
+        HybridPickingOrderJobTask::orderComplete($this->id, self::class);
     }
 
     /**

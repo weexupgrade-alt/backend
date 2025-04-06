@@ -182,6 +182,7 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
 
             $orderJob->refresh();
             foreach ($orderJob->tasks as $task) {
+                $this->assertNull($orderJobTask->orderable->robot_pick_failed_at);
                 $this->assertNotEquals(null, $task->exec_user);
                 $this->assertNotEquals(null, $task->exec_date);
                 $this->assertEquals(HybridPickingOrderJobTask::STATE_SORTED, $task->state);
@@ -425,6 +426,7 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
             $orderJob->refresh();
 
             foreach ($orderJob->tasks()->withTrashed()->get() as $task) {
+                $this->assertNotNull($orderJobTask->orderable->hybrid_pick_failed_at);
                 $this->assertNotEquals(null, $task->exec_user);
                 $this->assertNotEquals(null, $task->exec_date);
                 $this->assertEquals(HybridPickingOrderJobTask::STATE_FAILED, $task->state);

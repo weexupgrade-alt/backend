@@ -282,7 +282,8 @@ class BatchOutboundOrdersController extends BaseController
         }
 
         if ($excludePickFailed === 'true') {
-            $query = $query->whereNull('robot_pick_failed_at');
+            $query = $query->whereNull('robot_pick_failed_at')
+                ->whereNull('hybrid_pick_failed_at');
         }
         if ($queryIsMultiOrder != null) {
             $query->where('item_count', $queryIsMultiOrder == 'true' ? '>' : '=', 1);
@@ -433,12 +434,14 @@ class BatchOutboundOrdersController extends BaseController
         $sortWith = $request->input('sortWith', OutboundOrderPickingBatch::SORT_WITH_MANUAL);
         $query = $orderType == OutboundOrder::TYPE_OUTBOUND_ORDER ? OutboundOrder::query() : BulkOutboundOrder::query();
         $ordersQuery = $query->whereIn('id', $ids);
-        // 机器人分拣默认跳过机器人拣货失败的订单
-        if ($sortWith == OutboundOrderPickingBatch::SORT_WITH_ROBOT) {
-            $ordersQuery->whereNull('robot_pick_failed_at');
+        // 机器人分拣默认跳过机器人拣货失败的订单，「混合拣货失败的订单也需要跳过」
+        if ($sortWith == OutboundOrderPickingBatch::SORT_WITH_ROBOT || $sortWith == OutboundOrderPickingBatch::SORT_WITH_HYBRID) {
+            $ordersQuery->whereNull('robot_pick_failed_at')
+                ->whereNull('hybrid_pick_failed_at');
+            ;
         }
         if ($ordersQuery->count() == 0) {
-            throw new LogicException('批次订单为机器人拣货失败订单 无法创建');
+            throw new LogicException('批次订单为机器人或混合拣货失败订单 无法创建');
         }
         /** @var OutboundOrder[]|BulkOutboundOrder[] $orders */
         $orders = $ordersQuery->get();

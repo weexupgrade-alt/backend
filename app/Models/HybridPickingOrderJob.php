@@ -9,6 +9,7 @@ use App\OutboundOrderPickingBatch;
 use App\Services\Notify\Feishu;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\HybridPickingTrait;
+use Carbon\Carbon;
 use Exception;
 use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Contracts\Container\BindingResolutionException;
@@ -545,7 +546,7 @@ class HybridPickingOrderJob extends Model implements Auditable
                                     if (HybridPickingOrderJobTask::EXCEPTION_CODE_SHORT == $task['ExceptionCode']) {
                                         /** @var OutboundOrder|BulkOutboundOrder $outboundOrder */
                                         $outboundOrder = $hybridPickingOrderJobTask->orderable;
-                                        // $outboundOrder->robot_pick_failed_at = Carbon::now();
+                                        $outboundOrder->hybrid_pick_failed_at = Carbon::now();
                                         $outboundOrder->save();
                                     }
 
