@@ -10,11 +10,13 @@ use App\OrderAddress;
 use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
 use App\OutboundOrderDeliveryBoxItem;
+use App\Services\Global\SysLock\SimpleRoughLock;
 use App\User;
 use App\Warehouse;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Redis;
 use Tests\Traits\MockData;
 use Tests\Traits\SignIn;
@@ -47,6 +49,25 @@ class CalculateUserUnchargedTest extends \Tests\TestCase
             $mock->shouldReceive('getOneDiscount')->withAnyArgs();
             $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn($this->getChargeNamesMockData());
         });
+    }
+
+    /**
+     * 测试计算未扣费跳过仓储计费阶段
+     * @group test-calculate-user-uncharged
+     * @return void
+     */
+    public function testCalculateUserUnchargedSkip()
+    {
+        Queue::fake();
+        // 扣费锁
+        SimpleRoughLock::forceLock(
+            SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING,
+            10
+        );
+        $this->artisan('sys:calculate-user_uncharged');
+        // 解除扣费锁
+        SimpleRoughLock::delete(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
+        Queue::assertNothingPushed();
     }
 
     /**
@@ -256,5 +277,43 @@ class CalculateUserUnchargedTest extends \Tests\TestCase
         // 从缓存中验证结果,比原本的值大
         $outboundUncharged = CalculateUserUncharged::getUserOutBoundUncharged($user->id);
         $this->assertGreaterThan(0, $outboundUncharged);
+    }
+    /**
+     * 测试未扣费订单计算价格表有误
+     * @group test-calculate-user-uncharged
+     * @return void
+     */
+    public function testCalculateOrderUnchargedError()
+    {
+        $user = User::first();
+
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $user->id,
+            'order_type' => OutboundOrder::TYPE_OUTBOUND_ORDER,
+        ]);
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $user->id,
+        ]);
+        $order->items()->create([
+            'commodity_id' => $commodity->id,
+            'count' => 1,
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id,
+            'orderable_type' => OutboundOrder::class,
+        ]);
+
+        $order->state = OutboundOrder::STATE_UNCHARGED;
+        $order->save();
+
+        // 订单计算有误
+        $this->assertArrayHasKey('error', $order->refresh()->price_table);
+        // 清除原本的缓存
+        Redis::del(CalculateUserUncharged::CACHE_NOTIFY_KEY);
+        Redis::del(CalculateUserUncharged::CACHE_NOTIFY_TXT_KEY);
+        Redis::del(join('|', [CalculateUserUncharged::CACHE_KEY,CalculateUserUncharged::TYPE_OUTBOUND,$user->id]));
+        $this->artisan('sys:calculate-user_uncharged');
+        // 设置订单错误通知
+        $this->assertEquals(1, Redis::get(CalculateUserUncharged::CACHE_NOTIFY_KEY));
     }
 }

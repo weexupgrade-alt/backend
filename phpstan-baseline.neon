@@ -216,16 +216,6 @@ parameters:
 			path: app/Console/Commands/Ones/AlterCommodityNeedMeasure.php
 
 		-
-			message: "#^Method App\\\\Console\\\\Commands\\\\Sys\\\\CalculateUserUncharged\\:\\:handle\\(\\) should return int but return statement is missing\\.$#"
-			count: 1
-			path: app/Console/Commands/Sys/CalculateUserUncharged.php
-
-		-
-			message: "#^Method Carbon\\\\Carbon\\:\\:addDay\\(\\) invoked with 1 parameter, 0 required\\.$#"
-			count: 1
-			path: app/Console/Commands/Sys/CalculateUserUncharged.php
-
-		-
 			message: "#^PHPDoc tag @throws has invalid value \\(\\)\\: Unexpected token \"\\\\n     \\* \", expected type at offset 54$#"
 			count: 1
 			path: app/Console/Commands/Sys/Charge/BulkPutCommodityBatchMakeSchedules.php
