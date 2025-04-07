@@ -901,6 +901,41 @@ return [
                     'admin.robot.robot-scan-order'
                 ],
             ],
+            [
+                'key' => 'batch-outbound-orders-cancel-hybrid-picking',
+                'name' => '取消混合拣货作业（终止拣货） ',
+                'values' => [
+                    'admin.batch-outbound-orders.cancel-hybrid-picking'
+                ],
+            ],
+            [
+                'key' => 'hybrid-picking-order-job-status',
+                'name' => '混合拣货-拣货作业统计',
+                'values' => [
+                    'admin.hybrid-picking.order-job-status'
+                ],
+            ],
+            [
+                'key' => 'hybrid-picking-get-order-job',
+                'name' => '混合拣货-查询料箱拣货作业',
+                'values' => [
+                    'admin.hybrid-picking.get-order-job'
+                ],
+            ],
+            [
+                'key' => 'hybrid-picking-scan-order',
+                'name' => '扫描混合拣货出库单',
+                'values' => [
+                    'admin.hybrid-picking.scan-order'
+                ],
+            ],
+            [
+                'key' => 'hybrid-picking-order-job-result',
+                'name' => '混合拣货-作业拣货结果提交',
+                'values' => [
+                    'admin.hybrid-picking.order-job-result'
+                ],
+            ],
         ]
     ],
     [
@@ -1192,6 +1227,27 @@ return [
                 'name' => '查询机器人作业日志',
                 'values' => [
                     'admin.robot.event-logs.index'
+                ],
+            ],
+        ]
+    ],
+    [
+        'key' => 'hybrid-picking',
+        'name' => '混合拣货服务',
+        'children' => [
+            [
+                'key' => 'hybrid-picking-order-jobs-index',
+                'name' => '查看拣货作业',
+                'values' => [
+                    'admin.hybrid-picking.order-jobs.index',
+                    'admin.hybrid-picking.order-job-tasks',
+                ],
+            ],
+            [
+                'key' => 'hybrid-picking-event-logs-index',
+                'name' => '查询混合拣货作业日志',
+                'values' => [
+                    'admin.hybrid-picking.event-logs.index'
                 ],
             ],
         ]
