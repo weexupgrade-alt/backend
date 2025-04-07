@@ -95,9 +95,6 @@ class UserPanelService
     public static function getUserPanelProductTypeList(): array
     {
         return [
-            self::TYPE_COMMODITY,
-            self::TYPE_VIRTUAL_COMMODITY,
-            self::TYPE_BULK_COMMODITY,
             self::TYPE_COMMON_COMMODITY,
         ];
     }
@@ -131,6 +128,18 @@ class UserPanelService
             self::DISCOUNT_TYPE_RETURN_ORDER,
             self::DISCOUNT_TYPE_NORMAL_STORAGE,
             self::DISCOUNT_TYPE_RETURN_PLAN_STORAGE,
+        ];
+    }
+
+    /**
+     * 整理返回用户面板中定义的 vendor_mode 常量，暂时用途主要用于数据验证
+     * @return string[]
+     */
+    public static function getUserPanelVendorModeList(): array
+    {
+        return [
+            self::NAME_SHIPPING,
+            self::TYPE_COMMON_COMMODITY,
         ];
     }
 
@@ -546,6 +555,32 @@ class UserPanelService
     public function postVendorsSaveForTransfer(int $userId, array $postData): mixed
     {
         return $this->requestAuthentic("Vendors", "POST", "/vendors/u/{$userId}/save", [
+            'json' => $postData,
+        ]);
+    }
+
+    /**
+     * 去用户面板里面确认折扣数据，作为前端中转接口，直接将数据进行返回，不进行额外加工
+     * @param array $postData 确认折扣的数据
+     * @return mixed
+     * @throws GuzzleException
+     */
+    public function postVendorsConfirmForTransfer(array $postData): mixed
+    {
+        return $this->requestAuthentic("Vendors", "POST", "/vendors/confirm", [
+            'json' => $postData,
+        ]);
+    }
+
+    /**
+     * 去用户面板里面确认折扣数据，作为前端中转接口，直接将数据进行返回，不进行额外加工
+     * @param array $postData 确认折扣的数据
+     * @return mixed
+     * @throws GuzzleException
+     */
+    public function postVendorsResetForTransfer(array $postData): mixed
+    {
+        return $this->requestAuthentic("Vendors", "POST", "/vendors/reset", [
             'json' => $postData,
         ]);
     }

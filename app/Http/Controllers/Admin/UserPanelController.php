@@ -6,8 +6,10 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Requests\Admin\UserPanel\ConfirmDiscountsTransferRequest;
 use App\Http\Requests\Admin\UserPanel\ConfirmDiscountTestsTransferRequest;
+use App\Http\Requests\Admin\UserPanel\ConfirmVendorsTransferRequest;
 use App\Http\Requests\Admin\UserPanel\ExportStatementsTransferRequest;
 use App\Http\Requests\Admin\UserPanel\GetUsersTransferRequest;
+use App\Http\Requests\Admin\UserPanel\ResetVendorsTransferRequest;
 use App\Http\Requests\Admin\UserPanel\RestDiscountsTransferRequest;
 use App\Http\Requests\Admin\UserPanel\SaveDiscountsTransferRequest;
 use App\Http\Requests\Admin\UserPanel\SaveDiscountTestsTransferRequest;
@@ -56,7 +58,7 @@ class UserPanelController extends BaseController
      * @apiParam {string="shipping","handle","packing","storage","transport_storage","storage_busy_season_addtion","change_barcode","pickup_self","live_unloading"} name
      * @apiParam {int} [warehouse_id]
      * @apiParam {string="default","by_month","by_vendor","by_cargo"} [mode]
-     * @apiParam {string="commodity","virtual_commodity","bulk_commodity"} [product_type]
+     * @apiParam {string="common_commodity"} [product_type]
      *
      * @apiSuccessExample {json} Success-Response:
      * HTTP/1.1 200 OK
@@ -129,7 +131,7 @@ class UserPanelController extends BaseController
      * @apiBody {array} config_draft
      * @apiBody {string="shipping","handle","packing","storage","transport_storage","storage_busy_season_addtion","change_barcode","pickup_self","live_unloading"} [name]
      * @apiBody {string="default","by_month","by_vendor","by_cargo"} [mode]
-     * @apiBody {string="commodity","virtual_commodity","bulk_commodity"} [product_type]
+     * @apiBody {string="common_commodity"} [product_type]
      * @apiBody {int} [warehouse_id]
      *
      * @apiSuccessExample {json} Success-Response:
@@ -349,7 +351,7 @@ class UserPanelController extends BaseController
      * @apiParam {integer} id 用户id
      * @apiParam {string} [name] Name
      * @apiParam {number} [warehouse_id] 仓库id
-     * @apiParam {string="shipping","commodity","bulk_commodity"} [mode] Mode
+     * @apiParam {string="shipping","common_commodity"} [mode] Mode
      * @apiParam {string} [key] Key
      *
      * @apiSuccessExample {json} Success-Response:
@@ -415,7 +417,7 @@ class UserPanelController extends BaseController
      *
      * @apiBody {string} name Name
      * @apiBody {number} warehouse_id 仓库id
-     * @apiBody {string="shipping","commodity","bulk_commodity"} mode "Mode"
+     * @apiBody {string="shipping","common_commodity"} mode "Mode"
      * @apiBody {array} config 配置数据
      *
      * @apiSuccessExample {json} Success-Response:
@@ -478,6 +480,30 @@ class UserPanelController extends BaseController
     }
 
     /**
+     * 确认审核渠道配置-转发前端请求
+     * @param ConfirmVendorsTransferRequest $request
+     * @return JsonResponse
+     * @throws GuzzleException
+     */
+    public function confirmVendorsTransfer(ConfirmVendorsTransferRequest $request)
+    {
+        $retData = $this->userPanel->postVendorsConfirmForTransfer($request->validated());
+        return $this->response($retData['data'], $retData['message'], $retData['code']);
+    }
+
+    /**
+     * 重置删除渠道配置-转发前端请求
+     * @param ResetVendorsTransferRequest $request
+     * @return JsonResponse
+     * @throws GuzzleException
+     */
+    public function resetVendorsTransfer(ResetVendorsTransferRequest $request)
+    {
+        $retData = $this->userPanel->postVendorsResetForTransfer($request->validated());
+        return $this->response($retData['data'], $retData['message'], $retData['code']);
+    }
+
+    /**
      * @apiGroup UserPanel
      * @api {get} /admin/user-panel/products/u/{id} 获取用户产品配置数据
      * @apidescription 获取用户产品配置数据-转发前端请求
@@ -487,7 +513,7 @@ class UserPanelController extends BaseController
      * @apiParam {integer} id 用户id
      * @apiParam {string} name "Name"
      * @apiParam {number} [warehouse_id] 仓库id
-     * @apiParam {string="bulk_commodity","commodity"} [mode] "Mode"
+     * @apiParam {string="common_commodity"} [mode] "Mode"
      * @apiParam {string} [key] "Key"
      *
      * @apiSuccessExample {json} Success-Response:
@@ -553,7 +579,7 @@ class UserPanelController extends BaseController
      * @apiBody {array} config 产品配置数据
      * @apiBody {string} name "Name"
      * @apiBody {number} [warehouse_id] 仓库id
-     * @apiBody {string="bulk_commodity","commodity"} [mode] "Mode"
+     * @apiBody {string="common_commodity"} [mode] "Mode"
      *
      * @apiSuccessExample {json} Success-Response:
      * http/1.1 200 ok

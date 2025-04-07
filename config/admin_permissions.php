@@ -1492,6 +1492,20 @@ return [
                 ],
             ],
             [
+                'key' => 'user-panel-confirm-vendors-transfer',
+                'name' => '审核用户渠道配置',
+                'values' => [
+                    'admin.user-panel.confirm-vendors-transfer',
+                ],
+            ],
+            [
+                'key' => 'user-panel-reset-vendors-transfer',
+                'name' => '重置用户渠道配置',
+                'values' => [
+                    'admin.user-panel.reset-vendors-transfer',
+                ],
+            ],
+            [
                 'key' => 'user-panel-take-discount-tests-transfer',
                 'name' => '获取用户考核参数',
                 'name_en' => 'Get User Assessment Params',
