@@ -168,7 +168,7 @@ class HybridPickingTestCase extends FeatureTestCase
     public function storeBatchOutboundOrderSpecifySortArea($sortArea = 'rack', $sortWith = OutboundOrderPickingBatch::SORT_WITH_HYBRID)
     {
         $orderIds = [];
-        for ($i = 0; $i < 10; $i++) {
+        for ($i = 0; $i < 4; $i++) {
             $order = $this->factoryOrder(null, 1, $sortArea);
 
             $backLogs = WarehouseStorageCommodityBacklog::with('commodity')

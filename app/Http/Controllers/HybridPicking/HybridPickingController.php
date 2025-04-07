@@ -4,18 +4,16 @@ namespace App\Http\Controllers\HybridPicking;
 
 use App\Exceptions\LogicException;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\HybridPicking\HybridPickingController\HybridPickingOrderJobResultRequest;
 use App\Jobs\HybridPicking\HybridPickingCallbackJob;
 use App\Models\HybridPickingOrderJob;
 use App\Models\HybridPickingOrderJobEventLog;
 use App\Services\Notify\Feishu;
-use Illuminate\Http\Request;
 
 class HybridPickingController extends Controller
 {
-    protected function commonCheck(Request $request)
+    protected function commonCheck(array $requestData)
     {
-        $requestData = $request->all();
-
         // 同一个 requestId 的回调是否已处理
         $processed = false;
         if (isset($requestData['RequestId'])) {
@@ -64,39 +62,44 @@ class HybridPickingController extends Controller
 
     /**
      * orderJobResult
+     * 一次提交多个拣货作业
      */
-    public function orderJobResult(Request $request)
+    public function orderJobResult(HybridPickingOrderJobResultRequest $request)
     {
-        try {
-            list($requestData,$processed,$hybridPickingOrderJobEventLog) = $this->commonCheck($request);
-            // 未处理过则进行回调处理
-            if (!$processed) {
-               /** @var HybridPickingOrderJob $orderJob */
-                $orderJob = HybridPickingOrderJob::query()->withTrashed()->find($requestData['JobId']);
+        $callBackDatas = $request->all();
 
-                if (!$orderJob) { /** @phpstan-ignore-line */
-                    $errorMsg = '混合拣货回调异常：作业不存在';
-                    Feishu::sendNotifyText($errorMsg . $request->getContent(), Feishu::LEVEL_ERROR, [
-                        Feishu::TAG_HYBRID_PICKING
-                    ]);
-                    $hybridPickingOrderJobEventLog->is_exception = true;
-                    $hybridPickingOrderJobEventLog->exception_code = HybridPickingOrderJobEventLog::EXCEPTION_JOB_NOT_FOUND;
-                    $hybridPickingOrderJobEventLog->exception_reason = $errorMsg;
-                    $hybridPickingOrderJobEventLog->save();
-                } else {
-                    HybridPickingCallbackJob::dispatch([
-                        'hybrid_picking_order_job_id' => $orderJob->id,
-                        'requestData' => $requestData,
-                        'hybridPickingOrderJobEventLogId' => $hybridPickingOrderJobEventLog->id,
-                    ]);
+        foreach ($callBackDatas as $callBackData) {
+            try {
+                list($requestData,$processed,$hybridPickingOrderJobEventLog) = $this->commonCheck($callBackData);
+                // 未处理过则进行回调处理
+                if (!$processed) {
+                   /** @var HybridPickingOrderJob $orderJob */
+                    $orderJob = HybridPickingOrderJob::query()->withTrashed()->find($requestData['JobId']);
+
+                    if (!$orderJob) { /** @phpstan-ignore-line */
+                        $errorMsg = '混合拣货回调异常：作业不存在';
+                        Feishu::sendNotifyText($errorMsg . $request->getContent(), Feishu::LEVEL_ERROR, [
+                            Feishu::TAG_HYBRID_PICKING
+                        ]);
+                        $hybridPickingOrderJobEventLog->is_exception = true;
+                        $hybridPickingOrderJobEventLog->exception_code = HybridPickingOrderJobEventLog::EXCEPTION_JOB_NOT_FOUND;
+                        $hybridPickingOrderJobEventLog->exception_reason = $errorMsg;
+                        $hybridPickingOrderJobEventLog->save();
+                    } else {
+                        HybridPickingCallbackJob::dispatch([
+                            'hybrid_picking_order_job_id' => $orderJob->id,
+                            'requestData' => $requestData,
+                            'hybridPickingOrderJobEventLogId' => $hybridPickingOrderJobEventLog->id,
+                        ]);
+                    }
                 }
+            } catch (LogicException $e) {
+                return response([
+                    'message' => 'Fail',
+                    'errorInfo' => $e->getMessage(),
+                    'code' => 422,
+                ], 422);
             }
-        } catch (LogicException $e) {
-            return response([
-                'message' => 'Fail',
-                'errorInfo' => $e->getMessage(),
-                'code' => 422,
-            ], 422);
         }
 
         return response([

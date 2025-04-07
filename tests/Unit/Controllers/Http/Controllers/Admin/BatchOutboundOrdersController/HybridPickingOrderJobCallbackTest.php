@@ -6,7 +6,6 @@ use App\Models\Robot;
 use App\Models\HybridPickingOrderJob;
 use App\Models\HybridPickingOrderJobTask;
 use App\OutboundOrder;
-use Spatie\ArrayToXml\ArrayToXml;
 
 class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
 {
@@ -26,6 +25,8 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
         $this->toteInDuctSuccess($batchOutboundOrder);
 
         $batchOutboundOrder->refresh();
+
+        $formData = [];
         /** @var HybridPickingOrderJob $orderJob */
         foreach ($batchOutboundOrder->hybridPickingOrderJobs as $key => $orderJob) {
             $data = [
@@ -67,23 +68,28 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
                 ];
             }
             $data['JobTasks']['OrderJobResultTask'] = $orderJobResultTasks;
+            $formData[] = $data;
+
             // 模拟一部分标准类型的作业
             if (0 == $key % 3) {
                 $orderJob->single_unit = false;
                 $orderJob->job_method = HybridPickingOrderJob::JOB_METHOD_STANDARD;
                 $orderJob->save();
             }
+        }
 
-            $response = $this->adminSignIn()->postJson(
-                route('admin.hybrid-picking.order-job-result'),
-                $data
-            );
-            $response->assertStatus(200);
-            $response->assertExactJson([
-                'code' => 200,
-                'message' => 'success',
-            ]);
+        $response = $this->adminSignIn()->postJson(
+            route('admin.hybrid-picking.order-job-result'),
+            $formData
+        );
+        $response->assertStatus(200);
+        $response->assertExactJson([
+            'code' => 200,
+            'message' => 'success',
+        ]);
 
+        /** @var HybridPickingOrderJob $orderJob */
+        foreach ($batchOutboundOrder->hybridPickingOrderJobs as $key => $orderJob) {
             $orderJob->refresh();
 
             foreach ($orderJob->tasks as $task) {
@@ -117,6 +123,7 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
         $this->toteInDuctSuccess($batchOutboundOrder);
 
         $batchOutboundOrder->refresh();
+        $formData = [];
         /** @var HybridPickingOrderJob $orderJob */
         foreach ($batchOutboundOrder->hybridPickingOrderJobs as $key => $orderJob) {
             $data = [
@@ -158,6 +165,8 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
                 ];
             }
             $data['JobTasks']['OrderJobResultTask'] = $orderJobResultTasks;
+            $formData[] = $data;
+
             // 模拟一部分标准类型的作业
             if (0 == $key % 3) {
                 $orderJob->single_unit = false;
@@ -169,17 +178,20 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
             if (0 == $key % 2) {
                 $orderJobTask->orderable->delete();
             }
+        }
 
-            $response = $this->adminSignIn()->postJson(
-                route('admin.hybrid-picking.order-job-result'),
-                $data
-            );
-            $response->assertStatus(200);
-            $response->assertExactJson([
-                'code' => 200,
-                'message' => 'success',
-            ]);
+        $response = $this->adminSignIn()->postJson(
+            route('admin.hybrid-picking.order-job-result'),
+            $formData
+        );
+        $response->assertStatus(200);
+        $response->assertExactJson([
+            'code' => 200,
+            'message' => 'success',
+        ]);
 
+        /** @var HybridPickingOrderJob $orderJob */
+        foreach ($batchOutboundOrder->hybridPickingOrderJobs as $key => $orderJob) {
             $orderJob->refresh();
             foreach ($orderJob->tasks as $task) {
                 $this->assertNull($orderJobTask->orderable->robot_pick_failed_at);
@@ -210,6 +222,7 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
         $this->toteInDuctSuccess($batchOutboundOrder);
 
         $batchOutboundOrder->refresh();
+        $formData = [];
         /** @var HybridPickingOrderJob $orderJob */
         foreach ($batchOutboundOrder->hybridPickingOrderJobs as $orderJob) {
             $data = [
@@ -251,17 +264,21 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
                 ];
             }
             $data['JobTasks']['OrderJobResultTask'] = $orderJobResultTasks;
+            $formData[] = $data;
+        }
 
-            $response = $this->adminSignIn()->postJson(
-                route('admin.hybrid-picking.order-job-result'),
-                $data
-            );
-            $response->assertStatus(200);
-            $response->assertExactJson([
-                'code' => 200,
-                'message' => 'success',
-            ]);
+        $response = $this->adminSignIn()->postJson(
+            route('admin.hybrid-picking.order-job-result'),
+            $formData
+        );
+        $response->assertStatus(200);
+        $response->assertExactJson([
+            'code' => 200,
+            'message' => 'success',
+        ]);
 
+        /** @var HybridPickingOrderJob $orderJob */
+        foreach ($batchOutboundOrder->hybridPickingOrderJobs as $orderJob) {
             $orderJob->refresh();
 
             foreach ($orderJob->tasks as $task) {
@@ -291,6 +308,7 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
         $this->toteInDuctSuccess($batchOutboundOrder);
 
         $batchOutboundOrder->refresh();
+        $formData = [];
         /** @var HybridPickingOrderJob $orderJob */
         foreach ($batchOutboundOrder->hybridPickingOrderJobs as $orderJob) {
             $data = [
@@ -332,17 +350,21 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
                 ];
             }
             $data['JobTasks']['OrderJobResultTask'] = $orderJobResultTasks;
+            $formData[] = $data;
+        }
 
-            $response = $this->adminSignIn()->postJson(
-                route('admin.hybrid-picking.order-job-result'),
-                $data
-            );
-            $response->assertStatus(200);
-            $response->assertExactJson([
-                'code' => 200,
-                'message' => 'success',
-            ]);
+        $response = $this->adminSignIn()->postJson(
+            route('admin.hybrid-picking.order-job-result'),
+            $formData
+        );
+        $response->assertStatus(200);
+        $response->assertExactJson([
+            'code' => 200,
+            'message' => 'success',
+        ]);
 
+        /** @var HybridPickingOrderJob $orderJob */
+        foreach ($batchOutboundOrder->hybridPickingOrderJobs as $orderJob) {
             $orderJob->refresh();
 
             foreach ($orderJob->tasks as $task) {
@@ -371,6 +393,7 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
         $batchOutboundOrder = $this->sortWithHybrid();
         $this->toteInDuctSuccess($batchOutboundOrder);
         $batchOutboundOrder->refresh();
+        $formData = [];
         /** @var HybridPickingOrderJob $orderJob */
         foreach ($batchOutboundOrder->hybridPickingOrderJobs as $orderJob) {
             $data = [
@@ -412,17 +435,21 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
                 ];
             }
             $data['JobTasks']['OrderJobResultTask'] = $orderJobResultTasks;
+            $formData[] = $data;
+        }
 
-            $response = $this->adminSignIn()->postJson(
-                route('admin.hybrid-picking.order-job-result'),
-                $data
-            );
-            $response->assertStatus(200);
-            $response->assertExactJson([
-                'code' => 200,
-                'message' => 'success',
-            ]);
+        $response = $this->adminSignIn()->postJson(
+            route('admin.hybrid-picking.order-job-result'),
+            $formData
+        );
+        $response->assertStatus(200);
+        $response->assertExactJson([
+            'code' => 200,
+            'message' => 'success',
+        ]);
 
+        /** @var HybridPickingOrderJob $orderJob */
+        foreach ($batchOutboundOrder->hybridPickingOrderJobs as $orderJob) {
             $orderJob->refresh();
 
             foreach ($orderJob->tasks()->withTrashed()->get() as $task) {
@@ -453,6 +480,7 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
         $this->toteInDuctSuccess($batchOutboundOrder);
 
         $batchOutboundOrder->refresh();
+        $formData = [];
         /** @var HybridPickingOrderJob $orderJob */
         foreach ($batchOutboundOrder->hybridPickingOrderJobs as $orderJob) {
             $data = [
@@ -500,17 +528,21 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
             }
 
             $data['JobTasks']['OrderJobResultTask'] = $orderJobResultTasks;
+            $formData[] = $data;
+        }
 
-            $response = $this->adminSignIn()->postJson(
-                route('admin.hybrid-picking.order-job-result'),
-                $data
-            );
-            $response->assertStatus(200);
-            $response->assertExactJson([
-                'code' => 200,
-                'message' => 'success',
-            ]);
+        $response = $this->adminSignIn()->postJson(
+            route('admin.hybrid-picking.order-job-result'),
+            $formData
+        );
+        $response->assertStatus(200);
+        $response->assertExactJson([
+            'code' => 200,
+            'message' => 'success',
+        ]);
 
+        /** @var HybridPickingOrderJob $orderJob */
+        foreach ($batchOutboundOrder->hybridPickingOrderJobs as $orderJob) {
             $orderJob->refresh();
 
             foreach ($orderJob->tasks()->withTrashed()->get() as $key => $task) {
@@ -539,6 +571,7 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
         $this->toteInDuctSuccess($batchOutboundOrder);
 
         $batchOutboundOrder->refresh();
+        $formData = [];
         /** @var HybridPickingOrderJob $orderJob */
         foreach ($batchOutboundOrder->hybridPickingOrderJobs as $orderJob) {
             $robot = \factory(Robot::class)->create();
@@ -551,17 +584,14 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
                 'ToteId' => $orderJob->tote_sn,
                 'JobRobot' => $robot->robot_sn,
             ];
-
-            $response = $this->adminSignIn()->postJson(
-                route('admin.hybrid-picking.order-job-result'),
-                $data
-            );
-            $response->assertStatus(200);
-            $response->assertExactJson([
-                'code' => 200,
-                'message' => 'success',
-            ]);
+            $formData[] = $data;
         }
+
+        $response = $this->adminSignIn()->postJson(
+            route('admin.hybrid-picking.order-job-result'),
+            $formData
+        );
+        $response->assertStatus(400);
     }
 
     /**
@@ -575,6 +605,7 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
         $this->toteInDuctSuccess($batchOutboundOrder);
 
         $batchOutboundOrder->refresh();
+        $formData = [];
         /** @var HybridPickingOrderJob $orderJob */
         foreach ($batchOutboundOrder->hybridPickingOrderJobs as $key => $orderJob) {
             $data = [
@@ -594,7 +625,6 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
             ];
 
             $orderJobResultTasks = [];
-            $orderJobResultTotefullTasks = [];
             foreach ($orderJob->tasks as $key => $orderJobTask) {
                 $orderJobResultTaskData = [
                     'JobTaskId' => $orderJobTask->id,
@@ -619,17 +649,19 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
                 $orderJobResultTasks[] = $orderJobResultTaskData;
             }
             $data['JobTasks']['OrderJobResultTask'] = $orderJobResultTasks;
+            $formData[] = $data;
             // 模拟一部分标准类型的作业
             if (0 == $key % 3) {
                 $orderJob->single_unit = false;
                 $orderJob->job_method = HybridPickingOrderJob::JOB_METHOD_STANDARD;
                 $orderJob->save();
             };
+        }
 
-            // 先执行 totefull 对应的 pickComplete 回调
+            // 先执行一次 pickComplete 回调
             $response = $this->adminSignIn()->postJson(
                 route('admin.hybrid-picking.order-job-result'),
-                $data
+                $formData
             );
             $response->assertStatus(200);
             $response->assertExactJson([
@@ -638,10 +670,14 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
             ]);
 
             // 再执行一次 pickComplete 回调
-            $data['RequestId'] = HybridPickingOrderJob::createRequestId();
+        foreach ($formData as $key2 => $callbackData) {
+            $callbackData['RequestId'] = HybridPickingOrderJob::createRequestId();
+            $formData[$key2] = $callbackData;
+        }
+
             $response = $this->adminSignIn()->postJson(
                 route('admin.hybrid-picking.order-job-result'),
-                $data
+                $formData
             );
             $response->assertStatus(200);
             $response->assertExactJson([
@@ -649,6 +685,8 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
                 'message' => 'success',
             ]);
 
+        /** @var HybridPickingOrderJob $orderJob */
+        foreach ($batchOutboundOrder->hybridPickingOrderJobs as $key => $orderJob) {
             $orderJob->refresh();
 
             foreach ($orderJob->tasks as $task) {
@@ -665,7 +703,6 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
             $this->assertEquals('拣选完成', $orderJob->last_callback_event);
             $this->assertEquals(\false, $orderJob->bin->occupied);
         }
-
         // 批次下的拣货作业是否全部完成
         $batchOutboundOrder->refresh();
         $this->assertEquals(true, $batchOutboundOrder->hybrid_completed);
