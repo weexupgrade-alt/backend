@@ -15,8 +15,8 @@ return [
         'group' => 'balance_reminder',
     ],
     'binding_box_tracking_success' => [
-        'zh_CN' => '您的入库单：:order_no 对应箱子 :box （:tracking_no）已经到库，正在进行预处理。',
-        'en' => 'Your inbound order :order_no corresponds to box :box (:tracking_no) has been received and we are currently processing it.',
+        'zh_CN' => '您的入库单：:order_no 对应箱子 :box （:tracking_no）已签收。',
+        'en' => 'Your inbound order :order_no corresponds to box :box (:tracking_no) has been received.',
         'params' => [
             'order_no' => 'order_no',
             'SKU' => null,

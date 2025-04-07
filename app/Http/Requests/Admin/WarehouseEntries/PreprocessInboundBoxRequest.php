@@ -26,7 +26,7 @@ class PreprocessInboundBoxRequest extends FormRequest
                         return $fail('入库单不存在');
                     }
                     // 查看箱子是否存在
-                    $box = $inboundOrder->boxes()->where('boxId', $boxId)->first();
+                    $box = $inboundOrder->boxes()->with(['items.commodity'])->where('boxId', $boxId)->first();
                     if (!$box) {
                         return $fail("入库单对应箱子：{$boxId}，不存在");
                     }

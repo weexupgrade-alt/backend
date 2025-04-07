@@ -2,8 +2,10 @@
 
 namespace Tests\Unit\Controllers\Http\Controllers\Admin\WarehouseEntriesControllerTest;
 
+use App\Commodity;
 use App\InboundOrder;
 use App\InboundOrderBox;
+use App\InboundOrderBoxItem;
 use Tests\Unit\UnitTestCase;
 
 class PreprocessInboundBoxTest extends UnitTestCase
@@ -38,6 +40,11 @@ class PreprocessInboundBoxTest extends UnitTestCase
         ]);
         $box->state = InboundOrderBox::STATE_WAIT;
         $box->save();
+        $boxItems = factory(InboundOrderBoxItem::class)->create([
+            'box_id' => $box->id,
+            'commodity_id' => factory(Commodity::class)->create()->id,
+            'count' => 10,
+        ]);
 
         $response = $this->patch(route($url, ['entryId' => "{$order->entryId}.1234567890"]));
         $response->assertStatus(400);

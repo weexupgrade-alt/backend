@@ -47,15 +47,6 @@ class BindBoxTrackingTest extends UnitTestCase
                 'message' => 'tracking no 字段必须填写'
             ]);
 
-        $this->patch(route($url), [
-            'boxId' => $box->id,
-            'tracking_no' => '123456@#$7890'
-        ])
-            ->assertStatus(400)
-            ->assertJson([
-                'message' => '跟踪号只能是数字或字母的组合',
-            ]);
-
         // 尝试一下追踪号重复的情况
         $this->patch(route($url), [
             'boxId' => $box->id,
@@ -66,11 +57,11 @@ class BindBoxTrackingTest extends UnitTestCase
                 'message' => '该追踪号在半年内已经绑定过，请更换一个'
             ]);
 
-        $this->patch(route($url), [
+        $response = $this->patch(route($url), [
             'boxId' => $box->id,
             'tracking_no' => '1234567890'
-        ])
-            ->assertOk();
+        ]);
+        $response->assertOk();
 
         // 查看数据是否正确
         $box->refresh();

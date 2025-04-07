@@ -34,13 +34,8 @@ class BindBoxTrackingRequest extends FormRequest
                     $this->offsetSet('inbound', $inbound);
                 },
             ],
+            'tracking_no' => 'required|max:255'
         ];
-
-        return array_merge($rules, GeneralParameterValidationParams::$validateTrackingNoRequired['rule']);
-    }
-
-    public function messages(): array
-    {
-        return array_merge([], GeneralParameterValidationParams::$validateTrackingNoRequired['message']);
+        return $rules;
     }
 }
