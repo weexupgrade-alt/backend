@@ -58,6 +58,7 @@ use Throwable;
  * @property string|null $robot_sn 执行机器人编号
  * @property int|null $bin_id 料格id
  * @property string|null $label_sn 料格编号
+ * @property string|null $tote_type 料格类型
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
  * @property-read int|null $audits_count
  * @property-read array $actions

@@ -5,7 +5,6 @@ namespace App\Http\Requests\Admin\HybridPicking\ScanToteController;
 use Illuminate\Foundation\Http\FormRequest;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 
-
 class ScanToteRequest extends FormRequest
 {
     /**

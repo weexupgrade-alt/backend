@@ -4,13 +4,13 @@ namespace App\Services\HybridPicking;
 
 use App\Models\HybridPickingOrderJob;
 use App\Warehouse;
+use App\Exceptions\LogicException;
 use Illuminate\Support\Facades\Redis;
-
 
 class OrderJobService
 {
     public const REDIS_KEY_PREFIX = 'hybrid_picking_order_job_';
-    private Warehouse $warehouse;
+    private ?Warehouse $warehouse;
 
     public function __construct()
     {
@@ -54,7 +54,7 @@ class OrderJobService
     {
         $redisKey = $this->getRedisKeyByToteType($toteType);
         $jobId = Redis::rpop($redisKey);
-        if (is_null($jobId)) {
+        if (empty($jobId)) {
             return null;
         }
         $orderJob = HybridPickingOrderJob::find($jobId);
