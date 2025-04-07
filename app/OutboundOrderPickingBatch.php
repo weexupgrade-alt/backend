@@ -11,6 +11,8 @@ use App\Services\BackendTask\BTaskRobotOrderJobCancel;
 use App\Services\BackendTask\BTaskRobotOrderJobNew;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\StateMachine;
+use App\Services\HybridPicking\ToteService;
+use App\Services\HybridPicking\OrderJobService;
 use Exception;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -640,7 +642,10 @@ class OutboundOrderPickingBatch extends Model implements Auditable
 
     public function createHybridPickingOrderJob($adminId)
     {
-        DB::transaction(function () use ($adminId) {
+        $orderJobService = new OrderJobService();
+        $toteService = new ToteService($orderJobService);
+        $toteService->setWarehouseId($this->warehouse_id);
+        DB::transaction(function () use ($adminId, $toteService, $orderJobService) {
             /** @var OutboundOrder|BulkOutboundOrder $order */
             foreach ($this->orders as $order) {
                 // 订单已删除则跳过创建作业
@@ -760,6 +765,11 @@ class OutboundOrderPickingBatch extends Model implements Auditable
                         $orderJob->job_method = HybridPickingOrderJob::JOB_METHOD_STANDARD;
                         $orderJob->save();
                     }
+                    // 计算拣货任务的料箱类型
+                    $orderJob->tote_type = $toteService->getToteTypeByOrderJob($orderJob);
+                    // 推送拣货任务到 redis 列表
+                    $orderJobService->addJob($orderJob);
+                    $orderJob->save();
                 }
 
                 $orderJob->tasks()->createMany($tasks);
