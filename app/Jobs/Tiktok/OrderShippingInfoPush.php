@@ -89,7 +89,7 @@ class OrderShippingInfoPush implements ShouldQueue
         }
 
         $tkOrders = $this->outboundOrder->tkOriginalOrder()->get();
-        // 一个包裹包含多个tk订单, 如果是合单并且已经发运了, 那么不再发运
+        // 一个包裹包含多个tk订单, 如果是合单并且已经发运了, 那么不再发运TODO 合并类型的订单一个包裹有多个tk订单,需要发多次请求,目前只处理普通单
         if ($this->tag == TkOriginalOrder::COMBINE_TAG && $tkOrders->first()->pivot->state == TkOrderOutboundOrderMap::MARK_AS_SHIPPED) { /** @phpstan-ignore-line */
             return;
         }
