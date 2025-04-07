@@ -145,7 +145,7 @@ class CancelOrdersLogic
 
         if (strtolower($tag) == strtolower(TkOriginalOrder::COMBINE_TAG)) {
             $bulkOutboundOrder = $tkOrder->bulkOutboundOrders()->first();
-            if ($tkOrder->state !== TkOriginalOrder::STATE_ADMIN_DELETE && !in_array($bulkOutboundOrder->state, OutboundOrder::canDeleteStates())) {
+            if ($tkOrder->state !== TkOriginalOrder::STATE_ADMIN_DELETE && !$bulkOutboundOrder->canDelete()) {
                 throw new LogicException("tk店主尝试删除不在可删除订单状态内的订单：" . $bulkOutboundOrder->id);
             }
             // 合单 一个出库单对应多个tk订单
@@ -166,8 +166,8 @@ class CancelOrdersLogic
             $bulkOutboundOrder->delete();
         } else {
             if ($tkOrder->state !== TkOriginalOrder::STATE_ADMIN_DELETE) {
-                $canNotDelete = $tkOrder->bulkOutboundOrders->pluck('state')->contains(function ($state) {
-                    return !in_array($state, OutboundOrder::canDeleteStates());
+                $canNotDelete = $tkOrder->bulkOutboundOrders->contains(function ($bulkOutboundOrder) {
+                    return !$bulkOutboundOrder->canDelete();
                 });
                 if ($canNotDelete) {
                     // 非管理员删单 && 出库单状态不在可删除状态内
