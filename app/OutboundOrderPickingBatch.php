@@ -11,6 +11,7 @@ use App\Services\BackendTask\BTaskRobotOrderJobCancel;
 use App\Services\BackendTask\BTaskRobotOrderJobNew;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\StateMachine;
+use App\Warehouse;
 use App\Services\HybridPicking\ToteService;
 use App\Services\HybridPicking\OrderJobService;
 use Exception;
@@ -644,7 +645,7 @@ class OutboundOrderPickingBatch extends Model implements Auditable
     {
         $orderJobService = new OrderJobService();
         $toteService = new ToteService($orderJobService);
-        $toteService->setWarehouseId($this->warehouse_id);
+        $toteService->setWarehouse(Warehouse::find($this->warehouse_id));
         DB::transaction(function () use ($adminId, $toteService, $orderJobService) {
             /** @var OutboundOrder|BulkOutboundOrder $order */
             foreach ($this->orders as $order) {

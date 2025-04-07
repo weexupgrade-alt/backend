@@ -14,8 +14,8 @@ use Carbon\Carbon;
 class ToteService
 {
     private $config;
-    private Warehouse $warehouse;
-    private RobotTote $tote;
+    private ?Warehouse $warehouse;
+    private ?RobotTote $tote;
     private ?string $toteType = null;
 
     public function __construct(private OrderJobService $orderJobService)
@@ -35,11 +35,6 @@ class ToteService
     public function getOrderJobService(): OrderJobService
     {
         return $this->orderJobService;
-    }
-
-    public function getRemainOrderJobsStatus()
-    {
-        return $this->getOrderJobService()->getRemainOrderJobsStatus();
     }
 
     public function setWarehouse(Warehouse $warehouse): void
@@ -167,7 +162,6 @@ class ToteService
 
     /**
      * 根据料箱编号获取已分配的拣货任务
-     * @return HybridPickingOrderJob[]
      * @throws LogicException
      */
     public function getOrderJobs()
@@ -179,29 +173,6 @@ class ToteService
             ->where('tote_sn', $toteSn)
             ->where('state', HybridPickingOrderJob::STATE_PROCESSING)
             ->get();
-    }
-
-    /**
-     * 取消料箱作业
-     * @return HybridPickingOrderJob[]
-     * @throws LogicException
-     */
-    public function cancelOrderJobs()
-    {
-        $toteSn = $this->getTote()->tote_sn;
-        $warehouseId = $this->getTote()->warehouse_id;
-        // 获取当前仓库的所有拣货任务
-        $orderJobs = HybridPickingOrderJob::where('warehouse_id', $warehouseId)
-            ->where('tote_sn', $toteSn)
-            ->where('state', HybridPickingOrderJob::STATE_PROCESSING)
-            ->get();
-        foreach ($orderJobs as $orderJob) {
-            $orderJob->state = HybridPickingOrderJob::STATE_CREATED;
-            $orderJob->tote_sn = null;
-            $orderJob->save();
-            // 取消任务
-            $this->getOrderJobService()->returnJob($orderJob);
-        }
     }
 
     /**
