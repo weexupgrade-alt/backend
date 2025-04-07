@@ -98,7 +98,6 @@ class AdminBulkOutboundOrderMarkBarcodes extends KafkaJob implements ShouldQueue
                 $order = \App\BulkOutboundOrder::find($dataId);
                 // 标记一下订单已经打好水印
                 $order->label_image_url = $this->data->result->files[0]->oss;
-                $order->meta = array_merge($order->meta ?? [], ['watermarked' => true]);
                 $order->save();
                 $log .= 'handled';
                 \App\Helper::writeLog("kafka_bulk_outbound_order_watermark_handle", $log);

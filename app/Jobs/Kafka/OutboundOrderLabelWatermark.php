@@ -101,7 +101,6 @@ class OutboundOrderLabelWatermark extends KafkaJob implements ShouldQueue
                 }
                 \DB::transaction(function () use ($outboundOrder) {
                     $outboundOrder->label_image_url = $this->data->result->files[0]->oss;
-                    $outboundOrder->meta = array_merge($order->meta ?? [], ['watermarked' => true]);
                     $outboundOrder->save();
                 });
                 $logText .= '，handled';

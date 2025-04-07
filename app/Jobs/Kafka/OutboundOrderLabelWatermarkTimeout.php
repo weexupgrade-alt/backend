@@ -65,8 +65,7 @@ class OutboundOrderLabelWatermarkTimeout implements ShouldQueue
                     return -1;
                 }
 
-                // 水印打好后，会标记 meta.watermarked 为 true，如果没有标记，说明还没有打水印
-                if (!$order->meta || $order->meta['watermarked'] !== true) {
+                if (!$order->isWatermarked()) {
                     $retryKey = 'outbound_order_watermark_timeout_retry_times_' . $order->orderId;
                     $retry = false;
                     $rollback  = false;
