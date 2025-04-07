@@ -6,7 +6,7 @@ use App\Http\Controllers\Traits\ResponseJSON;
 use App\Http\Requests\Tiktok\ShopAuthRequest;
 use App\Models\Tiktok\ThirdPartyShopInfo;
 use App\Models\Tiktok\TkPullOrderUserConfig;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use App\Services\TikTok\Exceptions\TiktokException;
 use App\Services\TikTok\Http\TikTokHttp;
 use Illuminate\Http\JsonResponse;

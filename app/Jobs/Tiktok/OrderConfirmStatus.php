@@ -6,7 +6,7 @@ use App\Commodity;
 use App\Models\Tiktok\ThirdPartyShopInfo;
 use App\Models\Tiktok\TkOriginalOrder;
 use App\OutboundOrder;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use App\Services\Notify\TikTokNotify;
 use App\Services\TikTok\Exceptions\TiktokException;
 use Illuminate\Bus\Queueable;

@@ -8,7 +8,7 @@ use App\Models\Tiktok\TkOriginalOrder;
 use App\OutboundOrder;
 use App\Services\Internal\Abstract\InternalService;
 use App\Services\Internal\Business\OutboundOrderService;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use App\Services\Notify\TikTokNotify;
 use App\Services\TikTok\Exceptions\TiktokException;
 use App\Services\TikTok\Tools\TikTokTools;

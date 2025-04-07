@@ -9,7 +9,7 @@ use App\Http\Requests\Tiktok\BindProductSkuRequest;
 use App\Http\Requests\Tiktok\ProductListRequest;
 use App\Models\Tiktok\ThirdPartyShopCommodityMap;
 use App\Models\Tiktok\ThirdPartyShopInfo;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use App\Services\TikTok\Exceptions\TiktokException;
 use App\Services\TikTok\Http\TikTokHttp;
 use App\Services\TikTok\Logic\ShopTokenLogic;

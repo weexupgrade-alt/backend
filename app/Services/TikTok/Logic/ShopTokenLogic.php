@@ -3,7 +3,7 @@
 namespace App\Services\TikTok\Logic;
 
 use App\Models\Tiktok\ThirdPartyShopInfo;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use App\Services\Notify\TikTokNotify;
 use App\Services\TikTok\Exceptions\TiktokException;
 use App\Services\TikTok\Tools\TikTokTools;

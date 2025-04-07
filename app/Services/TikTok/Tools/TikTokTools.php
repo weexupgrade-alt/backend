@@ -5,7 +5,7 @@ namespace App\Services\TikTok\Tools;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Models\Tiktok\ThirdPartyShopInfo;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use App\Services\TikTok\Http\TikTokHttp;
 use App\Warehouse;
 use Imagick;
