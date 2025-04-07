@@ -714,7 +714,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     }
 
     /**
-     * @return string
+     * @return string|null
      * 获得原始的 label链接 来打水印
      */
     public function getOriginLabelForMark()
