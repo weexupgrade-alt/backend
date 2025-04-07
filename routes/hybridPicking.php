@@ -14,4 +14,8 @@ Route::group(['namespace' => 'HybridPicking', 'prefix' => 'admin/hybrid-picking'
 
     // 混合拣货-扫描查询订单
     Route::get('scan-order', 'HybridPickingOrderJobsController@scanOrder')->name('scan-order');
+
+    Route::get('order-job-status', 'ScanToteController@orderJobStatus')->name('order-job-status');
+    Route::get('get-order-job', 'ScanToteController@getOrderJobs')->name('get-order-job');
+
 });
