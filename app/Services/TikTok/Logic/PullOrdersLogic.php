@@ -16,6 +16,7 @@ class PullOrdersLogic
 {
     public static array $withOutStatus = ['CANCELLED', 'IN_TRANSIT', 'DELIVERED', 'COMPLETED'];
     public static array $withFulfillmentType = ['FULFILLMENT_BY_SELLER'];
+    public static array $orders = [];             // 用于存储拉取的订单数据
 
     /**
      * @desc  拉取tk订单
@@ -37,7 +38,7 @@ class PullOrdersLogic
             throw new TiktokException(TiktokException::TOKEN_EXPIRED['msg'] . ':' . $checkToken['msg'], TiktokException::TOKEN_EXPIRED['code']);
         }
         $pullResult = self::getOrders($shopInfo, $pullTime);
-
+        self::$orders = []; // 清空订单数据
         if (!$pullResult['success']) {
             throw new TiktokException(TiktokException::PULL_FAIL['msg'] . ':' . $pullResult['msg'], TiktokException::PULL_FAIL['code']);
         }
@@ -104,7 +105,6 @@ class PullOrdersLogic
      */
     public static function getOrders(ThirdPartyShopInfo $shopInfo, array $pullTime, string $nextPageToken = ''): array
     {
-        static $orders = [];
         // 拉取订单
         $queryData = [
             'page_size' => config('tiktok.common_url.get-order-list.page_size')
@@ -129,17 +129,17 @@ class PullOrdersLogic
 
         if (!$orderLists['success']) {
             // 拉取订单失败
-            return ['success' => false, 'orders' => $orders, 'msg' => '拉取订单失败:' . $orderLists['msg']];
+            return ['success' => false, 'orders' => self::$orders, 'msg' => '拉取订单失败:' . $orderLists['msg']];
         }
 
         if ($orderLists['data']['next_page_token']) {
-            $orders = array_merge($orders, $orderLists['data']['orders']);
+            self::$orders = array_merge(self::$orders, $orderLists['data']['orders']);
             self::getOrders($shopInfo, $pullTime, $orderLists['data']['next_page_token']);
         } else {
-            !empty($orderLists['data']['orders']) && $orders = array_merge($orders, $orderLists['data']['orders']);
+            !empty($orderLists['data']['orders']) && self::$orders = array_merge(self::$orders, $orderLists['data']['orders']);
         }
 
-        return ['success' => true, 'orders' => $orders, 'msg' => 'success'];
+        return ['success' => true, 'orders' => self::$orders, 'msg' => 'success'];
     }
 
 
