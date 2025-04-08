@@ -8,6 +8,7 @@ use App\InboundOrderBox;
 use App\InboundOrderBoxItem;
 use App\InventoryLog;
 use App\Models\WarehouseStorageTask;
+use App\PutawayWarehouseStorageBatch;
 use App\User;
 use App\Warehouse;
 use App\WarehouseStorage;
@@ -101,7 +102,7 @@ class CreateScatterdDeduceTest extends UnitTestCase
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_STACK,
-            'maxcount' => 200,
+            'maxcount' => 100,
             'release_at' => null,
             'container_id' => mt_rand(64000, 75000),
         ]);
@@ -125,37 +126,52 @@ class CreateScatterdDeduceTest extends UnitTestCase
             'container_id' => $containerStack->id,
         ]);
 
-        $batchRack = factory(WarehouseStorageBoxCommodity::class)->create([
-            'count' => 100,
-            'mounted_count' => 100,
-            'user_id' => $this->user->id,
-            'commodity_id' => $commodity->id,
-            'container_id' => $containerRack->container_id,
-            'warehouse_id' => 1,
-            'released_at' => null,
-            'storage_area' => Warehouse::AREA_RACK,
-            'put_on_at' => '2023-09-09',
-            'box_id' => $boxRack->id,
-        ]);
-
-        $batchStack = factory(WarehouseStorageBoxCommodity::class)->create([
-            'count' => 200,
-            'mounted_count' => 200,
+        // 一会给 1,3 的都下完
+        $batchRack1 = factory(WarehouseStorageBoxCommodity::class)->create([
+            'count' => 10,
+            'mounted_count' => 10,
             'user_id' => $this->user->id,
             'commodity_id' => $commodity->id,
             'container_id' => $containerStack->container_id,
             'warehouse_id' => 1,
             'released_at' => null,
             'storage_area' => Warehouse::AREA_STACK,
-            'put_on_at' => '2023-08-08',
+            'put_on_at' => '2023-09-09',
             'box_id' => $boxStack->id,
         ]);
-        $containerRack->take_batch_id = $batchRack->id;
-        $containerRack->take_batch_time = $batchRack->put_on_at;
+
+        $batchRack2 = factory(WarehouseStorageBoxCommodity::class)->create([
+            'count' => 30,
+            'mounted_count' => 30,
+            'user_id' => $this->user->id,
+            'commodity_id' => $commodity->id,
+            'container_id' => $containerRack->container_id,
+            'warehouse_id' => 1,
+            'released_at' => null,
+            'storage_area' => Warehouse::AREA_RACK,
+            'put_on_at' => '2023-07-08',
+            'box_id' => $boxRack->id,
+        ]);
+
+        $batchRack3 = factory(WarehouseStorageBoxCommodity::class)->create([
+            'count' => 20,
+            'mounted_count' => 20,
+            'user_id' => $this->user->id,
+            'commodity_id' => $commodity->id,
+            'container_id' => $containerRack->container_id,
+            'warehouse_id' => 1,
+            'released_at' => null,
+            'storage_area' => Warehouse::AREA_RACK,
+            'put_on_at' => '2023-08-08',
+            'box_id' => $containerRack->id,
+        ]);
+        $containerRack->take_batch_id = $batchRack2->id;
+        $containerRack->take_batch_time = $batchRack2->put_on_at;
         $containerRack->save();
-        $containerStack->take_batch_id = $batchStack->id;
-        $containerStack->take_batch_time = $batchStack->put_on_at;
+        $containerStack->take_batch_id = $batchRack1->id;
+        $containerStack->take_batch_time = $batchRack1->put_on_at;
         $containerStack->save();
+
         $response = $this->adminSignIn()->post(route("admin.storage-task.create-scatterd-deduce", [
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
@@ -195,8 +211,8 @@ class CreateScatterdDeduceTest extends UnitTestCase
 
         $inbound = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
-            'item_mounted_count' => 250,
-            'item_real_count' => 250,
+            'item_mounted_count' => 60,
+            'item_real_count' => 60,
         ]);
         $inbound->state = InboundOrder::STATE_ON_SHELVES;
         $inbound->save();
@@ -235,9 +251,9 @@ class CreateScatterdDeduceTest extends UnitTestCase
         $boxItem = factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => 1,
             'box_id' => $box->id,
-            'count' => 250,
-            'real_count' => 250,
-            'mounted_count' => 250,
+            'count' => 60,
+            'real_count' => 60,
+            'mounted_count' => 60,
         ]);
         $response = $this->adminSignIn()->post(route("admin.storage-task.create-scatterd-deduce", [
             'commodity_id' => $commodity->id,
@@ -272,7 +288,50 @@ class CreateScatterdDeduceTest extends UnitTestCase
         $response = $this->adminSignIn()->post(route("admin.storage-task.create-scatterd-deduce", [
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
-            'count' => 250,
+            'count' => 60,
+            'is_preprocess' => true,
+            'entry_id' => $inbound->entryId,
+            'box_id' => $box->boxId,
+        ]));
+        $response->assertStatus(422)
+            ->assertJson([
+               'message' => '头程预处理零星下架对应头程没有找到上架批次',
+            ]);
+
+        // 把 批次和储位箱子物品表进行一个关联
+        $storageBatch1 = factory(PutawayWarehouseStorageBatch::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'source' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
+            'source_id' => $inbound->id,
+        ]);
+        $storageBatch3 = factory(PutawayWarehouseStorageBatch::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'source' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
+            'source_id' => $inbound->id,
+        ]);
+        $batchRack1->storage_batch_id = $storageBatch1->id;
+        $batchRack1->save();
+        $batchRack3->storage_batch_id = $storageBatch3->id;
+        $batchRack3->save();
+        $response = $this->adminSignIn()->post(route("admin.storage-task.create-scatterd-deduce", [
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'count' => 60,
+            'is_preprocess' => true,
+            'entry_id' => $inbound->entryId,
+            'box_id' => $box->boxId,
+        ]));
+        $response->assertStatus(422)
+            ->assertJson([
+                'message' => "商品：{$commodity->barCode} 可用库存不足（30）",
+            ]);
+
+        $response = $this->adminSignIn()->post(route("admin.storage-task.create-scatterd-deduce", [
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'count' => 30,
             'is_preprocess' => true,
             'entry_id' => $inbound->entryId,
             'box_id' => $box->boxId,
@@ -288,11 +347,23 @@ class CreateScatterdDeduceTest extends UnitTestCase
         // 执行任务
         $task->runEvent('finish');
         $inbound->refresh();
-        $this->assertEquals(0, $inbound->item_mounted_count);
-        $this->assertEquals(0, $inbound->item_real_count);
+        $this->assertEquals(30, $inbound->item_mounted_count);
+        $this->assertEquals(30, $inbound->item_real_count);
 
         $boxItem->refresh();
-        $this->assertEquals(0, $boxItem->mounted_count);
-        $this->assertEquals(0, $boxItem->real_count);
+        $this->assertEquals(30, $boxItem->mounted_count);
+        $this->assertEquals(30, $boxItem->real_count);
+
+        // 看下储位的数据
+        $containerRack->refresh();
+        $containerStack->refresh();
+
+        // 密集区应该没有数据了
+        $this->assertNull($containerStack->take_batch_id);
+        $this->assertNull($containerStack->take_batch_time);
+
+        // 流通区 应该剩 $batchRack2， 07-08这个了，
+        $this->assertEquals($batchRack2->id, $containerRack->take_batch_id);
+        $this->assertEquals($batchRack2->put_on_at . ' 00:00:00', $containerRack->take_batch_time);
     }
 }

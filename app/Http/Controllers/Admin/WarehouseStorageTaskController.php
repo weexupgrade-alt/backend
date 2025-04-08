@@ -497,27 +497,41 @@ class WarehouseStorageTaskController extends BaseController
             ->first();
 
         if (!$task) {
-            $commodity->canDeduceCount($count, $warehouseId);
-            // 生成下架方案
-            $task = WarehouseStorageTask::generate(
+            // 由于将 零星下架的任务运行挪出来了，所以在这里做一层事务
+            DB::transaction(function () use (
+                $commodity,
                 $commodityId,
                 $count,
                 $warehouseId,
-                $commodityId, //零星下架，source 就先填充 商品id
-                WarehouseStorageTask::SOURCE_SCATTERED_PUT_AWAY,
-            );
+                $entryId,
+                $boxId,
+                $isPreprocess,
+                &$task
+            ) {
+                $commodity->canDeduceCount($count, $warehouseId);
+                // 生成下架方案
+                $task = WarehouseStorageTask::generate(
+                    $commodityId,
+                    $count,
+                    $warehouseId,
+                    $commodityId, //零星下架，source 就先填充 商品id
+                    WarehouseStorageTask::SOURCE_SCATTERED_PUT_AWAY,
+                    false
+                );
 
-            // 如果是预处理零星下架， 一些信息需要储存起来
-            if ($isPreprocess) {
-                $task->log()->create([
-                    'meta' => [
-                        'entry_id' => $entryId,
-                        'box_id' => $boxId,
-                        'is_preprocess' => $isPreprocess,
-                    ],
-                ]);
-            }
-            $task['exist'] = false;
+                // 如果是预处理零星下架， 一些信息需要储存起来
+                if ($isPreprocess) {
+                    $task->log()->create([
+                        'meta' => [
+                            'entry_id' => $entryId,
+                            'box_id' => $boxId,
+                            'is_preprocess' => $isPreprocess,
+                        ],
+                    ]);
+                }
+                $task->runEvent('start');
+                $task['exist'] = false;
+            });
         } else {
             $task['exist'] = true;
         }
