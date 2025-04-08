@@ -734,6 +734,7 @@ class OutboundOrderPickingBatch extends Model implements Auditable
 
                     // 一个储位一个task
                     $backLogTotalCount = 0;
+                    /** @var WarehouseStorageCommodityBacklog $backLog */
                     foreach ($backLogs as $backLog) {
                         // 统计下架方案商品总数
                         $backLogTotalCount += $backLog->count;

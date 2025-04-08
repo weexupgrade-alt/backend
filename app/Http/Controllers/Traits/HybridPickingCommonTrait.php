@@ -15,7 +15,7 @@ trait HybridPickingCommonTrait
         if ($warehouseId) {
             /** @var Warehouse $warehouse */
             $warehouse = Warehouse::find($warehouseId);
-            if (!$warehouse || !$warehouse->has_hybrid_picking) {
+            if (!$warehouse || !$warehouse->has_hybrid_picking) { /** @phpstan-ignore-line */
                 throw new LogicException("该仓库不支持混合拣货服务");
             }
         }

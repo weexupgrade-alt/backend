@@ -17,5 +17,4 @@ Route::group(['namespace' => 'HybridPicking', 'prefix' => 'admin/hybrid-picking'
 
     Route::get('order-job-status', 'ScanToteController@orderJobStatus')->name('order-job-status');
     Route::get('get-order-job', 'ScanToteController@getOrderJobs')->name('get-order-job');
-
 });

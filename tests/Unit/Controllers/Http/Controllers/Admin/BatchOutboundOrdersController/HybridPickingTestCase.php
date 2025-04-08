@@ -265,7 +265,7 @@ class HybridPickingTestCase extends FeatureTestCase
         return $batchOutboundOrder;
     }
 
-    function toteInDuctSuccess(OutboundOrderPickingBatch $batchOutboundOrder)
+    public function toteInDuctSuccess(OutboundOrderPickingBatch $batchOutboundOrder)
     {
         // mock 放置料箱
         foreach ($batchOutboundOrder->hybridPickingOrderJobs as $orderJob) {

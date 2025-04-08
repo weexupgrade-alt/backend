@@ -96,6 +96,7 @@ class HybridPickingOrderJobEventLog extends Model implements Auditable
     public function getJob()
     {
         $jobClass = $this->getRawOriginal('jobable_type');
+        /** @psalm-suppress UndefinedClass */
         return $jobClass::withTrashed()->find($this->jobable_id);
     }
 

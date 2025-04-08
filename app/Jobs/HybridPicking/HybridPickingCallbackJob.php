@@ -48,9 +48,11 @@ class HybridPickingCallbackJob implements ShouldQueue
                 ->where('id', $this->recipients['hybrid_picking_order_job_id'])
                 ->firstOrFail();
 
+            /** @var HybridPickingOrderJobEventLog $hybridPickingOrderJobEventLog */
+            $hybridPickingOrderJobEventLog = HybridPickingOrderJobEventLog::query()->find($this->recipients['hybridPickingOrderJobEventLogId']);
             $hybridPickingOrderJob->jobCallback(
                 $this->recipients['requestData'],
-                HybridPickingOrderJobEventLog::query()->find($this->recipients['hybridPickingOrderJobEventLogId'])
+                $hybridPickingOrderJobEventLog
             );
         } catch (\Throwable $th) {
             throw new Exception($th->getMessage());
