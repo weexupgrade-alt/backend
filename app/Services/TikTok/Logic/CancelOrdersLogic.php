@@ -166,6 +166,7 @@ class CancelOrdersLogic
             $bulkOutboundOrder->delete();
         } else {
             if ($tkOrder->state !== TkOriginalOrder::STATE_ADMIN_DELETE) {
+                /** @psalm-suppress UndefinedMagicPropertyFetch */
                 $canNotDelete = $tkOrder->bulkOutboundOrders->contains(function ($bulkOutboundOrder) {
                     return !$bulkOutboundOrder->canDelete();
                 });
@@ -240,6 +241,7 @@ class CancelOrdersLogic
             $outboundOrder->delete();
         } else {
             if ($tkOrder->state !== TkOriginalOrder::STATE_ADMIN_DELETE) {
+                /** @psalm-suppress UndefinedMagicPropertyFetch */
                 $canNotDelete = $tkOrder->outboundOrders->pluck('state')->contains(function ($state) {
                     return !in_array($state, OutboundOrder::canDeleteStates());
                 });

@@ -56,7 +56,7 @@ trait TiktokUtil
             "payment_method_name" => $this->faker->creditCardType(),
             "rts_time" => now()->timestamp,
             "tracking_number" => $this->faker->bothify('??########'),
-            "split_or_combine_tag" => $this->faker->randomElement(['COMBINED', 'SPLIT']),
+            "split_or_combine_tag" => $this->faker->randomElement(['combined', 'split','']),
             "has_updated_recipient_address" => false,
             "cancel_order_sla_time" => now()->timestamp,
             "warehouse_id" => (string)$this->faker->randomNumber(9, true),

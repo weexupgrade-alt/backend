@@ -1818,6 +1818,11 @@
       <code>get</code>
     </TooFewArguments>
   </file>
+  <file src="app/Jobs/Tiktok/OrderShippingInfoPush.php">
+    <UndefinedMagicPropertyFetch occurrences="1">
+      <code>$item-&gt;pivot</code>
+    </UndefinedMagicPropertyFetch>
+  </file>
   <file src="app/Listeners/DbQueryListener.php">
     <UndefinedClass occurrences="1">
       <code>Log</code>
