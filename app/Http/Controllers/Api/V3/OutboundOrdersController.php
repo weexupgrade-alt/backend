@@ -130,9 +130,9 @@ class OutboundOrdersController extends ApiController
                 ];
                 $requestData['billThirdParty'] = [
                     'bill_third_party_account'     =>
-                        $requestData['formData']['billThirdParty']['billThirdPartyAccount'],
+                        $requestData['formData']['billThirdParty']['billThirdPartyAccount'] ?? '',
                     'bill_third_party_postal_code' =>
-                        $requestData['formData']['billThirdParty']['billThirdPartyPostalCode'],
+                        $requestData['formData']['billThirdParty']['billThirdPartyPostalCode'] ?? '',
                 ];
                 $requestData['formData'] = [
                     'billThirdParty' => $requestData['billThirdParty'],

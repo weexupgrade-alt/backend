@@ -56,7 +56,7 @@ class OutboundOrderRequest extends FormRequest
             'items.*.commodityId' => 'required|string',//产品id
             'items.*.count'       => 'required|integer',//产品数量
             // 判断包材类型
-            'packageType'         => 'in:' . implode(
+            'packageType'         => 'required|in:' . implode(
                 ',',
                 [
                         OutboundOrder::PACKAGE_TYPE_CUSTOM,

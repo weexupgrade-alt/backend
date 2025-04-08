@@ -335,12 +335,12 @@ class OutboundOrdersService
             /** @psalm-suppress UndefinedClass */
             $user = Auth::user();
             $orderData = [
-                'ref_no' => $requestParams['refNo'],
-                'shop_name' => $requestParams['shopName'],
+                'ref_no' => $requestParams['refNo'] ?? '',
+                'shop_name' => $requestParams['shopName'] ?? '',
                 'package_type' => $requestParams['packageType'],
                 'shipping_channel_key' => $requestParams['shippingChannelKey'],
-                'is_sigcon' => $requestParams['isSigcon'], // 是否要求签收 dhl: service -> 'DELCON', 'SIGCON'
-                'remark' => $requestParams['remark'],
+                'is_sigcon' => $requestParams['isSigcon'] ?? false , // 是否要求签收 dhl: service -> 'DELCON', 'SIGCON'
+                'remark' => $requestParams['remark'] ?? '',
                 'postal_code' => $addressData['postalCode'],
                 'warehouseId' => $requestParams['warehouseId'] ?? $user->default_warehouse,
                 'order_type' => $orderType
