@@ -58,7 +58,7 @@ class CancelOrdersLogic
         $res = TikTokHttp::sendRequest('request-cancel-order', $shopInfo, [], $postData, $append, Feishu::LEVEL_ERROR);
 
         if (!$res['success']) {
-            throw new LogicException("取消一件代发订单失败：" . $res['msg']);
+            throw new LogicException("至美通请求tk取消一件代发订单失败：" . $res['msg']);
         }
 
         if ($cancelType == self::TYPE_ADMIN_DELETE) {
@@ -104,7 +104,7 @@ class CancelOrdersLogic
         $res = TikTokHttp::sendRequest('request-cancel-bulk-order', $shopInfo, [], $postData, $append, Feishu::LEVEL_ERROR);
 
         if (!$res['success']) {
-            throw new LogicException("取消三方上传订单失败：" . $res['msg']);
+            throw new LogicException("至美通请求tk取消三方上传订单失败：" . $res['msg']);
         }
 
         if ($cancelType == self::TYPE_ADMIN_DELETE) {
