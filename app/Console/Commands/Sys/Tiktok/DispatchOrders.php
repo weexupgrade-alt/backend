@@ -78,7 +78,7 @@ class DispatchOrders extends Command
             ->each(function (Collection $orders) {
                 # 每50个订单一组
                 // TODO:可能一个店铺的历史未处理的订单量比较大，有部分成功刷新成功部分刷新失败的情况
-                $orders->chunk(50)->each([PullOrdersLogic::class, 'getOrderDetail']);
+                $orders->chunk(50)->each(fn ($orders) => PullOrdersLogic::getOrderDetail($orders));
             });
     }
 
