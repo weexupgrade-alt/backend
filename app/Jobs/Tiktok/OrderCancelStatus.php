@@ -82,7 +82,7 @@ class OrderCancelStatus implements ShouldQueue
             $errorMessage = $th->getMessage();
             /** @psalm-suppress UndefinedMagicPropertyFetch,UndefinedMagicMethod */
             $tkOrderIdsStr = $outboundOrders->pluck('id')->implode(',') . '，tk订单id：' . $this->tkOrder->pluck('tk_order_id')->implode(',');
-            $reasonSuffix = 'outbound_order_id：' . $tkOrderIdsStr;
+            $reasonSuffix = '-outbound_order_id：' . $tkOrderIdsStr;
             $reasonPrefix = 'tk一件代发取消失败：';
             $reason = $reasonPrefix . $reasonType . $reasonSuffix;
             $appendData = [

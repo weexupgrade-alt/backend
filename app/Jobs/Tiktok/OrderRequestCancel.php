@@ -84,7 +84,7 @@ class OrderRequestCancel implements ShouldQueue
                 // tk一件代发取消失败
                 $errorMessage = $th->getMessage();
                 $tkOrderIdsStr = $this->outboundOrder->id . '，tk订单id：' . $this->tkOrders->pluck('tk_order_id')->implode(',');
-                $reasonSuffix = 'outbound_order_id：' . $tkOrderIdsStr;
+                $reasonSuffix = '-outbound_order_id：' . $tkOrderIdsStr;
                 $reasonPrefix = '请求tk取消一件代发失败：';
 
                 $reasonType = match ($this->tag) {

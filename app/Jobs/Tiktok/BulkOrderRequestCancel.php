@@ -84,7 +84,7 @@ class BulkOrderRequestCancel implements ShouldQueue
                 // tk三方面单取消失败
                 $errorMessage = $th->getMessage();
                 $tkOrderIdsStr = $this->bulkOutboundOrder->id . '，tk订单id：' . $this->tkOrders->pluck('tk_order_id')->implode(',');
-                $reasonSuffix = 'bulk_outbound_order_id：' . $tkOrderIdsStr;
+                $reasonSuffix = '-bulk_outbound_order_id：' . $tkOrderIdsStr;
                 $reasonPrefix = '请求tk取消三方面单失败：';
 
                 $reasonType = match ($this->tag) {

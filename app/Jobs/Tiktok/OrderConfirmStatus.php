@@ -87,7 +87,7 @@ class OrderConfirmStatus implements ShouldQueue
             // tk小包出库单确认失败
             $errorMessage = $th->getMessage();
             $tkOrderIdsStr = $outboundOrder->id . '，tk订单id：' . $this->tkOrders->pluck('tk_order_id')->implode(',');
-            $reasonSuffix = 'outbound_order_id：' . $tkOrderIdsStr;
+            $reasonSuffix = '-outbound_order_id：' . $tkOrderIdsStr;
             $reasonPrefix = 'tk小包单确认失败：';
 
             $reasonType = match ($tag) {

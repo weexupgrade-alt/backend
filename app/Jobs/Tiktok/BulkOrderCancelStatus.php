@@ -79,7 +79,7 @@ class BulkOrderCancelStatus implements ShouldQueue
             // tk三方上传取消失败
             $errorMessage = $th->getMessage();
             $tkOrderIdsStr = $bulkOutboundOrders->pluck('id')->implode(',') . '，tk订单id：' . $this->tkOrder->tk_order_id;
-            $reasonSuffix = 'bulk_outbound_order_id：' . $tkOrderIdsStr;
+            $reasonSuffix = '-bulk_outbound_order_id：' . $tkOrderIdsStr;
             $reasonPrefix = 'tk三方上传取消失败：';
             $reason = $reasonPrefix . $reasonType . $reasonSuffix;
             $appendData = [

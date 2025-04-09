@@ -84,7 +84,7 @@ class BulkOrderConfirmStatus implements ShouldQueue
             // tk三方单确认失败
             $errorMessage = $th->getMessage();
             $tkOrderIdsStr = $bulkOutboundOrder->id . '，tk订单id：' . $this->tkOrders->pluck('tk_order_id')->implode(',');
-            $reasonSuffix = 'bulk_outbound_order_id：' . $tkOrderIdsStr;
+            $reasonSuffix = '-bulk_outbound_order_id：' . $tkOrderIdsStr;
             $reasonPrefix = 'tk三方单确认失败：';
 
             $reasonType = match ($tag) {
