@@ -77,7 +77,7 @@ class BulkOrderRequestCancel implements ShouldQueue
             try {
                 $cancelRes = CancelOrdersLogic::requestCancelBulkOrder($this->shopInfo, $tkOrder, $this->bulkOutboundOrder, CancelOrdersLogic::TYPE_ADMIN_DELETE);
                 if (!$cancelRes['success']) {
-                    throw new LogicException("至美通请求tk取消三方上传订单失败：" . $res['msg']);
+                    throw new LogicException("至美通请求tk取消三方上传订单失败：" . $cancelRes['msg']);
                 }
                 $needMark = true;
             } catch (Throwable $th) {
