@@ -3,6 +3,7 @@
 namespace Tests\Unit\Controllers\Http\Controllers\Admin\BatchOutboundOrdersController;
 
 use App\Models\HybridPickingOrderJob;
+use App\Models\HybridPickingOrderJobEventLog;
 use App\Models\HybridPickingOrderJobPicking;
 use App\OutboundOrderPickingBatch;
 
@@ -36,6 +37,12 @@ class CancelHybridPickingTest extends HybridPickingTestCase
         $batchOutboundOrder->refresh();
         foreach ($batchOutboundOrder->hybridPickingOrderJobs as $orderJob) {
             $this->assertEquals(HybridPickingOrderJob::STATE_CANCELED, $orderJob->state);
+            // 断言日志是否存在
+            $this->assertTrue(HybridPickingOrderJobEventLog::query()
+                ->where('jobable_id', $orderJob->id)
+                ->where('jobable_type', HybridPickingOrderJob::class)
+                ->where('event_name', 'CANCEL')
+                ->exists());
         }
     }
 
@@ -61,6 +68,12 @@ class CancelHybridPickingTest extends HybridPickingTestCase
         $batchOutboundOrder->refresh();
         foreach ($batchOutboundOrder->hybridPickingOrderJobs as $orderJob) {
             $this->assertEquals(HybridPickingOrderJob::STATE_CANCELED, $orderJob->state);
+            // 断言日志是否存在
+            $this->assertTrue(HybridPickingOrderJobEventLog::query()
+                ->where('jobable_id', $orderJob->id)
+                ->where('jobable_type', HybridPickingOrderJob::class)
+                ->where('event_name', 'CANCEL')
+                ->exists());
         }
     }
 
@@ -90,6 +103,12 @@ class CancelHybridPickingTest extends HybridPickingTestCase
         $batchOutboundOrder->refresh();
         foreach ($batchOutboundOrder->hybridPickingOrderJobs as $orderJob) {
             $this->assertEquals(HybridPickingOrderJob::STATE_CANCELED, $orderJob->state);
+            // 断言日志是否存在
+            $this->assertTrue(HybridPickingOrderJobEventLog::query()
+                ->where('jobable_id', $orderJob->id)
+                ->where('jobable_type', HybridPickingOrderJob::class)
+                ->where('event_name', 'CANCEL')
+                ->exists());
         }
     }
 

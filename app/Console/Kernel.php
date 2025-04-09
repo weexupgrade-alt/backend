@@ -20,6 +20,7 @@ use App\Console\Commands\Manuals\Empty\EmptyCommodityStorage;
 use App\Console\Commands\Manuals\Empty\RemoveLabelsCommand;
 use App\Console\Commands\Manuals\Export\ExportCommodityStorage;
 use App\Console\Commands\Manuals\Export\NewExportCommodityStorage;
+use App\Console\Commands\Manuals\HybridPicking\CancelHybridPickingOrderJobs;
 use App\Console\Commands\Manuals\Import\ImportOSMOrder;
 use App\Console\Commands\Manuals\Init\InitWarehouse;
 use App\Console\Commands\Manuals\Inventory\ReLockStockOutboundOrder;
@@ -214,6 +215,10 @@ class Kernel extends ConsoleKernel
         UpdateRolePermissions::class,
         AddPermissionsToRoleNew::class,
         AddPermissionsToAdminUserNew::class,
+
+        // 混合拣货
+        CancelHybridPickingOrderJobs::class,
+
         // --- manual 手动命令 结束 ---
 
         // --- ones 一次性命令 开始 ---

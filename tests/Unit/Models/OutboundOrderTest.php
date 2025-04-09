@@ -1316,4 +1316,47 @@ class OutboundOrderTest extends FeatureTestCase
         ]);
         $this->assertEquals(null, $order->calcBaseShippingCharge());
     }
+
+    /**
+     * 删除小包订单时，取消对应的机器人拣货作业
+     */
+    public function cancelHybridPickingOrderJobWhenDeleteOutboundOrder($testState)
+    {
+        $hybridPickingOrderJobTask = \factory(HybridPickingOrderJobTask::class)->create();
+        $outboundOrder = OutboundOrder::query()
+            ->where('id', $hybridPickingOrderJobTask->orderable_id)
+            ->first();
+        $outboundOrder->state = OutboundOrder::STATE_SORTING;
+        $outboundOrder->save();
+
+        $hybridPickingOrderJob = HybridPickingOrderJob::query()
+            ->where('id', $hybridPickingOrderJobTask->job_id)
+            ->first();
+
+        $hybridPickingOrderJob->deleted_at = null;
+        $hybridPickingOrderJob->state = $testState;
+        $hybridPickingOrderJob->save();
+
+        $outboundOrder->delete();
+        $hybridPickingOrderJob->refresh();
+
+        $this->assertEquals('CANCELED', $hybridPickingOrderJob->state);
+    }
+
+    /**
+     * 删除小包订单时，取消对应的机器人拣货作业 - 成功
+     * @test
+     * @group Unit/Models
+     */
+    public function cancelHybridPickingOrderJobWhenDeleteOutboundOrderSuccess()
+    {
+        $testStates = [
+            HybridPickingOrderJob::STATE_CREATED,
+            HybridPickingOrderJob::STATE_PROCESSING,
+        ];
+
+        foreach ($testStates as $testState) {
+            $this->cancelHybridPickingOrderJobWhenDeleteOutboundOrder($testState);
+        }
+    }
 }

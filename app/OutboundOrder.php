@@ -10,6 +10,7 @@ use App\Interfaces\PrintAble;
 use App\Jobs\Kafka\OutboundOrderLabelImageToPdf;
 use App\Jobs\Kafka\OutboundOrderLabelWatermark;
 use App\Jobs\Kafka\OutboundOrderLabelWatermarkTimeout;
+use App\Models\HybridPickingOrderJob;
 use App\Models\HybridPickingOrderJobTask;
 use App\Models\OutboundOrderDeliveryItemNewBarcode;
 use App\Models\OutboundOrderLogistics;
@@ -1722,6 +1723,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
             // 取消对应的机器人拣货作业
             $model->cancelRobotOrderJob();
+
+            // 取消对应的混合拣货作业
+            $model->cancelHybridPickingOrderJob();
         });
 
         self::saving(function (OutboundOrder $model) {
@@ -1796,6 +1800,37 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         }
     }
 
+    /**
+     * 当订单删除时，取消对应的混合拣货作业
+     */
+    public function cancelHybridPickingOrderJob()
+    {
+        // 如果订单是 Sorting 状态
+        if (self::STATE_SORTING == $this->state) {
+            $hybridPickingOrderJobs = HybridPickingOrderJob::query()
+                ->whereHas('tasks', function (Builder $query) {
+                    $query->where([
+                        ['orderable_id', $this->id],
+                        ['orderable_type', self::class],
+                    ]);
+                })
+                ->whereNotIn('state', [
+                    HybridPickingOrderJob::STATE_SORTED,
+                    HybridPickingOrderJob::STATE_SCANNED,
+                    HybridPickingOrderJob::STATE_OUTBOUND,
+                    HybridPickingOrderJob::STATE_COMPLETED,
+                    HybridPickingOrderJob::STATE_FAILED,
+                    HybridPickingOrderJob::STATE_CANCELED,
+                ])
+                ->orderByDesc('created_at')
+                ->get();
+
+            // 如果存在机器人作业
+            if ($hybridPickingOrderJobs->count() > 0) {
+                OutboundOrderPickingBatch::cancelHybridPicking($hybridPickingOrderJobs);
+            }
+        }
+    }
 
     /**
      * 获得不同包材类型的水印
