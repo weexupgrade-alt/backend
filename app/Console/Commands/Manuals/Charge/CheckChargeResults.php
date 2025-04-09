@@ -12,6 +12,7 @@ use App\Services\Notify\ChargeScheduleNotify;
 use App\User;
 use App\WarehouseStorageBoxCommodity;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 
 class CheckChargeResults extends Command
@@ -119,7 +120,7 @@ class CheckChargeResults extends Command
         }
         //检查是否要延迟60秒重新来执行检查
         if ($this->checkChargeSchedulesIsUnfinishedAndReCheck($checkTypes, $unfinishedTypes)) {
-            \Artisan::queue("manuals:charge:check-charge-results  --symbol='" . $this->scheduleSymbol . "'")
+            Artisan::queue("manuals:charge:check-charge-results  --symbol='" . $this->scheduleSymbol . "'")
                 ->delay(60);
             return;
         }
