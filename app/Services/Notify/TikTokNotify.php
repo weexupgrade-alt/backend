@@ -15,7 +15,7 @@ class TikTokNotify extends NotifyServer
     protected static string $refreshTokenFail = '【TikTok-刷新店铺token失败】';
     protected static string $getOrderListFail = '【TikTok-拉取订单失败】';
     protected static string $getOrderDetailFail = '【TikTok-拉取订单详情失败】';
-    protected static string $getPackageShippingDocumentFail = '【TikTok-拉取包裹物流单失败】';
+    protected static string $getPackageShippingDocumentFail = '【TikTok-拉取包裹物流label失败】';
     protected static string $confirmBulkOrderFail = '【TikTok-平台自提（上传）订单确认失败】';
     protected static string $confirmOrderFail = '【TikTok-一件代发订单确认失败】';
     protected static string $markPackageAsShippedFail = '【TikTok-标记包裹为已发货失败】';

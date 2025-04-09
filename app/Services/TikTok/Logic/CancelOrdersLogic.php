@@ -181,7 +181,7 @@ class CancelOrdersLogic
                 $tkOrder->bulkOutboundOrders()->detach($bulkOutboundOrder->id);
                 // 删除出库单
                 $bulkOutboundOrder->delete();
-                // TODO 是不是可能有的出库单无法被删除的情况？
+                // TODO 是不是可能有的出库单无法被删除的情况？如果请求是来自于tk那不会存在这个问题，上面已经判断过了，但是如果是来自于至美通的管理员删单，有可能被拆的单存在订单状态差异较大的问题
             });
             // 删除tk订单
             $tkOrder->delete();
@@ -255,7 +255,7 @@ class CancelOrdersLogic
                 $tkOrder->outboundOrders()->detach($outboundOrder->id);
                 // 删除出库单
                 $outboundOrder->delete();
-                // TODO 是不是可能有的出库单无法被删除的情况？
+                // TODO 是不是可能有的出库单无法被删除的情况？如果请求是来自于tk那不会存在这个问题，上面已经判断过了，但是如果是来自于至美通的管理员删单，有可能被拆的单存在订单状态差异较大的问题
             });
             // 删除tk订单
             $tkOrder->delete();
