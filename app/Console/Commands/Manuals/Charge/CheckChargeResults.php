@@ -12,6 +12,7 @@ use App\Services\Notify\ChargeScheduleNotify;
 use App\User;
 use App\WarehouseStorageBoxCommodity;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Cache;
 
 class CheckChargeResults extends Command
 {
@@ -60,6 +61,7 @@ class CheckChargeResults extends Command
 
         $msg = "";
         $feiShuLevel = Feishu::LEVEL_INFO;
+        $unfinishedTypes = [];
         foreach ($checkTypes as $type) {
             $scheduleResult = ChargeSchedules::query()->selectRaw("sum(plan_price_sum),count(*)")
                 ->where('type', $type)
@@ -76,6 +78,9 @@ class CheckChargeResults extends Command
 
             $chargeablesCount = ScheduleDealer::getAllChargeablesCount($type, $this->scheduleSymbol);
             $scheduleDoneDiffCount = is_numeric($chargeablesCount) ? $chargeablesCount - $scheduleResult->count : '???';
+            if (is_numeric($scheduleDoneDiffCount)) {
+                $unfinishedTypes[$type] = $scheduleDoneDiffCount;
+            }
 
             $detailsSumDiffSchedule = $scheduleResult->sum - $detailsResult->sum;
 
@@ -112,6 +117,12 @@ class CheckChargeResults extends Command
 
             $msg .= "\n";
         }
+        //检查是否要延迟60秒重新来执行检查
+        if ($this->checkChargeSchedulesIsUnfinishedAndReCheck($checkTypes, $unfinishedTypes)) {
+            \Artisan::queue("manuals:charge:check-charge-results  --symbol='" . $this->scheduleSymbol . "'")
+                ->delay(60);
+            return;
+        }
         Helper::WriteLog('charge_schedule', $msg);
         ChargeScheduleNotify::sendInfo($msg, [Feishu::TAG_CHARGE], $feiShuLevel);
 
@@ -138,5 +149,49 @@ class CheckChargeResults extends Command
                 Feishu::TAG_STORAGE,
             ], Feishu::LEVEL_CRITICAL);
         }
+    }
+
+    /**
+     * @param array $checkTypes
+     * @param array $unfinishedTypes
+     * @return bool 是否重新执行检查，true则重新执行检查，false不需要直接发送检查通知
+     */
+    public function checkChargeSchedulesIsUnfinishedAndReCheck(array $checkTypes, array $unfinishedTypes): bool
+    {
+        // 检查当前的charge_schedules的未完成数 是否都等于 0
+        // 上60 秒的charge_schedules的未完成数 减去 当前的charge_schedules的未完成数 等于 0
+        // 最多执行10次检查扣费计划结果脚本
+        $isAllTypesUnfinishedZero = true;
+        $isAllTypesUnfinishedLastChange = false;
+        foreach ($checkTypes as $type) {
+            $unfinishedCount = $unfinishedTypes[$type] ?? 0;
+            if ($unfinishedCount != 0 && $isAllTypesUnfinishedZero) {
+                $isAllTypesUnfinishedZero = false;
+            }
+            $lastUnfinishedCacheKey = "CHECK-CHARGE-RESULTS:" . $type . ":unfinishedCount:" . date('Ymd');
+            if (Cache::has($lastUnfinishedCacheKey)) {
+                $lastUnfinishedCount = Cache::get($lastUnfinishedCacheKey);
+                if ($lastUnfinishedCount == $unfinishedCount && !$isAllTypesUnfinishedLastChange) {
+                    $isAllTypesUnfinishedLastChange = true;
+                }
+            }
+            Cache::put($lastUnfinishedCacheKey, $unfinishedCount, 3600 * 10);
+        }
+        // 如果都为0，则不重新检查，要发送检查通知结果
+        if ($isAllTypesUnfinishedZero) {
+            return false;
+        }
+        // 如果上次检查未完成数和当前结果未完成数一致，则不重新检查，要发送检查通知结果
+        if ($isAllTypesUnfinishedLastChange) {
+            return false;
+        }
+        $reRunCheckCacheKey = "CHECK-CHARGE-RESULTS:reRunCheck:" . date('Ymd');
+        $reRunCheckCount = Cache::get($reRunCheckCacheKey, 0);
+        // 10次和10次以上，则不重新检查，要发送检查通知结果
+        if ($reRunCheckCount >= 9) {
+            return false;
+        }
+        Cache::put($reRunCheckCacheKey, $reRunCheckCount + 1, 3600 * 10);
+        return true;
     }
 }
