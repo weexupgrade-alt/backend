@@ -6,10 +6,12 @@ use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\OutboundOrder;
 use App\OutboundOrderPickingBatch;
+use App\Services\HybridPicking\OrderJobService;
 use App\Services\Notify\Feishu;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\HybridPickingTrait;
 use Carbon\Carbon;
+use App\Warehouse;
 use Exception;
 use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Contracts\Container\BindingResolutionException;
@@ -362,6 +364,9 @@ class HybridPickingOrderJob extends Model implements Auditable
             'JobPriorityGroup' => $this->job_priority_group,
             'RequestId' => self::createRequestId(),
         ];
+        $orderJobService = new OrderJobService();
+        $orderJobService->setWarehouse(Warehouse::find($this->warehouse_id));
+        $orderJobService->deleteJob($this);
 
         return self::createEventLog($orderJobData);
     }

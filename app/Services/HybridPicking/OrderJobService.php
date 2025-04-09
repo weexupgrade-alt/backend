@@ -71,4 +71,15 @@ class OrderJobService
         $jobId = $orderJob->id;
         Redis::rpush($redisKey, $jobId);
     }
+
+    /**
+     * 将拣货任务从料箱队列里面删除
+     */
+    public function deleteJob(HybridPickingOrderJob $orderJob): void
+    {
+        $toteType = $orderJob->tote_type;
+        $redisKey = $this->getRedisKeyByToteType($toteType);
+        $jobId = $orderJob->id;
+        Redis::lrem($redisKey, 0, $jobId);
+    }
 }

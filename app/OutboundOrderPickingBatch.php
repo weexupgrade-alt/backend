@@ -810,6 +810,7 @@ class OutboundOrderPickingBatch extends Model implements Auditable
         DB::transaction(function () use ($hybridPickingOrderJobs) {
             /** @var HybridPickingOrderJob $hybridPickingOrderJob */
             foreach ($hybridPickingOrderJobs as $hybridPickingOrderJob) {
+                $hybridPickingOrderJob->cancelEvent();
                 $hybridPickingOrderJob->state = HybridPickingOrderJob::STATE_CANCELED;
                 $hybridPickingOrderJob->save();
                 $hybridPickingOrderJob->cancelEvent();
