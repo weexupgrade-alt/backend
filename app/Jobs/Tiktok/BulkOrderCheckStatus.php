@@ -100,6 +100,7 @@ class BulkOrderCheckStatus implements ShouldQueue
         if (BulkOutboundOrder::onlyTrashed()->find($this->bulkOutboundOrder->id)) {
             return;
         }
+        $historyTkOrderId = $this->bulkOutboundOrder->tkOriginalOrder()->get()->pluck('tk_order_id')->toArray();
 
         try {
             DB::beginTransaction();
@@ -159,8 +160,8 @@ class BulkOrderCheckStatus implements ShouldQueue
                     'from_state'             => $this->fromState,
                     'to_state'               => $this->toState,
                     'tag'                    => $this->tag,
-                    'tk_original_order_id'   => $this->bulkOutboundOrder->tkOriginalOrder()->get()->pluck('id')->toArray(),
-                    'msg'                    => '原始订单状状态发生变化',
+                    'tk_order_id'            => $historyTkOrderId,
+                    'msg'                    => 'tiktok原始订单状状态发生变化',
                 ];
                 TikTokNotify::tkOrderJobNotify($this->shopInfo, 'bulkOrderChangeNotify', $message, Feishu::LEVEL_WARN);
             }
@@ -172,8 +173,8 @@ class BulkOrderCheckStatus implements ShouldQueue
                 'from_state'             => $this->fromState,
                 'to_state'               => $this->toState,
                 'tag'                    => $this->tag,
-                'tk_original_order_id'   => $this->bulkOutboundOrder->tkOriginalOrder()->get()->pluck('id')->toArray(),
-                'msg'                    => '原始订单状状态发生变化',
+                'tk_order_id'            => $historyTkOrderId,
+                'msg'                    => 'tiktok原始订单状状态发生变化',
                 'error'                  => $e->getMessage(),
                 'trace'                  => $e->getTraceAsString()
             ];

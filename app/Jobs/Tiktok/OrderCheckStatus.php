@@ -100,6 +100,7 @@ class OrderCheckStatus implements ShouldQueue
         if (OutboundOrder::onlyTrashed()->find($this->outboundOrder->id)) {
             return;
         }
+        $historyTkOrderId = $this->outboundOrder->tkOriginalOrder()->get()->pluck('tk_order_id')->toArray();
 
         try {
             DB::beginTransaction();
@@ -156,11 +157,11 @@ class OrderCheckStatus implements ShouldQueue
             if ($hasChanges) {
                 $message = [
                     'outbound_order_id' => $this->outboundOrder->id,
-                    'from_state'             => $this->fromState,
-                    'to_state'               => $this->toState,
-                    'tag'                    => $this->tag,
-                    'tk_original_order_id'   => $this->outboundOrder->tkOriginalOrder()->get()->pluck('id')->toArray(),
-                    'msg'                    => '原始订单状状态发生变化',
+                    'from_state'        => $this->fromState,
+                    'to_state'          => $this->toState,
+                    'tag'               => $this->tag,
+                    'tk_order_id'       => $historyTkOrderId,
+                    'msg'               => 'tiktok原始订单状状态发生变化',
                 ];
                 TikTokNotify::tkOrderJobNotify($this->shopInfo, 'orderChangeNotify', $message, Feishu::LEVEL_WARN);
             }
@@ -169,13 +170,13 @@ class OrderCheckStatus implements ShouldQueue
             DB::rollBack();
             $message = [
                 'outbound_order_id' => $this->outboundOrder->id,
-                'from_state'             => $this->fromState,
-                'to_state'               => $this->toState,
-                'tag'                    => $this->tag,
-                'tk_original_order_id'   => $this->outboundOrder->tkOriginalOrder()->get()->pluck('id')->toArray(),
-                'msg'                    => '原始订单状状态发生变化',
-                'error'                  => $e->getMessage(),
-                'trace'                  => $e->getTraceAsString()
+                'from_state'        => $this->fromState,
+                'to_state'          => $this->toState,
+                'tag'               => $this->tag,
+                'tk_order_id'       => $historyTkOrderId,
+                'msg'               => 'tiktok原始订单状状态发生变化',
+                'error'             => $e->getMessage(),
+                'trace'             => $e->getTraceAsString()
             ];
             TikTokNotify::tkOrderJobNotify($this->shopInfo, 'commonErrorNotify', $message, Feishu::LEVEL_ERROR);
         }
@@ -184,8 +185,8 @@ class OrderCheckStatus implements ShouldQueue
     /**
      * @desc 检查订单状态是否发生变化
      *
-     * @param  array       $orders
-     * @param  Collection  $tkOriginalOrder
+     * @param  array       $orders           最新订单状态
+     * @param  Collection  $tkOriginalOrder  数据库订单状态
      *
      * @return bool
      */
