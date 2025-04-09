@@ -126,7 +126,7 @@ class DispatchOrdersLogic
             DB::rollBack();
             $order->update(['state' => TkOriginalOrder::STATE_EXCEPTION, 'abnormal_reason' => $e->getMessage() . '小包普通单分发失败：' . $e->getTraceAsString(), 'abnormal_code' => $e->getCode() ?? null]); /** @phpstan-ignore-line */
             // 飞书通知
-            TikTokNotify::dispatchOrderFail($shopInfo, 'shipBySellerNormalOrder', ['msg' => $e->getMessage(), 'trace' => $e->getTraceAsString(), 'tk_order_id' => $order->tk_order_id], Feishu::LEVEL_ERROR);
+            TikTokNotify::dispatchOrderFail($shopInfo, 'shipBySellerNormalOrder', ['msg' => $e->getMessage(), 'tk_order_id' => $order->tk_order_id, 'trace' => $e->getTraceAsString()], Feishu::LEVEL_ERROR);
         }
     }
 }

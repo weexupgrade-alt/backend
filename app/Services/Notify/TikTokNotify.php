@@ -26,10 +26,10 @@ class TikTokNotify extends NotifyServer
     protected static string $orderExceptionNotify = '【TikTok-一件代发订单异常通知】';
     protected static string $bulkOrderExceptionNotify = '【TikTok-平台自提（上传）订单异常通知】';
     protected static string $commonErrorNotify = '【TikTok-店铺通用错误通知】';
-    protected static string $shipByTkSplitOrder = '【TikTok-平台自提（上传）拆单】';
-    protected static string $shipByTkCombineOrder = '【TikTok-平台自提（上传）合单】';
-    protected static string $shipByTkNormalOrder = '【TikTok-平台自提（上传）普通订单】';
-    protected static string $shipBySellerNormalOrder = '【TikTok-一件代发普通单】';
+    protected static string $shipByTkSplitOrder = '【TikTok-平台自提（上传）拆单-订单分发失败】';
+    protected static string $shipByTkCombineOrder = '【TikTok-平台自提（上传）合单-订单分发失败】';
+    protected static string $shipByTkNormalOrder = '【TikTok-平台自提（上传）普通订单-订单分发失败】';
+    protected static string $shipBySellerNormalOrder = '【TikTok-一件代发普通单-订单分发失败】';
     protected static string $adminDeleteNotify = '【TikTok-管理员删除订单通知】';
     protected static string $cancelOrderFail = '【TikTok-删除一件代发订单失败】';
     protected static string $cancelBulkOrderFail = '【TikTok-删除平台自提（上传）订单失败】';

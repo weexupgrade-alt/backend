@@ -106,7 +106,7 @@ class ProductController extends TiktokController
         // 校验下本地sku是否存在
         $commodity = Commodity::where('id', $localSkuId)->where('user_id', Auth::id())->exists();
         if (!$commodity) {
-            return response()->json(['message' => TiktokException::LOCAL_COMMODITY_NOT_EXIST['msg'], 'code'    => TiktokException::LOCAL_COMMODITY_NOT_EXIST['code']], 422);
+            return response()->json(['message' => TiktokException::LOCAL_COMMODITY_NOT_EXIST['msg'], 'code' => TiktokException::LOCAL_COMMODITY_NOT_EXIST['code']], 422);
         }
         ThirdPartyShopCommodityMap::updateOrCreate([
             'third_party_sku_id'       => $thirdPartySkuId,

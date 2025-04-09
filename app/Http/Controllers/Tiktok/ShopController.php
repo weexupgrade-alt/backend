@@ -107,7 +107,7 @@ class ShopController extends TiktokController
                             'pull_time_end'        => 0,
                             'next_pull_time_start' => 0,
                             'enable'               => true,
-                    ])
+                        ])
                 )
             );
             DB::commit();

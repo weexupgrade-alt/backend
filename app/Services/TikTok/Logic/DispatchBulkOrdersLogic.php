@@ -136,7 +136,7 @@ class DispatchBulkOrdersLogic
             DB::rollBack();
             // 标记订单为异常
             $order->update(['state' => TkOriginalOrder::STATE_EXCEPTION, 'abnormal_reason' => $e->getMessage() . '三方上传拆单分发失败：' . $e->getTraceAsString(), 'abnormal_code' => $e->getCode() ?? null]); /** @phpstan-ignore-line */
-            TikTokNotify::dispatchOrderFail($shopInfo, 'shipByTkSplitOrder', ['msg' => $e->getMessage(), 'trace' => $e->getTraceAsString(), 'tk_order_id' => $order->tk_order_id], Feishu::LEVEL_ERROR);
+            TikTokNotify::dispatchOrderFail($shopInfo, 'shipByTkSplitOrder', ['msg' => $e->getMessage(), 'tk_order_id' => $order->tk_order_id, 'trace' => $e->getTraceAsString()], Feishu::LEVEL_ERROR);
         }
     }
 
@@ -257,7 +257,7 @@ class DispatchBulkOrdersLogic
             $orders->each(function (TkOriginalOrder $order) use ($e) {
                 $order->update(['state' => TkOriginalOrder::STATE_EXCEPTION, 'abnormal_reason' => $e->getMessage() . '三方上传合单分发失败：' . $e->getTraceAsString(), 'abnormal_code' => $e->getCode() ?? null]); /** @phpstan-ignore-line */
             });
-            TikTokNotify::dispatchOrderFail($shopInfo, 'shipByTkCombineOrder', ['msg' => $e->getMessage(), 'trace' => $e->getTraceAsString(), 'tk_order_id' => $orders->pluck('tk_order_id')->toArray()], Feishu::LEVEL_ERROR);
+            TikTokNotify::dispatchOrderFail($shopInfo, 'shipByTkCombineOrder', ['msg' => $e->getMessage(), 'tk_order_id' => $orders->pluck('tk_order_id')->toArray(), 'trace' => $e->getTraceAsString()], Feishu::LEVEL_ERROR);
         }
     }
 
@@ -370,7 +370,7 @@ class DispatchBulkOrdersLogic
             DB::rollBack();
             // 标记订单为异常
             $order->update(['state' => TkOriginalOrder::STATE_EXCEPTION, 'abnormal_reason' => $e->getMessage() . '三方上传普通单分发失败：' . $e->getTraceAsString(), 'abnormal_code' => $e->getCode() ?? null]); /** @phpstan-ignore-line */
-            TikTokNotify::dispatchOrderFail($shopInfo, 'shipByTkNormalOrder', ['msg' => $e->getMessage(), 'trace' => $e->getTraceAsString(), 'tk_order_id' => $order->tk_order_id], Feishu::LEVEL_ERROR);
+            TikTokNotify::dispatchOrderFail($shopInfo, 'shipByTkNormalOrder', ['msg' => $e->getMessage(), 'tk_order_id' => $order->tk_order_id, 'trace' => $e->getTraceAsString()], Feishu::LEVEL_ERROR);
         }
     }
 }
