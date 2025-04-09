@@ -185,8 +185,8 @@ class BulkOrderCheckStatus implements ShouldQueue
     /**
      * @desc 检查订单状态是否发生变化
      *
-     * @param  array       $orders
-     * @param  Collection  $tkOriginalOrder
+     * @param  array       $orders           最新订单状态
+     * @param  Collection  $tkOriginalOrder  数据库订单状态
      *
      * @return bool
      */
