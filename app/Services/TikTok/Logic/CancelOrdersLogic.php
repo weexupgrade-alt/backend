@@ -33,9 +33,9 @@ class CancelOrdersLogic
      * @param  OutboundOrder       $outboundOrder
      * @param  string              $cancelType
      *
-     * @throws LogicException
+     * @return array
      */
-    public static function requestCancelOrder(ThirdPartyShopInfo $shopInfo, TkOriginalOrder $tkOriginalOrder, OutboundOrder $outboundOrder, string $cancelType): void
+    public static function requestCancelOrder(ThirdPartyShopInfo $shopInfo, TkOriginalOrder $tkOriginalOrder, OutboundOrder $outboundOrder, string $cancelType): array
     {
         // $skuInfo = collect($tkOriginalOrder->line_items)
         //     ->groupBy('sku_id')
@@ -55,17 +55,17 @@ class CancelOrdersLogic
         ];
 
         /** @psalm-suppress UndefinedClass */
-        $res = TikTokHttp::sendRequest('request-cancel-order', $shopInfo, [], $postData, $append, Feishu::LEVEL_ERROR);
+        return TikTokHttp::sendRequest('request-cancel-order', $shopInfo, [], $postData, $append, Feishu::LEVEL_ERROR);
 
-        if (!$res['success']) {
-            throw new LogicException("至美通请求tk取消一件代发订单失败：" . $res['msg']);
-        }
-
-        if ($cancelType == self::TYPE_ADMIN_DELETE) {
-            // 保存订单状态为管理员删单
-            $tkOriginalOrder->state = TkOriginalOrder::STATE_ADMIN_DELETE;
-            $tkOriginalOrder->save();
-        }
+        // if (!$res['success']) {
+        //     throw new LogicException("至美通请求tk取消一件代发订单失败：" . $res['msg']);
+        // }
+        //
+        // if ($cancelType == self::TYPE_ADMIN_DELETE) {
+        //     // 保存订单状态为管理员删单
+        //     $tkOriginalOrder->state = TkOriginalOrder::STATE_ADMIN_DELETE;
+        //     $tkOriginalOrder->save();
+        // }
         // 后续订单删除逻辑在订单取消的 Webhook 中执行
     }
 
@@ -78,9 +78,9 @@ class CancelOrdersLogic
      * @param  BulkOutboundOrder   $outboundOrder
      * @param  string              $cancelType
      *
-     * @throws LogicException
+     * @return array
      */
-    public static function requestCancelBulkOrder(ThirdPartyShopInfo $shopInfo, TkOriginalOrder $tkOriginalOrder, BulkOutboundOrder $outboundOrder, string $cancelType): void
+    public static function requestCancelBulkOrder(ThirdPartyShopInfo $shopInfo, TkOriginalOrder $tkOriginalOrder, BulkOutboundOrder $outboundOrder, string $cancelType): array
     {
         // $skuInfo = collect($tkOriginalOrder->line_items)
         //     ->groupBy('sku_id')
@@ -101,17 +101,17 @@ class CancelOrdersLogic
         ];
 
         /** @psalm-suppress UndefinedClass */
-        $res = TikTokHttp::sendRequest('request-cancel-bulk-order', $shopInfo, [], $postData, $append, Feishu::LEVEL_ERROR);
+        return TikTokHttp::sendRequest('request-cancel-bulk-order', $shopInfo, [], $postData, $append, Feishu::LEVEL_ERROR);
 
-        if (!$res['success']) {
-            throw new LogicException("至美通请求tk取消三方上传订单失败：" . $res['msg']);
-        }
-
-        if ($cancelType == self::TYPE_ADMIN_DELETE) {
-            // 保存订单状态为管理员删单
-            $tkOriginalOrder->state = TkOriginalOrder::STATE_ADMIN_DELETE;
-            $tkOriginalOrder->save();
-        }
+        // if (!$res['success']) {
+        //     throw new LogicException("至美通请求tk取消三方上传订单失败：" . $res['msg']);
+        // }
+        //
+        // if ($cancelType == self::TYPE_ADMIN_DELETE) {
+        //     // 保存订单状态为管理员删单
+        //     $tkOriginalOrder->state = TkOriginalOrder::STATE_ADMIN_DELETE;
+        //     $tkOriginalOrder->save();
+        // }
         // 后续订单删除逻辑在订单取消的 Webhook 中执行
     }
 
