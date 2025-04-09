@@ -116,7 +116,7 @@ class OutboundOrdersController extends ApiController
                     'items'              => $this->mergeBoxItems($requestData['items']),
                     'label_image_base64' => $requestData['labelImageFileBase64'],
                     'tracking_no'        => $requestData['trackingNumber'],
-                    'package_type'       => $requestData['packageType'],
+                    'package_type'       => $requestData['packageType'] ?? null,
                 ];
                 $requestArr['warehouseId'] = $requestData['warehouseId'];
                 $res = $this->outboundOrdersService->store($requestArr, $orderType);
@@ -126,7 +126,7 @@ class OutboundOrdersController extends ApiController
                 $orderType = ShippingOrder::TYPE_BILL_TO_THIRD;
                 $requestData['box'] = [
                     'items'        => $this->mergeBoxItems($requestData['items']),
-                    'package_type' => $requestData['packageType'],
+                    'package_type' => $requestData['packageType'] ?? null,
                 ];
                 $requestData['billThirdParty'] = [
                     'bill_third_party_account'     =>
@@ -136,7 +136,7 @@ class OutboundOrdersController extends ApiController
                 ];
                 $requestData['formData'] = [
                     'billThirdParty' => $requestData['billThirdParty'],
-                    'package_type'   => $requestData['packageType'],
+                    'package_type'   => $requestData['packageType'] ?? null,
                     'reference_1'    => $requestData['formData']['reference1'] ?? '',
                     'reference_2'    => $requestData['formData']['reference2'] ?? '',
                     'shipping_channel_key' => $requestData['formData']['shippingChannelKey'] ?? '',

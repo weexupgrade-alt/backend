@@ -22,13 +22,13 @@ class OutboundOrderCustomerLabelRequest extends FormRequest
             'labelImageFileBase64' => 'required|string|regex:/^[a-zA-Z0-9\/\r\n+]+=*$/',
             'packingSlipFileBase64' => 'nullable|string',
             'trackingNumber'       => 'required|string',
-            'packageType'          => 'required|string|in:' . implode(
+            'packageType'          => 'in:' . implode(
                 ',',
                 [
                         OutboundOrder::PACKAGE_TYPE_CUSTOM,
                         OutboundOrder::PACKAGE_TYPE_PLASTIC,
                         OutboundOrder::PACKAGE_TYPE_BUBBLE,
-                        OutboundOrder::PACKAGE_TYPE_BOX
+                        OutboundOrder::PACKAGE_TYPE_BOX, OutboundOrder::PACKAGE_TYPE_NULL
                     ]
             ),
             'reference1'           => 'string',
@@ -51,7 +51,6 @@ class OutboundOrderCustomerLabelRequest extends FormRequest
             'packingSlipFileBase64.string'  => '箱唛格式错误',
             'trackingNumber.required'       => '运单号不能为空',
             'trackingNumber.string'         => '运单号格式错误',
-            'packageType.string'            => '包材类型格式错误',
             'packageType.in'                => '包材类型格式错误',
             'reference1.string'             => '参考1格式错误',
             'warehouseId.required'          =>

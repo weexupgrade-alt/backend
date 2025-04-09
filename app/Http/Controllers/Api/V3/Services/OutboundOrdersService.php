@@ -337,7 +337,7 @@ class OutboundOrdersService
             $orderData = [
                 'ref_no' => $requestParams['refNo'] ?? '',
                 'shop_name' => $requestParams['shopName'] ?? '',
-                'package_type' => $requestParams['packageType'],
+                'package_type' => !empty($requestParams['packageType']) ? $requestParams['packageType'] : null,
                 'shipping_channel_key' => $requestParams['shippingChannelKey'],
                 'is_sigcon' => $requestParams['isSigcon'] ?? false , // 是否要求签收 dhl: service -> 'DELCON', 'SIGCON'
                 'remark' => $requestParams['remark'] ?? '',
@@ -389,7 +389,7 @@ class OutboundOrdersService
                     'shipping_channel_meta' => $shippingChannelMeta,  /** @phpstan-ignore-line */
                     'order_type'            => $orderType,
                     'is_package'            =>
-                        isset($orderData['package_type']) && $orderData['package_type'] != null ? true : false
+                        isset($orderData['package_type']) && $orderData['package_type'] != null
                 ]);
 
                 $order = new OutboundOrder($orderData);
@@ -477,7 +477,7 @@ class OutboundOrdersService
                         'reference_1' => $formData['reference_1'],
                         'reference_2' => $formData['reference_2'],
                         'shipping_channel_key' => $formData['shipping_channel_key'],
-                        'package_type' => $formData['package_type'],
+                        'package_type' => $formData['package_type'] ?? null,
                     ]);
                 }
                 return ['orderId' => $order->orderId];
