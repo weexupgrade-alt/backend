@@ -57,6 +57,7 @@ class EnableHybridPickingForWarehouse extends Command
             }
 
             // 检查是否已经开启混合拣货服务
+            /** @var Warehouse $warehouse */
             if ($warehouse->has_hybrid_picking) {
                 $this->error("仓库ID为 {$warehouseId} 的混合拣货服务已开启，跳过开启。");
                 continue;

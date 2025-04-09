@@ -84,7 +84,7 @@ class CancelHybridPickingOrderJobs extends Command
 
                 $this->cancelJob();
                 if ($notifyMessage !== '') {
-                    app(NotifyServer::class)::sendInfo($notifyMessage, [Feishu::TAG_HYBRID_PICKING], Feishu::LEVEL_INFO);
+                    NotifyServer::sendInfo($notifyMessage, [Feishu::TAG_HYBRID_PICKING], Feishu::LEVEL_INFO);
                 }
             });
     }
