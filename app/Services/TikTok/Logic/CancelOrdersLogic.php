@@ -146,7 +146,7 @@ class CancelOrdersLogic
         if (strtolower($tag) == strtolower(TkOriginalOrder::COMBINE_TAG)) {
             $bulkOutboundOrder = $tkOrder->bulkOutboundOrders()->first();
             if ($tkOrder->state !== TkOriginalOrder::STATE_ADMIN_DELETE && !$bulkOutboundOrder->canDelete()) {
-                throw new LogicException("tk店主尝试删除不在可删除订单状态内的订单：" . $bulkOutboundOrder->id);
+                throw new LogicException("tk店主尝试删除不在至美通可删除状态范围内的订单：" . $bulkOutboundOrder->id);
             }
             // 合单 一个出库单对应多个tk订单
             $bulkOutboundOrder->tkOriginalOrder->each(function ($tkOriginalOrder) use ($bulkOutboundOrder) {
@@ -171,7 +171,7 @@ class CancelOrdersLogic
                 });
                 if ($canNotDelete) {
                     // 非管理员删单 && 出库单状态不在可删除状态内
-                    throw new LogicException("tk店主尝试删除不在可删除订单状态内的订单：" . $tkOrder->bulkOutboundOrders->pluck('id')->implode(','));
+                    throw new LogicException("tk店主尝试删除不在至美通可删除状态范围内的订单：" . $tkOrder->bulkOutboundOrders->pluck('id')->implode(','));
                 }
             }
             // 拆单 一个tk订单对应多个出库单 删除被拆到的出库单
@@ -220,7 +220,7 @@ class CancelOrdersLogic
             $outboundOrder = $tkOrder->outboundOrders()->first();
             // 非管理员删单 && 出库单状态不在可删除状态内
             if ($tkOrder->state !== TkOriginalOrder::STATE_ADMIN_DELETE && !in_array($outboundOrder->state, OutboundOrder::canDeleteStates())) {
-                throw new LogicException("tk店主尝试删除不在可删除订单状态内的订单：" . $outboundOrder->id);
+                throw new LogicException("tk店主尝试删除不在至美通可删除状态范围内的订单：" . $outboundOrder->id);
             }
             // 合单 一个出库单对应多个tk订单
             $outboundOrder->tkOriginalOrder->each(function ($tkOriginalOrder) use ($outboundOrder) {
@@ -245,7 +245,7 @@ class CancelOrdersLogic
                 });
                 if ($canNotDelete) {
                     // 非管理员删单 && 出库单状态不在可删除状态内
-                    throw new LogicException("tk店主尝试删除不在可删除订单状态内的订单：" . $tkOrder->outboundOrders->pluck('id')->implode(','));
+                    throw new LogicException("tk店主尝试删除不在至美通可删除状态范围内的订单：" . $tkOrder->outboundOrders->pluck('id')->implode(','));
                 }
             }
             // 拆单 一个tk订单对应多个出库单 删除被拆到的出库单
