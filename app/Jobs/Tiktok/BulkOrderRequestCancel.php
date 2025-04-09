@@ -88,8 +88,8 @@ class BulkOrderRequestCancel implements ShouldQueue
                 $reasonPrefix = '请求tk取消三方面单失败：';
 
                 $reasonType = match ($this->tag) {
-                    strtolower(TkOriginalOrder::SPLIT_TAG) => '拆单',
-                    strtolower(TkOriginalOrder::COMBINE_TAG) => '合单',
+                    TkOriginalOrder::SPLIT_TAG => '拆单',
+                    TkOriginalOrder::COMBINE_TAG => '合单',
                     default => '普通单',
                 };
 
