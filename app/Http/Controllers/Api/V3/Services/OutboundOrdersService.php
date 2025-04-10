@@ -243,7 +243,7 @@ class OutboundOrdersService
             $order->references = $references;
             unset($order->user);
         }
-        return $pagination->setCollection($orders);
+        return Helper::simplePaginateResponse($pagination->setCollection($orders));
     }
 
     /**
