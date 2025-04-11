@@ -813,7 +813,7 @@ class OutboundOrderPickingBatch extends Model implements Auditable
                 $hybridPickingOrderJob->cancelEvent();
                 $hybridPickingOrderJob->state = HybridPickingOrderJob::STATE_CANCELED;
                 $hybridPickingOrderJob->save();
-                $hybridPickingOrderJob->cancelEvent();
+
                 // 释放料箱
                 $hybridPickingOrderJob->releaseToteBin();
             }
