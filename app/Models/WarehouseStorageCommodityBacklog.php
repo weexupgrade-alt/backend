@@ -301,6 +301,7 @@ class WarehouseStorageCommodityBacklog extends Model implements Auditable
         $task = WarehouseStorageTask::query()->with('log')->find($sourceId);
 
         if ($task->log->meta['is_preprocess'] ?? false) {
+            /** @var InboundOrder $inbound */
             $inbound = InboundOrder::query()
                 ->firstWhere([
                     'entryId' => $task->log->meta['entry_id'],

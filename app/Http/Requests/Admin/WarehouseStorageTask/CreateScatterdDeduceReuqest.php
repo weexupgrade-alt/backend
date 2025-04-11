@@ -23,13 +23,13 @@ class CreateScatterdDeduceReuqest extends FormRequest
                 'integer',
                 'bail',
             ],
-            'is_preprocess' => 'nullable',
+            'is_preprocess' => 'nullable|boolean',
             'entry_id' => [
-                'required_with:is_preprocess',
+                'required_if:is_preprocess,true',
                 'string',
             ],
             'box_id' => [
-                'required_with:is_preprocess',
+                'required_if:is_preprocess,true',
                 'string',
             ],
         ];

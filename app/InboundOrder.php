@@ -244,6 +244,9 @@ class InboundOrder extends AppModel implements Auditable
                 'name' => 'confirm_shipping',
                 'from' => static::STATE_DRAFT,
                 'to' => static::STATE_SHIPPING,
+                'after' => function () {
+                    $this->updateBoxState();
+                },
             ],
             [
                 'name' => 'approved',
