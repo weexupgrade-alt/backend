@@ -70,9 +70,19 @@ class ResetPasswordController extends Controller
             'mobile' => 'required',
             'mobile_country_code' => 'required|integer',
             'mobileCode' => 'required|integer',
-            'userIdentifier' => 'required',
+            'userIdentifier' => [
+                'required',
+                function ($attribute, $value, $fail) {
+                    if (is_numeric($value)) { // 避免很多用户填写了 手机号，导致去查询用户表报错， 在这里校验如果是填写数字，则必须是80000-90000之间的数字
+                        if ($value < 80000 || $value > 90000) {
+                            $fail('用户名或ID填写错误');
+                        }
+                    }
+                },
+            ],
             'password' => $this->passwordRules(),
         ], [
+            'password.regex' => '密码必须包含大小写字母、数字、特殊字符，最少8位，最多32位',
         ]);
         $data = $request->all();
         $query = User::query()->where('mobile_country_code', $data['mobile_country_code'])
