@@ -315,9 +315,9 @@ trait TikTokHttp
                 ->retry(3, 1000)
                 ->asForm()
                 ->$method(
-                    $tkHost,
+                    $host,
                     $queryData
-                ); # 这里先不走中转
+                );
             $res = $response->json();
 
             $message = [
