@@ -375,10 +375,8 @@ class Kernel extends ConsoleKernel
         // 修复重复锁定库存商品的 sorting_count
         $schedule->command('ones:statistic-repeat-lock-stock-commodities --fix=1')->everyThirtyMinutes()->runInBackground()->withoutOverlapping(20)->onOneServer();
 
-        // 计算用户未扣费的总额 , 跳过每日执行扣费计划的时间段
-        $scheduleSkipStart = Carbon::parse($scheduleRunTime)->ceilHour()->subSeconds(360)->format('H:i'); // 16:54
-        $scheduleSkipEnd = Carbon::parse($scheduleRunTime)->ceilHour()->addSeconds(3900)->format('H:i'); // 18:05
-        $schedule->command(CalculateUserUncharged::class)->hourly()->unlessBetween($scheduleSkipStart, $scheduleSkipEnd);
+        // 计算用户未扣费的总额, 跳过每日执行扣费计划的时间段
+        $schedule->command(CalculateUserUncharged::class)->hourly();
         // 检查OSS文件地址是否有效
         $ossVerifyTime = Carbon::parse($scheduleRunTime)->ceilHour()->addHours(2)->format('H:i');
         $schedule->command(VerifyOssFileUrl::class)->weeklyOn(1, $ossVerifyTime)->onOneServer();

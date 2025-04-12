@@ -104,7 +104,7 @@ class OutboundOrdersController extends ApiController
             case ShippingOrder::TYPE_OUTBOUND_ORDER:
                 $orderType = ShippingOrder::TYPE_OUTBOUND_ORDER;
                 $requestData['items'] = $this->mergeBoxItems($requestData['items']);
-                $this->outboundOrdersService->store($requestData, $orderType);
+                $res = $this->outboundOrdersService->store($requestData, $orderType);
                 break;
             # 三方 面单上传
             case ShippingOrder::TYPE_CUSTOMER_LABEL:
@@ -119,7 +119,7 @@ class OutboundOrdersController extends ApiController
                     'package_type'       => $requestData['packageType'],
                 ];
                 $requestArr['warehouseId'] = $requestData['warehouseId'];
-                $this->outboundOrdersService->store($requestArr, $orderType);
+                $res = $this->outboundOrdersService->store($requestArr, $orderType);
                 break;
             # 三方 面单直连
             case ShippingOrder::TYPE_BILL_TO_THIRD:
@@ -158,12 +158,12 @@ class OutboundOrdersController extends ApiController
                     ],
                 ];
                 $requestData['packing_slip_base64'] = $requestData['packingSlipFileBase64'] ?? null;
-                $this->outboundOrdersService->store($requestData, $orderType);
+                $res = $this->outboundOrdersService->store($requestData, $orderType);
                 break;
             default:
                 throw new ApiV3Exception('不支持的出库单类型');
         }
-        return $this->response();
+        return $this->response($res);
     }
 
     /**
