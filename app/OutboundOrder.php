@@ -707,6 +707,12 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         if (!$this->label_image_url) {
             return false;
         }
+
+        // 如果文件名包含 orderId ， 是未打水印的
+        if (str_contains($this->label_image_url, $this->orderId)) {
+            return false;
+        }
+
         if (str_contains($this->label_image_url, '.pdf')) {
             return true;
         }
@@ -763,16 +769,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             return false;
         }
 
-        $originUrl = $this->getOriginLabelForMark();
-
-        // 如果是已经打过了水印，那么再次打，不能添加 QueryString
-        // 如果未打过水印，那么 label 地址是类似: /label-of-images/2023/10/label-image-of-3197-O800002310100005
-        // 如果打过了水印，label 地址是类似：/label-of-pdfs/2023/10/5a88e506-16db-4b72-8666-e79d961e7e5b.pdf
-        if (str_contains($originUrl, $this->orderId)) {
-            $url = $originUrl . "?" . $this->labelCropParams();
-        } else {
-            $url = $originUrl;
-        }
+        $url = $this->getOriginLabelForMark();
 
         $desc = $this->itemsToDescription();
         $shippingChannel = $this->getShippingChannel();
