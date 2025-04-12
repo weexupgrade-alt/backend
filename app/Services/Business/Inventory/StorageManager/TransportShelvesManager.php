@@ -4,9 +4,6 @@ namespace App\Services\Business\Inventory\StorageManager;
 
 use App\AdminUser;
 use App\Exceptions\LogicException;
-use App\Services\Inventory\StorageManager\是否转运;
-use App\Services\Inventory\StorageManager\清点来源;
-use App\Services\Inventory\StorageManager\清点来源ID;
 
 /**
  * 转运头程上架储位推荐管理
