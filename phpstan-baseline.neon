@@ -841,11 +841,6 @@ parameters:
 			path: app/Http/Middleware/ValidateSourceMiddleware.php
 
 		-
-			message: "#^Interface app\\\\Services\\\\Business\\\\TaskHandlers\\\\CheckParamsInterface referenced with incorrect case\\: App\\\\Services\\\\Business\\\\TaskHandlers\\\\CheckParamsInterface\\.$#"
-			count: 2
-			path: app/ImportTask.php
-
-		-
 			message: "#^Ternary operator condition is always true\\.$#"
 			count: 6
 			path: app/InboundOrderBoxItem.php
