@@ -187,7 +187,7 @@ class CreateScatterdDeduceTest extends UnitTestCase
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'count' => 250,
-            'is_preprocess' => false,
+            'is_preprocess' => true,
             'entry_id' => 1,
         ]));
         $response->assertStatus(400)
