@@ -122,6 +122,10 @@ class CheckChargeResults extends Command
         if ($this->checkChargeSchedulesIsUnfinishedAndReCheck($checkTypes, $unfinishedTypes)) {
             Artisan::queue("manuals:charge:check-charge-results  --symbol='" . $this->scheduleSymbol . "'")
                 ->delay(60);
+            //同时也要发送消息通知
+            $feiShuLevel = Feishu::LEVEL_WARN;
+            $msg .= "\n" . '检查到存在有未完成数，延迟60秒重新再检查。';
+            ChargeScheduleNotify::sendInfo($msg, [Feishu::TAG_CHARGE], $feiShuLevel);
             return;
         }
         Helper::WriteLog('charge_schedule', $msg);
