@@ -396,8 +396,7 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
                         // 批量中转的订单撤回到 等待发货
                         $this->state = BulkOutboundOrder::STATE_WAITING_FOR_SHIP;
                     }
-                    $this->scan_order_at = null;
-                    $this->save();
+                    $this->checkRevert();
                 },
             ],
             [
