@@ -299,9 +299,6 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
 
         /** @var OutboundOrder $order */
         foreach ($orders as $order) {
-            if ($order->isBulkOrder()) {
-                $order = BulkOutboundOrder::find($order->id);
-            }
             foreach ($order->hasManyItems as $item) {
                 // 如果 sku 为缺货，或者未有标记锁定状态，那么是异常情况
                 if (($item->lock_status == null || $item->lock_status == OrderItem::SKU_INSUFFINCIENCY) && $this->isNeedCheck($order)) {
