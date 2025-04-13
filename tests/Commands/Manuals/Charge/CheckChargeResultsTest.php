@@ -8,7 +8,7 @@ use App\Console\Commands\BulkScatterImportCommand;
 use App\Console\Commands\Manuals\Charge\CheckChargeResults;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\Services\Charge\Schedule\ScheduleServer;
+use App\Services\Business\Charge\Schedule\ScheduleServer;
 use App\User;
 use App\Warehouse;
 use App\WarehouseInventoryLog;
