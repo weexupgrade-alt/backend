@@ -2,7 +2,6 @@
 
 namespace App;
 
-use App\Models\OutboundOrderDeliveryItemNewBarcode;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -94,7 +93,7 @@ class OutboundOrderDeliveryItem extends CommonOrderItem implements Auditable
     public function getInventoryManager()
     {
         if (!$this->inventoryManager) {
-            $this->inventoryManager = new Services\Inventory\Manager\BulkOutboundOrderManager($this);
+            $this->inventoryManager = new Services\Business\Inventory\Manager\BulkOutboundOrderManager($this);
         }
         return $this->inventoryManager;
     }

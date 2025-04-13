@@ -12,7 +12,7 @@ use App\InventoryLog;
 use App\Models\InboundOrderStocktakeBox;
 use App\PutawayWarehouseCommodityBatch;
 use App\PutawayWarehouseStorageBatch;
-use App\Services\Charge\Manager\WarehouseEntry\ThirdParty\UnloadingFullManager;
+use App\Services\Business\Charge\Manager\WarehouseEntry\ThirdParty\UnloadingFullManager;
 use App\Services\Internal\UserPanel\UserPanelService;
 use App\Warehouse;
 use App\WarehouseInventoryLog;

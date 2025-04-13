@@ -4,7 +4,7 @@ namespace App\Traits;
 
 use App\ChannelsConfig;
 use App\Helper;
-use App\Services\Factories\ShippingChannelFactory;
+use App\Services\Business\ShippingChannels\Factories\ShippingChannelFactory;
 use App\Services\Internal\Notify\Feishu;
 use Illuminate\Support\Facades\Auth;
 use Throwable;

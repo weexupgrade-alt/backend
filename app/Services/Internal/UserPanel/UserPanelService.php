@@ -9,7 +9,7 @@ use App\Helper;
 use App\OutboundOrder;
 use App\PutawayWarehouseCommodityBatch;
 use App\ReturnOrder;
-use App\Services\Charge\ChargeItem;
+use App\Services\Business\Charge\ChargeItem;
 use App\User;
 use App\Warehouse;
 use App\WarehouseStorage;

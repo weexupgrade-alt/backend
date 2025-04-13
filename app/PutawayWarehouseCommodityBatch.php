@@ -2,7 +2,7 @@
 
 namespace App;
 
-use App\Services\Charge\Manager\PutCommodityBatchManager;
+use App\Services\Business\Charge\Manager\PutCommodityBatchManager;
 use App\Services\Internal\UserPanel\UserPanelService;
 use App\Traits\CurrencyStorage;
 use App\Traits\HasSnowflakePrimary;

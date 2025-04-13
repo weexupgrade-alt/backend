@@ -6,7 +6,7 @@ use App\Exceptions\LogicException;
 use App\Jobs\Inventory\CheckingOrderInventoryJob;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
-use App\Services\BusinessEvents\BusinessEventsInventory;
+use App\Services\Business\BusinessEvents\BusinessEventsInventory;
 use App\Services\Global\SysLock\SimpleRoughLock;
 use App\Services\Internal\Notify\Feishu;
 use Cache;

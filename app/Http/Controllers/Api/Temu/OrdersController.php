@@ -8,10 +8,10 @@ use App\Models\Temu\TemuQueryBatchOrder;
 use App\Models\Temu\TemuQueryBatchOrderList;
 use App\Models\Temu\TemuQueryBulkBatchOrder;
 use App\Models\Temu\TemuQueryBulkBatchOrderList;
-use App\Services\Notify\TemuNotify;
-use App\Services\Temu\Abstract\TemuService;
-use App\Services\Temu\Business\TemuQueryBatchOrderService;
-use App\Services\Temu\Tools\TemuTools;
+use App\Services\Business\Notify\TemuNotify;
+use App\Services\Business\ThirdpartyLogicServices\Temu\Service\Abstract\TemuService;
+use App\Services\Business\ThirdpartyLogicServices\Temu\Service\Business\TemuQueryBatchOrderService;
+use App\Services\Business\ThirdpartyLogicServices\Temu\Service\Tools\TemuTools;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 

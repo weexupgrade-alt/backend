@@ -9,7 +9,7 @@ use App\Jobs\Robot\OrderJob\BatchOutboundOrderCreateRobotOrderJob;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\OutboundOrderPickingBatch;
-use App\Services\DataType\Scopes\BulkOrderTypeScope;
+use App\Scopes\BulkOrderTypeScope;
 use App\Services\Internal\Notify\Feishu;
 use App\Warehouse;
 use Barryvdh\Reflection\DocBlock\Type\Collection;

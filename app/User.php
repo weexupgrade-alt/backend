@@ -4,10 +4,10 @@ namespace App;
 
 use App\Interfaces\RoleUserContract;
 use App\Observers\UserDisableObserver;
+use App\Services\External\WeChatService;
 use App\Services\Global\RequestCache;
 use App\Services\Internal\Sender\SenderService;
 use App\Services\Internal\UserPanel\UserPanelService;
-use App\Services\External\WeChatService;
 use App\Traits\RoleUser;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\SoftDeletes;

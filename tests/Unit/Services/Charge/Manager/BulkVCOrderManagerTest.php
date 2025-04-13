@@ -3,7 +3,7 @@
 namespace Tests\Unit\Services\Charge\Manager;
 
 use App\BulkOutboundOrder;
-use App\Services\Charge\Manager\BulkVCOrderManager;
+use App\Services\Business\Charge\Manager\BulkVCOrderManager;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
 use Mockery;

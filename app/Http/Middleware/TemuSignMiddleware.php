@@ -2,7 +2,7 @@
 
 namespace App\Http\Middleware;
 
-use App\Services\Temu\Tools\TemuTools;
+use App\Services\Business\ThirdpartyLogicServices\Temu\Service\Tools\TemuTools;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;

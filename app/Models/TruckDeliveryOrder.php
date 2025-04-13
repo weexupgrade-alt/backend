@@ -8,7 +8,7 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use App\Incrementer;
 use App\MessageHelper;
-use App\Services\Charge\Manager\TruckDeliveryOrderManager;
+use App\Services\Business\Charge\Manager\TruckDeliveryOrderManager;
 use App\Services\Internal\Sender\SenderService;
 use App\Traits\ChargeTable;
 use App\Traits\CurrencyStorage;
