@@ -394,6 +394,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
     public static function canNotDeleteStates()
     {
         return [
+            static::STATE_SORTED,
             static::STATE_WAITING_FOR_TRACKING,
             static::STATE_WAITING_FOR_SHIP,
             static::STATE_UNCHARGED,
