@@ -697,12 +697,60 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     }
 
     /**
+     * 判断当前的 label 是否打过水印
+     * 不管是 一件代发 还是 三方订单，如果没有打过水印， label 就没有 pdf 后缀
+     * 打过水印会有 pdf 后缀
+     * @return bool
+     */
+    public function isWatermarked()
+    {
+        if (!$this->label_image_url) {
+            return false;
+        }
+
+        // 如果文件名包含 orderId ， 是未打水印的
+        if (str_contains($this->label_image_url, $this->orderId)) {
+            return false;
+        }
+
+        if (str_contains($this->label_image_url, '.pdf')) {
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * @return string|null
+     * 获得原始的 label链接 来打水印
+     */
+    public function getOriginLabelForMark()
+    {
+        // 如果当前的 label 没有打过水印，那么就用当前的
+        // 之所以先这样判断，是因为有时候会存在： meta 中有 origin_label , 但是 label_image_url 是未水印的，例如更换了 label 的情况，
+        // 所以需要先判断 label_image_url 是否打过水印，如果没有打过水印，那么就用当前的，并且把当前的保存到 meta
+        // 如果打过水印了，那么就看有没有保存 原始的 label, 有的话就用原始的
+        if ($this->label_image_url && !$this->isWatermarked()) {
+            // 第一次打印，保存 label 原始图片到 meta
+            $data = ['origin_label' => $this->attributes['label_image_url']];
+            $this->meta = $this->meta ? array_merge($this->meta, $data) : $data;
+            $this->save();
+            return $this->label_image_url;
+        }
+
+        // 走到这里，那就是打过水印的，那么就看有没有保存 原始的 label, 有的话就用原始的
+        if ($this->meta && $this->meta['origin_label']) {
+            return Helper::ossUrl($this->meta['origin_label']);
+        }
+
+        return $this->label_image_url;
+    }
+
+    /**
      * Label 图片打水印
      * @return bool
      */
     public function labelImageWatermarkByKafka($scene = '')
     {
-
         $originUrl = Helper::ossUrl($this->attributes['label_image_url']);
         if ($originUrl == '') {
             if ($this->isShippingLabelRequired()) {
@@ -721,25 +769,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             return false;
         }
 
-        // 如果已经打印过，使用 meta 中的 origin_label，即使用原始label
-        // 怎么样是否打印过，未打印是这样： /label-of-images/2023/10/label-image-of-3197-O800002310100005，会包含 orderId
-        if (!str_contains($originUrl, $this->orderId) && isset($this->meta['origin_label'])) {
-            $originUrl = Helper::ossUrl($this->meta['origin_label']);
-        } else {
-            // 如果第一次打印，保存 label 原始图片到 meta
-            $data = ['origin_label' => $this->attributes['label_image_url']];
-            $this->meta = $this->meta ? array_merge($this->meta, $data) : $data;
-            $this->save();
-        }
-
-        // 如果是已经打过了水印，那么再次打，不能添加 QueryString
-        // 如果未打过水印，那么 label 地址是类似: /label-of-images/2023/10/label-image-of-3197-O800002310100005
-        // 如果打过了水印，label 地址是类似：/label-of-pdfs/2023/10/5a88e506-16db-4b72-8666-e79d961e7e5b.pdf
-        if (str_contains($originUrl, $this->orderId)) {
-            $url = $originUrl . "?" . $this->labelCropParams();
-        } else {
-            $url = $originUrl;
-        }
+        $url = $this->getOriginLabelForMark();
 
         $desc = $this->itemsToDescription();
         $shippingChannel = $this->getShippingChannel();
