@@ -484,6 +484,13 @@ class BatchOutboundOrdersController extends BaseController
                         }
                     }
                 } else {
+                    foreach ($order->hasManyItems as $item) {
+                        // 判断每个 sku 是否都库存充足，如果不充足，不能创建
+                        if ($item->lock_status != OrderItem::SKU_SUFFINCIENCY) {
+                            throw new LogicException('订单：' . $order->orderId . '，SKU：' . $item->commodity->SKU . ' 库存不足,无法创建批次');
+                        }
+                    }
+
                     $commodityIds = $order->items->pluck('commodity_id')->unique();
                     foreach ($commodityIds as $commodityId) {
                         // 统计发货区域
