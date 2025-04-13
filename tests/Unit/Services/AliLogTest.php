@@ -2,9 +2,9 @@
 
 namespace Tests\Unit\Services;
 
-use App\Services\AliLog;
-use App\Services\Sender\SenderService;
-use App\Services\UserPanel\UserPanelService;
+use App\Services\External\Ali\AliLog;
+use App\Services\Internal\Sender\SenderService;
+use App\Services\Internal\UserPanel\UserPanelService;
 use GuzzleHttp\Psr7\Response;
 use Mockery;
 use Tests\TestCase;

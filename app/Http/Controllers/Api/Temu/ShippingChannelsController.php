@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Api\Temu;
 
 use App\Http\Requests\Temu\ShippingChannelsController\WarehouseShippingChannelListRequest;
-use App\Services\Notify\TemuNotify;
-use App\Services\Temu\Tools\TemuTools;
+use App\Services\Business\Notify\TemuNotify;
+use App\Services\Business\ThirdpartyLogicServices\Temu\Service\Tools\TemuTools;
 use App\ShippingChannel;
 use App\Warehouse;
 

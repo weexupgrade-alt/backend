@@ -26,7 +26,7 @@ class EventServiceProvider extends ServiceProvider
         'App\Events\StateMachineAfterEvent' => [
             'App\Listeners\StateMachineAfterListener',
             // Temu 关于出入库事件的监听
-            'App\Services\Temu\Listeners\StateAfterListener',
+            'App\Services\Business\ThirdpartyLogicServices\Temu\Service\Listeners\StateAfterListener',
         ],
     ];
 

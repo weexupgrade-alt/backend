@@ -4,12 +4,11 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\CommodityWarehouse;
 use App\Exceptions\LogicException;
-use App\Helper;
 use App\Models\WarehouseShippingChannel;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\Services\Logistics\LogisticsService;
+use App\Services\Internal\Logistics\LogisticsService;
 use App\ShippingChannel;
 use App\User;
 use App\Warehouse;

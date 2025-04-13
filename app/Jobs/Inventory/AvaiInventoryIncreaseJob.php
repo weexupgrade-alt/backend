@@ -8,7 +8,7 @@ use App\Helper;
 use App\LockableOrder;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\Services\BusinessEvents\BusinessEventsInventory;
+use App\Services\Business\BusinessEvents\BusinessEventsInventory;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
 use Illuminate\Contracts\Queue\ShouldQueue;

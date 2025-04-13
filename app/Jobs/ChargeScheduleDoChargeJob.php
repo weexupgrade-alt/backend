@@ -3,9 +3,9 @@
 namespace App\Jobs;
 
 use App\Helper;
-use App\Services\Charge\Schedule\ScheduleServer;
-use App\Services\Notify\ChargeScheduleNotify;
-use App\Services\Notify\Feishu;
+use App\Services\Business\Charge\Schedule\ScheduleServer;
+use App\Services\Business\Notify\ChargeScheduleNotify;
+use App\Services\Internal\Notify\Feishu;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Eloquent\Model;

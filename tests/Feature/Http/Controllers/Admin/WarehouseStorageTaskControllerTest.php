@@ -10,7 +10,7 @@ use App\Models\WarehouseStorageTask;
 use App\Models\WarehouseStorageTransferLogs;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\Services\BusinessEvents\BusinessEventsInventory;
+use App\Services\Business\BusinessEvents\BusinessEventsInventory;
 use App\Services\Global\SysLock\SimpleRoughLock;
 use App\User;
 use App\Warehouse;

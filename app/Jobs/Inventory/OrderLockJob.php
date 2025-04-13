@@ -5,17 +5,17 @@ namespace App\Jobs\Inventory;
 use App\BulkOutboundOrder;
 use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
+use App\Exceptions\TransferException;
 use App\Helper;
 use App\OutboundOrder;
-use App\Services\Notify\Feishu;
-use App\Services\Notify\NotifyServer;
+use App\Services\Business\Notify\NotifyServer;
+use App\Services\Internal\Notify\Feishu;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use App\Exceptions\TransferException;
 
 /**
  * 订单锁库存 (stock_sufficiency) Job

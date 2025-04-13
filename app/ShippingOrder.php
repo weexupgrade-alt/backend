@@ -5,9 +5,9 @@ namespace App;
 use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
 use App\Models\OutboundOrderLogistics;
-use App\Services\Charge\Manager\ChargeManager;
-use App\Services\Inventory\AssignWarehouse;
-use App\Services\UserPanel\UserPanelService;
+use App\Services\Business\Charge\Manager\ChargeManager;
+use App\Services\Business\Inventory\AssignWarehouse;
+use App\Services\Internal\UserPanel\UserPanelService;
 use App\Traits\CurrencyStorage;
 use App\Traits\HasPriceTable;
 use App\Traits\HasSnowflakePrimary;
@@ -15,11 +15,10 @@ use App\Traits\HasStateTable;
 use App\Traits\ImagesToPdf;
 use App\Traits\OrderMaterial;
 use App\Traits\StateMachine;
-use App\PackingMaterial;
-use Illuminate\Support\Facades\Cache;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -1554,7 +1553,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
     /**
      * get shipping channel api
      *
-     * @return Services\Logistics\Carrier
+     * @return \App\Services\Internal\Logistics\Carrier
      */
     public function getChannelApi()
     {

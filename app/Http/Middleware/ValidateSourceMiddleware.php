@@ -4,7 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Helper;
 use App\Http\Controllers\Traits\ResponseJSON;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use App\User;
 use Auth;
 use Carbon\Carbon;
@@ -184,7 +184,7 @@ class ValidateSourceMiddleware
                 'userAgent' => $request->header('User-Agent'),
             ], JSON_UNESCAPED_SLASHES | \JSON_PRETTY_PRINT);
             Helper::writeLog('validate_source', $msg);
-            \App\Services\Notify\Feishu::sendNotifyText($msg, Feishu::LEVEL_WARN, [
+            \App\Services\Internal\Notify\Feishu::sendNotifyText($msg, Feishu::LEVEL_WARN, [
                 Feishu::TAG_SIGN,
                 Feishu::TAG_AUTH,
                 Feishu::TAG_ROUTE,

@@ -3,7 +3,7 @@
 namespace Tests\Unit\Services\Robot;
 
 use App\Exceptions\LogicException;
-use App\Services\Robot\RobotService;
+use App\Services\External\Robot\RobotService;
 use Database\Seeders\TestingSeeder;
 use GuzzleHttp\Client;
 use GuzzleHttp\Handler\MockHandler;
@@ -87,7 +87,7 @@ class RobotServiceTest extends TestCase
     public function testDefaultClientConfigSuccess()
     {
         $robotService = new RobotService();
-        $this->assertEquals('App\Services\Robot\RobotService', \get_class($robotService));
+        $this->assertEquals('App\Services\External\Robot\RobotService', \get_class($robotService));
     }
 
     /**

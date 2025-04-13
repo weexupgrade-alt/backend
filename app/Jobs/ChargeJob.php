@@ -3,7 +3,7 @@
 namespace App\Jobs;
 
 use App\Helper;
-use App\Services\Charge\IChargeable;
+use App\Services\Business\Charge\IChargeable;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;

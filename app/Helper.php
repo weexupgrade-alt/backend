@@ -4,7 +4,7 @@ namespace App;
 
 use App\Exceptions\ApiV3Exception;
 use App\Exceptions\LogicException;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use Exception;
 use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\Auth;
@@ -969,5 +969,25 @@ class Helper
         } catch (\Exception $e) {
             Helper::writeLog('artisan_command_log_error', $e->getMessage());
         }
+    }
+
+    /**
+     * @param $pagination
+     * @return array
+     * 自定义分页参数
+     */
+    public static function simplePaginateResponse($pagination): array
+    {
+        return [
+            'data' => [
+                'current_page' => $pagination->currentPage(),
+                'data'         => $pagination->items(),
+                'from'         => $pagination->firstItem() ?? 0,
+                'last_page'    => $pagination->lastPage(),
+                'per_page'     => $pagination->perPage(),
+                'to'           => $pagination->lastItem() ?? 0,
+                'total'        => $pagination->total(),
+            ]
+        ];
     }
 }

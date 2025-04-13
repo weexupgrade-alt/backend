@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\ReturnPlan;
 
 use App\Http\Controllers\Controller;
-use App\Services\Logic\Common\UserIndexLogic;
+use App\Services\Business\Statistics\UserIndexLogic;
 
 class IndexController extends Controller
 {

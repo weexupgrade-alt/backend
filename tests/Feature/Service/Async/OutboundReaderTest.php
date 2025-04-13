@@ -4,17 +4,17 @@ namespace Tests\Feature\Service\Async;
 
 use App\BackendTask;
 use App\Commodity;
+use App\Exceptions\LogicException;
 use App\Models\WarehouseShippingChannel;
 use App\OutboundOrder;
 use App\PackingMaterial;
-use App\Services\AsyncTask\ExcelReader\Manager\Client\Outbound\OutboundOrdersExcelReader;
-use App\Services\AsyncTask\ExcelReader\Service\Client\Outbound\OutboundOrderReader;
+use App\Services\Business\AsyncTask\ExcelReader\Manager\Client\Outbound\OutboundOrdersExcelReader;
+use App\Services\Business\AsyncTask\ExcelReader\Service\Client\Outbound\OutboundOrderReader;
 use App\User;
 use App\Warehouse;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
-use App\Exceptions\LogicException;
 
 class OutboundReaderTest extends FeatureTestCase
 {

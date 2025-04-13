@@ -4,7 +4,7 @@ namespace App;
 
 use App\Exceptions\LogicException;
 use App\Models\WarehouseStorageCommodityBacklog;
-use App\Services\BusinessEvents\BusinessEventsInventory;
+use App\Services\Business\BusinessEvents\BusinessEventsInventory;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 

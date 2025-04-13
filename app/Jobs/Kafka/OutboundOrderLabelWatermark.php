@@ -4,7 +4,7 @@ namespace App\Jobs\Kafka;
 
 use App\Exceptions\LogicException;
 use App\OutboundOrder;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -102,8 +102,6 @@ class OutboundOrderLabelWatermark extends KafkaJob implements ShouldQueue
                 \DB::transaction(function () use ($outboundOrder) {
                     $outboundOrder->label_image_url = $this->data->result->files[0]->oss;
                     $outboundOrder->save();
-                    // 打好了水印就可以了，无需再触发 confirming 事件
-                    // $outboundOrder->runEvent('confirming');
                 });
                 $logText .= '，handled';
                 \App\Helper::writeLog("kafka_outbound_order_watermark_handle", $logText);
@@ -116,7 +114,7 @@ class OutboundOrderLabelWatermark extends KafkaJob implements ShouldQueue
         } catch (\Exception $e) {
             $message = $e->getMessage();
             $traceText = $e->getTraceAsString();
-            \App\Services\Notify\Feishu::sendNotifyText(
+            \App\Services\Internal\Notify\Feishu::sendNotifyText(
                 "小包订单打水印出错，场景: {$scene} , 订单ID: {$orderId}, 异常信息 {$message}，数据: " . json_encode($this->data) . "，trace：" . str_limit($traceText, 1000),
                 Feishu::LEVEL_ERROR,
                 [Feishu::TAG_OUTBOUND_ORDER]

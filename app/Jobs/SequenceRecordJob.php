@@ -2,14 +2,14 @@
 
 namespace App\Jobs;
 
+use App\Models\SequenceRecord;
+use App\Services\Internal\Notify\Feishu;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use App\Models\SequenceRecord;
 use Illuminate\Support\Facades\DB;
-use App\Services\Notify\Feishu;
 
 class SequenceRecordJob implements ShouldQueue
 {

@@ -4,7 +4,7 @@ namespace App;
 
 use App\Exceptions\LogicException;
 use App\Observers\UserDisableObserver;
-use App\Services\Inventory\AssignWarehouse;
+use App\Services\Business\Inventory\AssignWarehouse;
 use App\Traits\HasPriceTable;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\StateMachine;
@@ -381,7 +381,7 @@ class ReturnPlanEntry extends InboundOrder implements Auditable
     public function getChargeManager()
     {
         if (!$this->chargeManager) {
-            $this->chargeManager = new Services\Charge\Manager\ReturnPlanEntryManager($this);
+            $this->chargeManager = new Services\Business\Charge\Manager\ReturnPlanEntryManager($this);
         }
 
         return $this->chargeManager;

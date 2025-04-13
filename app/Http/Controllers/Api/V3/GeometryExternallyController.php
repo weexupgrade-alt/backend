@@ -5,11 +5,10 @@ namespace App\Http\Controllers\Api\V3;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Controllers\Api\V2\ApiController;
-use App\Services\GeometryExternally\GeometryService;
+use App\Services\External\Geometry\GeometryService;
 use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\ValidationException;
 
 class GeometryExternallyController extends ApiController
 {

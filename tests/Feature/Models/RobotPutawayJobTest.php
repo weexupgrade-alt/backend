@@ -11,7 +11,7 @@ use App\InboundOrderStocktake;
 use App\InboundOrderStocktakeItem;
 use App\Models\RobotPutawayJob;
 use App\Models\RobotPutawayJobTask;
-use App\Services\Inventory\StorageManager\StorageManager;
+use App\Services\Business\Inventory\StorageManager\StorageManager;
 use App\Warehouse;
 use App\WarehouseStorage;
 use App\WarehouseStorageBoxCommodity;

@@ -19,7 +19,7 @@ use App\Models\WarehouseStoragePutawayHoldLog;
 use App\Models\WarehouseStorageRobotTask;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\Services\Inventory\StorageManager\StorageManager;
+use App\Services\Business\Inventory\StorageManager\StorageManager;
 use App\Warehouse;
 use App\WarehouseStorage;
 use App\WarehouseStorageBox;

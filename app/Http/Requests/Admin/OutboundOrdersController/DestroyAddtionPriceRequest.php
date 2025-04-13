@@ -4,7 +4,7 @@ namespace App\Http\Requests\Admin\OutboundOrdersController;
 
 use App\BulkOutboundOrder;
 use App\Rules\SnowflakeId;
-use App\Services\Charge\Manager\ChargeManager;
+use App\Services\Business\Charge\Manager\ChargeManager;
 use Illuminate\Foundation\Http\FormRequest;
 
 class DestroyAddtionPriceRequest extends FormRequest
