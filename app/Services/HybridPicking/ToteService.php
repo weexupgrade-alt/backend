@@ -172,6 +172,9 @@ class ToteService
         return HybridPickingOrderJob::where('warehouse_id', $warehouseId)
             ->where('tote_sn', $toteSn)
             ->where('state', HybridPickingOrderJob::STATE_PROCESSING)
+            ->with('tasks', function ($query) {
+                $query->with('picks');
+            })
             ->get();
     }
 
@@ -277,12 +280,14 @@ class ToteService
     {
         $tote = $this->config['tote_types'][$type];
         return [
-            'x' => 0,
-            'y' => 0,
-            'z' => 0,
-            'length' => $tote['inner_length'],
-            'width' => $tote['inner_width'],
-            'height' => $tote['inner_height']
+            [
+                'x' => 0,
+                'y' => 0,
+                'z' => 0,
+                'length' => $tote['inner_length'],
+                'width' => $tote['inner_width'],
+                'height' => $tote['inner_height']
+            ]
         ];
     }
 

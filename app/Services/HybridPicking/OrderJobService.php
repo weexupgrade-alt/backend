@@ -57,7 +57,7 @@ class OrderJobService
         if (empty($jobId)) {
             return null;
         }
-        $orderJob = HybridPickingOrderJob::find($jobId);
+        $orderJob = HybridPickingOrderJob::with('tasks')->find($jobId);
         return $orderJob;
     }
 
