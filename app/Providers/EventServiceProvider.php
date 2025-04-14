@@ -27,6 +27,7 @@ class EventServiceProvider extends ServiceProvider
             'App\Listeners\StateMachineAfterListener',
             // Temu 关于出入库事件的监听
             'App\Services\Business\ThirdpartyLogicServices\Temu\Service\Listeners\StateAfterListener',
+            'App\Services\TikTok\Listeners\StateAfterListener',
         ],
     ];
 
