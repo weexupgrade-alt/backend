@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Traits;
 use App\AdminUser;
 use App\BackendTask;
 use App\Http\Requests\Traits\BackendTaskController\DetailsRequest;
-use App\Services\BackendTask\BackendTaskService;
+use App\Services\Business\BackendTask\BackendTaskService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 

@@ -4,7 +4,7 @@ namespace App\Console\Commands\Sys\Scan;
 
 use App\Commodity;
 use App\Helper;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Console\Command;

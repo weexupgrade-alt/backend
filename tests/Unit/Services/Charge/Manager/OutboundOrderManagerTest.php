@@ -5,7 +5,7 @@ namespace Tests\Unit\Services\Charge\Manager;
 use App\Helper;
 use App\OrderAddress;
 use App\OutboundOrder;
-use App\Services\Charge\Manager\OutboundOrderManager;
+use App\Services\Business\Charge\Manager\OutboundOrderManager;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Mockery;

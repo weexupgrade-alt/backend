@@ -2,7 +2,7 @@
 
 namespace App;
 
-use App\Services\Charge\ChargeItem;
+use App\Services\Business\Charge\ChargeItem;
 use App\Traits\HasSnowflakePrimary;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;

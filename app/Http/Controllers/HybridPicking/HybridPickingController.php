@@ -8,7 +8,7 @@ use App\Http\Requests\Admin\HybridPicking\HybridPickingController\HybridPickingO
 use App\Jobs\HybridPicking\HybridPickingCallbackJob;
 use App\Models\HybridPickingOrderJob;
 use App\Models\HybridPickingOrderJobEventLog;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 
 class HybridPickingController extends Controller
 {

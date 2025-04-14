@@ -4,7 +4,7 @@ namespace Tests\Feature\Http\Controllers\Admin;
 
 use App\BackendTask;
 use App\Commodity;
-use App\Services\DataCompass\DataCompassService;
+use App\Services\Internal\DataCompass\DataCompassService;
 use App\User;
 use App\Warehouse;
 use App\WarehouseStorage;

@@ -10,20 +10,18 @@ use App\Interfaces\PrintAble;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
 use App\Observers\UserDisableObserver;
-use App\Services\Charge\Manager\ChargeManager;
-use App\Services\Inventory\CurrentWarehouse;
-use App\Services\Inventory\Manager\ScatteredShelvesManager;
-use App\Services\Inventory\WarehouseManager;
-use App\Services\Notify\Feishu;
-use App\Services\Notify\NotifyServer;
-use App\Services\UserPanel\UserPanelService;
+use App\Services\Business\Charge\Manager\ChargeManager;
+use App\Services\Business\Inventory\CurrentWarehouse;
+use App\Services\Business\Inventory\Manager\ScatteredShelvesManager;
+use App\Services\Business\Inventory\WarehouseManager;
+use App\Services\Business\Notify\NotifyServer;
+use App\Services\Internal\Notify\Feishu;
+use App\Services\Internal\UserPanel\UserPanelService;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\RobotTrait;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redis;
@@ -867,17 +865,17 @@ class Commodity extends AppModel implements PrintAble, Auditable
         return [
             //InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY => new Services\Inventory\Manager\CommodityManager($this),
             //头程
-            InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY => new Services\Inventory\Manager\WarehouseEntryManager($this),
+            InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY => new Services\Business\Inventory\Manager\WarehouseEntryManager($this),
             //退件
-            InventoryLog::CHANGE_METHOD_RETURN_ORDER => new Services\Inventory\Manager\ReturnOrderManager($this),
+            InventoryLog::CHANGE_METHOD_RETURN_ORDER => new Services\Business\Inventory\Manager\ReturnOrderManager($this),
             //认领
-            InventoryLog::CHANGE_METHOD_RETURN_CLAIM => new Services\Inventory\Manager\ReturnOrderClaimManager($this),
+            InventoryLog::CHANGE_METHOD_RETURN_CLAIM => new Services\Business\Inventory\Manager\ReturnOrderClaimManager($this),
             //零星上架
             InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY => new ScatteredShelvesManager($this),
             //异常货物上架
-            InventoryLog::CHANGE_METHOD_RETURN_PLAN_ERROR => new Services\Inventory\Manager\ReturnPlanErrorManager($this),
+            InventoryLog::CHANGE_METHOD_RETURN_PLAN_ERROR => new Services\Business\Inventory\Manager\ReturnPlanErrorManager($this),
             //退仓
-            InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY => new Services\Inventory\Manager\ReturnPlanEntryManager($this),
+            InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY => new Services\Business\Inventory\Manager\ReturnPlanEntryManager($this),
         ];
     }
 
@@ -885,7 +883,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
     public function getChargeManager()
     {
         if (!$this->chargeManager) {
-            $this->chargeManager = new Services\Charge\Manager\CommodityManager(
+            $this->chargeManager = new Services\Business\Charge\Manager\CommodityManager(
                 $this
             );
         }

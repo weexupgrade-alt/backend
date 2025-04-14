@@ -3,7 +3,7 @@
 namespace App\Traits;
 
 use App\Exceptions\LogicException;
-use App\Services\Charge\Manager\ChargeManager;
+use App\Services\Business\Charge\Manager\ChargeManager;
 
 trait HasPriceTable
 {

@@ -4,7 +4,7 @@ namespace App\Observers;
 
 use App\Exceptions\LogicException;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\Validator;
 

@@ -7,7 +7,7 @@ use App\Exceptions\LogicException;
 use App\OutboundOrder;
 use App\OutboundOrderPickingBatch;
 use App\Services\HybridPicking\OrderJobService;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\HybridPickingTrait;
 use Carbon\Carbon;

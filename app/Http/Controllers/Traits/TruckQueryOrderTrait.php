@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Traits;
 
 use App\Exceptions\LogicException;
 use App\Models\TruckQueryOrder;
-use App\Services\AsyncTask\ExcelReader\Service\TruckQueryOrderReader;
+use App\Services\Business\AsyncTask\ExcelReader\Service\TruckQueryOrderReader;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;

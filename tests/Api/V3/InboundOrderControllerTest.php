@@ -102,6 +102,47 @@ class InboundOrderControllerTest extends FeatureTestCase
         $this->assertEquals($info->remark, $responseData['remark']);
         $this->assertEquals($info->entry_type, $responseData['entryType']);
 
+        // 整柜类型成功
+        $responseData['entryType'] = 'full';
+        $responseData['loadType'] = InboundOrder::LOAD_TYPE_PALLET;
+        $responseData['trackingNumber'] = (string)$this->faker->randomNumber(8);
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('POST', 'api/v3/inbound-orders', $responseData);
+        $response->assertStatus(200);
+
+        $info = InboundOrder::query()->where('trackingNumber', $responseData['trackingNumber'])->first();
+        $this->assertNotNull($info);
+        $this->assertEquals($info->trackingNumber, $responseData['trackingNumber']);
+        $this->assertEquals($info->remark, $responseData['remark']);
+        $this->assertEquals($info->entry_type, $responseData['entryType']);
+        $this->assertEquals($info->load_type, $responseData['loadType']);
+
+        // 整柜类型失败 - loadType不传
+        unset($responseData['loadType']);
+        $responseData['trackingNumber'] = (string)$this->faker->randomNumber(8);
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('POST', 'api/v3/inbound-orders', $responseData);
+        $response->assertExactJson([
+            'code'    => 400,
+            'message' => '发货类型为「整柜」时，装载类型必填',
+        ]);
+
+        // 整柜类型失败 - loadType 传错
+        $responseData['loadType'] = 'dsfds';
+        $responseData['trackingNumber'] = (string)$this->faker->randomNumber(8);
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('POST', 'api/v3/inbound-orders', $responseData);
+        $response->assertExactJson([
+            'code'    => 400,
+            'message' => '选定的装载类型是无效的',
+        ]);
+
+        unset($responseData['loadType']);
+        $responseData['entryType'] = 'partly';
+
         //上传错误类型的文件
         $responseData['commercialInvoiceFileBase64'] =
             base64_encode(file_get_contents(base_path('tests/files/ChargeManager/BulkOutboundOrder.csv')));

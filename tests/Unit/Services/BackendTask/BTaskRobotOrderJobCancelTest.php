@@ -4,7 +4,7 @@ namespace Tests\Unit\Services\BackendTask;
 
 use App\AdminUser;
 use App\Models\RobotOrderJob;
-use App\Services\BackendTask\BTaskRobotOrderJobCancel;
+use App\Services\Business\BackendTask\BTaskRobotOrderJobCancel;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Config;

@@ -3,7 +3,7 @@
 namespace App\Console\Commands\Manuals\User;
 
 use App\Helper;
-use App\Services\Sender\SenderService;
+use App\Services\Internal\Sender\SenderService;
 use App\User;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Redis;

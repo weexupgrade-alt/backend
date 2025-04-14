@@ -3,12 +3,12 @@
 namespace Tests\Commands\Sys;
 
 use App\Models\SequenceRecord;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\TestCase;
-use Mockery;
 use Illuminate\Support\Facades\Redis;
+use Mockery;
+use Tests\TestCase;
 
 class SequenceSyncCheckCommandTest extends TestCase
 {

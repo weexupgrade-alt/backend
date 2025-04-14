@@ -8,7 +8,7 @@ use App\Exceptions\LogicException;
 use App\Jobs\Charge\UnpaidOrderJob;
 use App\OrderAddress;
 use App\OutboundOrder;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Redis;

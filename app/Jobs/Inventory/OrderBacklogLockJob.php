@@ -3,15 +3,15 @@
 namespace App\Jobs\Inventory;
 
 use App\BulkOutboundOrder;
+use App\Exceptions\TransferException;
 use App\Helper;
 use App\OutboundOrder;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use App\Exceptions\TransferException;
 
 /**
  * 小包 和 大宗订单生成下架方案 Job

@@ -9,15 +9,14 @@ use App\Models\HybridPickingOrderJobTask;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
 use App\Observers\UserDisableObserver;
-use App\Services\BackendTask\BackendTaskService;
-use App\Services\Charge\IChargeable;
-use App\Services\DataType\Scopes\BulkOrderTypeScope;
+use App\Scopes\BulkOrderTypeScope;
+use App\Services\Business\BackendTask\BackendTaskService;
+use App\Services\Business\Charge\IChargeable;
 use App\Services\Global\SysLock\SimpleRoughLock;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Redis;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
@@ -398,8 +397,7 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
                         // 批量中转的订单撤回到 等待发货
                         $this->state = BulkOutboundOrder::STATE_WAITING_FOR_SHIP;
                     }
-                    $this->scan_order_at = null;
-                    $this->save();
+                    $this->checkRevert();
                 },
             ],
             [
@@ -517,14 +515,6 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
     {
         return $this->userViewPriceTable();
     }
-
-//    public function getCustomChannelAttribute()
-//    {
-//        if ($this->order_type == self::TYPE_VC) {
-//            return false;
-//        }
-//        return $this->isCustomChannel();
-//    }
 
     protected function getBackendTaskMark($reload = false)
     {
@@ -645,7 +635,6 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
         }
     }
 
-
     public function markBarcodesToPDFByKafka()
     {
         if ($this->order_type == self::TYPE_TRANSFER) { //防御编程
@@ -657,8 +646,6 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
         $orderId = $this->orderId;
         \App\Helper::writeLog("kafka_bulk_box_add_watermark", "dataid : {$dataId} , order id : {$orderId} start");
 
-        $boxSkiped = 0; // 跳过的箱子数
-
         $boxLabels = [];
 
         $text = [];
@@ -669,7 +656,7 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
         }
         $watermarkText = trim(implode("\n", $text), "\n");
 
-        $pdfUrl = $this->label_image_url;
+        $pdfUrl = $this->getOriginLabelForMark();
         $boxLabels[] = ['pdf' => $pdfUrl, 'watermarkText' => $watermarkText];
 
         foreach ($boxLabels as $label) {
@@ -702,7 +689,6 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
             AdminBulkOutboundOrderMarkBarcodesTimeout::dispatch($message);
             \App\Helper::writeLog("kafka_bulk_box_add_watermark", "orderId : {$orderId} , pdfUrl : {$pdfUrl} , watermarkText : {$watermarkText} dipatched");
         }
-        Redis::set('bulk_outbound_order_watermark_counter_' . $orderId, $boxSkiped);
     }
 
 

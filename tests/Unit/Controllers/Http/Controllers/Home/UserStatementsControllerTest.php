@@ -2,7 +2,7 @@
 
 namespace Http\Controllers\Home;
 
-use App\Services\UserPanel\UserPanelService;
+use App\Services\Internal\UserPanel\UserPanelService;
 use App\User;
 use App\Warehouse;
 use Database\Seeders\AdminUserSeeder;
