@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\TikTok\Listeners\Events;
+namespace App\Services\Business\ThirdpartyLogicServices\TikTok\Listeners\Events;
 
 use App\Events\StateMachineAfterEvent;
 use App\Jobs\Tiktok\OrderCheckStatus;

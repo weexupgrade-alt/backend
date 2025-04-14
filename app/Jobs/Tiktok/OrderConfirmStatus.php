@@ -8,7 +8,7 @@ use App\Models\Tiktok\TkOriginalOrder;
 use App\OutboundOrder;
 use App\Services\Internal\Notify\Feishu;
 use App\Services\Business\Notify\TikTokNotify;
-use App\Services\TikTok\Exceptions\TiktokException;
+use App\Services\Business\ThirdpartyLogicServices\TikTok\Exceptions\TiktokException;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;

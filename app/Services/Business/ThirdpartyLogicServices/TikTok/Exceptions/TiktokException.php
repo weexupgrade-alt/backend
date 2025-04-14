@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\TikTok\Exceptions;
+namespace App\Services\Business\ThirdpartyLogicServices\TikTok\Exceptions;
 
 class TiktokException extends \Exception
 {

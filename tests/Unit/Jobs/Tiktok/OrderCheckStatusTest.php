@@ -149,7 +149,7 @@ class OrderCheckStatusTest extends FeatureTestCase
         // 关联 TK 单
         $tkOrder = factory(TkOriginalOrder::class)->create([
             'user_id' => $this->userId,
-            'split_or_combine_tag' => TkOriginalOrder::COMBINE_TAG
+            'split_or_combine_tag' => TkOriginalOrder::COMBINE_TAG,
         ]);
         $map = factory(TkOrderOutboundOrderMap::class)->create([
             'user_id'              => $this->userId,
@@ -165,6 +165,7 @@ class OrderCheckStatusTest extends FeatureTestCase
                     'warehouse_id' => $this->tkWarehouseId ,
                     'shipping_type' => TkOriginalOrder::SHIPPING_TYPE_SELLER,
                     'split_or_combine_tag' => 'combined',
+                    'status' => 'PAID',
                 ]),
             ]]]), 200)
         ]) ;

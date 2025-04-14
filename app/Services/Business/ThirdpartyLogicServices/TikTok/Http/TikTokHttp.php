@@ -1,13 +1,13 @@
 <?php
 
-namespace App\Services\TikTok\Http;
+namespace App\Services\Business\ThirdpartyLogicServices\TikTok\Http;
 
 use App\Helper;
 use App\Models\Tiktok\ThirdPartyShopInfo;
 use App\Models\Tiktok\TkRequestErrorLog;
 use App\Models\Tiktok\TkRequestSuccessLog;
 use App\Services\Business\Notify\TikTokNotify;
-use App\Services\TikTok\Tools\TikTokTools;
+use App\Services\Business\ThirdpartyLogicServices\TikTok\Tools\TikTokTools;
 use Illuminate\Support\Facades\Http;
 
 trait TikTokHttp

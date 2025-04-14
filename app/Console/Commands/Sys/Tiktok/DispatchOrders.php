@@ -3,10 +3,10 @@
 namespace App\Console\Commands\Sys\Tiktok;
 
 use App\Models\Tiktok\TkOriginalOrder;
-use App\Services\TikTok\Logic\DispatchBulkOrdersLogic;
-use App\Services\TikTok\Logic\DispatchOrdersLogic;
-use App\Services\TikTok\Logic\PullOrdersLogic;
-use App\Services\TikTok\Tools\TikTokTools;
+use App\Services\Business\ThirdpartyLogicServices\TikTok\Logic\DispatchBulkOrdersLogic;
+use App\Services\Business\ThirdpartyLogicServices\TikTok\Logic\DispatchOrdersLogic;
+use App\Services\Business\ThirdpartyLogicServices\TikTok\Logic\PullOrdersLogic;
+use App\Services\Business\ThirdpartyLogicServices\TikTok\Tools\TikTokTools;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Collection;

@@ -1,14 +1,14 @@
 <?php
 
-namespace App\Services\TikTok\Logic;
+namespace App\Services\Business\ThirdpartyLogicServices\TikTok\Logic;
 
 use App\Models\Tiktok\ThirdPartyShopInfo;
 use App\Models\Tiktok\TkOriginalOrder;
 use App\Models\Tiktok\TkPullOrderLog;
 use App\Models\Tiktok\TkPullOrderUserConfig;
 use App\Services\Internal\Notify\Feishu;
-use App\Services\TikTok\Exceptions\TiktokException;
-use App\Services\TikTok\Http\TikTokHttp;
+use App\Services\Business\ThirdpartyLogicServices\TikTok\Exceptions\TiktokException;
+use App\Services\Business\ThirdpartyLogicServices\TikTok\Http\TikTokHttp;
 use Exception;
 use Illuminate\Support\Collection;
 

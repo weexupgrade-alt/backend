@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\TikTok\Logic;
+namespace App\Services\Business\ThirdpartyLogicServices\TikTok\Logic;
 
 use App\Commodity;
 use App\Exceptions\LogicException;
@@ -9,10 +9,10 @@ use App\Models\Tiktok\TiktokQueryOrder;
 use App\Models\Tiktok\TkOriginalOrder;
 use App\Models\WarehouseShippingChannel;
 use App\OutboundOrder;
+use App\Services\Business\ThirdpartyLogicServices\Temu\Service\Tools\TemuTools;
 use App\Services\Internal\Notify\Feishu;
-use App\Services\Temu\Tools\TemuTools;
-use App\Services\TikTok\Exceptions\TiktokException;
-use App\Services\TikTok\Tools\TikTokTools;
+use App\Services\Business\ThirdpartyLogicServices\TikTok\Exceptions\TiktokException;
+use App\Services\Business\ThirdpartyLogicServices\TikTok\Tools\TikTokTools;
 use App\Warehouse;
 use Illuminate\Support\Collection;
 use Throwable;

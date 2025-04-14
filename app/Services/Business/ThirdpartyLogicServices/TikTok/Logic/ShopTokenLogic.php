@@ -1,12 +1,12 @@
 <?php
 
-namespace App\Services\TikTok\Logic;
+namespace App\Services\Business\ThirdpartyLogicServices\TikTok\Logic;
 
 use App\Models\Tiktok\ThirdPartyShopInfo;
 use App\Services\Internal\Notify\Feishu;
 use App\Services\Business\Notify\TikTokNotify;
-use App\Services\TikTok\Exceptions\TiktokException;
-use App\Services\TikTok\Tools\TikTokTools;
+use App\Services\Business\ThirdpartyLogicServices\TikTok\Exceptions\TiktokException;
+use App\Services\Business\ThirdpartyLogicServices\TikTok\Tools\TikTokTools;
 
 class ShopTokenLogic
 {

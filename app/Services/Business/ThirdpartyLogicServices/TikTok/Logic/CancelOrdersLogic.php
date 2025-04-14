@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\TikTok\Logic;
+namespace App\Services\Business\ThirdpartyLogicServices\TikTok\Logic;
 
 use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
@@ -8,7 +8,7 @@ use App\Models\Tiktok\ThirdPartyShopInfo;
 use App\Models\Tiktok\TkOriginalOrder;
 use App\OutboundOrder;
 use App\Services\Internal\Notify\Feishu;
-use App\Services\TikTok\Http\TikTokHttp;
+use App\Services\Business\ThirdpartyLogicServices\TikTok\Http\TikTokHttp;
 
 class CancelOrdersLogic
 {

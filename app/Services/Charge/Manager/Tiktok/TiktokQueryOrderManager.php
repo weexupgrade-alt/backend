@@ -3,7 +3,7 @@
 namespace App\Services\Charge\Manager\Tiktok;
 
 use App\Models\Tiktok\TiktokQueryOrder;
-use App\Services\Charge\Manager\OutboundOrderManager;
+use App\Services\Business\Charge\Manager\OutboundOrderManager;
 
 class TiktokQueryOrderManager extends OutboundOrderManager
 {

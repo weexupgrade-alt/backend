@@ -6,7 +6,7 @@ use App\Models\Tiktok\TkOrderOutboundOrderMap;
 use App\Models\Tiktok\TkOriginalOrder;
 use App\OutboundOrder;
 use App\Services\Internal\Notify\Feishu;
-use App\Services\TikTok\Http\TikTokHttp;
+use App\Services\Business\ThirdpartyLogicServices\TikTok\Http\TikTokHttp;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;

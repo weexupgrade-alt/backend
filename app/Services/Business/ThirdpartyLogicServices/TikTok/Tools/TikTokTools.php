@@ -1,12 +1,12 @@
 <?php
 
-namespace App\Services\TikTok\Tools;
+namespace App\Services\Business\ThirdpartyLogicServices\TikTok\Tools;
 
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Models\Tiktok\ThirdPartyShopInfo;
 use App\Services\Internal\Notify\Feishu;
-use App\Services\TikTok\Http\TikTokHttp;
+use App\Services\Business\ThirdpartyLogicServices\TikTok\Http\TikTokHttp;
 use App\Warehouse;
 use Imagick;
 use ImagickException;

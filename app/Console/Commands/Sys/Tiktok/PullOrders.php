@@ -3,9 +3,9 @@
 namespace App\Console\Commands\Sys\Tiktok;
 
 use App\Models\Tiktok\TkPullOrderUserConfig;
-use App\Services\TikTok\Http\TikTokHttp;
-use App\Services\TikTok\Logic\PullOrdersLogic;
-use App\Services\TikTok\Tools\TikTokTools;
+use App\Services\Business\ThirdpartyLogicServices\TikTok\Http\TikTokHttp;
+use App\Services\Business\ThirdpartyLogicServices\TikTok\Logic\PullOrdersLogic;
+use App\Services\Business\ThirdpartyLogicServices\TikTok\Tools\TikTokTools;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Throwable;

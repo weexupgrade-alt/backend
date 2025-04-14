@@ -1,12 +1,12 @@
 <?php
 
-namespace App\Services\TikTok\Listeners;
+namespace App\Services\Business\ThirdpartyLogicServices\TikTok\Listeners;
 
 use App\BulkOutboundOrder;
 use App\Events\StateMachineAfterEvent;
 use App\OutboundOrder;
-use App\Services\TikTok\Listeners\Events\BulkOutboundOrderEventHandler;
-use App\Services\TikTok\Listeners\Events\OutboundOrderEventHandler;
+use App\Services\Business\ThirdpartyLogicServices\TikTok\Listeners\Events\BulkOutboundOrderEventHandler;
+use App\Services\Business\ThirdpartyLogicServices\TikTok\Listeners\Events\OutboundOrderEventHandler;
 
 class StateAfterListener
 {

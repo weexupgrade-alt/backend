@@ -1,21 +1,21 @@
 <?php
 
-namespace App\Services\TikTok\Logic;
+namespace App\Services\Business\ThirdpartyLogicServices\TikTok\Logic;
 
 use App\BulkOutboundOrder;
 use App\Models\Tiktok\ThirdPartyShopCommodityMap;
 use App\Models\Tiktok\TkOriginalOrder;
-use App\Services\Business\ThirdpartyLogicServices\Temu\Repository\Abstract\InternalService;
-use App\Services\Business\ThirdpartyLogicServices\Temu\Repository\Business\BulkOutboundOrderService;
 use App\Services\Internal\Notify\Feishu;
 use App\Services\Business\Notify\TikTokNotify;
-use App\Services\TikTok\Exceptions\TiktokException;
-use App\Services\TikTok\Http\TikTokHttp;
-use App\Services\TikTok\Tools\TikTokTools;
+use App\Services\Business\ThirdpartyLogicServices\TikTok\Exceptions\TiktokException;
+use App\Services\Business\ThirdpartyLogicServices\TikTok\Http\TikTokHttp;
+use App\Services\Business\ThirdpartyLogicServices\TikTok\Tools\TikTokTools;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 use App\Jobs\Tiktok\BulkOrderConfirmStatus;
+use App\Services\Business\ThirdpartyLogicServices\Temu\Repository\Abstract\InternalService;
+use App\Services\Business\ThirdpartyLogicServices\Temu\Repository\Business\BulkOutboundOrderService;
 
 class DispatchBulkOrdersLogic
 {
