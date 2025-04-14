@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands\Manuals\Sync;
 
-use App\Services\AsyncTask\ExcelReader\Service\SyncEbayOrderExcelReader;
+use App\Services\Business\AsyncTask\ExcelReader\Service\SyncEbayOrderExcelReader;
 use Illuminate\Console\Command;
 
 class SyncEbayOrderByExcel extends Command

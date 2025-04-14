@@ -5,7 +5,7 @@ namespace App\Console\Commands\Sys\Charge;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\OutboundOrder;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 

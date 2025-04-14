@@ -2,10 +2,10 @@
 
 namespace Database\Factories;
 
+use App\Models\Robot;
+use App\Services\External\Robot\RobotService;
 use Carbon\Carbon;
 use Faker\Generator as Faker;
-use App\Models\Robot;
-use App\Services\Robot\RobotService;
 
 /** @var \Illuminate\Database\Eloquent\Factory $factory */
 $factory->define(

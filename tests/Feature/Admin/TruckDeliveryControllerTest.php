@@ -5,7 +5,7 @@ namespace Tests\Feature\Admin;
 use App\ChargeDetail;
 use App\Models\TruckDeliveryOrder;
 use App\Models\TruckQueryOrder;
-use App\Services\Sender\SenderService;
+use App\Services\Internal\Sender\SenderService;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;

@@ -2,7 +2,7 @@
 
 namespace App\Jobs\Kafka;
 
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use Carbon\Carbon;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -64,8 +64,7 @@ class AdminBulkOutboundOrderMarkBarcodesTimeout implements ShouldQueue
                     return -1;
                 }
 
-                // 水印打好后，会标记 meta.watermarked 为 true，如果没有标记，说明还没有打水印
-                if (!$order->meta || $order->meta['watermarked'] !== true) {
+                if (!$order->isWatermarked()) {
                     if ($order->fresh()->state == \App\BulkOutboundOrder::STATE_DRAFT) {
                         return -2;
                     }
@@ -101,7 +100,7 @@ class AdminBulkOutboundOrderMarkBarcodesTimeout implements ShouldQueue
 
                     $retryText = ($retry ? '，重新发送打水印请求' : '，到达重试上限，回滚为草稿') . '，已重试次数' . $retryTimes;
                     $notifyText = "大宗订单 {$orderId} 打水印超时" . $retryText;
-                    \App\Services\Notify\Feishu::sendNotifyText($notifyText, Feishu::LEVEL_WARN, [
+                    \App\Services\Internal\Notify\Feishu::sendNotifyText($notifyText, Feishu::LEVEL_WARN, [
                         Feishu::TAG_BULK_OUTBOUND_ORDER,
                     ]);
                     $log .= $notifyText;

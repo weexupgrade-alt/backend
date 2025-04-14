@@ -4,8 +4,8 @@ namespace App\Console\Commands\Sys\Charge;
 
 use App\ChargeOrder;
 use App\Helper;
-use App\Services\Notify\Feishu;
-use App\Services\Payment\PaymentService;
+use App\Services\Business\Payment\PaymentService;
+use App\Services\Internal\Notify\Feishu;
 use Carbon\Carbon;
 
 class CheckOnlineChargeOrder extends \Illuminate\Console\Command

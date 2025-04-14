@@ -76,7 +76,7 @@ class HomeControllerTest extends FeatureTestCase
         $order2->dhl_packing_is_closeout = false;
         $order2->save();
 
-        \Mockery::mock('alias:App\Services\Logistics\Dhl')
+        \Mockery::mock('alias:App\Services\Internal\Logistics\Dhl')
             ->shouldReceive('getManifests')
             ->once()
             ->andReturn([

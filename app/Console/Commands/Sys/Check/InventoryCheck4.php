@@ -3,12 +3,11 @@
 namespace App\Console\Commands\Sys\Check;
 
 use App\BulkOutboundOrder;
-use App\Commodity;
 use App\Helper;
 use App\InventoryLog;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\OutboundOrder;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use App\WarehouseInventoryLog;
 use Illuminate\Console\Command;
 

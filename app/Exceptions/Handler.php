@@ -3,7 +3,7 @@
 namespace App\Exceptions;
 
 use App\Helper;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
 use Illuminate\Session\TokenMismatchException;
@@ -44,7 +44,7 @@ class Handler extends ExceptionHandler
         parent::report($exception);
 
         if (!app()->environment('local') && $this->shouldReport($exception)) {
-            \App\Services\Notify\Feishu::sendNotifyText(str_limit($exception, 3000), Feishu::LEVEL_ERROR, [
+            \App\Services\Internal\Notify\Feishu::sendNotifyText(str_limit($exception, 3000), Feishu::LEVEL_ERROR, [
                 Feishu::TAG_EXCEPTION
             ]);
         }

@@ -8,7 +8,7 @@ use App\Helper;
 use App\InboundOrder;
 use App\Incrementer;
 use App\OrderAddress;
-use App\Services\Charge\Manager\TruckOutboundOrderManager;
+use App\Services\Business\Charge\Manager\TruckOutboundOrderManager;
 use App\Traits\ChargeTable;
 use App\Traits\CurrencyStorage;
 use App\Traits\HasSnowflakePrimary;

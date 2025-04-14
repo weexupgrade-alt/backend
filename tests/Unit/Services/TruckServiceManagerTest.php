@@ -3,7 +3,7 @@
 namespace Tests\Unit\Services;
 
 use App\Exceptions\LogicException;
-use App\Services\Charge\Manager\TruckServiceManager;
+use App\Services\Business\Charge\Manager\TruckServiceManager;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\TestCase;
 

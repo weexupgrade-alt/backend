@@ -6,7 +6,7 @@ use App\AdminUser;
 use App\Commodity;
 use App\InboundOrder;
 use App\Models\WarehouseStoragePutawayHoldLog;
-use App\Services\Inventory\StorageManager\StorageManager;
+use App\Services\Business\Inventory\StorageManager\StorageManager;
 use App\Warehouse;
 use App\WarehouseStorage;
 use Database\Seeders\TestingSeeder;

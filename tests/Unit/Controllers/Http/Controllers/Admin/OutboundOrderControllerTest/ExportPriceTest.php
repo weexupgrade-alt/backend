@@ -4,7 +4,7 @@ namespace Http\Controllers\Admin\OutboundOrderControllerTest;
 
 use App\OrderAddress;
 use App\OutboundOrder;
-use App\Services\AsyncTask\ExcelWriter\Service\Outbound\OutboundOrderWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Service\Outbound\OutboundOrderWriter;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;

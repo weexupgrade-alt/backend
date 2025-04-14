@@ -2,13 +2,7 @@
 
 namespace App;
 
-use App\Exceptions\LogicException;
-use App\Services\DataType\Scopes\OutboundOrderTypeScope;
-use App\Services\Logistics\Carrier;
-use App\Services\Logistics\Ups;
 use App\Traits\HasSnowflakePrimary;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 

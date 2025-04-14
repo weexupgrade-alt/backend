@@ -12,7 +12,7 @@ use App\OutboundOrder;
 use App\ReturnOrder;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryError;
-use App\Services\DataCompass\DataCompassService;
+use App\Services\Internal\DataCompass\DataCompassService;
 use App\WarehouseStorage;
 use App\WarehouseStorageBoxCommodity;
 

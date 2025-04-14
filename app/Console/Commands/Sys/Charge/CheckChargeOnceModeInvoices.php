@@ -11,8 +11,8 @@ use App\OutboundOrder;
 use App\ReturnOrder;
 use App\ReturnPlanEntryBox;
 use App\ReturnPlanEntryError;
-use App\Services\Notify\Feishu;
-use App\Services\UserPanel\UserPanelService;
+use App\Services\Internal\Notify\Feishu;
+use App\Services\Internal\UserPanel\UserPanelService;
 use Carbon\Carbon;
 use GuzzleHttp\Exception\GuzzleException;
 

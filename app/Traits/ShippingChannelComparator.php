@@ -2,15 +2,12 @@
 
 namespace App\Traits;
 
-use App\AdminUser;
 use App\ChannelsConfig;
 use App\Helper;
-use App\Services\Factories\ShippingChannelFactory;
-use App\Services\Notify\Feishu;
+use App\Services\Business\ShippingChannels\Factories\ShippingChannelFactory;
+use App\Services\Internal\Notify\Feishu;
 use Illuminate\Support\Facades\Auth;
 use Throwable;
-
-use function AlibabaCloud\Client\json;
 
 trait ShippingChannelComparator
 {

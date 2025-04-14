@@ -104,7 +104,7 @@ class OutboundOrdersController extends ApiController
             case ShippingOrder::TYPE_OUTBOUND_ORDER:
                 $orderType = ShippingOrder::TYPE_OUTBOUND_ORDER;
                 $requestData['items'] = $this->mergeBoxItems($requestData['items']);
-                $this->outboundOrdersService->store($requestData, $orderType);
+                $res = $this->outboundOrdersService->store($requestData, $orderType);
                 break;
             # 三方 面单上传
             case ShippingOrder::TYPE_CUSTOMER_LABEL:
@@ -116,27 +116,27 @@ class OutboundOrdersController extends ApiController
                     'items'              => $this->mergeBoxItems($requestData['items']),
                     'label_image_base64' => $requestData['labelImageFileBase64'],
                     'tracking_no'        => $requestData['trackingNumber'],
-                    'package_type'       => $requestData['packageType'],
+                    'package_type'       => $requestData['packageType'] ?? null,
                 ];
                 $requestArr['warehouseId'] = $requestData['warehouseId'];
-                $this->outboundOrdersService->store($requestArr, $orderType);
+                $res = $this->outboundOrdersService->store($requestArr, $orderType);
                 break;
             # 三方 面单直连
             case ShippingOrder::TYPE_BILL_TO_THIRD:
                 $orderType = ShippingOrder::TYPE_BILL_TO_THIRD;
                 $requestData['box'] = [
                     'items'        => $this->mergeBoxItems($requestData['items']),
-                    'package_type' => $requestData['packageType'],
+                    'package_type' => $requestData['packageType'] ?? null,
                 ];
                 $requestData['billThirdParty'] = [
                     'bill_third_party_account'     =>
-                        $requestData['formData']['billThirdParty']['billThirdPartyAccount'],
+                        $requestData['formData']['billThirdParty']['billThirdPartyAccount'] ?? '',
                     'bill_third_party_postal_code' =>
-                        $requestData['formData']['billThirdParty']['billThirdPartyPostalCode'],
+                        $requestData['formData']['billThirdParty']['billThirdPartyPostalCode'] ?? '',
                 ];
                 $requestData['formData'] = [
                     'billThirdParty' => $requestData['billThirdParty'],
-                    'package_type'   => $requestData['packageType'],
+                    'package_type'   => $requestData['packageType'] ?? null,
                     'reference_1'    => $requestData['formData']['reference1'] ?? '',
                     'reference_2'    => $requestData['formData']['reference2'] ?? '',
                     'shipping_channel_key' => $requestData['formData']['shippingChannelKey'] ?? '',
@@ -158,12 +158,12 @@ class OutboundOrdersController extends ApiController
                     ],
                 ];
                 $requestData['packing_slip_base64'] = $requestData['packingSlipFileBase64'] ?? null;
-                $this->outboundOrdersService->store($requestData, $orderType);
+                $res = $this->outboundOrdersService->store($requestData, $orderType);
                 break;
             default:
                 throw new ApiV3Exception('不支持的出库单类型');
         }
-        return $this->response();
+        return $this->response($res);
     }
 
     /**

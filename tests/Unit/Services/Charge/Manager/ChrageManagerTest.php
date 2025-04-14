@@ -2,7 +2,7 @@
 
 namespace Tests\Unit\Services\Charge\Manager;
 
-use App\Services\Charge\Manager\ChargeManager;
+use App\Services\Business\Charge\Manager\ChargeManager;
 use App\ShippingOrder;
 use Mockery;
 use Tests\Unit\Services\UserPanelServiceTest;
@@ -184,10 +184,10 @@ class ChrageManagerTest extends UserPanelServiceTest
     {
         $shippingOrder = Mockery::mock(ShippingOrder::class)->makePartial();
         $manager = new ChargeManager($shippingOrder);
-        $this->expectExceptionMessage("App\Services\Charge\Manager\ChargeManager在Meta中没有找到key：nonexist");
+        $this->expectExceptionMessage("App\Services\Business\Charge\Manager\ChargeManager在Meta中没有找到key：nonexist");
         $manager->getMetaWithKey('nonexist');
         $manager->setMeta(['nullvalue' => null]);
-        $this->expectExceptionMessage("App\Services\Charge\Manager\ChargeManager在Meta中没有找到key：nullvalue");
+        $this->expectExceptionMessage("App\Services\Business\Charge\Manager\ChargeManager在Meta中没有找到key：nullvalue");
         $manager->getMetaWithKey('nullvalue');
         $manager->setMeta(['falsevalue' => false]);
         $this->assertFalse($manager->getMetaWithKey('falusevalue'));

@@ -19,13 +19,13 @@ class OutboundOrderBillToThirdRequest extends FormRequest
             'items'               => 'required|array',
             'items.*.commodityId' => 'required|string',
             'items.*.count'       => 'required|integer',
-            'packageType'         => 'required|string|in:' . implode(
+            'packageType'         => 'in:' . implode(
                 ',',
                 [
                         OutboundOrder::PACKAGE_TYPE_CUSTOM,
                         OutboundOrder::PACKAGE_TYPE_PLASTIC,
                         OutboundOrder::PACKAGE_TYPE_BUBBLE,
-                        OutboundOrder::PACKAGE_TYPE_BOX
+                        OutboundOrder::PACKAGE_TYPE_BOX, OutboundOrder::PACKAGE_TYPE_NULL
                     ]
             ),
 
@@ -67,9 +67,7 @@ class OutboundOrderBillToThirdRequest extends FormRequest
             'items.*.commodityId.required'                            => '箱子产品id必填',
             'items.*.count.integer'                                   => '箱子产品数量必须是整数',
             'items.*.count.required'                                  => '箱子产品数量必填',
-            'packageType.required'                                    => '箱子类型必填',
-            'packageType.string'                                      => '箱子类型必须是字符串',
-            'packageType.in'                                          => '箱子类型错误',
+            'packageType.in'                                          => '包材类型错误',
             'formData.required'                                       => '发货信息必填',
             'formData.array'                                          => '发货信息必须是数组',
             'formData.shipFrom.array'                                 => '发货信息发货人必须是数组',

@@ -4,8 +4,8 @@ namespace App\Jobs\Kafka;
 
 use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
-use App\Services\BackendTask\BackendTaskService;
-use App\Services\Notify\Feishu;
+use App\Services\Business\BackendTask\BackendTaskService;
+use App\Services\Internal\Notify\Feishu;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -95,11 +95,9 @@ class AdminBulkOutboundOrderMarkBarcodes extends KafkaJob implements ShouldQueue
                     return -1;
                 }
 
-                Redis::del('bulk_outbound_order_watermark_counter_' . $orderId);
                 $order = \App\BulkOutboundOrder::find($dataId);
                 // 标记一下订单已经打好水印
                 $order->label_image_url = $this->data->result->files[0]->oss;
-                $order->meta = array_merge($order->meta ?? [], ['watermarked' => true]);
                 $order->save();
                 $log .= 'handled';
                 \App\Helper::writeLog("kafka_bulk_outbound_order_watermark_handle", $log);
@@ -113,7 +111,7 @@ class AdminBulkOutboundOrderMarkBarcodes extends KafkaJob implements ShouldQueue
         } catch (\Exception $e) {
             $message = $e->getMessage();
             $traceText = $e->getTraceAsString();
-            \App\Services\Notify\Feishu::sendNotifyText(
+            \App\Services\Internal\Notify\Feishu::sendNotifyText(
                 "大宗订单打水印出错，订单ID {$orderId}，异常信息 {$message}，trace：" . str_limit($traceText, 1000),
                 Feishu::LEVEL_ERROR,
                 [

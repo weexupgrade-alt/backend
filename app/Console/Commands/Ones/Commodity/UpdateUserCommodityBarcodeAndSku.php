@@ -7,7 +7,7 @@ use App\Exceptions\LogicException;
 use App\InboundOrder;
 use App\OutboundOrder;
 use App\ReturnOrder;
-use App\Services\CommodityMerge\CheckBuCommodityStatus;
+use App\Services\Business\CommodityMerge\CheckBuCommodityStatus;
 use App\WarehouseStorageBoxCommodity;
 use Illuminate\Console\Command;
 

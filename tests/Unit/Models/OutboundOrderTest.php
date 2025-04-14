@@ -33,6 +33,7 @@ use Illuminate\Support\Facades\Queue;
 use Mockery;
 use Mockery\MockInterface;
 use Tests\FeatureTestCase;
+use App\Helper;
 
 class OutboundOrderTest extends FeatureTestCase
 {
@@ -1358,5 +1359,30 @@ class OutboundOrderTest extends FeatureTestCase
         foreach ($testStates as $testState) {
             $this->cancelHybridPickingOrderJobWhenDeleteOutboundOrder($testState);
         }
+    }
+
+    public function testGetOriginLabelForMark()
+    {
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+
+        // 1. 当 label_image_url 未打水印时，获得的 getOriginLabelForMark 应当返回 label_image_url
+        $order->label_image_url = 'label-of-O8100012345.';
+        $order->save();
+        $this->assertEquals($order->label_image_url, $order->getOriginLabelForMark());
+
+        // 2. 当 label_image_url 打水印时，在没有 meta.origin_label 的情况下，还是返回 label_image_url
+        $order->label_image_url = 'label-of-O8100012345.pdf';
+        $order->meta = [];
+        $order->save();
+        $this->assertEquals($order->label_image_url, $order->getOriginLabelForMark());
+
+        // 3. 当 label_image_url 打水印时，在有 meta.origin_label 的情况下，返回 meta.origin_label
+        $order->meta = [
+            'origin_label' => 'label-of-O8100012345'
+        ];
+        $order->save();
+        $this->assertEquals(Helper::ossUrl($order->meta['origin_label']), $order->getOriginLabelForMark());
     }
 }

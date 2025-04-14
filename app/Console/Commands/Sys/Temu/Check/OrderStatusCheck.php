@@ -5,7 +5,7 @@ namespace App\Console\Commands\Sys\Temu\Check;
 use App\Models\Temu\TemuQueryBatchOrderList;
 use App\Models\Temu\TemuQueryBulkBatchOrderList;
 use App\OutboundOrder;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use Illuminate\Console\Command;
 
 class OrderStatusCheck extends Command

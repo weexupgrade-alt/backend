@@ -21,14 +21,14 @@ use App\Models\Temu\TemuQueryBulkBatchOrderList;
 use App\Models\WarehouseStorageTask;
 use App\Observers\UserDisableObserver;
 use App\Observers\ValidationTrackingObserver;
-use App\Services\BackendTask\BackendTaskService;
-use App\Services\Charge\IChargeable;
+use App\Services\Business\BackendTask\BackendTaskService;
+use App\Services\Business\Charge\IChargeable;
 use App\Services\Global\SnowflakeService;
 use App\Services\Global\SysLock\LockDefine;
 use App\Services\Global\SysLock\SimpleRoughLock;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
-use App\Services\Notify\Feishu;
-use App\Services\UserPanel\UserPanelService;
+use App\Services\Internal\Notify\Feishu;
+use App\Services\Internal\UserPanel\UserPanelService;
 use Carbon\Carbon;
 use DNS1D;
 use Illuminate\Contracts\Container\BindingResolutionException;
@@ -704,12 +704,60 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     }
 
     /**
+     * 判断当前的 label 是否打过水印
+     * 不管是 一件代发 还是 三方订单，如果没有打过水印， label 就没有 pdf 后缀
+     * 打过水印会有 pdf 后缀
+     * @return bool
+     */
+    public function isWatermarked()
+    {
+        if (!$this->label_image_url) {
+            return false;
+        }
+
+        // 如果文件名包含 orderId ， 是未打水印的
+        if (str_contains($this->label_image_url, $this->orderId)) {
+            return false;
+        }
+
+        if (str_contains($this->label_image_url, '.pdf')) {
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * @return string|null
+     * 获得原始的 label链接 来打水印
+     */
+    public function getOriginLabelForMark()
+    {
+        // 如果当前的 label 没有打过水印，那么就用当前的
+        // 之所以先这样判断，是因为有时候会存在： meta 中有 origin_label , 但是 label_image_url 是未水印的，例如更换了 label 的情况，
+        // 所以需要先判断 label_image_url 是否打过水印，如果没有打过水印，那么就用当前的，并且把当前的保存到 meta
+        // 如果打过水印了，那么就看有没有保存 原始的 label, 有的话就用原始的
+        if ($this->label_image_url && !$this->isWatermarked()) {
+            // 第一次打印，保存 label 原始图片到 meta
+            $data = ['origin_label' => $this->attributes['label_image_url']];
+            $this->meta = $this->meta ? array_merge($this->meta, $data) : $data;
+            $this->save();
+            return $this->label_image_url;
+        }
+
+        // 走到这里，那就是打过水印的，那么就看有没有保存 原始的 label, 有的话就用原始的
+        if ($this->meta && $this->meta['origin_label']) {
+            return Helper::ossUrl($this->meta['origin_label']);
+        }
+
+        return $this->label_image_url;
+    }
+
+    /**
      * Label 图片打水印
      * @return bool
      */
     public function labelImageWatermarkByKafka($scene = '')
     {
-
         $originUrl = Helper::ossUrl($this->attributes['label_image_url']);
         if ($originUrl == '') {
             if ($this->isShippingLabelRequired()) {
@@ -728,25 +776,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             return false;
         }
 
-        // 如果已经打印过，使用 meta 中的 origin_label，即使用原始label
-        // 怎么样是否打印过，未打印是这样： /label-of-images/2023/10/label-image-of-3197-O800002310100005，会包含 orderId
-        if (!str_contains($originUrl, $this->orderId) && isset($this->meta['origin_label'])) {
-            $originUrl = Helper::ossUrl($this->meta['origin_label']);
-        } else {
-            // 如果第一次打印，保存 label 原始图片到 meta
-            $data = ['origin_label' => $this->attributes['label_image_url']];
-            $this->meta = $this->meta ? array_merge($this->meta, $data) : $data;
-            $this->save();
-        }
-
-        // 如果是已经打过了水印，那么再次打，不能添加 QueryString
-        // 如果未打过水印，那么 label 地址是类似: /label-of-images/2023/10/label-image-of-3197-O800002310100005
-        // 如果打过了水印，label 地址是类似：/label-of-pdfs/2023/10/5a88e506-16db-4b72-8666-e79d961e7e5b.pdf
-        if (str_contains($originUrl, $this->orderId)) {
-            $url = $originUrl . "?" . $this->labelCropParams();
-        } else {
-            $url = $originUrl;
-        }
+        $url = $this->getOriginLabelForMark();
 
         $desc = $this->itemsToDescription();
         $shippingChannel = $this->getShippingChannel();
@@ -1950,12 +1980,12 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public function chargeItemsMap()
     {
         return [
-            static::TYPE_OUTBOUND_ORDER => new Services\Charge\Manager\OutboundOrderManager($this),
-            static::TYPE_RETURN_ORDER => new Services\Charge\Manager\ReturnOrderClaimManager($this),
-            static::TYPE_TRANSFER => new Services\Charge\Manager\BulkOrderTransferManager($this),
-            static::TYPE_CUSTOMER_LABEL => new Services\Charge\Manager\BulkOrderCustomerLabelManager($this),
-            static::TYPE_BILL_TO_THIRD => new Services\Charge\Manager\BulkOrderBillToThirdManager($this),
-            static::TYPE_VC => new Services\Charge\Manager\BulkVCOrderManager($this),
+            static::TYPE_OUTBOUND_ORDER => new Services\Business\Charge\Manager\OutboundOrderManager($this),
+            static::TYPE_RETURN_ORDER => new Services\Business\Charge\Manager\ReturnOrderClaimManager($this),
+            static::TYPE_TRANSFER => new Services\Business\Charge\Manager\BulkOrderTransferManager($this),
+            static::TYPE_CUSTOMER_LABEL => new Services\Business\Charge\Manager\BulkOrderCustomerLabelManager($this),
+            static::TYPE_BILL_TO_THIRD => new Services\Business\Charge\Manager\BulkOrderBillToThirdManager($this),
+            static::TYPE_VC => new Services\Business\Charge\Manager\BulkVCOrderManager($this),
         ];
     }
 
@@ -2543,7 +2573,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 // 请求文件内容
                 $base64Data = Helper::curl($label_image_url, false, false, true);
                 if ($base64Data === false) {
-                    \App\Services\Notify\Feishu::sendNotifyText('label_image_url 下载失败，原地址' . $label_image_url, Feishu::LEVEL_INFO, [
+                    Services\Internal\Notify\Feishu::sendNotifyText('label_image_url 下载失败，原地址' . $label_image_url, Feishu::LEVEL_INFO, [
                         Feishu::TAG_TIMEOUT
                     ]);
                     throw new LogicException('label_image_url 下载失败，原地址' . $label_image_url);
@@ -2572,13 +2602,13 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                         Helper::writeLog('debug', $processedLabelImageUrl);
                     }
                 } catch (LogicException $e) {
-                    \App\Services\Notify\Feishu::sendNotifyText("failed " . str_limit($e->getMessage(), 3000), Feishu::LEVEL_ERROR, [
+                    Services\Internal\Notify\Feishu::sendNotifyText("failed " . str_limit($e->getMessage(), 3000), Feishu::LEVEL_ERROR, [
                         Feishu::TAG_EXCEPTION
                     ]);
                     throw new LogicException($e->getMessage());
                 } catch (\Exception $e) {
                     Log::info("图片转PDF失败:", [$e->getMessage()]);
-                    \App\Services\Notify\Feishu::sendNotifyText(str_limit("orderId:{$this->orderId}--" . $e->getMessage(), 3000), Feishu::LEVEL_ERROR, [
+                    Services\Internal\Notify\Feishu::sendNotifyText(str_limit("orderId:{$this->orderId}--" . $e->getMessage(), 3000), Feishu::LEVEL_ERROR, [
                         Feishu::TAG_EXCEPTION
                     ]);
                     throw new LogicException('PDF 处理异常，请重新检查提交');
@@ -2602,13 +2632,13 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     Helper::writeLog('debug', $processedLabelImageUrl);
                 }
             } catch (LogicException $e) {
-                \App\Services\Notify\Feishu::sendNotifyText("failed " . str_limit($e->getMessage(), 3000), Feishu::LEVEL_ERROR, [
+                Services\Internal\Notify\Feishu::sendNotifyText("failed " . str_limit($e->getMessage(), 3000), Feishu::LEVEL_ERROR, [
                     Feishu::TAG_EXCEPTION
                 ]);
                 throw new LogicException($e->getMessage());
             } catch (\Exception $e) {
                 Log::info("图片转PDF失败:$key", [$e->getMessage()]);
-                \App\Services\Notify\Feishu::sendNotifyText(str_limit("orderId:{$this->orderId}--" . $e->getMessage(), 3000), Feishu::LEVEL_ERROR, [
+                Services\Internal\Notify\Feishu::sendNotifyText(str_limit("orderId:{$this->orderId}--" . $e->getMessage(), 3000), Feishu::LEVEL_ERROR, [
                     Feishu::TAG_EXCEPTION
                 ]);
             }

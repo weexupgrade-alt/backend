@@ -12,9 +12,9 @@ use App\Http\Requests\Admin\WarehousesStorage\StockTakePrintRequest;
 use App\Http\Requests\Admin\WarehousesStorage\StockTakeRequest;
 use App\InboundOrderStocktake;
 use App\ReturnPlanEntryBox;
-use App\Services\Inventory\StockTakeManager\StockTakeManager;
-use App\Services\Inventory\StockTakeManager\WarehouseEntriesStockTakeManager;
-use App\Services\Inventory\StorageManager\StorageManager;
+use App\Services\Business\Inventory\StockTakeManager\StockTakeManager;
+use App\Services\Business\Inventory\StockTakeManager\WarehouseEntriesStockTakeManager;
+use App\Services\Business\Inventory\StorageManager\StorageManager;
 use Illuminate\Http\JsonResponse;
 
 class WarehouseStorageController extends BaseController
