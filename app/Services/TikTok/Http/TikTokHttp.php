@@ -6,7 +6,7 @@ use App\Helper;
 use App\Models\Tiktok\ThirdPartyShopInfo;
 use App\Models\Tiktok\TkRequestErrorLog;
 use App\Models\Tiktok\TkRequestSuccessLog;
-use App\Services\Notify\TikTokNotify;
+use App\Services\Business\Notify\TikTokNotify;
 use App\Services\TikTok\Tools\TikTokTools;
 use Illuminate\Support\Facades\Http;
 

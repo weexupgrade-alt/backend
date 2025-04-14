@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\Notify;
+namespace App\Services\Business\Notify;
 
 use App\Helper;
 use App\MessageHelper;

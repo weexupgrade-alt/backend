@@ -4,9 +4,8 @@ namespace App\Jobs\Tiktok;
 
 use App\Models\Tiktok\ThirdPartyShopInfo;
 use App\Models\Tiktok\TkOriginalOrder;
-use App\OutboundOrder;
 use App\Services\Internal\Notify\Feishu;
-use App\Services\Notify\TikTokNotify;
+use App\Services\Business\Notify\TikTokNotify;
 use App\Services\TikTok\Logic\CancelOrdersLogic;
 use App\Services\TikTok\Logic\PullOrdersLogic;
 use Illuminate\Bus\Queueable;
@@ -14,7 +13,6 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
