@@ -66,11 +66,63 @@ class HybridPickingController extends Controller
      */
     public function orderJobResult(HybridPickingOrderJobResultRequest $request)
     {
-        $callBackDatas = $request->all();
+        $callBackDatas = $request->validated();
 
-        foreach ($callBackDatas as $callBackData) {
+        // 格式化回调数据
+        $callBackFormatDatas = [];
+        foreach ($callBackDatas['order_jobs'] as $callbackData) {
+            $orderJob = HybridPickingOrderJob::query()
+                ->with('tasks')
+                ->withTrashed()
+                ->find($callbackData['id']);
+
+            $data = [
+                'EventType' => 'PICKCOMPLETE',
+                'EventInfo' => '',
+                'JobId' => $orderJob->id,
+                'JobStatus' => 'COMPLETED',
+                'JobDate' => \now()->format('Y-m-d\TH:i:s'),
+                'JobStation' => 'WAREHOUSE',
+                'ToteId' => $orderJob->label_sn,
+                'JobRobot' => null,
+                'JobMethod' => $orderJob->job_method,
+                'RequestId' => HybridPickingOrderJob::createRequestId(),
+                'JobTasks' => [
+                    'OrderJobResultTask' => []
+                ]
+            ];
+
+            $orderJobResultTasks = [];
+            foreach ($callbackData['tasks'] as $task) {
+                $orderJobTask = $orderJob->tasks()->find($task['id']);
+
+                $orderJobResultTasks[] = [
+                    'JobTaskId' => $orderJobTask->id,
+                    'OrderId' => $orderJobTask->order_sn,
+                    'OrderLineId' => $orderJobTask->order_line_id,
+                    'OrderTaskId' => $orderJobTask->order_task_id,
+                    'CustOwner' => $orderJobTask->cust_owner,
+                    'SiteId' => $orderJobTask->site_id,
+                    'TaskStatus' => 'COMPLETED',
+                    'TaskType' => $orderJobTask->task_type,
+                    'TaskLocation' => $orderJobTask->task_location,
+                    'TaskQty' => $orderJobTask->task_qty,
+                    'ExecQty' => $task['exec_qty'],
+                    'ExecUser' => $task['exec_user'],
+                    'ExecDate' => \now()->format('Y-m-d\TH:i:s'),
+                    'ExecRobot' => null,
+                    'ItemNo' => $orderJobTask->item_no,
+                    'ExceptionCode' => $task['execption_code'] ?? '',
+                    'ExceptionReason' => $task['execption_reason'] ?? '',
+                ];
+            }
+            $data['JobTasks']['OrderJobResultTask'] = $orderJobResultTasks;
+            $callBackFormatDatas[] = $data;
+        }
+
+        foreach ($callBackFormatDatas as $callBackFormatData) {
             try {
-                list($requestData,$processed,$hybridPickingOrderJobEventLog) = $this->commonCheck($callBackData);
+                list($requestData,$processed,$hybridPickingOrderJobEventLog) = $this->commonCheck($callBackFormatData);
                 // 未处理过则进行回调处理
                 if (!$processed) {
                    /** @var HybridPickingOrderJob $orderJob */

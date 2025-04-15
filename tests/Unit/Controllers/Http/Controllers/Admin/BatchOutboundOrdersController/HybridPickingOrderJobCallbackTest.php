@@ -26,49 +26,28 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
 
         $batchOutboundOrder->refresh();
 
-        $formData = [];
+        $formData = [
+            'order_jobs' => []
+        ];
         /** @var HybridPickingOrderJob $orderJob */
         foreach ($batchOutboundOrder->hybridPickingOrderJobs as $key => $orderJob) {
             $data = [
-                'EventType' => 'PICKCOMPLETE',
-                'EventInfo' => '',
-                'JobId' => $orderJob->id,
-                'JobStatus' => 'COMPLETED',
-                'JobDate' => \now()->format('Y-m-d\TH:i:s'),
-                'JobStation' => 'LOCUS',
-                'ToteId' => $orderJob->label_sn,
-                'JobRobot' => null,
-                'JobMethod' => $orderJob->job_method,
-                'RequestId' => HybridPickingOrderJob::createRequestId(),
-                'JobTasks' => [
-                    'OrderJobResultTask' => []
-                ]
+                'id' => $orderJob->id,
+                'tasks' => []
             ];
 
             $orderJobResultTasks = [];
             foreach ($orderJob->tasks as $orderJobTask) {
                 $orderJobResultTasks[] = [
-                    'JobTaskId' => $orderJobTask->id,
-                    'OrderId' => $orderJobTask->order_sn,
-                    'OrderLineId' => $orderJobTask->order_line_id,
-                    'OrderTaskId' => $orderJobTask->order_task_id,
-                    'CustOwner' => $orderJobTask->cust_owner,
-                    'SiteId' => $orderJobTask->site_id,
-                    'TaskStatus' => 'COMPLETED',
-                    'TaskType' => $orderJobTask->task_type,
-                    'TaskLocation' => $orderJobTask->task_location,
-                    'TaskQty' => $orderJobTask->task_qty,
-                    'ExecQty' => $orderJobTask->task_qty,
-                    'ExecUser' => 'LOCUS',
-                    'ExecDate' => \now()->format('Y-m-d\TH:i:s'),
-                    'ExecRobot' => null,
-                    'ItemNo' => $orderJobTask->item_no,
-                    'ExceptionCode' => '',
-                    'ExceptionReason' => '',
+                    'id'       => $orderJobTask->id,
+                    'exec_qty' => $orderJobTask->task_qty,
+                    'exec_user' => 'WAREHOUSE',
+                    'execption_code' => '',
+                    'execption_reason' => '',
                 ];
             }
-            $data['JobTasks']['OrderJobResultTask'] = $orderJobResultTasks;
-            $formData[] = $data;
+            $data['tasks'] = $orderJobResultTasks;
+            $formData['order_jobs'][] = $data;
 
             // 模拟一部分标准类型的作业
             if (0 == $key % 3) {
@@ -123,49 +102,28 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
         $this->toteInDuctSuccess($batchOutboundOrder);
 
         $batchOutboundOrder->refresh();
-        $formData = [];
+        $formData = [
+            'order_jobs' => []
+        ];
         /** @var HybridPickingOrderJob $orderJob */
         foreach ($batchOutboundOrder->hybridPickingOrderJobs as $key => $orderJob) {
             $data = [
-                'EventType' => 'PICKCOMPLETE',
-                'EventInfo' => '',
-                'JobId' => $orderJob->id,
-                'JobStatus' => 'COMPLETED',
-                'JobDate' => \now()->format('Y-m-d\TH:i:s'),
-                'JobStation' => 'LOCUS',
-                'ToteId' => $orderJob->label_sn,
-                'JobRobot' => null,
-                'JobMethod' => $orderJob->job_method,
-                'RequestId' => HybridPickingOrderJob::createRequestId(),
-                'JobTasks' => [
-                    'OrderJobResultTask' => []
-                ]
+                'id' => $orderJob->id,
+                'tasks' => []
             ];
 
             $orderJobResultTasks = [];
             foreach ($orderJob->tasks as $orderJobTask) {
                 $orderJobResultTasks[] = [
-                    'JobTaskId' => $orderJobTask->id,
-                    'OrderId' => $orderJobTask->order_sn,
-                    'OrderLineId' => $orderJobTask->order_line_id,
-                    'OrderTaskId' => $orderJobTask->order_task_id,
-                    'CustOwner' => $orderJobTask->cust_owner,
-                    'SiteId' => $orderJobTask->site_id,
-                    'TaskStatus' => 'COMPLETED',
-                    'TaskType' => $orderJobTask->task_type,
-                    'TaskLocation' => $orderJobTask->task_location,
-                    'TaskQty' => $orderJobTask->task_qty,
-                    'ExecQty' => $orderJobTask->task_qty,
-                    'ExecUser' => 'LOCUS',
-                    'ExecDate' => \now()->format('Y-m-d\TH:i:s'),
-                    'ExecRobot' => null,
-                    'ItemNo' => $orderJobTask->item_no,
-                    'ExceptionCode' => '',
-                    'ExceptionReason' => '',
+                    'id'       => $orderJobTask->id,
+                    'exec_qty' => $orderJobTask->task_qty,
+                    'exec_user' => 'WAREHOUSE',
+                    'execption_code' => '',
+                    'execption_reason' => '',
                 ];
             }
-            $data['JobTasks']['OrderJobResultTask'] = $orderJobResultTasks;
-            $formData[] = $data;
+            $data['tasks'] = $orderJobResultTasks;
+            $formData['order_jobs'][] = $data;
 
             // 模拟一部分标准类型的作业
             if (0 == $key % 3) {
@@ -222,49 +180,28 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
         $this->toteInDuctSuccess($batchOutboundOrder);
 
         $batchOutboundOrder->refresh();
-        $formData = [];
+        $formData = [
+            'order_jobs' => []
+        ];
         /** @var HybridPickingOrderJob $orderJob */
-        foreach ($batchOutboundOrder->hybridPickingOrderJobs as $orderJob) {
+        foreach ($batchOutboundOrder->hybridPickingOrderJobs as $key => $orderJob) {
             $data = [
-                'EventType' => 'PICKCOMPLETE',
-                'EventInfo' => '',
-                'JobId' => $orderJob->id,
-                'JobStatus' => 'COMPLETED',
-                'JobDate' => \now()->format('Y-m-d\TH:i:s'),
-                'JobStation' => 'LOCUS',
-                'ToteId' => $orderJob->label_sn,
-                'JobRobot' => null,
-                'JobMethod' => $orderJob->job_method,
-                'RequestId' => HybridPickingOrderJob::createRequestId(),
-                'JobTasks' => [
-                    'OrderJobResultTask' => []
-                ]
+                'id' => $orderJob->id,
+                'tasks' => []
             ];
 
             $orderJobResultTasks = [];
             foreach ($orderJob->tasks as $orderJobTask) {
                 $orderJobResultTasks[] = [
-                    'JobTaskId' => $orderJobTask->id,
-                    'OrderId' => $orderJobTask->order_sn,
-                    'OrderLineId' => $orderJobTask->order_line_id,
-                    'OrderTaskId' => $orderJobTask->order_task_id,
-                    'CustOwner' => $orderJobTask->cust_owner,
-                    'SiteId' => $orderJobTask->site_id,
-                    'TaskStatus' => 'COMPLETED',
-                    'TaskType' => $orderJobTask->task_type,
-                    'TaskLocation' => $orderJobTask->task_location,
-                    'TaskQty' => $orderJobTask->task_qty,
-                    'ExecQty' => 0,
-                    'ExecUser' => 'LOCUS',
-                    'ExecDate' => \now()->format('Y-m-d\TH:i:s'),
-                    'ExecRobot' => null,
-                    'ItemNo' => $orderJobTask->item_no,
-                    'ExceptionCode' => 'TOTEFULL',
-                    'ExceptionReason' => '',
+                    'id'       => $orderJobTask->id,
+                    'exec_qty' => 0,
+                    'exec_user' => 'WAREHOUSE',
+                    'execption_code' => 'TOTEFULL',
+                    'execption_reason' => '',
                 ];
             }
-            $data['JobTasks']['OrderJobResultTask'] = $orderJobResultTasks;
-            $formData[] = $data;
+            $data['tasks'] = $orderJobResultTasks;
+            $formData['order_jobs'][] = $data;
         }
 
         $response = $this->adminSignIn()->postJson(
@@ -308,49 +245,28 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
         $this->toteInDuctSuccess($batchOutboundOrder);
 
         $batchOutboundOrder->refresh();
-        $formData = [];
+        $formData = [
+            'order_jobs' => []
+        ];
         /** @var HybridPickingOrderJob $orderJob */
-        foreach ($batchOutboundOrder->hybridPickingOrderJobs as $orderJob) {
+        foreach ($batchOutboundOrder->hybridPickingOrderJobs as $key => $orderJob) {
             $data = [
-                'EventType' => 'PICKCOMPLETE',
-                'EventInfo' => '',
-                'JobId' => $orderJob->id,
-                'JobStatus' => 'COMPLETED',
-                'JobDate' => \now()->format('Y-m-d\TH:i:s'),
-                'JobStation' => 'LOCUS',
-                'ToteId' => $orderJob->label_sn,
-                'JobRobot' => null,
-                'JobMethod' => $orderJob->job_method,
-                'RequestId' => HybridPickingOrderJob::createRequestId(),
-                'JobTasks' => [
-                    'OrderJobResultTask' => []
-                ]
+                'id' => $orderJob->id,
+                'tasks' => []
             ];
 
             $orderJobResultTasks = [];
             foreach ($orderJob->tasks as $orderJobTask) {
                 $orderJobResultTasks[] = [
-                    'JobTaskId' => $orderJobTask->id,
-                    'OrderId' => $orderJobTask->order_sn,
-                    'OrderLineId' => $orderJobTask->order_line_id,
-                    'OrderTaskId' => $orderJobTask->order_task_id,
-                    'CustOwner' => $orderJobTask->cust_owner,
-                    'SiteId' => $orderJobTask->site_id,
-                    'TaskStatus' => 'COMPLETED',
-                    'TaskType' => $orderJobTask->task_type,
-                    'TaskLocation' => $orderJobTask->task_location,
-                    'TaskQty' => $orderJobTask->task_qty,
-                    'ExecQty' => 0,
-                    'ExecUser' => 'LOCUS',
-                    'ExecDate' => \now()->format('Y-m-d\TH:i:s'),
-                    'ExecRobot' => null,
-                    'ItemNo' => $orderJobTask->item_no,
-                    'ExceptionCode' => 'UNKNOW',
-                    'ExceptionReason' => '',
+                    'id'       => $orderJobTask->id,
+                    'exec_qty' => 0,
+                    'exec_user' => 'WAREHOUSE',
+                    'execption_code' => 'UNKNOWN',
+                    'execption_reason' => '',
                 ];
             }
-            $data['JobTasks']['OrderJobResultTask'] = $orderJobResultTasks;
-            $formData[] = $data;
+            $data['tasks'] = $orderJobResultTasks;
+            $formData['order_jobs'][] = $data;
         }
 
         $response = $this->adminSignIn()->postJson(
@@ -393,49 +309,28 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
         $batchOutboundOrder = $this->sortWithHybrid();
         $this->toteInDuctSuccess($batchOutboundOrder);
         $batchOutboundOrder->refresh();
-        $formData = [];
+        $formData = [
+            'order_jobs' => []
+        ];
         /** @var HybridPickingOrderJob $orderJob */
         foreach ($batchOutboundOrder->hybridPickingOrderJobs as $orderJob) {
             $data = [
-                'EventType' => 'PICKCOMPLETE',
-                'EventInfo' => '',
-                'JobId' => $orderJob->id,
-                'JobStatus' => 'COMPLETED',
-                'JobDate' => \now()->format('Y-m-d\TH:i:s'),
-                'JobStation' => 'LOCUS',
-                'ToteId' => $orderJob->label_sn,
-                'JobRobot' => null,
-                'JobMethod' => $orderJob->job_method,
-                'RequestId' => HybridPickingOrderJob::createRequestId(),
-                'JobTasks' => [
-                    'OrderJobResultTask' => []
-                ]
+                'id' => $orderJob->id,
+                'tasks' => []
             ];
 
             $orderJobResultTasks = [];
             foreach ($orderJob->tasks as $orderJobTask) {
                 $orderJobResultTasks[] = [
-                    'JobTaskId' => $orderJobTask->id,
-                    'OrderId' => $orderJobTask->order_sn,
-                    'OrderLineId' => $orderJobTask->order_line_id,
-                    'OrderTaskId' => $orderJobTask->order_task_id,
-                    'CustOwner' => $orderJobTask->cust_owner,
-                    'SiteId' => $orderJobTask->site_id,
-                    'TaskStatus' => 'COMPLETED',
-                    'TaskType' => $orderJobTask->task_type,
-                    'TaskLocation' => $orderJobTask->task_location,
-                    'TaskQty' => $orderJobTask->task_qty,
-                    'ExecQty' => 0,
-                    'ExecUser' => 'LOCUS',
-                    'ExecDate' => \now()->format('Y-m-d\TH:i:s'),
-                    'ExecRobot' => null,
-                    'ItemNo' => $orderJobTask->item_no,
-                    'ExceptionCode' => 'SHORT',
-                    'ExceptionReason' => '',
+                    'id'       => $orderJobTask->id,
+                    'exec_qty' => 0,
+                    'exec_user' => 'WAREHOUSE',
+                    'execption_code' => 'SHORT',
+                    'execption_reason' => '',
                 ];
             }
-            $data['JobTasks']['OrderJobResultTask'] = $orderJobResultTasks;
-            $formData[] = $data;
+            $data['tasks'] = $orderJobResultTasks;
+            $formData['order_jobs'][] = $data;
         }
 
         $response = $this->adminSignIn()->postJson(
@@ -480,55 +375,35 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
         $this->toteInDuctSuccess($batchOutboundOrder);
 
         $batchOutboundOrder->refresh();
-        $formData = [];
+        $formData = [
+            'order_jobs' => []
+        ];
         /** @var HybridPickingOrderJob $orderJob */
         foreach ($batchOutboundOrder->hybridPickingOrderJobs as $orderJob) {
             $data = [
-                'EventType' => 'PICKCOMPLETE',
-                'EventInfo' => '',
-                'JobId' => $orderJob->id,
-                'JobStatus' => 'COMPLETED',
-                'JobDate' => \now()->format('Y-m-d\TH:i:s'),
-                'JobStation' => 'LOCUS',
-                'ToteId' => $orderJob->label_sn,
-                'JobRobot' => null,
-                'JobMethod' => $orderJob->job_method,
-                'RequestId' => HybridPickingOrderJob::createRequestId(),
-                'JobTasks' => [
-                    'OrderJobResultTask' => []
-                ]
+                'id' => $orderJob->id,
+                'tasks' => []
             ];
 
             $orderJobResultTasks = [];
             foreach ($orderJob->tasks as $key => $orderJobTask) {
-                $orderJobResultTasks[$key] = [
-                    'JobTaskId' => $orderJobTask->id,
-                    'OrderId' => $orderJobTask->order_sn,
-                    'OrderLineId' => $orderJobTask->order_line_id,
-                    'OrderTaskId' => $orderJobTask->order_task_id,
-                    'CustOwner' => $orderJobTask->cust_owner,
-                    'SiteId' => $orderJobTask->site_id,
-                    'TaskStatus' => 'COMPLETED',
-                    'TaskType' => $orderJobTask->task_type,
-                    'TaskLocation' => $orderJobTask->task_location,
-                    'TaskQty' => $orderJobTask->task_qty,
-                    'ExecQty' => 0,
-                    'ExecUser' => 'LOCUS',
-                    'ExecDate' => \now()->format('Y-m-d\TH:i:s'),
-                    'ExecRobot' => null,
-                    'ItemNo' => $orderJobTask->item_no,
-                    'ExceptionCode' => 'SHORT',
-                    'ExceptionReason' => '',
+                $orderJobResultTasks[] = [
+                    'id'       => $orderJobTask->id,
+                    'exec_qty' => 0,
+                    'exec_user' => 'WAREHOUSE',
+                    'execption_code' => 'SHORT',
+                    'execption_reason' => '',
                 ];
+
                 // 模拟部分不缺货的任务
                 if (0 == $key % 2) {
-                    $orderJobResultTasks[$key]['ExecQty'] = $orderJobTask->task_qty;
-                    $orderJobResultTasks[$key]['ExceptionCode'] = '';
+                    $orderJobResultTasks[$key]['exec_qty'] = $orderJobTask->task_qty;
+                    $orderJobResultTasks[$key]['execption_code'] = '';
                 }
             }
 
-            $data['JobTasks']['OrderJobResultTask'] = $orderJobResultTasks;
-            $formData[] = $data;
+            $data['tasks'] = $orderJobResultTasks;
+            $formData['order_jobs'][] = $data;
         }
 
         $response = $this->adminSignIn()->postJson(
@@ -605,51 +480,29 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
         $this->toteInDuctSuccess($batchOutboundOrder);
 
         $batchOutboundOrder->refresh();
-        $formData = [];
+        $formData = [
+            'order_jobs' => []
+        ];
         /** @var HybridPickingOrderJob $orderJob */
         foreach ($batchOutboundOrder->hybridPickingOrderJobs as $key => $orderJob) {
             $data = [
-                'EventType' => 'PICKCOMPLETE',
-                'EventInfo' => '',
-                'JobId' => $orderJob->id,
-                'JobStatus' => 'COMPLETED',
-                'JobDate' => \now()->format('Y-m-d\TH:i:s'),
-                'RequestId' => HybridPickingOrderJob::createRequestId(),
-                'JobStation' => 'LOCUS',
-                'ToteId' => $orderJob->label_sn,
-                'JobRobot' => null,
-                'JobMethod' => $orderJob->job_method,
-                'JobTasks' => [
-                    'OrderJobResultTask' => []
-                ]
+                'id' => $orderJob->id,
+                'tasks' => []
             ];
 
             $orderJobResultTasks = [];
-            foreach ($orderJob->tasks as $key => $orderJobTask) {
-                $orderJobResultTaskData = [
-                    'JobTaskId' => $orderJobTask->id,
-                    'OrderId' => $orderJobTask->order_sn,
-                    'OrderLineId' => $orderJobTask->order_line_id,
-                    'OrderTaskId' => $orderJobTask->order_task_id,
-                    'CustOwner' => $orderJobTask->cust_owner,
-                    'SiteId' => $orderJobTask->site_id,
-                    'TaskStatus' => 'COMPLETED',
-                    'TaskType' => $orderJobTask->task_type,
-                    'TaskLocation' => $orderJobTask->task_location,
-                    'TaskQty' => $orderJobTask->task_qty,
-                    'ExecQty' => $orderJobTask->task_qty,
-                    'ExecUser' => 'LOCUS',
-                    'ExecDate' => \now()->format('Y-m-d\TH:i:s'),
-                    'ExecRobot' => null,
-                    'ItemNo' => $orderJobTask->item_no,
-                    'ExceptionCode' => '',
-                    'ExceptionReason' => '',
+            foreach ($orderJob->tasks as $orderJobTask) {
+                $orderJobResultTasks[] = [
+                    'id'       => $orderJobTask->id,
+                    'exec_qty' => $orderJobTask->task_qty,
+                    'exec_user' => 'WAREHOUSE',
+                    'execption_code' => '',
+                    'execption_reason' => '',
                 ];
-
-                $orderJobResultTasks[] = $orderJobResultTaskData;
             }
-            $data['JobTasks']['OrderJobResultTask'] = $orderJobResultTasks;
-            $formData[] = $data;
+            $data['tasks'] = $orderJobResultTasks;
+            $formData['order_jobs'][] = $data;
+
             // 模拟一部分标准类型的作业
             if (0 == $key % 3) {
                 $orderJob->single_unit = false;
@@ -670,11 +523,6 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
             ]);
 
             // 再执行一次 pickComplete 回调
-        foreach ($formData as $key2 => $callbackData) {
-            $callbackData['RequestId'] = HybridPickingOrderJob::createRequestId();
-            $formData[$key2] = $callbackData;
-        }
-
             $response = $this->adminSignIn()->postJson(
                 route('admin.hybrid-picking.order-job-result'),
                 $formData

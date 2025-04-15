@@ -14,40 +14,29 @@ class HybridPickingOrderJobResultRequest extends FormRequest
     public function rules()
     {
         return [
-            // 顶层数组验证
-            '*.EventType' => 'required|string|max:50',
-            '*.EventInfo' => 'nullable|string',
-            '*.JobId' => 'required|integer',
-            '*.JobStatus' => 'required|string',
-            '*.JobDate' => 'required|date_format:Y-m-d\TH:i:s',
-            '*.JobStation' => 'required|string|max:50',
-            '*.ToteId' => 'required|string|max:20',
-            '*.JobRobot' => 'nullable|string',
-            '*.JobMethod' => 'required|string|max:50',
-            '*.RequestId' => 'required|string|max:50',
+            'order_jobs'                            => 'required|array',
+            'order_jobs*.id'                        => 'required|integer',
+            'order_jobs*.tasks'                     => 'required|array',
+            'order_jobs*.tasks.*'                   => 'required|array',
+            'order_jobs*.tasks.*.id'                => 'required|integer',
+            'order_jobs*.tasks.*.exec_qty'          => 'required|integer|min:0',
+            'order_jobs*.tasks.*.exec_user'         => 'required|string|max:50',
+            'order_jobs*.tasks.*.execption_code'    => 'nullable|string',
+            'order_jobs*.tasks.*.execption_reason'  => 'nullable|string',
+        ];
+    }
 
-            // 验证JobTasks下的OrderJobResultTask数组
-            '*.JobTasks.OrderJobResultTask' => 'required|array',
-            '*.JobTasks.OrderJobResultTask.*' => 'array',
-
-            // 订单任务详细验证
-            '*.JobTasks.OrderJobResultTask.*.JobTaskId' => 'required|integer',
-            '*.JobTasks.OrderJobResultTask.*.OrderId' => 'required|string|max:50',
-            '*.JobTasks.OrderJobResultTask.*.OrderLineId' => 'nullable|string|max:10',
-            '*.JobTasks.OrderJobResultTask.*.OrderTaskId' => 'required|string|max:50',
-            '*.JobTasks.OrderJobResultTask.*.CustOwner' => 'nullable|string|max:50',
-            '*.JobTasks.OrderJobResultTask.*.SiteId' => 'nullable|string|max:10',
-            '*.JobTasks.OrderJobResultTask.*.TaskStatus' => 'required|string',
-            '*.JobTasks.OrderJobResultTask.*.TaskType' => 'required|string',
-            '*.JobTasks.OrderJobResultTask.*.TaskLocation' => 'required|string|max:50',
-            '*.JobTasks.OrderJobResultTask.*.TaskQty' => 'required|integer|min:1',
-            '*.JobTasks.OrderJobResultTask.*.ExecQty' => 'required|integer|min:0',
-            '*.JobTasks.OrderJobResultTask.*.ExecUser' => 'required|string|max:50',
-            '*.JobTasks.OrderJobResultTask.*.ExecDate' => 'required|date_format:Y-m-d\TH:i:s',
-            '*.JobTasks.OrderJobResultTask.*.ExecRobot' => 'nullable|string',
-            '*.JobTasks.OrderJobResultTask.*.ItemNo' => 'required|string|max:50',
-            '*.JobTasks.OrderJobResultTask.*.ExceptionCode' => 'nullable|string',
-            '*.JobTasks.OrderJobResultTask.*.ExceptionReason' => 'nullable|string',
+    public function attributes()
+    {
+        return [
+            'order_jobs'                            => '拣货作业列表',
+            'order_jobs*.id'                        => '拣货作业id',
+            'order_jobs*.tasks'                     => '拣货作业子任务列表',
+            'order_jobs*.tasks.*.id'                => '拣货作业子任务id',
+            'order_jobs*.tasks.*.exec_qty'          => '拣货作业子任务执行数量',
+            'order_jobs*.tasks.*.exec_user'         => '拣货作业子任务执行人',
+            'order_jobs*.tasks.*.execption_code'    => '拣货作业子任务异常码',
+            'order_jobs*.tasks.*.execption_reason'  => '拣货作业子任务异常原因',
         ];
     }
 }
