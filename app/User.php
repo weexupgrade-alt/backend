@@ -12,6 +12,7 @@ use App\Traits\RoleUser;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\App;
 use Overtrue\Pinyin\Pinyin;
 use OwenIt\Auditing\Contracts\Auditable;
 use Tymon\JWTAuth\Contracts\JWTSubject;
@@ -370,14 +371,43 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
      */
     public static function isUserERP(int $userId, string $erpName): bool
     {
-        return match ($userId) {
-            80000 => in_array($erpName, [
-                'Other',
-                'Other1',
-                User::ERP_DIANXIAOMI
-            ], true),
-            default => false,
-        };
+        switch (App::environment()) {
+            case 'testing':
+            case "local":// 本地环境默认通过
+                return match ($userId) {
+                    80000 => in_array($erpName, [
+                        'Other',
+                        'Other1',
+                        User::ERP_DIANXIAOMI
+                    ], true),
+                    default => false,
+                };
+            case "develop": // staging 环境
+                return match ($userId) {
+                    80000 => in_array($erpName, [
+                        'Other',
+                        'Other1',
+                        User::ERP_DIANXIAOMI
+                    ], true),// 用于单元测试
+                    81130 => $erpName === User::ERP_JHERP,
+                    81200 => $erpName === User::ERP_MABANG,
+                    81058 => $erpName === User::ERP_DIANXIAOMI,
+                    81053 => $erpName === User::ERP_YICANG,
+                    default => false,
+                };
+            case "grey":
+            case "production":// 灰度环境｜生产环境
+                return match ($userId) {
+                    80000 => in_array($erpName, [
+                        'Other',
+                        'Other1',
+                        User::ERP_DIANXIAOMI
+                    ], true),
+                    default => false,
+                };
+            default:
+                return false;
+        }
     }
 
     public static function overwriteState($id, $state)

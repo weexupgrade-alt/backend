@@ -87,7 +87,7 @@ class OutboundOrderRequest extends FormRequest
             'consigneeAddress.phone.required'        => '联系电话必填',
             'shippingChannelKey.required'            => '物流渠道必填',
             'items.required'                         => '产品必填',
-            'items.*.commodityId.required'           => '产品id必填',
+            'items.*.commodityId.required'           => '产品ID必填',
             'items.*.count.required'                 => '产品数量必填',
             'items.*.count.integer'                  => '产品数量必须是整数',
             'warehouseId.integer'                    => '仓库ID必须是整数',

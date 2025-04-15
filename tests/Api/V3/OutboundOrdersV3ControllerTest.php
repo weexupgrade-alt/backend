@@ -202,15 +202,6 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         ]));
         $response->assertStatus(400);
 
-        //错误状态查询
-        $response = $this->withHeaders([
-            'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->get(route('api.v3.outboundOrders.index', [
-            'erpName' => 'Other',
-            'currentState' => 'deleted'
-        ]));
-        $response->assertStatus(400);
-
         //查询不到订单
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
@@ -759,7 +750,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             'erpName' => 'Other',
             'orderType' => 'bill_to_third',
             'isTransport' => true,
-            'packingSlipFileBase64' => 'packing_slip_url'
+            'packingSlipFileBase64' => base64_encode(file_get_contents(base_path('tests/files/test.png')))
         ];
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
@@ -923,5 +914,201 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         $response->assertStatus(400);
         $message = $response->json('message');
         $this->assertStringContainsString('不支持的ERP, 请联系客服', $message);
+    }
+
+
+    /**
+     * 查询出库单列表一件代发 - 已删除的订单 state=deleted
+     * User: Yan
+     * @group v3
+     */
+    public function testIndexDeleted()
+    {
+        // 1. 创建订单
+        $commodity = factory(Commodity::class)->create([
+            'weight' => 1,
+            'length' => 1,
+            'width' => 1,
+            'height' => 1,
+            'user_id' => $this->user->id
+        ]);
+        $orderData = [
+            'consigneeAddress' =>
+                [
+                    'country' => 'US',
+                    'contactName' => 'NAME',
+                    'street1' => '4101 W 42nd Pl, Chicago',
+                    'city' => 'Chicago',
+                    'state' => 'IL',
+                    'postalCode' => '60632',
+                    "phone" => "131000000",
+                ],
+            'items' => [
+                [
+                    'commodityId' => $commodity->id,
+                    'count' => 1
+                ],
+            ],
+            'shippingChannelKey' => 'ZIPTO_EXP',
+            'isSigcon' => false,
+            'refNo' => 'can-123123',
+            'shopName' => '店铺name',
+            'remark' => '备注',
+            'packageType' => 'custom',
+            'erpName' => 'Other',
+            'orderType' => 'outbound_order',
+        ];
+        factory(PackingMaterial::class)->create(['barcode' => 'PAK_PAD']);
+        factory(WarehouseShippingChannel::class)->create([
+            'warehouse_id' => 1,
+            'channel_key' => $orderData['shippingChannelKey'],
+            'status' => WarehouseShippingChannel::STATUS_ACTIVE,
+        ]);
+        $responseOrder = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->postJson(
+            route('api.v3.outboundOrders.store'),
+            $orderData
+        );
+        $responseOrder->assertStatus(200);
+        // 2. 删除订单｜ 取消订单
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('DELETE', 'api/v3/outbound-orders/' . $responseOrder->json('data.orderId'), [
+            'erpName' => 'Other',
+        ]);
+        $response->assertStatus(200);
+        // 3. 确定列表中这个订单的状态是 deleted
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('GET', 'api/v3/outbound-orders', [
+            'erpName' => 'Other',
+            'currentState' => 'deleted',
+            'multiOrderIds' => $responseOrder->json('data.orderId'),
+        ]);
+        $response->assertStatus(200);
+        $response->assertJsonFragment([
+            'state' => 'deleted'
+        ]);
+        // 4. 确定查询详情的状态是 deleted
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('GET', 'api/v3/outbound-orders/' . $responseOrder->json('data.orderId'), [
+            'erpName' => 'Other',
+        ]);
+        $response->assertStatus(200);
+        $this->assertEquals('deleted', $response->json('data.order.state'));
+        $this->assertEquals($responseOrder->json('data.orderId'), $response->json('data.order.orderId'));
+    }
+
+    /**
+     * 查询出库单列表三方上传 - 已删除的订单 state=deleted
+     * User: Yan
+     * @group v3
+     */
+    public function testIndexDeletedBulk()
+    {
+        // 1. 创建订单
+        $commodity = factory(Commodity::class)->create([
+            'weight' => 1,
+            'length' => 1,
+            'width' => 1,
+            'height' => 1,
+            'user_id' => $this->user->id
+        ]);
+        $orderData = [
+            'items'                =>
+                [
+                    [
+                        'commodityId' => $commodity->id,
+                        'count'       => 1
+                    ]
+                ],
+            "labelImageFileBase64" => base64_encode(file_get_contents(base_path('tests/files/test.png'))),
+            "trackingNumber"       => "123456789",
+            "packageType"          => "plastic",
+            'reference1' => '987654321',
+            'warehouseId'          => 1,
+            'erpName'              => 'Other',
+            'orderType'            => 'customer_label',
+        ];
+        factory(PackingMaterial::class)->create(['barcode' => 'PAK_PAD']);
+        $responseOrder = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->postJson(
+            route('api.v3.outboundOrders.store'),
+            $orderData
+        );
+        $responseOrder->assertStatus(200);
+        // 2. 删除订单｜ 取消订单
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('DELETE', 'api/v3/outbound-orders/' . $responseOrder->json('data.orderId'), [
+            'erpName' => User::ERP_DIANXIAOMI,
+        ]);
+        $response->assertStatus(200);
+        // 3. 确定列表中这个订单的状态是 deleted
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('GET', '/api/v3/outbound-orders', [
+            'erpName' => User::ERP_DIANXIAOMI,
+            'currentState' => 'deleted',
+            'multiOrderIds' => $responseOrder->json('data.orderId'),
+        ]);
+        $response->assertStatus(200);
+        $response->assertJsonFragment([
+            'state' => 'deleted'
+        ]);
+        // 4. 确定查询详情的状态是 deleted
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('GET', '/api/v3/outbound-orders/' . $responseOrder->json('data.orderId'), [
+            'erpName' => User::ERP_DIANXIAOMI,
+        ]);
+        $response->assertStatus(200);
+        $this->assertEquals('deleted', $response->json('data.order.state'));
+        $this->assertEquals($responseOrder->json('data.orderId'), $response->json('data.order.orderId'));
+    }
+
+    /**
+     * test 创建出库单-三方上传 - 错误的 base64
+     * @group v3
+     */
+    public function testCreateOutboundOrderErrorBase64()
+    {
+        // 1. 创建订单
+        $commodity = factory(Commodity::class)->create([
+            'weight' => 1,
+            'length' => 1,
+            'width' => 1,
+            'height' => 1,
+            'user_id' => $this->user->id
+        ]);
+        $orderData = [
+            'items'                =>
+                [
+                    [
+                        'commodityId' => $commodity->id,
+                        'count'       => 1
+                    ]
+                ],
+            "labelImageFileBase64" => '123123123',
+            "trackingNumber"       => "123456789",
+            "packageType"          => "plastic",
+            'reference1' => '987654321',
+            'warehouseId'          => 1,
+            'erpName'              => 'Other',
+            'orderType'            => 'customer_label',
+        ];
+        factory(PackingMaterial::class)->create(['barcode' => 'PAK_PAD']);
+        $responseOrder = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->postJson(
+            route('api.v3.outboundOrders.store'),
+            $orderData
+        );
+        $responseOrder->assertStatus(400);
+        $message = $responseOrder->json('message');
+        $this->assertStringContainsString('标签图片必须是 jpg、jpeg、gif、bmp、png 或 pdf 文件的合法 Base64 编码', $message);
     }
 }

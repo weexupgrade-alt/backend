@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Api\V3;
 
 use App\OutboundOrder;
+use App\Rules\ValidBase64;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -53,7 +54,11 @@ class OutboundOrderBillToThirdRequest extends FormRequest
             'formData.shippingChannelKey' => 'required|string',
 
             'formData.shipTo' => 'required|array',
-            'packingSlipFileBase64' => 'nullable|string',
+            'packingSlipFileBase64' => [
+                'nullable',
+                'string',
+                new ValidBase64()
+            ],
 
             'warehouseId' =>
                 GeneralParameterValidationParams::$validateWarehouseIdBig['rule']['warehouseId'],

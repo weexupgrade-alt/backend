@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Api\V3;
 
 use App\OutboundOrder;
+use App\Rules\ValidBase64;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -19,8 +20,22 @@ class OutboundOrderCustomerLabelRequest extends FormRequest
             'items'                => 'required|array',
             'items.*.commodityId'  => 'required|string',
             'items.*.count'        => 'required|integer',
-            'labelImageFileBase64' => 'required|string|regex:/^[a-zA-Z0-9\/\r\n+]+=*$/',
-            'packingSlipFileBase64' => 'nullable|string',
+            'labelImageFileBase64' => [
+                'required',
+                'string',
+                new ValidBase64(
+                    ['jpg', 'jpeg', 'gif', 'bmp', 'png', 'pdf'],
+                    '标签图片必须是 jpg、jpeg、gif、bmp、png 或 pdf 文件的合法 Base64 编码'
+                )
+            ],
+            'packingSlipFileBase64' => [
+                'nullable',
+                'string',
+                new ValidBase64(
+                    ['jpg', 'jpeg', 'gif', 'bmp', 'png', 'pdf'],
+                    '箱唛图片必须是 jpg、jpeg、gif、bmp、png 或 pdf 文件的合法 Base64 编码'
+                )
+            ],
             'trackingNumber'       => 'required|string',
             'packageType'          => 'in:' . implode(
                 ',',
