@@ -142,6 +142,16 @@ class ScanOrderController extends BaseController
         $actualHeight = $request->json('actual_height');
 
 
+        // 校验长宽高要么都填写，要么都不填写， 否则在后面 ChargeManager::checkDemensions 可能会报错。
+        // 因为不提交的数据会由 产品尺寸 来计算， 则导致 最长边，次长边，最短边 对应不上
+        if (
+            ($actualLength && (!$actualWidth || !$actualHeight)) ||
+            ($actualWidth && (!$actualLength || !$actualHeight)) ||
+            ($actualHeight && (!$actualLength || !$actualWidth))
+        ) {
+            throw new LogicException('如果提交尺寸，则长宽高需都提交，不能只提交部分数据');
+        }
+
         if (!$actualLength || !$actualWidth || !$actualHeight) {
             if ($order->has_volume_weight) {
                 throw new LogicException("订单渠道为 {$order->shipping_channel_key} ，需提交长宽高");
@@ -489,7 +499,7 @@ class ScanOrderController extends BaseController
         }
     }
 
-        /**
+    /**
      * 一件代发扫描出库时进行渠道转换
      * @param TransformRequest $request
      * @return \Illuminate\Http\JsonResponse
