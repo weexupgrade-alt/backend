@@ -370,7 +370,7 @@ class Kernel extends ConsoleKernel
         $schedule->command(SystemReconcile::class)->dailyAt('00:05');
 
         // 轮询 锁库存中 的订单
-        $schedule->command('sys:poll-and-check-order-inventory')->everyMinute()->runInBackground()->withoutOverlapping(20)->onOneServer();
+        $schedule->command('sys:poll-and-check-order-inventory')->everyTwoMinutes()->runInBackground()->withoutOverlapping(20)->onOneServer();
 
         // 修复重复锁定库存商品的 sorting_count
         $schedule->command('ones:statistic-repeat-lock-stock-commodities --fix=1')->everyThirtyMinutes()->runInBackground()->withoutOverlapping(20)->onOneServer();

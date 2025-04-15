@@ -5,6 +5,7 @@ namespace App\Console\Commands\Sys;
 use App\BulkOutboundOrder;
 use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
+use App\Exceptions\TransferException;
 use App\Helper;
 use App\LockableOrder;
 use App\OutboundOrder;
@@ -66,7 +67,7 @@ class PollAndCheckOrderInventory extends Command
             }
 
             //如果是DB上锁或Cache上锁失败，或提示性错误，就跳过；否则就发飞书通知
-            if (!$e instanceof QueryException && !$e instanceof LogicException && !$e instanceof InventoryException) {
+            if (!$e instanceof QueryException && !$e instanceof LogicException && !$e instanceof InventoryException && !$e instanceof TransferException) {
                 NotifyServer::sendError($e, [
                     Feishu::TAG_STORAGE
                 ]);
