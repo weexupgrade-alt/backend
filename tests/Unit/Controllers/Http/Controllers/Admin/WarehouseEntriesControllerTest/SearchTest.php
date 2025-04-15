@@ -46,7 +46,7 @@ class SearchTest extends UnitTestCase
         ]))
             ->assertStatus(422)
             ->assertJson([
-                'message' => '对应箱子还未进行预处理，不能清点上架',
+                'message' => '对应箱子还未进行入库单签收，不能清点上架',
             ]);
 
         $box->state = InboundOrderBox::STATE_RECEIVED;

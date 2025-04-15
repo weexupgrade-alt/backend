@@ -308,7 +308,7 @@ class WarehouseStorageCommodityBacklog extends Model implements Auditable
                     'warehouse_id' => $warehouseId,
                 ])
                 ??
-                throw new InventoryException('头程预处理零星下架没有找到对应的头程单');
+                throw new InventoryException('头程入库单零星下架没有找到对应的头程单');
             $putawayBatches = PutawayWarehouseStorageBatch::query()
                 ->whereIn('source', [
                     InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
@@ -320,7 +320,7 @@ class WarehouseStorageCommodityBacklog extends Model implements Auditable
 
             throw_if(
                 count($putawayBatches) <= 0,
-                new InventoryException('头程预处理零星下架对应头程没有找到上架批次')
+                new InventoryException('头程入库单零星下架对应头程没有找到上架批次')
             );
 
             return $putawayBatches;

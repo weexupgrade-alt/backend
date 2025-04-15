@@ -33,7 +33,7 @@ class BindBoxTrackingTest extends UnitTestCase
         ])
             ->assertStatus(400)
             ->assertJson([
-                'message' => '箱子还未进行预处理，不能绑定tracking',
+                'message' => '箱子还未进行签收，不能绑定tracking',
             ]);
 
         $box->state = InboundOrderBox::STATE_RECEIVED;

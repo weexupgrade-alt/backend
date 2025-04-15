@@ -24,7 +24,7 @@ class BindBoxTrackingRequest extends FormRequest
                         return $fail('箱子不存在');
                     }
                     if ($box->state != InboundOrderBox::STATE_RECEIVED) {
-                        return $fail('箱子还未进行预处理，不能绑定tracking');
+                        return $fail('箱子还未进行签收，不能绑定tracking');
                     }
                     $inbound = $box->entry ?? null;
                     if (!$inbound) {

@@ -38,6 +38,7 @@ use App\Console\Commands\Manuals\User\SendVerifyEmail;
 use App\Console\Commands\Manuals\Incrementer\RestoreSequenceRecordsCommand;
 use App\Console\Commands\Manuals\Inbound\InboundOrderStockTakeCommand;
 use App\Console\Commands\Manuals\Inbound\InboundOrderPutAwayCommand;
+use App\Console\Commands\Ones\Acl\AddInboundBoxPropressPermissionsToAdminRole20250320;
 use App\Console\Commands\Ones\Acl\AddInventoryLockDetailsPermissionsToAdminRole20250213;
 use App\Console\Commands\Ones\Acl\AddPermissionsToAdminUserMoveReservationsToWarehouseEntry20241031;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewMoveReservationsToWarehouseEntry20241031;
@@ -54,6 +55,7 @@ use App\Console\Commands\Ones\Commodity\MigrateCommodityToCommodity;
 use App\Console\Commands\Ones\Commodity\UpdateUserCommodityBarcodeAndSku;
 use App\Console\Commands\Ones\Fixtures\FixOldInventoryLogCommodityId;
 use App\Console\Commands\Ones\Incrementer\SyncSequenceToRedisAndTableCommand;
+use App\Console\Commands\Ones\Release\InboundOrder\HandleInboundBoxState;
 use App\Console\Commands\Ones\Release\Message\HandleMessageNamespaceHistoryData;
 use App\Console\Commands\Ones\Release\Message\HandleMessageOrderOnHistoryData;
 use App\Console\Commands\Ones\Incrementer\SyncCacheSequenceToRedisAndTableCommand;
@@ -319,6 +321,8 @@ class Kernel extends ConsoleKernel
         InboundOrderPutAwayCommand::class,
         // 给有扫描出库权限的管理员分配权限
         AddShippingChannelTransformPermissionsToAdminRole20250320::class,
+        HandleInboundBoxState::class,
+        AddInboundBoxPropressPermissionsToAdminRole20250320::class,
     ];
 
     /**

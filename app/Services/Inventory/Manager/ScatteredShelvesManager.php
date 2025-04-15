@@ -117,12 +117,20 @@ class ScatteredShelvesManager extends InventoryManager
                 throw new LogicException($commodityId . '，商品不存在');
             }
 
+            $source = InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY;
+            $sourceId = $commodity->id;
+            if ($entryId) {
+                $inbound = InboundOrder::query()->where('entryId', $entryId)->first();
+                $source = InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY;
+                $sourceId = $inbound->id;
+            }
+
             // 大宗小包合并tag，在这里创建批次记录
             $storageBatch = new PutawayWarehouseStorageBatch();
             $storageBatch->user_id = $commodity->user_id;
             $storageBatch->warehouse_id = $warehouseId;
-            $storageBatch->source = InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY;
-            $storageBatch->source_id = $commodity->id;
+            $storageBatch->source = $source;
+            $storageBatch->source_id = $sourceId;
             $storageBatch->put_at = $now;
             $storageBatch->save();
 
@@ -157,7 +165,7 @@ class ScatteredShelvesManager extends InventoryManager
                         ]
                     )
                 );
-                $manager->setMeta($commodityId);
+                $manager->setMeta($entryId ? '头程号：' . $entryId : $commodityId);
                 $manager->setStorageArea($storageArea); // 设置区域
                 $manager->setMaxcount($maxcount);  // 最大发货数量
                 $manager->setContainerId($containerId);  // 储位编号

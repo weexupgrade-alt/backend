@@ -35,8 +35,8 @@ class ShelvesRequest extends FormRequest
             [
                 'shelves_data.required' => '上架数据不存在',
                 'shelves_data.array' => '上架数据格式错误',
-                'entry_id.required_if' => '预处理零星上架，入库单不能为空',
-                'box_id.required_if' => '预处理零星上架，入库单箱子号不能为空',
+                'entry_id.required_if' => '入库单零星上架，入库单编码不能为空',
+                'box_id.required_if' => '入库单零星上架，入库单箱子号不能为空',
             ],
             StorageManager::validateShelvesErrorMessageArray()
         );

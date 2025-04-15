@@ -181,7 +181,7 @@ class StockTakeExpressTest extends UnitTestCase
         $response = $this->adminSignIn()->post($url, $requestData);
         $response->assertStatus(422)
             ->assertJson([
-                'message' => '本次清点需要上架的数量，加上此入库单已经上架的数量，已经超过了预处理箱子内产品的数量'
+                'message' => '本次清点需要上架的数量，加上此入库单已经上架的数量，已经超过了已签收箱子内产品的数量'
             ]);
 
         // 查看一下箱子状态是否改变，是否变为已清点状态

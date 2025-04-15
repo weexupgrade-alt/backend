@@ -584,15 +584,9 @@ return [
             ],
             [
                 'key' => 'admin-warehouse-entries-preprocess-inbound-box',
-                'name' => '入库单箱子预处理操作',
+                'name' => '入库单箱子签收操作',
                 'values' => [
                     'admin.warehouse-entries.preprocess-inbound-box',
-                ],
-            ],
-            [
-                'key' => 'admin-warehouse-entries-bind-box-tracking',
-                'name' => '入库单箱子预处理操作',
-                'values' => [
                     'admin.warehouse-entries.bind-box-tracking',
                 ],
             ],

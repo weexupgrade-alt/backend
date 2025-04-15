@@ -542,7 +542,7 @@ class RobotPutawayJob extends Model implements Auditable
             // 预处理数量
             $receivedCount = $entry->calGetReceivedCount();
             if ($needPutCount + $totalPutCount > $receivedCount) {
-                throw new LogicException('本次清点需要上架的数量，加上此入库单已经上架的数量，已经超过了预处理箱子内产品的数量');
+                throw new LogicException('本次清点需要上架的数量，加上此入库单已经上架的数量，已经超过了已签收箱子内产品的数量');
             }
         }
 

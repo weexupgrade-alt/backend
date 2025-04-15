@@ -180,7 +180,7 @@ class CreateScatterdDeduceTest extends UnitTestCase
         ]));
         $response->assertStatus(400)
             ->assertJson([
-                'message' => '预处理零星下架，入库单不能为空',
+                'message' => '入库单零星下架，入库单编码不能为空',
             ]);
 
         $response = $this->adminSignIn()->post(route("admin.storage-task.create-scatterd-deduce", [
@@ -192,7 +192,7 @@ class CreateScatterdDeduceTest extends UnitTestCase
         ]));
         $response->assertStatus(400)
             ->assertJson([
-                'message' => '预处理零星下架，入库单箱子号不能为空',
+                'message' => '入库单零星下架，入库单箱子号不能为空',
             ]);
 
         $response = $this->adminSignIn()->post(route("admin.storage-task.create-scatterd-deduce", [
@@ -226,7 +226,7 @@ class CreateScatterdDeduceTest extends UnitTestCase
         ]));
         $response->assertStatus(422)
             ->assertJson([
-                'message' => '只有快递类型头程单可以进行预处理零星下架',
+                'message' => '只有快递类型头程单可以进行入库单零星下架',
             ]);
 
         $inbound->entry_type = InboundOrder::TYPE_EXPRESS;
@@ -265,7 +265,7 @@ class CreateScatterdDeduceTest extends UnitTestCase
         ]));
         $response->assertStatus(422)
             ->assertJson([
-                'message' => '指定的入库单箱子状态不正确，请先完成预处理操作',
+                'message' => '指定的入库单箱子状态不正确，请先完成入库单签收操作',
             ]);
 
         $box->state = InboundOrderBox::STATE_RECEIVED;
@@ -295,7 +295,7 @@ class CreateScatterdDeduceTest extends UnitTestCase
         ]));
         $response->assertStatus(422)
             ->assertJson([
-               'message' => '头程预处理零星下架对应头程没有找到上架批次',
+               'message' => '头程入库单零星下架对应头程没有找到上架批次',
             ]);
 
         // 把 批次和储位箱子物品表进行一个关联

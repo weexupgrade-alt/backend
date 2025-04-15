@@ -25,7 +25,7 @@ class AddInboundBoxPropressPermissionsToAdminRole20250320 extends Command
      *
      * @var string
      */
-    protected $description = '给拥有 头程上架 权限的管理员分配 头程箱子预处理 权限';
+    protected $description = '给拥有 头程上架 权限的管理员分配 头程箱子签收操作 权限';
 
 
     /**
@@ -86,16 +86,6 @@ class AddInboundBoxPropressPermissionsToAdminRole20250320 extends Command
                                 'ismenu' => false,
                                 'children' => []
                             ],
-                        ],
-                    ],
-                    [
-                        'group' => 'warehouse-entries',
-                        'permission' => 'admin-warehouse-entries-bind-box-tracking',
-                        'admin_attributes' => null,
-                        'attributes' => null,
-                        'effect' => 'allow',
-                        'ismenu' => true,
-                        'children' => [
                             [
                                 'group' => 'warehouse-entries',
                                 'permission' => 'admin.warehouse-entries.bind-box-tracking',

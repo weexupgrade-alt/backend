@@ -460,8 +460,8 @@ class WarehouseStorageTaskController extends BaseController
             if ($inbound->state != InboundOrder::STATE_ON_SHELVES) {
                 throw new LogicException('指定下架的入库单还没有进行过上架');
             }
-            if ($inbound->entry_type != InboundOrder::TYPE_EXPRESS) {
-                throw new LogicException('只有快递类型头程单可以进行预处理零星下架');
+            if ($inbound->entry_type != InboundOrder::TYPE_EXPRESS || $inbound->is_transport) {
+                throw new LogicException('只有快递类型头程单可以进行入库单零星下架');
             }
             $box = $inbound->boxes()->where('boxId', $boxId)->first();
             if (!$box) {
@@ -474,7 +474,7 @@ class WarehouseStorageTaskController extends BaseController
                     InboundOrderBox::STATE_RECEIVED,
                 ])
             ) {
-                throw new LogicException('指定的入库单箱子状态不正确，请先完成预处理操作');
+                throw new LogicException('指定的入库单箱子状态不正确，请先完成入库单签收操作');
             }
             // 判读一下， 本次需要上架的产品，是否在头程箱子中
             $boxItemCommodity = $box->items()->where('commodity_id', $commodityId)->first();

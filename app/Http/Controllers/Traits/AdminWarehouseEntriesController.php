@@ -434,8 +434,17 @@ trait AdminWarehouseEntriesController
             if (!$box) {
                 throw new LogicException('没有查找到对应箱子');
             }
-            if ($box->state != InboundOrderBox::STATE_RECEIVED) {
-                throw new LogicException('对应箱子还未进行预处理，不能清点上架');
+            if (
+                !in_array(
+                    $box->state,
+                    [
+                        InboundOrderBox::STATE_RECEIVED,
+                        InboundOrderBox::STATE_STOCKTAKE,
+                        InboundOrderBox::STATE_CHECKED,
+                    ]
+                )
+            ) {
+                throw new LogicException('对应箱子还未进行入库单签收，不能清点上架');
             }
         }
 
@@ -731,7 +740,7 @@ trait AdminWarehouseEntriesController
             // 预处理数量
             $receivedCount = $entry->calGetReceivedCount();
             if ($needPutCount + $totalPutCount > $receivedCount) {
-                throw new LogicException('本次清点需要上架的数量，加上此入库单已经上架的数量，已经超过了预处理箱子内产品的数量');
+                throw new LogicException('本次清点需要上架的数量，加上此入库单已经上架的数量，已经超过了已签收箱子内产品的数量');
             }
         }
 

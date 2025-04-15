@@ -74,7 +74,7 @@ class DoPutAwayExpressTest extends UnitTestCase
         $response = $this->adminSignIn()->post(route('admin.warehouse-entries.do-put-away'), $requestData);
         $response->assertStatus(422)
             ->assertJson([
-                'message' => '本次清点需要上架的数量，加上此入库单已经上架的数量，已经超过了预处理箱子内产品的数量'
+                'message' => '本次清点需要上架的数量，加上此入库单已经上架的数量，已经超过了已签收箱子内产品的数量'
             ]);
 
         // 在正常上架一次试试
@@ -131,7 +131,7 @@ class DoPutAwayExpressTest extends UnitTestCase
         $response = $this->adminSignIn()->post(route('admin.warehouse-entries.do-put-away'), $requestData);
         $response->assertStatus(422)
             ->assertJson([
-                'message' => '本次清点需要上架的数量，加上此入库单已经上架的数量，已经超过了预处理箱子内产品的数量'
+                'message' => '本次清点需要上架的数量，加上此入库单已经上架的数量，已经超过了已签收箱子内产品的数量'
             ]);
     }
 }

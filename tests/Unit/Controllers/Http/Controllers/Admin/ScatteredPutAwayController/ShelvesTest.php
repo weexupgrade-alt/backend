@@ -571,14 +571,14 @@ class ShelvesTest extends TestCase
         $response = $this->adminSignIn()->post($url, $requestData);
         $response->assertStatus(400)
             ->assertJson([
-                'message' => '预处理零星上架，入库单不能为空',
+                'message' => '入库单零星上架，入库单编码不能为空',
             ]);
 
         $requestData['entry_id'] = '1234567890';
         $response = $this->adminSignIn()->post($url, $requestData);
         $response->assertStatus(400)
             ->assertJson([
-                'message' => '预处理零星上架，入库单箱子号不能为空',
+                'message' => '入库单零星上架，入库单箱子号不能为空',
             ]);
 
         $requestData['box_id'] = '1';
@@ -597,7 +597,7 @@ class ShelvesTest extends TestCase
         $response = $this->adminSignIn()->post($url, $requestData);
         $response->assertStatus(422)
             ->assertJson([
-              'message' => '只有快递类型头程单可以进行预处理零星上架',
+              'message' => '只有快递类型头程单可以进行入库单零星上架',
             ]);
 
         $inbound = factory(InboundOrder::class)->create([
@@ -622,7 +622,7 @@ class ShelvesTest extends TestCase
         $response = $this->adminSignIn()->post($url, $requestData);
         $response->assertStatus(422)
             ->assertJson([
-                'message' => '指定的入库单箱子状态不正确，请先完成预处理操作',
+                'message' => '指定的入库单箱子状态不正确，请先完成入库单签收操作',
             ]);
 
         // 处理箱子状态，改为预处理

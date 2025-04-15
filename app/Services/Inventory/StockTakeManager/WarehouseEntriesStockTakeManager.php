@@ -90,7 +90,7 @@ class WarehouseEntriesStockTakeManager extends StockTakeManager
                 ->where('boxId', $stockTakeBoxIds->first())
                 ->first();
             if ($box->state != InboundOrderBox::STATE_RECEIVED) {
-                throw new LogicException('该箱子状态不是预处理状态，不能进行清点');
+                throw new LogicException('该箱子状态不是已签收状态，不能进行清点');
             }
 
             // 在这里继续计算一下， 当前需要上架的数量 + 已经上架的数量，是否大于预处理的数量
@@ -99,7 +99,7 @@ class WarehouseEntriesStockTakeManager extends StockTakeManager
             // 预处理数量
             $receivedCount = $this->getEntry()->calGetReceivedCount();
             if ($needPutCount + $totalPutCount > $receivedCount) {
-                throw new LogicException('本次清点需要上架的数量，加上此入库单已经上架的数量，已经超过了预处理箱子内产品的数量');
+                throw new LogicException('本次清点需要上架的数量，加上此入库单已经上架的数量，已经超过了已签收箱子内产品的数量');
             }
         }
     }
