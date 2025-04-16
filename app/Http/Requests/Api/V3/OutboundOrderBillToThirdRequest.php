@@ -57,7 +57,10 @@ class OutboundOrderBillToThirdRequest extends FormRequest
             'packingSlipFileBase64' => [
                 'nullable',
                 'string',
-                new ValidBase64()
+                new ValidBase64(
+                    ['jpg', 'jpeg', 'gif', 'bmp', 'png', 'pdf'],
+                    '箱唛图片必须是 jpg、jpeg、gif、bmp、png 或 pdf 文件的合法 Base64 编码，允许合法范围（ [A–Z], [a–z], [0–9], +, /、可选末尾最多两个 =、字符串总长度必须是 4 的倍数）'
+                )
             ],
 
             'warehouseId' =>

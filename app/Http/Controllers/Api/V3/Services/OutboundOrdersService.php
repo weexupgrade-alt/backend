@@ -475,7 +475,7 @@ class OutboundOrdersService
                         'tracking_no' => $box['tracking_no'],
                         'label_image_base64' => $box['label_image_base64'] ?? null,
                         'package_type' => $box['package_type'] ?? null,
-                        'packing_slip_base64' => $packingSlipUrl,
+                        'packing_slip_url' => $packingSlipUrl,
                         'reference_1' => $requestParams['reference_1'] ?? null,
                     ]);
                 } elseif ($order->order_type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {

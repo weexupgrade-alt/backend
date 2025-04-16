@@ -22,17 +22,17 @@ class InboundOrderRequest extends FormRequest
             'commercialInvoiceFileBase64' => [
                 'required_if:isOfficialShipper,true',
                 'string',
-                new ValidBase64(['xlsx', 'xls'], '商业发票必须是 xlsx或xls 文件的合法 Base64 编码')
+                new ValidBase64(['xlsx', 'xls'], '商业发票必须是 xlsx或xls 文件的合法 Base64 编码，允许合法范围（ [A–Z], [a–z], [0–9], +, /、可选末尾最多两个 =、字符串总长度必须是 4 的倍数）')
             ],
             'customsFileBase64'           => [
                 'required_if:isOfficialShipper,true',
                 'string',
-                new ValidBase64(['xlsx', 'xls'], '海关文件必须是 xlsx或xls 文件的合法 Base64 编码')
+                new ValidBase64(['xlsx', 'xls'], '海关文件必须是 xlsx或xls 文件的合法 Base64 编码，允许合法范围（ [A–Z], [a–z], [0–9], +, /、可选末尾最多两个 =、字符串总长度必须是 4 的倍数）')
             ],
             'packingListFileBase64'       => [
                 'required_if:isOfficialShipper,true',
                 'string',
-                new ValidBase64(['xlsx', 'xls'], '装箱单必须是 xlsx或xls 文件的合法 Base64 编码')
+                new ValidBase64(['xlsx', 'xls'], '装箱单必须是 xlsx或xls 文件的合法 Base64 编码，允许合法范围（ [A–Z], [a–z], [0–9], +, /、可选末尾最多两个 =、字符串总长度必须是 4 的倍数）')
             ],
             'boxes'                       => 'required|array',
             'boxes.*.boxId'               => 'required|integer',
