@@ -142,21 +142,14 @@ class ScanOrderController extends BaseController
         $actualHeight = $request->json('actual_height');
 
 
-        // 校验长宽高要么都填写，要么都不填写， 否则在后面 ChargeManager::checkDemensions 可能会报错。
-        // 因为不提交的数据会由 产品尺寸 来计算， 则导致 最长边，次长边，最短边 对应不上
-        if (
-            ($actualLength && (!$actualWidth || !$actualHeight)) ||
-            ($actualWidth && (!$actualLength || !$actualHeight)) ||
-            ($actualHeight && (!$actualLength || !$actualWidth))
-        ) {
-            throw new LogicException('如果提交尺寸，则长宽高需都提交，不能只提交部分数据');
-        }
-
         if (!$actualLength || !$actualWidth || !$actualHeight) {
-            if ($order->has_volume_weight) {
+            if ($order->has_volume_weight) { // 如果订单有体积重量，则需要提交长宽高
                 throw new LogicException("订单渠道为 {$order->shipping_channel_key} ，需提交长宽高");
             }
+            // 如果订单没有体积重量，且没有提交(或者没有全部提交)长宽高，则都置为 null
+            $actualLength = $actualHeight = $actualWidth = null;
         } else {
+            // 走到这里，是都提交了长宽高
             if (!is_numeric($actualLength) || !is_numeric($actualWidth) || !is_numeric($actualHeight)) {
                 throw new LogicException('实际长宽高必须都为数字，请检查输入');
             }

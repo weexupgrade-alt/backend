@@ -164,7 +164,7 @@ class ScanOrdersControllerTest extends FeatureTestCase
     }
 
     /**
-     * 订单出库更新 - 尺寸只填写部分 ，应当抛出异常
+     * 订单出库更新 - 尺寸只填写部分，应当默认长宽高为0
      * @group OutboundOrders
      * @group outbound-validation
      */
@@ -178,6 +178,7 @@ class ScanOrdersControllerTest extends FeatureTestCase
                 OutboundOrder::TYPE_BILL_TO_THIRD,
                 OutboundOrder::TYPE_OUTBOUND_ORDER,
             ]),
+            'shipping_channel_key' => 'PAC_SS', // 渠道没有体积重
         ]);
 
         if ($order->order_type == OutboundOrder::TYPE_BILL_TO_THIRD) {
@@ -202,10 +203,14 @@ class ScanOrdersControllerTest extends FeatureTestCase
                 'actual_length' => $length,
             ]
         );
-        $response->assertStatus(422);
-        $response->assertJson([
-            'message' => '如果提交尺寸，则长宽高需都提交，不能只提交部分数据',
-        ]);
+        $response->assertStatus(200);
+        $order->refresh();
+        $this->assertEquals($order->actual_weight, $weight);
+
+        // 尺寸只提交了长度，则尺寸应当都为null
+        $this->assertEquals($order->actual_length, null);
+        $this->assertEquals($order->actual_width, null);
+        $this->assertEquals($order->actual_height, null);
     }
 
     /**
