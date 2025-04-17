@@ -61,11 +61,6 @@ class PollAndCheckOrderInventory extends Command
         } catch (\Exception $e) {
             Helper::writeLog('inventory', 'PollAndCheckOrderInventory ERROR:' . Helper::exceptionSimpleMsg($e));
 
-            // 核算库存有异常，则订单回滚为草稿，避免订单卡在 accounting_inventory 状态
-            if ($order->refresh()->state == LockableOrder::STATE_ACCOUNTING_INVENTORY) {
-                $order->runEvent('cancel_confirm');
-            }
-
             //如果是DB上锁或Cache上锁失败，或提示性错误，就跳过；否则就发飞书通知
             if (!$e instanceof QueryException && !$e instanceof LogicException && !$e instanceof InventoryException && !$e instanceof TransferException) {
                 NotifyServer::sendError($e, [
