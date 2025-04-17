@@ -237,7 +237,8 @@ class OutboundOrdersController extends BaseController
                     $query->select(DB::raw(1))
                         ->from('order_items')
                         ->whereColumn('outbound_orders.id', 'order_items.orderable_id')
-                        ->whereIn('order_items.commodity_id', $commodities->pluck('id'));
+                        ->whereIn('order_items.commodity_id', $commodities->pluck('id'))
+                        ->whereNull('order_items.deleted_at');
                 });
             }
         }
