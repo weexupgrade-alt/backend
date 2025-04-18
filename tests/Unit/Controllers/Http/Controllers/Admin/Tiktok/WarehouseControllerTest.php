@@ -1,13 +1,20 @@
 <?php
 
-namespace Tests\Unit\Controllers\Http\Controllers\Tiktok;
+namespace Tests\Unit\Controllers\Http\Controllers\Admin\Tiktok;
 
+use App\Models\Tiktok\ThirdPartyShopInfo;
 use App\Models\Tiktok\TkPullOrderUserConfig;
+use App\Models\Tiktok\TkRequestErrorLog;
 use App\User;
 use App\Warehouse;
 use Database\Seeders\TestingSeeder;
+use Exception;
+use Illuminate\Http\Client\RequestException;
+use Illuminate\Http\Client\Response;
+use GuzzleHttp\Psr7\Response as Psr7Response;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 use Tests\Traits\SignIn;
@@ -118,5 +125,50 @@ class WarehouseControllerTest extends TestCase
             ]))
             ->assertOk()
             ->assertJsonFragment(["fbt_warehouse_id" => "121219993203023"]);
+    }
+
+    /**
+     * @group Tiktok
+     * 测试获取仓库列表 - 失败
+     */
+    public function testTiktokWarehouseListConnectFail()
+    {
+        Http::fake(['*' => function ($request) {
+            throw new ConnectionException('connection error');
+        }]);
+        $this->signIn($this->user)->get(route('tiktok.tk-warehouse-list', [
+            'shop_id' => $this->shopInfo->shop_id
+        ]))->assertOk();
+        $this->assertStringContainsString('connection error', json_encode(TkRequestErrorLog::first()->response));
+    }
+
+    /**
+     * @group Tiktok
+     * 测试获取仓库列表 - 失败
+     */
+    public function testTiktokWarehouseListRequestFail()
+    {
+        Http::fake(['*' => function ($request) {
+            throw new RequestException(new Response(new Psr7Response(403)));
+        }]);
+        $this->signIn($this->user)->get(route('tiktok.tk-warehouse-list', [
+            'shop_id' => $this->shopInfo->shop_id
+        ]))->assertOk();
+        $this->assertStringContainsString('403', json_encode(TkRequestErrorLog::first()->response));
+    }
+
+    /**
+     * @group Tiktok
+     * 测试获取仓库列表 - 失败
+     */
+    public function testTiktokWarehouseListFail()
+    {
+        Http::fake(['*' => function ($request) {
+            throw new Exception('fatal error');
+        }]);
+        $this->signIn($this->user)->get(route('tiktok.tk-warehouse-list', [
+            'shop_id' => $this->shopInfo->shop_id
+        ]))->assertOk();
+        $this->assertStringContainsString('fatal error', json_encode(TkRequestErrorLog::first()->response));
     }
 }

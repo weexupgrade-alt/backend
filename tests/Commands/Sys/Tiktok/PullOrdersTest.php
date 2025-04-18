@@ -1,8 +1,10 @@
 <?php
 
-namespace Tests\Unit\Commands\Tiktok;
+namespace Tests\Commands\Sys\Tiktok;
 
+use App\Commodity;
 use App\Console\Commands\Sys\Tiktok\PullOrders;
+use App\Models\Tiktok\ThirdPartyShopCommodityMap;
 use App\Models\Tiktok\TkOriginalOrder;
 use App\Models\Tiktok\TkPullOrderUserConfig;
 use App\Warehouse;
@@ -23,6 +25,7 @@ class PullOrdersTest extends FeatureTestCase
     private $shopInfo;
     private $tkWarehouseId;
     private $warehouse;
+    private $commodity;
 
     public function setUp(): void
     {
@@ -35,6 +38,19 @@ class PullOrdersTest extends FeatureTestCase
         $this->warehouse = Warehouse::first();
         $this->shopInfo->tk_warehouse_map = [$this->tkWarehouseId => $this->warehouse->code];
         $this->shopInfo->save();
+        $this->commodity = factory(Commodity::class)->create([
+            'user_id' => $this->userConfig->user_id,
+            'height' => 10,
+            'width' => 10,
+            'length' => 10,
+            'weight' => 10,
+        ]);
+        factory(ThirdPartyShopCommodityMap::class)->create([
+            'user_id'                  => $this->userConfig->user_id,
+            'third_party_shop_info_id' => $this->shopInfo->id,
+            'local_sku_id'             => $this->commodity->id,
+            'local_seller_sku'         => $this->commodity->SKU
+        ]);
     }
 
     /**
@@ -79,7 +95,12 @@ class PullOrdersTest extends FeatureTestCase
     public function testPullOrdersAndFilterZiptoSuccess()
     {
         $orders[] = $this->generateOrder(); // 非 ZIPTO 订单
-        $orders[] = $this->generateOrder(['id' => $this->faker->randomNumber(9, true),'warehouse_id' => $this->tkWarehouseId,'status' => 'PAID']);
+        $orders[] = $this->generateOrder([
+            'id' => $this->faker->randomNumber(9, true),
+            'warehouse_id' => $this->tkWarehouseId,
+            'status' => 'PAID',
+            'fulfillment_type' => 'FULFILLMENT_BY_SELLER'
+        ]);
         // 模拟响应
         Http::fake([
             '*' => Http::response(json_encode(['code' => 0,'message' => 'Success', 'data' => ['next_page_token' => '','orders' => $orders]]), 200)

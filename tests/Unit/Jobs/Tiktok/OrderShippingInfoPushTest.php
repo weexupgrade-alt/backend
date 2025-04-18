@@ -55,13 +55,15 @@ class OrderShippingInfoPushTest extends FeatureTestCase
         // 关联 TK 单
         $tkOrder = factory(TkOriginalOrder::class)->create([
             'user_id' => $this->userId,
-            'split_or_combine_tag' => TkOriginalOrder::COMBINE_TAG
+            'split_or_combine_tag' => TkOriginalOrder::COMBINE_TAG,
+            'state' => TkOriginalOrder::STATE_DISTRIBUTED
         ]);
         $map = factory(TkOrderOutboundOrderMap::class)->create([
             'user_id'              => $this->userId,
             'tk_original_order_id' => $tkOrder->id,
             'tk_order_id'          => $tkOrder->tk_order_id,
             'outbound_order_id'    => $order->id,
+            'state'                => null
         ]);
         Http::fake([
             '*' => Http::response(json_encode(['code' => 0,'message' => 'Success', 'data' => []]), 200)
@@ -69,5 +71,37 @@ class OrderShippingInfoPushTest extends FeatureTestCase
         $job = new OrderShippingInfoPush($order, OutboundOrder::STATE_WAITING_FOR_SORT, OutboundOrder::STATE_ACCOUNTING_INVENTORY);
         $job->handle();
         $this->assertEquals(TkOrderOutboundOrderMap::MARK_AS_SHIPPED, $map->refresh()->state);
+    }
+
+    /**
+     * @group Tiktok
+     * 测试一件代发推送订单信息 - 失败
+     */
+    public function testOrderWaitForSortShippingInfoPushFail()
+    {
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->userId,
+            'order_type' => OutboundOrder::TYPE_OUTBOUND_ORDER,
+            'state' => TkOriginalOrder::STATE_DISTRIBUTED
+        ]);
+        // 关联 TK 单
+        $tkOrder = factory(TkOriginalOrder::class)->create([
+            'user_id' => $this->userId,
+            'split_or_combine_tag' => TkOriginalOrder::COMBINE_TAG,
+            'state' => TkOriginalOrder::STATE_DISTRIBUTED
+        ]);
+        $map = factory(TkOrderOutboundOrderMap::class)->create([
+            'user_id'              => $this->userId,
+            'tk_original_order_id' => $tkOrder->id,
+            'tk_order_id'          => $tkOrder->tk_order_id,
+            'outbound_order_id'    => $order->id,
+            'state'                => null
+        ]);
+        Http::fake([
+            '*' => Http::response(json_encode(['code' => 500,'message' => 'Error', 'data' => []]), 200)
+        ]);
+        $job = new OrderShippingInfoPush($order, OutboundOrder::STATE_WAITING_FOR_SORT, OutboundOrder::STATE_ACCOUNTING_INVENTORY);
+        $job->handle();
+        $this->assertEquals(TkOrderOutboundOrderMap::MARK_AS_SHIPPED_FAILED, $map->refresh()->state);
     }
 }

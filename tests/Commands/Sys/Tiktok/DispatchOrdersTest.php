@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Unit\Commands\Tiktok;
+namespace Tests\Commands\Sys\Tiktok;
 
 use App\Commodity;
 use App\Console\Commands\Sys\Tiktok\DispatchOrders;
@@ -17,15 +17,18 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Http;
-use phpmock\MockBuilder;
+use Mockery\MockInterface;
+use phpmock\phpunit\PHPMock;
 use Tests\FeatureTestCase;
 use Tests\Traits\TiktokUtil;
+use Imagick;
 
 class DispatchOrdersTest extends FeatureTestCase
 {
     use WithFaker;
     use RefreshDatabase;
     use TiktokUtil;
+    use PHPMock;
 
     private $userConfig;
     private $shopInfo;
@@ -61,22 +64,22 @@ class DispatchOrdersTest extends FeatureTestCase
         ]);
         // 绑定可用渠道
         factory(WarehouseShippingChannel::class)->create(['warehouse_id' => $this->warehouse->id, 'channel_key' => 'UPS_GRD']);
-
+        // Mock Imagick
+        $this->mock(Imagick::class, function (MockInterface $mock) {
+            $mock->shouldReceive('readImageBlob')->withAnyArgs();
+            $mock->shouldReceive('setResolution')->withAnyArgs();
+            $mock->shouldReceive('rotateImage')->withAnyArgs();
+            $mock->shouldReceive('resizeImage')->withAnyArgs();
+            $mock->shouldReceive('setImageCompressionQuality')->withAnyArgs();
+            $mock->shouldReceive('getImageBlob')->withAnyArgs()->andReturn('label-image-data');
+            $mock->shouldReceive('clear');
+            $mock->shouldReceive('destroy');
+        });
         // Mock App\Helper 中的 curl
-        $builder = new MockBuilder();
-        $builder->setNamespace('App')
-                ->setName('curl_exec')
-                ->setFunction(function () {
-                    return base64_decode($this->getPdfContent());
-                });
-        $this->mock = $builder->build();
-        $this->mock->enable();
+        $curl = $this->getFunctionMock('\App', 'curl_exec');
+        $curl->expects($this->any())->willReturn('%PDF-1.4');
     }
 
-    protected function tearDown(): void
-    {
-        $this->mock->disable();
-    }
     /**
      * @group Tiktok
      * 测试从TK订单创建一件代发 - 成功
@@ -103,6 +106,7 @@ class DispatchOrdersTest extends FeatureTestCase
                     'status' => TkOriginalOrder::AWAITING_SHIPMENT,
                     'split_or_combine_tag' => '',
                     "recipient_address" => $this->generateOrderAddress(['postal_code' => '90036']),
+                    'fulfillment_type' => 'FULFILLMENT_BY_SELLER',
                     'line_items' => [ $this->generateOrderItem([
                         'sku_id' => $this->skuMap->third_party_sku_id
                     ])]
@@ -114,7 +118,7 @@ class DispatchOrdersTest extends FeatureTestCase
         $job->handle();
         $this->assertEquals(TkOriginalOrder::STATE_DISTRIBUTED, $tkOrder->refresh()->state);
         $this->assertEquals(1, OutboundOrder::where('order_type', OutboundOrder::TYPE_OUTBOUND_ORDER)->count()); // 创建一件出库单
-        Queue::assertPushedOn('tiktok:order_confirm_status', OrderConfirmStatus::class);
+        Queue::assertPushedOn('tiktok:order-confirm-status', OrderConfirmStatus::class);
     }
 
     /**
@@ -142,6 +146,7 @@ class DispatchOrdersTest extends FeatureTestCase
                     'shipping_type' => TkOriginalOrder::SHIPPING_TYPE_SELLER,
                     'status' => TkOriginalOrder::AWAITING_SHIPMENT,
                     'split_or_combine_tag' => 'split',
+                    'fulfillment_type' => 'FULFILLMENT_BY_SELLER',
                     "recipient_address" => $this->generateOrderAddress(['postal_code' => '90036']),
                     'line_items' => [ $this->generateOrderItem([
                         'sku_id' => $this->skuMap->third_party_sku_id
@@ -183,6 +188,7 @@ class DispatchOrdersTest extends FeatureTestCase
                     'status' => TkOriginalOrder::AWAITING_COLLECTION,
                     'shipping_provider' => 'TT Virtual UDP',
                     'split_or_combine_tag' => '',
+                    'fulfillment_type' => 'FULFILLMENT_BY_SELLER',
                     'line_items' => [ $this->generateOrderItem([
                         'sku_id' => $this->skuMap->third_party_sku_id
                     ])]
@@ -197,7 +203,7 @@ class DispatchOrdersTest extends FeatureTestCase
         $this->assertEquals(0, OutboundOrder::where('order_type', OutboundOrder::TYPE_CUSTOMER_LABEL)->count());
         $job = new DispatchOrders();
         $job->handle();
-        $this->assertEquals(TkOriginalOrder::STATE_DISTRIBUTED, $tkOrder->refresh()->state);
+        $this->assertEquals(TkOriginalOrder::STATE_DISTRIBUTED, $tkOrder->refresh()->state, var_export($tkOrder->toArray(), true));
         $this->assertEquals(1, OutboundOrder::where('order_type', OutboundOrder::TYPE_CUSTOMER_LABEL)->count()); // 创建三方上传单
         Queue::assertPushedOn('tiktok:bulk-order-confirm-status', BulkOrderConfirmStatus::class);
     }
@@ -228,6 +234,7 @@ class DispatchOrdersTest extends FeatureTestCase
                     'status' => TkOriginalOrder::AWAITING_COLLECTION,
                     'shipping_provider' => 'TT Virtual UDP',
                     'split_or_combine_tag' => 'split',
+                    'fulfillment_type' => 'FULFILLMENT_BY_SELLER',
                     'line_items' => [
                         $this->generateOrderItem([
                             'sku_id' => $this->skuMap->third_party_sku_id
@@ -251,7 +258,7 @@ class DispatchOrdersTest extends FeatureTestCase
         $this->assertEquals(0, OutboundOrder::where('order_type', OutboundOrder::TYPE_CUSTOMER_LABEL)->count());
         $job = new DispatchOrders();
         $job->handle();
-        $this->assertEquals(TkOriginalOrder::STATE_DISTRIBUTED, $tkOrder->refresh()->state);
+        $this->assertEquals(TkOriginalOrder::STATE_DISTRIBUTED, $tkOrder->refresh()->state, var_export($tkOrder->toArray(), true));
         $this->assertEquals(2, OutboundOrder::where('order_type', OutboundOrder::TYPE_CUSTOMER_LABEL)->count()); // 创建三方上传单
         Queue::assertPushedOn('tiktok:bulk-order-confirm-status', BulkOrderConfirmStatus::class);
     }
@@ -294,6 +301,7 @@ class DispatchOrdersTest extends FeatureTestCase
                     'shipping_provider' => 'TT Virtual UDP',
                     'split_or_combine_tag' => 'combined',
                     'package_id' => $tk1->packages[0]['package_id'],
+                    'fulfillment_type' => 'FULFILLMENT_BY_SELLER',
                     'line_items' => [
                         $this->generateOrderItem([
                             'sku_id' => $this->skuMap->third_party_sku_id
@@ -308,6 +316,7 @@ class DispatchOrdersTest extends FeatureTestCase
                     'shipping_provider' => 'TT Virtual UDP',
                     'split_or_combine_tag' => 'combined',
                     'package_id' => $tk1->packages[0]['package_id'],
+                    'fulfillment_type' => 'FULFILLMENT_BY_SELLER',
                     'line_items' => [
                         $this->generateOrderItem([
                             'sku_id' => $this->skuMap->third_party_sku_id
@@ -324,7 +333,7 @@ class DispatchOrdersTest extends FeatureTestCase
         $this->assertEquals(0, OutboundOrder::where('order_type', OutboundOrder::TYPE_CUSTOMER_LABEL)->count());
         $job = new DispatchOrders();
         $job->handle();
-        $this->assertEquals(TkOriginalOrder::STATE_DISTRIBUTED, $tk1->refresh()->state);
+        $this->assertEquals(TkOriginalOrder::STATE_DISTRIBUTED, $tk1->refresh()->state, var_export($tk1->toArray(), true));
         // $this->assertEquals(TkOriginalOrder::STATE_DISTRIBUTED, $tk2->refresh()->state);
         $this->assertEquals(1, OutboundOrder::where('order_type', OutboundOrder::TYPE_CUSTOMER_LABEL)->count()); // 创建三方上传单
         Queue::assertPushedOn('tiktok:bulk-order-confirm-status', BulkOrderConfirmStatus::class);

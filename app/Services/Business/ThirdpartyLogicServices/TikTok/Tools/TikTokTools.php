@@ -256,7 +256,7 @@ class TikTokTools
         // 替换空格
         $base64Image = str_replace(' ', '+', $base64Image);
         $imageData = base64_decode($base64Image);
-        $imagick = new Imagick();
+        $imagick = app(Imagick::class);
         // 设置固定分辨率 防止图片旋转后变模糊
         $imagick->setResolution(300, 300);
         $imagick->readImageBlob($imageData);

@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Unit\Controllers\Http\Controllers\Tiktok;
+namespace Tests\Unit\Controllers\Http\Controllers\Admin\Tiktok;
 
 use App\Commodity;
 use App\Models\Tiktok\ThirdPartyShopCommodityMap;

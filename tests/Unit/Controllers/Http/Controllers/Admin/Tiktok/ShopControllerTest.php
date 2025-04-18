@@ -1,13 +1,18 @@
 <?php
 
-namespace Tests\Unit\Controllers\Http\Controllers\Tiktok;
+namespace Tests\Unit\Controllers\Http\Controllers\Admin\Tiktok;
 
 use App\Models\Tiktok\ThirdPartyShopInfo;
 use App\Models\Tiktok\TkPullOrderUserConfig;
 use App\User;
 use Database\Seeders\TestingSeeder;
+use Exception;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\RequestException;
+use Illuminate\Http\Client\Response;
+use GuzzleHttp\Psr7\Response as Psr7Response;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 use Tests\Traits\SignIn;
@@ -104,5 +109,50 @@ class ShopControllerTest extends TestCase
         $this->signIn($this->user)->postJson(route('tiktok.auth-shop'), ['code' => $this->faker->word()])->assertOk();
         $this->assertEquals(1, ThirdPartyShopInfo::count());
         $this->assertEquals(1, TkPullOrderUserConfig::count());
+    }
+
+    /**
+     * @group Tiktok
+     * 测试货主绑定店铺 - 失败
+     */
+    public function testTiktokUserBindShopConnectFail()
+    {
+        Http::fake(['*' => function ($request) {
+            throw new ConnectionException('connection error');
+        }]);
+        $this->signIn($this->user)->postJson(route('tiktok.auth-shop'), ['code' => $this->faker->word()])->assertSee('connection error');
+
+        $this->assertEquals(0, ThirdPartyShopInfo::count());
+        $this->assertEquals(0, TkPullOrderUserConfig::count());
+    }
+
+    /**
+     * @group Tiktok
+     * 测试货主绑定店铺 - 失败
+     */
+    public function testTiktokUserBindShopRequestFail()
+    {
+        Http::fake(['*' => function ($request) {
+            throw new RequestException(new Response(new Psr7Response(403)));
+        }]);
+        $this->signIn($this->user)->postJson(route('tiktok.auth-shop'), ['code' => $this->faker->word()])->assertSee('403');
+
+        $this->assertEquals(0, ThirdPartyShopInfo::count());
+        $this->assertEquals(0, TkPullOrderUserConfig::count());
+    }
+
+    /**
+     * @group Tiktok
+     * 测试货主绑定店铺 - 失败
+     */
+    public function testTiktokUserBindShopFail()
+    {
+        Http::fake(['*' => function ($request) {
+            throw new Exception('fatal error');
+        }]);
+        $this->signIn($this->user)->postJson(route('tiktok.auth-shop'), ['code' => $this->faker->word()])->assertSee('fatal error');
+
+        $this->assertEquals(0, ThirdPartyShopInfo::count());
+        $this->assertEquals(0, TkPullOrderUserConfig::count());
     }
 }
