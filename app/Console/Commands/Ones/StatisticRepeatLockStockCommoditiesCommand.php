@@ -52,7 +52,10 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
                 ->where('sorting_count', '>', 0)
                 ->cursor();
             foreach ($commodityWarehouses as $commodityWarehouse) {
-                $this->isNeedRelease($commodityWarehouse, $warehouse->id);
+                \DB::transaction(function () use ($warehouse, $commodityWarehouse) {
+                    $commodityWarehouse = CommodityWarehouse::query()->lockForUpdate()->find($commodityWarehouse->id);
+                    $this->isNeedRelease($commodityWarehouse, $warehouse->id);
+                });
             }
         }
         $this->info('扫描 commodity_warehouses 表完成');
@@ -120,10 +123,6 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
         Helper::WriteLog($this->logFile, '订单所需数量:' . $needCount);
 
         $sortingCount = $commodityWarehouse->sorting_count;
-        if ($sortingCount != $needCount) {
-            // 从获取 $commodityWarehouse 时，到此刻也许已经有其他进程释放了库存，获取最新的 sorting_count
-            $sortingCount = $commodityWarehouse->refresh()->sorting_count;
-        }
         Helper::WriteLog($this->logFile, 'sorting_count:' . $sortingCount . '-commodity_id:' . $commodityWarehouse->commodity_id . '-warehouse_id:' . $warehouseId);
         $releaseCount = $sortingCount - $needCount;
         if ($releaseCount != 0) {
