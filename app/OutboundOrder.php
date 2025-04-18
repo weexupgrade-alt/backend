@@ -16,6 +16,7 @@ use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
 use App\Models\Temu\TemuQueryBatchOrderList;
 use App\Models\Temu\TemuQueryBulkBatchOrderList;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
 use App\Observers\UserDisableObserver;
 use App\Observers\ValidationTrackingObserver;

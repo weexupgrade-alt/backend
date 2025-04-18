@@ -70,6 +70,7 @@ class PollAndCheckOrderInventory extends Command
 
             $_error = $e;
         }
+
         //如果超过确认后5分钟还不能锁定库存的，要发飞书
         if (is_null($order->stock_sufficiency) && $now > Carbon::parse($order->confirm_at)->addSeconds(300)) {
             $msg = '订单 [' . $order->orderId . '] 超过5分钟仍未能完成“核算库存”。';
@@ -91,6 +92,7 @@ class PollAndCheckOrderInventory extends Command
     public function handle()
     {
         $orders = OutboundOrder::where('state', LockableOrder::STATE_ACCOUNTING_INVENTORY)
+            ->where('confirm_at', '<=', Carbon::now()->subMinutes(5))
             ->orderBy('confirm_at', 'asc')
             ->limit(100)
             ->cursor();

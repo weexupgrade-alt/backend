@@ -10,7 +10,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * App\CommodityWarehouse
  *
  * @property int $total_mounted_count
- * @property string $storage_area
+ * @property string $storage_area  发货区域
  * @property int $warehouse_id
  * @property int $commodity_id
  * @property Commodity $commodity

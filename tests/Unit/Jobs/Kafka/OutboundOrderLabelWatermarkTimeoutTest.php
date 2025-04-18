@@ -331,4 +331,38 @@ class OutboundOrderLabelWatermarkTimeoutTest extends TestCase
         $code = $job->handle();
         $this->assertEquals($code, -6);
     }
+
+    /**
+     * 测试订单已经是草稿状态时，无需重试
+     */
+    public function testOrderIsDraft()
+    {
+        $this->mock("user_panel", function ($mock) {
+            $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+            $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
+                [
+                    'key' => 'CHARGE_NAME_SHIPPING',
+                    'chinese_name' => 'CHARGE_NAME_SHIPPING',
+                    'name' => 'CHARGE_NAME_SHIPPING',
+                ]
+            ]);
+        });
+
+        $order = factory(OutboundOrder::class)->create([
+            'shipping_channel_key' => 'UPS_GRD',
+
+        ]);
+
+        $data = [
+            'ids' => $order->id,
+            'result' => [
+                'files' => [],
+            ],
+        ];
+
+        $job = new OutboundOrderLabelWatermarkTimeout($data);
+        $code = $job->handle();
+        $this->assertEquals($code, -1);
+    }
 }
