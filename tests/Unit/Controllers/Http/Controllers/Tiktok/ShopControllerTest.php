@@ -1,6 +1,6 @@
 <?php
 
-namespace Http\Controllers\Tiktok;
+namespace Tests\Unit\Controllers\Http\Controllers\Tiktok;
 
 use App\Models\Tiktok\ThirdPartyShopInfo;
 use App\Models\Tiktok\TkPullOrderUserConfig;

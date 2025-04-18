@@ -25,7 +25,12 @@ class CreateTkPullOrderLogs extends Migration
             $table->text('pull_error_message')->nullable()->comment('拉取错误信息');
             $table->timestamps();
             $table->softDeletes();
-            $table->index(['user_id','pull_status']);
+        });
+        // 添加索引
+        Schema::table('tk_pull_order_logs', function (Blueprint $table) {
+            $table->index('tk_pull_order_user_config_id', 'tk_pull_order_logs_user_config_id_index');
+            $table->index('user_id', 'tk_pull_order_logs_user_id_index');
+            $table->index('pull_status', 'tk_pull_order_logs_pull_status_index');
         });
     }
 

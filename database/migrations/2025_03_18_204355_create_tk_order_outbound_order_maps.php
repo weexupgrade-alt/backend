@@ -30,7 +30,14 @@ class CreateTkOrderOutboundOrderMaps extends Migration
             $table->string('split_or_combine_tag')->nullable()->comment('拆分或合并标签');
             $table->timestamps();
             $table->softDeletes();
-            $table->index(['user_id', 'tk_order_id','outbound_order_id']);
+        });
+        // 添加索引
+        Schema::table('tk_order_outbound_order_maps', function (Blueprint $table) {
+            $table->index('user_id', 'tk_order_outbound_order_maps_user_id_index');
+            $table->index('tk_original_order_id', 'tk_order_outbound_order_maps_tk_original_order_id_index');
+            $table->index('tk_order_id', 'tk_order_outbound_order_maps_tk_order_id_index');
+            $table->index('outbound_order_id', 'tk_order_outbound_order_maps_outbound_order_id_index');
+            $table->index('state', 'tk_order_outbound_order_maps_state_index');
         });
     }
 

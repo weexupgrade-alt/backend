@@ -28,9 +28,12 @@ class CreateTkRequestSuccessLogs extends Migration
             $table->text('origin_host')->comment('来源主机');
             $table->timestamps();
             $table->softDeletes();
-
-            // Indexes
-            $table->index(['user_id','request_id']);
+        });
+        // 添加索引
+        Schema::table('tk_request_success_logs', function (Blueprint $table) {
+            $table->index('user_id', 'tk_request_success_logs_user_id_index');
+            $table->index('request_type', 'tk_request_success_logs_request_type_index');
+            $table->index('request_id', 'tk_request_success_logs_request_id_index');
         });
     }
 

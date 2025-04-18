@@ -10,7 +10,6 @@ use App\Services\Internal\Notify\Feishu;
 use App\Services\Business\ThirdpartyLogicServices\TikTok\Exceptions\TiktokException;
 use App\Services\Business\ThirdpartyLogicServices\TikTok\Http\TikTokHttp;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Throwable;

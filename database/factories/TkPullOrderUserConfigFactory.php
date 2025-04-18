@@ -6,9 +6,9 @@ use App\Models\Tiktok\ThirdPartyShopInfo;
 use App\Models\Tiktok\TkPullOrderUserConfig;
 use App\User;
 use Faker\Generator as Faker;
-use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Database\Eloquent\Factory;
 
-/** @var \Illuminate\Database\Eloquent\Factory $factory */
+/** @var Factory $factory */
 $factory->define(TkPullOrderUserConfig::class, function (Faker $faker) {
 
         $intervalTime = $this->faker->numberBetween(1, 30);

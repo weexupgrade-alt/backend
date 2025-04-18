@@ -83,6 +83,15 @@ class CreateTkOriginalOrders extends Migration
             $table->softDeletes();
             $table->index(['user_id', 'tk_order_id']);
         });
+        // 添加索引
+        Schema::table('tk_original_orders', function (Blueprint $table) {
+            $table->index('user_id', 'tk_original_orders_user_id_index');
+            $table->index('tk_order_id', 'tk_original_orders_tk_order_id_index');
+            $table->index('tk_pull_order_log_id', 'tk_original_orders_tk_pull_order_log_id_index');
+            $table->index('third_party_shop_info_id', 'tk_original_orders_third_party_shop_info_id_index');
+            $table->index('tk_warehouse_id', 'tk_original_orders_tk_warehouse_id_index');
+            $table->index('warehouse_code', 'tk_original_orders_warehouse_code_index');
+        });
     }
 
     /**

@@ -34,7 +34,11 @@ class CreateThirdPartyShopInfos extends Migration
             $table->jsonb('tk_granted_scopes')->nullable()->comment('tk授权范围');
             $table->timestamps();
             $table->softDeletes();
-            $table->index(['user_id', 'shop_id']);
+        });
+        // 添加索引
+        Schema::table('third_party_shop_infos', function (Blueprint $table) {
+            $table->index('user_id', 'third_party_shop_infos_user_id_index');
+            $table->index('shop_id', 'third_party_shop_infos_shop_id_index');
         });
     }
 

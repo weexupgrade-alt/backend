@@ -2,22 +2,16 @@
 
 namespace Tests\Unit\Jobs\Tiktok;
 
-use App\Commodity;
-use App\CommodityWarehouse;
 use App\Jobs\Tiktok\OrderExceptionStatus;
 use App\Models\Tiktok\TkOrderOutboundOrderMap;
 use App\Models\Tiktok\TkOriginalOrder;
 use App\Models\Tiktok\TkPullOrderUserConfig;
-use App\Models\WarehouseShippingChannel;
-use App\OrderAddress;
-use App\OrderItem;
 use App\OutboundOrder;
 use App\Warehouse;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Queue;
 use Tests\FeatureTestCase;
 use Tests\Traits\TiktokUtil;
 

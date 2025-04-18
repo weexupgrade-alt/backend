@@ -1,9 +1,7 @@
 <?php
 
-namespace Http\Controllers\Tiktok;
+namespace Tests\Unit\Controllers\Http\Controllers\Tiktok;
 
-use App\Commodity;
-use App\Models\Tiktok\ThirdPartyShopCommodityMap;
 use App\Models\Tiktok\TkPullOrderUserConfig;
 use App\User;
 use App\Warehouse;

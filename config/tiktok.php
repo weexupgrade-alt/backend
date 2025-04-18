@@ -96,13 +96,13 @@ return [
             'method'       => 'POST',
             'content_type' => 'application/x-www-form-urlencoded',
         ],
-        'request-cancel-order'                  => [
+        'request-cancel-order'                     => [
             'host'         => 'https://open-api.tiktokglobalshop.com',
             'uri'          => '/return_refund/202309/cancellations',
             'method'       => 'POST',
             'content_type' => 'application/json',
         ],
-        'request-cancel-bulk-order'                  => [
+        'request-cancel-bulk-order'                => [
             'host'         => 'https://open-api.tiktokglobalshop.com',
             'uri'          => '/return_refund/202309/cancellations',
             'method'       => 'POST',
@@ -132,7 +132,7 @@ return [
             'UPS_GRD'
         ],
     ],
-    'supported_bulk_shipping_channels' => [                                                         // 大宗三方上传支持的物流产品
+    'supported_bulk_shipping_channels' => [                                                                 // 大宗三方上传支持的物流产品
         'IL1' => [
             'TT Virtual UDP',
         ],

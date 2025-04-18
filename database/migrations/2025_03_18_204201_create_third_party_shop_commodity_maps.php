@@ -27,7 +27,13 @@ class CreateThirdPartyShopCommodityMaps extends Migration
             $table->string('platform')->comment('第三方店铺类型: TIKTOK');
             $table->timestamps();
             $table->softDeletes();
-            $table->index(['user_id', 'local_sku_id','third_party_shop_info_id','third_party_sku_id']);
+        });
+        // 添加索引
+        Schema::table('third_party_shop_commodity_maps', function (Blueprint $table) {
+            $table->index('user_id', 'third_party_shop_commodity_maps_user_id_index');
+            $table->index('third_party_shop_info_id', 'third_party_shop_commodity_maps_third_party_shop_info_id_index');
+            $table->index('third_party_sku_id', 'third_party_shop_commodity_maps_third_party_sku_id_index');
+            $table->index('local_sku_id', 'third_party_shop_commodity_maps_local_sku_id_index');
         });
     }
 

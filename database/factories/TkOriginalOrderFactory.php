@@ -7,11 +7,11 @@ use App\Models\Tiktok\TkOriginalOrder;
 use App\Models\Tiktok\TkPullOrderLog;
 use App\User;
 use Faker\Generator as Faker;
+use Illuminate\Database\Eloquent\Factory;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
-use Illuminate\Database\Eloquent\Factories\Factory;
 
-/** @var \Illuminate\Database\Eloquent\Factory $factory */
+/** @var Factory $factory */
 $factory->define(TkOriginalOrder::class, function (Faker $faker) {
     $user = factory(User::class)->create();
     return [

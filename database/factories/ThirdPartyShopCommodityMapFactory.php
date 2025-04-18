@@ -5,14 +5,11 @@ namespace Database\Factories;
 use App\Commodity;
 use App\Models\Tiktok\ThirdPartyShopInfo;
 use App\Models\Tiktok\ThirdPartyShopCommodityMap;
-use App\Models\Tiktok\TkPullOrderLog;
 use App\User;
 use Faker\Generator as Faker;
-use Illuminate\Support\Arr;
-use Illuminate\Support\Str;
-use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Database\Eloquent\Factory;
 
-/** @var \Illuminate\Database\Eloquent\Factory $factory */
+/** @var Factory $factory */
 $factory->define(ThirdPartyShopCommodityMap::class, function (Faker $faker) {
     $user = factory(User::class)->create();
     $commodity = factory(Commodity::class)->create(['user_id' => $user->id]);

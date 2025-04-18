@@ -14,7 +14,6 @@ use App\Services\Business\ThirdpartyLogicServices\TikTok\Exceptions\TiktokExcept
 use App\Services\Business\ThirdpartyLogicServices\TikTok\Http\TikTokHttp;
 use App\Services\Business\ThirdpartyLogicServices\TikTok\Logic\ShopTokenLogic;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Throwable;
 

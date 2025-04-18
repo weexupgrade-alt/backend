@@ -7,7 +7,6 @@ use App\Jobs\Tiktok\BulkOrderInfoPush;
 use App\Models\Tiktok\TkOrderOutboundOrderMap;
 use App\Models\Tiktok\TkOriginalOrder;
 use App\Models\Tiktok\TkPullOrderUserConfig;
-use App\OutboundOrder;
 use App\Warehouse;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
