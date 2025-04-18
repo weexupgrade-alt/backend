@@ -29,7 +29,7 @@ class OrderCheckStatus implements ShouldQueue
     use TemuHttp;
     use LogService;
 
-    private OutboundOrder $outboundOrder;       // 大宗出库单
+    private OutboundOrder $outboundOrder;               // 大宗出库单
     private string $fromState;                          // 转换前的状态
     private string $toState;                            // 转换到的状态
     private string $tag;                                // 订单标签

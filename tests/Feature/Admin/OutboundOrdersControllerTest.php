@@ -5,7 +5,6 @@ namespace Tests\Feature\Admin;
 use App\BackendTask;
 use App\BulkOutboundOrder;
 use App\Commodity;
-use App\CommodityPlan;
 use App\Jobs\Temu\BulkOrderDeleteStatus;
 use App\Jobs\Temu\OrderDeleteStatus;
 use App\Jobs\Tiktok\BulkOrderRequestCancel;

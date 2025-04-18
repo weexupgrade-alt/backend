@@ -32,6 +32,7 @@ class CreateThirdPartyShopCommodityMaps extends Migration
         Schema::table('third_party_shop_commodity_maps', function (Blueprint $table) {
             $table->index('user_id', 'third_party_shop_commodity_maps_user_id_index');
             $table->index('third_party_shop_info_id', 'third_party_shop_commodity_maps_third_party_shop_info_id_index');
+            $table->index('third_party_product_id', 'third_party_shop_commodity_maps_third_party_product_id_index');
             $table->index('third_party_sku_id', 'third_party_shop_commodity_maps_third_party_sku_id_index');
             $table->index('local_sku_id', 'third_party_shop_commodity_maps_local_sku_id_index');
         });

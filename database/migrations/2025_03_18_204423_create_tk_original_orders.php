@@ -91,6 +91,9 @@ class CreateTkOriginalOrders extends Migration
             $table->index('third_party_shop_info_id', 'tk_original_orders_third_party_shop_info_id_index');
             $table->index('tk_warehouse_id', 'tk_original_orders_tk_warehouse_id_index');
             $table->index('warehouse_code', 'tk_original_orders_warehouse_code_index');
+            $table->index('state', 'tk_original_orders_state_index');
+            $table->index('status', 'tk_original_orders_status_index');
+            $table->index('created_at', 'tk_original_orders_created_at_index');
         });
     }
 

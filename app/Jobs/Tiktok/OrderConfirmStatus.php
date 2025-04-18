@@ -51,8 +51,8 @@ class OrderConfirmStatus implements ShouldQueue
     public function handle(): void
     {
         /** @var TkOriginalOrder $firstTkOriginalOrder */
-        $firstTkOriginalOrder = $this->tkOrders->first();                                      # tk订单
-        $tag = strtolower($firstTkOriginalOrder->split_or_combine_tag);                      # 拆单或合单标记
+        $firstTkOriginalOrder = $this->tkOrders->first();                                       # tk订单
+        $tag = strtolower($firstTkOriginalOrder->split_or_combine_tag);                         # 拆单或合单标记
         $outboundOrder = $this->outboundOrder;
 
         // 特殊情况处理 拆单外部是循环处理 如果某个失败了 后续的都不处理
@@ -140,7 +140,7 @@ class OrderConfirmStatus implements ShouldQueue
                 $order->update([
                     'state'           => TkOriginalOrder::STATE_ORDER_CONFIRM_FAIL,
                     'abnormal_reason' => $reason . ':' . $errorMessage . '调用小包单确认接口失败：' . $th->getTraceAsString(),
-                    'abnormal_code'   => $th->getCode() ?? null, /** @phpstan-ignore-line */
+                    'abnormal_code'   => $th->getCode() ?? null,/** @phpstan-ignore-line */
                 ]);
             });
         }
