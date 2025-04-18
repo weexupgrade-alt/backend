@@ -15,6 +15,7 @@ use App\WarehouseStorageBoxCommodity;
 use App\WarehouseStorageHistory;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Testing\Assert;
 use Tests\FeatureTestCase;
 
@@ -223,6 +224,10 @@ class ScanOrderControllerChargeTest extends FeatureTestCase
         $response = $this->adminSignIn()->json('PATCH', 'admin/scan-order/' . $order->id . '/charge', $body);
         $response->assertStatus(422); //此时没有模拟下架方案，应当无法出库
         $order->tryLockItems();
+
+        // 删除锁
+        Cache::lock($order->orderId . "_charging")->forceRelease();
+
         $response = $this->adminSignIn()->json('PATCH', 'admin/scan-order/' . $order->id . '/charge', $body);
         $response->assertStatus(200);
 
