@@ -7,6 +7,7 @@ use App\Http\Controllers\Traits\HybridPickingCommonTrait;
 use App\Http\Requests\Admin\HybridPicking\ScanToteController\IndexRequest;
 use App\Http\Requests\Admin\HybridPicking\ScanToteController\ScanToteRequest;
 use App\Warehouse;
+use App\Commodity;
 use App\Models\HybridPickingOrderJob;
 use App\Services\HybridPicking\ToteService;
 use LogicException;
@@ -26,7 +27,8 @@ class ScanToteController extends Controller
      */
     public function orderJobStatus(IndexRequest $request)
     {
-        $warehouseId = $request->input('warehouse_id');
+        /** @psalm-suppress UndefinedMagicMethod */
+        $warehouseId = $request->inputValueEmptyDefault('warehouse_id', Commodity::currentWarehouse());
         $warehouse = Warehouse::find($warehouseId) ?? throw new LogicException("仓库不存在");
         // 扫描料箱
         $total = HybridPickingOrderJob::where('state', HybridPickingOrderJob::STATE_CREATED)
@@ -48,7 +50,8 @@ class ScanToteController extends Controller
     public function getOrderJobs(ScanToteRequest $request)
     {
         $toteSn = $request->input('tote_sn');
-        $warehouseId = $request->input('warehouse_id');
+        /** @psalm-suppress UndefinedMagicMethod */
+        $warehouseId = $request->inputValueEmptyDefault('warehouse_id', Commodity::currentWarehouse());
         $warehouse = Warehouse::find($warehouseId) ?? throw new LogicException("仓库不存在");
 
         $this->toteService->setWarehouse($warehouse);
