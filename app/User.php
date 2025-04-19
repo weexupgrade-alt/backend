@@ -393,18 +393,33 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     81200 => $erpName === User::ERP_MABANG,
                     81058 => $erpName === User::ERP_DIANXIAOMI,
                     81053 => $erpName === User::ERP_YICANG,
+                    81203 => $erpName === User::ERP_SHOPELF,
                     default => false,
                 };
             case "grey":
             case "production":// 灰度环境｜生产环境
-                return match ($userId) {
-                    80000 => in_array($erpName, [
-                        'Other',
-                        'Other1',
-                        User::ERP_DIANXIAOMI
-                    ], true),
-                    default => false,
-                };
+                // 每个 userId 可允许的 erpName 列表
+                $userErpMap = [
+                    80000 => ['Other', 'Other1', User::ERP_DIANXIAOMI],
+                    82670 => [User::ERP_MABANG],
+                    83193 => [User::ERP_MABANG],
+                    82490 => [User::ERP_MABANG],
+                    80050 => [User::ERP_MABANG],
+                    82818 => [User::ERP_MABANG],
+                    82247 => [User::ERP_MABANG],
+                    82978 => [User::ERP_MABANG],
+                    83058 => [User::ERP_MABANG],
+                    83228 => [User::ERP_MABANG],
+                    83284 => [User::ERP_MABANG],
+                    83444 => [User::ERP_MABANG],
+                    82405 => [User::ERP_MABANG],
+                    83076 => [User::ERP_MABANG],
+                    82981 => [User::ERP_MABANG],
+                    82949 => [User::ERP_MABANG],
+                    83013 => [User::ERP_MABANG],
+                ];
+
+                return isset($userErpMap[$userId]) && in_array($erpName, $userErpMap[$userId], true);
             default:
                 return false;
         }
