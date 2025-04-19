@@ -11,6 +11,7 @@ use App\OrderItem;
 use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
 use App\PackingMaterial;
+use App\Services\Business\BackendTask\BTaskOutboundOrdersConfirm;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -923,5 +924,144 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         $response->assertStatus(400);
         $message = $response->json('message');
         $this->assertStringContainsString('不支持的ERP, 请联系客服', $message);
+    }
+
+    /**
+     * v3 - 批量确认出库单
+     * @group v332
+     */
+    public function testSpreadBatchConfirm()
+    {
+        $getSpecificFunc = function () {
+            $address = factory(OrderAddress::class)->make();
+            $outboundOrder = factory(OutboundOrder::class)
+                ->create([
+                    'user_id' => 80000, 'warehouse_id' => 1, 'shipping_channel_key' => 'PAC_SS',
+                    'label_image_url' => 'http://baidu.com'
+                ]);
+            $outboundOrder->state = OutboundOrder::STATE_DRAFT;
+            $outboundOrder->save();
+            $outboundOrder->shipTo()->save($address);
+            return $outboundOrder;
+        };
+        $outboundOrder = $getSpecificFunc();
+        $outboundOrderTwo = $getSpecificFunc();
+        $specificIds = [$outboundOrder->id, $outboundOrderTwo->id];
+        $callbackFuncs = [
+            function () {
+            },
+        ];
+        $callbackFuncs[] = function () {
+            $address = factory(OrderAddress::class)->make();
+            $outboundOrder = factory(OutboundOrder::class)->create([
+                'user_id' => 80000,
+                'warehouse_id' => 1,
+                'state' => 'draft',
+                'created_at' => '2023-04-02 18:00:00',
+                'shipping_channel_key' => 'PAC_SS',
+                'label_image_url' => 'http://baidu.com'
+            ]);
+            $outboundOrder->shipTo()->save($address);
+        };
+        $callbackFuncs[] = function () {
+            $address = factory(OrderAddress::class)->make();
+            $outboundOrder = factory(OutboundOrder::class)->create([
+                'user_id' => 80000,
+                'warehouse_id' => 1,
+                'state' => 'draft',
+                'shipping_channel_key' => 'PAC_SS',
+                'label_image_url' => 'http://baidu.com'
+            ]);
+            $outboundOrder->shipTo()->save($address);
+        };
+        $callbackFuncs[] = function () {
+            $address = factory(OrderAddress::class)->make();
+            $outboundOrder = factory(OutboundOrder::class)->create([
+                'user_id' => 80000,
+                'warehouse_id' => 1,
+                'state' => 'draft',
+                'shipping_channel_key' => 'PAC_SS',
+                'label_image_url' => 'http://baidu.com'
+            ]);
+            $outboundOrder->shipTo()->save($address);
+        };
+        $bodyList = array(
+            0 =>
+                array(
+                    'erpName' => 'Other',
+                    'preCheck' => false,
+                    'ids' => $specificIds,
+                ),
+            1 =>
+                array(
+                    'erpName' => 'Other',
+                    'preCheck' => false,
+                    'currentState' => 'draft',
+                    'queryDateRange' => '2023-04-02 - 2023-04-02',
+                ),
+            2 =>
+                array(
+                    'erpName' => 'Other',
+                    'preCheck' => false,
+                    'currentState' => 'draft',
+                ),
+            3 =>
+                array(
+                    'erpName' => 'Other',
+                    'preCheck' => false,
+                    'currentState' => 'draft',
+                    'queryDateRange' => '2023-04-17 - 2023-04-17',
+                    'queryShopName' => '杨如鹏',
+                )
+        );
+        foreach ($bodyList as $k => $body) {
+            if (isset($callbackFuncs[$k])) {
+                $callbackFuncs[$k]();
+            }
+            /**
+             * url = /home/outbound-orders/spread-batch-confirm
+             * method = PATCH
+             * body = [{"specificIds":[482714542825148416,482714542825148416]},{"preCheck":false,"currentState":"draft","queryDateRange":"2023-04-02 - 2023-04-02"},{"preCheck":false,"currentState":"draft"},{"preCheck":false,"currentState":"draft","queryDateRange":"2023-04-17 - 2023-04-17","queryShopName":"\u6768\u5982\u9e4f"}]
+             */
+            $response = $this->withHeaders([
+                'Authorization' => 'Bearer ' . $this->user->api_token
+            ])->json('POST', '/api/v3/outbound-orders/batch-confirm', $body);
+            $response->assertStatus(200);
+        }
+    }
+
+    /**
+     * test 预检超过最大目标数
+     * @group v332
+     */
+    public function testSpreadBatchConfirmMaxTargetsNum()
+    {
+        $serviceClass = BTaskOutboundOrdersConfirm::class;
+        $serviceClass::$maxTargetsNum = 1;
+        $getSpecificFunc = function () {
+            $address = factory(OrderAddress::class)->make();
+            $outboundOrder = factory(OutboundOrder::class)
+                ->create([
+                    'user_id' => 80000, 'warehouse_id' => 1, 'shipping_channel_key' => 'PAC_SS',
+                    'label_image_url' => 'http://baidu.com'
+                ]);
+            $outboundOrder->state = OutboundOrder::STATE_DRAFT;
+            $outboundOrder->save();
+            $outboundOrder->shipTo()->save($address);
+            return $outboundOrder;
+        };
+        $outboundOrder = $getSpecificFunc();
+        $outboundOrderTwo = $getSpecificFunc();
+        $outboundOrderTwos = $getSpecificFunc();
+        $specificIds = [$outboundOrder->id, $outboundOrderTwo->id, $outboundOrderTwos->id];
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('POST', '/api/v3/outbound-orders/batch-confirm', [
+            'erpName' => 'Other',
+            'specificIds' => $specificIds,
+        ]);
+        //当前可执行的标的数目为3，数目过大，请缩小筛选范围。
+        $message = $response->json('message');
+        $this->assertStringContainsString('当前可执行的标的数目为3，数目过大，请缩小筛选范围。', $message);
     }
 }

@@ -14,10 +14,11 @@ use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
 use App\PackingMaterial;
 use App\Scopes\OutboundOrderTypeScope;
+use App\Services\Business\BackendTask\BackendTaskService;
 use App\ShippingChannel;
 use App\ShippingOrder;
 use App\User;
-use Auth;
+use Illuminate\Support\Facades\Auth;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Contracts\Container\BindingResolutionException;
@@ -591,5 +592,105 @@ class OutboundOrdersService
             $order->packing_slip_url = $packingSlipUrl;
             $order->save();
         }
+    }
+
+    /**
+     * @param Request $request
+     * @param $serviceClass
+     * @param array $specificIds
+     * @return array
+     * @throws ApiV3Exception
+     * backend_task_v3_api,backend_task_osm_v3_api
+     */
+    public function subBatchConfirm(Request $request, $serviceClass, array $specificIds = []): array
+    {
+        $search = $request->all();  //目前仅仅是为了记录在task中，和实际搜索无关。
+        $queue = 'backend_task_v3_api';// 默认v3的队列
+        $queueOsm = 'backend_task_osm_v3_api';// 默认v3-osm的队列
+        if (count($specificIds) > 0) { //如果是指定了一批ID，那么就直接按它们来生成任务
+            $service = $serviceClass::makeNew($specificIds, Auth::user(), ['search' => $search]);
+            $service->dispatch($queue);
+            $totalTargetNum = $service->getTotalTargetNum();
+            return ['totalTargetNum' => $totalTargetNum];
+        }
+
+        $preCheck = $request->input('preCheck', true);
+        // 跨页批量确认时按创建时间从早到晚的顺序处理
+        $createAtOrder = 'asc';
+        list($query, $qParams) = $this->dealCommonQueries($request, $createAtOrder);
+        // 限制批量跨页确认的最大订单数量为 $maxTargetsNum
+        $query->limit($serviceClass::$maxTargetsNum);
+        $query->setEagerLoads([]);
+
+        $serviceClass::validTargetsQuery($query);
+        $specificMsg = '';
+
+        if ($preCheck) { //预检，只是返回可执行的单位的总数
+            $totalTargetNum = $query->count();
+            if ($totalTargetNum > $serviceClass::$maxTargetsNum) {
+                throw new ApiV3Exception('当前可执行的该类订单数目为' . $totalTargetNum . '，数目过大，请缩小筛选范围。');
+            }
+        } else { //放入后台异步任务执行
+            $originTargetList = $query->select(['id', 'shipping_channel_key'])->get();
+            $totalTargetNum = 0;
+            $serviceList = [];
+
+            DB::transaction(function () use ($serviceClass, $originTargetList, &$totalTargetNum, &$specificMsg, $search, &$serviceList, $queue, $queueOsm) {
+                $targetOsm = [];
+                $targetNotOsm = [];
+                // 去掉渠道显性判断 ZIPTO_EXP 7. 筛选 osm 渠道 keys
+                // 去掉渠道显性判断 ZIPTO_EXP_PLUS 6. 筛选 osm 渠道 keys
+                // $osmChannels = ['ZIPTO_EXP', 'ZIPTO_EXP_PLUS'];
+                foreach ($originTargetList as $_oriTarget) {
+                    /** @var ShippingChannel $shippingChannel */
+                    $shippingChannel = $_oriTarget->getShippingChannel();
+                    if ($shippingChannel && $shippingChannel->isOsmChannel()) { /** @phpstan-ignore-line */
+                        $targetOsm[] = $_oriTarget->id;
+                    } else {
+                        $targetNotOsm[] = $_oriTarget->id;
+                    }
+                }
+
+                $taskHasSplited = false;
+                if (count($targetOsm) > 0 && count($targetNotOsm) > 0) {
+                    $specificMsg = '任务提交成功！系统已为您分配了两个后台任务以进行批量操作。';
+                    $taskHasSplited = true;
+                    Helper::WriteLog(BackendTaskService::$logFile, 'v3 - outbound order split tasks for confirm:osmCount=' . count($targetOsm) . ' | notCount=' . count($targetNotOsm));
+                }
+
+                if (count($targetNotOsm) > 0) {
+                    $taskParams = ['search' => $search];
+                    $taskHasSplited && $taskParams['taskName'] = 'V3对外接口跨页批量确认订单-1';
+                    $notOsmService = $serviceClass::makeNew($targetNotOsm, Auth::user(), $taskParams);
+                    $totalTargetNum += $notOsmService->getTotalTargetNum();
+                    $serviceList[] = [
+                        'srv' => $notOsmService,
+                        'specQueue' => $queue,
+                    ];
+                }
+                if (count($targetOsm) > 0) {
+                    $taskParams = ['search' => $search];
+                    if ($taskHasSplited) {
+                        $taskParams['taskName'] = 'V3对外接口跨页批量确认订单-2';
+                        $taskParams['isSubsequenceTask'] = true; // 指定这是分割出来的跟随任务
+                    }
+                    $osmService = $serviceClass::makeNew($targetOsm, Auth::user(), $taskParams);
+                    $totalTargetNum += $osmService->getTotalTargetNum();
+                    $serviceList[] = [
+                        'srv' => $osmService,
+                        'specQueue' => $queueOsm,
+                    ];
+                }
+            });
+            // 事务成功再分配队列
+            foreach ($serviceList as $_v) {
+                if (!empty($_v['specQueue'])) {
+                    $_v['srv']->dispatch($_v['specQueue']);
+                } else {
+                    $_v['srv']->dispatch();
+                }
+            }
+        }
+        return ['totalTargetNum' => $totalTargetNum, 'specificMsg' => $specificMsg];
     }
 }
