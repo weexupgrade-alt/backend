@@ -6,10 +6,12 @@ use App\Exceptions\ApiV3Exception;
 use App\Exceptions\LogicException;
 use App\Http\Controllers\Api\V3\Services\OutboundOrdersService;
 use App\Http\Requests\Api\V3\GetTrackStatusRequest;
+use App\Http\Requests\Api\V3\OutboundBatchConfirmRequest;
 use App\Http\Requests\Api\V3\OutboundOrderIndexRequest;
 use App\Http\Requests\Api\V3\OutboundOrderRequest;
 use App\Models\OutboundOrderLogistics;
 use App\OutboundOrder;
+use App\Services\Business\BackendTask\BTaskOutboundOrdersConfirm;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\ShippingOrder;
 use Exception;
@@ -280,5 +282,31 @@ class OutboundOrdersController extends ApiController
             throw new ApiV3Exception('渠道不可用，请选择其他渠道');
         }
         return $this->response($data);
+    }
+
+    /**
+     * @param OutboundBatchConfirmRequest $request
+     * @return JsonResponse
+     * User: Yan
+     * DateTime: 2024/12/9
+     * 批量出库单确认
+     * 最低 1 个 出库单， 最多 50 个出库单
+     * 单独走一个队列 backend_task_v3_api,backend_task_osm_v3_api
+     * @throws ApiV3Exception
+     * @throws Exception
+     */
+    public function batchConfirm(OutboundBatchConfirmRequest $request): JsonResponse
+    {
+        $serviceClass = BTaskOutboundOrdersConfirm::class;
+        try {
+            $specificIds = $request->input('specificIds', []);
+            $request->merge(['currentState' => ShippingOrder::STATE_DRAFT]);
+            return $this->response(
+                $this->outboundOrdersService->subBatchConfirm($request, $serviceClass, $specificIds)
+            );
+        } catch (\Throwable $throwable) {
+            $message = $throwable->getMessage();
+            throw new ApiV3Exception($message);
+        }
     }
 }
