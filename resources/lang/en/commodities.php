@@ -35,6 +35,7 @@ return [
     'select-file' => 'Select File',
     'web-image-address' => 'Web Image Address',
     'barcode' => 'Barcode',
+    'barcode-import' => 'Barcode',
     'export-product-information' => 'Export Product Information',
     'enable' => 'Enable',
     'disable' => 'Disable',
@@ -42,7 +43,13 @@ return [
     'yes' => 'Yes',
     'no' => 'No',
     'ref' => 'Reference',
-
+    'SKU' => 'SKU',
+    'category-required' => 'Category (Required)',
+    'cn_name' => 'Commodity Name 1',
+    'en_name' => 'Commodity Name 2',
+    'description' => 'Description',
+    'declare_value' => 'Declared Value（$）',
+    'has_battery' => 'Hazardous Material / Dangerous Goods',
     /*
      * 产品列表/查看产品
      * 查询相关
@@ -67,4 +74,5 @@ return [
     'add-barcode' => 'Add Barcode',
     'convert-bulkcommodity' => 'Convert to Bulkshipment Commodity',
     'convert-commodity' => 'Convert to Dropshipping Commodity',
+    'commodities-create-import' => 'Product Creation Import',
 ];
