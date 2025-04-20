@@ -164,6 +164,56 @@ class ScanOrdersControllerTest extends FeatureTestCase
     }
 
     /**
+     * 订单出库更新 - 尺寸只填写部分，应当默认长宽高为0
+     * @group OutboundOrders
+     * @group outbound-validation
+     */
+    public function testScanOrdersUpdateWithPartialDimensions()
+    {
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'order_type' => $this->faker->randomElement([
+                OutboundOrder::TYPE_CUSTOMER_LABEL,
+                OutboundOrder::TYPE_BILL_TO_THIRD,
+                OutboundOrder::TYPE_OUTBOUND_ORDER,
+            ]),
+            'shipping_channel_key' => 'PAC_SS', // 渠道没有体积重
+        ]);
+
+        if ($order->order_type == OutboundOrder::TYPE_BILL_TO_THIRD) {
+            $order->bill_third_party_account = 12345;
+            $order->bill_third_party_postal_code = 12345;
+            $order->save();
+        }
+
+        // 发货地址
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+        $order->changeState(OutboundOrder::STATE_SORTED);
+
+        $weight = $this->faker->numberBetween(10, 50);
+        $length = $this->faker->numberBetween(50, 100);
+
+        $response = $this->adminSignIn()->patchJson(
+            route('admin.scan-order.update', ['id' => $order->id]),
+            [
+                'actual_weight' => $weight,
+                'actual_length' => $length,
+            ]
+        );
+        $response->assertStatus(200);
+        $order->refresh();
+        $this->assertEquals($order->actual_weight, $weight);
+
+        // 尺寸只提交了长度，则尺寸应当都为null
+        $this->assertEquals($order->actual_length, null);
+        $this->assertEquals($order->actual_width, null);
+        $this->assertEquals($order->actual_height, null);
+    }
+
+    /**
      * 订单出库更新 - 尺寸 和 重量 都更新成功
      * @group OutboundOrders
      * @group outbound-validation
