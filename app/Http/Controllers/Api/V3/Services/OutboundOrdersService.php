@@ -353,7 +353,7 @@ class OutboundOrdersService
                 'is_sigcon' => $requestParams['isSigcon'] ?? false , // 是否要求签收 dhl: service -> 'DELCON', 'SIGCON'
                 'remark' => $requestParams['remark'] ?? '',
                 'postal_code' => $addressData['postalCode'],
-                'warehouseId' => $requestParams['warehouseId'] ?? $user->default_warehouse,
+                'warehouseId' => $requestParams['warehouseId'] ?? Commodity::currentWarehouse(),
                 'order_type' => $orderType
             ];
             return DB::transaction(function () use ($orderData, $items, $addressData, $orderType) {
@@ -694,11 +694,7 @@ class OutboundOrdersService
             });
             // 事务成功再分配队列
             foreach ($serviceList as $_v) {
-                if (!empty($_v['specQueue'])) {
-                    $_v['srv']->dispatch($_v['specQueue']);
-                } else {
-                    $_v['srv']->dispatch();
-                }
+                $_v['srv']->dispatch($_v['specQueue']);
             }
         }
         return ['totalTargetNum' => $totalTargetNum, 'specificMsg' => $specificMsg];
