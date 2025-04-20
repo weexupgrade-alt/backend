@@ -24,6 +24,7 @@ class OutboundOrderIndexRequest extends FormRequest
         OutboundOrder::STATE_UNCHARGED,
         OutboundOrder::STATE_CHARGING,
         OutboundOrder::STATE_FINISHED,
+        'deleted'
     ];
 
     public function rules(): array

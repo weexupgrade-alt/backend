@@ -143,10 +143,13 @@ class ScanOrderController extends BaseController
 
 
         if (!$actualLength || !$actualWidth || !$actualHeight) {
-            if ($order->has_volume_weight) {
+            if ($order->has_volume_weight) { // 如果订单有体积重量，则需要提交长宽高
                 throw new LogicException("订单渠道为 {$order->shipping_channel_key} ，需提交长宽高");
             }
+            // 如果订单没有体积重量，且没有提交(或者没有全部提交)长宽高，则都置为 null
+            $actualLength = $actualHeight = $actualWidth = null;
         } else {
+            // 走到这里，是都提交了长宽高
             if (!is_numeric($actualLength) || !is_numeric($actualWidth) || !is_numeric($actualHeight)) {
                 throw new LogicException('实际长宽高必须都为数字，请检查输入');
             }
@@ -489,7 +492,7 @@ class ScanOrderController extends BaseController
         }
     }
 
-        /**
+    /**
      * 一件代发扫描出库时进行渠道转换
      * @param TransformRequest $request
      * @return \Illuminate\Http\JsonResponse

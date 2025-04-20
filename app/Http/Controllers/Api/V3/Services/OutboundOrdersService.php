@@ -242,6 +242,9 @@ class OutboundOrdersService
             $references[] = ["reference_1" => $order->reference_1, "reference_2" => $order->reference_2];
             $order->has_custom_channel = $order->isCustomChannel();
             $order->references = $references;
+            if ($order->deleted_at) {
+                $order->state = 'deleted';
+            }
             unset($order->user);
         }
         return Helper::simplePaginateResponse($pagination->setCollection($orders));
@@ -280,7 +283,10 @@ class OutboundOrdersService
             // 小包需要的数据
             $order->load(['items.commodity', 'shipTo']);
             $order->getSortDetail();
-            return $order;
+            if ($order['deleted_at']) {
+                $order['state'] = 'deleted';
+            }
+            return ['data' => ['order' => $order]];
         } else {
             // 换成 BulkOutboundOrder
             $order = BulkOutboundOrder::withTrashed()->find($order->id);
@@ -310,6 +316,10 @@ class OutboundOrdersService
             $order = json_decode($order, true);
             // 去除delivery 里面的boxes 的数据量，boxes 相关的所有数据通过另外接口分页返回给前端
             unset($order['boxes']);
+            // deleted_at not is null 则 state = deleted
+            if ($order['deleted_at']) {
+                $order['state'] = 'deleted';
+            }
             return ['data' => ['order' => $order], 'meta' => compact('packingMaterials')];
         }
     }
@@ -466,7 +476,7 @@ class OutboundOrdersService
                         'tracking_no' => $box['tracking_no'],
                         'label_image_base64' => $box['label_image_base64'] ?? null,
                         'package_type' => $box['package_type'] ?? null,
-                        'packing_slip_base64' => $packingSlipUrl,
+                        'packing_slip_url' => $packingSlipUrl,
                         'reference_1' => $requestParams['reference_1'] ?? null,
                     ]);
                 } elseif ($order->order_type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
@@ -504,8 +514,8 @@ class OutboundOrdersService
                     throw new ApiV3Exception('订单不存在: ' . $orderId);
                 }
 
-                if ($order->isTemuOrder()) {
-                    throw new ApiV3Exception('该订单目已发送至TEMU，请在TEMU中操作。');
+                if ($order->isPlatformOrder()) {
+                    throw new ApiV3Exception('该订单目已发送至第三方合作平台，无法操作。');
                 }
                 $orderToDelete = $order->order_type ==
                 OutboundOrder::TYPE_OUTBOUND_ORDER ? $order : BulkOutboundOrder::query()->where('orderId', $orderIds)->first();
