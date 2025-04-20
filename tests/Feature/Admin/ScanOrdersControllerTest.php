@@ -13,6 +13,7 @@ use App\OutboundOrder;
 use App\PackingMaterial;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
 use Tests\Traits\SignIn;
@@ -54,6 +55,44 @@ class ScanOrdersControllerTest extends FeatureTestCase
             route('admin.scan-order.batch-charge'),
             ['ids' => [$order->id]]
         )->assertStatus(200);
+    }
+
+    /**
+     * 测试批量扣费，其他进程正在处理时，应当不成功
+     */
+    public function testScanOrdersBatchScanWhileLock()
+    {
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'order_type' => $this->faker->randomElement([
+                OutboundOrder::TYPE_CUSTOMER_LABEL,
+                OutboundOrder::TYPE_BILL_TO_THIRD,
+                OutboundOrder::TYPE_OUTBOUND_ORDER,
+                OutboundOrder::TYPE_TRANSFER,
+            ]),
+        ]);
+        // 发货地址
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+
+        // 这里先获得锁，这样让后面请求无法获得锁
+        $lock = Cache::lock($order->orderId . "_charging");
+        $lock->get();
+
+        // 将创建的订单手动设为未扣费状态
+        $order->changeState(OutboundOrder::STATE_UNCHARGED);
+        $this->doesntExpectJobs(ChargeJob::class);
+        $response = $this->adminSignIn()->patchJson(
+            route('admin.scan-order.batch-charge'),
+            ['ids' => [$order->id]]
+        );
+        $response->assertStatus(200);
+        $this->assertEquals(1, $response->json('data.fail'));
+
+        // 订单状态不会变化
+        $this->assertEquals(OutboundOrder::STATE_UNCHARGED, $order->refresh()->state);
     }
 
     /**

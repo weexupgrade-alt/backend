@@ -359,6 +359,12 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 'name' => 'run_charge',
                 'from' => [static::STATE_SORTED, static::STATE_UNCHARGED, static::STATE_WAITING_FOR_MEASUREMENT],
                 'to' => static::STATE_CHARGING,
+                'before' => function () {
+                    $lock = Cache::lock($this->orderId . "_charging", 10);
+                    if (!$lock->get()) {
+                        throw new LogicException("订单{$this->orderId}正在被其他进程扣费，请10秒后再查看订单最新状态");
+                    }
+                }
             ],
             [
                 'name' => 'revert_charge',
@@ -1759,6 +1765,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         });
 
         self::deleting(function (OutboundOrder $model) {
+
             SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_SMALL_ORDER_CHANGE_STATE);
 
             // 如果这里拿不到锁，说明正在操作库存，此时不能删除

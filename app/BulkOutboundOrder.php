@@ -15,6 +15,7 @@ use App\Services\Global\SysLock\SimpleRoughLock;
 use App\Services\Internal\Notify\Feishu;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use OwenIt\Auditing\Contracts\Auditable;
 
@@ -423,6 +424,12 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
                 'name' => 'run_charge',
                 'from' => [static::STATE_WAITING_FOR_SHIP, static::STATE_SORTED, static::STATE_UNCHARGED, static::STATE_WAITING_FOR_MEASUREMENT],
                 'to' => static::STATE_CHARGING,
+                'before' => function () {
+                    $lock = Cache::lock($this->orderId . "_charging", 10);
+                    if (!$lock->get()) {
+                        throw new LogicException("订单{$this->orderId}正在被其他进程扣费，请10秒后再查看订单最新状态");
+                    }
+                }
             ],
             [
                 'name' => 'revert_charge',
@@ -576,17 +583,17 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
             return ['view'];
         }
         $actions = ['view'];
-//        if ($this->isState(static::STATE_WAITING_FOR_SUB_BOX)) {
-//            $actions[] = 'sub-box';
-//        }
-//
-//        if ($this->isState(static::STATE_WAITING_FOR_TRACKING) || $this->isState(static::STATE_WAITING_FOR_SHIP)) {
-//            $actions[] = 'edit-tracking';
-//        }
-//
-//        if ($this->isState(static::STATE_UNCHARGED)) {
-//            $actions[] = 'charging';
-//        }
+        //        if ($this->isState(static::STATE_WAITING_FOR_SUB_BOX)) {
+        //            $actions[] = 'sub-box';
+        //        }
+        //
+        //        if ($this->isState(static::STATE_WAITING_FOR_TRACKING) || $this->isState(static::STATE_WAITING_FOR_SHIP)) {
+        //            $actions[] = 'edit-tracking';
+        //        }
+        //
+        //        if ($this->isState(static::STATE_UNCHARGED)) {
+        //            $actions[] = 'charging';
+        //        }
 
         if ($this->canAdminDelete() && $backendTaskMark['action'] !== 'delete') {
             $actions[] = 'delete';
@@ -798,14 +805,14 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
             function (BulkOutboundOrder $model) {
 
                 // whj-note: 因为 voidShipping 函数没有实质的逻辑，所以这里注释掉，后面经确认可以删掉代码
-            //                $channel = $model->getShippingChannel();
-            //                foreach ($model->boxes as $box) {
-            //                    if ($box->meta['ups_label'] ?? false) {
-            //                        $adapter = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $channel);
-            //                        $api = $channel->getApiClassInstance($adapter);
-            //                        $api->voidShipping();
-            //                    }
-            //                }
+                //                $channel = $model->getShippingChannel();
+                //                foreach ($model->boxes as $box) {
+                //                    if ($box->meta['ups_label'] ?? false) {
+                //                        $adapter = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $channel);
+                //                        $api = $channel->getApiClassInstance($adapter);
+                //                        $api->voidShipping();
+                //                    }
+                //                }
 
                 SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_BULK_ORDER_CHANGE_STATE);
                 // 作废订单 释放占用数量
