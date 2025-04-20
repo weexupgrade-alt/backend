@@ -142,7 +142,7 @@ class OutboundOrdersController extends ApiController
 
                 if ($orders->isNotEmpty()) {
                     foreach ($orders as $order) {
-                        if ($order->isTemuOrder()) {
+                        if ($order->isPlatformOrder()) {
                             continue;
                         }
                         $order->delete();

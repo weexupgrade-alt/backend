@@ -543,7 +543,7 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
             }
         }
 
-        if ($this->state == static::STATE_WAITING_FOR_SORT && !$this->isTemuOrder()) {
+        if ($this->state == static::STATE_WAITING_FOR_SORT && !$this->isPlatformOrder()) {
             $actions = array_merge($actions, ['cancel_confirm']);
         }
 
@@ -559,7 +559,7 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
             $actions[] = 'export-box';
         }
 
-        if ($this->canDelete() && !$this->isTemuOrder()) {
+        if ($this->canDelete() && !$this->isPlatformOrder()) {
             $actions[] = 'delete';
         }
 
