@@ -490,6 +490,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
             BulkOutboundOrder::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
             BulkOutboundOrder::STATE_WAITING_FOR_TRACKING,
             BulkOutboundOrder::STATE_WAITING_FOR_PACKING_SLIP,
+            static::STATE_WAITING_FOR_MEASUREMENT, // 待几何测量
         ]);
     }
 

@@ -231,6 +231,9 @@ Route::group(['namespace' => 'App\Http\Controllers\Api\V3', 'prefix' => 'v3'], f
             # 更新tracking信息
             Route::put('/update-tracking/{trackingNo}', [OutboundOrdersController::class, 'updateTracking'])
                 ->name('api.v3.outboundOrders.updateTracking');
+            # 批量确认出库单
+            Route::post('/batch-confirm', [OutboundOrdersController::class, 'batchConfirm'])
+                ->name('api.v3.outboundOrders.batchConfirm');
         });
 
         # 卡车平台 note: GongZiYan: 以下接口暂时停止使用

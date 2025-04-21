@@ -2,6 +2,7 @@
 
 namespace App\Jobs\Kafka;
 
+use App\OutboundOrder;
 use App\Services\Internal\Notify\Feishu;
 use Carbon\Carbon;
 use Illuminate\Bus\Queueable;
@@ -60,6 +61,13 @@ class OutboundOrderLabelWatermarkTimeout implements ShouldQueue
 
                 if ($order == null) {
                     $log .= ", error : can not find order, id:{$dataId}";
+                    \App\Helper::writeLog("kafka_outbound_order_watermark_timeout", $log);
+                    $lock->release();
+                    return -1;
+                }
+
+                if ($order->state == OutboundOrder::STATE_DRAFT) { // 订单某种原因已经是草稿状态（例如用户撤回草稿），则无需处理
+                    $log .= ", error : order is draft, id:{$dataId}";
                     \App\Helper::writeLog("kafka_outbound_order_watermark_timeout", $log);
                     $lock->release();
                     return -1;

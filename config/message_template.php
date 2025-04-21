@@ -418,5 +418,29 @@ return [
             'tracking_no' => null,
         ],
         'group' => 'change_notification',
+    ],
+    'tk_shop_auth_expiration_reminder' => [
+        'zh_CN' => '您的店铺授权已经到期，请及时处理。tiktok店铺id: shop_id, 店铺名称: shop_name, 授权到期时间: refresh_token_expire_in',
+        'en' => 'Your shop authorization has expired, please handle it in time. tiktok shop id: shop_id, shop name: shop_name, authorization expiration time: refresh_token_expire_in',
+        'params' => [
+            'order_no' => null,
+            'SKU' => null,
+            'barcode' => null,
+            'original_barcode' => null,
+            'tracking_no' => null,
+        ],
+        'group' => 'tiktok_shop',
+    ],
+    'tk_shop_before_auth_expiration_reminder' => [
+        'zh_CN' => '您的店铺授权即将到期，请及时处理。tiktok店铺id: shop_id, 店铺名称: shop_name, 授权到期时间: refresh_token_expire_in',
+        'en' => 'Your shop authorization is about to expire, please handle it in time. tiktok shop id: shop_id, shop name: shop_name, authorization expiration time: refresh_token_expire_in',
+        'params' => [
+            'order_no' => null,
+            'SKU' => null,
+            'barcode' => null,
+            'original_barcode' => null,
+            'tracking_no' => null,
+        ],
+        'group' => 'tiktok_shop',
     ]
 ];

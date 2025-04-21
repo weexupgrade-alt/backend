@@ -23,20 +23,21 @@ use PhpOffice\PhpSpreadsheet\Cell\Cell;
 class InboundOrderReader extends ExcelReader implements WithColumnLimit, OnEachRow, WithHeadingRow, WithCustomValueBinder
 {
     private $warehouseEntry = null;
-    private array $map = [
-        '运单号' => 'trackingNumber',
-        '仓库代码' => 'warehouse_id',
-        '是否至美通承运' => 'is_official_shipper',
-        '发货类型' => 'entry_type',
-        '整柜装载类型' => 'load_type',
-        '备注' => 'remark',
-        'SKU' => 'SKU',
-        '数量' => 'count',
-        '箱号' => 'box_id',
-    ];
+    private array $map;
 
     public function __construct()
     {
+        $this->map = [
+            (string)__('warehouse-commodities.tracking-number') => 'trackingNumber',
+            (string)__('warehouse-commodities.warehouse-code') => 'warehouse_id',
+            (string)__('warehouse-commodities.is-official-shipper') => 'is_official_shipper',
+            (string)__('warehouse-commodities.shipping-type') => 'entry_type',
+            (string)__('warehouse-commodities.container-loading-type') => 'load_type',
+            (string)__('warehouse-commodities.remark') => 'remark',
+            'SKU' => 'SKU',
+            (string)__('warehouse-commodities.quantity') => 'count',
+            (string)__('warehouse-commodities.box-number') => 'box_id',
+        ];
         HeadingRowFormatter::extend('custom', function ($value) {
             return $this->map[$value] ?? null;
         });
@@ -80,11 +81,11 @@ class InboundOrderReader extends ExcelReader implements WithColumnLimit, OnEachR
     {
         $type = trim($type);
 
-        if ($type == '整柜') {
+        if ($type ==  (string)__('warehouse-commodities.full-container')) {
             return InboundOrder::TYPE_FULL;
-        } elseif ($type == '散卡') {
+        } elseif ($type == (string)__('warehouse-commodities.loose-card')) {
             return InboundOrder::TYPE_PARTLY;
-        } elseif ($type == '快递') {
+        } elseif ($type == (string)__('warehouse-commodities.express')) {
             return InboundOrder::TYPE_EXPRESS;
         } else {
             return null;
@@ -93,7 +94,7 @@ class InboundOrderReader extends ExcelReader implements WithColumnLimit, OnEachR
 
     public function getIsOfficial($isOfficial): bool
     {
-        return (trim($isOfficial) == '是') ? true : false;
+        return (trim($isOfficial) == (string)__('warehouse-commodities.Yes')) ? true : false;
     }
 
     /**
@@ -127,11 +128,11 @@ class InboundOrderReader extends ExcelReader implements WithColumnLimit, OnEachR
                 $data['entry_type'] = $entryType;
 
                 if (InboundOrder::TYPE_FULL == $entryType && !$data['load_type']) {
-                    throw new LogicException("发货类型为「整柜」时，整柜装载类型不能为空");
+                    throw new LogicException(__('warehouse-commodities.full-container-type-required'));
                 }
 
                 if (!Warehouse::byCode($data['warehouse_id'])) {
-                    throw new LogicException("仓库代码为「" . $data['warehouse_id'] . "」的仓库不存在, 请检查后重新上传");
+                    throw new LogicException(__('warehouse-commodities.warehouse-not-found', ['warehouse_id' => $data['warehouse_id']]));
                 }
                 $data['warehouse_id'] = Warehouse::byCode($data['warehouse_id'])->id;
 
@@ -154,7 +155,7 @@ class InboundOrderReader extends ExcelReader implements WithColumnLimit, OnEachR
                     ->orderBy('id', 'asc')
                     ->first();
                 if (!$commodity) {
-                    throw new LogicException("SKU为「" . $row['SKU'] . "」的产品不存在, 请检查后重新上传");
+                    throw new LogicException(__('warehouse-commodities.sku-not-found', ['sku' => $row['SKU']]));
                 }
                 $box->items()->create([
                     'commodity_id' => $commodity->id,

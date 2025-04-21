@@ -310,4 +310,30 @@ class AdminBulkOutboundOrderMarkBarcodesTimeoutTest extends FeatureTestCase
         // $this->assertEquals('订单 Label 打水印超时失败', $backendTaskDetails['failedDetails'][0]['error']);
         // $this->assertEquals(1, $backendTaskDetails['failed_num']);
     }
+
+
+    /**
+     * 测试订单已经是草稿状态时，无需重试
+     */
+    public function testOrderIsDraft()
+    {
+        $bulkOutboundOrder = factory(\App\BulkOutboundOrder::class)->create([
+            'id' => 1,
+            'state' => 'draft',
+            'order_type' => 'customer_label',
+            'label_image_url' => 'aaa',
+        ]);
+
+        $data = [
+            'dataId' => $bulkOutboundOrder->id,
+            'orderId' => $bulkOutboundOrder->orderId,
+            'result' => [
+                'files' => [],
+            ],
+        ];
+
+        $job = new AdminBulkOutboundOrderMarkBarcodesTimeout($data);
+        $code = $job->handle();
+        $this->assertEquals($code, -1);
+    }
 }
