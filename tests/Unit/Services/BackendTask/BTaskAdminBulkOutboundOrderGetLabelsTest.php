@@ -5,7 +5,7 @@ namespace Tests\Unit\Services\BackendTask;
 use App\AdminUser;
 use App\BackendTask;
 use App\Exceptions\LogicException;
-use App\Services\BackendTask\BTaskAdminBulkOutboundOrderGetLabels;
+use App\Services\Business\BackendTask\BTaskAdminBulkOutboundOrderGetLabels;
 use Database\Seeders\AdminUserSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;

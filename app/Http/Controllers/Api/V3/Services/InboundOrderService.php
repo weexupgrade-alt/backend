@@ -119,8 +119,8 @@ class InboundOrderService
             };
         }
         $resourcesQuery = $resourcesQuery->orderBy('created_at', 'desc');
-
-        return $resourcesQuery->paginate(request('limit', 50));
+        $pagination = $resourcesQuery->paginate(request('limit', 50));
+        return Helper::simplePaginateResponse($pagination);
     }
     protected function dealBulkQuery($resourcesQuery, $isTransport, $filterZeroBoxEntry)
     {

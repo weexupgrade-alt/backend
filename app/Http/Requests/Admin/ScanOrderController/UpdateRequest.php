@@ -6,7 +6,7 @@ use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\OutboundOrder;
 use App\Rules\SnowflakeId;
-use App\Services\DataType\Scopes\OutboundOrderTypeScope;
+use App\Scopes\OutboundOrderTypeScope;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\ValidationException;
 
@@ -54,13 +54,6 @@ class UpdateRequest extends FormRequest
                 'gt:0',
             ],
         ];
-
-        // 如果订单类型不是 BulkOutboundOrder，添加 required 规则
-        if (get_class($order) !== BulkOutboundOrder::class) {
-            /** @phpstan-ignore-next-line */
-            unset($rules['actual_length']['nullable']);  // 'actual_length' 字段不允许为空
-            $rules['actual_weight'][] = 'required';  // 'actual_weight' 字段变成必填
-        }
 
         return $rules;
     }

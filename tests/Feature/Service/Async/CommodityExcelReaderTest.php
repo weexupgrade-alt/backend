@@ -4,20 +4,13 @@ namespace Tests\Feature\Service\Async;
 
 use App\BackendTask;
 use App\Commodity;
-use App\Services\AsyncTask\ExcelReader\Manager\Client\Commodity\CommodityExcelReader;
-use App\Services\AsyncTask\ExcelReader\Service\Client\Commodity\CommodityReader;
+use App\Exceptions\LogicException;
+use App\Services\Business\AsyncTask\ExcelReader\Manager\Client\Commodity\CommodityExcelReader;
+use App\Services\Business\AsyncTask\ExcelReader\Service\Client\Commodity\CommodityReader;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
-use Illuminate\Http\UploadedFile;
 use Tests\FeatureTestCase;
-use App\Exceptions\LogicException;
-use App\Helper;
-use App\Services\BackendTask\BackendTaskService;
-use Exception;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Validator;
-use Mockery;
 
 class CommodityExcelReaderTest extends FeatureTestCase
 {

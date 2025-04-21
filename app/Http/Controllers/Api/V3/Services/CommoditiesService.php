@@ -6,6 +6,7 @@ use App\BulkOutboundOrder;
 use App\Commodity;
 use App\CommodityWarehouse;
 use App\Exceptions\ApiV3Exception;
+use App\Helper;
 use App\InboundOrder;
 use App\InboundOrderBox;
 use App\InboundOrderBoxItem;
@@ -13,6 +14,7 @@ use App\OutboundOrder;
 use App\Warehouse;
 use App\WarehouseStorage;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
@@ -26,14 +28,13 @@ class CommoditiesService
      * @param string|null $name
      * 获取产品列表
      * @param null $isEnabled
-     * @return LengthAwarePaginator
      */
     public function index(
         $request,
         string $barCodeOrSKU = null,
         string $name = null,
         $isEnabled = null,
-    ): LengthAwarePaginator {
+    ) {
         $commoditiesQuery = Commodity::query()->where('user_id', Auth::user()->id)
             ->orderBy('id');
         if (isset($barCodeOrSKU)) {
@@ -51,7 +52,9 @@ class CommoditiesService
         if ($isEnabled) {/** @phpstan-ignore-line */
             $commoditiesQuery = $commoditiesQuery->where('state', $isEnabled);
         }
-        return $commoditiesQuery->paginate($request->input('limit', 50));
+        $pagination = $commoditiesQuery->paginate($request->input('limit', 50));
+
+        return Helper::simplePaginateResponse($pagination);
     }
 
     /**
@@ -73,9 +76,9 @@ class CommoditiesService
      * User: Yan
      * DateTime: 2024/12/7
      * @param $request
-     * @return LengthAwarePaginator
+     * @return array[]|LengthAwarePaginator
      */
-    public function stockInfoList($request): LengthAwarePaginator
+    public function stockInfoList($request)
     {
         $user = Auth::user();
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse()) ?? 1;
@@ -230,7 +233,7 @@ class CommoditiesService
 //            $info->need_count = key_exists($info->id, $needCounts) ? $needCounts[$info->id] : 0;
 //            $info->shipping_count = key_exists($info->id, $shippingCounts) ? $shippingCounts[$info->id] : 0;
         }
-        return $resources;
+        return Helper::simplePaginateResponse($resources);
     }
 
     /**

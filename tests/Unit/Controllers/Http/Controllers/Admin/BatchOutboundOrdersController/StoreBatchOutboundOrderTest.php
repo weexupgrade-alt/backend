@@ -81,7 +81,7 @@ class StoreBatchOutboundOrderTest extends RobotTestCase
                 // 流通区
                 if ($i % 2 == 0) {
                     $this->factoryWarehouseStorage($commodity, $order, Warehouse::AREA_RACK);
-                // 密集区
+                    // 密集区
                 } else {
                     $this->factoryWarehouseStorage($commodity, $order, Warehouse::AREA_STACK);
                 }
@@ -89,6 +89,57 @@ class StoreBatchOutboundOrderTest extends RobotTestCase
         }
 
         return $order;
+    }
+
+
+    /**
+     * 必须每个 商品都库存充足， 才能创建拣货批次
+     */
+    public function testStoreWhileNotSuffiency()
+    {
+        $user = \factory(User::class)->create();
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $user->id,
+            'warehouse_id' => 1,
+            'order_type' => $this->faker->randomElement([
+                OutboundOrder::TYPE_OUTBOUND_ORDER,
+                OutboundOrder::TYPE_CUSTOMER_LABEL,
+                OutboundOrder::TYPE_BILL_TO_THIRD,
+            ]),
+        ]);
+        $order->state = OutboundOrder::STATE_WAITING_FOR_SORT;
+        $order->stock_sufficiency = true;
+        $order->save();
+
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $user->id,
+        ]);
+
+        $orderItem = factory(OrderItem::class)->create([
+            'orderable_id' => $order->id,
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity->id,
+            'count' => \random_int(1, 100),
+        ]);
+        // 只要不是 充足的状态，就不能创建拣货批次
+        $orderItem->lock_status = $this->faker->randomElement([
+            OrderItem::SKU_CONTAINER_INSUFFINCIENCY,
+            OrderItem::SKU_WAIT_SUPPLY,
+            OrderItem::SKU_INSUFFINCIENCY
+        ]);
+        $orderItem->save();
+
+        $response = $this->adminSignIn()->postJson(
+            route('admin.batch-outbound-orders.store'),
+            [
+                'ids' => [$order->id],
+                'sortWith' => OutboundOrderPickingBatch::SORT_WITH_MANUAL,
+                'orderType' => $order->order_type,
+            ]
+        );
+        $response->assertStatus(422);
+        $message = $response->json('message');
+        $this->assertEquals("订单：{$order->orderId}，SKU：{$commodity->SKU} 库存不足,无法创建批次", $message);
     }
 
     /**

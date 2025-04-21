@@ -6,12 +6,10 @@ use App\Commodity;
 use App\Helper;
 use App\Http\Requests\Admin\ScatteredPutAwayController\IndexRequest;
 use App\Http\Requests\Admin\ScatteredPutAwayController\ShelvesRequest;
-use App\Services\Inventory\Manager\ScatteredShelvesManager;
-use App\Services\Inventory\StorageManager\StorageManager;
+use App\Services\Business\Inventory\Manager\ScatteredShelvesManager;
+use App\Services\Business\Inventory\StorageManager\StorageManager;
 use App\WarehouseStorage;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Validator;
 
 class ScatteredPutAwayController extends BaseController
 {

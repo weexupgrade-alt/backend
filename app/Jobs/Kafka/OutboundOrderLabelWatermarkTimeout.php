@@ -65,11 +65,7 @@ class OutboundOrderLabelWatermarkTimeout implements ShouldQueue
                     return -1;
                 }
 
-                // 如果 label_image_url 和最初的地址一样，则认为没有打水印成功
-                if (
-                    is_array($order->meta) && isset($order->meta['origin_label'])
-                    && $order->getAttributes()['label_image_url'] == $order->meta['origin_label']
-                ) {
+                if (!$order->isWatermarked()) {
                     $retryKey = 'outbound_order_watermark_timeout_retry_times_' . $order->orderId;
                     $retry = false;
                     $rollback  = false;

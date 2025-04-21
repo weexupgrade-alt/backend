@@ -2,9 +2,9 @@
 
 namespace App\Jobs\Temu\Http;
 
+use App\Services\Business\Notify\TemuNotify;
+use App\Services\Business\ThirdpartyLogicServices\Temu\Service\Tools\TemuTools;
 use App\Services\Internal\Notify\Feishu;
-use App\Services\Notify\TemuNotify;
-use App\Services\Temu\Tools\TemuTools;
 use Illuminate\Support\Facades\Http;
 
 trait TemuHttp

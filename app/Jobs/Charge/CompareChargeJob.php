@@ -4,16 +4,16 @@ namespace App\Jobs\Charge;
 
 use App\InboundOrder;
 use App\PutawayWarehouseCommodityBatch;
-use App\Services\Charge\Manager\BulkTransportStorageHistoryManager;
+use App\Services\Business\Charge\Manager\BulkTransportStorageHistoryManager;
+use App\Services\Business\Charge\Manager\ChargeManager;
+use App\Services\Business\Charge\Manager\PutCommodityBatchManager;
+use App\Services\Business\Charge\Manager\ReturnBulkStorageHistoryManager;
+use App\WarehouseStorage;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use App\Services\Charge\Manager\ChargeManager;
-use App\Services\Charge\Manager\PutCommodityBatchManager;
-use App\Services\Charge\Manager\ReturnBulkStorageHistoryManager;
-use App\WarehouseStorage;
 
 class CompareChargeJob implements ShouldQueue
 {

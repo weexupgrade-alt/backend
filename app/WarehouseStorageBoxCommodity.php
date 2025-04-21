@@ -4,8 +4,8 @@ namespace App;
 
 use App\Exceptions\InventoryException;
 use App\Observers\UserDisableObserver;
-use App\Services\Charge\Manager\CommodityStorageManager;
-use App\Services\Charge\Manager\ReturnBulkStorageHistoryManager;
+use App\Services\Business\Charge\Manager\CommodityStorageManager;
+use App\Services\Business\Charge\Manager\ReturnBulkStorageHistoryManager;
 use App\Services\Internal\Notify\Feishu;
 use App\Services\Internal\UserPanel\UserPanelService;
 use App\Traits\CurrencyStorage;

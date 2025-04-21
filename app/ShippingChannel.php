@@ -3,9 +3,9 @@
 namespace App;
 
 use App\Exceptions\LogicException;
-use App\Services\Charge\ChargeItem;
-use App\Services\Charge\Manager\ChargeManager;
-use App\Services\Factories\ShippingChannelFactory;
+use App\Services\Business\Charge\ChargeItem;
+use App\Services\Business\Charge\Manager\ChargeManager;
+use App\Services\Business\ShippingChannels\Factories\ShippingChannelFactory;
 use App\Services\Global\SingletonPool\PoolShippingChannel;
 use App\Services\Internal\Logistics\Carrier;
 use App\Services\Internal\Notify\Feishu;

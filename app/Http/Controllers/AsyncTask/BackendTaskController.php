@@ -5,7 +5,7 @@ namespace App\Http\Controllers\AsyncTask;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Controllers\Admin\BaseController;
-use App\Services\AsyncTask\AsyncTaskService;
+use App\Services\Business\AsyncTask\AsyncTaskService;
 use Exception;
 use Illuminate\Http\Request;
 

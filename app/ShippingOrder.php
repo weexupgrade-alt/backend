@@ -5,9 +5,9 @@ namespace App;
 use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
 use App\Models\OutboundOrderLogistics;
-use App\Services\Charge\Manager\ChargeManager;
+use App\Services\Business\Charge\Manager\ChargeManager;
+use App\Services\Business\Inventory\AssignWarehouse;
 use App\Services\Internal\UserPanel\UserPanelService;
-use App\Services\Inventory\AssignWarehouse;
 use App\Traits\CurrencyStorage;
 use App\Traits\HasPriceTable;
 use App\Traits\HasSnowflakePrimary;
@@ -394,6 +394,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
     public static function canNotDeleteStates()
     {
         return [
+            static::STATE_SORTED,
             static::STATE_WAITING_FOR_TRACKING,
             static::STATE_WAITING_FOR_SHIP,
             static::STATE_UNCHARGED,

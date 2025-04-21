@@ -6,7 +6,6 @@ use App;
 use App\DataCaches;
 use App\Helper;
 use App\Message;
-use App\Services\Internal\Notify\Feishu;
 use App\Services\External\Robot\RobotService;
 use App\Services\Global\SingletonPool\SingletonPoolService;
 use App\Services\Global\SnowflakeService;
@@ -35,13 +34,13 @@ class AppServiceProvider extends ServiceProvider
         try {
             DataCaches::doubleMarkAndClear();
         } catch (\Exception $e) {
-            App\Services\Notify\NotifyServer::sendError(Helper::exceptionMsg($e), [App\Services\Internal\Notify\Feishu::TAG_SYSTEM], App\Services\Internal\Notify\Feishu::LEVEL_ERROR, false);
+            App\Services\Business\Notify\NotifyServer::sendError(Helper::exceptionMsg($e), [App\Services\Internal\Notify\Feishu::TAG_SYSTEM], App\Services\Internal\Notify\Feishu::LEVEL_ERROR, false);
         }
 
         try {
             app(SingletonPoolService::class)->clear();
         } catch (\Exception $e) {
-            App\Services\Notify\NotifyServer::sendError(Helper::exceptionMsg($e), [App\Services\Internal\Notify\Feishu::TAG_SYSTEM], App\Services\Internal\Notify\Feishu::LEVEL_ERROR, false);
+            App\Services\Business\Notify\NotifyServer::sendError(Helper::exceptionMsg($e), [App\Services\Internal\Notify\Feishu::TAG_SYSTEM], App\Services\Internal\Notify\Feishu::LEVEL_ERROR, false);
         }
     }
 

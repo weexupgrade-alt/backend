@@ -5,7 +5,7 @@ namespace Tests\Unit\Services\Inventory\Manger;
 use App\Commodity;
 use App\InboundOrderStocktake;
 use App\Models\WarehouseStorageRobotTask;
-use App\Services\Inventory\StockTakeManager\RobotTransferStockTakeManager;
+use App\Services\Business\Inventory\StockTakeManager\RobotTransferStockTakeManager;
 use App\Warehouse;
 use App\WarehouseStorage;
 use App\WarehouseStorageBoxCommodity;

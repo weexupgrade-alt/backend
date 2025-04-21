@@ -277,9 +277,7 @@ class OutboundOrderLabelWatermarkTimeoutTest extends TestCase
             ]
         ];
 
-        $order->meta = [
-            'origin_label' => 'already_watermarked'
-        ];
+        $order->label_image_url = 'label-of-O8100012345.pdf';
         $order->save();
 
         $job = new OutboundOrderLabelWatermarkTimeout($data);

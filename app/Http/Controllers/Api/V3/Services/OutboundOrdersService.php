@@ -13,7 +13,7 @@ use App\OrderItem;
 use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
 use App\PackingMaterial;
-use App\Services\DataType\Scopes\OutboundOrderTypeScope;
+use App\Scopes\OutboundOrderTypeScope;
 use App\ShippingChannel;
 use App\ShippingOrder;
 use App\User;
@@ -243,7 +243,7 @@ class OutboundOrdersService
             $order->references = $references;
             unset($order->user);
         }
-        return $pagination->setCollection($orders);
+        return Helper::simplePaginateResponse($pagination->setCollection($orders));
     }
 
     /**
@@ -335,12 +335,12 @@ class OutboundOrdersService
             /** @psalm-suppress UndefinedClass */
             $user = Auth::user();
             $orderData = [
-                'ref_no' => $requestParams['refNo'],
-                'shop_name' => $requestParams['shopName'],
-                'package_type' => $requestParams['packageType'],
+                'ref_no' => $requestParams['refNo'] ?? '',
+                'shop_name' => $requestParams['shopName'] ?? '',
+                'package_type' => !empty($requestParams['packageType']) ? $requestParams['packageType'] : null,
                 'shipping_channel_key' => $requestParams['shippingChannelKey'],
-                'is_sigcon' => $requestParams['isSigcon'], // 是否要求签收 dhl: service -> 'DELCON', 'SIGCON'
-                'remark' => $requestParams['remark'],
+                'is_sigcon' => $requestParams['isSigcon'] ?? false , // 是否要求签收 dhl: service -> 'DELCON', 'SIGCON'
+                'remark' => $requestParams['remark'] ?? '',
                 'postal_code' => $addressData['postalCode'],
                 'warehouseId' => $requestParams['warehouseId'] ?? $user->default_warehouse,
                 'order_type' => $orderType
@@ -389,7 +389,7 @@ class OutboundOrdersService
                     'shipping_channel_meta' => $shippingChannelMeta,  /** @phpstan-ignore-line */
                     'order_type'            => $orderType,
                     'is_package'            =>
-                        isset($orderData['package_type']) && $orderData['package_type'] != null ? true : false
+                        isset($orderData['package_type']) && $orderData['package_type'] != null
                 ]);
 
                 $order = new OutboundOrder($orderData);
@@ -477,7 +477,7 @@ class OutboundOrdersService
                         'reference_1' => $formData['reference_1'],
                         'reference_2' => $formData['reference_2'],
                         'shipping_channel_key' => $formData['shipping_channel_key'],
-                        'package_type' => $formData['package_type'],
+                        'package_type' => $formData['package_type'] ?? null,
                     ]);
                 }
                 return ['orderId' => $order->orderId];
