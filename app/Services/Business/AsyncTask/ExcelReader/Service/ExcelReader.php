@@ -2,10 +2,12 @@
 
 namespace App\Services\Business\AsyncTask\ExcelReader\Service;
 
+use App\Exceptions\ApiV3Exception;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Services\Business\AsyncTask\AsyncTaskService;
 use App\Services\Business\AsyncTask\ExcelReader\Service\Client\Outbound\OutboundOrderReader;
+use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Auth;
 use Maatwebsite\Excel\Facades\Excel;
 use PhpOffice\PhpSpreadsheet\Cell\DefaultValueBinder;
@@ -15,7 +17,7 @@ class ExcelReader extends DefaultValueBinder
     /**
      * @param $file
      * @return array
-     * @throws LogicException
+     * @throws LogicException|ApiV3Exception
      * 统一验证上传的文件是否正确
      * 验证是否是个空文件
      * 验证文件是否是excel文件
@@ -26,27 +28,27 @@ class ExcelReader extends DefaultValueBinder
     {
         //验证文件是否为空
         if (!$file) {
-            throw new LogicException('上传文件为空');
+            throw new LogicException(__('async.The-uploaded-file-is-empty'));
         }
         $originalName = $file->getClientOriginalName();
         //检查后缀名是否是xlsx
         if (pathinfo($originalName, PATHINFO_EXTENSION) != 'xlsx') {
-            throw new LogicException('上传文件格式不正确，请上传xlsx文件');
+            throw new LogicException(__('async.The-uploaded-file-format-is-incorrect-please-upload-an-xlsx-file'));
         }
         $sheetsReader = new MutipleSheetReader($file);
         //检查excel 实际填写上传页 检查是否存在
-        if (!isset(Excel::toCollection($sheetsReader, $file)['实际填写上传页'])) {
-            throw new LogicException('上传文件格式不正确，实际填写上传页不存在，请检查');
+        if (!isset(Excel::toCollection($sheetsReader, $file)['' . __('async.upload-page')])) {
+            throw new LogicException(__('async.The-format-of-the-uploaded-file-is-incorrect'));
         }
-        $excelData = Excel::toCollection($sheetsReader, $file)['实际填写上传页'];
+        $excelData = Excel::toCollection($sheetsReader, $file)['' . __('async.upload-page')];
         if ($excelData->count() <= 1) {
-            throw new LogicException('上传文件格式不正确，实际填写上传页为空，请检查');
+            throw new LogicException(__('async.The-format-of-the-uploaded-file-is-incorrect-null'));
         }
         //取出表头 判断是否上传正确的excel
         $header = $excelData->first();
         $diff = array_diff(array_keys($this->header()), $header->toArray());
         if ($diff) {
-            throw new LogicException('上传文件格式不正确，表头不匹配，请检查');
+            throw new LogicException(__('async.The-uploaded-file-format'));
         }
         // 从第二行开始（跳过表头），筛选出任意一列（1、2、3列）有值的行，并生成对应的行数
         $taskIds = $excelData->slice(1)->filter(function ($row) {
@@ -68,7 +70,7 @@ class ExcelReader extends DefaultValueBinder
         $realPath = $file->getRealPath();
         $fileUrl = Helper::uploadOss($realPath, $fileKey, 'excel');
         if (!$fileUrl) {
-            throw new LogicException('上传文件失败');
+            throw new LogicException(__('async.uploaded-error'));
         }
         return self::pushProcess($this->excelReaderClass(), $fileUrl, $taskIds);
     }
@@ -105,14 +107,16 @@ class ExcelReader extends DefaultValueBinder
                 [
                     'id'      => $backendId,
                     'user_id' => $user->id,
-                    'fileUrl' => $fileUrl
+                    'fileUrl' => $fileUrl,
+                    'language' => App::getLocale()
                 ]
             );
         return [
             'res'       => $res,
             'taskCount' => count($taskIds),
             'taskName'  => $excelReader::$name,
-            'id'        => $backendId
+            'id'        => $backendId,
+            'language' => App::getLocale()
         ];
     }
 

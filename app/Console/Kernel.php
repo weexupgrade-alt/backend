@@ -38,6 +38,7 @@ use App\Console\Commands\Manuals\User\CreateEmailTokenForNull;
 use App\Console\Commands\Manuals\User\EmailForStrongPw;
 use App\Console\Commands\Manuals\User\ScanStrongPw;
 use App\Console\Commands\Manuals\User\SendVerifyEmail;
+use App\Console\Commands\Ones\Acl\AddGeometryScanPermissionsToAdminRole20250419;
 use App\Console\Commands\Ones\Acl\AddInventoryLockDetailsPermissionsToAdminRole20250213;
 use App\Console\Commands\Ones\Acl\AddPermissionsToAdminUserMoveReservationsToWarehouseEntry20241031;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewMoveReservationsToWarehouseEntry20241031;
@@ -109,6 +110,8 @@ use App\Services\Business\Charge\Schedule\ScheduleServer;
 use Carbon\Carbon;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
+use App\Console\Commands\Sys\Tiktok\DispatchOrders;
+use App\Console\Commands\Sys\Tiktok\PullOrders;
 
 class Kernel extends ConsoleKernel
 {
@@ -235,6 +238,8 @@ class Kernel extends ConsoleKernel
         UpdateUserEmployeePermission20250306::class,
 
         AddLoadTypeToInboundOrder20250214::class,
+        // 几何相关接口权限
+        AddGeometryScanPermissionsToAdminRole20250419::class,
 
         // 混合拣货
         EnableHybridPickingForWarehouse::class,
@@ -327,6 +332,9 @@ class Kernel extends ConsoleKernel
         InboundOrderPutAwayCommand::class,
         // 给有扫描出库权限的管理员分配权限
         AddShippingChannelTransformPermissionsToAdminRole20250320::class,
+        // TikTok相关
+        PullOrders::class,
+        DispatchOrders::class,
     ];
 
     /**
@@ -379,7 +387,7 @@ class Kernel extends ConsoleKernel
         $schedule->command(SystemReconcile::class)->dailyAt('00:05');
 
         // 轮询 锁库存中 的订单
-        $schedule->command('sys:poll-and-check-order-inventory')->everyMinute()->runInBackground()->withoutOverlapping(20)->onOneServer();
+        $schedule->command('sys:poll-and-check-order-inventory')->everyThirtyMinutes()->runInBackground()->withoutOverlapping(20)->onOneServer();
 
         // 修复重复锁定库存商品的 sorting_count
         $schedule->command('ones:statistic-repeat-lock-stock-commodities --fix=1')->everyThirtyMinutes()->runInBackground()->withoutOverlapping(20)->onOneServer();
@@ -433,6 +441,10 @@ class Kernel extends ConsoleKernel
         $schedule->command(RoughStatistics::class)->dailyAt('11:00')->runInBackground();
 
         $schedule->command(SequenceSyncCheckCommand::class)->hourly();
+        // tiktok 拉取订单 每个小时执行一次 如果任务还在执行则不执行 24小时内互斥
+        // $schedule->command(PullOrders::class)->hourly()->runInBackground()->onOneServer()->withoutOverlapping();
+        // tiktok 分发订单 每个小时执行一次 如果任务还在执行则不执行 24小时内互斥
+        // $schedule->command(DispatchOrders::class)->hourly()->runInBackground()->onOneServer()->withoutOverlapping();
     }
 
     /**

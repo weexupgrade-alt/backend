@@ -36,6 +36,8 @@ use App\Jobs\Kafka\AdminBulkOutboundOrderGetLabels;
 use App\Jobs\Kafka\AdminBulkOutboundOrderPrintLabels;
 use App\Jobs\Temu\BulkOrderDeleteStatus;
 use App\Jobs\Temu\OrderDeleteStatus;
+use App\Jobs\Tiktok\BulkOrderRequestCancel;
+use App\Jobs\Tiktok\OrderRequestCancel;
 use App\MessageHelper;
 use App\Models\RobotOrderJob;
 use App\Models\WarehouseStorageCommodityBacklog;
@@ -345,7 +347,8 @@ class OutboundOrdersController extends BaseController
                         $query->select(DB::raw(1))
                             ->from('order_items')
                             ->whereColumn('outbound_orders.id', 'order_items.orderable_id')
-                            ->whereIn('order_items.commodity_id', $commodities->pluck('id'));
+                            ->whereIn('order_items.commodity_id', $commodities->pluck('id'))
+                            ->whereNull('order_items.deleted_at');
                     });
             }
         }
@@ -700,6 +703,14 @@ class OutboundOrdersController extends BaseController
                 } else {
                     OrderDeleteStatus::dispatch($order, $order->state, $order->state)
                         ->onQueue('temu:order-admin-delete-status')->afterCommit();
+                }
+            } elseif ($order->isTiktokOrder()) {
+                if (BulkOutboundOrder::class == get_class($order)) {
+                    BulkOrderRequestCancel::dispatch($order)
+                        ->onQueue('tiktok:bulk-order-request-cancel')->afterCommit();
+                } else {
+                    OrderRequestCancel::dispatch($order)
+                        ->onQueue('tiktok:order-request-cancel')->afterCommit();
                 }
             } else {
                 $order->delete();

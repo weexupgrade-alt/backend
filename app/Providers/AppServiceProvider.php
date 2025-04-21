@@ -19,6 +19,7 @@ use Illuminate\Support\ServiceProvider;
 use PayPal\Api\Payment;
 use PayPal\Auth\OAuthTokenCredential;
 use PayPal\Rest\ApiContext;
+use Imagick;
 use URL;
 
 class AppServiceProvider extends ServiceProvider
@@ -132,6 +133,10 @@ class AppServiceProvider extends ServiceProvider
 
         $this->app->singleton('robotService', function () {
             return new RobotService();
+        });
+
+        $this->app->singleton(Imagick::class, function () {
+            return new Imagick();
         });
 
         $this->app->singleton(SnowflakeService::class, function () {

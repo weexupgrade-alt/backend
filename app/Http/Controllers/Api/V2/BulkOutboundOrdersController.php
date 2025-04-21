@@ -166,7 +166,7 @@ class BulkOutboundOrdersController extends ApiController
         /** @var BulkOutboundOrder $order */
         $order =  $this->baseQuery->where('orderId', $id)->first();
         if ($order) {
-            if ($order->canDelete() && !$order->isTemuOrder()) {
+            if ($order->canDelete() && !$order->isPlatformOrder()) {
                 $order->delete();
             } else {
                 throw new LogicException('该订单目前状态已无法删除，请联系至美通。');
