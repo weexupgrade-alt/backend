@@ -10,6 +10,7 @@ use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redis;
+use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Str;
 use OSS\Credentials\StaticCredentialsProvider;
 use OSS\OssClient;
@@ -969,5 +970,46 @@ class Helper
         } catch (\Exception $e) {
             Helper::writeLog('artisan_command_log_error', $e->getMessage());
         }
+    }
+
+    /**
+     * 封装翻译方法
+     * 用于记录缺失和空白的翻译
+     * @param string $key
+     * @param array $replace
+     * @param string|null $locale
+     * @param bool $fallback
+     */
+    public static function trans(string $key, array $replace = [], string $locale = null, bool $fallback = true)
+    {
+        $locale = $locale ?: app()->getLocale();
+        if (!Lang::hasForLocale($key, $locale)) {
+            self::writeLog("lang_debug", "{$key} for {$locale} not exists");
+        }
+
+        $lang = Lang::get($key, $replace, $locale, $fallback);
+        return $lang;
+    }
+
+    /**
+     * 封装复数翻译方法
+     * 用于记录缺失和空白的翻译
+     * 没有采用驼峰命名法，是为了兼容系统方法和 i18n-ally 的识别
+     * @param string $key
+     * @param \Countable|int|array $number
+     * @param array $replace
+     * @param string|null $locale
+     */
+    // @codingStandardsIgnoreLine
+    public static function trans_choice(string $key, \Countable|int|array $number, array $replace = [], string $locale = null)
+    {
+        $locale = $locale ?: Lang::getLocale();
+
+        if (!Lang::hasForLocale($key, $locale)) {
+            self::writeLog("lang_debug", "{$key} for {$locale} not exists");
+        }
+
+        $lang =  Lang::choice($key, $number, $replace, $locale);
+        return $lang;
     }
 }
