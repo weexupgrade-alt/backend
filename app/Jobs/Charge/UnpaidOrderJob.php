@@ -112,6 +112,10 @@ class UnpaidOrderJob implements ShouldQueue
                 $order->runEvent('run_charge'); // 置为 charging 状态
                 $order->runCharge();
             } catch (\Exception $e) {
+                $order->refresh();
+                if ($order->canRunEvent('revert_charge')) {
+                    $order->runEvent('revert_charge'); // 如果有抛出异常，回滚状态为 uncharged
+                }
                 $errMsg = $e->getMessage();
                 $this->writeLog('order charge failed', ['error' => $errMsg, 'order_info' => $orderInfo]);
                 if (starts_with($errMsg, '余额或信用额度不足')) {
