@@ -5,6 +5,7 @@ namespace Tests\Feature\Http\Controllers\Admin;
 use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Models\HybridPickingOrderJob;
+use App\Models\HybridPickingOrderJobTask;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
 use App\Models\WarehouseStorageCommodityBacklog;
@@ -769,5 +770,84 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
 
         $batchOutboundOrder->refresh();
         $this->assertNotNull($batchOutboundOrder->deleted_at);
+    }
+
+    /**
+     * 混合拣货且有未完成的拣货作业
+     * @test
+     * @group feature/http
+     */
+    public function testFinishSortWithHybridNotComplete()
+    {
+        $batchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create([
+            'state' => OutboundOrderPickingBatch::STATE_SORTING,
+            'sort_with' => OutboundOrderPickingBatch::SORT_WITH_HYBRID,
+            'hybrid_completed' => false,
+        ]);
+
+        // 构造进行中的拣货作业
+        \factory(HybridPickingOrderJob::class)->create([
+            'batch_id' => $batchOutboundOrder->id,
+            'state' => HybridPickingOrderJob::STATE_PROCESSING,
+        ]);
+
+        $response = $this->adminSignIn()->json('PATCH', 'admin/batch-outbound-orders/' . $batchOutboundOrder->id . '/finish');
+        $response->assertStatus(400);
+        $response->assertExactJson([
+            'message' => '拣货类型为混合拣货且有未完成的作业，不能完成批次',
+            'code' => 400,
+        ]);
+
+        $batchOutboundOrder->refresh();
+        $this->assertEquals($batchOutboundOrder->state, OutboundOrderPickingBatch::STATE_SORTING);
+    }
+
+    /**
+     * 完成批次 - 混合拣货且有失败、取消、被拒绝的作业
+     * @test
+     * @group feature/http
+     */
+    public function testFinishSortWithFailedHybridOrderJob()
+    {
+        $batchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create([
+            'state' => OutboundOrderPickingBatch::STATE_SORTING,
+            'sort_with' => OutboundOrderPickingBatch::SORT_WITH_HYBRID,
+            'hybrid_completed' => false,
+        ]);
+
+        // 构造失败的拣货作业
+        $this->mockHybridPickingOrderJob($batchOutboundOrder->id, HybridPickingOrderJob::STATE_CANCELED);
+        $this->mockHybridPickingOrderJob($batchOutboundOrder->id, HybridPickingOrderJob::STATE_FAILED);
+        $this->mockHybridPickingOrderJob($batchOutboundOrder->id, HybridPickingOrderJob::STATE_COMPLETED);
+
+        /**
+         * url = /admin/batch-outbound-orders/483572253909454848/finish
+         * method = PATCH
+         * body = [[]]
+         */
+        $response = $this->adminSignIn()->json('PATCH', 'admin/batch-outbound-orders/' . $batchOutboundOrder->id . '/finish');
+        $response->assertStatus(200);
+
+        $batchOutboundOrder->refresh();
+        $this->assertEquals($batchOutboundOrder->state, OutboundOrderPickingBatch::STATE_SORTED);
+    }
+
+    public function mockHybridPickingOrderJob(int $batchOutboundOrderId, string $jobState)
+    {
+        // 构造失败的拣货作业
+        $order = \factory(OutboundOrder::class)->create([
+            'batch_id' => $batchOutboundOrderId,
+        ]);
+        $order->state = OutboundOrder::STATE_SORTING;
+        $order->save();
+
+        $orderJob = \factory(HybridPickingOrderJob::class)->create([
+            'batch_id' => $batchOutboundOrderId,
+            'state' => $jobState,
+        ]);
+        \factory(HybridPickingOrderJobTask::class)->create([
+            'job_id' => $orderJob->id,
+            'orderable_id' => $order->id
+        ]);
     }
 }

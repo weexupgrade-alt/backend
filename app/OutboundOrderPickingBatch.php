@@ -128,7 +128,8 @@ class OutboundOrderPickingBatch extends Model implements Auditable
                 'to' => static::STATE_SORTED,
                 'before' => function () {
                     // 机器人拣货直接跳过对订单的 finish_sort 处理，因为机器人在拣货作业完成时已自动执行了该操作
-                    if (OutboundOrderPickingBatch::SORT_WITH_ROBOT == $this->sort_with) {
+                    // 混合拣货直接跳过对订单的 finish_sort 处理，因为混合在拣货作业完成时已自动执行了该操作
+                    if (in_array($this->sort_with, [static::SORT_WITH_ROBOT, static::SORT_WITH_HYBRID])) {
                         return false;
                     }
 
