@@ -285,14 +285,15 @@ class BatchOutboundOrdersController extends BaseController
         }
 
         if ($barCode) {
-            // @wangdeer-notice
-            // 这里的查询有点问题，BulkOutboundOrder 和 OutboundOrder 虽然都有 items 关联，但是关联方式不一样，大宗关联的是 BulkOutboundOrderDeliveryItem， 小包关联的是 OrderItem
-            // 这里通过 OutboundOrder model 来查只会通过 OrderItem 来查询，查不到 BulkOutboundOrderDeliveryItem 的数据，所以这里的交互可能要调整才可以，如果前端传过来的 order_type 属于大宗
-            // 就用 BulkOutboundOrder 来查询，否则用 OutboundOrder 查询，目前来看只能这样实现
-            $query = $query->whereHas('items', function ($query) use ($barCode) {
-                $query->whereHas('commodity', function ($query) use ($barCode) {
-                    $query->where('barCode', 'like', "%$barCode%")->orWhere('SKU', 'like', "%$barCode%");
-                });
+            // 先查询符合条件的商品ID
+            $commodityIds = Commodity::where('barCode', 'like', "%$barCode%")
+                ->orWhere('SKU', 'like', "%$barCode%")
+                ->pluck('id')
+                ->toArray();
+
+            // 使用商品ID查询订单
+            $query = $query->whereHas('items', function ($query) use ($commodityIds) {
+                $query->whereIn('commodity_id', $commodityIds);
             });
         }
 
