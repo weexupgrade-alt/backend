@@ -642,4 +642,62 @@ class InboundOrderControllerTest extends FeatureTestCase
         $message = $response->json('message');
         $this->assertStringContainsString('商业发票必须是 xlsx或xls 文件的合法 Base64 编码', $message);
     }
+
+    /**
+     * test 验证 ERP 易仓 头程接口限制 请求返回 该接口未开放
+     * @group v31
+     */
+    public function testStrategyECangRestrict()
+    {
+        //请求头程接口限制
+        $responseData['erpName'] = 'ECang';
+        //请求头程接口限制
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('GET', 'api/v3/inbound-orders', $responseData);
+        $response->assertStatus(422);
+        //该接口未开放提示信息
+        $message = $response->json('message');
+        $this->assertStringContainsString('该接口暂未开放', $message);
+
+        //请求头程接口限制
+        $responseData['erpName'] = 'ECang';
+        //请求头程接口限制
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('DELETE', 'api/v3/inbound-orders/1', $responseData);
+        $response->assertStatus(422);
+        //该接口未开放提示信息
+        $message = $response->json('message');
+        $this->assertStringContainsString('该接口暂未开放', $message);
+
+        //请求头程接口限制
+        $responseData['erpName'] = 'ECang';
+        //请求头程接口限制
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('PUT', 'api/v3/inbound-orders/1', $responseData);
+        $response->assertStatus(422);
+        //该接口未开放提示信息
+        $message = $response->json('message');
+        $this->assertStringContainsString('该接口暂未开放', $message);
+
+        //请求头程接口限制
+        $responseData['erpName'] = 'ECang';
+        //请求头程接口限制
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('GET', 'api/v3/inbound-orders/1', $responseData);
+        $response->assertStatus(422);
+        //该接口未开放提示信息
+        $message = $response->json('message');
+        $this->assertStringContainsString('该接口暂未开放', $message);
+
+        // 请求其他正常的接口 应该是可以使用的
+        $responseData['erpName'] = 'ECang';
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('GET', 'api/v3/warehouses', $responseData);
+        $response->assertStatus(200);
+    }
 }
