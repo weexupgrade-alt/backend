@@ -16,6 +16,7 @@ use App\Warehouse;
 use App\WarehouseStorage;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 class StatisticRepeatLockStockCommoditiesCommand extends Command
 {
@@ -52,7 +53,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
                 ->where('sorting_count', '>', 0)
                 ->cursor();
             foreach ($commodityWarehouses as $commodityWarehouse) {
-                \DB::transaction(function () use ($warehouse, $commodityWarehouse) {
+                DB::transaction(function () use ($warehouse, $commodityWarehouse) {
                     $commodityWarehouse = CommodityWarehouse::query()->lockForUpdate()->find($commodityWarehouse->id);
                     $this->isNeedRelease($commodityWarehouse, $warehouse->id);
                 });
@@ -102,6 +103,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
                     BulkOutboundOrder::STATE_WAITING_FOR_TRACKING,
                     BulkOutboundOrder::STATE_WAITING_FOR_PACKING_SLIP,
                     BulkOutboundOrder::STATE_WAITING_FOR_PACKING_SLIP,
+                    BulkOutboundOrder::STATE_WAITING_FOR_MEASUREMENT,
                 ]
             )
             ->where(function ($query) use ($commodityWarehouse) {
@@ -246,7 +248,8 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
             BulkOutboundOrder::STATE_WAITING_FOR_TRACKING,
             BulkOutboundOrder::STATE_WAITING_FOR_PACKING_SLIP,
             BulkOutboundOrder::STATE_WAITING_FOR_PACKING_SLIP,
-            BulkOutboundOrder::STATE_WAITING_FOR_SUB_BOX
+            BulkOutboundOrder::STATE_WAITING_FOR_SUB_BOX,
+            BulkOutboundOrder::STATE_WAITING_FOR_MEASUREMENT,
         ])->whereNull('deleted_at')
             ->where('is_transport', false)
             ->where('stock_sufficiency', true)
@@ -280,7 +283,8 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
                 BulkOutboundOrder::STATE_WAITING_FOR_TRACKING,
                 BulkOutboundOrder::STATE_WAITING_FOR_PACKING_SLIP,
                 BulkOutboundOrder::STATE_WAITING_FOR_PACKING_SLIP,
-                BulkOutboundOrder::STATE_WAITING_FOR_SUB_BOX
+                BulkOutboundOrder::STATE_WAITING_FOR_SUB_BOX,
+                BulkOutboundOrder::STATE_WAITING_FOR_MEASUREMENT,
             ])
         ) {
             return false;
