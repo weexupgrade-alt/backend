@@ -46,8 +46,8 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string|null $exec_user 完成任务的用户
  * @property string|null $exec_date 完成的日期
  * @property string|null $exec_robot 完成任务的
- * @property string|null $execption_code 拣选异常代码
- * @property string|null $execption_reason CODE为SHORT时额外参数
+ * @property string|null $exception_code 拣选异常代码
+ * @property string|null $exception_reason CODE为SHORT时额外参数
  * @property string $item_no 商品编码SKU
  * @property string $item_upc 商品barcode
  * @property string|null $item_desc 物品描述
@@ -138,8 +138,8 @@ class HybridPickingOrderJobTask extends Model implements Auditable
         'exec_user',
         'exec_date',
         'exec_robot',
-        'execption_code',
-        'execption_reason',
+        'exception_code',
+        'exception_reason',
         'item_no',
         'item_upc',
         'item_desc',

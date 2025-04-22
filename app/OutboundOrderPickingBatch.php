@@ -702,8 +702,8 @@ class OutboundOrderPickingBatch extends Model implements Auditable
                         // 'exec_user'             => '',                                   // 完成任务的用户-完成回调时处理
                         // 'exec_date'             => '',                                   // 完成的日期-完成回调时处理
                         // 'exec_robot'            => '',                                   // 完成任务的机器人-回调时处理
-                        // 'execption_code'        => '',                                   // 拣选异常代码-回调时处理
-                        // 'execption_reason'      => '',                                   // CODE为SHORT时额外参数-回调时处理
+                        // 'exception_code'        => '',                                   // 拣选异常代码-回调时处理
+                        // 'exception_reason'      => '',                                   // CODE为SHORT时额外参数-回调时处理
                         'item_no'                  => $item->commodity->SKU,            // 商品编码SKU
                         'item_upc'                 => $item->commodity->barCode,        // 商品barcode
                         'item_desc'                => $item->commodity->description,    // 物品描述

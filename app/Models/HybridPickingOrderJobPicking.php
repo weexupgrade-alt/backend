@@ -26,8 +26,8 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string|null $exec_date 完成的日期
  * @property string|null $exec_robot 完成任务的机器人
  * @property string $task_location 仓库位置
- * @property string|null $execption_code 拣选异常代码
- * @property string|null $execption_reason CODE为SHORT时额外参数
+ * @property string|null $exception_code 拣选异常代码
+ * @property string|null $exception_reason CODE为SHORT时额外参数
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
  * @property \Illuminate\Support\Carbon|null $deleted_at
@@ -55,8 +55,8 @@ class HybridPickingOrderJobPicking extends Model implements Auditable
         'exec_date',
         'exec_robot',
         'task_location',
-        'execption_code',
-        'execption_reason',
+        'exception_code',
+        'exception_reason',
     ];
 
     public function job()

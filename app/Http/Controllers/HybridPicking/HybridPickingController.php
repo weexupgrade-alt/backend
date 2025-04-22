@@ -112,8 +112,8 @@ class HybridPickingController extends Controller
                     'ExecDate' => \now()->format('Y-m-d\TH:i:s'),
                     'ExecRobot' => null,
                     'ItemNo' => $orderJobTask->item_no,
-                    'ExceptionCode' => $task['execption_code'] ?? '',
-                    'ExceptionReason' => $task['execption_reason'] ?? '',
+                    'ExceptionCode' => $task['exception_code'] ?? '',
+                    'ExceptionReason' => $task['exception_reason'] ?? '',
                 ];
             }
             $data['JobTasks']['OrderJobResultTask'] = $orderJobResultTasks;

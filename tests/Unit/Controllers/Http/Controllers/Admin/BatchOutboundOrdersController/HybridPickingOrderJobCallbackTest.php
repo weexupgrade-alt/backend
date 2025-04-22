@@ -42,8 +42,8 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
                     'id'       => $orderJobTask->id,
                     'exec_qty' => $orderJobTask->task_qty,
                     'exec_user' => 'WAREHOUSE',
-                    'execption_code' => '',
-                    'execption_reason' => '',
+                    'exception_code' => '',
+                    'exception_reason' => '',
                 ];
             }
             $data['tasks'] = $orderJobResultTasks;
@@ -118,8 +118,8 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
                     'id'       => $orderJobTask->id,
                     'exec_qty' => $orderJobTask->task_qty,
                     'exec_user' => 'WAREHOUSE',
-                    'execption_code' => '',
-                    'execption_reason' => '',
+                    'exception_code' => '',
+                    'exception_reason' => '',
                 ];
             }
             $data['tasks'] = $orderJobResultTasks;
@@ -196,8 +196,8 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
                     'id'       => $orderJobTask->id,
                     'exec_qty' => 0,
                     'exec_user' => 'WAREHOUSE',
-                    'execption_code' => 'TOTEFULL',
-                    'execption_reason' => '',
+                    'exception_code' => 'TOTEFULL',
+                    'exception_reason' => '',
                 ];
             }
             $data['tasks'] = $orderJobResultTasks;
@@ -261,8 +261,8 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
                     'id'       => $orderJobTask->id,
                     'exec_qty' => 0,
                     'exec_user' => 'WAREHOUSE',
-                    'execption_code' => 'UNKNOWN',
-                    'execption_reason' => '',
+                    'exception_code' => 'UNKNOWN',
+                    'exception_reason' => '',
                 ];
             }
             $data['tasks'] = $orderJobResultTasks;
@@ -325,8 +325,8 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
                     'id'       => $orderJobTask->id,
                     'exec_qty' => 0,
                     'exec_user' => 'WAREHOUSE',
-                    'execption_code' => 'SHORT',
-                    'execption_reason' => '',
+                    'exception_code' => 'SHORT',
+                    'exception_reason' => '',
                 ];
             }
             $data['tasks'] = $orderJobResultTasks;
@@ -391,14 +391,14 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
                     'id'       => $orderJobTask->id,
                     'exec_qty' => 0,
                     'exec_user' => 'WAREHOUSE',
-                    'execption_code' => 'SHORT',
-                    'execption_reason' => '',
+                    'exception_code' => 'SHORT',
+                    'exception_reason' => '',
                 ];
 
                 // 模拟部分不缺货的任务
                 if (0 == $key % 2) {
                     $orderJobResultTasks[$key]['exec_qty'] = $orderJobTask->task_qty;
-                    $orderJobResultTasks[$key]['execption_code'] = '';
+                    $orderJobResultTasks[$key]['exception_code'] = '';
                 }
             }
 
@@ -496,8 +496,8 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
                     'id'       => $orderJobTask->id,
                     'exec_qty' => $orderJobTask->task_qty,
                     'exec_user' => 'WAREHOUSE',
-                    'execption_code' => '',
-                    'execption_reason' => '',
+                    'exception_code' => '',
+                    'exception_reason' => '',
                 ];
             }
             $data['tasks'] = $orderJobResultTasks;

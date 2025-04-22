@@ -30,8 +30,8 @@ $factory->define(
             'exec_date'         => Carbon::now(),
             'exec_robot'        => $faker->word(),
             'task_location'     => $faker->word(),
-            'execption_code'    => $faker->word(),
-            'execption_reason'  => $faker->word(),
+            'exception_code'    => $faker->word(),
+            'exception_reason'  => $faker->word(),
             'created_at'        => Carbon::now(),
             'updated_at'        => Carbon::now(),
         ];

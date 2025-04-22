@@ -505,8 +505,8 @@ class HybridPickingOrderJob extends Model implements Auditable
                                 'exec_date'     => $task['ExecDate'],
                                 'exec_robot'    => $task['ExecRobot'],
                                 'task_location' => $task['TaskLocation'],
-                                'execption_code'    => $task['ExceptionCode'] ?? null,
-                                'execption_reason'  => $task['ExceptionReason'] ?? null,
+                                'exception_code'    => $task['ExceptionCode'] ?? null,
+                                'exception_reason'  => $task['ExceptionReason'] ?? null,
                             ]);
 
                             // 如果未拣够，累加已拣数量
@@ -532,8 +532,8 @@ class HybridPickingOrderJob extends Model implements Auditable
                                 (!empty($task['ExceptionCode']) || !empty($task['ExceptionReason']))
                                 && ($task['ExecQty'] != $hybridPickingOrderJobTask->task_qty)
                             ) {
-                                !empty($task['ExceptionCode']) && $hybridPickingOrderJobTask->execption_code = $task['ExceptionCode'];
-                                !empty($task['ExceptionReason']) && $hybridPickingOrderJobTask->execption_reason = $task['ExceptionReason'];
+                                !empty($task['ExceptionCode']) && $hybridPickingOrderJobTask->exception_code = $task['ExceptionCode'];
+                                !empty($task['ExceptionReason']) && $hybridPickingOrderJobTask->exception_reason = $task['ExceptionReason'];
 
                                 $exceptionCount++;
 
