@@ -1737,7 +1737,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_SMALL_ORDER_CHANGE_STATE);
 
             // 如果这里拿不到锁，说明正在操作库存，此时不能删除
-            $lock = Cache::lock($model->getDeleteLock(), 5);
+            $lock = Cache::lock($model->getDeleteLock(), 20);
             if (!$lock->get()) {
                 throw new LogicException('当前订单正在锁定库存，请稍后再作废');
             }
