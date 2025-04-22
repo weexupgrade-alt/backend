@@ -109,6 +109,7 @@ class HybridPickingOrderJobTask extends Model implements Auditable
 
     public const EXCEPTION_CODE_SHORT = 'SHORT';
     public const EXCEPTION_CODE_TOTEFULL = 'TOTEFULL';
+    public const EXCEPTION_CODE_DAMAGED = 'DAMAGED';
 
     protected $fillable = [
         'job_id',

@@ -320,15 +320,21 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
             ];
 
             $orderJobResultTasks = [];
-            foreach ($orderJob->tasks as $orderJobTask) {
-                $orderJobResultTasks[] = [
+            foreach ($orderJob->tasks as $key => $orderJobTask) {
+                $orderJobResultTasks[$key] = [
                     'id'       => $orderJobTask->id,
                     'exec_qty' => 0,
                     'exec_user' => 'WAREHOUSE',
                     'exception_code' => 'SHORT',
                     'exception_reason' => '',
                 ];
+
+                // 一半设置为 DAMAGED
+                if (0 == $key % 2) {
+                    $orderJobResultTasks[$key]['exception_code'] = 'DAMAGED';
+                }
             }
+
             $data['tasks'] = $orderJobResultTasks;
             $formData['order_jobs'][] = $data;
         }

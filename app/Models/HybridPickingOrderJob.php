@@ -548,18 +548,24 @@ class HybridPickingOrderJob extends Model implements Auditable
                                         $hybridPickingOrderJobTask->state = HybridPickingOrderJobTask::STATE_FAILED;
                                     }
 
-                                    // SHORT 标记对应的出库单拣货失败
-                                    if (HybridPickingOrderJobTask::EXCEPTION_CODE_SHORT == $task['ExceptionCode']) {
+                                    // SHORT DAMAGED 标记对应的出库单拣货失败
+                                    if (
+                                        in_array($task['ExceptionCode'], [
+                                            HybridPickingOrderJobTask::EXCEPTION_CODE_SHORT,
+                                            HybridPickingOrderJobTask::EXCEPTION_CODE_DAMAGED
+                                        ])
+                                    ) {
                                         /** @var OutboundOrder|BulkOutboundOrder $outboundOrder */
                                         $outboundOrder = $hybridPickingOrderJobTask->orderable;
                                         $outboundOrder->hybrid_pick_failed_at = Carbon::now();
                                         $outboundOrder->save();
                                     }
 
-                                    // SHORT & TOTEFULL 以外的异常推送飞书
+                                    // SHORT & DAMAGED & TOTEFULL 以外的异常推送飞书
                                     if (
                                         !in_array($task['ExceptionCode'], [
                                             HybridPickingOrderJobTask::EXCEPTION_CODE_SHORT,
+                                            HybridPickingOrderJobTask::EXCEPTION_CODE_DAMAGED,
                                             HybridPickingOrderJobTask::EXCEPTION_CODE_TOTEFULL,
                                         ])
                                     ) {
