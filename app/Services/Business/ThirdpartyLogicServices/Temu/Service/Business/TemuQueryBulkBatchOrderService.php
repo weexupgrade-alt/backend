@@ -74,9 +74,10 @@ class TemuQueryBulkBatchOrderService extends TemuService
     {
         $validatedData['origin_tracking_number'] = $validatedData['tracking_number'];
         // temu传过来的FedEx Ground Economy全部是以62开头 tracking number 需要加上92
-        if (strtolower($validatedData['carrier_service']) == strtolower('FedEx Ground Economy') && !starts_with($validatedData['tracking_number'], '92')) {
-            $validatedData['tracking_number'] = '92' . $validatedData['tracking_number'];
-        }
+        // temu传过来的FedEx Ground Economy发生变更不需要加92
+        // if (strtolower($validatedData['carrier_service']) == strtolower('FedEx Ground Economy') && !starts_with($validatedData['tracking_number'], '92')) {
+        //     $validatedData['tracking_number'] = '92' . $validatedData['tracking_number'];
+        // }
         return $validatedData;
     }
 }
