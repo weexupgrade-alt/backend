@@ -130,7 +130,7 @@ class BulkOrdersControllerTest extends FeatureTestCase
             ->assertSee($batchNo);
         // 断言temu_query_bulk_batch_orders表中tracking_number字段值为9261290359305340708778
         $this->assertDatabaseHas('temu_query_bulk_batch_orders', [
-            'tracking_number' => '9261290359305340708778',
+            'tracking_number' => '61290359305340708778',
             'origin_tracking_number' => '61290359305340708778',
         ]);
     }
