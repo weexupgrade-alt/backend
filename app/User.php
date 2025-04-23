@@ -419,6 +419,15 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     82981 => [User::ERP_MABANG],
                     82949 => [User::ERP_MABANG],
                     83013 => [User::ERP_MABANG],
+                    81197 => [User::ERP_YICANG],
+                    83424 => [User::ERP_YICANG],
+                    83422 => [User::ERP_YICANG],
+                    82607 => [User::ERP_YICANG],
+                    83406 => [User::ERP_YICANG],
+                    83621 => [User::ERP_YICANG],
+                    83566 => [User::ERP_YICANG],
+                    83682 => [User::ERP_YICANG],
+                    83369 => [User::ERP_YICANG],
                 ];
 
                 return isset($userErpMap[$userId]) && in_array($erpName, $userErpMap[$userId], true);
