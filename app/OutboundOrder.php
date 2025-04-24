@@ -763,7 +763,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         }
 
         // 走到这里，那就是打过水印的，那么就看有没有保存 原始的 label, 有的话就用原始的
-        if ($this->meta && $this->meta['origin_label']) {
+        if ($this->meta && isset($this->meta['origin_label'])) {
             return Helper::ossUrl($this->meta['origin_label']);
         }
 
