@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Helper;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Models\WarehouseShippingChannel;
@@ -84,36 +85,36 @@ class ShippingChannelsController extends ApiController
         $warehouseCountry = $warehouse->country;
 
         if (!$countryCode) {
-            throw new LogicException('未填写国家代码');
+            throw new LogicException(Helper::trans('shipping-channels.shipping-charge-calculate.country-code-required'));
         }
 
         $countries = config('countries');
         if (!isset($countries[$countryCode])) {
-            throw new LogicException(__("exceptions.country-code-error"));
+            throw new LogicException(Helper::trans("exceptions.country-code-error"));
         }
 
         if (!isset($postalCode)) {
-            throw new LogicException('未填写目的地邮编');
+            throw new LogicException(Helper::trans('shipping-channels.shipping-charge-calculate.postal-code-required'));
         }
 
         if (!isset($state)) {
-            throw new LogicException('未填目的地州');
+            throw new LogicException(Helper::trans('shipping-channels.shipping-charge-calculate.state-required'));
         }
 
         if (!isset($weight)) {
-            throw new LogicException('未填写重量');
+            throw new LogicException(Helper::trans('shipping-channels.shipping-charge-calculate.weight-required'));
         }
 
         if (!isset($length)) {
-            throw new LogicException('未填写长度');
+            throw new LogicException(Helper::trans('shipping-channels.shipping-charge-calculate.length-required'));
         }
 
         if (!isset($width)) {
-            throw new LogicException('未填写宽');
+            throw new LogicException(Helper::trans('shipping-channels.shipping-charge-calculate.width-required'));
         }
 
         if (!isset($height)) {
-            throw new LogicException('未填写高');
+            throw new LogicException(Helper::trans('shipping-channels.shipping-charge-calculate.height-required'));
         }
 
         $channels = ShippingChannel::all(

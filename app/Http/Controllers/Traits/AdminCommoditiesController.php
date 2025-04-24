@@ -243,7 +243,7 @@ trait AdminCommoditiesController
                     Feishu::LEVEL_WARN
                 );
                 Helper::writeLog('async_excel_writer_log', $message);
-                throw new LogicException($e->getMessage());
+                throw new LogicException(Helper::trans('exceptions.common.message', ['message' => $e->getMessage()]));
             }
         }
 

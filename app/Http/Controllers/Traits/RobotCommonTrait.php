@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Traits;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Traits\RobotTrait;
 use App\Warehouse;
 
@@ -15,7 +16,7 @@ trait RobotCommonTrait
         if ($warehouseId) {
             $warehouse = Warehouse::find($warehouseId);
             if (!$warehouse || !$warehouse->has_robot_service) {
-                throw new LogicException("该仓库不支持机器人服务");
+                throw new LogicException(Helper::trans('robot-common.check-warehouse-support.warehouse-not-support'));
             }
         }
     }

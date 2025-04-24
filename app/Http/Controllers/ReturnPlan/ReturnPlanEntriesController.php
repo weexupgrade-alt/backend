@@ -61,11 +61,11 @@ class ReturnPlanEntriesController extends BaseController
             return $this->response($response);
         } catch (LogicException $e) {
             $message = $e->getMessage();
-            throw new LogicException($message);
+            throw new LogicException(Helper::trans('exceptions.common.message', ['message' => $e->getMessage()]));
         } catch (Exception $e) {
             $message = $e->getMessage();
             Helper::writeLog('async_excel_writer_log', $message);
-            throw new LogicException($message);
+            throw new LogicException(Helper::trans('exceptions.common.message', ['message' => $e->getMessage()]));
         }
     }
 
@@ -121,7 +121,7 @@ class ReturnPlanEntriesController extends BaseController
             $to = Carbon::parse($endDate)->endOfDay();
             // 导出时限制查询范围不能超过三个月
             if ($exportExcel && $from->copy()->endOfDay()->floatDiffInMonths($to) > 3 && !$removeTime) {
-                throw new LogicException('导出时间范围不能超过三个月');
+                throw new LogicException(Helper::trans('return-plan-entries.export-time-range-exceeded'));
             }
             $removeTime = true;
         }
@@ -182,7 +182,7 @@ class ReturnPlanEntriesController extends BaseController
                     Feishu::LEVEL_WARN
                 );
                 Helper::writeLog('async_excel_writer_log', $message);
-                throw new \App\Exceptions\LogicException($e->getMessage());
+                throw new \App\Exceptions\LogicException(Helper::trans('exceptions.common.message', ['message' => $e->getMessage()]));
             }
         }
 
@@ -295,7 +295,7 @@ class ReturnPlanEntriesController extends BaseController
                 $tracking = $box->trackingNumber;
 
                 if (!$tracking) {
-                    throw new LogicException(__("exceptions.tracking-required"));
+                    throw new LogicException(Helper::trans("exceptions.tracking-required"));
                 }
 
                 $existCheck = ReturnPlanEntryBox::query()
@@ -306,7 +306,7 @@ class ReturnPlanEntriesController extends BaseController
                     ->first();
 
                 if ($existCheck) {
-                    throw new LogicException('Tracking: ' . $tracking . ' 已存在');
+                    throw new LogicException(Helper::trans('return-plan-entries.tracking-exists', ['tracking' => $tracking]));
                 }
             }
             $entry->runEvent('confirm');
@@ -317,7 +317,7 @@ class ReturnPlanEntriesController extends BaseController
     {
         $entry = $this->findResourceById($id, 'boxes');
         if (empty($entry)) {
-            throw new LogicException('退仓详情未找到或无权访问');
+            throw new LogicException(Helper::trans('return-plan-entries.entry-not-found'));
         }
         return $this->response($entry);
     }

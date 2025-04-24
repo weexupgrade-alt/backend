@@ -175,7 +175,7 @@ class WarehouseStorageController extends BaseController
         /** @var InboundOrderStocktake $stockTake */
         $stockTake = InboundOrderStocktake::query()->find($stockTakeId);
         if ($stockTake == null) {
-            throw new LogicException('未查找到清点数据');
+            throw new LogicException(Helper::trans('warehouse-storage.stock-take-print.not-found'));
         }
 
         $stockTake->runEvent('print');
@@ -190,9 +190,9 @@ class WarehouseStorageController extends BaseController
         /** @var InboundOrderStocktake $stockTake */
         $stockTake = InboundOrderStocktake::query()->findOrFail($id);
         if (!in_array($stockTake->status, InboundOrderStocktake::canDeleteState())) {
-            throw new LogicException('当前清点单的状态不允许删除');
+            throw new LogicException(Helper::trans('warehouse-storage.delete-stock-take.cannot-delete'));
         }
         $stockTake->delete();
-        return $this->response([], '删除成功');
+        return $this->response([], Helper::trans('warehouse-storage.delete-stock-take.deleted'));
     }
 }

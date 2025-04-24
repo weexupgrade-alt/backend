@@ -83,14 +83,14 @@ class OutboundOrderDeliveryBoxesController extends BaseController
     {
         $labels = $request->json('labels');
         if (empty($labels) || !is_array($labels)) {
-            throw new LogicException('上传内容错误');
+            throw new LogicException(Helper::trans('outbound-order-delivery-boxes.batch-labels.upload-content-error'));
         }
         $user = \Auth::user();
         $orderTypes = [BulkOutboundOrder::TYPE_CUSTOMER_LABEL];
 
         $max = 50;
         if (count($labels) > $max) {
-            throw new LogicException('上传文件数不能超过' . $max);
+            throw new LogicException(Helper::trans('outbound-order-delivery-boxes.batch-labels.upload-file-count-exceeded', ['max' => $max]));
         }
         $fails = [];
         $succeeds = [];

@@ -158,7 +158,7 @@ trait CommoditiesController
                     Feishu::LEVEL_WARN
                 );
                 Helper::writeLog('async_excel_writer_log', $message);
-                throw new \App\Exceptions\LogicException($e->getMessage());
+                throw new \App\Exceptions\LogicException(Helper::trans('exceptions.common.message', ['message' => $e->getMessage()]));
             }
         }
         if ($full) {
@@ -194,11 +194,11 @@ trait CommoditiesController
             return $this->response($response);
         } catch (LogicException $e) {
             $message = $e->getMessage();
-            throw new LogicException($message);
+            throw new LogicException(Helper::trans('exceptions.common.message', ['message' => $e->getMessage()]));
         } catch (Exception $e) {
             $message = $e->getMessage();
             Helper::writeLog('async_excel_writer_log', $message);
-            throw new LogicException($message);
+            throw new LogicException(Helper::trans('exceptions.common.message', ['message' => $e->getMessage()]));
         }
     }
 

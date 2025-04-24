@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Truck;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Traits\TruckDeliveryOrderTrait;
 use App\Models\TruckDeliveryOrder;
@@ -41,7 +42,7 @@ class DeliveryOrdersHomeController extends Controller
         $data = $request->toArray();
         $vali = validator($data, TruckDeliveryOrder::$rules);
         if ($vali->fails()) {
-            throw new LogicException($vali->errors()->first());
+            throw new LogicException(Helper::trans('truck.delivery-orders-home.store.validation-error', ['error' => $vali->errors()->first()]));
         }
         $order = $this->createOrder($data);
         return $this->response(['orderId' => $order->id,'deliverySN' => $order->deliverySN]);

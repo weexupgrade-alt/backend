@@ -158,7 +158,7 @@ class OutboundOrderDeliveryBoxesController extends Controller
     {
         if ($type == 0) {
             if (count($boxData['items']) > 1) {
-                throw new LogicException('该订单分箱为单sku模式');
+                throw new LogicException(Helper::trans('outbound-order-delivery-boxes.validate-sub-box-type.single-sku-mode'));
             }
         }
     }

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V2;
 
 use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Http\Requests\Api\V2\BulkOutboundOrdersController\StoreCustomerLabelRequest;
 use App\User;
 use App\Warehouse;
@@ -74,7 +75,7 @@ class BulkOutboundOrdersController extends ApiController
                 $order->save();
 
                 if (count($boxes) > 1) {
-                    throw new LogicException('只支持一个箱子');
+                    throw new LogicException(Helper::trans('bulk-outbound-orders.store-customer-label.only-one-box-allowed'));
                 }
 
                 $box = $boxes[0];
@@ -91,7 +92,7 @@ class BulkOutboundOrdersController extends ApiController
                 $order->confirm();
                 $res = ["orderId" => $order->orderId];
             } catch (\Exception $ex) {
-                throw new LogicException('创建失败: ' .  $ex->getMessage());
+                throw new LogicException(Helper::trans('bulk-outbound-orders.store-customer-label.create-failed', ['error' => $ex->getMessage()]));
             }
         });
 
@@ -154,7 +155,7 @@ class BulkOutboundOrdersController extends ApiController
 
                 $res = ["orderId" => $order->orderId];
             } catch (\Exception $ex) {
-                throw new LogicException('创建失败: ' .  $ex->getMessage());
+                throw new LogicException(Helper::trans('bulk-outbound-orders.store-bill-to-third.create-failed', ['error' => $ex->getMessage()]));
             }
         });
 
@@ -169,7 +170,7 @@ class BulkOutboundOrdersController extends ApiController
             if ($order->canDelete() && !$order->isTemuOrder()) {
                 $order->delete();
             } else {
-                throw new LogicException('该订单目前状态已无法删除，请联系至美通。');
+                throw new LogicException(Helper::trans('bulk-outbound-orders.destroy.cannot-delete'));
             }
         }
 

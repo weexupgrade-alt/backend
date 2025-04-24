@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Home;
 
+use App\Helper;
 use App\Message;
 use Illuminate\Http\Request;
 use App\Exceptions\LogicException;
@@ -16,7 +17,7 @@ class MessagesController extends BaseController
         $ids = $request->input('ids', []);
 
         if (empty($ids)) {
-            throw new LogicException('选择阅读的站内信为空 无法阅读');
+            throw new LogicException(Helper::trans('messages.readall.empty-selection'));
         }
 
         if (!is_array($ids) && str_contains($ids, ',')) {

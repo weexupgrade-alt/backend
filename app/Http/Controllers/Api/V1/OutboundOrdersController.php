@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Helper;
 use App\CommodityWarehouse;
 use App\Exceptions\LogicException;
 use App\Models\WarehouseShippingChannel;
@@ -150,7 +151,7 @@ class OutboundOrdersController extends ApiController
                     }
                 }
             } catch (\Exception $ex) {
-                throw new LogicException('取消失败，请检查订单号');
+                throw new LogicException(Helper::trans('outbound-orders.cancel.failed-check-order'));
             }
         });
 
@@ -208,40 +209,40 @@ class OutboundOrdersController extends ApiController
         }
 
         if (!$addressData) {
-            throw new LogicException('未填写收件人信息');
+            throw new LogicException(Helper::trans('outbound-orders.store.missing-recipient-info'));
         }
 
         if (!isset($addressData['contact_name'])) {
-            throw new LogicException('未填写收件人名称');
+            throw new LogicException(Helper::trans('outbound-orders.store.missing-recipient-name'));
         }
 
         if (!isset($addressData['country'])) {
-            throw new LogicException('未填写收件人国家');
+            throw new LogicException(Helper::trans('outbound-orders.store.missing-recipient-country'));
         }
 
         $countries = config('countries');
         if (!isset($countries[$addressData['country']])) {
-            throw new LogicException(__("exceptions.country-code-error"));
+            throw new LogicException(Helper::trans("exceptions.country-code-error"));
         }
 
         if (!isset($addressData['city'])) {
-            throw new LogicException('未填写收件人城市');
+            throw new LogicException(Helper::trans('outbound-orders.store.missing-recipient-city'));
         }
 
         if (!isset($addressData['state'])) {
-            throw new LogicException('未填写收件人州');
+            throw new LogicException(Helper::trans('outbound-orders.store.missing-recipient-state'));
         }
 
         if (!isset($addressData['street1'])) {
-            throw new LogicException('未填写收件人地址1');
+            throw new LogicException(Helper::trans('outbound-orders.store.missing-recipient-address1'));
         }
 
         if (!isset($addressData['postal_code'])) {
-            throw new LogicException('未填写收件人邮编');
+            throw new LogicException(Helper::trans('outbound-orders.store.missing-recipient-postal-code'));
         }
 
         if (!$items) {
-            throw new LogicException('未填写订单货物信息');
+            throw new LogicException(Helper::trans('outbound-orders.store.missing-order-items'));
         }
 
         $res = null;
@@ -260,7 +261,7 @@ class OutboundOrdersController extends ApiController
 
                 foreach ($items as $item) {
                     if (!isset($item['key'])) {
-                        throw new LogicException('请填写商品ID');
+                        throw new LogicException(Helper::trans('outbound-orders.store.missing-commodity-id'));
                     }
 
                     $id = $item['key'];
@@ -273,17 +274,17 @@ class OutboundOrdersController extends ApiController
                         ->first();
 
                     if (is_null($commodity)) {
-                        throw new LogicException('ID为 ' . $id . ' 的商品不存在 请核对');
+                        throw new LogicException(Helper::trans('outbound-orders.store.commodity-id-not-found', ['id' => $id]));
                     }
 
                     if (!isset($item['count'])) {
-                        throw new LogicException('请填写商品数量');
+                        throw new LogicException(Helper::trans('outbound-orders.store.missing-commodity-quantity'));
                     }
 
                     $count = $item['count'];
 
                     if ($count < 1) {
-                        throw new LogicException('商品数量必须大于0');
+                        throw new LogicException(Helper::trans('outbound-orders.store.invalid-commodity-quantity'));
                     }
 
                     $orderItem = new OrderItem();
@@ -295,7 +296,7 @@ class OutboundOrdersController extends ApiController
                 }
                 $shippingChannel->verifyOrderShippingLimits($order);
             } catch (\Exception $ex) {
-                throw new LogicException('创建失败: ' . $ex->getMessage());
+                throw new LogicException(Helper::trans('outbound-orders.store.creation-failed', ['message' => $ex->getMessage()]));
             }
         });
 
@@ -311,7 +312,7 @@ class OutboundOrdersController extends ApiController
 
         $order = OutboundOrder::where('tracking_no', $trackId)->first();
         if (!$order) {
-            throw new LogicException('订单不存在');
+            throw new LogicException(Helper::trans('outbound-orders.tracking.order-not-found'));
         }
 
         // 去掉渠道显性判断 USPS_PM 1. 物流查询公司 shippingapis
@@ -338,12 +339,12 @@ class OutboundOrdersController extends ApiController
 
             $xml_parser = xml_parser_create();
             if (!xml_parse($xml_parser, $res, true)) {
-                throw new LogicException('暂无物流信息');
+                throw new LogicException(Helper::trans('outbound-orders.tracking.no-logistics-info'));
             }
 
             $xml = simplexml_load_string($res);
             if (isset($xml->TrackInfo->Error)) {
-                throw new LogicException('暂无物流信息');
+                throw new LogicException(Helper::trans('outbound-orders.tracking.no-logistics-info'));
             }
 
             $res = [];
@@ -370,6 +371,6 @@ class OutboundOrdersController extends ApiController
             return response()->json($data, 200);
         }
 
-        throw new LogicException('渠道不可用 请选择其他渠道');
+        throw new LogicException(Helper::trans('outbound-orders.tracking.channel-unavailable'));
     }
 }

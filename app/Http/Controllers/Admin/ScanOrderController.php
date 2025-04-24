@@ -72,7 +72,7 @@ class ScanOrderController extends BaseController
         $ids = $request->json('ids');
 
         if (!$ids or !is_array($ids)) {
-            throw new LogicException('ids 参数格式不正确');
+            throw new LogicException(Helper::trans('scan-order.batch-charge.invalid-ids'));
         }
 
         $res = [
@@ -122,7 +122,7 @@ class ScanOrderController extends BaseController
         $order = $this->getOneOrder($id);
 
         if ($order->isTransfer()) {
-            throw new LogicException('该订单类型不能通过扫描来发货。');
+            throw new LogicException(Helper::trans('scan-order.update.invalid-order-type'));
         }
 
         //检查商品重量是否匹配渠道要求
@@ -144,11 +144,11 @@ class ScanOrderController extends BaseController
 
         if (!$actualLength || !$actualWidth || !$actualHeight) {
             if ($order->has_volume_weight) {
-                throw new LogicException("订单渠道为 {$order->shipping_channel_key} ，需提交长宽高");
+                throw new LogicException(Helper::trans('scan-order.update.require-dimensions', ['channel' => $order->shipping_channel_key]));
             }
         } else {
             if (!is_numeric($actualLength) || !is_numeric($actualWidth) || !is_numeric($actualHeight)) {
-                throw new LogicException('实际长宽高必须都为数字，请检查输入');
+                throw new LogicException(Helper::trans('scan-order.update.invalid-dimensions'));
             }
 
             [$actualLength, $actualWidth, $actualHeight] = Helper::fixAllDimensions((float)$actualLength, (float)$actualWidth, (float)$actualHeight, 'scan-order', $order);
@@ -159,7 +159,7 @@ class ScanOrderController extends BaseController
         }
 
         if ($actualWeight > pow(10, 8) || $actualHeight > pow(10, 8) || $actualWidth > pow(10, 8) || $actualLength > pow(10, 8)) {
-            throw new LogicException('长宽高、重量的最大值为100,000,000. 请检查是否超出最大值.');
+            throw new LogicException(Helper::trans('scan-order.update.exceed-max-value'));
         }
 
         $order->validateOrderItems();
@@ -181,7 +181,10 @@ class ScanOrderController extends BaseController
         } elseif ($materialId) {
             $material = PackingMaterial::find($materialId);
             if (!$order->isCorrectPackage($material)) {
-                return $this->response([], "包材不匹配，客户要求：{$order->getPackageTypeName()} ，但选择了：{$material->name}($material->barcode)", 422);
+                return $this->response([], Helper::trans('scan-order.update.package-mismatch', [
+                    'required' => $order->getPackageTypeName(),
+                    'selected' => "{$material->name}($material->barcode)"
+                ]), 422);
             }
         }
 
@@ -205,7 +208,7 @@ class ScanOrderController extends BaseController
 
             // 扫描出库，无法计算运费运费的订单，抛出提示信息
             if (!isset($order->priceTable['sum'])) {
-                throw new LogicException('订单无法计算价格');
+                throw new LogicException(Helper::trans('scan-order.update.cannot-calculate-price'));
             }
 
             if (!$order->isThird() && $shippingChannelTransform) {
@@ -253,7 +256,7 @@ class ScanOrderController extends BaseController
         $order = $this->getOneOrder($id);
 
         if ($order->isTransfer()) {
-            throw new LogicException('该订单类型不能通过扫描来发货。');
+            throw new LogicException(Helper::trans('scan-order.update-geometry-scan.invalid-order-type'));
         }
 
         $order->validateOrderItems();
@@ -262,13 +265,16 @@ class ScanOrderController extends BaseController
         $materialId = $request->json('material_id', "");
 
         if (!$materialId && $order->is_package) {
-            return $this->response([], '客户要求包材', 422);
+            return $this->response([], Helper::trans('scan-order.update.package-required'), 422);
         } elseif ($materialId) {
             $material = PackingMaterial::find($materialId);
             if (!$order->isCorrectPackage($material)) {
                 return $this->response(
                     [],
-                    "包材不匹配，客户要求：{$order->getPackageTypeName()} ，但选择了：{$material->name}($material->barcode)",
+                    Helper::trans('scan-order.update-geometry-scan.package-mismatch', [
+                        'required' => $order->getPackageTypeName(),
+                        'selected' => "{$material->name}($material->barcode)"
+                    ]),
                     422
                 );
             }
@@ -291,7 +297,7 @@ class ScanOrderController extends BaseController
 
             // 扫描出库，无法计算运费运费的订单，抛出提示信息
             if (!isset($order->priceTable['sum'])) {
-                throw new LogicException('订单无法计算价格');
+                throw new LogicException(Helper::trans('scan-order.update-geometry-scan.cannot-calculate-price'));
             }
 
             // 保存扫码出库完成时间
@@ -321,7 +327,7 @@ class ScanOrderController extends BaseController
         $material   = PackingMaterial::find($materialId);
 
         if (!$material) {
-            throw new LogicException(__("exceptions.package-not-found"));
+            throw new LogicException(Helper::trans("exceptions.package-not-found"));
         }
 
         $order = OutboundOrder::decideTrashed()->find($id);
@@ -353,7 +359,7 @@ class ScanOrderController extends BaseController
                 if ($order->canRunEvent('deduce_failed')) {
                     $order->runEvent('deduce_failed');
                 }
-                throw new LogicException($e->getMessage() . '，订单已进入未扣费状态。');
+                throw new LogicException(Helper::trans('scan-order.charge.deduction-failed', ['message' => $e->getMessage()]));
             }
             $this->sendWeChatTpl($order);
         }
@@ -367,7 +373,7 @@ class ScanOrderController extends BaseController
         $order = $this->getOneOrder($id);
 
         if (!$order->canRunEvent('check_revert')) {
-            throw new LogicException('订单不是未扣费状态');
+            throw new LogicException(Helper::trans('scan-order.revert.not-uncharged'));
         }
 
         $order->runEvent('check_revert');
@@ -422,7 +428,7 @@ class ScanOrderController extends BaseController
             ->find($id);
 
         if (!$order) {
-            throw new LogicException("Order not found.");
+            throw new LogicException(Helper::trans('scan-order.common.order-not-found'));
         }
 
         if (in_array($order->order_type, BulkOutboundOrder::supportOrderTypes())) {
@@ -439,13 +445,13 @@ class ScanOrderController extends BaseController
         SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
 
         if (!in_array($order->order_type, BulkOutboundOrder::typesForScan())) {
-            throw new LogicException('该订单类型不能通过扫描来发货。');
+            throw new LogicException(Helper::trans('scan-order.common.invalid-order-type'));
         }
 
         try {
             $order->charge();
         } catch (LogicException $e) {
-            throw new LogicException($e->getMessage());
+            throw new LogicException(Helper::trans('scan-order.bulk-do-charge.error', ['message' => $e->getMessage()]));
         } catch (UserStatementException | \Exception $e) {
             //余额不足 进入未扣费状态
             if ($order->canRunEvent('deduce_failed')) {
@@ -502,11 +508,11 @@ class ScanOrderController extends BaseController
             $order = OutboundOrder::query()->find($id);
 
             if (!$order) { /** @phpstan-ignore-line */
-                throw new LogicException('订单不存在');
+                throw new LogicException(Helper::trans('scan-order.common.order-not-exist'));
             }
 
             if ($order->order_type != OutboundOrder::TYPE_OUTBOUND_ORDER) {
-                throw new LogicException('仅一件代发订单支持渠道转换');
+                throw new LogicException(Helper::trans('scan-order.transform.only-outbound'));
             }
 
             $scanParams = [
@@ -531,7 +537,7 @@ class ScanOrderController extends BaseController
                     'logic_exception' => $e->getMessage()
                 ]
             ));
-            throw new LogicException($e->getMessage());
+            throw new LogicException(Helper::trans('scan-order.shipping-channel-transform.error', ['message' => $e->getMessage()]));
         } catch (\Exception $e) {
             // 记录其它异常
             \App\Helper::writeLog('shipping_channel_transform', json_encode(
@@ -540,7 +546,7 @@ class ScanOrderController extends BaseController
                     'exception' => $e->getMessage()
                 ]
             ));
-            throw new LogicException($e->getMessage());
+            throw new LogicException(Helper::trans('scan-order.shipping-channel-transform.exception-error', ['message' => $e->getMessage()]));
         }
 
         return $this->response($result);

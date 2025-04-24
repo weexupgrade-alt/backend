@@ -213,7 +213,7 @@ trait AdminWarehouseEntriesController
                     Feishu::LEVEL_WARN
                 );
                 Helper::writeLog('async_excel_writer_log', $message);
-                throw new \App\Exceptions\LogicException($e->getMessage());
+                throw new \App\Exceptions\LogicException(Helper::trans('exceptions.common.message', ['message' => $e->getMessage()]));
             }
         }
 
@@ -254,7 +254,9 @@ trait AdminWarehouseEntriesController
         if ($preCheck) { //预检，只是返回可执行的单位的总数
             $totalTargetNum = $query->count();
             if ($totalTargetNum > $serviceClass::$maxTargetsNum) {
-                throw new LogicException('当前可执行的该类订单数目为' . $totalTargetNum . '，数目过大，请缩小筛选范围。');
+                throw new LogicException(Helper::trans('admin-warehouse-entries.spread-batch-common-deal.targets-too-many', [
+                    'count' => $totalTargetNum
+                ]));
             }
         } else { //放入后台异步任务执行
             $originTargets = $query->pluck('id')->all();
@@ -352,7 +354,7 @@ trait AdminWarehouseEntriesController
                     Feishu::LEVEL_WARN
                 );
                 Helper::writeLog('async_excel_writer_log', $message);
-                throw new LogicException($e->getMessage());
+                throw new LogicException(Helper::trans('exceptions.common.message', ['message' => $e->getMessage()]));
             }
         }
 
@@ -415,11 +417,13 @@ trait AdminWarehouseEntriesController
         }
 
         if (is_null($entry)) {
-            throw new LogicException('没有查找到对应记录');
+            throw new LogicException(Helper::trans('admin-warehouse-entries.search.not-found'));
         }
 
         if (!$entry->canPutAway()) {
-            throw new LogicException("当前头程状态 " . $entry->state . " 无法上架");
+            throw new LogicException(Helper::trans('admin-warehouse-entries.search.cannot-putaway', [
+                'state' => $entry->state
+            ]));
         }
 
         if (is_null($boxId)) {
@@ -448,7 +452,7 @@ trait AdminWarehouseEntriesController
             ])
             ->find($id);
         if (!$warehouseEntry) {
-            throw new LogicException('入库单已删除，无法打印');
+            throw new LogicException(Helper::trans('admin-warehouse-entries.print.deleted'));
         }
         $warehouseEntry->entryId_dns1d = DNS1DFacade::getBarcodePNG("{$warehouseEntry->entryId}", "C128B", 1, 50);
         $warehouseEntry->boxes->each(function ($box) {

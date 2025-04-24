@@ -22,12 +22,12 @@ class GeometryExternallyController extends ApiController
         $authHeader = request()->header('token') ?? $token;
         $token = $authHeader ?? '';
         if (!$token) {
-            throw new LogicException('Token 必须填写');
+            throw new LogicException(Helper::trans('geometry-externally.construct.token-required'));
         }
         //看是否和config.services geometry['api_for_token']的arr重叠
         if (!in_array($token, config('services.geometry.api_for_token'))) {
             //抛异常
-            throw new LogicException('Token 无效');
+            throw new LogicException(Helper::trans('geometry-externally.construct.token-invalid'));
         }
         $this->geometryService = new GeometryService();
     }
@@ -91,7 +91,7 @@ class GeometryExternallyController extends ApiController
         ]);
         try {
             if (!in_array($params['type'], config('services.geometry.api_for_type'))) {
-                throw new LogicException('type 无效');
+                throw new LogicException(Helper::trans('geometry-externally.upload-post.type-invalid'));
             }
             // 根据type判断所需字段
             if ($params['type'] == 'updateCommodities') {
@@ -136,7 +136,7 @@ class GeometryExternallyController extends ApiController
                             }
                             // 若所有条件都不匹配，则验证失败
                             if (!$valid) {
-                                throw new LogicException("Tracking 格式无效，仅支持: 'PAGM' 开头, '1Z' 开头(18位), '420' 开头(30位), 或长度为 34, 22, 12 的纯数字。");
+                                throw new LogicException(Helper::trans('geometry-externally.upload-post.tracking-invalid'));
                             }
                         },
                     ],
@@ -144,7 +144,7 @@ class GeometryExternallyController extends ApiController
                 $params = array_merge($params, $this->processTracking($params['tracking']));
                 //$query1长度大于34的时候$query3必填
                 if (strlen($params['query1']) >= 34 && strlen($params['query3']) < 1) {
-                    throw new LogicException('tracking格式错误');
+                    throw new LogicException(Helper::trans('geometry-externally.upload-post.tracking-format-error'));
                 }
             }
             //日志记录请求体
@@ -159,10 +159,10 @@ class GeometryExternallyController extends ApiController
                     'type'     => $params['type'],
                 ]);
             } else {
-                throw new LogicException('上传失败');
+                throw new LogicException(Helper::trans('geometry-externally.upload-post.upload-failed'));
             }
         } catch (LogicException | Exception $e) {
-            throw new LogicException($e->getMessage());
+            throw new LogicException(Helper::trans('exceptions.common.message', ['message' => $e->getMessage()]));
         }
     }
 

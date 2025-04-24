@@ -334,7 +334,7 @@ trait WarehouseCommoditiesTrait
                         Feishu::LEVEL_WARN
                     );
                     Helper::writeLog('async_excel_writer_log', $message);
-                    throw new \App\Exceptions\LogicException($e->getMessage());
+                    throw new \App\Exceptions\LogicException(Helper::trans('exceptions.common.message', ['message' => $e->getMessage()]));
                 }
             }
             $user = Auth::guard('admin')->user();
@@ -379,7 +379,7 @@ trait WarehouseCommoditiesTrait
                     Feishu::LEVEL_WARN
                 );
                 Helper::writeLog('async_excel_writer_log', $message);
-                throw new \App\Exceptions\LogicException($e->getMessage());
+                throw new \App\Exceptions\LogicException(Helper::trans('exceptions.common.message', ['message' => $e->getMessage()]));
             }
         }
 

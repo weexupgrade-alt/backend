@@ -6,6 +6,7 @@ use App\Exceptions\LogicException;
 use App\Http\Controllers\Controller;
 use App\UserEmployee;
 use Carbon\Carbon;
+use App\Helper;
 use Illuminate\Http\Request;
 
 class EmployeeLoginController extends Controller
@@ -18,7 +19,7 @@ class EmployeeLoginController extends Controller
         try {
             $decodeUserId = app('hash_id')->decode($request->input('user_id'))[0];
         } catch (\Throwable $th) {
-            throw new LogicException('无效企业地址');
+            throw new LogicException(Helper::trans('employee-login.login.invalid-company-url'));
         }
 
         $credentials = array_merge($credentials, [
@@ -51,7 +52,7 @@ class EmployeeLoginController extends Controller
             \Auth::guard('user_employee')->setToken($emplyeeToken)->logout();
         }
         auth()->logout();
-        return response()->json(['message' => 'Logged out successfully.']);
+        return response()->json(['message' => Helper::trans('employee.logout.success')]);
     }
 
     public function refresh()

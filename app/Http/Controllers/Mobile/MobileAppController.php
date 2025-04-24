@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AdminLogin;
 use App\Models\AppCodeLogin;
 use Illuminate\Http\Request;
+use App\Helper;
 
 class MobileAppController extends Controller
 {
@@ -26,7 +27,7 @@ class MobileAppController extends Controller
         // 验证签名
         $encrypted = hash_hmac(config('mobile.encryption.algo'), $code . $time . $source, config('mobile.encryption.key'));
         if ($signature != $encrypted) {
-            throw new LogicException("签名验证失败");
+            throw new LogicException(Helper::trans('mobile-app.login-with-code.signature-failed'));
         }
         // 验证code
         $adminId = AppCodeLogin::useCode($code);

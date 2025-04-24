@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Helper;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Http\Requests\Admin\ReturnPlanEntryStoragesController\DeletePlanRequest;
@@ -145,7 +146,7 @@ class ReturnPlanEntryStoragesController extends BaseController
                 $box = WarehouseStorageBox::findOrFail($id);
                 //如果已被头程箱子关联，且client已经选择了该头程箱子来创建发货订单，那么就不能被删除
                 if (!is_null($box->occupiedByOrder())) {
-                    throw new LogicException('The storage box is occupied by an order. ID:' . $box->id);
+                    throw new LogicException(Helper::trans('return-plan-entry-storages.delete-plan.occupied-by-order', ['id' => $box->id]));
                 }
 
                 /** @var WarehouseStorage $container */
@@ -159,14 +160,17 @@ class ReturnPlanEntryStoragesController extends BaseController
                         $aviableCount = $item->commodity->availableCount($warehouseId);
                         $backlogDraftCount = $item->backlogsDraft()->sum('count');
                         if ($backlogDraftCount > 0) {
-                            throw new LogicException("箱子：{$box->tracking_no} 有 {$backlogDraftCount} 个库存被锁定，不能删除");
+                            throw new LogicException(Helper::trans('return-plan-entry-storages.delete-plan.locked-inventory', [
+                                'tracking_no' => $box->tracking_no,
+                                'count' => $backlogDraftCount
+                            ]));
                         }
                     } else {
                         $aviableCount = $item->commodity->warehouseTransportMountedCountRealTime($warehouseId);
                     }
 
                     if ($aviableCount - $item->mounted_count < 0) {
-                        throw new LogicException("mounted count greater than warehouse total mounted count.");
+                        throw new LogicException(Helper::trans('return-plan-entry-storages.delete-plan.mounted-count-exceeded'));
                     }
                 }
 

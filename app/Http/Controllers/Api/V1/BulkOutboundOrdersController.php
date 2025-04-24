@@ -247,7 +247,7 @@ class BulkOutboundOrdersController extends ApiController
                 $order->save();
 
                 if (count($boxes) > 1) {
-                    throw new LogicException('只支持一个箱子');
+                    throw new LogicException(Helper::trans('bulk-outbound-orders.store.only-one-box-supported'));
                 }
 
                 $box = $boxes[0];
@@ -265,7 +265,7 @@ class BulkOutboundOrdersController extends ApiController
 
                 $res = ["orderId" => $order->orderId];
             } catch (\Exception $ex) {
-                throw new LogicException('创建失败: ' . $ex->getMessage());
+                throw new LogicException(Helper::trans('bulk-outbound-orders.store.creation-failed', ['error' => $ex->getMessage()]));
             }
         });
 

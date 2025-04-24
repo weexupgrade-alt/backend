@@ -51,23 +51,23 @@ class CommodityDiscardController extends BaseController
         if ($request->has('ids')) {
             $ids = $request->json('ids');
             if (!is_array($ids)) {
-                throw new LogicException('ids 参数格式不正确');
+                throw new LogicException(Helper::trans('commodity-discard.deal-batch-queries.ids-format-invalid'));
             }
             $query = CommodityDiscard::with('commodity')->where('user_id', auth()->id())->whereIn('id', $ids);
         }
         if ($request->has('state') || $request->has('multiSkuOrBarCode')) {
             if ($request->has('state') && $request->get('state') != CommodityDiscard::STATE_DRAFT) {
-                throw new LogicException('只有草稿状态的弃置订单才能执行批量操作');
+                throw new LogicException(Helper::trans('commodity-discard.deal-batch-queries.only-draft-can-batch'));
             }
             $query = $this->getQueries($request);
         }
         if (!$query) {
-            throw new LogicException('指定的批量操作参数不正确');
+            throw new LogicException(Helper::trans('commodity-discard.deal-batch-queries.invalid-batch-params'));
         }
 
         $totalTargetNum = $query->count();
         if ($totalTargetNum > $serviceClass::$maxTargetsNum) {
-            throw new LogicException('当前可执行的该类订单数目为' . $totalTargetNum . '，数目过大，请缩小筛选范围。');
+            throw new LogicException(Helper::trans('commodity-discard.deal-batch-queries.target-num-too-large', ['num' => $totalTargetNum]));
         }
         $targetIds = $query->pluck('id')->all();
         $service = $serviceClass::makeNew($targetIds, \Auth::user());

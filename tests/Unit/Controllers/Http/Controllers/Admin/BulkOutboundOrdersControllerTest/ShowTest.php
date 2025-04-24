@@ -33,6 +33,6 @@ class ShowTest extends UnitTestCase
         $response->assertStatus(422);
 
         $content = json_decode($response->content(), true);
-        $this->assertEquals('Order not found.', $content['message']);
+        $this->assertEquals('未找到订单记录', $content['message']);
     }
 }

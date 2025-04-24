@@ -71,7 +71,7 @@ class OnlineChargeController extends Controller
         $bank = $request->input('bank');
         $currency = $request->input('currency', Warehouse::CURRENCY_USD);
         if ($payment == self::JOINPAY_UNION && empty($bank)) {
-            throw new LogicException('请选择银行', 400);
+            throw new LogicException(Helper::trans('home.online-charge.create.bank-required'), 400);
         }
 
         Helper::writeLog('payment', 'payment-create-param' . json_encode($request->all()));
@@ -268,7 +268,7 @@ class OnlineChargeController extends Controller
                 $paymentService->callbackChargeSuccess($chargeOrderId, $orderNumber, $payment->toArray(), $remark);
             }
 
-            return redirect()->to($url . route('home.online-charge.index', ['message' => '充值成功'], false));
+            return redirect()->to($url . route('home.online-charge.index', ['message' => Helper::trans('home.online-charge.charge-success')], false));
         } catch (PayPalConnectionException | Throwable $exception) {
             $message = $exception->getMessage();
             $level = Feishu::LEVEL_CRITICAL;
@@ -321,7 +321,7 @@ class OnlineChargeController extends Controller
                     Feishu::TAG_RECHARGE
                 ], Feishu::LEVEL_CRITICAL);
                 Helper::writeLog('payment', $type . '-response-sign-err, sign:' . $sign . ', hmac: ' . $hmac);
-                return response()->json(['message' => '签名验证失败，请重新提交'], 400);
+                return response()->json(['message' => Helper::trans('home.online-charge.sign-verify-failed')], 400);
             }
 
             $paymentService->saveUnpaidChargeData($user->id, $amount, $currency);
@@ -329,7 +329,7 @@ class OnlineChargeController extends Controller
             return response()->json([
                 'qrcode' => $params['rd_Pic'],
                 'orderid' => $params['r2_OrderNo'],
-                'message' => '请求成功'
+                'message' => Helper::trans('home.online-charge.request-success')
             ]);
         } catch (ClientException  $exception) {
             NotifyServer::sendError($type . ' NATIVE exception: ' . $exception->getMessage(), [
@@ -427,7 +427,7 @@ class OnlineChargeController extends Controller
             NotifyServer::sendError('paypal exception: ' . json_encode($info), [
                 Feishu::TAG_RECHARGE
             ], Feishu::LEVEL_CRITICAL);
-            throw new LogicException('PayPalConnectionException ' . $exception->getMessage());
+            throw new LogicException(Helper::trans('home.online-charge.request-paypal-payment.paypal-connection-error', ['message' => $exception->getMessage()]));
         }
     }
 }

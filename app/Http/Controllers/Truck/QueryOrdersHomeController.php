@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Truck;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Traits\TruckQueryOrderTrait;
 use App\Models\TruckQueryOrder;
@@ -88,7 +89,7 @@ class QueryOrdersHomeController extends Controller
     {
         $order = $this->getOrder($id);
         if ($order->currentState() != TruckQueryOrder::STATE_DRAFT) {
-            throw new LogicException("该询价单不能作废");
+            throw new LogicException(Helper::trans('query-orders-home.destroy.cannot-cancel'));
         }
         $order->delete();
         return $this->response();

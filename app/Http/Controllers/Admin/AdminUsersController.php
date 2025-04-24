@@ -159,7 +159,7 @@ class AdminUsersController extends BaseController
         $adminUser = AdminUser::query()->find($id);
 
         if (!$adminUser) {
-            throw new LogicException('管理员不存在');
+            throw new LogicException(Helper::trans('admin.sync-permissions.user-not-exists'));
         }
         $adminUser->syncPermissions($request->input('permissions'));
 
