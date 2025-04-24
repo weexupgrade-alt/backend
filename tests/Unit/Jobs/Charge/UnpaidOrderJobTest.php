@@ -238,4 +238,44 @@ class UnpaidOrderJobTest extends TestCase
         // 拿不到锁，订单保持在 uncharged 状态
         $this->assertEquals(OutboundOrder::STATE_UNCHARGED, $order->refresh()->state);
     }
+
+
+    /**
+     * 在扣费过程中，如果抛出异常，则订单保持在 uncharged 状态（而不是卡在 charging 状态）
+     */
+    public function testUnpaidOrderJobWhileException()
+    {
+        $this->withoutExceptionHandling();
+        $ordersList = [];
+        //创建未扣费订单1
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'order_type' => $this->faker->randomElement([
+                OutboundOrder::TYPE_CUSTOMER_LABEL,
+                OutboundOrder::TYPE_BILL_TO_THIRD,
+                OutboundOrder::TYPE_OUTBOUND_ORDER,
+                OutboundOrder::TYPE_TRANSFER,
+            ])
+        ]);
+        $order->changeState(OutboundOrder::STATE_UNCHARGED);
+        $order->refresh();
+        $ordersList[] = $order;
+        $redisKey = UnpaidOrderSchedules::$redisKey . '_outbound';
+        Redis::set(
+            $redisKey,
+            json_encode(['created' => [$order->user_id], 'finished' => [], 'limited' => []])
+        );
+
+        $userKey = UnpaidOrderSchedules::$redisKey . '_' . $order->user_id . '_remain_chunks';
+        Redis::set($userKey, 1);
+
+        // 直接执行是无法扣费成功的，有异常
+        $obj = new UnpaidOrderJob($order->user_id, collect($ordersList), 1, 1, 1, 1);
+        $code = $obj->handle();
+        $this->assertEquals(0, $code);
+
+        // 无法扣费成功下， 订单保持在 uncharged 状态
+        $this->assertEquals(OutboundOrder::STATE_UNCHARGED, $order->refresh()->state);
+    }
 }
