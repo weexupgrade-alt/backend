@@ -1,7 +1,7 @@
 ## node 14 版本的基础镜像
-# note: 当前主服务的镜像是基于 本文件构建的， 本文件镜像名为： registry.cn-shanghai.aliyuncs.com/iannil/php80-node14:base_with_kafka
-# 构建：1. 终端进入本文件所在目录，2. 命令：docker build -t registry.cn-shanghai.aliyuncs.com/iannil/php80-node14:base_with_kafka -f Dockerfile_node14 --platform=linux/amd64 ./
-# 推送: docker push registry.cn-shanghai.aliyuncs.com/iannil/php80-node14:base_with_kafka
+# note: 当前主服务的镜像是基于 本文件构建的， 本文件镜像名为： ghcr.io/zipto/php80-node14:base_with_kafka
+# 构建：1. 终端进入本文件所在目录，2. 命令：docker build -t ghcr.io/zipto/php80-node14:base_with_kafka -f Dockerfile_node14 --platform=linux/amd64 ./
+# 推送: docker push ghcr.io/zipto/php80-node14:base_with_kafka
 FROM php:8.0-fpm
 RUN php -r "copy('https://getcomposer.org/installer', 'composer-setup.php');" > composer-setup.php \
     && php composer-setup.php \
