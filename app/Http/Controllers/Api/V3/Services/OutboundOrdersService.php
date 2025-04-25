@@ -354,7 +354,9 @@ class OutboundOrdersService
                 'remark' => $requestParams['remark'] ?? '',
                 'postal_code' => $addressData['postalCode'],
                 'warehouseId' => $requestParams['warehouseId'] ?? Commodity::currentWarehouse(),
-                'order_type' => $orderType
+                'order_type' => $orderType,
+                'erp_order_id' => $requestParams['erpOrderId'] ?? null,
+                'erp_name' => $requestParams['erpName'] ?? null,
             ];
             return DB::transaction(function () use ($orderData, $items, $addressData, $orderType) {
                 $shippingChannelKey = $orderData['shipping_channel_key'];
@@ -478,6 +480,8 @@ class OutboundOrdersService
                         'package_type' => $box['package_type'] ?? null,
                         'packing_slip_url' => $packingSlipUrl,
                         'reference_1' => $requestParams['reference_1'] ?? null,
+                        'erp_name' => $requestParams['erp_name'] ?? null,
+                        'erp_order_id' => $requestParams['erp_order_id'] ?? null,
                     ]);
                 } elseif ($order->order_type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
                     $order->createBillToThirdOrderFromData([
@@ -489,6 +493,8 @@ class OutboundOrdersService
                         'reference_2' => $formData['reference_2'],
                         'shipping_channel_key' => $formData['shipping_channel_key'],
                         'package_type' => $formData['package_type'] ?? null,
+                        'erp_name' => $requestParams['erp_name'] ?? null,
+                        'erp_order_id' => $requestParams['erp_order_id'] ?? null,
                     ]);
                 }
                 return ['orderId' => $order->orderId];

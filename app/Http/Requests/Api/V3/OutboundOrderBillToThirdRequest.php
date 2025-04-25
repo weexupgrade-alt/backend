@@ -65,6 +65,7 @@ class OutboundOrderBillToThirdRequest extends FormRequest
 
             'warehouseId' =>
                 GeneralParameterValidationParams::$validateWarehouseIdBig['rule']['warehouseId'],
+            'erpOrderId' => 'nullable|string',
         ], GeneralParameterValidationParams::validateErpName());
     }
 

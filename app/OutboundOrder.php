@@ -2357,7 +2357,12 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $this->reference_2 = $data['reference_2'];
         $this->shipping_channel_key = $data['shipping_channel_key'];
         $this->packing_slip_url = isset($data['packing_slip_url']) && $data['packing_slip_url'] ? $data['packing_slip_url'] : $this->packing_slip_url;
-
+        if (isset($data['erp_name'])) {
+            $this->erp_name = $data['erp_name'];
+        }
+        if (isset($data['erp_order_id'])) {
+            $this->erp_order_id = $data['erp_order_id'];
+        }
         if (isset($data['package_type']) && OutboundOrder::isValidPackageTypes($data['package_type'])) {
             $this->package_type = $data['package_type'];
         } elseif (isset($data['package_type']) && !OutboundOrder::isValidPackageTypes($data['package_type'])) {
@@ -2428,7 +2433,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $packingSlipB64 = $data['packing_slip_base64'] ?? null;
         $reference_1 = $data['reference_1'] ?? null;
         $packingSlipUrl = $data['packing_slip_url'] ?? null;
-
+        $this->erp_name = $data['erp_name'] ?? null;
+        $this->erp_order_id = $data['erp_order_id'] ?? null;
         $this->reference_1 = $reference_1;
         $this->save();
 
