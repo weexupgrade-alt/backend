@@ -121,7 +121,7 @@ class OrderStatusCheck extends Command
             }
         }
         if ($temuOrder->state == TemuQueryBatchOrderList::STATE_SORTED) {
-            if (!in_array($order->state, [OutboundOrder::STATE_SORTED, OutboundOrder::STATE_UNCHARGED, OutboundOrder::STATE_CHARGING])) { // 一件代发、三方上传状态流转都统一为已分拣
+            if (!in_array($order->state, [OutboundOrder::STATE_SORTED, OutboundOrder::STATE_UNCHARGED, OutboundOrder::STATE_CHARGING, OutboundOrder::STATE_WAITING_FOR_MEASUREMENT])) { // 一件代发、三方上传状态流转都统一为已分拣
                 return [
                     false,
                     "表：{$table}，对应id：{$temuOrder->id}，batch_order_no：{$temuOrder->batch_order_no}，系统订单id：{$order->id}：{$order->orderId}，两者状态不同：{$temuOrder->state}、{$order->state}",
