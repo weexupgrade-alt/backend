@@ -234,6 +234,9 @@ Route::group(['namespace' => 'App\Http\Controllers\Api\V3', 'prefix' => 'v3'], f
             # 批量确认出库单
             Route::post('/batch-confirm', [OutboundOrdersController::class, 'batchConfirm'])
                 ->name('api.v3.outboundOrders.batchConfirm');
+            # 批量确认任务结果查询
+            Route::get('/batch-confirm-task/{taskId}', [OutboundOrdersController::class, 'batchConfirmTask'])
+                ->name('api.v3.outboundOrders.batchConfirmTask');
         });
 
         # 卡车平台 note: GongZiYan: 以下接口暂时停止使用

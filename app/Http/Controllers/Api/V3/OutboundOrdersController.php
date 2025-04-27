@@ -309,4 +309,27 @@ class OutboundOrdersController extends ApiController
             throw new ApiV3Exception($message);
         }
     }
+
+    /**
+     * User: Yan
+     * DateTime: 2024/12/9
+     * @return JsonResponse
+     * 批量确认任务结果查询
+     * @throws ApiV3Exception
+     */
+    public function batchConfirmTask(string $taskId, Request $request): JsonResponse
+    {
+        $request->validate(
+            GeneralParameterValidationParams::validateErpName(),
+            GeneralParameterValidationParams::$validateErpNameMessage
+        );
+        try {
+            return $this->response(
+                $this->outboundOrdersService->getBatchConfirmTask($taskId)
+            );
+        } catch (\Throwable $throwable) {
+            $message = $throwable->getMessage();
+            throw new ApiV3Exception($message);
+        }
+    }
 }
