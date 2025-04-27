@@ -98,7 +98,7 @@ class OutboundOrdersController extends BaseController
         $order = $this->baseQuery->withTrashed()->find($id);
 
         if (!$order) {
-            throw new LogicException(Helper::trans('outbound-orders.get-box-page-data.order-not-found'));
+            throw new LogicException(Helper::trans('outbound-orders.common.order-not-found'));
         }
 
         if ($order->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER) {
@@ -654,7 +654,7 @@ class OutboundOrdersController extends BaseController
         $order = $this->baseQuery->find($id);
 
         if (!$order) {
-            throw new LogicException(Helper::trans('outbound-orders.update.order-not-found'));
+            throw new LogicException(Helper::trans('outbound-orders.common.order-not-found'));
         }
 
         if ($order->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER) {
@@ -802,7 +802,7 @@ class OutboundOrdersController extends BaseController
         $originOrder = OutboundOrder::find($id);
 
         if (!$originOrder) {
-            throw new LogicException(Helper::trans('outbound-orders.duplicate.order-not-found', ['id' => $id]));
+            throw new LogicException(Helper::trans('outbound-orders.common.order-not-found'));
         }
 
         if (!$originOrder->canDuplicate()) {
@@ -1207,7 +1207,7 @@ class OutboundOrdersController extends BaseController
     {
         $order = $this->baseQuery->find($id);
         if (!$order) {
-            throw new LogicException(Helper::trans('outbound-orders.destroy.order-not-found-or-cancelled', ['id' => $id]));
+            throw new LogicException(Helper::trans('outbound-orders.common.order-not-found'));
         }
 
         if ($order->isTemuOrder()) {
@@ -1234,7 +1234,7 @@ class OutboundOrdersController extends BaseController
         $message = null;
 
         if (!$order) {
-            throw new LogicException(Helper::trans('outbound-orders.change-state.order-not-found', ['id' => $id]));
+            throw new LogicException(Helper::trans('outbound-orders.common.order-not-found'));
         }
 
         $eventName = $request->input('event');
@@ -1330,7 +1330,7 @@ class OutboundOrdersController extends BaseController
     {
         $order = BulkOutboundOrder::find($id);
         if (!$order) {
-            throw new LogicException(Helper::trans('outbound-orders.remark-save.order-not-found', ['id' => $id]));
+            throw new LogicException(Helper::trans('outbound-orders.common.order-not-found', ['id' => $id]));
         }
         $remark = $request->input('remark');
 
@@ -1387,7 +1387,7 @@ class OutboundOrdersController extends BaseController
     {
         $order = BulkOutboundOrder::withTrashed()->find($id);
         if (!$order) {
-            throw new LogicException(Helper::trans('outbound-orders.get-box-page-data.order-not-found'));
+            throw new LogicException(Helper::trans('outbound-orders.common.order-not-found'));
         }
         if ($order->isNotTransfer()) {
             throw new LogicException(Helper::trans('outbound-orders.get-box-page-data.invalid-order-type', ['type' => $order->order_type]));
@@ -1435,7 +1435,7 @@ class OutboundOrdersController extends BaseController
             $order = BulkOutboundOrder::find($id);
             $data = [];
             if (!$order) {
-                throw new LogicException(Helper::trans('outbound-orders.async-excel-writer.order-not-found', ['id' => $id]));
+                throw new LogicException(Helper::trans('outbound-orders.common.order-not-found'));
             }
             foreach ($order->boxes as $key => $box) {
                 foreach ($box->items as $k => $item) {
@@ -1499,7 +1499,7 @@ class OutboundOrdersController extends BaseController
                 Feishu::LEVEL_WARN
             );
             Helper::writeLog('async_excel_writer_log', $message);
-            throw new LogicException(Helper::trans("home.outbound-orders.export-sub-boxes.error-message", [
+            throw new LogicException(Helper::trans("exceptions.common.message", [
                 'message' => $e->getMessage()
             ]));
         }

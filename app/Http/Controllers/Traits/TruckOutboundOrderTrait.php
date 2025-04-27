@@ -98,7 +98,7 @@ trait TruckOutboundOrderTrait
 
         $vali = validator($data, TruckOutboundOrder::$rules);
         if ($vali->fails()) {
-            throw new LogicException(Helper::trans('truck-outbound-order.create-order.validation-error', [
+            throw new LogicException(Helper::trans('exceptions.common.message', [
                 'message' => $vali->errors()->first()
             ]));
         }
@@ -178,7 +178,7 @@ trait TruckOutboundOrderTrait
         }
         $vali = validator($order->toArray(), TruckOutboundOrder::$rules);
         if ($vali->fails()) {
-            throw new LogicException(Helper::trans('truck-outbound-order.edit-order.validation-error', [
+            throw new LogicException(Helper::trans('exceptions.common.message', [
                 'message' => $vali->errors()->first()
             ]));
         }
@@ -199,7 +199,7 @@ trait TruckOutboundOrderTrait
                 ]
             );
             if ($vali->fails()) {
-                throw new LogicException(Helper::trans('truck-outbound-order.edit-order.validation-error', [
+                throw new LogicException(Helper::trans('exceptions.common.message', [
                     'message' => $vali->errors()->first()
                 ]));
             }

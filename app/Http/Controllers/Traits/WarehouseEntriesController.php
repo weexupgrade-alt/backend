@@ -233,7 +233,7 @@ trait WarehouseEntriesController
                     Feishu::LEVEL_WARN
                 );
                 Helper::writeLog('async_excel_writer_log', $message);
-                throw new LogicException(Helper::trans('warehouse-entries.index.async-error', ['message' => $e->getMessage()]));
+                throw new LogicException(Helper::trans('exceptions.common.message', ['message' => $e->getMessage()]));
             }
             //            return (new InboundOrderWriter($entries, $exportName))->download();
         }
@@ -354,11 +354,11 @@ trait WarehouseEntriesController
             return $this->response($response);
         } catch (LogicException $e) {
             $message = $e->getMessage();
-            throw new LogicException(Helper::trans('warehouse-entries.batch-store.async-error', ['message' => $message]));
+            throw new LogicException(Helper::trans('exceptions.common.message', ['message' => $message]));
         } catch (Exception $e) {
             $message = $e->getMessage();
             Helper::writeLog('async_excel_reader_log', $message);
-            throw new LogicException(Helper::trans('warehouse-entries.batch-store.async-error', ['message' => $message]));
+            throw new LogicException(Helper::trans('exceptions.common.message', ['message' => $message]));
         }
     }
 
@@ -568,7 +568,7 @@ trait WarehouseEntriesController
                     Feishu::LEVEL_WARN
                 );
                 Helper::writeLog('async_excel_writer_log', $message);
-                throw new LogicException(Helper::trans('warehouse-entries.show.async-error', ['message' => $e->getMessage()]));
+                throw new LogicException(Helper::trans('exceptions.common.message', ['message' => $e->getMessage()]));
             }
         }
         return $this->response($warehouseEntry);

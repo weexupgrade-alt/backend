@@ -428,7 +428,7 @@ class ScanOrderController extends BaseController
             ->find($id);
 
         if (!$order) {
-            throw new LogicException(Helper::trans('scan-order.common.order-not-found'));
+            throw new LogicException(Helper::trans('outbound-orders.common.order-not-found'));
         }
 
         if (in_array($order->order_type, BulkOutboundOrder::supportOrderTypes())) {
@@ -451,7 +451,7 @@ class ScanOrderController extends BaseController
         try {
             $order->charge();
         } catch (LogicException $e) {
-            throw new LogicException(Helper::trans('scan-order.bulk-do-charge.error', ['message' => $e->getMessage()]));
+            throw new LogicException(Helper::trans('exceptions.common.message', ['message' => $e->getMessage()]));
         } catch (UserStatementException | \Exception $e) {
             //余额不足 进入未扣费状态
             if ($order->canRunEvent('deduce_failed')) {
@@ -508,7 +508,7 @@ class ScanOrderController extends BaseController
             $order = OutboundOrder::query()->find($id);
 
             if (!$order) { /** @phpstan-ignore-line */
-                throw new LogicException(Helper::trans('scan-order.common.order-not-exist'));
+                throw new LogicException(Helper::trans('outbound-orders.common.order-not-found'));
             }
 
             if ($order->order_type != OutboundOrder::TYPE_OUTBOUND_ORDER) {
@@ -537,7 +537,7 @@ class ScanOrderController extends BaseController
                     'logic_exception' => $e->getMessage()
                 ]
             ));
-            throw new LogicException(Helper::trans('scan-order.shipping-channel-transform.error', ['message' => $e->getMessage()]));
+            throw new LogicException(Helper::trans('exceptions.common.message', ['message' => $e->getMessage()]));
         } catch (\Exception $e) {
             // 记录其它异常
             \App\Helper::writeLog('shipping_channel_transform', json_encode(
@@ -546,7 +546,7 @@ class ScanOrderController extends BaseController
                     'exception' => $e->getMessage()
                 ]
             ));
-            throw new LogicException(Helper::trans('scan-order.shipping-channel-transform.exception-error', ['message' => $e->getMessage()]));
+            throw new LogicException(Helper::trans('exceptions.common.message', ['message' => $e->getMessage()]));
         }
 
         return $this->response($result);

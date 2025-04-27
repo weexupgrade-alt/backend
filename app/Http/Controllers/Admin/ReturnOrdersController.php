@@ -189,7 +189,7 @@ class ReturnOrdersController extends BaseController
                     Feishu::LEVEL_WARN,
                 );
                 Helper::writeLog('async_excel_writer_log', $message);
-                throw new LogicException(Helper::trans('return-orders.index.error', ['message' => $e->getMessage()]));
+                throw new LogicException(Helper::trans('exceptions.common.message', ['message' => $e->getMessage()]));
             }
         }
         $orders = $orders_query->paginate(request('perPage', 20));

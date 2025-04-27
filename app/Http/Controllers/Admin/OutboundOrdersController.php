@@ -543,7 +543,7 @@ class OutboundOrdersController extends BaseController
                     Feishu::LEVEL_WARN
                 );
                 Helper::writeLog('async_excel_writer_log', $message);
-                throw new LogicException(Helper::trans("outbound-orders.index.error-message", [
+                throw new LogicException(Helper::trans("exceptions.common.message", [
                     'message' => $e->getMessage()
                 ]));
             }
@@ -911,7 +911,7 @@ class OutboundOrdersController extends BaseController
 
                 $order->charge();
             } catch (LogicException $e) {
-                throw new LogicException(Helper::trans("outbound-orders.index.error-message", [
+                throw new LogicException(Helper::trans("exceptions.common.message", [
                     'message' => $e->getMessage()
                 ]));
             } catch (UserStatementException | Exception $e) {
@@ -1136,7 +1136,7 @@ class OutboundOrdersController extends BaseController
             ->find($id);
 
         if (!$order) {
-            throw new LogicException(Helper::trans("outbound-orders.get-one-order.not-found"));
+            throw new LogicException(Helper::trans("outbound-orders.common.order-not-found"));
         }
 
         if (in_array($order->order_type, BulkOutboundOrder::supportOrderTypes())) {
@@ -1322,7 +1322,7 @@ class OutboundOrdersController extends BaseController
         $order = BulkOutboundOrder::query()->withTrashed()->find($id);
 
         if (is_null($order)) {
-            throw new LogicException(Helper::trans("outbound-orders.get-box-page-data.order-not-exist"));
+            throw new LogicException(Helper::trans("outbound-orders.common.order-not-found"));
         }
         if ($order->isNotTransfer()) {
             throw new LogicException(Helper::trans("outbound-orders.get-box-page-data.not-transfer-order"));

@@ -87,7 +87,7 @@ class UserEmployeesController extends BaseController
         $employee = $this->baseQuery->find($id);
 
         if (!$employee) {
-            throw new LogicException(Helper::trans('user-employees.update.not-found', ['id' => $id]));
+            throw new LogicException(Helper::trans('user-employees.user-not-found', ['id' => $id]));
         }
 
         $data = $this->handleRequestData($request->all());
@@ -146,7 +146,7 @@ class UserEmployeesController extends BaseController
         $employee = $this->baseQuery->find($id);
 
         if (!$employee) {
-            throw new LogicException(Helper::trans('user-employees.show.not-found', ['id' => $id]));
+            throw new LogicException(Helper::trans('user-employees.user-not-found', ['id' => $id]));
         }
 
         return $this->response($employee);
@@ -157,7 +157,7 @@ class UserEmployeesController extends BaseController
         $employee = $this->baseQuery->find($id);
 
         if (!$employee) {
-            throw new LogicException(Helper::trans('user-employees.destroy.not-found', ['id' => $id]));
+            throw new LogicException(Helper::trans('user-employees.user-not-found', ['id' => $id]));
         }
         $employee->delete();
 

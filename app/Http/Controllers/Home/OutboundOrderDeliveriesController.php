@@ -44,7 +44,7 @@ class OutboundOrderDeliveriesController extends BaseController
     {
         $order = OutboundOrder::find($id);
         if (!$order) {
-            throw new LogicException(Helper::trans('outbound-order-deliveries.batch-upload-tracking.order-not-found'));
+            throw new LogicException(Helper::trans('outbound-orders.common.order-not-found'));
         }
 
         // 如果不是批量中转订单，直接抛出异常
@@ -132,7 +132,7 @@ class OutboundOrderDeliveriesController extends BaseController
         /** @var OutboundOrder|null $order */
         $order = OutboundOrder::find($id);
         if (is_null($order)) {
-            throw new LogicException(Helper::trans('outbound-order-deliveries.update-slip.order-not-found'));
+            throw new LogicException(Helper::trans('outbound-orders.common.order-not-found'));
         }
 
         // 如果是小包订单，直接抛出异常

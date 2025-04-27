@@ -161,7 +161,7 @@ class UserStatementsController extends BaseController
     {
         $order = $this->getOrderFromOrderId($id);
         if (!$order) {
-            throw new LogicException(Helper::trans('user-statements.get-user-id-from-order-id.order-not-found'));
+            throw new LogicException(Helper::trans('outbound-orders.common.order-not-found'));
         }
         return $this->response(['user_id' => $order->user_id,'currency' => $order->currency]);
     }

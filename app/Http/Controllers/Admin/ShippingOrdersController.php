@@ -37,7 +37,7 @@ class ShippingOrdersController extends BaseController
         $order = $this->findOrderByIdAndType($id, $orderType);
 
         if (!$order) {
-            throw new LogicException(Helper::trans('shipping-orders.update-order-manually.order-not-exist'));
+            throw new LogicException(Helper::trans('outbound-orders.common.order-not-found'));
         }
 
         if ($request->input('updateType') == 'price') {

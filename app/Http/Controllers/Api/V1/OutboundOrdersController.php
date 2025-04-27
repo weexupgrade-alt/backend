@@ -312,7 +312,7 @@ class OutboundOrdersController extends ApiController
 
         $order = OutboundOrder::where('tracking_no', $trackId)->first();
         if (!$order) {
-            throw new LogicException(Helper::trans('outbound-orders.tracking.order-not-found'));
+            throw new LogicException(Helper::trans('outbound-orders.common.order-not-found'));
         }
 
         // 去掉渠道显性判断 USPS_PM 1. 物流查询公司 shippingapis
