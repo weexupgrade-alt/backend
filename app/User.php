@@ -137,6 +137,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     public const ERP_WDT = 'WDT';
     public const ERP_NATUREHIKE = 'NATUREHIKE';
     public const ERP_JIJIA = 'jijiaERP';
+    public const ERP_LINGXING_WMS = 'LINGXING_WMS';//node LINGXING_WMS 这个和 LINGXING 视为两个独立的ERP 没有关系
 
     protected $userFromUserpanel;
 
