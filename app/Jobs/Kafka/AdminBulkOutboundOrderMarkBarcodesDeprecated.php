@@ -15,9 +15,10 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Redis;
 
 /**
+ * @deprecated 此函数废弃，大宗小包打水印合并在一起，保留一段时间 删除此文件
  * Kafka异步任务-大宗出库批量打水印
  */
-class AdminBulkOutboundOrderMarkBarcodes extends KafkaJob implements ShouldQueue
+class AdminBulkOutboundOrderMarkBarcodesDeprecated extends KafkaJob implements ShouldQueue
 {
     use Dispatchable;
     use InteractsWithQueue;
