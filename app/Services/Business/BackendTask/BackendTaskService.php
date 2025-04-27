@@ -22,8 +22,9 @@ abstract class BackendTaskService
 
     public static $maxTargetsNum = 1000;
 
-    public static $maxRunTime = 3600 * 3; // 超时时长
-    public static $excelMaxRunTime = 60 * 10; // 超时时长
+    public static $maxRunTime = 3600 * 3; // 超时时长 // 涉及 redis 缓存时间+900
+    public static $timeOutMaxRunTime = 60 * 20; // 超时时长 20分钟
+    public static $warningTime = 60 * 10; // 10分钟 预警时间
 
     protected static $types = [];
 

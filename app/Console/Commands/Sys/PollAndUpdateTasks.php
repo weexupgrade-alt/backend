@@ -47,24 +47,12 @@ class PollAndUpdateTasks extends Command
     {
         $now = Carbon::now();
         // 超时强制结束
-        $timeoutPoint = Carbon::parse($now)->subSeconds(BackendTaskService::$maxRunTime);
+        $timeoutPoint = Carbon::parse($now)->subSeconds(BackendTaskService::$timeOutMaxRunTime);
         $shouldEndTasks = BackendTask::query()
             ->where('status', '!=', BackendTask::STATUS_ENDED)
-            ->where('created_at', '<', $timeoutPoint)
+            ->where('updated_at', '<', $timeoutPoint)
             ->limit(50)
             ->pluck('id');
-
-        // excel 导入导出任务超时强制结束
-        $excelTimeoutPoint = Carbon::parse($now)->subSeconds(BackendTaskService::$excelMaxRunTime);
-        // excel 导入导出任务类型集合
-        $backendTaskTypes = config('backend_task.typeGroupsWriter');
-        $excelShouldEndTasks = BackendTask::query()
-            ->whereIn('type', $backendTaskTypes)
-            ->where('status', '!=', BackendTask::STATUS_ENDED)
-            ->where('created_at', '<', $excelTimeoutPoint)
-            ->limit(50)
-            ->pluck('id');
-        $shouldEndTasks = $shouldEndTasks->merge($excelShouldEndTasks)->unique();
 
         Helper::writeLog(BackendTaskService::$logFile, 'endAllByTimeout query:' . json_encode($shouldEndTasks->toArray()));
         foreach ($shouldEndTasks as $_taskId) {
@@ -74,23 +62,27 @@ class PollAndUpdateTasks extends Command
                 // 从配置获取后台任务服务
                 $service = BackendTaskService::makeFromExisted($_taskId);
                 // 如果是excel导入导出任务，替换超时时间90min
-                $maxRunTime = BackendTaskService::$maxRunTime;
-                if (in_array($_taskId, $excelShouldEndTasks->toArray())) {
-                    $maxRunTime = BackendTaskService::$excelMaxRunTime;
-                }
+                $maxRunTime = BackendTaskService::$timeOutMaxRunTime;
+
                 if (!$service->canEndByTimeout($maxRunTime)) {
                     Helper::writeLog(BackendTaskService::$logFile, 'endAllByTimeout query:' . json_encode($shouldEndTasks->toArray()));
                     continue;
                 } // 增加子类控制可能性
-
+                if ($_taskId) {
+                    $info = BackendTask::findOrFail($_taskId);
+                    # 异步任务取消 飞书通知
+                    $msg = "**【异步任务超时取消】**\n" .
+                        "- backend_task_id: `{$info->id}`\n" .
+                        "- 任务类型: `{$info->type}`\n" .
+                        "- 用户ID: `{$info->user_id}`\n" .
+                        "- 当前进度: `{$info->progress_current} / {$info->progress_total}`\n" .
+                        "- 任务开始时间: `{$info->started_at}`\n" .
+                        "- 最后更新时间: `{$info->updated_at}`\n";
+                    Feishu::sendNotifyText($msg, Feishu::LEVEL_ERROR, [Feishu::TAG_ASYNC]);
+                }
                 \DB::transaction(function () use ($service) {
                     $service->endAllByTimeout();
                 });
-                if (in_array($_taskId, $excelShouldEndTasks->toArray())) {
-                    # 异步任务取消 飞书通知
-                    $msg = '导入导出任务超时取消：backend_task_id:' . $_taskId;
-                    Feishu::sendNotifyText($msg, Feishu::LEVEL_ERROR);
-                }
                 Cache::put($lockKey, 1, 3600 * 3); // 锁n个小时不释放。
             } catch (\Exception $e) {
                 Cache::forget($lockKey);
