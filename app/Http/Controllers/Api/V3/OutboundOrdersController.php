@@ -121,6 +121,8 @@ class OutboundOrdersController extends ApiController
                     'package_type'       => $requestData['packageType'] ?? null,
                 ];
                 $requestArr['warehouseId'] = $requestData['warehouseId'];
+                $requestArr['erp_name'] = $requestData['erpName'] ?? '';
+                $requestArr['erp_order_id'] = $requestData['erpOrderId'] ?? '';
                 $res = $this->outboundOrdersService->store($requestArr, $orderType);
                 break;
             # 三方 面单直连
@@ -160,6 +162,8 @@ class OutboundOrdersController extends ApiController
                     ],
                 ];
                 $requestData['packing_slip_base64'] = $requestData['packingSlipFileBase64'] ?? null;
+                $requestData['erp_name'] = $requestData['erpName'] ?? '';
+                $requestData['erp_order_id'] = $requestData['erpOrderId'] ?? '';
                 $res = $this->outboundOrdersService->store($requestData, $orderType);
                 break;
             default:

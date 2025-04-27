@@ -21,6 +21,7 @@ class OutboundOrderRequest extends FormRequest
             'bill_to_third' => (new OutboundOrderBillToThirdRequest())->rules(),
             default => [
                 'orderType' => 'required|string|in:outbound_order,customer_label,bill_to_third',
+                'erpOrderId' => 'nullable|string',
             ],
         };
     }
@@ -35,6 +36,7 @@ class OutboundOrderRequest extends FormRequest
                 'orderType.required' => '订单类型必填',
                 'orderType.string'   => '订单类型必须是字符串',
                 'orderType.in'       => '订单类型不合法',
+                'erpOrderId.string'  => 'ERP订单号必须是字符串',
             ],
         };
     }
@@ -70,6 +72,7 @@ class OutboundOrderRequest extends FormRequest
             'refNo'               => 'string',//参考号
             'shopName'            => 'string',//店铺名称
             'remark'              => 'string',//备注
+            'erpOrderId'          => 'nullable|string',
             'warehouseId'         => GeneralParameterValidationParams::$validateWarehouseIdBig['rule']['warehouseId'],
         ], GeneralParameterValidationParams::validateErpName());
     }

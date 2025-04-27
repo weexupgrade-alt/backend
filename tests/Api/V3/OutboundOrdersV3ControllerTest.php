@@ -554,7 +554,8 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             ],
             'shippingChannelKey' => 'ZIPTO_HD_LTL',
             'isSigcon' => false,
-            'refNo' => 'can-123123',
+            // 随机生成 字符串
+            'refNo' => (string)$this->faker->randomNumber(8),
             'shopName' => '店铺name',
             'remark' => '备注',
             'packageType' => 'custom',
@@ -585,6 +586,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         $response->assertStatus(200);
         //错误的产品id
         $orderData['items'][0]['commodityId'] = "3333333333";
+        $orderData['erpName'] = 'Other1';
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->postJson(
