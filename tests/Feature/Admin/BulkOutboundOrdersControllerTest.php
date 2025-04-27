@@ -126,7 +126,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
 
         $this->adminSignIn()->get(
             route("admin.outbound-orders.get-labels", ['id' => 1])
-        )->assertStatus(422)->assertSeeText('未找到订单记录');
+        )->assertStatus(422)->assertSeeText('\u672a\u627e\u5230\u8ba2\u5355\u8bb0\u5f55');// 未找到订单记录
     }
 
     /**

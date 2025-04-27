@@ -125,7 +125,7 @@ class UserStatementsControllerTest extends \Tests\FeatureTestCase
         $this->adminSignIn()->get(route('admin.user-statements.get-user-id-from-order-id', [
             'id' => 123456
         ]))->assertStatus(422)
-        ->assertSee('\u8ba2\u5355\u67e5\u627e\u5931\u8d25'); // 订单查找失败
+        ->assertSee('\u672a\u627e\u5230\u8ba2\u5355\u8bb0\u5f55'); // 订单查找失败
         $orderList = [
             ReturnPlanEntry::class => 'entryId',
             OutboundOrder::class => 'orderId',
