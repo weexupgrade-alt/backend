@@ -394,9 +394,10 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     ], true),// 用于单元测试
                     81130 => $erpName === User::ERP_JHERP,
                     81200 => $erpName === User::ERP_MABANG,
-                    81058 => $erpName === User::ERP_DIANXIAOMI,
+                    81202 => $erpName === User::ERP_DIANXIAOMI,
                     81053 => $erpName === User::ERP_YICANG,
                     81203 => $erpName === User::ERP_SHOPELF,
+                    81205 => $erpName === User::ERP_LINGXING_WMS,
                     default => false,
                 };
             case "grey":
