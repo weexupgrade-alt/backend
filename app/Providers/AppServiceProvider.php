@@ -155,6 +155,9 @@ class AppServiceProvider extends ServiceProvider
             if (!\Illuminate\Support\Facades\App::environment("testing")) {
                 try {
                     $command = $event->command;
+                    if (is_null($command)) {
+                        return;
+                    }
                     // 先检查 Redis 是否可用
                     Redis::connection()->ping();
                     Redis::rpush("artisan:{$command}:start_times", microtime(true));
@@ -169,6 +172,9 @@ class AppServiceProvider extends ServiceProvider
             if (!\Illuminate\Support\Facades\App::environment("testing")) {
                 try {
                     $command = $event->command;
+                    if (is_null($command)) {
+                        return;
+                    }
                     Redis::connection()->ping();
                 // 从对应列表中取出开始时间，计算本次执行时长
                     $startTime = Redis::lpop("artisan:{$command}:start_times");
