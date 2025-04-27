@@ -50,8 +50,8 @@ $factory->define(TkOriginalOrder::class, function (Faker $faker) {
                 ],
             ]
         ],
-        'shipping_provider_id' => $this->faker->randomNumber(),
-        'shipping_provider' => $this->faker->company(),
+        'shipping_provider_id' => 'UPS',
+        'shipping_provider' => 'UPS Ground',
         'buyer_user_id' => $this->faker->randomNumber(),
         'tracking_number' => Str::upper(Str::random(10)),
         'buyer_message' => $this->faker->sentence(),
