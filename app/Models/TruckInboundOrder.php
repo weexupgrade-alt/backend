@@ -6,7 +6,7 @@ use App\ChargeDetail;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Incrementer;
-use App\Services\Charge\Manager\TruckInboundOrderManager;
+use App\Services\Business\Charge\Manager\TruckInboundOrderManager;
 use App\Traits\CurrencyStorage;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\StateMachine;

@@ -10,7 +10,7 @@ use App\Http\Controllers\Api\V3\Services\InboundOrderService;
 use App\Http\Requests\Api\V3\InboundOrderIndexRequest;
 use App\Http\Requests\Api\V3\InboundOrderRequest;
 use App\InboundOrder;
-use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
+use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -33,12 +33,13 @@ class InboundOrderController extends ApiController
      * 创建入库单
      * @throws ApiV3Exception
      * @throws LogicException
+     * @throws ValidationException
      */
     public function store(InboundOrderRequest $request): JsonResponse
     {
         $requestData = $this->validateRequest($request);
-        $this->inboundOrderService->store($requestData);
-        return $this->response();
+        $res = $this->inboundOrderService->store($requestData);
+        return $this->response($res);
     }
 
     /**
@@ -47,7 +48,6 @@ class InboundOrderController extends ApiController
      * @param InboundOrderIndexRequest $request
      * @return JsonResponse 头程入库单列表
      * 入库单列表
-     * @throws ValidationException
      * @throws ApiV3Exception
      */
     public function index(InboundOrderIndexRequest $request): JsonResponse
@@ -84,6 +84,7 @@ class InboundOrderController extends ApiController
         $params = $request->all();
         $isOfficial = $request->input('isOfficialShipper', null);
         $entryType = $request->input('entryType');
+        $loadType = $request->input('loadType');
         $trackingNumber = Helper::removeBlank($request->input('trackingNumber'));
         $commercialInvoiceFile = $request->input('commercialInvoiceFileBase64');
         $packingListFile = $request->input('customsFileBase64');
@@ -139,6 +140,7 @@ class InboundOrderController extends ApiController
         return [
             'is_official_shipper'    => $isOfficial,
             'entry_type'             => $entryType,
+            'load_type'              => $loadType,
             'trackingNumber'         => $trackingNumber,
             'commercial_invoice_url' => $commercialInvoiceFile,
             'packing_list_url'       => $packingListFile,

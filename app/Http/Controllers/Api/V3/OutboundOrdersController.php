@@ -6,12 +6,13 @@ use App\Exceptions\ApiV3Exception;
 use App\Exceptions\LogicException;
 use App\Http\Controllers\Api\V3\Services\OutboundOrdersService;
 use App\Http\Requests\Api\V3\GetTrackStatusRequest;
+use App\Http\Requests\Api\V3\OutboundBatchConfirmRequest;
 use App\Http\Requests\Api\V3\OutboundOrderIndexRequest;
 use App\Http\Requests\Api\V3\OutboundOrderRequest;
 use App\Models\OutboundOrderLogistics;
 use App\OutboundOrder;
-use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
-use App\Services\Logistics\LogisticsService;
+use App\Services\Business\BackendTask\BTaskOutboundOrdersConfirm;
+use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\ShippingOrder;
 use Exception;
 use Illuminate\Http\JsonResponse;
@@ -39,8 +40,14 @@ class OutboundOrdersController extends ApiController
     public function index(OutboundOrderIndexRequest $request): JsonResponse
     {
         $request->validate(
-            GeneralParameterValidationParams::validateErpName(),
-            GeneralParameterValidationParams::$validateErpNameMessage
+            array_merge(
+                GeneralParameterValidationParams::validateErpName(),
+                GeneralParameterValidationParams::validateLimit()
+            ),
+            array_merge(
+                GeneralParameterValidationParams::$validateErpNameMessage,
+                GeneralParameterValidationParams::$validateLimitMessage
+            )
         );
         $data = $this->outboundOrdersService->index($request);
         return $this->response($data);
@@ -99,7 +106,7 @@ class OutboundOrdersController extends ApiController
             case ShippingOrder::TYPE_OUTBOUND_ORDER:
                 $orderType = ShippingOrder::TYPE_OUTBOUND_ORDER;
                 $requestData['items'] = $this->mergeBoxItems($requestData['items']);
-                $this->outboundOrdersService->store($requestData, $orderType);
+                $res = $this->outboundOrdersService->store($requestData, $orderType);
                 break;
             # 三方 面单上传
             case ShippingOrder::TYPE_CUSTOMER_LABEL:
@@ -111,27 +118,27 @@ class OutboundOrdersController extends ApiController
                     'items'              => $this->mergeBoxItems($requestData['items']),
                     'label_image_base64' => $requestData['labelImageFileBase64'],
                     'tracking_no'        => $requestData['trackingNumber'],
-                    'package_type'       => $requestData['packageType'],
+                    'package_type'       => $requestData['packageType'] ?? null,
                 ];
                 $requestArr['warehouseId'] = $requestData['warehouseId'];
-                $this->outboundOrdersService->store($requestArr, $orderType);
+                $res = $this->outboundOrdersService->store($requestArr, $orderType);
                 break;
             # 三方 面单直连
             case ShippingOrder::TYPE_BILL_TO_THIRD:
                 $orderType = ShippingOrder::TYPE_BILL_TO_THIRD;
                 $requestData['box'] = [
                     'items'        => $this->mergeBoxItems($requestData['items']),
-                    'package_type' => $requestData['packageType'],
+                    'package_type' => $requestData['packageType'] ?? null,
                 ];
                 $requestData['billThirdParty'] = [
                     'bill_third_party_account'     =>
-                        $requestData['formData']['billThirdParty']['billThirdPartyAccount'],
+                        $requestData['formData']['billThirdParty']['billThirdPartyAccount'] ?? '',
                     'bill_third_party_postal_code' =>
-                        $requestData['formData']['billThirdParty']['billThirdPartyPostalCode'],
+                        $requestData['formData']['billThirdParty']['billThirdPartyPostalCode'] ?? '',
                 ];
                 $requestData['formData'] = [
                     'billThirdParty' => $requestData['billThirdParty'],
-                    'package_type'   => $requestData['packageType'],
+                    'package_type'   => $requestData['packageType'] ?? null,
                     'reference_1'    => $requestData['formData']['reference1'] ?? '',
                     'reference_2'    => $requestData['formData']['reference2'] ?? '',
                     'shipping_channel_key' => $requestData['formData']['shippingChannelKey'] ?? '',
@@ -153,12 +160,12 @@ class OutboundOrdersController extends ApiController
                     ],
                 ];
                 $requestData['packing_slip_base64'] = $requestData['packingSlipFileBase64'] ?? null;
-                $this->outboundOrdersService->store($requestData, $orderType);
+                $res = $this->outboundOrdersService->store($requestData, $orderType);
                 break;
             default:
                 throw new ApiV3Exception('不支持的出库单类型');
         }
-        return $this->response();
+        return $this->response($res);
     }
 
     /**
@@ -216,12 +223,14 @@ class OutboundOrdersController extends ApiController
         \App\Helper::deprecatedLog('v3.updateTracking');
         // 验证下箱子里面的tracking_no参数是否合法
         $request->validate(
-            GeneralParameterValidationParams::$validateTrackingNo['rule'],
-            GeneralParameterValidationParams::$validateTrackingNo['message'],
-        );
-        $request->validate(
-            GeneralParameterValidationParams::validateErpName(),
-            GeneralParameterValidationParams::$validateErpNameMessage
+            array_merge(
+                GeneralParameterValidationParams::validateErpName(),
+                GeneralParameterValidationParams::$validateTrackingNo['rule'],
+            ),
+            array_merge(
+                GeneralParameterValidationParams::$validateErpNameMessage,
+                GeneralParameterValidationParams::$validateTrackingNo['message'],
+            )
         );
         $this->outboundOrdersService->updateTracking($trackingNo, $request->all());
         return $this->response();
@@ -273,5 +282,31 @@ class OutboundOrdersController extends ApiController
             throw new ApiV3Exception('渠道不可用，请选择其他渠道');
         }
         return $this->response($data);
+    }
+
+    /**
+     * @param OutboundBatchConfirmRequest $request
+     * @return JsonResponse
+     * User: Yan
+     * DateTime: 2024/12/9
+     * 批量出库单确认
+     * 最低 1 个 出库单， 最多 50 个出库单
+     * 单独走一个队列 backend_task_v3_api,backend_task_osm_v3_api
+     * @throws ApiV3Exception
+     * @throws Exception
+     */
+    public function batchConfirm(OutboundBatchConfirmRequest $request): JsonResponse
+    {
+        $serviceClass = BTaskOutboundOrdersConfirm::class;
+        try {
+            $specificIds = $request->input('specificIds', []);
+            $request->merge(['currentState' => ShippingOrder::STATE_DRAFT]);
+            return $this->response(
+                $this->outboundOrdersService->subBatchConfirm($request, $serviceClass, $specificIds)
+            );
+        } catch (\Throwable $throwable) {
+            $message = $throwable->getMessage();
+            throw new ApiV3Exception($message);
+        }
     }
 }

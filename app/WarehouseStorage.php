@@ -8,9 +8,9 @@ use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStoragePutawayHoldLog;
 use App\Models\WarehouseStorageTask;
 use App\Observers\UserDisableObserver;
-use App\Services\Inventory\StorageManager\PutAwayValidateManager;
-use App\Services\Inventory\StorageManager\StorageManager;
-use App\Services\Notify\Feishu;
+use App\Services\Business\Inventory\StorageManager\PutAwayValidateManager;
+use App\Services\Business\Inventory\StorageManager\StorageManager;
+use App\Services\Internal\Notify\Feishu;
 use App\Traits\HasSnowflakePrimary;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -343,19 +343,6 @@ class WarehouseStorage extends Storage implements Auditable
     }
 
     /**
-     * 设置储位为可发货储位
-     * @param bool $isForShipping true：设置当前储位为可发货储位， false：设置当前储位是不可发货储位
-     * @return void
-     * @deprecated 未查到有调用
-     */
-    public function setForShippingValue(bool $isForShipping): void
-    {
-        \App\Helper::deprecatedLog('setForShippingValue');
-        $this->for_shipping = $isForShipping;
-        $this->save();
-    }
-
-    /**
      * 设置储位最大发货数量
      * @param int $count
      * @return void
@@ -408,41 +395,6 @@ class WarehouseStorage extends Storage implements Auditable
         return $this->exclusiveLock()->count() > 0;
     }
 
-    /**
-     * @param $commodityId
-     * @param $warehouseId
-     * @return int|mixed
-     * @deprecated 未查到有调用
-     */
-    public static function currentTotalCount($commodityId, $warehouseId = null)
-    {
-        \App\Helper::deprecatedLog('currentTotalCount');
-        $query = WarehouseStorageBoxCommodity::query()
-            ->where('commodity_id', $commodityId);
-//            ->where('container_id', $containerId)
-//            ->where('storage_area', $storageArea);
-
-        if ($warehouseId) {
-            $query = $query->where('warehouse_id', $warehouseId);
-        }
-
-        return $query->sum('mounted_count');
-    }
-
-    /**
-     * @param $commodityId
-     * @param $warehouseId
-     * @return Storage
-     * @deprecated 未查到有调用
-     */
-    public static function findContainer($commodityId, $warehouseId)
-    {
-        \App\Helper::deprecatedLog('findContainer');
-        return WarehouseStorage::where('commodity_id', $commodityId)
-            ->where('warehouse_id', $warehouseId)
-            ->orderBy('id', 'asc')
-            ->first();
-    }
 
     /**
      * 仓库管理人员传递的储位上架数据，进行一个数据合理性的判断

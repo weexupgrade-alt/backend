@@ -6,10 +6,7 @@ use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Http\Controllers\Api\V3\GeometryExternallyController;
 use App\OrderAddress;
-use App\OrderItem;
 use App\OutboundOrder;
-use App\OutboundOrderDeliveryBox;
-use App\ShippingChannel;
 use App\User;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
@@ -305,10 +302,7 @@ class GeometryControllerTest extends FeatureTestCase
             'order_type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD,
             'scan_order_at' => Carbon::now(),
             'bill_third_party_account' => '1234567890',
-            'bill_third_party_postal_code' => '1234567890'
-        ]);
-        factory(OutboundOrderDeliveryBox::class)->create([
-            'order_id' => $order->id,
+            'bill_third_party_postal_code' => '1234567890',
             'tracking_no' => '1234567890123456789012345678901234',
         ]);
         // 发货地址
@@ -340,10 +334,7 @@ class GeometryControllerTest extends FeatureTestCase
             'user_id' => 80000,
             'warehouse_id' => 1,
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
-            'shipping_channel_key' => 'FedEx_GRD_LARGE'
-        ]);
-        factory(OutboundOrderDeliveryBox::class)->create([
-            'order_id' => $order->id,
+            'shipping_channel_key' => 'FedEx_GRD_LARGE',
             'tracking_no' => '1234567890123456789012345678901234',
         ]);
         // 发货地址

@@ -6,9 +6,9 @@ use App\Exceptions\LogicException;
 use App\Jobs\Inventory\CheckingOrderInventoryJob;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
-use App\Services\BusinessEvents\BusinessEventsInventory;
-use App\Services\Lock\SimpleRoughLock;
-use App\Services\Notify\Feishu;
+use App\Services\Business\BusinessEvents\BusinessEventsInventory;
+use App\Services\Global\SysLock\SimpleRoughLock;
+use App\Services\Internal\Notify\Feishu;
 use Cache;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\Eloquent\Collection;
@@ -29,8 +29,9 @@ use Illuminate\Support\Facades\Redis;
  * @property array|null $meta
  * @method trashed()
  * @method bool isThird()
- * @method int markBarcodesToPDFByKafka()
+ * @method void markBarcodesToPDFByKafka()
  * @method bool labelImageWatermarkByKafka()
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\OrderItem[] $hasManyItems
  */
 class LockableOrder extends AppModel
 {
@@ -401,7 +402,7 @@ class LockableOrder extends AppModel
     public function cancelBackLog()
     {
         \DB::transaction(function () {
-            foreach ($this->items as $item) {
+            foreach ($this->hasManyItems as $item) {
                 WarehouseStorageCommodityBacklog::cancelByCondition([
                     'commodity_id' => $item->commodity->id,
                     'warehouse_id' => $this->warehouse_id,

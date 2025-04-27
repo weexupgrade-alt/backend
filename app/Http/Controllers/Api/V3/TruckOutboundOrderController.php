@@ -5,8 +5,7 @@ namespace App\Http\Controllers\Api\V3;
 use App\Exceptions\ApiV3Exception;
 use App\Exceptions\LogicException;
 use App\Http\Controllers\Traits\TruckOutboundOrderTrait;
-use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
-use App\User;
+use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Support\Facades\Auth;
 
 class TruckOutboundOrderController extends ApiController
@@ -26,8 +25,14 @@ class TruckOutboundOrderController extends ApiController
         }
         $validator = validator(
             request()->all(),
-            GeneralParameterValidationParams::validateErpName(),
-            GeneralParameterValidationParams::$validateErpNameMessage
+            array_merge(
+                GeneralParameterValidationParams::validateErpName(),
+                GeneralParameterValidationParams::validateLimit()
+            ),
+            array_merge(
+                GeneralParameterValidationParams::$validateErpNameMessage,
+                GeneralParameterValidationParams::$validateLimitMessage
+            )
         );
         if ($validator->fails()) {
             throw new ApiV3Exception($validator->errors()->first());

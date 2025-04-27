@@ -2,7 +2,7 @@
 
 namespace Tests\Unit\Services\Charge\Manager;
 
-use App\Services\Charge\Manager\TruckServiceManager;
+use App\Services\Business\Charge\Manager\TruckServiceManager;
 use Mockery;
 use Tests\FeatureTestCase;
 

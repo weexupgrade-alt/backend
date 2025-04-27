@@ -5,6 +5,7 @@ namespace Tests\Unit\Models;
 use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Exceptions\LogicException;
+use App\Exceptions\TransferException;
 use App\InventoryLog;
 use App\Jobs\Inventory\AvaiInventoryIncreaseJob;
 use App\Jobs\Kafka\OutboundOrderLabelImageToPdf;
@@ -16,7 +17,6 @@ use App\Models\WarehouseStorageTask;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\OutboundOrderDeliveryBox;
 use App\ShippingChannel;
 use App\User;
 use App\Warehouse;
@@ -31,6 +31,7 @@ use Illuminate\Support\Facades\Queue;
 use Mockery;
 use Mockery\MockInterface;
 use Tests\FeatureTestCase;
+use App\Helper;
 
 class OutboundOrderTest extends FeatureTestCase
 {
@@ -97,25 +98,26 @@ class OutboundOrderTest extends FeatureTestCase
             ]);
         });
 
-        // 创建 mock 订单对象而不是真实订单
-        $outboundOrder = Mockery::mock(OutboundOrder::class)->makePartial();
-        $outboundOrder->id = 3;
-        $outboundOrder->warehouse_id = 1;
-        $outboundOrder->order_type = OutboundOrder::TYPE_BILL_TO_THIRD;
-        $outboundOrder->bill_third_party_account = 'test';
-        $outboundOrder->bill_third_party_postal_code = '123456';
-        $outboundOrder->shipping_channel_key = "UPS_GRD";
+        $outboundOrder = factory(OutboundOrder::class)->create([
+            'id' => 3,
+            'warehouse_id' => 1,
+            'user_id' =>  $this->user->id,
+            'order_type' => OutboundOrder::TYPE_BILL_TO_THIRD,
+            'bill_third_party_account' => 'test',
+            'bill_third_party_postal_code' => '123456',
+            'shipping_channel_key' => "UPS_GRD",
+        ]);
+
+        $shippingChannel = Mockery::mock(ShippingChannel::class, function (MockInterface $mock) {
+            $mock->shouldReceive('getLabel')->once()->andThrow(new LogicException("server error"));
+            $mock->shouldReceive('setBillThirdPartyInApi')->once()->andReturn([]);
+        });
+        $this->setPrivateValue($outboundOrder, 'api', $shippingChannel);
 
         factory(OrderAddress::class)->create([
             'orderable_id' => $outboundOrder->id,
             'orderable_type' => BulkOutboundOrder::class,
         ]);
-
-        $box = Mockery::mock(OutboundOrderDeliveryBox::class, function (MockInterface $mock) {
-            $mock->shouldReceive('getLabel')->andThrow(new LogicException("server error"));
-        });
-
-        $outboundOrder->boxes = [$box];
 
         $this->expectException(LogicException::class);
         $this->expectExceptionMessage('server error');
@@ -906,6 +908,77 @@ class OutboundOrderTest extends FeatureTestCase
         $this->assertEquals($task->refresh()->status, WarehouseStorageTask::STATUS_CANCELED);
     }
 
+    /**
+     * 断言订单在有商品转移待办任务时，应当抛出 TransferException 异常
+     */
+    public function testTryLockItemsWhileOrderHasTransferTask()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        $this->commodityWarehouseCreateOrUpdate([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'state' => 'draft',
+            'shipping_channel_key' => 'ZIPTO_EXP',
+            'warehouse_id' => 1,
+            'label_image_url' => '',
+        ]);
+        $item = factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 1,
+        ]);
+        // 创建一个商品的转移任务
+        factory(WarehouseStorageTask::class)->create([
+            'status' => WarehouseStorageTask::STATUS_DRAFT,
+            'source_type' => WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER,
+            'source_id' => $commodity->id,
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'count' => 1,
+            'user_id' => $this->user->id,
+        ]);
+
+        $container = factory(WarehouseStorage::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $order->warehouse->id,
+            'release_at' => null,
+            'storage_area' => Warehouse::AREA_RACK,
+            'container_id' => mt_rand(93000, 94000),
+            'type' => WarehouseStorage::TYPE_BOX,
+        ]);
+        $box = factory(WarehouseStorageBox::class)->create([
+            'container_id' => $container->id,
+        ]);
+        $batch = factory(WarehouseStorageBoxCommodity::class)->create([
+            'count' => 100,
+            'mounted_count' => 100,
+            'user_id' => $order->user->id,
+            'commodity_id' => $commodity->id,
+            'container_id' => $container->container_id,
+            'warehouse_id' => $order->warehouse->id,
+            'released_at' => null,
+            'storage_area' => Warehouse::AREA_RACK,
+            'box_id' => $box->id,
+        ]);
+        $container->take_batch_id = $batch->id;
+        $container->take_batch_time = $batch->put_on_at;
+        $container->save();
+
+        $order->stock_sufficiency = true;
+        $order->save();
+
+        $this->expectException(TransferException::class);
+        $order->tryLockItems();
+    }
+
+
     public function testItemsToDescriptionPackageLabel()
     {
         $outboundOrder = factory(OutboundOrder::class)->create([
@@ -1210,5 +1283,46 @@ class OutboundOrderTest extends FeatureTestCase
 
         $order->changeState(OutboundOrder::STATE_ACCOUNTING_INVENTORY);
         $this->assertEquals(OutboundOrder::STATE_ACCOUNTING_INVENTORY, $order->show_state);
+    }
+
+    /**
+     * PAC_SS 渠道应当无法计算运费
+     */
+    public function testCalcBaseShippingChargeWhilePACSS()
+    {
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'state' => 'draft',
+            'shipping_channel_key' => 'PAC_SS',
+            'warehouse_id' => 1,
+            'label_image_url' => '',
+            'order_type' => OutboundOrder::TYPE_TRANSFER
+        ]);
+        $this->assertEquals(null, $order->calcBaseShippingCharge());
+    }
+
+    public function testGetOriginLabelForMark()
+    {
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+
+        // 1. 当 label_image_url 未打水印时，获得的 getOriginLabelForMark 应当返回 label_image_url
+        $order->label_image_url = 'label-of-O8100012345.';
+        $order->save();
+        $this->assertEquals($order->label_image_url, $order->getOriginLabelForMark());
+
+        // 2. 当 label_image_url 打水印时，在没有 meta.origin_label 的情况下，还是返回 label_image_url
+        $order->label_image_url = 'label-of-O8100012345.pdf';
+        $order->meta = [];
+        $order->save();
+        $this->assertEquals($order->label_image_url, $order->getOriginLabelForMark());
+
+        // 3. 当 label_image_url 打水印时，在有 meta.origin_label 的情况下，返回 meta.origin_label
+        $order->meta = [
+            'origin_label' => 'label-of-O8100012345'
+        ];
+        $order->save();
+        $this->assertEquals(Helper::ossUrl($order->meta['origin_label']), $order->getOriginLabelForMark());
     }
 }

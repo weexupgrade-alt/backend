@@ -2,6 +2,7 @@
 
 namespace App;
 
+use App\Jobs\UpdateOrderItemCount;
 use App\Models\OutboundOrderDeliveryItemNewBarcode;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -11,7 +12,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 /**
  * App\OrderItem
  *
- * @property string $lock_status
+ * @property string|null $lock_status
  * @property \App\Commodity $commodity
  * @property \App\OutboundOrder|BulkOutboundOrder|ReturnOrder|null $orderable
  * @property int $id
@@ -161,8 +162,8 @@ class OrderItem extends CommonOrderItem implements Auditable
     protected function inventoryTypesMap()
     {
         return [
-            InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER => new Services\Inventory\Manager\OutboundOrderManager($this),
-            InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER => new Services\Inventory\Manager\BulkOutboundOrderManager($this),
+            InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER => new Services\Business\Inventory\Manager\OutboundOrderManager($this),
+            InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER => new Services\Business\Inventory\Manager\BulkOutboundOrderManager($this),
         ];
     }
 
@@ -174,14 +175,15 @@ class OrderItem extends CommonOrderItem implements Auditable
             function (OrderItem $model) {
                 $order = $model->getOrder();
                 if (!$order) {
-                    return ;
+                    return;
                 }
                 // 也可能是退货单，所以必须是出库单才能触发
                 if (! ($order instanceof OutboundOrder)) {
-                    return ;
+                    return;
                 }
-                $order->item_count = $order->getItemCount();
-                $order->save();
+
+                // 使用异步任务更新订单商品数量
+                UpdateOrderItemCount::dispatch($order->id);
             }
         );
     }

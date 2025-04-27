@@ -7,6 +7,8 @@
  * Time: 1:39
  */
 
+use App\Exceptions\LogicException;
+
 return [
 
     /*
@@ -114,4 +116,63 @@ return [
     'waiting_for_confirm_sub_box' => '等待确认分箱',
     'waiting_for_tracking' => '等待tracking',
     'waiting_for_packing_slip' => '等待上传箱唛',
+
+    'ref_no' => '订单号',
+    'warehouse_id' => '仓库代码',
+    'SKU' => '产品SKU',
+    'count' => '数量',
+    'shop_name' => '店铺名',
+    'postal_code' => '收货邮编',
+    'street1' => '收货地址1',
+    'street2' => '收货地址2',
+    'street3' => '收货地址3',
+    'contact_name' => '收货人名称',
+    'country-im' => '收货国家代码',
+    'state-im' => '收货省州',
+    'city-im' => '收货城市',
+    'phone' => '联系电话',
+    'package_type' => '是否添加包材',
+    'shipping_channel_key' => '物流渠道',
+    'is_sigcon' => '是否需要签名',
+    //仓库自选包材
+    'warehouse-self-selected-packaging-material' => '仓库自选包材',
+    //添加塑料袋
+    'add-plastic-bag' => '添加塑料袋',
+    //添加气泡袋
+    'add-bubble-bag' => '添加气泡袋',
+    //添加纸箱
+    'add-carton' => '添加纸箱',
+    //不添加包材
+    'not-add-packaging-material' => '不添加包材',
+
+
+    'warehouse_id_t' => '至美通仓库代码',
+    'shiptocompany_name_t' => '仓库名称',
+    'warehouse_code_t' => '仓库编码',
+    'third_part_order_id_t' => '订单号',
+    'shiptostreet1_t' => '收件地址1',
+    'shipto|street2_t' => '收件地址2',
+    'shipto|country_t' => '收件国家',
+    'shipto|state_t' => '收件州',
+    'shipto|city_t' => '收件城市',
+    'shipto|postal_code_t' => '收件邮编',
+    'reference_1_t' => '参考号1',
+    'barCode_t' => '产品条码',
+    'count_t' => '数量',
+    'newBarCodes_t' => '产品新条码',
+
+    //"仓库代码为「" . $row['warehouse_id'] . "」的仓库不存在, 请检查后重新上传"
+    'warehouse-not-found' => '仓库代码为「:warehouse_id」的仓库不存在, 请检查后重新上传',
+    //订单保存失败
+    'order-save-failed' => '订单保存失败, 请检查后重新上传',
+    //throw new LogicException("SKU为「" . $row['SKU'] . "」的产品不存在, 请检查后重新上传");
+    'sku-not-found' => 'SKU为「:sku」的产品不存在, 请检查后重新上传',
+    //'package_type-required' => 'Whether to add packaging material is required',
+    'package_type-required' => '是否添加包材必填',
+    //    'package_type-required' => 'Line: :$rowIndex Whether to add packaging material is required',
+    'package_type-string' => 'Line: :rowIndex 是否添加包材必填',
+    // throw new LogicException("Line: $rowIndex 是否添加包材填写错误");
+    'package_type-in' => 'Line: :rowIndex 是否添加包材填写错误',
+    //throw new LogicException("条码为「" . $row['barCode'] . "」的产品不存在, 请检查后重新上传");
+    'barCode-not-found' => '条码为「:barCode」的产品不存在, 请检查后重新上传',
 ];

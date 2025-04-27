@@ -560,16 +560,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'shipping_channel_key' => 'UPS_GRD',
         ]);
 
-        $box = factory(OutboundOrderDeliveryBox::class)->create([
-            'order_id' => $order->id,
-        ]);
         $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
-        ]);
-        factory(OutboundOrderDeliveryBoxItem::class)->create([
-            'box_id' => $box->id,
-            'commodity_id' => $bulkCommodity->id,
-            'count' => 1,
         ]);
         $order->items()->create([
             'commodity_id' => $bulkCommodity->id,

@@ -2,37 +2,16 @@
 
 namespace App\Console\Commands\Ones\Commodity;
 
-use App\ChargeDetail;
 use App\Commodity;
-use App\CommodityDiscard;
-use App\CommodityWarehouse;
-use App\DataScopePermission;
-use App\Helper;
-use App\InboundOrderBoxItem;
-use App\InboundOrderStocktakeItem;
 use App\InventoryLog;
-use App\Models\RobotOrderJobTask;
-use App\Models\RobotPutawayJobTask;
-use App\Models\WarehouseStorageCommodityBacklog;
-use App\Models\WarehouseStoragePutawayHoldLog;
-use App\Models\WarehouseStorageTask;
-use App\OrderItem;
-use App\OutboundOrderDeliveryBoxItem;
-use App\OutboundOrderDeliveryTempBox;
-use App\OutboundOrderDeliveryTempItem;
 use App\PutawayWarehouseCommodityBatch;
 use App\PutawayWarehouseStorageBatch;
-use App\ReturnPlanEntryBoxItem;
-use App\Services\Inventory\Logger\WarehousePutAwayLogBuilder;
-use App\Services\Inventory\Manager\ScatteredShelvesManager;
-use App\Services\SnowflakeService;
+use App\Services\Business\Inventory\Logger\WarehousePutAwayLogBuilder;
 use App\Warehouse;
 use App\WarehouseInventoryLog;
-use App\WarehouseStocktakeRecommendStorageLog;
 use App\WarehouseStorage;
 use App\WarehouseStorageBoxCommodity;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class MigrateCommodityToCommodity extends Command

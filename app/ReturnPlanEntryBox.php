@@ -2,7 +2,7 @@
 
 namespace App;
 
-use App\Services\Charge\Manager\ReturnPlanEntryBoxManager;
+use App\Services\Business\Charge\Manager\ReturnPlanEntryBoxManager;
 use App\Traits\CurrencyStorage;
 use App\Traits\HasPriceTable;
 use App\Traits\HasSnowflakePrimary;
@@ -145,19 +145,6 @@ class ReturnPlanEntryBox extends InboundOrderBox implements Auditable
         return $this->belongsTo(ReturnPlanEntry::class, 'entry_id');
     }
 
-    /**
-     * @deprecated
-     */
-    public function storageTrackings()
-    {
-        \App\Helper::deprecatedLog('ReturnPlanEntryBox::storageTrackings');
-        return $this->hasMany(
-            WarehouseStorageBox::class,
-            'tracking_no',
-            'trackingNumber'
-        );
-    }
-
     public function chargeDetails()
     {
         return $this->morphMany(ChargeDetail::class, 'chargeable');
@@ -175,25 +162,6 @@ class ReturnPlanEntryBox extends InboundOrderBox implements Auditable
         $this->attributes['trackingNumber'] = trim(
             str_replace("\xc2\xa0", '', $value)
         );
-    }
-
-    /**
-     * @return bool
-     * @deprecated
-     */
-    public function canCheck()
-    {
-        \App\Helper::deprecatedLog('ReturnPlanEntryBox::canCheck');
-        return $this->state == static::STATE_WAIT;
-    }
-
-    /**
-     * @deprecated
-     */
-    public function isCheckRepair()
-    {
-        \App\Helper::deprecatedLog('ReturnPlanEntryBox::isCheckRepair');
-        return $this->entry && $this->entry->is_check_repair;
     }
 
     // 当前 box 是同一个 entry 下最后一个 revert 到 STATE_WAIT 状态的

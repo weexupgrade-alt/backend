@@ -4,7 +4,7 @@ namespace App\Console\Commands\Ones\Warehouse3;
 
 use App\Helper;
 use App\Models\WarehouseStorageCommodityBacklog;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use App\WarehouseStorage;
 use Illuminate\Console\Command;
 

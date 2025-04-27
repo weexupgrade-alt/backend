@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests\Admin\UserPanel;
 
-use App\Services\UserPanel\UserPanelService;
+use App\Services\Internal\UserPanel\UserPanelService;
 use Illuminate\Validation\Rule;
 
 class SaveDiscountTestsTransferRequest extends \Illuminate\Foundation\Http\FormRequest

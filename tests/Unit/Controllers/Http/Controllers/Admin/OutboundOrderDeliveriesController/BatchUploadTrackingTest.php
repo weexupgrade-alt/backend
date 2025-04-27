@@ -3,6 +3,7 @@
 namespace OutboundOrderDeliveriesController;
 
 use App\BulkOutboundOrder;
+use App\OutboundOrder;
 use Tests\Unit\UnitTestCase;
 
 class BatchUploadTrackingTest extends UnitTestCase
@@ -10,7 +11,9 @@ class BatchUploadTrackingTest extends UnitTestCase
     public function testBatchUploadTracking()
     {
         $url = 'admin.outbound-order-deliveries.batch-upload-tracking';
-        $order = factory(BulkOutboundOrder::class)->create();
+        $order = factory(BulkOutboundOrder::class)->create([
+            'order_type' => OutboundOrder::TYPE_TRANSFER,
+        ]);
 
         $response = $this->adminSignIn()->patch(route($url, [
             'id' => 'asd'

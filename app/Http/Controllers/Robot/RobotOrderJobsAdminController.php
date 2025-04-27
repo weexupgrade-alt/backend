@@ -17,9 +17,9 @@ use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
 use App\Models\RobotToteBin;
 use App\OutboundOrder;
-use App\Services\DataType\Scopes\OutboundOrderTypeScope;
-use App\Services\Notify\Feishu;
-use App\Services\Notify\NotifyServer;
+use App\Scopes\OutboundOrderTypeScope;
+use App\Services\Business\Notify\NotifyServer;
+use App\Services\Internal\Notify\Feishu;
 use App\ShippingChannel;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -37,7 +37,7 @@ class RobotOrderJobsAdminController extends Controller
     public function index(RobotOrderJobsRequest $request)
     {
         $searchList = [
-            'equals' => ['id', 'state','job_method', 'warehouse_id','admin_id', 'robot_id', 'robot_sn', 'tote_id', 'tote_sn', 'batch_id', 'bin_id', 'label_sn'],
+            'equals' => ['id', 'state', 'job_method', 'warehouse_id', 'admin_id', 'robot_id', 'robot_sn', 'tote_id', 'tote_sn', 'batch_id', 'bin_id', 'label_sn'],
             'between' => ['job_date'],
         ];
 
@@ -81,10 +81,11 @@ class RobotOrderJobsAdminController extends Controller
         })->paginate(request('perPage', 20));
         return $this->response($res);
     }
+
     public function task(RobotOrderJobTasksRequest $request)
     {
         $searchList = [
-            'equals' => ['state','task_type','job_id','container_id','storage_area','item_no','item_upc'],
+            'equals' => ['state', 'task_type', 'job_id', 'container_id', 'storage_area', 'item_no', 'item_upc'],
             'like' => [],
             'between' => ['created_at'],
         ];
@@ -119,7 +120,7 @@ class RobotOrderJobsAdminController extends Controller
         $data = null;
         DB::transaction(function () use ($query, $searchLabelSn, $adminId, &$data) {
             $taskQuery = RobotOrderJobTask::where('order_completed', false)
-                                ->whereIn('state', [RobotOrderJobTask::STATE_SORTED, RobotOrderJobTask::STATE_SCANNED]);
+                ->whereIn('state', [RobotOrderJobTask::STATE_SORTED, RobotOrderJobTask::STATE_SCANNED]);
 
             // 优先匹配 料箱编号
             if ($searchLabelSn) {
@@ -180,9 +181,9 @@ class RobotOrderJobsAdminController extends Controller
 
                     // 去掉渠道显性判断 PAC_SS 11. 是否允许执行扣费
                     // PAC_SS 渠道,未填写价格不允许执行扣费
-                    /** @var ShippingChannel $shippingChannel */
+                    /** @var ShippingChannel|null $shippingChannel */
                     $shippingChannel = $order->getShippingChannel();
-                    if ($shippingChannel && !$shippingChannel->canExecCharge($order)) { /** @phpstan-ignore-line */
+                    if ($shippingChannel && !$shippingChannel->canExecCharge($order)) {
                         throw new LogicException("订单：{$order->orderId} 为 {$order->shipping_channel_key} 渠道，未添加费用，不能扫描出库。");
                     }
                 } catch (LogicException $e) {
@@ -248,39 +249,32 @@ class RobotOrderJobsAdminController extends Controller
                     return $this->response([], '订单类型不正确，该订单类型为：' . $order->order_type, 422);
                 }
 
-                $boxes = $order->boxes;
-                if ($order->scanTypeButIgnore($boxes)) { //历史订单：如果一个订单有多个box，其中有tracking不相同的box。
-                    return $this->response([], '订单：' . $order->orderId . ' 里的箱子包含有两种以上的tracking，请到订单列表中操作发货。', 422);
-                }
-
-                foreach ($boxes as $_box) {
-                    foreach ($_box->items as $item) {
-                        $exists = false;
-                        foreach ($newItems as $key => $newItem) {
-                            // 存在一样的商品 需要合并
-                            if ($newItem['commodity_id'] == $item->commodity_id) {
-                                $newItems[$key]['count'] += $item->count;
-                                $exists = true;
-                                break;
-                            }
-                        }
-                        if (!$exists) {
-                            $_new = [
-                                'commodity_id' => $item->commodity_id,
-                                'count' => $item->count,
-                                'commodity' => Commodity::query()->find($item->commodity_id)
-                            ];
-
-                            // 追溯合并前的 SKU
-                            $_new['commodity']['old_barCode'] = $_new['commodity']->platformBarCodes;
-                            $_new['commodity']['old_SKU'] = $_new['commodity']->platformSKUs;
-
-                            $newItems[] = $_new;
+                foreach ($order->hasManyItems as $item) {
+                    $exists = false;
+                    foreach ($newItems as $key => $newItem) {
+                        // 存在一样的商品 需要合并
+                        if ($newItem['commodity_id'] == $item->commodity_id) {
+                            $newItems[$key]['count'] += $item->count;
+                            $exists = true;
+                            break;
                         }
                     }
+                    if (!$exists) {
+                        $_new = [
+                            'commodity_id' => $item->commodity_id,
+                            'count' => $item->count,
+                            'commodity' => Commodity::query()->find($item->commodity_id)
+                        ];
+
+                        // 追溯合并前的 SKU
+                        $_new['commodity']['old_barCode'] = $_new['commodity']->platformBarCodes;
+                        $_new['commodity']['old_SKU'] = $_new['commodity']->platformSKUs;
+
+                        $newItems[] = $_new;
+                    }
                 }
-                $data['package_type'] = $boxes->first()->package_type;
-                $data['label_image_url'] = $boxes->first()->label_image_url;
+                $data['package_type'] = $order->package_type;
+                $data['label_image_url'] = $order->label_image_url;
             }
 
             $data['items'] = array_values($newItems);
@@ -293,16 +287,16 @@ class RobotOrderJobsAdminController extends Controller
 
     /**
      * 按实际订单类型返回一个订单
-    */
+     */
     private function getOneOrder($id)
     {
-        /** @var OutboundOrder|BulkOutboundOrder $order */
+        /** @var OutboundOrder|BulkOutboundOrder|null $order */
         $order = OutboundOrder::query()
             ->withoutGlobalScope(OutboundOrderTypeScope::class)
             ->with('items.commodity')
             ->find($id);
 
-        if (!$order) { /** @phpstan-ignore-line */
+        if (!$order) {
             throw new LogicException("未找到订单记录");
         }
 

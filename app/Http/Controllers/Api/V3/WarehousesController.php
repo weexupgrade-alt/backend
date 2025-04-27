@@ -3,10 +3,8 @@
 namespace App\Http\Controllers\Api\V3;
 
 use App\Exceptions\ApiV3Exception;
-use App\Exceptions\LogicException;
 use App\Http\Requests\Api\V3\ErpNameIsWareHouseIdRequest;
-use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
-use App\User;
+use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\Warehouse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -20,16 +18,23 @@ class WarehousesController extends ApiController
      * DateTime: 2024/12/7
      * @return JsonResponse
      * 获取仓库列表
-     * @throws ValidationException
      */
     public function index(Request $request): JsonResponse
     {
         $request->validate(
-            GeneralParameterValidationParams::validateErpName(),
-            GeneralParameterValidationParams::$validateErpNameMessage
+            array_merge(
+                GeneralParameterValidationParams::validateErpName(),
+                GeneralParameterValidationParams::validateLimit()
+            ),
+            array_merge(
+                GeneralParameterValidationParams::$validateErpNameMessage,
+                GeneralParameterValidationParams::$validateLimitMessage
+            )
         );
-        $warehouses = Warehouse::getActiveWarehouses();
-        return $this->response($warehouses);
+        $warehouses = Warehouse::query()
+            ->where('active', true)
+            ->orderBy('code', 'asc')->paginate($request->input('limit', 50));
+        return $this->response($warehouses->items());
     }
 
     /**

@@ -5,10 +5,11 @@ namespace App\Jobs\Inventory;
 use App\BulkOutboundOrder;
 use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
+use App\Exceptions\TransferException;
 use App\Helper;
 use App\OutboundOrder;
-use App\Services\Notify\Feishu;
-use App\Services\Notify\NotifyServer;
+use App\Services\Business\Notify\NotifyServer;
+use App\Services\Internal\Notify\Feishu;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\QueryException;
@@ -73,6 +74,9 @@ class OrderLockJob implements ShouldQueue
                     // 订单层面库存充足，则开始生成下架方案
                     try {
                         $order->tryLockItems();
+                    } catch (TransferException $e) {
+                        Helper::writeLog('item_lock', "relock item in available increase job, order_id: {$order->id}, {$order->orderId}, error message: {$e->getMessage()}, error stack: {$e->getTraceAsString()}");
+                        Feishu::sendNotifyText("tryLockItems 出现异常，请排查，异常信息：{$e->getMessage()}", Feishu::LEVEL_INFO);
                     } catch (\Exception $e) {
                         Helper::writeLog('item_lock', "relock item in available increase job, order_id: {$order->id}, {$order->orderId}, error message: {$e->getMessage()}, error stack: {$e->getTraceAsString()}");
                         Feishu::sendNotifyText("tryLockItems 出现异常，请排查，异常信息：{$e->getMessage()} ；调用栈：{$e->getTraceAsString()} ", Feishu::LEVEL_ERROR);

@@ -6,6 +6,7 @@ use App\BulkOutboundOrder;
 use App\Commodity;
 use App\CommodityWarehouse;
 use App\Exceptions\ApiV3Exception;
+use App\Helper;
 use App\InboundOrder;
 use App\InboundOrderBox;
 use App\InboundOrderBoxItem;
@@ -13,6 +14,7 @@ use App\OutboundOrder;
 use App\Warehouse;
 use App\WarehouseStorage;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
@@ -21,14 +23,18 @@ class CommoditiesService
     /**
      * User: Yan
      * DateTime: 2024/12/7
+     * @param $request
      * @param string|null $barCodeOrSKU
      * @param string|null $name
      * 获取产品列表
-     * @param $isEnabled
-     * @return LengthAwarePaginator
+     * @param null $isEnabled
      */
-    public function index(string $barCodeOrSKU = null, string $name = null, $isEnabled = null): LengthAwarePaginator
-    {
+    public function index(
+        $request,
+        string $barCodeOrSKU = null,
+        string $name = null,
+        $isEnabled = null,
+    ) {
         $commoditiesQuery = Commodity::query()->where('user_id', Auth::user()->id)
             ->orderBy('id');
         if (isset($barCodeOrSKU)) {
@@ -43,10 +49,12 @@ class CommoditiesService
                     ->orWhere('declareEnglishName', $name);
             });
         }
-        if ($isEnabled) {
+        if ($isEnabled) {/** @phpstan-ignore-line */
             $commoditiesQuery = $commoditiesQuery->where('state', $isEnabled);
         }
-        return $commoditiesQuery->paginate(request('limit', 50));
+        $pagination = $commoditiesQuery->paginate($request->input('limit', 50));
+
+        return Helper::simplePaginateResponse($pagination);
     }
 
     /**
@@ -68,9 +76,9 @@ class CommoditiesService
      * User: Yan
      * DateTime: 2024/12/7
      * @param $request
-     * @return LengthAwarePaginator
+     * @return array[]|LengthAwarePaginator
      */
-    public function stockInfoList($request): LengthAwarePaginator
+    public function stockInfoList($request)
     {
         $user = Auth::user();
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse()) ?? 1;
@@ -120,7 +128,7 @@ class CommoditiesService
                 });
             });
 
-        $resources = $commodityQuery->paginate(request('perPage', 20));
+        $resources = $commodityQuery->paginate($request->input('limit', 50));
 
         $commodityIds = $resources->pluck('id')->toArray();
         $countGroupByType = WarehouseStorage::getCountGroupByType($commodityIds, $warehouseId);
@@ -203,13 +211,17 @@ class CommoditiesService
             ->get()->mapWithKeys(function ($item) {
                 return [$item->commodity_id => $item];
             })->toArray();
-
         /** @var Commodity $info */
         foreach ($resources->items() as $info) {
             /** @psalm-suppress UndefinedMagicPropertyAssignment */
-            $info->in_stock_count_detail = $countGroupByType[$info->id];
+//            $info->in_stock_count_detail = $countGroupByType[$info->id];
             /** @psalm-suppress UndefinedMagicPropertyAssignment */
-            $info->in_stock_count = $countGroupByType[$info->id]['total'];
+            $info->in_stock_count_detail = (object)[];
+            $info->in_stock_count_detail->in_stock_count = $countGroupByType[$info->id]['total']; // 剩余库存
+            /** @psalm-suppress UndefinedMagicPropertyAssignment */
+            $info->in_stock_count_detail->available_stock_count = $countGroupByType[$info->id]['total'] - $countGroupByType[$info->id]['lock_total_count']; // 可用库存
+            /** @psalm-suppress UndefinedMagicPropertyAssignment */
+            $info->in_stock_count_detail->sorting_count = $countGroupByType[$info->id]['lock_total_count']; // 被锁定的库存
             // 储位信息
             /** @psalm-suppress UndefinedMagicPropertyAssignment */
             $info->has_container_rack = key_exists($info->id, $rackContainers);
@@ -217,11 +229,11 @@ class CommoditiesService
             $info->container_rack = $info->has_container_rack ? $rackContainers[$info->id] : null;
             /** @psalm-suppress UndefinedMagicPropertyAssignment */
             $info->has_container_stack = key_exists($info->id, $stackContainers);
-
-            $info->need_count = key_exists($info->id, $needCounts) ? $needCounts[$info->id] : 0;
-            $info->shipping_count = key_exists($info->id, $shippingCounts) ? $shippingCounts[$info->id] : 0;
+//
+//            $info->need_count = key_exists($info->id, $needCounts) ? $needCounts[$info->id] : 0;
+//            $info->shipping_count = key_exists($info->id, $shippingCounts) ? $shippingCounts[$info->id] : 0;
         }
-        return $resources;
+        return Helper::simplePaginateResponse($resources);
     }
 
     /**
@@ -350,9 +362,14 @@ class CommoditiesService
             })->toArray();
 
         /** @psalm-suppress UndefinedMagicPropertyAssignment */
-        $resources->in_stock_count_detail = $countGroupByType[$resources->id];
+//        $resources->in_stock_count_detail = $countGroupByType[$resources->id];
+        $resources->in_stock_count_detail = (object)[];
         /** @psalm-suppress UndefinedMagicPropertyAssignment */
-        $resources->in_stock_count = $countGroupByType[$resources->id]['total'];
+        $resources->in_stock_count_detail->in_stock_count = $countGroupByType[$resources->id]['total']; // 剩余库存
+        /** @psalm-suppress UndefinedMagicPropertyAssignment */
+        $resources->in_stock_count_detail->available_stock_count = $countGroupByType[$resources->id]['total'] - $countGroupByType[$resources->id]['lock_total_count']; // 可用库存
+        /** @psalm-suppress UndefinedMagicPropertyAssignment */
+        $resources->in_stock_count_detail->sorting_count = $countGroupByType[$resources->id]['lock_total_count']; // 被锁定的库存
         // 储位信息
         /** @psalm-suppress UndefinedMagicPropertyAssignment */
         $resources->has_container_rack = key_exists($resources->id, $rackContainers);
@@ -360,8 +377,8 @@ class CommoditiesService
         $resources->container_rack = $resources->has_container_rack ? $rackContainers[$resources->id] : null;
         /** @psalm-suppress UndefinedMagicPropertyAssignment */
         $resources->has_container_stack = key_exists($resources->id, $stackContainers);
-        $resources->need_count = key_exists($resources->id, $needCounts) ? $needCounts[$resources->id] : 0;
-        $resources->shipping_count = key_exists($resources->id, $shippingCounts) ? $shippingCounts[$resources->id] : 0;
+//        $resources->need_count = key_exists($resources->id, $needCounts) ? $needCounts[$resources->id] : 0;
+//        $resources->shipping_count = key_exists($resources->id, $shippingCounts) ? $shippingCounts[$resources->id] : 0;
         return $resources;
     }
 }

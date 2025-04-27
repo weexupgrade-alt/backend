@@ -3,8 +3,7 @@
 namespace App\Http\Requests\Api\V3;
 
 use App\OutboundOrder;
-use App\Rules\ERPSupportedValidation;
-use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
+use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -21,9 +20,11 @@ class OutboundOrderIndexRequest extends FormRequest
         OutboundOrder::STATE_ACCOUNTING_INVENTORY,
         OutboundOrder::STATE_WAITING_FOR_TRACKING,
         OutboundOrder::STATE_WAITING_FOR_SHIP,
+        OutboundOrder::STATE_WAITING_FOR_MEASUREMENT,
         OutboundOrder::STATE_UNCHARGED,
         OutboundOrder::STATE_CHARGING,
         OutboundOrder::STATE_FINISHED,
+        'deleted'
     ];
 
     public function rules(): array
@@ -54,7 +55,7 @@ class OutboundOrderIndexRequest extends FormRequest
     {
         return array_merge([
             'multiOrderIds.string'          => '订单号/跟踪号必须是字符串',
-            'multiErpOrderIds.string'       => 'erp订单号必须是字符串',
+            'multiErpOrderIds.string'       => 'ERP订单号必须是字符串',
             'multiBarCodeOrSKU.string'      => 'SKU/条码必须是字符串',
             'contactName.string'            => '收件人必须是字符串',
             'refNo.string'                  => '参考号必须是字符串',

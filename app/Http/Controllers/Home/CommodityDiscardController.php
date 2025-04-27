@@ -9,8 +9,8 @@ use App\Helper;
 use App\Http\Requests\Home\CommodityDiscardController\BatchCancelRequest;
 use App\Http\Requests\Home\CommodityDiscardController\BatchConfirmRequest;
 use App\Http\Requests\Home\CommodityDiscardController\IndexRequest;
-use App\Services\BackendTask\BTaskCommodityDiscardCancel;
-use App\Services\BackendTask\BTaskCommodityDiscardConfirm;
+use App\Services\Business\BackendTask\BTaskCommodityDiscardCancel;
+use App\Services\Business\BackendTask\BTaskCommodityDiscardConfirm;
 use Illuminate\Http\Request;
 
 class CommodityDiscardController extends BaseController

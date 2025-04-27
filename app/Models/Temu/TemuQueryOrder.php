@@ -214,7 +214,7 @@ class TemuQueryOrder extends OutboundOrder
     {
         return [
 //            static::TYPE_DIRECT_ORDER => new App\services\Charge\Manager\OutboundOrderManager($this),
-            static::TYPE_OUTBOUND_ORDER => new \App\Services\Charge\Manager\Temu\TemuQueryOrderManager($this),
+            static::TYPE_OUTBOUND_ORDER => new \App\Services\Business\Charge\Manager\Temu\TemuQueryOrderManager($this),
 //            static::TYPE_RETURN_ORDER => new Services\Charge\Manager\ReturnOrderClaimManager($this),
         ];
     }

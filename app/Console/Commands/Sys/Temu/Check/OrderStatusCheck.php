@@ -5,7 +5,7 @@ namespace App\Console\Commands\Sys\Temu\Check;
 use App\Models\Temu\TemuQueryBatchOrderList;
 use App\Models\Temu\TemuQueryBulkBatchOrderList;
 use App\OutboundOrder;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use Illuminate\Console\Command;
 
 class OrderStatusCheck extends Command
@@ -19,8 +19,8 @@ class OrderStatusCheck extends Command
     // 检查5天内的订单
     public $checkDay = 5;
 
-    // 30秒内变更状态的订单，状态变更可能还在队列中，不检查
-    public $gapTime = 30;
+    // 60秒内变更状态的订单，状态变更可能还在队列中，不检查
+    public $gapTime = 60;
 
     public function handle()
     {

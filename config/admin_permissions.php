@@ -744,13 +744,6 @@ return [
                     'admin.outbound-order-delivery-boxes.delete-all',
                 ],
             ],
-            [
-                'key' => 'outbound-orders-parcel-img-archive',
-                'name' => '出库订单包裹照片存档',
-                'values' => [
-                    'admin.outbound-orders.parcel-img-archive'
-                ],
-            ],
         ],
     ],
     [
@@ -837,7 +830,9 @@ return [
                     'admin.scan-order.charge',
                     'admin.scan-order.revert',
                     'admin.scan-order.apply-packing-material',
-                    'admin.scan-order.update'
+                    'admin.scan-order.update',
+                    'admin.scan-order.shipping-channel-transform',
+                    'admin.scan-order.updateGeometryScan',
                 ],
             ],
             [

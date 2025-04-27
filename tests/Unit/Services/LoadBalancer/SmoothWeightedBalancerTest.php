@@ -2,8 +2,8 @@
 
 namespace Tests\Unit\Services\LoadBalancer;
 
+use App\Services\Global\LoadBalancer\SmoothWeightedBalancer;
 use Tests\TestCase;
-use App\Services\LoadBalancer\SmoothWeightedBalancer;
 
 class SmoothWeightedBalancerTest extends TestCase
 {

@@ -14,8 +14,8 @@ use App\OrderItem;
 use App\OutboundOrder;
 use App\PutawayWarehouseStorageBatch;
 use App\ReturnOrder;
-use App\Services\Charge\Manager\ChargeManager;
-use App\Services\Inventory\StorageManager\StorageManager;
+use App\Services\Business\Charge\Manager\ChargeManager;
+use App\Services\Business\Inventory\StorageManager\StorageManager;
 use App\Warehouse;
 use App\WarehouseStorage;
 use Carbon\Carbon;
@@ -151,9 +151,9 @@ class OrderItemsController extends Controller
         $res = null;
         /** @var string $now */
         $now = Carbon::now();
-        // 执行上架操作之前，锁定准备上架的这批储位
-        $storageNumberList = collect($shelvesData)->pluck('storage_area', 'container_id')->toArray();
         $storageManager = new StorageManager();
+        // 执行上架操作之前，锁定准备上架的这批储位
+        $storageNumberList = $storageManager->getPutAwayContainerAndArea($shelvesData);
         // 查看 是否有其他管理员正在执行上架操作
         $storageManager->batchStorageIsLock($storageNumberList, $order->warehouse_id);
 

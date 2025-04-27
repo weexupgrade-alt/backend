@@ -57,7 +57,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                 'event_cn_description'  => '送达',
             ],
         ];
-        $curl = $this->getFunctionMock('App\Services\Logistics', 'curl_exec');
+        $curl = $this->getFunctionMock('App\Services\Internal\Logistics', 'curl_exec');
         $curl->expects($this->any())->willReturn(json_encode($curlReturn));
 
         foreach ($channelKeys as $val) {

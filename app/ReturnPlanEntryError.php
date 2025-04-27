@@ -7,8 +7,8 @@ use App\Exceptions\ChargeException;
 use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
 use App\Observers\UserDisableObserver;
-use App\Services\Charge\Manager\ChargeManager;
-use App\Services\Charge\Manager\ReturnPlanEntryErrorManager;
+use App\Services\Business\Charge\Manager\ChargeManager;
+use App\Services\Business\Charge\Manager\ReturnPlanEntryErrorManager;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -339,16 +339,6 @@ class ReturnPlanEntryError extends Model implements Auditable
     public function getOrderId()
     {
         return null;
-    }
-
-    /**
-     * @return bool
-     * @deprecated
-     */
-    public function hasImages()
-    {
-        \App\Helper::deprecatedLog('ReturnPlanEntryError::hasImages');
-        return !is_null($this->images);
     }
 
     public static function build($unExistBarcodes, $userId, $tracking, $warehouseId)

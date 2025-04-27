@@ -2,8 +2,8 @@
 
 namespace Tests\Unit\Services\LoadBalancer;
 
+use App\Services\Global\LoadBalancer\ConsistentHashBalancer;
 use Tests\TestCase;
-use App\Services\LoadBalancer\ConsistentHashBalancer;
 
 class ConsistentHashBalancerTest extends TestCase
 {

@@ -83,46 +83,6 @@ trait WarehouseEntriesController
         return $request->input('data');
     }
 
-    public function store(Request $request)
-    {
-        \App\Helper::deprecatedLog('v2.WarehouseEntriesController.store');
-        $data = $this->validateRequest($request);
-        $res = null;
-        DB::transaction(function () use ($data, &$res) {
-            $warehouseEntryModelName = $this->getResourceModelName();
-
-            $data['user_id'] = \auth()->id();
-            $warehouseEntry = new $warehouseEntryModelName($data);
-            $warehouseEntry->save();
-
-            $warehouseEntryBoxModelName = $this->getWarehouseEntryBoxModelName();
-            $warehouseEntryBoxItemModelName = $this->getWarehouseEntryBoxItemModelName();
-
-            $itemCount = 0;
-            foreach ($data['boxes'] as $index => $value) {
-                $box = new $warehouseEntryBoxModelName(['boxId' => $value['box_id']]);
-                $box->entry_id = $warehouseEntry->id;
-                $box->save();
-
-                foreach ($value['items'] as $item) {
-                    $boxItem = new $warehouseEntryBoxItemModelName([
-                        'commodity_id' => $item['id'],
-                        'count' => $item['count']
-                    ]);
-                    $itemCount += $item['count'];
-                    $box->items()->save($boxItem);
-                }
-
-                $warehouseEntry->boxes()->save($box);
-            }
-            $warehouseEntry->item_count = $itemCount;
-            $warehouseEntry->save();
-            $res = ["entryId" => $warehouseEntry->entryId];
-        });
-
-        return response()->json($res, 200);
-    }
-
     protected function getResourceModelName()
     {
         return InboundOrder::class;

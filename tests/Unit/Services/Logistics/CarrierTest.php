@@ -2,7 +2,7 @@
 
 namespace Tests\Unit\Services\Logistics;
 
-use App\Services\Logistics\Carrier;
+use App\Services\Internal\Logistics\Carrier;
 use Tests\TestCase;
 
 /**

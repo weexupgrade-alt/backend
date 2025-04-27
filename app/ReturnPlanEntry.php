@@ -4,7 +4,7 @@ namespace App;
 
 use App\Exceptions\LogicException;
 use App\Observers\UserDisableObserver;
-use App\Services\Inventory\AssignWarehouse;
+use App\Services\Business\Inventory\AssignWarehouse;
 use App\Traits\HasPriceTable;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\StateMachine;
@@ -366,44 +366,6 @@ class ReturnPlanEntry extends InboundOrder implements Auditable
         }
     }
 
-    /**
-     * @param $unExistsBarCode
-     * @return void
-     * @deprecated 已经修改为对单个 box 进行计费
-     */
-    public function charge($unExistsBarCode = [])
-    {
-        Helper::deprecatedLog('ReturnPlanEntry.Charge');
-        \DB::transaction(function () use ($unExistsBarCode) {
-            // 所有box都checked时收费
-            if ($this->isAllChecked()) {
-                // 保存价格表
-                $this->savePriceTable();
-
-                // 计费以及扣费
-                $chargeManager = $this->getChargeManager();
-                $chargeManager->setMeta([
-                    'warehouse_id' => $this->warehouse_id,
-                    'is_inbound_first' => $this->is_inbound_first,
-                ]);
-                $chargeManager->doCharge();
-            }
-
-            if ($this->boxes->count() == 1) {
-                // 只有一个箱子，且有异常条码时，异常条码也要计费
-                // unExistsBarCode -> [{barcode: 'barcode_example', count: 1}]
-                $box = $this->boxes[0];
-                $box->unExistsBarcodes = $unExistsBarCode ?? [];
-                $box->charge();
-            } else {
-                foreach ($this->boxes as $box) {
-                    $box->charge();
-                }
-            }
-            MessageHelper::createReturnPlanProcessedMessage($this->user_id, $this->entryId, $this->warehouse_id);
-        });
-    }
-
     public function savePriceTable()
     {
         $this->price_table = $this->getPriceTable();
@@ -419,7 +381,7 @@ class ReturnPlanEntry extends InboundOrder implements Auditable
     public function getChargeManager()
     {
         if (!$this->chargeManager) {
-            $this->chargeManager = new Services\Charge\Manager\ReturnPlanEntryManager($this);
+            $this->chargeManager = new Services\Business\Charge\Manager\ReturnPlanEntryManager($this);
         }
 
         return $this->chargeManager;
@@ -475,29 +437,6 @@ class ReturnPlanEntry extends InboundOrder implements Auditable
         }
 
         return $urls;
-    }
-
-    /**
-     * @deprecated
-     */
-    public function labelParams($val, $trackingNo, $containerId)
-    {
-        \App\Helper::deprecatedLog('ReturnPlanEntry::labelParams');
-        $desc = $this->itemsToDescription($val, $trackingNo, $containerId);
-
-        $descB64 = str_replace('/', '_', str_replace('+', '-', base64_encode($desc)));
-
-        $watermarkParams = [
-            'g' => 'ne',
-            'x' => '0',
-            'y' => '100',
-        ];
-        $res = '';
-        foreach ($watermarkParams as $k => $v) {
-            $res .= '/' . $k . '/' . $v;
-        }
-
-        return '/watermark,text_' . $descB64 . '/fontsize/1800' . $res;
     }
 
     public function itemsToDescription($val, $trackingNo = null, $containerId = null)

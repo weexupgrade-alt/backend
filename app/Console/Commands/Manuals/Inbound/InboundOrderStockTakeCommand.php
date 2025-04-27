@@ -2,11 +2,11 @@
 
 namespace App\Console\Commands\Manuals\Inbound;
 
-use App\InboundOrder;
 use App\AdminUser;
+use App\InboundOrder;
 use App\InboundOrderStocktake;
-use App\Services\Inventory\StockTakeManager\StockTakeManager;
-use App\Services\Inventory\StockTakeManager\WarehouseEntriesStockTakeManager;
+use App\Services\Business\Inventory\StockTakeManager\StockTakeManager;
+use App\Services\Business\Inventory\StockTakeManager\WarehouseEntriesStockTakeManager;
 use Illuminate\Console\Command;
 
 class InboundOrderStockTakeCommand extends Command

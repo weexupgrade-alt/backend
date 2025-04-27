@@ -4,10 +4,10 @@ namespace App;
 
 use App\Exceptions\InventoryException;
 use App\Observers\UserDisableObserver;
-use App\Services\Charge\Manager\CommodityStorageManager;
-use App\Services\Charge\Manager\ReturnBulkStorageHistoryManager;
-use App\Services\Notify\Feishu;
-use App\Services\UserPanel\UserPanelService;
+use App\Services\Business\Charge\Manager\CommodityStorageManager;
+use App\Services\Business\Charge\Manager\ReturnBulkStorageHistoryManager;
+use App\Services\Internal\Notify\Feishu;
+use App\Services\Internal\UserPanel\UserPanelService;
 use App\Traits\CurrencyStorage;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -142,17 +142,6 @@ class WarehouseStorageBoxCommodity extends BoxItem implements Auditable
         return $this->belongsTo(PutawayWarehouseStorageBatch::class, 'storage_batch_id');
     }
 
-    /**
-     * @deprecated 未见有调用
-     */
-    public function currentContainer()
-    {
-        \App\Helper::deprecatedLog('WarehouseStorageBoxCommodity.currentContainer');
-        if (!$this->box || !$this->box->container) {
-            return null;
-        }
-        return $this->box->container->currentHistory();
-    }
 
     public function getUserIdAttribute()
     {

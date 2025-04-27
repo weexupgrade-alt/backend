@@ -7,7 +7,7 @@ use App\Commodity;
 use App\CommodityDiscard;
 use App\InventoryLog;
 use App\Models\WarehouseStorageCommodityBacklog;
-use App\Services\BackendTask\BTaskAdminCommodityDiscardFinish;
+use App\Services\Business\BackendTask\BTaskAdminCommodityDiscardFinish;
 use App\Warehouse;
 use App\WarehouseStorage;
 use App\WarehouseStorageBox;

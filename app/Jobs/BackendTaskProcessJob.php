@@ -4,8 +4,8 @@ namespace App\Jobs;
 
 use App\Exceptions\LogicException;
 use App\Helper;
-use App\Services\BackendTask\BackendTaskService;
-use App\Services\Lock\LockDefine;
+use App\Services\Business\BackendTask\BackendTaskService;
+use App\Services\Global\SysLock\LockDefine;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;

@@ -11,13 +11,11 @@ use App\Jobs\Kafka\OutboundOrderLabelWatermark;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
 use App\OutboundOrderDeliveryBoxItem;
-use App\OutboundOrderDeliveryItem;
 use App\OutboundOrderPickingBatch;
-use APp\Services\BackendTask\BTaskAdminBatchOutboundOrderPrintLabels;
-use App\Services\BackendTask\BTaskAdminBulkBatchOutboundOrderPrintLabels;
+use App\Services\Business\BackendTask\BTaskAdminBatchOutboundOrderPrintLabels;
+use App\Services\Business\BackendTask\BTaskAdminBulkBatchOutboundOrderPrintLabels;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -108,10 +106,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         $order = factory(BulkOutboundOrder::class)->create([
             'batch_id'     => $BulkBatchOutboundOrder->id,
             'user_id'      => 80000,
-            'warehouse_id' => 1
-        ]);
-        $delivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id'             => $order->id,
+            'warehouse_id' => 1,
             'shipping_channel_key' => 'UPS_GRD',
         ]);
 
@@ -127,13 +122,9 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             'commodity_id' => $bulkCommodity->id,
             'count'        => 1,
         ]);
-        factory(OutboundOrderDeliveryItem::class)->create([
-            'delivery_id'  => $delivery->id,
-            'commodity_id' => $bulkCommodity->id,
-        ]);
         factory(OrderAddress::class)->create([
-            'orderable_id'   => $delivery->id,
-            'orderable_type' => OutboundOrderDelivery::class,
+            'orderable_id'   => $order->id,
+            'orderable_type' => BulkOutboundOrder::class,
         ]);
         $response = $this->adminSignIn()->get(
             route("admin.batch-outbound-orders.print-labels", ['ids' => [$BulkBatchOutboundOrder->id]])
@@ -159,13 +150,9 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         $order = factory(BulkOutboundOrder::class)->create([
             'batch_id'     => $BulkBatchOutboundOrder->id,
             'user_id'      => 80000,
-            'warehouse_id' => 1
-        ]);
-        $delivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id'             => $order->id,
+            'warehouse_id' => 1,
             'shipping_channel_key' => 'UPS_GRD',
         ]);
-
         $box = factory(OutboundOrderDeliveryBox::class)->create([
             'order_id' => $order->id,
             'type'     => 'box',
@@ -178,13 +165,9 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             'commodity_id' => $bulkCommodity->id,
             'count'        => 1,
         ]);
-        factory(OutboundOrderDeliveryItem::class)->create([
-            'delivery_id'  => $delivery->id,
-            'commodity_id' => $bulkCommodity->id,
-        ]);
         factory(OrderAddress::class)->create([
-            'orderable_id'   => $delivery->id,
-            'orderable_type' => OutboundOrderDelivery::class,
+            'orderable_id'   => $order->id,
+            'orderable_type' => BulkOutboundOrder::class,
         ]);
         $response = $this->adminSignIn()->get(
             route("admin.batch-outbound-orders.print-labels", ['ids' => [$BulkBatchOutboundOrder->id]])
@@ -233,10 +216,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         $order = factory(BulkOutboundOrder::class)->create([
             'batch_id'     => $BulkBatchOutboundOrder->id,
             'user_id'      => 80000,
-            'warehouse_id' => 1
-        ]);
-        $delivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id'             => $order->id,
+            'warehouse_id' => 1,
             'shipping_channel_key' => 'UPS_GRD',
         ]);
 
@@ -252,13 +232,9 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             'commodity_id' => $bulkCommodity->id,
             'count'        => 1,
         ]);
-        factory(OutboundOrderDeliveryItem::class)->create([
-            'delivery_id'  => $delivery->id,
-            'commodity_id' => $bulkCommodity->id,
-        ]);
         factory(OrderAddress::class)->create([
-            'orderable_id'   => $delivery->id,
-            'orderable_type' => OutboundOrderDelivery::class,
+            'orderable_id'   => $order->id,
+            'orderable_type' => BulkOutboundOrder::class,
         ]);
         $response = $this->adminSignIn()->get(
             route("admin.batch-outbound-orders.print-labels", ['ids' => [$BulkBatchOutboundOrder->id]])

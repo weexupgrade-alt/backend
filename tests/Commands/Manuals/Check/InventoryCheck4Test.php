@@ -171,7 +171,8 @@ class InventoryCheck4Test extends FeatureTestCase
             'state' => 'draft',
             'shipping_channel_key' => 'ZIPTO_EXP', // 该渠道是走的 osm
             'warehouse_id' => 1,
-            'label_image_url' => ''
+            'label_image_url' => '',
+            'orderId' => "O{$this->user->id}" . date("Ymd") . "0001"
         ]);
         $order->saveQuietly();
         $order->changeState('finished');

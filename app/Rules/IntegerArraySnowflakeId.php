@@ -2,7 +2,7 @@
 
 namespace App\Rules;
 
-use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
+use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Contracts\Validation\Rule;
 
 /**

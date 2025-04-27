@@ -8,7 +8,7 @@ use App\InboundOrderBox;
 use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
 use App\PackingMaterial;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use App\User;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
@@ -77,7 +77,9 @@ class CheckWeightSizeNegativeTest extends FeatureTestCase
      */
     public function testCheckBulkOutboundOrderDeliveryBox()
     {
-        $order = factory(BulkOutboundOrder::class)->create();
+        $order = factory(BulkOutboundOrder::class)->create([
+            'order_type' => OutboundOrder::TYPE_TRANSFER
+        ]);
         $box = factory(OutboundOrderDeliveryBox::class)->create([
             'order_id' => $order->id,
         ]);

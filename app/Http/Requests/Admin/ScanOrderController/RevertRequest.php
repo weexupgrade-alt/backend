@@ -2,13 +2,8 @@
 
 namespace App\Http\Requests\Admin\ScanOrderController;
 
-use App\BulkOutboundOrder;
-use App\Exceptions\LogicException;
-use App\OutboundOrder;
 use App\Rules\SnowflakeId;
-use App\Services\DataType\Scopes\OutboundOrderTypeScope;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\ValidationException;
 
 class RevertRequest extends FormRequest
 {

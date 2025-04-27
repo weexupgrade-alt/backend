@@ -9,16 +9,14 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\OutboundOrderDeliveriesController\AddressSaveRequest;
 use App\Http\Requests\Admin\OutboundOrderDeliveriesController\BatchUploadTrackingRequest;
 use App\OrderAddress;
-use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
-use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
+use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 
 class OutboundOrderDeliveriesController extends Controller
 {
-/**
+    /**
      * 批量更新订单箱子的 tracking
      * @param int $id 订单ID
      * @param BatchUploadTrackingRequest $request
@@ -28,6 +26,10 @@ class OutboundOrderDeliveriesController extends Controller
     public function batchUploadTracking($id, BatchUploadTrackingRequest $request)
     {
         $order = $request->input('order');
+
+        if ($order->isNotTransfer()) {
+            throw new LogicException("当前订单为 {$order->order_type}， 不支持该操作");
+        }
 
         $trackings = $request->input('tracking_numbers');
 

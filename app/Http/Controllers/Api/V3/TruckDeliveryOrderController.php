@@ -7,8 +7,7 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Controllers\Traits\TruckDeliveryOrderTrait;
 use App\Models\TruckDeliveryOrder;
-use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
-use App\User;
+use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
@@ -28,8 +27,14 @@ class TruckDeliveryOrderController extends ApiController
         }
         $validator = validator(
             request()->all(),
-            GeneralParameterValidationParams::validateErpName(),
-            GeneralParameterValidationParams::$validateErpNameMessage
+            array_merge(
+                GeneralParameterValidationParams::validateErpName(),
+                GeneralParameterValidationParams::validateLimit()
+            ),
+            array_merge(
+                GeneralParameterValidationParams::$validateErpNameMessage,
+                GeneralParameterValidationParams::$validateLimitMessage
+            )
         );
         if ($validator->fails()) {
             throw new ApiV3Exception($validator->errors()->first());
@@ -125,7 +130,7 @@ class TruckDeliveryOrderController extends ApiController
         try {
             $userId = $this->getUserId();
             $query = TruckDeliveryOrder::query()->where('userId', $userId);
-            $deliveryOrders = $this->buildQuery($query, $request)->paginate(request('limit'));
+            $deliveryOrders = $this->buildQuery($query, $request)->paginate(request('limit', 50));
             return $this->response($deliveryOrders);
         } catch (ApiV3Exception | LogicException $e) {
             throw new ApiV3Exception($e->getMessage());

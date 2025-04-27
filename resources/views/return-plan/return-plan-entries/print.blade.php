@@ -36,18 +36,18 @@
 
                 <table>
                     <thead>
-                        <tr>
-                            <th>No.</th>
-                            <th>虚拟仓订单号 <br> Order Id</th>
-                        </tr>
+                    <tr>
+                        <th>No.</th>
+                        <th>虚拟仓订单号 <br> Order Id</th>
+                    </tr>
                     </thead>
                     <tbody>
-                        @foreach($warehouse_entry->orders as $index => $order)
-                            <tr>
-                                <td>{{ $index + 1 }}</td>
-                                <td>{{ $order->orderId }}</td>
-                            </tr>
-                        @endforeach
+                    @foreach($warehouse_entry->orders as $index => $order)
+                        <tr>
+                            <td>{{ $index + 1 }}</td>
+                            <td>{{ $order->orderId }}</td>
+                        </tr>
+                    @endforeach
                     </tbody>
                 </table>
             </div>
@@ -87,17 +87,17 @@
                     @foreach ($box->items as $index => $item)
                         <tr>
                             <td>{{ $index + 1 }}</td>
-                            <?php
-                            $imageUrl = \App\Services\ImageService::square($item->commodity->image);
-                            ?>
-                            <td>
                                 <?php
+                                $imageUrl = \App\Services\Global\ImageService::square($item->commodity->image);
+                                ?>
+                            <td>
+                                    <?php
                                 if ($imageUrl) {
                                     ?>
                                 <img src="{{ $imageUrl }}" width="80" style="margin-top: 1px; margin-bottom: 1px"/>
                                     <?php
                                 }
-                                ?>
+                                    ?>
                             </td>
                             <td>{{ $item->commodity->barCode }}</td>
                             <td>{{ $item->commodity->declareChineseName }} <br> (SKU:{{ $item->SKU }})</td>
@@ -117,10 +117,12 @@
             <div class="cktop">
                 <div class="gutter"></div>
                 <?php
-                    $address = \App\OrderAddress::warehouseAddress(\Auth::user(), $warehouse_entry->warehouse_id);
+                $address = \App\OrderAddress::warehouseAddress(\Auth::user(), $warehouse_entry->warehouse_id);
                 ?>
                 <p style="font-size: 25px;line-height: 40px;">
-                    仓库地址：{{ $address['street1'] }}, @if (!empty($address['street2'])){{ $address['street2'] }}, @endif {{ $address['city'] }}, {{ $address['state'] }}<br>
+                    仓库地址：{{ $address['street1'] }}, @if (!empty($address['street2']))
+                        {{ $address['street2'] }},
+                    @endif {{ $address['city'] }}, {{ $address['state'] }}<br>
                     收件人：{{ $address['contact_name'] }}<br>收件电话：+1-{{ $address['phone'] }}<br>
                     收件邮编：{{ $address['postal_code'] }}
                 </p>

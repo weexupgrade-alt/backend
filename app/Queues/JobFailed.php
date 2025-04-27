@@ -2,7 +2,7 @@
 
 namespace App\Queues;
 
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use Illuminate\Queue\MaxAttemptsExceededException;
 
 class JobFailed

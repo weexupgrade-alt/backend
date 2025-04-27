@@ -8,7 +8,7 @@ use App\ChargeDetail;
 use App\OutboundOrder;
 use App\ReconcileLog;
 use App\ReturnOrder;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use Illuminate\Console\Command;
 use Illuminate\Support\Arr;
 

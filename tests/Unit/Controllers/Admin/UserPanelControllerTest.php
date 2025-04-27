@@ -3,7 +3,7 @@
 namespace Tests\Unit\Controllers\Admin;
 
 use App\Exceptions\LogicException;
-use App\Services\UserPanel\UserPanelService;
+use App\Services\Internal\UserPanel\UserPanelService;
 use App\Warehouse;
 use Database\Seeders\AdminUserSeeder;
 use GuzzleHttp\Client;

@@ -3,12 +3,11 @@
 namespace App;
 
 use App\Exceptions\LogicException;
-use App\Services\SingletonPool\PoolIsFirstEntry;
+use App\Services\Global\SingletonPool\PoolIsFirstEntry;
 use App\Traits\HasSnowflakePrimary;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Support\Facades\Auth;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**

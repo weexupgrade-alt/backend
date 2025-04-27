@@ -157,7 +157,7 @@ class SyncOrderLogisicsStatusV2Test extends FeatureTestCase
                 'event_cn_description'  => '已接受',
             ]
         ];
-        $curl = $this->getFunctionMock('App\Services\Logistics', 'curl_exec');
+        $curl = $this->getFunctionMock('App\Services\Internal\Logistics', 'curl_exec');
         $curl->expects($this->any())->willReturn(json_encode($curlReturn));
 
         //不指定参数 正常更新送达
@@ -224,7 +224,7 @@ class SyncOrderLogisicsStatusV2Test extends FeatureTestCase
                 'event_cn_description'  => '已接受',
             ]
         ];
-        $curl = $this->getFunctionMock('App\Services\Logistics', 'curl_exec');
+        $curl = $this->getFunctionMock('App\Services\Internal\Logistics', 'curl_exec');
         $curl->expects($this->any())->willReturn(json_encode($curlReturn));
         $this->artisan("manuals:sync:orders-logistics-status-v2");
         $outboundOrder = OutboundOrder::query()->where("id", $outboundOrder->id)->first();
@@ -261,7 +261,7 @@ class SyncOrderLogisicsStatusV2Test extends FeatureTestCase
         $outboundOrder->state = 'finished';
         $outboundOrder->save();
         $curlReturn = [[]];
-        $curl = $this->getFunctionMock('App\Services\Logistics', 'curl_exec');
+        $curl = $this->getFunctionMock('App\Services\Internal\Logistics', 'curl_exec');
         $curl->expects($this->any())->willReturn(json_encode($curlReturn));
         $this->artisan("manuals:sync:orders-logistics-status-v2");
         $outboundOrder = OutboundOrder::query()->where("id", $outboundOrder->id)->first();

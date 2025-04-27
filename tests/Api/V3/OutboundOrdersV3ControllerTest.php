@@ -4,24 +4,19 @@ namespace Tests\Api\V3;
 
 use App\BulkOutboundOrder;
 use App\Commodity;
-use App\Helper;
 use App\Models\OutboundOrderLogistics;
 use App\Models\WarehouseShippingChannel;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
-use App\OutboundOrderDeliveryBoxItem;
-use App\OutboundOrderDeliveryItem;
 use App\PackingMaterial;
+use App\Services\Business\BackendTask\BTaskOutboundOrdersConfirm;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
-
-use function Symfony\Component\Translation\t;
 
 class OutboundOrdersV3ControllerTest extends FeatureTestCase
 {
@@ -208,15 +203,6 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         ]));
         $response->assertStatus(400);
 
-        //错误状态查询
-        $response = $this->withHeaders([
-            'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->get(route('api.v3.outboundOrders.index', [
-            'erpName' => 'Other',
-            'currentState' => 'deleted'
-        ]));
-        $response->assertStatus(400);
-
         //查询不到订单
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
@@ -291,6 +277,19 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         $this->assertArrayHasKey('actions', $order);
         $this->assertArrayHasKey('user', $order);
         $this->assertEquals($bulkOrder->orderId, $resData[0]['orderId']);
+    }
+
+    /**
+     * @group v3
+     * 出库单列表 limit 最大值为 100
+     */
+    public function testIndexLimit()
+    {
+        //limit 大于 100
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->get(route('api.v3.outboundOrders.index', ['limit' => 101]));
+        $response->assertStatus(400);
     }
 
     /**
@@ -435,21 +434,12 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             'warehouse_id' => 1,
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL, // 三方面单
         ]);
-        $box = factory(OutboundOrderDeliveryBox::class)->create([
-            'order_id' => $outboundOrder->id,
-            'type' => 'box',
-        ]);
         $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $outboundOrder->user_id,
             'weight' => 10,
             'length' => 10,
             'width' => 10,
             'height' => 10,
-        ]);
-        factory(OutboundOrderDeliveryBoxItem::class)->create([
-            'box_id' => $box->id,
-            'commodity_id' => $bulkCommodity->id,
-            'count' => 1,
         ]);
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
@@ -761,7 +751,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             'erpName' => 'Other',
             'orderType' => 'bill_to_third',
             'isTransport' => true,
-            'packingSlipFileBase64' => 'packing_slip_url'
+            'packingSlipFileBase64' => base64_encode(file_get_contents(base_path('tests/files/test.png')))
         ];
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
@@ -907,7 +897,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         //找不到订单(Box)，请重新确认Tracking
         $response->assertStatus(422);
         $message = $response->json('message');
-        $this->assertStringContainsString('找不到订单(Box)，请重新确认Tracking', $message);
+        $this->assertStringContainsString('找不到订单，请重新确认Tracking', $message);
         //不传erp
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
@@ -925,5 +915,340 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         $response->assertStatus(400);
         $message = $response->json('message');
         $this->assertStringContainsString('不支持的ERP, 请联系客服', $message);
+    }
+
+
+    /**
+     * 查询出库单列表一件代发 - 已删除的订单 state=deleted
+     * User: Yan
+     * @group v3
+     */
+    public function testIndexDeleted()
+    {
+        // 1. 创建订单
+        $commodity = factory(Commodity::class)->create([
+            'weight' => 1,
+            'length' => 1,
+            'width' => 1,
+            'height' => 1,
+            'user_id' => $this->user->id
+        ]);
+        $orderData = [
+            'consigneeAddress' =>
+                [
+                    'country' => 'US',
+                    'contactName' => 'NAME',
+                    'street1' => '4101 W 42nd Pl, Chicago',
+                    'city' => 'Chicago',
+                    'state' => 'IL',
+                    'postalCode' => '60632',
+                    "phone" => "131000000",
+                ],
+            'items' => [
+                [
+                    'commodityId' => $commodity->id,
+                    'count' => 1
+                ],
+            ],
+            'shippingChannelKey' => 'ZIPTO_EXP',
+            'isSigcon' => false,
+            'refNo' => 'can-123123',
+            'shopName' => '店铺name',
+            'remark' => '备注',
+            'packageType' => 'custom',
+            'erpName' => 'Other',
+            'orderType' => 'outbound_order',
+        ];
+        factory(PackingMaterial::class)->create(['barcode' => 'PAK_PAD']);
+        factory(WarehouseShippingChannel::class)->create([
+            'warehouse_id' => 1,
+            'channel_key' => $orderData['shippingChannelKey'],
+            'status' => WarehouseShippingChannel::STATUS_ACTIVE,
+        ]);
+        $responseOrder = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->postJson(
+            route('api.v3.outboundOrders.store'),
+            $orderData
+        );
+        $responseOrder->assertStatus(200);
+        // 2. 删除订单｜ 取消订单
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('DELETE', 'api/v3/outbound-orders/' . $responseOrder->json('data.orderId'), [
+            'erpName' => 'Other',
+        ]);
+        $response->assertStatus(200);
+        // 3. 确定列表中这个订单的状态是 deleted
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('GET', 'api/v3/outbound-orders', [
+            'erpName' => 'Other',
+            'currentState' => 'deleted',
+            'multiOrderIds' => $responseOrder->json('data.orderId'),
+        ]);
+        $response->assertStatus(200);
+        $response->assertJsonFragment([
+            'state' => 'deleted'
+        ]);
+        // 4. 确定查询详情的状态是 deleted
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('GET', 'api/v3/outbound-orders/' . $responseOrder->json('data.orderId'), [
+            'erpName' => 'Other',
+        ]);
+        $response->assertStatus(200);
+        $this->assertEquals('deleted', $response->json('data.order.state'));
+        $this->assertEquals($responseOrder->json('data.orderId'), $response->json('data.order.orderId'));
+    }
+
+    /**
+     * 查询出库单列表三方上传 - 已删除的订单 state=deleted
+     * User: Yan
+     * @group v3
+     */
+    public function testIndexDeletedBulk()
+    {
+        // 1. 创建订单
+        $commodity = factory(Commodity::class)->create([
+            'weight' => 1,
+            'length' => 1,
+            'width' => 1,
+            'height' => 1,
+            'user_id' => $this->user->id
+        ]);
+        $orderData = [
+            'items'                =>
+                [
+                    [
+                        'commodityId' => $commodity->id,
+                        'count'       => 1
+                    ]
+                ],
+            "labelImageFileBase64" => base64_encode(file_get_contents(base_path('tests/files/test.png'))),
+            "trackingNumber"       => "123456789",
+            "packageType"          => "plastic",
+            'reference1' => '987654321',
+            'warehouseId'          => 1,
+            'erpName'              => 'Other',
+            'orderType'            => 'customer_label',
+        ];
+        factory(PackingMaterial::class)->create(['barcode' => 'PAK_PAD']);
+        $responseOrder = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->postJson(
+            route('api.v3.outboundOrders.store'),
+            $orderData
+        );
+        $responseOrder->assertStatus(200);
+        // 2. 删除订单｜ 取消订单
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('DELETE', 'api/v3/outbound-orders/' . $responseOrder->json('data.orderId'), [
+            'erpName' => User::ERP_DIANXIAOMI,
+        ]);
+        $response->assertStatus(200);
+        // 3. 确定列表中这个订单的状态是 deleted
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('GET', '/api/v3/outbound-orders', [
+            'erpName' => User::ERP_DIANXIAOMI,
+            'currentState' => 'deleted',
+            'multiOrderIds' => $responseOrder->json('data.orderId'),
+        ]);
+        $response->assertStatus(200);
+        $response->assertJsonFragment([
+            'state' => 'deleted'
+        ]);
+        // 4. 确定查询详情的状态是 deleted
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('GET', '/api/v3/outbound-orders/' . $responseOrder->json('data.orderId'), [
+            'erpName' => User::ERP_DIANXIAOMI,
+        ]);
+        $response->assertStatus(200);
+        $this->assertEquals('deleted', $response->json('data.order.state'));
+        $this->assertEquals($responseOrder->json('data.orderId'), $response->json('data.order.orderId'));
+    }
+
+    /**
+     * test 创建出库单-三方上传 - 错误的 base64
+     * @group v3
+     */
+    public function testCreateOutboundOrderErrorBase64()
+    {
+        // 1. 创建订单
+        $commodity = factory(Commodity::class)->create([
+            'weight' => 1,
+            'length' => 1,
+            'width' => 1,
+            'height' => 1,
+            'user_id' => $this->user->id
+        ]);
+        $orderData = [
+            'items'                =>
+                [
+                    [
+                        'commodityId' => $commodity->id,
+                        'count'       => 1
+                    ]
+                ],
+            "labelImageFileBase64" => '123123123',
+            "trackingNumber"       => "123456789",
+            "packageType"          => "plastic",
+            'reference1' => '987654321',
+            'warehouseId'          => 1,
+            'erpName'              => 'Other',
+            'orderType'            => 'customer_label',
+        ];
+        factory(PackingMaterial::class)->create(['barcode' => 'PAK_PAD']);
+        $responseOrder = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->postJson(
+            route('api.v3.outboundOrders.store'),
+            $orderData
+        );
+        $responseOrder->assertStatus(400);
+        $message = $responseOrder->json('message');
+        $this->assertStringContainsString('标签图片必须是 jpg、jpeg、gif、bmp、png 或 pdf 文件的合法 Base64 编码', $message);
+    }
+
+    /**
+     * v3 - 批量确认出库单
+     * @group v332
+     */
+    public function testSpreadBatchConfirm()
+    {
+        $getSpecificFunc = function () {
+            $address = factory(OrderAddress::class)->make();
+            $outboundOrder = factory(OutboundOrder::class)
+                ->create([
+                    'user_id' => 80000, 'warehouse_id' => 1, 'shipping_channel_key' => 'PAC_SS',
+                    'label_image_url' => 'http://baidu.com'
+                ]);
+            $outboundOrder->state = OutboundOrder::STATE_DRAFT;
+            $outboundOrder->save();
+            $outboundOrder->shipTo()->save($address);
+            return $outboundOrder;
+        };
+        $outboundOrder = $getSpecificFunc();
+        $outboundOrderTwo = $getSpecificFunc();
+        $specificIds = [$outboundOrder->id, $outboundOrderTwo->id];
+        $callbackFuncs = [
+            function () {
+            },
+        ];
+        $callbackFuncs[] = function () {
+            $address = factory(OrderAddress::class)->make();
+            $outboundOrder = factory(OutboundOrder::class)->create([
+                'user_id' => 80000,
+                'warehouse_id' => 1,
+                'state' => 'draft',
+                'created_at' => '2023-04-02 18:00:00',
+                'shipping_channel_key' => 'PAC_SS',
+                'label_image_url' => 'http://baidu.com'
+            ]);
+            $outboundOrder->shipTo()->save($address);
+        };
+        $callbackFuncs[] = function () {
+            $address = factory(OrderAddress::class)->make();
+            $outboundOrder = factory(OutboundOrder::class)->create([
+                'user_id' => 80000,
+                'warehouse_id' => 1,
+                'state' => 'draft',
+                'shipping_channel_key' => 'PAC_SS',
+                'label_image_url' => 'http://baidu.com'
+            ]);
+            $outboundOrder->shipTo()->save($address);
+        };
+        $callbackFuncs[] = function () {
+            $address = factory(OrderAddress::class)->make();
+            $outboundOrder = factory(OutboundOrder::class)->create([
+                'user_id' => 80000,
+                'warehouse_id' => 1,
+                'state' => 'draft',
+                'shipping_channel_key' => 'PAC_SS',
+                'label_image_url' => 'http://baidu.com'
+            ]);
+            $outboundOrder->shipTo()->save($address);
+        };
+        $bodyList = array(
+            0 =>
+                array(
+                    'erpName' => 'Other',
+                    'preCheck' => false,
+                    'ids' => $specificIds,
+                ),
+            1 =>
+                array(
+                    'erpName' => 'Other',
+                    'preCheck' => false,
+                    'currentState' => 'draft',
+                    'queryDateRange' => '2023-04-02 - 2023-04-02',
+                ),
+            2 =>
+                array(
+                    'erpName' => 'Other',
+                    'preCheck' => false,
+                    'currentState' => 'draft',
+                ),
+            3 =>
+                array(
+                    'erpName' => 'Other',
+                    'preCheck' => false,
+                    'currentState' => 'draft',
+                    'queryDateRange' => '2023-04-17 - 2023-04-17',
+                    'queryShopName' => '杨如鹏',
+                )
+        );
+        foreach ($bodyList as $k => $body) {
+            if (isset($callbackFuncs[$k])) {
+                $callbackFuncs[$k]();
+            }
+            /**
+             * url = /home/outbound-orders/spread-batch-confirm
+             * method = PATCH
+             * body = [{"specificIds":[482714542825148416,482714542825148416]},{"preCheck":false,"currentState":"draft","queryDateRange":"2023-04-02 - 2023-04-02"},{"preCheck":false,"currentState":"draft"},{"preCheck":false,"currentState":"draft","queryDateRange":"2023-04-17 - 2023-04-17","queryShopName":"\u6768\u5982\u9e4f"}]
+             */
+            $response = $this->withHeaders([
+                'Authorization' => 'Bearer ' . $this->user->api_token
+            ])->json('POST', '/api/v3/outbound-orders/batch-confirm', $body);
+            $response->assertStatus(200);
+        }
+    }
+
+    /**
+     * test 预检超过最大目标数
+     * @group v332
+     */
+    public function testSpreadBatchConfirmMaxTargetsNum()
+    {
+        $serviceClass = BTaskOutboundOrdersConfirm::class;
+        $serviceClass::$maxTargetsNum = 1;
+        $getSpecificFunc = function () {
+            $address = factory(OrderAddress::class)->make();
+            $outboundOrder = factory(OutboundOrder::class)
+                ->create([
+                    'user_id' => 80000, 'warehouse_id' => 1, 'shipping_channel_key' => 'PAC_SS',
+                    'label_image_url' => 'http://baidu.com'
+                ]);
+            $outboundOrder->state = OutboundOrder::STATE_DRAFT;
+            $outboundOrder->save();
+            $outboundOrder->shipTo()->save($address);
+            return $outboundOrder;
+        };
+        $outboundOrder = $getSpecificFunc();
+        $outboundOrderTwo = $getSpecificFunc();
+        $outboundOrderTwos = $getSpecificFunc();
+        $specificIds = [$outboundOrder->id, $outboundOrderTwo->id, $outboundOrderTwos->id];
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('POST', '/api/v3/outbound-orders/batch-confirm', [
+            'erpName' => 'Other',
+            'specificIds' => $specificIds,
+        ]);
+        //当前可执行的标的数目为3，数目过大，请缩小筛选范围。
+        $message = $response->json('message');
+        $this->assertStringContainsString('当前可执行的标的数目为3，数目过大，请缩小筛选范围。', $message);
     }
 }

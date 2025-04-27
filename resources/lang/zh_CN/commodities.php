@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Created by PhpStorm.
  * User: iannil
@@ -42,6 +43,15 @@ return [
     'yes' => '是',
     'no' => '否',
     'ref' => '参考',
+    'SKU' => 'SKU',
+    'category-required' => '分类(必选)',
+    'barcode-import' => '条码',
+    'cn_name' => '申报中文名称',
+    'en_name' => '申报英文名称',
+    'description' => '描述',
+    'declare_value' => '申报价值($)',
+    'has_battery' => '是否带电池',
+
 
     /*
      * 产品列表/查看产品
@@ -56,7 +66,7 @@ return [
     'all-category' => '所有分类',
     'name' => '名称',
 
-    'tip-barcode' =>'系统自动分配的条码，仓储分发操作中的唯一辨识',
+    'tip-barcode' => '系统自动分配的条码，仓储分发操作中的唯一辨识',
     'tip-sku' => "由您自己定义的产品代码，用于区分产品，由（?位）字母和数字组成，一经确定不可修改" ,
     'tip-weight' => "请尽可能准确的填写产品重量，如因为重量不准确导致货物无法按时寄出，我们不对其负责" ,
     'tip-scale' => "请尽可能准确的填写产品尺寸，如因为尺寸不准确导致货物无法按时寄出，我们不对其负责" ,
@@ -67,4 +77,5 @@ return [
     'add-barcode' => '补充条码',
     'convert-bulkcommodity' => '转为大宗货物',
     'convert-commodity' => '转为一般货物',
+    'commodities-create-import' => '产品创建导入',
 ];

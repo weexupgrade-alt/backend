@@ -47,7 +47,7 @@ class InboundOrderService
      * @param $request
      * @throws ApiV3Exception
      */
-    public function store($request): void
+    public function store($request)
     {
         // 检查boxes里面的每个产品id是否存在
         $commodityModelName = $this->getCommodityModelName();
@@ -59,7 +59,7 @@ class InboundOrderService
                 throw new ApiV3Exception('商品id:' . $item['id'] . '不存在');
             }
         }
-        DB::transaction(function () use ($request) {
+        return DB::transaction(function () use ($request) {
             $warehouseEntryModelName = $this->getResourceModelName();
             $request['user_id'] = Auth::user()->id;
             $warehouseEntry = new $warehouseEntryModelName($request);
@@ -89,6 +89,10 @@ class InboundOrderService
             // 保存 item 总数
             $warehouseEntry->item_count = $itemCount;
             $warehouseEntry->save();
+            // 返回entryId
+            return [
+                'entryId' => $warehouseEntry->entryId,
+            ];
         });
     }
 
@@ -115,8 +119,15 @@ class InboundOrderService
             };
         }
         $resourcesQuery = $resourcesQuery->orderBy('created_at', 'desc');
-
-        return $resourcesQuery->paginate(request('limit', 20));
+        $pagination = $resourcesQuery->paginate(request('limit', 50));
+        // deleted_at not is null 则 state = InboundOrder::SHOW_STATE_DELETED
+        $pagination->getCollection()->transform(function ($item) {
+            if ($item->deleted_at) {
+                $item->state = InboundOrder::SHOW_STATE_DELETED;
+            }
+            return $item;
+        });
+        return Helper::simplePaginateResponse($pagination);
     }
     protected function dealBulkQuery($resourcesQuery, $isTransport, $filterZeroBoxEntry)
     {
@@ -228,6 +239,10 @@ class InboundOrderService
                 'barCode',
             ]);
         });
+        // deleted_at not is null 则 state = InboundOrder::SHOW_STATE_DELETED
+        if ($inboundOrderInfo->deleted_at) {
+            $inboundOrderInfo->state = InboundOrder::SHOW_STATE_DELETED;
+        }
         return $inboundOrderInfo;
     }
 

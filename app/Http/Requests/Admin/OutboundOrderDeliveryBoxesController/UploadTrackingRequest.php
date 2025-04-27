@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests\Admin\OutboundOrderDeliveryBoxesController;
 
-use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
+use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 
 class UploadTrackingRequest extends OutboundOrderBoxRequest
 {

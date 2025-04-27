@@ -6,9 +6,8 @@ use App\BackendTask;
 use App\BulkOutboundOrder;
 use App\Jobs\Kafka\AdminBulkOutboundOrderGetLabels;
 use App\Jobs\Kafka\AdminBulkOutboundOrderPrintLabels;
-use App\OutboundOrderDeliveryBox;
-use APp\Services\BackendTask\BTaskAdminBulkOutboundOrderGetLabels;
-use APp\Services\BackendTask\BTaskAdminBulkOutboundOrderPrintLabels;
+use App\Services\Business\BackendTask\BTaskAdminBulkOutboundOrderGetLabels;
+use App\Services\Business\BackendTask\BTaskAdminBulkOutboundOrderPrintLabels;
 use Database\Seeders\AdminUserSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Queue;
@@ -64,12 +63,8 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         $this->mockUserPanel([]);
 
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
-            'order_type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD
-        ]);
-        factory(OutboundOrderDeliveryBox::class)->create([
-            'order_id' => $bulkOutboundOrder->id,
+            'order_type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD,
             'label_image_url' => 'http://baidu.com/label-of-pdfs',
-            'meta' => ['ups_label' => true]
         ]);
 
         $this->adminSignIn()->get(route("admin.outbound-orders.print-labels", [
@@ -169,17 +164,15 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
 
         $this->mockUserPanel([]);
 
-
-        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create();
-        factory(OutboundOrderDeliveryBox::class)->create([
-            'order_id' => $bulkOutboundOrder->id,
+        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
+            'order_type' =>  BulkOutboundOrder::TYPE_BILL_TO_THIRD,
             'label_image_url' => 'http://baidu.com/label-of-pdfs',
-            'meta' => ['ups_label' => true]
         ]);
 
-        $this->adminSignIn()->get(
+        $testResponse = $this->adminSignIn()->get(
             route("admin.outbound-orders.get-labels", ['id' => $bulkOutboundOrder->id])
-        )->assertStatus(200);
+        );
+        $testResponse->assertStatus(200);
         Queue::assertPushedOn('file-service', AdminBulkOutboundOrderGetLabels::class);
 
         $taskHash = hash('sha256', BTaskAdminBulkOutboundOrderGetLabels::TYPE . $bulkOutboundOrder->id);
@@ -217,14 +210,9 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         $concurrency = BTaskAdminBulkOutboundOrderPrintLabels::$concurrency;
         for ($i = 0; $i <= $concurrency; $i++) {
             $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
-                'order_type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD
-            ]);
-            factory(OutboundOrderDeliveryBox::class)->create([
-                'order_id' => $bulkOutboundOrder->id,
+                'order_type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD,
                 'label_image_url' => 'http://baidu.com/label-of-pdfs',
-                'meta' => ['ups_label' => true]
             ]);
-
             $response =  $this->adminSignIn()->get(
                 route("admin.outbound-orders.print-labels", ['ids' => $bulkOutboundOrder->id])
             );

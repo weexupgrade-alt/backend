@@ -5,7 +5,7 @@ namespace App\Models;
 use App\AdminUser;
 use App\Exceptions\LogicException;
 use App\Incrementer;
-use App\Services\Charge\Manager\TruckServiceManager;
+use App\Services\Business\Charge\Manager\TruckServiceManager;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\StateMachine;
 use App\User;

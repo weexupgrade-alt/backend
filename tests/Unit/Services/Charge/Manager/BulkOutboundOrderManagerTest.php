@@ -8,13 +8,14 @@ use App\Helper;
 use App\Models\OutboundOrderDeliveryItemNewBarcode;
 use App\OrderAddress;
 use App\OrderItem;
+use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
 use App\OutboundOrderDeliveryBoxItem;
 use App\PackingMaterial;
-use App\Services\Charge\ChargeItem;
-use App\Services\Charge\ChargeItemWithReduce;
-use App\Services\Charge\Manager\BulkOutboundOrderManager;
-use App\Services\Charge\Manager\ChargeManager;
+use App\Services\Business\Charge\ChargeItem;
+use App\Services\Business\Charge\ChargeItemWithReduce;
+use App\Services\Business\Charge\Manager\BulkOutboundOrderManager;
+use App\Services\Business\Charge\Manager\ChargeManager;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -146,6 +147,7 @@ class BulkOutboundOrderManagerTest extends FeatureTestCase
             $material = Mockery::mock(PackingMaterial::class)->makePartial();
             $manager = Mockery::mock(BulkOutboundOrderManager::class)->makePartial();
 
+            $order->order_type = OutboundOrder::TYPE_TRANSFER;
             $order->user = $this->user;
             $order->user_id = $this->user->id;
             $order->is_transport = $item['is_transport'];
@@ -204,6 +206,7 @@ class BulkOutboundOrderManagerTest extends FeatureTestCase
             $material = Mockery::mock(PackingMaterial::class)->makePartial();
             $manager = Mockery::mock(BulkOutboundOrderManager::class)->makePartial();
 
+            $order->order_type = OutboundOrder::TYPE_TRANSFER;
             $order->user = $this->user;
             $order->user_id = $this->user->id;
             $order->is_transport = $item['is_transport'];
@@ -261,6 +264,7 @@ class BulkOutboundOrderManagerTest extends FeatureTestCase
             $material = Mockery::mock(PackingMaterial::class)->makePartial();
             $manager = Mockery::mock(BulkOutboundOrderManager::class)->makePartial();
 
+            $order->order_type = OutboundOrder::TYPE_TRANSFER;
             $order->user = $this->user;
             $order->user_id = $this->user->id;
             $order->is_transport = $item['is_transport'];
@@ -315,6 +319,7 @@ class BulkOutboundOrderManagerTest extends FeatureTestCase
             $box = Mockery::mock(OutboundOrderDeliveryBox::class)->makePartial();
             $address = Mockery::mock(OrderAddress::class)->makePartial();
             $address->postal_code = $item['postal_code'];
+            $order->order_type = OutboundOrder::TYPE_TRANSFER;
             $order->user = $this->user;
             $order->warehouse_id = 1;
             $order->currency = $item['currency'];

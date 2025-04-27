@@ -2,7 +2,7 @@
 
 namespace Tests;
 
-use App\Services\UserPanel\UserPanelService;
+use App\Services\Internal\UserPanel\UserPanelService;
 use App\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -139,17 +139,6 @@ class FeatureTestCase extends TestCase
             $mock->shouldReceive('getMessageList')->withAnyArgs()->andReturn(['data' => [], 'meta' => ['total' => 0]]);
             $mock->shouldReceive('sendGetRequest')->withAnyArgs();
             $mock->shouldReceive('sendPostRequest')->withAnyArgs();
-        });
-    }
-
-    /**
-     * mock dispatch_service
-     * @return void
-     */
-    public function mockDispatchService()
-    {
-        $this->mock('dispatch_service', function (MockInterface $mock) {
-            $mock->shouldReceive('updateUser')->withAnyArgs();
         });
     }
 

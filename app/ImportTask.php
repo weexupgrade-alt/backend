@@ -4,8 +4,8 @@ namespace App;
 
 use App\Exceptions\LogicException;
 use App\Jobs\ImportTaskJob;
-use App\Services\TaskHandlers\CheckParamsInterface;
-use App\Services\TaskHandlers\HandlerDecorator;
+use App\Services\Business\TaskHandlers\CheckParamsInterface;
+use App\Services\Business\TaskHandlers\HandlerDecorator;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;

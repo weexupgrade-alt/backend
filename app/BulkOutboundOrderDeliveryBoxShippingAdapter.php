@@ -13,7 +13,7 @@ use App\Exceptions\LogicException;
 
 class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterface
 {
-    protected $order;
+    protected BulkOutboundOrder $order;
 
     public $box;
     protected $channel;
@@ -36,6 +36,9 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
         $this->box = $box;
         $this->order = $box->order()->withTrashed()->first();
 
+        if ($this->order->isNotTransfer()) {
+            throw new \LogicException("订单类型为：{$this->order->order_type}，不支持此操作");
+        }
         $this->channel = $channel;
 
         $this->tracking_no = $box->tracking_no;

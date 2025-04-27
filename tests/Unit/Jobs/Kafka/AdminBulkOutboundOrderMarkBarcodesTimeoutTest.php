@@ -4,8 +4,8 @@ namespace Tests\Unit\Jobs\Kafka;
 
 use App\BulkOutboundOrder;
 use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodesTimeout;
-use App\Services\BackendTask\BackendTaskService;
-use App\Services\BackendTask\BTaskBulkOutboundOrdersConfirm;
+use App\Services\Business\BackendTask\BackendTaskService;
+use App\Services\Business\BackendTask\BTaskBulkOutboundOrdersConfirm;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -83,14 +83,10 @@ class AdminBulkOutboundOrderMarkBarcodesTimeoutTest extends FeatureTestCase
         $bulkOutboundOrder = factory(\App\BulkOutboundOrder::class)->create([
             'id' => 1,
             'state' => 'draft',
-            'order_type' => 'customer_label'
+            'order_type' => 'customer_label',
+            'label_image_url' => 'aaa',
         ]);
 
-        $box = factory(\App\OutboundOrderDeliveryBox::class)->create([
-            'id' => 1,
-            'label_image_url' => 'aaa',
-            'order_id' => $bulkOutboundOrder->id,
-        ]);
         $bulkOutboundOrder->refresh();
         $bulkOutboundOrder->runEvent('to_lock_and_sort');
 
@@ -122,17 +118,11 @@ class AdminBulkOutboundOrderMarkBarcodesTimeoutTest extends FeatureTestCase
      */
     public function testRetry()
     {
-
         $bulkOutboundOrder = factory(\App\BulkOutboundOrder::class)->create([
             'id' => 1,
             'state' => 'draft',
-            'order_type' => 'customer_label'
-        ]);
-
-        $box = factory(\App\OutboundOrderDeliveryBox::class)->create([
-            'id' => 1,
+            'order_type' => 'customer_label',
             'label_image_url' => 'aaa',
-            'order_id' => $bulkOutboundOrder->id,
         ]);
         $bulkOutboundOrder->refresh();
         $bulkOutboundOrder->runEvent('to_lock_and_sort');
@@ -174,14 +164,10 @@ class AdminBulkOutboundOrderMarkBarcodesTimeoutTest extends FeatureTestCase
         $bulkOutboundOrder = factory(\App\BulkOutboundOrder::class)->create([
             'id' => 1,
             'state' => 'draft',
-            'order_type' => 'customer_label'
+            'order_type' => 'customer_label',
+            'label_image_url' => 'aaa',
         ]);
 
-        $box = factory(\App\OutboundOrderDeliveryBox::class)->create([
-            'id' => 1,
-            'label_image_url' => 'aaa',
-            'order_id' => $bulkOutboundOrder->id,
-        ]);
         $bulkOutboundOrder->refresh();
         $bulkOutboundOrder->runEvent('to_lock_and_sort');
 
@@ -234,14 +220,10 @@ class AdminBulkOutboundOrderMarkBarcodesTimeoutTest extends FeatureTestCase
         $bulkOutboundOrder = factory(\App\BulkOutboundOrder::class)->create([
             'id' => 1,
             'state' => 'draft',
-            'order_type' => 'customer_label'
+            'order_type' => 'customer_label',
+            'label_image_url' => 'aaa',
         ]);
 
-        $box = factory(\App\OutboundOrderDeliveryBox::class)->create([
-            'id' => 1,
-            'label_image_url' => 'aaa',
-            'order_id' => $bulkOutboundOrder->id,
-        ]);
         $bulkOutboundOrder->refresh();
         $bulkOutboundOrder->runEvent('to_lock_and_sort');
 
@@ -289,12 +271,8 @@ class AdminBulkOutboundOrderMarkBarcodesTimeoutTest extends FeatureTestCase
         $bulkOutboundOrder = factory(\App\BulkOutboundOrder::class)->create([
             'id' => 1,
             'state' => 'draft',
-            'order_type' => 'customer_label'
-        ]);
-        $box = factory(\App\OutboundOrderDeliveryBox::class)->create([
-            'id' => 1,
+            'order_type' => 'customer_label',
             'label_image_url' => 'aaa',
-            'order_id' => $bulkOutboundOrder->id,
         ]);
         $bulkOutboundOrder->refresh();
         $bulkOutboundOrder->runEvent('to_lock_and_sort');
@@ -331,5 +309,31 @@ class AdminBulkOutboundOrderMarkBarcodesTimeoutTest extends FeatureTestCase
         // 异步任务结果为打水印失败
         // $this->assertEquals('订单 Label 打水印超时失败', $backendTaskDetails['failedDetails'][0]['error']);
         // $this->assertEquals(1, $backendTaskDetails['failed_num']);
+    }
+
+
+    /**
+     * 测试订单已经是草稿状态时，无需重试
+     */
+    public function testOrderIsDraft()
+    {
+        $bulkOutboundOrder = factory(\App\BulkOutboundOrder::class)->create([
+            'id' => 1,
+            'state' => 'draft',
+            'order_type' => 'customer_label',
+            'label_image_url' => 'aaa',
+        ]);
+
+        $data = [
+            'dataId' => $bulkOutboundOrder->id,
+            'orderId' => $bulkOutboundOrder->orderId,
+            'result' => [
+                'files' => [],
+            ],
+        ];
+
+        $job = new AdminBulkOutboundOrderMarkBarcodesTimeout($data);
+        $code = $job->handle();
+        $this->assertEquals($code, -1);
     }
 }

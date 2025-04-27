@@ -7,9 +7,6 @@ use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
-use App\Services\DataType\Scopes\BulkOrderTypeScope;
-use Exception;
-use Illuminate\Http\Request;
 use App\Http\Controllers\Traits\RobotCommonTrait;
 use App\Http\Requests\Admin\BatchOutboundOrders\BatchSortWithRobotRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\BulkPrintStateRequest;
@@ -38,26 +35,27 @@ use App\Models\WarehouseStorageCommodityBacklog;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\OutboundOrderPickingBatch;
-use App\Services\BackendTask\BTaskAdminBatchOutboundOrderBulkPrintLabels;
-use App\Services\BackendTask\BTaskAdminBatchOutboundOrderPrintLabels;
-use App\Services\BackendTask\BTaskAdminBulkBatchOutboundOrderPrintLabels;
-use App\Services\BackendTask\BTaskRobotOrderJobHeldRelease;
-use App\Services\BackendTask\BTaskRobotOrderJobHold;
-use App\Services\BackendTask\BTaskRobotOrderJobNew;
-use App\Services\BackendTask\BTaskRobotOrderJobUpdate;
-use App\Services\DataType\Scopes\OutboundOrderTypeScope;
+use App\Scopes\BulkOrderTypeScope;
+use App\Scopes\OutboundOrderTypeScope;
+use App\Services\Business\BackendTask\BTaskAdminBatchOutboundOrderBulkPrintLabels;
+use App\Services\Business\BackendTask\BTaskAdminBatchOutboundOrderPrintLabels;
+use App\Services\Business\BackendTask\BTaskAdminBulkBatchOutboundOrderPrintLabels;
+use App\Services\Business\BackendTask\BTaskRobotOrderJobHeldRelease;
+use App\Services\Business\BackendTask\BTaskRobotOrderJobHold;
+use App\Services\Business\BackendTask\BTaskRobotOrderJobNew;
+use App\Services\Business\BackendTask\BTaskRobotOrderJobUpdate;
 use App\ShippingChannel;
 use App\Traits\ImagesToPdf;
 use App\Warehouse;
+use Exception;
 use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\InvalidCastException;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Response;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 use InvalidArgumentException;
 
 class BatchOutboundOrdersController extends BaseController
@@ -486,6 +484,13 @@ class BatchOutboundOrdersController extends BaseController
                         }
                     }
                 } else {
+                    foreach ($order->hasManyItems as $item) {
+                        // 判断每个 sku 是否都库存充足，如果不充足，不能创建
+                        if ($item->lock_status != OrderItem::SKU_SUFFINCIENCY) {
+                            throw new LogicException('订单：' . $order->orderId . '，SKU：' . $item->commodity->SKU . ' 库存不足,无法创建批次');
+                        }
+                    }
+
                     $commodityIds = $order->items->pluck('commodity_id')->unique();
                     foreach ($commodityIds as $commodityId) {
                         // 统计发货区域
@@ -629,13 +634,9 @@ class BatchOutboundOrdersController extends BaseController
         $labelUrls = [];
         $orderLabelIndex = [];
         foreach ($orders as $order) {
-            $boxNo = 1;
-            foreach ($order->boxes as $box) {
-                if ($box->label_image_url) {
-                    $labelUrls[] = $box->label_image_url;
-                    $orderLabelIndex[] = [$order->orderId, $boxNo];
-                    $boxNo++;
-                }
+            if ($order->label_image_url) {
+                $labelUrls[] = $order->label_image_url;
+                $orderLabelIndex[] = [$order->orderId, 1];
             }
         }
 

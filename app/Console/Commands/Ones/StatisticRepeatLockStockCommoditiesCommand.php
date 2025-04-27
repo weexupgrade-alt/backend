@@ -9,9 +9,9 @@ use App\Jobs\Inventory\OrderBacklogLockJob;
 use App\LockableOrder;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\Services\BusinessEvents\BusinessEventsInventory;
-use App\Services\Notify\Feishu;
-use App\Services\Notify\NotifyServer;
+use App\Services\Business\BusinessEvents\BusinessEventsInventory;
+use App\Services\Business\Notify\NotifyServer;
+use App\Services\Internal\Notify\Feishu;
 use App\Warehouse;
 use App\WarehouseStorage;
 use Illuminate\Console\Command;
@@ -299,9 +299,6 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
 
         /** @var OutboundOrder $order */
         foreach ($orders as $order) {
-            if ($order->isBulkOrder()) {
-                $order = BulkOutboundOrder::find($order->id);
-            }
             foreach ($order->hasManyItems as $item) {
                 // 如果 sku 为缺货，或者未有标记锁定状态，那么是异常情况
                 if (($item->lock_status == null || $item->lock_status == OrderItem::SKU_INSUFFINCIENCY) && $this->isNeedCheck($order)) {

@@ -4,11 +4,11 @@ namespace App\Jobs\Charge;
 
 use App\BulkOutboundOrder;
 use App\Console\Commands\Sys\Charge\UnpaidOrderSchedules;
+use App\Exceptions\LogicException;
 use App\Helper;
 use App\OutboundOrder;
-use App\Services\Notify\Feishu;
-use App\Services\Notify\NotifyServer;
-use App\Exceptions\LogicException;
+use App\Services\Business\Notify\NotifyServer;
+use App\Services\Internal\Notify\Feishu;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -109,8 +109,13 @@ class UnpaidOrderJob implements ShouldQueue
                 if ($order->state != 'uncharged') {
                     throw new LogicException(" order state is not uncharged");
                 }
+                $order->runEvent('run_charge'); // 置为 charging 状态
                 $order->runCharge();
             } catch (\Exception $e) {
+                $order->refresh();
+                if ($order->canRunEvent('revert_charge')) {
+                    $order->runEvent('revert_charge'); // 如果有抛出异常，回滚状态为 uncharged
+                }
                 $errMsg = $e->getMessage();
                 $this->writeLog('order charge failed', ['error' => $errMsg, 'order_info' => $orderInfo]);
                 if (starts_with($errMsg, '余额或信用额度不足')) {

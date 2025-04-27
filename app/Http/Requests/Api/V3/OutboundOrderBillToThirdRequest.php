@@ -3,8 +3,8 @@
 namespace App\Http\Requests\Api\V3;
 
 use App\OutboundOrder;
-use App\Rules\ERPSupportedValidation;
-use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
+use App\Rules\ValidBase64;
+use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Foundation\Http\FormRequest;
 
 class OutboundOrderBillToThirdRequest extends FormRequest
@@ -20,13 +20,13 @@ class OutboundOrderBillToThirdRequest extends FormRequest
             'items'               => 'required|array',
             'items.*.commodityId' => 'required|string',
             'items.*.count'       => 'required|integer',
-            'packageType'         => 'required|string|in:' . implode(
+            'packageType'         => 'in:' . implode(
                 ',',
                 [
                         OutboundOrder::PACKAGE_TYPE_CUSTOM,
                         OutboundOrder::PACKAGE_TYPE_PLASTIC,
                         OutboundOrder::PACKAGE_TYPE_BUBBLE,
-                        OutboundOrder::PACKAGE_TYPE_BOX
+                        OutboundOrder::PACKAGE_TYPE_BOX, OutboundOrder::PACKAGE_TYPE_NULL
                     ]
             ),
 
@@ -54,7 +54,14 @@ class OutboundOrderBillToThirdRequest extends FormRequest
             'formData.shippingChannelKey' => 'required|string',
 
             'formData.shipTo' => 'required|array',
-            'packingSlipFileBase64' => 'nullable|string',
+            'packingSlipFileBase64' => [
+                'nullable',
+                'string',
+                new ValidBase64(
+                    ['jpg', 'jpeg', 'gif', 'bmp', 'png', 'pdf'],
+                    '箱唛图片必须是 jpg、jpeg、gif、bmp、png 或 pdf 文件的合法 Base64 编码，允许合法范围（ [A–Z], [a–z], [0–9], +, /、可选末尾最多两个 =、字符串总长度必须是 4 的倍数）'
+                )
+            ],
 
             'warehouseId' =>
                 GeneralParameterValidationParams::$validateWarehouseIdBig['rule']['warehouseId'],
@@ -68,9 +75,7 @@ class OutboundOrderBillToThirdRequest extends FormRequest
             'items.*.commodityId.required'                            => '箱子产品id必填',
             'items.*.count.integer'                                   => '箱子产品数量必须是整数',
             'items.*.count.required'                                  => '箱子产品数量必填',
-            'packageType.required'                                    => '箱子类型必填',
-            'packageType.string'                                      => '箱子类型必须是字符串',
-            'packageType.in'                                          => '箱子类型错误',
+            'packageType.in'                                          => '包材类型错误',
             'formData.required'                                       => '发货信息必填',
             'formData.array'                                          => '发货信息必须是数组',
             'formData.shipFrom.array'                                 => '发货信息发货人必须是数组',

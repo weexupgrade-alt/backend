@@ -3,7 +3,7 @@
 namespace App;
 
 use App\Observers\UserDisableObserver;
-use App\Services\Sender\SenderService;
+use App\Services\Internal\Sender\SenderService;
 use App\Traits\HasSnowflakePrimary;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;

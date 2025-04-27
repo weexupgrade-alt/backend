@@ -5,18 +5,15 @@ namespace Tests\Feature\Service\Async;
 use App\BackendTask;
 use App\BulkOutboundOrder;
 use App\Commodity;
-use App\Models\WarehouseShippingChannel;
+use App\Exceptions\LogicException;
 use App\OutboundOrder;
-use App\Services\AsyncTask\ExcelReader\Manager\Client\Outbound\OutboundOrderCustomerLabelExcelReader;
-use App\Services\AsyncTask\ExcelReader\Manager\Client\Outbound\OutboundOrdersExcelReader;
-use App\Services\AsyncTask\ExcelReader\Service\Client\Outbound\OutboundOrderCustomerLabelReader;
-use App\ShippingChannel;
+use App\Services\Business\AsyncTask\ExcelReader\Manager\Client\Outbound\OutboundOrderCustomerLabelExcelReader;
+use App\Services\Business\AsyncTask\ExcelReader\Service\Client\Outbound\OutboundOrderCustomerLabelReader;
 use App\User;
 use App\Warehouse;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
-use App\Exceptions\LogicException;
 
 class OutboundCustomerLabelReaderTest extends FeatureTestCase
 {
@@ -100,10 +97,8 @@ class OutboundCustomerLabelReaderTest extends FeatureTestCase
         // 查询数据库订单发货是否成功
         $this->assertEquals($data['reference_1'], $order->reference_1);
         // 查询数据库订单发货箱子是否成功
-        $box = $order->boxes()->first();
-        $this->assertEquals('box', $box->type);
-        $this->assertEquals($data['tracking_no'], $box->tracking_no);
-        $this->assertEquals(OutboundOrder::PACKAGE_TYPE_CUSTOM, $box->package_type);
+        $this->assertEquals($data['tracking_no'], $order->tracking_no);
+        $this->assertEquals(OutboundOrder::PACKAGE_TYPE_CUSTOM, $order->package_type);
     }
 
     /**

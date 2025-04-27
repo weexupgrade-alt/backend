@@ -66,13 +66,20 @@ class AdminBatchOutboundOrderBulkPrintLabels extends KafkaJob implements ShouldQ
             if (isset($this->data->fileUrls)) {
                 $task->progress_current = $task->succeed_num = count($this->data->fileUrls);
             }
-            $batchOrder->bulkPrintSuccess($this->data->result->pdf->oss);
-            $log .= ' save label image to batch order';
+            if (!$batchOrder) {
+                $log .= ' batch order' . $id . ' print success but deleted';
+            } else {
+                $batchOrder->bulkPrintSuccess($this->data->result->pdf->oss);
+                $log .= ' save label image to batch order';
+            }
         } else {
             if (isset($this->data->error)) {
                 $log .= 'task  error :' . json_encode($this->data->error);
-
-                $batchOrder->bulkPrintError($this->data->error);
+                if (!$batchOrder) {
+                    $log .= ' batch order' . $id . ' print error but deleted';
+                } else {
+                    $batchOrder->bulkPrintError($this->data->error);
+                }
                 $task->status = BackendTask::STATUS_ENDED;
             }
         }

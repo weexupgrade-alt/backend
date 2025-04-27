@@ -2,16 +2,16 @@
 
 namespace App\Console\Commands\Manuals\Inbound;
 
-use App\InboundOrder;
 use App\AdminUser;
 use App\Helper;
+use App\InboundOrder;
 use App\InboundOrderStocktake;
 use App\InboundOrderStocktakeItem;
-use App\Services\Inventory\StorageManager\ShelvesManager;
-use App\Services\Inventory\StorageManager\StorageManager;
-use Illuminate\Support\Facades\DB;
+use App\Services\Business\Inventory\StorageManager\ShelvesManager;
+use App\Services\Business\Inventory\StorageManager\StorageManager;
 use App\WarehouseStorage;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
 
 class InboundOrderPutAwayCommand extends Command
 {
@@ -120,8 +120,8 @@ class InboundOrderPutAwayCommand extends Command
                 return 1;
             }
             // 执行上架操作之前，锁定准备上架的这批储位
-            $storageNumberList = collect($shelvesData)->pluck('storage_area', 'container_id')->toArray();
             $storageManager = new StorageManager();
+            $storageNumberList = $storageManager->getPutAwayContainerAndArea($shelvesData);
             // 查看 是否有其他管理员正在执行上架操作
             $storageManager->batchStorageIsLock($storageNumberList, $entry->warehouse_id);
 

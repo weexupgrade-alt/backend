@@ -7,7 +7,7 @@ use App\Helper;
 use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
 use App\OutboundOrderDeliveryBoxItem;
-use App\Services\Charge\Manager\BulkOrderTransferManager;
+use App\Services\Business\Charge\Manager\BulkOrderTransferManager;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;

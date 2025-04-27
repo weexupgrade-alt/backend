@@ -3,14 +3,14 @@
 namespace App;
 
 use App\Exceptions\LogicException;
-use App\Services\Charge\ChargeItem;
-use App\Services\Charge\Manager\ChargeManager;
-use App\Services\Factories\ShippingChannelFactory;
-use App\Services\Logistics\Carrier;
-use App\Services\SingletonPool\PoolShippingChannel;
-use Webit\Util\EvalMath\EvalMath;
-use App\Services\Notify\Feishu;
+use App\Services\Business\Charge\ChargeItem;
+use App\Services\Business\Charge\Manager\ChargeManager;
+use App\Services\Business\ShippingChannels\Factories\ShippingChannelFactory;
+use App\Services\Global\SingletonPool\PoolShippingChannel;
+use App\Services\Internal\Logistics\Carrier;
+use App\Services\Internal\Notify\Feishu;
 use Illuminate\Support\Facades\Cache;
+use Webit\Util\EvalMath\EvalMath;
 
 class ShippingChannel
 {
@@ -904,7 +904,7 @@ class ShippingChannel
      * get api instance
      *
      * @param $order \App\ShippingOrderInterface
-     * @return \App\Services\Logistics\Carrier
+     * @return \App\Services\Internal\Logistics\Carrier
      */
     public function getApiClassInstance(ShippingOrderInterface $order)
     {
@@ -956,21 +956,6 @@ class ShippingChannel
         return max($weight, $volumeWeight);
     }
 
-    /**
-     * @deprecated 弃用
-     */
-    public function getVolumeWeight($length, $width, $height)
-    {
-        \App\Helper::deprecatedLog('ShippingChannel::getVolumeWeight');
-        $volume = $length * $width * $height;
-        $volumeWeightParameter = $this->getAttribute('vol_weight_parameter');
-
-        if (is_null($volumeWeightParameter)) {
-            return null;
-        }
-
-        return round($volume / $volumeWeightParameter, 2) * 1000;
-    }
 
     /**
      * 获取体积参数
@@ -1114,11 +1099,9 @@ class ShippingChannel
 
     /**
      * @return array|mixed|null
-     * @deprecated 未查到有调用
      */
     public function getBusySeasonPrice()
     {
-        \App\Helper::deprecatedLog('ShippingChannel::getBusySeasonPrice');
         return $this->getAttribute('busy_season_price');
     }
 
@@ -1168,43 +1151,6 @@ class ShippingChannel
         $key = $this->getAttribute('key');
         return ends_with($key, ['PLUS', '+']) || $key == 'ZIPTO_PS';
     }
-
-    // 废弃
-    // public function isZIPTOHDLTL()
-    // {
-    //     // 去掉渠道显性判断 ZIPTO_HD_LTL 1. 是否 ZIPTO_HD_LTL渠道「计划废弃」
-    //     return str_starts_with($this->getAttribute('key'), 'ZIPTO_HD_LTL');
-    // }
-
-    // 未使用，废弃
-    // public function isUPS()
-    // {
-    //     return 0 === strpos($this->getAttribute('key'), 'UPS_GRD');
-    // }
-
-    // 废弃
-    // public function isUPSCAD()
-    // {
-    //     // 去掉渠道显性判断 UPS_CAD_GRD 1. 未使用不做处理
-    //     return 0 === strpos($this->getAttribute('key'), 'UPS_CAD_GRD');
-    // }
-
-    /**
-     * @return bool
-     * @deprecated 未查到有调用
-     */
-    public function isPOSTCAD()
-    {
-        \App\Helper::deprecatedLog('ShippingChannel::isPOSTCAD');
-        // 去掉渠道显性判断 POST_CAD 1. 已废弃不做处理
-        return 0 === strpos($this->getAttribute('key'), 'POST_CAD');
-    }
-
-    // 废弃
-    // public function isUSPS()
-    // {
-    //     return 0 === strpos($this->getAttribute('key'), 'USPS');
-    // }
 
     public function isDHL()
     {
@@ -1578,17 +1524,10 @@ class ShippingChannel
      * 1. 成员属性类
      * 2. is 开头的 bool 类型方法
      * 3. get 开头的方法
-     * @throws LogicException
      */
     public function verificationGet($channel, $channelKey, $config): bool
     {
         $methods = [];
-        if (
-            !in_array($channelKey, ['FedEx_GRD', 'FedEx_GRD_LARGE', 'POST_CAD','UPS_2_DAY_AIR',
-                                    'UPS_CAD_GRD','UPS_GRD','UPS_Mail_Innovations_Return','ZIPTO_EXP'])
-        ) {
-            return true;
-        }
         // 1. 遍历配置中属性
         $keysToCheck = ['name', 'zone_table', 'tracking_url', 'price_table', 'chinese_name', 'english_name', 'api'];
         foreach ($config as $keyCheck => $valueCheck) {
@@ -1631,12 +1570,13 @@ class ShippingChannel
         // 3. get 方法类型的字段对比
         foreach ($config as $funcKey => $funcValue) {
             $method = 'get' . str_replace(' ', '', ucwords(str_replace('_', ' ', $funcKey)));
-            if (!method_exists($channel, $method)) {
-                throw new LogicException("{$channelKey} 子类中不存在方法 {$method}");
-            }
             $funcArr[] = 'getProvinceExtraPrice'; // 处理业务的方法 所以不对比配置
+            $funcArr[] = 'getEnabledParameters'; // 处理业务的方法 所以不对比配置
             if (in_array($method, $funcArr)) {
                 continue;
+            }
+            if (!method_exists($channel, $method)) {
+                throw new LogicException("{$channelKey} 子类中不存在方法 {$method}");
             }
             if ($method == 'getRemoteExtraPrice') {
                 // 方法名被占用 修改方法名
@@ -2220,9 +2160,9 @@ class ShippingChannel
      * 获取体积限制
      * 默认 null，子类可根据具体渠道需求重写
      */
-    public function getVolumeLimit(): string
+    public function getVolumeLimit()
     {
-        return '<55000';
+        return null;
     }
 
     /**
