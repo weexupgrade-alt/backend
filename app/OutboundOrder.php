@@ -776,7 +776,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         }
 
         // 走到这里，那就是打过水印的，那么就看有没有保存 原始的 label, 有的话就用原始的
-        if ($this->meta && $this->meta['origin_label']) {
+        if ($this->meta && isset($this->meta['origin_label'])) {
             return Helper::ossUrl($this->meta['origin_label']);
         }
 
@@ -1776,7 +1776,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_SMALL_ORDER_CHANGE_STATE);
 
             // 如果这里拿不到锁，说明正在操作库存，此时不能删除
-            $lock = Cache::lock($model->getDeleteLock(), 5);
+            $lock = Cache::lock($model->getDeleteLock(), 20);
             if (!$lock->get()) {
                 throw new LogicException('当前订单正在锁定库存，请稍后再作废');
             }
@@ -2406,7 +2406,12 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $this->reference_2 = $data['reference_2'];
         $this->shipping_channel_key = $data['shipping_channel_key'];
         $this->packing_slip_url = isset($data['packing_slip_url']) && $data['packing_slip_url'] ? $data['packing_slip_url'] : $this->packing_slip_url;
-
+        if (isset($data['erp_name'])) {
+            $this->erp_name = $data['erp_name'];
+        }
+        if (isset($data['erp_order_id'])) {
+            $this->erp_order_id = $data['erp_order_id'];
+        }
         if (isset($data['package_type']) && OutboundOrder::isValidPackageTypes($data['package_type'])) {
             $this->package_type = $data['package_type'];
         } elseif (isset($data['package_type']) && !OutboundOrder::isValidPackageTypes($data['package_type'])) {
@@ -2477,7 +2482,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $packingSlipB64 = $data['packing_slip_base64'] ?? null;
         $reference_1 = $data['reference_1'] ?? null;
         $packingSlipUrl = $data['packing_slip_url'] ?? null;
-
+        $this->erp_name = $data['erp_name'] ?? null;
+        $this->erp_order_id = $data['erp_order_id'] ?? null;
         $this->reference_1 = $reference_1;
         $this->save();
 

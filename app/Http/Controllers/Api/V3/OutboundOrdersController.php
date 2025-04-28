@@ -121,6 +121,8 @@ class OutboundOrdersController extends ApiController
                     'package_type'       => $requestData['packageType'] ?? null,
                 ];
                 $requestArr['warehouseId'] = $requestData['warehouseId'];
+                $requestArr['erp_name'] = $requestData['erpName'] ?? '';
+                $requestArr['erp_order_id'] = $requestData['erpOrderId'] ?? '';
                 $res = $this->outboundOrdersService->store($requestArr, $orderType);
                 break;
             # 三方 面单直连
@@ -160,6 +162,8 @@ class OutboundOrdersController extends ApiController
                     ],
                 ];
                 $requestData['packing_slip_base64'] = $requestData['packingSlipFileBase64'] ?? null;
+                $requestData['erp_name'] = $requestData['erpName'] ?? '';
+                $requestData['erp_order_id'] = $requestData['erpOrderId'] ?? '';
                 $res = $this->outboundOrdersService->store($requestData, $orderType);
                 break;
             default:
@@ -303,6 +307,29 @@ class OutboundOrdersController extends ApiController
             $request->merge(['currentState' => ShippingOrder::STATE_DRAFT]);
             return $this->response(
                 $this->outboundOrdersService->subBatchConfirm($request, $serviceClass, $specificIds)
+            );
+        } catch (\Throwable $throwable) {
+            $message = $throwable->getMessage();
+            throw new ApiV3Exception($message);
+        }
+    }
+
+    /**
+     * User: Yan
+     * DateTime: 2024/12/9
+     * @return JsonResponse
+     * 批量确认任务结果查询
+     * @throws ApiV3Exception
+     */
+    public function batchConfirmTask(string $taskId, Request $request): JsonResponse
+    {
+        $request->validate(
+            GeneralParameterValidationParams::validateErpName(),
+            GeneralParameterValidationParams::$validateErpNameMessage
+        );
+        try {
+            return $this->response(
+                $this->outboundOrdersService->getBatchConfirmTask($taskId)
             );
         } catch (\Throwable $throwable) {
             $message = $throwable->getMessage();

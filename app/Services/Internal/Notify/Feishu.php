@@ -37,6 +37,8 @@ class Feishu
     public const TAG_WATERMARK = 'watermark';
     public const TAG_BULK_OUTBOUND_ORDER = 'bulk_outbound_order';
     public const TAG_STORAGE = 'storage';
+
+    public const TAG_ASYNC = 'async';
     public const TAG_ALIYUN = 'aliyun';
     public const TAG_RECHARGE = 'recharge';
     public const TAG_SIGN = 'sign';

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V3\Services;
 
+use App\BackendTask;
 use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Exceptions\ApiV3Exception;
@@ -15,9 +16,12 @@ use App\OutboundOrderDeliveryBox;
 use App\PackingMaterial;
 use App\Scopes\OutboundOrderTypeScope;
 use App\Services\Business\BackendTask\BackendTaskService;
+use App\Services\Business\BackendTask\BTaskOutboundOrdersConfirm;
 use App\ShippingChannel;
 use App\ShippingOrder;
 use App\User;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Carbon\Carbon;
 use Exception;
@@ -354,7 +358,9 @@ class OutboundOrdersService
                 'remark' => $requestParams['remark'] ?? '',
                 'postal_code' => $addressData['postalCode'],
                 'warehouseId' => $requestParams['warehouseId'] ?? Commodity::currentWarehouse(),
-                'order_type' => $orderType
+                'order_type' => $orderType,
+                'erp_order_id' => $requestParams['erpOrderId'] ?? null,
+                'erp_name' => $requestParams['erpName'] ?? null,
             ];
             return DB::transaction(function () use ($orderData, $items, $addressData, $orderType) {
                 $shippingChannelKey = $orderData['shipping_channel_key'];
@@ -478,6 +484,8 @@ class OutboundOrdersService
                         'package_type' => $box['package_type'] ?? null,
                         'packing_slip_url' => $packingSlipUrl,
                         'reference_1' => $requestParams['reference_1'] ?? null,
+                        'erp_name' => $requestParams['erp_name'] ?? null,
+                        'erp_order_id' => $requestParams['erp_order_id'] ?? null,
                     ]);
                 } elseif ($order->order_type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
                     $order->createBillToThirdOrderFromData([
@@ -489,6 +497,8 @@ class OutboundOrdersService
                         'reference_2' => $formData['reference_2'],
                         'shipping_channel_key' => $formData['shipping_channel_key'],
                         'package_type' => $formData['package_type'] ?? null,
+                        'erp_name' => $requestParams['erp_name'] ?? null,
+                        'erp_order_id' => $requestParams['erp_order_id'] ?? null,
                     ]);
                 }
                 return ['orderId' => $order->orderId];
@@ -621,7 +631,7 @@ class OutboundOrdersService
             $service = $serviceClass::makeNew($specificIds, Auth::user(), ['search' => $search]);
             $service->dispatch($queue);
             $totalTargetNum = $service->getTotalTargetNum();
-            return ['totalTargetNum' => $totalTargetNum];
+            return ['totalTargetNum' => $totalTargetNum, 'taskIds' => [$service->getModelId()]];
         }
 
         $preCheck = $request->input('preCheck', true);
@@ -634,6 +644,7 @@ class OutboundOrdersService
 
         $serviceClass::validTargetsQuery($query);
         $specificMsg = '';
+        $taskIds = [];
 
         if ($preCheck) { //预检，只是返回可执行的单位的总数
             $totalTargetNum = $query->count();
@@ -644,7 +655,6 @@ class OutboundOrdersService
             $originTargetList = $query->select(['id', 'shipping_channel_key'])->get();
             $totalTargetNum = 0;
             $serviceList = [];
-
             DB::transaction(function () use ($serviceClass, $originTargetList, &$totalTargetNum, &$specificMsg, $search, &$serviceList, $queue, $queueOsm) {
                 $targetOsm = [];
                 $targetNotOsm = [];
@@ -695,8 +705,50 @@ class OutboundOrdersService
             // 事务成功再分配队列
             foreach ($serviceList as $_v) {
                 $_v['srv']->dispatch($_v['specQueue']);
+                $taskIds[] = $_v['srv']->getModelId();
             }
         }
-        return ['totalTargetNum' => $totalTargetNum, 'specificMsg' => $specificMsg];
+        return ['totalTargetNum' => $totalTargetNum, 'specificMsg' => $specificMsg, 'taskIds' => $taskIds];
+    }
+
+    /**
+     * @param string $taskId
+     * @throws ApiV3Exception 获取批量确认的任务
+     * 查询结果返回每个待确认订单以及其执行结果、错误信息等
+     * status 为 200 待执行、 300 为 执行中 、 500 为执行成功
+     * user_id 为当前登录用户
+     * progress_total 为当前任务的总数
+     * progress_current 为当前任务的执行进度
+     * succeed_num 为当前任务的成功数
+     * targets {"2": {"error": "SKU为「tset_E04201」的产品不存在, 请检查后重新上传", "status": 500, "errLine": 157}, "5": {"error": "SKU为「tset_E04201」的产品不存在, 请检查后重新上传", "status": 500, "errLine": 157}}
+     * started_at 任务开始时间 ｜ null 未开始
+     * ended_at 任务结束时间 ｜ null 未结束
+     * created_at 任务创建时间
+     */
+    public function getBatchConfirmTask(string $taskId)
+    {
+        $taskInfo = BackendTask::query()
+            ->where('id', $taskId)
+            ->where('user_id', Auth::id())
+            ->where('type', BTaskOutboundOrdersConfirm::TYPE)
+            ->select([
+                'id',
+                'status',
+                'user_id',
+                'progress_total',
+                'progress_current',
+                'succeed_num',
+                'targets',
+                'started_at',
+                'ended_at',
+                'created_at'
+            ])
+            ->find($taskId);
+        if (!$taskInfo) {
+            throw new ApiV3Exception('找不到该任务');
+        }
+        $taskInfo = $taskInfo->toArray();
+        $taskInfo['created_at'] = Carbon::parse($taskInfo['created_at'])->format('Y-m-d H:i:s');
+        return $taskInfo;
     }
 }

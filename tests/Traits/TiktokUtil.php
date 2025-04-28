@@ -16,7 +16,7 @@ trait TiktokUtil
             "cancellation_initiator" => $this->faker->randomElement(['SELLER', 'BUYER', 'SYSTEM']),
             "shipping_provider_id" => (string)$this->faker->randomNumber(9),
             "create_time" => now()->timestamp,
-            "shipping_provider" => $this->faker->company(),
+            "shipping_provider" => 'UPS Ground',
             "packages" => [
                 [
                     "id" => $this->faker->randomNumber(9),
@@ -130,9 +130,9 @@ trait TiktokUtil
             "rts_time" => now()->timestamp,
             "package_status" => $this->faker->randomElement(['TO_FULFILL', 'SHIPPED']),
             "currency" => $this->faker->currencyCode(),
-            "shipping_provider_name" => $this->faker->company(),
+            "shipping_provider_name" => 'UPS Ground',
             "cancel_user" => $this->faker->randomElement(['BUYER', 'SELLER']),
-            "shipping_provider_id" => (string)$this->faker->randomNumber(9, true),
+            "shipping_provider_id" => 'UPS',
             "is_gift" => $this->faker->boolean(),
             "item_tax" => [
                 [
