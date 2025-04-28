@@ -108,7 +108,7 @@ class HybridPickingController extends Controller
                     'TaskLocation' => $orderJobTask->task_location,
                     'TaskQty' => $orderJobTask->task_qty,
                     'ExecQty' => $task['exec_qty'],
-                    'ExecUser' => $task['exec_user'],
+                    'ExecUser' => $task['exec_user'] ?? auth()->user()->name,
                     'ExecDate' => \now()->format('Y-m-d\TH:i:s'),
                     'ExecRobot' => null,
                     'ItemNo' => $orderJobTask->item_no,

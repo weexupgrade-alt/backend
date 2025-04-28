@@ -117,7 +117,6 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
                 $orderJobResultTasks[] = [
                     'id'       => $orderJobTask->id,
                     'exec_qty' => $orderJobTask->task_qty,
-                    'exec_user' => 'WAREHOUSE',
                     'exception_code' => '',
                     'exception_reason' => '',
                 ];
