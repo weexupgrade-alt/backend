@@ -1098,7 +1098,7 @@
   "truck-delivery-order.create-order.query-not-found": "Query order not found",
   "truck-delivery-order.create-order.invalid-email": "Incorrect email address",
   "warehouse-entries.print.entry-deleted": "Entry has been deleted",
-  "warehouse-entries.index.targets-too-many": "Too many targets selected",
+  "warehouse-entries.index.targets-too-many": "Currently there are :count orders of this type that can be executed, the number is too large, please narrow the search scope.",
   "warehouse-entries.change-state.missing-documents": "Please provide document addresses, packing list addresses and custom file addresses",
   "return-plan-entries.put-away-shelves.already-finished": "The list that needs to be listed has been listed. Please continue to be listed after inquiry.",
   "return-plan-entry-storages.delete-plan.occupied-by-order": "The storage box is occupied by an order. cannot be deleted. box ID: :id",
@@ -1242,9 +1242,7 @@
   "truck-outbound-order.edit-order.cannot-edit-operation": "You cannot edit this operation entry",
   "robot-common.check-warehouse-support.warehouse-not-support": "This warehouse does not support robot service",
   "home.warehouse-address.set-default-address.cannot-switch-to-disabled": "Cannot switch to disabled warehouse",
-  "warehouse-storage-task.create-outbound-transfer.backlog-exists": "There are unfinished picking tasks in the storage location :message",
-  "warehouse-storage-task.create-transfer.backlog-exists": "There are unfinished picking tasks in the storage location :message",
-  "warehouse-storage-task.create-commodity-transfer.container-occupied": "There are unfinished picking tasks in the storage location :message",
+  "warehouse-storage-task.common.backlog-exists": "There are unfinished picking tasks in the storage location :message",
   "warehouse-storage-task.create-commodity-transfer.container-not-occupied": "Source location :container_id is no longer occupied by :barcode, please refresh the page for the latest data",
   "warehouse-storage-task.create-commodity-transfer.existing-task": "Commodity :barcode already has :task_type task, please complete or cancel it first",
   "warehouse-storage-task.create-commodity-transfer.pending-task": "Commodity :barcode has pending transfer tasks, please complete them first",
@@ -1254,6 +1252,6 @@
   "return-plan-entries.commodity-not-exist": "Commodity :id does not exist",
   "scan-order.charge.deduction-failed": "exception :message, order has entered uncharged state.",
   "truck.delivery-orders-home.store.validation-error": "Validation error: :error",
-  "exceptions.common.message": ":message"
-
+  "exceptions.common.message": ":message",
+  "truck-service.not-enabled": "Truck service has not been opened yet."
 }

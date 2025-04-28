@@ -296,7 +296,7 @@ class WarehouseStorageTaskController extends BaseController
             // 如果该储位有其他未完成的下架任务，不能发起补货
             if ($container->backlogs()->sum('count') > 0) {
                 $message = $container->backlogTypeAndCountToMsg($commodity->barCode);
-                throw new LogicException(Helper::trans('warehouse-storage-task.create-outbound-transfer.backlog-exists', ['message' => $message]));
+                throw new LogicException(Helper::trans('warehouse-storage-task.common.backlog-exists', ['message' => $message]));
             }
 
             // 最大转移数量，直接补满
@@ -345,7 +345,7 @@ class WarehouseStorageTaskController extends BaseController
                          * @psalm-suppress UndefinedMagicMethod
                          */
                         $message = $container->backlogTypeAndCountToMsg($commodity->barCode);
-                        throw new LogicException(Helper::trans('warehouse-storage-task.create-transfer.backlog-exists', ['message' => $message]));
+                        throw new LogicException(Helper::trans('warehouse-storage-task.common.backlog-exists', ['message' => $message]));
                     }
 
                     // 需要转移的数量 = 需求数量 - 已有数量
@@ -598,7 +598,7 @@ class WarehouseStorageTaskController extends BaseController
         // 如果该储位有其他未完成的下架任务，不能发起转移
         if ($fromContainer->backlogs()->sum('count') > 0) {
             $message = $fromContainer->backlogTypeAndCountToMsg($commodity->barCode);
-            throw new LogicException(Helper::trans('warehouse-storage-task.create-commodity-transfer.container-occupied', ['message' => $message]));
+            throw new LogicException(Helper::trans('warehouse-storage-task.common.backlog-exists', ['message' => $message]));
         }
 
         if ($fromContainer->commodity_id != $commodityId) {
