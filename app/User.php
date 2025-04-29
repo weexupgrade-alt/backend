@@ -138,6 +138,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     public const ERP_NATUREHIKE = 'NATUREHIKE';
     public const ERP_JIJIA = 'jijiaERP';
     public const ERP_LINGXING_WMS = 'LINGXING_WMS';//node LINGXING_WMS 这个和 LINGXING 视为两个独立的ERP 没有关系
+    public const ERP_SELLFOX = 'SELLFOX';// 赛狐
 
     protected $userFromUserpanel;
 
@@ -399,6 +400,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     81203 => $erpName === User::ERP_SHOPELF,
                     81205 => $erpName === User::ERP_LINGXING_WMS,
                     81206 => $erpName === User::ERP_TONGTU,
+                    81204 => $erpName === User::ERP_SELLFOX,
                     default => false,
                 };
             case "grey":
