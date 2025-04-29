@@ -452,10 +452,14 @@ class WarehouseStorageTask extends Model implements Auditable
     {
         SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
         if (!in_array($this->status, [self::STATUS_DRAFT, self::STATUS_STARTING])) {
-            throw new LogicException("转移状态为:{$this->status}，不能执行转移");
+            throw new LogicException(Helper::trans("warehouse-storage-task.finish-commodity-transfer.invalid-status", [
+                'status' => $this->status
+            ]));
         }
         if ($targetContainer->commodity_id != null && $targetContainer->commodity_id != $this->commodity_id) {
-            throw new LogicException("目标储位 {$targetContainer->container_id} 已经被占用");
+            throw new LogicException(Helper::trans("warehouse-storage-task.finish-commodity-transfer.target-occupied", [
+                'container_id' => $targetContainer->container_id
+            ]));
         }
         $storageClass = WarehouseStorage::class;
         $commodityClass = Commodity::class;
@@ -471,7 +475,10 @@ class WarehouseStorageTask extends Model implements Auditable
             ])->first();
             //且目标储位和原来的流通区储位不是同一个流通区储位
             if ($commodityRack && $commodityRack->id != $targetContainer->id) {
-                throw new LogicException("此商品已经有流通区储位 {$commodityRack->container_id} 不能部分库存再转入到新流通区储位 {$targetContainer->container_id}");
+                throw new LogicException(Helper::trans("warehouse-storage-task.finish-commodity-transfer.existing-rack", [
+                    'existing_container_id' => $commodityRack->container_id,
+                    'new_container_id' => $targetContainer->container_id
+                ]));
             }
         }
         \DB::transaction(function () use ($orderArea, $targetContainer, $fromContainer, $storageClass, $commodityClass) {
@@ -484,7 +491,9 @@ class WarehouseStorageTask extends Model implements Auditable
             }
             // 由于每次转移并不是一定继承来源储位maxcount，那么在此处判断是否超过了目标储位的最大容量
             if ($targetContainer->maxcount < ($targetContainer->getTotalMountedCountAttribute() + $this->count)) {
-                throw new LogicException("目标储位：{$targetContainer->container_id} 当前容量已超最大容量");
+                throw new LogicException(Helper::trans("warehouse-storage-task.finish-commodity-transfer.over-capacity", [
+                    'container_id' => $targetContainer->container_id
+                ]));
             }
 
             $commodity = $this->commodity;
@@ -564,13 +573,13 @@ class WarehouseStorageTask extends Model implements Auditable
 
                 // 变更发货区域
                 if ($targetContainer->storage_area == Warehouse::AREA_RACK && $orderArea != Warehouse::AREA_RACK) {
-                    throw new LogicException("密集区转移到流通区，必须修改发货区域为流通区");
+                    throw new LogicException(Helper::trans("warehouse-storage-task.finish-commodity-transfer.must-rack"));
                 }
                 if (
                     $targetContainer->storage_area == Warehouse::AREA_STACK && $orderArea == Warehouse::AREA_STACK &&
                     $fromContainer->getTotalMountedCountAttribute() > 0
                 ) {
-                    throw new LogicException("流通区转移到密集区，需要流通区库存为0后，才能修改发货区域为密集区");
+                    throw new LogicException(Helper::trans("warehouse-storage-task.finish-commodity-transfer.need-empty"));
                 }
                 $commodityClass::updateOutboundAreaStatic($this->commodity_id, $this->warehouse_id, $orderArea);
             }
@@ -697,10 +706,14 @@ class WarehouseStorageTask extends Model implements Auditable
         ];
         foreach ($checkList as $manual => $robot) {
             if ($sourceType == $manual && $query->clone()->where('source_type', $robot)->exists()) {
-                throw new LogicException("商品条码：{$commodity->barCode}有正在进行中的机器人补货任务，不能开始人工补货");
+                throw new LogicException(Helper::trans("warehouse-storage-task.get-task-and-check-if-mutax.robot-task-exists", [
+                    'barCode' => $commodity->barCode
+                ]));
             }
             if ($sourceType == $robot && $query->clone()->where('source_type', $manual)->exists()) {
-                throw new LogicException("商品条码：{$commodity->barCode}有正在进行中的人工补货任务，不能开始机器人补货");
+                throw new LogicException(Helper::trans("warehouse-storage-task.get-task-and-check-if-mutax.manual-task-exists", [
+                    'barCode' => $commodity->barCode
+                ]));
             }
         }
         return $query->where('source_type', $sourceType)->first();
@@ -730,7 +743,9 @@ class WarehouseStorageTask extends Model implements Auditable
                     $task->runEvent('start');
                 }
             } catch (\Exception $exception) {
-                throw new LogicException($exception->getMessage());
+                throw new LogicException(Helper::trans("exceptions.common.message", [
+                    'message' => $exception->getMessage()
+                ]));
             }
         });
         return $task;
@@ -809,7 +824,7 @@ class WarehouseStorageTask extends Model implements Auditable
             $bulkCommodity = Commodity::query()->where('id', $this->commodity_id)->first();
             $commodity = Commodity::query()->where('SKU', $bulkCommodity->SKU)->first();
             if ($commodity == null) {
-                throw new LogicException("大转小对应的产品信息查找不到，不能继续操作");
+                throw new LogicException(Helper::trans("warehouse-storage-task.start-generate-shelves-data.bulk-not-found"));
             } else {
                 $commodityId = $commodity->id;
             }
@@ -823,7 +838,7 @@ class WarehouseStorageTask extends Model implements Auditable
             $bulkCommodity = Commodity::query()->where('SKU', $commodity->SKU)->first();
             //由于现在是申请时就创建好转换产品，所以对应产品肯定是存在的
             if ($commodity == null || $bulkCommodity == null) {
-                throw new LogicException("小转大对应的产品信息查找不到，不能继续操作");
+                throw new LogicException(Helper::trans("warehouse-storage-task.start-generate-shelves-data.common-not-found"));
             }
             $commodityId = $bulkCommodity->id;
             //大宗储位推荐
@@ -903,7 +918,7 @@ class WarehouseStorageTask extends Model implements Auditable
             foreach ($messageArr as $key => $value) {
                 $message .= ($key + 1) . $value . "\n";
             }
-            throw new LogicException($message);
+            throw new LogicException(Helper::trans("exceptions.common.message", ['message' => $message]));
         }
     }
 

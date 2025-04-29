@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -49,10 +50,10 @@ class RobotTote extends Model implements Auditable
     {
         $tote = self::find($toteId);
         if (!$tote) {
-            throw new LogicException('未找到料箱');
+            throw new LogicException(Helper::trans('robot-tote.occupy.not-found'));
         }
         if ($tote->warehouse_id != $warehouseId) {
-            throw new LogicException('料箱不属于该仓库');
+            throw new LogicException(Helper::trans('robot-tote.occupy.not-belong'));
         }
         $tote->checkAvailable();
         $tote->occupied = true;
@@ -73,10 +74,10 @@ class RobotTote extends Model implements Auditable
     public function checkAvailable()
     {
         if (!$this->active) {
-            throw new LogicException('料箱已被禁用');
+            throw new LogicException(Helper::trans('robot-tote.check-available.disabled'));
         }
         if ($this->occupied) {
-            throw new LogicException('料箱已被占用');
+            throw new LogicException(Helper::trans('robot-tote.check-available.occupied'));
         }
         return $this;
     }

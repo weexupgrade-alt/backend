@@ -3,6 +3,7 @@
 namespace App\Services\Business\Inventory\Manager;
 
 use App\Commodity;
+use App\Helper;
 use App\Exceptions\LogicException;
 use App\InboundOrder;
 use App\InboundOrderBox;
@@ -43,7 +44,7 @@ class WarehouseEntryManager extends InventoryManager
         // 如果是转运 则走转运上架，如果是普通上架则走普通上架
         if (!is_null($isTransport) && $isTransport == true) {
             if (!in_array('is_full', $this->externalData)) {
-                throw new LogicException('是否放满参数需要填写');
+                throw new LogicException(Helper::trans('warehouse-entry.save-inventories.is-full-required'));
             }
             // 是否放满参数传递
             $isFull = $this->externalData['is_full'];
@@ -97,7 +98,7 @@ class WarehouseEntryManager extends InventoryManager
         /** @var InboundOrderStocktake $stockTake */
         $stockTake = InboundOrderStocktake::query()->find($stockTakeId);
         if ($stockTake == null) {
-            throw new LogicException('没有查找到对应清点单');
+            throw new LogicException(Helper::trans('warehouse-entry.do-inventory-success.stocktake-not-found'));
         }
         // 如果是转运 这里应该分开来处理, 转运不需要清点详情
         if ($stockTake->is_transport) {
@@ -105,7 +106,7 @@ class WarehouseEntryManager extends InventoryManager
             /** @var InboundOrder $entry */
             $entry = $this->externalData['entry'] ?? null;
             if (empty($entry)) {
-                throw new LogicException('头程单数据异常，请稍后重试');
+                throw new LogicException(Helper::trans('warehouse-entry.do-inventory-success.entry-data-error'));
             }
 
             // 获取本次上架的头程箱子id
@@ -124,19 +125,19 @@ class WarehouseEntryManager extends InventoryManager
             /** @var InboundOrderStocktakeItem  $stockTakeItem */
             $stockTakeItem = InboundOrderStocktakeItem::query()->find($stockTakeItemId);
             if (empty($stockTakeItem)) {
-                throw new LogicException('清点详情不存在');
+                throw new LogicException(Helper::trans('warehouse-entry.do-inventory-success.stocktake-item-not-found'));
             }
 
             /** @psalm-suppress UndefinedMagicPropertyFetch  */
             if ($stockTakeItem->stocktake_id != $stockTakeId) {
-                throw new LogicException('清点详情和清点单对应不上');
+                throw new LogicException(Helper::trans('warehouse-entry.do-inventory-success.stocktake-item-mismatch'));
             }
 
             // 提前将头程数据传递过来，在传递过来之前 load 预加载了 items 的数据
             /** @var InboundOrder $entry */
             $entry = $this->externalData['entry'] ?? null;
             if (empty($entry)) {
-                throw new LogicException('头程单数据异常，请稍后重试');
+                throw new LogicException(Helper::trans('warehouse-entry.do-inventory-success.entry-data-error'));
             }
             $entry->load('items');
 
@@ -190,7 +191,7 @@ class WarehouseEntryManager extends InventoryManager
                     // 减少剩余可写数量
                     $inventoryChangeCount -= $writeQuantity;
                 } catch (QueryException $e) {
-                    throw new LogicException('头程单更新数量数据异常，请稍后重试');
+                    throw new LogicException(Helper::trans('warehouse-entry.do-inventory-success.entry-update-error'));
                 }
             });
 
@@ -212,7 +213,7 @@ class WarehouseEntryManager extends InventoryManager
                         // 重置剩余数量
                         $inventoryChangeCount = 0;
                     } catch (QueryException $e) {
-                        throw new LogicException('头程单更新数量数据异常，请稍后重试');
+                        throw new LogicException(Helper::trans('warehouse-entry.do-inventory-success.entry-update-error'));
                     }
                 }
             }

@@ -102,7 +102,7 @@ class CommodityReader extends ExcelReader implements WithColumnLimit, OnEachRow,
             });
             $system_category = array_column(config('commodity_categories'), 'id', 'chinese_name');
             if (!isset($system_category[$row['categoryName']])) {
-                throw new LogicException('分类不存在');
+                throw new LogicException(Helper::trans('commodity-reader.set-row.category-not-exist'));
             }
             $row['category_id'] = $system_category[$row['categoryName']];
             unset($row['categoryName']);
@@ -120,7 +120,10 @@ class CommodityReader extends ExcelReader implements WithColumnLimit, OnEachRow,
                 }
                 Helper::writeLog('async_excel_reader_log', $error);
                 DB::rollBack();
-                throw new LogicException($error);
+                throw new LogicException(Helper::trans("exceptions.common.message", [
+                    'message' => $error
+                ]));
+            }
             }
 
             $this->commodity = new Commodity($row);
@@ -136,13 +139,17 @@ class CommodityReader extends ExcelReader implements WithColumnLimit, OnEachRow,
         } catch (LogicException $e) {
             DB::rollBack();
             $service->dealFailedJobs($data['identifier'], $e);
-            throw new LogicException($e->getMessage());
+            throw new LogicException(Helper::trans("exceptions.common.message", [
+                'message' => $e->getMessage()
+            ]));
         } catch (Exception $e) {
             $message = $e->getMessage();
             $traceText = $e->getTraceAsString();
             Helper::writeLog('async_excel_reader_log', [$message, $traceText]);
             DB::rollBack();
-            throw new Exception($e->getMessage());
+            throw new Exception(Helper::trans("exceptions.common.message", [
+                'message' => $e->getMessage()
+            ]));
         }
     }
 

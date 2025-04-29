@@ -187,7 +187,7 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
                     $this->validateShippingChannel();
 
                     if (!$this->autoGetLable()) {
-                        throw new LogicException('get label failed.');
+                        throw new LogicException(Helper::trans('bulk-outbound-order.to-lock-and-sort.get-label-failed'));
                     }
                     SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_BULK_ORDER_CHANGE_STATE);
                     $this->confirm_at = Carbon::now();
@@ -304,7 +304,7 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
                     // 检查订单是否缺货
                     if (true !== $this->isStockSufficiency()) {
                         // 订单锁库失败
-                        throw new LogicException('库存不足，订单锁定库存失败');
+                        throw new LogicException(Helper::trans('bulk-outbound-order.sub-box.stock-insufficient'));
                     }
 
                     // 检查订单 item 是否库充足
@@ -329,7 +329,7 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
                     // 检查订单是否缺货
                     if (true !== $this->isStockSufficiency()) {
                         // 订单锁库失败
-                        throw new LogicException('库存不足，订单锁定库存失败');
+                        throw new LogicException(Helper::trans('bulk-outbound-order.sub-box.stock-insufficient'));
                     }
 
                     // 检查订单 item 是否库充足
@@ -701,11 +701,11 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
         DB::transaction(
             function () {
                 if (!isset($this->priceTable['sum'])) {
-                    throw new LogicException('订单无法计算价格');
+                    throw new LogicException(Helper::trans('bulk-outbound-order.run-charge.price-cannot-calculate'));
                 }
 
                 if (!$this->canRunEvent('deduce_success')) {
-                    throw new LogicException('订单不是已分拣，等待发货或未扣费状态, 无法扣费...');
+                    throw new LogicException(Helper::trans('bulk-outbound-order.run-charge.invalid-state'));
                 }
 
                 // 保存计费价目明细、保存PriceTable、减库存

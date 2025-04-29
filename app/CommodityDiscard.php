@@ -132,7 +132,7 @@ class CommodityDiscard extends AppModel implements Auditable
         Helper::writeLog('commodity-discard', $this);
 
         if ($this->state != self::STATE_CONFIRM) {
-            throw new LogicException('当前订单状态无法确认完成');
+            throw new LogicException(Helper::trans('commodity-discard.finish.state-not-confirm'));
         }
 
         $count = $this->count;
@@ -143,7 +143,7 @@ class CommodityDiscard extends AppModel implements Auditable
         $warehouseMountedCount = $commodity->totalCountByWarehouse($warehouseId);
         Helper::writeLog('commodity-discard', 'start: comId=' . $commodity->id . '| count=' . $count . '| wId=' . $warehouseId . '| warehouseMountedCount=' . $warehouseMountedCount);
         if ($count > $warehouseMountedCount) {
-            throw new LogicException('商品库存不足');
+            throw new LogicException(Helper::trans('commodity-discard.finish.insufficient-stock'));
         }
 
         DB::transaction(function () use ($commodity, $warehouseId, $count, $warehouseMountedCount) {

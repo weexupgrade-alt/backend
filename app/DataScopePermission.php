@@ -3,6 +3,7 @@
 namespace App;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
@@ -75,7 +76,7 @@ class DataScopePermission extends Model implements Auditable
         } elseif ($handleableType == Commodity::class) {
             $d = '.commodities-access';
         } else {
-            throw new LogicException("Unknown  warehouse handle item.");
+            throw new LogicException(Helper::trans('data-scope-permission.create-warehouse-handle-item.unknown-warehouse-handle-item'));
         }
 
         self::updateOrCreate(

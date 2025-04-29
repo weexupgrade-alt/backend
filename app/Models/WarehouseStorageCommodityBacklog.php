@@ -461,7 +461,7 @@ class WarehouseStorageCommodityBacklog extends Model implements Auditable
         ])->first();
         if ($container->maxcount < $container->total_mounted_count + $this->count) {
             Helper::writeLog('backlog', "储位容量不足：{$container->id}，{$container->total_mounted_count}，{$this->count}, {$container->maxcount}");
-            throw new LogicException("储位：{$container->container_id} 当前容量已超最大容量");
+            throw new LogicException(Helper::trans('warehouse-storage-commodity-backlog.finish-transfer.container-capacity-exceeded', ['container_id' => $container->container_id]));
         }
         // 补货并没有占据新的储位，所以不需要创建储位占据历史
         // 批次信息继承之前批次，以及拿取箱子

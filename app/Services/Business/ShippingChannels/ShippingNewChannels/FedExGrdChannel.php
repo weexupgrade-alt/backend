@@ -5,6 +5,7 @@ namespace App\Services\Business\ShippingChannels\ShippingNewChannels;
 use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\OutboundOrder;
+use App\Helper;
 use App\ShippingNewChannel;
 use App\ShippingOrderInterface;
 
@@ -53,7 +54,7 @@ class FedExGrdChannel extends ShippingNewChannel
     {
         if ($order->order_type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
             if (!$order->bill_third_party_account || !$order->bill_third_party_postal_code) {
-                throw new LogicException('bill third party account required.');
+                throw new LogicException(Helper::trans('shipping-channel.common.bill-third-party-account-required'));
             }
             return true;
         }

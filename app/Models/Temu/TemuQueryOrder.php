@@ -3,6 +3,7 @@
 namespace App\Models\Temu;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\OutboundOrder;
 use App\ShippingChannel;
 use Illuminate\Support\Collection;
@@ -182,7 +183,7 @@ class TemuQueryOrder extends OutboundOrder
             $orderType = $this->getChargeOrderType();
 
             if (!$this->supportOrderType($orderType)) {
-                throw new LogicException('不支持扣费的订单类型');
+                throw new LogicException(Helper::trans('temu-query-order.get-charge-manager.unsupported-order-type'));
             }
 
             $this->chargeManager = $this->chargeItemsMap()[$orderType];

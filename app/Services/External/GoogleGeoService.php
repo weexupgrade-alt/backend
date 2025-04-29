@@ -73,7 +73,9 @@ class GoogleGeoService
             $response = $client->request('GET', "/maps/api/geocode/json", self::formQueryParameter($params));
             return json_decode($response->getBody(), true);
         } catch (ClientException $e) {
-            throw new LogicException($e->getMessage());
+            throw new LogicException(Helper::trans("exceptions.common.message", [
+                'message' => $e->getMessage()
+            ]));
         }
     }
 

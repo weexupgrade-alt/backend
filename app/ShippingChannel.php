@@ -11,6 +11,7 @@ use App\Services\Internal\Logistics\Carrier;
 use App\Services\Internal\Notify\Feishu;
 use Illuminate\Support\Facades\Cache;
 use Webit\Util\EvalMath\EvalMath;
+use App\Helper;
 
 class ShippingChannel
 {
@@ -156,7 +157,7 @@ class ShippingChannel
                 try {
                     $originPrice = $record['z' . $zone] ?? $record[$zone];
                 } catch (\ErrorException $e) {
-                    throw new LogicException('Cant find price of shipping zone ' . $zone);
+                    throw new LogicException(Helper::trans('shipping-channel.get-zone-shipping-price.cant-find-price', ['zone' => $zone]));
                 }
 
                 $price = round($originPrice, 2);
@@ -182,7 +183,7 @@ class ShippingChannel
 
         $address = $isReturnOrder ? $order->shipFromAddress() : $order->shipToAddress();
         if (!$address) {
-            throw new LogicException('Cant find order address...', 100);
+            throw new LogicException(Helper::trans('shipping-channel.common.cant-find-address'), 100);
         }
 
         $priceTable = [];
@@ -238,7 +239,7 @@ class ShippingChannel
 
         //检查地址是否存在
         if (!$shipFromAddress || !$shipToAddress) {
-            throw new LogicException('Cant find order address...', 100);
+            throw new LogicException(Helper::trans('shipping-channel.common.cant-find-address'), 100);
         }
 
         $fromProvince = $order->shipFromAddress()->state;
@@ -274,7 +275,7 @@ class ShippingChannel
         //检查收货地址是否存在
         $address = $order->shipToAddress();
         if (!$address) {
-            throw new LogicException('Cant find order address...', 100);
+            throw new LogicException(Helper::trans('shipping-channel.common.cant-find-address'), 100);
         }
 
         //收件邮编
@@ -368,7 +369,7 @@ class ShippingChannel
         // 退件订单，运费邮编以发件人为准
         $address = $isReturnOrder ? $order->shipFromAddress() : $order->shipToAddress();
         if (!$address) {
-            throw new LogicException('Cant find order address...', 100);
+            throw new LogicException(Helper::trans('shipping-channel.common.cant-find-address'), 100);
         }
 
         $customPostalCode = $address->postal_code;
@@ -378,7 +379,7 @@ class ShippingChannel
         // 偏远地区
         $fireRemoteZone = $this->isRemoteZone($customPostalCode);
         if ($fireRemoteZone) {
-            throw new LogicException('邮编' . $customPostalCode . '不在服务区域内');
+            throw new LogicException(Helper::trans('shipping-channel.get-shipping-price.postal-code-not-in-service-area', ['postalCode' => $customPostalCode]));
         }
 
         // 价格表
@@ -390,7 +391,7 @@ class ShippingChannel
 
         // 没有找到zone且价格查询与zone无关
         if (is_null($zone) && $calPriceWithoutZone) {
-            throw new LogicException('Cant find shipping zone of order...', 100);
+            throw new LogicException(Helper::trans('shipping-channel.get-shipping-price.cant-find-shipping-zone'), 100);
         }
 
         if (is_null($zone) || $calPriceWithoutZone) {
@@ -398,7 +399,7 @@ class ShippingChannel
             if ($this->isSetPriceTable() && (!$this->isSetZoneTable() || $calPriceWithoutZone)) {
                 $shippingCharge = $this->getNoZoneShippingPrice($shippingWeight);
             } else {
-                throw new LogicException('Cant find shipping zone of order', 100);
+                throw new LogicException(Helper::trans('shipping-channel.get-shipping-price.cant-find-shipping-zone'), 100);
             }
         }
 
@@ -412,7 +413,7 @@ class ShippingChannel
             $shippingCharge = $baseCharge = $this->getZoneShippingPrice($zone, $shippingWeight);
 
             if (is_null($shippingCharge)) {
-                throw new LogicException('Cant calc shipping price of order', 200);
+                throw new LogicException(Helper::trans('shipping-channel.get-shipping-price.cant-calc-price'), 200);
             }
 
             $extraCharge = $this->getExtraPrice($order, true);
@@ -484,7 +485,7 @@ class ShippingChannel
         }
 
         if (is_null($warehouseId)) {
-            throw new LogicException('Cant find warehouse of shipping code', 200);
+            throw new LogicException(Helper::trans('shipping-channel.get-warehouse-id.cant-find-warehouse'), 200);
         }
 
         //TODO 临时调整，3号仓库转1号仓库
@@ -529,7 +530,7 @@ class ShippingChannel
         // 退件订单，运费邮编以发件人为准
         $address = get_class($order) == ReturnOrder::class ? $order->shipFromAddress() : $order->shipToAddress();
         if (!$address) {
-            throw new LogicException('Cant find order address...', 100);
+            throw new LogicException(Helper::trans('shipping-channel.common.cant-find-address'), 100);
         }
         $customPostalCode = $address->postal_code;
         $customCountryCode = $address->country ?? 'US';
@@ -537,7 +538,7 @@ class ShippingChannel
         // 偏远地区
         $fireRemoteZone = $this->isRemoteZone($customPostalCode);
         if ($fireRemoteZone) {
-            throw new LogicException('邮编' . $customPostalCode . '不在服务区域内');
+            throw new LogicException(Helper::trans('shipping-channel.get-shipping-price.postal-code-not-in-service-area', ['postalCode' => $customPostalCode]));
         }
         // 区域
         return $this->getShippingZone($customPostalCode, $customCountryCode, $warehouseId);
@@ -586,7 +587,7 @@ class ShippingChannel
         } elseif ($unit == 'g') {
             $overLongWeight = $overLongWeight;
         } else {
-            throw new LogicException("Unknown over long weight unit.");
+            throw new LogicException(Helper::trans("shipping-channel.shipping-weight.unknown-unit"));
         }
 
         return $overLongWeight;
@@ -607,7 +608,7 @@ class ShippingChannel
         } elseif ($unit == 'g') {
             $orderWeight = $orderWeightInG;
         } else {
-            throw new LogicException("Unknown order weight unit.");
+            throw new LogicException(Helper::trans("shipping-channel.shipping-weight.unknown-order-unit"));
         }
 
         return $orderWeight;
@@ -637,7 +638,7 @@ class ShippingChannel
             $volumeWeight = $this->gToKg($volumeWeight);
         } elseif ($unit == 'g') {
         } else {
-            throw new LogicException("Unknown volume weight unit.");
+            throw new LogicException(Helper::trans("shipping-channel.shipping-weight.unknown-volume-unit"));
         }
 
         return $volumeWeight;
@@ -798,7 +799,7 @@ class ShippingChannel
 
             return null;
         } catch (\Exception $e) {
-            throw new LogicException('Cant find shipping zone of order...');
+            throw new LogicException(Helper::trans('shipping-channel.get-zone-of-postal-code.cant-find-zone'));
         }
     }
 
@@ -1126,7 +1127,7 @@ class ShippingChannel
      */
     public function getResidentialExtraPrice()
     {
-        throw new LogicException("住宅地址附加费：该渠道不支持 - " . $this->getAttribute('key'));
+        throw new LogicException(Helper::trans('shipping-channel.get-residential-extra-price.not-supported', ['key' => $this->getAttribute('key')]));
     }
 
     public function getSigconPrice()
@@ -1260,7 +1261,7 @@ class ShippingChannel
             return $this->availableFinder($height, 'third_long_side', 'cm');
         }
 
-        throw new LogicException('Cant find position ' . $position);
+            throw new LogicException(Helper::trans('shipping-channel.longest-side-available.cant-find-position', ['position' => $position]));
     }
 
     public function volumeAvailable($length, $width, $height)
@@ -1395,7 +1396,7 @@ class ShippingChannel
 
         foreach ($apiParams['requiredMeta'] as $metaItem) {
             if (!isset($shippingChannelMeta[$metaItem])) {
-                throw new LogicException("Shipping channel {$metaItem} required.");
+                throw new LogicException(Helper::trans("shipping-channel.validate-meta.required-meta-item", ['metaItem' => $metaItem]));
             }
         }
     }
@@ -1451,7 +1452,7 @@ class ShippingChannel
             if ($noException) {
                 return null;
             } else {
-                throw new LogicException(__("exceptions.invalid-shipping-channel", ['key' => $key]));
+                throw new LogicException(Helper::trans("exceptions.invalid-shipping-channel", ['key' => $key]));
             }
         }
 
@@ -1538,11 +1539,11 @@ class ShippingChannel
                 $methods[] = $configKey;
                 // 判断是否有该方法
                 if (!method_exists($channel, $method)) {
-                    throw new LogicException("{$channelKey} 子类中不存在方法 {$method}");
+                    throw new LogicException(Helper::trans("shipping-channel.verification-get.method-not-exist", ['channelKey' => $channelKey, 'method' => $method]));
                 }
                 // 判断值是否正确
                 if ($channel->$method() != $configValue) {
-                    throw new LogicException("{$channelKey} 子类中 {$method} 方法返回值不正确");
+                    throw new LogicException(Helper::trans('shipping-channel.verification-get.method-return-incorrect', ['channelKey' => $channelKey, 'method' => $method]));
                 }
             }
         }
@@ -1557,7 +1558,7 @@ class ShippingChannel
                 continue;
             }
             if (!method_exists($channel, $method)) {
-                throw new LogicException("{$channelKey} 子类中不存在方法 {$method}");
+                throw new LogicException(Helper::trans("shipping-channel.verification-get.method-not-exist", ['channelKey' => $channelKey, 'method' => $method]));
             }
             if ($method == 'getRemoteExtraPrice') {
                 // 方法名被占用 修改方法名
@@ -1572,7 +1573,7 @@ class ShippingChannel
                     $newFuncValue = $channel->$method();
                     $funcValue == $newFuncValue
                         ?:
-                        throw new LogicException("{$channelKey} 子类中 {$method} 方法返回值不正确");
+                        throw new LogicException(Helper::trans("shipping-channel.verification-get.method-return-incorrect", ['channelKey' => $channelKey, 'method' => $method]));
                 }
                 continue;
             }
@@ -1583,7 +1584,7 @@ class ShippingChannel
             }
             // 判断值是否正确
             if (json_encode($funcValue, JSON_UNESCAPED_UNICODE) !== json_encode($funcValue, JSON_UNESCAPED_UNICODE)) {
-                throw new LogicException("{$channelKey} 子类中 {$method} 方法返回值不正确");
+                throw new LogicException(Helper::trans('shipping-channel.verification-get.method-return-incorrect', ['channelKey' => $channelKey, 'method' => $method]));
             }
         }
         return true;
@@ -1704,7 +1705,7 @@ class ShippingChannel
             \App\Helper::writeLog('outbound-order-shipping-channel-verify-erros', $errorMsg);
             // 观察一周无异常，关闭飞书推送，仅保留日志
             // Feishu::sendNotifyText('一件代发订单保存失败，产品与包材的尺寸重量超过渠道限制。' . $errorMsg);
-            throw new LogicException('产品与包材的尺寸重量超过渠道限制');
+            throw new LogicException(Helper::trans('shipping-channel.verify-order-shipping-limits.over-limit'));
         }
 
         return 'passed';

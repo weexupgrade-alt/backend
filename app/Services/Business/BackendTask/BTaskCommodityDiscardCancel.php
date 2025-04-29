@@ -3,6 +3,7 @@
 namespace App\Services\Business\BackendTask;
 
 use App\CommodityDiscard;
+use App\Helper;
 use App\Exceptions\LogicException;
 use App\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -32,10 +33,10 @@ class BTaskCommodityDiscardCancel extends BackendTaskService
         /** @var CommodityDiscard $commodityDiscard */
         $commodityDiscard = CommodityDiscard::query()->find($targetId);
         if (!$commodityDiscard) { /** @phpstan-ignore-line */
-            throw new LogicException('未找到订单:' . $targetId);
+            throw new LogicException(Helper::trans('b-task-commodity-discard-cancel.do-job.not-found', ['id' => $targetId]));
         }
         if ($commodityDiscard->state == CommodityDiscard::STATE_FINISHED) {
-            throw new LogicException('弃置订单ID：' . $targetId . '，已完成，不能取消');
+            throw new LogicException(Helper::trans('b-task-commodity-discard-cancel.do-job.already-finished', ['id' => $targetId]));
         }
         $commodityDiscard->cancel();
         return 1;

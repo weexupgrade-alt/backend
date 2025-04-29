@@ -120,7 +120,7 @@ class WarehouseStorage extends Storage implements Auditable
         $key = vsprintf(self::REDIS_LOCK_OCCUPY_RELEASE_NAME, [$id]);
         $lock = Cache::get($key);
         if ($lock) {
-            throw new LogicException('此储位正在被占据，请5秒钟后在进行操作');
+            throw new LogicException(Helper::trans('warehouse-storage.lock-storage-occupy-release.storage-occupied'));
         }
         Cache::put($lock, 1, 5);
     }
@@ -518,7 +518,7 @@ class WarehouseStorage extends Storage implements Auditable
             Feishu::sendNotifyText(Helper::sendNorm($this, $content), Feishu::LEVEL_ERROR, [
                 Feishu::TAG_STORAGE,
             ]);
-            throw new LogicException('出库箱子未查询到，请稍后重试');
+                throw new LogicException(Helper::trans('warehouse-storage.try-release.box-not-found'));
         }
         $this->storageBoxes->each(function ($box) {
             $box->tryRelease();
@@ -585,7 +585,7 @@ class WarehouseStorage extends Storage implements Auditable
                 Feishu::sendNotifyText(Helper::sendNorm($this, $content), Feishu::LEVEL_ERROR, [
                     Feishu::TAG_STORAGE
                 ]);
-                throw new LogicException('获取储位箱子出了点问题，请稍后重试');
+                throw new LogicException(Helper::trans('warehouse-storage.create-or-find-storage-box.box-error'));
             }
         }
 
@@ -595,7 +595,7 @@ class WarehouseStorage extends Storage implements Auditable
     public function createWarehouseStorageCommodity($count, $changeMethod, $storageArea, $storageBox, $storageBatch, $now, $commodityId, $putOnAt = null, $nextPaidAt = null)
     {
         if ($count == 0) {
-            throw new LogicException("try to add zero items in warehouse storage.");
+            throw new LogicException(Helper::trans('warehouse-storage.create-warehouse-storage-commodity.zero-items'));
         }
 
         return WarehouseStorageBoxCommodity::create([
@@ -716,7 +716,7 @@ class WarehouseStorage extends Storage implements Auditable
             Helper::writeLog('transfer', "get container");
             Helper::writeLog('transfer', $container);
             if (!$container) {
-                throw new LogicException("无可用储位");
+                throw new LogicException(Helper::trans('warehouse-storage.get-commodity-transfer-container.no-available-storage'));
             }
             $recommendContainers[] = $container;
         } elseif ($storageArea == Warehouse::AREA_STACK) {
@@ -744,7 +744,7 @@ class WarehouseStorage extends Storage implements Auditable
                     ->orderBy('id', 'asc')
                     ->first();
                 if (!$container) {
-                    throw new LogicException('无法找到一个能放下当前库存的空储位，库存为：' . $count);
+                    throw new LogicException(Helper::trans('warehouse-storage.get-commodity-transfer-container.no-space-for-count', ['count' => $count]));
                 }
                 $recommendContainers[] = $container;
             }
@@ -774,7 +774,11 @@ class WarehouseStorage extends Storage implements Auditable
                 $this->container_id < $allUserConfig[$userId][$this->warehouse_id]['start']
                 || $this->container_id > $allUserConfig[$userId][$this->warehouse_id]['end']
             ) {
-                throw new LogicException("用户：{$userId} 只能上架到密集区{$allUserConfig[$userId][$this->warehouse_id]['start']}-{$allUserConfig[$userId][$this->warehouse_id]['end']}储位");
+                throw new LogicException(Helper::trans('warehouse-storage.can-put-away-to-stack-container.user-restricted', [
+                    'userId' => $userId,
+                    'start' => $allUserConfig[$userId][$this->warehouse_id]['start'],
+                    'end' => $allUserConfig[$userId][$this->warehouse_id]['end']
+                ]));
             }
         } else {
             // 该用户没有配置，但却准备上架任意一个配置了的区间
@@ -784,7 +788,11 @@ class WarehouseStorage extends Storage implements Auditable
                         $this->container_id >= $config[$this->warehouse_id]['start']
                         && $this->container_id <= $config[$this->warehouse_id]['end']
                     ) {
-                        throw new LogicException("密集区{$config[$this->warehouse_id]['start']}-{$config[$this->warehouse_id]['end']}储位为用户{$configedUserId}专用");
+                        throw new LogicException(Helper::trans('warehouse-storage.can-put-away-to-stack-container.user-exclusive', [
+                            'start' => $config[$this->warehouse_id]['start'],
+                            'end' => $config[$this->warehouse_id]['end'],
+                            'userId' => $configedUserId
+                        ]));
                     }
                 }
             }

@@ -5,6 +5,7 @@ namespace App\Services\Business\BackendTask;
 use App\AdminUser;
 use App\CommodityDiscard;
 use App\Exceptions\LogicException;
+use App\Helper;
 use Illuminate\Database\Eloquent\Builder;
 
 class BTaskAdminCommodityDiscardCancel extends BackendTaskService
@@ -32,10 +33,10 @@ class BTaskAdminCommodityDiscardCancel extends BackendTaskService
         /** @var CommodityDiscard $commodityDiscard */
         $commodityDiscard = CommodityDiscard::query()->find($targetId);
         if (!$commodityDiscard) { /** @phpstan-ignore-line */
-            throw new LogicException('未找到订单:' . $targetId);
+            throw new LogicException(Helper::trans('admin-commodity-discard-cancel.not-found', ['id' => $targetId]));
         }
         if ($commodityDiscard->state == CommodityDiscard::STATE_FINISHED) {
-            throw new LogicException('弃置订单ID：' . $targetId . '，已完成，不能取消');
+            throw new LogicException(Helper::trans('admin-commodity-discard-cancel.already-finished', ['id' => $targetId]));
         }
         $commodityDiscard->cancel();
         return 1;

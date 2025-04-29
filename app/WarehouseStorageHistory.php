@@ -13,6 +13,7 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
+use App\Helper;
 
 /**
  * App\WarehouseStorageHistory
@@ -150,7 +151,7 @@ class WarehouseStorageHistory extends Model implements Auditable
     public function putOnDays($current_time = null)
     {
         if ($this->held_at == null) {
-            throw  new LogicException("没有入库时间");
+            throw new LogicException(Helper::trans('warehouse-storage-history.put-on-days.no-held-time'));
         }
         if (!$current_time) {
             $current_time = Carbon::now();

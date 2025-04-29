@@ -126,7 +126,7 @@ class StorageManager
         })->first();
 
         if ($rackArea) {
-            throw new LogicException('大宗上架不可以上架到流通区');
+            throw new LogicException(Helper::trans('storage-manager.temp-bulk-entries-put-away-not-rack.bulk-not-allow-rack'));
         }
     }
 
@@ -139,7 +139,7 @@ class StorageManager
         /** @var InboundOrderStocktake $stockTake */
         $stockTake = InboundOrderStocktake::query()->with('items')->find($stockTakeId);
         if ($stockTake == null) {
-            throw new LogicException('清点数据不存在！');
+            throw new LogicException(Helper::trans('storage-manager.validate-stock-take-and-put-away-data-agree.stock-take-not-exist'));
         }
 //        if ($stockTake->status != InboundOrderStocktake::STATUS_WAIT_PUT) {
 //            throw new LogicException('该清点记录不是等待上架状态');
@@ -147,9 +147,9 @@ class StorageManager
 
         // 实到卡板数校验
         if ($isTruck && !$isTransport && !$arrivedTruckCount) {
-            throw new LogicException('实到卡板数必填');
+            throw new LogicException(Helper::trans('storage-manager.validate-stock-take-and-put-away-data-agree.arrived-truck-count-required'));
         } elseif (!$isTruck && intval($arrivedTruckCount) > 0) {
-            throw new LogicException('非卡车批次不可填写实到卡板数');
+            throw new LogicException(Helper::trans('storage-manager.validate-stock-take-and-put-away-data-agree.non-truck-batch-cannot-fill-truck-count'));
         }
 
         if (!$isTransport) {
@@ -161,7 +161,7 @@ class StorageManager
                     continue;
                 }
                 if (!in_array($item->commodity_id, $commodityIdShelvesList)) {
-                    throw new LogicException('发现清点中的商品没有进行上架');
+                    throw new LogicException(Helper::trans('storage-manager.validate-stock-take-and-put-away-data-agree.commodity-not-shelved'));
                 }
                 foreach ($shelvesData as $datum) {
                     if ($datum['commodity_id'] == $item->commodity_id) {
@@ -170,7 +170,7 @@ class StorageManager
                         })->sum('count');
                         if ($commodityShelvesCount != intval($item->count)) {
                             $commodity = $item->commodity;
-                            throw new LogicException('商品：' . $commodity->barCode . ' 清点和上架数量不一致');
+                            throw new LogicException(Helper::trans('storage-manager.validate-stock-take-and-put-away-data-agree.stock-take-shelves-count-mismatch', ['barCode' => $commodity->barCode]));
                         }
                     }
                 }
@@ -188,20 +188,20 @@ class StorageManager
             $shelvesBoxList = explode(',', $shelvesBoxList);
 
             if ($stockTakeBoxes->count() != count($shelvesBoxList)) {
-                throw new LogicException('上架的箱子数量和清点的不一致');
+                throw new LogicException(Helper::trans('storage-manager.validate-stock-take-and-put-away-data-agree.box-count-mismatch'));
             }
 
             $stockTakeBoxes->each(function ($item) use ($shelvesBoxList) {
                 // 查看清点的箱子 和 准备上架的箱子是否一一对应
                 if (!in_array($item->box_id, $shelvesBoxList)) {
-                    throw new LogicException('箱子ID：' . $item->box_id . '；清点过了，但是没上架');
+                    throw new LogicException(Helper::trans('storage-manager.validate-stock-take-and-put-away-data-agree.box-not-shelved', ['boxId' => $item->box_id]));
                 }
             });
 
             // 开始判断2
             /** @psalm-suppress UndefinedMagicPropertyFetch */
             if ($stockTake->state == InboundOrderStocktake::STATUS_FINISHED) {
-                throw new LogicException('请点状态已完成，不可以重复上架');
+                throw new LogicException(Helper::trans('storage-manager.validate-stock-take-and-put-away-data-agree.stock-take-completed'));
             }
 
             // 开始判断3
@@ -209,7 +209,7 @@ class StorageManager
                 ->whereIn('id', $shelvesBoxList)
                 ->each(function ($box) {
                     if ($box->state == InboundOrderBox::STATE_CHECKED) {
-                        throw new LogicException('箱子ID：' . $box->id . '；已经上架过了，不可以重复上架');
+                        throw new LogicException(Helper::trans('storage-manager.validate-stock-take-and-put-away-data-agree.box-already-shelved', ['boxId' => $box->id]));
                     }
                 });
         }
@@ -236,7 +236,7 @@ class StorageManager
                 $lockStr = sprintf(self::PUT_AWAY_LOCK, $warehouseId, $containerId, $storageArea);
                 $lock = Cache::get($lockStr);
                 if ($lock) {
-                    throw new LogicException('储位：' . $containerId . ' 正在执行上架操作，请稍后重试');
+                    throw new LogicException(Helper::trans('storage-manager.batch-storage-is-lock.storage-locked', ['containerId' => $containerId]));
                 }
             }
         }
@@ -439,7 +439,7 @@ class StorageManager
             ->first();
         if (is_null($container)) {
             if ($containerIsNullException) {
-                throw new LogicException('系统中没有新的闲置储位了');
+                throw new LogicException(Helper::trans('storage-manager.get-new-storage.no-available-storage'));
             }
         }
         return $container;

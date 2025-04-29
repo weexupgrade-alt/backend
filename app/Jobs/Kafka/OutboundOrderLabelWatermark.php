@@ -4,6 +4,7 @@ namespace App\Jobs\Kafka;
 
 use App\Exceptions\LogicException;
 use App\OutboundOrder;
+use App\Helper;
 use App\Services\Internal\Notify\Feishu;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -75,7 +76,9 @@ class OutboundOrderLabelWatermark extends KafkaJob implements ShouldQueue
                         return 0;
                     } else {
                         $lock->release();
-                        throw new LogicException($this->data->error);
+                        throw new LogicException(Helper::trans("exceptions.common.message", [
+                            'message' => $this->data->error
+                        ]));
                     }
                 }
 
@@ -97,7 +100,9 @@ class OutboundOrderLabelWatermark extends KafkaJob implements ShouldQueue
                     $logText .= " , reset order state to draft";
                     \App\Helper::writeLog("kafka_outbound_order_watermark_handle", $logText);
                     $lock->release();
-                    throw new LogicException($this->data->error);
+                    throw new LogicException(Helper::trans("exceptions.common.message", [
+                        'message' => $this->data->error
+                    ]));
                 }
                 \DB::transaction(function () use ($outboundOrder) {
                     $outboundOrder->label_image_url = $this->data->result->files[0]->oss;

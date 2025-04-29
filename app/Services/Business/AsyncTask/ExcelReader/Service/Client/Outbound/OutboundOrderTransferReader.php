@@ -96,7 +96,9 @@ class OutboundOrderTransferReader extends ExcelReader implements WithColumnLimit
             $order = new $modelName();
             $warehouse = Warehouse::byCode($orderData['warehouse_id']);
             if (!$warehouse) {
-                throw new LogicException("仓库代码为「" . $orderData['warehouse_id'] . "」的仓库不存在, 请检查后重新上传");
+                throw new LogicException(Helper::trans('outbound-order-transfer.set-row.warehouse-not-exist', [
+                    'code' => $orderData['warehouse_id']
+                ]));
             }
             $order->warehouse_id = $warehouse->id;
             $order->user_id = $userId;
@@ -131,7 +133,9 @@ class OutboundOrderTransferReader extends ExcelReader implements WithColumnLimit
                     ->where('user_id', $userId)
                     ->first();
                 if (!$commodity) {
-                    throw new LogicException("条码为「" . $row['barCode'] . "」的产品不存在, 请检查后重新上传");
+                    throw new LogicException(Helper::trans('outbound-order-transfer.set-row.commodity-not-exist', [
+                        'barcode' => $row['barCode']
+                    ]));
                 }
                 // 校验多条码是按照 条码*数量，多条码之前按照逗号来区分的
                 $newBarCodeDataArr = [];
@@ -171,7 +175,9 @@ class OutboundOrderTransferReader extends ExcelReader implements WithColumnLimit
         } catch (LogicException $e) {
             DB::rollBack();
             $service->dealFailedJobs($orderData['identifier'], $e);
-            throw new LogicException($e->getMessage());
+            throw new LogicException(Helper::trans("exceptions.common.message", [
+                'message' => $e->getMessage()
+            ]));
         } catch (Exception $e) {
             $message = $e->getMessage();
             $traceText = $e->getTraceAsString();
@@ -181,7 +187,9 @@ class OutboundOrderTransferReader extends ExcelReader implements WithColumnLimit
             );
             Helper::writeLog('async_excel_writer_log', $message);
             DB::rollBack();
-            throw new Exception($e->getMessage());
+            throw new Exception(Helper::trans("exceptions.common.message", [
+                'message' => $e->getMessage()
+            ]));
         }
     }
 }

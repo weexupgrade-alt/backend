@@ -61,7 +61,7 @@ class BTaskAdminBulkOutboundOrdersDelete extends BackendTaskService
             //算任务结束。
             null;
         } elseif (!$order->canAdminDelete()) {
-            throw new LogicException('该订单的当前状态已不允许删除。');
+            throw new LogicException(Helper::trans('b-task-admin-bulk-outbound-orders-delete.do-job.order-status-not-allowed-delete'));
         } else {
             if ($order->canAdminDelete()) {
                 $order->delete();

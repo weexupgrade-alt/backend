@@ -3,6 +3,7 @@
 namespace App;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Observers\UserDisableObserver;
 use App\Observers\ValidationTrackingObserver;
 use App\Services\Business\Charge\Manager\ReturnOrderManager;
@@ -340,7 +341,7 @@ class ReturnOrder extends ShippingOrder implements Auditable
 
         \DB::transaction(function () {
             if (!isset($this->priceTable['sum'])) {
-                throw new LogicException('订单无法计算价格');
+                throw new LogicException(Helper::trans('return-order.charge.price-cannot-calculate'));
             }
 
             // 获取Label

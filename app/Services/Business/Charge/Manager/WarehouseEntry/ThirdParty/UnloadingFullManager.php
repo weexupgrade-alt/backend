@@ -24,7 +24,7 @@ class UnloadingFullManager extends ChargeManager
     public function __construct(InboundOrder $entry)
     {
         if (InboundOrder::TYPE_FULL == $entry->entry_type && !in_array($entry->load_type, [InboundOrder::LOAD_TYPE_FLOOR, InboundOrder::LOAD_TYPE_PALLET])) {
-            throw new LogicException("整柜类型的入库单装载类型不能为 null");
+            throw new LogicException(Helper::trans('unloading-full.construct.invalid-load-type'));
         }
 
         $unloadingChargesMap = [

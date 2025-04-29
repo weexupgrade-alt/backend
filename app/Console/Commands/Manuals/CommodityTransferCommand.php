@@ -6,6 +6,7 @@ use App\AdminUser;
 use App\Commodity;
 use App\CommodityWarehouse;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
 use App\Warehouse;
@@ -445,11 +446,17 @@ class CommodityTransferCommand extends Command
             ])->first(); //目标储位
 
         if (!$targetContainer) {
-            throw new LogicException("{$storageArea}的储位{$containerId}不存在");
+            throw new LogicException(Helper::trans('commodity-transfer.finish-transfer.storage-not-exist', [
+                'storageArea' => $storageArea,
+                'containerId' => $containerId
+            ]));
         }
         // 大宗的原有历史储位，不允许转入
         if ($targetContainer->allow_type == WarehouseStorage::ALLOW_TYPE_OUTBOUND) {
-            throw new LogicException("{$storageArea}的储位{$containerId}为历史储位，不允许转入");
+            throw new LogicException(Helper::trans('commodity-transfer.finish-transfer.history-storage-not-allowed', [
+                'storageArea' => $storageArea,
+                'containerId' => $containerId
+            ]));
         }
         $task = WarehouseStorageTask::find($task->id);
         $task->finishCommodityTransfer($targetContainer, $orderArea);
@@ -473,7 +480,7 @@ class CommodityTransferCommand extends Command
         $crossSourceType = [WarehouseStorageTask::SOURCE_BULK_COMMODITY_CROSS_AREA_TRANSFER, WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER];
         $transferSourceType = [WarehouseStorageTask::SOURCE_BULK_COMMODITY_TRANSFER, WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER];
         if (in_array($sourceType, $crossSourceType) && !$count) {
-            throw new LogicException('跨区域转移需要填写数量');
+            throw new LogicException(Helper::trans('commodity-transfer.create-commodity-transfer.cross-area-count-required'));
         }
 
         auth('admin')->login(AdminUser::oldest()->first()); // 因为需要读取管理员的 id , 所以这里登录一个管理员
@@ -493,14 +500,17 @@ class CommodityTransferCommand extends Command
 
         // 如果该储位有其他未完成的下架任务，不能发起转移
         if ($fromContainer->backlogs()->sum('count') > 0) {
-            throw new LogicException($fromContainer->backlogTypeAndCountToMsg($commodity->barCode));
+            throw new LogicException(Helper::trans("exceptions.common.message", ['message' => $fromContainer->backlogTypeAndCountToMsg($commodity->barCode)]));
         }
 
         if ($fromContainer->commodity_id != $commodityId) {
             /** @var Commodity $commodity */
 
             $commodityClass::releaseLock($lock, $commodityId, 'createCommodityTransferNeedRefresh');
-            throw new LogicException("源储位 {$fromContainer->container_id} 已不被 {$commodity->barCode} 占据");
+            throw new LogicException(Helper::trans('commodity-transfer.create-commodity-transfer.source-storage-not-occupied', [
+                'containerId' => $fromContainer->container_id,
+                'barCode' => $commodity->barCode
+            ]));
         }
 
         //推荐的储位，如果是跨区域转移，需要推荐另一个区域的
@@ -515,7 +525,10 @@ class CommodityTransferCommand extends Command
         // 如果已有任务，但和当前类型不一样，提示先完成之前的任务；
         if ($task && $task->source_type != $sourceType) {
             $commodityClass::releaseLock($lock, $commodityId, 'createCommodityTransferNeedFinishBefore');
-            throw new LogicException("商品：{$task->commodity->barCode},已有" . WarehouseStorageCommodityBacklog::sourceToName($task->source_type) . "任务，请先完成或取消该任务");
+            throw new LogicException(Helper::trans('commodity-transfer.create-commodity-transfer.existing-task', [
+                'barCode' => $task->commodity->barCode,
+                'taskType' => WarehouseStorageCommodityBacklog::sourceToName($task->source_type)
+            ]));
         }
 
         // 跨区域转移，需要先完成前一个转移任务
@@ -524,7 +537,9 @@ class CommodityTransferCommand extends Command
             $task->log->meta['from_container_id'] != $fromContainer->id
         ) {
             $commodityClass::releaseLock($lock, $commodityId, 'createCommodityTransferNeedFinishBefore');
-            throw new LogicException("商品：{$task->commodity->barCode} 有商品转移待办任务，请完成后再操作");
+            throw new LogicException(Helper::trans('commodity-transfer.create-commodity-transfer.pending-task', [
+                'barCode' => $task->commodity->barCode
+            ]));
         }
 
         try {

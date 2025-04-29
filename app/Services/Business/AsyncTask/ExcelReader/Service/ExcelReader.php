@@ -26,27 +26,27 @@ class ExcelReader extends DefaultValueBinder
     {
         //验证文件是否为空
         if (!$file) {
-            throw new LogicException('上传文件为空');
+            throw new LogicException(Helper::trans('excel-reader.push-async-task.file-empty'));
         }
         $originalName = $file->getClientOriginalName();
         //检查后缀名是否是xlsx
         if (pathinfo($originalName, PATHINFO_EXTENSION) != 'xlsx') {
-            throw new LogicException('上传文件格式不正确，请上传xlsx文件');
+            throw new LogicException(Helper::trans('excel-reader.push-async-task.invalid-file-format'));
         }
         $sheetsReader = new MutipleSheetReader($file);
         //检查excel 实际填写上传页 检查是否存在
         if (!isset(Excel::toCollection($sheetsReader, $file)['实际填写上传页'])) {
-            throw new LogicException('上传文件格式不正确，实际填写上传页不存在，请检查');
+            throw new LogicException(Helper::trans('excel-reader.push-async-task.sheet-not-exist'));
         }
         $excelData = Excel::toCollection($sheetsReader, $file)['实际填写上传页'];
         if ($excelData->count() <= 1) {
-            throw new LogicException('上传文件格式不正确，实际填写上传页为空，请检查');
+            throw new LogicException(Helper::trans('excel-reader.push-async-task.sheet-empty'));
         }
         //取出表头 判断是否上传正确的excel
         $header = $excelData->first();
         $diff = array_diff(array_keys($this->header()), $header->toArray());
         if ($diff) {
-            throw new LogicException('上传文件格式不正确，表头不匹配，请检查');
+            throw new LogicException(Helper::trans('excel-reader.push-async-task.header-mismatch'));
         }
         // 从第二行开始（跳过表头），筛选出任意一列（1、2、3列）有值的行，并生成对应的行数
         $taskIds = $excelData->slice(1)->filter(function ($row) {
@@ -68,7 +68,7 @@ class ExcelReader extends DefaultValueBinder
         $realPath = $file->getRealPath();
         $fileUrl = Helper::uploadOss($realPath, $fileKey, 'excel');
         if (!$fileUrl) {
-            throw new LogicException('上传文件失败');
+            throw new LogicException(Helper::trans('excel-reader.push-async-task.upload-failed'));
         }
         return self::pushProcess($this->excelReaderClass(), $fileUrl, $taskIds);
     }

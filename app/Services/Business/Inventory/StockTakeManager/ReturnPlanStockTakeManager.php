@@ -75,7 +75,9 @@ class ReturnPlanStockTakeManager extends StockTakeManager
         $entry = $this->getEntry();
         // 查看清点单状态是否支持清点
         if (!$entry->canCheck()) {
-            throw new LogicException('退仓计划状态不正确: ' . $entry->state . '；此状态不支持清点');
+            throw new LogicException(Helper::trans('return-plan-stock-take.validate-data.state-not-supported', [
+                'state' => $entry->state
+            ]));
         }
 
         // 处理清点前， 查看当前箱子是否已经被清点过了
@@ -85,7 +87,7 @@ class ReturnPlanStockTakeManager extends StockTakeManager
         if ($entryBox) { // 用户自建计划
             $this->entry = $entryBox->entry;
             if ($entryBox->state != ReturnPlanEntryBox::STATE_WAIT) {
-                throw new LogicException('该tracking对应的箱子已经被清点过了，不能重复清点');
+                throw new LogicException(Helper::trans('return-plan-stock-take.stock-take-before.box-already-checked'));
             }
             $this->box = $entryBox;
         }
@@ -140,7 +142,9 @@ class ReturnPlanStockTakeManager extends StockTakeManager
         foreach ($this->commodities as $commodity) {
             if (!$box->items()->where('commodity_id', $commodity)->exists()) {
                 $bulk = Commodity::find($commodity['id']);
-                throw new LogicException('该商品不在用户创建的退仓计划中：条码' . $bulk['barCode']);
+                throw new LogicException(Helper::trans('return-plan-stock-take.stock-take-save.commodity-not-in-plan', [
+                    'barcode' => $bulk['barCode']
+                ]));
             }
             $modelItem = new InboundOrderStocktakeItem();
             $modelItem->stocktake_id = $this->stockTake->id;

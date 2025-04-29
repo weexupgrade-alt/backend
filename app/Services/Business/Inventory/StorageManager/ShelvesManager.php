@@ -87,7 +87,7 @@ class ShelvesManager
                 ->where('id', $commodityId)
                 ->first();
             if (empty($commodity)) {
-                throw new LogicException('需要上架的商品不存在');
+                throw new LogicException(Helper::trans('shelves-manager.construct.commodity-not-exist'));
             }
             $this->commodity = $commodity;
         }
@@ -101,7 +101,7 @@ class ShelvesManager
         $adminUser = auth('admin')->user();
         $this->userId = $adminUser->id;
         if (empty($this->userId)) {
-            throw new LogicException('没有查找到当前登陆的账户！');
+            throw new LogicException(Helper::trans('shelves-manager.construct.user-not-found'));
         }
         $this->isTransport = $isTransport;
         // 实例化仓储管理类
@@ -391,7 +391,7 @@ class ShelvesManager
                     "推荐时已被机器人锁定，提醒管理员稍后再试";
                 Helper::writeLog('robot_putaway_job', $message);
                 NotifyServer::sendInfo($message, [Feishu::TAG_ROBOT], Feishu::LEVEL_INFO);
-                throw new LogicException('该产品的储位已被机器人上架任务锁定，请稍后再试');
+                throw new LogicException(Helper::trans('shelves-manager.shelves-storage-info.storage-locked'));
             }
             if (!$this->isTransport) {
                 // 当前储位可以继续存放商品数量，

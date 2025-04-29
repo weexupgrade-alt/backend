@@ -118,7 +118,7 @@ class OutboundOrderReader extends ExcelReader implements WithColumnLimit, OnEach
             });
             $warehouse = Warehouse::byCode($row['warehouse_id']);
             if (!$warehouse) {
-                throw new LogicException("仓库代码为「" . $row['warehouse_id'] . "」的仓库不存在, 请检查后重新上传");
+                throw new LogicException(Helper::trans("outbound-order-reader.set-row.warehouse-not-exist", ['code' => $row['warehouse_id']]));
             }
             $row['warehouse_id'] = Warehouse::byCode($row['warehouse_id'])->id;
             $row['user_id'] = $userId;
@@ -139,7 +139,7 @@ class OutboundOrderReader extends ExcelReader implements WithColumnLimit, OnEach
                         true
                     )
                 ) {
-                    throw new LogicException(__("exceptions.invalid-shipping-channel", ['key' => $data['identifier']]));
+                    throw new LogicException(Helper::trans("exceptions.invalid-shipping-channel", ['key' => $data['identifier']]));
                 }
                 // 如果渠道没有配置签收费，是否签收填了是也会被忽略
                 if ($shippingChannel->getSigconPrice() == null) {
@@ -180,7 +180,7 @@ class OutboundOrderReader extends ExcelReader implements WithColumnLimit, OnEach
                     ->where('user_id', $userId)
                     ->first();
                 if (!$commodity) {
-                    throw new LogicException("SKU为「" . $row['SKU'] . "」的产品不存在, 请检查后重新上传");
+                    throw new LogicException(Helper::trans("outbound-order-reader.set-row.sku-not-exist", ['sku' => $row['SKU']]));
                 }
 
                 $this->order->items()->create([
@@ -202,13 +202,17 @@ class OutboundOrderReader extends ExcelReader implements WithColumnLimit, OnEach
         } catch (LogicException $e) {
             DB::rollBack();
             $service->dealFailedJobs($data['identifier'], $e);
-            throw new LogicException($e->getMessage());
+            throw new LogicException(Helper::trans("exceptions.common.message", [
+                'message' => $e->getMessage()
+            ]));
         } catch (Exception $e) {
             $message = $e->getMessage();
             $traceText = $e->getTraceAsString();
             Helper::writeLog('async_excel_reader_log', [$message, $traceText]);
             DB::rollBack();
-            throw new Exception($e->getMessage());
+            throw new Exception(Helper::trans("exceptions.common.message", [
+                'message' => $e->getMessage()
+            ]));
         }
     }
 
@@ -222,10 +226,10 @@ class OutboundOrderReader extends ExcelReader implements WithColumnLimit, OnEach
     public function setPackageType(array $row, int $rowIndex): array
     {
         if (!isset($row['package_type'])) {
-            throw new LogicException("Line: $rowIndex 是否添加包材必填");
+            throw new LogicException(Helper::trans("outbound-order-reader.set-package-type.package-type-required", ['line' => $rowIndex]));
         }
         if (!in_array($row['package_type'], ['仓库自选包材', '添加塑料袋', '添加气泡袋', '添加纸箱', '不添加包材'])) {
-            throw new LogicException("Line: $rowIndex 是否添加包材填写错误");
+            throw new LogicException(Helper::trans("outbound-order-reader.set-package-type.package-type-invalid", ['line' => $rowIndex]));
         }
 
         $row['is_package'] = true;

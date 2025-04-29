@@ -451,7 +451,10 @@ class WarehouseManager
             if ($container->take_batch_time > $item->put_on_at) {
                 Helper::writeLog('return-plan-delete', $container);
                 Helper::writeLog('return-plan-delete', $item);
-                throw new LogicException("最老批次大于当前批次, 储位的最老批次为：{$container->take_batch_time}, 当前批次为：{$item->put_on_at}");
+                throw new LogicException(Helper::trans('warehouse-manager.box-delete.batch-time-conflict', [
+                    'old-batch' => $container->take_batch_time,
+                    'current-batch' => $item->put_on_at
+                ]));
             } elseif ($container->take_batch_time == $item->put_on_at) {
                 $nextBatch = WarehouseStorageCommodityBacklog::getNextBatch($container, $item);
                 $container->take_batch_time = $nextBatch ? $nextBatch->put_on_at : null;

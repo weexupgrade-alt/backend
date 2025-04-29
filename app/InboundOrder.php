@@ -3,6 +3,7 @@
 namespace App;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Models\Temu\TemuQueryEntries;
 use App\Observers\UserDisableObserver;
 use App\Services\Business\BackendTask\BackendTaskService;
@@ -720,7 +721,7 @@ class InboundOrder extends AppModel implements Auditable
     public function beforeFinished()
     {
         if (!$this->canPutAway()) {
-            throw new LogicException("Cant finish entry.");
+            throw new LogicException(Helper::trans('inbound-order.before-finished.cant-finish'));
         }
     }
 
@@ -737,7 +738,7 @@ class InboundOrder extends AppModel implements Auditable
             return static::commodityQuery()->find($value);
         });
         if (!$exists) {
-            throw new LogicException('订单存在未知的产品，请检查并修改');
+            throw new LogicException(Helper::trans('inbound-order.validate-order-items.unknown-products'));
         }
     }
 
@@ -811,7 +812,9 @@ class InboundOrder extends AppModel implements Auditable
                 if (!$isTransport) {
                     $commodity = Commodity::query()->find($data['commodity_id']);
                     if (empty($commodity)) {
-                        throw new LogicException($data['commodity_id'] . '，商品不存在');
+                        throw new LogicException(Helper::trans('inbound-order.run-charge.commodity-not-exist', [
+                            'commodityId' => $data['commodity_id']
+                        ]));
                     }
                     $commodity->transferCount = $data['count'];
                 }
@@ -865,7 +868,7 @@ class InboundOrder extends AppModel implements Auditable
     public function setChargeType($type)
     {
         if (!in_array($type, [static::CHARGE_COUNTING, static::CHARGE_UNLOADING])) {
-            throw new LogicException('不支持扣费的头程类型');
+            throw new LogicException(Helper::trans('inbound-order.set-charge-type.unsupported-type'));
         }
 
         if ($type == static::CHARGE_UNLOADING) {
@@ -873,7 +876,7 @@ class InboundOrder extends AppModel implements Auditable
             $entryType = $this->entry_type;
 
             if (!static::supportEntryType($this->is_official_shipper, $this->entry_type)) {
-                throw new LogicException('不支持扣费的头程类型1');
+                throw new LogicException(Helper::trans('inbound-order.set-charge-type.unsupported-type'));
             }
 
             $type = "unloading_{$official}_{$entryType}";

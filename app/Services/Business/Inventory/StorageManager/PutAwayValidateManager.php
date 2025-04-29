@@ -2,6 +2,7 @@
 
 namespace App\Services\Business\Inventory\StorageManager;
 
+use App\Helper;
 use App\Commodity;
 use App\CommodityWarehouse;
 use App\Exceptions\InventoryException;
@@ -190,7 +191,9 @@ class PutAwayValidateManager
                     })->isNotEmpty();
                     // 本次上架没有上到流通区
                     if (!$exits) {
-                        throw new LogicException('商品：' . $this->sku . ' 发货区域为流通区首次上架流通区储位时必须放满');
+                        throw new LogicException(Helper::trans('put-away-validate-manager.validate-first-put-away-stack.rack-must-full', [
+                            'sku' => $this->sku
+                        ]));
                     }
                     // 如果有往流通区上，那么判断流通区放满了没有
                     $shelvesCount = collect($this->shelvesData)->filter(function ($row) use ($commodityId) {
@@ -202,7 +205,9 @@ class PutAwayValidateManager
                     })->first();
                     $shelvesMaxCount = $shelvesMaxCount['maxcount'];
                     if ($shelvesCount < $shelvesMaxCount) {
-                        throw new LogicException('商品：' . $this->sku . ' 发货区域为流通区首次上架流通区储位时必须放满');
+                        throw new LogicException(Helper::trans('put-away-validate-manager.validate-first-put-away-stack.rack-must-full', [
+                            'sku' => $this->sku
+                        ]));
                     }
                 }
             }
@@ -283,7 +288,9 @@ class PutAwayValidateManager
                             })->sum('count');
                             // 如果本次还准备上架此储位的商品数量 还是没有放满，那么进行报错
                             if ($sumCount + intval($containerRack->total_mounted_count) < intval($containerRack->maxcount)) {
-                                throw new LogicException('商品：' . $this->sku . ' 发货区域为流通区首次上架流通区储位时必须放满');
+                                throw new LogicException(Helper::trans('put-away-validate-manager.validate-first-put-away-stack.rack-must-full', [
+                                    'sku' => $this->sku
+                                ]));
                             }
                         }
                     }
@@ -334,16 +341,22 @@ class PutAwayValidateManager
                     ])
                     ->first();
                 if (empty($storage)) {
-                    throw new LogicException('储位编号：' . $this->containerId . ' 储位不存在');
+                    throw new LogicException(Helper::trans('put-away-validate-manager.validate-transport.container-not-exist', [
+                        'containerId' => $this->containerId
+                    ]));
                 }
                 // 如果此储位已经放满且commodity_id is not null，那么不能继续上架
                 if (!is_null($storage->commodity_id) && boolval($storage->is_full) === true) {
-                    throw new LogicException('储位编号：' . $this->containerId . ' 储位已经放满，不可以在继续放入');
+                    throw new LogicException(Helper::trans('put-away-validate-manager.validate-transport.container-full', [
+                        'containerId' => $this->containerId
+                    ]));
                 }
 
                 // 转运不可以上到流通区
                 if ($this->storageArea == Warehouse::AREA_RACK) {
-                    throw new LogicException('储位编号：' . $this->containerId . ' 此储位是流通区，转运不可以上到流通区');
+                    throw new LogicException(Helper::trans('put-away-validate-manager.validate-transport.cannot-put-to-rack', [
+                        'containerId' => $this->containerId
+                    ]));
                 }
 
                 // 验证下当前上架是否是上架不符合要求的储位
@@ -545,6 +558,8 @@ class PutAwayValidateManager
         if (!is_null($commodity)) {
             return $commodity;
         }
-        throw new LogicException("找不到：{$commodityId}的商品,请确认商品存在或是否有权限");
+        throw new LogicException(Helper::trans('put-away-validate-manager.get-commodity-and-check-exist.not-found', [
+            'commodityId' => $commodityId
+        ]));
     }
 }

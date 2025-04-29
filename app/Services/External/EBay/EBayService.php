@@ -70,7 +70,9 @@ class EBayService
             ]
         ]);
         if ($response->getStatusCode() != 200) {
-            throw new LogicException($response->getBody(), $response->getStatusCode());
+            throw new LogicException(Helper::trans("exceptions.common.message", [
+                'message' => $response->getBody()
+            ]), $response->getStatusCode());
         }
         $response = json_decode($response->getBody(), true);
         if (isset($response['access_token']) && isset($response['expires_in'])) {

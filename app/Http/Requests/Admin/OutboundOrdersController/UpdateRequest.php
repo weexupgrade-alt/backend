@@ -6,6 +6,7 @@ use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\Rules\SnowflakeId;
 use Illuminate\Foundation\Http\FormRequest;
+use App\Helper;
 
 class UpdateRequest extends FormRequest
 {
@@ -20,7 +21,7 @@ class UpdateRequest extends FormRequest
                 function ($attribute, $value, $fail) {
                     $order = BulkOutboundOrder::query()->find($value);
                     if (!$order) {
-                        throw new LogicException("Order not found.");
+                        throw new LogicException(Helper::trans("outbound-orders.common.order-not-found"));
                     }
                     $this->offsetSet('order', $order);
                 },

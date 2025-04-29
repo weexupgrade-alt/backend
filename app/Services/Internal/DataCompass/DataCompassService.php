@@ -39,7 +39,11 @@ class DataCompassService
                 if (isset($res['message'])) {
                     $message = $res['message'];
                 }
-                throw new LogicException($message);
+                throw new LogicException(
+                    Helper::trans("exceptions.common.message", [
+                        'message' => $message
+                    ])
+                );
             }
 
             return $default;

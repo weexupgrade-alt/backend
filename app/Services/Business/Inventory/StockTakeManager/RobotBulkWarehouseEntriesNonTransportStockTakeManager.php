@@ -50,7 +50,7 @@ class RobotBulkWarehouseEntriesNonTransportStockTakeManager extends BulkWarehous
             $allWarehouseStorages = $shelveManager->getAvailableWarehouseStorage();
             // 检查储位是否可用
             if (!$allWarehouseStorages || $allWarehouseStorages->sum('can_count') < 1) {
-                throw new LogicException('产品SKU：' . $commodity->SKU . '，没有可用储位');
+                throw new LogicException(Helper::trans('robot-bulk-warehouse-entries-non-transport.stock-take-before.no-available-storage', ['sku' => $commodity->SKU]));
             }
             // 检查储位可用上架数量，若清点多次相同商品，需要把所有相同商品的数量和储位可放数量做比较
             $itemCount = collect($this->commodities)->where('id', $item['id'])->sum('count');
@@ -61,7 +61,7 @@ class RobotBulkWarehouseEntriesNonTransportStockTakeManager extends BulkWarehous
             Helper::writeLog('robot_putaway_job', 'stocktake onTheWayTask:' . json_encode($onTheWayTask));
             $onTheWayCount = $onTheWayTask->sum('task_qty');
             if ($allWarehouseStorages->sum("can_count") < ($itemCount + $onTheWayCount)) {
-                throw new LogicException("产品SKU： {$commodity->SKU}，储位可用上架数量不足");
+                throw new LogicException(Helper::trans('robot-bulk-warehouse-entries-non-transport.stock-take-before.insufficient-storage-capacity', ['sku' => $commodity->SKU]));
             }
             foreach ($allWarehouseStorages as $warehouseStorage) {
                 $storageOnTheWayCount = $onTheWayTask

@@ -3,6 +3,7 @@
 namespace App;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Exceptions\UserStatementException;
 use App\Models\OutboundOrderLogistics;
 use App\Services\Business\Charge\Manager\ChargeManager;
@@ -840,14 +841,14 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         $this->refresh();
 
         if ($this->state == static::STATE_CHARGING) {
-            throw new LogicException('订单扣费中，无法重复扣费');
+            throw new LogicException(Helper::trans('shipping-order.charge.already-charging'));
         }
         if ($this->state == static::STATE_FINISHED) {
-            throw new LogicException('订单已完成，无法重复扣费');
+            throw new LogicException(Helper::trans('shipping-order.charge.already-finished'));
         }
 
         if (!$this->canRunEvent('run_charge')) {
-            throw new LogicException('订单不是已分拣或未扣费状态, 无法扣费..');
+            throw new LogicException(Helper::trans('shipping-order.charge.invalid-state'));
         }
         // 扣费中状态
         $this->runEvent('run_charge');
@@ -1247,7 +1248,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
             if (isset($model->id)) {
                 $msg .= '，ID：' . $model->id;
             }
-            throw new LogicException($msg);
+            throw new LogicException(Helper::trans("exceptions.common.message", ['message' => $msg]));
         }
 
         $items = $model->items;
@@ -1328,7 +1329,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
     {
         if (!$this->bill_third_party_account || !$this->bill_third_party_postal_code) {
             if ($this->order_type == static::TYPE_BILL_TO_THIRD) {
-                throw new LogicException('bill third party account required.');
+                throw new LogicException(Helper::trans('shipping-channel.common.bill-third-party-account-required'));
             }
             return [];
         }
@@ -1520,14 +1521,14 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         $channel = $this->getShippingChannel();
 
         if (is_null($channel)) {
-            throw new LogicException('Cant get shipping channel', 200);
+            throw new LogicException(Helper::trans('shipping-order.channel.not-found'), 200);
         }
 
         $res = $channel->getShippingPrice($this);
         $chargeable = $channel->getChargeable();
 
         if (is_null($res)) {
-            throw new LogicException('Cant calc shipping price of order', 200);
+            throw new LogicException(Helper::trans('shipping-order.price.calc-failed'), 200);
         }
 
         Helper::WriteLog('zipto_charging', $chargeable);
@@ -1626,7 +1627,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         ) {
             return BulkOutboundOrder::class;
         } else {
-            throw new LogicException('Invalid order type');
+            throw new LogicException(Helper::trans('shipping-order.type.invalid'));
         }
     }
 

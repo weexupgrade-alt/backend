@@ -539,7 +539,7 @@ class Helper
 
         if (!in_array($currency, Warehouse::getCurrencyList())) {
             Helper::writeLog('get-currency-data-error', '未查找到币种信息：currency：' . $currency . ' | warehouseId：' . $warehouseId . ' | params：' . json_encode($params));
-            throw new LogicException('未查找到对应币种信息!');
+            throw new LogicException(Helper::trans('helper.get-currency-data.currency-not-found'));
         }
 
         if ($currency == Warehouse::CURRENCY_USD) {

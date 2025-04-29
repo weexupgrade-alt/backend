@@ -5,6 +5,7 @@ namespace App\Services\Internal\Logistics;
 use App\Exceptions\LogicException;
 use App\OutboundOrder;
 use App\WeightConverter;
+use App\Helper;
 
 /**
  * @property OutboundOrder $order
@@ -38,7 +39,9 @@ class Endicia extends Carrier
                 'totalCharge' => null,
             ];
         } else {
-            throw new LogicException($response->ErrorMessage, $status);
+            throw new LogicException(Helper::trans("exceptions.common.message", [
+                'message' => $response->ErrorMessage
+            ]), $status);
         }
     }
 

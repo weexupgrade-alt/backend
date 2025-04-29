@@ -92,7 +92,7 @@ class MoveUserCommodityToStackCommand extends Command
                         ->orderByRaw("CAST(container_id AS BIGINT) ASC")
                         ->first();
                     if (!$targetContainer) {
-                        throw new LogicException("没有找到空闲的密集区储位");
+                        throw new LogicException(Helper::trans('move-user-commodity-to-stack.check.no-free-stack-container'));
                     }
 
                     // 2. 占据目标储位，并把原始储位的信息，复制到新的储位

@@ -3,6 +3,7 @@
 namespace App\Services\Business\Charge;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 
 /**
  * 表示累加的 ChargeItem
@@ -24,7 +25,7 @@ class ChargeItemWithReduce extends ChargeItem
     {
         // 如果 $item 不是 ChargeItem 对象，抛出异常
         if (!($item instanceof ChargeItem)) {
-            throw new LogicException("appendSub 参数必须是 ChargeItem 对象");
+            throw new LogicException(Helper::trans('charge.charge-item-with-reduce.append-sub.invalid-parameter'));
         }
         $this->subItem[] = $item;
     }

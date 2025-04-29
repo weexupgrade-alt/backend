@@ -4,6 +4,7 @@ namespace App\Services\Business\BackendTask;
 
 use App\AdminUser;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Jobs\Robot\RobotEventLogUpdateJob;
 use App\Models\RobotEventLog;
 use App\Models\RobotOrderJob;
@@ -39,7 +40,7 @@ class BTaskRobotOrderJobHeldRelease extends BackendTaskService
             $robotOrderJob = RobotOrderJob::query()->where('id', $targetId)->first();
 
             if (!$robotOrderJob) { /** @phpstan-ignore-line */
-                throw new LogicException('未找到拣货作业：' . $targetId);
+                throw new LogicException(Helper::trans('robot-order-job-held-release.not-found', ['targetId' => $targetId]));
             }
 
             $robotEventLog = RobotEventLog::query()
@@ -49,7 +50,7 @@ class BTaskRobotOrderJobHeldRelease extends BackendTaskService
                 ->first();
 
             if (!$robotEventLog) {
-                throw new LogicException('未找到 robotEventLog：' . $this->model->params['robotJobs'][$targetId]);
+                throw new LogicException(Helper::trans('robot-order-job-held-release.robot-event-log-not-found', ['robotEventLogId' => $this->model->params['robotJobs'][$targetId]]));
             }
 
             $robotOrderJobService = new RobotOrderJobService();
@@ -85,7 +86,7 @@ class BTaskRobotOrderJobHeldRelease extends BackendTaskService
                             'event_result' => '作业释放暂停被拒绝',
                         ],
                     ]);
-                    throw new LogicException('作业释放暂停被拒绝：' . $targetId);
+                    throw new LogicException(Helper::trans('robot-order-job-held-release.hold-release-rejected', ['targetId' => $targetId]));
                 }
             }
             RobotEventLogUpdateJob::dispatch([
@@ -97,9 +98,9 @@ class BTaskRobotOrderJobHeldRelease extends BackendTaskService
                     'exception_reason' => '作业释放暂停超时失败',
                 ],
             ]);
-            throw new LogicException("作业释放暂停超时失败：" . $targetId);
+            throw new LogicException(Helper::trans('robot-order-job-held-release.hold-release-timeout', ['targetId' => $targetId]));
         } catch (\Throwable $th) {
-            throw new LogicException($th->getMessage());
+            throw new LogicException(Helper::trans('exceptions.common.message', ['message' => $th->getMessage()]));
         }
     }
 }

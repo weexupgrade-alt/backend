@@ -9,6 +9,7 @@ use App\Rules\SnowflakeId;
 use App\Scopes\OutboundOrderTypeScope;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\ValidationException;
+use App\Helper;
 
 class UpdateRequest extends FormRequest
 {
@@ -69,7 +70,7 @@ class UpdateRequest extends FormRequest
             ->find($id);
 
         if (!$order) {
-            throw new LogicException("Order not found.");
+            throw new LogicException(Helper::trans("outbound-orders.common.order-not-found"));
         }
 
         if (in_array($order->order_type, BulkOutboundOrder::supportOrderTypes())) {

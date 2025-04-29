@@ -4,6 +4,7 @@ namespace App\Jobs\Kafka;
 
 use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Services\Business\BackendTask\BackendTaskService;
 use App\Services\Internal\Notify\Feishu;
 use Illuminate\Bus\Queueable;
@@ -87,7 +88,7 @@ class AdminBulkOutboundOrderMarkBarcodes extends KafkaJob implements ShouldQueue
                         if ($backendTaskId != null) {
                             $log .= "，backendTask {$backendTaskId} AsyncDealFailedJobs .";
                             $backendTask = BackendTaskService::makeFromExisted($backendTaskId);
-                            $backendTask->asyncDealFailedJobs($order->id, new LogicException("订单 Label 打水印失败"));
+                            $backendTask->asyncDealFailedJobs($order->id, new LogicException(Helper::trans('admin-bulk-outbound-order.mark-barcodes.label-watermark-failed')));
                         }
                     });
                     \App\Helper::writeLog("kafka_bulk_outbound_order_watermark_handle", $log);

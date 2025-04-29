@@ -3,6 +3,7 @@
 namespace App\Services\Business\Charge;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 
 class ChargeItem
 {
@@ -96,7 +97,9 @@ class ChargeItem
                 return round($base / $participator, 2);
                 break;
             default:
-                throw new LogicException('Unsupported operator');
+                throw new LogicException(Helper::trans('business.charge.charge-item.unsupported-operator', [
+                    'operator' => $operator
+                ]));
         }
     }
 }

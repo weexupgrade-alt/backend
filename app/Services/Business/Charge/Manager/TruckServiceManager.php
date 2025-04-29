@@ -64,7 +64,7 @@ class TruckServiceManager extends ChargeManager
     public function tableItemToChargeItem(array $item): ChargeItem
     {
         if (!isset($item['chinese_name']) || !isset($item['final_price'])) {
-            throw new LogicException("传入的扣费项目有误");
+            throw new LogicException(Helper::trans('truck-service-manager.table-item-to-charge-item.invalid-item'));
         }
         return new ChargeItem($this->convertName($item['chinese_name']), $item['final_price']);
     }

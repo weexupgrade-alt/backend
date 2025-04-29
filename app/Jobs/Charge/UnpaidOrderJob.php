@@ -107,7 +107,7 @@ class UnpaidOrderJob implements ShouldQueue
             try {
                 $order->refresh();
                 if ($order->state != 'uncharged') {
-                    throw new LogicException(" order state is not uncharged");
+                    throw new LogicException(Helper::trans('charge.unpaid-order-job.order-state-not-uncharged'));
                 }
                 $order->runCharge();
             } catch (\Exception $e) {

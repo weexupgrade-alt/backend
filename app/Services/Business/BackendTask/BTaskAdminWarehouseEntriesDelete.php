@@ -60,7 +60,7 @@ class BTaskAdminWarehouseEntriesDelete extends BackendTaskService
             //算任务结束。
             null;
         } elseif (!in_array($entry->state, InboundOrder::adminCanDeleteStates())) {
-            throw new LogicException('该入库单的当前状态已不允许删除。');
+            throw new LogicException(Helper::trans('task-admin-warehouse-entries-delete.do-job.state-not-allowed-delete'));
         } else {
             $entry->delete();
         }

@@ -127,11 +127,11 @@ class InboundOrderReader extends ExcelReader implements WithColumnLimit, OnEachR
                 $data['entry_type'] = $entryType;
 
                 if (InboundOrder::TYPE_FULL == $entryType && !$data['load_type']) {
-                    throw new LogicException("发货类型为「整柜」时，整柜装载类型不能为空");
+                    throw new LogicException(Helper::trans('inbound-order-reader.set-row.load-type-required'));
                 }
 
                 if (!Warehouse::byCode($data['warehouse_id'])) {
-                    throw new LogicException("仓库代码为「" . $data['warehouse_id'] . "」的仓库不存在, 请检查后重新上传");
+                    throw new LogicException(Helper::trans('inbound-order-reader.set-row.warehouse-not-exist', ['code' => $data['warehouse_id']]));
                 }
                 $data['warehouse_id'] = Warehouse::byCode($data['warehouse_id'])->id;
 
@@ -154,7 +154,7 @@ class InboundOrderReader extends ExcelReader implements WithColumnLimit, OnEachR
                     ->orderBy('id', 'asc')
                     ->first();
                 if (!$commodity) {
-                    throw new LogicException("SKU为「" . $row['SKU'] . "」的产品不存在, 请检查后重新上传");
+                    throw new LogicException(Helper::trans('inbound-order-reader.set-row.sku-not-exist', ['sku' => $row['SKU']]));
                 }
                 $box->items()->create([
                     'commodity_id' => $commodity->id,
@@ -175,13 +175,17 @@ class InboundOrderReader extends ExcelReader implements WithColumnLimit, OnEachR
         } catch (LogicException $e) {
             DB::rollBack();
             $service->dealFailedJobs($data['identifier'], $e);
-            throw new LogicException($e->getMessage());
+            throw new LogicException(Helper::trans("exceptions.common.message", [
+                'message' => $e->getMessage()
+            ]));
         } catch (Exception $e) {
             $message = $e->getMessage();
             $traceText = $e->getTraceAsString();
             Helper::writeLog('async_excel_writer_log', [$message, $traceText]);
             DB::rollBack();
-            throw new Exception($e->getMessage());
+            throw new Exception(Helper::trans("exceptions.common.message", [
+                'message' => $e->getMessage()
+            ]));
         }
     }
 }

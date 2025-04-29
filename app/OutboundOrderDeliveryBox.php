@@ -5,6 +5,7 @@ namespace App;
 use App\Exceptions\LogicException;
 use App\Observers\ValidationTrackingObserver;
 use App\Traits\HasSnowflakePrimary;
+use App\Helper;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -84,7 +85,7 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
             $order = $model->order;
             if (in_array($order->order_type, BulkOutboundOrder::typesForScan())) {
                 if ($order->boxes->count() > 0) {
-                    throw new LogicException('该订单类型只能创建一个箱子。');
+                    throw new LogicException(Helper::trans('outbound-order-delivery-box.creating.only-one-box-allowed'));
                 }
                 if (!is_null($model->tracking_no)) {
                     $trackingExBoxes = OutboundOrderDeliveryBox::query()
@@ -93,7 +94,7 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
                         ->whereHas('order')
                         ->get();
                     if ($trackingExBoxes->count() > 0) {
-                        $errMsg = 'Tracking ' . $model->tracking_no . ' 已存在于以下订单: ';
+                        $errMsg = Helper::trans('outbound-order-delivery-box.creating.tracking-exists', ['tracking' => $model->tracking_no]);
                         $errCount = 0;
                         foreach ($trackingExBoxes as $_box) {
                             $order = BulkOutboundOrder::query()->where("id", $model->order_id)->first();
@@ -104,7 +105,9 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
                         }
                         if ($errCount > 0) {
                             $errMsg = rtrim(rtrim($errMsg), ',');
-                            throw new LogicException($errMsg);
+                            throw new LogicException(Helper::trans("exceptions.common.message", [
+                                'message' => $errMsg
+                            ]));
                         }
                     }
                 }
@@ -114,7 +117,10 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
         self::updating(function (OutboundOrderDeliveryBox $model) {
             $order = BulkOutboundOrder::query()->where("id", $model->order_id)->first();
             if (in_array($order->order_type, BulkOutboundOrder::typesForScan())) {
-                throw new LogicException("该订单类型不允许修改箱子信息。type: " . $order->order_type . ' orderId: ' . $order->orderId);
+                throw new LogicException(Helper::trans('outbound-order-delivery-box.updating.box-info-not-allowed', [
+                    'type' => $order->order_type,
+                    'orderId' => $order->orderId
+                ]));
             }
         });
         self::updated(function (OutboundOrderDeliveryBox $model) {
@@ -286,17 +292,17 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
     public function getLabel($channel = null, $boxIndex = null)
     {
         if ($this->order && $this->order->isNotTransfer()) {
-            throw new \LogicException("当前订单类型为 {$this->order->order_type}, 不支持调用 OutboundOrderDeliveryBox::getLabel 方法");
+            throw new LogicException(Helper::trans('outbound-order-delivery-box.get-label.unsupported-order-type', ['type' => $this->order->order_type]));
         }
 
         if ($this->order->isUserDefinedChannelOrder()) {
-            throw new \LogicException("订单渠道为 {$this->order->shipping_channel_key}, 不支持自动获取 label ");
+            throw new LogicException(Helper::trans('outbound-order-delivery-box.get-label.unsupported-channel', ['channel' => $this->order->shipping_channel_key]));
         }
 
         $channel = $channel ?: $this->order->getShippingChannel();
 
         if (!$channel) {
-            throw new LogicException('渠道不存在 或不支持获取label');
+            throw new LogicException(Helper::trans('outbound-order-delivery-box.get-label.channel-not-exist'));
         }
 
         $boxIndex = $boxIndex ?: $this->id;
@@ -313,7 +319,7 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
             $result = $api->getLabel();
         } catch (\Exception $exception) {
             throw new LogicException(
-                '箱子' . ($boxIndex + 1) . '：' . $exception->getMessage()
+                Helper::trans('outbound-order-delivery-box.get-label.box-error', ['boxIndex' => $boxIndex + 1, 'message' => $exception->getMessage()])
             );
         }
 
@@ -330,7 +336,7 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
 
         foreach ($this->items as $item) {
             if (!$item->commodity) { /** @phpstan-ignore-line */
-                throw new LogicException(__("exceptions.commodity-not-found", ['commodityId' => $item->commodity_id]));
+                throw new LogicException(Helper::trans("exceptions.commodity-not-found", ['commodityId' => $item->commodity_id]));
             }
             $weight += $item->commodity->weight * $item->count;
         }
@@ -363,7 +369,7 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
 
         foreach ($this->items as $item) {
             if (!$item->commodity) {
-                throw new LogicException(__("exceptions.commodity-not-found", ['commodityId' => $item->commodity_id]));
+                throw new LogicException(Helper::trans("exceptions.commodity-not-found", ['commodityId' => $item->commodity_id]));
             }
             $volume += $item->commodity->width * $item->commodity->height * $item->commodity->length * $item->count;
         }

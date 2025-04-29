@@ -4,6 +4,7 @@ namespace App\Services\Internal\Logistics;
 
 use App\DimensionWithUnit;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\OutboundOrder;
 use App\ShippingChannel;
 use App\WeightConverter;
@@ -24,7 +25,7 @@ class Osm extends LogisticsService
 
         $account = config('services.osm');
         if (!isset($account[$warehouseId])) {
-            throw new LogicException("Unsupport warehouse " . $warehouseId);
+            throw new LogicException(Helper::trans('logistics.osm.get-meta.unsupport-warehouse', ['warehouse' => $warehouseId]));
         }
         $account = $account[$warehouseId];
 

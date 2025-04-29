@@ -6,6 +6,8 @@ use App\ShippingNewChannel;
 use App\ShippingOrderInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\File;
+use App\Exceptions\LogicException;
+use App\Helper;
 
 class ZipToExpChannel extends ShippingNewChannel
 {
@@ -122,7 +124,7 @@ class ZipToExpChannel extends ShippingNewChannel
 
         // 所有产品体积*个数全加起来
         if (!isset($extraParams['totalVolume'])) {
-            throw new \App\Exceptions\LogicException('缺少产品体积参数');
+            throw new LogicException(Helper::trans('zip-to-exp.get-extra-price.missing-volume-param'));
         }
         if ($extraParams['totalVolume'] > 6500) {
             $priceList['over_large_price'] = $OVER_LARGE_PRICE;

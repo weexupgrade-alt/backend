@@ -3,6 +3,7 @@
 namespace App\Services\External\Robot;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Models\RobotEventLog;
 use App\Models\RobotPutawayJob;
 use App\Models\RobotPutawayJobTask;
@@ -60,7 +61,7 @@ class RobotPutawayService
         $putawayData['JobPriority'] = $job->job_priority;
         $tasks = $job->tasks();
         if ($tasks->count() < 1) {
-            throw new LogicException('没有找到关联的子任务');
+            throw new LogicException(Helper::trans('robot-putaway.new-event.no-subtasks-found'));
         }
         $tasks->each(function ($task) use (&$putawayData) {
             $putawayData['JobTasks']['PutawayJobTask'][] = $this->formRequestTaskData($task, 'NEW');

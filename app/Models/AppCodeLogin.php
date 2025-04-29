@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -72,7 +73,7 @@ class AppCodeLogin extends Model implements Auditable
         while (self::getQueryFromCode($code)->count() > 0) {
             $code = uniqid($prefix);
             if ($maxLimit++ > 10) {
-                throw new LogicException('生成唯一Code失败');
+                throw new LogicException(Helper::trans('app-code-login.gen-code.fail'));
             }
         }
         return $code;
@@ -96,6 +97,6 @@ class AppCodeLogin extends Model implements Auditable
             $codeLogin->save();
             return $codeLogin->admin_id;
         }
-        throw new LogicException('无效的Code');
+        throw new LogicException(Helper::trans('app-code-login.use-code.invalid'));
     }
 }

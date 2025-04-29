@@ -4,6 +4,7 @@ namespace App\Services\Business\AsyncTask;
 
 use App\BackendTask;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Services\Global\SysLock\LockDefine;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -55,14 +56,14 @@ class AsyncTaskService
     {
         $lock = Cache::lock(LockDefine::invOrderChecking($params['id']), 50);
         if (!$lock->get()) {
-            throw new LogicException('当前有相同类型的任务正在操作，请重试');
+            throw new LogicException(Helper::trans('async-task.async-excel-writer-callback.task-exists'));
         }
         $model = new BackendTask();
 
         /** @var BackendTask|null $first */
         $first = $model->query()->where('id', $params['id'])->first();
         if (is_null($first)) {
-            throw new LogicException('任务不存在');
+            throw new LogicException(Helper::trans('async-task.async-excel-writer-callback.task-not-found'));
         }
         DB::transaction(function () use ($first, $params) {
             $targets = $first->targets;

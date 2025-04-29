@@ -60,13 +60,13 @@ class BTaskOutboundOrdersDelete extends BackendTaskService
         if (!$order) {
             null;
         } elseif (!$order->canDelete()) {
-            throw new LogicException('该订单的当前状态已不允许删除。');
+            throw new LogicException(Helper::trans('backend-task.outbound-orders-delete.do-job.order-state-not-allowed-delete'));
         } else {
             if ($order->isBulkOrder()) {
                 $order = BulkOutboundOrder::find($orderId);
             }
             if ($order->isTemuOrder()) {
-                throw new LogicException('该订单目已发送至TEMU，请在TEMU中操作。');
+                throw new LogicException(Helper::trans('backend-task.outbound-orders-delete.do-job.temu-order-cannot-delete-here'));
             }
             $order->delete();
         }

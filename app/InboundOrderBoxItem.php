@@ -156,11 +156,11 @@ class InboundOrderBoxItem extends Model implements Auditable
         $this->real_count += $count;
 
         if ($this->real_count > $this->count) {
-            // throw new LogicException("实到数" . $this->real_count . "在此次上架后将超过计划上架数" . $this->count . ", 上架失败...");
+            // throw new LogicException(Helper::trans('inbound-order-box-item.check.real-count-exceed', ['real_count' => $this->real_count, 'count' => $this->count]));
         }
         // 非转运头程，因为不是按照箱子来清点的，会把实到数累加到某一个 box_itm 上，所以非转运头程无需校验
         if ($this->entry->is_transport && $this->mounted_count > $this->count) {
-            throw new LogicException("实到数" . $this->mounted_count . "在此次上架后将超过计划上架数" . $this->count . ", 上架失败...");
+            throw new LogicException(Helper::trans('inbound-order-box-item.check.mounted-count-exceed', ['mounted_count' => $this->mounted_count, 'count' => $this->count]));
         }
 
         //记录上架时间

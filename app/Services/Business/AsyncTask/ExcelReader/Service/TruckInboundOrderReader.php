@@ -3,6 +3,7 @@
 namespace App\Services\Business\AsyncTask\ExcelReader\Service;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Models\TruckOutboundOrder;
 use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\SkipsEmptyRows;
@@ -130,12 +131,12 @@ class TruckInboundOrderReader extends DefaultValueBinder implements WithColumnLi
                 // 获取仓库代码和柜号
                 $h3_val = $event->sheet->getCell('H3')->getValue();
                 if (!ctype_alnum($h3_val) || strlen($h3_val) !== 3) {
-                    throw new LogicException("入库仓库代码填写不正确");
+                    throw new LogicException(Helper::trans('truck-inbound-order-reader.register-events.warehouse-code-invalid'));
                 }
                 $this->zipto_warehouse = strtoupper($h3_val);
                 $k3_val = $event->sheet->getCell('K3')->getValue();
                 if (!preg_match("/^[a-zA-Z]{4}\d{7}$/", $k3_val)) {
-                    throw new LogicException("柜号填写不正确");
+                    throw new LogicException(Helper::trans('truck-inbound-order-reader.register-events.container-number-invalid'));
                 }
                 $this->container_number = strtoupper($k3_val);
             },
@@ -174,21 +175,29 @@ class TruckInboundOrderReader extends DefaultValueBinder implements WithColumnLi
                 'country.postal_code' => "外箱唛：{$data['shipping_mark']}，收货邮编必须填写",
             ]);
             if ($vali->fails()) {
-                throw new LogicException($vali->errors()->first());
+                throw new LogicException(Helper::trans("exceptions.common.message", ['message' => $vali->errors()->first()]));
             }
             if (empty($data['email']) && empty($data['phone'])) {
-                throw new LogicException("外箱唛：{$data['shipping_mark']}，手机或邮箱必须填写一个");
+                throw new LogicException(Helper::trans('truck-inbound-order-reader.logic-validation.contact-required', [
+                    'shipping-mark' => $data['shipping_mark']
+                ]));
             }
         }
         $is_amazon = !empty($data['amazon_ref']) || !empty($data['warehouse_code']) || !empty($data['shipment_id']);
         if ($is_amazon && empty($data['warehouse_code'])) {
-            throw new LogicException("外箱唛：{$data['shipping_mark']}，配送至亚马逊时，仓库代码必须填写");
+            throw new LogicException(Helper::trans('truck-inbound-order-reader.logic-validation.amazon-warehouse-required', [
+                'shipping-mark' => $data['shipping_mark']
+            ]));
         }
         if ($is_amazon && empty($data['shipment_id'])) {
-            throw new LogicException("外箱唛：{$data['shipping_mark']}，配送至亚马逊时，SHIPMENT ID必须填写");
+            throw new LogicException(Helper::trans('truck-inbound-order-reader.logic-validation.amazon-shipment-id-required', [
+                'shipping-mark' => $data['shipping_mark']
+            ]));
         }
         if ($is_amazon && empty($data['amazon_ref'])) {
-            throw new LogicException("外箱唛：{$data['shipping_mark']}，配送至亚马逊时，REF ID必须填写");
+            throw new LogicException(Helper::trans('truck-inbound-order-reader.logic-validation.amazon-ref-id-required', [
+                'shipping-mark' => $data['shipping_mark']
+            ]));
         }
     }
 

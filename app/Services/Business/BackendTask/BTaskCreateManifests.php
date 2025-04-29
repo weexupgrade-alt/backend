@@ -36,7 +36,7 @@ class BTaskCreateManifests extends BackendTaskService
             }
         } catch (\Throwable $th) {
             Helper::WriteLog('zipto_sales', '[DHL] Manifests Url: ' . $th->getMessage());
-            throw new LogicException('[DHL] Manifests Url: ' . $th->getMessage());
+            throw new LogicException(Helper::trans('b-task-create-manifests.do-job.manifests-url', ['message' => $th->getMessage()]));
         }
 
         return 1;

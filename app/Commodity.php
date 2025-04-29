@@ -704,7 +704,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
                 ->first();
 
             if (!$warehouse) {
-                throw new LogicException(__("exceptions.commodity-not-found-in-warehouse", [
+                throw new LogicException(Helper::trans("exceptions.commodity-not-found-in-warehouse", [
                     'warehouseId' => $warehouseId,
                     'commodityId' => $this->id
                 ]));
@@ -724,7 +724,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
                 ->first();
 
             if (!$warehouse) {
-                throw new LogicException(__("exceptions.commodity-not-found-in-warehouse", [
+                throw new LogicException(Helper::trans("exceptions.commodity-not-found-in-warehouse", [
                     'warehouseId' => $warehouseId,
                     'commodityId' => $this->id
                 ]));
@@ -920,10 +920,10 @@ class Commodity extends AppModel implements PrintAble, Auditable
                 $model->setAttribute('barCode', $model->barCode);
             }
             if (static::query()->where('barCode', $model->barCode)->exists()) {
-                throw new LogicException("barCode：{$model->barCode} 已存在，请重新填写");
+                throw new LogicException(Helper::trans('commodity.boot.barcode-exists', ['barcode' => $model->barCode]));
             }
             if (static::query()->where('SKU', $model->SKU)->exists()) {
-                throw new LogicException("SKU：{$model->SKU} 已存在，请重新填写");
+                throw new LogicException(Helper::trans('commodity.boot.sku-exists', ['sku' => $model->SKU]));
             }
         });
         self::created(function ($model) {
@@ -974,7 +974,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
         //如果任意一个没有匹配到，则触发异常
         if ($lengthIndex === null || $widthIndex === null || $heightIndex === null || $weightIndex === null) {
             Helper::writeLog('commodity-type-error', json_encode(array($this->id, $this->length, $this->width, $this->height, $this->weight)));
-            throw new LogicException('长宽高重量无法匹配到货物类型，请检查是是否填写正确');
+            throw new LogicException(Helper::trans('commodity.validate.dimension-mismatch'));
         }
 
         $typeIndex = max($lengthIndex, $widthIndex, $heightIndex, $weightIndex);
@@ -1001,7 +1001,10 @@ class Commodity extends AppModel implements PrintAble, Auditable
             'warehouse_id' => $warehouseId,
         ])->first();
         if (!$area) {
-            throw new LogicException("找不到商品{$commodityId}在仓库{$warehouseId}的发货区域");
+            throw new LogicException(Helper::trans('commodity.update-outbound-area.not-found', [
+                'commodityId' => $commodityId,
+                'warehouseId' => $warehouseId
+            ]));
         }
         $area->storage_area = $newValue;
         $area->save();
@@ -1044,7 +1047,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
             $commodity = self::find($commodityId);
             $barcode = $commodity ? $commodity->barCode : $commodityId;
             Helper::writeLog('inventory-lock', 'could not get lock |' . $commodityId . '|' . $key);
-            throw new LogicException("商品：{$barcode} 正在被操作库存，请稍后重试");
+            throw new LogicException(Helper::trans('commodity.lock.commodity-in-use', ['barcode' => $barcode]));
         }
         return $lock;
     }
@@ -1123,7 +1126,10 @@ class Commodity extends AppModel implements PrintAble, Auditable
             Helper::writeLog('backlog', $message);
             Helper::writeLog('inventory', $message); // 保存一份到 inventory 中，方便查看
             if ($throw) {
-                throw new LogicException("商品：{$this->barCode} 可用库存不足（{$availableCount}）");
+                throw new LogicException(Helper::trans('commodity.deduce.insufficient-stock', [
+                    'barcode' => $this->barCode,
+                    'count' => $availableCount
+                ]));
             }
             return false;
         }
