@@ -398,6 +398,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     81053 => $erpName === User::ERP_YICANG,
                     81203 => $erpName === User::ERP_SHOPELF,
                     81205 => $erpName === User::ERP_LINGXING_WMS,
+                    81206 => $erpName === User::ERP_TONGTU,
                     default => false,
                 };
             case "grey":
