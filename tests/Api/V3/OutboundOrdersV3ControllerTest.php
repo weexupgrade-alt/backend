@@ -2,6 +2,7 @@
 
 namespace Tests\Api\V3;
 
+use App\BackendTask;
 use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Models\OutboundOrderLogistics;
@@ -553,7 +554,8 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             ],
             'shippingChannelKey' => 'ZIPTO_HD_LTL',
             'isSigcon' => false,
-            'refNo' => 'can-123123',
+            // 随机生成 字符串
+            'refNo' => (string)$this->faker->randomNumber(8),
             'shopName' => '店铺name',
             'remark' => '备注',
             'packageType' => 'custom',
@@ -584,6 +586,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         $response->assertStatus(200);
         //错误的产品id
         $orderData['items'][0]['commodityId'] = "3333333333";
+        $orderData['erpName'] = 'Other1';
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->postJson(
@@ -1115,7 +1118,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
 
     /**
      * v3 - 批量确认出库单
-     * @group v332
+     * @group v3
      */
     public function testSpreadBatchConfirm()
     {
@@ -1219,7 +1222,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
 
     /**
      * test 预检超过最大目标数
-     * @group v332
+     * @group v3
      */
     public function testSpreadBatchConfirmMaxTargetsNum()
     {
@@ -1250,5 +1253,66 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         //当前可执行的标的数目为3，数目过大，请缩小筛选范围。
         $message = $response->json('message');
         $this->assertStringContainsString('当前可执行的标的数目为3，数目过大，请缩小筛选范围。', $message);
+    }
+
+    /**
+     * test - 查询批量确认任务详情 - 没找到订单
+     * @group v3
+     */
+    public function testBatchConfirmTaskNotFound()
+    {
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('GET', '/api/v3/outbound-orders/batch-confirm-task/123123123', [
+            'erpName' => 'Other',
+        ]);
+        //没有找到订单
+        $response->assertStatus(422);
+        $message = $response->json('message');
+        $this->assertStringContainsString('找不到该任务', $message);
+    }
+
+    /**
+     * test - 查询批量确认任务详情
+     * @group v123123
+     */
+    public function testBatchConfirmTask()
+    {
+        $getSpecificFunc = function () {
+            $address = factory(OrderAddress::class)->make();
+            $outboundOrder = factory(OutboundOrder::class)
+                ->create([
+                    'user_id' => 80000, 'warehouse_id' => 1, 'shipping_channel_key' => 'PAC_SS',
+                    'label_image_url' => 'http://baidu.com'
+                ]);
+            $outboundOrder->state = OutboundOrder::STATE_DRAFT;
+            $outboundOrder->save();
+            $outboundOrder->shipTo()->save($address);
+            return $outboundOrder;
+        };
+        $outboundOrder = $getSpecificFunc();
+        $outboundOrderTwo = $getSpecificFunc();
+        $specificIds = [$outboundOrder->id, $outboundOrderTwo->id];
+        // 保证backend-task 没有占用的
+        BackendTask::query()
+            ->where('type', 'outbound_orders_confirm')
+            ->update(['status' => BackendTask::STATUS_FAILED]);
+        $serviceClass = BTaskOutboundOrdersConfirm::class;
+        $serviceClass::$maxTargetsNum = 1000;
+        // 1. 创建批量确认任务
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('POST', '/api/v3/outbound-orders/batch-confirm', [
+            'erpName' => 'Other',
+            'specificIds' => $specificIds,
+        ]);
+        $responseData = $response->json('data');
+        // 2. 查询批量确认任务详情
+        $responseTask = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('GET', '/api/v3/outbound-orders/batch-confirm-task/' . $responseData['taskIds'][0], [
+            'erpName' => 'Other',
+        ]);
+        $responseTask->assertStatus(200);
     }
 }
