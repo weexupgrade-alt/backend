@@ -49,6 +49,7 @@ class OutboundOrderCustomerLabelRequest extends FormRequest
             'reference1'           => 'string',
             'warehouseId'          =>
                 GeneralParameterValidationParams::$validateWarehouseIdBig['rule']['warehouseId'],
+            'erpOrderId' => 'nullable|string',
         ], GeneralParameterValidationParams::validateErpName());
     }
 

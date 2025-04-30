@@ -312,7 +312,7 @@ class LockableOrder extends AppModel
             return;
         }
 
-        $lock = Cache::lock($this->getDeleteLock(), 10);
+        $lock = Cache::lock($this->getDeleteLock(), 20);
         try {
             $lock->block(10);  // 如果这里拿不到锁，则说明订单可能正被删除，等待10秒
         } catch (LockTimeoutException $e) {
