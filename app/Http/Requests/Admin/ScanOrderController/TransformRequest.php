@@ -18,8 +18,7 @@ class TransformRequest extends FormRequest
         $rules['actual_weight'] = [
             'required',
             'numeric',
-            'min:1',
-            'max:999999'
+            'min:1'
         ];
         $dimensionRule = [
             'nullable',
