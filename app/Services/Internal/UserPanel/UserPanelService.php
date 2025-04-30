@@ -144,6 +144,29 @@ class UserPanelService
     }
 
     /**
+     * 将数据config 和 config_draft 中的空数组转换为 hash
+     * @return string[]
+     */
+    public static function convertDataConfigArrayToHash($preData): array
+    {
+        $data = &$preData;
+        if (isset($preData['data'])) {
+            $data = &$preData['data'];
+        }
+        if (is_array($data)) {
+            foreach ($data as &$item) {
+                if (isset($item['config']) && empty($item['config'])) {
+                    $item['config'] = new \stdClass();
+                }
+                if (isset($item['config_draft']) && empty($item['config_draft'])) {
+                    $item['config_draft'] = new \stdClass();
+                }
+            }
+        }
+        return $preData;
+    }
+
+    /**
      * 根据 model类型获取discount_type
      * @param object $model
      * @return string
@@ -540,9 +563,10 @@ class UserPanelService
      */
     public function getVendorsForTransfer(int $userId, array $queryData): mixed
     {
-        return $this->requestAuthentic("Vendors", "GET", "/vendors/u/{$userId}", [
+        $data = $this->requestAuthentic("Vendors", "GET", "/vendors/u/{$userId}", [
             'query' => $queryData,
         ]);
+        return self::convertDataConfigArrayToHash($data);
     }
 
     /**
@@ -554,9 +578,10 @@ class UserPanelService
      */
     public function postVendorsSaveForTransfer(int $userId, array $postData): mixed
     {
-        return $this->requestAuthentic("Vendors", "POST", "/vendors/u/{$userId}/save", [
+        $data = $this->requestAuthentic("Vendors", "POST", "/vendors/u/{$userId}/save", [
             'json' => $postData,
         ]);
+        return self::convertDataConfigArrayToHash($data);
     }
 
     /**
@@ -567,9 +592,10 @@ class UserPanelService
      */
     public function postVendorsConfirmForTransfer(array $postData): mixed
     {
-        return $this->requestAuthentic("Vendors", "POST", "/vendors/confirm", [
+        $data = $this->requestAuthentic("Vendors", "POST", "/vendors/confirm", [
             'json' => $postData,
         ]);
+        return self::convertDataConfigArrayToHash($data);
     }
 
     /**

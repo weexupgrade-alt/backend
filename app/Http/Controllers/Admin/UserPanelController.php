@@ -31,6 +31,7 @@ use App\Services\Global\SnowflakeService;
 use App\Services\Global\SysLock\SimpleRoughLock;
 use App\Services\Internal\Notify\Feishu;
 use App\Services\Internal\UserPanel\UserPanelService;
+use App\User;
 use Exception;
 use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Http\JsonResponse;
@@ -196,9 +197,14 @@ class UserPanelController extends BaseController
         $data = $request->validated();
         $this->userPanel->beforeRequestGetCurrenyForWarehouse($data['warehouse_id'], $data);
 
-        $retDat = $this->userPanel->postDiscountSaveForTransfer($id, $data);
+        $retData = $this->userPanel->postDiscountSaveForTransfer($id, $data);
+        if ($retData['code'] == 200 && isset($retData['data']['user_id'])) {
+            $user = User::find($retData['data']['user_id']);
+            /** @psalm-suppress NoInterfaceProperties */
+            $user->updateDiscount(Auth::guard('admin')->user()->id);
+        }
 
-        return $this->response($retDat['data'], $retDat['message'], $retDat['code']);
+        return $this->response($retData['data'], $retData['message'], $retData['code']);
     }
 
     /**
@@ -273,6 +279,11 @@ class UserPanelController extends BaseController
     public function confirmDiscountsTransfer(ConfirmDiscountsTransferRequest $request)
     {
         $retData = $this->userPanel->postDiscountConfirmForTransfer($request->validated());
+        if ($retData['code'] == 200 && isset($retData['data']['user_id'])) {
+            $user = User::find($retData['data']['user_id']);
+            /** @psalm-suppress NoInterfaceProperties */
+            $user->reviewDiscount(Auth::guard('admin')->user()->id);
+        }
         return $this->response($retData['data'], $retData['message'], $retData['code']);
     }
 
@@ -471,11 +482,16 @@ class UserPanelController extends BaseController
      */
     public function saveVendorsTransfer(SaveVendorsTransferRequest $request, int $id)
     {
-
         $data = $request->validated();
         $this->userPanel->beforeRequestGetCurrenyForWarehouse($data['warehouse_id'], $data);
 
         $retData = $this->userPanel->postVendorsSaveForTransfer($id, $data);
+        if ($retData['code'] == 200 && isset($retData['data']['user_id'])) {
+            $user = User::find($retData['data']['user_id']);
+            /** @psalm-suppress NoInterfaceProperties */
+            $user->updateVendor(Auth::guard('admin')->user()->id);
+        }
+
         return $this->response($retData['data'], $retData['message'], $retData['code']);
     }
 
@@ -488,6 +504,11 @@ class UserPanelController extends BaseController
     public function confirmVendorsTransfer(ConfirmVendorsTransferRequest $request)
     {
         $retData = $this->userPanel->postVendorsConfirmForTransfer($request->validated());
+        if ($retData['code'] == 200 && isset($retData['data']['user_id'])) {
+            $user = User::find($retData['data']['user_id']);
+            /** @psalm-suppress NoInterfaceProperties */
+            $user->reviewVendor(Auth::guard('admin')->user()->id);
+        }
         return $this->response($retData['data'], $retData['message'], $retData['code']);
     }
 

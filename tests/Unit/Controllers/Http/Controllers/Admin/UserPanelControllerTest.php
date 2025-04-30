@@ -1315,4 +1315,20 @@ class UserPanelControllerTest extends FeatureTestCase
         $result = json_decode($result, true);
         $this->assertEquals('message', $result['message']);
     }
+    /**
+     * 测试转换空数组到hash
+     * @group user-panel
+     * @test
+     * @return void
+     */
+    public function testConvertArrayToHash(): void
+    {
+        $data1 = ['data' => [['config' => [],'config_draft' => ['value' => 1]]]];
+        $ret1 = UserPanelService::convertDataConfigArrayToHash($data1);
+        $this->assertStringContainsString('{"data":[{"config":{},"config_draft":{"value":1}}]}', json_encode($ret1));
+
+        $data2 = ['data' => [['config' => ['value' => 2],'config_draft' => []]]];
+        $ret2 = UserPanelService::convertDataConfigArrayToHash($data2);
+        $this->assertStringContainsString('{"data":[{"config":{"value":2},"config_draft":{}}]}', json_encode($ret2));
+    }
 }
