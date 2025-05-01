@@ -245,6 +245,9 @@ trait WarehouseCommoditiesTrait
             ])
             ->where('is_transport', false)
             ->whereIn('order_items.commodity_id', $commodityIds)
+            ->when($isUser, function ($query) use ($userId) {
+                return $query->where('outbound_orders.user_id', $userId);
+            })
             ->select(
                 'order_items.commodity_id',
                 DB::raw('SUM(order_items.count) as need_count')
@@ -325,7 +328,7 @@ trait WarehouseCommoditiesTrait
                         'res' => $res,
                         'taskName' => $dataRedis['exportName'],
                         'id' => $makeData->getModelId()]);
-                } catch (LogicException | Exception $e) {
+                } catch (LogicException|Exception $e) {
                     $message = $e->getMessage();
                     $traceText = $e->getTraceAsString();
                     Feishu::sendNotifyText(
@@ -371,7 +374,7 @@ trait WarehouseCommoditiesTrait
                     'res' => $res,
                     'taskName' => $dataRedis['exportName'],
                     'id' => $makeData->getModelId()]);
-            } catch (LogicException | Exception $e) {
+            } catch (LogicException|Exception $e) {
                 $message = $e->getMessage();
                 $traceText = $e->getTraceAsString();
                 Feishu::sendNotifyText(
