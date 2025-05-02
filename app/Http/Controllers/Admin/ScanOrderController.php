@@ -258,6 +258,9 @@ class ScanOrderController extends BaseController
         if ($order->isTransfer()) {
             throw new LogicException('该订单类型不能通过扫描来发货。');
         }
+        if (!$order->isUpdateGeometryScan()) {
+            throw new LogicException('该订单目前不可用于几何扫描出库。');
+        }
 
         $order->validateOrderItems();
 
