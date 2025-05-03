@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Api\Temu;
 
 use App\Models\Temu\TemuQueryReturnOrder;
 use App\ReturnOrder;
-use App\Services\Business\ThirdpartyLogicServices\Temu\Service\Business\TemuQueryReturnOrderService;
+use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Business\TemuQueryReturnOrderService;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
