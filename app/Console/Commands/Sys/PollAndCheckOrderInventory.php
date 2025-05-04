@@ -99,7 +99,7 @@ class PollAndCheckOrderInventory extends Command
     public function handle()
     {
         $orders = OutboundOrder::where('state', LockableOrder::STATE_ACCOUNTING_INVENTORY)
-            ->where('confirm_at', '<=', Carbon::now()->subMinutes(1))
+            ->where('confirm_at', '<=', Carbon::now()->subMinutes(5))
             ->orderBy('confirm_at', 'asc')
             ->limit(100)
             ->cursor();
