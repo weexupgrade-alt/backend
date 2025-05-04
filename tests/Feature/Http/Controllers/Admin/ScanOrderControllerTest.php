@@ -158,7 +158,7 @@ class ScanOrderControllerTest extends FeatureTestCase
             'user_id' => 80000,
             'warehouse_id' => 1,
             'package_type' => OutboundOrder::PACKAGE_TYPE_BOX,
-            'is_package' => true,
+            'is_package' => $this->faker->boolean, // 随机生成 true 或 false , 因为包材校验不依赖这个字段， 而是依赖 package_type 字段
         ]);
         factory(OrderAddress::class)->create([
             'orderable_id' => $order->id

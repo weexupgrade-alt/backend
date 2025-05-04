@@ -179,7 +179,7 @@ class ScanOrderController extends BaseController
         $material = null;
         $materialId = $request->json('material_id', "");
 
-        if (!$materialId && $order->is_package) {
+        if (!$materialId && $order->package_type) {
             return $this->response([], '客户要求包材', 422);
         } elseif ($materialId) {
             $material = PackingMaterial::find($materialId);
@@ -264,7 +264,7 @@ class ScanOrderController extends BaseController
         $material = null;
         $materialId = $request->json('material_id', "");
 
-        if (!$materialId && $order->is_package) {
+        if (!$materialId && $order->package_type) {
             return $this->response([], '客户要求包材', 422);
         } elseif ($materialId) {
             $material = PackingMaterial::find($materialId);
