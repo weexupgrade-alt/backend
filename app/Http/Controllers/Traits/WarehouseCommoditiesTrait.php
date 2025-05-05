@@ -328,7 +328,7 @@ trait WarehouseCommoditiesTrait
                         'res' => $res,
                         'taskName' => $dataRedis['exportName'],
                         'id' => $makeData->getModelId()]);
-                } catch (LogicException|Exception $e) {
+                } catch (LogicException | Exception $e) {
                     $message = $e->getMessage();
                     $traceText = $e->getTraceAsString();
                     Feishu::sendNotifyText(
@@ -374,7 +374,7 @@ trait WarehouseCommoditiesTrait
                     'res' => $res,
                     'taskName' => $dataRedis['exportName'],
                     'id' => $makeData->getModelId()]);
-            } catch (LogicException|Exception $e) {
+            } catch (LogicException | Exception $e) {
                 $message = $e->getMessage();
                 $traceText = $e->getTraceAsString();
                 Feishu::sendNotifyText(
