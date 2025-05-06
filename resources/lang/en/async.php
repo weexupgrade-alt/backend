@@ -11,4 +11,5 @@ return [
     'upload-page'                                                      => 'Data Submission Page',
     'class-null'                                                       => 'Category does not exist',
     'Yes'                                                              => 'Yes',
+    'The-uploaded-file-contains-empty-rows'                            => 'The uploaded file contains empty rows, please check'
 ];
