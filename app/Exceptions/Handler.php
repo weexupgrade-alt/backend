@@ -113,5 +113,4 @@ class Handler extends ExceptionHandler
     {
         return response()->json(['errors' => 'Unauthenticated.'], 401);
     }
-
 }
