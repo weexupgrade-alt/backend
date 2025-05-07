@@ -62,7 +62,6 @@ class OutboundOrderLabelWatermark extends KafkaJob implements ShouldQueue
             $lock = Cache::lock('OutboundOrderLabelWatermarkLock' . $dataId, 20);
 
             if ($lock->get()) {
-                /** @var OutboundOrder $outboundOrder */
                 $outboundOrder = OutboundOrder::query()->find($dataId);
                 if ($outboundOrder == null) {
                     $logText .= "error : order not found , id {$dataId} ";
@@ -94,15 +93,19 @@ class OutboundOrderLabelWatermark extends KafkaJob implements ShouldQueue
                 }
 
                 // 当订单状态异常时，停止继续处理
+                /** @psalm-suppress UndefinedMagicPropertyFetch */
+                /** @var OutboundOrder $outboundOrder  */
+                $orderState = $outboundOrder->state;
                 if (
-                    /** @var OutboundOrder $outboundOrder */
-                    /** @psalm-suppress UndefinedMagicPropertyFetch */
-                    !in_array($outboundOrder->state, [ /** @psalm-suppress UndefinedMagicPropertyFetch */
-                        OutboundOrder::STATE_CONFIRMING,
-                        OutboundOrder::STATE_WAITING_FOR_SORT,
-                        OutboundOrder::STATE_SORTING,
-                        OutboundOrder::STATE_ACCOUNTING_INVENTORY,
-                    ])
+                    !in_array(
+                        $orderState,
+                        [
+                            OutboundOrder::STATE_CONFIRMING,
+                            OutboundOrder::STATE_WAITING_FOR_SORT,
+                            OutboundOrder::STATE_SORTING,
+                            OutboundOrder::STATE_ACCOUNTING_INVENTORY,
+                        ]
+                    )
                 ) {
                     $logText .= "error : order state not confirming , cancel processing, id {$dataId} ";
                     Helper::writeLog("kafka_outbound_order_watermark_handle", $logText);
