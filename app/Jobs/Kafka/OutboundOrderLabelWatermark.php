@@ -95,8 +95,9 @@ class OutboundOrderLabelWatermark extends KafkaJob implements ShouldQueue
 
                 // 当订单状态异常时，停止继续处理
                 if (
+                    /** @var OutboundOrder $outboundOrder */
                     /** @psalm-suppress UndefinedMagicPropertyFetch */
-                    !in_array($outboundOrder->state, [
+                    !in_array($outboundOrder->state, [ /** @psalm-suppress UndefinedMagicPropertyFetch */
                         OutboundOrder::STATE_CONFIRMING,
                         OutboundOrder::STATE_WAITING_FOR_SORT,
                         OutboundOrder::STATE_SORTING,
