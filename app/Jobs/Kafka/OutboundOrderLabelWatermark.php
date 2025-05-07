@@ -79,6 +79,7 @@ class OutboundOrderLabelWatermark extends KafkaJob implements ShouldQueue
                 if ($scene == 'change-channel') {
                     if (!isset($this->data->error)) {
                         DB::transaction(function () use ($outboundOrder) {
+                            /** @psalm-suppress UndefinedPropertyAssignment */
                             $outboundOrder->label_image_url = $this->data->result->files[0]->oss;
                             $outboundOrder->save();
                         });
@@ -94,6 +95,7 @@ class OutboundOrderLabelWatermark extends KafkaJob implements ShouldQueue
 
                 // 当订单状态异常时，停止继续处理
                 if (
+                    /** @psalm-suppress UndefinedMagicPropertyFetch */
                     !in_array($outboundOrder->state, [
                         OutboundOrder::STATE_CONFIRMING,
                         OutboundOrder::STATE_WAITING_FOR_SORT,
@@ -117,6 +119,7 @@ class OutboundOrderLabelWatermark extends KafkaJob implements ShouldQueue
                         if ($backendTaskId != null) {
                             $logText .= "，backendTask {$backendTaskId} AsyncDealFailedJobs .";
                             $backendTask = BackendTaskService::makeFromExisted($backendTaskId);
+                            /** @psalm-suppress UndefinedMagicPropertyFetch */
                             $backendTask->asyncDealFailedJobs($outboundOrder->id, new LogicException("订单 Label 打水印失败"));
                         }
                     });
@@ -125,6 +128,7 @@ class OutboundOrderLabelWatermark extends KafkaJob implements ShouldQueue
                     throw new LogicException($this->data->error);
                 }
                 DB::transaction(function () use ($outboundOrder) {
+                    /** @psalm-suppress UndefinedPropertyAssignment */
                     $outboundOrder->label_image_url = $this->data->result->files[0]->oss;
                     $outboundOrder->save();
                 });

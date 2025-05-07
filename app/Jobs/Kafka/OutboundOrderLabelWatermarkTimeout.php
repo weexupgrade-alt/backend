@@ -74,6 +74,7 @@ class OutboundOrderLabelWatermarkTimeout implements ShouldQueue
                     $order = BulkOutboundOrder::query()->find($dataId);
                 }
 
+                /** @psalm-suppress UndefinedMagicPropertyFetch */
                 if ($order->state == OutboundOrder::STATE_DRAFT) { // 订单某种原因已经是草稿状态（例如用户撤回草稿），则无需处理
                     $log .= ", error : order is draft, id:{$dataId}";
                     Helper::writeLog("kafka_outbound_order_watermark_timeout", $log);
@@ -82,9 +83,11 @@ class OutboundOrderLabelWatermarkTimeout implements ShouldQueue
                 }
 
                 if (!$order->isWatermarked()) {
+                    /** @psalm-suppress UndefinedMagicPropertyFetch */
                     if ($order->fresh()->state == OutboundOrder::STATE_DRAFT) {
                         return -2;
                     }
+                    /** @psalm-suppress UndefinedMagicPropertyFetch */
                     $retryKey = 'outbound_order_watermark_timeout_retry_times_' . $order->orderId;
                     $retry = false;
                     $rollback  = false;
@@ -107,7 +110,7 @@ class OutboundOrderLabelWatermarkTimeout implements ShouldQueue
                     if ($retry) {
                         DB::transaction(function () use ($order) {
                             if ($order->isBulkOrder()) {
-                                $order->markBarcodesToPDF();
+                                $order->markBarcodesToPDF(); /** @phpstan-ignore-line */
                             } else {
                                 $order->labelImageWatermarkByKafka();
                             }

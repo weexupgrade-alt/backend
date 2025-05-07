@@ -12,6 +12,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redis;
 
 /**
@@ -83,7 +84,7 @@ class AdminBulkOutboundOrderMarkBarcodesDeprecated extends KafkaJob implements S
                 if (isset($this->data->error)) {
                     $log .= 'file service error :' . json_encode($this->data->error);
                     $log .= ', cancel confirm';
-                    \DB::transaction(function () use ($order, &$log, $backendTaskId) {
+                    DB::transaction(function () use ($order, &$log, $backendTaskId) {
                         $order->runEvent('cancel_confirm');
                         if ($backendTaskId != null) {
                             $log .= "，backendTask {$backendTaskId} AsyncDealFailedJobs .";

@@ -11,6 +11,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 /**
  * @deprecated 此函数废弃，大宗小包打水印合并在一起，保留一段时间 删除此文件
@@ -97,12 +98,12 @@ class AdminBulkOutboundOrderMarkBarcodesTimeoutDeprecated implements ShouldQueue
                     }
 
                     if ($retry) {
-                        \DB::transaction(function () use ($order) {
+                        DB::transaction(function () use ($order) {
                             $order->markBarcodesToPDF();
                         });
                     }
                     if ($rollback) {
-                        \DB::transaction(function () use ($order, &$log) {
+                        DB::transaction(function () use ($order, &$log) {
                             $order->runEvent('cancel_confirm');
                         });
                     }
