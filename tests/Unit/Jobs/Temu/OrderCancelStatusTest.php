@@ -12,6 +12,7 @@ use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Queue;
 use Tests\FeatureTestCase;
 
@@ -60,6 +61,29 @@ class OrderCancelStatusTest extends FeatureTestCase
     }
     /**
      * @group Temu
+     * 测试推送出库单确认队列 - 失败
+     */
+    public function testOutboundOrderCancelConfirmFail()
+    {
+        $orderList = factory(TemuQueryBatchOrderList::class)->create(['user_id' => $this->user->id]);
+        $outboundOrder = factory(OutboundOrder::class)->create(['user_id' => $this->user->id]);
+        $outboundOrder->state =  OutboundOrder::STATE_ACCOUNTING_INVENTORY;
+        $outboundOrder->save();
+        $orderList->state = TemuQueryBatchOrderList::STATE_ACCEPTED;
+        $orderList->outbound_order_id = $outboundOrder->id;
+        $orderList->save();
+        $this->assertEquals(TemuQueryBatchOrderList::STATE_ACCEPTED, $orderList->refresh()->state);
+        // 出库单删除锁
+        $lock = Cache::lock($outboundOrder->getDeleteLock());
+        $lock->get();
+        $job = new OrderCancelStatus($outboundOrder, OutboundOrder::STATE_ACCOUNTING_INVENTORY, OutboundOrder::STATE_DRAFT);
+        $job->handle();
+        // 删除过程出错，cancelled 退回 accepted 状态
+        $this->assertEquals(TemuQueryBatchOrderList::STATE_ACCEPTED, $orderList->refresh()->state);
+        $lock->release();
+    }
+    /**
+     * @group Temu
      * 测试小包出库单确认失败信息推送 - 成功
      */
     public function testOrderCancelStatusErrorPushSuccess()
@@ -75,6 +99,7 @@ class OrderCancelStatusTest extends FeatureTestCase
             // 推送失败关联数据删除
             $this->assertNotNull($outboundOrder->refresh()->deleted_at);
             $this->assertNotNull($batchOrderList->refresh()->deleted_at);
+            $this->assertEquals(TemuQueryBatchOrderList::STATE_CANCELLED, $batchOrderList->refresh()->state);
             // 系统标记删除原因
             $this->assertNotNull($batchOrderList->refresh()->delete_reason);
 

@@ -42,6 +42,9 @@ class LockableOrder extends AppModel
     const STATE_SORTING = 'sorting';
     const STATE_SORTED = 'sorted';
 
+    // 锁定时间
+    const LOCK_ORDER_TIME = 20;
+
     private $areaRack = 0; // 流通区发货 SKU 数
     private $areaStack = 0; // 密集区发货 SKU 数
 
@@ -312,7 +315,7 @@ class LockableOrder extends AppModel
             return;
         }
 
-        $lock = Cache::lock($this->getDeleteLock(), 20);
+        $lock = Cache::lock($this->getDeleteLock(), self::LOCK_ORDER_TIME);
         try {
             $lock->block(10);  // 如果这里拿不到锁，则说明订单可能正被删除，等待10秒
         } catch (LockTimeoutException $e) {

@@ -78,10 +78,13 @@ class TemuNotify extends NotifyServer
      *
      * @return void
      */
-    public static function temuConfirmWarn($content, Throwable $e, string $pushType): void
+    public static function temuConfirmWarn($content, Throwable $e, string $pushType, $level = Feishu::LEVEL_WARN): void
     {
-        $msg = self::$confirmWarn . "\n" . '推送类型：' . $pushType . "\n" . '请求数据：' . $content . "\n" . '请求id：' . SnowflakeService::getInstance()->getRequestId() . "\n" . '异常信息：' . $e->getMessage() . "\n" . '异常堆栈：' . $e->getTraceAsString();
-        self::sendInfo($msg, [Feishu::TAG_TEMU_CONFIRM_WARN], Feishu::LEVEL_WARN);
+        $msg = self::$confirmWarn . "\n" . '推送类型：' . $pushType . "\n" . '请求数据：' . $content . "\n" . '请求id：' . SnowflakeService::getInstance()->getRequestId() . "\n" . '异常信息：' . $e->getMessage() ;
+        if ($level == Feishu::LEVEL_CRITICAL) {
+            $msg .= "\n" . '异常堆栈：' . $e->getTraceAsString();
+        }
+        self::sendInfo($msg, [Feishu::TAG_TEMU_CONFIRM_WARN], $level);
         self::saveConfirmWarn($msg, $pushType);
     }
 
@@ -106,10 +109,13 @@ class TemuNotify extends NotifyServer
      * @param string $pushType
      * @return void
      */
-    public static function temuDeleteOrderWarn($content, Exception $e, string $pushType): void
+    public static function temuDeleteOrderWarn($content, Exception $e, string $pushType, string $level = Feishu::LEVEL_WARN): void
     {
-        $msg = self::$deleteOrderWarn . "\n" . '推送类型：' . $pushType . "\n" . '请求数据：' . $content . "\n" . '请求id：' . SnowflakeService::getInstance()->getRequestId() . "\n" . '异常信息：' . $e->getMessage() . "\n" . '异常堆栈：' . $e->getTraceAsString();
-        self::sendInfo($msg, [Feishu::TAG_TEMU_ADMIN_DELETE_ORDER_WARN], Feishu::LEVEL_WARN);
+        $msg = self::$deleteOrderWarn . "\n" . '推送类型：' . $pushType . "\n" . '请求数据：' . $content . "\n" . '请求id：' . SnowflakeService::getInstance()->getRequestId() . "\n" . '异常信息：' . $e->getMessage() ;
+        if ($level == Feishu::LEVEL_CRITICAL) {
+            $msg .= "\n" . '异常堆栈：' . $e->getTraceAsString();
+        }
+        self::sendInfo($msg, [Feishu::TAG_TEMU_ADMIN_DELETE_ORDER_WARN], $level);
         self::saveDeleteOrderWarn($msg, $pushType);
     }
 

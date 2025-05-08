@@ -8,6 +8,7 @@ use App\Jobs\Temu\OrderCancelStatus;
 use App\Jobs\Temu\OrderShippingInfoPush;
 use App\Jobs\Temu\OrderStatusChange;
 use App\Jobs\Temu\OutboundOrderInfoPush;
+use App\LockableOrder;
 use App\Models\Temu\TemuQueryBatchOrderList;
 use App\OutboundOrder;
 
@@ -40,7 +41,7 @@ class OutboundOrderEventHandler
         switch ($toState) {
             case OutboundOrder::STATE_DRAFT:
                 // 某些极端情况会出系统回滚出库单到草稿状态(如打水印失败)
-                OrderCancelStatus::dispatch($model, $fromState, $toState)->onQueue('temu:order-cancel-status')->afterCommit();
+                OrderCancelStatus::dispatch($model, $fromState, $toState)->onQueue('temu:order-cancel-status')->afterCommit()->delay(now()->addSeconds(LockableOrder::LOCK_ORDER_TIME));
                 break;
             case OutboundOrder::STATE_WAITING_FOR_SORT:
                 // 仅在从库存核算状态切换到等待拣货状态时触发
