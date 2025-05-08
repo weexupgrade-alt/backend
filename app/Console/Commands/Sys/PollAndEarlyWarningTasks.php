@@ -4,7 +4,34 @@ namespace App\Console\Commands\Sys;
 
 use App\BackendTask;
 use App\Helper;
+use App\Services\Business\AsyncTask\ExcelReader\Manager\Client\Commodity\CommodityExcelReader;
+use App\Services\Business\AsyncTask\ExcelReader\Manager\Client\Inbound\InboundOrderExcelReader;
+use App\Services\Business\AsyncTask\ExcelReader\Manager\Client\Outbound\OutboundOrderBillToThirdExcelReader;
+use App\Services\Business\AsyncTask\ExcelReader\Manager\Client\Outbound\OutboundOrderCustomerLabelExcelReader;
+use App\Services\Business\AsyncTask\ExcelReader\Manager\Client\Outbound\OutboundOrdersExcelReader;
+use App\Services\Business\AsyncTask\ExcelReader\Manager\Client\Outbound\OutboundOrderTransferExcelReader;
+use App\Services\Business\AsyncTask\ExcelReader\Manager\Client\Return\ReturnOrderExcelReader;
+use App\Services\Business\AsyncTask\ExcelReader\Manager\Client\Return\ReturnPlanEntryExcelReader;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\Commodity\CommoditiesExcelWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\Inbound\ClientInboundOrderExcelWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\Inbound\InboundOrderShowExcelWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\Outbound\OutboundOrderBoxExcelWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\Outbound\OutboundOrdersClientExcelWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\Return\ReturnOrderClientExcelWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\Return\UserReturnPlanEntryExcelWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\User\ClientUserStatementsExcelWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\Warehouse\InventoryLogExcelWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\Warehouse\WarehouseCommoditiesClientExcelWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Commodity\CommoditiesHostExcelWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Inbound\InboundOrderExcelWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Inbound\InboundOrderHostShowExcelWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Outbound\OutboundOrdersExcelWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Return\ReturnOrderExcelWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Return\ReturnPlanEntriesHostExcelWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\User\HostUserStatementsExcelWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Warehouse\WarehouseCommoditiesExcelWriter;
 use App\Services\Business\BackendTask\BackendTaskService;
+use App\Services\Business\BackendTask\BTaskOutboundOrdersConfirm;
 use App\Services\Global\SysLock\LockDefine;
 use App\Services\Internal\Notify\Feishu;
 use Carbon\Carbon;
@@ -39,18 +66,61 @@ class PollAndEarlyWarningTasks extends Command
     }
 
     /**
+     * 白名单
+     */
+    protected array $forceEndWhiteList = [
+        // 批量确认
+        BTaskOutboundOrdersConfirm::TYPE,
+        // 异步导入导出
+        CommodityExcelReader::TYPE,
+        InboundOrderExcelReader::TYPE,
+        OutboundOrderBillToThirdExcelReader::TYPE,
+        OutboundOrderCustomerLabelExcelReader::TYPE,
+        OutboundOrdersExcelReader::TYPE,
+        OutboundOrderTransferExcelReader::TYPE,
+        ReturnOrderExcelReader::TYPE,
+        ReturnPlanEntryExcelReader::TYPE,
+        CommoditiesExcelWriter::TYPE,
+        ClientInboundOrderExcelWriter::TYPE,
+        InboundOrderShowExcelWriter::TYPE,
+        OutboundOrderBoxExcelWriter::TYPE,
+        OutboundOrdersClientExcelWriter::TYPE,
+        ReturnOrderClientExcelWriter::TYPE,
+        UserReturnPlanEntryExcelWriter::TYPE,
+        ClientUserStatementsExcelWriter::TYPE,
+        InventoryLogExcelWriter::TYPE,
+        WarehouseCommoditiesClientExcelWriter::TYPE,
+        CommoditiesHostExcelWriter::TYPE,
+        InboundOrderExcelWriter::TYPE,
+        InboundOrderHostShowExcelWriter::TYPE,
+        OutboundOrdersExcelWriter::TYPE,
+        ReturnOrderExcelWriter::TYPE,
+        ReturnPlanEntriesHostExcelWriter::TYPE,
+        HostUserStatementsExcelWriter::TYPE,
+        WarehouseCommoditiesExcelWriter::TYPE,
+    ];
+
+    /**
      * Execute the console command.
      */
     public function handle()
     {
         $now = now();
-        $timeoutPoint = $now->copy()->subSeconds(BackendTaskService::$warningTime);
+        $timeoutPoint = $now->copy()->subSeconds(BackendTaskService::$warningTime);// 20分钟
+        $timeoutWhiteListPoint = $now->copy()->subSeconds(BackendTaskService::$warningWhitelistTime);// 10分
 
         $shouldEndTasks = BackendTask::query()
             ->where('status', '!=', BackendTask::STATUS_ENDED)
             ->where('updated_at', '<', $timeoutPoint)
             ->pluck('id');
-
+        // 查询白名单十分钟预警
+        $shouldEndTasksWhiteList = BackendTask::query()
+            ->where('status', '!=', BackendTask::STATUS_ENDED)
+            ->whereIn('type', $this->forceEndWhiteList)
+            ->where('updated_at', '<', $timeoutWhiteListPoint)
+            ->pluck('id');
+        $shouldEndTasks = $shouldEndTasks->merge($shouldEndTasksWhiteList);
+        $shouldEndTasks = $shouldEndTasks->unique();
         Helper::writeLog(BackendTaskService::$logFile, 'PollAndEarlyWarningTasks query:' . json_encode($shouldEndTasks->toArray()));
 
         $allMsg = '';
@@ -66,6 +136,7 @@ class PollAndEarlyWarningTasks extends Command
                     }
 
                     $msg = "- backend_task_id: `{$info->id}`\n" .
+                        "  - 超时时长： `" . $now->diffInMinutes($info->updated_at) . "分钟`\n" .
                         "  - 任务类型: `{$info->type}`\n" .
                         "  - 用户ID: `{$info->user_id}`\n" .
                         "  - 当前进度: `{$info->progress_current} / {$info->progress_total}`\n" .
@@ -84,7 +155,7 @@ class PollAndEarlyWarningTasks extends Command
                 "- 当前时间: `{$now}`\n\n" .
                 $allMsg;
 
-            Feishu::sendNotifyText($finalMsg, Feishu::LEVEL_ERROR, [Feishu::TAG_ASYNC]);
+            Feishu::sendNotifyText($finalMsg, Feishu::LEVEL_WARN, [Feishu::TAG_ASYNC]);
         }
 
         Helper::writeLog(BackendTaskService::$logFile, 'PollAndEarlyWarningTasks end:' . json_encode($shouldEndTasks->toArray()));
