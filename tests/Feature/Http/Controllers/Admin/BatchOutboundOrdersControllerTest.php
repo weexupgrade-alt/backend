@@ -537,7 +537,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             'queryHasPackage' => 'false'
         ])->assertOk()->assertDontSee($order->id);
 
-        // 按照是否机器人、混合拣货失败过滤
+        // 按照是否机器人拣货失败过滤
         $order->robot_pick_failed_at = now();
         $order->save();
         $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/wait_sort', [
@@ -545,13 +545,15 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             'excludePickFailed' => 'true'
         ])->assertOk()->assertDontSee($order->id);
 
+        // 混合拣货失败的可以继续创建批次
         $order->robot_pick_failed_at = null;
         $order->hybrid_pick_failed_at = now();
         $order->save();
+
         $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/wait_sort', [
             'orderType' => OutboundOrder::TYPE_OUTBOUND_ORDER,
             'excludePickFailed' => 'true'
-        ])->assertOk()->assertDontSee($order->id);
+        ])->assertOk()->assertSee($order->id);
     }
 
 
