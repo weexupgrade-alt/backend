@@ -21,11 +21,6 @@ class Helper
         return trim(env('FRONTEND_URL', config('app.url')), '\\');
     }
 
-    public static function isStaging()
-    {
-        return env('FRONTEND_URL') == 'https://staging.zipto.cn';
-    }
-
     // 指定ERP上传图片转PDF
     public static function isAPIV2ConvertImageToPDFERP($erpName)
     {
