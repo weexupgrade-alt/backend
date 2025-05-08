@@ -4,8 +4,10 @@ namespace Tests\Unit\Controllers\Http\Controllers\Admin;
 
 use App\Exceptions\LogicException;
 use App\Services\Internal\UserPanel\UserPanelService;
+use App\User;
 use App\Warehouse;
 use Database\Seeders\AdminUserSeeder;
+use Database\Seeders\TestingSeeder;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
 use GuzzleHttp\Exception\GuzzleException;
@@ -36,12 +38,14 @@ class UserPanelControllerTest extends FeatureTestCase
     public function setUp(): void
     {
         parent::setUp();
-        $this->seed(AdminUserSeeder::class);
+        $this->seed(TestingSeeder::class);
 
         $returnData = [
             'code' => 200,
             'message' => '请求成功',
-            'data' => [],
+            'data' => [
+                'user_id' => 80000
+            ],
         ];
 
         // mock 用户面板各种服务
@@ -75,10 +79,6 @@ class UserPanelControllerTest extends FeatureTestCase
             $mock->shouldReceive('beforeRequestGetCurrenyForWarehouse')->withAnyArgs();
             $mock->shouldReceive('beforeRequestParamsHandle')->withAnyArgs();
         });
-
-        factory(Warehouse::class)->create([
-            'id' => 1,
-        ]);
     }
 
     /**
@@ -414,8 +414,20 @@ class UserPanelControllerTest extends FeatureTestCase
             'product_type' => 'common_commodity',
             'warehouse_id' => 0,
         ];
+
+        // discounts 相关值为空
+        $user = User::find(80000);
+        $this->assertNull($user->discounts_submitter_id);
+        $this->assertNull($user->discounts_submit_at);
+
         $response = $this->adminSignIn()->post(route('admin.user-panel.save-discounts-transfer', ['id' => 80000]), $data);
         $response->assertStatus(200);
+
+        // 更新 discounts 相关值
+        $user->refresh();
+        $this->assertEquals('in_review', $user->discounts_review_state);
+        $this->assertNotNull($user->discounts_submitter_id);
+        $this->assertNotNull($user->discounts_submit_at);
 
         // 判断{请求参数，请求方法，请求路径}是否正确
         $testCaseObj = $this;
@@ -469,8 +481,20 @@ class UserPanelControllerTest extends FeatureTestCase
             'remark' => $this->faker->text(10),
             'verify_status' => 'confirm',
         ];
+
+        // discounts 相关值为空
+        $user = User::find(80000);
+        $this->assertNull($user->discounts_reviewer_id);
+        $this->assertNull($user->discounts_review_at);
+
         $response = $this->adminSignIn()->post(route('admin.user-panel.confirm-discounts-transfer'), $data);
         $response->assertStatus(200);
+
+        // 更新 discounts 相关值
+        $user->refresh();
+        $this->assertEquals('reviewed', $user->discounts_review_state);
+        $this->assertNotNull($user->discounts_reviewer_id);
+        $this->assertNotNull($user->discounts_review_at);
 
         // 判断{请求参数，请求方法，请求路径}是否正确
         $testCaseObj = $this;
@@ -563,8 +587,19 @@ class UserPanelControllerTest extends FeatureTestCase
             'mode' => 'shipping',
         ];
 
+        // vendors 相关值为空
+        $user = User::find(80000);
+        $this->assertNull($user->vendors_submitter_id);
+        $this->assertNull($user->vendors_submit_at);
+
         $response = $this->adminSignIn()->post(route('admin.user-panel.save-vendors-transfer', ['id' => 80000]), $data);
         $response->assertStatus(200);
+
+        // 更新 vendors 相关值
+        $user->refresh();
+        $this->assertEquals('in_review', $user->vendors_review_state);
+        $this->assertNotNull($user->vendors_submitter_id);
+        $this->assertNotNull($user->vendors_submit_at);
 
         // 判断{请求参数，请求方法，请求路径}是否正确
         $testCaseObj = $this;
@@ -613,8 +648,19 @@ class UserPanelControllerTest extends FeatureTestCase
            'verify_status' => 'confirm'
         ];
 
+        // vendors 相关值为空
+        $user = User::find(80000);
+        $this->assertNull($user->vendors_reviewer_id);
+        $this->assertNull($user->vendors_review_at);
+
         $response = $this->adminSignIn()->post(route('admin.user-panel.confirm-vendors-transfer'), $data);
         $response->assertStatus(200);
+
+        // 更新 vendors 相关值
+        $user->refresh();
+        $this->assertEquals('reviewed', $user->vendors_review_state);
+        $this->assertNotNull($user->vendors_reviewer_id);
+        $this->assertNotNull($user->vendors_review_at);
 
         // 判断{请求参数，请求方法，请求路径}是否正确
         $testCaseObj = $this;
