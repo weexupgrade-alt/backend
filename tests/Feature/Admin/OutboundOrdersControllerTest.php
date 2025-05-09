@@ -19,6 +19,7 @@ use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\OutboundOrderPickingBatch;
+use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Queue;
@@ -69,6 +70,39 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $this->assertEquals($data['data']['height'], $order->height);
         $this->assertEquals($data['data']['height'], $order->height);
         $this->assertArrayHasKey('ship_to', $data['data']);
+
+        // tracking 搜索 34 位
+        $order->tracking_no = str_pad($order->tracking_no, 34, '0', STR_PAD_LEFT);
+        $order->save();
+        $response = $this->adminSignIn()->get(
+            route('admin.outbound-orders.search', [
+                'query1' => $order->tracking_no,
+                'query2' => $order->tracking_no,
+                'query3' => $order->tracking_no,
+            ])
+        );
+
+        $response->assertOk();
+        $data = $response->json();
+        $this->assertEquals($data['data']['width'], $order->width);
+        $this->assertEquals($data['data']['length'], $order->length);
+        $this->assertEquals($data['data']['height'], $order->height);
+        $this->assertEquals($data['data']['height'], $order->height);
+        $this->assertArrayHasKey('ship_to', $data['data']);
+
+        // tracking 搜索，半年之前的订单
+        $order->created_at = Carbon::now()->subMonths(7);
+        $order->save();
+
+        $response = $this->adminSignIn()->get(
+            route('admin.outbound-orders.search', [
+                'query1' => $order->tracking_no,
+                'query2' => $order->tracking_no,
+                'query3' => $order->tracking_no,
+            ])
+        );
+        $response->assertStatus(422);
+        $response->assertSee('未找到订单记录');
     }
     /**
      * 小包出库搜索失败 - 出库单状态不正确
