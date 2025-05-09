@@ -24,15 +24,15 @@ use App\Models\WarehouseStorageRobotTask;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\Scopes\DataAccessScope;
-use App\Services\BackendTask\BTaskRobotTransferPutawayJobCancel;
-use App\Services\BackendTask\BTaskRobotTransferPutawayJobConfirm;
-use App\Services\BackendTask\BTaskRobotWarehouseEntryPutawayJobCancel;
-use App\Services\BackendTask\BTaskRobotWarehouseEntryPutawayJobConfirm;
-use App\Services\Inventory\StockTakeManager\RobotBulkWarehouseEntriesNonTransportStockTakeManager;
-use App\Services\Inventory\StockTakeManager\RobotTransferStockTakeManager;
-use App\Services\Inventory\StockTakeManager\RobotWarehouseEntriesStockTakeManager;
-use App\Services\Inventory\StockTakeManager\StockTakeManager;
-use App\Services\Inventory\StorageManager\ShelvesManager;
+use App\Services\Business\BackendTask\BTaskRobotTransferPutawayJobCancel;
+use App\Services\Business\BackendTask\BTaskRobotTransferPutawayJobConfirm;
+use App\Services\Business\BackendTask\BTaskRobotWarehouseEntryPutawayJobCancel;
+use App\Services\Business\BackendTask\BTaskRobotWarehouseEntryPutawayJobConfirm;
+use App\Services\Business\Inventory\StockTakeManager\RobotBulkWarehouseEntriesNonTransportStockTakeManager;
+use App\Services\Business\Inventory\StockTakeManager\RobotTransferStockTakeManager;
+use App\Services\Business\Inventory\StockTakeManager\RobotWarehouseEntriesStockTakeManager;
+use App\Services\Business\Inventory\StockTakeManager\StockTakeManager;
+use App\Services\Business\Inventory\StorageManager\ShelvesManager;
 use App\Warehouse;
 use App\WarehouseStorage;
 use Illuminate\Support\Facades\DB;
@@ -233,6 +233,7 @@ class RobotPutawayJobsAdminController extends Controller
         $sourceType = $request->input('source_type');
         $containerStandard = $request->input('container_standard');
         $hasLiveUnloadingCharge = $request->input('has_live_unloading_charge');
+        $loadType = $request->input('loadType', null);
         if (
             !in_array(
                 $sourceType,
@@ -247,10 +248,13 @@ class RobotPutawayJobsAdminController extends Controller
 
         /** @var StockTakeManager $managerClass */
         $managerClass = InboundOrderStocktake::getRobotStockTakeManager($sourceType);
+
+        // $commodities, $sourceType, $sourceId, $toteId, $containerStandard = null, $hasLiveUnloadingCharge = false, $loadType = null
+
         // 机器人部分参数
         $toteId = $request->input('tote_id');
         /** @var RobotWarehouseEntriesStockTakeManager|RobotBulkWarehouseEntriesNonTransportStockTakeManager $manager */
-        $manager = new $managerClass($commodities, $sourceType, $sourceId, $toteId, $containerStandard, $hasLiveUnloadingCharge);
+        $manager = new $managerClass($commodities, $sourceType, $sourceId, $toteId, $containerStandard, $hasLiveUnloadingCharge, $loadType);
         // 存储数据
         $manager->stockTake();
         return $this->response();

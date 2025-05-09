@@ -12,11 +12,7 @@ use App\Models\TemuSkuMap;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\OutboundOrderDelivery;
-use App\OutboundOrderDeliveryBox;
-use App\OutboundOrderDeliveryBoxItem;
-use App\OutboundOrderDeliveryItem;
-use App\Services\Temu\Tools\TemuTools;
+use App\Services\Business\ThirdpartyLogicServices\Temu\Service\Tools\TemuTools;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
@@ -140,14 +136,7 @@ class OutboundOrderFeeControllerTest extends FeatureTestCase
             'user_id' => $this->userId,
             'warehouse_id' => 1,
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL, // 三方面单
-        ]);
-        $delivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $outboundOrder->id,
             'shipping_channel_key' => null,
-        ]);
-        $box = factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $delivery->id,
-            'type' => 'box',
         ]);
         $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $outboundOrder->user_id,
@@ -156,19 +145,13 @@ class OutboundOrderFeeControllerTest extends FeatureTestCase
             'width' => 10,
             'height' => 10,
         ]);
-        factory(OutboundOrderDeliveryBoxItem::class)->create([
-            'box_id' => $box->id,
-            'commodity_id' => $bulkCommodity->id,
-            'count' => 1,
-        ]);
-        factory(OutboundOrderDeliveryItem::class)->create([
-            'delivery_id' => $delivery->id,
+        $outboundOrder->items()->create([
             'commodity_id' => $bulkCommodity->id,
             'count' => 1,
         ]);
         factory(OrderAddress::class)->create([
-            'orderable_id' => $delivery->id,
-            'orderable_type' => OutboundOrderDelivery::class,
+            'orderable_id' => $outboundOrder->id,
+            'orderable_type' => OutboundOrder::class,
         ]);
         $orderList->bulk_outbound_order_id = $outboundOrder->id;
         $orderList->state = TemuQueryBatchOrderList::STATE_ACCEPTED;

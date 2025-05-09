@@ -5,8 +5,8 @@ namespace App\Models\Temu;
 use App\Exceptions\LogicException;
 use App\Jobs\Temu\OrderConfirmStatus;
 use App\OutboundOrder;
-use App\Services\Temu\Abstract\TemuService;
-use App\Services\Temu\Business\TemuQueryBatchOrderListService;
+use App\Services\Business\ThirdpartyLogicServices\Temu\Service\Abstract\TemuService;
+use App\Services\Business\ThirdpartyLogicServices\Temu\Service\Business\TemuQueryBatchOrderListService;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\StateMachine;
 use Illuminate\Database\Eloquent\Model;
@@ -18,6 +18,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 /**
  * Class TemuQueryBatchOrderList
+ *
  * @package App\Models\Temu
  * @property int $id
  * @property int $batch_id
@@ -28,7 +29,16 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property array $split_order_list
  * @property string $delete_reason
  * @property OutboundOrder $outboundOder
- *
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read \App\Models\Temu\TemuQueryBatchOrder $batchOrder
+ * @property-read int $status
+ * @property-read OutboundOrder|null $outboundOrder
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\StateMachineLog[] $stateLogs
+ * @property-read int|null $state_logs_count
  */
 class TemuQueryBatchOrderList extends Model implements Auditable
 {

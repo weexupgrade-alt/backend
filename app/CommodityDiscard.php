@@ -4,19 +4,33 @@ namespace App;
 
 use App\Exceptions\LogicException;
 use App\Models\WarehouseStorageCommodityBacklog;
-use App\Services\Inventory\WarehouseManager;
-use App\Services\Lock\SimpleRoughLock;
+use App\Services\Business\Inventory\WarehouseManager;
+use App\Services\Global\SysLock\SimpleRoughLock;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
+ * App\CommodityDiscard
+ *
  * @property int $id
  * @property int $user_id
  * @property int $state
  * @property int $count
  * @property \App\Commodity $commodity
+ * @property int $commodity_id 商品id
+ * @property int $warehouse_id 仓库ID
+ * @property string $remark 备注
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|WarehouseStorageCommodityBacklog[] $backlogs
+ * @property-read int|null $backlogs_count
+ * @property-read mixed $actions
+ * @property-read mixed $show_state
  */
 class CommodityDiscard extends AppModel implements Auditable
 {
@@ -61,6 +75,16 @@ class CommodityDiscard extends AppModel implements Auditable
         'show_state',
         'actions',
     ];
+
+    public function generateTags(): array
+    {
+        //记录当前请求的批次uuid到tags里，方便关联分析串联审计日志
+        // 订单号, 请求批次uuid,操作人名称，操作人角色名
+        return [
+            $this->user_id . '-' . $this->id,
+            implode(',', Helper::getCurrentRequestUUidAndUserAndRoleName()),
+        ];
+    }
 
     public function getActionsAttribute()
     {

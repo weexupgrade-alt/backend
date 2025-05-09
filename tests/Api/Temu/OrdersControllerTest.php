@@ -2,13 +2,16 @@
 
 namespace Tests\Api\Temu;
 
+use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Models\Temu\TemuQueryBatchOrder;
 use App\Models\Temu\TemuQueryBatchOrderList;
+use App\Models\Temu\TemuQueryBulkBatchOrder;
+use App\Models\Temu\TemuQueryBulkBatchOrderList;
 use App\Models\TemuSkuMap;
 use App\Models\WarehouseShippingChannel;
 use App\OutboundOrder;
-use App\Services\Temu\Tools\TemuTools;
+use App\Services\Business\ThirdpartyLogicServices\Temu\Service\Tools\TemuTools;
 use App\Warehouse;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
@@ -44,13 +47,13 @@ class OrdersControllerTest extends FeatureTestCase
         Queue::fake();
         $batchNo = $this->faker->numerify('test-batch-order-no-###');
         $commodity = factory(Commodity::class)->create([
-            'width' => 10,
-            'length' => 10,
-            'height' => 10,
-            'weight' => 10,
+            'width' => 1,
+            'length' => 1,
+            'height' => 1,
+            'weight' => 1,
             'user_id' => $this->userId
         ]);
-        $channelKey = $this->faker->randomElement(config('temu.supported_shipping_channels.IL1'));
+        $channelKey = 'ZIPTO_EXP';
         $warehouse = Warehouse::first();
         factory(WarehouseShippingChannel::class)->create(['warehouse_id' => $warehouse->id, 'channel_key' => $channelKey]);
 
@@ -81,16 +84,6 @@ class OrdersControllerTest extends FeatureTestCase
                 [
                     "cwSkuCode" => (string)$commodity->SKU,
                     "orderSn" => "o00001",
-                    "qty" => 2
-                ],
-                [
-                    "cwSkuCode" => (string)$commodity->SKU,
-                    "orderSn" => "o00002",
-                    "qty" => 2
-                ],
-                [
-                    "cwSkuCode" => (string)$commodity->SKU,
-                    "orderSn" => "o00002",
                     "qty" => 2
                 ],
             ],
@@ -245,5 +238,213 @@ class OrdersControllerTest extends FeatureTestCase
             $orderList->runEvent($event);
             $this->assertEquals($state, $batchOrder->refresh()->currentState());
         }
+    }
+    /**
+     * @group Temu
+     * 测试查询一件代发订单状态成功 - 已发货
+     */
+    public function testTemuQueryOrdersInfoGetSuccess()
+    {
+        $orderList = factory(TemuQueryBatchOrderList::class)->create(['user_id' => $this->userId]);
+        $outboundOrder = factory(OutboundOrder::class)->create(['user_id' => $this->userId]);
+        $batchOrder = $orderList->batchOrder;
+        $this->assertNotNull($batchOrder);
+        $batchOrder->state = TemuQueryBatchOrder::STATE_SHIPPED;
+        $batchOrder->save();
+        $orderList->state = TemuQueryBatchOrderList::STATE_SHIPPED;
+        $orderList->outbound_order_id = $outboundOrder->id;
+        $orderList->split_order_list = [
+            "211-01968000445992236" => [[
+                "qty" => 1,
+                "orderSn" => "211-01968000445992236",
+                "cwSkuCode" => "JD001"
+            ]]
+        ];
+        $orderList->save();
+        $queryData = [
+            "batchOrderNo" => $batchOrder->batch_order_no,
+            "cwAccessToken" => $this->temuMap->cw_access_token,
+            "cwCustomCode" =>  $this->temuMap->cw_custom_code,
+            "cwProviderCode" => "XX",
+            "cwProviderName" => "XXXX",
+            "interface_type" => "bg.certified.warehouse.order.info.get",
+            "platform" => "Temu",
+            'cwAppKey' => $this->faker->word(),
+            "scene_id" => 57464976,
+            "source_app_key" => "b6817d656d6cd7777cacc44fa",
+            "target_app_key" => "b9ba9f42d42a7263d26152a96f"
+        ];
+        $queryData['sign'] = TemuTools::makeSign($queryData);
+
+        $this->postJson(route('temu.warehouse.order.info.get'), $queryData)
+            ->assertStatus(200)
+            ->assertJsonFragment(['success' => true])
+            ->assertSee($batchOrder->batch_order_no)
+            ->assertSee($batchOrder->status);
+    }
+    /**
+     * @group Temu
+     * 测试查询一件代发订单状态成功 - 已删除
+     */
+    public function testTemuQueryOrdersInfoGetDeletedSuccess()
+    {
+        $orderList = factory(TemuQueryBatchOrderList::class)->create(['user_id' => $this->userId]);
+        $outboundOrder = factory(OutboundOrder::class)->create(['user_id' => $this->userId]);
+        $batchOrder = $orderList->batchOrder;
+        $this->assertNotNull($batchOrder);
+        $orderList->outbound_order_id = $outboundOrder->id;
+        $orderList->delete_reason = $this->faker->word();
+        $orderList->save();
+        $batchOrder->runEvent('cancel');
+        $queryData = [
+            "batchOrderNo" => $batchOrder->batch_order_no,
+            "cwAccessToken" => $this->temuMap->cw_access_token,
+            "cwCustomCode" =>  $this->temuMap->cw_custom_code,
+            "cwProviderCode" => "XX",
+            "cwProviderName" => "XXXX",
+            "interface_type" => "bg.certified.warehouse.order.info.get",
+            "platform" => "Temu",
+            'cwAppKey' => $this->faker->word(),
+            "scene_id" => 57464976,
+            "source_app_key" => "b6817d656d6cd7777cacc44fa",
+            "target_app_key" => "b9ba9f42d42a7263d26152a96f"
+        ];
+        $queryData['sign'] = TemuTools::makeSign($queryData);
+
+        $this->postJson(route('temu.warehouse.order.info.get'), $queryData)
+            ->assertStatus(200)
+            ->assertJsonFragment(['success' => true])
+            ->assertSee($batchOrder->batch_order_no)
+            ->assertSee($batchOrder->status)
+            ->assertSee($orderList->delete_reason);
+    }
+    /**
+     * @group Temu
+     * 测试查询带面单订单状态成功
+     */
+    public function testTemuQueryBatchOrdersInfoGetSuccess()
+    {
+        $orderList = factory(TemuQueryBulkBatchOrderList::class)->create(['user_id' => $this->userId]);
+        $outboundOrder = factory(OutboundOrder::class)->create(['user_id' => $this->userId]);
+        $batchOrder = $orderList->bulkBatchOrder;
+        $this->assertNotNull($batchOrder);
+        $batchOrder->state = TemuQueryBulkBatchOrder::STATE_SHIPPED;
+        $batchOrder->save();
+        $orderList->state = TemuQueryBulkBatchOrderList::STATE_SHIPPED;
+        $orderList->bulk_outbound_order_id = $outboundOrder->id;
+        $orderList->save();
+        $queryData = [
+            "batchOrderNo" => $batchOrder->batch_order_no,
+            "cwAccessToken" => $this->temuMap->cw_access_token,
+            "cwCustomCode" =>  $this->temuMap->cw_custom_code,
+            "cwProviderCode" => "XX",
+            "cwProviderName" => "XXXX",
+            "interface_type" => "bg.certified.warehouse.order.info.get",
+            "platform" => "Temu",
+            'cwAppKey' => $this->faker->word(),
+            "scene_id" => 57464976,
+            "source_app_key" => "b6817d656d6cd7777cacc44fa",
+            "target_app_key" => "b9ba9f42d42a7263d26152a96f"
+        ];
+        $queryData['sign'] = TemuTools::makeSign($queryData);
+
+        $this->postJson(route('temu.warehouse.order.info.get'), $queryData)
+            ->assertStatus(200)
+            ->assertJsonFragment(['success' => true])
+            ->assertSee($batchOrder->batch_order_no)
+            ->assertSee($batchOrder->status);
+    }
+    /**
+     * @group Temu
+     * 测试查询带面单订单状态成功 - 已删除
+     */
+    public function testTemuQueryBatchOrdersInfoGetDeletedSuccess()
+    {
+        $orderList = factory(TemuQueryBulkBatchOrderList::class)->create(['user_id' => $this->userId]);
+        $outboundOrder = factory(OutboundOrder::class)->create(['user_id' => $this->userId, 'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL]);
+        $batchOrder = $orderList->bulkBatchOrder;
+        $this->assertNotNull($batchOrder);
+        $orderList->bulk_outbound_order_id = $outboundOrder->id;
+        $orderList->delete_reason = $this->faker->word();
+        $orderList->save();
+        $batchOrder->runEvent('cancel');
+        $queryData = [
+            "batchOrderNo" => $batchOrder->batch_order_no,
+            "cwAccessToken" => $this->temuMap->cw_access_token,
+            "cwCustomCode" =>  $this->temuMap->cw_custom_code,
+            "cwProviderCode" => "XX",
+            "cwProviderName" => "XXXX",
+            "interface_type" => "bg.certified.warehouse.order.info.get",
+            "platform" => "Temu",
+            'cwAppKey' => $this->faker->word(),
+            "scene_id" => 57464976,
+            "source_app_key" => "b6817d656d6cd7777cacc44fa",
+            "target_app_key" => "b9ba9f42d42a7263d26152a96f"
+        ];
+        $queryData['sign'] = TemuTools::makeSign($queryData);
+
+        $this->postJson(route('temu.warehouse.order.info.get'), $queryData)
+            ->assertStatus(200)
+            ->assertJsonFragment(['success' => true])
+            ->assertSee($batchOrder->batch_order_no)
+            ->assertSee($batchOrder->status)
+            ->assertSee($orderList->delete_reason);
+    }
+    /**
+     * @group Temu
+     * 测试查询带面单订单状态失败 - 未找到
+     */
+    public function testTemuBatchOrdersInfoGetFailed()
+    {
+        $queryData = [
+            "batchOrderNo" => $this->faker->word(),
+            "cwAccessToken" => $this->temuMap->cw_access_token,
+            "cwCustomCode" =>  $this->temuMap->cw_custom_code,
+            "cwProviderCode" => "XX",
+            "cwProviderName" => "XXXX",
+            "interface_type" => "bg.certified.warehouse.order.info.get",
+            "platform" => "Temu",
+            'cwAppKey' => $this->faker->word(),
+            "scene_id" => 57464976,
+            "source_app_key" => "b6817d656d6cd7777cacc44fa",
+            "target_app_key" => "b9ba9f42d42a7263d26152a96f"
+        ];
+        $queryData['sign'] = TemuTools::makeSign($queryData);
+
+        $this->postJson(route('temu.warehouse.order.info.get'), $queryData)
+            ->assertStatus(200)
+            ->assertJsonFragment(['success' => false]);
+    }
+    /**
+     * @group Temu
+     * 测试查询一件代发订单状态失败 - 异常
+     */
+    public function testTemuQueryOrdersInfoGetFailedWithException()
+    {
+        $orderList = factory(TemuQueryBatchOrderList::class)->create(['user_id' => $this->userId]);
+        $batchOrder = $orderList->batchOrder;
+        $this->assertNotNull($batchOrder);
+        $batchOrder->state = TemuQueryBatchOrder::STATE_SHIPPED;
+        $batchOrder->save();
+        $orderList->state = TemuQueryBatchOrderList::STATE_SHIPPED;
+        $orderList->save();
+        $queryData = [
+            "batchOrderNo" => $batchOrder->batch_order_no,
+            "cwAccessToken" => $this->temuMap->cw_access_token,
+            "cwCustomCode" =>  $this->temuMap->cw_custom_code,
+            "cwProviderCode" => "XX",
+            "cwProviderName" => "XXXX",
+            "interface_type" => "bg.certified.warehouse.order.info.get",
+            "platform" => "Temu",
+            'cwAppKey' => $this->faker->word(),
+            "scene_id" => 57464976,
+            "source_app_key" => "b6817d656d6cd7777cacc44fa",
+            "target_app_key" => "b9ba9f42d42a7263d26152a96f"
+        ];
+        $queryData['sign'] = TemuTools::makeSign($queryData);
+
+        $this->postJson(route('temu.warehouse.order.info.get'), $queryData)
+            ->assertStatus(200)
+            ->assertJsonFragment(['success' => false]);
     }
 }

@@ -2,12 +2,17 @@
 
 namespace App;
 
+use App\Exceptions\ApiV3Exception;
 use App\Exceptions\LogicException;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use Exception;
 use Illuminate\Routing\Route;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Str;
+use OSS\Credentials\StaticCredentialsProvider;
+use OSS\OssClient;
 
 class Helper
 {
@@ -47,18 +52,60 @@ class Helper
         return '(' . $pathl[0] . '-' . $pathl[1];
     }
 
-    public static function ossUrl($originUrl)
+    /**
+     * @desc 转换相对路径为oss路径
+     * @param string|null $originUrl
+     * @return string|null
+     */
+    public static function ossUrl(?string $originUrl): ?string
     {
         if (empty($originUrl)) {
-            return '';
+            return $originUrl;
         }
-        $originUrl = config('filesystems.disks.oss.domains') . '/' . ltrim($originUrl, '/');
-        if (!starts_with($originUrl, 'https://')) {
+
+        $configDomains = config('filesystems.disks.oss.domains');
+        $domain = parse_url($configDomains, PHP_URL_SCHEME) . '://' . parse_url($configDomains, PHP_URL_HOST);
+        $originUrl = $domain . '/' . ltrim($originUrl, '/');
+
+        if (!str_starts_with($originUrl, 'https://')) {
             $originUrl = str_replace("http", "https", $originUrl);
         }
 
         return $originUrl;
     }
+
+    /**
+     * @desc 转换oss路径为相对路径
+     * @param string|null $originUrl
+     * @return string|null
+     */
+    public static function ossPath(?string $originUrl): ?string
+    {
+        // 兼容处理null值以及空值
+        if (empty($originUrl)) {
+            return $originUrl;
+        }
+        // 定义当前环境允许的oss域名 标准化处理配置文件中的oss域名
+        $configDomains = config('filesystems.disks.oss.domains');
+        $acceptDomains = [parse_url($configDomains, PHP_URL_SCHEME) . '://' . parse_url($configDomains, PHP_URL_HOST)];
+        // 判断是否为http开头
+        if (starts_with($originUrl, 'http')) {
+            $domain = parse_url($originUrl, PHP_URL_SCHEME) . '://' . parse_url($originUrl, PHP_URL_HOST);
+            if (in_array($domain, $acceptDomains)) {
+                // 解析url，去除域名部分
+                $originUrl = ltrim(str_replace($domain, '', $originUrl), '/');
+            } else {
+                Feishu::sendNotifyText('非法的oss域名: ' . $originUrl . ' /n ' . json_encode(debug_backtrace()), Feishu::LEVEL_WARN, [Feishu::TAG_OSS_PATH]);
+                return $originUrl;
+            }
+        } else {
+            // 去掉前面的/
+            $originUrl = ltrim($originUrl, '/');
+        }
+
+        return $originUrl;
+    }
+
 
     /**
      * oss图片水印处理
@@ -138,6 +185,7 @@ class Helper
         $accessKeyId = config('filesystems.disks.oss.access_key');
         $accessKeySecret = config('filesystems.disks.oss.secret_key');
         $endpoint = config('filesystems.disks.oss.endpoint');
+        $region = config('filesystems.disks.oss.region');
         $bucket = config('filesystems.disks.oss.bucket');
 
         if (!$isBase64) {
@@ -157,7 +205,12 @@ class Helper
         }
 
         try {
-            $ossClient = new \OSS\OssClient($accessKeyId, $accessKeySecret, $endpoint);
+            $ossClient = new \OSS\OssClient([
+                "provider" => new StaticCredentialsProvider($accessKeyId, $accessKeySecret),
+                "endpoint" => $endpoint,
+                "signatureVersion" => OssClient::OSS_SIGNATURE_VERSION_V4,
+                "region" => $region
+            ]);
             $options = array(
                 \OSS\OssClient::OSS_HEADERS => array(
                     'Cache-Control' => 'no-cache',
@@ -171,7 +224,7 @@ class Helper
             return $aliyunImg;
         } catch (\Exception $e) {
             Helper::writeLog('oss-upload-images-error', $e->getMessage());
-            throw new LogicException($e->getMessage());
+            throw new ApiV3Exception($e->getMessage());
         }
     }
 
@@ -195,23 +248,12 @@ class Helper
         return (is_numeric($x) ? intval($x) == $x : false);
     }
 
-    public static function showMessage($content, $limit = -1)
+    public static function showMessage($template, $content, $limit = -1)
     {
-        if (is_string($content)) {
-            $content = json_decode($content, true);
-        }
-
-        if (is_object($content)) {
-            $content = json_decode(json_encode($content), true);
-        }
-
-        $messageTemplateName = $content['template'];
-        $messageParams = $content['params'] ?? [];
-
         $local = \App::getLocale();
-        $messageContent = config('message_template.' . $messageTemplateName . '.' . $local);
+        $messageContent = config('message_template.' . $template . '.' . $local);
 
-        foreach ($messageParams as $key => $value) {
+        foreach ($content as $key => $value) {
             if (is_array($value)) {
                 continue;
             }
@@ -425,6 +467,9 @@ class Helper
 
     public static function getBase64Extension($base64)
     {
+        if (strpos($base64, 'data:') === 0) {
+            $base64 = substr($base64, strpos($base64, ',') + 1);
+        }
         $prefix = strtoupper(substr($base64, 0, 5));
         switch ($prefix) {
             case "IVBOR":
@@ -448,6 +493,12 @@ class Helper
             case "MQOWM":
             case "77U/M":
                 return "srt";
+            case "UESDB":
+            case "UEsDB":
+                return "xlsx";
+            case "TVFtZ":
+            case "TVFTZ":
+                return "xls";
             default:
                 return '';
         }
@@ -637,7 +688,7 @@ class Helper
 
     /**
      * @desc   将数组的key转换为下划线命名
-     * @param  array  $preData
+     * @param array $preData
      * @return array
      */
     public static function arrayKeyToSnake(array $preData): array
@@ -651,9 +702,9 @@ class Helper
 
     /**
      * @desc   判断是否为系统生成的参考号2
-     * @param  string  $referenceString
-     * @param  int  $userId
-     * @param  string  $orderType
+     * @param string $referenceString
+     * @param int $userId
+     * @param string $orderType
      * @return bool
      */
     public static function isGeneratedReference2($referenceString, $userId, $orderType)
@@ -710,5 +761,233 @@ class Helper
             Helper::writeLog('deprecated', "deprecatedLog error: " . $e->getMessage() . " | " . $e->getTraceAsString());
             Feishu::sendNotifyText("deprecatedLog error: " . $e->getMessage());
         }
+    }
+
+    /**
+     * 记录当前请求的批次uuid和登录用户和角色到tags里，方便关联分析串联审计日志
+     * @return array
+     */
+    public static function getCurrentRequestUUidAndUserAndRoleName(): array
+    {
+        $uuidRequestUuidKey = 'app.audit_tags_requests';
+        if (app()->runningInConsole()) {
+            //终端时key值加上pid来区分，防止混乱
+            $uuidRequestUuidKey = $uuidRequestUuidKey . (function_exists('posix_getpid') ? posix_getpid() : getmypid());
+        }
+        $tagsRequests = config($uuidRequestUuidKey);
+        if (!$tagsRequests) {
+            config([$uuidRequestUuidKey => [
+                'uuid' => \Illuminate\Support\Str::uuid(),
+            ]]);
+            $tagsRequests = config($uuidRequestUuidKey);
+        }
+        // 判断是否是命令行、job中运行
+        if (app()->runningInConsole()) {
+            $userName = $tagsRequests['user_name'] ?? '';
+            $roleName = $tagsRequests['role_name'] ?? '';
+        } else {
+            $userName = Auth::user() ? (Auth::user()->username ?? Auth::user()->name) : '';
+            $roleName = Auth::user()?->role?->name;
+        }
+        $tagsRequests['user_name'] = $userName;
+        $tagsRequests['role_name'] = $roleName;
+        return $tagsRequests;
+    }
+
+    /**
+     * 结合 getCurrentRequestUUidAndUserAndRoleName 方法配合使用。此方法为重新设置当前请求的批次uuid和登录用户和角色到tags里
+     * @param array $data
+     * @param $isForce
+     * @return array
+     */
+    public static function setCurrentRequestUUidAndUserAndRoleName(array $data, bool $isForce = false): array|null
+    {
+        $uuidRequestUuidKey = 'app.audit_tags_requests';
+        if (app()->runningInConsole()) {
+            //终端时key值加上pid来区分，防止混乱
+            $uuidRequestUuidKey = $uuidRequestUuidKey . (function_exists('posix_getpid') ? posix_getpid() : getmypid());
+        }
+        $tagsRequests = config($uuidRequestUuidKey);
+        $userName = '';
+        if (isset($data['user_name'])) {
+            $userName = $data['user_name'];
+        } else {
+            $userName = Auth::user() ? (Auth::user()->username ?? Auth::user()->name) : '';
+        }
+        $roleName = '';
+        if (isset($data['role_name'])) {
+            $roleName = $data['role_name'];
+        } else {
+            $roleName = Auth::user()?->role?->name ?? '';
+        }
+        if ((!$tagsRequests || $isForce) && isset($data['uuid'])) {
+            $setVals = [$uuidRequestUuidKey => [
+                'uuid' => $data['uuid'],
+                'user_name' => $userName,
+                'role_name' => $roleName,
+            ]];
+            config($setVals);
+            $tagsRequests = config($uuidRequestUuidKey);
+        }
+        return $tagsRequests;
+    }
+
+    /**
+     * 获取体积重量
+     * @param mixed $volume
+     * @param mixed $volumeWeightParameter
+     * @return float|null
+     */
+    public static function getVolumeWeight($volume, $volumeWeightParameter)
+    {
+        if (is_null($volumeWeightParameter)) {
+            return null;
+        }
+
+        return round($volume / $volumeWeightParameter, 2) * 1000;
+    }
+
+    /**
+     * 记录artisan命令日志
+     * @throws Exception
+     */
+    public static function artisanCommandLog(string $command, string $startTime = null)
+    {
+        $threshold = 500;
+        try {
+            Redis::connection()->ping();
+            if (!$startTime) {
+                $startTime = microtime(true); // 防止未取到起始时间，兜底...
+                //处理
+            }
+            $executionTime = microtime(true) - $startTime;
+            // 使用 Redis 哈希存储统计数据，键名为 artisan_stats:{command}
+            $statsKey = "artisan_stats:{$command}";
+            Redis::hincrby($statsKey, 'count', 1);
+            Redis::hincrbyfloat($statsKey, 'total_time', $executionTime);
+
+            // 如果本批次的开始时间不存在，则记录当前时间为批次开始时间
+            if (!Redis::hexists($statsKey, 'batch_start_time')) {
+                Redis::hset($statsKey, 'batch_start_time', microtime(true));
+            }
+            // 每次都更新批次结束时间为当前时间
+            Redis::hset($statsKey, 'batch_end_time', microtime(true));
+
+            // 更新最小时长和最大时长
+            $currentMin = Redis::hget($statsKey, 'min_time');
+            $currentMax = Redis::hget($statsKey, 'max_time');
+            if ($currentMin === false || $executionTime < (float)$currentMin) {
+                Redis::hset($statsKey, 'min_time', $executionTime);
+            }
+            if ($currentMax === false || $executionTime > (float)$currentMax) {
+                Redis::hset($statsKey, 'max_time', $executionTime);
+            }
+
+            // 获取总共 count 次命令执行的累计次数
+            $count = 0;
+            $statsKeys = Redis::keys("artisan_stats:*");
+            foreach ($statsKeys as $key) {
+                $stats = Redis::hgetall($key);
+                $cmdCount = isset($stats['count']) ? (int)$stats['count'] : 0;
+                $count += $cmdCount;
+            }
+            // 累计执行次数达到预设阈值时，聚合所有命令的统计数据并发送卡片消息
+            if ($count >= $threshold) {
+                $cursor = 0;
+                $statsKeys = [];
+                do {
+                    $result = Redis::connection()->scan($cursor, [
+                        'MATCH' => 'artisan_stats:*',
+                        'COUNT' => 500
+                    ]);
+
+                    $cursor = $result[0]; // 取新的游标
+                    $keys = $result[1];   // 获取的 key 列表
+
+                    $statsKeys = array_merge($statsKeys, $keys);
+                } while ($cursor != 0);
+
+                $rows = [];
+                $overallCount = 0;
+                $overallBatchStartTime = null;
+                $currentTime = microtime(true); // 飞书推送时刻
+
+                foreach ($statsKeys as $key) {
+                    $cmdName = str_replace("artisan_stats:", "", $key);
+                    $stats = Redis::hgetall($key);
+
+                    $cmdCount = (int)($stats['count'] ?? 0);
+                    $cmdTotalTime = (float)($stats['total_time'] ?? 0);
+                    $cmdMinTime = (float)($stats['min_time'] ?? 0);
+                    $cmdMaxTime = (float)($stats['max_time'] ?? 0);
+                    $cmdAvgTime = $cmdCount > 0 ? $cmdTotalTime / $cmdCount : 0;
+
+                    $overallCount += $cmdCount;
+                    $cmdBatchStartTime = (float)($stats['batch_start_time'] ?? $currentTime);
+                    if ($overallBatchStartTime === null || $cmdBatchStartTime < $overallBatchStartTime) {
+                        $overallBatchStartTime = $cmdBatchStartTime;
+                    }
+
+                    $rows[] = [
+                        "command"      => $cmdName,
+                        "count"        => $cmdCount,
+                        "total_time"   => $cmdTotalTime,
+                        "min_time"     => $cmdMinTime,
+                        "max_time"     => $cmdMaxTime,
+                        "average_time" => $cmdAvgTime
+                    ];
+                }
+
+                $countColumn = array_column($rows, 'count');
+                array_multisort($countColumn, SORT_DESC, $rows);
+
+                $startStr = date("Y-m-d H:i:s", (int)$overallBatchStartTime);
+                $endStr = date("Y-m-d H:i:s", (int)$currentTime);
+
+                $messageRows = array_map(function ($row) {
+                    return sprintf(
+                        "| %-50s | %-5d | %-8.2f | %-6.2f | %-6.2f | %-6.2f |",
+                        $row['command'],
+                        $row['count'],
+                        $row['total_time'],
+                        $row['min_time'],
+                        $row['max_time'],
+                        $row['average_time']
+                    );
+                }, $rows);
+
+                $message = "自 「{$startStr}」 开始，至 「{$endStr}」 结束，共统计 **{$overallCount}** 次 artisan 命令执行，统计信息如下：\n\n";
+                $message .= "| CMD | COUNT | TOTAL(s) | MIN(s) | MAX(s) | AVG(s) |\n";
+                $message .= "| -------------------------------------------------- | ---- | -------- | ------ | ------ | ------ |\n";
+                $message .= implode("\n", $messageRows);
+
+                if (!empty($statsKeys)) {
+                    Redis::del(...$statsKeys);
+                }
+                Feishu::sendNotifyText($message, Feishu::LEVEL_INFO, [Feishu::TAG_STORAGE]);
+            }
+        } catch (\Exception $e) {
+            Helper::writeLog('artisan_command_log_error', $e->getMessage());
+        }
+    }
+
+    /**
+     * @param $pagination
+     * @return array
+     * 自定义分页参数
+     */
+    public static function simplePaginateResponse($pagination): array
+    {
+        return [
+            'data' => [
+                'current_page' => $pagination->currentPage(),
+                'data'         => $pagination->items(),
+                'from'         => $pagination->firstItem() ?? 0,
+                'last_page'    => $pagination->lastPage(),
+                'per_page'     => $pagination->perPage(),
+                'to'           => $pagination->lastItem() ?? 0,
+                'total'        => $pagination->total(),
+            ]
+        ];
     }
 }

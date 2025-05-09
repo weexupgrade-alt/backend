@@ -4,10 +4,9 @@ namespace Http\Controllers\Admin;
 
 use App\BulkOutboundOrder;
 use App\Commodity;
-use App\OutboundOrderDelivery;
+use App\OrderItem;
 use App\OutboundOrderDeliveryBox;
 use App\OutboundOrderDeliveryBoxItem;
-use App\OutboundOrderDeliveryItem;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Log;
@@ -127,15 +126,12 @@ class BulkOutboundOrdersControllerTest extends \Tests\TestCase
             'order_type' => 'transfer',
             'user_id' => 80000,
         ]);
-        $delivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $bulkOutbound->id,
-        ]);
         // 两个箱子
         $box1 = factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $delivery->id,
+            'order_id' => $bulkOutbound->id,
         ]);
         $box2 = factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $delivery->id,
+            'order_id' => $bulkOutbound->id,
         ]);
         factory(OutboundOrderDeliveryBoxItem::class)->create([
             'commodity_id' => $bulkCommodity->id,
@@ -151,8 +147,9 @@ class BulkOutboundOrdersControllerTest extends \Tests\TestCase
         $response = $this->adminSignIn()->get($url);
         $content = json_decode($response->content(), true);
         $response->assertOk();
-        // 查一下数据，看看 deliveries 里面 boxes 数据是不是空的， 是空的就对了
-        $this->assertEmpty($content['data']['deliveries'][0]['boxes']);
+        // 查一下数据，看看 订单 里面 boxes 数据是不是空的， 是空的就对了
+        $this->assertNotNull($content['data']);
+        $this->assertArrayNotHasKey('boxes', $content['data']);
     }
 
     /**
@@ -166,15 +163,12 @@ class BulkOutboundOrdersControllerTest extends \Tests\TestCase
         $bulkCommodity = factory(Commodity::class)->create();
         $bulkOutbound = factory(BulkOutboundOrder::class)->create([
             'warehouse_id' => 1,
-            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'order_type' => BulkOutboundOrder::TYPE_TRANSFER,
             'user_id' => 80000,
-        ]);
-        $delivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $bulkOutbound->id,
         ]);
         // 1个箱子
         $box1 = factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $delivery->id,
+            'order_id' => $bulkOutbound->id,
         ]);
         factory(OutboundOrderDeliveryBoxItem::class)->create([
             'commodity_id' => $bulkCommodity->id,
@@ -212,25 +206,13 @@ class BulkOutboundOrdersControllerTest extends \Tests\TestCase
             'order1' => factory(BulkOutboundOrder::class)->create([
                 'user_id' => 80000,
                 'warehouse_id' => 1,
+                'reference_1' => 'reference_1',
             ]),
             'order2' => factory(BulkOutboundOrder::class)->create([
                 'user_id' => 80000,
                 'warehouse_id' => 1,
             ]),
         ];
-        $arrOrderDeliveryData = [
-            'delivery1' => factory(OutboundOrderDelivery::class)->create([
-                'order_id' => $arrOrderData['order1']->id,
-                'reference_1' => 'reference_1',
-                'reference_2' => '',
-            ]),
-            'delivery2' => factory(OutboundOrderDelivery::class)->create([
-                'order_id' => $arrOrderData['order2']->id,
-                'reference_1' => '',
-                'reference_2' => 'reference_2',
-            ]),
-        ];
-
         // 登陆
         $this->adminSignIn();
         // 查询单个
@@ -281,21 +263,13 @@ class BulkOutboundOrdersControllerTest extends \Tests\TestCase
                 'warehouse_id' => 1,
             ]),
         ];
-        $arrOrderDeliveryData = [
-            'delivery1' => factory(OutboundOrderDelivery::class)->create([
-                'order_id' => $arrOrderData['order1']->id,
-            ]),
-            'delivery2' => factory(OutboundOrderDelivery::class)->create([
-                'order_id' => $arrOrderData['order2']->id,
-            ]),
-        ];
         $arrOrderItemData = [
-            'item1' => factory(OutboundOrderDeliveryItem::class)->create([
-                'delivery_id' => $arrOrderDeliveryData['delivery1']->id,
+            'item1' => factory(OrderItem::class)->create([
+                'orderable_id' => $arrOrderData['order1']->id,
                 'commodity_id' => $arrData['commodity1']->id,
             ]),
-            'item2' => factory(OutboundOrderDeliveryItem::class)->create([
-                'delivery_id' => $arrOrderDeliveryData['delivery2']->id,
+            'item2' => factory(OrderItem::class)->create([
+                'orderable_id' => $arrOrderData['order2']->id,
                 'commodity_id' => $arrData['commodity2']->id,
             ]),
         ];
@@ -319,149 +293,16 @@ class BulkOutboundOrdersControllerTest extends \Tests\TestCase
 
         // 查询一个barCode
         $response = $this->get('/admin/outbound-orders?' . http_build_query([
-            'SKU' => $arrData['commodity1']->barCode,
-        ]));
+                'SKU' => $arrData['commodity1']->barCode,
+            ]));
         $content = json_decode($response->content(), true);
         $this->assertEquals(1, $content['data']['total']);
 
         // 批量查询barCode
         $response = $this->get('/admin/outbound-orders?' . http_build_query([
-            'SKU' => $arrData['commodity1']->barCode . ',' . $arrData['commodity2']->barCode,
-        ]));
+                'SKU' => $arrData['commodity1']->barCode . ',' . $arrData['commodity2']->barCode,
+            ]));
         $content = json_decode($response->content(), true);
         $this->assertEquals(2, $content['data']['total']);
-    }
-
-    /**
-     * parcelImgArchive - 包裹照、尺寸照片、尺寸数据存档 - 成功
-     * @test
-     * @group Unit/Controllers
-     */
-    public function testParcelImgArchiveSuccess()
-    {
-        $bulkOutboundOrder = \factory(BulkOutboundOrder::class)->create([
-            'type' => 'transfer',
-            'order_type' => 'transfer',
-        ]);
-
-        for ($i = 0; $i < 2; $i++) {
-            $BulkOutboundOrderDelivery = \factory(OutboundOrderDelivery::class)->create([
-                'order_id' => $bulkOutboundOrder->id,
-            ]);
-
-            for ($j = 0; $j < 2; $j++) {
-                $box = \factory(OutboundOrderDeliveryBox::class)->create([
-                    'delivery_id' => $BulkOutboundOrderDelivery->id,
-                    'tracking_no' => 'trackingno' . \random_int(0, 100) . $i . $j,
-                ]);
-            }
-        }
-
-        $queryData = [
-            'trackingNo' => $box->tracking_no,
-            'length' => '10',
-            'width' => '8',
-            'height' => '6',
-            'unit' => 'cm',
-            'dimensionImageSrc' => config('filesystems.disks.oss.domains') . '/bulk/dimension-images/001.jpg',
-            'parcelImageSrc' => config('filesystems.disks.oss.domains') . '/bulk/parcel-images/001.jpg',
-        ];
-        $response = $this->adminSignIn()->postJson(
-            route('admin.outbound-orders.parcel-img-archive', ['id' => $bulkOutboundOrder->id]),
-            $queryData
-        );
-        $response->assertStatus(200);
-
-        // 刷新 box
-        $box->refresh();
-        unset($queryData['trackingNo']);
-        $this->assertEquals($queryData, $box->dimension_info);
-    }
-
-    /**
-     * parcelImgArchive - 包裹照、尺寸照片、尺寸数据存档 - 表单验证失败
-     * @test
-     * @group Unit/Controllers
-     */
-    public function testParcelImgArchiveValidateError()
-    {
-        $bulkOutboundOrder = \factory(BulkOutboundOrder::class)->create([
-            'type' => 'transfer',
-            'order_type' => 'transfer',
-        ]);
-
-        for ($i = 0; $i < 2; $i++) {
-            $BulkOutboundOrderDelivery = \factory(OutboundOrderDelivery::class)->create([
-                'order_id' => $bulkOutboundOrder->id,
-            ]);
-
-            for ($j = 0; $j < 2; $j++) {
-                $box = \factory(OutboundOrderDeliveryBox::class)->create([
-                    'delivery_id' => $BulkOutboundOrderDelivery->id,
-                    'tracking_no' => 'trackingno' . \random_int(0, 100) . $i . $j,
-                ]);
-            }
-        }
-
-        $queryDatas = [
-            // 订单不存在
-            [
-                'id' => 234324243242,
-                'trackingNo' => $box->tracking_no,
-                'length' => '10',
-                'width' => '8',
-                'height' => '6',
-                'unit' => 'cm',
-                'dimensionImageSrc' => 'https://oss.ali.com/bulk/dimension-images/001.jpg',
-                'parcelImageSrc' => 'https://oss.ali.com/bulk/parcel-images/001.jpg',
-            ],
-            // tracking 对应的 box 不存在
-            [
-                'id' => $bulkOutboundOrder->id,
-                'trackingNo' => 'dsfdsfdsfds',
-                'length' => '10',
-                'width' => '8',
-                'height' => '6',
-                'unit' => 'cm',
-                'dimensionImageSrc' => 'https://oss.ali.com/bulk/dimension-images/001.jpg',
-                'parcelImageSrc' => 'https://oss.ali.com/bulk/parcel-images/001.jpg',
-            ],
-            // 未解析到 dimensionImageSrc 图片路径
-            [
-                'id' => $bulkOutboundOrder->id,
-                'trackingNo' => $box->tracking_no,
-                'length' => '10',
-                'width' => '8',
-                'height' => '6',
-                'unit' => 'cm',
-                'dimensionImageSrc' => 'https://oss.ali.com/',
-                'parcelImageSrc' => 'https://oss.ali.com/bulk/parcel-images/001.jpg',
-            ],
-            // 未解析到 parcelImageSrc 图片路径
-            [
-                'id' => $bulkOutboundOrder->id,
-                'trackingNo' => $box->tracking_no,
-                'length' => '10',
-                'width' => '8',
-                'height' => '6',
-                'unit' => 'cm',
-                'dimensionImageSrc' => 'https://oss.ali.com/bulk/dimension-images/001.jpg',
-                'parcelImageSrc' => 'https://oss.ali.com/',
-            ],
-        ];
-
-        foreach ($queryDatas as $key => $queryData) {
-            $response = $this->adminSignIn()->postJson(
-                route('admin.outbound-orders.parcel-img-archive', ['id' => $queryData['id']]),
-                $queryData
-            );
-            Log::info(\json_decode($response->getContent(), true));
-
-            if (0 == $key) {
-                $response->assertStatus(422);
-            } else {
-                $response->assertStatus(400);
-            }
-        }
     }
 }

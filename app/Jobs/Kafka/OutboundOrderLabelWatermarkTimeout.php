@@ -2,7 +2,8 @@
 
 namespace App\Jobs\Kafka;
 
-use App\Services\Notify\Feishu;
+use App\OutboundOrder;
+use App\Services\Internal\Notify\Feishu;
 use Carbon\Carbon;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -65,11 +66,14 @@ class OutboundOrderLabelWatermarkTimeout implements ShouldQueue
                     return -1;
                 }
 
-                // 如果 label_image_url 和最初的地址一样，则认为没有打水印成功
-                if (
-                    is_array($order->meta) && isset($order->meta['origin_label'])
-                    && $order->getAttributes()['label_image_url'] == $order->meta['origin_label']
-                ) {
+                if ($order->state == OutboundOrder::STATE_DRAFT) { // 订单某种原因已经是草稿状态（例如用户撤回草稿），则无需处理
+                    $log .= ", error : order is draft, id:{$dataId}";
+                    \App\Helper::writeLog("kafka_outbound_order_watermark_timeout", $log);
+                    $lock->release();
+                    return -1;
+                }
+
+                if (!$order->isWatermarked()) {
                     $retryKey = 'outbound_order_watermark_timeout_retry_times_' . $order->orderId;
                     $retry = false;
                     $rollback  = false;
@@ -101,7 +105,7 @@ class OutboundOrderLabelWatermarkTimeout implements ShouldQueue
 
                     $retryText = ($retry ? '，重新发送打水印请求' : '，到达重试上限，回滚为草稿') . '，已重试次数' . $retryTimes;
                     $notifyText = "小包出库单 {$order->orderId} 打水印超时" . $retryText;
-                    \App\Services\Notify\Feishu::sendNotifyText($notifyText, Feishu::LEVEL_WARN, [
+                    \App\Services\Internal\Notify\Feishu::sendNotifyText($notifyText, Feishu::LEVEL_WARN, [
                         Feishu::TAG_WATERMARK,
                         Feishu::TAG_OUTBOUND_ORDER
                     ]);

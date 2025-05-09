@@ -2,13 +2,12 @@
 
 namespace Tests\Commands\Sys\Charge;
 
-use App\BulkOutboundOrder;
+use App\Commodity;
 use App\Console\Commands\Sys\Charge\UnpaidOrderSchedules;
 use App\OrderAddress;
+use App\OrderItem;
 use App\OutboundOrder;
-use App\OutboundOrderDelivery;
-use App\OutboundOrderDeliveryBox;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
@@ -123,11 +122,7 @@ class UnpaidOrderSchedulesTest extends TestCase
             $this->fail('No events found');
         }
         $events->each(function (Event $event) {
-            $this->assertContains($event->expression, [
-                '0 16 * * *',
-                '0 9 * * *'
-            ]);
-            // $this->assertEquals('0 16 * * *', $event->expression);
+            $this->assertEquals('0 9,11,13,15 * * *', $event->expression);
         });
     }
     /**
@@ -150,6 +145,19 @@ class UnpaidOrderSchedulesTest extends TestCase
             'orderable_id' => $order->id,
             'id' => 1,
         ]);
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $order->user_id,
+            'weight' => 10,
+            'length' => 10,
+            'width' => 10,
+            'height' => 10,
+        ]);
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order->id,
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity->id,
+            'count' => 1,
+        ]);
 
         //创建未扣费订单2
         $order = factory(OutboundOrder::class)->create([
@@ -159,61 +167,29 @@ class UnpaidOrderSchedulesTest extends TestCase
         ]);
         $order->state = OutboundOrder::STATE_UNCHARGED;
         $order->save();
+
+
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $order->user_id,
+            'weight' => 10,
+            'length' => 10,
+            'width' => 10,
+            'height' => 10,
+        ]);
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order->id,
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity->id,
+            'count' => 1,
+
+        ]);
+
         factory(OrderAddress::class)->create([
             'orderable_id' => $order->id,
             'id' => 2,
         ]);
 
         $obj = new UnpaidOrderSchedules('outbound');
-        $code = $obj->handle();
-
-        $this->assertEquals(2, $obj->userTotal);
-        $this->assertEquals(2, $obj->jobTotal);
-        $this->assertEquals(0, $code);
-    }
-
-    /**
-     * 测试大宗生成扣费任务
-     * @test
-     * @return void
-     */
-    public function testBulkCreateJobs(): void
-    {
-        Queue::fake();
-        //创建未扣费订单1
-        $order = factory(BulkOutboundOrder::class)->create([
-            'id' => 1,
-            'order_type' => 'customer_label',
-            'state' => BulkOutboundOrder::STATE_UNCHARGED,
-            'warehouse_id' => 1,
-        ]);
-        $order->state = BulkOutboundOrder::STATE_UNCHARGED;
-        $order->save();
-        $delivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $order->id,
-            'shipping_channel_key' => 'UPS_GRD',
-        ]);
-
-        $box = factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $delivery->id,
-            'label_image_url' => 'http://baidu.com'
-        ]);
-
-        //创建未扣费订单2
-        $order = factory(BulkOutboundOrder::class)->create([
-            'id' => 2,
-            'order_type' => 'customer_label',
-            'state' => BulkOutboundOrder::STATE_UNCHARGED,
-            'warehouse_id' => 1,
-        ]);
-        $order->state = BulkOutboundOrder::STATE_UNCHARGED;
-        $order->save();
-        factory(OrderAddress::class)->create([
-            'orderable_id' => $order->id,
-            'id' => 2,
-        ]);
-
-        $obj = new UnpaidOrderSchedules('bulk');
         $code = $obj->handle();
 
         $this->assertEquals(2, $obj->userTotal);

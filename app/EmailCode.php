@@ -3,12 +3,25 @@
 namespace App;
 
 use App\Observers\UserDisableObserver;
-use App\Services\Sender\SenderService;
+use App\Services\Internal\Sender\SenderService;
 use App\Traits\HasSnowflakePrimary;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
+/**
+ * App\EmailCode
+ *
+ * @property int $id
+ * @property string $email
+ * @property string $code
+ * @property int|null $user_id
+ * @property int $status
+ * @property string $expire_time
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ */
 class EmailCode extends Model
 {
     use HasSnowflakePrimary;

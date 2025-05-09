@@ -6,9 +6,9 @@ use App\Exceptions\LogicException;
 use App\Jobs\Inventory\CheckingOrderInventoryJob;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
-use App\Services\BusinessEvents\BusinessEventsInventory;
-use App\Services\Lock\SimpleRoughLock;
-use App\Services\Notify\Feishu;
+use App\Services\Business\BusinessEvents\BusinessEventsInventory;
+use App\Services\Global\SysLock\SimpleRoughLock;
+use App\Services\Internal\Notify\Feishu;
 use Cache;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\Eloquent\Collection;
@@ -24,14 +24,14 @@ use Illuminate\Support\Facades\Redis;
  * @property string|null $orderId
  * @property int|null $batch_id
  * @method Collection|mixed items()
- * @method Collection|mixed deliveryItems()
  * @property string $state
  * @property string $sort_area
  * @property array|null $meta
  * @method trashed()
  * @method bool isThird()
- * @method int markBarcodesToPDFByKafka()
+ * @method void markBarcodesToPDFByKafka()
  * @method bool labelImageWatermarkByKafka()
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\OrderItem[] $hasManyItems
  */
 class LockableOrder extends AppModel
 {
@@ -252,7 +252,7 @@ class LockableOrder extends AppModel
         Helper::writeLog('inventory', 'CheckingOrderInventoryJob queue:' . json_encode($order->getAttributes()));
 
 
-        CheckingOrderInventoryJob::dispatch($order)
+        CheckingOrderInventoryJob::dispatch($order, Helper::getCurrentRequestUUidAndUserAndRoleName())
             ->onQueue($queue)
             ->afterCommit();
     }
@@ -312,7 +312,7 @@ class LockableOrder extends AppModel
             return;
         }
 
-        $lock = Cache::lock($this->getDeleteLock(), 10);
+        $lock = Cache::lock($this->getDeleteLock(), 20);
         try {
             $lock->block(10);  // 如果这里拿不到锁，则说明订单可能正被删除，等待10秒
         } catch (LockTimeoutException $e) {
@@ -402,7 +402,7 @@ class LockableOrder extends AppModel
     public function cancelBackLog()
     {
         \DB::transaction(function () {
-            foreach ($this->items as $item) {
+            foreach ($this->hasManyItems as $item) {
                 WarehouseStorageCommodityBacklog::cancelByCondition([
                     'commodity_id' => $item->commodity->id,
                     'warehouse_id' => $this->warehouse_id,

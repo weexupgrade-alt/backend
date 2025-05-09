@@ -3,7 +3,7 @@
 namespace Tests\Feature\Http\Controllers\Home;
 
 use App\EmailCode;
-use App\Services\Sender\SenderService;
+use App\Services\Internal\Sender\SenderService;
 use App\SmsCode;
 use App\User;
 use Database\Seeders\TestingSeeder;
@@ -129,7 +129,6 @@ class AccountControllerTest extends FeatureTestCase
     public function testChangeEmail()
     {
         Mail::fake();
-        $this->mockDispatchService([]);
         $email = "1174756632@qq.com";
         $emailCode = "251154";
         $mobile = "17318068320";

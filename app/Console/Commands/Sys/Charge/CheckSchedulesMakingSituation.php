@@ -4,14 +4,14 @@ namespace App\Console\Commands\Sys\Charge;
 
 use App\BackendTask;
 use App\Helper;
-use App\Services\BackendTask\BTaskAdminBulkTransportStorageHistoryCharge;
-use App\Services\BackendTask\BTaskAdminCommodityStorageCharge;
-use App\Services\BackendTask\BTaskAdminReturnBulkStorageHistoryCharge;
-use App\Services\Charge\Schedule\ScheduleDealer;
-use App\Services\Charge\Schedule\ScheduleServer;
-use App\Services\Lock\SimpleRoughLock;
-use App\Services\Notify\ChargeScheduleNotify;
-use App\Services\Notify\Feishu;
+use App\Services\Business\BackendTask\BTaskAdminBulkTransportStorageHistoryCharge;
+use App\Services\Business\BackendTask\BTaskAdminCommodityStorageCharge;
+use App\Services\Business\BackendTask\BTaskAdminReturnBulkStorageHistoryCharge;
+use App\Services\Business\Charge\Schedule\ScheduleDealer;
+use App\Services\Business\Charge\Schedule\ScheduleServer;
+use App\Services\Business\Notify\ChargeScheduleNotify;
+use App\Services\Global\SysLock\SimpleRoughLock;
+use App\Services\Internal\Notify\Feishu;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Redis;
@@ -46,13 +46,9 @@ class CheckSchedulesMakingSituation extends Command
     {
         return [
             SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING => [
-                ScheduleServer::TYPE_COMMODITY_STORAGE
-            ],
-            SimpleRoughLock::TYPE_CHARGE_SCHEDULES_BULK_MAKING => [
+                ScheduleServer::TYPE_COMMODITY_STORAGE,
                 ScheduleServer::TYPE_RETURN_BULK_STORAGE_HISTORY,
                 ScheduleServer::TYPE_BULK_TRANSPORT_STORAGE_HISTORY,
-                //大小包合并，储位费合并到ScheduleServer::TYPE_COMMODITY_STORAGE
-                //ScheduleServer::TYPE_BULK_PUT_COMMODITY_BATCH,
             ],
         ];
     }
@@ -181,7 +177,7 @@ class CheckSchedulesMakingSituation extends Command
         }
         if ($unlockCount >= count($lockCheckTypes)) {
             \Artisan::queue("manuals:charge:check-charge-results  --symbol='" . $this->scheduleSymbol . "'")
-                ->delay(300);
+                ->delay(400);
         }
         //}}}
     }

@@ -7,22 +7,20 @@ use App\CommodityChangeLog;
 use App\CommodityWarehouse;
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\Http\Requests\Admin\CommoditiesController\UpdateRequest;
 use App\Http\Requests\Traits\AdminCommoditiesController\IndexRequest;
 use App\Http\Requests\Traits\AdminCommoditiesController\ShowRequest;
 use App\Jobs\Temu\SkuInfoChangePush;
 use App\Models\TemuSkuMap;
-use App\Services\AsyncTask\AsyncTaskService;
-use App\Services\AsyncTask\ExcelWriter\AdminCommoditiesExcelWriter;
-use App\Services\Notify\Feishu;
-use App\Services\SnowflakeService;
+use App\Services\Business\AsyncTask\AsyncTaskService;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Commodity\CommoditiesHostExcelWriter;
+use App\Services\Global\SnowflakeService;
+use App\Services\Internal\Notify\Feishu;
 use App\Warehouse;
 use Auth;
 use DB;
 use Exception;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Query\Builder as QueryBuilder;
-use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use InvalidArgumentException;
 
 trait AdminCommoditiesController
@@ -206,7 +204,7 @@ trait AdminCommoditiesController
                     $v->category = $v->category_name;
                 }
                 $dataRedis['list'] = $list;
-                $makeData = AdminCommoditiesExcelWriter::makeNew(
+                $makeData = CommoditiesHostExcelWriter::makeNew(
                     [SnowflakeService::getInstance()->snowflake->id()],
                     $user,
                     [
@@ -222,17 +220,17 @@ trait AdminCommoditiesController
                             'queryTrackingStatus' => $request->input('queryTrackingStatus', null),
                             'SKU'                 => $request->input('SKU'),
                         ],
-                        'concurrency' => AdminCommoditiesExcelWriter::$concurrency,
+                        'concurrency' => CommoditiesHostExcelWriter::$concurrency,
                     ],
                     $startTime
                 );
                 $dataRedis['id'] = $makeData->getModelId();
                 $dataRedis['warehouseId'] = $warehouseId;
                 $dataRedis['warehouseCode'] = $warehouse->code;
-                $dataRedis['exportName'] = AdminCommoditiesExcelWriter::getExcelName($user->id, $warehouse->code);
+                $dataRedis['exportName'] = CommoditiesHostExcelWriter::getExcelName($user->id, $warehouse->code);
                 // 抛入异步服务处理excel导出
                 $res = (new AsyncTaskService())
-                    ->redisLPush(AdminCommoditiesExcelWriter::TYPE, $dataRedis);
+                    ->redisLPush(CommoditiesHostExcelWriter::TYPE, $dataRedis);
                 return $this->response([
                     'res' => $res,
                     'taskName' => $dataRedis['exportName'],
@@ -241,7 +239,7 @@ trait AdminCommoditiesController
                 $message = $e->getMessage();
                 $traceText = $e->getTraceAsString();
                 Feishu::sendNotifyText(
-                    AdminCommoditiesExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
+                    CommoditiesHostExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
                     Feishu::LEVEL_WARN
                 );
                 Helper::writeLog('async_excel_writer_log', $message);
@@ -266,33 +264,11 @@ trait AdminCommoditiesController
         return $this->response($commodity);
     }
 
-    public function update($id, Request $request)
+    public function update($id, UpdateRequest $request)
     {
         $commodity = Commodity::query()->find($id);
-        $rules = Commodity::$rules;
 
-        $ignoreIds = [$commodity->id];
-//        if ($commodity->unique_commodity_id) {
-//            $ignoreIds = Commodity::query()
-//            ->where('unique_commodity_id', $commodity->unique_commodity_id)
-//            ->pluck('id')
-//            ->toArray();
-//        }
-
-        // 添加唯一性校验(不包括自己，不包括 unique_commodity_id 相同的情况)
-        $commodityTable = (new Commodity())->getTable();
-        $rules['SKU'][] = Rule::unique($commodityTable)
-            ->where(function (QueryBuilder $query) use ($ignoreIds) {
-                return $query->whereNotIn('id', $ignoreIds);
-            })
-            ->whereNull('deleted_at');
-
-        $rules['barCode'][] = Rule::unique($commodityTable)
-            ->where(function (QueryBuilder $query) use ($ignoreIds) {
-                return $query->whereNotIn('id', $ignoreIds);
-            })
-            ->whereNull('deleted_at');
-
+        $rules = Commodity::$rules; // 历史长度小于5的仍然可以提交 保留该逻辑 ，如果系统中所有的 SKU 和条码都是 5 位以上，可以删除该逻辑 msg：gzy
         // 兼容历史数据，历史长度小于5的仍然可以提交
         if (strlen($commodity->barCode) < 5) {
             $rules['barCode'] = array_diff($rules['barCode'], ['min:5']);

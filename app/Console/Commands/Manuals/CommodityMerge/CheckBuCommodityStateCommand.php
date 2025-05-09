@@ -2,26 +2,23 @@
 
 namespace App\Console\Commands\Manuals\CommodityMerge;
 
-use App\Services\CommodityMerge\CheckBuCommodityStatus;
+use App\Services\Business\CommodityMerge\CheckBuCommodityStatus;
 use Illuminate\Console\Command;
 
 class CheckBuCommodityStateCommand extends Command
 {
-    protected $signature = "manuals:commodity-merge:query-bu-commodity-state {--commodityId=} {--async=}";
+    protected $signature = "manuals:commodity-merge:query-bu-commodity-state {--commodityId=}";
 
     protected $description = '查询在产品合并期间，有哪些业务阻塞产品合并';
 
     public function handle()
     {
         $commodityId = $this->option('commodityId');
-        $async = $this->option('async');
         if (is_null($commodityId)) {
             throw new \Exception('产品ID为空');
         }
 
         $queryManager = new CheckBuCommodityStatus($commodityId);
-        // 使用同步查询
-        $queryManager->setAsync(boolval($async));
 
         $queryManager->checkAll();
         $result = $queryManager->result;

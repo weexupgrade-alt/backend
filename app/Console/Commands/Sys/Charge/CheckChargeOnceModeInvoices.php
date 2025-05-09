@@ -11,8 +11,8 @@ use App\OutboundOrder;
 use App\ReturnOrder;
 use App\ReturnPlanEntryBox;
 use App\ReturnPlanEntryError;
-use App\Services\Notify\Feishu;
-use App\Services\UserPanel\UserPanelService;
+use App\Services\Internal\Notify\Feishu;
+use App\Services\Internal\UserPanel\UserPanelService;
 use Carbon\Carbon;
 use GuzzleHttp\Exception\GuzzleException;
 
@@ -48,7 +48,7 @@ class CheckChargeOnceModeInvoices extends \Illuminate\Console\Command
     // 每次拿取的数据条数
     private int $dataLimitNum = 1000;
 
-    private string $createdAtWhereGe = '2024-01-01 00:00:00';
+    private string $createdAtWhereGe = '2025-01-01 00:00:00';
 
     private array $errorsMsg = [];
     private array $errorsAll = [];

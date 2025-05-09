@@ -3,7 +3,7 @@
 namespace App\Console\Commands\Manuals\Charge;
 
 use App\Helper;
-use App\Services\Lock\SimpleRoughLock;
+use App\Services\Global\SysLock\SimpleRoughLock;
 use Illuminate\Console\Command;
 
 class DeleteLockForSchedulesMaking extends Command
@@ -45,14 +45,11 @@ class DeleteLockForSchedulesMaking extends Command
         $lockType = $this->option('lockType');
         if ($lockType == 'Small') {
             $lockTypeList[] = SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING;
-        } elseif ($lockType == 'Bulk') {
-            $lockTypeList[] = SimpleRoughLock::TYPE_CHARGE_SCHEDULES_BULK_MAKING;
         } elseif ($lockType == 'Order') {
             $lockTypeList[] = SimpleRoughLock::TYPE_SMALL_ORDER_CHANGE_STATE;
         } elseif ($lockType == 'All') {
             $lockTypeList = [
                 SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING,
-                SimpleRoughLock::TYPE_CHARGE_SCHEDULES_BULK_MAKING,
             ];
         }
 

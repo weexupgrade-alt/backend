@@ -2,7 +2,7 @@
 
 namespace Tests\Unit\Models;
 
-use App\Services\Charge\Manager\ChargeManager;
+use App\Services\Business\Charge\Manager\ChargeManager;
 use Tests\TestCase;
 
 class ChargeManagerTest extends TestCase

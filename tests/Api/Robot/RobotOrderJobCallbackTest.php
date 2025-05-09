@@ -7,9 +7,7 @@ use App\Commodity;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
 use App\Models\RobotUser;
-use App\OutboundOrderDelivery;
-use App\OutboundOrderDeliveryBox;
-use App\OutboundOrderDeliveryItem;
+use App\OrderItem;
 use App\OutboundOrderPickingBatch;
 use App\Warehouse;
 use App\WarehouseStorage;
@@ -80,18 +78,11 @@ class RobotOrderJobCallbackTest extends TestCase
             'batch_id' => $batchOutboundOrder->id
         ]);
         $bulkOutbound->changeState(BulkOutboundOrder::STATE_SORTING);
-        $delivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $bulkOutbound->id
-        ]);
-        factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $delivery->id,
-            'label_image_url' => "label-image-url",
-        ]);
-        $item = factory(OutboundOrderDeliveryItem::class)->create([
+        $item = new OrderItem([
             'commodity_id' => $bulkCommodity->id,
             'count' => 1,
-            'delivery_id' => $delivery->id,
         ]);
+        $bulkOutbound->items()->save($item);
         // 储位信息
         $storage = factory(WarehouseStorage::class)->create([
             'commodity_id' => $bulkCommodity->id,
@@ -201,18 +192,11 @@ class RobotOrderJobCallbackTest extends TestCase
             'batch_id' => $batchOutboundOrder->id
         ]);
         $bulkOutbound->changeState(BulkOutboundOrder::STATE_SORTING);
-        $delivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $bulkOutbound->id
-        ]);
-        factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $delivery->id,
-            'label_image_url' => "label-image-url",
-        ]);
-        $item = factory(OutboundOrderDeliveryItem::class)->create([
+        $item = new OrderItem([
             'commodity_id' => $bulkCommodity->id,
             'count' => 1,
-            'delivery_id' => $delivery->id,
         ]);
+        $bulkOutbound->items()->save($item);
         // 储位信息
         $storage = factory(WarehouseStorage::class)->create([
             'commodity_id' => $bulkCommodity->id,

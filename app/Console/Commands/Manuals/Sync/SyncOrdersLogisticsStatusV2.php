@@ -6,7 +6,7 @@ use App\Helper;
 use App\Models\OutboundOrderLogistics;
 use App\OrderAddress;
 use App\OutboundOrder;
-use App\Services\Logistics\LogisticsService;
+use App\Services\Internal\Logistics\LogisticsService;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -49,8 +49,16 @@ class SyncOrdersLogisticsStatusV2 extends Command
 
     public function handle()
     {
+        // 生成唯一标识符
+        $uniqueId = \Illuminate\Support\Str::uuid();
+
+        // 记录开始时间
+        $startTime = microtime(true);
+        Helper::writeLog('memory-sync-logistics', "startExec,uniqueId:{$uniqueId},startTime:" . date('Y-m-d H:i:s'));
+
         //增加可选参数，可手动传入指定渠道配置文件
         $shippingChannel = $this->option('shipping_channel');
+        Helper::writeLog('memory-sync-logistics', "uniqueId:{$uniqueId},execChannel:{$shippingChannel}");
         if ($shippingChannel) {
             $this->config_files = [];
             /** @psalm-suppress InvalidScalarArgument */
@@ -153,6 +161,12 @@ class SyncOrdersLogisticsStatusV2 extends Command
                     }
                 }
             });
+
+        // 记录结束时间
+        $endTime = microtime(true);
+        // 计算执行时长（秒）
+        $executionTime = $endTime - $startTime;
+        Helper::writeLog('memory-sync-logistics', "execEnd,uniqueId:{$uniqueId},endTime:" . date('Y-m-d H:i:s') . ",executionTime: {$executionTime} seconds");
     }
 
     // 如果之前没获取过，并且是超过9个月了，那么更新为已送达状态

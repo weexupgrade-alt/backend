@@ -7,6 +7,17 @@ use Illuminate\Support\Facades\Cache;
 
 /**
  * Rule Model.
+ *
+ * @property int $id
+ * @property string|null $ptype
+ * @property string|null $v0
+ * @property string|null $v1
+ * @property string|null $v2
+ * @property string|null $v3
+ * @property string|null $v4
+ * @property string|null $v5
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
  */
 class Rule extends Model
 {

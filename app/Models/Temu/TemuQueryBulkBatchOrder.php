@@ -15,6 +15,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 /**
  * Class TemuQueryBulkBatchOrder
+ *
  * @package App\Models\Temu
  * @property int $id
  * @property string $cw_provider_code
@@ -45,7 +46,19 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string $target_app_key
  * @property string $scene_id
  * @property int $status
+ * @property string $origin_tracking_number
  * @property Collection<TemuQueryBulkBatchOrderList> $bulkOrderList
+ * @property int $user_id 关联用户id
+ * @property string $state 发货单跟进状态
+ * @property array|null $logistics_product_list 可以用的物流产品列表
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read int|null $bulk_order_list_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\StateMachineLog[] $stateLogs
+ * @property-read int|null $state_logs_count
  */
 class TemuQueryBulkBatchOrder extends Model implements Auditable
 {
@@ -90,7 +103,8 @@ class TemuQueryBulkBatchOrder extends Model implements Auditable
         'interface_type',
         'source_app_key',
         'target_app_key',
-        'scene_id'
+        'scene_id',
+        'origin_tracking_number'
     ];
 
 

@@ -2,10 +2,8 @@
 
 namespace App\Http\Controllers\Home;
 
-use App\Exceptions\LogicException;
-use App\InboundOrder;
-use App\Services\BackendTask\BTaskWarehouseEntriesDelete;
-use Illuminate\Http\Request;
+use App\Http\Requests\Home\WarehouseEntriesController\SpreadBatchDeleteRequest;
+use App\Services\Business\BackendTask\BTaskWarehouseEntriesDelete;
 
 class WarehouseEntriesController extends BaseController
 {
@@ -16,16 +14,9 @@ class WarehouseEntriesController extends BaseController
         return $this->getResourceModel()->query()->where('user_id', \auth()->id());
     }
 
-    public function spreadBatchDelete(Request $request)
+    public function spreadBatchDelete(SpreadBatchDeleteRequest $request)
     {
-        //只有某些状态的订单可以作废。
-        //目前用户访问列表的时候，默认是草稿
         $currentState = $request->input('state');
-        //$currentState = $request->input('state', InboundOrder::STATE_DRAFT);
-        if (!$currentState || !in_array($currentState, [InboundOrder::STATE_DRAFT])) {
-            throw new LogicException('请先选择合适的状态。');
-        } else {
-            return $this->spreadBatchCommonDeal($request, $currentState, BTaskWarehouseEntriesDelete::class);
-        }
+        return $this->spreadBatchCommonDeal($request, $currentState, BTaskWarehouseEntriesDelete::class);
     }
 }

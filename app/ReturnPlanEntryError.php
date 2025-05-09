@@ -7,8 +7,8 @@ use App\Exceptions\ChargeException;
 use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
 use App\Observers\UserDisableObserver;
-use App\Services\Charge\Manager\ChargeManager;
-use App\Services\Charge\Manager\ReturnPlanEntryErrorManager;
+use App\Services\Business\Charge\Manager\ChargeManager;
+use App\Services\Business\Charge\Manager\ReturnPlanEntryErrorManager;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -16,8 +16,32 @@ use Illuminate\Support\Facades\DB;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
+ * App\ReturnPlanEntryError
+ *
  * @property ReturnPlanEntry|null $entry
  * @property ReturnPlanEntryBox|null $entryBox
+ * @property int $id
+ * @property int|null $entry_id
+ * @property int|null $user_id
+ * @property string $state
+ * @property string $barcode
+ * @property int $count
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property string|null $new_barcode
+ * @property array|null $images
+ * @property string|null $tracking
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property string|null $claim_state
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\ChargeDetail[] $chargeDetails
+ * @property-read int|null $charge_details_count
+ * @property-read mixed $actions
+ * @property-read mixed $currency
+ * @property-read mixed $warehouse_id
+ * @property-read \App\WarehouseStorageBox|null $storageBox
+ * @property-read \App\User|null $user
  */
 class ReturnPlanEntryError extends Model implements Auditable
 {
@@ -68,6 +92,16 @@ class ReturnPlanEntryError extends Model implements Auditable
         'currency',
         'actions',
     ];
+
+    public function generateTags(): array
+    {
+        //记录当前请求的批次uuid到tags里，方便关联分析串联审计日志
+        // 订单号, 请求批次uuid,操作人名称，操作人角色名
+        return [
+            $this->user_id . '-' . $this->id,
+            implode(',', Helper::getCurrentRequestUUidAndUserAndRoleName()),
+        ];
+    }
 
     public function getActionsAttribute()
     {
@@ -126,15 +160,13 @@ class ReturnPlanEntryError extends Model implements Auditable
         return $actions;
     }
 
-
-    public function getCurrencyAttribute()
+    public function getWarehouseIdAttribute()
     {
         // 如果头程存在
         $entry = $this->entry;
         if (isset($entry)) {
             // 通过头程仓库获取币种参数
-            $warehouseId = $entry->warehouse_id;
-            return Warehouse::getCurrencyForWarehouseId($warehouseId);
+            return $entry->warehouse_id;
         }
         $entryBox = $this->entryBox;
         if (isset($entryBox)) {
@@ -142,11 +174,14 @@ class ReturnPlanEntryError extends Model implements Auditable
             $entry = $entryBox->entry;
             if (isset($entry)) {
                 // 通过头程仓库获取币种参数
-                $warehouseId = $entry->warehouse_id;
-                return Warehouse::getCurrencyForWarehouseId($warehouseId);
+                return $entry->warehouse_id;
             }
         }
         throw new LogicException('未查找到关联头程');
+    }
+    public function getCurrencyAttribute()
+    {
+        return Warehouse::getCurrencyForWarehouseId($this->warehouse_id);
     }
 
     public function scopeWaitingForProcess($query)
@@ -235,9 +270,6 @@ class ReturnPlanEntryError extends Model implements Auditable
                     );
                 }
 
-                // 产品合并锁定期间不允许换标
-//                CommodityMergeBuCreatedObserver::isCommodityExits($newCommodity->id);
-
                 $this->state = static::STATE_WAITING_FOR_BARCODE_CHANGE;
                 $this->new_barcode = $newBarcode;
                 $this->save();
@@ -289,7 +321,7 @@ class ReturnPlanEntryError extends Model implements Auditable
     public function doCharge($type, $term = null, $hasBill = false)
     {
         $chargeManager = $this->getChargeManager();
-        $chargeManager->setMeta(['warehouse_id' => 0]);
+        $chargeManager->setMeta(['warehouse_id' => $this->warehouse_id]);
         $chargeManager->setChargeType($type);
         $chargeManager->doCharge($term, $hasBill);
     }
@@ -307,16 +339,6 @@ class ReturnPlanEntryError extends Model implements Auditable
     public function getOrderId()
     {
         return null;
-    }
-
-    /**
-     * @return bool
-     * @deprecated
-     */
-    public function hasImages()
-    {
-        \App\Helper::deprecatedLog('ReturnPlanEntryError::hasImages');
-        return !is_null($this->images);
     }
 
     public static function build($unExistBarcodes, $userId, $tracking, $warehouseId)
@@ -344,17 +366,9 @@ class ReturnPlanEntryError extends Model implements Auditable
     {
         parent::boot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
-        // 业务删除时，标明业务结束
-//        self::observe(CommodityMergeBuCreatedObserver::class);
         self::observe(UserDisableObserver::class);
 
         self::updated(function ($model) {
-            // 开始进行换标的时候，查看要换标的产品是否正在处于合并当中
-//            if ($model->state == ReturnPlanEntryError::STATE_WAITING_FOR_BARCODE_CHANGE) {
-                // 拿到对应换标的产品ID
-//                $bulkCommodity = Commodity::query()->where('barCode', $model->new_barcode)->first();
-//                CommodityMergeBuCreatedObserver::isCommodityExits($bulkCommodity->id);
-//            }
             // 在状态变动之后注册一个事件来进行一些相对于的控制
             // 监控下状态的变动
             event(new StateMachineAfterEvent($model, static::class, '', $model->state));

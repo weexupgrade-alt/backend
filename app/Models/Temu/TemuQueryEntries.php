@@ -2,8 +2,8 @@
 
 namespace App\Models\Temu;
 
-use App\Services\Temu\Abstract\TemuService;
-use App\Services\Temu\Business\TemuQueryEntryService;
+use App\Services\Business\ThirdpartyLogicServices\Temu\Service\Abstract\TemuService;
+use App\Services\Business\ThirdpartyLogicServices\Temu\Service\Business\TemuQueryEntryService;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\StateMachine;
 use Illuminate\Database\Eloquent\Model;
@@ -15,6 +15,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 /**
  * App\Models\Temu\TemuQueryEntries
+ *
  * @property int $id
  * @property string $stock_apply_sn 备货单号，主键
  * @property string $cw_provider_code 服务商code
@@ -35,6 +36,21 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property int $user_id 关联用户id
  * @property int $warehouse_id 关联仓库id
  * @property-read mixed $status
+ * @property string|null $interface_type
+ * @property string|null $source_app_key
+ * @property string|null $target_app_key
+ * @property string|null $scene_id
+ * @property string|null $sign
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read Model|\Eloquent $entry
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Models\Temu\TemuQueryEntryItems[] $items
+ * @property-read int|null $items_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\StateMachineLog[] $stateLogs
+ * @property-read int|null $state_logs_count
  */
 class TemuQueryEntries extends Model implements Auditable
 {
@@ -191,8 +207,8 @@ class TemuQueryEntries extends Model implements Auditable
      */
     public function afterAccept()
     {
-        if ($this->entry) {
-            $this->entry->runEvent('confirm');
+        if ($this->entry) { /** @phpstan-ignore-line */
+            $this->entry->runEvent('confirm'); /** @phpstan-ignore-line */
         }
     }
 }

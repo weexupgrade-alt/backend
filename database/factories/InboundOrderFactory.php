@@ -28,6 +28,7 @@ $factory->define(InboundOrder::class, function (Faker $faker) {
         'packing_list_url' => json_encode([]),
         'customs_file_url' => json_encode([]),
         'entry_type' => $faker->word(),
+        'load_type' => InboundOrder::LOAD_TYPE_FLOOR,
         'is_official_shipper' => $faker->boolean(),
         'has_live_unloading_charge' => $faker->boolean(),
         'container_standard' => $faker->word(),

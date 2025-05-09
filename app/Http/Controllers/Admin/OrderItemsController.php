@@ -8,13 +8,14 @@ use App\Helper;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\OrderItem\PutAwayShelvesRequest;
 use App\Http\Requests\Admin\OrderItem\ShowRequest;
+use App\Http\Requests\Admin\OrderItem\UpdateRequest;
 use App\InventoryLog;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\PutawayWarehouseStorageBatch;
 use App\ReturnOrder;
-use App\Services\Charge\Manager\ChargeManager;
-use App\Services\Inventory\StorageManager\StorageManager;
+use App\Services\Business\Charge\Manager\ChargeManager;
+use App\Services\Business\Inventory\StorageManager\StorageManager;
 use App\Warehouse;
 use App\WarehouseStorage;
 use Carbon\Carbon;
@@ -62,7 +63,7 @@ class OrderItemsController extends Controller
 
         $order = $item->orderable;
 
-        if (!$order) {
+        if (is_null($order)) {
             throw new LogicException("未找到订单，无法认领");
         }
 
@@ -134,7 +135,7 @@ class OrderItemsController extends Controller
             throw new LogicException("Invalid order item id");
         }
         $order = $item->orderable;
-        if (!$order) {
+        if (is_null($order)) {
             throw new LogicException("未找到订单，无法认领");
         }
         if ($order->state == OutboundOrder::STATE_FINISHED) {
@@ -150,9 +151,9 @@ class OrderItemsController extends Controller
         $res = null;
         /** @var string $now */
         $now = Carbon::now();
-        // 执行上架操作之前，锁定准备上架的这批储位
-        $storageNumberList = collect($shelvesData)->pluck('storage_area', 'container_id')->toArray();
         $storageManager = new StorageManager();
+        // 执行上架操作之前，锁定准备上架的这批储位
+        $storageNumberList = $storageManager->getPutAwayContainerAndArea($shelvesData);
         // 查看 是否有其他管理员正在执行上架操作
         $storageManager->batchStorageIsLock($storageNumberList, $order->warehouse_id);
 
@@ -248,7 +249,7 @@ class OrderItemsController extends Controller
     }
 
 
-    public function update($id, Request $request)
+    public function update($id, UpdateRequest $request)
     {
         $meta = $request->json('meta');
         /** @var OrderItem $item */

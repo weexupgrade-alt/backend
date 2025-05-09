@@ -6,10 +6,8 @@ use App\BulkOutboundOrder;
 use App\Commodity;
 use App\OrderAddress;
 use App\OutboundOrder;
-use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
 use App\OutboundOrderDeliveryBoxItem;
-use App\OutboundOrderDeliveryItem;
 use App\PackingMaterial;
 use App\User;
 use App\Warehouse;
@@ -55,16 +53,13 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         );
         putenv("KAFKA_ENABLE=true");
         $address = factory(OrderAddress::class)->make();
-        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create();
-        $bulkOutboundOrderDelivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $bulkOutboundOrder->id,
+        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
             'shipping_channel_key' => 'FedEx_GRD'
         ]);
-        $bulkOutboundOrderDelivery->shipTo()->save($address);
+        $bulkOutboundOrder->shipTo()->save($address);
         factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $bulkOutboundOrderDelivery->id,
+            'order_id' => $bulkOutboundOrder->id,
             'label_image_url' => 'http://baidu.com/label-of-pdfs',
-            'meta' => ['ups_label' => true]
         ]);
         foreach ($bodyList as $body) {
             /**
@@ -114,16 +109,12 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
             'warehouse_id' => 1,
             'user_id' => $this->user->id,
         ]);
-        $bulkOutboundOrderDelivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $bulkOutboundOrder->id
-        ]);
-        factory(OutboundOrderDeliveryItem::class)->create([
-            'delivery_id' => $bulkOutboundOrderDelivery->id,
+        $bulkOutboundOrder->items()->create([
             'commodity_id' => $commodity->id,
             'count' => 1,
         ]);
         $box = factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $bulkOutboundOrderDelivery->id,
+            'order_id' => $bulkOutboundOrder->id
         ]);
         factory(OutboundOrderDeliveryBoxItem::class)->create([
             'box_id' => $box->id,
@@ -218,15 +209,9 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
                 'user_id' => 80000
             ]);
 
-            $bulkOutboundOrderDelivery = factory(OutboundOrderDelivery::class)->create([
-                'order_id' => $bulkOutboundOrder->id
-            ]);
-            factory(OrderAddress::class)->create([
-                'orderable_id' => $bulkOutboundOrderDelivery->id,
-                'orderable_type' => OutboundOrderDelivery::class,
-            ]);
-            $item = factory(OutboundOrderDeliveryItem::class)->create([
-                'delivery_id' => $bulkOutboundOrderDelivery->id,
+            $bulkOutboundOrder->shipTo()->create();
+
+            $bulkOutboundOrder->items()->create([
                 'commodity_id' => $commodity->id,
                 'count' => 1,
             ]);
@@ -236,7 +221,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
             $bulkOutboundOrder->runEvent('accounting_inventory');
 
             $box = factory(OutboundOrderDeliveryBox::class)->create([
-                'delivery_id' => $bulkOutboundOrderDelivery->id,
+                'order_id' => $bulkOutboundOrder->id,
                 'base_shipping_charge' =>  1,
             ]);
             $boxItem = factory(OutboundOrderDeliveryBoxItem::class)->create([
@@ -297,22 +282,12 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         putenv("KAFKA_ENABLE=true");
         $this->mockUserPanel([]);
 
-        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create();
-        $bulkOutboundOrderDelivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $bulkOutboundOrder->id
-        ]);
-        factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $bulkOutboundOrderDelivery->id,
+        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
+            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
             'label_image_url' => 'http://baidu.com/label-of-pdfs',
-            'meta' => ['ups_label' => true]
         ]);
 
         foreach ($bodyList as $body) {
-            /**
-             * url = /admin/bulk-outbound-orders/489035255022489600/get-labels
-             * method = GET
-             * body = [{"token":"eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwOi8vMTcyLjMxLjM2LjE5L2FkbWluL2xvZ2luIiwiaWF0IjoxNjgxOTExNDQ5LCJleHAiOjE2ODE5OTc4NDksIm5iZiI6MTY4MTkxMTQ0OSwianRpIjoiY09BOUZPNDZPcjZIZVhkZCIsInN1YiI6IjciLCJwcnYiOiJkNDVmNGRiNjg4Y2I3ZWNlOTcyNjVmYWRhMGNjYWJhOWE1YzFiN2RmIn0.24OIeReQ3GmyyWOYT0M3K3PlNx6mlj8e2H3SBtZySzo","language":"zh_CN"}]
-             */
             $response = $this->adminSignIn()->json('GET', 'admin/outbound-orders/' . $bulkOutboundOrder->id . '/get-labels', $body);
             $response->assertStatus(200);
         }
@@ -332,9 +307,6 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         ]);
         $bulkOutboundOrder->state = $bulkOutboundOrder::STATE_WAITING_FOR_SUB_BOX;
         $bulkOutboundOrder->save();
-        $bulkOutboundOrderDelivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $bulkOutboundOrder->id
-        ]);
         foreach ($bodyList as $body) {
             /**
              * url = /admin/bulk-outbound-orders/483623629008015360/print-pick-list
@@ -359,16 +331,10 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         );
         $this->mockUserPanel([]);
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
-            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL
+            'order_type' => BulkOutboundOrder::TYPE_TRANSFER // 批量中转才有箱子
         ]);
         $bulkOutboundOrder->state = $bulkOutboundOrder::STATE_WAITING_FOR_TRACKING;
         $bulkOutboundOrder->save();
-        $bulkOutboundOrderDelivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $bulkOutboundOrder->id
-        ]);
-        $box = factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $bulkOutboundOrderDelivery->id,
-        ]);
         foreach ($bodyList as $body) {
             /**
              * url = /admin/bulk-outbound-orders/483563243667853312/print-subbox-list
@@ -387,9 +353,6 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
     {
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
-        ]);
-        $bulkOutboundOrderDelivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $bulkOutboundOrder->id
         ]);
         $bodyList = array(
             0 =>
@@ -444,9 +407,6 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
             'addtion_price_table' => $priceTable,
         ]);
-        $bulkOutboundOrderDelivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $bulkOutboundOrder->id
-        ]);
         $bodyList = array(
             0 =>
                 array(
@@ -475,19 +435,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
             'warehouse_id' => 1,
         ]);
-        $bulkOutboundOrderDelivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $bulkOutboundOrder->id
-        ]);
-        $item = factory(OutboundOrderDeliveryItem::class)->create([
-            'delivery_id' => $bulkOutboundOrderDelivery->id,
-            'commodity_id' => $commodity->id,
-            'count' => 1,
-        ]);
-        $box = factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $bulkOutboundOrderDelivery->id,
-        ]);
-        $boxItem = factory(OutboundOrderDeliveryBoxItem::class)->create([
-            'box_id' => $box->id,
+        $bulkOutboundOrder->items()->create([
             'commodity_id' => $commodity->id,
             'count' => 1,
         ]);
@@ -508,45 +456,6 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
              * body = [{"ids":"482720981262143488,482719727723089920,482719075286519808"}]
              */
             $response = $this->adminSignIn()->json('GET', 'admin/outbound-orders/check-inventories', $body);
-            $response->assertStatus(200);
-        }
-    }
-
-    /**
-     * @return void
-     */
-    public function testPrintLabels()
-    {
-        Queue::fake();
-        putenv("KAFKA_ENABLE=true");
-        $this->mockUserPanel([]);
-        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
-            'order_type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD,
-            'type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD
-        ]);
-        $bulkOutboundOrderDelivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $bulkOutboundOrder->id
-        ]);
-        factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $bulkOutboundOrderDelivery->id,
-            'label_image_url' => 'http://baidu.com/label-of-pdfs',
-            'meta' => ['ups_label' => true]
-        ]);
-
-        $bodyList = array(
-            0 =>
-                array(
-                    'ids' => $bulkOutboundOrder->id,
-                    'language' => 'zh_CN',
-                ),
-        );
-        foreach ($bodyList as $body) {
-            /**
-             * url = /admin/bulk-outbound-orders/print-labels
-             * method = GET
-             * body = [{"ids":"487487181410144256","token":"eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwOi8vMTcyLjMxLjM2LjE5L2FkbWluL2xvZ2luIiwiaWF0IjoxNjgxNTY0MDgwLCJleHAiOjE2ODE2NTA0ODAsIm5iZiI6MTY4MTU2NDA4MCwianRpIjoid2tybEMwbTZqQmJrWTlWRyIsInN1YiI6IjQ0OTkyMTk5NTM0NjQxNTYxNiIsInBydiI6ImQ0NWY0ZGI2ODhjYjdlY2U5NzI2NWZhZGEwY2NhYmE5YTVjMWI3ZGYifQ.e3dakHR7XXhB3RmAv67BzD9nASi9U6pOx2q4vG-9gcM","language":"zh_CN"},{"ids":"488595466422980608,488596971381198848,488597166399557632,488602632487833600,488610325122387968,488610484644352000,488610685903835136,488610852954574848,488611038657384448,488611192466706432,488611354383618048,488611509656752128,488611660177739776,488611840398594048,488612034561314816,488612188219641856,488612354897088512,488615907812315136,488616068001173504,488616233948811264,488616428006674432,488616600543563776,488616776217792512,488616972775460864,488617131232071680,488617296349237248,488617447633588224,488617614298451968,488617788836024320,488617999121649664,488618186011447296,488618372062384128,488618569723154432,488618733842075648,488618935399354368,488619925330595840,488620099335491584,488620289542983680,488620476063682560,488620640266489856,488622459973668864,488622643860344832,488622926334136320,488623143087378432,488623322167382016,488623493492117504,488630296879697920,488630437657317376,488630594666893312,488630734106529792,488630910137274368,488631046972248064,488631180271423488,488631348404293632,488631514888802304,488631707935838208,488631934755409920,488632091156811776,488632298451898368,488632469025853440,488632674127319040,488632821699710976,488632997462020096,488633195554803712,488633365138903040,488633520328151040,488633677211897856,488633823081402368,488634056595083264,488634187998433280,488634508141268992,488635226227085312,488635460432826368,488635663248396288,488635858287726592,488636057047404544,488636254917890048,488636510090956800,488636788848594944,488636992255561728,488637165027332096,488637377078759424,488639939752366080,488640104433324032,488640263489720320,488640400177893376,488640571414548480,488640726041759744,488640860850884608,488648722855628800,488648914057170944,488649101802606592,488649324599840768,488649585435217920,488649769888124928,488649958166237184,488650166497316864,488650336756699136,488650561101631488,488650763657154560,488650977625378816,488651260208222208,488651966516432896,488652160586878976,488652431715078144,488652722132881408,488652936658948096,488653130339323904,488653343707762688,488653696738136064,488653949428174848,488654130911514624,488654367654809600,488654567391760384,488654788221865984,488655025934045184,488655185980297216,488655357116289024,488655775561027584,488655945531002880,488656192479039488,488656404819873792,488656591952941056,488656779337666560,488657641745289216,488657848721608704,488658099071225856,488658311244288000,488658535354339328,488658999923838976,488659260973125632,488659431404474368,488659611998621696,488659863203876864,488660111657668608","token":"eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwOi8vMTcyLjMxLjM2LjE5L2FkbWluL2xvZ2luIiwiaWF0IjoxNjgxNzM5Mzk5LCJleHAiOjE2ODE4MjU3OTksIm5iZiI6MTY4MTczOTM5OSwianRpIjoiMkM2endMNWhncDZMRnRKeiIsInN1YiI6IjM1IiwicHJ2IjoiZDQ1ZjRkYjY4OGNiN2VjZTk3MjY1ZmFkYTBjY2FiYTlhNWMxYjdkZiJ9.wd_OZK7a-mfgrbTsXcEr9ThcUKX4Dsy85e2AeSKkZxs","language":"zh_CN","retry":"488710662617436160"}]
-             */
-            $response = $this->adminSignIn()->json('GET', 'admin/outbound-orders/print-labels', $body);
             $response->assertStatus(200);
         }
     }
@@ -734,19 +643,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
             'warehouse_id' => $bulkStorageBoxItem->box->container->warehouse_id,
         ]);
-        $bulkOutboundOrderDelivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $bulkOutboundOrder->id
-        ]);
-        $item = factory(OutboundOrderDeliveryItem::class)->create([
-            'delivery_id' => $bulkOutboundOrderDelivery->id,
-            'commodity_id' => $commodity->id,
-            'count' => 1,
-        ]);
-        $box = factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $bulkOutboundOrderDelivery->id,
-        ]);
-        $boxItem = factory(OutboundOrderDeliveryBoxItem::class)->create([
-            'box_id' => $box->id,
+        $bulkOutboundOrder->items()->create([
             'commodity_id' => $commodity->id,
             'count' => 1,
         ]);
@@ -845,16 +742,12 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         $bulkOutboundOrder->state = BulkOutboundOrder::STATE_WAITING_FOR_SUB_BOX;
         $bulkOutboundOrder->save();
 
-        $bulkOutboundOrderDelivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $bulkOutboundOrder->id
-        ]);
-        factory(OutboundOrderDeliveryItem::class)->create([
-            'delivery_id' => $bulkOutboundOrderDelivery->id,
+        $bulkOutboundOrder->items()->create([
             'commodity_id' => $commodity->id,
             'count' => 1,
         ]);
         $box = factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $bulkOutboundOrderDelivery->id,
+            'order_id' => $bulkOutboundOrder->id
         ]);
         factory(OutboundOrderDeliveryBoxItem::class)->create([
             'box_id' => $box->id,

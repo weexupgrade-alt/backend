@@ -8,78 +8,146 @@ use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodesTimeout;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
 use App\Observers\UserDisableObserver;
-use App\Services\BackendTask\BackendTaskService;
-use App\Services\Charge\IChargeable;
-use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
-use App\Services\DataType\Scopes\BulkOrderTypeScope;
-use App\Services\Lock\SimpleRoughLock;
+use App\Scopes\BulkOrderTypeScope;
+use App\Services\Business\BackendTask\BackendTaskService;
+use App\Services\Business\Charge\IChargeable;
+use App\Services\Global\SysLock\SimpleRoughLock;
+use App\Services\Internal\Notify\Feishu;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Relations\HasManyThrough;
-use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Redis;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
  * App\BulkOutboundOrder
  *
- * @property      int $id
- * @property      string|null $shipping_channel_key
- * @property      string $orderId
- * @property      string|null $ref_no
- * @property      string $state
- * @property      string $type
- * @property      int $user_id
- * @property      array|null $meta
- * @property      array|null $price_table
- * @property      \Illuminate\Support\Carbon|null $deleted_at
- * @property      \Illuminate\Support\Carbon|null $created_at
- * @property      \Illuminate\Support\Carbon|null $updated_at
- * @property      bool $is_mws
- * @property      string|null $shipment_id
- * @property      int $auto_label
- * @property      array|null $state_table
- * @property      array|null $addtion_price_table
- * @property      int $warehouse_id
- * @property      string|null $remark
- * @property      string|null $sales_name
- * @property      string|null $sales_order_id
- * @property      string|null $sales_order_meta
- * @property      mixed|null $charged_meta
- * @property      mixed|null $commodity_id_with_counts.
- * @property      string|null $charged_error
- * @property      string|null $charged_failed_at
- * @property      string|null $erp_name
- * @property      string|null $erp_order_id
- * @property      bool $is_transport
- * @property      array|null $transport_meta
- * @property      string|null $bill_third_party_account
- * @property      string|null $bill_third_party_postal_code
- * @property      string|null $scan_order_at
- * @property      string|null $source 订单来源
- * @property      string|null $type_backup 旧type备份,以后删除
- * @property      string $currency
+ * @property int $id
+ * @property string|null $shipping_channel_key
+ * @property string $orderId
+ * @property string|null $ref_no
+ * @property string $state
+ * @property string $type
+ * @property int $user_id
+ * @property array|null $meta
+ * @property array|null $price_table
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property bool $is_mws
+ * @property int $auto_label
+ * @property array|null $state_table
+ * @property array|null $addtion_price_table
+ * @property int $warehouse_id
+ * @property string|null $remark
+ * @property string|null $sales_name
+ * @property string|null $sales_order_id
+ * @property string|null $sales_order_meta
+ * @property mixed|null $charged_meta
+ * @property mixed|null $commodity_id_with_counts.
+ * @property string|null $charged_error
+ * @property string|null $charged_failed_at
+ * @property string|null $erp_name
+ * @property string|null $erp_order_id
+ * @property bool $is_transport
+ * @property array|null $transport_meta
+ * @property string|null $bill_third_party_account
+ * @property string|null $bill_third_party_postal_code
+ * @property string|null $scan_order_at
+ * @property string|null $source 订单来源
+ * @property string|null $type_backup 旧type备份,以后删除
+ * @property string $currency
  * @property-read \Illuminate\Database\Eloquent\Collection|\OwenIt\Auditing\Models\Audit[] $audits
  * @property-read int|null $audits_count
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\OutboundOrderDeliveryBox[] $boxes
  * @property-read int|null $boxes_count
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\ChargeDetail[] $chargeDetails
  * @property-read int|null $charge_details_count
- * @property-read int|null $deliveries_count
  * @property-read mixed $actions
  * @property-read mixed $order_price_table
  * @property-read mixed $show_state
  * @property mixed $scan_type_but_ignore
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\OutboundOrderDeliveryItem[] $items
  * @property-read int|null $items_count
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\StateMachineLog[] $stateLogs
  * @property-read int|null $state_logs_count
  * @property-read \App\User|null $user
+ * @property string|null $tracking_no
+ * @property string|null $package_type
+ * @property string|null $weight
+ * @property int|null $batch_id
+ * @property bool $label_fetched
+ * @property array|null $label_response
+ * @property string|null $actual_weight
+ * @property string|null $actual_length
+ * @property string|null $actual_width
+ * @property string|null $actual_height
+ * @property array|null $additional_charges
+ * @property string|null $shipping_charge
+ * @property string|null $shipping_charge_discount
+ * @property string|null $service_charge
+ * @property string|null $service_charge_rate
+ * @property string|null $fule_charge
+ * @property string|null $processing_charge
+ * @property string|null $processing_charge_discount
+ * @property string|null $packing_charge
+ * @property string|null $label_image_url
+ * @property string|null $dhl_packing_id
+ * @property string|null $dhl_packing_request_id
+ * @property bool|null $dhl_packing_is_closeout
+ * @property string|null $cn22_form_url
+ * @property string|null $shop_name
+ * @property string|null $order_type
+ * @property int|null $entry_id
+ * @property string|null $sku_info
+ * @property string $dimension_unit
+ * @property bool $is_package
+ * @property int $package_id
+ * @property string|null $delivery_info
+ * @property string|null $delivered_time
+ * @property string|null $arrived_shipping_time
+ * @property bool $is_imported
+ * @property bool $osm_packing_is_closeout
+ * @property array|null $shipping_channel_meta
+ * @property string|null $shopify_order_id shopify order id
+ * @property string|null $confirm_at
+ * @property bool|null $stock_sufficiency true=有货；false=缺货；null=订单处于未确认\已结束\已删除等状态
+ * @property int $item_count 商品数量
+ * @property string|null $sort_area 拣货区域：流通区/rack,密集区/stack,混合/mix
+ * @property mixed $dimension_info 尺寸信息
+ * @property \Illuminate\Support\Carbon|\Carbon\Carbon|null $robot_pick_failed_at 机器人拣货失败时间
+ * @property string|null $shipment_id
+ * @property string|null $last_printed_at 最后一次打印时间
+ * @property bool $is_robot_pickable 是否支持机器人拣货
+ * @property string|null $warehouse_code 仓库编码，批量中转有填写
+ * @property string|null $reference_1 参考信息1
+ * @property string|null $reference_2 参考信息2
+ * @property string|null $third_part_order_id 第三方订单id，批量创建订单时会填写
+ * @property string|null $packing_slip_url 箱唛文件
+ * @property string|null $bill_of_landing 提货单
+ * @property int|null $sub_box_type 分箱类型
+ * @property array|null $ship_from 三方直连的发货人信息
+ * @property int $custom_channel 是否自提 0=不是  1=是
+ * @property-read mixed $fule_rate
+ * @property-read mixed $has_volume_weight
+ * @property-read mixed $height
+ * @property-read mixed $length
+ * @property-read mixed $prices_table
+ * @property-read mixed $raw_label_image_url
+ * @property-read mixed $sort_image_url
+ * @property-read mixed $sort_image_urls
+ * @property-read mixed $sort_index
+ * @property-read mixed $total_volume
+ * @property-read mixed $width
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\OrderItem[] $hasManyItems
+ * @property-read int|null $has_many_items_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\OrderItem[] $items
+ * @property-read \App\OrderAddress|null $shipTo
+ * @property-read \App\Models\Temu\TemuQueryBatchOrderList|null $temuBatchOrder
+ * @property-read \App\Models\Temu\TemuQueryBulkBatchOrderList|null $temuBulkBatchOrder
+ * @property-read \App\Warehouse|null $warehouse
  */
 class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
 {
-    private static $deliveryOrderMap = [];
     protected $table = 'outbound_orders';
 
     public function getOrderType()
@@ -103,6 +171,7 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
             static::STATE_WAITING_FOR_PACKING_SLIP,
             static::STATE_WAITING_FOR_TRACKING,
             static::STATE_WAITING_FOR_SHIP,
+            static::STATE_WAITING_FOR_MEASUREMENT, // 待几何测量
             static::STATE_UNCHARGED,
             static::STATE_CHARGING,
             static::STATE_FINISHED
@@ -277,8 +346,7 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
                 'before' => function () {
                     $this->checkForcePackingSlip();
                     // 自提订单不计算运费
-                    $delivery = $this->deliveries()->first();
-                    if ($delivery && $delivery->custom_channel) {
+                    if ($this->custom_channel) {
                         return;
                     }
                     $this->calcBaseShippingCharge();
@@ -311,6 +379,16 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
                 }
             ],
             [
+                // 几何设备扫码出库 扫描完成进入 带测量阶段
+                'name' => 'scan_finish',
+                'from' => static::STATE_SORTED,
+                'to' => static::STATE_WAITING_FOR_MEASUREMENT,
+                'before' => function () {
+                },
+                'after' => function () {
+                }
+            ],
+            [
                 'name' => 'check_revert',
                 'from' => static::STATE_UNCHARGED,
                 'to' => static::STATE_SORTED,
@@ -319,13 +397,12 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
                         // 批量中转的订单撤回到 等待发货
                         $this->state = BulkOutboundOrder::STATE_WAITING_FOR_SHIP;
                     }
-                    $this->scan_order_at = null;
-                    $this->save();
+                    $this->checkRevert();
                 },
             ],
             [
                 'name' => 'deduce_failed',
-                'from' => [static::STATE_WAITING_FOR_SHIP, static::STATE_SORTED],
+                'from' => [static::STATE_WAITING_FOR_SHIP, static::STATE_SORTED, static::STATE_WAITING_FOR_MEASUREMENT],
                 'to' => static::STATE_UNCHARGED,
                 'after' => function () {
                 }
@@ -345,8 +422,14 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
             ],
             [
                 'name' => 'run_charge',
-                'from' => [static::STATE_WAITING_FOR_SHIP, static::STATE_SORTED, static::STATE_UNCHARGED],
+                'from' => [static::STATE_WAITING_FOR_SHIP, static::STATE_SORTED, static::STATE_UNCHARGED, static::STATE_WAITING_FOR_MEASUREMENT],
                 'to' => static::STATE_CHARGING,
+                'before' => function () {
+                    $lock = Cache::lock($this->orderId . "_charging", 10);
+                    if (!$lock->get()) {
+                        throw new LogicException("订单{$this->orderId}正在被其他进程扣费，请10秒后再查看订单最新状态");
+                    }
+                }
             ],
             [
                 'name' => 'revert_charge',
@@ -357,10 +440,6 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
 
         $this->createMachine($states, static::STATE_DRAFT, $events);
     }
-
-    protected $appends = [
-        'custom_channel' //是否自提
-    ];
 
     public static function supportOrderTypes()
     {
@@ -399,31 +478,6 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
     }
 
 
-    public static function deliveryOrderMap($deliveryId)
-    {
-        if (!isset(static::$deliveryOrderMap[$deliveryId])) {
-            $de = OutboundOrderDelivery::find($deliveryId);
-            if ($de) {
-                static::$deliveryOrderMap[$deliveryId] = $de->order_id;
-            }
-        }
-        return isset(static::$deliveryOrderMap[$deliveryId]) ? static::$deliveryOrderMap[$deliveryId] : null;
-    }
-
-    public static function markBoxesTrackingUpdate($deliveryId)
-    {
-        if ($orderId = static::deliveryOrderMap($deliveryId)) {
-            DataCaches::markForUpdate(static::class, $orderId, static::CACHE_FIELD_TRACKINGS);
-        }
-    }
-
-    public static function markCommoditiesUpdate($deliveryId)
-    {
-        if ($orderId = static::deliveryOrderMap($deliveryId)) {
-            DataCaches::markForUpdate(static::class, $orderId, static::CACHE_FIELD_COMMODITIES);
-        }
-    }
-
     public function canDelete()
     {
         return !in_array($this->state, static::canNotDeleteStates()) ||
@@ -442,15 +496,15 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
         return in_array(
             $this->order_type,
             [
-                static::TYPE_BILL_TO_THIRD,
-                static::TYPE_CUSTOMER_LABEL
-            ]
+                    static::TYPE_BILL_TO_THIRD,
+                    static::TYPE_CUSTOMER_LABEL
+                ]
         ) && empty($this->last_printed_at) && in_array(
             $this->state,
             [
-                static::STATE_DRAFT,
-                static::STATE_SORTED,
-            ]
+                    static::STATE_DRAFT,
+                    static::STATE_SORTED,
+                ]
         );
     }
 
@@ -463,26 +517,6 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
     public function getOrderPriceTableAttribute()
     {
         return $this->userViewPriceTable();
-    }
-
-    public function getCustomChannelAttribute()
-    {
-        if ($this->order_type == self::TYPE_VC) {
-            return false;
-        }
-
-        // 如果关联的 bulk_outbound_order_deliveries 能找到 custom_channel = 1 的记录，则为 true
-        $customChannel = false;
-        $deliveries = $this->deliveries;
-        if ($deliveries) {
-            foreach ($deliveries as $delivery) {
-                if ($delivery->custom_channel) {
-                    $customChannel = true;
-                    break;
-                }
-            }
-        }
-        return $customChannel;
     }
 
     protected function getBackendTaskMark($reload = false)
@@ -516,7 +550,7 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
             }
         }
 
-        if ($this->state == static::STATE_WAITING_FOR_SORT && !$this->isTemuOrder()) {
+        if ($this->state == static::STATE_WAITING_FOR_SORT && !$this->isPlatformOrder()) {
             $actions = array_merge($actions, ['cancel_confirm']);
         }
 
@@ -532,7 +566,7 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
             $actions[] = 'export-box';
         }
 
-        if ($this->canDelete() && !$this->isTemuOrder()) {
+        if ($this->canDelete() && !$this->isPlatformOrder()) {
             $actions[] = 'delete';
         }
 
@@ -549,17 +583,17 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
             return ['view'];
         }
         $actions = ['view'];
-//        if ($this->isState(static::STATE_WAITING_FOR_SUB_BOX)) {
-//            $actions[] = 'sub-box';
-//        }
-//
-//        if ($this->isState(static::STATE_WAITING_FOR_TRACKING) || $this->isState(static::STATE_WAITING_FOR_SHIP)) {
-//            $actions[] = 'edit-tracking';
-//        }
-//
-//        if ($this->isState(static::STATE_UNCHARGED)) {
-//            $actions[] = 'charging';
-//        }
+        //        if ($this->isState(static::STATE_WAITING_FOR_SUB_BOX)) {
+        //            $actions[] = 'sub-box';
+        //        }
+        //
+        //        if ($this->isState(static::STATE_WAITING_FOR_TRACKING) || $this->isState(static::STATE_WAITING_FOR_SHIP)) {
+        //            $actions[] = 'edit-tracking';
+        //        }
+        //
+        //        if ($this->isState(static::STATE_UNCHARGED)) {
+        //            $actions[] = 'charging';
+        //        }
 
         if ($this->canAdminDelete() && $backendTaskMark['action'] !== 'delete') {
             $actions[] = 'delete';
@@ -604,43 +638,32 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
         }
     }
 
-
     public function markBarcodesToPDFByKafka()
     {
+        if ($this->order_type == self::TYPE_TRANSFER) { //防御编程
+            Feishu::sendNotifyText("订单{$this->orderId} 尝试打水印，不符合预期", Feishu::LEVEL_WARN);
+            return;
+        }
 
         $dataId = $this->id;
         $orderId = $this->orderId;
         \App\Helper::writeLog("kafka_bulk_box_add_watermark", "dataid : {$dataId} , order id : {$orderId} start");
 
-        //箱子总数
-        $boxCount = count($this->deliveryBoxes());
-        \App\Helper::writeLog("kafka_bulk_box_add_watermark", "delivery box count:{$boxCount}");
-
-        if ($boxCount == 0) {
-            \App\Helper::writeLog("kafka_bulk_box_add_watermark", "error : box count is 0 , back to draft");
-            throw new LogicException("确认失败，未找到订单的箱子信息");
-        }
-
-        $boxSkiped = 0; // 跳过的箱子数
-
         $boxLabels = [];
 
-        foreach ($this->deliveryBoxes() as $box) {
-            $pdfUrl = $box->getLabelImageUrl('pdf');
-
-            $text = [];
-            foreach ($box->items as $item) {
-                $text[] = $item->commodity->barCode . " * " . $item->count;
-                $text[] = $item->commodity->SKU . " * " . $item->count;
-                $text[] = $item->deliveryItem()->getLabelContainers();
-            }
-            $watermarkText = trim(implode("\n", $text), "\n");
-
-            $boxLabels[] = ['id' => $box->id, 'pdf' => $pdfUrl, 'watermarkText' => $watermarkText];
+        $text = [];
+        foreach ($this->hasManyItems as $item) {
+            $text[] = $item->commodity->barCode . " * " . $item->count;
+            $text[] = $item->commodity->SKU . " * " . $item->count;
+            $text[] = $item->getLabelContainers();
         }
+        $watermarkText = trim(implode("\n", $text), "\n");
+
+        $pdfUrl = $this->getOriginLabelForMark();
+        $boxLabels[] = ['pdf' => $pdfUrl, 'watermarkText' => $watermarkText];
 
         foreach ($boxLabels as $label) {
-            list($boxId, $pdfUrl, $watermarkText) = array_values($label);
+            list($pdfUrl, $watermarkText) = array_values($label);
 
             $taskHash = hash('sha256', $pdfUrl);
 
@@ -652,8 +675,6 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
             $message['dataId'] = $dataId;
             $message['orderId'] = $orderId;
             $message['backendTaskId'] = $this->backendTaskId;
-            $message['boxCount'] = $boxCount;
-            $message['ids'] = $boxId;
             $message['fileUrls'] = [$pdfUrl];
             $message['watermark'] = [
                 'type' => 'text',
@@ -669,18 +690,14 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
 
             AdminBulkOutboundOrderMarkBarcodes::dispatch($message);
             AdminBulkOutboundOrderMarkBarcodesTimeout::dispatch($message);
-            \App\Helper::writeLog("kafka_bulk_box_add_watermark", "box id:{$boxId} dispatched");
+            \App\Helper::writeLog("kafka_bulk_box_add_watermark", "orderId : {$orderId} , pdfUrl : {$pdfUrl} , watermarkText : {$watermarkText} dipatched");
         }
-        Redis::set('bulk_outbound_order_watermark_counter_' . $orderId, $boxSkiped);
-
-        return $boxCount;
     }
 
 
     public function markBarcodesToPDF()
     {
         $this->markBarcodesToPDFByKafka();
-        return;
     }
 
     // IChargeable implements
@@ -727,6 +744,7 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
     {
         RobotOrderJobTask::orderComplete($this->id, self::class);
     }
+
     /**
      * 当订单删除时，取消对应的机器人拣货作业
      */
@@ -759,49 +777,6 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
         }
     }
 
-    /**
-     * 从缓存中生成SKU的组合。（因为暂不排除SKU被改的可能，这里没做到极致的缓存，后面有需要再做。）
-     *
-     * @param bool $insertBr
-     * @param int $brCount
-     * @param bool $withCount
-     */
-    public function getCachedSkus($insertBr = false, $brCount = 2, $withCount = false)
-    {
-        $this->makeCachedCommodities();
-        $ret = [];
-        for ($i = 0; $i < count($this->cached_commodities); $i++) {
-            list($cId, $cCount) = $this->cached_commodities[$i];
-            $bulk = Commodity::miniSingleton($cId);
-            $sku = $bulk ? $bulk->SKU : "";
-            if ($withCount) {
-                $sku .= '*' . $cCount;
-            }
-            $ret = Helper::appendStr($ret, $i, $sku, $insertBr, $brCount);
-        }
-        return implode('', $ret);
-    }
-
-
-    /**
-     * @param $name
-     * @return string
-     * @deprecated
-     */
-    public function getDeliveryAttributesBy($name)
-    {
-        \App\Helper::deprecatedLog('BulkOutboundOrder::getDeliveryAttributesBy');
-        $s = [];
-
-        foreach ($this->deliveries as $key => $delivery) {
-            $v = $delivery->$name;
-            $s = Helper::appendStr($s, $key, $v, false, 2);
-        }
-
-        return implode('', $s);
-    }
-
-
 
     public function hasFullDataAccess($currentWarehouse = null)
     {
@@ -811,11 +786,8 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
     public static function boot()
     {
         parent::boot();
-//        self::currencyBoot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
         static::addGlobalScope(new BulkOrderTypeScope());
-        // 业务删除时，标明业务结束
-        self::observe(CommodityMergeBuCreatedObserver::class);
 
         self::creating(
             function (BulkOutboundOrder $model) {
@@ -831,16 +803,17 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
 
         self::deleting(
             function (BulkOutboundOrder $model) {
-                foreach ($model->deliveries as $delivery) {
-                    $channel = $delivery->getShippingChannel();
-                    foreach ($delivery->boxes as $box) {
-                        if ($box->meta['ups_label'] ?? false) {
-                            $adapter = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $channel);
-                            $api = $delivery->getChannelApi($channel, $adapter);
-                            $api->voidShipping();
-                        }
-                    }
-                }
+
+                // whj-note: 因为 voidShipping 函数没有实质的逻辑，所以这里注释掉，后面经确认可以删掉代码
+                //                $channel = $model->getShippingChannel();
+                //                foreach ($model->boxes as $box) {
+                //                    if ($box->meta['ups_label'] ?? false) {
+                //                        $adapter = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $channel);
+                //                        $api = $channel->getApiClassInstance($adapter);
+                //                        $api->voidShipping();
+                //                    }
+                //                }
+
                 SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_BULK_ORDER_CHANGE_STATE);
                 // 作废订单 释放占用数量
                 $model->freeStockSufficiency();
@@ -873,55 +846,20 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
     }
 
 
-    /**
-     * items
-     * @return MorphMany|HasManyThrough
-     */
-    public function items()
-    {
-        return $this->hasManyThrough(OutboundOrderDeliveryItem::class, OutboundOrderDelivery::class, 'order_id', 'delivery_id');
-    }
-
     public function calculateTotalVolume()
     {
         $volume = 0;
 
-        foreach ($this->deliveryBoxes() as $box) {
-            $volume += $box->calculateTotalVolume();
+        if ($this->isNotTransfer()) { //非批量中转订单
+            foreach ($this->hasManyItems as $item) {
+                $volume += $item->commodity->width * $item->commodity->height * $item->commodity->length * $item->count;
+            }
+        } else {
+            foreach ($this->boxes as $box) {
+                $volume += $box->calculateTotalVolume();
+            }
         }
 
         return $volume;
-    }
-
-    /**
-     * 是否允许修改地址
-     * 目前仅批量转运使用，其他情况待扩展
-     */
-    public function canChangeAddress()
-    {
-        // https://github.com/zipto/backend-app/issues/3242
-        if ($this->order_type == self::TYPE_TRANSFER) {
-            if ($this->currentState() == self::STATE_WAITING_FOR_TRACKING) {
-                // 判断 delivevery 是否是 FedEx 或 Ups，若是，且 delivery 下的 box 的 label_image_url 有值，则不允许修改地址
-                foreach ($this->deliveries as $delivery) {
-                    if ($delivery->isFedExChannel() || $delivery->isUPSChannel()) {
-                        foreach ($delivery->boxes as $box) {
-                            if ($box->label_image_url) {
-                                return false;
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        return !in_array(
-            $this->currentState(),
-            [
-                self::STATE_WAITING_FOR_SHIP,
-                self::STATE_UNCHARGED,
-                self::STATE_CHARGING,
-                self::STATE_FINISHED
-            ]
-        );
     }
 }

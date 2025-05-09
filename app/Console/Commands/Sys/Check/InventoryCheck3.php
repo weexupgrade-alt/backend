@@ -10,7 +10,7 @@ use App\InventoryLog;
 use App\OutboundOrder;
 use App\ReturnOrder;
 use App\ReturnPlanEntry;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use App\WarehouseInventoryLog;
 use Illuminate\Console\Command;
 
@@ -204,11 +204,7 @@ class InventoryCheck3 extends Command
         if (!$order) {
             return false;
         }
-        $orderCount = $order->items->filter(function ($item) use ($commodityId) {
-            return $item->commodity_id == $commodityId;
-        })->sum('count');
-
-        $orderCount += $order->deliveryItems->filter(function ($item) use ($commodityId) {
+        $orderCount = $order->hasManyItems->filter(function ($item) use ($commodityId) {
             return $item->commodity_id == $commodityId;
         })->sum('count');
 

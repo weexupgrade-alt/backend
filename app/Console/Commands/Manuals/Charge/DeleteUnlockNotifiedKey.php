@@ -4,7 +4,7 @@ namespace App\Console\Commands\Manuals\Charge;
 
 use App\Console\Commands\Sys\Charge\CheckSchedulesMakingSituation;
 use App\Helper;
-use App\Services\Lock\SimpleRoughLock;
+use App\Services\Global\SysLock\SimpleRoughLock;
 use Illuminate\Console\Command;
 
 class DeleteUnlockNotifiedKey extends Command
@@ -46,12 +46,9 @@ class DeleteUnlockNotifiedKey extends Command
         $lockType = $this->option('lockType');
         if ($lockType == 'Small') {
             $lockTypeList[] = SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING;
-        } elseif ($lockType == 'Bulk') {
-            $lockTypeList[] = SimpleRoughLock::TYPE_CHARGE_SCHEDULES_BULK_MAKING;
         } else {
             $lockTypeList = [
                 SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING,
-                SimpleRoughLock::TYPE_CHARGE_SCHEDULES_BULK_MAKING,
             ];
         }
 

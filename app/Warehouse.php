@@ -3,7 +3,7 @@
 namespace App;
 
 use App\Exceptions\LogicException;
-use App\Services\SingletonPool\PoolWarehouse;
+use App\Services\Global\SingletonPool\PoolWarehouse;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -31,27 +31,9 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property bool $has_truck_service 是否有卡车服务
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
  * @property-read int|null $audits_count
- * @method static \Illuminate\Database\Eloquent\Builder|Warehouse newModelQuery()
- * @method static \Illuminate\Database\Eloquent\Builder|Warehouse newQuery()
- * @method static \Illuminate\Database\Eloquent\Builder|Warehouse query()
- * @method static \Illuminate\Database\Eloquent\Builder|Warehouse whereActive($value)
- * @method static \Illuminate\Database\Eloquent\Builder|Warehouse whereCity($value)
- * @method static \Illuminate\Database\Eloquent\Builder|Warehouse whereCode($value)
- * @method static \Illuminate\Database\Eloquent\Builder|Warehouse whereContactName($value)
- * @method static \Illuminate\Database\Eloquent\Builder|Warehouse whereCountry($value)
- * @method static \Illuminate\Database\Eloquent\Builder|Warehouse whereCreatedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder|Warehouse whereGmtOffset($value)
- * @method static \Illuminate\Database\Eloquent\Builder|Warehouse whereHasTruckService($value)
- * @method static \Illuminate\Database\Eloquent\Builder|Warehouse whereId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|Warehouse wherePhone($value)
- * @method static \Illuminate\Database\Eloquent\Builder|Warehouse wherePostalCode($value)
- * @method static \Illuminate\Database\Eloquent\Builder|Warehouse whereState($value)
- * @method static \Illuminate\Database\Eloquent\Builder|Warehouse whereStreet1($value)
- * @method static \Illuminate\Database\Eloquent\Builder|Warehouse whereStreet2($value)
- * @method static \Illuminate\Database\Eloquent\Builder|Warehouse whereType($value)
- * @method static \Illuminate\Database\Eloquent\Builder|Warehouse whereUpdatedAt($value)
- * @mixin \Eloquent
  * @property string $currency  仓库对应货币参数
+ * @property bool $has_robot_service 是否有机器人服务
+ * @property \Illuminate\Support\Carbon|null $deleted_at
  */
 class Warehouse extends Model implements Auditable
 {

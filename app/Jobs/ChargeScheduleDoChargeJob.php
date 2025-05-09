@@ -3,9 +3,9 @@
 namespace App\Jobs;
 
 use App\Helper;
-use App\Services\Charge\Schedule\ScheduleServer;
-use App\Services\Notify\ChargeScheduleNotify;
-use App\Services\Notify\Feishu;
+use App\Services\Business\Charge\Schedule\ScheduleServer;
+use App\Services\Business\Notify\ChargeScheduleNotify;
+use App\Services\Internal\Notify\Feishu;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Eloquent\Model;
@@ -48,12 +48,14 @@ class ChargeScheduleDoChargeJob implements ShouldQueue
 
     protected $scheduleSymbol;
 
+    protected array|null $batchUuidAndUsers;
+
     /**
      * Create a new job instance.
      *
      * @return void
      */
-    public function __construct($type, $chargeable, $scheduleSymbol)
+    public function __construct($type, $chargeable, $scheduleSymbol, array|null $batchUuidAndUsers = null)
     {
         Helper::setPostgresTimeout(1000000);
         $this->type = $type;
@@ -63,6 +65,7 @@ class ChargeScheduleDoChargeJob implements ShouldQueue
             $this->chargeable = $chargeable;
         }
         $this->scheduleSymbol = $scheduleSymbol;
+        $this->batchUuidAndUsers = $batchUuidAndUsers;
     }
 
     /**
@@ -73,6 +76,10 @@ class ChargeScheduleDoChargeJob implements ShouldQueue
     public function handle()
     {
         Helper::WriteLog('charge_schedule', 'ChargeScheduleDoChargeJob start: ' . $this->scheduleSymbol . '|' . json_encode($this->chargeable->toArray()));
+        // 重新设置请求当时的uuid和用户，方便串联异步队列脚本
+        if ($this->batchUuidAndUsers) {
+            Helper::setCurrentRequestUUidAndUserAndRoleName($this->batchUuidAndUsers, true);
+        }
 
         $server = ScheduleServer::makeFromExistedSchedule($this->type, $this->chargeable, $this->scheduleSymbol);
         $server->doCharge();

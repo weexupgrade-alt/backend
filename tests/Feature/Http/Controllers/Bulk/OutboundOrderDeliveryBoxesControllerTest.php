@@ -3,7 +3,7 @@
 namespace Tests\Feature\Http\Controllers\Bulk;
 
 use App\BulkOutboundOrder;
-use App\OutboundOrderDelivery;
+use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
@@ -25,11 +25,8 @@ class OutboundOrderDeliveryBoxesControllerTest extends FeatureTestCase
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
             'user_id' => 80000,
         ]);
-        $bulkOutboundOrderDelivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $bulkOutboundOrder->id,
-        ]);
         $bulkOutboundOrderDeliveryBox = factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $bulkOutboundOrderDelivery->id,
+            'order_id' => $bulkOutboundOrder->id,
         ]);
         $bodyList = array(
             0 =>
@@ -56,6 +53,41 @@ class OutboundOrderDeliveryBoxesControllerTest extends FeatureTestCase
     }
 
     /**
+     * 批量上传匹配Label 的显性校验
+     * @group outbound-validation
+     */
+    public function testInvalidBatchLabelsValidation()
+    {
+        $this->hostUserLoginBefore();
+        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
+            'user_id' => 80000,
+        ]);
+        factory(OutboundOrderDeliveryBox::class)->create([
+            'order_id' => $bulkOutboundOrder->id,
+        ]);
+
+        $invalidBodyList = [
+            [
+                'labels' => [
+                    [
+                        'tracking' => 'invalid-tracking-@123', // Invalid tracking
+                        'label_image_url' => 'invalid/url',   // Invalid URL
+                    ],
+                ],
+            ],
+        ];
+
+        foreach ($invalidBodyList as $body) {
+            $response = $this->json('PATCH', 'home/outbound-order-delivery-boxes/batch-labels', $body);
+
+            $response->assertStatus(400);
+            $response->assertJson([
+                'message' => 'labels.0.tracking 格式是无效的',
+            ]);
+        }
+    }
+
+    /**
      * @return void
      */
     public function testUpdate()
@@ -63,13 +95,11 @@ class OutboundOrderDeliveryBoxesControllerTest extends FeatureTestCase
         $this->hostUserLoginBefore();
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
             'user_id' => 80000,
+            'order_type' => OutboundOrder::TYPE_TRANSFER,
             'state' => BulkOutboundOrder::STATE_FINISHED,
         ]);
-        $bulkOutboundOrderDelivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $bulkOutboundOrder->id,
-        ]);
         $bulkOutboundOrderDeliveryBox = factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $bulkOutboundOrderDelivery->id,
+            'order_id' => $bulkOutboundOrder->id,
         ]);
         $bodyList = array(
             0 =>

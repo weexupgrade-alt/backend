@@ -4,7 +4,7 @@ namespace Tests\Api\Temu;
 
 use App\Commodity;
 use App\Models\TemuSkuMap;
-use App\Services\Temu\Tools\TemuTools;
+use App\Services\Business\ThirdpartyLogicServices\Temu\Service\Tools\TemuTools;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
@@ -110,5 +110,42 @@ class CommoditiesControllerTest extends FeatureTestCase
             ->assertStatus(200)
             ->assertJsonFragment(['success' => true])
             ->assertJsonFragment(['cwSkuCode' => $sku]);
+    }
+    /**
+     * @group Temu
+     * 测试商品查询成功
+     */
+    public function testGetCommodityDetailSuccess()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->userId,
+        ]);
+        $skus = $this->temuMap->skus;
+        $skus[] = $commodity->SKU;
+        $this->temuMap->skus = $skus;
+        $this->temuMap->save();
+        $skuString = (string)$commodity->SKU;
+        $queryData = [
+            "cwSkuCodeList" => [$skuString],
+            "cwAccessToken" => $this->temuMap->cw_access_token,
+            'cwProviderCode' => $this->faker->word(),
+            'cwProviderName' => $this->faker->word(),
+            "cwCustomCode" =>  $this->temuMap->cw_custom_code,
+            'platform' => 'Temu',
+            'interface_type' => $this->faker->word(),
+            'source_app_key' => $this->faker->word(),
+            'target_app_key' => $this->faker->word(),
+            'scene_id' => $this->faker->word(),
+            'pageSize' => 50,
+            'pageNo' => 1,
+        ];
+        $queryData['sign'] = TemuTools::makeSign($queryData);
+        $res = $this->postJson(route('temu.commodities.commodity-detail'), $queryData)
+            ->assertStatus(200)
+            ->assertJsonFragment(['success' => true])
+            ->assertJsonFragment(['cwSkuCode' => $skuString])
+            ->json();
+        // 只返回一个SKU
+        $this->assertEquals(1, count($res['result']['skuInfoList']));
     }
 }

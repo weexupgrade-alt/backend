@@ -70,7 +70,7 @@ class EmployeeLoginController extends Controller
         $user = $employeeUser->user;
 
         // 设置子账号标识
-        $user->employee_token = $token;
+        $user->employee_token = $token; /** @phpstan-ignore-line */
 
         $token = \Auth::guard('web')->login($user);
         unset($user->employee_token);

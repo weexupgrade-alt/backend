@@ -12,9 +12,9 @@ use App\Http\Requests\Admin\WarehousesStorage\StockTakePrintRequest;
 use App\Http\Requests\Admin\WarehousesStorage\StockTakeRequest;
 use App\InboundOrderStocktake;
 use App\ReturnPlanEntryBox;
-use App\Services\Inventory\StockTakeManager\StockTakeManager;
-use App\Services\Inventory\StockTakeManager\WarehouseEntriesStockTakeManager;
-use App\Services\Inventory\StorageManager\StorageManager;
+use App\Services\Business\Inventory\StockTakeManager\StockTakeManager;
+use App\Services\Business\Inventory\StockTakeManager\WarehouseEntriesStockTakeManager;
+use App\Services\Business\Inventory\StorageManager\StorageManager;
 use Illuminate\Http\JsonResponse;
 
 class WarehouseStorageController extends BaseController
@@ -47,6 +47,7 @@ class WarehouseStorageController extends BaseController
         $containerStandard = $request->input('container_standard', null);
         $hasLiveUnloadingCharge = $request->input('has_live_unloading_charge', null);
         $tracking = $request->input('tracking', null);
+        $loadType = $request->input('loadType', null); // 整柜装载类型
         // 机器人清点任务部分在机器人上架中处理，此处为人工（非机器人）清点部分
         $isRobotJob = false;
         // 参数越来越多，以后针对于个别的清点类型需要的参数，放到$params里面来进行传递
@@ -59,7 +60,7 @@ class WarehouseStorageController extends BaseController
             /** @var StockTakeManager $managerClass */
             $managerClass = InboundOrderStocktake::getStockTakeManager($sourceType);
             /** @var WarehouseEntriesStockTakeManager $manager */
-            $manager = new $managerClass($commodities, $sourceType, $sourceId, $containerStandard, $hasLiveUnloadingCharge, $isRobotJob, $boxes, $tracking, $params);
+            $manager = new $managerClass($commodities, $sourceType, $sourceId, $containerStandard, $hasLiveUnloadingCharge, $isRobotJob, $boxes, $tracking, $params, $loadType);
             $res = $manager->stockTake();
         } catch (\LogicException $e) {
             Helper::writeLog('stock-take-manager-err-log', [
@@ -97,7 +98,7 @@ class WarehouseStorageController extends BaseController
         }
 
         //source = entries 的，是需要包含 entries ， bulk_entries_transport 和bulk_entries_non_transport 这三种都能查出来
-        if ($sourceType == InboundOrderStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES) {
+        if (in_array($sourceType, InboundOrderStocktake::getEntrySourceList())) {
             $whereInSource = InboundOrderStocktake::getEntrySourceList();
         } else {
             $whereInSource = [

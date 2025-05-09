@@ -50,7 +50,9 @@ class ShippingChargeCalculateController extends BaseController
             Auth::user()->id,
             $warehouseId
         )->filter(function (ShippingChannel $channel) {
-            return $channel->getAttribute('disabled') != 'true' && $channel->getAttribute('key') !== 'PAC_SS';
+            /** @var ShippingChannel $channel */
+            // 去掉渠道显性判断 PAC_SS 10. 是否用户自定义渠道 否
+            return $channel->getAttribute('disabled') != 'true' && !$channel->isUserDefined();
         });
 
         // 根据当前仓库拿取对应仓库绑定的渠道
@@ -148,29 +150,6 @@ class ShippingChargeCalculateController extends BaseController
 
         return $this->response($res);
     }
-
-    /**
-     * @param ShippingChannel $channel
-     * @param $postalCode
-     * @return mixed|null
-     * @throws LogicException
-     * @deprecated
-     */
-    protected function getShippingZone(ShippingChannel $channel, $postalCode)
-    {
-        Helper::deprecatedLog('ShippingChargeCalculateController.getShippingZone');
-        if ($channel->getAttribute('zone_table')) {
-            if ($channel->isInternationalChannel()) {
-                //国际渠道通过国家代码获取分区
-                return null;
-            } else {
-                //国内渠道通过邮编获取分区
-                return $channel->getZoneOfPostalCode($postalCode);
-            }
-        } else {
-            return null;
-        }
-    }
 }
 
 // @codingStandardsIgnoreStart
@@ -182,6 +161,7 @@ class EmptyOrderAdapter implements ShippingOrderInterface
     public $width;
     public $height;
     public $length;
+    public $actual_weight;
     /**
      * @var
      */
@@ -289,6 +269,36 @@ class EmptyOrderAdapter implements ShippingOrderInterface
     public function isSigcon()
     {
         return false;
+    }
+
+    public function getWeight()
+    {
+        return $this->weight;
+    }
+
+    public function getLength()
+    {
+        return $this->length;
+    }
+
+    public function getWidth()
+    {
+        return $this->width;
+    }
+
+    public function getHeight()
+    {
+        return $this->height;
+    }
+
+    public function getActualWeight()
+    {
+        return $this->actual_weight;
+    }
+
+    public function totalVolume()
+    {
+        return $this->total_volume;
     }
 }
 // @codingStandardsIgnoreEnd

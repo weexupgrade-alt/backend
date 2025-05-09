@@ -4,7 +4,7 @@ namespace App;
 
 use App\Exceptions\LogicException;
 use App\Observers\UserDisableObserver;
-use App\Services\Inventory\AssignWarehouse;
+use App\Services\Business\Inventory\AssignWarehouse;
 use App\Traits\HasPriceTable;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\StateMachine;
@@ -13,7 +13,61 @@ use Illuminate\Support\Facades\Validator;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
+ * App\ReturnPlanEntry
+ *
  * @property Warehouse $warehouse
+ * @property int $id
+ * @property string $entryId
+ * @property bool $selfDelivery
+ * @property string $weight
+ * @property string|null $delivery
+ * @property string|null $state
+ * @property string|null $sender
+ * @property string|null $address
+ * @property string|null $zipCode
+ * @property string|null $contact
+ * @property string|null $remark
+ * @property string|null $questionRemark
+ * @property int|null $boxes_count
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property int $user_id
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property bool $is_truck
+ * @property string|null $cant_sold_barcodes
+ * @property string|null $ws_storage_index
+ * @property bool $is_check_repair
+ * @property array|null $price_table
+ * @property bool $is_inbound_first
+ * @property int $warehouse_id
+ * @property string|null $scan_order_at
+ * @property string $currency 多币种参数
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\ReturnPlanEntryBox[] $boxes
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\ChargeDetail[] $chargeDetails
+ * @property-read int|null $charge_details_count
+ * @property-read mixed $actions
+ * @property-read mixed $addtion_price_table
+ * @property string|null $commercial_invoice_url
+ * @property string|null $customs_file_url
+ * @property string|null $packing_list_url
+ * @property-read mixed $show_state
+ * @property-read mixed $state_table
+ * @property-read mixed $total_items_count
+ * @property-read mixed $total_items_mounted_count
+ * @property-read mixed $total_items_put_count
+ * @property-read mixed $total_items_real_count
+ * @property-read mixed $tracking_urls
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\ReturnPlanEntryBoxItem[] $items
+ * @property-read int|null $items_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\StateMachineLog[] $stateLogs
+ * @property-read int|null $state_logs_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\InboundOrderStocktake[] $stockTake
+ * @property-read int|null $stock_take_count
+ * @property-read \App\Models\Temu\TemuQueryEntries|null $temuEntry
+ * @property-read \App\User $user
+ * @property-read \App\InboundOrderReservation $reservation
  */
 class ReturnPlanEntry extends InboundOrder implements Auditable
 {
@@ -150,6 +204,16 @@ class ReturnPlanEntry extends InboundOrder implements Auditable
         $this->createMachine($states, $defaultState, $events);
     }
 
+    public function generateTags(): array
+    {
+        //记录当前请求的批次uuid到tags里，方便关联分析串联审计日志
+        // 订单号, 请求批次uuid,操作人名称，操作人角色名
+        return [
+            $this->entryId,
+            implode(',', Helper::getCurrentRequestUUidAndUserAndRoleName()),
+        ];
+    }
+
     public function getActionsAttribute()
     {
         // view 查看
@@ -175,7 +239,13 @@ class ReturnPlanEntry extends InboundOrder implements Auditable
 
     public function getUserActions()
     {
-        $actions = ['view'];
+        $actions = [];
+
+        if (!empty($this->deleted_at)) {
+            return $actions;
+        }
+
+        $actions[] = 'view';
 
         if ($this->isState(static::STATE_DRAFT)) {
             $actions = array_merge($actions, ['confirm', 'delete']);
@@ -296,44 +366,6 @@ class ReturnPlanEntry extends InboundOrder implements Auditable
         }
     }
 
-    /**
-     * @param $unExistsBarCode
-     * @return void
-     * @deprecated 已经修改为对单个 box 进行计费
-     */
-    public function charge($unExistsBarCode = [])
-    {
-        Helper::deprecatedLog('ReturnPlanEntry.Charge');
-        \DB::transaction(function () use ($unExistsBarCode) {
-            // 所有box都checked时收费
-            if ($this->isAllChecked()) {
-                // 保存价格表
-                $this->savePriceTable();
-
-                // 计费以及扣费
-                $chargeManager = $this->getChargeManager();
-                $chargeManager->setMeta([
-                    'warehouse_id' => $this->warehouse_id,
-                    'is_inbound_first' => $this->is_inbound_first,
-                ]);
-                $chargeManager->doCharge();
-            }
-
-            if ($this->boxes->count() == 1) {
-                // 只有一个箱子，且有异常条码时，异常条码也要计费
-                // unExistsBarCode -> [{barcode: 'barcode_example', count: 1}]
-                $box = $this->boxes[0];
-                $box->unExistsBarcodes = $unExistsBarCode ?? [];
-                $box->charge();
-            } else {
-                foreach ($this->boxes as $box) {
-                    $box->charge();
-                }
-            }
-            MessageHelper::createReturnPlanProcessedMessage($this->user_id, $this->entryId, $this->warehouse_id);
-        });
-    }
-
     public function savePriceTable()
     {
         $this->price_table = $this->getPriceTable();
@@ -349,7 +381,7 @@ class ReturnPlanEntry extends InboundOrder implements Auditable
     public function getChargeManager()
     {
         if (!$this->chargeManager) {
-            $this->chargeManager = new Services\Charge\Manager\ReturnPlanEntryManager($this);
+            $this->chargeManager = new Services\Business\Charge\Manager\ReturnPlanEntryManager($this);
         }
 
         return $this->chargeManager;
@@ -405,29 +437,6 @@ class ReturnPlanEntry extends InboundOrder implements Auditable
         }
 
         return $urls;
-    }
-
-    /**
-     * @deprecated
-     */
-    public function labelParams($val, $trackingNo, $containerId)
-    {
-        \App\Helper::deprecatedLog('ReturnPlanEntry::labelParams');
-        $desc = $this->itemsToDescription($val, $trackingNo, $containerId);
-
-        $descB64 = str_replace('/', '_', str_replace('+', '-', base64_encode($desc)));
-
-        $watermarkParams = [
-            'g' => 'ne',
-            'x' => '0',
-            'y' => '100',
-        ];
-        $res = '';
-        foreach ($watermarkParams as $k => $v) {
-            $res .= '/' . $k . '/' . $v;
-        }
-
-        return '/watermark,text_' . $descB64 . '/fontsize/1800' . $res;
     }
 
     public function itemsToDescription($val, $trackingNo = null, $containerId = null)
@@ -562,8 +571,6 @@ class ReturnPlanEntry extends InboundOrder implements Auditable
     {
         parent::boot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
-        // 业务删除时，标明业务结束
-//        self::observe(CommodityMergeBuCreatedObserver::class);
 
         // 订单创建时，保存客户经理与订单初始状态到分成记录
         self::creating(function (ReturnPlanEntry $model) {

@@ -132,10 +132,10 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
 
         Route::post('api-token', 'AccountController@createApiToken')->name('home.account.create-token');
 
-        Route::post('messages/mark-all-as-read', 'MessagesController@markAllAsRead')->name('home.messages.mark-all-as-read');
+        //        Route::post('messages/mark-all-as-read', 'MessagesController@markAllAsRead')->name('home.messages.mark-all-as-read');
+        //        Route::post('messages/read-all', 'MessagesController@readall')->name('home.messages.read-all');
         Route::post('messages/read-all-batch', 'MessagesController@readAllBatch')->name('home.messages.read-all-batch');
         Route::post('messages/mark-as-read-by-ids', 'MessagesController@readall')->name('home.messages.read-all-new');
-        Route::post('messages/read-all', 'MessagesController@readall')->name('home.messages.read-all');
         Route::resource('messages', 'MessagesController', ['as' => 'home']);
 
         Route::get('backend-task/active-num', 'BackendTaskController@activeNum')->name('home.backend-task.active-num');
@@ -166,10 +166,6 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::resource('import-tasks', 'ImportTasksController', ['only' => ['store', 'show']]);
     Route::post('/import-osm-tracking', 'HomeController@importOsmTracking')->name('admin.import-osm-tracking');
     Route::post('/submit-dhl-manifest', 'HomeController@submitDhlManifest')->name('admin.submit-dhl-manifest');
-
-    // 82793 出库入库数据处理
-    Route::post('/import-bulk-warehouse-entries-for-82793', 'Special\U82793\ImportController@importBulkWarehouseEntries')->name('admin.import-82793-bulk-warehouse-entries');
-    Route::post('/import-bulk-outbound-orders-for-82793', 'Special\U82793\ImportController@importBulkOutboundOrders')->name('admin.import-82793-bulk-outbound-orders');
 
     Route::delete('logout', 'Auth\LoginController@logout')->name('admin.logout');
     Route::get('users/{id}/login', 'Auth\LoginController@loginAsUser')->name('admin.users.login');
@@ -247,7 +243,6 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     // 退件订单
     Route::get('return-orders/put-away', 'ReturnOrdersController@putAway')->name('admin.return-orders.put-away');
     Route::get('return-orders/get-claim', 'ReturnOrdersController@getClaim')->name('admin.return-orders.claim');
-    Route::post('return-orders/claim', 'ReturnOrdersController@claim');
 
     Route::resource('return-orders', 'ReturnOrdersController', ['as' => 'admin']);
 
@@ -334,6 +329,7 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     // 库存
     Route::resource('warehouse-commodities', 'WarehouseCommoditiesController', ['as' => 'admin', 'only' => 'index']);
     Route::get('warehouse-commodities/containers', 'WarehouseCommoditiesController@containers')->name('admin.warehouse-commodities.containers');
+    Route::get('warehouse-commodities/inventoryLockDetails', 'WarehouseCommoditiesController@inventoryLockDetails')->name('admin.warehouse-commodities.inventory-lock-details');
     Route::post('warehouse-commodities/update-container/{id}', 'WarehouseCommoditiesController@updateContainer')->name('admin.warehouse-commodities.update-container');
     Route::get('warehouse-commodities/{id}/batch', 'WarehouseCommoditiesController@batch')->name('admin.warehouse-commodities.batch');
 
@@ -391,7 +387,6 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::get('return-plan-entries/box/{id}', 'ReturnPlanEntriesController@showBox')->name('admin.return-plan-entries.show-box');
     Route::get('return-plan-entries/search', 'ReturnPlanEntriesController@search')->name('admin.return-plan-entries.search');
     Route::get('return-plan-entries/list', 'ReturnPlanEntriesController@list')->name('admin.return-plan-entries.list');
-    Route::patch('return-plan-entries/warehouse', 'ReturnPlanEntriesController@warehousePlan')->name('admin.return-plan-entries.warehouse');
     Route::get('return-plan-entries/print-label/{id}/{type}', 'ReturnPlanEntriesController@printLabel')->name('admin.return-plan-entries.print-label');
     Route::resource('return-plan-entries', 'ReturnPlanEntriesController', ['as' => 'admin']);
 
@@ -412,7 +407,7 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
 
     Route::post('messages/read-all-batch', 'MessagesController@readAllBatch')->name('admin.messages.read-all-batch');
     Route::resource('messages', 'MessagesController', ['as' => 'admin']);
-    Route::delete('messages/destroy-storage/{type}/{planid}/{id}', 'MessagesController@destroyStorage')->name('admin.message.destroy-storage');
+    //    Route::delete('messages/destroy-storage/{type}/{planid}/{id}', 'MessagesController@destroyStorage')->name('admin.message.destroy-storage');
 
     Route::get('backend-task/active-num', 'BackendTaskController@activeNum')->name('admin.backend-task.active-num');
     Route::get('backend-task/{id}/details', 'BackendTaskController@details')->name('admin.backend-task.details');
@@ -428,7 +423,6 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
 
     Route::get('get-filters', 'FiltersController@index')->name('admin.get-filters.index');
 
-    // 产品合并预处理
-    Route::get('commodity-plans', 'CommodityMergePreprocessController@commodityPlans')->name('admin.commodities-merge-preprocess.commodity-plans');
+    //数据罗盘用户操作记录接口
+    Route::get('activity-logs/list', [\App\Http\Controllers\Admin\ActivityLogController::class, 'list'])->name('admin.data-compass.activity-logs-list');
 });
-

@@ -10,7 +10,6 @@ use App\InboundOrderBox;
 use App\InboundOrderWarehouseStorageBoxMap;
 use App\InventoryLog;
 use App\Models\WarehouseStorageCommodityBacklog;
-use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
 use App\User;
 use App\Warehouse;
@@ -70,11 +69,8 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
             'user_id' => $this->user->id,
             'price_table' => json_encode(['sum' => 0, 'items' => []])
         ]);
-        $bulkOutboundOrderDelivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $bulkOutboundOrder->id
-        ]);
         $bulkOutboundOrderDeliveryBox = factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $bulkOutboundOrderDelivery->id
+            'order_id' => $bulkOutboundOrder->id
         ]);
         /**                 循环引用问题 end                       */
         $bulkWarehouseEntry = factory(InboundOrder::class)->create([
@@ -106,7 +102,6 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
             'container',
             'bulkStorageBox',
             'bulkOutboundOrder',
-            'bulkOutboundOrderDelivery',
             'bulkOutboundOrderDeliveryBox',
             'bulkWarehouseEntry',
             'bulkWarehouseEntryBox',
@@ -384,7 +379,7 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
     public function testDeleteStorageBanBySimpleRoughLock()
     {
         // 扣费时的大锁
-        $this->artisan("sys:charge:lock-for-schedules-making --lockSeconds=100 --lockType='Bulk'")->assertSuccessful();
+        $this->artisan("sys:charge:lock-for-schedules-making --lockSeconds=100 --lockType='Small'")->assertSuccessful();
         $box = factory(WarehouseStorageBox::class)->create();
         $response = $this->adminSignIn()->get(
             route('admin.return-plan-entry-tracking.delete', [
@@ -394,7 +389,7 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
         $response->assertStatus(422);
         $this->assertStringContainsString('系统正在对该功能进行锁定中，请稍后再试。', $response->json('message'));
         // 解锁
-        $this->artisan("manuals:charge:delete-lock-for-schedules-making --lockType='Bulk'")->assertSuccessful();
+        $this->artisan("manuals:charge:delete-lock-for-schedules-making --lockType='Small'")->assertSuccessful();
     }
 
     /**

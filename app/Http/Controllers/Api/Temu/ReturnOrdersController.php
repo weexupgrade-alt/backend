@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Api\Temu;
 
 use App\Models\Temu\TemuQueryReturnOrder;
 use App\ReturnOrder;
-use App\Services\Temu\Business\TemuQueryReturnOrderService;
+use App\Services\Business\ThirdpartyLogicServices\Temu\Service\Business\TemuQueryReturnOrderService;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -112,7 +112,7 @@ class ReturnOrdersController extends TemuController
         // 退货单更新接口 按照全量更新处理
         $old = TemuQueryReturnOrder::where('return_order_no', $returnOrderNo)->first();
 
-        if (!in_array($old->returnOrderable->state, $canUpdateStatus)) {
+        if (!in_array($old->returnOrderable->state, $canUpdateStatus)) { /** @phpstan-ignore-line */
             return [
                 'success' => false,
                 'errorCode' => 65,
@@ -128,8 +128,11 @@ class ReturnOrdersController extends TemuController
         try {
             DB::beginTransaction();
             // 删除之前的退单数据
-            $old->returnOrderable->items()->delete();
-            $old->returnOrderable->shipFrom()->delete();
+            /** @phpstan-ignore-next-line */
+            $old->returnOrderable->items()->each(function ($returnOrderItem) {
+                $returnOrderItem->delete();
+            });
+            $old->returnOrderable->shipFrom()->delete(); /** @phpstan-ignore-line */
             $old->returnOrderable->delete();
             // 更新退单数据
             $temuQueryReturnOrder = TemuQueryReturnOrderService::update($old, compact(
@@ -215,8 +218,11 @@ class ReturnOrdersController extends TemuController
             DB::beginTransaction();
             $temuQueryReturnOrder->runEvent('cancel');
             $temuQueryReturnOrder->delete();
-            $returnOrder->items()->delete();
-            $returnOrder->shipFrom()->delete();
+            /** @phpstan-ignore-next-line */
+            $returnOrder->items()->each(function ($returnOrderItem) {
+                $returnOrderItem->delete();
+            });
+            $returnOrder->shipFrom()->delete(); /** @phpstan-ignore-line */
             $returnOrder->delete();
             DB::commit();
             return [

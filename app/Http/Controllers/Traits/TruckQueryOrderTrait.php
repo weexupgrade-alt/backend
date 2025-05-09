@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Traits;
 
 use App\Exceptions\LogicException;
 use App\Models\TruckQueryOrder;
-use App\Services\ExcelReader\TruckQueryOrderReader;
+use App\Services\Business\AsyncTask\ExcelReader\Service\TruckQueryOrderReader;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -95,8 +95,9 @@ trait TruckQueryOrderTrait
     }
     protected function editOrder(TruckQueryOrder $order, Request $request)
     {
-        if ($request->has('client_remark')) {
-            $order->client_remark = $request->input('client_remark');
+        /** @phpstan-ignore-next-line */
+        if ($request->has('client_remark') ?? $request->has('clientRemark')) {
+            $order->client_remark = $request->input('client_remark') ?? $request->input('clientRemark');
             $order->save();
         } else {
             if ($order->currentState() != TruckQueryOrder::STATE_DRAFT) {

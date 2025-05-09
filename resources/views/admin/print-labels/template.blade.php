@@ -31,7 +31,9 @@
         <p>批量生成标签失败，请复制本页信息反馈技术部门分析原因.</p>
         <p>也可选择 <a href="{{Request::getRequestUri()}}&retry={{$task->id}}">强制重试</a>
         <p>任务ID: {{$task->params['taskHash']}}</p>
-        <p>进度{{$task->params['progress']['result']}}%</p>
+        @if (isset($task->params['progress']))
+            <p>进度{{$task->params['progress']['result']}}%</p>
+        @endif
         @if (isset($task->params['error']))
         <p>错误信息</p>
         <pre>{{($task->params['error'])}}</pre>

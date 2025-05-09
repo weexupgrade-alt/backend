@@ -2,43 +2,55 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\BulkOutboundOrder;
+use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\OutboundOrderDeliveriesController\AddressSaveRequest;
+use App\Http\Requests\Admin\OutboundOrderDeliveriesController\BatchUploadTrackingRequest;
 use App\OrderAddress;
-use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
-use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
-use Illuminate\Http\Request;
+use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Validator;
 
 class OutboundOrderDeliveriesController extends Controller
 {
-    public function batchUploadTracking($id, Request $request)
+    /**
+     * 批量更新订单箱子的 tracking
+     * @param int $id 订单ID
+     * @param BatchUploadTrackingRequest $request
+     * @return JsonResponse
+     * @throws LogicException
+     */
+    public function batchUploadTracking($id, BatchUploadTrackingRequest $request)
     {
-        $delivery = OutboundOrderDelivery::find($id);
-        $trackings = $request->input('tracking_numbers');
+        $order = $request->input('order');
 
-        if (!$trackings) {
-            return $this->response([], 'Trackings不可留空', 400);
+        if ($order->isNotTransfer()) {
+            throw new LogicException("当前订单为 {$order->order_type}， 不支持该操作");
         }
+
+        $trackings = $request->input('tracking_numbers');
 
         $trackingList = explode(PHP_EOL, $trackings);
 
         foreach ($trackingList as $boxIndex => $tracking) {
-            // 验证一下 tracking
+            // 验证一下跟踪号格式
             Validator::make(
                 ['tracking_number' => $tracking],
                 GeneralParameterValidationParams::$validateTrackingNumber['rule'],
                 GeneralParameterValidationParams::$validateTrackingNumber['message']
             )->validate();
-            // 根据Tracking索引找到对应箱子
-            $box = $delivery->boxes()->skip($boxIndex)->take(1)->orderBy("id", "asc")->first();
 
-            $boxes = OutboundOrderDeliveryBox::where('outbound_order_delivery_boxes.tracking_no', $tracking)
-                ->leftjoin('outbound_order_deliveries', 'outbound_order_delivery_boxes.delivery_id', '=', 'outbound_order_deliveries.id')
-                ->leftjoin('bulk_outbound_orders', 'outbound_order_deliveries.order_id', '=', 'bulk_outbound_orders.id')
-                ->where('bulk_outbound_orders.state', 'finished')
-                ->select("outbound_order_delivery_boxes.*")
+            // 根据Tracking索引找到对应箱子
+            $box = $order->boxes()->skip($boxIndex)->take(1)->orderBy("id", "asc")->first();
+
+            // 检查跟踪号是否已被使用
+            $boxes = OutboundOrderDeliveryBox::where('outbound_order_boxes.tracking_no', $tracking)
+                ->leftjoin('outbound_orders', 'outbound_order_boxes.order_id', '=', 'outbound_orders.id')
+                ->where('outbound_orders.state', 'finished')
+                ->select("outbound_order_boxes.*")
                 ->get();
             if ($tracking && $boxes->isEmpty() === false) {
                 return $this->response([], 'Duplicate tracking are used', 422);
@@ -55,9 +67,10 @@ class OutboundOrderDeliveriesController extends Controller
         return $this->response();
     }
 
-    public function addressSave(Request $request, $id)
+    public function addressSave(AddressSaveRequest $request, $id)
     {
-        $delivery = OutboundOrderDelivery::find($id);
+        /** @var BulkOutboundOrder $order */
+        $order = $request->input('order');
         $address = $request->all();
         $addressData['company_name'] = $address['company_name'];
         $addressData['country'] = $address['country'];
@@ -68,11 +81,11 @@ class OutboundOrderDeliveriesController extends Controller
         $addressData['street3'] = isset($address['street3']) ? $address['street3'] : null;
         $addressData['postal_code'] = $address['postal_code'];
 
-        if ($delivery->shipTo) {
-            $delivery->shipTo->update($addressData);
+        if ($order->shipToAddress()) {
+            $order->shipToAddress()->update($addressData);
         } else {
             $deliveryAddress = new OrderAddress($addressData);
-            $delivery->shipTo()->save($deliveryAddress);
+            $order->shipTo()->save($deliveryAddress);
         }
 
         return $this->response();

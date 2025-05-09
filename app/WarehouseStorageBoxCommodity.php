@@ -4,16 +4,18 @@ namespace App;
 
 use App\Exceptions\InventoryException;
 use App\Observers\UserDisableObserver;
-use App\Services\Charge\Manager\CommodityStorageManager;
-use App\Services\Charge\Manager\ReturnBulkStorageHistoryManager;
-use App\Services\Notify\Feishu;
-use App\Services\UserPanel\UserPanelService;
+use App\Services\Business\Charge\Manager\CommodityStorageManager;
+use App\Services\Business\Charge\Manager\ReturnBulkStorageHistoryManager;
+use App\Services\Internal\Notify\Feishu;
+use App\Services\Internal\UserPanel\UserPanelService;
 use App\Traits\CurrencyStorage;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
+ * App\WarehouseStorageBoxCommodity
+ *
  * @property WarehouseStorage $container
  * @property string $put_on_at
  * @property Commodity $commodity
@@ -21,6 +23,31 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property PutawayWarehouseStorageBatch $batch
  * @property int $box_id
  * @property-read WarehouseStorageBox $box
+ * @property int $id
+ * @property string|null $commodity_type 产品类型
+ * @property int $commodity_id 产品id
+ * @property int|null $warehouse_id 仓库id
+ * @property int|null $container_id 储位编号
+ * @property int|null $storage_batch_id 批次表id
+ * @property int $count 上架的总数
+ * @property int $mounted_count 剩余库存数
+ * @property string|null $storage_area 区域，rack（流通区），stack（密集区）
+ * @property string|null $released_at 释放时间
+ * @property string|null $last_paid_at 最后支付时间
+ * @property string|null $last_executed_at 下次执行时间
+ * @property string|null $next_paid_at 下次支付时间
+ * @property string|null $source 来源
+ * @property int|null $source_id 来源id
+ * @property int|null $user_id 用户id
+ * @property string|null $currency 币种参数
+ * @property string|null $remark 备注
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\ChargeDetail[] $chargeDetails
+ * @property-read int|null $charge_details_count
  */
 class WarehouseStorageBoxCommodity extends BoxItem implements Auditable
 {
@@ -92,6 +119,15 @@ class WarehouseStorageBoxCommodity extends BoxItem implements Auditable
         ];
     }
 
+    public function generateTags(): array
+    {
+        //记录当前请求的批次uuid到tags里，方便关联分析串联审计日志
+        // , 请求批次uuid,操作人名称，操作人角色名
+        return [
+            sprintf("%s-%s-%s", $this->warehouse_id, $this->storage_area, $this->container_id),//仓库id-区域-储位号
+            implode(',', Helper::getCurrentRequestUUidAndUserAndRoleName()),
+        ];
+    }
 
     public function commodity()
     {
@@ -106,17 +142,6 @@ class WarehouseStorageBoxCommodity extends BoxItem implements Auditable
         return $this->belongsTo(PutawayWarehouseStorageBatch::class, 'storage_batch_id');
     }
 
-    /**
-     * @deprecated 未见有调用
-     */
-    public function currentContainer()
-    {
-        \App\Helper::deprecatedLog('WarehouseStorageBoxCommodity.currentContainer');
-        if (!$this->box || !$this->box->container) {
-            return null;
-        }
-        return $this->box->container->currentHistory();
-    }
 
     public function getUserIdAttribute()
     {

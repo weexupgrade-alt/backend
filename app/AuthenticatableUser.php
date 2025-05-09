@@ -12,11 +12,10 @@ use Illuminate\Foundation\Auth\Access\Authorizable;
 
 /**
  * App\AuthenticatableUser
- * @package App
  *
+ * @package App
  * @property string $email
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\Commodity[]|User $commodities
- * @method static \Illuminate\Notifications\RoutesNotifications|User notify($value)
  */
 class AuthenticatableUser extends AppModel implements
     AuthenticatableContract,

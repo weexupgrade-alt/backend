@@ -5,15 +5,17 @@ namespace App\Http\Controllers\Home;
 use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\Http\Requests\Home\OutboundOrderDeliveryBoxesController\BatchLabelsRequest;
+use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
-use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
+use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Http\Request;
 
 class OutboundOrderDeliveryBoxesController extends BaseController
 {
     protected function resourceQuery()
     {
-        return OutboundOrderDeliveryBox::query()->whereHas('delivery.order', function ($query) {
+        return OutboundOrderDeliveryBox::query()->whereHas('order', function ($query) {
             $query->where('user_id', \Auth::user()->id);
         });
     }
@@ -38,6 +40,10 @@ class OutboundOrderDeliveryBoxesController extends BaseController
         );
         $box = $this->findResource($id);
 
+        if ($box->order && $box->order->isNotTransfer()) {
+            return $this->response([], "该类型的订单 {$box->order->order_type} 不支持调用本接口", 422);
+        }
+
         $label = $request->input('label');
 
         if ($label && !starts_with($label, 'label-of-pdfs/')) {
@@ -45,11 +51,10 @@ class OutboundOrderDeliveryBoxesController extends BaseController
         }
 
         $tracking_no = $request->input('tracking_number');
-        $boxes = OutboundOrderDeliveryBox::where('outbound_order_delivery_boxes.tracking_no', $tracking_no)
-            ->leftjoin('outbound_order_deliveries', 'outbound_order_delivery_boxes.delivery_id', '=', 'outbound_order_deliveries.id')
-            ->leftjoin('bulk_outbound_orders', 'outbound_order_deliveries.order_id', '=', 'bulk_outbound_orders.id')
-            ->where('bulk_outbound_orders.state', 'finished')
-            ->select("outbound_order_delivery_boxes.*")
+        $boxes = OutboundOrderDeliveryBox::where('outbound_order_boxes.tracking_no', $tracking_no)
+            ->leftjoin('outbound_orders', 'outbound_order_boxes.order_id', '=', 'outbound_orders.id')
+            ->where('outbound_orders.state', 'finished')
+            ->select("outbound_order_boxes.*")
             ->get();
 
         if ($tracking_no && $boxes->isEmpty() === false) {
@@ -65,7 +70,16 @@ class OutboundOrderDeliveryBoxesController extends BaseController
     }
 
 
-    public function batchLabels(Request $request)
+    /**
+     * @param BatchLabelsRequest $request
+     * @return \Illuminate\Http\JsonResponse
+     * @throws LogicException
+     * 三方订单 批量上传label，通过 tracking 来匹配订单
+     * @whj-notice 之前label 是放在 box 层，所以批量上传label 接口放在这个控制器中
+     * 现在label 放在 order 层，所以这个接口应该放在 OutboundOrderController 中，才更符合语义
+     * 由于当前要兼顾的内容太多， 接口暂不移动；后面可以移动到更适合的地方
+     */
+    public function batchLabels(BatchLabelsRequest $request)
     {
         $labels = $request->json('labels');
         if (empty($labels) || !is_array($labels)) {
@@ -89,16 +103,15 @@ class OutboundOrderDeliveryBoxesController extends BaseController
             $_tracking = $v['tracking'];
 
             try {
-                $matchedBoxes = OutboundOrderDeliveryBox::query()
+                $matchedOrders = OutboundOrder::whereIn('order_type', $orderTypes)
                     ->where('tracking_no', $_tracking)
-                    ->whereHas('delivery.order', function ($query) use ($user, $orderTypes) {
-                        $query->where('user_id', $user->id)
-                            ->whereIn('order_type', $orderTypes);
-                    })->get();
-                if ($matchedBoxes->count() > 1) {
+                    ->where('user_id', $user->id)
+                    ->get();
+
+                if ($matchedOrders->count() > 1) {
                     $_errMsg = '匹配到了您多条订单: ';
-                    foreach ($matchedBoxes as $_box) {
-                        $_errMsg .= $_box->delivery->order->orderId . ', ';
+                    foreach ($matchedOrders as $order) {
+                        $_errMsg .= $order->orderId . ', ';
                     }
                     $_errMsg = rtrim(rtrim($_errMsg), ',');
                     $fails[] = [
@@ -107,7 +120,7 @@ class OutboundOrderDeliveryBoxesController extends BaseController
                     ];
                     continue;
                 }
-                if ($matchedBoxes->count() < 1) {
+                if ($matchedOrders->count() < 1) {
                     $fails[] = [
                         'tracking' => $_tracking,
                         'error' => '无法匹配到您的订单',
@@ -115,13 +128,12 @@ class OutboundOrderDeliveryBoxesController extends BaseController
                     continue;
                 }
 
-                $matchedBox = $matchedBoxes->first();
-                $_order = $matchedBox->delivery->order;
+                $matchedOrder = $matchedOrders->first();
                 //判断订单状态是否合适等。
-                if ($_order->state === BulkOutboundOrder::STATE_FINISHED) {
+                if ($matchedOrder->state !== BulkOutboundOrder::STATE_DRAFT) {
                     $fails[] = [
                         'tracking' => $_tracking,
-                        'error' => '订单当前状态已无法上传Label',
+                        'error' => '订单当前状态已无法上传Label，请确保订单状态为草稿',
                     ];
                     continue;
                 }
@@ -141,12 +153,12 @@ class OutboundOrderDeliveryBoxesController extends BaseController
                     continue;
                 }
                 // {{{ 成功匹配，保存
-                $matchedBox->label_image_url = $v['label_image_url'];
-                $matchedBox->save();
+                $matchedOrder->label_image_url = $v['label_image_url'];
+                $matchedOrder->save();
                 $succeeds[] = [
                     'tracking' => $_tracking,
-                    'orderId' => $_order->orderId,
-                    'box_id' => $matchedBox->id,
+                    'orderId' => $matchedOrder->orderId,
+                    'box_id' => $matchedOrder->id,
                 ];
                 // }}}
             } catch (\Exception $e) {

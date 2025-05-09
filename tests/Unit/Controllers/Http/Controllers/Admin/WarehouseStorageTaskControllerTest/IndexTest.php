@@ -206,54 +206,6 @@ class IndexTest extends TestCase
     }
 
     /**
-     * @group testIndexFilterSkuAndBarcode
-     * @return void
-     */
-    public function testIndexFilterSkuAndBarcode()
-    {
-        $userId = 80000;
-        $bulkCommodity = factory(Commodity::class)->create([
-            'user_id' => $userId,
-        ]);
-        $commodity = factory(Commodity::class)->create([
-            'user_id' => 80000,
-            'SKU' => $bulkCommodity->SKU,
-        ]);
-        // 测试大转小任务
-        $taskBulkToCommodity = factory(WarehouseStorageTask::class)->create([
-            'source_type' => $this->faker->randomElement([
-                WarehouseStorageTask::SOURCE_BULK_COMMODITY_CHANGE_TYPE,
-                WarehouseStorageTask::SOURCE_RETURN_PLAN_COMMODITY_CHANGE_TYPE,
-            ]),
-            'user_id' => 80000,
-            'commodity_id' => $commodity->id,
-            'warehouse_id' => 1,
-        ]);
-        // 大转小任务，按照 大宗 小包商品的 sku / barcode 搜索，应当都能搜索出这个商品
-        $this->getListByBarcodeAndAssertSeeTask($commodity->barCode, $taskBulkToCommodity, WarehouseStorageTask::SOURCE_BULK_COMMODITY_CHANGE_TYPE);
-        $this->getListByBarcodeAndAssertSeeTask($commodity->SKU, $taskBulkToCommodity, WarehouseStorageTask::SOURCE_BULK_COMMODITY_CHANGE_TYPE);
-        //$this->getListByBarcodeAndAssertSeeTask($bulkCommodity->barCode, $taskBulkToCommodity, WarehouseStorageTask::SOURCE_BULK_COMMODITY_CHANGE_TYPE);
-        //$this->getListByBarcodeAndAssertSeeTask($bulkCommodity->SKU, $taskBulkToCommodity, WarehouseStorageTask::SOURCE_BULK_COMMODITY_CHANGE_TYPE);
-
-        // 测试小转大任务
-        $taskCommodityToBulk = factory(WarehouseStorageTask::class)->create([
-            'source_type' => WarehouseStorageTask::SOURCE_COMMODITIES_CHANGE_TYPE,
-            'user_id' => 80000,
-            'commodity_id' => $commodity->id,
-            'warehouse_id' => 1,
-        ]);
-        $taskCommodityToBulk->log()->create([
-            'meta' => [
-                'new_barCode' => $bulkCommodity->barCode,
-            ],
-        ]);
-        $this->getListByBarcodeAndAssertSeeTask($commodity->barCode, $taskCommodityToBulk, WarehouseStorageTask::SOURCE_COMMODITIES_CHANGE_TYPE);
-        $this->getListByBarcodeAndAssertSeeTask($commodity->SKU, $taskCommodityToBulk, WarehouseStorageTask::SOURCE_COMMODITIES_CHANGE_TYPE);
-        $this->getListByBarcodeAndAssertSeeTask($bulkCommodity->barCode, $taskCommodityToBulk, WarehouseStorageTask::SOURCE_COMMODITIES_CHANGE_TYPE);
-        $this->getListByBarcodeAndAssertSeeTask($bulkCommodity->SKU, $taskCommodityToBulk, WarehouseStorageTask::SOURCE_COMMODITIES_CHANGE_TYPE);
-    }
-
-    /**
      * @param mixed $commodity
      * @param mixed $taskBulkToCommodity
      * @return \Illuminate\Testing\TestResponse

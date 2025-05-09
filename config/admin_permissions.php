@@ -247,6 +247,13 @@ return [
                 ],
             ],
             [
+                'key' => 'warehouse-commodities-inventory-lock-details',
+                'name' => '获得库存锁定详情',
+                'values' => [
+                    'admin.warehouse-commodities.inventory-lock-details'
+                ],
+            ],
+            [
                 'key' => 'warehouse-commodities-update-container',
                 'name' => '修改储位最大容量',
                 'values' => [
@@ -737,13 +744,6 @@ return [
                     'admin.outbound-order-delivery-boxes.delete-all',
                 ],
             ],
-            [
-                'key' => 'outbound-orders-parcel-img-archive',
-                'name' => '出库订单包裹照片存档',
-                'values' => [
-                    'admin.outbound-orders.parcel-img-archive'
-                ],
-            ]
         ],
     ],
     [
@@ -830,7 +830,9 @@ return [
                     'admin.scan-order.charge',
                     'admin.scan-order.revert',
                     'admin.scan-order.apply-packing-material',
-                    'admin.scan-order.update'
+                    'admin.scan-order.update',
+                    'admin.scan-order.shipping-channel-transform',
+                    'admin.scan-order.updateGeometryScan',
                 ],
             ],
             [
@@ -957,7 +959,14 @@ return [
                     'admin.return-orders.claim',
                     'admin.return-orders.update'
                 ],
-            ]
+            ],
+            [
+                'key' => 'return-orders-destroy',
+                'name' => '退件订单删除',
+                'values' => [
+                    'admin.return-orders.destroy'
+                ],
+            ],
         ],
     ],
     [
@@ -1647,53 +1656,5 @@ return [
                 ],
             ]
         ],
-    ],
-    [
-        'key' => 'commodity-merge-preprocess',
-        'name' => '产品合并预处理',
-        'children' => [
-            [
-                'key' => 'commodities-merge-preprocess-pending-commodities',
-                'name' => '待处理产品',
-                'values' => [
-                    'admin.commodities-merge-preprocess.pending-commodities',
-                ],
-            ],
-            [
-                'key' => 'commodities-merge-preprocess-commodity-plans',
-                'name' => '产品处理计划列表',
-                'values' => [
-                    'admin.commodities-merge-preprocess.commodity-plans',
-                ],
-            ],
-            [
-                'key' => 'commodities-merge-preprocess-commodity-plans-store',
-                'name' => '创建产品处理计划',
-                'values' => [
-                    'admin.commodities-merge-preprocess.commodity-plans.store',
-                ],
-            ],
-            [
-                'key' => 'commodities-merge-preprocess-commodity-plans-batch-confirm',
-                'name' => '批量确认产品处理计划',
-                'values' => [
-                    'admin.commodities-merge-preprocess.commodity-plans.batch-confirm',
-                ],
-            ],
-            [
-                'key' => 'commodities-merge-preprocess-commodity-plans-confirm',
-                'name' => '确认产品处理计划',
-                'values' => [
-                    'admin.commodities-merge-preprocess.commodity-plans.confirm',
-                ],
-            ],
-            [
-                'key' => 'commodities-merge-preprocess-commodity-plans-cancel',
-                'name' => '作废产品处理计划',
-                'values' => [
-                    'admin.commodities-merge-preprocess.commodity-plans.cancel',
-                ],
-            ]
-        ]
     ],
 ];

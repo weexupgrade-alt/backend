@@ -4,10 +4,10 @@ namespace Tests\Unit\Jobs\Kafka;
 
 use App\BulkOutboundOrder;
 use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodes;
-use App\OutboundOrderDelivery;
+use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
-use App\Services\BackendTask\BackendTaskService;
-use App\Services\BackendTask\BTaskBulkOutboundOrdersConfirm;
+use App\Services\Business\BackendTask\BackendTaskService;
+use App\Services\Business\BackendTask\BTaskBulkOutboundOrdersConfirm;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -66,25 +66,15 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
             'user_id' => 80000,
             'warehouse_id' => 1,
             'state' => 'draft',
-            'order_type' => \App\BulkOutboundOrder::TYPE_CUSTOMER_LABEL
-        ]);
-
-        $delivery = factory(\App\OutboundOrderDelivery::class)->create([
-            'id' => 1,
-            'order_id' => $outboundOrder->id,
-        ]);
-
-        $box = factory(\App\OutboundOrderDeliveryBox::class)->create([
-            'id' => 1,
+            'order_type' => \App\BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
             'label_image_url' => 'http://www.baidu.com',
-            'delivery_id' => $delivery->id,
         ]);
+
 
         $outboundOrder->refresh();
         $outboundOrder->runEvent('to_lock_and_sort');
 
         $data = [
-            'ids' => $box->id,
             'result' => [
                 'files' => [
                     [
@@ -104,7 +94,7 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
         // 订单回滚为草稿
         $this->assertEquals(\App\BulkOutboundOrder::STATE_WAITING_FOR_SORT, $outboundOrder->refresh()->currentState());
 
-        $this->assertStringContains($data['result']['files'][0]['oss'], $box->refresh()->getAttribute('label_image_url'));
+        $this->assertStringContains($data['result']['files'][0]['oss'], $outboundOrder->refresh()->getAttribute('label_image_url'));
     }
 
     /**
@@ -117,30 +107,21 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
             'user_id' => 80000,
             'warehouse_id' => 1,
             'state' => 'draft',
-            'order_type' => \App\BulkOutboundOrder::TYPE_CUSTOMER_LABEL
+            'order_type' => \App\BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'label_image_url' => 'http://www.baidu.com',
         ]);
 
         $orderAddress = factory(\App\OrderAddress::class)->create([
             'id' => 1,
             'orderable_id' => $outboundOrder->id,
+            'orderable_type' => OutboundOrder::class,
         ]);
 
-        $delivery = factory(\App\OutboundOrderDelivery::class)->create([
-            'id' => 1,
-            'order_id' => $outboundOrder->id,
-        ]);
-
-        $box = factory(\App\OutboundOrderDeliveryBox::class)->create([
-            'id' => 1,
-            'label_image_url' => 'http://www.baidu.com',
-            'delivery_id' => $delivery->id,
-        ]);
         $outboundOrder->refresh();
         $outboundOrder->runEvent('to_lock_and_sort');
 
         $data = [
             'error' => '出错',
-            'ids' => $box->id,
             'result' => [
                 'files' => [
                     [
@@ -195,30 +176,6 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
         // 订单回滚为草稿
     }
 
-
-    /**
-     * 测试箱子不存在
-     */
-    public function testBoxNotExists()
-    {
-        $outboundOrder = factory(\App\BulkOutboundOrder::class)->create([
-            'id' => 1,
-            'state' => 'confirming'
-        ]);
-
-        $outboundOrder->state = BulkOutboundOrder::STATE_WAITING_FOR_SORT;
-        $outboundOrder->save();
-
-        $data = [
-            'ids' => 2, //不存在的箱子id
-            'dataId' => '1',
-            'orderId' => '1',
-            'boxCount' => 1,
-        ];
-        $job = new AdminBulkOutboundOrderMarkBarcodes(json_decode(json_encode($data)));
-        $return = $job->handle();
-        $this->assertEquals(-2, $return);
-    }
 
     /**
      * 测试订单不存在
@@ -281,19 +238,10 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
             'id' => 1,
             'orderId' => 1,
             'warehouse_id' => 1,
-            'state' => 'confirming'
-        ]);
-
-        $delivery = factory(\App\OutboundOrderDelivery::class)->create([
-            'id' => 1,
-            'order_id' => $outboundOrder->id,
-        ]);
-
-        $box = factory(\App\OutboundOrderDeliveryBox::class)->create([
-            'id' => 1,
+            'state' => 'confirming',
             'label_image_url' => 'http://www.baidu.com',
-            'delivery_id' => $delivery->id,
         ]);
+
 
         Cache::lock('AdminBulkOutboundOrderMarkBarcodesLock' . $outboundOrder->orderId, 20)->get();
 
@@ -308,11 +256,8 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create();
         $bulkOutboundOrder->state = BulkOutboundOrder::STATE_WAITING_FOR_SORT;
         $bulkOutboundOrder->save();
-        $delivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $bulkOutboundOrder->id,
-        ]);
         $box = factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $delivery->id,
+            'order_id' => $bulkOutboundOrder->id,
         ]);
         $originParams = [];
         $targets = [$bulkOutboundOrder->id];

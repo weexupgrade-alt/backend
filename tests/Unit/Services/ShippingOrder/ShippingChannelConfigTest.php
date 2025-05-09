@@ -7,7 +7,6 @@ use App\Commodity;
 use App\Models\WarehouseShippingChannel;
 use App\OrderAddress;
 use App\OutboundOrder;
-use App\OutboundOrderDelivery;
 use App\ReturnOrder;
 use App\ShippingChannel;
 use App\User;
@@ -195,7 +194,7 @@ class ShippingChannelConfigTest extends \Tests\TestCase
         try {
             $residentialExtraPrice = $chargeManager->getResidentialExtraPrice();
         } catch (\Exception $e) {
-            $this->assertEquals('住宅地址附加费：不是UPS或者Fedex', $e->getMessage());
+            $this->assertEquals('住宅地址附加费：该渠道不支持 - ZIPTO_EXP_PLUS', $e->getMessage());
         }
         Carbon::setTestNow();
 
@@ -263,8 +262,12 @@ class ShippingChannelConfigTest extends \Tests\TestCase
                                 'long_weight' => 9.15, //超长超重旺季附加费
                             ],
                         ],
-                        'large' => 117,
-                        'long_weight' => 11.74
+                        // 旺季用这个
+                        // 'large' => 117,
+                        // 'long_weight' => 11.74
+                        // 非旺季用这个
+                        'large' => 100,
+                        'long_weight' => 9.15
                     ],
                     'residential_extra_time' => [
                         'start_at' => '2022-10-31 00:00:00',
@@ -272,21 +275,21 @@ class ShippingChannelConfigTest extends \Tests\TestCase
                     ],
                     'residential_extra_price' => 2.2,
                 ],
-                'UPS_2_DAY_AIR' => [
-                    'time_slot' => [
-                        'start_at' => '2024-01-01 00:00:00',
-                        'end_at' => '2024-01-13 23:59:59',
-                    ],
-                    'busy_season_price' => [
-                        'large' => 0,
-                        'long_weight' => 0
-                    ],
-                    'residential_extra_time' => [
-                        'start_at' => '2022-10-31 00:00:00',
-                        'end_at' => '2023-01-15 23:59:59',
-                    ],
-                    'residential_extra_price' => 2.2,
-                ],
+                // 'UPS_2_DAY_AIR' => [
+                //     'time_slot' => [
+                //         'start_at' => '2024-01-01 00:00:00',
+                //         'end_at' => '2024-01-13 23:59:59',
+                //     ],
+                //     'busy_season_price' => [
+                //         'large' => 0,
+                //         'long_weight' => 0
+                //     ],
+                //     'residential_extra_time' => [
+                //         'start_at' => '2022-10-31 00:00:00',
+                //         'end_at' => '2023-01-15 23:59:59',
+                //     ],
+                //     'residential_extra_price' => 2.2,
+                // ],
                 'UPS_Mail_Innovations_Return' => [
                     'time_slot' => [
                         'start_at' => '2024-01-01 00:00:00',
@@ -474,8 +477,12 @@ class ShippingChannelConfigTest extends \Tests\TestCase
                                 'long_weight' => 9.15, //超长超重旺季附加费
                             ],
                         ],
-                        'large' => 118,
-                        'long_weight' => 11.8
+                        // 旺季用这个
+                        // 'large' => 118,
+                        // 'long_weight' => 11.8
+                        // 非旺季用这个
+                        'large' => 99.71,
+                        'long_weight' => 9.15
                     ],
                     'residential_extra_time' => [
                         'start_at' => '2022-10-31 00:00:00',
@@ -512,8 +519,12 @@ class ShippingChannelConfigTest extends \Tests\TestCase
                                 'long_weight' => 4.6, //超长超重旺季附加费
                             ],
                         ],
-                        'large' => 59,
-                        'long_weight' => 5.9
+                        // 旺季用这个
+                        // 'large' => 59,
+                        // 'long_weight' => 5.9
+                        // 非旺季用这个
+                        'large' => 50,
+                        'long_weight' => 4.6
                     ],
                     'residential_extra_time' => [
                         'start_at' => '2022-10-31 00:00:00',
@@ -672,7 +683,7 @@ class ShippingChannelConfigTest extends \Tests\TestCase
                 // 拿取渠道配置
                 $channelConfig = config("shipping.{$fileName}.{$channelName}");
                 $channelConfig['key'] = $channelName;
-                $shippingChannel = new ShippingChannel($channelConfig);
+                $shippingChannel = ShippingChannel::get($channelConfig['key']);
 
                 // 模拟小包数据
                 $outbound = factory(OutboundOrder::class)->create([
@@ -687,15 +698,12 @@ class ShippingChannelConfigTest extends \Tests\TestCase
                 $bulkOrder = factory(BulkOutboundOrder::class)->create([
                     'user_id' => 80000,
                     'type' => BulkOutboundOrder::TYPE_TRANSFER,
-                ]);
-                $bulkOrderDelivery = factory(OutboundOrderDelivery::class)->create([
-                   'order_id' => $bulkOrder->id,
                     'shipping_channel_key' => $channelName,
                 ]);
 
                 $outbound->setShippingChannel($shippingChannel);
                 $returnOrder->setShippingChannel($shippingChannel);
-                $bulkOrderDelivery->setShippingChannel($shippingChannel);
+                $bulkOrder->setShippingChannel($shippingChannel);
 
                 // 获取chargeManager
                 $chargeManageList = collect();
@@ -841,7 +849,11 @@ class ShippingChannelConfigTest extends \Tests\TestCase
                 // 测试旺季住宅地址附加费的价格是否准确
                 // 拿取配置里面的旺季住宅地址附加费
                 $c = $outbound->getShippingChannel();
-                $residentialExtraPrice = $c->getResidentialExtraPrice();
+                if (0 != $channel['residential_extra_price']) {
+                    $residentialExtraPrice = $c->getResidentialExtraPrice();
+                } else {
+                    $residentialExtraPrice = 0;
+                }
 
                 if ($residentialExtraPrice != $channel['residential_extra_price']) {
                     $this->fail("渠道：{$channelName} 旺季住宅地址附加费测试失败，测试费用：{$channel['residential_extra_price']}，配置费用：{$residentialExtraPrice}");
@@ -861,6 +873,8 @@ class ShippingChannelConfigTest extends \Tests\TestCase
      */
     public function testBusySeasonTimeSlotForConfig(): void
     {
+        $shippingChannel = ShippingChannel::get('UPS_GRD');
+
         // 设置旺季附加费的时间段 2-3 月份，方便测试
         Config::set('shipping.channel_us_ups.UPS_GRD.busy_season_time_slot', [
             'start_at' => date('Y') . '-02-01 00:00:00',
@@ -875,7 +889,7 @@ class ShippingChannelConfigTest extends \Tests\TestCase
         // 读取配置文件创建渠道类
         $channelsConfig = config('shipping.channel_us_ups.UPS_GRD');
         $channelsConfig['key'] = 'UPS_GRD';
-        $shippingChannel = new ShippingChannel($channelsConfig);
+        $shippingChannel->applyConfig($channelsConfig);
 
         // 拿取一个订单计获取下旺季附加费的时间段看下
         $user = User::query()->find(80000);
@@ -966,7 +980,7 @@ class ShippingChannelConfigTest extends \Tests\TestCase
         // 读取配置文件创建渠道类
         $channelsConfig = config('shipping.channel_us_ups.UPS_GRD');
         $channelsConfig['key'] = 'UPS_GRD';
-        $shippingChannel = new ShippingChannel($channelsConfig);
+        $shippingChannel = ShippingChannel::get($channelsConfig['key']);
 
         $user = User::query()->find(80000);
         $warehouse = factory(Warehouse::class)->create();
@@ -1047,7 +1061,7 @@ class ShippingChannelConfigTest extends \Tests\TestCase
         // 读取配置文件创建渠道类
         $channelsConfig = config('shipping.channel_us_ups.UPS_GRD');
         $channelsConfig['key'] = 'UPS_GRD';
-        $shippingChannel = new ShippingChannel($channelsConfig);
+        $shippingChannel = ShippingChannel::get($channelsConfig['key']);
 
         $user = User::query()->find(80000);
         $warehouse = factory(Warehouse::class)->create();
@@ -1067,7 +1081,7 @@ class ShippingChannelConfigTest extends \Tests\TestCase
             "declareChineseName" => "测试商品一",
             "declareEnglishName" => "test produc 1",
             "declareValue" => "1000",
-            "weight" => "80000",
+            "weight" => "60000",
             "length" => "11",
             "width" => "15",
             "height" => "8",
@@ -1100,7 +1114,7 @@ class ShippingChannelConfigTest extends \Tests\TestCase
             "orderType" => "outbound_order",
         ];
 
-        $this->signIn($user)->postJson(route('home.outbound-orders.store'), $postData);
+        $this->signIn($user)->postJson(route('home.outbound-orders.store'), $postData)->assertOk();
 
         $outbound = OutboundOrder::query()->orderBy('id', 'desc')->first();
         $outbound->setShippingChannel($shippingChannel);

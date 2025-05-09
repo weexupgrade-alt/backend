@@ -14,6 +14,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 /**
  * Class TemuQueryBatchOrder
+ *
  * @package App\Models\Temu
  * @property int $id
  * @property string $cw_provider_code
@@ -39,6 +40,18 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string $scene
  * @property string $sign
  * @property string $state
+ * @property string|null $scene_id
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read string $logistics_product
+ * @property-read int $status
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Models\Temu\TemuQueryBatchOrderList[] $orderList
+ * @property-read int|null $order_list_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\StateMachineLog[] $stateLogs
+ * @property-read int|null $state_logs_count
  */
 class TemuQueryBatchOrder extends Model implements Auditable
 {

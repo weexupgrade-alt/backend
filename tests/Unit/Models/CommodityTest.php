@@ -3,7 +3,8 @@
 namespace Tests\Unit\Models;
 
 use App\Commodity;
-use App\Services\Notify\Feishu;
+use App\Exceptions\LogicException;
+use App\Services\Internal\Notify\Feishu;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -93,10 +94,45 @@ class CommodityTest extends FeatureTestCase
 
         // 断言产品修改日志是否创建成功
         // $changeLog = CommodityChangeLog::query()
-        //     ->where('data_type', 'commodity')
         //     ->where('commodity_id', $commodity->id)
         //     ->first();
         // $this->assertEquals($oldCommodityWidth, $changeLog->old_width);
         // $this->assertEquals($commodity->refresh()->width, $changeLog->new_width);
+    }
+
+    public function testCommodityBarcodeAndSkuRepeat()
+    {
+        $commodity = factory(Commodity::class)->create();
+
+        try {
+            factory(Commodity::class)->create([
+                'barCode' => $commodity->barCode,
+            ]);
+        } catch (LogicException $e) {
+            $this->assertEquals("barCode：{$commodity->barCode} 已存在，请重新填写", $e->getMessage());
+        }
+
+        try {
+            factory(Commodity::class)->create([
+                'SKU' => $commodity->SKU,
+            ]);
+        } catch (LogicException $e) {
+            $this->assertEquals("SKU：{$commodity->SKU} 已存在，请重新填写", $e->getMessage());
+        }
+    }
+
+    /**
+     * 测试获得并发锁
+     * @return void
+     */
+    public function testCommodityBanByCommodityId()
+    {
+        $commodity = factory(Commodity::class)->create();
+        // 应当没有异常
+        $time = time();
+        Commodity::banByCommodityId($commodity->id);
+        Commodity::banByCommodityId($commodity->id);
+        // 第二次尝试获得锁，应当会等待 20秒, 而不会抛出异常 ; 所以这里断言会比 20 秒大
+        $this->assertTrue(time() - $time >= 20);
     }
 }

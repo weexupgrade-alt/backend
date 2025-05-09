@@ -5,7 +5,7 @@ namespace Tests\Api\Temu;
 use App\Commodity;
 use App\InventoryLog;
 use App\Models\TemuSkuMap;
-use App\Services\Temu\Tools\TemuTools;
+use App\Services\Business\ThirdpartyLogicServices\Temu\Service\Tools\TemuTools;
 use App\Warehouse;
 use App\WarehouseInventoryLog;
 use Carbon\Carbon;
@@ -64,7 +64,7 @@ class InventoryControllerTest extends FeatureTestCase
     public function testGetInventoryChangeListSuccess()
     {
         $sku =  (string)array_get($this->temuMap->skus, 0);
-        $warehouse = Warehouse::first();
+        $warehouse = Warehouse::find(1);
         $commodity = Commodity::where('SKU', $sku)->first();
         $inventoryLog = factory(WarehouseInventoryLog::class)->create([
             'user_id' => $this->userId,

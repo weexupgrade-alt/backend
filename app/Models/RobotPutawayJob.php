@@ -7,8 +7,8 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use App\InboundOrder;
 use App\InboundOrderStocktake;
-use App\Services\Inventory\StorageManager\StorageManager;
-use App\Services\Robot\RobotPutawayService;
+use App\Services\Business\Inventory\StorageManager\StorageManager;
+use App\Services\External\Robot\RobotPutawayService;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\StateMachine;
 use App\Warehouse;
@@ -20,6 +20,44 @@ use Illuminate\Support\Facades\DB;
 use OwenIt\Auditing\Auditable as AuditableTrait;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * App\Models\RobotPutawayJob
+ *
+ * @property int $id
+ * @property int $warehouse_id 所属仓库编号
+ * @property int $admin_id 操作人ID
+ * @property int|null $robot_id 执行机器人ID
+ * @property int $tote_id 料箱ID
+ * @property int $stocktake_id 清点记录ID
+ * @property string $source_type 任务来源类型
+ * @property string $state 任务状态
+ * @property string|null $event_info 关于事件的额外信息
+ * @property string $license_plate 许可证板
+ * @property string|null $error_message 系统内部错误信息
+ * @property string $job_date 请求时间
+ * @property int $job_priority 优先级
+ * @property string|null $job_station 交付位置的站点
+ * @property string|null $job_robot 机器人标识符
+ * @property string|null $order_sn 头程或出库订单号
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property-read AdminUser|null $adminUser
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read array $actions
+ * @property-read mixed $item_barcode
+ * @property-read mixed $item_sku
+ * @property-read mixed $last_callback_event
+ * @property-read mixed $last_request_event
+ * @property-read \App\Models\Robot|null $robot
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\StateMachineLog[] $stateLogs
+ * @property-read int|null $state_logs_count
+ * @property-read InboundOrderStocktake|null $stocktake
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Models\RobotPutawayJobTask[] $tasks
+ * @property-read int|null $tasks_count
+ * @property-read \App\Models\RobotTote|null $tote
+ */
 class RobotPutawayJob extends Model implements Auditable
 {
     use SoftDeletes;
@@ -341,7 +379,10 @@ class RobotPutawayJob extends Model implements Auditable
      */
     public function releaseStorageLock()
     {
-        $storageNumberList = $this->tasks()->pluck('storage_area', 'container_id')->unique()->toArray();
+//        $storageNumberList = $this->tasks()->pluck('storage_area', 'container_id')->unique()->toArray();
+        $storageNumberList = $this->tasks
+            ->map(fn($item) => [$item['container_id'] => $item['storage_area']])
+            ->toArray();
         $storageManager = new StorageManager();
         $storageManager->batchStorageDeleteLock($storageNumberList, $this->warehouse_id, StorageManager::SOURCE_TYPE_ROBOT_PUTAWAY);
         /**
@@ -349,13 +390,15 @@ class RobotPutawayJob extends Model implements Auditable
          * 此处释放了储位的排他锁，需要主动检查一下储位上的产品数量是否为 0
          * 若为 0 ，则释放储位
          * */
-        foreach ($storageNumberList as $containerId => $storageArea) {
-            $storage = WarehouseStorage::where('container_id', $containerId)
-                                        ->where('storage_area', $storageArea)
-                                        ->where('warehouse_id', $this->warehouse_id)
-                                        ->first();
-            if ($storage) {
-                $storage->tryRelease();
+        foreach ($storageNumberList as $lockData) {
+            foreach ($lockData as $containerId => $storageArea) {
+                $storage = WarehouseStorage::where('container_id', $containerId)
+                    ->where('storage_area', $storageArea)
+                    ->where('warehouse_id', $this->warehouse_id)
+                    ->first();
+                if ($storage) {
+                    $storage->tryRelease();
+                }
             }
         }
     }
@@ -479,7 +522,6 @@ class RobotPutawayJob extends Model implements Auditable
             }
         });
         $shelvesData = array_values($tmpData);
-        $storageNumberList = collect($shelvesData)->pluck('storage_area', 'container_id')->unique()->toArray();
 
         if (empty($shelvesData)) {
             throw new LogicException('没有需要上架的数据');
@@ -493,6 +535,8 @@ class RobotPutawayJob extends Model implements Auditable
 
         // 执行上架操作之前，锁定准备上架的这批储位
         $storageManager = new StorageManager();
+//        $storageNumberList = collect($shelvesData)->pluck('storage_area', 'container_id')->unique()->toArray();
+        $storageNumberList = $storageManager->getPutAwayContainerAndArea($shelvesData);
         // 机器人上架之前，已经使用排他锁锁定了储位，此处检查的是短时并发锁
         $storageManager->batchStorageIsLock($storageNumberList, $entry->warehouse_id);
         try {
@@ -503,6 +547,8 @@ class RobotPutawayJob extends Model implements Auditable
             // 解除储位锁定
             $storageManager->batchStorageDeleteLock($storageNumberList, $entry->warehouse_id, StorageManager::SOURCE_TYPE_ROBOT_PUTAWAY);
         } catch (\Exception $exception) {
+            // 解除储位锁定
+            $storageManager->batchStorageDeleteLock($storageNumberList, $entry->warehouse_id, StorageManager::SOURCE_TYPE_ROBOT_PUTAWAY);
             Helper::writeLog('robot_putaway_job_error', $exception->getTraceAsString());
             throw $exception;
         }

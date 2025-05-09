@@ -8,7 +8,7 @@ use App\InboundOrderBox;
 use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
 use App\PackingMaterial;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -138,7 +138,7 @@ class CheckWeightSizeNegative extends Command
     {
         $outboundOrdersTable = $this->tabels[self::TABLE_OUTBOUND_ORDERS_NAME];
         //最多只取10个月以前创建的数据，加快索引筛选数据
-        $createdAt = Carbon::now()->subMonths(6);
+        $createdAt = Carbon::now()->subMonths(3);
 
         //检查小包出库单重量尺寸字段是否有异常
         $sql = "select id from {$outboundOrdersTable} where created_at > ? and updated_at between ? and ?

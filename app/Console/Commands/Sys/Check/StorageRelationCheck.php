@@ -6,7 +6,7 @@ use App\Commodity;
 use App\Helper;
 use App\PutawayWarehouseCommodityBatch;
 use App\PutawayWarehouseStorageBatch;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use App\WarehouseStorage;
 use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
@@ -249,7 +249,7 @@ class StorageRelationCheck extends Command
         //非转运下储位箱子表和储位应为一一关联，分组总数container_id总数正常都是1个
         $sql = "select b.container_id,count(*) from {$storageBoxTable} as b
                  join {$warehousesStoragesTable} as s on b.container_id=s.id and s.release_at is null
-                 where s.commodity_id > 0 and deleted_at is null and s.is_transport=false group by b.container_id having count(*)!=1";
+                 where s.commodity_id > 0 and b.deleted_at is null and s.is_transport=false group by b.container_id having count(*)!=1";
         $tables = [
             $warehousesStoragesTable,
             $storageBoxTable

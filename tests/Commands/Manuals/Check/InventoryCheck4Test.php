@@ -8,8 +8,6 @@ use App\InventoryLog;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\OutboundOrderDelivery;
-use App\OutboundOrderDeliveryItem;
 use App\User;
 use App\WarehouseInventoryLog;
 use Database\Seeders\TestingSeeder;
@@ -173,7 +171,8 @@ class InventoryCheck4Test extends FeatureTestCase
             'state' => 'draft',
             'shipping_channel_key' => 'ZIPTO_EXP', // 该渠道是走的 osm
             'warehouse_id' => 1,
-            'label_image_url' => ''
+            'label_image_url' => '',
+            'orderId' => "O{$this->user->id}" . date("Ymd") . "0001"
         ]);
         $order->saveQuietly();
         $order->changeState('finished');
@@ -234,12 +233,11 @@ class InventoryCheck4Test extends FeatureTestCase
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create();
         $bulkOutboundOrder->changeState('finished');
         $commodity = factory(Commodity::class)->create();
-        factory(OutboundOrderDeliveryItem::class)->create([
-            'delivery_id' => factory(OutboundOrderDelivery::class)->create([
-                'order_id' => $bulkOutboundOrder->id,
-            ])->id,
+        factory(OrderItem::class)->create([
             'commodity_id' => $commodity->id,
             'count' => 1,
+            'orderable_id' => $bulkOutboundOrder->id,
+            'orderable_type' => OutboundOrder::class,
         ]);
         $backlog = factory(WarehouseStorageCommodityBacklog::class)->make([
             'id' => $this->faker->unique()->randomNumber(),
@@ -271,12 +269,11 @@ class InventoryCheck4Test extends FeatureTestCase
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create();
         $bulkOutboundOrder->changeState('finished');
         $commodity = factory(Commodity::class)->create();
-        factory(OutboundOrderDeliveryItem::class)->create([
-            'delivery_id' => factory(OutboundOrderDelivery::class)->create([
-                'order_id' => $bulkOutboundOrder->id,
-            ])->id,
+        factory(OrderItem::class)->create([
             'commodity_id' => $commodity->id,
             'count' => 1,
+            'orderable_id' => $bulkOutboundOrder->id,
+            'orderable_type' => OutboundOrder::class,
         ]);
 
         $backlog = factory(WarehouseStorageCommodityBacklog::class)->make([

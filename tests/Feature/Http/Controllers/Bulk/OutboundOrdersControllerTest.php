@@ -5,8 +5,8 @@ namespace Tests\Feature\Http\Controllers\Bulk;
 use App\BackendTask;
 use App\BulkOutboundOrder;
 use App\Commodity;
-use App\OutboundOrderDelivery;
 use App\User;
+use App\Warehouse;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
@@ -111,7 +111,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testChangeState()
     {
-        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create(['user_id' => 80000, 'warehouse_id' => 1]);
+        $bulkOutboundOrder = factory(BulkOutboundOrder::class)
+            ->create(['user_id' => 80000, 'warehouse_id' => 1, 'order_type' => BulkOutboundOrder::TYPE_TRANSFER]);
         $bodyList = array(
             0 =>
                 array(
@@ -154,6 +155,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
 
     /**
      * @return void
+     * @group outbound-validation
      */
     public function testLackLabelOrders()
     {
@@ -178,6 +180,35 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             $response->assertStatus(200);
         }
     }
+
+    /**
+     * 显性校验 lackLabelOrders 单元测试
+     * @group outbound-validation
+     */
+    public function testLackLabelOrdersRequestValidation()
+    {
+        $this->signIn($this->user);
+        // 最小长度为 1 位
+        $response = $this->json('GET', 'home/outbound-orders/lack-label-orders', [
+            'onlyCount' => 1,
+            'warehouseId' => 0,
+        ]);
+        $response->assertStatus(400)
+            ->assertJson([
+                'message' => 'warehouse id 的最小长度为 1 位',
+            ]);
+
+        // `warehouseId` 为 string
+        $response = $this->json('GET', 'home/outbound-orders/lack-label-orders', [
+            'onlyCount' => 1,
+            'warehouseId' => "asdasdasd",  // 传递空值
+        ]);
+        $response->assertStatus(400)
+            ->assertJson([
+                'message' => 'warehouse id 必须是个整数',
+            ]);
+    }
+
 
     /**
      * @return void
@@ -300,23 +331,16 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'user_id' => 80000,
         ]);
         $bodyList[] = array(
-            'boxes' =>
+            'items' =>
                 array(
                     0 =>
                         array(
-                            '_id' => 'VV9WQb',
-                            'items' =>
-                                array(
-                                    0 =>
-                                        array(
-                                            'id' => $bulkCommodity->id,
-                                            'count' => 1,
-                                        ),
-                                ),
-                            'label_image_url' => 'https://cdn-assets.iannil.net/label-of-pdfs/2023/04/8c7d1ef3-f5c3-427e-8eb5-a95b174bd097',
-                            'tracking_no' => '396485269264',
+                            'id' => $bulkCommodity->id,
+                            'count' => 1,
                         ),
                 ),
+            'label_image_url' => 'https://cdn-assets.iannil.net/label-of-pdfs/2023/04/8c7d1ef3-f5c3-427e-8eb5-a95b174bd097',
+            'tracking_no' => '396485269264',
             'orderType' => 'customer_label',
         );
         $bulkCommodity = factory(Commodity::class)->create([
@@ -324,49 +348,28 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'user_id' => 80000,
         ]);
         $bodyList[] = array(
-            'deliveries' =>
+            'items' =>
                 array(
                     0 =>
                         array(
-                            'boxes' =>
-                                array(
-                                    0 =>
-                                        array(
-                                            '_id' => 'H1gm0h',
-                                            'items' =>
-                                                array(
-                                                    0 =>
-                                                        array(
-                                                            'id' => $bulkCommodity->id,
-                                                            'count' => 1,
-                                                        ),
-                                                ),
-                                            'label_image_url' => null,
-                                            'tracking_no' => null,
-                                        ),
-                                ),
-                            'formData' =>
-                                array(
-                                    'ship_from' => null,
-                                    'reference_1' => null,
-                                    'reference_2' => null,
-                                    'shipping_channel_key' => 'UPS_GRD',
-                                    'billThirdParty' =>
-                                        array(
-                                            'bill_third_party_account' => '23A79F',
-                                            'bill_third_party_postal_code' => '30339',
-                                        ),
-                                    'ship_to' =>
-                                        array(
-                                            'contact_name' => 'Roberta Jacksonaskew',
-                                            'street1' => '10339 S.union',
-                                            'city' => 'CHICAGO',
-                                            'state' => 'IL',
-                                            'postal_code' => '60628',
-                                            'country' => 'US',
-                                        ),
-                                ),
+                            'id' => $bulkCommodity->id,
+                            'count' => 1,
                         ),
+                ),
+            'label_image_url' => null,
+            'tracking_no' => null,
+            'ship_from' => null,
+            'reference_1' => null,
+            'reference_2' => null,
+            'shipping_channel_key' => 'UPS_GRD',
+            'ship_to' =>
+                array(
+                    'contact_name' => 'Roberta Jacksonaskew',
+                    'street1' => '10339 S.union',
+                    'city' => 'CHICAGO',
+                    'state' => 'IL',
+                    'postal_code' => '60628',
+                    'country' => 'US',
                 ),
             'billThirdParty' =>
                 array(
@@ -381,39 +384,25 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $bodyList[] = array(
             'orderType' => 'transfer',
             'isTransport' => false,
-            'deliveries' =>
+            'formData' =>
+                array(
+                    'consigneeAddress' =>
+                        array(
+                            'country' => 'US',
+                        ),
+                    'sub_box_type' => false,
+                ),
+            'commodities' =>
                 array(
                     0 =>
                         array(
-                            '_id' => 'LHRyrh',
-                            'commodities' =>
-                                array(
-                                    0 =>
-                                        array(
-                                            'count' => 1,
-                                            'id' => $bulkCommodity->id,
-                                            'newBarcode' => $bulkCommodity->barCode,
-                                        ),
-                                ),
-                            'boxes' =>
-                                array(),
-                            'formData' =>
-                                array(
-                                    'consigneeAddress' =>
-                                        array(
-                                            'country' => 'US',
-                                        ),
-                                    'sub_box_type' => false,
-                                ),
+                            'count' => 1,
+                            'id' => $bulkCommodity->id,
+                            'newBarcode' => $bulkCommodity->barCode,
                         ),
                 ),
         );
         foreach ($bodyList as $body) {
-            /**
-             * url = /bulk-service/outbound-orders
-             * method = POST
-             * body = [{"boxes":[{"_id":"VV9WQb","items":[{"id":"388628328254410752","count":1}],"label_image_url":"https:\/\/cdn-assets.iannil.net\/label-of-pdfs\/2023\/04\/8c7d1ef3-f5c3-427e-8eb5-a95b174bd097","tracking_no":"3964 8526 9264"}],"type":"customer_label"},{"deliveries":[{"boxes":[{"_id":"H1gm0h","items":[{"id":"390078240930271232","count":1}],"label_image_url":null,"tracking_no":null}],"formData":{"ship_from":null,"reference_1":null,"reference_2":null,"shipping_channel_key":"UPS_GRD","billThirdParty":{"bill_third_party_account":"23A79F","bill_third_party_postal_code":"30339"},"ship_to":{"contact_name":"Roberta Jacksonaskew","street1":"10339 S.union","city":"CHICAGO","state":"IL","postal_code":"60628","country":"US"}}}],"billThirdParty":{"bill_third_party_account":"23A79F","bill_third_party_postal_code":"30339"},"type":"bill_to_third"},{"type":"vc","isTransport":false,"deliveries":[{"_id":"6ZNhlG","commodities":[{"count":1,"id":4563}],"boxes":[],"formData":{"consigneeAddress":{"company_name":"Amazon","street1":"500 S 48th Street","street2":null,"country":"US","state":"AZ","postal_code":"85034","city":"Phoenix"},"sub_box_type":false,"warehouse_code":"DPX1"}}]},{"type":"transfer","isTransport":false,"deliveries":[{"_id":"LHRyrh","commodities":[{"count":27,"id":"453924179520131072","newBarcode":"B0BVKJTFK9"}],"boxes":[],"formData":{"consigneeAddress":{"country":"US"},"sub_box_type":false}}]}]
-             */
             $response = $this->signIn($this->user)->json('POST', 'home/outbound-orders', $body);
             $response->assertStatus(200);
         }
@@ -466,37 +455,24 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL]);
         $bulkOutboundOrder->state = BulkOutboundOrder::STATE_DRAFT;
         $bulkOutboundOrder->save();
-        factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $bulkOutboundOrder->id,
-        ]);
         $requestIds[] = $bulkOutboundOrder->id;
 
         $bodyList[] = array(
-            'boxes' =>
+            'items' =>
                 array(
                     0 =>
                         array(
-                            '_id' => '483440881521790976',
-                            'items' =>
-                                array(
-                                    0 =>
-                                        array(
-                                            'id' => $bulkCommodity->id,
-                                            'count' => 1,
-                                        ),
-                                ),
-                            'label_image_url' => 'https://cdn-assets.iannil.net/label-of-pdfs/2023/04/6cb04e9d-f5ab-438a-8ae8-a0f286adc4c6',
-                            'tracking_no' => '1ZB3F6230306884946',
+                            'id' => $bulkCommodity->id,
+                            'count' => 1,
                         ),
                 ),
+            'label_image_url' => 'https://cdn-assets.iannil.net/label-of-pdfs/2023/04/6cb04e9d-f5ab-438a-8ae8-a0f286adc4c6',
+            'tracking_no' => '1ZB3F6230306884946',
             'type' => 'customer_label',
         );
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create(['user_id' => 80000, 'warehouse_id' => 1, 'order_type' => BulkOutboundOrder::TYPE_TRANSFER]);
         $bulkOutboundOrder->state = BulkOutboundOrder::STATE_DRAFT;
         $bulkOutboundOrder->save();
-        factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $bulkOutboundOrder->id,
-        ]);
         $requestIds[] = $bulkOutboundOrder->id;
         $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => 80000,
@@ -504,38 +480,31 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $bodyList[] = array(
             'order_type' => 'transfer',
             'isTransport' => false,
-            'deliveries' =>
+            'boxes' =>
+                array(),
+            'formData' =>
+                array(
+                    'consigneeAddress' =>
+                        array(
+                            'company_name' => '沃尔玛仓库-KY1',
+                            'street1' => '120 Velocity Way.',
+                            'street2' => null,
+                            'country' => 'US',
+                            'state' => 'KY',
+                            'city' => 'Shepherdsville',
+                            'postal_code' => '40165',
+                        ),
+                    'warehouse_code' => 'KY1',
+                    'third_part_order_id' => '1733705GDM',
+                    'sub_box_type' => 1,
+                ),
+            'commodities' =>
                 array(
                     0 =>
                         array(
-                            '_id' => '483893794547306496',
-                            'commodities' =>
-                                array(
-                                    0 =>
-                                        array(
-                                            'count' => 37,
-                                            'id' => $bulkCommodity->id,
-                                            'newBarcode' => $bulkCommodity->barCode,
-                                        ),
-                                ),
-                            'boxes' =>
-                                array(),
-                            'formData' =>
-                                array(
-                                    'consigneeAddress' =>
-                                        array(
-                                            'company_name' => '沃尔玛仓库-KY1',
-                                            'street1' => '120 Velocity Way.',
-                                            'street2' => null,
-                                            'country' => 'US',
-                                            'state' => 'KY',
-                                            'city' => 'Shepherdsville',
-                                            'postal_code' => '40165',
-                                        ),
-                                    'warehouse_code' => 'KY1',
-                                    'third_part_order_id' => '1733705GDM',
-                                    'sub_box_type' => 1,
-                                ),
+                            'count' => 37,
+                            'id' => $bulkCommodity->id,
+                            'newBarcode' => $bulkCommodity->barCode,
                         ),
                 ),
         );
@@ -543,69 +512,45 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create(['user_id' => 80000, 'warehouse_id' => 1, 'order_type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD]);
         $bulkOutboundOrder->state = BulkOutboundOrder::STATE_DRAFT;
         $bulkOutboundOrder->save();
-        factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $bulkOutboundOrder->id,
-        ]);
         $requestIds[] = $bulkOutboundOrder->id;
         $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => 80000,
         ]);
         $bodyList[] = array(
-            'deliveries' =>
+            'items' =>
                 array(
                     0 =>
                         array(
-                            'boxes' =>
-                                array(
-                                    0 =>
-                                        array(
-                                            '_id' => '484911874228490240',
-                                            'items' =>
-                                                array(
-                                                    0 =>
-                                                        array(
-                                                            'id' => $bulkCommodity->id,
-                                                            'count' => 1,
-                                                        ),
-                                                ),
-                                            'label_image_url' => null,
-                                            'tracking_no' => null,
-                                        ),
-                                ),
-                            'formData' =>
-                                array(
-                                    'ship_from' =>
-                                        array(
-                                            'phone' => null,
-                                            'contact_name' => null,
-                                        ),
-                                    'reference_1' => '1843373',
-                                    'reference_2' => '20230407_82793_BILL_TO_THIRD_7',
-                                    'shipping_channel_key' => 'UPS_GRD',
-                                    'billThirdParty' =>
-                                        array(
-                                            'bill_third_party_account' => 'R863V3',
-                                            'bill_third_party_postal_code' => '29180',
-                                        ),
-                                    'ship_to' =>
-                                        array(
-                                            'contact_name' => 'Verol Simon',
-                                            'phone' => '(214) 668-8076',
-                                            'email' => null,
-                                            'street1' => '3128 Crest Ridge Dr',
-                                            'street2' => null,
-                                            'country' => 'US',
-                                            'state' => 'TX',
-                                            'city' => 'Dallas',
-                                            'postal_code' => '75228',
-                                        ),
-                                ),
+                            'id' => $bulkCommodity->id,
+                            'count' => 1,
                         ),
                 ),
+            'label_image_url' => null,
+            'tracking_no' => null,
+            'ship_from' =>
+                array(
+                    'phone' => null,
+                    'contact_name' => null,
+                ),
+            'reference_1' => '1843373',
+            'reference_2' => '20230407_82793_BILL_TO_THIRD_7',
+            'shipping_channel_key' => 'UPS_GRD',
             'billThirdParty' =>
                 array(
                     'bill_third_party_account' => 'R863V3',
                     'bill_third_party_postal_code' => '29180',
+                ),
+            'ship_to' =>
+                array(
+                    'contact_name' => 'Verol Simon',
+                    'phone' => '(214) 668-8076',
+                    'email' => null,
+                    'street1' => '3128 Crest Ridge Dr',
+                    'street2' => null,
+                    'country' => 'US',
+                    'state' => 'TX',
+                    'city' => 'Dallas',
+                    'postal_code' => '75228',
                 ),
             'type' => 'bill_to_third',
         );

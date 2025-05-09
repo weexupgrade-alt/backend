@@ -4,9 +4,9 @@ namespace App\Jobs;
 
 use App\ChargeSchedules;
 use App\Helper;
-use App\Services\Charge\Schedule\ScheduleServer;
-use App\Services\Notify\ChargeScheduleNotify;
-use App\Services\Notify\Feishu;
+use App\Services\Business\Charge\Schedule\ScheduleServer;
+use App\Services\Business\Notify\ChargeScheduleNotify;
+use App\Services\Internal\Notify\Feishu;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Eloquent\Model;
@@ -51,12 +51,14 @@ class ChargeScheduleCreateJob implements ShouldQueue
 
     protected $requestDoCharge = false;
 
+    protected array|null $batchUuidAndUsers;
+
     /**
      * Create a new job instance.
      *
      * @return void
      */
-    public function __construct($type, $chargeable, $scheduleSymbol, $requestDoCharge = false)
+    public function __construct($type, $chargeable, $scheduleSymbol, $requestDoCharge = false, array|null $batchUuidAndUsers = null)
     {
         Helper::setPostgresTimeout(1000000);
         $this->type = $type;
@@ -67,6 +69,7 @@ class ChargeScheduleCreateJob implements ShouldQueue
         }
         $this->scheduleSymbol = $scheduleSymbol;
         $this->requestDoCharge = $requestDoCharge;
+        $this->batchUuidAndUsers = $batchUuidAndUsers;
     }
 
     /**
@@ -77,6 +80,10 @@ class ChargeScheduleCreateJob implements ShouldQueue
     public function handle()
     {
         Helper::WriteLog('charge_schedule', 'ChargeScheduleCreateJob start: ' . $this->scheduleSymbol . '|' . json_encode($this->chargeable->toArray()));
+        // 重新设置请求当时的uuid和用户，方便串联异步队列脚本
+        if ($this->batchUuidAndUsers) {
+            Helper::setCurrentRequestUUidAndUserAndRoleName($this->batchUuidAndUsers, true);
+        }
 
         $toDoCharge = false;
         $schedule = ScheduleServer::getExistedSchedule($this->type, $this->chargeable, $this->scheduleSymbol);
@@ -91,7 +98,7 @@ class ChargeScheduleCreateJob implements ShouldQueue
 
         if ($toDoCharge) {
             //在新job里面扣费
-            ChargeScheduleDoChargeJob::dispatch($this->type, $this->chargeable, $this->scheduleSymbol)
+            ChargeScheduleDoChargeJob::dispatch($this->type, $this->chargeable, $this->scheduleSymbol, $this->batchUuidAndUsers)
                 ->onQueue('charge_schedule')
                 ->delay(20);
         }

@@ -7,15 +7,15 @@ use App\Commodity;
 use App\Helper;
 use App\Models\OutboundOrderDeliveryItemNewBarcode;
 use App\OrderAddress;
-use App\OutboundOrderDelivery;
+use App\OrderItem;
+use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
 use App\OutboundOrderDeliveryBoxItem;
-use App\OutboundOrderDeliveryItem;
 use App\PackingMaterial;
-use App\Services\Charge\ChargeItem;
-use App\Services\Charge\ChargeItemWithReduce;
-use App\Services\Charge\Manager\BulkOutboundOrderManager;
-use App\Services\Charge\Manager\ChargeManager;
+use App\Services\Business\Charge\ChargeItem;
+use App\Services\Business\Charge\ChargeItemWithReduce;
+use App\Services\Business\Charge\Manager\BulkOutboundOrderManager;
+use App\Services\Business\Charge\Manager\ChargeManager;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -51,7 +51,6 @@ class BulkOutboundOrderManagerTest extends FeatureTestCase
     {
         foreach ($this->getChargeTestData('CHARGE_NAME_PACKING') as $item) {
             $order = Mockery::mock(BulkOutboundOrder::class)->makePartial();
-            $delivery = Mockery::mock(OutboundOrderDelivery::class)->makePartial();
             $box = Mockery::mock(OutboundOrderDeliveryBox::class)->makePartial();
             $material = Mockery::mock(PackingMaterial::class)->makePartial();
             $manager = Mockery::mock(BulkOutboundOrderManager::class)->makePartial();
@@ -59,8 +58,7 @@ class BulkOutboundOrderManagerTest extends FeatureTestCase
             $material->charge = $item['packing_material_charge'];
             $box->packingMaterial = $material;
             // 累加每个 delivery 里每个 boxes 的 packingMaterial 的 charge + tray_count * 单个
-            $delivery->boxes = array_fill(0, $item['boxes_count'], $box);
-            $order->deliveries = array_fill(0, $item['deliveries_count'], $delivery);
+            $order->boxes = array_fill(0, $item['boxes_count'], $box);
             $order->meta = ['tray_count' => $item['tray_count']];
             $order->user = $this->user;
             $order->currency = $item['currency'];
@@ -77,14 +75,12 @@ class BulkOutboundOrderManagerTest extends FeatureTestCase
     {
         foreach ($this->getChargeTestData('CHARGE_NAME_SHIPPING') as $item) {
             $order = Mockery::mock(BulkOutboundOrder::class)->makePartial();
-            $delivery = Mockery::mock(OutboundOrderDelivery::class)->makePartial();
             $box = Mockery::mock(OutboundOrderDeliveryBox::class)->makePartial();
             $manager = Mockery::mock(BulkOutboundOrderManager::class)->makePartial();
             $order->shouldReceive('getShippingChargeDiscount')->andReturn($item['discount']); // 获取折扣
             // 累加每个 delivery 里每个 box 的 base_shipping_charge
             $box->base_shipping_charge = $item['base_shipping_charge'];
-            $delivery->boxes = array_fill(0, $item['boxes_count'], $box);
-            $order->deliveries = array_fill(0, $item['deliveries_count'], $delivery);
+            $order->boxes = array_fill(0, $item['boxes_count'], $box);
             $order->user = $this->user;
             $order->currency = $item['currency'];
             $manager->chargeable = $order;
@@ -100,16 +96,14 @@ class BulkOutboundOrderManagerTest extends FeatureTestCase
     {
         foreach ($this->getChargeTestData('CHARGE_NAME_CHANGE_BARCODE') as $item) {
             $order = Mockery::mock(BulkOutboundOrder::class)->makePartial();
-            $delivery = Mockery::mock(OutboundOrderDelivery::class)->makePartial();
-            $deliveryItem = Mockery::mock(OutboundOrderDeliveryItem::class)->makePartial();
+            $orderItem = Mockery::mock(OrderItem::class)->makePartial();
             $barcode = Mockery::mock(OutboundOrderDeliveryItemNewBarcode::class)->makePartial();
             $manager = Mockery::mock(BulkOutboundOrderManager::class)->makePartial();
             $order->shouldReceive('getChangeBarcodeChargeDiscount')->andReturn($item['discount']); // 获取折扣
             // 累加每个 delivery 里每个 items 的 new_barcodes 的 count
             $barcode->count = 1;
-            $deliveryItem->newBarcodes = array_fill(0, $item['new_barcodes_count'], $barcode);
-            $delivery->items = array_fill(0, $item['items_count'], $deliveryItem);
-            $order->deliveries = array_fill(0, $item['deliveries_count'], $delivery);
+            $orderItem->newBarcodes = array_fill(0, $item['new_barcodes_count'], $barcode);
+            $order->items = array_fill(0, $item['items_count'], $orderItem);
             $order->user = $this->user;
             $order->currency = $item['currency'];
             $manager->chargeable = $order;
@@ -125,14 +119,12 @@ class BulkOutboundOrderManagerTest extends FeatureTestCase
     {
         foreach ($this->getChargeTestData('CHARGE_NAME_CATEGORY') as $item) {
             $order = Mockery::mock(BulkOutboundOrder::class)->makePartial();
-            $delivery = Mockery::mock(OutboundOrderDelivery::class)->makePartial();
             $box = Mockery::mock(OutboundOrderDeliveryBox::class)->makePartial();
             $boxItem = Mockery::mock(OutboundOrderDeliveryBoxItem::class)->makePartial();
             $manager = Mockery::mock(BulkOutboundOrderManager::class)->makePartial();
             // 品类数小于gateCount (2) 不计费 ,累加每个 delivery 里每个 box 的 items 的 count
             $box->items = collect(array_fill(0, $item['box_item_count'], $boxItem));
-            $delivery->boxes = array_fill(0, $item['boxes_count'], $box);
-            $order->deliveries = array_fill(0, $item['deliveries_count'], $delivery);
+            $order->boxes = array_fill(0, $item['boxes_count'], $box);
             $order->user = $this->user;
             $order->currency = $item['currency'];
             $manager->chargeable = $order;
@@ -148,7 +140,6 @@ class BulkOutboundOrderManagerTest extends FeatureTestCase
     {
         foreach ($this->getChargeTestData('CHARGE_NAME_OVER_LONG') as $item) {
             $order = Mockery::mock(BulkOutboundOrder::class)->makePartial();
-            $delivery = Mockery::mock(OutboundOrderDelivery::class)->makePartial();
             $address = Mockery::mock(OrderAddress::class)->makePartial();
             $box = Mockery::mock(OutboundOrderDeliveryBox::class)->makePartial();
             $boxItem = Mockery::mock(OutboundOrderDeliveryBoxItem::class)->makePartial();
@@ -156,6 +147,7 @@ class BulkOutboundOrderManagerTest extends FeatureTestCase
             $material = Mockery::mock(PackingMaterial::class)->makePartial();
             $manager = Mockery::mock(BulkOutboundOrderManager::class)->makePartial();
 
+            $order->order_type = OutboundOrder::TYPE_TRANSFER;
             $order->user = $this->user;
             $order->user_id = $this->user->id;
             $order->is_transport = $item['is_transport'];
@@ -170,12 +162,15 @@ class BulkOutboundOrderManagerTest extends FeatureTestCase
             $address->postal_code = $item['postal_code'];
             $address->country = 'US';
 
-            $delivery->current_order = $order;
-            $delivery->custom_channel = $item['is_custom'];
-            $delivery->shipping_channel_key = $item['shipping_channel_key'];
-            $delivery->shipTo = $address;
-            $delivery->boxes = array_fill(0, $item['boxes_count'], $box);
-            $order->deliveries = array_fill(0, $item['deliveries_count'], $delivery);
+            $order->custom_channel = $item['is_custom'];
+            $order->shipping_channel_key = $item['shipping_channel_key'];
+            $order->shipTo = $address;
+            $orderRelation = Mockery::mock('Illuminate\Database\Eloquent\Relations\BelongsTo');
+            $box->shouldReceive('order')->andReturn($orderRelation);
+            $orderRelation->shouldReceive('withTrashed')->andReturnSelf();
+            $orderRelation->shouldReceive('first')->andReturn($order);
+
+            $order->boxes = array_fill(0, $item['boxes_count'], $box);
 
             $box->shouldReceive('calculateBoxTotalWeight')->andReturn($item['weight']);
             if ($item['packing_material_charge'] > 0) {
@@ -185,8 +180,6 @@ class BulkOutboundOrderManagerTest extends FeatureTestCase
                 $material->height = $item['height'];
                 $box->packingMaterial = $material;
             }
-            $box->current_order = $order;
-            $box->current_delivery = $delivery;
             $box->items = collect(array_fill(0, $item['box_item_count'], $boxItem));
 
             $manager->chargeable = $order;
@@ -206,7 +199,6 @@ class BulkOutboundOrderManagerTest extends FeatureTestCase
     {
         foreach ($this->getChargeTestData('CHARGE_NAME_OVER_WEIGHT') as $item) {
             $order = Mockery::mock(BulkOutboundOrder::class)->makePartial();
-            $delivery = Mockery::mock(OutboundOrderDelivery::class)->makePartial();
             $address = Mockery::mock(OrderAddress::class)->makePartial();
             $box = Mockery::mock(OutboundOrderDeliveryBox::class)->makePartial();
             $boxItem = Mockery::mock(OutboundOrderDeliveryBoxItem::class)->makePartial();
@@ -214,6 +206,7 @@ class BulkOutboundOrderManagerTest extends FeatureTestCase
             $material = Mockery::mock(PackingMaterial::class)->makePartial();
             $manager = Mockery::mock(BulkOutboundOrderManager::class)->makePartial();
 
+            $order->order_type = OutboundOrder::TYPE_TRANSFER;
             $order->user = $this->user;
             $order->user_id = $this->user->id;
             $order->is_transport = $item['is_transport'];
@@ -228,12 +221,14 @@ class BulkOutboundOrderManagerTest extends FeatureTestCase
             $address->postal_code = $item['postal_code'];
             $address->country = 'US';
 
-            $delivery->current_order = $order;
-            $delivery->custom_channel = $item['is_custom'];
-            $delivery->shipping_channel_key = $item['shipping_channel_key'];
-            $delivery->shipTo = $address;
-            $delivery->boxes = array_fill(0, $item['boxes_count'], $box);
-            $order->deliveries = array_fill(0, $item['deliveries_count'], $delivery);
+            $order->custom_channel = $item['is_custom'];
+            $order->shipping_channel_key = $item['shipping_channel_key'];
+            $order->shipTo = $address;
+            $orderRelation = Mockery::mock('Illuminate\Database\Eloquent\Relations\BelongsTo');
+            $box->shouldReceive('order')->andReturn($orderRelation);
+            $orderRelation->shouldReceive('withTrashed')->andReturnSelf();
+            $orderRelation->shouldReceive('first')->andReturn($order);
+            $order->boxes = array_fill(0, $item['boxes_count'], $box);
 
             $box->shouldReceive('calculateBoxTotalWeight')->andReturn($item['weight']);
             if ($item['packing_material_charge'] > 0) {
@@ -243,8 +238,6 @@ class BulkOutboundOrderManagerTest extends FeatureTestCase
                 $material->height = $item['height'];
                 $box->packingMaterial = $material;
             }
-            $box->current_order = $order;
-            $box->current_delivery = $delivery;
             $box->items = collect(array_fill(0, $item['box_item_count'], $boxItem));
 
             $manager->chargeable = $order;
@@ -264,7 +257,6 @@ class BulkOutboundOrderManagerTest extends FeatureTestCase
     {
         foreach ($this->getChargeTestData('CHARGE_NAME_OVER_LARGE') as $item) {
             $order = Mockery::mock(BulkOutboundOrder::class)->makePartial();
-            $delivery = Mockery::mock(OutboundOrderDelivery::class)->makePartial();
             $address = Mockery::mock(OrderAddress::class)->makePartial();
             $box = Mockery::mock(OutboundOrderDeliveryBox::class)->makePartial();
             $boxItem = Mockery::mock(OutboundOrderDeliveryBoxItem::class)->makePartial();
@@ -272,6 +264,7 @@ class BulkOutboundOrderManagerTest extends FeatureTestCase
             $material = Mockery::mock(PackingMaterial::class)->makePartial();
             $manager = Mockery::mock(BulkOutboundOrderManager::class)->makePartial();
 
+            $order->order_type = OutboundOrder::TYPE_TRANSFER;
             $order->user = $this->user;
             $order->user_id = $this->user->id;
             $order->is_transport = $item['is_transport'];
@@ -286,12 +279,14 @@ class BulkOutboundOrderManagerTest extends FeatureTestCase
             $address->postal_code = $item['postal_code'];
             $address->country = 'US';
 
-            $delivery->current_order = $order;
-            $delivery->custom_channel = $item['is_custom'];
-            $delivery->shipping_channel_key = $item['shipping_channel_key'];
-            $delivery->shipTo = $address;
-            $delivery->boxes = array_fill(0, $item['boxes_count'], $box);
-            $order->deliveries = array_fill(0, $item['deliveries_count'], $delivery);
+            $order->custom_channel = $item['is_custom'];
+            $order->shipping_channel_key = $item['shipping_channel_key'];
+            $order->shipTo = $address;
+            $orderRelation = Mockery::mock('Illuminate\Database\Eloquent\Relations\BelongsTo');
+            $box->shouldReceive('order')->andReturn($orderRelation);
+            $orderRelation->shouldReceive('withTrashed')->andReturnSelf();
+            $orderRelation->shouldReceive('first')->andReturn($order);
+            $order->boxes = array_fill(0, $item['boxes_count'], $box);
 
             $box->shouldReceive('calculateBoxTotalWeight')->andReturn($item['weight']);
             if ($item['packing_material_charge'] > 0) {
@@ -301,8 +296,6 @@ class BulkOutboundOrderManagerTest extends FeatureTestCase
                 $material->height = $item['height'];
                 $box->packingMaterial = $material;
             }
-            $box->current_delivery = $delivery;
-            $box->current_order = $order;
             $box->items = collect(array_fill(0, $item['box_item_count'], $boxItem));
 
             $manager->chargeable = $order;
@@ -323,21 +316,21 @@ class BulkOutboundOrderManagerTest extends FeatureTestCase
         foreach ($this->getChargeTestData('CHARGE_NAME_ADDRESS_REMOTE') as $item) {
             $order = Mockery::mock(BulkOutboundOrder::class)->makePartial();
             $manager = Mockery::mock(BulkOutboundOrderManager::class)->makePartial();
-            $delivery = Mockery::mock(OutboundOrderDelivery::class)->makePartial();
             $box = Mockery::mock(OutboundOrderDeliveryBox::class)->makePartial();
             $address = Mockery::mock(OrderAddress::class)->makePartial();
             $address->postal_code = $item['postal_code'];
+            $order->order_type = OutboundOrder::TYPE_TRANSFER;
             $order->user = $this->user;
             $order->warehouse_id = 1;
             $order->currency = $item['currency'];
-            $delivery->custom_channel = boolval($item['is_custom']);
-            $delivery->shipping_channel_key = $item['shipping_channel_key'];
-            $delivery->current_order = $order;
-            $delivery->shipTo = $address;
-            $box->current_delivery = $delivery;
-            $box->current_order = $order;
-            $delivery->boxes = array_fill(0, $item['boxes_count'], $box);
-            $order->deliveries = array_fill(0, $item['deliveries_count'], $delivery);
+            $order->custom_channel = boolval($item['is_custom']);
+            $order->shipping_channel_key = $item['shipping_channel_key'];
+            $order->shipTo = $address;
+            $orderRelation = Mockery::mock('Illuminate\Database\Eloquent\Relations\BelongsTo');
+            $box->shouldReceive('order')->andReturn($orderRelation);
+            $orderRelation->shouldReceive('withTrashed')->andReturnSelf();
+            $orderRelation->shouldReceive('first')->andReturn($order);
+            $order->boxes = array_fill(0, $item['boxes_count'], $box);
             $manager->chargeable = $order;
             $charge = $manager->getRemotePrice();
             if ($item['charge_base'] == 0) {
@@ -353,21 +346,34 @@ class BulkOutboundOrderManagerTest extends FeatureTestCase
      */
     public function testGetBusySeasonCharge()
     {
+        // 旺季用这个
+        // $testList = [
+        //     ['charge_base' => 23.6,'currency' => 'USD','shipping_channel' => 'FedEx_GRD','over_long_count' => 1,'over_weight_count' => 1,'over_large_count' => 0],
+        //     ['charge_base' => 118,'currency' => 'USD','shipping_channel' => 'FedEx_GRD','over_long_count' => 0,'over_weight_count' => 0,'over_large_count' => 1],
+        //     ['charge_base' => 11.8,'currency' => 'USD','shipping_channel' => 'FedEx_GRD_LARGE','over_long_count' => 1,'over_weight_count' => 1,'over_large_count' => 0],
+        //     ['charge_base' => 59,'currency' => 'USD','shipping_channel' => 'FedEx_GRD_LARGE','over_long_count' => 0,'over_weight_count' => 0,'over_large_count' => 1],
+        //     ['charge_base' => 23.48,'currency' => 'USD','shipping_channel' => 'UPS_GRD','over_long_count' => 1,'over_weight_count' => 1,'over_large_count' => 0],
+        //     ['charge_base' => 117,'currency' => 'USD','shipping_channel' => 'UPS_GRD','over_long_count' => 0,'over_weight_count' => 0,'over_large_count' => 1],
+        //     ['charge_base' => 280.96,'currency' => 'USD','shipping_channel' => 'UPS_GRD','over_long_count' => 2,'over_weight_count' => 2,'over_large_count' => 2],
+        // ];
+
+        // 非旺季用这个
         $testList = [
-            ['charge_base' => 23.6,'currency' => 'USD','shipping_channel' => 'FedEx_GRD','over_long_count' => 1,'over_weight_count' => 1,'over_large_count' => 0],
-            ['charge_base' => 118,'currency' => 'USD','shipping_channel' => 'FedEx_GRD','over_long_count' => 0,'over_weight_count' => 0,'over_large_count' => 1],
-            ['charge_base' => 11.8,'currency' => 'USD','shipping_channel' => 'FedEx_GRD_LARGE','over_long_count' => 1,'over_weight_count' => 1,'over_large_count' => 0],
-            ['charge_base' => 59,'currency' => 'USD','shipping_channel' => 'FedEx_GRD_LARGE','over_long_count' => 0,'over_weight_count' => 0,'over_large_count' => 1],
-            ['charge_base' => 23.48,'currency' => 'USD','shipping_channel' => 'UPS_GRD','over_long_count' => 1,'over_weight_count' => 1,'over_large_count' => 0],
-            ['charge_base' => 117,'currency' => 'USD','shipping_channel' => 'UPS_GRD','over_long_count' => 0,'over_weight_count' => 0,'over_large_count' => 1],
-            ['charge_base' => 280.96,'currency' => 'USD','shipping_channel' => 'UPS_GRD','over_long_count' => 2,'over_weight_count' => 2,'over_large_count' => 2],
+            ['charge_base' => 18.3,'currency' => 'USD','shipping_channel' => 'FedEx_GRD','over_long_count' => 1,'over_weight_count' => 1,'over_large_count' => 0],
+            ['charge_base' => 99.71,'currency' => 'USD','shipping_channel' => 'FedEx_GRD','over_long_count' => 0,'over_weight_count' => 0,'over_large_count' => 1],
+            ['charge_base' => 9.2,'currency' => 'USD','shipping_channel' => 'FedEx_GRD_LARGE','over_long_count' => 1,'over_weight_count' => 1,'over_large_count' => 0],
+            ['charge_base' => 50.0,'currency' => 'USD','shipping_channel' => 'FedEx_GRD_LARGE','over_long_count' => 0,'over_weight_count' => 0,'over_large_count' => 1],
+            ['charge_base' => 18.3,'currency' => 'USD','shipping_channel' => 'UPS_GRD','over_long_count' => 1,'over_weight_count' => 1,'over_large_count' => 0],
+            ['charge_base' => 100.0,'currency' => 'USD','shipping_channel' => 'UPS_GRD','over_long_count' => 0,'over_weight_count' => 0,'over_large_count' => 1],
+            ['charge_base' => 236.6,'currency' => 'USD','shipping_channel' => 'UPS_GRD','over_long_count' => 2,'over_weight_count' => 2,'over_large_count' => 2],
         ];
+
+
         foreach ($testList as $item) {
             $order = Mockery::mock(BulkOutboundOrder::class)->makePartial();
             $order->order_type = 'transfer';
 
             $manager = Mockery::mock(BulkOutboundOrderManager::class)->makePartial();
-            $delivery = Mockery::mock(OutboundOrderDelivery::class)->makePartial();
             $manager->shouldReceive('isBusySeason')->andReturn(true);
             $overLongItem = new ChargeItemWithReduce(ChargeManager::getChargeName('CHARGE_NAME_OVER_LONG'), 0);
             $overWeightItem = new ChargeItemWithReduce(ChargeManager::getChargeName('CHARGE_NAME_OVER_WEIGHT'), 0);
@@ -390,9 +396,7 @@ class BulkOutboundOrderManagerTest extends FeatureTestCase
             $manager->shouldReceive('getOverLongPrice')->andReturn($overLongItem);
             $manager->shouldReceive('getOverWeightPrice')->andReturn($overWeightItem);
             $manager->shouldReceive('getOverLargePrice')->andReturn($overLargeItem);
-            $delivery->shipping_channel_key = $item['shipping_channel'];
-            $delivery->current_order = $order;
-            $order->deliveries = [$delivery];
+            $order->shipping_channel_key = $item['shipping_channel'];
             $order->custom_channel = false;
             $order->currency = $item['currency'];
             $manager->chargeable = $order;

@@ -5,13 +5,13 @@ namespace App\Http\Controllers\Admin;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Requests\Admin\ShippingOrdersController\EditOrderManuallyRequest;
+use App\Http\Requests\Admin\ShippingOrdersController\UpdateOrderManuallyRequest;
 use App\Jobs\Temu\OrderShippingInfoPush;
 use App\OutboundOrder;
 use App\ReturnOrder;
-use App\Services\Charge\ChargeItem;
-use App\Services\Charge\Manager\ChargeManager;
-use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
-use Illuminate\Http\Request;
+use App\Services\Business\Charge\ChargeItem;
+use App\Services\Business\Charge\Manager\ChargeManager;
+use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 
 class ShippingOrdersController extends BaseController
 {
@@ -23,7 +23,7 @@ class ShippingOrdersController extends BaseController
         return $this->response($order);
     }
 
-    public function updateOrderManually(Request $request, $id)
+    public function updateOrderManually(UpdateOrderManuallyRequest $request, $id)
     {
         if ($request->input('updateType') == 'tracking') {
             // 验证下tacking_number参数
@@ -32,6 +32,7 @@ class ShippingOrdersController extends BaseController
                 GeneralParameterValidationParams::$validateTrackingNumber['message'],
             );
         }
+
         $orderType = $request->input('orderType');
         $order = $this->findOrderByIdAndType($id, $orderType);
 

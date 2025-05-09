@@ -6,15 +6,14 @@ use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Http\Controllers\Traits\AdminWarehouseEntriesController;
 use App\Http\Requests\Admin\WarehouseEntries\ShelvesStorageInfoRequest;
-use App\InboundOrder;
+use App\Http\Requests\Admin\WarehouseEntries\SpreadBatchDeleteRequest;
 use App\InboundOrderStocktake;
 use App\InboundOrderStocktakeItem;
 use App\Models\InboundOrderStocktakeBox;
-use App\Services\BackendTask\BTaskAdminWarehouseEntriesDelete;
-use App\Services\Inventory\StorageManager\ShelvesManager;
-use App\Services\Inventory\StorageManager\TransportShelvesManager;
+use App\Services\Business\BackendTask\BTaskAdminWarehouseEntriesDelete;
+use App\Services\Business\Inventory\StorageManager\ShelvesManager;
+use App\Services\Business\Inventory\StorageManager\TransportShelvesManager;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class WarehouseEntriesController extends BaseController
@@ -26,15 +25,10 @@ class WarehouseEntriesController extends BaseController
         return \Auth::guard('admin')->user();
     }
 
-    public function spreadBatchDelete(Request $request)
+    public function spreadBatchDelete(SpreadBatchDeleteRequest $request)
     {
-        //只有某些状态的订单可以作废。
         $currentState = $request->input('state');
-        if (!$currentState || !in_array($currentState, InboundOrder::adminCanDeleteStates())) {
-            throw new LogicException('请先选择合适的状态。');
-        } else {
-            return $this->spreadBatchCommonDeal($request, $currentState, BTaskAdminWarehouseEntriesDelete::class);
-        }
+        return $this->spreadBatchCommonDeal($request, $currentState, BTaskAdminWarehouseEntriesDelete::class);
     }
 
     /**

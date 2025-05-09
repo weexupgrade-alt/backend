@@ -4,12 +4,11 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\CommodityWarehouse;
 use App\Exceptions\LogicException;
-use App\Helper;
 use App\Models\WarehouseShippingChannel;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\Services\Logistics\LogisticsService;
+use App\Services\Internal\Logistics\LogisticsService;
 use App\ShippingChannel;
 use App\User;
 use App\Warehouse;
@@ -143,7 +142,7 @@ class OutboundOrdersController extends ApiController
 
                 if ($orders->isNotEmpty()) {
                     foreach ($orders as $order) {
-                        if ($order->isTemuOrder()) {
+                        if ($order->isPlatformOrder()) {
                             continue;
                         }
                         $order->delete();
@@ -247,7 +246,7 @@ class OutboundOrdersController extends ApiController
 
         $res = null;
 
-        DB::transaction(function () use ($orderData, $items, $addressData, $warehouseId, &$res) {
+        DB::transaction(function () use ($orderData, $items, $addressData, $warehouseId, &$res, $shippingChannel) {
             try {
                 $order = new OutboundOrder(array_merge($orderData, [
                     'warehouse_id' => $warehouseId,
@@ -294,6 +293,7 @@ class OutboundOrdersController extends ApiController
                     $order->items()->save($orderItem);
                     $res = ["orderId" => $order->orderId];
                 }
+                $shippingChannel->verifyOrderShippingLimits($order);
             } catch (\Exception $ex) {
                 throw new LogicException('创建失败: ' . $ex->getMessage());
             }
@@ -302,163 +302,11 @@ class OutboundOrdersController extends ApiController
         return response()->json($res, 200);
     }
 
-
-    /**
-     * @param Request $request
-     * @return \Illuminate\Http\JsonResponse
-     * @throws LogicException
-     * @throws \Throwable
-     * @deprecated 虚拟仓已废弃
-     */
-    public function dierctOrder(Request $request)
-    {
-        Helper::deprecatedLog('api_v1_outbound_orders_direct_order');
-        throw new LogicException(__("exceptions.unactivated-direct-order-service"));
-//        if (!Auth::user()->can_use_direct_order) {
-//            throw new LogicException(__("exceptions.unactivated-direct-order-service"));
-//        }
-//
-//        $warehouseId = $request->json('warehouse_id');
-//        $addressData = $request->json('consigneeAddress');
-//        $shippingChannelkey = $request->json('shipping_channel_key');
-//        $weight = $request->json('weight');
-//
-//        $erpName = $request->json('erp_name');
-//        $erpOrderId = $request->json('erp_order_id');
-//
-//        if (!$erpName || !$erpOrderId) {
-//            return response()->json(['message' => 'ERP名称或ERP订单ID必须填写'], 400);
-//        }
-//
-//        if (!User::isERPSupported($erpName)) {
-//            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
-//        }
-//
-//        if (!$weight && in_array($shippingChannelkey, DirectOrder::mixChannelKeys())) {
-//            return response()->json(['message' => 'weight required.'], 400);
-//        }
-//
-//        if (!$warehouseId) {
-//            return response()->json(['message' => 'warehouse_id required.'], 400);
-//        }
-//
-//        $channels = ShippingChannel::channelsByKeys(
-//            DirectOrder::channelKeys(),
-//            Auth::user()->id,
-//            $warehouseId
-//        )->map(function ($channel) {
-//            $obj = $channel->toArray();
-//            $obj['errors'] = [];
-//            return $obj;
-//        });
-//
-//        $status = 0;
-//
-//        foreach ($channels as $channel) {
-//            if ($channel['key'] == $shippingChannelkey) {
-//                $status = 1;
-//            }
-//        }
-//
-//        $shippingChannel = ShippingChannel::get(
-//            $shippingChannelkey,
-//            Auth::user()->id,
-//            $warehouseId
-//        );
-//
-//        if (
-//            $shippingChannel->getAttribute('disabled') == 'true' || $status == 0
-//            || !WarehouseShippingChannel::checkWarehouseBindChannelValid($warehouseId, $shippingChannel->getAttribute('key'), true)
-//        ) {
-//            return response()->json(['message' => '渠道不可用 请选择其他渠道'], 400);
-//        }
-//
-//
-//        $skuInfo = $request->json('sku_info');
-//        if (strlen($skuInfo) > 30) {
-//            return response()->json(['message' => 'SKU信息长度不能大于30'], 400);
-//        }
-//
-//        if (!$addressData) {
-//            throw new LogicException('未填写收件人信息');
-//        }
-//
-//        if (!isset($addressData['contact_name'])) {
-//            throw new LogicException('未填写收件人名称');
-//        }
-//
-//        if (!isset($addressData['postal_code'])) {
-//            throw new LogicException('未填写收件人邮编');
-//        }
-//
-//        if (!isset($addressData['country'])) {
-//            throw new LogicException('未填写收件人国家');
-//        }
-//
-//        $countries = config('countries');
-//
-//        if (!isset($countries[$addressData['country']])) {
-//            throw new LogicException(__("exceptions.country-code-error"));
-//        }
-//
-//        if (!isset($addressData['city'])) {
-//            throw new LogicException('未填写收件人城市');
-//        }
-//
-//        if (!isset($addressData['state'])) {
-//            throw new LogicException('未填写收件人州');
-//        }
-//
-//        if (!isset($addressData['street1'])) {
-//            throw new LogicException('未填写收件人地址1');
-//        }
-//
-//        if ($warehouseId == 'auto') {
-//            $warehouseId = $shippingChannel->getWarehouseId($addressData['postal_code'], $addressData['country']);
-//        }
-//
-//        $orderData = [
-//            'ref_no' => $request->json('ref_no'),
-//            'shop_name' => $request->json('shop_name'),
-//            'shipping_channel_key' => $shippingChannelkey,
-//            'erp_name' => $erpName,
-//            'erp_order_id' => $erpOrderId,
-//            'remark' => $request->json('remark'),
-//            'sku_info' => $request->json('sku_info'),
-//            'warehouse_id' => $warehouseId,
-//            'weight' => $weight,
-//        ];
-//
-//        $res = null;
-//
-//        DB::transaction(function () use ($orderData, $addressData, &$res) {
-//            try {
-//                $order = new DirectOrder($orderData);
-//                $order->user_id = Auth::user()->id;
-//                $order->save();
-//
-//                $address = new OrderAddress($addressData);
-//                $order->shipTo()->save($address);
-//
-//                $order->runEvent('confirm');
-//
-//                $res = [
-//                    "orderId" => $order->orderId,
-//                    'lable_image_url' => $order->label_image_url,
-//                    'tracking_no' => $order->tracking_no
-//                ];
-//            } catch (\Exception $ex) {
-//                Helper::WriteLog('direct_order_error', $ex->getLine() . ' :' . $ex->getTraceAsString());
-//                throw new LogicException('创建失败: ' . $ex->getMessage(), 400);
-//            }
-//        });
-//
-//        return response()->json($res, 200);
-    }
-
     public function getTrackStatus(Request $request)
     {
         $shippingChannelkey = $request->json('shipping_channel_key');
+        /** @var ShippingChannel $shippingChannel */
+        $shippingChannel = ShippingChannel::get($shippingChannelkey);
         $trackId = $request->json('track_id');
 
         $order = OutboundOrder::where('tracking_no', $trackId)->first();
@@ -466,10 +314,22 @@ class OutboundOrdersController extends ApiController
             throw new LogicException('订单不存在');
         }
 
-        $uspsChannelkeys = ['ZIPTO_PS', 'ZIPTO_LTWT', 'USPS_PM'];
-        $dhlChannelKeys = ['DHL_EC_EXP', 'DHL_EC_MAX', 'DHL_PARCEL_INT_DIRECT_PLT','DHL_PARCEL_INT_STANDARD_PLY', 'DHL_PACKET_INT_PKY'];
-        $osmChannelKeys = ['ZIPTO_EXP', 'ZIPTO_EXP_PLUS'];
-        if (in_array($shippingChannelkey, $uspsChannelkeys)) {
+        // 去掉渠道显性判断 USPS_PM 1. 物流查询公司 shippingapis
+        // 去掉渠道显性判断 ZIPTO_PS 3. 物流查询公司 shippingapis
+        // 去掉渠道显性判断 ZIPTO_LTWT 4. 物流查询公司 shippingapis
+        // $uspsChannelkeys = ['ZIPTO_PS', 'ZIPTO_LTWT', 'USPS_PM'];
+        // 去掉渠道显性判断 DHL_EC_EXP 2. 物流查询公司 dhl
+        // 去掉渠道显性判断 DHL_EC_MAX 1. 物流查询公司 dhl
+        // 去掉渠道显性判断 DHL_PARCEL_INT_DIRECT_PLT 1. 物流查询公司 dhl
+        // 去掉渠道显性判断 DHL_PARCEL_INT_STANDARD_PLY 1. 物流查询公司 dhl
+        // 去掉渠道显性判断 DHL_PACKET_INT_PKY 1. 物流查询公司 dhl
+        // $dhlChannelKeys = ['DHL_EC_EXP', 'DHL_EC_MAX', 'DHL_PARCEL_INT_DIRECT_PLT','DHL_PARCEL_INT_STANDARD_PLY', 'DHL_PACKET_INT_PKY'];
+        // 去掉渠道显性判断 ZIPTO_EXP 5. 物流查询公司 osm
+        // 去掉渠道显性判断 ZIPTO_EXP_PLUS 4. 物流查询公司 osm
+        // $osmChannelKeys = ['ZIPTO_EXP', 'ZIPTO_EXP_PLUS'];
+        // $trackingQueryCompany = $shippingChannel->getAttribute('tracking_query_company');
+        $trackingQueryCompany = $shippingChannel->getTrackingQueryCompany();
+        if ('shippingapis' == $trackingQueryCompany) {
             $trackId = $order->tracking_no;
             $parmas = '<?xml version="1.0" encoding="UTF-8" ?><TrackRequest USERID="890PACIF5742"><TrackID ID="' . $trackId . '"></TrackID></TrackRequest>';
             $url = 'http://production.shippingapis.com/ShippingAPI.dll?API=TrackV2&xml=' . urlencode($parmas);
@@ -495,19 +355,13 @@ class OutboundOrdersController extends ApiController
                 array_unshift($res, $summary[0]);
             }
             $res = array_reverse($res);
-            $data['delivery_description'] = $res[0];
-            $data['delivery_status'] = $res[0];
+            $data['delivery_description'] = $res[0] ?? '';
+            $data['delivery_status'] = $res[0] ?? '';
             return response()->json($data, 200);
         }
 
-        if (in_array($shippingChannelkey, array_merge($dhlChannelKeys, $osmChannelKeys))) {
-            $company = "dhl";
-            if (in_array($shippingChannelkey, $dhlChannelKeys)) {
-                $company = 'dhl';
-            } elseif (in_array($shippingChannelkey, $osmChannelKeys)) {
-                $company = "osm";
-            }
-            $result = LogisticsService::getTrackingStatusV2($company, $order->warehouse_id, $order->tracking_no);
+        if (null != $trackingQueryCompany) {
+            $result = LogisticsService::getTrackingStatusV2($trackingQueryCompany, $order->warehouse_id, $order->tracking_no);
             $data = [];
             if (isset($result[0]['event_cn_description']) && isset($result[0]['event_time'])) {
                 $data['delivery_description'] = $result[0]['event_time'];

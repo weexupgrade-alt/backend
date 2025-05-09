@@ -3,7 +3,7 @@
 namespace Tests\Feature\Service\FeatureFilter;
 
 use App\AdminUser;
-use App\Services\FeatureFilter\FeatureFilterService;
+use App\Services\Global\QueryFilter\FeatureFilter\FeatureFilterService;
 use App\User;
 use App\Warehouse;
 use Database\Seeders\TestingSeeder;

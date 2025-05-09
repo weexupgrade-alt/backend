@@ -3,7 +3,7 @@
 namespace Tests\Feature\Http\Controllers\Admin;
 
 use App\BulkOutboundOrder;
-use App\OutboundOrderDelivery;
+use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -26,16 +26,15 @@ class BulkOutboundOrderDeliveriesControllerTest extends FeatureTestCase
 
     public function testBatchUploadTracking()
     {
+        $this->withoutExceptionHandling();
         $trackIngNumber = 'B828372303040021';
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
-            'state' => BulkOutboundOrder::STATE_FINISHED
-        ]);
-        $bulkOutboundOrderDelivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $bulkOutboundOrder->id
+            'state' => BulkOutboundOrder::STATE_FINISHED,
+            'order_type' => OutboundOrder::TYPE_TRANSFER,
         ]);
         $bulkOutboundOrderDeliveryBox = factory(OutboundOrderDeliveryBox::class)->create([
             'tracking_no' => $trackIngNumber,
-            'delivery_id' => $bulkOutboundOrderDelivery->id,
+            'order_id' => $bulkOutboundOrder->id
         ]);
         $bodyList = array(
             0 =>
@@ -44,12 +43,7 @@ class BulkOutboundOrderDeliveriesControllerTest extends FeatureTestCase
                 ),
         );
         foreach ($bodyList as $body) {
-            /**
-             * url = /admin/bulk-outbound-order-deliveries/472450162388766720/batch-upload-tracking
-             * method = PATCH
-             * body = [{"tracking_numbers":"B828372303040021"}]
-             */
-            $response = $this->adminSignIn()->json('PATCH', 'admin/outbound-order-deliveries/' . $bulkOutboundOrderDelivery->id . '/batch-upload-tracking', $body);
+            $response = $this->adminSignIn()->json('PATCH', 'admin/outbound-order-deliveries/' . $bulkOutboundOrder->id . '/batch-upload-tracking', $body);
             $response->assertStatus(200);
         }
     }
@@ -60,19 +54,16 @@ class BulkOutboundOrderDeliveriesControllerTest extends FeatureTestCase
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
             'state' => BulkOutboundOrder::STATE_FINISHED
         ]);
-        $bulkOutboundOrderDelivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $bulkOutboundOrder->id
-        ]);
         $bulkOutboundOrderDeliveryBox = factory(OutboundOrderDeliveryBox::class)->create([
             'tracking_no' => $trackIngNumber,
-            'delivery_id' => $bulkOutboundOrderDelivery->id,
+            'order_id' => $bulkOutboundOrder->id
         ]);
 
-        $response = $this->adminSignIn()->json('POST', 'admin/outbound-order-deliveries/' . $bulkOutboundOrderDelivery->id . '/address-save', [
+        $response = $this->adminSignIn()->json('POST', 'admin/outbound-order-deliveries/' . $bulkOutboundOrder->id . '/address-save', [
             'company_name' => 'IL',
             'country' => '美国',
             'state' => 'Chicago',
-            'city' => null,
+            'city' => 'CA',
             'street1' => '1111 W 35th St',
             'street2' => null,
             'postal_code' => '60609',

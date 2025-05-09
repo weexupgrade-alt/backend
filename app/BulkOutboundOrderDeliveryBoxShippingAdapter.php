@@ -13,8 +13,7 @@ use App\Exceptions\LogicException;
 
 class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterface
 {
-    protected $order;
-    protected $delivery;
+    protected BulkOutboundOrder $order;
 
     public $box;
     protected $channel;
@@ -30,13 +29,16 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
     public $width = null;
     public $height = null;
     public $total_volume = null;
+    public $actual_weight = null;
 
     public function __construct($box, $channel)
     {
         $this->box = $box;
-        $this->delivery = $box->current_delivery ?? $box->delivery;
-        $this->order = $box->current_order ?? $box->delivery->order;
+        $this->order = $box->order()->withTrashed()->first();
 
+        if ($this->order->isNotTransfer()) {
+            throw new \LogicException("订单类型为：{$this->order->order_type}，不支持此操作");
+        }
         $this->channel = $channel;
 
         $this->tracking_no = $box->tracking_no;
@@ -74,7 +76,7 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
     public function shipFromAddress()
     {
         $warehouseId = $this->getWarehouseId();
-        $shipFrom = $this->delivery->ship_from;
+        $shipFrom = $this->order->ship_from;
         $user = $this->order->user;
 
         if ($shipFrom && !empty($shipFrom['contact_name']) && !empty($shipFrom['phone'])) {
@@ -86,7 +88,7 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
 
     public function shipToAddress()
     {
-        return $this->delivery->shipTo;
+        return $this->order->shipTo;
     }
 
     public function shipItems()
@@ -107,8 +109,8 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
     public function references()
     {
         return [
-            $this->delivery->reference_1 ?? 'N/A',
-            $this->delivery->reference_2
+            $this->order->reference_1 ?? 'N/A',
+            $this->order->reference_2
         ];
     }
 
@@ -163,5 +165,35 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
     public function isSigcon()
     {
         return false;
+    }
+
+    public function getWeight()
+    {
+        return $this->weight;
+    }
+
+    public function getLength()
+    {
+        return $this->length;
+    }
+
+    public function getWidth()
+    {
+        return $this->width;
+    }
+
+    public function getHeight()
+    {
+        return $this->height;
+    }
+
+    public function getActualWeight()
+    {
+        return $this->actual_weight;
+    }
+
+    public function totalVolume()
+    {
+        return $this->total_volume;
     }
 }

@@ -6,7 +6,7 @@ use App\Commodity;
 use App\InboundOrder;
 use App\InboundOrderBox;
 use App\InboundOrderBoxItem;
-use App\Services\ExcelWriter\WarehouseEntryWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Service\Inbound\InboundOrderWriter;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
@@ -73,7 +73,7 @@ class ExportSkuTest extends TestCase
         $order = collect([$order]);
         $entries = InboundOrder::getFirstPutOnTimeBatch($order);
 
-        $export = (new WarehouseEntryWriter($entries, '大宗头程单导出'));
+        $export = (new InboundOrderWriter($entries, '大宗头程单导出'));
         $exportData = $export->toDataArray();
         $order = $order->first()->load('items.commodity');
         $commoditySku = '';

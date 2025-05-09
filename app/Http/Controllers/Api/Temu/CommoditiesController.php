@@ -3,11 +3,12 @@
 namespace App\Http\Controllers\Api\Temu;
 
 use App\Commodity;
+use App\Http\Requests\Temu\CommoditiesController\CommodityDetailRequest;
 use App\Http\Requests\Temu\CommoditiesController\CommodityListRequest;
 use App\Http\Requests\Temu\CommoditiesController\SkuInfoListRequest;
 use App\Models\TemuSkuMap;
-use App\Services\Notify\TemuNotify;
-use App\Services\Temu\Tools\TemuTools;
+use App\Services\Business\Notify\TemuNotify;
+use App\Services\Business\ThirdpartyLogicServices\Temu\Service\Tools\TemuTools;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Support\Facades\Cache;
@@ -25,7 +26,7 @@ class CommoditiesController extends TemuController
 
 
     /**
-     * 2.1 商品查询（新）
+     * @desc 2.1 商品查询（新）
      * bg.certified.warehouse.sku.infos.list.get
      * @param SkuInfoListRequest $request
      * @return array
@@ -103,7 +104,8 @@ class CommoditiesController extends TemuController
 
 
     /**
-     * 2.2 商品查询（旧）
+     * @desc 2.2 商品查询（旧）
+     * bg.certified.warehouse.sku.infos.get
      * 只查小包的商品信息
      * @param CommodityListRequest $request
      * @return array
@@ -155,6 +157,121 @@ class CommoditiesController extends TemuController
                 'success' => false,
                 'errorCode' => self::COMMODITY_QUERY_FAILED['code'],
                 'errorMsg' => self::COMMODITY_QUERY_FAILED['msg'],
+                'result' => [],
+                'serverTime' => time()
+            ];
+        }
+    }
+
+    /**
+     * @desc 2.4 商品详细信息查询
+     * bg.certified.warehouse.sku.infos.details.get
+     * 只查小包的商品信息
+     * @param CommodityDetailRequest $request
+     * @return array
+     */
+    public function commodityDetail(CommodityDetailRequest $request)
+    {
+        try {
+            $pageSize = $request->json('pageSize', 200);
+            $pageNum = $request->json('pageNo', 1);
+            $updateTimeFrom = $request->json('updateTimeFrom') ? intval($request->json('updateTimeFrom') / 1000) : null;
+            $updateTimeTo = $request->json('updateTimeTo') ? intval($request->json('updateTimeTo') / 1000) : null;
+            $cwSkuCodeList = $request->json('cwSkuCodeList') ?? [];
+            $userId = auth()->id();
+
+            $cacheKeyTotalCount = "total_count_{$userId}_{$updateTimeFrom}_{$updateTimeTo}_" . implode('_', $cwSkuCodeList);
+            $cacheKeyCommodities = "commodities_{$userId}_{$updateTimeFrom}_{$updateTimeTo}_{$pageNum}_{$pageSize}_" . implode('_', $cwSkuCodeList);
+
+            // 查询商品总数
+            $totalCount = Cache::remember($cacheKeyTotalCount, TemuTools::getConfigCacheTime(), function () use ($userId, $updateTimeFrom, $updateTimeTo, $cwSkuCodeList) {
+                return Commodity::where('user_id', $userId)
+                    ->when($updateTimeFrom, fn ($query) => $query->where('updated_at', '>=', Carbon::createFromTimestamp($updateTimeFrom)))
+                    ->when($updateTimeTo, fn ($query) => $query->where('updated_at', '<=', Carbon::createFromTimestamp($updateTimeTo)))
+                    ->when($cwSkuCodeList, fn ($query) => $query->whereIn('SKU', $cwSkuCodeList))
+                    ->count();
+            });
+
+            // 查询商品信息
+            $commodities = Cache::remember($cacheKeyCommodities, TemuTools::getConfigCacheTime(), function () use ($userId, $updateTimeFrom, $updateTimeTo, $cwSkuCodeList, $pageNum, $pageSize) {
+                return Commodity::where('user_id', $userId)
+                    ->when($updateTimeFrom, fn ($query) => $query->where('updated_at', '>=', Carbon::createFromTimestamp($updateTimeFrom)))
+                    ->when($updateTimeTo, fn ($query) => $query->where('updated_at', '<=', Carbon::createFromTimestamp($updateTimeTo)))
+                    ->when($cwSkuCodeList, fn ($query) => $query->whereIn('SKU', $cwSkuCodeList))
+                    ->orderBy('id', 'desc')
+                    ->forPage($pageNum, $pageSize)
+                    ->get()
+                    ->groupBy('SKU')
+                    ->map(function ($item) {
+                        $commodity = $item->first();
+                        return [
+                            'cwSkuCode' => $commodity->SKU,
+                            'name' => $commodity->declareChineseName,
+                            'enName' => $commodity->declareEnglishName,
+                            'categories' => [
+                                'cat1Name' => data_get($commodity->category(), 'chinese_name', ''),
+                                'cat2Name' => '',
+                                'cat3Name' => '',
+                                'cat4Name' => '',
+                                'cat5Name' => '',
+                                'cat6Name' => '',
+                                'cat7Name' => '',
+                                'cat8Name' => '',
+                                'cat9Name' => '',
+                                'cat10Name' => '',
+                            ],
+                            'propertyList' => [
+                                'propName' => '',
+                                'propValue' => '',
+                                'propUnit' => '',
+                            ],
+                            'sensitiveProperty' => [
+                                'isSensitive' =>  $commodity->hasBattery ? 1 : 0 ,
+                            ],
+                            'barCodeList' => [
+                                'code' => $commodity->SKU,
+                                'codeType' => 1
+                            ],
+                            'outerPackage' => [
+                                'packageShape' => 1,
+                                'packageType' => 0
+                            ],
+                            'specProperty' => [
+                                'length' => $commodity->length,
+                                'width' => $commodity->width,
+                                'height' => $commodity->height,
+                                'weight' => $commodity->weight,
+                                'color' => '',
+                            ],
+                            'salesLinkList' => [
+                                'url' => '',
+                                'platform' => 1
+                            ],
+                        ];
+                    })
+                    ->values()
+                    ->toArray();
+            });
+
+            $this->updateSkuMaps($userId, $commodities);
+
+            return [
+                'success' => true,
+                'serverTime' => time(),
+                'errorCode' => 0,
+                'errorMsg' => '',
+                'result' => [
+                    'totalCount' => $totalCount,
+                    'skuInfoList' => $commodities
+                ]
+            ];
+        } catch (Exception $e) {
+            DB::rollBack();
+            TemuNotify::responseError(self::COMMODITY_QUERY_FAILED_NEW['msg'] . ':' . $e->getMessage(), $e);
+            return [
+                'success' => false,
+                'errorCode' => self::COMMODITY_QUERY_FAILED_NEW['code'],
+                'errorMsg' => self::COMMODITY_QUERY_FAILED_NEW['msg'],
                 'result' => [],
                 'serverTime' => time()
             ];

@@ -82,7 +82,59 @@ class UnitTestCase extends TestCase
                 [
                     'key' => 'CHARGE_NAME_CHECK',
                     'chinese_name' => 'CHARGE_NAME_CHECK',
-                ]
+                ],
+                [
+                    'key' => 'CHARGE_NAME_CHANGE_BARCODE',
+                    'chinese_name' => 'CHARGE_NAME_CHANGE_BARCODE',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_LATE_PAYMENT',
+                    'chinese_name' => 'CHARGE_NAME_LATE_PAYMENT',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_CATEGORY',
+                    'chinese_name' => 'CHARGE_NAME_CATEGORY',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_STORAGE',
+                    'chinese_name' => 'CHARGE_NAME_STORAGE',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_DISCARD',
+                    'chinese_name' => 'CHARGE_NAME_DISCARD',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_TAKE_PHOTO',
+                    'chinese_name' => 'CHARGE_NAME_TAKE_PHOTO',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_PICKUP_SELF',
+                    'chinese_name' => 'CHARGE_NAME_PICKUP_SELF',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_OUTBOUND_FIRST',
+                    'chinese_name' => 'CHARGE_NAME_OUTBOUND_FIRST',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_HANDLE_TIMEOUT',
+                    'chinese_name' => 'CHARGE_NAME_HANDLE_TIMEOUT',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_UNLOADING',
+                    'chinese_name' => 'CHARGE_NAME_UNLOADING',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_LIVE_UNLOADING',
+                    'chinese_name' => 'CHARGE_NAME_LIVE_UNLOADING',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_UNLOADING_BOXES',
+                    'chinese_name' => 'CHARGE_NAME_UNLOADING_BOXES',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_UNLOADING_SKUS',
+                    'chinese_name' => 'CHARGE_NAME_UNLOADING_SKUS',
+                ],
             ]);
         });
         if (!defined('LARAVEL_START')) {

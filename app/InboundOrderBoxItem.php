@@ -3,8 +3,7 @@
 namespace App;
 
 use App\Exceptions\LogicException;
-use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
-use App\Services\SingletonPool\PoolIsFirstEntry;
+use App\Services\Global\SingletonPool\PoolIsFirstEntry;
 use App\Traits\HasSnowflakePrimary;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
@@ -12,10 +11,33 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
+ * App\InboundOrderBoxItem
+ *
  * @property Commodity $commodity
  * @property int $commodity_id
  * @property InboundOrderBox $box
  * @property InboundOrder $entry
+ * @property int $id
+ * @property int $box_id
+ * @property string|null $state
+ * @property int $count
+ * @property int $mounted_count
+ * @property int $real_count
+ * @property int $unqualified_count
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property string|null $put_on_at 上架时间
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read mixed $bar_code
+ * @property-read mixed $declare_chinese_name
+ * @property-read mixed $declare_english_name
+ * @property-read mixed $declare_value
+ * @property-read mixed $is_first_entry
+ * @property-read mixed $is_in_order
+ * @property-read mixed $s_k_u
+ * @property-read mixed $weight
  */
 class InboundOrderBoxItem extends Model implements Auditable
 {
@@ -31,8 +53,17 @@ class InboundOrderBoxItem extends Model implements Auditable
     public static function boot()
     {
         parent::boot();
-        // 进行创建时，查看准备创建的业务内是否存在准备合并的产品
-        self::observe(CommodityMergeBuCreatedObserver::class);
+    }
+
+    public function generateTags(): array
+    {
+        //记录当前请求的批次uuid到tags里，方便关联分析串联审计日志
+        // ASN编码, 请求批次uuid,操作人名称，操作人角色名
+        return [
+            /** @phpstan-ignore-next-line */
+            $this->entry?->entryId,
+            implode(',', Helper::getCurrentRequestUUidAndUserAndRoleName()),
+        ];
     }
 
     public function commodity()

@@ -7,18 +7,19 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Home\OnlineChargeController\SearchRequest;
-use App\Services\Notify\Feishu;
-use App\Services\Notify\NotifyServer;
-use App\Services\Payment\JoinPayBankService;
-use App\Services\Payment\JoinPaySDK\exceptions\ExistPaidException;
-use App\Services\Payment\JoinPayUniService;
-use App\Services\Payment\PaymentService;
+use App\Services\Business\Notify\NotifyServer;
+use App\Services\Business\Payment\JoinPayBankService;
+use App\Services\Business\Payment\JoinPayUniService;
+use App\Services\Business\Payment\PaymentService;
+use App\Services\External\Payment\JoinPaySDK\exceptions\ExistPaidException;
+use App\Services\Internal\Notify\Feishu;
 use App\User;
 use App\Warehouse;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Routing\ResponseFactory;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -42,9 +43,13 @@ class OnlineChargeController extends Controller
     public const JOINPAY_ALIPAY = "joinpay-alipay";
     public const PAYPAL = "paypal";
 
+    /**
+     * @desc 获取充值用户信息
+     * @return JsonResponse
+     */
     public function index()
     {
-        return view('home.online-charge.form');
+        return $this->response(['user' => Auth::user()]);
     }
 
     public function create(Request $request)
@@ -287,7 +292,7 @@ class OnlineChargeController extends Controller
      * @param $amount
      * @param string $currency 币种参数
      * @param string $type 支付类型
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      * @throws \GuzzleHttp\Exception\GuzzleException
      */
     protected function requestJoinpay($amount, $currency, string $type)

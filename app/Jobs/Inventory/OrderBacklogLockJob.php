@@ -3,9 +3,10 @@
 namespace App\Jobs\Inventory;
 
 use App\BulkOutboundOrder;
+use App\Exceptions\TransferException;
 use App\Helper;
 use App\OutboundOrder;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -28,13 +29,21 @@ class OrderBacklogLockJob implements ShouldQueue
 
     public array $orderIds;
 
-    public function __construct($orderIds)
+    protected array|null $batchUuidAndUsers;
+
+    public function __construct($orderIds, array|null $batchUuidAndUsers = null)
     {
         $this->orderIds = $orderIds;
+        $this->batchUuidAndUsers = $batchUuidAndUsers;
     }
 
     public function handle(): void
     {
+        // 重新设置请求当时的uuid和用户，方便串联异步队列脚本
+        if ($this->batchUuidAndUsers) {
+            Helper::setCurrentRequestUUidAndUserAndRoleName($this->batchUuidAndUsers, true);
+        }
+
         foreach ($this->orderIds as $orderId) {
             /** @var OutboundOrder|BulkOutboundOrder $order */
             $order = OutboundOrder::findOrFail($orderId);
@@ -44,6 +53,9 @@ class OrderBacklogLockJob implements ShouldQueue
             try {
                 Helper::WriteLog('inventory', 'try to lockitem' . $order->id);
                 $order->tryLockItems();
+            } catch (TransferException $e) {
+                Helper::writeLog('item_lock', "relock item in available increase job, order_id: {$order->id}, error message: {$e->getMessage()}, error stack: {$e->getTraceAsString()}");
+                Feishu::sendNotifyText("tryLockItems 出现异常，请排查，异常信息：{$e->getMessage()}", Feishu::LEVEL_INFO);
             } catch (\Exception $e) {
                 Helper::writeLog('item_lock', "relock item in available increase job, order_id: {$order->id}, error message: {$e->getMessage()}, error stack: {$e->getTraceAsString()}");
                 Feishu::sendNotifyText("tryLockItems 出现异常，请排查，异常信息：{$e->getMessage()} ；调用栈：{$e->getTraceAsString()} ", Feishu::LEVEL_ERROR);

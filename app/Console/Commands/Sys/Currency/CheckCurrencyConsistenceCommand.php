@@ -13,8 +13,8 @@ use App\PutawayWarehouseCommodityBatch;
 use App\PutawayWarehouseStorageBatch;
 use App\ReturnOrder;
 use App\ReturnPlanEntry;
-use App\Services\Notify\Feishu;
-use App\Services\UserPanel\UserPanelService;
+use App\Services\Internal\Notify\Feishu;
+use App\Services\Internal\UserPanel\UserPanelService;
 use App\Warehouse;
 use App\WarehouseStorage;
 use App\WarehouseStorageBoxCommodity;
@@ -124,7 +124,7 @@ class CheckCurrencyConsistenceCommand extends \Illuminate\Console\Command
         OutboundOrder::query()
             ->whereBetween('updated_at', [$startAt, $endAt])
             ->where('state', OutboundOrder::STATE_FINISHED)
-            ->where('created_at', '>=', '2023-01-01 00:00:00')
+            ->where('created_at', '>=', '2025-01-01 00:00:00')
             ->chunkById($this->dataCountNum, function ($rows) {
                 $orderIds = [];
                 foreach ($rows as $row) {
@@ -217,7 +217,7 @@ class CheckCurrencyConsistenceCommand extends \Illuminate\Console\Command
                 $checkPackageIds[] = $row->package_id;
             }
         } elseif ($classModel == BulkOutboundOrder::class) {
-            $boxes = $row->deliveryBoxes();
+            $boxes = $row->boxes;
             foreach ($boxes as $boxRow) {
                 if ($boxRow->packing_material_id > 0) {
                     $checkPackageIds[] = $boxRow->packing_material_id;

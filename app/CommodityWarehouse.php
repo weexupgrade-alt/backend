@@ -7,11 +7,20 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
+ * App\CommodityWarehouse
+ *
  * @property int $total_mounted_count
- * @property string $storage_area
+ * @property string $storage_area  发货区域
  * @property int $warehouse_id
  * @property int $commodity_id
  * @property Commodity $commodity
+ * @property int $id
+ * @property int $sorting_count 对应仓库下的总锁定库存数
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
  */
 class CommodityWarehouse extends AppModel implements Auditable
 {
@@ -61,6 +70,16 @@ class CommodityWarehouse extends AppModel implements Auditable
                 'name' => 'isEnabled',
                 'options' => 'enums.bool'
             ]
+        ];
+    }
+
+    public function generateTags(): array
+    {
+        //记录当前请求的批次uuid到tags里，方便关联分析串联审计日志
+        // , 请求批次uuid,操作人名称，操作人角色名
+        return [
+            sprintf("%s-%s-%s", $this->warehouse_id, $this->storage_area, ""),//仓库id-区域-储位号
+            implode(',', Helper::getCurrentRequestUUidAndUserAndRoleName()),
         ];
     }
 

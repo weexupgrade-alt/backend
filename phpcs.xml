@@ -4,6 +4,7 @@
 
     <!-- Scan Folder Settings -->
     <file>app</file>
+    <exclude-pattern>resources/*</exclude-pattern>
 
     <!-- Default Settings -->
     <arg name="colors"/>
@@ -11,5 +12,7 @@
     <arg value= "s"/>
     <arg value= "p"/>
 
-    <rule ref="PSR12"/>
+    <rule ref="PSR12">
+         <exclude name="Generic.Files.LineLength.TooLong" />
+    </rule>
 </ruleset>

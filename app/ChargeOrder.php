@@ -3,15 +3,39 @@
 namespace App;
 
 use App\Exceptions\LogicException;
-use App\Services\Payment\PaymentService;
+use App\Services\Business\Payment\PaymentService;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
+ * App\ChargeOrder
+ *
  * @property string $pay_state
  * @property User $user
+ * @property int $id
+ * @property int $user_id
+ * @property string $payment
+ * @property string|null $paid_at
+ * @property string $amount
+ * @property string $currency
+ * @property string $payment_id
+ * @property array|null $meta
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property string $charge_order_id 系统生成唯一充值标识ID
+ * @property string|null $charge_at 发起充值时间
+ * @property string|null $sub_payment_name 支付平台对应支付子产品名称
+ * @property string|float|null $req_payment_amount 提交给支付平台的充值金额，方便对账
+ * @property string|float $service_fee_rate 服务费费率
+ * @property string|float $service_fee_amount 服务费金额
+ * @property string|float $actual_deposit_amount 服务费金额
+ * @property string|float $current_exchange_rate 入账金额到支付金额转换汇率
+ * @property string|null $payment_amount_currency 充值支付金额提交给支付平台对应币种（汇聚为人民币）
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
  */
 class ChargeOrder extends Model implements Auditable
 {

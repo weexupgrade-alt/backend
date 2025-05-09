@@ -3,12 +3,11 @@
 namespace App\Console\Commands\Sys\Check;
 
 use App\BulkOutboundOrder;
-use App\Commodity;
 use App\Helper;
 use App\InventoryLog;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\OutboundOrder;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use App\WarehouseInventoryLog;
 use Illuminate\Console\Command;
 
@@ -51,7 +50,7 @@ class InventoryCheck4 extends Command
         // note: 因为当前并没有记录准确的扣费时间。 所以以 更新时间在前一天 + 状态为完成 来筛选订单；
         // 这样可以筛选到所有 当天扣费的订单。
         // 这样可能会多查出一些不在当天扣费，但有某些更新的订单，但一定会查出当天扣费的订单。
-        OutboundOrder::with(['items', 'deliveryItems'])->where('created_at', '>=', now()->subDay()->startOfDay())
+        OutboundOrder::with(['items'])->where('created_at', '>=', now()->subDay()->startOfDay())
             ->where('state', OutboundOrder::STATE_FINISHED)
 //            ->where('updated_at', '>=', now()->subDay()->startOfDay())
             ->whereNull('delivered_time')
@@ -82,16 +81,15 @@ class InventoryCheck4 extends Command
      */
     private function checkOneOrder(OutboundOrder $order, $backlogsByOrderId)
     {
-
         // 订单不包含商品，属于异常情况
-        if ($order->items->isEmpty() && $order->deliveryItems->isEmpty()) {
+        if ($order->hasManyItems->isEmpty()) {
             Helper::writeLog('inventory-check-4', "订单{$order->orderId}不包含商品");
             return false;
         }
         if ($order->is_transport) {
             return $this->checkOneTransportOrder(BulkOutboundOrder::find($order->id));
         }
-        $items = $order->items->isNotEmpty() ? $order->items : $order->deliveryItems;
+        $items = $order->hasManyItems ;
 
         foreach ($items as $item) {
             $backlogs = $backlogsByOrderId->get($order->id) ?? collect([]);
@@ -139,7 +137,7 @@ class InventoryCheck4 extends Command
      */
     private function checkOneTransportOrder(BulkOutboundOrder $order)
     {
-        $orderByCommodity = $order->items->groupBy('commodity_id');
+        $orderByCommodity = $order->hasManyItems->groupBy('commodity_id');
         if ($orderByCommodity->isEmpty()) {
             Helper::writeLog('inventory-check-4', "大宗订单{$order->orderId}不包含商品");
             return false;

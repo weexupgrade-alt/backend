@@ -422,6 +422,7 @@ return [
                     'home.outbound-orders.store',
                     'home.outbound-orders.batch-store',
                     'amazon-warehouses',
+                    'home.outbound-orders.commodity_available_stock',
                 ],
             ],
             [
@@ -444,6 +445,12 @@ return [
                 ],
             ],
             [
+                'name' => '批量上传匹配箱唛',
+                'values' => [
+                    'home.outbound-orders.batch-picking-slips'
+                ],
+            ],
+            [
                 'name' => '查看',
                 'values' => [
                     'home.outbound-orders.show',
@@ -460,6 +467,7 @@ return [
                     'home.commodities.index',
                     'home.outbound-orders.get-box-page-data',
                     'amazon-warehouses',
+                    'home.outbound-orders.commodity_available_stock',
                 ],
             ],
             [
@@ -1077,6 +1085,60 @@ return [
                     'home.commodities-merge-preprocess.commodity-plans.cancel',
                 ],
             ]
+        ]
+    ],
+    [
+        'key'      => 'tiktok-manager',
+        'name'     => 'tiktok 管理',
+        'children' => [
+            [
+                'name'   => '店铺授权',
+                'values' => [
+                    'tiktok.auth-shop',
+                ],
+            ],
+            [
+                'name'   => '获取店铺列表',
+                'values' => [
+                    'tiktok.shop-list',
+                ],
+            ],
+            [
+                'name'   => '获取tk店铺商品列表',
+                'values' => [
+                    'tiktok.product-list',
+                ],
+            ],
+            [
+                'name'   => '绑定货主货物和商品sku',
+                'values' => [
+                    'tiktok.bind-product-sku',
+                ],
+            ],
+            [
+                'name'   => '获取已绑定的货主货物和商品sku列表',
+                'values' => [
+                    'tiktok.bind-list',
+                ],
+            ],
+            [
+                'name'   => '获取店铺仓库映射',
+                'values' => [
+                    'tiktok.warehouse-map',
+                ],
+            ],
+            [
+                'name'   => '绑定仓库映射',
+                'values' => [
+                    'tiktok.bind-warehouse',
+                ],
+            ],
+            [
+                'name'   => '获取tk仓库列表',
+                'values' => [
+                    'tiktok.tk-warehouse-list',
+                ],
+            ],
         ]
     ],
 ];

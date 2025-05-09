@@ -2,7 +2,7 @@
 
 namespace App;
 
-use App\Services\Charge\Manager\ReturnPlanEntryBoxManager;
+use App\Services\Business\Charge\Manager\ReturnPlanEntryBoxManager;
 use App\Traits\CurrencyStorage;
 use App\Traits\HasPriceTable;
 use App\Traits\HasSnowflakePrimary;
@@ -12,7 +12,36 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
+ * App\ReturnPlanEntryBox
+ *
  * @property ReturnPlanEntry $entry
+ * @property int $id
+ * @property string $boxId
+ * @property int $entry_id
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property string|null $trackingNumber
+ * @property int|null $container_id
+ * @property string|null $state
+ * @property array|null $price_table
+ * @property bool $is_inbound_first
+ * @property string $currency 多币种参数
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\ChargeDetail[] $chargeDetails
+ * @property-read int|null $charge_details_count
+ * @property-read \App\WarehouseStorage|null $container
+ * @property-read mixed $addtion_price_table
+ * @property-read mixed $total_items_amount
+ * @property-read mixed $user_id
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\ReturnPlanEntryBoxItem[] $items
+ * @property-read int|null $items_count
+ * @property-write mixed $tracking_number
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\StateMachineLog[] $stateLogs
+ * @property-read int|null $state_logs_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\WarehouseStorageBox[] $storageTrackings
+ * @property-read int|null $storage_trackings_count
  */
 class ReturnPlanEntryBox extends InboundOrderBox implements Auditable
 {
@@ -78,6 +107,17 @@ class ReturnPlanEntryBox extends InboundOrderBox implements Auditable
         $this->createMachine($states, $defaultState, $events);
     }
 
+    public function generateTags(): array
+    {
+        //记录当前请求的批次uuid到tags里，方便关联分析串联审计日志
+        // 订单号, 请求批次uuid,操作人名称，操作人角色名
+        return [
+            /** @phpstan-ignore-next-line */
+            $this->entry?->entryId,
+            implode(',', Helper::getCurrentRequestUUidAndUserAndRoleName()),
+        ];
+    }
+
     public function getUserIdAttribute()
     {
         return $this->entry->user_id;
@@ -105,19 +145,6 @@ class ReturnPlanEntryBox extends InboundOrderBox implements Auditable
         return $this->belongsTo(ReturnPlanEntry::class, 'entry_id');
     }
 
-    /**
-     * @deprecated
-     */
-    public function storageTrackings()
-    {
-        \App\Helper::deprecatedLog('ReturnPlanEntryBox::storageTrackings');
-        return $this->hasMany(
-            WarehouseStorageBox::class,
-            'tracking_no',
-            'trackingNumber'
-        );
-    }
-
     public function chargeDetails()
     {
         return $this->morphMany(ChargeDetail::class, 'chargeable');
@@ -135,25 +162,6 @@ class ReturnPlanEntryBox extends InboundOrderBox implements Auditable
         $this->attributes['trackingNumber'] = trim(
             str_replace("\xc2\xa0", '', $value)
         );
-    }
-
-    /**
-     * @return bool
-     * @deprecated
-     */
-    public function canCheck()
-    {
-        \App\Helper::deprecatedLog('ReturnPlanEntryBox::canCheck');
-        return $this->state == static::STATE_WAIT;
-    }
-
-    /**
-     * @deprecated
-     */
-    public function isCheckRepair()
-    {
-        \App\Helper::deprecatedLog('ReturnPlanEntryBox::isCheckRepair');
-        return $this->entry && $this->entry->is_check_repair;
     }
 
     // 当前 box 是同一个 entry 下最后一个 revert 到 STATE_WAIT 状态的

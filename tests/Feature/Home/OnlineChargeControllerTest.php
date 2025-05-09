@@ -5,7 +5,7 @@ namespace Tests\Feature\Home;
 use App\ChargeOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
-use App\Services\Payment\JoinPayUniService;
+use App\Services\Business\Payment\JoinPayUniService;
 use App\User;
 use App\Warehouse;
 use Database\Seeders\TestingSeeder;
@@ -301,9 +301,9 @@ class OnlineChargeControllerTest extends FeatureTestCase
         $storage_path = storage_path('logs/payment.log');
         file_put_contents($storage_path, "");
 
-        $publickey = $this->getFunctionMock('App\Services\Payment\JoinPaySDK\utils', 'openssl_get_publickey');
+        $publickey = $this->getFunctionMock('App\Services\External\Payment\JoinPaySDK\utils', 'openssl_get_publickey');
         $publickey->expects($this->any())->willReturn("eyJiaXpfY29kZSI6IkpTMDAwMDAwIg==");
-        $verify = $this->getFunctionMock('App\Services\Payment\JoinPaySDK\utils', 'openssl_verify');
+        $verify = $this->getFunctionMock('App\Services\External\Payment\JoinPaySDK\utils', 'openssl_verify');
         $verify->expects($this->any())->willReturn(1);
 
         $response = $this->signIn($this->user)->post(

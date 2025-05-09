@@ -4,6 +4,14 @@ namespace App;
 
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * App\DeprecatedUserStatementRecord
+ *
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read \App\BulkOutboundOrder|null $bulkOrder
+ * @property-read \App\OutboundOrder|null $order
+ */
 class DeprecatedUserStatementRecord extends AppModel implements Auditable
 {
     use \OwenIt\Auditing\Auditable;

@@ -9,6 +9,30 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * App\Models\OutboundOrderLogistics
+ *
+ * @property int $id
+ * @property string $orderable_type
+ * @property int $orderable_id
+ * @property string $channel 渠道
+ * @property string $channel_key 渠道 key
+ * @property string|null $city 市
+ * @property string|null $state 州
+ * @property string|null $country 国家
+ * @property string|null $country_code 国家代码
+ * @property string|null $postal_code 邮编
+ * @property string|null $time_zone 事件时区（标准时区标识：America/New_York）
+ * @property string|null $event_time 事件时间（UTC，格式为 Y-m-d H:i:s）
+ * @property string|null $event_code 事件代码
+ * @property string|null $event_description 事件描述
+ * @property string|null $event_cn_description 事件中文描述
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ */
 class OutboundOrderLogistics extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;

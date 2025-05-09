@@ -5,8 +5,8 @@ namespace App\Http\Controllers\Api\V1;
 use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
-use App\OutboundOrderDeliveryBox;
-use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
+use App\OutboundOrder;
+use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\User;
 use App\Warehouse;
 use Auth;
@@ -22,10 +22,10 @@ class BulkOutboundOrdersController extends ApiController
     {
         $this->middleware(function ($request, $next) {
             $this->baseQuery = BulkOutboundOrder::with([
-                'deliveries.items.commodity',
-                'deliveries.boxes.items.commodity',
-                'deliveries.boxes.packingMaterial',
-                'deliveries.shipTo'
+                'items.commodity',
+                'boxes.items.commodity',
+                'boxes.packingMaterial',
+                'shipTo'
             ])->where('user_id', Auth::user()->id);
             return $next($request);
         });
@@ -35,7 +35,7 @@ class BulkOutboundOrdersController extends ApiController
     {
         $warehouseId = $request->input('warehouse_id');
         $startDate = $request->input('from');
-        $endDate   = $request->input('to');
+        $endDate = $request->input('to');
         $orderIds = $request->input('orderIds');
         $erpName = $request->input('erp_name');
 
@@ -67,7 +67,14 @@ class BulkOutboundOrdersController extends ApiController
 
         $data = $this->baseQuery->paginate($request->get('limit', 15));
 
-        return response()->json($data->makeHidden(['price_table', 'user'])->makeVisible('order_price_table')->toArray());
+        foreach ($data as &$order) {
+            $order = $this->reverseDelivery($order);
+        }
+
+        return response()->json(
+            $data->makeHidden(['price_table', 'user'])
+                ->makeVisible('order_price_table')->toArray()
+        );
     }
 
     public function show($queryValue)
@@ -85,7 +92,7 @@ class BulkOutboundOrdersController extends ApiController
 
         if ($queryType == 'erp_order_id') {
             $order = $this->baseQuery->where([
-                'erp_order_id' =>  $queryValue,
+                'erp_order_id' => $queryValue,
                 'erp_name' => $erpName,
             ])->first();
         } else {
@@ -95,7 +102,9 @@ class BulkOutboundOrdersController extends ApiController
         if (!$order) {
             return response()->json(['message' => '找不到订单，请重新确认订单号'], 400);
         }
-        return response()->json($order->makeHidden(['price_table', 'user'])->makeVisible('order_price_table')->toArray());
+        $order = $this->reverseDelivery($order);
+        return response()->json($order->makeHidden(['price_table', 'user'])
+            ->makeVisible('order_price_table')->toArray());
     }
 
     public function updateTracking(Request $request)
@@ -111,21 +120,23 @@ class BulkOutboundOrdersController extends ApiController
             return response()->json(['message' => '请输入Tracking'], 400);
         }
 
-        $box = OutboundOrderDeliveryBox::query()
-            ->whereHas('delivery.order', function ($query) {
-                $query->where('user_id', \Auth::user()->id);
+        $order = OutboundOrder::where('user_id', \Auth::user()->id)
+            ->where(function ($query) use ($tracking) {
+                $query->where('tracking_no', $tracking)
+                    ->orWhereHas('boxes', function ($boxQuery) use ($tracking) {
+                        $boxQuery->where('tracking_no', $tracking);
+                    });
             })
-            ->where('tracking_no', $tracking)
             ->first();
 
-
-        if (!$box) {
-            return response()->json(['message' => '找不到订单(Box)，请重新确认Tracking'], 400);
+        if (!$order) {
+            return response()->json(['message' => '找不到订单，请重新确认Tracking'], 400);
         }
         $year = date('Y');
         $month = date('m');
 
         if ($request->hasFile('label_image')) {
+            $fileKey = "";
             $realPath = $request->file('label_image')->getRealPath();
 
             $ext = $request->file('label_image')->getClientOriginalExtension();
@@ -142,16 +153,21 @@ class BulkOutboundOrdersController extends ApiController
                 $type = 'image/' . $ext;
             }
 
-            $res = Helper::uploadOss($realPath, $fileKey, $type);
+            Helper::uploadOss($realPath, $fileKey, $type);
 
-            $box->label_image_url = $fileKey;
-            $box->save();
-        }
-
-        $delivery = $box->delivery;
-
-        if (!$delivery) { /** @phpstan-ignore-line */
-            return response()->json(['message' => '找不到订单(Delivery)，请重新确认Tracking'], 400);
+            if ($order->isTransfer()) {
+                $matchedBox = $order->boxes->where('tracking_no', $tracking)->first();
+                if ($matchedBox) {
+                    $matchedBox->label_image_url = $fileKey;
+                    $matchedBox->save();
+                } else {
+                    $order->boxes->first()->label_image_url = $fileKey;
+                    $order->boxes->first()->save();
+                }
+            } else {
+                $order->label_image_url = $fileKey;
+                $order->save();
+            }
         }
 
         if ($request->hasFile('packing_slip')) {
@@ -168,8 +184,8 @@ class BulkOutboundOrdersController extends ApiController
                 $type = 'image/' . $ext;
             }
             Helper::uploadOss($realPath, $fileKey, $type);
-            $delivery->packing_slip_url = $fileKey;
-            $delivery->save();
+            $order->packing_slip_url = $fileKey;
+            $order->save();
         }
 
         return response()->json();
@@ -230,15 +246,82 @@ class BulkOutboundOrdersController extends ApiController
                 $order->order_type = BulkOutboundOrder::sourceToType($order->source);
                 $order->save();
 
-                $order->createCustomerLabelOrderFromData($boxes, $packingSlip);
+                if (count($boxes) > 1) {
+                    throw new LogicException('只支持一个箱子');
+                }
+
+                $box = $boxes[0];
+                $order->createCustomerLabelOrderFromData([
+                    'items' => $box['items'],
+                    'tracking_no' => $box['tracking_no'],
+                    'label_image_url' => $box['label_image_url'] ?? null,
+                    'label_image_base64' => $box['label_image_base64'] ?? null,
+                    'package_type' => $box['package_type'] ?? null,
+                    'packing_slip_base64' => $packingSlip,
+                    'reference_1' => null,
+                    'packing_slip_url' => null
+                ]);
                 $order->confirm();
 
                 $res = ["orderId" => $order->orderId];
             } catch (\Exception $ex) {
-                throw new LogicException('创建失败: ' .  $ex->getMessage());
+                throw new LogicException('创建失败: ' . $ex->getMessage());
             }
         });
 
         return response()->json($res, 200);
+    }
+
+    /**
+     * 由于现在大宗订单去掉了 delivery 这一层
+     * 但是对外接口，响应又需要保持一致， 所以这里做一层中转
+     */
+    public function reverseDelivery(BulkOutboundOrder $order)
+    {
+        $items = $order->items->map(function ($item) use ($order) {
+            $item->delivery_id = $order->id; /** @phpstan-ignore-line */
+            $item->load('commodity');
+            return $item;
+        });
+        $box = [
+            'id' => $order->id,
+            'delivery_id' => $order->id,
+            'state' => null,
+            'meta' => null,
+            'packing_material_id' => $order->package_id,
+            'weight' => $order->weight,
+            'weight_unit' => 'g',
+            'type' => 'box',
+            'base_shipping_charge' => null,
+            'tracking_no' => $order->tracking_no,
+            'label_image_url' => $order->label_image_url,
+            'created_at' => $order->created_at,
+            'updated_at' => $order->updated_at,
+            'deleted_at' => $order->deleted_at,
+            'base_shipping_additional_charge' => null,
+            'package_type' => $order->package_type,
+            'dimension_info' => null,
+            'order_id' => $order->id,
+            'items' => $items
+        ];
+        $deliveries = [
+            [
+                'id' => $order->id,
+                'warehouse_code' => $order->warehouse_code,
+                'reference_1' => $order->reference_1,
+                'reference_2' => $order->reference_2,
+                'third_part_order_id' => $order->third_part_order_id,
+                'packing_slip_url' => $order->packing_slip_url,
+                'bill_of_landing' => $order->bill_of_landing,
+                'sub_box_type' => $order->sub_box_type,
+                'ship_from' => $order->ship_from,
+                'ship_to' => $order->shipTo,
+                'custom_channel' => $order->custom_channel == 1,
+                'boxes' => [$box],
+                'items' => $items,
+            ]
+        ];
+        $order->deliveries = $deliveries;  /** @phpstan-ignore-line */
+        return $order;
     }
 }

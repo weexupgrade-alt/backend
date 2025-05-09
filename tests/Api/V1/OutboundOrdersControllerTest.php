@@ -37,7 +37,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testGetTrackStatus()
     {
-        $channelKeys = ['DHL_EC_EXP', 'DHL_EC_MAX', 'ZIPTO_EXP', 'ZIPTO_EXP_PLUS'];
+        $channelKeys = ['DHL_EC_EXP', 'DHL_EC_MAX', 'ZIPTO_EXP', 'ZIPTO_EXP_PLUS', 'ZIPTO_PS'];
         $trackId = "9274890240789715724706";
         factory(OutboundOrder::class)->create([
             "tracking_no" => $trackId
@@ -57,7 +57,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                 'event_cn_description'  => '送达',
             ],
         ];
-        $curl = $this->getFunctionMock('App\Services\Logistics', 'curl_exec');
+        $curl = $this->getFunctionMock('App\Services\Internal\Logistics', 'curl_exec');
         $curl->expects($this->any())->willReturn(json_encode($curlReturn));
 
         foreach ($channelKeys as $val) {
@@ -70,21 +70,29 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                     'track_id' => $trackId
                 ]
             );
-            $this->assertEquals(json_encode($response->json()), json_encode(['delivery_description' => $curlReturn[0]['event_time'], 'delivery_status' => $curlReturn[0]['event_cn_description']]));
+            if ('ZIPTO_PS' != $val) {
+                $this->assertEquals(json_encode($response->json()), json_encode(['delivery_description' => $curlReturn[0]['event_time'], 'delivery_status' => $curlReturn[0]['event_cn_description']]));
+            }
         }
     }
 
     public function testOutboundOrdersStoreWithPackageType()
     {
-        $commodity = factory(Commodity::class)->create(['user_id' => $this->user->id]);
-        factory(WarehouseShippingChannel::class)->create(['warehouse_id' => 1, 'channel_key' => 'FedEx_GRD']);
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+            'weight' => 300,
+            'length' => 5,
+            'width' => 5,
+            'height' => 1,
+        ]);
+        factory(WarehouseShippingChannel::class)->create(['warehouse_id' => 1, 'channel_key' => 'FedEx_GRD_LARGE']);
         $orderData = [
             'warehouse_id' => 1,
             'erp_name' => User::ERP_SISHUN,
             'erp_order_id' => $this->faker->randomNumber(),
             'ref_no' => $this->faker->word(),
             'shop_name' => $this->faker->word(),
-            'shipping_channel_key' => 'FedEx_GRD',
+            'shipping_channel_key' => 'FedEx_GRD_LARGE',
             'is_sigcon' => false,
             'remark' => $this->faker->sentence(),
             'is_package' => false,
@@ -100,7 +108,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'items' => [
                 [
                     'key' => $commodity->id,
-                    'count' => $this->faker->numberBetween(1, 100)
+                    'count' => 1
                 ],
             ],
         ];
@@ -156,6 +164,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $this->assertArrayHasKey('items', $data);
         $this->assertArrayHasKey('commodity', $data['items'][0]);
         $this->assertArrayHasKey('ship_to', $data);
+        $this->assertArrayHasKey('meta', $data);
+        $this->assertArrayHasKey('prices_table', $data);
     }
 
     public function testShow()
@@ -172,6 +182,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $this->assertArrayHasKey('items', $data);
         $this->assertArrayHasKey('commodity', $data['items'][0]);
         $this->assertArrayHasKey('ship_to', $data);
+        $this->assertArrayHasKey('meta', $data);
+        $this->assertArrayHasKey('prices_table', $data);
     }
 
     public function prepareData(): mixed

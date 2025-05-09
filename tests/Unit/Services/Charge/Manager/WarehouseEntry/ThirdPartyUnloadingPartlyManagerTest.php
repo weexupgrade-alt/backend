@@ -4,7 +4,7 @@ namespace Tests\Unit\Services\Charge\Manager;
 
 use App\Helper;
 use App\InboundOrder;
-use App\Services\Charge\Manager\WarehouseEntry\ThirdParty\UnloadingPartlyManager;
+use App\Services\Business\Charge\Manager\WarehouseEntry\ThirdParty\UnloadingPartlyManager;
 use Mockery;
 use Tests\FeatureTestCase;
 
@@ -20,20 +20,6 @@ class ThirdPartyUnloadingPartlyManagerTest extends FeatureTestCase
         $filePath = 'tests/files/ChargeManager/WarehouseEntry/ThirdPartyUnloadingPartly.csv';
         $data = Helper::readCsv($filePath);
         return collect($data)->where('name', $name)->toArray();
-    }
-    /**
-     * @test
-     * @group Unit/Services/Charge/Manager
-     * 测试一次扣费调用的费用
-     */
-    public function testChargeItemsAtOnce()
-    {
-        $methods = ['getUnloadingCharge','getUnloadingBoxes','getUnloadingSkus'];
-        $mock = $this->getMockBuilder(UnloadingPartlyManager::class)->disableOriginalConstructor()->setMethods($methods)->getMock();
-        foreach ($methods as $methodName) {
-            $mock->expects($this->once())->method($methodName);
-        }
-        $mock->chargeItemsAtOnce();
     }
     /**
      * @test

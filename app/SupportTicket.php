@@ -8,6 +8,39 @@ use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * App\SupportTicket
+ *
+ * @property int $id
+ * @property string $sender_id
+ * @property string $receiver_id
+ * @property string $title
+ * @property string $content
+ * @property string $status
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property array $images
+ * @property int $user_id
+ * @property string $ticket_id
+ * @property string|null $catgory
+ * @property string|null $subcatgory
+ * @property string|null $order_number
+ * @property string|null $tracking_number
+ * @property string|null $serial_number
+ * @property int $compensate_status
+ * @property int $notice_status
+ * @property string|null $compensate_time
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\ChargeDetail[] $chargeDetails
+ * @property-read int|null $charge_details_count
+ * @property-read mixed $human_status
+ * @property-read mixed $order_amount
+ * @property-read mixed $original_catgory
+ * @property-read mixed $statement_amount
+ * @property-read \App\User $user
+ */
 class SupportTicket extends AppModel implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
@@ -94,32 +127,34 @@ class SupportTicket extends AppModel implements Auditable
         return $query->where('ticket_id', $ticket_id);
     }
 
-    public function getImagesAttribute($value)
+    /**
+     * @desc 获取图片地址时候自动转换为oss绝对路径
+     *       兼容处理历史数据
+     * @param $value
+     * @return array
+     */
+    public function getImagesAttribute($value): array
     {
         if (is_null($value) || !json_decode($value)) {
             return [];
         }
 
-        $images = [];
-
-        foreach (json_decode($value, true) as $item) {
-            if (!$item || is_array($item)) {
-                continue;
-            }
-            $images[] = Helper::ossUrl($item);
-        }
-
-        return $images;
+        return array_filter(array_map(function ($item) {
+            return $item && !is_array($item) ? Helper::ossUrl($item) : null;
+        }, json_decode($value, true)));
     }
 
-    public function setImagesAttribute($value)
+    /**
+     * @desc 保存图片地址时候自动转换为oss相对路径
+     * @param $value
+     * @return void
+     */
+    public function setImagesAttribute($value): void
     {
-        if (!is_array($value)) {
-            $value = [$value];
-        }
-
-        if ($value) {
-            $this->attributes['images'] = json_encode($value);
+        if (!empty($value)) {
+            $value = is_array($value) ? $value : [$value];
+            $images = array_map([Helper::class, 'ossPath'], $value);
+            $this->attributes['images'] = json_encode($images);
         }
     }
 

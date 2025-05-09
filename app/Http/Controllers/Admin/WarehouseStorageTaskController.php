@@ -4,18 +4,24 @@ namespace App\Http\Controllers\Admin;
 
 use App\Commodity;
 use App\Exceptions\LogicException;
+use App\Http\Requests\Admin\WarehouseStorageTask\CancelRequest;
 use App\Http\Requests\Admin\WarehouseStorageTask\CanTransferListRequest;
+use App\Http\Requests\Admin\WarehouseStorageTask\CreateCommodityTransferRequest;
+use App\Http\Requests\Admin\WarehouseStorageTask\CreateOutboundTransferRequest;
+use App\Http\Requests\Admin\WarehouseStorageTask\CreateScatterdDeduceReuqest;
+use App\Http\Requests\Admin\WarehouseStorageTask\CreateTransferRequest;
 use App\Http\Requests\Admin\WarehouseStorageTask\FinishBulkCommodityRequest;
 use App\Http\Requests\Admin\WarehouseStorageTask\FinishCommodityRequest;
+use App\Http\Requests\Admin\WarehouseStorageTask\FinishRequest;
+use App\Http\Requests\Admin\WarehouseStorageTask\FinishTransferRequest;
 use App\Http\Requests\Admin\WarehouseStorageTask\IndexRequest;
 use App\Http\Requests\Admin\WarehouseStorageTask\ShowRequest;
+use App\Http\Requests\Admin\WarehouseStorageTask\StartRequest;
 use App\Http\Requests\Admin\WarehouseStorageTask\TransferSearchRequest;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\OutboundOrderDelivery;
-use App\OutboundOrderDeliveryItem;
 use App\Rules\IntegerArray;
 use App\Warehouse;
 use App\WarehouseStorage;
@@ -125,19 +131,8 @@ class WarehouseStorageTaskController extends BaseController
                 ])
             ) {
                 $order = OutboundOrder::withTrashed()->find($task->source_id);
-                if ($order->isSmallOrder()) {
-                    $orderItem = OrderItem::where(['orderable_id' => $task->source_id, 'commodity_id' => $task->commodity_id])->first();
-                    $task['item_id'] = $orderItem ? $orderItem->id : null;
-                } else {
-                    $itemTable = (new OutboundOrderDeliveryItem())->getTable();
-                    $deliveryTable = (new OutboundOrderDelivery())->getTable();
-                    $orderItem = OutboundOrderDeliveryItem::query()
-                        ->select("{$itemTable}.id")
-                        ->join($deliveryTable, "{$deliveryTable}.id", '=', "{$itemTable}.delivery_id")
-                        ->where("{$deliveryTable}.order_id", $task->source_id)
-                        ->where("{$itemTable}.commodity_id", $task->commodity_id)->first();
-                    $task['item_id'] = $orderItem ? $orderItem->id : null;
-                }
+                $orderItem = OrderItem::where(['orderable_id' => $task->source_id, 'commodity_id' => $task->commodity_id])->first();
+                $task['item_id'] = $orderItem ? $orderItem->id : null;
             }
         }
         /** @psalm-suppress UndefinedInterfaceMethod */
@@ -205,19 +200,15 @@ class WarehouseStorageTaskController extends BaseController
         }
 
         $orderItemJoinTable = 'order_items';
-        $deliveryJoinTable = 'outbound_order_delivery_items';
         $storageTable = (new WarehouseStorage())->getTable();
         $orderSumQuery = $storageClass::query()
             ->whereIn("{$storageTable}.commodity_id", $arrayMergeData)
             ->where($commonWhere)
-            ->selectRaw("{$storageTable}.commodity_id, (COUNT({$orderItemJoinTable}.id) + COUNT({$deliveryJoinTable}.id)) AS wait_supply_order")
+            ->selectRaw("{$storageTable}.commodity_id, (COUNT({$orderItemJoinTable}.id)) AS wait_supply_order")
             ->leftJoin($orderItemJoinTable, function ($join) use ($orderItemJoinTable, $storageTable) {
                 $join->on("{$orderItemJoinTable}.commodity_id", '=', "{$storageTable}.commodity_id")
-                    ->where("{$orderItemJoinTable}.lock_status", OrderItem::SKU_WAIT_SUPPLY);
-            })
-            ->leftJoin($deliveryJoinTable, function ($join) use ($deliveryJoinTable, $storageTable) {
-                $join->on("{$deliveryJoinTable}.commodity_id", '=', "{$storageTable}.commodity_id")
-                    ->where("{$deliveryJoinTable}.lock_status", OrderItem::SKU_WAIT_SUPPLY);
+                    ->where("{$orderItemJoinTable}.lock_status", OrderItem::SKU_WAIT_SUPPLY)
+                    ->whereNull("{$orderItemJoinTable}.deleted_at");
             })
             ->groupBy("{$storageTable}.commodity_id")->get()->keyBy('commodity_id');
 
@@ -271,14 +262,10 @@ class WarehouseStorageTaskController extends BaseController
     /**
      * 生成订单补货方案
      */
-    public function createOutboundTransfer()
+    public function createOutboundTransfer(CreateOutboundTransferRequest $request)
     {
-        $this->validate(request(), [
-            'order_id' => 'required',
-            'item_id' => 'required',
-        ]);
-        $order_id = request('order_id');
-        $item_id = request('item_id');
+        $order_id = $request->input('order_id');
+        $item_id = $request->input('item_id');
 
         /** @var WarehouseStorage $storageClass */
         $storageClass = WarehouseStorage::class;
@@ -286,11 +273,11 @@ class WarehouseStorageTaskController extends BaseController
         $orderClass = OutboundOrder::class;
         /** @var OutboundOrder $order */
         $order = $orderClass::withTrashed()->find($order_id);
-        /** @var OrderItem|OutboundOrderDeliveryItem $itemClass */
-        $itemClass = !$order->isSmallOrder() ? OutboundOrderDeliveryItem::class : OrderItem::class;
+        /** @var OrderItem $itemClass */
+        $itemClass = OrderItem::class;
         $sourceType = WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER;
 
-        /** @var  OrderItem|OutboundOrderDeliveryItem $orderItem */
+        /** @var  OrderItem $orderItem */
         $orderItem = $itemClass::find($item_id);
         $commodity = $orderItem->commodity;
         // 先查看有无未完成的任务：
@@ -330,12 +317,9 @@ class WarehouseStorageTaskController extends BaseController
     /**
      * 生成手动补货方案
      */
-    public function createTransfer()
+    public function createTransfer(CreateTransferRequest $request)
     {
-        $this->validate(request(), [
-            'ids' => 'required',
-        ]);
-        $ids = request('ids', '');
+        $ids = $request->input('ids', '');
 
         /** @var WarehouseStorage $storageClass */
         $storageClass = WarehouseStorage::class;
@@ -379,12 +363,9 @@ class WarehouseStorageTaskController extends BaseController
         return $this->response($tasks);
     }
 
-    public function finish()
+    public function finish(FinishRequest $request)
     {
-        $this->validate(request(), [
-            'ids' => 'required',
-        ]);
-        $ids = explode(',', request('ids', ''));
+        $ids = explode(',', $request->input('ids', ''));
         foreach ($ids as $id) {
             // 原子锁防止并发提交
             Cache::lock("task_finish" . $id, 50)->get(function () use ($id) {
@@ -433,7 +414,7 @@ class WarehouseStorageTaskController extends BaseController
      * @param $id
      * 取消一个库内任务
      */
-    public function cancel($id)
+    public function cancel($id, CancelRequest $request)
     {
         $task = WarehouseStorageTask::find($id);
         $task->runEvent('cancel');
@@ -444,7 +425,7 @@ class WarehouseStorageTaskController extends BaseController
      * @param $id
      * 开始处于 draft 状态的任务
      */
-    public function start($id)
+    public function start($id, StartRequest $request)
     {
         /** @var WarehouseStorageTask $task */
         $task = WarehouseStorageTask::query()->find($id);
@@ -458,16 +439,11 @@ class WarehouseStorageTaskController extends BaseController
     /**
      * 创建零星下架任务
      */
-    public function createScatterdDeduce()
+    public function createScatterdDeduce(CreateScatterdDeduceReuqest $request)
     {
-        $this->validate(request(), [
-            'commodity_id' => 'required',
-            'count' => 'required',
-        ]);
-
-        $commodityId = request('commodity_id');
-        $warehouseId = request('warehouse_id', Commodity::currentWarehouse());
-        $count = request('count');
+        $commodityId = $request->input('commodity_id');
+        $warehouseId = $request->input('warehouse_id', Commodity::currentWarehouse());
+        $count = $request->input('count');
 
         /** @var Commodity $commodity */
         $commodity = Commodity::find($commodityId);
@@ -586,24 +562,17 @@ class WarehouseStorageTaskController extends BaseController
     /**
      * 商品转移
      */
-    public function createCommodityTransfer()
+    public function createCommodityTransfer(CreateCommodityTransferRequest $request)
     {
-        $this->validate(request(), [
-            'commodity_id' => 'required',
-            'storage_area' => 'required',
-            'container_id' => 'required', // 储位号
-            'source_type' => 'required',
-        ]);
-
         /** @var Commodity $commodityClass */
         $commodityClass = Commodity::class;
 
-        $commodityId = request('commodity_id');
-        $storageArea = request('storage_area');
-        $warehouseId = request('warehouse_id', $commodityClass::currentWarehouse());
-        $containerId = request('container_id'); // 储位号
-        $sourceType = request('source_type');
-        $count = request('count'); // 跨区域转移，需要数量
+        $commodityId = $request->input('commodity_id');
+        $storageArea = $request->input('storage_area');
+        $warehouseId = $request->input('warehouse_id', $commodityClass::currentWarehouse());
+        $containerId = $request->input('container_id'); // 储位号
+        $sourceType = $request->input('source_type');
+        $count = $request->input('count'); // 跨区域转移，需要数量
 
         /** @var WarehouseStorage $storageClass */
         $storageClass = WarehouseStorage::class;
@@ -626,6 +595,10 @@ class WarehouseStorageTaskController extends BaseController
         // 如果该储位有其他未完成的下架任务，不能发起转移
         if ($fromContainer->backlogs()->sum('count') > 0) {
             throw new LogicException($fromContainer->backlogTypeAndCountToMsg($commodity->barCode));
+        }
+
+        if ($fromContainer->is_transport) {
+            throw new LogicException("不能从转运储位转移库存");
         }
 
         if ($fromContainer->commodity_id != $commodityId) {
@@ -671,6 +644,8 @@ class WarehouseStorageTaskController extends BaseController
                 $task->log->update([
                     'meta' => [
                         'from_container_id' => $fromContainer->id,
+                        'from_storage_area' => $fromContainer->storage_area,
+                        'from_container_container_id' => $fromContainer->container_id,
                     ],
                 ]);
 
@@ -687,22 +662,16 @@ class WarehouseStorageTaskController extends BaseController
         }
     }
 
-    public function finishTransfer()
+    public function finishTransfer(FinishTransferRequest $request)
     {
-        $this->validate(request(), [
-            'id' => 'required',
-            'container_id' => 'required', //转入的储位号
-            'storage_area' => 'required',
-        ]);
-
         /** @var Commodity $commodityClass */
         $commodityClass = Commodity::class;
 
-        $id = request('id');
-        $containerId = request('container_id');
-        $storageArea = request('storage_area');
-        $warehouseId = request('warehouse_id', $commodityClass::currentWarehouse());
-        $orderArea = request('order_area', null);
+        $id = $request->input('id');
+        $containerId = $request->input('container_id'); //转入的储位号
+        $storageArea = $request->input('storage_area');
+        $warehouseId = $request->input('warehouse_id', $commodityClass::currentWarehouse());
+        $orderArea = $request->input('order_area', null);
 
         $storageClass = WarehouseStorage::class;
         /** @var WarehouseStorage|null $targetContainer */
@@ -715,6 +684,10 @@ class WarehouseStorageTaskController extends BaseController
 
         if (!$targetContainer) {
             throw new LogicException("{$storageArea}的储位{$containerId}不存在");
+        }
+
+        if ($targetContainer->is_transport) {
+            throw new LogicException("不能转移到转运储位");
         }
         // 大宗的原有历史储位，不允许转入
         if ($targetContainer->allow_type == WarehouseStorage::ALLOW_TYPE_OUTBOUND) {

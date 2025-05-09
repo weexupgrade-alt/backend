@@ -5,22 +5,22 @@ namespace App;
 use App\Auditors\CommodityAuditor;
 use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
+use App\Exceptions\TransferException;
 use App\Interfaces\PrintAble;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
 use App\Observers\UserDisableObserver;
-use App\Services\Charge\Manager\ChargeManager;
-use App\Services\Inventory\CurrentWarehouse;
-use App\Services\Inventory\Manager\ScatteredShelvesManager;
-use App\Services\Inventory\WarehouseManager;
-use App\Services\Notify\Feishu;
-use App\Services\Notify\NotifyServer;
-use App\Services\UserPanel\UserPanelService;
+use App\Services\Business\Charge\Manager\ChargeManager;
+use App\Services\Business\Inventory\CurrentWarehouse;
+use App\Services\Business\Inventory\Manager\ScatteredShelvesManager;
+use App\Services\Business\Inventory\WarehouseManager;
+use App\Services\Business\Notify\NotifyServer;
+use App\Services\Internal\Notify\Feishu;
+use App\Services\Internal\UserPanel\UserPanelService;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\RobotTrait;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -28,6 +28,8 @@ use Illuminate\Support\Facades\Redis;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
+ * App\Commodity
+ *
  * @property mixed $declareChineseName
  * @property mixed $declareEnglishName
  * @property mixed $category_id
@@ -41,9 +43,58 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property mixed $user_id
  * @property mixed $platformBarCodes
  * @property mixed $platformSKUs
+ * @property mixed $in_stock_count_detail
+ * @property mixed $in_stock_count
+ * @property bool $has_container_rack
+ * @property mixed $container_rack
+ * @property bool $has_container_stack
+ * @property int $need_count
+ * @property int $shipping_count
  * @property User $user
  * @package App
  * @property int|null $unique_commodity_id
+ * @property int $id
+ * @property string|null $barCode
+ * @property string|null $description
+ * @property string|null $declareValue
+ * @property string|null $platformSKU
+ * @property string|null $hsCode
+ * @property string|null $provenance
+ * @property bool|null $hasBattery
+ * @property string|null $state
+ * @property string|null $image
+ * @property string|null $url
+ * @property int|null $sorting_count
+ * @property int|null $deprecated_storage_count
+ * @property int|null $lower_than
+ * @property string|null $shopify_id
+ * @property string|null $merged_at
+ * @property int|null $merged_commodity_id
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\ChargeDetail[] $chargeDetails
+ * @property-read int|null $charge_details_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\InboundOrderBoxItem[] $entryBoxItems
+ * @property-read int|null $entry_box_items_count
+ * @property mixed $bar_code
+ * @property-read mixed $category_name
+ * @property-read mixed $declare_name
+ * @property-read mixed $image_url
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\DataScopePermission[] $handleItems
+ * @property-read int|null $handle_items_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\ReturnPlanEntryBoxItem[] $returnBoxItem
+ * @property-read int|null $return_box_item_count
+ * @property-write mixed $declare_chinese_name
+ * @property-write mixed $declare_english_name
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\WarehouseStorageBoxCommodity[] $storageItems
+ * @property-read int|null $storage_items_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\WarehouseStorage[] $warehouseStorage
+ * @property-read int|null $warehouse_storage_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\CommodityWarehouse[] $warehouses
+ * @property-read int|null $warehouses_count
  */
 class Commodity extends AppModel implements PrintAble, Auditable
 {
@@ -98,7 +149,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
          * app/Http/Controllers/Traits/CommoditiesController.php
          * 中对 barCode 的校验添加了唯一性检查
          */
-        'barCode' => ['nullable','letters','min:5','max:35'], // 涉及唯一性检查，修改时需要注意
+        'barCode' => ['nullable', 'letters', 'min:5', 'max:35'], // 涉及唯一性检查，修改时需要注意
         /**
          * app/Http/Controllers/Traits/CommoditiesController.php
          * app/Services/ExcelReader/CommodityReader.php
@@ -153,6 +204,16 @@ class Commodity extends AppModel implements PrintAble, Auditable
                 'label' => 'isEnabled',
                 'options' => 'enums.commodity-enable'
             ],
+        ];
+    }
+
+    public function generateTags(): array
+    {
+        //记录当前请求的批次uuid到tags里，方便关联分析串联审计日志
+        // 商品SKU, 请求批次uuid,操作人名称，操作人角色名
+        return [
+            $this->SKU,
+            implode(',', Helper::getCurrentRequestUUidAndUserAndRoleName()),
         ];
     }
 
@@ -293,6 +354,17 @@ class Commodity extends AppModel implements PrintAble, Auditable
         }
 
         return $originUrl;
+    }
+
+    /**
+     * 保存image字段时，转换为oss相对路径
+     * @param $image
+     * @return void
+     * @deprecated
+     */
+    public function setImageAttribute($image): void
+    {
+        $this->attributes['image'] = Helper::ossPath($image);
     }
 
     public function getCategoryNameAttribute()
@@ -528,21 +600,6 @@ class Commodity extends AppModel implements PrintAble, Auditable
     {
         $manager = new WarehouseManager();
         return $manager->putAway($this->id, $warehouseId, $count, $changeMethod, $remark);
-    }
-
-    /**
-     * @deprecated
-     * 调用这个函数的2个地方需要改，分别是：零星下架、和 PutAwayWarehouseEntry 脚本
-     * 但已经都不用了，
-     */
-    public function deduceCount($count, $changeMethod, $warehouseId, $remark = null)
-    {
-        Helper::deprecatedLog('Commodity.deduceCount');
-        if ($count > $this->totalCountByWarehouse($warehouseId)) {
-            throw new InventoryException('库存不足');
-        }
-        $manager = new WarehouseManager();
-        return $manager->outbound($this->id, $warehouseId, $count, $changeMethod, $this->id, $remark);
     }
 
     /**
@@ -807,17 +864,17 @@ class Commodity extends AppModel implements PrintAble, Auditable
         return [
             //InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY => new Services\Inventory\Manager\CommodityManager($this),
             //头程
-            InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY => new Services\Inventory\Manager\WarehouseEntryManager($this),
+            InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY => new Services\Business\Inventory\Manager\WarehouseEntryManager($this),
             //退件
-            InventoryLog::CHANGE_METHOD_RETURN_ORDER => new Services\Inventory\Manager\ReturnOrderManager($this),
+            InventoryLog::CHANGE_METHOD_RETURN_ORDER => new Services\Business\Inventory\Manager\ReturnOrderManager($this),
             //认领
-            InventoryLog::CHANGE_METHOD_RETURN_CLAIM => new Services\Inventory\Manager\ReturnOrderClaimManager($this),
+            InventoryLog::CHANGE_METHOD_RETURN_CLAIM => new Services\Business\Inventory\Manager\ReturnOrderClaimManager($this),
             //零星上架
             InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY => new ScatteredShelvesManager($this),
             //异常货物上架
-            InventoryLog::CHANGE_METHOD_RETURN_PLAN_ERROR => new Services\Inventory\Manager\ReturnPlanErrorManager($this),
+            InventoryLog::CHANGE_METHOD_RETURN_PLAN_ERROR => new Services\Business\Inventory\Manager\ReturnPlanErrorManager($this),
             //退仓
-            InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY => new Services\Inventory\Manager\ReturnPlanEntryManager($this),
+            InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY => new Services\Business\Inventory\Manager\ReturnPlanEntryManager($this),
         ];
     }
 
@@ -825,7 +882,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
     public function getChargeManager()
     {
         if (!$this->chargeManager) {
-            $this->chargeManager = new Services\Charge\Manager\CommodityManager(
+            $this->chargeManager = new Services\Business\Charge\Manager\CommodityManager(
                 $this
             );
         }
@@ -857,10 +914,19 @@ class Commodity extends AppModel implements PrintAble, Auditable
     {
         parent::boot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
-        self::created(function ($model) {
+        self::creating(function ($model) {
             if (!$model->barCode) {
-                $model->fillBarCode();
+                $model->barCode = self::calcBarCode($model->user_id);
+                $model->setAttribute('barCode', $model->barCode);
             }
+            if (static::query()->where('barCode', $model->barCode)->exists()) {
+                throw new LogicException("barCode：{$model->barCode} 已存在，请重新填写");
+            }
+            if (static::query()->where('SKU', $model->SKU)->exists()) {
+                throw new LogicException("SKU：{$model->SKU} 已存在，请重新填写");
+            }
+        });
+        self::created(function ($model) {
             if ($model->warehouses() && $model->warehouses->isEmpty()) {
                 $model->fillWarehouse();
             }
@@ -871,93 +937,6 @@ class Commodity extends AppModel implements PrintAble, Auditable
             self::watchPropertyChange($model);
         });
 
-        // 控制一下是否启用同步更新
-//        if (static::$shouldListenToUpdated === true) {
-//            // 产品数据更新完毕之后，同步修改对应大宗的数据和唯一产品表的数据
-//            static::updated(function ($model) {
-//                if (static::$shouldListenToUpdated === true) {
-//                    // 定义要排除的字段
-//                    $excludedFields = [
-//                        'id',
-//                        'SKU',
-//                        'barCode',
-//                        'created_at',
-//                        'updated_at',
-//                        'deleted_at',
-//                        'platformSKUs',
-//                        'sorting_count',
-//                        'deprecated_storage_count',
-//                        'return_scan',
-//                        'platformBarCodes',
-//                        'unique_commodity_id',
-//                        'merged_at',
-//                        'merged_commodity_id',
-//                        'imageUrl',
-//                        'user_id',
-//                        'need_measure',
-//                    ];
-//
-//                    if (!is_null($model->unique_commodity_id) && get_class($model) == Commodity::class) {
-//                        // 获取原始数据和当前数据
-//                        $original = collect($model->getOriginal())->except($excludedFields);
-//                        $changes = collect($model->getChanges())->except($excludedFields);
-//
-//                        // 检查是否有变化的字段
-//                        if ($changes->isNotEmpty() && $original->diffAssoc($changes)->isNotEmpty()) {
-//                            // 同步更新对应大宗产品，以及唯一产品
-//                            /** @var UniqueCommodity|null $uniqueCommodity */
-//                            $uniqueCommodity = UniqueCommodity::query()->where([
-//                                'id' => $model->unique_commodity_id,
-//                                'user_id' => $model->user_id,
-//                            ])
-//                                ->first();
-//                            // 如果能拿取到唯一产品，那么就进行修改
-//                            if ($uniqueCommodity) {
-//                                // 这里要看下，如果值没有变动就不更新了
-//                                $changesToApply = $changes->filter(function ($value, $key) use ($uniqueCommodity) {
-//                                    return $uniqueCommodity->$key != $value;
-//                                });
-//                                if ($changesToApply->isNotEmpty()) {
-//                                    Helper::writeLog('commodity-merge-model-change', vsprintf("小包产品：%s，属性变动，同步修改唯一产品表：%s, 变动字段：%s", [
-//                                        $model->id,
-//                                        $uniqueCommodity->id,
-//                                        json_encode($changesToApply->toArray())
-//                                    ]));
-//                                    $uniqueCommodity->forceFill($changesToApply->toArray());
-//                                    $uniqueCommodity->save();
-//                                }
-//                            }
-//
-//                            // 查看能否找到对应大宗产品
-//                            /** @var Commodity|null $bulkCommodity */
-//                            $bulkCommodity = Commodity::query()
-//                                ->where([
-//                                    'unique_commodity_id' => $model->unique_commodity_id,
-//                                    'user_id' => $model->user_id,
-//                                ])
-//                                ->first();
-//                            if ($bulkCommodity) {
-//                                // 这里要看下，如果值没有变动就不更新了
-//                                $changesToApply = $changes->filter(function ($value, $key) use ($bulkCommodity) {
-//                                    return $bulkCommodity->$key != $value;
-//                                });
-//                                if ($changesToApply->isNotEmpty()) {
-//                                    Helper::writeLog('commodity-merge-model-change', vsprintf("小包产品：%s，属性变动，同步修改大宗产品表：%s, 变动字段：%s", [
-//                                        $model->id,
-//                                        $bulkCommodity->id,
-//                                        json_encode($changesToApply->toArray())
-//                                    ]));
-//                                    $bulkCommodity->forceFill($changesToApply->toArray());
-//                                    $bulkCommodity->save();
-//                                }
-//                            }
-//                        }
-//                    }
-//                }
-//            });
-//        }
-
-//        self::observe(CreateDataTypeObserver::class);
         Commodity::observe(UserDisableObserver::class);
     }
 
@@ -1061,7 +1040,12 @@ class Commodity extends AppModel implements PrintAble, Auditable
         $key = $commodityId . '-TRANSFER';
         $lock = Cache::lock($key, 20);
         Helper::writeLog('inventory-lock', 'banByCommodityId |' . $key . '|' . $scene);
-        if (!$lock->get()) {
+
+        try {
+            // 如果当前无法获得锁，则最多等待21秒，这样尽可能避免无法获得锁而抛出异常
+            // 之所以等待21秒，而不是20秒，因为 block 的重试间隔为250毫秒；如果刚好设置为20秒，则可能刚好赶上重试间隔，导致无法获得锁
+            $lock->block(21);
+        } catch (\Exception $e) {
             $commodity = self::find($commodityId);
             $barcode = $commodity ? $commodity->barCode : $commodityId;
             Helper::writeLog('inventory-lock', 'could not get lock |' . $commodityId . '|' . $key);
@@ -1090,7 +1074,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
         if ($exist) {
             $commodity = self::find($commodityId);
             $barcode = $commodity ? $commodity->barCode : $commodityId;
-            throw new LogicException("商品：{$barcode} 有商品转移待办任务，请完成后再操作");
+            throw new TransferException("商品：{$barcode} 有商品转移待办任务，请完成后再操作");
         }
     }
 
@@ -1194,6 +1178,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
             ->where($entryTableName . '.warehouse_id', $warehouseId)
             ->where($entryTableName . '.state', InboundOrder::STATE_ON_SHELVES)
             ->where($entryTableName . '.is_transport', false)
+            ->whereNull($itemTableName . '.deleted_at')
             ->where(function ($query) use ($itemTableName) {
                 // 头程箱子清点数量是否等于上架数量
                 $query->orWhereRaw("{$itemTableName}.count = {$itemTableName}.mounted_count")
@@ -1233,8 +1218,8 @@ class Commodity extends AppModel implements PrintAble, Auditable
             Helper::writeLog(
                 'update_size_and_weight',
                 `商品ID:{$this->id},BarCode:{$this->barCode},` . $this->need_measure ? '全仓库' : '非全仓库' . '首次上架;' . PHP_EOL .
-                `原尺寸:{$this->length}x{$this->width}x{$this->height},重量:{$this->weight};` . PHP_EOL .
-                `新尺寸：{$updateLength}x{$updateWidth}x{$updateHeight},重量:{$updateWeight}`
+                    `原尺寸:{$this->length}x{$this->width}x{$this->height},重量:{$this->weight};` . PHP_EOL .
+                    `新尺寸：{$updateLength}x{$updateWidth}x{$updateHeight},重量:{$updateWeight}`
             );
             // 尺寸重量修正以后，将是否需要测量设置为 false
             $this->need_measure = false;

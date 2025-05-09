@@ -4,9 +4,9 @@ namespace App;
 
 use App\Exceptions\LogicException;
 use App\Observers\UserDisableObserver;
-use App\Services\Charge\Manager\BulkTransportStorageHistoryManager;
-use App\Services\Charge\Manager\ReturnBulkStorageHistoryManager;
-use App\Services\UserPanel\UserPanelService;
+use App\Services\Business\Charge\Manager\BulkTransportStorageHistoryManager;
+use App\Services\Business\Charge\Manager\ReturnBulkStorageHistoryManager;
+use App\Services\Internal\UserPanel\UserPanelService;
 use App\Traits\CurrencyStorage;
 use App\Traits\HasSnowflakePrimary;
 use Carbon\Carbon;
@@ -16,6 +16,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 /**
  * App\WarehouseStorageHistory
+ *
  * @property int $id
  * @property int $container_id
  * @property int $user_id
@@ -24,6 +25,18 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string $currency
  * @property User $user
  * @property WarehouseStorage $container
+ * @property \Illuminate\Support\Carbon $held_at
+ * @property \Illuminate\Support\Carbon|null $released_at 释放时间
+ * @property string|null $last_paid_at 上次付款时间
+ * @property string|null $next_paid_at 下次付款时间
+ * @property string|null $last_executed_at 上次执行时间
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\ChargeDetail[] $chargeDetails
+ * @property-read int|null $charge_details_count
  */
 class WarehouseStorageHistory extends Model implements Auditable
 {

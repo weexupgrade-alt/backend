@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\App;
 
 /**
+ * App\WarehouseInventoryLog
+ *
  * @property int $commodity_id
  * @property int $warehouse_id
  * @property int $add_quantity
@@ -15,6 +17,32 @@ use Illuminate\Support\Facades\App;
  * @property string $request_id
  * @property string $remark
  * @property array<string,mixed> $meta
+ * @property int $id
+ * @property string|null $logable_type 日志对应类的类型
+ * @property string|null $logable_id 日志对应类的id
+ * @property string|null $event 事件
+ * @property string|null $change_method
+ * @property mixed $commodity_name 产品名称
+ * @property mixed $commodity_barcode 产品条码
+ * @property string|null $container_id 储位编号
+ * @property string|null $container 储位编号
+ * @property int|null $order_id 订单id
+ * @property string|null $order_no 订单编号
+ * @property int|null $entry_id 头程id
+ * @property string|null $entry_no 头程编号
+ * @property int|null $user_id 用户id
+ * @property string|null $order_type 订单类型
+ * @property string|null $storage_area_old 老的储位区域
+ * @property string|null $total_quantity 总的数量
+ * @property int|null $before_maxcount 之前最大容量
+ * @property int|null $after_maxcount 之后最大容量
+ * @property string|null $storage_area 储位区域
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property string $container_type 储位类型：default 和区域保持一致，tray 卡板区
+ * @property-read \App\Commodity|null $commodity
+ * @property-read mixed $human_change_method
  */
 class WarehouseInventoryLog extends InventoryLog
 {

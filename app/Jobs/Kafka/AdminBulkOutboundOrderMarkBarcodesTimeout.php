@@ -2,7 +2,8 @@
 
 namespace App\Jobs\Kafka;
 
-use App\Services\Notify\Feishu;
+use App\OutboundOrder;
+use App\Services\Internal\Notify\Feishu;
 use Carbon\Carbon;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -49,8 +50,6 @@ class AdminBulkOutboundOrderMarkBarcodesTimeout implements ShouldQueue
     {
         $dataId = $this->data['dataId'];
         $orderId = $this->data['orderId'];
-        $backendTaskId = isset($this->data['backendTaskId']) ? $this->data['backendTaskId'] : null;
-
         try {
             \App\Helper::writeLog("kafka_bulk_outbound_order_watermark_timeout", "order id:{$orderId}, job data :" . json_encode($this->data));
             $log = " order id : {$orderId}";
@@ -66,8 +65,14 @@ class AdminBulkOutboundOrderMarkBarcodesTimeout implements ShouldQueue
                     return -1;
                 }
 
-                // 水印打好后，会标记 meta.watermarked 为 true，如果没有标记，说明还没有打水印
-                if (!$order->meta || $order->meta['watermarked'] !== true) {
+                if ($order->state == OutboundOrder::STATE_DRAFT) { // 订单某种原因已经是草稿状态（例如用户撤回草稿），则无需处理
+                    $log .= ", error : order is draft, id:{$dataId}";
+                    \App\Helper::writeLog("kafka_outbound_order_watermark_timeout", $log);
+                    $lock->release();
+                    return -1;
+                }
+
+                if (!$order->isWatermarked()) {
                     if ($order->fresh()->state == \App\BulkOutboundOrder::STATE_DRAFT) {
                         return -2;
                     }
@@ -91,25 +96,19 @@ class AdminBulkOutboundOrderMarkBarcodesTimeout implements ShouldQueue
                     }
 
                     if ($retry) {
-                        \DB::transaction(function () use ($order, $backendTaskId) {
-//                            $order->backendTaskId = $backendTaskId;
+                        \DB::transaction(function () use ($order) {
                             $order->markBarcodesToPDF();
                         });
                     }
                     if ($rollback) {
-                        \DB::transaction(function () use ($order, &$log, $backendTaskId) {
+                        \DB::transaction(function () use ($order, &$log) {
                             $order->runEvent('cancel_confirm');
-//                            if ($backendTaskId != null) {
-//                                $log .= "backendTask {$backendTaskId} DealFailedJobs";
-//                                $backendTask = BackendTaskService::makeFromExisted($backendTaskId);
-//                                $backendTask->dealFailedJobs($order->id, new LogicException("订单 Label 打水印超时失败"));
-//                            }
                         });
                     }
 
                     $retryText = ($retry ? '，重新发送打水印请求' : '，到达重试上限，回滚为草稿') . '，已重试次数' . $retryTimes;
                     $notifyText = "大宗订单 {$orderId} 打水印超时" . $retryText;
-                    \App\Services\Notify\Feishu::sendNotifyText($notifyText, Feishu::LEVEL_WARN, [
+                    \App\Services\Internal\Notify\Feishu::sendNotifyText($notifyText, Feishu::LEVEL_WARN, [
                         Feishu::TAG_BULK_OUTBOUND_ORDER,
                     ]);
                     $log .= $notifyText;

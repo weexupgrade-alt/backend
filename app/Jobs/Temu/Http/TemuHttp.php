@@ -2,8 +2,9 @@
 
 namespace App\Jobs\Temu\Http;
 
-use App\Services\Notify\TemuNotify;
-use App\Services\Temu\Tools\TemuTools;
+use App\Services\Business\Notify\TemuNotify;
+use App\Services\Business\ThirdpartyLogicServices\Temu\Service\Tools\TemuTools;
+use App\Services\Internal\Notify\Feishu;
 use Illuminate\Support\Facades\Http;
 
 trait TemuHttp
@@ -22,14 +23,19 @@ trait TemuHttp
         $temuHost = $hostArr['temu_host'];
 
         try {
-            $response = Http::timeout(3)
-                ->retry(3, 100)
+            $response = Http::timeout(4)
+                ->retry(3, 1000)
                 ->withHeaders(['Content-Type' => 'application/json'])
                 ->post($host, $request);
 
             $res = $response->json();
-            // 特殊处理一下 bg.certified.warehouse.token.info.push 接口 只用判断外层的success
-            if ($pushType === config('temu.common_uri.token-info-push') && $res['success']) {
+            // 特殊处理一下 token-info-push 和 outbound-order-info-push 接口 只用判断外层的success
+            $empty_result_arr = [
+                config('temu.common_uri.token-info-push'),
+                config('temu.common_uri.outbound-order-info-push'),
+                'bulk.' . config('temu.common_uri.outbound-order-info-push'),
+            ];
+            if (in_array($pushType, $empty_result_arr) && $res['success']) {
                 // 如果请求失败 会抛出异常 不会执行下面的代码
                 $logResponse = [
                     'status' => $response->status(),
@@ -57,7 +63,7 @@ trait TemuHttp
                     'response' => $res,
                     'push_id' => TemuTools::makeUniqueJobId()
                 ];
-                TemuNotify::pushError(json_encode($message, JSON_UNESCAPED_UNICODE));
+                TemuNotify::pushError(json_encode($message, JSON_UNESCAPED_UNICODE), $this->getSendLevel($pushType, $request));
                 $this->saveLogicError($message);
                 if ($pushType === config('temu.common_uri.token-info-push')) {
                     // 特殊处理一下建联接口
@@ -77,7 +83,7 @@ trait TemuHttp
                 'response' => ['error' => 'http链接错误: ' . $e->getMessage()],
                 'push_id' => TemuTools::makeUniqueJobId()
             ];
-            TemuNotify::pushError(json_encode($message, JSON_UNESCAPED_UNICODE));
+            TemuNotify::pushError(json_encode($message, JSON_UNESCAPED_UNICODE), $this->getSendLevel($pushType, $request));
             $this->saveErrorLog($message);
             if ($pushType === config('temu.common_uri.token-info-push')) {
                 return ['success' => false, 'message' => $e->getMessage()];
@@ -97,7 +103,7 @@ trait TemuHttp
                 'response' => $logResponse,
                 'push_id' => TemuTools::makeUniqueJobId()
             ];
-            TemuNotify::pushError(json_encode($message, JSON_UNESCAPED_UNICODE));
+            TemuNotify::pushError(json_encode($message, JSON_UNESCAPED_UNICODE), $this->getSendLevel($pushType, $request));
             $this->saveFailLog($message);
             if ($pushType === config('temu.common_uri.token-info-push')) {
                 return ['success' => false, 'message' => $e->getMessage()];
@@ -113,7 +119,7 @@ trait TemuHttp
                 'response' => ['error' => 'curl错误or代码异常: ' . $e->getTraceAsString()],
                 'push_id' => TemuTools::makeUniqueJobId()
             ];
-            TemuNotify::pushError(json_encode($message, JSON_UNESCAPED_UNICODE));
+            TemuNotify::pushError(json_encode($message, JSON_UNESCAPED_UNICODE), $this->getSendLevel($pushType, $request));
             $this->saveErrorLog($message);
             if ($pushType === config('temu.common_uri.token-info-push')) {
                 return ['success' => false, 'message' => $e->getTraceAsString()];
@@ -130,18 +136,52 @@ trait TemuHttp
     private function getHost(): array
     {
         // 根据环境选择不同的url
-        if (config('temu.env') !== 'production') {
+        $env = config('temu.env');
+        $testEnv = config('temu.test.environment_value_enum');
+        $prodEnv = config('temu.prod.environment_value_enum');
+
+        if (in_array($env, $testEnv)) {
             $temuUrl = config('temu.test.us.url');
-            $temuHost = $temuUrl;
-            $host = config('temu.test.us.dispatch') . encrypt(urlencode($temuHost));
-        } else {
+            $dispatch = config('temu.test.us.dispatch');
+        } elseif (in_array($env, $prodEnv)) {
             $temuUrl = config('temu.prod.us.url');
-            $temuHost = $temuUrl;
-            $host = config('temu.prod.us.dispatch') . encrypt(urlencode($temuHost));
+            $dispatch = config('temu.prod.us.dispatch');
+        } else {
+            // testing 环境不推送
+            $temuUrl = '';
+            $dispatch = '';
         }
+        $temuHost = $temuUrl;
+        $host = $dispatch . encrypt(urlencode($temuHost));
+
         return [
             'host' => $host,
-            'temu_host' => $temuHost
+            'temu_host' => $temuHost,
         ];
+    }
+
+    /**
+     * @desc 获取推送级别
+     * @param  string  $pushType
+     * @param  array  $request
+     * @return string
+     */
+    private function getSendLevel(string $pushType, array $request): string
+    {
+        if (
+            $pushType === config('temu.common_uri.token-info-push')
+            || (in_array(
+                $pushType,
+                [
+                        'bulk.' . config('temu.common_uri.order-status-change'),
+                        config('temu.common_uri.order-status-change'),
+                    ]
+            )
+                && $request['orderStatus'] == 30)
+        ) {
+            return Feishu::LEVEL_WARN;
+        }
+
+        return Feishu::LEVEL_ERROR;
     }
 }

@@ -8,7 +8,6 @@ use App\BulkOutboundOrderDeliveryBoxShippingAdapter;
 use App\Commodity;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
 use App\OutboundOrderDeliveryBoxItem;
 use App\ReturnOrder;
@@ -95,9 +94,9 @@ class LogisticsServiceTest extends FeatureTestCase
     }
 
     /**
-     * 测试小包订单获得label时 传递的重量
+     * 测试一件代发 和 三方订单 获得label时 传递的重量
      */
-    public function testOutboundOrderLabelRequestPackageWeight()
+    public function testOutboundOrderLabelRequestPackageWeightNotTransfer()
     {
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
@@ -108,6 +107,7 @@ class LogisticsServiceTest extends FeatureTestCase
             'state' => 'draft',
             'shipping_channel_key' => $this->faker->randomElement($this->channelKeys), // 随机一个渠道
             'warehouse_id' => 1,
+            'order_type' => $this->faker->randomElement([OutboundOrder::TYPE_OUTBOUND_ORDER, OutboundOrder::TYPE_CUSTOMER_LABEL, OutboundOrder::TYPE_BILL_TO_THIRD]),
         ]);
         factory(OrderItem::class)->create([
             'orderable_id' => $order['id'],
@@ -128,19 +128,20 @@ class LogisticsServiceTest extends FeatureTestCase
     }
 
 
-    public function testBulkOutboundOrderLabelRequestPackageWeight()
+    /**
+     * 批量中转订单 label 请求时，传递的重量
+     */
+    public function testBulkOutboundOrderLabelRequestPackageWeightTypeTransfer()
     {
         $order = factory(BulkOutboundOrder::class)->create([
             'user_id' => $this->user->id,
-            'warehouse_id' => 1
-        ]);
-        $delivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $order->id,
+            'warehouse_id' => 1,
             'shipping_channel_key' => $this->faker->randomElement($this->channelKeys),
+            'order_type' => OutboundOrder::TYPE_TRANSFER,
         ]);
 
         $box = factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $delivery->id,
+             'order_id' => $order->id,
         ]);
         $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
@@ -151,10 +152,10 @@ class LogisticsServiceTest extends FeatureTestCase
             'count' => 1,
         ]);
 
-        $order = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $delivery->getShippingChannel());
+        $channel = $order->getShippingChannel();
+        $boxOrder = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $channel);
 
-
-        $api = $delivery->getChannelApi($delivery->getShippingChannel(), $order);
+        $api = $channel->getApiClassInstance($boxOrder);
 
         $reflectionClass = new \ReflectionClass($api);
         $reflectionMethod = $reflectionClass->getMethod('getPackageWeight');

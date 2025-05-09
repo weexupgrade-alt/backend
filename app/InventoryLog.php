@@ -5,12 +5,18 @@ namespace App;
 use App\Jobs\Temu\WarehouseInventoryChangePush;
 use App\Models\TemuSkuMap;
 use App\Observers\UserDisableObserver;
-use App\Services\Temu\Tools\TemuTools;
+use App\Services\Business\ThirdpartyLogicServices\Temu\Service\Tools\TemuTools;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
+ * App\InventoryLog
+ *
  * @property string $change_method
+ * @property-read \App\Commodity|null $commodity
+ * @property-read mixed $human_change_method
+ * @property-write mixed $remark
+ * @property-read \App\Warehouse|null $warehouse
  */
 class InventoryLog extends AppModel
 {

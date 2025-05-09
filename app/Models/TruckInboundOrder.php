@@ -6,7 +6,7 @@ use App\ChargeDetail;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Incrementer;
-use App\Services\Charge\Manager\TruckInboundOrderManager;
+use App\Services\Business\Charge\Manager\TruckInboundOrderManager;
 use App\Traits\CurrencyStorage;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\StateMachine;
@@ -19,6 +19,37 @@ use Illuminate\Support\Facades\DB;
 use OwenIt\Auditing\Auditable as AuditableTrait;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * App\Models\TruckInboundOrder
+ *
+ * @property int $id
+ * @property string $inbound_sn
+ * @property string $state
+ * @property string $inbound_type 来货方式:快递、散卡/散柜、整柜
+ * @property string|null $container_number 柜号
+ * @property string|null $container_standard 柜型
+ * @property int $user_id
+ * @property int $warehouse_id
+ * @property \Illuminate\Support\Carbon|null $plan_shipping_time 计划入库时间
+ * @property \Illuminate\Support\Carbon|null $actual_shipping_time 入库时间
+ * @property \Illuminate\Support\Carbon|null $finish_time 完成时间
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property array|null $charge_table
+ * @property array|null $saved_charges 提交库内操作单的当下时间的费用信息
+ * @property string $currency 多币种参数
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|ChargeDetail[] $chargeDetails
+ * @property-read int|null $charge_details_count
+ * @property-read mixed $tracking_number
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Models\TruckOutboundOrder[] $outboundOrders
+ * @property-read int|null $outbound_orders_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\StateMachineLog[] $stateLogs
+ * @property-read int|null $state_logs_count
+ * @property-read User $user
+ */
 class TruckInboundOrder extends Model implements Auditable
 {
     use AuditableTrait;

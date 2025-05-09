@@ -42,7 +42,7 @@ class OutboundOrderDeliveryItemNewBarcodesControllerTest extends FeatureTestCase
             'code'
         ]);
 
-        $this->assertDatabaseHas('outbound_order_delivery_item_new_barcodes', [
+        $this->assertDatabaseHas('outbound_order_item_new_barcodes', [
             'id' => $newBarcode->id,
             'new_barcode_image_url' => $data['new_barcode_image_url'],
             'new_barcode' => $data['new_barcode']

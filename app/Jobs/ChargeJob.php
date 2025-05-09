@@ -3,7 +3,7 @@
 namespace App\Jobs;
 
 use App\Helper;
-use App\Services\Charge\IChargeable;
+use App\Services\Business\Charge\IChargeable;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -21,14 +21,17 @@ class ChargeJob implements ShouldQueue
 
     protected $chargeable;
 
+    protected array|null $batchUuidAndUsers;
+
     /**
      * Create a new job instance.
      *
      * @return void
      */
-    public function __construct(IChargeable $chargeable)
+    public function __construct(IChargeable $chargeable, array|null $batchUuidAndUsers = null)
     {
         $this->chargeable = $chargeable;
+        $this->batchUuidAndUsers = $batchUuidAndUsers;
     }
 
     /**
@@ -42,6 +45,10 @@ class ChargeJob implements ShouldQueue
         if ($this->chargeable->state != "charging") {
             Helper::WriteLog('charging_queue', '[Handle] OrderId: Rollback ' . $this->chargeable->state);
             return;
+        }
+        // 重新设置请求当时的uuid和用户，方便串联异步队列脚本
+        if ($this->batchUuidAndUsers) {
+            Helper::setCurrentRequestUUidAndUserAndRoleName($this->batchUuidAndUsers, true);
         }
         $this->chargeable->runCharge();
     }

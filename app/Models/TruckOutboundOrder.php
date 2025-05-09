@@ -8,7 +8,7 @@ use App\Helper;
 use App\InboundOrder;
 use App\Incrementer;
 use App\OrderAddress;
-use App\Services\Charge\Manager\TruckOutboundOrderManager;
+use App\Services\Business\Charge\Manager\TruckOutboundOrderManager;
 use App\Traits\ChargeTable;
 use App\Traits\CurrencyStorage;
 use App\Traits\HasSnowflakePrimary;
@@ -22,6 +22,68 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Auditable as AuditableTrait;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * App\Models\TruckOutboundOrder
+ *
+ * @property int $id
+ * @property string $outbound_sn
+ * @property int $inbound_id
+ * @property string $state
+ * @property string|null $outbound_type 快递/卡派/暂存/其他
+ * @property string|null $outbound_dest 配送至 亚马逊/至美通/私人地址
+ * @property string|null $container_number 柜号
+ * @property string $shipping_mark 外箱唛
+ * @property string|null $shipment_id
+ * @property bool $is_custom 是否自提
+ * @property string|null $warehouse_code 仓库代码
+ * @property string|null $amazon_ref
+ * @property string|null $tracking_number
+ * @property string|null $zipto_ref
+ * @property int $count 件数
+ * @property string $volume 体积
+ * @property string $actual_weight 实重
+ * @property string|null $remark 备注
+ * @property array|null $charge_table
+ * @property int $user_id
+ * @property int $warehouse_id
+ * @property int|null $pallet_count 卡板数
+ * @property string|null $pallet_size 卡板尺寸
+ * @property array|null $cargo_receipt 签收凭证
+ * @property array|null $proof_of_delivery 送达凭证
+ * @property \Illuminate\Support\Carbon|\Carbon\Carbon|null $plan_fba_time 计划送FBA时间
+ * @property \Illuminate\Support\Carbon|\Carbon\Carbon|null $actual_fba_time 实际送FBA时间
+ * @property \Illuminate\Support\Carbon|\Carbon\Carbon|null $pallet_time 打托完成时间
+ * @property \Illuminate\Support\Carbon|\Carbon\Carbon|null $ready_time 等待发货时间
+ * @property \Illuminate\Support\Carbon|\Carbon\Carbon|null $shipping_time 发货时间
+ * @property \Illuminate\Support\Carbon|\Carbon\Carbon|null $pickup_time 揽收时间
+ * @property \Illuminate\Support\Carbon|\Carbon\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|\Carbon\Carbon|null $updated_at
+ * @property \Illuminate\Support\Carbon|\Carbon\Carbon|null $paused_time 暂扣时间
+ * @property string|float $shipping_fee 运费
+ * @property string|float $custom_fee 自提费
+ * @property string|null $custom_contact 自提联系人
+ * @property string|null $custom_mobile 自提联系电话
+ * @property string|null $custom_pick_time 预约自提时间
+ * @property int $actual_count 实到件数
+ * @property array|null $bill_of_landing 取货凭证
+ * @property string $currency 多币种参数
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property string|null $reject_remark 驳回备注
+ * @property-read OrderAddress|null $address
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|ChargeDetail[] $chargeDetails
+ * @property-read int|null $charge_details_count
+ * @property-read mixed $charge_items
+ * @property-read mixed $pallet_size_h
+ * @property-read mixed $pallet_size_l
+ * @property-read mixed $pallet_size_w
+ * @property-read mixed $sub_total
+ * @property-read \App\Models\TruckInboundOrder|null $inboundOrder
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\StateMachineLog[] $stateLogs
+ * @property-read int|null $state_logs_count
+ * @property-read User $user
+ */
 class TruckOutboundOrder extends Model implements Auditable
 {
     use ChargeTable;

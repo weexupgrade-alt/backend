@@ -5,8 +5,8 @@ namespace App\Models\Temu;
 use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\Jobs\Temu\BulkOrderConfirmStatus;
-use App\Services\Temu\Abstract\TemuService;
-use App\Services\Temu\Business\TemuQueryBulkBatchOrderListService;
+use App\Services\Business\ThirdpartyLogicServices\Temu\Service\Abstract\TemuService;
+use App\Services\Business\ThirdpartyLogicServices\Temu\Service\Business\TemuQueryBulkBatchOrderListService;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\StateMachine;
 use Illuminate\Database\Eloquent\Model;
@@ -18,6 +18,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 /**
  * Class TemuQueryBulkBatchOrderList
+ *
  * @package App\Models\Temu
  * @property int $id
  * @property int $bulk_batch_id
@@ -26,6 +27,18 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string $state
  * @property string $delete_reason
  * @property BulkOutboundOrder $bulkOutboundOder
+ * @property int|null $user_id 关联用户id
+ * @property string $batch_order_no 履约单号，主键
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read \App\Models\Temu\TemuQueryBulkBatchOrder|null $bulkBatchOrder
+ * @property-read BulkOutboundOrder|null $bulkOutboundOrder
+ * @property-read int $status
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\StateMachineLog[] $stateLogs
+ * @property-read int|null $state_logs_count
  */
 class TemuQueryBulkBatchOrderList extends Model implements Auditable
 {

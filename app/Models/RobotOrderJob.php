@@ -7,8 +7,8 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use App\OutboundOrder;
 use App\OutboundOrderPickingBatch;
-use App\Services\Notify\Feishu;
-use App\Services\Robot\RobotService;
+use App\Services\External\Robot\RobotService;
+use App\Services\Internal\Notify\Feishu;
 use App\Traits\HasSnowflakePrimary;
 use App\Warehouse;
 use Carbon\Carbon;
@@ -32,6 +32,8 @@ use RuntimeException;
 use Throwable;
 
 /**
+ * App\Models\RobotOrderJob
+ *
  * @property \Illuminate\Database\Eloquent\Collection|\App\Models\RobotOrderJobTask[] $tasks.
  * @property int $id
  * @property string $state
@@ -40,6 +42,35 @@ use Throwable;
  * @property \App\Models\RobotToteBin $bin
  * @property \App\OutboundOrderPickingBatch $batchOutboundOrder
  * @package App\Models
+ * @property int $warehouse_id 所属仓库编号
+ * @property int $admin_id 操作人ID
+ * @property int|null $robot_id 执行机器人ID
+ * @property int|null $batch_id 拣货批次ID
+ * @property int|null $tote_id 料箱ID
+ * @property string $job_method 拣选方法
+ * @property string $job_date 请求时间
+ * @property int $job_priority 优先级
+ * @property string|null $job_priority_group 优先级组
+ * @property string|null $next_work_area 下一个工作区域
+ * @property bool|null $single_unit 单个单位拣选
+ * @property string|null $tote_sn 料箱编号
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property bool $is_new_hold 是否新建暂停状态的作业:默认否
+ * @property string|null $robot_sn 执行机器人编号
+ * @property int|null $bin_id 料格id
+ * @property string|null $label_sn 料格编号
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read array $actions
+ * @property-read bool $can_cancel
+ * @property-read mixed $last_callback_event
+ * @property-read mixed $last_request_event
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Models\RobotOrderJobPicking[] $picks
+ * @property-read int|null $picks_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Models\RobotOrderJobTask[] $tasks
+ * @property-read int|null $tasks_count
  */
 class RobotOrderJob extends Model implements Auditable
 {

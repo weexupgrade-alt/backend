@@ -4,8 +4,8 @@ namespace App\Jobs;
 
 use App\Exceptions\LogicException;
 use App\Helper;
-use App\Services\BackendTask\BackendTaskService;
-use App\Services\Lock\LockDefine;
+use App\Services\Business\BackendTask\BackendTaskService;
+use App\Services\Global\SysLock\LockDefine;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -52,6 +52,11 @@ class BackendTaskProcessJob implements ShouldQueue
         }
 
         $service = BackendTaskService::makeFromExisted($taskId);
+        $details = $service->getDetails(false);
+        Helper::WriteLog(BackendTaskService::$logFile, 'Process job getDetails: ' . json_encode($details));
+        if (isset($details['params']['request_audit']) && !empty($details['params']['request_audit'])) {
+            Helper::setCurrentRequestUUidAndUserAndRoleName($details['params']['request_audit'], true);
+        }
         $service->processJob($targetId);
     }
 

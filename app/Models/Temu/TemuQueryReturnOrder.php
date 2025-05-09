@@ -3,8 +3,8 @@
 namespace App\Models\Temu;
 
 use App\Exceptions\LogicException;
-use App\Services\Temu\Abstract\TemuService;
-use App\Services\Temu\Business\TemuQueryReturnOrderService;
+use App\Services\Business\ThirdpartyLogicServices\Temu\Service\Abstract\TemuService;
+use App\Services\Business\ThirdpartyLogicServices\Temu\Service\Business\TemuQueryReturnOrderService;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\StateMachine;
 use Illuminate\Database\Eloquent\Model;
@@ -15,6 +15,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 /**
  * Class TemuQueryReturnOrder
+ *
  * @package App\Models\Temu
  * @property int $id
  * @property int $user_id
@@ -41,6 +42,14 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string $scene_id
  * @property string $state
  * @property int $status
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read Model|\Eloquent $returnOrderable
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\StateMachineLog[] $stateLogs
+ * @property-read int|null $state_logs_count
  */
 class TemuQueryReturnOrder extends Model implements Auditable
 {

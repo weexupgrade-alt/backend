@@ -7,9 +7,7 @@ use App\Commodity;
 use App\InventoryLog;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
-use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
-use App\OutboundOrderDeliveryItem;
 use App\OutboundOrderPickingBatch;
 use App\PackingMaterial;
 use App\User;
@@ -61,10 +59,6 @@ class BulkOutboundOrderTest extends FeatureTestCase
             'user_id' => $this->user->id,
         ]);
 
-        $delivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $order->id
-        ]);
-
         $packageWeight = 88;
 
         //初始化2个包材, 设置包材的长宽高刚好比商品的长宽高大一点， 又略有差异
@@ -82,8 +76,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
         ]);
 
         // 初始化订单商品
-        factory(OutboundOrderDeliveryItem::class)->create([
-            'delivery_id' => $delivery->id,
+        $order->items()->create([
             'commodity_id' => $commodity->id,
             'count' => 1,
         ]);
@@ -162,19 +155,10 @@ class BulkOutboundOrderTest extends FeatureTestCase
             'warehouse_id' => 1,
             'stock_sufficiency' => true,
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
-        ]);
-
-        $delivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $bulkOrder->id
-        ]);
-
-        factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $delivery->id,
             'label_image_url' => 'http://www.baidu.com'
         ]);
 
-        $deliveryItem = factory(OutboundOrderDeliveryItem::class)->create([
-            'delivery_id' => $delivery->id,
+        $bulkOrder->items()->create([
             'commodity_id' => $bulk->id,
             'count' => 2,
         ]);

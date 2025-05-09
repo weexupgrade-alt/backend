@@ -5,7 +5,7 @@ namespace App\Console\Commands\Sys\Temu\Check;
 use App\Models\Temu\TemuQueryBatchOrderList;
 use App\Models\Temu\TemuQueryBulkBatchOrderList;
 use App\OutboundOrder;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use Illuminate\Console\Command;
 
 class OrderStatusCheck extends Command
@@ -18,6 +18,9 @@ class OrderStatusCheck extends Command
 
     // 检查5天内的订单
     public $checkDay = 5;
+
+    // 60秒内变更状态的订单，状态变更可能还在队列中，不检查
+    public $gapTime = 60;
 
     public function handle()
     {
@@ -104,6 +107,10 @@ class OrderStatusCheck extends Command
                 ];
             }
         }
+        // 一定时间内更新的数据，队列可能尚未完成，不进行判断
+        if (now()->diffInSeconds($order->updated_at) < $this->gapTime) {
+            return [true, ''];
+        }
         // temu订单完成，系统内订单也应该完成
         if ($temuOrder->state == TemuQueryBatchOrderList::STATE_SHIPPED) {
             if ($order->state != OutboundOrder::STATE_FINISHED) {
@@ -114,7 +121,7 @@ class OrderStatusCheck extends Command
             }
         }
         if ($temuOrder->state == TemuQueryBatchOrderList::STATE_SORTED) {
-            if (!in_array($order->state, [OutboundOrder::STATE_SORTED, OutboundOrder::STATE_UNCHARGED, OutboundOrder::STATE_CHARGING])) { // 一件代发、三方上传状态流转都统一为已分拣
+            if (!in_array($order->state, [OutboundOrder::STATE_SORTED, OutboundOrder::STATE_UNCHARGED, OutboundOrder::STATE_CHARGING, OutboundOrder::STATE_WAITING_FOR_MEASUREMENT])) { // 一件代发、三方上传状态流转都统一为已分拣
                 return [
                     false,
                     "表：{$table}，对应id：{$temuOrder->id}，batch_order_no：{$temuOrder->batch_order_no}，系统订单id：{$order->id}：{$order->orderId}，两者状态不同：{$temuOrder->state}、{$order->state}",

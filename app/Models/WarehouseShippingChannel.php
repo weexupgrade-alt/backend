@@ -8,9 +8,18 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
+ * App\Models\WarehouseShippingChannel
+ *
  * @property int $warehouse_id
  * @property string $channel_key
  * @property bool $statusWarehouseBindChannel
+ * @property int $id
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property bool $status true 启用。false 禁用。
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
  */
 class WarehouseShippingChannel extends Model implements Auditable
 {

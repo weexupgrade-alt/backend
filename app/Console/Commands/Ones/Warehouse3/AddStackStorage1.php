@@ -13,11 +13,13 @@ use Illuminate\Support\Facades\Cache;
 
 class AddStackStorage1 extends Command
 {
-    protected $signature = 'ones:warehouse3:add-stack-storage1 {--start=0} {--end=0} {--warehouse=null} {--save=0}';
+    protected $signature = 'ones:warehouse3:add-stack-storage1 {--start=0} {--end=0} {--warehouse=null} {--area=null} {--save=0}';
 
-    protected $description = '储位3.0上线后，仓库新增密集区脚本';
+    protected $description = '储位3.0上线后，仓库新增储位脚本';
 
     public $batchDataNum = 2000;
+
+    public $storageArea = '';
 
     /**
      * @return void
@@ -29,6 +31,17 @@ class AddStackStorage1 extends Command
         $end = $this->option('end');
         $warehouseId = $this->option('warehouse');
         $save = intval($this->option('save'));
+        $storageArea = $this->option('area');
+
+        if ($storageArea == 'stack') {
+            $this->storageArea = Warehouse::AREA_STACK;
+        } elseif ($storageArea == 'rack') {
+            $this->storageArea = Warehouse::AREA_RACK;
+        }
+
+        if (empty($this->storageArea)) {
+            throw new LogicException('请选择新增的储位类型：stack 或者 rack');
+        }
 
         if (empty($start)) {
             throw new LogicException('开始储位编号不能为空或者0');
@@ -44,12 +57,13 @@ class AddStackStorage1 extends Command
 
         // 查看现在的储位有没有本次新增占用的
         $exists = WarehouseStorage::query()
-            ->whereRaw("CAST(container_id as bigint) > $start")
-            ->whereRaw("CAST(container_id as bigint) < $end")
-            ->where('storage_area', Warehouse::AREA_STACK)
+            ->whereRaw("CAST(container_id as bigint) >= $start")
+            ->whereRaw("CAST(container_id as bigint) <= $end")
+            ->where('storage_area', $this->storageArea)
+            ->where('warehouse_id', $warehouseId)
             ->exists();
         if ($exists) {
-            throw new LogicException('本次新增储位已经在系统内存在！');
+            throw new LogicException("本次新增储位已经在系统内存在！仓库id：{$warehouseId}");
         }
 
         // 采用每个单独创建的形式，方便审计表保存创建记录，如果后续在灰度测试创建速度太慢，那么可以考虑采用批量的形式来创建
@@ -68,15 +82,15 @@ class AddStackStorage1 extends Command
             $warehouse = Warehouse::all();
         }
 
-        $this->info('开始新增密集区储位');
+        $this->info('开始新增' . $this->storageArea . '区储位');
         /** @psalm-suppress UndefinedMagicMethod */
         $this->info('仓库数量：' . $warehouse->count());
-        Helper::writeLog('warehouse-3-add-stack-storage', '开始新增密集区储位');
+        Helper::writeLog('warehouse-3-add-stack-storage', '开始新增' . $this->storageArea . '区储位');
         /** @psalm-suppress UndefinedMagicMethod */
         Helper::writeLog('warehouse-3-add-stack-storage', '仓库数量：' . $warehouse->count());
 
         foreach ($warehouse as $item) {
-            $this->info('开始创建仓库：' . $item->id . '；的密集区储位');
+            $this->info('开始创建仓库：' . $item->id . '；的' . $this->storageArea . '区储位');
             $this->info('预计插入数量：' . ($end - $start));
             $bar = $this->output->createProgressBar($end - $start);
             $tempData = [];
@@ -86,7 +100,7 @@ class AddStackStorage1 extends Command
 
                 $tempData[] = [
                     'id' => $snowflake->id(),
-                    'storage_area' => Warehouse::AREA_STACK,
+                    'storage_area' => $this->storageArea,
                     'container_id' => $i,
                     'is_full' => false,
                     'warehouse_id' => $item->id,
@@ -114,8 +128,9 @@ class AddStackStorage1 extends Command
             }
             $bar->finish();
             echo PHP_EOL;
-            $this->info('仓库id：' . $item->id . '；' . $start . ' - ' . $end . ' 密集区储位创建完毕');
-            Helper::writeLog('warehouse-3-add-stack-storage', '仓库id：' . $item->id . '；' . $start . ' - ' . $end . ' 密集区储位创建完毕');
+            $log = '仓库id：' . $item->id . '；' . $start . ' - ' . $end . ' ' . $this->storageArea . '区储位创建完毕';
+            $this->info($log);
+            Helper::writeLog('warehouse-3-add-stack-storage', $log);
         }
     }
 }

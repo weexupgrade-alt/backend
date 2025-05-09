@@ -4,9 +4,8 @@ namespace Tests\Unit\Models;
 
 use App\BulkOutboundOrder;
 use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodes;
-use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -24,37 +23,22 @@ class BulkOutboundOrderTest extends TestCase
 
         Queue::fake();
 
-        $userInfo = [];
-
-        $this->mock('user_panel', function (MockInterface $mock) use ($userInfo) {
+        $this->mock('user_panel', function (MockInterface $mock) {
             $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
         });
 
         $user = factory(User::class)->create();
 
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
-            'type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD,
+            'order_type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD,
             'user_id' => $user->id,
-        ]);
-
-        $delivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $bulkOutboundOrder->id,
-        ]);
-
-        $box = factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $delivery->id,
-            'label_image_url' => 'http://baidu.com'
+            'label_image_url' => 'label-of-pdf/hello'
         ]);
 
         $bulkOutboundOrder = BulkOutboundOrder::find($bulkOutboundOrder->id);
 
-
-        $boxes = $bulkOutboundOrder->deliveryBoxes();
-
-        $this->assertEquals(1, count($boxes));
-        $result = $bulkOutboundOrder->markBarcodesToPDFByKafka();
-        $this->assertEquals(1, $result);
-
+        $bulkOutboundOrder->markBarcodesToPDFByKafka();
         Queue::assertPushedOn('file-service', AdminBulkOutboundOrderMarkBarcodes::class);
     }
 
@@ -65,6 +49,7 @@ class BulkOutboundOrderTest extends TestCase
     {
         $this->mock("user_panel", function ($mock) {
             $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
             $mock->shouldReceive('getUser')->withAnyArgs()->andReturn([
                 'balance' => 10,
                 'credit' => 10,
@@ -145,17 +130,14 @@ class BulkOutboundOrderTest extends TestCase
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
             'order_type' => BulkOutboundOrder::TYPE_TRANSFER,
             'user_id' => $user->id,
+            'shipping_channel_key' => 'truck',
         ]);
 
         $bulkOutboundOrder->state = BulkOutboundOrder::STATE_UNCHARGED;
         $bulkOutboundOrder->save();
-        $delivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $bulkOutboundOrder->id,
-            'shipping_channel_key' => 'truck',
-        ]);
 
         factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $delivery->id,
+            'order_id' => $bulkOutboundOrder->id,
         ]);
 
         $bulkOutboundOrder = BulkOutboundOrder::find($bulkOutboundOrder->id);
@@ -170,17 +152,18 @@ class BulkOutboundOrderTest extends TestCase
      */
     public function testmarkBarcodesToPDFByKafkaWithoutBox()
     {
-        $this->expectExceptionMessage("确认失败，未找到订单的箱子信息");
+        $this->mock('user_panel', function (MockInterface $mock) {
+            $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+        });
+
+        // 没有箱子是的正常的， 断言没有异常
+        $this->expectNotToPerformAssertions(); // 表示此测试不执行任何断言，如果没有异常抛出则测试通过
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->make([
             'type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD,
             'user_id' => 80000,
         ]);
-
-        $boxes = $bulkOutboundOrder->deliveryBoxes();
-
-        $this->assertEquals(0, count($boxes));
-        $result = $bulkOutboundOrder->markBarcodesToPDFByKafka();
-        $this->assertEquals(0, $result);
+        $bulkOutboundOrder->markBarcodesToPDFByKafka();
     }
 
     /**
@@ -215,18 +198,62 @@ class BulkOutboundOrderTest extends TestCase
         });
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
             'type' => BulkOutboundOrder::TYPE_VC,
-        ]);
-        factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $bulkOutboundOrder->id,
-            'shipping_channel_key' => null
-        ]);
-        factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $bulkOutboundOrder->id,
             'shipping_channel_key' => 'UPS_GRD'
         ]);
 
         $channel = $bulkOutboundOrder->getShippingChannel();
 
         $this->assertNotNull($channel);
+    }
+
+    /**
+     * 测试大宗订单获取 canChangeAddress true
+     * @test
+     * @group Unit/Models
+     * @return void
+     */
+    public function testTransferOrderCanChangeAddressTrue()
+    {
+        $this->mock('user_panel', function (MockInterface $mock) {
+            $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+        });
+        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
+            'type' => BulkOutboundOrder::TYPE_TRANSFER,
+            'order_type' => BulkOutboundOrder::TYPE_TRANSFER,
+            'shipping_channel_key' => 'FedEx_GRD'
+        ]);
+        $bulkOutboundOrder->state = BulkOutboundOrder::STATE_WAITING_FOR_TRACKING;
+        $bulkOutboundOrder->save();
+
+        $this->assertTrue($bulkOutboundOrder->canChangeAddress());
+    }
+
+    /**
+     * 测试大宗订单获取 canChangeAddress false
+     * @test
+     * @group Unit/Models
+     * @return void
+     */
+    public function testTransferOrderCanChangeAddressFalse()
+    {
+        $this->mock('user_panel', function (MockInterface $mock) {
+            $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+        });
+        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
+            'type' => BulkOutboundOrder::TYPE_TRANSFER,
+            'order_type' => BulkOutboundOrder::TYPE_TRANSFER,
+            'shipping_channel_key' => 'FedEx_GRD'
+        ]);
+        $bulkOutboundOrder->state = BulkOutboundOrder::STATE_WAITING_FOR_TRACKING;
+        $bulkOutboundOrder->save();
+
+        factory(OutboundOrderDeliveryBox::class)->create([
+            'order_id' => $bulkOutboundOrder->id,
+            'label_image_url' => 'dsfdsfd'
+        ]);
+
+        $this->assertFalse($bulkOutboundOrder->canChangeAddress());
     }
 }

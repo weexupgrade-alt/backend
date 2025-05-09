@@ -5,8 +5,8 @@ namespace App\Http\Controllers\Api\Temu;
 use App\Http\Requests\Temu\OutboundOrderFeeController\GetOutboundOrderFeeRequest;
 use App\Models\Temu\TemuQueryBatchOrder;
 use App\Models\Temu\TemuQueryBulkBatchOrder;
-use App\Services\Notify\TemuNotify;
-use App\Services\Temu\Logic\OrderFeeLogic;
+use App\Services\Business\Notify\TemuNotify;
+use App\Services\Business\ThirdpartyLogicServices\Temu\Service\Logic\OrderFeeLogic;
 
 class OutboundOrderFeeController extends TemuController
 {

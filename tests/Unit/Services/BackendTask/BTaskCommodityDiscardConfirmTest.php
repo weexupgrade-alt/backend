@@ -5,7 +5,7 @@ namespace Tests\Unit\Services\BackendTask;
 use App\Commodity;
 use App\CommodityDiscard;
 use App\Exceptions\LogicException;
-use App\Services\BackendTask\BTaskCommodityDiscardConfirm;
+use App\Services\Business\BackendTask\BTaskCommodityDiscardConfirm;
 use App\Warehouse;
 use App\WarehouseStorage;
 use App\WarehouseStorageBoxCommodity;

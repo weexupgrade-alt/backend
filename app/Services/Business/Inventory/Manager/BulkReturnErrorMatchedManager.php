@@ -1,0 +1,44 @@
+<?php
+
+namespace App\Services\Business\Inventory\Manager;
+
+use App\Commodity;
+use App\Services\Business\Inventory\WarehouseManager;
+use App\Warehouse;
+use App\WarehouseStorage;
+
+class BulkReturnErrorMatchedManager extends InventoryManager
+{
+    // 库存变更业务: 大宗异常货物认领
+    public function __construct(Commodity $bulkCommodity)
+    {
+        $this->inventoryable = $bulkCommodity;
+        $this->inventoryChangeCount = $bulkCommodity->transferCount;
+    }
+
+    public function saveInventories()
+    {
+        $this->warehouseManager = new WarehouseManager();
+        $sourceId = isset($this->externalData['source_id']) ? $this->externalData['source_id'] : null;
+        $storageBatch = $this->externalData['storageBatch'];
+        $now = $this->externalData['now'];
+        $containerType = $this->externalData['container_type'] ?? Warehouse::CONTAINER_AREA_TYPE_DEFAULT;
+        $this->result = $this->warehouseManager->putAway(
+            $this->inventoryable->id,
+            $this->externalData['warehouse_id'],
+            $this->inventoryChangeCount,
+            WarehouseStorage::CHANGE_METHOD_RETURN_PLAN_ERROR_CLAIM,
+            $this->getMeta(),
+            null,
+            $sourceId,
+            $this->getContainerId(),
+            $this->getStorageArea(),
+            $this->getMaxcount(),
+            $storageBatch,
+            $now,
+            $containerType
+        );
+
+        return $this->result;
+    }
+}

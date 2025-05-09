@@ -5,6 +5,10 @@ namespace App\Http\Controllers\Traits;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\Http\Requests\Home\WarehouseEntriesController\ChangeStateRequest;
+use App\Http\Requests\Home\WarehouseEntriesController\StoreRequest;
+use App\Http\Requests\Home\WarehouseEntriesController\UpdateBeforeShippingRequest;
+use App\Http\Requests\Home\WarehouseEntriesController\UpdateRequest;
 use App\Http\Requests\Traits\WarehouseEntriesController\IndexRequest;
 use App\Http\Requests\Traits\WarehouseEntriesController\PrintRequest;
 use App\Http\Requests\Traits\WarehouseEntriesController\ShowRequest;
@@ -12,25 +16,27 @@ use App\InboundOrder;
 use App\InboundOrderBox;
 use App\InboundOrderBoxItem;
 use App\InboundOrderStocktake;
+use App\OrderAddress;
 use App\ReturnPlanEntryBox;
 use App\ReturnPlanEntryBoxItem;
-use App\Services\AsyncTask\AsyncTaskService;
-use App\Services\AsyncTask\ExcelReader\WarehouseEntryExcelReader;
-use App\Services\AsyncTask\ExcelWriter\ClientWarehouseEntryExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\WarehouseEntryShowExcelWriter;
-use App\Services\ExcelReader\WarehouseEntryReader;
-use App\Services\ExcelWriter\WarehouseEntryShowWriter;
-use App\Services\ExcelWriter\WarehouseEntryWriter;
-use App\Services\Notify\Feishu;
-use App\Services\SnowflakeService;
-use App\User;
+use App\Services\Business\AsyncTask\AsyncTaskService;
+use App\Services\Business\AsyncTask\ExcelReader\Service\Client\Inbound\InboundOrderReader;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\Inbound\ClientInboundOrderExcelWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\Inbound\InboundOrderShowExcelWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Service\Inbound\InboundOrderShowWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Service\Inbound\InboundOrderWriter;
+use App\Services\Global\ImageService;
+use App\Services\Global\SnowflakeService;
+use App\Services\Internal\Notify\Feishu;
 use App\Warehouse;
 use App\WarehouseStorageBoxCommodity;
 use Carbon\Carbon;
 use Exception;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Milon\Barcode\Facades\DNS1DFacade;
 
 trait WarehouseEntriesController
 {
@@ -45,20 +51,32 @@ trait WarehouseEntriesController
         view()->share('routeNameSpace', $this->routeNameSpace());
     }
 
+    /**
+     * @desc 客户端头程单打印 - 无backendTask
+     * @param $id
+     * @param  PrintRequest  $request
+     * @return JsonResponse
+     * @throws LogicException
+     */
     public function print($id, PrintRequest $request)
     {
-        $warehouse_entry = $this->getResourceQuery()
-            ->with([
-                'boxes' => function ($q) {
-                    $q->orderBy('id', 'asc');
-                },
-                'boxes.items.commodity'
-            ])
+        $warehouseEntry = $this->getResourceQuery()
+            ->with(['boxes' => fn($q) => $q->orderBy('id', 'asc'), 'boxes.items.commodity', 'orders'])
             ->find($id);
-        if (!$warehouse_entry) {
-            return $this->response([], '入库单已删除，无法打印', 403);
+
+        if (!$warehouseEntry) {
+            throw new LogicException('入库单已删除，无法打印');
         }
-        return view('home.warehouse-entries.print', compact('warehouse_entry'));
+
+        $datetime = now()->format('Y-m-d H:i:s');
+        $address = OrderAddress::warehouseAddress(Auth::user(), $warehouseEntry->warehouse_id);
+
+        $warehouseEntry->boxes->each(function ($box) use ($warehouseEntry) {
+            $box->box_dns1d = DNS1DFacade::getBarcodePNG("{$warehouseEntry->entryId}.{$box->boxId}", "C128B", 1, 50);
+            $box->items->each(fn($item) => $item->imageUrl = ImageService::square($item->commodity->image));
+        });
+
+        return $this->response(['warehouse_entry' => $warehouseEntry, 'datetime' => $datetime, 'address' => $address]);
     }
 
     protected function dealBulkQuery($resourcesQuery, $isTransport, $filterZeroBoxEntry)
@@ -182,12 +200,12 @@ trait WarehouseEntriesController
             $warehouse = Warehouse::query()->find($warehouseId);
             $startTime = date('Y-m-d H:i:s', time());
             $user = Auth::user();
-            $exportName = ClientWarehouseEntryExcelWriter::getExcelName($user->id, $warehouse->code);
+            $exportName = ClientInboundOrderExcelWriter::getExcelName($user->id, $warehouse->code);
             $entries = $resourcesQuery->limit(8000)->get();
             $entries = InboundOrder::getFirstPutOnTimeBatch($entries);
-            $dataRedis['list'] = (new WarehouseEntryWriter($entries, $exportName))->toDataArray();
+            $dataRedis['list'] = (new InboundOrderWriter($entries, $exportName))->toDataArray();
             try {
-                $makeData = ClientWarehouseEntryExcelWriter::makeNew(
+                $makeData = ClientInboundOrderExcelWriter::makeNew(
                     [SnowflakeService::getInstance()->snowflake->id()],
                     $user,
                     [
@@ -195,14 +213,14 @@ trait WarehouseEntriesController
                             'state'          => $state,
                             'resourcesQuery' => $resourcesQuery,
                         ],
-                        'concurrency' => ClientWarehouseEntryExcelWriter::$concurrency
+                        'concurrency' => ClientInboundOrderExcelWriter::$concurrency
                     ],
                     $startTime
                 );
                 $dataRedis['id'] = $makeData->getModelId();
                 $dataRedis['exportName'] = $exportName;
                 $res = (new AsyncTaskService())
-                    ->redisLPush(ClientWarehouseEntryExcelWriter::TYPE, $dataRedis);
+                    ->redisLPush(ClientInboundOrderExcelWriter::TYPE, $dataRedis);
                 return $this->response([
                     'res' => $res,
                     'taskName' => $dataRedis['exportName'],
@@ -211,13 +229,13 @@ trait WarehouseEntriesController
                 $message = $e->getMessage();
                 $traceText = $e->getTraceAsString();
                 Feishu::sendNotifyText(
-                    ClientWarehouseEntryExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
+                    ClientInboundOrderExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
                     Feishu::LEVEL_WARN
                 );
                 Helper::writeLog('async_excel_writer_log', $message);
                 throw new LogicException($e->getMessage());
             }
-            //            return (new WarehouseEntryWriter($entries, $exportName))->download();
+            //            return (new InboundOrderWriter($entries, $exportName))->download();
         }
         $resources = $resourcesQuery->paginate(request('perPage', 20));
 
@@ -252,7 +270,7 @@ trait WarehouseEntriesController
     /**
      * @param Request $request
      * @param $serviceClass
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     protected function spreadBatchCommonDeal(Request $request, $state, $serviceClass)
     {
@@ -297,17 +315,12 @@ trait WarehouseEntriesController
         ]);
     }
 
-    public function changeState($id, Request $request)
+    public function changeState(ChangeStateRequest $request)
     {
         try {
-            $entry = $this->findResourceById($id);
+            $entry = $request->input('inboundOrder');
             $message = null;
-
             $eventName = $request->input('event');
-
-            if (!$entry) {
-                throw new LogicException('头程单不存在或已删除，不能执行该操作');
-            }
 
             if ($eventName == 'confirm' || $eventName == 'confirm_shipping') {
                 if ($entry->is_official_shipper && (!$entry->commercial_invoice_url || !$entry->packing_list_url || !$entry->customs_file_url)) {
@@ -331,97 +344,27 @@ trait WarehouseEntriesController
 
     /**
      * @throws LogicException
+     * 头程单异步导入
      */
-    public function batchStore(Request $request)
+    public function batchStore(Request $request): JsonResponse
     {
-        /** @psalm-suppress NoInterfaceProperties */
-        $asyncReader = WarehouseEntryExcelReader::class;
-        /** @var User|null $user */
-        $user = \Auth::user();
-        $reader = new WarehouseEntryReader($user->id, $asyncReader);
+        $reader = new InboundOrderReader();
         try {
-            $response = $reader->getCollection($request->file('file'));
+            $response = $reader->pushAsyncTask($request->file('file'));
             return $this->response($response);
         } catch (LogicException $e) {
             $message = $e->getMessage();
             throw new LogicException($message);
         } catch (Exception $e) {
             $message = $e->getMessage();
-            $traceText = $e->getTraceAsString();
             Helper::writeLog('async_excel_reader_log', $message);
             throw new LogicException($message);
         }
     }
 
-    protected function validateRequest($request)
+    public function store(StoreRequest $request)
     {
-        $isOfficial = $request->input('data.isOfficialShipper', null);
-        $entryType = $request->input('data.entryType');
-        $trackingNumber = Helper::removeBlank($request->input('data.trackingNumber'));
-
-        $commercialInvoiceUrl = $request->input('data.commercialInvoiceUrl');
-        $packingListUrl = $request->input('data.packingListUrl');
-        $customsFileUrl = $request->input('data.customsFileUrl');
-        $isTransport = $request->input('data.isTransport', false);
-        $remark = $request->input('data.remark', '');
-
-        if (is_null($isOfficial)) {
-            throw new LogicException("是否至美通承运必填，请核对");
-        }
-
-        if ($isOfficial && !$commercialInvoiceUrl && !$packingListUrl && !$customsFileUrl) {
-            throw new LogicException("Commercial Invoice/Packing List/Customs File required.");
-        }
-
-        if (!$isOfficial && !$trackingNumber) {
-            throw new LogicException("运单号/柜号必填，请核对");
-        }
-
-        if (!InboundOrder::supportEntryType($isOfficial, $entryType)) {
-            throw new LogicException('不支持的发货类型，请核对');
-        }
-
-        $boxes = $request->input('data.boxes');
-        $boxes = collect($boxes)->filter(function ($value, $key) {
-            if (!isset($value['items']) || count($value['items']) < 1) {
-                return false;
-            }
-
-            $first = $value['items'][0];
-            if (!isset($first['id']) || !isset($first['count'])) {
-                return false;
-            }
-
-            return true;
-        })->all();
-
-        if (count($boxes) < 1) {
-            throw new LogicException(__("exceptions.box-required"));
-        }
-
-        $data = [
-            'is_official_shipper' => $isOfficial,
-            'entry_type' => $entryType,
-            'trackingNumber' => $trackingNumber,
-            'commercial_invoice_url' => $commercialInvoiceUrl,
-            'packing_list_url' => $packingListUrl,
-            'customs_file_url' => $customsFileUrl,
-            'boxes' => $boxes,
-            'remark' => $remark
-        ];
-
-        $data['is_transport'] = !!$isTransport;
-
-        $request->merge([
-            'data' => $data,
-        ]);
-
-        return $request->input('data');
-    }
-
-    public function store(Request $request)
-    {
-        $data = $this->validateRequest($request);
+        $data = $request->validated();
 
         DB::transaction(function () use ($data) {
             $warehouseEntryModelName = $this->getResourceModelName();
@@ -459,24 +402,20 @@ trait WarehouseEntriesController
         return $this->response();
     }
 
-    public function update($id, Request $request)
+    public function update(UpdateRequest $request)
     {
-        $warehouseEntry = $this->findResourceById($id);
+        $warehouseEntry = $request->input('inboundOrder');
 
-        if (!$warehouseEntry) {
-            throw new LogicException('订单不存在，请核对');
-        }
-
-        if ($warehouseEntry->state != InboundOrder::STATE_DRAFT) {
-            throw new LogicException('订单非草稿状态，请核对');
-        }
-
-        $data = $this->validateRequest($request);
+        $data = $request->validated();
 
         DB::transaction(function () use ($warehouseEntry, $data) {
             $warehouseEntry->update($data);
-            $warehouseEntry->items()->delete();
-            $warehouseEntry->boxes()->delete();
+            $warehouseEntry->items()->each(function ($item) {
+                $item->delete();
+            });
+            $warehouseEntry->boxes()->each(function ($box) {
+                $box->delete();
+            });
 
             $warehouseEntryBoxModelName = $this->getWarehouseEntryBoxModelName();
             $warehouseEntryBoxItemModelName = $this->getWarehouseEntryBoxItemModelName();
@@ -507,17 +446,9 @@ trait WarehouseEntriesController
     }
 
     // 已预约前修改
-    public function updateBeforeShipping($id, Request $request)
+    public function updateBeforeShipping(UpdateBeforeShippingRequest $request)
     {
-        $warehouseEntry = $this->findResourceById($id);
-        if (!$warehouseEntry) {
-            throw new LogicException('订单不存在，请核对');
-        }
-
-        // 已确认状态和在途状态可以修改
-        if ($warehouseEntry->state != InboundOrder::STATE_CONFIRMED && $warehouseEntry->state != InboundOrder::STATE_SHIPPING) {
-            throw new LogicException('订单非已确认状态和在途状态，请核对');
-        }
+        $warehouseEntry = $request->input('inboundOrder');
 
         $trackingNumber = $request->input('trackingNumber');
         $remark = $request->input('remark');
@@ -531,22 +462,6 @@ trait WarehouseEntriesController
 
         if ($boxes) {
             $data['boxes'] = $boxes;
-            $boxes = collect($boxes)->filter(function ($value, $key) {
-                if (!isset($value['items']) || count($value['items']) < 1) {
-                    return false;
-                }
-
-                $first = $value['items'][0];
-                if (!isset($first['id']) || !isset($first['count'])) {
-                    return false;
-                }
-
-                return true;
-            })->all();
-
-            if (count($boxes) < 1) {
-                throw new LogicException(__("exceptions.box-required"));
-            }
         }
 
         if ($remark) {
@@ -557,8 +472,12 @@ trait WarehouseEntriesController
             $warehouseEntry->update($data);
 
             if (array_key_exists('boxes', $data)) {
-                $warehouseEntry->items()->delete();
-                $warehouseEntry->boxes()->delete();
+                $warehouseEntry->items()->each(function ($item) {
+                    $item->delete();
+                });
+                $warehouseEntry->boxes()->each(function ($box) {
+                    $box->delete();
+                });
 
                 $warehouseEntryBoxModelName = $this->getWarehouseEntryBoxModelName();
                 $warehouseEntryBoxItemModelName = $this->getWarehouseEntryBoxItemModelName();
@@ -621,22 +540,22 @@ trait WarehouseEntriesController
             $warehouse = Warehouse::query()->find($warehouseEntry->warehouse_id);
             $warehouseEntry->warehouse = $warehouse;
             $user = Auth::user();
-            $exportName = WarehouseEntryShowExcelWriter::getExcelName($user->id, $warehouse->code);
-            $dataRedis['list'] = (new WarehouseEntryShowWriter($warehouseEntry, $exportName))->toDataArray();
+            $exportName = InboundOrderShowExcelWriter::getExcelName($user->id, $warehouse->code);
+            $dataRedis['list'] = (new InboundOrderShowWriter($warehouseEntry, $exportName))->toDataArray();
             try {
-                $makeData = WarehouseEntryShowExcelWriter::makeNew(
+                $makeData = InboundOrderShowExcelWriter::makeNew(
                     [SnowflakeService::getInstance()->snowflake->id()],
                     $user,
                     [
                         'taskHash' => [$id],
-                        'concurrency' => WarehouseEntryShowExcelWriter::$concurrency
+                        'concurrency' => InboundOrderShowExcelWriter::$concurrency
                     ],
                     $startTime
                 );
                 $dataRedis['id'] = $makeData->getModelId();
                 $dataRedis['exportName'] = $exportName;
                 $res = (new AsyncTaskService())
-                    ->redisLPush(WarehouseEntryShowExcelWriter::TYPE, $dataRedis);
+                    ->redisLPush(InboundOrderShowExcelWriter::TYPE, $dataRedis);
                 return $this->response([
                     'res' => $res,
                     'taskName' => $dataRedis['exportName'],
@@ -645,7 +564,7 @@ trait WarehouseEntriesController
                 $message = $e->getMessage();
                 $traceText = $e->getTraceAsString();
                 Feishu::sendNotifyText(
-                    WarehouseEntryShowExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
+                    InboundOrderShowExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
                     Feishu::LEVEL_WARN
                 );
                 Helper::writeLog('async_excel_writer_log', $message);

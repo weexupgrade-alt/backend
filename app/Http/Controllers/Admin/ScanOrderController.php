@@ -9,16 +9,25 @@ use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
 use App\Helper;
+use App\Http\Requests\Admin\ScanOrderController\ApplyPackingMaterialRequest;
+use App\Http\Requests\Admin\ScanOrderController\BatchChargeRequest;
+use App\Http\Requests\Admin\ScanOrderController\ChargeRequest;
+use App\Http\Requests\Admin\ScanOrderController\RevertRequest;
+use App\Http\Requests\Admin\ScanOrderController\TransformRequest;
 use App\Http\Requests\Admin\ScanOrderController\UnchargedOrdersRequest;
+use App\Http\Requests\Admin\ScanOrderController\UpdateRequest;
 use App\Models\RobotOrderJobTask;
 use App\OutboundOrder;
 use App\PackingMaterial;
-use App\Services\DataType\Scopes\OutboundOrderTypeScope;
-use App\Services\Lock\SimpleRoughLock;
-use App\Services\WeChatService;
+use App\Scopes\OutboundOrderTypeScope;
+use App\Services\External\WeChatService;
+use App\Services\Global\SysLock\SimpleRoughLock;
+use App\ShippingChannel;
 use App\WxUser;
 use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class ScanOrderController extends BaseController
 {
@@ -58,7 +67,7 @@ class ScanOrderController extends BaseController
         return $this->response($orders);
     }
 
-    public function batchCharge(Request $request)
+    public function batchCharge(BatchChargeRequest $request)
     {
         $ids = $request->json('ids');
 
@@ -106,170 +115,210 @@ class ScanOrderController extends BaseController
     }
 
 
-    public function update($id, Request $request)
+    public function update($id, UpdateRequest $request)
     {
         // 不分类型查询出库单
+        /** @var OutboundOrder $order */
         $order = $this->getOneOrder($id);
 
-        // 大宗出库单
-        if (BulkOutboundOrder::class == get_class($order)) {
-            if (!in_array($order->order_type, BulkOutboundOrder::typesForScan())) {
-                throw new LogicException('该订单类型不能通过扫描来发货。1');
+        if ($order->isTransfer()) {
+            throw new LogicException('该订单类型不能通过扫描来发货。');
+        }
+
+        //检查商品重量是否匹配渠道要求
+        $actualWeight = $request->json('actual_weight');
+
+        // ZIPTO_USPS渠道 客户传的重量与实际重量 取大的重量为扫描重量
+        // 因为出口易以客户传的重量扣费
+        // 去掉渠道显性判断 ZIPTO_USPS 1. 是否取最大重量为扫描重量
+        /** @var ShippingChannel|null $shippingChannel */
+        $shippingChannel = $order->getShippingChannel();
+        if ($shippingChannel) {
+            $actualWeight = $shippingChannel->calcActualWeight($order, $actualWeight);
+        }
+
+        $actualLength = $request->json('actual_length');
+        $actualWidth  = $request->json('actual_width');
+        $actualHeight = $request->json('actual_height');
+
+
+        if (!$actualLength || !$actualWidth || !$actualHeight) {
+            if ($order->has_volume_weight) { // 如果订单有体积重量，则需要提交长宽高
+                throw new LogicException("订单渠道为 {$order->shipping_channel_key} ，需提交长宽高");
             }
-
-            Helper::WriteLog('debug', "Bulk: finish order after scan:" . $order->id);
-
-            // 校验和填写包材
-            $materialId = $request->input('material_id', "");
-            $box = $order->deliveries->first()->boxes->first();
-            if (!$materialId && $box->package_type) {
-                throw new LogicException('客户要求包材');
-            } elseif ($materialId) {
-                /** @var PackingMaterial $material */
-                $material = PackingMaterial::find($materialId);
-                if (!$box->isCorrectPackage($material)) {
-                    throw new LogicException("包材不匹配，客户要求：{$box->getPackageTypeName()} ，但选择了：{$material->name}($material->barcode)");
-                }
-                $box->packing_material_id = $materialId;
-                $box->save();
-            }
-
-            \DB::transaction(function () use (&$order) {
-                $order->scan_order_at  = \Carbon\Carbon::now();
-                $order->save();
-                // 标记对应机器人作业已出库
-                RobotOrderJobTask::orderOutbound($order->id, BulkOutboundOrder::class);
-
-                if ($order->canRunEvent('check_finish')) {
-                    $order->runEvent('check_finish');
-                }
-            });
+            // 如果订单没有体积重量，且没有提交(或者没有全部提交)长宽高，则都置为 null
+            $actualLength = $actualHeight = $actualWidth = null;
         } else {
-            /** @var OutboundOrder $order */
-            $order = $order;
-            // 小包出库单
-            $request->validate([
-                'actual_weight' => 'required|numeric|gt:0', //必填
-                'actual_length' => 'nullable|numeric|gt:0', //选填
-                'actual_width' => 'nullable|numeric|gt:0', //选填
-                'actual_height' => 'nullable|numeric|gt:0', //选填
-            ], [], [
-                'actual_weight' => '出库重量',
-                'actual_length' => '出库长度',
-                'actual_width' => '出库宽度',
-                'actual_height' => '出库高度'
-            ]);
-
-            //检查商品重量是否匹配渠道要求
-            $actualWeight = $request->json('actual_weight');
-
-            // ZIPTO_USPS渠道 客户传的重量与实际重量 取大的重量为扫描重量
-            // 因为出口易以客户传的重量扣费
-            if ($order->shipping_channel_key == "ZIPTO_USPS" && $order->weight) {
-                $actualWeight = max($actualWeight, $order->weight);
+            // 走到这里，是都提交了长宽高
+            if (!is_numeric($actualLength) || !is_numeric($actualWidth) || !is_numeric($actualHeight)) {
+                throw new LogicException('实际长宽高必须都为数字，请检查输入');
             }
 
-            $actualLength = $request->json('actual_length');
-            $actualWidth  = $request->json('actual_width');
-            $actualHeight = $request->json('actual_height');
-
-
-            if (!$actualLength || !$actualWidth || !$actualHeight) {
-                //如果实际长宽高未填写，且渠道要求必填，抛出异常
-                // if($order->has_volume_weight){
-                // throw new LogicException('实际长宽高必须填写');
-                // }
-                //渠道无要求，且长宽高未填全，全部设置为null
-                $actualLength = $actualWidth = $actualHeight = null;
-            } else {
-                if (!is_numeric($actualLength) || !is_numeric($actualWidth) || !is_numeric($actualHeight)) {
-                    throw new LogicException('实际长宽高必须都为数字，请检查输入');
-                }
-
-                [$actualLength, $actualWidth, $actualHeight] = Helper::fixAllDimensions((float)$actualLength, (float)$actualWidth, (float)$actualHeight, 'scan-order', $order);
-                //实际长宽高都填写的情况下进行校正
-                if (!\App\Helper::isDimensionsCorrect($actualLength, $actualWidth, $actualHeight)) {
-                    [$actualLength, $actualWidth, $actualHeight] = \App\Helper::dimensionsCorrect($actualLength, $actualWidth, $actualHeight);
-                }
+            [$actualLength, $actualWidth, $actualHeight] = Helper::fixAllDimensions((float)$actualLength, (float)$actualWidth, (float)$actualHeight, 'scan-order', $order);
+            //实际长宽高都填写的情况下进行校正
+            if (!\App\Helper::isDimensionsCorrect($actualLength, $actualWidth, $actualHeight)) {
+                [$actualLength, $actualWidth, $actualHeight] = \App\Helper::dimensionsCorrect($actualLength, $actualWidth, $actualHeight);
             }
+        }
 
-            if ($actualWeight > pow(10, 8) || $actualHeight > pow(10, 8) || $actualWidth > pow(10, 8) || $actualLength > pow(10, 8)) {
-                throw new LogicException('长宽高、重量的最大值为100,000,000. 请检查是否超出最大值.');
-            }
+        if ($actualWeight > pow(10, 8) || $actualHeight > pow(10, 8) || $actualWidth > pow(10, 8) || $actualLength > pow(10, 8)) {
+            throw new LogicException('长宽高、重量的最大值为100,000,000. 请检查是否超出最大值.');
+        }
 
-            $order->validateOrderItems();
-            $order->validateShippingChannel(true, [
-                'width' => $actualWidth,
-                'length' => $actualLength,
-                'height' => $actualHeight,
+        $order->validateOrderItems();
+
+        $shippingChannelTransform = null;
+        if (!$order->isThird()) { // 一件代发订单才需要转换渠道
+            $shippingChannelTransform = $order->shippingChannelTransform([
                 'weight' => $actualWeight,
+                'length' => $actualLength,
+                'width' => $actualWidth,
+                'height' => $actualHeight,
             ]);
+        }
+        $material = null;
+        $materialId = $request->json('material_id', "");
 
-            $material = null;
-            $materialId = $request->json('material_id', "");
+        if (!$materialId && $order->is_package) {
+            return $this->response([], '客户要求包材', 422);
+        } elseif ($materialId) {
+            $material = PackingMaterial::find($materialId);
+            if (!$order->isCorrectPackage($material)) {
+                return $this->response([], "包材不匹配，客户要求：{$order->getPackageTypeName()} ，但选择了：{$material->name}($material->barcode)", 422);
+            }
+        }
 
-            if (!$materialId && $order->is_package) {
-                return $this->response([], '客户要求包材', 422);
-            } elseif ($materialId) {
-                $material = PackingMaterial::find($materialId);
-                if (!$order->isCorrectPackage($material)) {
-                    return $this->response([], "包材不匹配，客户要求：{$order->getPackageTypeName()} ，但选择了：{$material->name}($material->barcode)", 422);
-                }
+        \DB::transaction(function () use (&$order, $material, $actualWeight, $actualLength, $actualWidth, $actualHeight, $shippingChannelTransform) {
+            if ($material) {
+                $order->packing_charge = $material->charge;
+                $order->actual_height = $material->height;
+                $order->actual_width = $material->width;
+                $order->actual_length = $material->length;
+                $order->package_id = $material->id;
+                $order->dimension_unit = 'in';
+            } else {
+                $order->packing_charge = 0;
+                $order->package_id = 0;
             }
 
-            \DB::transaction(function () use (&$order, $material, $actualWeight, $actualLength, $actualWidth, $actualHeight) {
-                if ($material) {
-                    $order->packing_charge = $material->charge;
-                    $order->actual_height = $material->height;
-                    $order->actual_width = $material->width;
-                    $order->actual_length = $material->length;
-                    $order->package_id = $material->id;
-                    $order->dimension_unit = 'in';
-                } else {
-                    $order->packing_charge = 0;
-                    $order->package_id = 0;
-                }
+            $order->actual_weight = $actualWeight;
+            $order->actual_length = $actualLength;
+            $order->actual_width = $actualWidth;
+            $order->actual_height = $actualHeight;
 
-                $order->actual_weight = $actualWeight;
-                $order->actual_length = $actualLength;
-                $order->actual_width = $actualWidth;
-                $order->actual_height = $actualHeight;
+            // 扫描出库，无法计算运费运费的订单，抛出提示信息
+            if (!isset($order->priceTable['sum'])) {
+                throw new LogicException('订单无法计算价格');
+            }
 
-                // 扫描出库，无法计算运费运费的订单，抛出提示信息
-                if (!isset($order->priceTable['sum'])) {
-                    throw new LogicException('订单无法计算价格');
-                }
+            if (!$order->isThird() && $shippingChannelTransform) {
+                $order->shipping_channel_key = $shippingChannelTransform['charge_shipping_channel'];
+                $meta = ['shipping_channel_transform' => $shippingChannelTransform];
+                $order->meta = $order->meta ? array_merge($order->meta, $meta) : $meta;
+            }
+            // 保存扫码出库完成时间
+            $order->scan_order_at  = \Carbon\Carbon::now();
+            $order->dimension_unit = 'cm';
+            $order->save();
 
-                // 保存扫码出库完成时间
-                $order->scan_order_at  = \Carbon\Carbon::now();
-                $order->dimension_unit = 'cm';
-                $order->save();
+            // 标记对应机器人作业已出库
+            RobotOrderJobTask::orderOutbound($order->id, $order->isThird() ? BulkOutboundOrder::class : OutboundOrder::class);
 
-                // 标记对应机器人作业已出库
-                RobotOrderJobTask::orderOutbound($order->id, OutboundOrder::class);
+            // 恢复已删除的订单
+            if (!is_null($order->deleted_at)) {
+                $order->restore();
+            }
 
-                // 恢复已删除的订单
-                if (!is_null($order->deleted_at)) {
-                    $order->restore();
-                }
-
-                if ($order->canRunEvent('check_finish')) {
-                    $order->runEvent('check_finish');
-                }
-            });
-        }
-
-        if ($order->isBulkOrder()) {
-            $order->shipping_channel_key = $order->deliveries->isNotEmpty() ? $order->deliveries->first()->shipping_channel_key : '';
-            $order->tracking_no = $order->deliveries->isNotEmpty() ? $order->deliveries->first()->boxes->first()->tracking_no : '';
-        }
+            if ($order->canRunEvent('check_finish')) {
+                $order->runEvent('check_finish');
+            }
+        });
 
         return $this->response([
             'data' => $order
         ]);
     }
 
-    public function applyPackingMaterial($id, Request $request)
+    /**
+     * @param $id
+     * @param Request $request
+     * @return JsonResponse
+     * @throws LogicException
+     * 用于几何扫描出库页的提交接口
+     * 1. 传统扫描出库需要验证实重，几何扫描出库不需要验证实重
+     * 2. 传统扫描出库需要更新机器人标识，几何扫描出库不需要更新机器人标识
+     * 3. 传统扫描出库由已分拣改变状态为已出库，几何扫描出库由已分拣改变状态为待测量
+     */
+    public function updateGeometryScan($id, Request $request)
+    {
+        // 不分类型查询出库单
+        /** @var OutboundOrder $order */
+        $order = $this->getOneOrder($id);
+
+        if ($order->isTransfer()) {
+            throw new LogicException('该订单类型不能通过扫描来发货。');
+        }
+
+        $order->validateOrderItems();
+
+        $material = null;
+        $materialId = $request->json('material_id', "");
+
+        if (!$materialId && $order->is_package) {
+            return $this->response([], '客户要求包材', 422);
+        } elseif ($materialId) {
+            $material = PackingMaterial::find($materialId);
+            if (!$order->isCorrectPackage($material)) {
+                return $this->response(
+                    [],
+                    "包材不匹配，客户要求：{$order->getPackageTypeName()} ，但选择了：{$material->name}($material->barcode)",
+                    422
+                );
+            }
+        }
+        DB::transaction(function () use (
+            &$order,
+            $material,
+        ) {
+            if ($material) {
+                $order->packing_charge = $material->charge;
+                $order->actual_height = $material->height;
+                $order->actual_width = $material->width;
+                $order->actual_length = $material->length;
+                $order->package_id = $material->id;
+                $order->dimension_unit = 'in';
+            } else {
+                $order->packing_charge = 0;
+                $order->package_id = 0;
+            }
+
+            // 扫描出库，无法计算运费运费的订单，抛出提示信息
+            if (!isset($order->priceTable['sum'])) {
+                throw new LogicException('订单无法计算价格');
+            }
+
+            // 保存扫码出库完成时间
+            $order->scan_order_at  = \Carbon\Carbon::now();
+            $order->dimension_unit = 'cm';
+            $order->save();
+
+            // 恢复已删除的订单
+            if (!is_null($order->deleted_at)) {
+                $order->restore();
+            }
+
+            // 几何扫码出库->待测量
+            if ($order->canRunEvent('scan_finish')) {
+                $order->runEvent('scan_finish');
+            }
+        });
+
+        return $this->response([
+            'data' => $order
+        ]);
+    }
+
+    public function applyPackingMaterial($id, ApplyPackingMaterialRequest $request)
     {
         $materialId = $request->json('material_id');
         $material   = PackingMaterial::find($materialId);
@@ -292,7 +341,7 @@ class ScanOrderController extends BaseController
     }
 
 
-    public function charge($id)
+    public function charge($id, ChargeRequest $request)
     {
         $order = $this->getOneOrder($id);
 
@@ -315,7 +364,7 @@ class ScanOrderController extends BaseController
         return $this->response([], '添加待扣费队列成功');
     }
 
-    public function revert($id, Request $request)
+    public function revert($id, RevertRequest $request)
     {
         // 不分类型查询出库单
         $order = $this->getOneOrder($id);
@@ -390,7 +439,7 @@ class ScanOrderController extends BaseController
 
     public function bulkDoCharge($order)
     {
-        SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_BULK_MAKING);
+        SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
 
         if (!in_array($order->order_type, BulkOutboundOrder::typesForScan())) {
             throw new LogicException('该订单类型不能通过扫描来发货。');
@@ -415,17 +464,14 @@ class ScanOrderController extends BaseController
             if ($wxUser) {
                 $wechatService = new WeChatService();
                 //查找订单商品 出库数量 及库存数
-                $deliveries = $order->deliveries()->get();
                 $product = '';
                 $count = '';
                 $storage = '';
-                foreach ($deliveries as $delivery) {
-                    foreach ($delivery->items()->get() as $item) {
-                        $commodity = Commodity::find($item->commodity_id);
-                        $product .= $commodity->declareChineseName . ",";
-                        $count .= $item->count . ",";
-                        $storage .= $commodity->warehouseMountedCountRealTime($order->warehouse_id) . ",";
-                    }
+                foreach ($order->items()->get() as $item) {
+                    $commodity = Commodity::find($item->commodity_id);
+                    $product .= $commodity->declareChineseName . ",";
+                    $count .= $item->count . ",";
+                    $storage .= $commodity->warehouseMountedCountRealTime($order->warehouse_id) . ",";
                 }
 
                 $params = [
@@ -444,5 +490,62 @@ class ScanOrderController extends BaseController
         } catch (\Exception $exception) {
             Helper::WriteLog('send_error', "Bulk:" . $exception->getMessage());
         }
+    }
+
+    /**
+     * 一件代发扫描出库时进行渠道转换
+     * @param TransformRequest $request
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function shippingChannelTransform(TransformRequest $request)
+    {
+        try {
+            $id = $request->input('id');
+            /** @var OutboundOrder $order */
+            $order = OutboundOrder::query()->find($id);
+
+            if (!$order) { /** @phpstan-ignore-line */
+                throw new LogicException('订单不存在');
+            }
+
+            if ($order->order_type != OutboundOrder::TYPE_OUTBOUND_ORDER) {
+                throw new LogicException('仅一件代发订单支持渠道转换');
+            }
+
+            $scanParams = [
+                'weight' => $request->input('actual_weight'),
+                'length' => $request->input('actual_length'),
+                'width' => $request->input('actual_width'),
+                'height' => $request->input('actual_height'),
+            ];
+            $result =  $order->shippingChannelTransform($scanParams);
+            // 记录转换结果
+            \App\Helper::writeLog('shipping_channel_transform', json_encode(
+                [
+                    'request' => $request->all(),
+                    'result' => $result
+                ]
+            ));
+        } catch (LogicException $e) {
+            // 记录逻辑异常
+            \App\Helper::writeLog('shipping_channel_transform', json_encode(
+                [
+                    'request' => $request->all(),
+                    'logic_exception' => $e->getMessage()
+                ]
+            ));
+            throw new LogicException($e->getMessage());
+        } catch (\Exception $e) {
+            // 记录其它异常
+            \App\Helper::writeLog('shipping_channel_transform', json_encode(
+                [
+                    'request' => $request->all(),
+                    'exception' => $e->getMessage()
+                ]
+            ));
+            throw new LogicException($e->getMessage());
+        }
+
+        return $this->response($result);
     }
 }

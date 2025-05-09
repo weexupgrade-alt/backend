@@ -3,8 +3,6 @@
 namespace Tests\Feature\Bulk;
 
 use App\BulkOutboundOrder;
-use App\OutboundOrderDelivery;
-use App\OutboundOrderDeliveryBox;
 use App\User;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
@@ -32,23 +30,15 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
     public function testShowLabelImageUrlWhenCustomerLaber()
     {
         $this->withoutExceptionHandling();
+        $labelUrl = '/some-label-image-url';
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
-            'user_id' => $this->user->id
-        ]);
-        $bulkOutboundOrderDelivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $bulkOutboundOrder->id
-        ]);
-
-        $labelUrl = '/some-label-image-url';
-        factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $bulkOutboundOrderDelivery->id,
+            'user_id' => $this->user->id,
             'label_image_url' => $labelUrl,
-            'meta' => ['ups_label' => true]
         ]);
 
         $this->signIn($this->user)
-            ->get(route('home.outbound-orders.get-box-page-data', ['id' => $bulkOutboundOrder->id]))
+            ->get(route('home.outbound-orders.show', ['outbound_order' => $bulkOutboundOrder->id]))
             ->assertStatus(200)->assertSee($labelUrl);
     }
 
@@ -58,18 +48,11 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
     public function testShowLabelImageUrlWhenNotCustomerLaber()
     {
         $this->withoutExceptionHandling();
-        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
-            'order_type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD,
-            'user_id' => $this->user->id
-        ]);
-        $bulkOutboundOrderDelivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $bulkOutboundOrder->id
-        ]);
         $labelUrl = '/some-label-image-url';
-        factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $bulkOutboundOrderDelivery->id,
+        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
+            'order_type' => BulkOutboundOrder::TYPE_TRANSFER,
+            'user_id' => $this->user->id,
             'label_image_url' => $labelUrl,
-            'meta' => ['ups_label' => true]
         ]);
         $testResponse = $this->signIn($this->user)
             ->get(route('home.outbound-orders.get-box-page-data', ['id' => $bulkOutboundOrder->id]));
