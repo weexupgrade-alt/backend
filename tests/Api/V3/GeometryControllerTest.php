@@ -354,6 +354,27 @@ class GeometryControllerTest extends FeatureTestCase
         ]);
         $response->assertStatus(200);
         $response->assertJson(['success' => true, 'tracking' => '1234567890123456789012345678901234', 'type' => 'scanOutboundOrder']);
+
+        // tracking 搜索，半年之前的订单
+        $order->created_at = Carbon::now()->subMonths(7);
+        $order->save();
+
+        $response = $this->withHeaders([
+            'token' => $token
+        ])->postJson("/api/v3/measure-upload-post", [
+            'type'     => 'scanOutboundOrder',
+            'tracking' => '1234567890123456789012345678901234',
+            'weight'  => 1.001,
+            'length'  => 1.1,
+            'width'   => 1.2,
+            'height'  => 1.3,
+        ]);
+
+        $response->assertStatus(422);
+        $response->assertExactJson([
+                "message" => "未找到订单记录",
+                "code" => 0
+        ]);
     }
 
     /**
