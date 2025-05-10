@@ -42,6 +42,7 @@ use App\Services\Business\BackendTask\BackendTaskService;
 use App\Services\Business\BackendTask\BTaskOutboundOrdersConfirm;
 use App\Services\Business\BackendTask\BTaskOutboundOrdersDelete;
 use App\Services\Global\SnowflakeService;
+use App\Services\Global\SysLock\SimpleRoughLock;
 use App\Services\Internal\Notify\Feishu;
 use App\ShippingChannel;
 use App\ShippingOrder;
@@ -494,92 +495,88 @@ class OutboundOrdersController extends BaseController
         $search = $request->all();  //目前仅仅是为了记录在task中，和实际搜索无关。
 
         if (count($specificIds) > 0) { //如果是指定了一批ID，那么就直接按它们来生成任务
-            $service = $serviceClass::makeNew($specificIds, Auth::user(), ['search' => $search]);
-            $service->dispatch();
-            $totalTargetNum = $service->getTotalTargetNum();
-            return $this->response(['totalTargetNum' => $totalTargetNum]);
-        }
+            // 查询草稿状态的订单
+            /** @psalm-suppress UndefinedClass */
+            $orders = OutboundOrder::query()->where('user_id', Auth::id())
+                ->whereIn('id', $specificIds)
+                ->where('state', OutboundOrder::STATE_DRAFT)
+                ->get();
+        } else {
+            $preCheck = $request->input('preCheck', true);
+            $isQueryWarehouse = true;
+            // 跨页批量确认时按创建时间从早到晚的顺序处理
+            $createAtOrder = 'asc';
+            list($query, $qParams) = $this->dealCommonQueries($request, $isQueryWarehouse, $createAtOrder);
+            // 限制批量跨页确认的最大订单数量为 $maxTargetsNum
+            $query->limit($serviceClass::$maxTargetsNum);
+            $query->setEagerLoads([]);
 
-        $preCheck = $request->input('preCheck', true);
-        $isQueryWarehouse = true;
-        // 跨页批量确认时按创建时间从早到晚的顺序处理
-        $createAtOrder = 'asc';
-        list($query, $qParams) = $this->dealCommonQueries($request, $isQueryWarehouse, $createAtOrder);
-        // 限制批量跨页确认的最大订单数量为 $maxTargetsNum
-        $query->limit($serviceClass::$maxTargetsNum);
-        $query->setEagerLoads([]);
+            $serviceClass::validTargetsQuery($query);
 
-        $serviceClass::validTargetsQuery($query);
-        $specificMsg = '';
-
-        if ($preCheck) { //预检，只是返回可执行的单位的总数
-            $totalTargetNum = $query->count();
-            if ($totalTargetNum > $serviceClass::$maxTargetsNum) {
-                throw new LogicException('当前可执行的该类订单数目为' . $totalTargetNum . '，数目过大，请缩小筛选范围。');
+            if ($preCheck) { //预检，只是返回可执行的单位的总数
+                $totalTargetNum = $query->count();
+                if ($totalTargetNum > $serviceClass::$maxTargetsNum) {
+                    throw new LogicException('当前可执行的该类订单数目为' . $totalTargetNum . '，数目过大，请缩小筛选范围。');
+                }
+                return $this->response([
+                    'totalTargetNum'      => $totalTargetNum,
+                    'totalTargetNumError' => 0,
+                    'specificMsg'         => '预检，当前可执行的该类订单数目为' . $totalTargetNum,
+                    'taskIds'             => [],
+                ]);
+            } else { //放入后台异步任务执行
+                $orders = $query->get();
             }
-        } else { //放入后台异步任务执行
-            $originTargetList = $query->select(['id', 'shipping_channel_key'])->get();
-            $totalTargetNum = 0;
-            $serviceList = [];
-
-            DB::transaction(function () use ($serviceClass, $originTargetList, &$totalTargetNum, &$specificMsg, $search, &$serviceList) {
-                $targetOsm = [];
-                $targetNotOsm = [];
-                // 去掉渠道显性判断 ZIPTO_EXP 7. 筛选 osm 渠道 keys
-                // 去掉渠道显性判断 ZIPTO_EXP_PLUS 6. 筛选 osm 渠道 keys
-                // $osmChannels = ['ZIPTO_EXP', 'ZIPTO_EXP_PLUS'];
-                foreach ($originTargetList as $_oriTarget) {
-                    /** @var ShippingChannel $shippingChannel */
-                    $shippingChannel = $_oriTarget->getShippingChannel();
-                    if ($shippingChannel && $shippingChannel->isOsmChannel()) { /** @phpstan-ignore-line */
-                        $targetOsm[] = $_oriTarget->id;
+        }
+        $total = $orders->count();
+        if ($total == 0) {
+            throw new LogicException('没有找到符合条件的订单');
+        }
+        return $this->response(DB::transaction(function () use ($serviceClass, $orders, $search) {
+            $confirmedOrderIds = [];
+            foreach ($orders as $order) {
+                try {
+                    // 子任务级订单去重机制（基于 Redis SETNX）（子任务去重机制）
+                    $typeLock = SimpleRoughLock::TYPE_OUTBOUND_ORDERS_CONFIRM . ':' . $order->id;
+                    if (SimpleRoughLock::isLockExists($typeLock)) {
+                        continue;
+                    }
+                    if ($order->isBulkOrder()) {
+                        $bulkOrder = BulkOutboundOrder::find($order->id);
+                        $bulkOrder->runEvent('confirm');
                     } else {
-                        $targetNotOsm[] = $_oriTarget->id;
+                        $order->runEvent('confirm');
                     }
-                }
-
-                $taskHasSplited = false;
-                if (count($targetOsm) > 0 && count($targetNotOsm) > 0) {
-                    $specificMsg = '任务提交成功！系统已为您分配了两个后台任务以进行批量操作。';
-                    $taskHasSplited = true;
-                    Helper::WriteLog(BackendTaskService::$logFile, 'outbound order split tasks for confirm:osmCount=' . count($targetOsm) . ' | notCount=' . count($targetNotOsm));
-                }
-
-                if (count($targetNotOsm) > 0) {
-                    $taskParams = ['search' => $search];
-                    $taskHasSplited && $taskParams['taskName'] = '跨页批量确认订单-1';
-                    $notOsmService = $serviceClass::makeNew($targetNotOsm, $this->user, $taskParams);
-                    $totalTargetNum += $notOsmService->getTotalTargetNum();
-                    $serviceList[] = [
-                        'srv' => $notOsmService,
-                        'specQueue' => null,
-                    ];
-                }
-                if (count($targetOsm) > 0) {
-                    $taskParams = ['search' => $search];
-                    if ($taskHasSplited) {
-                        $taskParams['taskName'] = '跨页批量确认订单-2';
-                        $taskParams['isSubsequenceTask'] = true; // 指定这是分割出来的跟随任务
-                    }
-                    $osmService = $serviceClass::makeNew($targetOsm, $this->user, $taskParams);
-                    $totalTargetNum += $osmService->getTotalTargetNum();
-                    $serviceList[] = [
-                        'srv' => $osmService,
-                        'specQueue' => 'backend_task_osm',
-                    ];
-                }
-            });
-            // 事务成功再分配队列
-            foreach ($serviceList as $_v) {
-                if (!empty($_v['specQueue'])) {
-                    $_v['srv']->dispatch($_v['specQueue']);
-                } else {
-                    $_v['srv']->dispatch();
+                    $confirmedOrderIds[] = $order->id;
+                } catch (LogicException) {
+                    continue;// 投递前使用 SETNX 判断是否已处理，若存在则跳过
                 }
             }
-        }
-
-        return $this->response(['totalTargetNum' => $totalTargetNum, 'specificMsg' => $specificMsg]);
+            try {
+                $service = $serviceClass::makeNew($confirmedOrderIds, Auth::user(), [
+                    'search'      => $search,
+                    'concurrency' => $serviceClass::$concurrency,
+                ]);
+                $service->dispatch();
+                $totalTargetNum = $service->getTotalTargetNum();
+                $backendTaskId = $service->getModelId();
+                BackendTaskService::markRunning((string)$backendTaskId);
+            } catch (\Throwable $exception) {
+                Helper::writeLog(BackendTaskService::$logFile, $exception->getMessage());
+                if (isset($backendTaskId)) {
+                    BackendTaskService::unmarkRunning((string)$backendTaskId);
+                }
+                throw new LogicException($exception->getMessage());
+            }
+            $ordersCount = $orders->count();
+            $totalTargetNumError = $ordersCount - $totalTargetNum;
+            return [
+                'totalTargetNum'      => $ordersCount,
+                'totalTargetNumError' => $totalTargetNumError,
+                'specificMsg'         => "批量确认任务已创建共提交 $ordersCount 个，成功 $totalTargetNum 个，忽略 $totalTargetNumError 个，正在执行中，请稍后查看结果。",
+                'taskIds'             => [$backendTaskId],
+            ];
+        }));
     }
 
     public function spreadBatchDelete(SpreadBatchDeleteRequest $request)

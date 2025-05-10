@@ -1118,7 +1118,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
 
     /**
      * v3 - 批量确认出库单
-     * @group v3
+     * @group v32
      */
     public function testSpreadBatchConfirm()
     {
@@ -1166,20 +1166,22 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         };
         $callbackFuncs[] = function () {
             $address = factory(OrderAddress::class)->make();
-            $outboundOrder = factory(OutboundOrder::class)->create([
+            $outboundOrder2 = factory(OutboundOrder::class)->create([
                 'user_id' => 80000,
                 'warehouse_id' => 1,
                 'state' => 'draft',
+                'created_at' => '2023-04-17 18:00:00',
+                'shop_name' => '杨如鹏',
                 'shipping_channel_key' => 'PAC_SS',
                 'label_image_url' => 'http://baidu.com'
             ]);
-            $outboundOrder->shipTo()->save($address);
+            $outboundOrder2->shipTo()->save($address);
         };
         $bodyList = array(
             0 =>
                 array(
                     'erpName' => 'Other',
-                    'preCheck' => false,
+                    'preCheck' => true,
                     'ids' => $specificIds,
                 ),
             1 =>
@@ -1187,7 +1189,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
                     'erpName' => 'Other',
                     'preCheck' => false,
                     'currentState' => 'draft',
-                    'queryDateRange' => '2023-04-02 - 2023-04-02',
+                    'createdAtDateRange' => '2023-04-02 - 2023-04-02',
                 ),
             2 =>
                 array(
@@ -1200,7 +1202,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
                     'erpName' => 'Other',
                     'preCheck' => false,
                     'currentState' => 'draft',
-                    'queryDateRange' => '2023-04-17 - 2023-04-17',
+                    'createdAtDateRange' => '2023-04-17 - 2023-04-18',
                     'queryShopName' => '杨如鹏',
                 )
         );

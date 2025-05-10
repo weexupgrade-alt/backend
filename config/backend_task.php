@@ -368,6 +368,7 @@ return [
         [BTaskBulkOutboundOrdersConfirm::TYPE, BTaskBulkOutboundOrdersDelete::TYPE],
     ],
     // 特殊队列分配 https://github.com/zipto/backend-app/issues/3412
+    // 2025-05-10 使用动态分配 https://github.com/zipto/backend-app/issues/4166#issuecomment-2858892397
     'queueSelection' => [
         'taskTypes' =>  [
             BTaskOutboundOrdersConfirm::TYPE // 批量确认出库单
@@ -391,6 +392,19 @@ return [
                 100 => [
                     'queueName' => 'backend_task_massive_confirm'
                 ]
+            ],
+            'queuePool' => [
+                'backend_task',
+                'backend_task_second',
+                'backend_task_osm',
+                'backend_task_massive_confirm',
+                'backend_task_v3_api',
+                'backend_task_osm_v3_api_2',
+                'backend_task_1',
+                'backend_task_2',
+                'backend_task_3',
+                'backend_task_4',
+                'backend_task_5',
             ]
         ],
     ],

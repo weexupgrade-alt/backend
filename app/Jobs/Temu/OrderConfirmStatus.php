@@ -71,7 +71,7 @@ class OrderConfirmStatus implements ShouldQueue
                 if (!empty($inSufficientCommodities)) {
                     throw new LogicException(implode(';', $inSufficientCommodities));
                 }
-                $outboundOrder->runEvent("confirm");
+                $outboundOrder->runEvent("confirming");
             });
         } catch (\Throwable $th) {
             // 小包出库单确认失败

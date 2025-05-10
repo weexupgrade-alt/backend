@@ -219,19 +219,22 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 'from' => static::STATE_DRAFT,
                 'to' => static::STATE_CONFIRMING,
                 'before' => function () {
-                    $this->beforeConfirm();
+//                    $this->beforeConfirm();
                 },
                 'after' => function () {
-                    $this->afterConfirm();
+//                    $this->afterConfirm();
                 }
             ],
             [
                 'name' => 'confirming',
-                'from' => static::STATE_CONFIRMING,
+                'from' => [static::STATE_CONFIRMING, static::STATE_DRAFT],
                 'to' => static::STATE_ACCOUNTING_INVENTORY,
                 'before' => function () {
+                    $this->beforeConfirm();
                 },
                 'after' => function () {
+                    // 结束并发锁
+                    $this->deleteBanLock();
                     $this->performWarehouseHandleItems();
                     // 如果是在 btask 中确认，直接执行 accounting_inventory 事件
                     // 而如果不在btask中，触发 $this->fireConfirmedEvent()， 交给 inventory 队列锁库存
@@ -258,6 +261,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 'after' => function () {
                     $this->clearDhlCn22();
                     $this->voidLabel();
+                    $this->deleteBanLock();// 结束并发锁
                 },
             ],
             [
@@ -275,7 +279,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             ],
             [
                 'name' => 'cancel_confirm',
-                'from' => [static::STATE_WAITING_FOR_SORT, static::STATE_ACCOUNTING_INVENTORY],
+                'from' => [static::STATE_CONFIRMING, static::STATE_WAITING_FOR_SORT, static::STATE_ACCOUNTING_INVENTORY],
                 'to' => static::STATE_DRAFT,
                 'before' => function () {
                     $this->cancelConfirm();
@@ -285,6 +289,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     $this->clearDhlCn22();
                     $this->voidLabel();
                     $this->freeStockSufficiency();
+                    $this->deleteBanLock();// 结束并发锁
                 },
             ],
             [
@@ -1177,6 +1182,15 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             $this->meta = $meta;
         }
         $this->save();
+    }
+
+    /**
+     * 结束并发锁
+     */
+    public function deleteBanLock(): void
+    {
+        $typeLock = SimpleRoughLock::TYPE_OUTBOUND_ORDERS_CONFIRM . ':' . $this->orderId;
+        SimpleRoughLock::delete($typeLock);
     }
 
     public function getLabelImageUrlAttribute()
