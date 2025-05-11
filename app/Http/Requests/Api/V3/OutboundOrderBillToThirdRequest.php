@@ -18,7 +18,7 @@ class OutboundOrderBillToThirdRequest extends FormRequest
     {
         return array_merge([
             'items'               => 'required|array',
-            'items.*.commodityId' => 'required|string',
+            'items.*.commodityId' => 'required|string|regex:/^\d+$/',
             'items.*.count'       => 'required|integer',
             'packageType'         => 'in:' . implode(
                 ',',
@@ -73,7 +73,8 @@ class OutboundOrderBillToThirdRequest extends FormRequest
     {
         return array_merge([
             'items.array'                                             => '箱子产品必须是数组',
-            'items.*.commodityId.required'                            => '箱子产品id必填',
+            'items.*.commodityId.required'                            => '箱子产品ID必填',
+            'items.*.commodityId.regex'                               => '箱子产品ID格式错误',
             'items.*.count.integer'                                   => '箱子产品数量必须是整数',
             'items.*.count.required'                                  => '箱子产品数量必填',
             'packageType.in'                                          => '包材类型错误',
