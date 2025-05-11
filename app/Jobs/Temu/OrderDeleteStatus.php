@@ -9,7 +9,7 @@ use App\Models\Temu\TemuQueryBatchOrder;
 use App\Models\Temu\TemuQueryBatchOrderList;
 use App\OutboundOrder;
 use App\Services\Business\Notify\TemuNotify;
-use App\Services\Business\ThirdpartyLogicServices\Temu\Service\Tools\TemuTools;
+use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;

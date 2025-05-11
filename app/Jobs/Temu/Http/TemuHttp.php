@@ -3,7 +3,7 @@
 namespace App\Jobs\Temu\Http;
 
 use App\Services\Business\Notify\TemuNotify;
-use App\Services\Business\ThirdpartyLogicServices\Temu\Service\Tools\TemuTools;
+use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use App\Services\Internal\Notify\Feishu;
 use Illuminate\Support\Facades\Http;
 

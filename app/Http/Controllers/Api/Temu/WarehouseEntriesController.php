@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Api\Temu;
 
 use App\Models\Temu\TemuQueryEntries;
 use App\Services\Business\Notify\TemuNotify;
-use App\Services\Business\ThirdpartyLogicServices\Temu\Service\Business\TemuQueryEntryService;
+use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Business\TemuQueryEntryService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;

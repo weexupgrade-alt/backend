@@ -4,7 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Helper;
 use App\Models\TemuSkuMap;
-use App\Services\Business\ThirdpartyLogicServices\Temu\Service\Tools\TemuTools;
+use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use App\Services\Global\SnowflakeService;
 use App\User;
 use Closure;

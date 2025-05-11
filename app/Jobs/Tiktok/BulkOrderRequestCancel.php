@@ -2,13 +2,13 @@
 
 namespace App\Jobs\Tiktok;
 
+use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\Models\Tiktok\ThirdPartyShopInfo;
 use App\Models\Tiktok\TkOriginalOrder;
-use App\BulkOutboundOrder;
-use App\Services\Internal\Notify\Feishu;
 use App\Services\Business\Notify\TikTokNotify;
-use App\Services\Business\ThirdpartyLogicServices\TikTok\Logic\CancelOrdersLogic;
+use App\Services\Business\ThirdpartyLogicServices\Service\TikTok\Logic\CancelOrdersLogic;
+use App\Services\Internal\Notify\Feishu;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;

@@ -7,9 +7,9 @@ use App\Http\Requests\Tiktok\BindWarehouseRequest;
 use App\Http\Requests\Tiktok\TkWarehouseListRequest;
 use App\Http\Requests\Tiktok\WarehouseMapRequest;
 use App\Models\Tiktok\ThirdPartyShopInfo;
+use App\Services\Business\ThirdpartyLogicServices\Service\TikTok\Exceptions\TiktokException;
+use App\Services\Business\ThirdpartyLogicServices\Service\TikTok\Http\TikTokHttp;
 use App\Services\Internal\Notify\Feishu;
-use App\Services\Business\ThirdpartyLogicServices\TikTok\Exceptions\TiktokException;
-use App\Services\Business\ThirdpartyLogicServices\TikTok\Http\TikTokHttp;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
 
