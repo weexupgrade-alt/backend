@@ -2,8 +2,8 @@
 
 namespace App\Models\Temu;
 
-use App\Services\Business\ThirdpartyLogicServices\Temu\Service\Abstract\TemuService;
-use App\Services\Business\ThirdpartyLogicServices\Temu\Service\Business\TemuQueryEntryService;
+use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Abstract\TemuService;
+use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Business\TemuQueryEntryService;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\StateMachine;
 use Illuminate\Database\Eloquent\Model;

@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Api\Temu;
 
 use App\Services\Business\Notify\TemuNotify;
-use App\Services\Business\ThirdpartyLogicServices\Temu\Service\Tools\TemuTools;
+use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use App\Warehouse;
 
 class WarehousesController extends TemuController

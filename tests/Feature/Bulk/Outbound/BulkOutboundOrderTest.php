@@ -10,8 +10,8 @@ use App\InboundOrderBoxItem;
 use App\InboundOrderWarehouseStorageBoxMap;
 use App\InventoryLog;
 use App\Jobs\Inventory\CheckingOrderInventoryJob;
-use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodes;
-use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodesTimeout;
+use App\Jobs\Kafka\OutboundOrderLabelWatermark;
+use App\Jobs\Kafka\OutboundOrderLabelWatermarkTimeout;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\OrderItem;
 use App\OutboundOrder;
@@ -110,8 +110,8 @@ class BulkOutboundOrderTest extends FeatureTestCase
         \Queue::fake();
         $order->tryLockItems();
 
-        \Queue::assertPushedOn('file-service', AdminBulkOutboundOrderMarkBarcodes::class);
-        \Queue::assertPushed(AdminBulkOutboundOrderMarkBarcodesTimeout::class, function ($job) use ($order) {
+        \Queue::assertPushedOn('file-service', OutboundOrderLabelWatermark::class);
+        \Queue::assertPushed(OutboundOrderLabelWatermarkTimeout::class, function ($job) use ($order) {
             return $job->ids = $order->id;
         });
 

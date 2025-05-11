@@ -5,9 +5,9 @@ namespace App\Http\Controllers\Api\Temu;
 use App\Http\Requests\Temu\BulkOrdersController\OrderCreateWithLabelRequest;
 use App\Models\Temu\TemuQueryBulkBatchOrder;
 use App\Services\Business\Notify\TemuNotify;
-use App\Services\Business\ThirdpartyLogicServices\Temu\Service\Abstract\TemuService;
-use App\Services\Business\ThirdpartyLogicServices\Temu\Service\Business\TemuQueryBulkBatchOrderService;
-use App\Services\Business\ThirdpartyLogicServices\Temu\Service\Tools\TemuTools;
+use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Abstract\TemuService;
+use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Business\TemuQueryBulkBatchOrderService;
+use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 

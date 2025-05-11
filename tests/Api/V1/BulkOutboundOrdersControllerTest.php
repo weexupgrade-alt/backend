@@ -4,8 +4,8 @@ namespace Tests\Api\V1;
 
 use App\BulkOutboundOrder;
 use App\Commodity;
-use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodes;
-use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodesTimeout;
+use App\Jobs\Kafka\OutboundOrderLabelWatermark;
+use App\Jobs\Kafka\OutboundOrderLabelWatermarkTimeout;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
@@ -129,8 +129,8 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         // 此时库存是不足的
         $this->assertEquals(false, $order->isStockSufficiency());
         // 未有锁到库存，不会触发打水印任务
-        Queue::assertNotPushed(AdminBulkOutboundOrderMarkBarcodes::class);
-        Queue::assertNotPushed(AdminBulkOutboundOrderMarkBarcodesTimeout::class);
+        Queue::assertNotPushed(OutboundOrderLabelWatermark::class);
+        Queue::assertNotPushed(OutboundOrderLabelWatermarkTimeout::class);
     }
 
     public function testStoreWithMaterial()

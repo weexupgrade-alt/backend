@@ -83,6 +83,8 @@ class SwitchGetReadDatabaseMiddleware
         \App\Http\Controllers\Admin\BatchOutboundOrdersController::class,
         \App\Http\Controllers\Admin\InventoryLogsController::class,
         \App\Http\Controllers\Admin\ReminderSortingController::class,
+        \App\Http\Controllers\Home\WarehouseCommoditiesController::class,
+        \App\Http\Controllers\Admin\WarehouseCommoditiesController::class,
     ];
 
     /**

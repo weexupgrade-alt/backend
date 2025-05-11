@@ -179,7 +179,7 @@ class ScanOrderController extends BaseController
         $material = null;
         $materialId = $request->json('material_id', "");
 
-        if (!$materialId && $order->is_package) {
+        if (!$materialId && $order->package_type) {
             return $this->response([], '客户要求包材', 422);
         } elseif ($materialId) {
             $material = PackingMaterial::find($materialId);
@@ -258,13 +258,16 @@ class ScanOrderController extends BaseController
         if ($order->isTransfer()) {
             throw new LogicException('该订单类型不能通过扫描来发货。');
         }
+        if (!$order->isUpdateGeometryScan()) {
+            throw new LogicException('该订单目前不可用于几何扫描出库。');
+        }
 
         $order->validateOrderItems();
 
         $material = null;
         $materialId = $request->json('material_id', "");
 
-        if (!$materialId && $order->is_package) {
+        if (!$materialId && $order->package_type) {
             return $this->response([], '客户要求包材', 422);
         } elseif ($materialId) {
             $material = PackingMaterial::find($materialId);
