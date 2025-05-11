@@ -46,6 +46,7 @@ class ShippingChannelsService
         return $channels->map(function (ShippingChannel $item) {
             return [
                 'channelName' => $item->getAttribute('key'),
+                'shippingChannelKey' => $item->getAttribute('key'),
                 'name' => $item->getAttribute('name')
             ];
         })->values()->toArray();
