@@ -261,7 +261,7 @@ trait WarehouseCommoditiesTrait
                     return [$item->commodity_id => $item->need_count];
                 })
                 ->toArray();
-            $needCounts = array_merge($needCounts, $tmpNeedCounts);
+            $needCounts = $needCounts + $tmpNeedCounts;
         });
 
         // 获取产品的流通区、密集区储位信息
