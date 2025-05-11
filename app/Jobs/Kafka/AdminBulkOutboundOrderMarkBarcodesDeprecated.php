@@ -12,12 +12,14 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redis;
 
 /**
+ * @deprecated 此函数废弃，大宗小包打水印合并在一起，保留一段时间 删除此文件
  * Kafka异步任务-大宗出库批量打水印
  */
-class AdminBulkOutboundOrderMarkBarcodes extends KafkaJob implements ShouldQueue
+class AdminBulkOutboundOrderMarkBarcodesDeprecated extends KafkaJob implements ShouldQueue
 {
     use Dispatchable;
     use InteractsWithQueue;
@@ -82,7 +84,7 @@ class AdminBulkOutboundOrderMarkBarcodes extends KafkaJob implements ShouldQueue
                 if (isset($this->data->error)) {
                     $log .= 'file service error :' . json_encode($this->data->error);
                     $log .= ', cancel confirm';
-                    \DB::transaction(function () use ($order, &$log, $backendTaskId) {
+                    DB::transaction(function () use ($order, &$log, $backendTaskId) {
                         $order->runEvent('cancel_confirm');
                         if ($backendTaskId != null) {
                             $log .= "，backendTask {$backendTaskId} AsyncDealFailedJobs .";

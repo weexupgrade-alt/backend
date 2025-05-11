@@ -11,14 +11,16 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 /**
+ * @deprecated 此函数废弃，大宗小包打水印合并在一起，保留一段时间 删除此文件
  * Kafka异步任务-大宗出库单打水印
  * 延迟任务
  * 检查超时未确认的订单还原为草稿状态
  */
 
-class AdminBulkOutboundOrderMarkBarcodesTimeout implements ShouldQueue
+class AdminBulkOutboundOrderMarkBarcodesTimeoutDeprecated implements ShouldQueue
 {
     use Dispatchable;
     use InteractsWithQueue;
@@ -96,12 +98,12 @@ class AdminBulkOutboundOrderMarkBarcodesTimeout implements ShouldQueue
                     }
 
                     if ($retry) {
-                        \DB::transaction(function () use ($order) {
+                        DB::transaction(function () use ($order) {
                             $order->markBarcodesToPDF();
                         });
                     }
                     if ($rollback) {
-                        \DB::transaction(function () use ($order, &$log) {
+                        DB::transaction(function () use ($order, &$log) {
                             $order->runEvent('cancel_confirm');
                         });
                     }
