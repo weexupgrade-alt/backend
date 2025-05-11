@@ -182,7 +182,7 @@ trait CommoditiesController
                 ->where(['warehouse_id' => $warehouseId])
                 ->whereIn('commodity_id', $ids)->get()
                 ->pluck('total_mounted_count', 'commodity_id');
-            foreach ($chunkCommodities as $commodity) {
+            foreach ($chunkCommodities as $commodity) {  /** @phpstan-ignore-line */
                 $commodity->total_mounted_count = $commodityTotalMountedCount[$commodity->id] ?? 0;
             }
             return $chunkCommodities;

@@ -112,9 +112,12 @@ class BatchOutboundOrdersController extends BaseController
             return $backlog->source_id . '|' . $backlog->commodity_id;
         });
         $orders->each(function ($order) use ($backlogsGrouped) {
-            $key = $order->orderable_id . '|' . $order->commodity_id;
+            //$this->items->first()->backlogs()
+            $item = $order->items->first();
+            $key = $order->id . '|' . $item->commodity_id;
             //$order->setRelation('backlogs', $backlogsGrouped->get($key, collect([])));
             //getSortIndexAttribute()实现相同
+            //backlogs()->min('container.container_id');
             $order->setRelation('newSortIndex', $backlogsGrouped->get($key, collect([]))->min('container.container_id'));
         });
         //使用 newSortIndex 字段替换掉来 sortIndex 来排序
