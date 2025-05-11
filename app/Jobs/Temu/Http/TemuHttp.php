@@ -23,7 +23,7 @@ trait TemuHttp
         $temuHost = $hostArr['temu_host'];
 
         try {
-            $response = Http::timeout(4)
+            $response = Http::timeout(30)
                 ->retry(3, 1000)
                 ->withHeaders(['Content-Type' => 'application/json'])
                 ->post($host, $request);
