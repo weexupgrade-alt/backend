@@ -13,6 +13,7 @@ use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Queue;
 use Tests\FeatureTestCase;
 
@@ -45,25 +46,29 @@ class BulkOrderCancelStatusTest extends FeatureTestCase
 
     /**
      * @group Temu
-     * 测试大宗出库单撤回触发订单状态推送 - 成功
+     * 测试推送大宗出库单确认队列 - 失败
      */
-    public function testBulkOutboundOrderCancelConfirmSuccess()
+    public function testBulkOutboundOrderCancelConfirmFail()
     {
-        Queue::fake();
         $bulkBatchOrderList = factory(TemuQueryBulkBatchOrderList::class)->create(['user_id' => $this->user->id]);
-        $bulkBatchOrderList->state = TemuQueryBulkBatchOrderList::STATE_SORTED;
-        $bulkBatchOrderList->save();
         $bulkBatchOrder = $bulkBatchOrderList->bulkBatchOrder;
-        $bulkBatchOrder->state = TemuQueryBatchOrder::STATE_SORTED;
+        $bulkBatchOrder->state = TemuQueryBatchOrder::STATE_ACCEPTED;
         $bulkBatchOrder->save();
         $bulkOrder = factory(BulkOutboundOrder::class)->create(['user_id' => $this->user->id,'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL]);
         $bulkOrder->state = BulkOutboundOrder::STATE_WAITING_FOR_SORT;
         $bulkOrder->save();
-        // 关联 BulkOutboundOrder 和 TemuQueryBulkBatchOrderList
         $bulkBatchOrderList->bulk_outbound_order_id = $bulkOrder->id;
+        $bulkBatchOrderList->state = TemuQueryBulkBatchOrderList::STATE_ACCEPTED;
         $bulkBatchOrderList->save();
-        $bulkOrder->runEvent('cancel_confirm');
-        Queue::assertPushedOn('temu:bulk-order-cancel-status', BulkOrderCancelStatus::class);
+        $this->assertEquals(TemuQueryBulkBatchOrderList::STATE_ACCEPTED, $bulkBatchOrderList->refresh()->state);
+        // 出库单删除锁
+        $lock = Cache::lock($bulkOrder->getDeleteLock());
+        $lock->get();
+        $job = new BulkOrderCancelStatus($bulkOrder, BulkOutboundOrder::STATE_WAITING_FOR_SORT, BulkOutboundOrder::STATE_WAITING_FOR_SORT);
+        $job->handle();
+        // 删除过程出错，cancelled 退回 accepted 状态
+        $this->assertEquals(TemuQueryBulkBatchOrderList::STATE_ACCEPTED, $bulkBatchOrderList->refresh()->state);
+        $lock->release();
     }
     /**
      * @group Temu
@@ -79,7 +84,7 @@ class BulkOrderCancelStatusTest extends FeatureTestCase
         $instance = new FakeBulkOrderCancelStatus(
             $bulkOrder,
             BulkOutboundOrder::STATE_WAITING_FOR_SORT,
-            BulkOutboundOrder::STATE_DRAFT
+            BulkOutboundOrder::STATE_WAITING_FOR_SORT
         );
         $instance->setTestFunc(function ($request, $logAppend, $pushType) use ($bulkOrder, $bulkBatchOrderList) {
             // 系统标记删除原因
@@ -87,6 +92,7 @@ class BulkOrderCancelStatusTest extends FeatureTestCase
             // 推送失败关联数据删除
             $this->assertNotNull($bulkOrder->refresh()->deleted_at);
             $this->assertNotNull($bulkBatchOrderList->refresh()->deleted_at);
+            $this->assertEquals(TemuQueryBulkBatchOrderList::STATE_CANCELLED, $bulkBatchOrderList->refresh()->state);
             $this->assertEquals('bulk.outbound.order.rollback.status.change.push', $pushType);
             // 校验推送包含信息
             $this->assertArrayHasKey('batchOrderNo', $request);

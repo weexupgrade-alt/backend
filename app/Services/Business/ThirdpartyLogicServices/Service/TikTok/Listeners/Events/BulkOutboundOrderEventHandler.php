@@ -7,6 +7,7 @@ use App\Events\StateMachineAfterEvent;
 use App\Jobs\Tiktok\BulkOrderCheckStatus;
 use App\Jobs\Tiktok\BulkOrderExceptionStatus;
 use App\Jobs\Tiktok\BulkOrderInfoPush;
+use App\LockableOrder;
 
 class BulkOutboundOrderEventHandler
 {
@@ -40,7 +41,7 @@ class BulkOutboundOrderEventHandler
         switch ($toState) {
             case BulkOutboundOrder::STATE_DRAFT:
                 // 某些极端情况会出系统回滚出库单到草稿状态(如库存核算失败)
-                BulkOrderExceptionStatus::dispatch($model, $fromState, $toState)->onQueue('tiktok:bulk-order-exception-status')->afterCommit();
+                BulkOrderExceptionStatus::dispatch($model, $fromState, $toState)->onQueue('tiktok:bulk-order-exception-status')->afterCommit()->delay(now()->addSeconds(LockableOrder::LOCK_ORDER_TIME));
                 break;
             case BulkOutboundOrder::STATE_FINISHED:
                 BulkOrderInfoPush::dispatch($model, $fromState, $toState)->onQueue('tiktok:bulk-order-info-push')->afterCommit();

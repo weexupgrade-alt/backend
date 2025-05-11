@@ -6,6 +6,7 @@ use App\Events\StateMachineAfterEvent;
 use App\Jobs\Tiktok\OrderCheckStatus;
 use App\Jobs\Tiktok\OrderExceptionStatus;
 use App\Jobs\Tiktok\OrderInfoPush;
+use App\LockableOrder;
 use App\Jobs\Tiktok\OrderShippingInfoPush;
 use App\OutboundOrder;
 
@@ -42,7 +43,7 @@ class OutboundOrderEventHandler
         switch ($toState) {
             case OutboundOrder::STATE_DRAFT:
                 // 某些极端情况会出系统回滚出库单到草稿状态(如打水印失败)
-                OrderExceptionStatus::dispatch($model, $fromState, $toState)->onQueue('tiktok:order-exception-status')->afterCommit();
+                OrderExceptionStatus::dispatch($model, $fromState, $toState)->onQueue('tiktok:order-exception-status')->afterCommit()->delay(now()->addSeconds(LockableOrder::LOCK_ORDER_TIME));
                 break;
             case OutboundOrder::STATE_WAITING_FOR_SORT:
                 // 仅在从库存核算状态切换到等待拣货状态时触发
