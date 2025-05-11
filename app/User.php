@@ -352,7 +352,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
             83444,
         ];
 
-        if (Helper::isStaging()) {
+        if (App::environment('develop')) {
             $erpNames[] = 'Other';
         }
 
