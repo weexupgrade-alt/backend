@@ -6,7 +6,7 @@ use App\Helper;
 use App\Http\Requests\Temu\CooperationController\CooperationCreateRequest;
 use App\Models\Temu\TemuCooperationTrace;
 use App\Services\Business\Notify\TemuNotify;
-use App\Services\Business\ThirdpartyLogicServices\Temu\Service\Tools\TemuTools;
+use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 
 class CooperationController extends TemuController
 {

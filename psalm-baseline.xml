@@ -2532,7 +2532,7 @@
       <code>now()</code>
     </ImplicitToStringCast>
   </file>
-  <file src="app/Services/Business/ThirdpartyLogicServices/Temu/Service/Business/TemuQueryBulkBatchOrderListService.php">
+  <file src="app/Services/Business/ThirdpartyLogicServices/Service/Temu/Business/TemuQueryBulkBatchOrderListService.php">
     <InvalidArgument occurrences="1">
       <code>TemuController::UN_SUPPORT_LABEL_IMAGE_TYPE['code']</code>
     </InvalidArgument>
@@ -2540,12 +2540,12 @@
       <code>$imgRotateDegree</code>
     </InvalidScalarArgument>
   </file>
-  <file src="app/Services/Business/ThirdpartyLogicServices/Temu/Service/Logic/OrderFeeLogic.php">
+  <file src="app/Services/Business/ThirdpartyLogicServices/Service/Temu/Logic/OrderFeeLogic.php">
     <InvalidOperand occurrences="1">
       <code>$actualWeight</code>
     </InvalidOperand>
   </file>
-  <file src="app/Services/Business/ThirdpartyLogicServices/Temu/Service/Tools/TemuTools.php">
+  <file src="app/Services/Business/ThirdpartyLogicServices/Service/Temu/Tools/TemuTools.php">
     <UndefinedClass occurrences="1">
       <code>\Storage</code>
     </UndefinedClass>

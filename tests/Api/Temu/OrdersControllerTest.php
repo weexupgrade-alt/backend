@@ -11,7 +11,7 @@ use App\Models\Temu\TemuQueryBulkBatchOrderList;
 use App\Models\TemuSkuMap;
 use App\Models\WarehouseShippingChannel;
 use App\OutboundOrder;
-use App\Services\Business\ThirdpartyLogicServices\Temu\Service\Tools\TemuTools;
+use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use App\Warehouse;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;

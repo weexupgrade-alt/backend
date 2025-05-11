@@ -5,7 +5,7 @@ namespace Tests\Api\Temu;
 use App\Commodity;
 use App\InventoryLog;
 use App\Models\TemuSkuMap;
-use App\Services\Business\ThirdpartyLogicServices\Temu\Service\Tools\TemuTools;
+use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use App\Warehouse;
 use App\WarehouseInventoryLog;
 use Carbon\Carbon;
