@@ -65,10 +65,6 @@ class OrderItem extends CommonOrderItem implements Auditable
         'meta' => 'json',
     ];
 
-    protected $appends = [
-        'stocktake',
-    ];
-
     public function generateTags(): array
     {
         //记录当前请求的批次uuid到tags里，方便关联分析串联审计日志

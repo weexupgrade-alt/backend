@@ -42,6 +42,13 @@ class ReturnOrdersController extends BaseController
                 ->first();
             if ($order) {
                 $items = $order->items;
+                //显性显示出stocktake
+                $items->append('stocktake');
+                $items->each(function ($item) {
+                    $item->orderable->items->each(function ($item) {
+                        $item->append('stocktake');
+                    });
+                });
             }
             return $this->response($items);
         }

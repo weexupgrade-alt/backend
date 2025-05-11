@@ -95,7 +95,30 @@ class BatchOutboundOrdersController extends BaseController
             throw new LogicException('no orders found');
         }
 
-        $orders = $orders->sortBy('sortIndex');
+        $orderAbleIds = $orders->pluck('id')->unique()->toArray();
+        $commodityIds = collect([]);
+        $orders->each(function ($order) use (&$commodityIds) {
+            $order->items->each(function ($item) use (&$commodityIds) {
+                $commodityIds->add($item->commodity_id);
+            });
+        });
+        $commodityIds = $commodityIds->unique()->toArray();
+        //由于 OrderItem 的 backlogs 方法没法预加载处理，所以此处通过手动重实现backlogs来达到预加载
+        $backlogs = WarehouseStorageCommodityBacklog::query()->whereIn('source_id', $orderAbleIds)
+            ->whereIn('commodity_id', $commodityIds)
+            ->where('status', WarehouseStorageCommodityBacklog::STATUS_DRAFT)
+            ->get();
+        $backlogsGrouped = $backlogs->groupBy(function ($backlog) {
+            return $backlog->source_id . '|' . $backlog->commodity_id;
+        });
+        $orders->each(function ($order) use ($backlogsGrouped) {
+            $key = $order->orderable_id . '|' . $order->commodity_id;
+            //$order->setRelation('backlogs', $backlogsGrouped->get($key, collect([])));
+            //getSortIndexAttribute()实现相同
+            $order->setRelation('newSortIndex', $backlogsGrouped->get($key, collect([]))->min('container.container_id'));
+        });
+        //使用 newSortIndex 字段替换掉来 sortIndex 来排序
+        $orders = $orders->sortBy('newSortIndex');
 
         //把批次ID拼接字符串并进行SHA-256加密，用来做唯一性校验
         //这里使用sha256而不是md5 ，是因为sonarqube扫描时会报md5不安全的问题
@@ -318,18 +341,25 @@ class BatchOutboundOrdersController extends BaseController
 
         $query->orderBy('stock_sufficiency', 'desc')->orderBy('id', 'desc');
 
-
         // 大宗订单
         if (in_array($orderType, BulkOutboundOrder::supportOrderTypes())) {
             $pagination = $this->paginate(
-                $query,
+                $query->with(['hasManyItems.commodity', 'items.commodity', 'items.stockTake', 'shipTo', 'packingMaterial', 'warehouse', 'user']),
                 request('page', 20),
-                request('perPage', 20)
+                request('perPage', 20),
+                [
+                    'fule_rate',
+                    'service_charge_rate',
+                    'price_table',
+                    'prices_table',
+                    'has_volume_weight',
+                    'label_image_url'
+                ]
             );
         } else {
             // 小包订单
             $pagination = $this->paginate(
-                $query,
+                $query->with(['hasManyItems.commodity', 'items.commodity', 'items.stockTake', 'shipTo', 'shipToAddress', 'packingMaterial', 'warehouse', 'user']),
                 request('page', 20),
                 request('perPage', 20),
                 [
