@@ -11,4 +11,5 @@ return [
     'upload-page'                                                      => '实际填写上传页',
     'class-null'                                                       => '分类不存在',
     'Yes'                                                              => '是',
+    'The-uploaded-file-contains-empty-rows'                            => '上传文件包含空行，请检查'
 ];

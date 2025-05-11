@@ -50,16 +50,34 @@ class ExcelReader extends DefaultValueBinder
         if ($diff) {
             throw new LogicException(__('async.The-uploaded-file-format'));
         }
-        // 从第二行开始（跳过表头），筛选出任意一列（1、2、3列）有值的行，并生成对应的行数
-        $taskIds = $excelData->slice(1)->filter(function ($row) {
-            // 如果子类是 OutboundOrderReader 只管 1、2列
-            if (get_class($this) == OutboundOrderReader::class) {
-                return !empty($row[0]) || !empty($row[1]);
+        $rows = $excelData->slice(1)->values();
+        $rows = $rows->map(function ($row) {
+            return [
+                'row' => $row,
+                'hasData' => $row->filter(fn($value) => !empty($value))->isNotEmpty(),
+            ];
+        });
+        // 找到最后一条有数据的行
+        $lastDataIndex = collect($rows)->reverse()->search(fn($item) => $item['hasData'] === true);
+        // 不允许 如果前面的空行后面还跟着有数据行 中间夹空的情况
+        foreach ($rows as $index => $item) {
+            if (!$item['hasData'] && $index < $lastDataIndex) {
+                throw new LogicException(__('async.The-uploaded-file-contains-empty-rows'));
             }
-            return !empty($row[0]) || !empty($row[1]) || !empty($row[2]);
-        })->keys()->map(function ($key) {
-                return $key + 1;
-        })->toArray();
+        }
+        // 最终筛选出要处理的 taskIds
+        $taskIds = collect($rows)
+            ->slice(0, $lastDataIndex + 1)
+            ->filter(function ($item) {
+                $row = $item['row'];
+                if (get_class($this) == OutboundOrderReader::class) {
+                    return !empty($row[0]) || !empty($row[1]);
+                }
+                return !empty($row[0]) || !empty($row[1]) || !empty($row[2]);
+            })
+            ->keys()
+            ->map(fn($key) => $key + 2)
+            ->toArray();
         $fileKey = sprintf(
             "asyncExcel/%s/%s/%s.%s",
             date('Y'),  // 当前年份
