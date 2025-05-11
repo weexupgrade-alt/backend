@@ -362,7 +362,7 @@ class BatchOutboundOrdersController extends BaseController
         } else {
             // 小包订单
             $pagination = $this->paginate(
-                $query->with(['hasManyItems.commodity', 'items.commodity', 'items.stockTake', 'shipTo', 'shipToAddress', 'packingMaterial', 'warehouse', 'user']),
+                $query->with(['hasManyItems.commodity', 'items.commodity', 'items.stockTake', 'shipTo', 'packingMaterial', 'warehouse', 'user']),
                 request('page', 20),
                 request('perPage', 20),
                 [
