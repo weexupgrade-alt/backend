@@ -28,6 +28,9 @@ class SupportTicketsController extends BaseController
         $queryTicketIds = $request->input('queryTicketIds');
         $queryDateRange = $request->input('queryDateRange');
         $queryCatgory = $request->input('queryCatgory');
+        $perPage = (int) $request->input('perPage', 20);
+
+
         $query  = SupportTicket::query()
             ->where('main_ticket', true);
 
@@ -60,7 +63,7 @@ class SupportTicketsController extends BaseController
             });
         }
 
-        $tickets = $query->orderBy('ticket_id', 'desc')->paginate(request('perPage', 20));
+        $tickets = $query->orderBy('ticket_id', 'desc')->paginate($perPage);
         return $this->response($tickets);
     }
 

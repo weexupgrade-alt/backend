@@ -63,9 +63,11 @@ class SupportTicketsControllerTest extends FeatureTestCase
     {
         $supportTicket1 = factory(SupportTicket::class)->create([
             'user_id' => 80000,
+            'main_ticket' => true,
         ]);
         $supportTicket2 = factory(SupportTicket::class)->create([
             'user_id' => 80000,
+           'main_ticket' => true,
         ]);
         $supportTicket3 = factory(SupportTicket::class)->create([
             'user_id' => 80000,
