@@ -60,6 +60,7 @@ use App\Console\Commands\Ones\Incrementer\SyncSequenceToRedisAndTableCommand;
 use App\Console\Commands\Ones\Release\InboundOrder\AddLoadTypeToInboundOrder20250214;
 use App\Console\Commands\Ones\Release\Message\HandleMessageNamespaceHistoryData;
 use App\Console\Commands\Ones\Release\Message\HandleMessageOrderOnHistoryData;
+use App\Console\Commands\Ones\Release\SupportTickets\AddMainTicketToSupportTickets20250512;
 use App\Console\Commands\Ones\ResetTimestampWithoutTimeZone;
 use App\Console\Commands\Ones\Robot\InitRobotToteAndBin;
 use App\Console\Commands\Ones\StatisticRepeatLockStockCommoditiesCommand;
@@ -242,6 +243,8 @@ class Kernel extends ConsoleKernel
         UpdateUserEmployeePermission20250306::class,
 
         AddLoadTypeToInboundOrder20250214::class,
+        AddMainTicketToSupportTickets20250512::class,
+
         // 几何相关接口权限
         AddGeometryScanPermissionsToAdminRole20250419::class,
 
