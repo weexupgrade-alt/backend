@@ -3,9 +3,9 @@
 namespace App;
 
 use App\Exceptions\LogicException;
-use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodes;
-use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodesTimeout;
 use App\Models\HybridPickingOrderJobTask;
+use App\Jobs\Kafka\OutboundOrderLabelWatermark;
+use App\Jobs\Kafka\OutboundOrderLabelWatermarkTimeout;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
 use App\Observers\UserDisableObserver;
@@ -674,9 +674,9 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
             //生产消息提交给Kafka
             $message = array();
             $message['taskHash'] = $taskHash;
-            $message['taskType'] = 'BulkOutboundOrderMarkBarcodes';
+            $message['taskType'] = 'OutboundOrderLabelWatermark';
             $message['apiType'] = 'pdf-watermark';
-            $message['dataId'] = $dataId;
+            $message['ids'] = $dataId;
             $message['orderId'] = $orderId;
             $message['backendTaskId'] = $this->backendTaskId;
             $message['fileUrls'] = [$pdfUrl];
@@ -692,9 +692,12 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
                 "opacity" => 1 //透明度
             ];
 
-            AdminBulkOutboundOrderMarkBarcodes::dispatch($message);
-            AdminBulkOutboundOrderMarkBarcodesTimeout::dispatch($message);
-            \App\Helper::writeLog("kafka_bulk_box_add_watermark", "orderId : {$orderId} , pdfUrl : {$pdfUrl} , watermarkText : {$watermarkText} dipatched");
+            OutboundOrderLabelWatermark::dispatch($message);
+            OutboundOrderLabelWatermarkTimeout::dispatch($message);
+            \App\Helper::writeLog(
+                "kafka_bulk_box_add_watermark",
+                "orderId : {$orderId} , pdfUrl : {$pdfUrl} , watermarkText : {$watermarkText} dipatched"
+            );
         }
     }
 

@@ -138,6 +138,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     public const ERP_NATUREHIKE = 'NATUREHIKE';
     public const ERP_JIJIA = 'jijiaERP';
     public const ERP_LINGXING_WMS = 'LINGXING_WMS';//node LINGXING_WMS 这个和 LINGXING 视为两个独立的ERP 没有关系
+    public const ERP_SELLFOX = 'SELLFOX';// 赛狐
 
     protected $userFromUserpanel;
 
@@ -351,7 +352,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
             83444,
         ];
 
-        if (Helper::isStaging()) {
+        if (App::environment('develop')) {
             $erpNames[] = 'Other';
         }
 
@@ -398,6 +399,8 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     81053 => $erpName === User::ERP_YICANG,
                     81203 => $erpName === User::ERP_SHOPELF,
                     81205 => $erpName === User::ERP_LINGXING_WMS,
+                    81206 => $erpName === User::ERP_TONGTU,
+                    81204 => $erpName === User::ERP_SELLFOX,
                     default => false,
                 };
             case "grey":
@@ -421,6 +424,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     82981 => [User::ERP_MABANG],
                     82949 => [User::ERP_MABANG],
                     83013 => [User::ERP_MABANG],
+                    83622 => [User::ERP_MABANG],
                     81197 => [User::ERP_YICANG],
                     83424 => [User::ERP_YICANG],
                     83422 => [User::ERP_YICANG],
@@ -430,6 +434,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     83566 => [User::ERP_YICANG],
                     83682 => [User::ERP_YICANG],
                     83369 => [User::ERP_YICANG],
+                    83229 => [User::ERP_YICANG],
                 ];
 
                 return isset($userErpMap[$userId]) && in_array($erpName, $userErpMap[$userId], true);

@@ -28,6 +28,7 @@ use App\Console\Commands\Manuals\Init\InitWarehouse;
 use App\Console\Commands\Manuals\Inventory\ReLockStockOutboundOrder;
 use App\Console\Commands\Manuals\Permissions\AddPermissionsToAdminUserNew;
 use App\Console\Commands\Manuals\Permissions\AddPermissionsToRoleNew;
+use App\Console\Commands\Manuals\Permissions\ExportRoleWarehousePermissions;
 use App\Console\Commands\Manuals\Permissions\CopyAllRolesOneWarehousePermissionsToAnotherOne;
 use App\Console\Commands\Manuals\Permissions\UpdateRolePermissions;
 use App\Console\Commands\Manuals\Sync\SyncEbayOrderByExcel;
@@ -221,6 +222,9 @@ class Kernel extends ConsoleKernel
         UpdateRolePermissions::class,
         AddPermissionsToRoleNew::class,
         AddPermissionsToAdminUserNew::class,
+
+        // 导出角色权限
+        ExportRoleWarehousePermissions::class,
         CopyAllRolesOneWarehousePermissionsToAnotherOne::class,
 
         // 混合拣货
@@ -420,7 +424,7 @@ class Kernel extends ConsoleKernel
         $schedule->command(InventoryCheck4::class)->dailyAt('08:40');
         $schedule->command(AutoOutboundForUsers::class)->dailyAt('09:30');
 
-        $schedule->command(CheckContainerBackLog::class)->everyTenMinutes();
+        $schedule->command(CheckContainerBackLog::class)->everyThreeHours();
 
         // 储位3.0 的几个检查项
 //        $schedule->command('manuals:warehouse3:check-storage-commodity-batch-info --sendType=feiShu')->everyTwoHours();

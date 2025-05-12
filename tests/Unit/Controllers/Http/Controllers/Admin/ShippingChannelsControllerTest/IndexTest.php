@@ -23,5 +23,8 @@ class IndexTest extends UnitTestCase
         $response->assertStatus(400);
         $content = json_decode($response->content(), true);
         $this->assertEquals('warehouse id 必须是个整数', $content['message']);
+
+        $response = $this->get(route($baseUrl));
+        $response->assertStatus(200);
     }
 }

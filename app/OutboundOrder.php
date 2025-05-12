@@ -3665,4 +3665,24 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             'data' => $order
         ];
     }
+
+
+    /**
+     * 是否只有单一商品（即单sku，单数量）
+     */
+    public function isSingle()
+    {
+        if ($this->hasManyItems->isNotEmpty() && $this->hasManyItems->count() == 1) {
+            $item = $this->hasManyItems->first();
+            if ($item->count == 1) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public function isNotSingle()
+    {
+        return !$this->isSingle();
+    }
 }

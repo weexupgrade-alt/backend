@@ -5,8 +5,8 @@ namespace App\Services\Business\Notify;
 use App\Helper;
 use App\MessageHelper;
 use App\Models\Tiktok\ThirdPartyShopInfo;
+use App\Services\Business\ThirdpartyLogicServices\Service\TikTok\Tools\TikTokTools;
 use App\Services\Internal\Notify\Feishu;
-use App\Services\Business\ThirdpartyLogicServices\TikTok\Tools\TikTokTools;
 
 class TikTokNotify extends NotifyServer
 {

@@ -92,7 +92,18 @@ class Feishu
         }
 
         try {
-            $from = Helper::isStaging() ? "Staging" : "Production";
+            $from = App::environment();
+            switch (App::environment()) {
+                case "production":
+                    $from = 'Production';
+                    break;
+                case "develop":
+                    $from = 'Staging';
+                    break;
+                case "grey":
+                    $from = 'Grey';
+                    break;
+            }
             $workId = config("snowflake.worker_id");
             $datacenterId = config("snowflake.datacenter_id");
             $group_id = env('FEISHU_GROUP_ID');

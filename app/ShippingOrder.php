@@ -500,6 +500,23 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
     }
 
     /**
+     * @return bool 是否可以几何扫描出库
+     * 是否可以几何扫描出库
+     * 根据仓库来判断是否目前支持几何扫描出库
+     * 2025-05-02 微信群确定 目前只允许 IL1 / CA1 可用
+     */
+    public function isUpdateGeometryScan(): bool
+    {
+        return in_array(
+            $this->warehouse_id,
+            [
+                '1', // IL1
+                '2' // CA1
+            ]
+        );
+    }
+
+    /**
      * 是否可以导出分箱
      * 当前只有批量中转订单有分箱
      * @return bool
