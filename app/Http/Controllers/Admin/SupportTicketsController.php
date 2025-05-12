@@ -28,9 +28,8 @@ class SupportTicketsController extends BaseController
         $queryTicketIds = $request->input('queryTicketIds');
         $queryDateRange = $request->input('queryDateRange');
         $queryCatgory = $request->input('queryCatgory');
-        $query  = SupportTicket::select(
-            \DB::raw("DISTINCT ON (ticket_id) *")
-        );
+        $query  = SupportTicket::query()
+            ->where('main_ticket', true);
 
         $startDate = null;
         $endDate = null;

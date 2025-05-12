@@ -102,6 +102,7 @@ class SupportTicketsControllerTest extends FeatureTestCase
                         ),
                     'catgory' => '财务问题',
                     'content' => 'IL1 742686554643 丢件1，索赔货物货值20.326美金',
+                    'tracking_number' => '92748902407897134399789',
                 ),
             1 =>
                 array(
@@ -149,6 +150,8 @@ class SupportTicketsControllerTest extends FeatureTestCase
              */
             $response = $this->json('POST', 'home/support-tickets', $body);
             $response->assertStatus(200);
+
+            $this->assertTrue(SupportTicket::where('tracking_number', $body['tracking_number'])->where('main_ticket', true)->exists());
         }
     }
 
