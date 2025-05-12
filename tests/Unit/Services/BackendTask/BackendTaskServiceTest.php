@@ -45,7 +45,7 @@ class BackendTaskServiceTest extends FeatureTestCase
     {
         // 预期抛出异常
         $this->expectException(LogicException::class);
-        $this->expectExceptionMessage('can run only in concrete class.');
+        $this->expectExceptionMessage('只能在具体类中运行');
         BackendTaskService::makeNew($this->targets, $this->user, $this->originParams);
     }
 
@@ -56,7 +56,7 @@ class BackendTaskServiceTest extends FeatureTestCase
     {
         // 预期抛出异常
         $this->expectException(LogicException::class);
-        $this->expectExceptionMessage(BackendTaskService::class . 'this user type is not supported.');
+        $this->expectExceptionMessage('不支持此用户类型 ' . BackendTaskService::class);
         BTaskCreateManifests::makeNew($this->targets, $this->user, $this->originParams);
     }
 
@@ -67,7 +67,7 @@ class BackendTaskServiceTest extends FeatureTestCase
     {
         // 预期抛出异常
         $this->expectException(LogicException::class);
-        $this->expectExceptionMessage('当前可执行的标的数目为0。');
+        $this->expectExceptionMessage('当前可执行的标的数目为0');
         $targets = [];
         BTaskOutboundOrdersConfirm::makeNew($targets, $this->user, $this->originParams);
     }
@@ -80,7 +80,7 @@ class BackendTaskServiceTest extends FeatureTestCase
         $originTotal = BackendTaskService::$maxTargetsNum + 1;
         // 预期抛出异常
         $this->expectException(LogicException::class);
-        $this->expectExceptionMessage('当前可执行的标的数目为' . $originTotal . '，数目过大，请缩小筛选范围。');
+        $this->expectExceptionMessage('当前可执行的标的数目为' . $originTotal . '，数目过大，请缩小筛选范围');
         $targets = array_fill(0, $originTotal, 'target');
         BTaskOutboundOrdersConfirm::makeNew($targets, $this->user, $this->originParams);
     }
