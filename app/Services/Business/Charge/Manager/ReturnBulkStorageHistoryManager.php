@@ -180,7 +180,7 @@ class ReturnBulkStorageHistoryManager extends PutCommodityBatchManager
             'boxes' => $boxes,
             'barcode' => $barCode,
             'warehouse_code' => $warehouseCode,
-            'chargeable_id' => $this->chargeable->id,
+            'chargeable_id' => (string)$this->chargeable->id,
             'chargeable_class' => get_class($this->chargeable),
         ];
         $packageTable = $service->getChargePackages(

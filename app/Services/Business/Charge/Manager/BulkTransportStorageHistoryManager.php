@@ -158,7 +158,7 @@ class BulkTransportStorageHistoryManager extends ChargeManager
             'inbound_order_id' => $warehouseEntryId,
             'start_paid_at' => $startPaidAt->format('Y-m-d'),
             'container_id' => $containerId,
-            'chargeable_id' => $this->chargeable->id,
+            'chargeable_id' => (string)$this->chargeable->id,
             'chargeable_class' => get_class($this->chargeable),
         ];
         $packageTable = $service->getChargePackages(

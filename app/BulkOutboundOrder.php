@@ -865,4 +865,10 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
 
         return $volume;
     }
+
+    public function chargeItems()
+    {
+        // 在 ChargeManager 中，自提通过 custom_channel 字段判断
+        return $this->getChargeManager()->chargeItemsSelected();
+    }
 }
