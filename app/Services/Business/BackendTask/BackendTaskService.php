@@ -262,7 +262,7 @@ abstract class BackendTaskService
     {
     }
 
-    public function dispatch($specificQueue = null)
+    public function dispatch($specificQueue = null, bool $afterCommit = false)
     {
 
         // 批量确认任务，根据规则选择不同队列 https://github.com/zipto/backend-app/issues/3412
@@ -300,8 +300,15 @@ abstract class BackendTaskService
         Helper::writeLog(static::$logFile, 'Using queue:' . $queue);
 
         foreach ($this->model->targets as $targetId => $_v) {
-            BackendTaskProcessJob::dispatch($this->model->id, $targetId)
+            if ($afterCommit) {
+                BackendTaskProcessJob::dispatch($this->model->id, $targetId)
+                    ->onQueue($queue)
+                    ->afterCommit();
+            } else {
+                BackendTaskProcessJob::dispatch($this->model->id, $targetId)
                 ->onQueue($queue);
+            }
+
             //给标的记录一个执行中的标记
             $jobMarkKey = static::jobMarkKey(static::$targetType, $targetId);
             $jobMarkData = [
