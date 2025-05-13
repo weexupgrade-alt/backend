@@ -4,6 +4,7 @@ namespace App\Jobs\Temu;
 
 use App\Commodity;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Jobs\Temu\Http\TemuHttp;
 use App\Jobs\Temu\Log\LogService;
 use App\Models\Temu\TemuQueryBatchOrder;
@@ -52,6 +53,10 @@ class OrderConfirmStatus implements ShouldQueue
         $temuOrderList = $this->orderList;
         /** @var OutboundOrder $outboundOrder */
         $outboundOrder = $temuOrderList->outboundOrder;
+        Helper::writeLog('debug', 'TEMU OrderConfirmStatus Handle:' . json_encode([
+            'outbound_order_id' => $outboundOrder->id  ?? '',
+            'temu_query_batch_order_list_id' => $temuOrderList->id ?? ''
+        ]));
 
         try {
             DB::transaction(function () use ($outboundOrder) {
