@@ -5,7 +5,6 @@ namespace App;
 use App\Exceptions\LogicException;
 use App\Jobs\Kafka\OutboundOrderLabelWatermark;
 use App\Jobs\Kafka\OutboundOrderLabelWatermarkTimeout;
-use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
 use App\Observers\UserDisableObserver;
 use App\Scopes\BulkOrderTypeScope;
@@ -748,39 +747,6 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
         RobotOrderJobTask::orderComplete($this->id, self::class);
     }
 
-    /**
-     * 当订单删除时，取消对应的机器人拣货作业
-     */
-    public function cancelRobotOrderJob()
-    {
-        // 如果订单是 Sorting 状态
-        if (self::STATE_SORTING == $this->currentState()) {
-            $robotOrderJobs = RobotOrderJob::query()
-                ->whereHas('tasks', function (Builder $query) {
-                    $query->where([
-                        ['orderable_id', $this->id],
-                        ['orderable_type', self::class],
-                    ]);
-                })
-                ->whereNotIn('state', [
-                    RobotOrderJob::STATE_SORTED,
-                    RobotOrderJob::STATE_SCANNED,
-                    RobotOrderJob::STATE_OUTBOUND,
-                    RobotOrderJob::STATE_COMPLETED,
-                    RobotOrderJob::STATE_FAILED,
-                    RobotOrderJob::STATE_CANCELED,
-                ])
-                ->orderByDesc('created_at')
-                ->get();
-
-            // 如果存在机器人作业
-            if ($robotOrderJobs->count() > 0) {
-                OutboundOrderPickingBatch::cancelRobotSort($robotOrderJobs);
-            }
-        }
-    }
-
-
     public function hasFullDataAccess($currentWarehouse = null)
     {
         return app('admin_permission_guard')->can("admin.outbound-orders.full-access", $currentWarehouse);
@@ -818,12 +784,6 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
                 //                }
 
                 SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_BULK_ORDER_CHANGE_STATE);
-                // 作废订单 释放占用数量
-                $model->freeStockSufficiency();
-                $model->cancelBackLog();
-
-                // 取消对应的机器人拣货作业
-                $model->cancelRobotOrderJob();
             }
         );
 
