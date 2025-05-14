@@ -22,25 +22,26 @@ use Maatwebsite\Excel\Imports\HeadingRowFormatter;
 
 class OutboundOrderTransferReader extends ExcelReader implements WithColumnLimit, WithHeadingRow
 {
-    private array $map = [
-        '至美通仓库代码'    => 'warehouse_id',
-        '仓库名称'          => 'shipto|company_name',
-        '仓库编码'          => 'warehouse_code',
-        '订单号'            => 'third_part_order_id',
-        '收件地址1'         => 'shipto|street1',
-        '收件地址2'         => 'shipto|street2',
-        '收件国家'          => 'shipto|country',
-        '收件州'            => 'shipto|state',
-        '收件城市'          => 'shipto|city',
-        '收件邮编'          => 'shipto|postal_code',
-        '参考号1'           => 'reference_1',
-        '产品条码'          => 'barCode',
-        '数量'              => 'count',
-        '产品新条码'        => 'newBarCodes',
-    ];
+    private array $map;
 
     public function __construct()
     {
+        $this->map = [
+           (string)__('outbound-orders.warehouse_id_t') => 'warehouse_id',
+           (string)__('outbound-orders.shiptocompany_name_t') => 'shipto|company_name',
+           (string)__('outbound-orders.warehouse_code_t') => 'warehouse_code',
+           (string)__('outbound-orders.third_part_order_id_t') => 'third_part_order_id',
+           (string)__('outbound-orders.shiptostreet1_t') => 'shipto|street1',
+           (string)__('outbound-orders.shipto|street2_t') => 'shipto|street2',
+           (string)__('outbound-orders.shipto|country_t') => 'shipto|country',
+           (string)__('outbound-orders.shipto|state_t') => 'shipto|state',
+           (string)__('outbound-orders.shipto|city_t') => 'shipto|city',
+           (string)__('outbound-orders.shipto|postal_code_t') => 'shipto|postal_code',
+           (string)__('outbound-orders.reference_1_t') => 'reference_1',
+           (string)__('outbound-orders.barCode_t') => 'barCode',
+           (string)__('outbound-orders.count_t') => 'count',
+           (string)__('outbound-orders.newBarCodes_t') => 'newBarCodes',
+        ];
         HeadingRowFormatter::extend('custom', function ($value) {
             return $this->map[$value] ?? null;
         });
@@ -96,9 +97,8 @@ class OutboundOrderTransferReader extends ExcelReader implements WithColumnLimit
             $order = new $modelName();
             $warehouse = Warehouse::byCode($orderData['warehouse_id']);
             if (!$warehouse) {
-                throw new LogicException(Helper::trans('outbound-order-transfer.set-row.warehouse-not-exist', [
-                    'code' => $orderData['warehouse_id']
-                ]));
+                //'warehouse-not-found' => '仓库代码为「:warehouse_id」的仓库不存在, 请检查后重新上传',
+                throw new LogicException(__('outbound-orders.warehouse-not-found', ['warehouse_id' => $orderData['warehouse_id']]));
             }
             $order->warehouse_id = $warehouse->id;
             $order->user_id = $userId;
@@ -133,9 +133,8 @@ class OutboundOrderTransferReader extends ExcelReader implements WithColumnLimit
                     ->where('user_id', $userId)
                     ->first();
                 if (!$commodity) {
-                    throw new LogicException(Helper::trans('outbound-order-transfer.set-row.commodity-not-exist', [
-                        'barcode' => $row['barCode']
-                    ]));
+                    //    'barCode-not-found' => '条码为「:barCode」的产品不存在, 请检查后重新上传',
+                    throw new LogicException(__('outbound-orders.barCode-not-found', ['barCode' => $row['barCode']]));
                 }
                 // 校验多条码是按照 条码*数量，多条码之前按照逗号来区分的
                 $newBarCodeDataArr = [];

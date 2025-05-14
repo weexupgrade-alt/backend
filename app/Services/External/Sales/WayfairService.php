@@ -6,6 +6,7 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
+use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Cache;
 
 class WayfairService
@@ -28,7 +29,7 @@ class WayfairService
         $this->clientId = $clientId;
         $this->clientSecret = $clientSecret;
 
-        $apiPrefix = Helper::isStaging() ? 'https://sandbox.' : 'https://';
+        $apiPrefix = App::environment('develop') ? 'https://sandbox.' : 'https://';
         $this->apiUrl = $apiPrefix . $this->apiUrl;
         $this->graphqlUrl = $apiPrefix . $this->graphqlUrl;
     }

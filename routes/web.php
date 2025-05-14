@@ -15,7 +15,7 @@ Route::get('/set-lang/{lang}', function ($lang) {
 Route::post('sms/send-sms', 'SmsController@sendSms')->name('sms.send-sms');
 //Route::get('sms/checkcode/{mobileCountryCode}/{phone}/{code}', 'SmsController@checkCode');
 
-Auth::routes();
+Auth::routes(['register' => false]);
 //用手机重置密码
 Route::post('/password/reset-by-mobile', 'Auth\ResetPasswordController@resetByMobile')->name('password.reset-by-mobile');
 Route::post('images-to-pdf', 'ImagesController@toPdf')->name('images-to-pdf');

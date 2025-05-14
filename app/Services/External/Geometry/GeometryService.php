@@ -7,6 +7,8 @@ use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\OutboundOrder;
+use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 
 class GeometryService
 {
@@ -52,15 +54,25 @@ class GeometryService
     public function scanOutboundOrder(array $params): bool
     {
         //根据tracking查询到订单id
-        $orderInfo = OutboundOrder::decideTrashed()
-            ->where('orderId', $params['query1'])
-            ->orWhere('tracking_no', $params['query1'])
-            ->orWhere('orderId', $params['query2'])
-            ->orWhere('tracking_no', $params['query2']);
-        if (strlen($params['query1']) >= 34 && strlen($params['query3']) >= 1) {
-            $orderInfo->orWhere('orderId', $params['query3'])
-                ->orWhere('tracking_no', $params['query3']);
+        $orderInfo = OutboundOrder::query()->decideTrashed()
+            ->where(function (Builder $query) use ($params) {
+                $query->where('orderId', $params['query1'])
+                ->orWhere('tracking_no', $params['query1'])
+                ->orWhere('orderId', $params['query2'])
+                ->orWhere('tracking_no', $params['query2']);
+
+                if (strlen($params['query1']) >= 34 && strlen($params['query3']) >= 1) {
+                    $query->orWhere('orderId', $params['query3'])
+                        ->orWhere('tracking_no', $params['query3']);
+                }
+            });
+
+        // 按tracking搜索时，限制半年内的订单
+        // 匹配 query1 是否是 O812022505090002 格式的订单号
+        if (!preg_match('/^O\d{15}$/', $params['query1'])) {
+            $orderInfo->where('created_at', '>=', Carbon::now()->subMonths(6));
         }
+
         $orderInfo = $orderInfo->first();
 
         if (is_null($orderInfo)) {
@@ -73,7 +85,7 @@ class GeometryService
         }
 
         if ($orderInfo->isBulkOrder()) {
-            $orderInfo = BulkOutboundOrder::find($orderInfo->id);
+            $orderInfo = BulkOutboundOrder::query()->find($orderInfo->id);
         }
 
         /** @var OutboundOrder $orderInfo */

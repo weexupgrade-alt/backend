@@ -36,6 +36,8 @@ use App\Jobs\Kafka\AdminBulkOutboundOrderGetLabels;
 use App\Jobs\Kafka\AdminBulkOutboundOrderPrintLabels;
 use App\Jobs\Temu\BulkOrderDeleteStatus;
 use App\Jobs\Temu\OrderDeleteStatus;
+use App\Jobs\Tiktok\BulkOrderRequestCancel;
+use App\Jobs\Tiktok\OrderRequestCancel;
 use App\MessageHelper;
 use App\Models\RobotOrderJob;
 use App\Models\WarehouseStorageCommodityBacklog;
@@ -90,15 +92,24 @@ class OutboundOrdersController extends BaseController
 
         $order = OutboundOrder::decideTrashed()
             ->with('items.commodity')
-            ->where('orderId', $query1)
-            ->orWhere('tracking_no', $query1)
-            ->orWhere('orderId', $query2)
-            ->orWhere('tracking_no', $query2);
+            ->where(function (Builder $query) use ($query1, $query2, $query3) {
+                $query->where('orderId', $query1)
+                    ->orWhere('tracking_no', $query1)
+                    ->orWhere('orderId', $query2)
+                    ->orWhere('tracking_no', $query2);
 
-        if (strlen($query1) >= 34 && strlen($query3) >= 1) {
-            $order->orWhere('orderId', $query3)
-                ->orWhere('tracking_no', $query3);
+                if (strlen($query1) >= 34 && strlen($query3) >= 1) {
+                    $query->orWhere('orderId', $query3)
+                        ->orWhere('tracking_no', $query3);
+                }
+            });
+
+        // 按tracking搜索时，限制半年内的订单
+        // 匹配 query1 是否是 O812022505090002 格式的订单号
+        if (!preg_match('/^O\d{15}$/', $query1)) {
+            $order->where('created_at', '>=', Carbon::now()->subMonths(6));
         }
+
         $order = $order->first();
 
         if (is_null($order)) {
@@ -708,6 +719,14 @@ class OutboundOrdersController extends BaseController
                 } else {
                     OrderDeleteStatus::dispatch($order, $order->state, $order->state)
                         ->onQueue('temu:order-admin-delete-status')->afterCommit();
+                }
+            } elseif ($order->isTiktokOrder()) {
+                if (BulkOutboundOrder::class == get_class($order)) {
+                    BulkOrderRequestCancel::dispatch($order)
+                        ->onQueue('tiktok:bulk-order-request-cancel')->afterCommit();
+                } else {
+                    OrderRequestCancel::dispatch($order)
+                        ->onQueue('tiktok:order-request-cancel')->afterCommit();
                 }
             } else {
                 $order->delete();

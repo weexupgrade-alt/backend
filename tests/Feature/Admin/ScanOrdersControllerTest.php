@@ -13,6 +13,7 @@ use App\OutboundOrder;
 use App\PackingMaterial;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
 use Tests\Traits\SignIn;
@@ -54,6 +55,44 @@ class ScanOrdersControllerTest extends FeatureTestCase
             route('admin.scan-order.batch-charge'),
             ['ids' => [$order->id]]
         )->assertStatus(200);
+    }
+
+    /**
+     * 测试批量扣费，其他进程正在处理时，应当不成功
+     */
+    public function testScanOrdersBatchScanWhileLock()
+    {
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'order_type' => $this->faker->randomElement([
+                OutboundOrder::TYPE_CUSTOMER_LABEL,
+                OutboundOrder::TYPE_BILL_TO_THIRD,
+                OutboundOrder::TYPE_OUTBOUND_ORDER,
+                OutboundOrder::TYPE_TRANSFER,
+            ]),
+        ]);
+        // 发货地址
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+
+        // 这里先获得锁，这样让后面请求无法获得锁
+        $lock = Cache::lock($order->orderId . "_charging");
+        $lock->get();
+
+        // 将创建的订单手动设为未扣费状态
+        $order->changeState(OutboundOrder::STATE_UNCHARGED);
+        $this->doesntExpectJobs(ChargeJob::class);
+        $response = $this->adminSignIn()->patchJson(
+            route('admin.scan-order.batch-charge'),
+            ['ids' => [$order->id]]
+        );
+        $response->assertStatus(200);
+        $this->assertEquals(1, $response->json('data.fail'));
+
+        // 订单状态不会变化
+        $this->assertEquals(OutboundOrder::STATE_UNCHARGED, $order->refresh()->state);
     }
 
     /**
@@ -161,6 +200,56 @@ class ScanOrdersControllerTest extends FeatureTestCase
         $response->assertJson([
             'message' => '订单渠道为 UPS_GRD ，需提交长宽高',
         ]);
+    }
+
+    /**
+     * 订单出库更新 - 尺寸只填写部分，应当默认长宽高为0
+     * @group OutboundOrders
+     * @group outbound-validation
+     */
+    public function testScanOrdersUpdateWithPartialDimensions()
+    {
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'order_type' => $this->faker->randomElement([
+                OutboundOrder::TYPE_CUSTOMER_LABEL,
+                OutboundOrder::TYPE_BILL_TO_THIRD,
+                OutboundOrder::TYPE_OUTBOUND_ORDER,
+            ]),
+            'shipping_channel_key' => 'PAC_SS', // 渠道没有体积重
+        ]);
+
+        if ($order->order_type == OutboundOrder::TYPE_BILL_TO_THIRD) {
+            $order->bill_third_party_account = 12345;
+            $order->bill_third_party_postal_code = 12345;
+            $order->save();
+        }
+
+        // 发货地址
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+        $order->changeState(OutboundOrder::STATE_SORTED);
+
+        $weight = $this->faker->numberBetween(10, 50);
+        $length = $this->faker->numberBetween(50, 100);
+
+        $response = $this->adminSignIn()->patchJson(
+            route('admin.scan-order.update', ['id' => $order->id]),
+            [
+                'actual_weight' => $weight,
+                'actual_length' => $length,
+            ]
+        );
+        $response->assertStatus(200);
+        $order->refresh();
+        $this->assertEquals($order->actual_weight, $weight);
+
+        // 尺寸只提交了长度，则尺寸应当都为null
+        $this->assertEquals($order->actual_length, null);
+        $this->assertEquals($order->actual_width, null);
+        $this->assertEquals($order->actual_height, null);
     }
 
     /**
@@ -604,5 +693,314 @@ class ScanOrdersControllerTest extends FeatureTestCase
         );
 
         $response->assertStatus(400);
+    }
+
+    /**
+     * single 订单出库，应该不能提交 尺寸 和 重量
+     */
+    public function testUpdateSingleOrderWithLengthAndWeight()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'order_type' => $this->faker->randomElement([
+                OutboundOrder::TYPE_CUSTOMER_LABEL,
+                OutboundOrder::TYPE_BILL_TO_THIRD,
+                OutboundOrder::TYPE_OUTBOUND_ORDER,
+            ]),
+            'shipping_channel_key' => 'UPS_GRD',
+        ]);
+
+        if ($order->order_type == OutboundOrder::TYPE_BILL_TO_THIRD) {
+            $order->bill_third_party_account = 12345;
+            $order->bill_third_party_postal_code = 12345;
+            $order->save();
+        }
+
+        // single 订单， 含一个商品
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 1,
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+
+        $order->changeState(OutboundOrder::STATE_SORTED);
+
+        // 如果提交了重量 尺寸，应当能抛出异常
+        $response = $this->adminSignIn()->patchJson(
+            route('admin.scan-order.update', ['id' => $order->id]),
+            [
+                'actual_weight' => 1,
+                'actual_length' => 1,
+                'actual_width' => 1,
+                'actual_height' => 1,
+            ]
+        );
+        $response->assertStatus(400);
+        $message = $response->json('message');
+        $this->assertStringContainsString('该订单为 single 单，无需提交重量', $message);
+
+        // 没有提交尺寸重量，请求成功
+        $response = $this->adminSignIn()->patchJson(
+            route('admin.scan-order.update', ['id' => $order->id]),
+            [
+                'actual_weight' => null,
+                'actual_length' => null,
+            ]
+        );
+        $response->assertStatus(200);
+        $order->refresh();
+        $this->assertEquals($order->state, OutboundOrder::STATE_UNCHARGED);
+    }
+
+
+    /**
+     * single 订单 + box 包材： 实际尺寸使用包材尺寸，实际重量使用产品重+包材重；
+     */
+    public function testUpdateSingleWithBox()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'order_type' => $this->faker->randomElement([
+                OutboundOrder::TYPE_CUSTOMER_LABEL,
+                OutboundOrder::TYPE_BILL_TO_THIRD,
+                OutboundOrder::TYPE_OUTBOUND_ORDER,
+            ]),
+            'shipping_channel_key' => 'UPS_GRD',
+            'package_type' => OutboundOrder::PACKAGE_TYPE_BOX,
+        ]);
+
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+
+        if ($order->order_type == OutboundOrder::TYPE_BILL_TO_THIRD) {
+            $order->bill_third_party_account = 12345;
+            $order->bill_third_party_postal_code = 12345;
+            $order->save();
+        }
+
+        // single 订单， 含一个商品
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 1,
+        ]);
+
+        $order->changeState(OutboundOrder::STATE_SORTED);
+
+        $material = factory(PackingMaterial::class)->create(['barcode' => 'BOX_XS']);
+
+
+        // 没有提交尺寸重量，请求成功
+        $response = $this->adminSignIn()->patchJson(
+            route('admin.scan-order.update', ['id' => $order->id]),
+            [
+                'actual_weight' => null,
+                'actual_length' => null,
+                'material_id' => $material->id,
+            ]
+        );
+        $response->assertStatus(200);
+        $order->refresh();
+        $this->assertEquals($order->state, OutboundOrder::STATE_UNCHARGED);
+
+        // 验证，实际尺寸为包材的尺寸， 重量为 包材重量 + 产品重
+        $this->assertEquals($order->weight, $material->weight + $commodity->weight);
+        $this->assertEquals($order->length, $material->length);
+        $this->assertEquals($order->width, $material->width);
+        $this->assertEquals($order->height, $material->height);
+    }
+
+
+    /**
+     * single 订单 + 非 box 包材： 实际尺寸使用产品尺寸，实际重量使用产品重+包材重；
+     */
+    public function testUpdateSingleWithNonBox()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'order_type' => $this->faker->randomElement([
+                OutboundOrder::TYPE_CUSTOMER_LABEL,
+                OutboundOrder::TYPE_BILL_TO_THIRD,
+                OutboundOrder::TYPE_OUTBOUND_ORDER,
+            ]),
+            'shipping_channel_key' => 'UPS_GRD',
+            'package_type' => OutboundOrder::PACKAGE_TYPE_CUSTOM,
+        ]);
+
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+
+        if ($order->order_type == OutboundOrder::TYPE_BILL_TO_THIRD) {
+            $order->bill_third_party_account = 12345;
+            $order->bill_third_party_postal_code = 12345;
+            $order->save();
+        }
+
+        // single 订单， 含一个商品
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 1,
+        ]);
+
+        $order->changeState(OutboundOrder::STATE_SORTED);
+
+        $material = factory(PackingMaterial::class)->create(['barcode' => 'ABCD']); // 非box包材
+
+        $response = $this->adminSignIn()->patchJson(
+            route('admin.scan-order.update', ['id' => $order->id]),
+            [
+                'actual_weight' => null,
+                'actual_length' => null,
+                'material_id' => $material->id,
+            ]
+        );
+        $response->assertStatus(200);
+        $order->refresh();
+        $this->assertEquals($order->state, OutboundOrder::STATE_UNCHARGED);
+
+        // 验证，实际尺寸使用产品尺寸，实际重量使用产品重+包材重；
+        $this->assertEquals($order->weight, $material->weight + $commodity->weight);
+        $this->assertEquals($order->length, $commodity->length);
+        $this->assertEquals($order->width, $commodity->width);
+        $this->assertEquals($order->height, $commodity->height);
+    }
+
+    public function testUpdateSingleWithoutMaterial()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'order_type' => $this->faker->randomElement([
+                OutboundOrder::TYPE_CUSTOMER_LABEL,
+                OutboundOrder::TYPE_BILL_TO_THIRD,
+                OutboundOrder::TYPE_OUTBOUND_ORDER,
+            ]),
+            'shipping_channel_key' => 'UPS_GRD',
+        ]);
+
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+
+        if ($order->order_type == OutboundOrder::TYPE_BILL_TO_THIRD) {
+            $order->bill_third_party_account = 12345;
+            $order->bill_third_party_postal_code = 12345;
+            $order->save();
+        }
+
+        // single 订单， 含一个商品
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 1,
+        ]);
+
+        $order->changeState(OutboundOrder::STATE_SORTED);
+
+        $response = $this->adminSignIn()->patchJson(
+            route('admin.scan-order.update', ['id' => $order->id]),
+        );
+        $response->assertStatus(200);
+        $order->refresh();
+        $this->assertEquals($order->state, OutboundOrder::STATE_UNCHARGED);
+
+        // 无包材，则按照 产品的 尺寸和重量 来计算
+        $this->assertEquals($order->weight, $commodity->weight);
+        $this->assertEquals($order->length, $commodity->length);
+        $this->assertEquals($order->width, $commodity->width);
+        $this->assertEquals($order->height, $commodity->height);
+    }
+
+
+    /**
+     * 测试非single单，有包材 但没提交 尺寸，应该按照包材的尺寸
+     * https://github.com/zipto/backend-app/issues/4198#issuecomment-2861734605
+     */
+    public function testUpdateSingleWithMaterialButNotLength()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'order_type' => $this->faker->randomElement([
+                OutboundOrder::TYPE_CUSTOMER_LABEL,
+                OutboundOrder::TYPE_BILL_TO_THIRD,
+                OutboundOrder::TYPE_OUTBOUND_ORDER,
+            ]),
+            'shipping_channel_key' => 'PAC_SS',
+        ]);
+
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+
+        if ($order->order_type == OutboundOrder::TYPE_BILL_TO_THIRD) {
+            $order->bill_third_party_account = 12345;
+            $order->bill_third_party_postal_code = 12345;
+            $order->save();
+        }
+
+        // single 订单， 含一个商品
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 2,
+        ]);
+
+        $order->changeState(OutboundOrder::STATE_SORTED);
+        $material = factory(PackingMaterial::class)->create(['barcode' => 'BOX_XS']);
+
+        // 非single单：没有提交尺寸，但有提交包材
+        $response = $this->adminSignIn()->patchJson(
+            route('admin.scan-order.update', ['id' => $order->id]),
+            [
+                'actual_weight' => null,
+                'actual_length' => null,
+                'material_id' => $material->id,
+            ]
+        );
+
+        $response->assertStatus(200);
+
+        $order->refresh();
+        $this->assertEquals($order->state, OutboundOrder::STATE_UNCHARGED);
+
+        // 应当包材的尺寸来计算
+        $this->assertEquals($order->length, $material->length);
+        $this->assertEquals($order->width, $material->width);
+        $this->assertEquals($order->height, $material->height);
     }
 }

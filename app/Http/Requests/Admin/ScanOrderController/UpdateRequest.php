@@ -56,6 +56,12 @@ class UpdateRequest extends FormRequest
             ],
         ];
 
+        if ($order->isSingle()) { // 如果是 single 单， 不需要测量实际重量和尺寸 #4198
+            $rules['actual_weight'] = ['nullable', 'in:null'];
+            $rules['actual_length'] = ['nullable', 'in:null'];
+            $rules['actual_width']  = ['nullable', 'in:null'];
+            $rules['actual_height'] = ['nullable', 'in:null'];
+        }
         return $rules;
     }
 
@@ -99,6 +105,11 @@ class UpdateRequest extends FormRequest
             'actual_height.required' => '出库高度不能为空',
             'actual_height.numeric'  => '出库高度必须是数字',
             'actual_height.gt'       => '出库高度必须大于 0',
+
+            'actual_weight.in' => '该订单为 single 单，无需提交重量',
+            'actual_length.in' => '该订单为 single 单，无需提交长度',
+            'actual_width.in'  => '该订单为 single 单，无需提交宽度',
+            'actual_height.in' => '该订单为 single 单，无需提交高度',
         ];
     }
 

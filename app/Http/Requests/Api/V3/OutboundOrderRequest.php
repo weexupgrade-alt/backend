@@ -21,6 +21,7 @@ class OutboundOrderRequest extends FormRequest
             'bill_to_third' => (new OutboundOrderBillToThirdRequest())->rules(),
             default => [
                 'orderType' => 'required|string|in:outbound_order,customer_label,bill_to_third',
+                'erpOrderId' => 'nullable|string',
             ],
         };
     }
@@ -35,6 +36,7 @@ class OutboundOrderRequest extends FormRequest
                 'orderType.required' => '订单类型必填',
                 'orderType.string'   => '订单类型必须是字符串',
                 'orderType.in'       => '订单类型不合法',
+                'erpOrderId.string'  => 'ERP订单号必须是字符串',
             ],
         };
     }
@@ -53,7 +55,8 @@ class OutboundOrderRequest extends FormRequest
             'consigneeAddress.phone'       => 'string',//联系电话
 
             'items'               => 'required|array',//产品
-            'items.*.commodityId' => 'required|string',//产品id
+            // 必须是数字
+            'items.*.commodityId' => 'required|string|regex:/^\d+$/',//产品ID
             'items.*.count'       => 'required|integer',//产品数量
             // 判断包材类型
             'packageType'         => 'in:' . implode(
@@ -70,6 +73,7 @@ class OutboundOrderRequest extends FormRequest
             'refNo'               => 'string',//参考号
             'shopName'            => 'string',//店铺名称
             'remark'              => 'string',//备注
+            'erpOrderId'          => 'nullable|string',
             'warehouseId'         => GeneralParameterValidationParams::$validateWarehouseIdBig['rule']['warehouseId'],
         ], GeneralParameterValidationParams::validateErpName());
     }
@@ -87,7 +91,8 @@ class OutboundOrderRequest extends FormRequest
             'consigneeAddress.phone.required'        => '联系电话必填',
             'shippingChannelKey.required'            => '物流渠道必填',
             'items.required'                         => '产品必填',
-            'items.*.commodityId.required'           => '产品id必填',
+            'items.*.commodityId.required'           => '产品ID必填',
+            'items.*.commodityId.regex'              => '产品ID格式错误',
             'items.*.count.required'                 => '产品数量必填',
             'items.*.count.integer'                  => '产品数量必须是整数',
             'warehouseId.integer'                    => '仓库ID必须是整数',

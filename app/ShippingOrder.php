@@ -491,12 +491,30 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
             BulkOutboundOrder::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
             BulkOutboundOrder::STATE_WAITING_FOR_TRACKING,
             BulkOutboundOrder::STATE_WAITING_FOR_PACKING_SLIP,
+            static::STATE_WAITING_FOR_MEASUREMENT, // 待几何测量
         ]);
     }
 
     public function adminCanDelete()
     {
         return in_array($this->state, static::adminCanDeleteStates()) && is_null($this->deleted_at);
+    }
+
+    /**
+     * @return bool 是否可以几何扫描出库
+     * 是否可以几何扫描出库
+     * 根据仓库来判断是否目前支持几何扫描出库
+     * 2025-05-02 微信群确定 目前只允许 IL1 / CA1 可用
+     */
+    public function isUpdateGeometryScan(): bool
+    {
+        return in_array(
+            $this->warehouse_id,
+            [
+                '1', // IL1
+                '2' // CA1
+            ]
+        );
     }
 
     /**

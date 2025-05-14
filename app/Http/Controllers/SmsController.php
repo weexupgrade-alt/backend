@@ -22,6 +22,7 @@ use App\SmsCode;
 use Darabonba\OpenApi\Models\Config;
 use Exception;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
@@ -63,7 +64,7 @@ class SmsController
             $key = $countryCode . $phone;
 
             // 是否过了60s
-            if (Cache::get($key) && \config('app.env') != 'testing') {
+            if (Cache::get($key) && !App::environment('testing')) {
                 throw new LogicException(Helper::trans('sms.request.too-many-times'));
             }
 
@@ -143,7 +144,7 @@ class SmsController
                 ],
             ]);
 
-        if (\config('app.env') != 'testing') {
+        if (!App::environment('testing')) {
             $result = $result->request();
             if ('OK' != $result->all()['Code']) {
                 throw new Exception($result->all()['Message']);
@@ -176,7 +177,7 @@ class SmsController
         $runtime = new RuntimeOptions([]);
 
         $result = [];
-        if (\config('app.env') != 'testing') {
+        if (!App::environment('testing')) {
             $result = $client->sendMessageToGlobeWithOptions($sendMessageToGlobeRequest, $runtime);
             if ('OK' != $result->body->responseCode) {
                 throw new Exception($result->body->responseDescription);

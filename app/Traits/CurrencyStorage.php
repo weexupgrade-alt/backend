@@ -7,6 +7,7 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use App\InboundOrder;
 use App\Models\Temu\TemuQueryOrder;
+use App\Models\Tiktok\TiktokQueryOrder;
 use App\Models\TruckDeliveryOrder;
 use App\Models\TruckInboundOrder;
 use App\Models\TruckOutboundOrder;
@@ -33,6 +34,7 @@ trait CurrencyStorage
             case BulkOutboundOrder::class:    // 大宗出库单
             case OutboundOrder::class:        // 小包出库单
             case TemuQueryOrder::class:       // 临时模拟订单
+            case TiktokQueryOrder::class:     // Tiktok订单
             case WarehouseStorageBoxCommodity::class:  // 小宗储位
                 $currency = Warehouse::getCurrencyForWarehouseId($model->warehouse_id);
                 break;

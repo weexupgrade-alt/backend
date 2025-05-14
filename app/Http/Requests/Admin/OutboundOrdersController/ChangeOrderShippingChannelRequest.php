@@ -28,9 +28,9 @@ class ChangeOrderShippingChannelRequest extends FormRequest
                         return $fail('该类型的订单不支持变更渠道' . $order->order_type);
                     }
 
-                    // TEMU订单不能修改渠道
-                    if ($order->isTemuOrder()) {
-                        return $fail('此订单已经提交给TEMU，无法修改订单信息');
+                    // 第三方合作平台订单不能修改渠道
+                    if ($order->isPlatformOrder()) {
+                        return $fail('此订单已经提交给第三方合作平台，无法修改订单信息');
                     }
                     $this->offsetSet('order', $order);
                 }

@@ -11,7 +11,7 @@ use App\Models\Temu\TemuQueryDeliveryFeeCalc;
 use App\Models\Temu\TemuQueryDeliveryFeeCalcBatch;
 use App\Models\Temu\TemuQueryOrder;
 use App\OutboundOrder;
-use App\Services\Business\ThirdpartyLogicServices\Temu\Service\Tools\TemuTools;
+use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use App\Helper;
 use App\Warehouse;
 use Illuminate\Bus\Queueable;

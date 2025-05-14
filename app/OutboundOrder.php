@@ -16,6 +16,9 @@ use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
 use App\Models\Temu\TemuQueryBatchOrderList;
 use App\Models\Temu\TemuQueryBulkBatchOrderList;
+use App\Models\Tiktok\TkOrderOutboundOrderMap;
+use App\Models\Tiktok\TkOriginalOrder;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
 use App\Observers\UserDisableObserver;
 use App\Observers\ValidationTrackingObserver;
@@ -31,6 +34,7 @@ use Carbon\Carbon;
 use DNS1D;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Collection;
@@ -356,6 +360,12 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 'name' => 'run_charge',
                 'from' => [static::STATE_SORTED, static::STATE_UNCHARGED, static::STATE_WAITING_FOR_MEASUREMENT],
                 'to' => static::STATE_CHARGING,
+                'before' => function () {
+                    $lock = Cache::lock($this->orderId . "_charging", 10);
+                    if (!$lock->get()) {
+                        throw new LogicException("订单{$this->orderId}正在被其他进程扣费，请10秒后再查看订单最新状态");
+                    }
+                }
             ],
             [
                 'name' => 'revert_charge',
@@ -505,6 +515,13 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return $this->hasOne(TemuQueryBulkBatchOrderList::class, 'bulk_outbound_order_id');
     }
 
+    public function tkOriginalOrder(): belongsToMany
+    {
+        return $this->belongsToMany(TkOriginalOrder::class, 'tk_order_outbound_order_maps', 'outbound_order_id', 'tk_original_order_id')
+            ->using(TkOrderOutboundOrderMap::class)
+            ->withTimestamps()
+            ->withPivot(TkOrderOutboundOrderMap::$withPivot);
+    }
 
     /**
      * 判断是否是 temu 订单
@@ -515,6 +532,20 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             return $this->temuBatchOrder()->exists();
         }
         return $this->temuBulkBatchOrder()->exists();
+    }
+    /**
+     * 判断是否是 Tiktok 订单
+     */
+    public function isTiktokOrder(): bool
+    {
+        return $this->tkOriginalOrder()->exists();
+    }
+    /**
+     * 判断是否是 第三方合作平台订单
+     */
+    public function isPlatformOrder(): bool
+    {
+        return $this->isTemuOrder() || $this->isTiktokOrder();
     }
 
     public function canDelete()
@@ -564,14 +595,14 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             // 去掉渠道显性判断 USPS_FC_PACKAGE 1. 是否可以退回草稿 否
             // 去掉渠道显性判断 USPS_PM 4. 是否可以退回草稿 否
             // 去掉渠道显性判断 USPS_PM_FR_LB 1. 是否可以退回草稿 否
-            if ($channel && $channel->canCancelConfirm() && $this->state == static::STATE_WAITING_FOR_SORT && !$this->isTemuOrder()) {
+            if ($channel && $channel->canCancelConfirm() && $this->state == static::STATE_WAITING_FOR_SORT && !$this->isPlatformOrder()) {
                 $actions[] = 'cancel-confirm';
-            } elseif ($this->isBulkOrder() && $this->state == static::STATE_WAITING_FOR_SORT && !$this->isTemuOrder()) {
+            } elseif ($this->isBulkOrder() && $this->state == static::STATE_WAITING_FOR_SORT && !$this->isPlatformOrder()) {
                 $actions[] = 'cancel-confirm';
             }
         }
 
-        if ($this->canDelete() && !$this->isTemuOrder()) {
+        if ($this->canDelete() && !$this->isPlatformOrder()) {
             $actions[] = 'delete';
         }
 
@@ -739,7 +770,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         }
 
         // 走到这里，那就是打过水印的，那么就看有没有保存 原始的 label, 有的话就用原始的
-        if ($this->meta && $this->meta['origin_label']) {
+        if ($this->meta && isset($this->meta['origin_label'])) {
             return Helper::ossUrl($this->meta['origin_label']);
         }
 
@@ -1735,10 +1766,11 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         });
 
         self::deleting(function (OutboundOrder $model) {
+
             SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_SMALL_ORDER_CHANGE_STATE);
 
             // 如果这里拿不到锁，说明正在操作库存，此时不能删除
-            $lock = Cache::lock($model->getDeleteLock(), 5);
+            $lock = Cache::lock($model->getDeleteLock(), 20);
             if (!$lock->get()) {
                 throw new LogicException(Helper::trans('outbound-order.deleting.locked-inventory'));
             }
@@ -2330,7 +2362,12 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $this->reference_2 = $data['reference_2'];
         $this->shipping_channel_key = $data['shipping_channel_key'];
         $this->packing_slip_url = isset($data['packing_slip_url']) && $data['packing_slip_url'] ? $data['packing_slip_url'] : $this->packing_slip_url;
-
+        if (isset($data['erp_name'])) {
+            $this->erp_name = $data['erp_name'];
+        }
+        if (isset($data['erp_order_id'])) {
+            $this->erp_order_id = $data['erp_order_id'];
+        }
         if (isset($data['package_type']) && OutboundOrder::isValidPackageTypes($data['package_type'])) {
             $this->package_type = $data['package_type'];
         } elseif (isset($data['package_type']) && !OutboundOrder::isValidPackageTypes($data['package_type'])) {
@@ -2401,7 +2438,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $packingSlipB64 = $data['packing_slip_base64'] ?? null;
         $reference_1 = $data['reference_1'] ?? null;
         $packingSlipUrl = $data['packing_slip_url'] ?? null;
-
+        $this->erp_name = $data['erp_name'] ?? null;
+        $this->erp_order_id = $data['erp_order_id'] ?? null;
         $this->reference_1 = $reference_1;
         $this->save();
 
@@ -3588,5 +3626,25 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return [
             'data' => $order
         ];
+    }
+
+
+    /**
+     * 是否只有单一商品（即单sku，单数量）
+     */
+    public function isSingle()
+    {
+        if ($this->hasManyItems->isNotEmpty() && $this->hasManyItems->count() == 1) {
+            $item = $this->hasManyItems->first();
+            if ($item->count == 1) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public function isNotSingle()
+    {
+        return !$this->isSingle();
     }
 }

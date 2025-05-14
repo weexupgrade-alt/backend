@@ -8,7 +8,7 @@ use App\Http\Requests\Temu\CommoditiesController\CommodityListRequest;
 use App\Http\Requests\Temu\CommoditiesController\SkuInfoListRequest;
 use App\Models\TemuSkuMap;
 use App\Services\Business\Notify\TemuNotify;
-use App\Services\Business\ThirdpartyLogicServices\Temu\Service\Tools\TemuTools;
+use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Support\Facades\Cache;

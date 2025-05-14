@@ -19,7 +19,7 @@ class MutipleSheetReader implements WithMultipleSheets, SkipsUnknownSheets, With
     public function sheets(): array
     {
         return [
-            '实际填写上传页' => $this->importer,
+            (string)__('async.upload-page') => $this->importer,
         ];
     }
 

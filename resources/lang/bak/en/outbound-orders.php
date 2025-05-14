@@ -7,6 +7,8 @@
  * Time: 1:38
  */
 
+use App\Exceptions\LogicException;
+
 return [
 
     /*
@@ -114,4 +116,60 @@ return [
     'waiting_for_confirm_sub_box' => 'Waiting for Confirm Sub Box',
     'waiting_for_tracking' => 'Waiting for Tracking',
     'waiting_for_packing_slip' => 'Waiting for Packing Slip',
+
+    'ref_no' => 'Order Number',
+    'warehouse_id' => 'Zipto warehouse',
+    'SKU' => 'SKU',
+    'count' => 'Quantity',
+    'shop_name' => 'Shop Name',
+    'postal_code' => 'Postal Code',
+    'street1' => 'Address 1',
+    'street2' => 'Address 2',
+    'street3' => 'Address 3',
+    'contact_name' => 'Name',
+    'country-im' => 'Country/Region',
+    'state-im' => 'Province/State',
+    'city-im' => 'City',
+    'phone' => 'Contact Phone',
+    'package_type' => 'Shipping Option',
+    'shipping_channel_key' => 'Packaging Material',
+    'is_sigcon' => 'Whether a signature is required',
+
+    //仓库自选包材
+    'warehouse-self-selected-packaging-material' => 'Custom packaging',
+    //添加塑料袋
+    'add-plastic-bag' => 'Plastic bag',
+    //添加气泡袋
+    'add-bubble-bag' => 'Bubble wrap',
+    //添加纸箱
+    'add-carton' => 'Box',
+    //不添加包材
+    'not-add-packaging-material' => 'No packaging',
+
+    'warehouse_id_t' => 'Zipto warehouse',
+    'shiptocompany_name_t' => 'Warehouse Name',
+    'warehouse_code_t' => 'Warehouse Code',
+    'third_part_order_id_t' => 'Order ID',
+    'shiptostreet1_t' => 'Address 1',
+    'shipto|street2_t' => 'Address 2',
+    'shipto|country_t' => 'Country',
+    'shipto|state_t' => 'Province / State',
+    'shipto|city_t' => 'City',
+    'shipto|postal_code_t' => 'Zip code',
+    'reference_1_t' => 'References 1#',
+    'barCode_t' => 'Barcode',
+    'count_t' => 'Quantity',
+    'newBarCodes_t' => 'New Barcode',
+
+    //'warehouse-not-found' => '仓库代码为「:warehouse_id」的仓库不存在, 请检查后重新上传',
+    'warehouse-not-found' => 'The warehouse with code 「:warehouse_id」 does not exist. Please check and re-upload.',
+    //'order-save-failed' => '订单保存失败, 请检查后重新上传',
+    'order-save-failed' => 'Order save failed, please check and re-upload',
+    //'sku-not-found' => 'SKU为「:sku」的产品不存在, 请检查后重新上传',
+    'sku-not-found' => 'The product with SKU 「:sku」 does not exist. Please check and re-upload.',
+    'package_type-required' => 'Line: :rowIndex Whether to add packaging material is required',
+    //'package_type-in' => 'Line: :rowIndex 是否添加包材填写错误',
+    'package_type-in' => 'Line: :rowIndex The packaging material is filled in incorrectly',
+    //    'barCode-not-found' => '条码为「:barCode」的产品不存在, 请检查后重新上传',
+    'barCode-not-found' => 'The product with barcode 「:barCode」 does not exist. Please check and re-upload.',
 ];

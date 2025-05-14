@@ -368,8 +368,9 @@ class RobotPutawayJobTest extends FeatureTestCase
         $task->save();
         $this->expectExceptionMessage('储位：' . $storage->container_id . ' 正在执行上架操作，请稍后重试');
         $lockStr = sprintf(StorageManager::PUT_AWAY_LOCK, $entry->warehouse_id, $storage->container_id, $storage->storage_area);
-        Cache::put($lockStr, 1, 30);
+        Cache::put($lockStr, 1, 300);
         $job->warehouseEntryDoPutaway();
+        Cache::forget($lockStr);
     }
 
     /**

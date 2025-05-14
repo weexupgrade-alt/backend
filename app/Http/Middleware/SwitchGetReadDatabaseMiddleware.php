@@ -74,6 +74,20 @@ class SwitchGetReadDatabaseMiddleware
     */
 
     /**
+     * @var array|string[]
+     * @todo 由于从库在性能存在差异，慢查询很容易 timeout。所以把以下控制不切换到从库，强制走主库。
+     */
+    private array $masterControllers = [
+        \App\Http\Controllers\Admin\OutboundOrdersController::class,
+        \App\Http\Controllers\Home\OutboundOrdersController::class,
+        \App\Http\Controllers\Admin\BatchOutboundOrdersController::class,
+        \App\Http\Controllers\Admin\InventoryLogsController::class,
+        \App\Http\Controllers\Admin\ReminderSortingController::class,
+        \App\Http\Controllers\Home\WarehouseCommoditiesController::class,
+        \App\Http\Controllers\Admin\WarehouseCommoditiesController::class,
+    ];
+
+    /**
      * Handle an incoming request.
      *
      * @param \Illuminate\Http\Request $request
@@ -124,8 +138,10 @@ class SwitchGetReadDatabaseMiddleware
 
         //in_array($controller, $this->controllers)
         if ($method === 'GET' && $isSwitchSlaveRead) {
-            //切换当前数据库为主从读写分离
-            Helper::switchReadDatabase(true);
+            if (!in_array($controller, $this->masterControllers)) {
+                //切换当前数据库为主从读写分离
+                Helper::switchReadDatabase(true);
+            }
         }
     }
 }

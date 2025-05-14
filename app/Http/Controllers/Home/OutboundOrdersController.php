@@ -156,7 +156,7 @@ class OutboundOrdersController extends BaseController
             if ($order->isBulkOrder()) {
                 $order = BulkOutboundOrder::find($order->id);
             }
-            if ($order->isState(OutboundOrder::STATE_WAITING_FOR_SORT) && !$order->isTemuOrder()) {
+            if ($order->isState(OutboundOrder::STATE_WAITING_FOR_SORT) && !$order->isPlatformOrder()) {
                 $order->runEvent('cancel_confirm');
                 $res['success']++;
             } else {
@@ -1210,7 +1210,7 @@ class OutboundOrdersController extends BaseController
             throw new LogicException(Helper::trans('outbound-orders.common.order-not-found'));
         }
 
-        if ($order->isTemuOrder()) {
+        if ($order->isPlatformOrder()) {
             throw new LogicException(Helper::trans('outbound-orders.duplicate.order-sent-to-temu'));
         }
 
@@ -1260,6 +1260,9 @@ class OutboundOrdersController extends BaseController
 
             // 退回草稿
             if ($eventName == 'cancel_confirm') {
+                if ($order->isPlatformOrder()) {
+                    throw new LogicException('该订单目已发送至第三方合作平台，无法操作。');
+                }
                 if ($order->isSmallOrder()) { //小包出库
                     // 去掉渠道显性判断 USPS_FC_PACKAGE 1. 是否可以退回草稿 否
                     // 去掉渠道显性判断 USPS_PM 3. 是否可以退回草稿 否
@@ -1269,13 +1272,13 @@ class OutboundOrdersController extends BaseController
                     if ($shippingChannel && !$shippingChannel->canCancelConfirm()) { /** @phpstan-ignore-line */
                         throw new LogicException(Helper::trans('outbound-orders.change-state.shipping-channel-cannot-revert', ['channel' => $shippingChannel->getAttribute('key')]));
                     }
-                    if ($order->isTemuOrder()) {
+                    if ($order->isPlatformOrder()) {
                         throw new LogicException(Helper::trans('outbound-orders.change-state.order-sent-to-temu'));
                     }
                     $order->runEvent('cancel_confirm');
                 } else { // 大宗出库
                     $order = BulkOutboundOrder::findOrFail($id);
-                    if ($order->isTemuOrder()) {
+                    if ($order->isPlatformOrder()) {
                         throw new LogicException(Helper::trans('outbound-orders.duplicate.order-sent-to-temu'));
                     }
                     $order->runEvent('cancel_confirm');

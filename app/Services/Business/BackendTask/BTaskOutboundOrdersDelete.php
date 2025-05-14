@@ -65,7 +65,7 @@ class BTaskOutboundOrdersDelete extends BackendTaskService
             if ($order->isBulkOrder()) {
                 $order = BulkOutboundOrder::find($orderId);
             }
-            if ($order->isTemuOrder()) {
+            if ($order->isPlatformOrder()) {
                 throw new LogicException(Helper::trans('backend-task.outbound-orders-delete.do-job.temu-order-cannot-delete-here'));
             }
             $order->delete();

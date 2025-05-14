@@ -31,11 +31,14 @@ class Feishu
     public const TAG_TEMU_CONFIRM_WARN = 'TEMU-zipto异步确认订单失败';
     public const TAG_TEMU_ADMIN_DELETE_ORDER_WARN = 'TEMU-管理员删除订单通知';
     public const TAG_TEMU_STATISTICS = 'TEMU-统计推送';
+    public const TAG_TIKTOK = 'TIKTOK';
     public const TAG_USER = 'user';
     public const TAG_OUTBOUND_ORDER = 'outbound_order';
     public const TAG_WATERMARK = 'watermark';
     public const TAG_BULK_OUTBOUND_ORDER = 'bulk_outbound_order';
     public const TAG_STORAGE = 'storage';
+
+    public const TAG_ASYNC = 'async';
     public const TAG_ALIYUN = 'aliyun';
     public const TAG_RECHARGE = 'recharge';
     public const TAG_SIGN = 'sign';
@@ -88,7 +91,18 @@ class Feishu
         }
 
         try {
-            $from = Helper::isStaging() ? "Staging" : "Production";
+            $from = App::environment();
+            switch (App::environment()) {
+                case "production":
+                    $from = 'Production';
+                    break;
+                case "develop":
+                    $from = 'Staging';
+                    break;
+                case "grey":
+                    $from = 'Grey';
+                    break;
+            }
             $workId = config("snowflake.worker_id");
             $datacenterId = config("snowflake.datacenter_id");
             $group_id = env('FEISHU_GROUP_ID');

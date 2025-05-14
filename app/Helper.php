@@ -22,11 +22,6 @@ class Helper
         return trim(env('FRONTEND_URL', config('app.url')), '\\');
     }
 
-    public static function isStaging()
-    {
-        return env('FRONTEND_URL') == 'https://staging.zipto.cn';
-    }
-
     // 指定ERP上传图片转PDF
     public static function isAPIV2ConvertImageToPDFERP($erpName)
     {
@@ -856,58 +851,67 @@ class Helper
     {
         $threshold = 500;
         try {
-            Redis::connection()->ping();
+            Redis::connection()->client()->ping();
             if (!$startTime) {
                 $startTime = microtime(true); // 防止未取到起始时间，兜底...
-                //处理
             }
             $executionTime = microtime(true) - $startTime;
+            // 每次记录命令时，同时递增全局计数器
+            $globalCountKey = 'artisan_stats_global_count';
+            // 检查有没有
+            $globalCount = Redis::connection()->client()->incr($globalCountKey);
             // 使用 Redis 哈希存储统计数据，键名为 artisan_stats:{command}
             $statsKey = "artisan_stats:{$command}";
-            Redis::hincrby($statsKey, 'count', 1);
-            Redis::hincrbyfloat($statsKey, 'total_time', $executionTime);
+            // 原子性设置批次开始时间（只在首次写入）
+            Redis::connection()->client()->hsetnx($statsKey, 'batch_start_time', microtime(true));
+            Redis::connection()->client()->hincrby($statsKey, 'count', 1);
+            Redis::connection()->client()->hincrbyfloat($statsKey, 'total_time', $executionTime);
 
-            // 如果本批次的开始时间不存在，则记录当前时间为批次开始时间
-            if (!Redis::hexists($statsKey, 'batch_start_time')) {
-                Redis::hset($statsKey, 'batch_start_time', microtime(true));
-            }
-            // 每次都更新批次结束时间为当前时间
-            Redis::hset($statsKey, 'batch_end_time', microtime(true));
+            // 原子性更新 min_time 和 max_time
+            $updateMinScript = <<<LUA
+local key = KEYS[1]
+local executionTime = tonumber(ARGV[1])
+local currentMin = redis.call('HGET', key, 'min_time')
+if currentMin == false or executionTime < tonumber(currentMin) then
+    redis.call('HSET', key, 'min_time', executionTime)
+end
+return 1
+LUA;
 
-            // 更新最小时长和最大时长
-            $currentMin = Redis::hget($statsKey, 'min_time');
-            $currentMax = Redis::hget($statsKey, 'max_time');
-            if ($currentMin === false || $executionTime < (float)$currentMin) {
-                Redis::hset($statsKey, 'min_time', $executionTime);
-            }
-            if ($currentMax === false || $executionTime > (float)$currentMax) {
-                Redis::hset($statsKey, 'max_time', $executionTime);
-            }
+            $updateMaxScript = <<<LUA
+local key = KEYS[1]
+local executionTime = tonumber(ARGV[1])
+local currentMax = redis.call('HGET', key, 'max_time')
+if currentMax == false or executionTime > tonumber(currentMax) then
+    redis.call('HSET', key, 'max_time', executionTime)
+end
+return 1
+LUA;
 
-            // 获取总共 count 次命令执行的累计次数
-            $count = 0;
-            $statsKeys = Redis::keys("artisan_stats:*");
-            foreach ($statsKeys as $key) {
-                $stats = Redis::hgetall($key);
-                $cmdCount = isset($stats['count']) ? (int)$stats['count'] : 0;
-                $count += $cmdCount;
-            }
+            Redis::connection()->client()->eval($updateMinScript, 1, $statsKey, $executionTime);
+            Redis::connection()->client()->eval($updateMaxScript, 1, $statsKey, $executionTime);
             // 累计执行次数达到预设阈值时，聚合所有命令的统计数据并发送卡片消息
-            if ($count >= $threshold) {
+            if ($globalCount >= $threshold) {
+                // 获取总共 count 次命令执行的累计次数
+                $count = 0;
                 $cursor = 0;
                 $statsKeys = [];
                 do {
-                    $result = Redis::connection()->scan($cursor, [
-                        'MATCH' => 'artisan_stats:*',
-                        'COUNT' => 500
-                    ]);
-
-                    $cursor = $result[0]; // 取新的游标
-                    $keys = $result[1];   // 获取的 key 列表
-
+                    $result = Redis::connection()->client()->scan($cursor, ['MATCH' => 'artisan_stats:*', 'COUNT' => $threshold]);
+                    if (!is_array($result) || count($result) !== 2 || !is_array($result[1])) {
+                        break;
+                    }
+                    $cursor = $result[0];
+                    $keys = $result[1];
                     $statsKeys = array_merge($statsKeys, $keys);
+                    foreach ($keys as $key) {
+                        $cmdCount = Redis::connection()->client()->hget($key, 'count');
+                        $count += (int)$cmdCount;
+                        if ($count >= $threshold) {
+                            break 2; // 直接跳出两层循环
+                        }
+                    }
                 } while ($cursor != 0);
-
                 $rows = [];
                 $overallCount = 0;
                 $overallBatchStartTime = null;
@@ -915,7 +919,7 @@ class Helper
 
                 foreach ($statsKeys as $key) {
                     $cmdName = str_replace("artisan_stats:", "", $key);
-                    $stats = Redis::hgetall($key);
+                    $stats = Redis::connection()->client()->hgetall($key);
 
                     $cmdCount = (int)($stats['count'] ?? 0);
                     $cmdTotalTime = (float)($stats['total_time'] ?? 0);
@@ -937,6 +941,9 @@ class Helper
                         "max_time"     => $cmdMaxTime,
                         "average_time" => $cmdAvgTime
                     ];
+                }
+                if ($overallCount <= 0) {
+                    return;
                 }
 
                 $countColumn = array_column($rows, 'count');
@@ -963,12 +970,18 @@ class Helper
                 $message .= implode("\n", $messageRows);
 
                 if (!empty($statsKeys)) {
-                    Redis::del(...$statsKeys);
+                    Redis::connection()->client()->del(...$statsKeys);
                 }
+                Redis::connection()->client()->del($globalCountKey);
                 Feishu::sendNotifyText($message, Feishu::LEVEL_INFO, [Feishu::TAG_STORAGE]);
             }
         } catch (\Exception $e) {
-            Helper::writeLog('artisan_command_log_error', $e->getMessage());
+            Helper::writeLog('artisan_command_log_error', json_encode([
+                'error' => $e->getMessage(),
+                'file'  => $e->getFile(),
+                'line'  => $e->getLine(),
+                'trace' => $e->getTraceAsString(),
+            ]));
         }
     }
 

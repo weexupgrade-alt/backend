@@ -120,6 +120,13 @@ class InboundOrderService
         }
         $resourcesQuery = $resourcesQuery->orderBy('created_at', 'desc');
         $pagination = $resourcesQuery->paginate(request('limit', 50));
+        // deleted_at not is null 则 state = InboundOrder::SHOW_STATE_DELETED
+        $pagination->getCollection()->transform(function ($item) {
+            if ($item->deleted_at) {
+                $item->state = InboundOrder::SHOW_STATE_DELETED;
+            }
+            return $item;
+        });
         return Helper::simplePaginateResponse($pagination);
     }
     protected function dealBulkQuery($resourcesQuery, $isTransport, $filterZeroBoxEntry)
@@ -232,6 +239,10 @@ class InboundOrderService
                 'barCode',
             ]);
         });
+        // deleted_at not is null 则 state = InboundOrder::SHOW_STATE_DELETED
+        if ($inboundOrderInfo->deleted_at) {
+            $inboundOrderInfo->state = InboundOrder::SHOW_STATE_DELETED;
+        }
         return $inboundOrderInfo;
     }
 

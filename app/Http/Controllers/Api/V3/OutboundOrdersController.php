@@ -6,10 +6,12 @@ use App\Exceptions\ApiV3Exception;
 use App\Exceptions\LogicException;
 use App\Http\Controllers\Api\V3\Services\OutboundOrdersService;
 use App\Http\Requests\Api\V3\GetTrackStatusRequest;
+use App\Http\Requests\Api\V3\OutboundBatchConfirmRequest;
 use App\Http\Requests\Api\V3\OutboundOrderIndexRequest;
 use App\Http\Requests\Api\V3\OutboundOrderRequest;
 use App\Models\OutboundOrderLogistics;
 use App\OutboundOrder;
+use App\Services\Business\BackendTask\BTaskOutboundOrdersConfirm;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\ShippingOrder;
 use Exception;
@@ -119,6 +121,8 @@ class OutboundOrdersController extends ApiController
                     'package_type'       => $requestData['packageType'] ?? null,
                 ];
                 $requestArr['warehouseId'] = $requestData['warehouseId'];
+                $requestArr['erp_name'] = $requestData['erpName'] ?? '';
+                $requestArr['erp_order_id'] = $requestData['erpOrderId'] ?? '';
                 $res = $this->outboundOrdersService->store($requestArr, $orderType);
                 break;
             # 三方 面单直连
@@ -158,6 +162,8 @@ class OutboundOrdersController extends ApiController
                     ],
                 ];
                 $requestData['packing_slip_base64'] = $requestData['packingSlipFileBase64'] ?? null;
+                $requestData['erp_name'] = $requestData['erpName'] ?? '';
+                $requestData['erp_order_id'] = $requestData['erpOrderId'] ?? '';
                 $res = $this->outboundOrdersService->store($requestData, $orderType);
                 break;
             default:
@@ -280,5 +286,54 @@ class OutboundOrdersController extends ApiController
             throw new ApiV3Exception('渠道不可用，请选择其他渠道');
         }
         return $this->response($data);
+    }
+
+    /**
+     * @param OutboundBatchConfirmRequest $request
+     * @return JsonResponse
+     * User: Yan
+     * DateTime: 2024/12/9
+     * 批量出库单确认
+     * 最低 1 个 出库单， 最多 50 个出库单
+     * 单独走一个队列 backend_task_v3_api,backend_task_osm_v3_api
+     * @throws ApiV3Exception
+     * @throws Exception
+     */
+    public function batchConfirm(OutboundBatchConfirmRequest $request): JsonResponse
+    {
+        $serviceClass = BTaskOutboundOrdersConfirm::class;
+        try {
+            $specificIds = $request->input('specificIds', []);
+            $request->merge(['currentState' => ShippingOrder::STATE_DRAFT]);
+            return $this->response(
+                $this->outboundOrdersService->subBatchConfirm($request, $serviceClass, $specificIds)
+            );
+        } catch (\Throwable $throwable) {
+            $message = $throwable->getMessage();
+            throw new ApiV3Exception($message);
+        }
+    }
+
+    /**
+     * User: Yan
+     * DateTime: 2024/12/9
+     * @return JsonResponse
+     * 批量确认任务结果查询
+     * @throws ApiV3Exception
+     */
+    public function batchConfirmTask(string $taskId, Request $request): JsonResponse
+    {
+        $request->validate(
+            GeneralParameterValidationParams::validateErpName(),
+            GeneralParameterValidationParams::$validateErpNameMessage
+        );
+        try {
+            return $this->response(
+                $this->outboundOrdersService->getBatchConfirmTask($taskId)
+            );
+        } catch (\Throwable $throwable) {
+            $message = $throwable->getMessage();
+            throw new ApiV3Exception($message);
+        }
     }
 }

@@ -25,25 +25,26 @@ use PhpOffice\PhpSpreadsheet\Cell\Cell;
 class CommodityReader extends ExcelReader implements WithColumnLimit, OnEachRow, WithHeadingRow, WithCustomValueBinder, WithEvents
 {
     private $commodity = null;
-    private array $map = [
-        'SKU'          => 'SKU',
-        '分类(必选)'   => 'categoryName',
-        '条码'         => 'barCode',
-        '申报中文名称' => 'declareChineseName',
-        '申报英文名称' => 'declareEnglishName',
-        '描述'         => 'description',
-        '申报价值($)'  => 'declareValue',
-        '重量(g)'      => 'weight',
-        '长(cm)'       => 'length',
-        '宽(cm)'       => 'width',
-        '高(cm)'       => 'height',
-        '海关编码'     => 'hsCode',
-        '是否带电池'   => 'hasBattery',
-        '平台SKU'      => 'platformSKU',
-    ];
+    private array $map;
 
     public function __construct()
     {
+        $this->map = [
+            'SKU'                               => 'SKU',
+            (string)__('commodities.category-required') => 'categoryName',
+            (string)__('commodities.barcode-import')    => 'barCode',
+            (string)__('commodities.cn_name')           => 'declareChineseName',
+            (string)__('commodities.en_name')           => 'declareEnglishName',
+            (string)__('commodities.description')       => 'description',
+            (string)__('commodities.declare_value')     => 'declareValue',
+            (string)__('commodities.weight')            => 'weight',
+            (string)__('commodities.length')            => 'length',
+            (string)__('commodities.width')             => 'width',
+            (string)__('commodities.height')            => 'height',
+            (string)__('commodities.hts-code')          => 'hsCode',
+            (string)__('commodities.has_battery')       => 'hasBattery',
+            (string)__('commodities.platform-sku')      => 'platformSKU',
+        ];
         HeadingRowFormatter::extend('custom', function ($value) {
             return $this->map[$value] ?? null;
         });
@@ -66,6 +67,7 @@ class CommodityReader extends ExcelReader implements WithColumnLimit, OnEachRow,
 
     protected function excelReaderClass(): string
     {
+        CommodityExcelReader::$name = (string)__('commodities.commodities-create-import');
         return CommodityExcelReader::class;# 返回异步服务类
     }
 
@@ -102,11 +104,14 @@ class CommodityReader extends ExcelReader implements WithColumnLimit, OnEachRow,
             });
             $system_category = array_column(config('commodity_categories'), 'id', 'chinese_name');
             if (!isset($system_category[$row['categoryName']])) {
-                throw new LogicException(Helper::trans('commodity-reader.set-row.category-not-exist'));
+                $system_category = array_column(config('commodity_categories'), 'id', 'english_name');
+                if (!isset($system_category[$row['categoryName']])) {
+                    throw new LogicException(__('async.class-null'));
+                }
             }
             $row['category_id'] = $system_category[$row['categoryName']];
             unset($row['categoryName']);
-            $row['hasBattery'] = $row['hasBattery'] == '是';
+            $row['hasBattery'] = $row['hasBattery'] == __('async.Yes');
             $row['user_id'] = $userId;
             $row['SKU'] = trim($row['SKU']);
             $row['state'] = 'enabled';

@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Api\V3;
 
 use App\InboundOrder;
+use App\Rules\ValidBase64;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -18,13 +19,25 @@ class InboundOrderRequest extends FormRequest
             'entryType'                   => 'required|string|in:partly,express,full',
             'trackingNumber'              => 'nullable|string',
             'remark'                      => 'nullable|string',
-            'commercialInvoiceFileBase64' => 'required_if:isOfficialShipper,true|string|regex:/^[a-zA-Z0-9\/\r\n+]+=*$/',
-            'customsFileBase64'           => 'required_if:isOfficialShipper,true|string|regex:/^[a-zA-Z0-9\/\r\n+]+=*$/',
-            'packingListFileBase64'       => 'required_if:isOfficialShipper,true|string|regex:/^[a-zA-Z0-9\/\r\n+]+=*$/',
+            'commercialInvoiceFileBase64' => [
+                'required_if:isOfficialShipper,true',
+                'string',
+                new ValidBase64(['xlsx', 'xls'], '商业发票必须是 xlsx或xls 文件的合法 Base64 编码，允许合法范围（ [A–Z], [a–z], [0–9], +, /、可选末尾最多两个 =、字符串总长度必须是 4 的倍数）')
+            ],
+            'customsFileBase64'           => [
+                'required_if:isOfficialShipper,true',
+                'string',
+                new ValidBase64(['xlsx', 'xls'], '海关文件必须是 xlsx或xls 文件的合法 Base64 编码，允许合法范围（ [A–Z], [a–z], [0–9], +, /、可选末尾最多两个 =、字符串总长度必须是 4 的倍数）')
+            ],
+            'packingListFileBase64'       => [
+                'required_if:isOfficialShipper,true',
+                'string',
+                new ValidBase64(['xlsx', 'xls'], '装箱单必须是 xlsx或xls 文件的合法 Base64 编码，允许合法范围（ [A–Z], [a–z], [0–9], +, /、可选末尾最多两个 =、字符串总长度必须是 4 的倍数）')
+            ],
             'boxes'                       => 'required|array',
             'boxes.*.boxId'               => 'required|integer',
             'boxes.*.items'               => 'required|array',
-            'boxes.*.items.*.commodityId' => 'required|string',
+            'boxes.*.items.*.commodityId' => 'required|string|regex:/^\d+$/',
             'boxes.*.items.*.count'       => 'required|integer|min:1',
             'warehouseId'                 => GeneralParameterValidationParams::$validateWarehouseIdBig['rule']['warehouseId'],
             'loadType'               => [
@@ -54,9 +67,9 @@ class InboundOrderRequest extends FormRequest
             'commercialInvoiceFileBase64.required_if' => '至美通承运必需提供商业发票',
             'commercialInvoiceFileBase64.string'      => '商业发票必需是字符串',
             'commercialInvoiceFileBase64.regex'       => '商业发票必需是base64编码',
-            'customsFileBase64.required_if'           => '至美通承运必需提供报关文件',
-            'customsFileBase64.string'                => '报关文件必需是字符串',
-            'customsFileBase64.regex'                 => '报关文件必需是base64编码',
+            'customsFileBase64.required_if'           => '至美通承运必需提供海关文件',
+            'customsFileBase64.string'                => '海关文件必需是字符串',
+            'customsFileBase64.regex'                 => '海关文件必需是base64编码',
             'packingListFileBase64.required_if'       => '至美通承运必需提供装箱单',
             'packingListFileBase64.string'            => '装箱单必需是字符串',
             'packingListFileBase64.regex'             => '装箱单必需是base64编码',
@@ -67,6 +80,8 @@ class InboundOrderRequest extends FormRequest
             'boxes.*.items.required'                  => '箱子产品必需填写',
             'boxes.*.items.array'                     => '箱子产品必需是数组',
             'boxes.*.items.*.commodityId.required'    => '产品ID必传',
+            'boxes.*.items.*.commodityId.regex'       => '产品ID格式错误',
+            'boxes.*.items.*.commodityId.string'      => '产品ID格式错误',
             'boxes.*.items.*.count.required'          => '产品数量必传',
             'boxes.*.items.*.count.integer'           => '产品数量必须是整数',
             'boxes.*.items.*.count.min'               => '产品数量不能小于1',

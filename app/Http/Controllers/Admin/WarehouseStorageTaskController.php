@@ -601,6 +601,10 @@ class WarehouseStorageTaskController extends BaseController
             throw new LogicException(Helper::trans('warehouse-storage-task.common.backlog-exists', ['message' => $message]));
         }
 
+        if ($fromContainer->is_transport) {
+            throw new LogicException("不能从转运储位转移库存");
+        }
+
         if ($fromContainer->commodity_id != $commodityId) {
             /** @var Commodity $commodity */
 
@@ -695,6 +699,10 @@ class WarehouseStorageTaskController extends BaseController
                 'storage_area' => $storageArea,
                 'container_id' => $containerId
             ]));
+        }
+
+        if ($targetContainer->is_transport) {
+            throw new LogicException("不能转移到转运储位");
         }
         // 大宗的原有历史储位，不允许转入
         if ($targetContainer->allow_type == WarehouseStorage::ALLOW_TYPE_OUTBOUND) {

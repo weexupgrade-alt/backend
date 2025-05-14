@@ -1043,7 +1043,12 @@ class Commodity extends AppModel implements PrintAble, Auditable
         $key = $commodityId . '-TRANSFER';
         $lock = Cache::lock($key, 20);
         Helper::writeLog('inventory-lock', 'banByCommodityId |' . $key . '|' . $scene);
-        if (!$lock->get()) {
+
+        try {
+            // 如果当前无法获得锁，则最多等待21秒，这样尽可能避免无法获得锁而抛出异常
+            // 之所以等待21秒，而不是20秒，因为 block 的重试间隔为250毫秒；如果刚好设置为20秒，则可能刚好赶上重试间隔，导致无法获得锁
+            $lock->block(21);
+        } catch (\Exception $e) {
             $commodity = self::find($commodityId);
             $barcode = $commodity ? $commodity->barCode : $commodityId;
             Helper::writeLog('inventory-lock', 'could not get lock |' . $commodityId . '|' . $key);

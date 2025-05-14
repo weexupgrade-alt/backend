@@ -3,7 +3,7 @@
 namespace Tests\Unit\Models;
 
 use App\BulkOutboundOrder;
-use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodes;
+use App\Jobs\Kafka\OutboundOrderLabelWatermark;
 use App\OutboundOrderDeliveryBox;
 use App\Services\Internal\Notify\Feishu;
 use App\User;
@@ -39,7 +39,7 @@ class BulkOutboundOrderTest extends TestCase
         $bulkOutboundOrder = BulkOutboundOrder::find($bulkOutboundOrder->id);
 
         $bulkOutboundOrder->markBarcodesToPDFByKafka();
-        Queue::assertPushedOn('file-service', AdminBulkOutboundOrderMarkBarcodes::class);
+        Queue::assertPushedOn('file-service', OutboundOrderLabelWatermark::class);
     }
 
     /**

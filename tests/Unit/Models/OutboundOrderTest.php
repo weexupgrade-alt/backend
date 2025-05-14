@@ -1232,6 +1232,7 @@ class OutboundOrderTest extends FeatureTestCase
         $this->assertTrue($item->backlogs()->isEmpty());
 
         // 恢复订单， 库存充足状态应该为 true，且下架方案应该被重新生成
+        sleep(21); // 等待 21s ， 因为前面删除订单会有20秒的锁
         $order->restore();
         $this->assertEquals(true, $order->stock_sufficiency);
         $this->assertTrue($item->backlogs()->isNotEmpty());

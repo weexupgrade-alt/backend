@@ -27,29 +27,30 @@ class OutboundOrderReader extends ExcelReader implements WithColumnLimit, OnEach
     private $order = null;
     private string $orderType;
 
-    private array $map = [
-        '订单号' => 'ref_no',
-        '仓库代码' => 'warehouse_id',
-        '产品SKU' => 'SKU',
-        '数量' => 'count',
-        '店铺名' => 'shop_name',
-        '收货邮编' => 'postal_code',
-        '收货地址1' => 'street1',
-        '收货地址2' => 'street2',
-        '收货地址3' => 'street3',
-        '收货人名称' => 'contact_name',
-        '收货国家代码' => 'country',
-        '收货省州' => 'state',
-        '收货城市' => 'city',
-        '联系电话' => 'phone',
-        '是否添加包材' => 'package_type',
-        '物流渠道' => 'shipping_channel_key',
-        '是否需要签名' => 'is_sigcon',
-    ];
+    private array $map;
 
     public function __construct()
     {
         $this->orderType = 'outbound_order';
+        $this->map = [
+            (string)__('outbound-orders.ref_no') => 'ref_no',
+            (string)__('outbound-orders.warehouse_id') => 'warehouse_id',
+            (string)__('outbound-orders.SKU') => 'SKU',
+            (string)__('outbound-orders.count') => 'count',
+            (string)__('outbound-orders.shop_name') => 'shop_name',
+            (string)__('outbound-orders.postal_code') => 'postal_code',
+            (string)__('outbound-orders.street1') => 'street1',
+            (string)__('outbound-orders.street2') => 'street2',
+            (string)__('outbound-orders.street3') => 'street3',
+            (string)__('outbound-orders.contact_name') => 'contact_name',
+            (string)__('outbound-orders.country-im') => 'country',
+            (string)__('outbound-orders.state-im') => 'state',
+            (string)__('outbound-orders.city-im') => 'city',
+            (string)__('outbound-orders.phone') => 'phone',
+            (string)__('outbound-orders.package_type') => 'package_type',
+            (string)__('outbound-orders.shipping_channel_key') => 'shipping_channel_key',
+            (string)__('outbound-orders.is_sigcon') => 'is_sigcon',
+        ];
         HeadingRowFormatter::extend('custom', function ($value) {
             return $this->map[$value] ?? null;
         });
@@ -118,7 +119,8 @@ class OutboundOrderReader extends ExcelReader implements WithColumnLimit, OnEach
             });
             $warehouse = Warehouse::byCode($row['warehouse_id']);
             if (!$warehouse) {
-                throw new LogicException(Helper::trans("outbound-order-reader.set-row.warehouse-not-exist", ['code' => $row['warehouse_id']]));
+                //'warehouse-not-found' => '仓库代码为「:warehouse_id」的仓库不存在, 请检查后重新上传',
+                throw new LogicException(__('outbound-orders.warehouse-not-found', ['warehouse_id' => $row['warehouse_id']]));
             }
             $row['warehouse_id'] = Warehouse::byCode($row['warehouse_id'])->id;
             $row['user_id'] = $userId;
@@ -145,7 +147,7 @@ class OutboundOrderReader extends ExcelReader implements WithColumnLimit, OnEach
                 if ($shippingChannel->getSigconPrice() == null) {
                     unset($row['is_sigcon']);
                 } else {
-                    if (isset($row['is_sigcon']) && $row['is_sigcon'] == '是') {
+                    if (isset($row['is_sigcon']) && $row['is_sigcon'] == __('async.Yes')) {
                         $row['is_sigcon'] = true;
                         $row['shipping_channel_meta'] = ['service' => ShippingChannel::SERVICE_SIGCON];
                     } else {
@@ -171,7 +173,8 @@ class OutboundOrderReader extends ExcelReader implements WithColumnLimit, OnEach
             ]);
             if (!$res) {
                 DB::rollBack();
-                throw new Exception("订单保存失败");
+                //'order-save-failed' => '订单保存失败, 请检查后重新上传',
+                throw new Exception(__('outbound-orders.order-save-failed'));
             }
             foreach ($data['commodities'] as $row) {
                 $commodity = $this->commodityQuery()
@@ -180,7 +183,8 @@ class OutboundOrderReader extends ExcelReader implements WithColumnLimit, OnEach
                     ->where('user_id', $userId)
                     ->first();
                 if (!$commodity) {
-                    throw new LogicException(Helper::trans("outbound-order-reader.set-row.sku-not-exist", ['sku' => $row['SKU']]));
+                    ////'sku-not-found' => 'SKU为「:sku」的产品不存在, 请检查后重新上传',
+                    throw new LogicException(__('outbound-orders.sku-not-found', ['sku' => $row['SKU']]));
                 }
 
                 $this->order->items()->create([
@@ -226,22 +230,32 @@ class OutboundOrderReader extends ExcelReader implements WithColumnLimit, OnEach
     public function setPackageType(array $row, int $rowIndex): array
     {
         if (!isset($row['package_type'])) {
-            throw new LogicException(Helper::trans("outbound-order-reader.set-package-type.package-type-required", ['line' => $rowIndex]));
+            throw new LogicException(__('outbound-orders.package_type-string', ['rowIndex' => $rowIndex]));
         }
-        if (!in_array($row['package_type'], ['仓库自选包材', '添加塑料袋', '添加气泡袋', '添加纸箱', '不添加包材'])) {
-            throw new LogicException(Helper::trans("outbound-order-reader.set-package-type.package-type-invalid", ['line' => $rowIndex]));
+
+        if (
+            !in_array($row['package_type'], [
+            __('outbound-orders.warehouse-self-selected-packaging-material'),
+            __('outbound-orders.add-plastic-bag'),
+            __('outbound-orders.add-bubble-bag'),
+            __('outbound-orders.add-carton'),
+            __('outbound-orders.not-add-packaging-material'),
+            ])
+        ) {
+            //'package_type-in' => 'Line: :rowIndex The packaging material is filled in incorrectly',
+            throw new LogicException(__('outbound-orders.package_type-in', ['rowIndex' => $rowIndex]));
         }
 
         $row['is_package'] = true;
-        if ($row['package_type'] == "仓库自选包材") {
+        if ($row['package_type'] == __('outbound-orders.warehouse-self-selected-packaging-material')) {
             $row['package_type'] = OutboundOrder::PACKAGE_TYPE_CUSTOM;
-        } elseif ($row['package_type'] == "添加塑料袋") {
+        } elseif ($row['package_type'] == __('outbound-orders.add-plastic-bag')) {//添加塑料袋
             $row['package_type'] = OutboundOrder::PACKAGE_TYPE_PLASTIC;
-        } elseif ($row['package_type'] == "添加气泡袋") {
+        } elseif ($row['package_type'] == __('outbound-orders.add-bubble-bag')) {//添加气泡袋
             $row['package_type'] = OutboundOrder::PACKAGE_TYPE_BUBBLE;
-        } elseif ($row['package_type'] == "添加纸箱") {
+        } elseif ($row['package_type'] == __('outbound-orders.add-carton')) {//添加纸箱
             $row['package_type'] = OutboundOrder::PACKAGE_TYPE_BOX;
-        } elseif ($row['package_type'] == "不添加包材") {
+        } elseif ($row['package_type'] == __('outbound-orders.not-add-packaging-material')) {//不添加包材
             $row['package_type'] = null;
             $row['is_package'] = false;
         }

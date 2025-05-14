@@ -3,15 +3,26 @@
 namespace Tests\Feature\Admin;
 
 use App\BackendTask;
+use App\BulkOutboundOrder;
 use App\Commodity;
+use App\Jobs\Temu\BulkOrderDeleteStatus;
+use App\Jobs\Temu\OrderDeleteStatus;
+use App\Jobs\Tiktok\BulkOrderRequestCancel;
+use App\Jobs\Tiktok\OrderRequestCancel;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
+use App\Models\Temu\TemuQueryBatchOrderList;
+use App\Models\Temu\TemuQueryBulkBatchOrderList;
+use App\Models\Tiktok\TkOrderOutboundOrderMap;
+use App\Models\Tiktok\TkOriginalOrder;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\OutboundOrderPickingBatch;
+use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
+use Illuminate\Support\Facades\Queue;
 use Tests\FeatureTestCase;
 use Tests\Traits\SignIn;
 
@@ -59,6 +70,39 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $this->assertEquals($data['data']['height'], $order->height);
         $this->assertEquals($data['data']['height'], $order->height);
         $this->assertArrayHasKey('ship_to', $data['data']);
+
+        // tracking 搜索 34 位
+        $order->tracking_no = str_pad($order->tracking_no, 34, '0', STR_PAD_LEFT);
+        $order->save();
+        $response = $this->adminSignIn()->get(
+            route('admin.outbound-orders.search', [
+                'query1' => $order->tracking_no,
+                'query2' => $order->tracking_no,
+                'query3' => $order->tracking_no,
+            ])
+        );
+
+        $response->assertOk();
+        $data = $response->json();
+        $this->assertEquals($data['data']['width'], $order->width);
+        $this->assertEquals($data['data']['length'], $order->length);
+        $this->assertEquals($data['data']['height'], $order->height);
+        $this->assertEquals($data['data']['height'], $order->height);
+        $this->assertArrayHasKey('ship_to', $data['data']);
+
+        // tracking 搜索，半年之前的订单
+        $order->created_at = Carbon::now()->subMonths(7);
+        $order->save();
+
+        $response = $this->adminSignIn()->get(
+            route('admin.outbound-orders.search', [
+                'query1' => $order->tracking_no,
+                'query2' => $order->tracking_no,
+                'query3' => $order->tracking_no,
+            ])
+        );
+        $response->assertStatus(422);
+        $response->assertSee('未找到订单记录');
     }
     /**
      * 小包出库搜索失败 - 出库单状态不正确
@@ -347,5 +391,80 @@ class OutboundOrdersControllerTest extends FeatureTestCase
 //        $response->assertSee($plan->from_SKU);
 //        $response->assertSee('old_barCode');
 //        $response->assertSee('old_SKU');
+    }
+    /**
+     * Temu订单删除
+     * @group Temu
+     */
+    public function testTemuOrderDeleteSuccess()
+    {
+        Queue::fake();
+        $orderList = factory(TemuQueryBulkBatchOrderList::class)->create(['user_id' => 80000]);
+        $bulkOrder = factory(BulkOutboundOrder::class)->create([
+            'user_id' => 80000,
+            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+        ]);
+        $orderList->bulk_outbound_order_id = $bulkOrder->id;
+        $orderList->save();
+
+        $this->adminSignIn()->delete(
+            route('admin.outbound-orders.destroy', ['outbound_order' => $bulkOrder->id])
+        )->assertOk();
+        Queue::assertPushedOn('temu:bulk-order-admin-delete-status', BulkOrderDeleteStatus::class);
+
+        $orderList = factory(TemuQueryBatchOrderList::class)->create(['user_id' => 80000]);
+        $outboundOrder = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'order_type' => OutboundOrder::TYPE_OUTBOUND_ORDER,
+        ]);
+        $orderList->outbound_order_id = $outboundOrder->id;
+        $orderList->save();
+
+        $this->adminSignIn()->delete(
+            route('admin.outbound-orders.destroy', ['outbound_order' => $outboundOrder->id])
+        )->assertOk();
+        Queue::assertPushedOn('temu:order-admin-delete-status', OrderDeleteStatus::class);
+    }
+
+    /**
+     * Tk订单删除
+     * @group Tiktok
+     */
+    public function testTiktokOrderDeleteSuccess()
+    {
+        Queue::fake();
+        $bulkOrder = factory(BulkOutboundOrder::class)->create([
+            'user_id' => 80000,
+            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+        ]);
+        $tkOrder = factory(TkOriginalOrder::class)->create(['user_id' => 80000, 'split_or_combine_tag' => TkOriginalOrder::NORMAL_TAG]);
+        factory(TkOrderOutboundOrderMap::class)->create([
+            'user_id'              => 80000,
+            'tk_original_order_id' => $tkOrder->id,
+            'tk_order_id'          => $tkOrder->tk_order_id,
+            'outbound_order_id'    => $bulkOrder->id,
+        ]);
+
+        $this->adminSignIn()->delete(
+            route('admin.outbound-orders.destroy', ['outbound_order' => $bulkOrder->id])
+        )->assertOk();
+        Queue::assertPushedOn('tiktok:bulk-order-request-cancel', BulkOrderRequestCancel::class);
+
+        $outboundOrder = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'order_type' => OutboundOrder::TYPE_OUTBOUND_ORDER,
+        ]);
+        $tkOrder = factory(TkOriginalOrder::class)->create(['user_id' => 80000, 'split_or_combine_tag' => TkOriginalOrder::NORMAL_TAG]);
+        factory(TkOrderOutboundOrderMap::class)->create([
+            'user_id'              => 80000,
+            'tk_original_order_id' => $tkOrder->id,
+            'tk_order_id'          => $tkOrder->tk_order_id,
+            'outbound_order_id'    => $outboundOrder->id,
+        ]);
+
+        $this->adminSignIn()->delete(
+            route('admin.outbound-orders.destroy', ['outbound_order' => $outboundOrder->id])
+        )->assertOk();
+        Queue::assertPushedOn('tiktok:order-request-cancel', OrderRequestCancel::class);
     }
 }

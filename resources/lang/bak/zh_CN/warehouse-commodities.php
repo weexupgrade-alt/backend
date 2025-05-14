@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Created by PhpStorm.
  * User: huhet
@@ -17,4 +18,24 @@ return [
     'out-of-stock-quantity' => '缺货数量',
     'shipping-quantity' => '在途数量',
 
+    'tracking-number' => '运单号',
+    'warehouse-code' => '仓库代码',
+    'is-official-shipper' => '是否至美通承运',
+    'shipping-type' => '发货类型',
+    'container-loading-type' => '整柜装载类型',
+    'remark' => '备注',
+    'quantity' => '数量',
+    'box-number' => '箱号',
+
+    //整柜
+    'full-container' => '整柜',
+    //散卡
+    'loose-card' => '散卡',
+    //快递
+    'express' => '快递',
+    'Yes' => '是',
+    //发货类型为「整柜」时，整柜装载类型不能为空
+    'full-container-type-required' => '发货类型为「整柜」时，整柜装载类型不能为空',
+    'warehouse-not-found' => '仓库代码为「:warehouse_id」的仓库不存在, 请检查后重新上传',
+    'sku-not-found' => 'SKU为「:sku」的产品不存在, 请检查后重新上传',
 ];

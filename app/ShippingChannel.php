@@ -17,6 +17,18 @@ class ShippingChannel
 {
     public const SERVICE_DELCON = 'DELCON';
     public const SERVICE_SIGCON = 'SIGCON';
+    public const COMMON_PARAMETERS = [
+        'api',
+        'busy_season_price',
+        'busy_season_time_slot',
+        'chinese_name',
+        'english_name',
+        'key',
+        'name',
+        'residential_extra_price',
+        'residential_extra_time',
+        'enabled_parameters',
+    ];
 
     /**
      * @var string
@@ -384,6 +396,7 @@ class ShippingChannel
 
         // 价格表
         $zone = $this->getShippingZone($customPostalCode, $customCountryCode, $warehouseId);
+
         $priceTableUnit = $this->getAttribute('price_table_weight_unit', 'oz');
         $calPriceWithoutZone = $this->getAttribute('price_without_zone', false);
 
@@ -559,7 +572,6 @@ class ShippingChannel
     public function shippingWeight(ShippingOrderInterface $order, $unit = 'lb')
     {
         $overLongWeight = $this->overLongWeight($order, $unit);
-
         $orderWeight = $this->orderWeight($order, $unit);
         $volumeWeight = $this->volumeWeight($order, $unit);
 
@@ -570,7 +582,6 @@ class ShippingChannel
     public function overLongWeight(ShippingOrderInterface $order, $unit = 'lb')
     {
         $extraCharge = $this->getExtraPrice($order, true);
-
         $overLongWeight = 0;
         if (empty($extraCharge['over_long_weight'])) {
             return $overLongWeight;
@@ -1488,8 +1499,16 @@ class ShippingChannel
         // 合并配置
         $finalConfig = collect($channelConfig);
         $attributes = $finalConfig->replaceRecursive($dbConfig)->replaceRecursive($panelConfig)->toArray();
+
+        // 只保留「通用参数」和「已启用参数」
+        $attributes = array_intersect_key($attributes, array_flip(array_merge(
+            ShippingChannel::COMMON_PARAMETERS,
+            $attributes['enabled_parameters']
+        )));
+
         // 记录仓库 id
         $attributes['warehouse_id'] = $warehouseId;
+
         // 使用工厂类创建渠道实例
         $channel = ShippingChannelFactory::create($key);
         // 将配置应用到渠道对象

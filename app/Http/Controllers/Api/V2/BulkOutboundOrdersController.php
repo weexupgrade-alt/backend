@@ -167,7 +167,7 @@ class BulkOutboundOrdersController extends ApiController
         /** @var BulkOutboundOrder $order */
         $order =  $this->baseQuery->where('orderId', $id)->first();
         if ($order) {
-            if ($order->canDelete() && !$order->isTemuOrder()) {
+            if ($order->canDelete() && !$order->isPlatformOrder()) {
                 $order->delete();
             } else {
                 throw new LogicException(Helper::trans('bulk-outbound-orders.destroy.cannot-delete'));
