@@ -1,6 +1,7 @@
 <?php
+
 return [
-    'UNIUNI'=>[
+    'UNIUNI' => [
         'name' => 'UNIUNI',
         'chinese_name' => 'UNIUNI小包',
         'english_name' => 'UNIUNI',
@@ -26,7 +27,7 @@ return [
                 $overlength = $calcLength > 27000;
 
                 // 超长附加费
-                if ($lengthArr[0] > 50 ) {
+                if ($lengthArr[0] > 50) {
                     $priceList['over_long_price'] = $OVER_LONG_PRICE;
                 }
                 // 超大件附加费；
@@ -96,7 +97,7 @@ return [
             'zone_table',
         ]
     ],
-    'UNIUNI_PLUS'=>[
+    'UNIUNI_PLUS' => [
         'name' => 'UNIUNI PLUS',
         'chinese_name' => 'UNIUNI大包',
         'english_name' => 'UNIUNI PLUS',
@@ -122,7 +123,7 @@ return [
                 $overlength = $calcLength > 27000;
 
                 // 超长附加费
-                if ($lengthArr[0] > 50 ) {
+                if ($lengthArr[0] > 50) {
                     $priceList['over_long_price'] = $OVER_LONG_PRICE;
                 }
                 // 超大件附加费；
