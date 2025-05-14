@@ -262,7 +262,7 @@ class OutboundOrdersService
      * 查询出库单详情
      * @throws ApiV3Exception
      */
-    public function show(string $orderId = null, string $erpOrderId = null)
+    public function show(string $orderId = null, string $erpOrderId = null, string $erpName = null)
     {
         if ($orderId === null && $erpOrderId === null) {
             throw new ApiV3Exception('订单ID或者ERP订单ID必须传一个');
@@ -272,8 +272,10 @@ class OutboundOrdersService
             ->withoutGlobalScope(OutboundOrderTypeScope::class)
             ->where('user_id', Auth::id());
         if ($erpOrderId) {
-            $order = $order->where('erp_order_id', $erpOrderId)
-                ->where('erp_name', User::ERP_DIANXIAOMI);
+            $order = $order->where('erp_order_id', $erpOrderId);
+            if ($erpName) {
+                $order = $order->where('erp_name', $erpName);
+            }
         } else {
             $order = $order->where('orderId', $orderId);
         }
