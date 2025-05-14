@@ -422,19 +422,20 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     82405 => [User::ERP_MABANG],
                     83076 => [User::ERP_MABANG],
                     82981 => [User::ERP_MABANG],
-                    82949 => [User::ERP_MABANG],
+//                    82949 => [User::ERP_MABANG],
                     83013 => [User::ERP_MABANG],
                     83622 => [User::ERP_MABANG],
                     81197 => [User::ERP_YICANG],
                     83424 => [User::ERP_YICANG],
                     83422 => [User::ERP_YICANG],
-                    82607 => [User::ERP_YICANG],
                     83406 => [User::ERP_YICANG],
                     83621 => [User::ERP_YICANG],
                     83566 => [User::ERP_YICANG],
                     83682 => [User::ERP_YICANG],
                     83369 => [User::ERP_YICANG],
                     83229 => [User::ERP_YICANG],
+                    82428 => [User::ERP_YICANG],
+                    82866 => [User::ERP_YICANG],
                     // 店小秘 （2025-05-12）
                     82705 => [User::ERP_DIANXIAOMI],
                     83514 => [User::ERP_DIANXIAOMI],
@@ -497,6 +498,8 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     83441 => [User::ERP_DIANXIAOMI],
                     83237 => [User::ERP_DIANXIAOMI],
                     84152 => [User::ERP_DIANXIAOMI],
+                    // ERP_LINGXING
+                    82607 => [User::ERP_LINGXING],
                 ];
 
                 return isset($userErpMap[$userId]) && in_array($erpName, $userErpMap[$userId], true);
