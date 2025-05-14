@@ -16,7 +16,7 @@ class UniUniPlusChannel extends ShippingNewChannel
     protected string $chinese_name = 'UNIUNI大包';
     protected string $english_name = 'UNIUNI PLUS';
     protected string $api = 'uniuni';
-    protected string $price_table = 'uniuni';
+    protected string $price_table = 'uniuni_plus';
     protected string $zone_table = 'uniuni_zone';
 
     public function applyConfig(array $attributes): void
