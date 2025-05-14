@@ -123,6 +123,60 @@ class UnloadingFullManager extends ChargeManager
         })->toArray();
     }
 
+        /**
+     * 是否允许计费为零
+     * 影响飞书推送
+     * 修改计费内容时，需要同步修改
+     */
+    public function isZeroPermitted()
+    {
+        // 非首次上架
+        if ($this->chargeable->state == InboundOrder::STATE_ON_SHELVES) {
+            return true;
+        }
+
+        // 有卸柜费
+        if ($this->chargeable->currency != Warehouse::CURRENCY_USD) {
+            return false;
+        }
+
+        // 有当场卸柜费
+        if ($this->chargeable->has_live_unloading_charge) {
+            return false;
+        }
+
+        $name = static::getChargeName('CHARGE_NAME_UNLOADING_BOXES');
+        $charges = $this->chargesMap[$name];
+        $maxBoxes = $charges[$this->containerStandard];
+        $boxCount = $this->chargeable->boxes()->count();
+        // 箱子数量超过规定，且不是 82837 收取箱子附加费
+        if ($boxCount > $maxBoxes && $this->chargeable->user_id != 82837) {
+            return false;
+        }
+
+        $name = static::getChargeName('CHARGE_NAME_UNLOADING_SKUS');
+        $charges = $this->chargesMap[$name];
+        $maxSKUs = $charges[$this->containerStandard];
+        // 82837（司顺）单柜超过90个SKU后 每超过一个SKU加收5美金清点费
+        if ($this->chargeable->user_id == 82837) {
+            $maxSKUs = 90;
+        }
+
+        $skuCount = $this->chargeable
+            ->items()
+            ->select('commodity_id')
+            ->get()
+            ->pluck('commodity_id')
+            ->unique()
+            ->count();
+
+        if ($skuCount > $maxSKUs) {
+            return false;
+        }
+
+        return true;
+    }
+
     public function chargeItemsAtOnceUserPanel()
     {
         $service = app('user_panel');

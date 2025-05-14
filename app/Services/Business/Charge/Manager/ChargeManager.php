@@ -283,6 +283,57 @@ class ChargeManager
     }
 
     /**
+     * 是否允许计费为零
+     */
+    public function isZeroPermitted()
+    {
+        return false;
+    }
+
+    /**
+     * 当计费金额为 0 或负数的时候发通知
+     */
+    public function notifyForZeroOrNegativePrice(float $totalPrice): ?array
+    {
+        try {
+            // 计费正常（正数）或仓储费为零且允许跳过的情况
+            if ($totalPrice > 0 || ($this->isBoundSchedule() && $totalPrice == 0)) {
+                return null;
+            }
+
+            $className = class_basename($this);
+            $chargeable = $this->chargeable;
+            $chargeableName = class_basename($chargeable);
+            $chargeableId = $chargeable->id ?? '未知';
+            $currency = $chargeable->currency ?? '未知';
+            $isZeroPermitted = $this->isZeroPermitted();
+
+            $level = ($totalPrice == 0 && $isZeroPermitted)
+                ? Feishu::LEVEL_INFO
+                : Feishu::LEVEL_CRITICAL;
+
+            $message = sprintf(
+                "【计费金额监控】<br>计费类：%s<br>订单类：%s<br>订单ID：%s<br>总金额：%s %s<br>允许零：%s",
+                $className,
+                $chargeableName,
+                $chargeableId,
+                $totalPrice,
+                $currency,
+                $isZeroPermitted ? '是' : '否'
+            );
+
+            Helper::writeLog("charge_price_error", $message);
+            Feishu::sendNotifyText($message, $level, [Feishu::TAG_CHARGE]);
+
+            return compact('level', 'message', 'isZeroPermitted');
+        } catch (\Throwable $e) {
+            $errorMessage = sprintf("计费金额监控出错：%s", $e->getMessage());
+            Feishu::sendNotifyText($errorMessage, Feishu::LEVEL_ERROR, [Feishu::TAG_CHARGE]);
+            return null;
+        }
+    }
+
+    /**
      * 执行完整的计扣费操作
      * @param null $chargeType
      * @throws \Throwable
@@ -308,13 +359,11 @@ class ChargeManager
 
             // 部分需要用到的数据(如:meta)在计费过程中才产生，先计一次费
             $totalPrice = $this->totalPrice();
+            $this->notifyForZeroOrNegativePrice($totalPrice);
 
             if ($totalPrice == 0) {
                 if ($this->isBoundSchedule()) { //如果是根据计划执行的扣费，那么要设置计划为已扣费
                     $this->scheduleService->setScheduleCharged();
-                } else {
-                    // 非计划的扣费如果出现扣费金额为0的情况
-                    Helper::WriteLog('charging_queue', '[ChargeManager->doCharge] totalPrice is zero OrderId: ' . $this->chargeable->orderId);
                 }
                 return;
             }
