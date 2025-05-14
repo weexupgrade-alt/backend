@@ -52,7 +52,7 @@ class UniUniPlusChannel extends ShippingChannel
         $overlength = $calcLength > 27000;
 
         // 超长附加费
-        if ($lengthArr[0] > 50 ) {
+        if ($lengthArr[0] > 50) {
             $priceList['over_long_price'] = $OVER_LONG_PRICE;
         }
         // 超大件附加费；

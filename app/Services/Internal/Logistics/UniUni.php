@@ -2,8 +2,12 @@
 
 namespace App\Services\Internal\Logistics;
 
+use App\ShippingOrder;
 use App\WeightConverter;
 
+/**
+ * @property ShippingOrder $order
+ */
 class UniUni extends LogisticsService
 {
     public const CHANNEL_NAME = 'UniUni';
@@ -108,7 +112,7 @@ class UniUni extends LogisticsService
      * @param array $params
      * @param bool $withOverResults
      * @return mixed
-     * @throws LogicException
+     * @throws \Exception
      */
     public function extraPrice($params, $withOverResults = false)
     {
@@ -136,5 +140,4 @@ class UniUni extends LogisticsService
             $this->order->user_id
         ]);
     }
-
 }
