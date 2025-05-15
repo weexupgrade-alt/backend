@@ -1,80 +1,29 @@
 <?php
 
-namespace App\Services\Business\ShippingChannels\ShippingNewChannels;
+namespace App\Services\Business\ShippingChannels\ShippingOldChannels;
 
-use App\ShippingNewChannel;
+use App\ShippingOldChannel;
 use App\ShippingOrderInterface;
 
-class UpsCadGrdChannel extends ShippingNewChannel
+class UpsCadGrdChannel extends ShippingOldChannel
 {
     protected $attributes;
 
     public function applyConfig(array $attributes): void
     {
         // 自定义特殊配置
-        $attributes['weight_limit_unit'] = $this->getWeightLimitUnit();
-        $attributes['dimension_limit_unit'] = $this->getDimensionLimitUnit();
-        $attributes['busy_season_time_slot'] = $this->getBusySeasonTimeSlot();
-        $attributes['busy_season_price'] = $this->getBusySeasonPrice();
-        $attributes['residential_extra_time'] = $this->getResidentialExtraTime();
-        $attributes['residential_extra_price'] = $this->getResidentialExtraPrice();
-        $attributes['remote_zone_table'] = $this->getremoteZoneTable();
-        $attributes['remote_filter_method'] = $this->getremoteFilterMethod();
-        $attributes['label_watermark_params'] = $this->getLabelWatermarkParams();
-        $attributes['label_image_params'] = $this->getLabelImageParams();
+
         // 将配置应用到渠道
         $this->attributes = $attributes;
     }
 
-    protected string $name = 'UPS Ground CAD';
-    protected string $chinese_name = 'UPS 地面服务';
-    protected string $english_name = 'UPS Ground CAD';
-    protected string $api = 'ups_cad';
-    protected string $price_table = 'ups_cad_ground';
-    protected string $zone_table = 'ups_cad_ground';
-
     /**
-     * @return array
-     * 旺季时间段
-     */
-    public function getBusySeasonTimeSlot(): array
-    {
-        return [
-            'start_at' => date('Y') . '-01-01',
-            'end_at'   => date('Y') . '-12-31', // 截止日期是计算到了当天最后一毫秒
-        ];
-    }
-
-    /**
-     * @return array
-     * 旺季附加费的配置
-     */
-    public function getBusySeasonPrice(): array
-    {
-        return [
-            'large'       => 0,  //超大旺季附加费
-            'long_weight' => 0, //超长超重旺季附加费
-        ];
-    }
-
-    /**
-     * @return array
-     * 旺季住宅地址收费时间段
-     */
-    public function getResidentialExtraTime(): array
-    {
-        return [
-            'start_at' => '2022-10-31',
-            'end_at'   => '2023-01-15', // 截止日期是计算到了当天最后一毫秒
-        ];
-    }
-
-    /**
-     * 旺季住宅地址收费金额
+     * 获取住宅地址旺季附加费收费金额
+     * @return mixed
      */
     public function getResidentialExtraPrice()
     {
-        return 0;
+        return $this->getAttribute('residential_extra_price');
     }
 
     /**
@@ -158,47 +107,5 @@ class UpsCadGrdChannel extends ShippingNewChannel
         }
 
         return $price;
-    }
-
-    /**
-     * @return string
-     * 获取偏远区表名
-     */
-    public function getRemoteZoneTable(): string
-    {
-        return 'ups_cad_ground';
-    }
-
-    /**
-     * 获取偏远分区筛选条件
-     */
-    public function getRemoteFilterMethod(): string
-    {
-        return 'interval';
-    }
-
-    /**
-     * @return array
-     * 获取标签图片参数
-     * label_image_params
-     */
-    public function getLabelImageParams(): array
-    {
-        return [
-            'rotate' => '90'
-        ];
-    }
-
-    /**
-     * 获取水印标签参数
-     * label_watermark_params
-     */
-    public function getLabelWatermarkParams(): array
-    {
-        return[
-            'g' => 'sw',
-            'x' => '5',
-            'y' => '25'
-        ];
     }
 }

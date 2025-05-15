@@ -26,15 +26,12 @@ class UpdateTest extends UnitTestCase
             'english_name'           => $channelDatas['english_name'] . 'updated',
             'disabled'               => false,
             'weight_limit'           => 10,
-            'weight_limit_unit'      => 'g',
             'length_limit'           => 20,
             'width_limit'            => 30,
             'height_limit'           => 40,
             'dimension_equation'     => 'H+2(W+L)',
             'dimension_limit'        => 50,
-            'dimension_limit_unit'   => 'm',
             'price'                  => 10,
-            'service_charge_rate'    => 0.1,
             'fule_rate'              => 0.25,
             'vol_weight_parameter'   => 9000,
             'other_disabled_parameter'   => 'other_disabled_parameter',
@@ -43,7 +40,7 @@ class UpdateTest extends UnitTestCase
         foreach ($datasUpdate as $key => $dataUpdate) {
             $channelDatas[$key] = $dataUpdate;
         }
-        array_push($channelDatas['enabled_parameters'], 'disabled', 'price', 'service_charge_rate', 'fule_rate');
+        array_push($channelDatas['enabled_parameters'], 'disabled', 'price', 'fule_rate');
 
         $response = $this->patchJson(route($baseUrl, $channelKey), $channelDatas);
         $response->assertStatus(200);
@@ -155,15 +152,12 @@ class UpdateTest extends UnitTestCase
             'english_name'           => $channelDatas['english_name'] . 'updated',
             'disabled'               => false,
             'weight_limit'           => 10,
-            'weight_limit_unit'      => 'g',
             'length_limit'           => 20,
             'width_limit'            => 30,
             'height_limit'           => 40,
             'dimension_equation'     => 'H+2(W+L)',
             'dimension_limit'        => 50,
-            'dimension_limit_unit'   => 'm',
             'price'                  => 10,
-            'service_charge_rate'    => 0.1,
             'fule_rate'              => 0.25,
             'vol_weight_parameter'   => 9000,
         ];

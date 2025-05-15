@@ -3,8 +3,8 @@
 namespace App;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
+use Illuminate\Support\Facades\Schema;
 
 class ChannelsConfig extends Model implements Auditable
 {
@@ -29,7 +29,9 @@ class ChannelsConfig extends Model implements Auditable
     public static function set($key, $channelKey, $channelValue): bool
     {
         $record = self::query()->where('key', $key)->first();
-        if (isset($record->$channelKey)) {
+
+        // 检查数据库表是否有该字段
+        if ($record && Schema::hasColumn($record->getTable(), $channelKey)) {
             $record->$channelKey = $channelValue;
             return $record->save();
         }

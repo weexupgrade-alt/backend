@@ -1,44 +1,20 @@
 <?php
 
-namespace App\Services\Business\ShippingChannels\ShippingNewChannels;
+namespace App\Services\Business\ShippingChannels\ShippingOldChannels;
 
-use App\ShippingNewChannel;
+use App\ShippingOldChannel;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\File;
+use App\ShippingOrderInterface;
 
-class ZipToExpPlusChannel extends ShippingNewChannel
+class ZipToExpChannel extends ShippingOldChannel
 {
     protected $attributes;
-    protected string $name = 'ZIPTO EXP PLUS';
-    protected string $chinese_name = '至美通快速大包（EXP)';
-    protected string $english_name = 'ZIPTO EXP PLUS';
-    protected string $api = 'zipto_exp';
-    protected string $price_table = 'zipto_exp_plus';
-    protected string $zone_table = 'osm_zone';
-    protected string $tracking_url = 'http://osmart.osmworldwide.us/tracking/results?trackingNumbers=';
 
-    /**
-     * @param $trackingNo
-     * @return string 获取跟踪链接
-     * 获取跟踪链接
-     */
-    public function getTrackingUrl($trackingNo): string
-    {
-        return $this->tracking_url . $trackingNo;
-    }
     public function applyConfig(array $attributes): void
     {
         // 自定义特殊配置
-        $attributes['weight_limit_unit'] = $this->getWeightLimitUnit();
-        $attributes['label_watermark_params'] = $this->getLabelWatermarkParams();
-        $attributes['busy_season_price'] = $this->getBusySeasonPrice();
-        $attributes['residential_extra_time'] = $this->getResidentialExtraTime();
-        $attributes['residential_extra_price'] = '0';
-        $attributes['busy_season_time_slot'] = $this->getBusySeasonTimeSlot();
-        $attributes['volume_equation'] = $this->getVolumeEquation();
-        $attributes['volume_limit'] = $this->getVolumeLimit();
-        $attributes['dimension_limit_unit'] = $this->getDimensionLimitUnit();
-        $attributes['tracking_url'] = $this->tracking_url;
+
         // 将配置应用到渠道
         $this->attributes = $attributes;
     }
@@ -81,6 +57,77 @@ class ZipToExpPlusChannel extends ShippingNewChannel
     public function needCompliance(): bool
     {
         return true;
+    }
+
+    /**
+     * 获取附加费，渠道配置文件中的 extra_price_func 方法，迁移到此处执行
+     * @param ShippingOrderInterface $order
+     * @param bool $withOverResults
+     * @return mixed
+     */
+    public function getExtraPrice(ShippingOrderInterface $order, $withOverResults = false)
+    {
+        $weight = !empty($order->getActualWeight()) ? $order->getActualWeight() : $order->itemsWeight();
+
+        $length = $order->getLength();
+        $width = $order->getWidth();
+        $height = $order->getHeight();
+        // 用于计算渠道额外的价格时需要使用到的额外条件
+        $extraParams = [
+            'totalVolume' => $order->totalVolume(),
+        ];
+
+        // TODO: 此处仅添加超大附加费逻辑，其他逻辑参考其他渠道，如遇修改，需检查其他逻辑是否符合（如所有附加费只取最大的）
+        $OVER_LONG_PRICE = 0; // 超长附加费
+        $OVER_WEIGHT_PRICE = 0; // 超重附加费
+        $OVER_LARGE_PRICE = 0; // 超大件附加费
+
+        $priceList = [
+            'over_long_price' => 0,
+            'over_weight_price' => 0,
+            'over_large_price' => 0,
+        ];
+
+        $overlength = false;
+        $overlengthWeight = 0;
+        $overWeight = false;
+        $calcWeight = max($weight, $overlengthWeight);
+        $calcLength = $length + ($width + $height) * 2;
+
+        // 所有产品体积*个数全加起来
+        if (!isset($extraParams['totalVolume'])) {
+            throw new \App\Exceptions\LogicException('缺少产品体积参数');
+        }
+        if ($extraParams['totalVolume'] > 6500) {
+            $priceList['over_large_price'] = $OVER_LARGE_PRICE;
+        }
+        // 取得 $priceList 里的最大值，同时把不是最大值的置为 0
+        $price = max($priceList);
+        foreach ($priceList as $key => $value) {
+            /** @psalm-suppress TypeDoesNotContainType */
+            if ($value != $price) { /** @phpstan-ignore-line */
+                $priceList[$key] = 0;
+            }
+        }
+
+        if ($withOverResults) {
+            return array_merge([
+                "extra_price" => $price,
+                "over_long" => $overlength,
+                "over_long_weight" => $overlengthWeight,
+                "over_weight" => $overWeight,
+                "meta" => [
+                    'weight' => $weight,
+                    'calc_weight' => $calcWeight,
+                    'length' => $length,
+                    'width' => $width,
+                    'height' => $height,
+                    'calc_length' => $calcLength,
+                ],
+            ], $priceList);
+        }
+
+        return $price;
     }
 
     /**
@@ -155,75 +202,5 @@ class ZipToExpPlusChannel extends ShippingNewChannel
         }
 
         return $remoteExtraZoneTableName;
-    }
-
-    /**
-     * @return array
-     * 旺季时间段
-     */
-    public function getBusySeasonTimeSlot(): array
-    {
-        return [
-            'start_at' => date('Y') . '-01-01',
-            'end_at'   => date('Y') . '-12-31', // 截止日期是计算到了当天最后一毫秒
-        ];
-    }
-
-    /**
-     * @return array
-     * 旺季附加费的配置
-     */
-    public function getBusySeasonPrice(): array
-    {
-        return [
-            'large'       => 0,  //超大旺季附加费
-            'long_weight' => 0, //超长超重旺季附加费
-        ];
-    }
-
-    /**
-     * @return array
-     * 旺季住宅地址收费时间段
-     */
-    public function getResidentialExtraTime(): array
-    {
-        return [
-            'start_at' => '2022-10-31',
-            'end_at'   => '2023-01-15', // 截止日期是计算到了当天最后一毫秒
-        ];
-    }
-
-    /**
-     * @return array
-     * 获取偏远附加费
-     * remote_extra_price
-     */
-    public function getRemoteExtraPriceValue(): array
-    {
-        return [
-            'default' => 1.25,
-        ];
-    }
-
-    /**
-     * 获取水印标签参数
-     * label_watermark_params
-     */
-    public function getLabelWatermarkParams(): array
-    {
-        return[
-            'g' => 'ne',
-            'x' => '-5',
-            'y' => '130'
-        ];
-    }
-
-    /**
-     * 获取体积限制
-     * 默认 null，子类可根据具体渠道需求重写
-     */
-    public function getVolumeLimit(): string
-    {
-        return '<55000';
     }
 }

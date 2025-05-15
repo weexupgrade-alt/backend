@@ -13,7 +13,7 @@ trait ShippingChannelComparator
 {
     public function __call($method, $arguments)
     {
-        // 执行旧版方法
+        // 执行新版方法 202505 新旧渠道切换，现在这个是新版
         $oldResult = call_user_func_array([parent::class, $method], $arguments);
 
         try {
@@ -44,11 +44,11 @@ trait ShippingChannelComparator
             $finalConfig = collect($channelConfig);
             $attributes = $finalConfig->replaceRecursive($panelConfig)->toArray();
             // 使用工厂类创建渠道实例
-            $channel = ShippingChannelFactory::createNewChannel($key);
+            $channel = ShippingChannelFactory::createOldChannel($key);
             // 将配置应用到渠道对象
             $channel->applyConfig($attributes);
 
-            // 执行新版方法
+            // 202505 新旧渠道切换，现在这个是旧版返回
             $newResult = call_user_func_array([$channel, $method], $arguments);
 
             if (is_array($oldResult) && is_array($newResult)) {
@@ -76,11 +76,11 @@ trait ShippingChannelComparator
                     );
                 }, $traceInfo);
                 $error = "【渠道抽象方法对比器 - 结果不一致】\n" .
-                    "旧版渠道: `$oldChannel`\n" .
-                    "新版渠道: `$key`\n" .
+                    "新版渠道: `$oldChannel`\n" .
+                    "旧版渠道: `$key`\n" .
                     "调用方法: `$method`\n" .
-                    "旧版结果: " . json_encode($oldResult, JSON_UNESCAPED_UNICODE) . "\n" .
-                    "新版结果: " . json_encode($newResult, JSON_UNESCAPED_UNICODE) . "\n" .
+                    "新版结果: " . json_encode($oldResult, JSON_UNESCAPED_UNICODE) . "\n" .
+                    "旧版结果: " . json_encode($newResult, JSON_UNESCAPED_UNICODE) . "\n" .
                     "调用堆栈:\n" . implode("\n", $traceLog);
                 Feishu::sendNotifyText($error, Feishu::LEVEL_ERROR);
                 // 记录原渠道的参数

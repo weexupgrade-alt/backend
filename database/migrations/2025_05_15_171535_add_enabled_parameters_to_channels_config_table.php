@@ -18,6 +18,15 @@ class AddEnabledParametersToChannelsConfigTable extends Migration
         Schema::table('channels_config', function (Blueprint $table) {
             $table->json('enabled_parameters')->default(json_encode([]))->after('extra_params');
         });
+
+        // 2. 初始化 enabled_parameters
+        $channelsConfig = config('shipping.channels');
+
+        foreach ($channelsConfig as $key => $config) {
+            DB::table('channels_config')->where('key', $key)->update([
+                'enabled_parameters' => json_encode($config['enabled_parameters'] ?? []),
+            ]);
+        }
     }
 
     /**
