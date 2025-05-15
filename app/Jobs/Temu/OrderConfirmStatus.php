@@ -18,6 +18,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 class OrderConfirmStatus implements ShouldQueue
 {
@@ -78,7 +79,7 @@ class OrderConfirmStatus implements ShouldQueue
                 }
                 $outboundOrder->runEvent("confirm");
             });
-        } catch (\Throwable $th) {
+        } catch (Throwable $th) {
             // 小包出库单确认失败
             $errorMessage = $th->getMessage();
             $businessData = [

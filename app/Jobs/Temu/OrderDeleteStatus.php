@@ -17,6 +17,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 class OrderDeleteStatus implements ShouldQueue
 {
@@ -63,19 +64,18 @@ class OrderDeleteStatus implements ShouldQueue
      * Execute the job.
      *
      * @return void
-     * @throws LogicException
+     * @throws LogicException|Throwable
      */
     public function handle(): void
     {
         $pushType = 'outbound.order.admin.delete.change.push';
+        $temuOrderList = TemuQueryBatchOrderList::where('outbound_order_id', $this->outboundOrder->id)->first();
+        $errorMessage = TemuQueryBatchOrderList::DELETE_REASON_ADMIN_DELETE;
+        if (!$temuOrderList) { // 多次请求删除，可能会出现已删除的订单找不到
+            return;
+        }
         try {
             DB::beginTransaction();
-            $temuOrderList = TemuQueryBatchOrderList::where('outbound_order_id', $this->outboundOrder->id)->first();
-            $errorMessage = TemuQueryBatchOrderList::DELETE_REASON_ADMIN_DELETE;
-            if (!$temuOrderList) { // 多次请求删除，可能会出现已删除的订单找不到
-                return;
-            }
-
             $businessData = [
                 'batchOrderNo' => $temuOrderList->batch_order_no,
                 'cwProviderCode' => config('temu.cw_provider_code'),
@@ -111,7 +111,7 @@ class OrderDeleteStatus implements ShouldQueue
                 'toState' => $this->toState,
             ], $pushType);  // 特殊标记
             DB::commit();
-        } catch (\Throwable $th) {
+        } catch (Throwable $th) {
             DB::rollBack();
             TemuNotify::temuDeleteOrderWarn(json_encode($businessData ?? [], JSON_UNESCAPED_UNICODE), $th, $pushType, Feishu::LEVEL_CRITICAL);
         }

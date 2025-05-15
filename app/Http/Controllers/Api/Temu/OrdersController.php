@@ -14,6 +14,7 @@ use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Business\TemuQuer
 use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class OrdersController extends TemuController
 {
@@ -34,8 +35,11 @@ class OrdersController extends TemuController
     /**
      * @desc   4.1 下单接口 不带面单
      * bg.certified.warehouse.order.create
-     * @param OrderCreateRequest $request
+     *
+     * @param  OrderCreateRequest  $request
+     *
      * @return array
+     * @throws Throwable
      */
     public function orderCreate(OrderCreateRequest $request)
     {
@@ -117,7 +121,7 @@ class OrdersController extends TemuController
                 ],
                 'serverTime' => time()
             ];
-        } catch (\Exception $e) {
+        } catch (Throwable $e) {
             DB::rollBack();
             $message = $e->getMessage();
             if ($e instanceof ValidationException) {
@@ -200,7 +204,7 @@ class OrdersController extends TemuController
                 }
                 return $res;
             }
-        } catch (\Exception $e) {
+        } catch (Throwable $e) {
             $message = $e->getMessage();
             // 飞书通知
             TemuNotify::responseError(self::ORDER_INFO_GET_FAILED['msg'] . ':' . $message, $e);

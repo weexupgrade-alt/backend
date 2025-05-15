@@ -18,6 +18,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 class BulkOrderConfirmStatus implements ShouldQueue
 {
@@ -78,7 +79,7 @@ class BulkOrderConfirmStatus implements ShouldQueue
                 }
                 $bulkOutboundOrder->runEvent('to_lock_and_sort');
             });
-        } catch (\Throwable $th) {
+        } catch (Throwable $th) {
             // 小包出库单确认失败
             $errorMessage = $th->getMessage();
             $businessData = [

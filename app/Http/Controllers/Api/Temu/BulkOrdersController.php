@@ -10,14 +10,18 @@ use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Business\TemuQuer
 use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class BulkOrdersController extends TemuController
 {
     /**
      * @desc 4.5 履约订单带平台面单接口
      * bg.certified.warehouse.order.createWithLabel
-     * @param OrderCreateWithLabelRequest $request
+     *
+     * @param  OrderCreateWithLabelRequest  $request
+     *
      * @return array
+     * @throws Throwable
      */
     public function orderCreateWithLabel(OrderCreateWithLabelRequest $request)
     {
@@ -102,7 +106,7 @@ class BulkOrdersController extends TemuController
                 ],
                 'serverTime' => time()
             ];
-        } catch (\Exception $e) {
+        } catch (Throwable $e) {
             DB::rollBack();
             $message = $e->getMessage();
             if ($e instanceof ValidationException) {
