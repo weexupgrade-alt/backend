@@ -7,6 +7,7 @@ use App\Models\Temu\TemuQueryBatchOrder;
 use App\Models\Temu\TemuQueryBulkBatchOrder;
 use App\Services\Business\Notify\TemuNotify;
 use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Logic\OrderFeeLogic;
+use Throwable;
 
 class OutboundOrderFeeController extends TemuController
 {
@@ -50,7 +51,7 @@ class OutboundOrderFeeController extends TemuController
                 'result' => $result,
                 'serverTime' => time()
             ];
-        } catch (\Exception $e) {
+        } catch (Throwable $e) {
             TemuNotify::responseError(self::OUTBOUND_ORDER_FEE_ERROR['msg'] . ':' . $e->getMessage(), $e);
             return [
                 'success' => false,

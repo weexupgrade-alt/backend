@@ -1211,7 +1211,7 @@ class OutboundOrdersController extends BaseController
         }
 
         if ($order->isPlatformOrder()) {
-            throw new LogicException('该订单目已发送至第三方合作平台，无法操作。');
+            throw new LogicException('该订单已发送至第三方合作平台，无法操作。');
         }
 
         $orderToDelete = $order->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER ? $order : BulkOutboundOrder::find($id);
@@ -1246,6 +1246,9 @@ class OutboundOrdersController extends BaseController
 
         try {
             if ($eventName == 'confirm') {
+                if ($order->isPlatformOrder()) {
+                    throw new LogicException('该订单已发送至第三方合作平台，无法操作。');
+                }
                 // 小包为异步确认
                 if ($order->isSmallOrder()) {
                     $serviceClass = BTaskOutboundOrdersConfirm::class;
@@ -1261,7 +1264,7 @@ class OutboundOrdersController extends BaseController
             // 退回草稿
             if ($eventName == 'cancel_confirm') {
                 if ($order->isPlatformOrder()) {
-                    throw new LogicException('该订单目已发送至第三方合作平台，无法操作。');
+                    throw new LogicException('该订单已发送至第三方合作平台，无法操作。');
                 }
                 if ($order->isSmallOrder()) { //小包出库
                     // 去掉渠道显性判断 USPS_FC_PACKAGE 1. 是否可以退回草稿 否

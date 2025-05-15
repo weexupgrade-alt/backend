@@ -17,6 +17,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 class BulkOrderCancelStatus implements ShouldQueue
 {
@@ -67,7 +68,7 @@ class BulkOrderCancelStatus implements ShouldQueue
      * Execute the job.
      *
      * @return void
-     * @throws LogicException
+     * @throws LogicException|Throwable
      */
     public function handle(): void
     {
@@ -112,7 +113,7 @@ class BulkOrderCancelStatus implements ShouldQueue
                 'toState' => $this->toState,
             ], $pushType);              // 特殊标记
             DB::commit();
-        } catch (\Throwable $th) {
+        } catch (Throwable $th) {
             DB::rollBack();
             TemuNotify::temuConfirmWarn(json_encode($businessData ?? [], JSON_UNESCAPED_UNICODE), $th, $pushType, Feishu::LEVEL_CRITICAL);
         }
