@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Api\V3;
 
+use App\Helper;
 use App\OutboundOrder;
 use App\Rules\SnowflakeId;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
@@ -71,34 +72,34 @@ class OutboundBatchConfirmRequest extends FormRequest
     public function messages(): array
     {
         return array_merge([
-            'ids.array'         => '出库单参数错误',
-            'ids.min'           => '至少选择一个出库单',
-            'ids.max'           => '最多选择 50 个出库单',
-            'ids.*.string'      => '出库单参数错误',
-            'ids.*.SnowflakeId' => '出库单 ID 格式错误',
+            'ids.array'         => Helper::trans('outbound-batch-confirm.messages.ids-array'),
+            'ids.min'           => Helper::trans('outbound-batch-confirm.messages.ids-min'),
+            'ids.max'           => Helper::trans('outbound-batch-confirm.messages.ids-max'),
+            'ids.*.string'      => Helper::trans('outbound-batch-confirm.messages.ids-array'),
+            'ids.*.SnowflakeId' => Helper::trans('outbound-batch-confirm.messages.ids-snowflake-id'),
 
-            'specificIds.array'         => '出库单参数错误',
-            'specificIds.min'           => '至少选择一个出库单',
-            'specificIds.max'           => '最多选择 50 个出库单',
-            'specificIds.*.string'      => '出库单参数错误',
-            'specificIds.*.SnowflakeId' => '出库单 ID 格式错误',
+            'specificIds.array'         => Helper::trans('outbound-batch-confirm.messages.ids-array'),
+            'specificIds.min'           => Helper::trans('outbound-batch-confirm.messages.ids-min'),
+            'specificIds.max'           => Helper::trans('outbound-batch-confirm.messages.ids-max'),
+            'specificIds.*.string'      => Helper::trans('outbound-batch-confirm.messages.ids-array'),
+            'specificIds.*.SnowflakeId' => Helper::trans('outbound-batch-confirm.messages.ids-snowflake-id'),
 
-            'currentState.required' => '当前状态参数错误',
-            'currentState.string'   => '当前状态参数错误',
-            'currentState.in'       => '请先选择合适的状态',
+            'currentState.required' => Helper::trans('outbound-batch-confirm.messages.current-state-required'),
+            'currentState.string'   => Helper::trans('outbound-batch-confirm.messages.current-state-required'),
+            'currentState.in'       => Helper::trans('outbound-batch-confirm.messages.current-state-in'),
 
-            'multiOrderIds.string'          => '订单号/跟踪号必须是字符串',
-            'multiErpOrderIds.string'       => 'ERP订单号必须是字符串',
-            'multiBarCodeOrSKU.string'      => 'SKU/条码必须是字符串',
-            'contactName.string'            => '收件人必须是字符串',
-            'refNo.string'                  => '参考号必须是字符串',
-            'orderType.string'              => '出库单类型必须是字符串',
-            'shippingChannelKey.string'     => '物流渠道必须是字符串',
-            'createdAtDateRange.string'     => '创建时间范围必须是字符串',
-            'createdAtDateRange.date_range' => '创建时间范围格式错误',
-            'trackingStatus.string'         => '物流状态必须是字符串',
-            'warehouseId.integer'           => '仓库ID必须是整数',
-            'warehouseId.min'               => '仓库ID必须大于0',
+            'multiOrderIds.string'          => Helper::trans('outbound-batch-confirm.messages.multi-order-ids-string'),
+            'multiErpOrderIds.string'       => Helper::trans('outbound-batch-confirm.messages.multi-erp-order-ids-string'),
+            'multiBarCodeOrSKU.string'      => Helper::trans('outbound-batch-confirm.messages.multi-barcode-or-sku-string'),
+            'contactName.string'            => Helper::trans('outbound-batch-confirm.messages.contact-name-string'),
+            'refNo.string'                  => Helper::trans('outbound-batch-confirm.messages.ref-no-string'),
+            'orderType.string'              => Helper::trans('outbound-batch-confirm.messages.order-type-string'),
+            'shippingChannelKey.string'     => Helper::trans('outbound-batch-confirm.messages.shipping-channel-key-string'),
+            'createdAtDateRange.string'     => Helper::trans('outbound-batch-confirm.messages.created-at-date-range-string'),
+            'createdAtDateRange.date_range' => Helper::trans('outbound-batch-confirm.messages.created-at-date-range-regex'),
+            'trackingStatus.string'         => Helper::trans('outbound-batch-confirm.messages.tracking-status-string'),
+            'warehouseId.integer'           => Helper::trans('outbound-batch-confirm.messages.warehouse-id-integer'),
+            'warehouseId.min'               => Helper::trans('outbound-batch-confirm.messages.warehouse-id-min'),
         ], GeneralParameterValidationParams::$validateErpNameMessage);
     }
 }

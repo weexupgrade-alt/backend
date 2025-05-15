@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Api\V3;
 
+use App\Helper;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -28,13 +29,13 @@ class InboundOrderIndexRequest extends FormRequest
     {
         return array_merge(
             [
-            'multiEntryIds.string'          => '入库单ID必须是字符串',
-            'warehouseId.integer'           => '仓库ID必须是整数',
-            'warehouseId.min'               => '仓库ID必须大于0',
-            'entryType.string'              => '发货类型必须是字符串',
-            'multiTrackingNumbers.string'   => '运单号或柜号必须是字符串',
-            'createdAtDateRange.string'     => '创建时间范围必须是字符串',
-            'createdAtDateRange.date_range' => '创建时间范围格式错误',
+            'multiEntryIds.string'          => Helper::trans('inbound-order.index.multi-entry-ids-string'),
+            'warehouseId.integer'           => Helper::trans('inbound-order.index.warehouse-id-integer'),
+            'warehouseId.min'               => Helper::trans('inbound-order.index.warehouse-id-min'),
+            'entryType.string'              => Helper::trans('inbound-order.index.entry-type-string'),
+            'multiTrackingNumbers.string'   => Helper::trans('inbound-order.index.multi-tracking-numbers-string'),
+            'createdAtDateRange.string'     => Helper::trans('inbound-order.index.created-at-date-range-string'),
+            'createdAtDateRange.date_range' => Helper::trans('inbound-order.index.created-at-date-range-format'),
             ],
             GeneralParameterValidationParams::$validateErpNameMessage,
             GeneralParameterValidationParams::$validateLimitMessage

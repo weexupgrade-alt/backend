@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin\AdminRolesController;
 
 use App\AdminRole;
+use App\Helper;
 use App\Rules\SnowflakeId;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -19,7 +20,7 @@ class ShowRequest extends FormRequest
                 'bail',
                 function ($attribute, $value, $fail) {
                     if (!$role = AdminRole::query()->find($value)) {
-                        return $fail('对应权限规则不存在');
+                        return $fail(Helper::trans('admin-roles.show.role-not-exist'));
                     }
                     $this->offsetSet('role', $role);
                 }

@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin\BatchOutboundOrders;
 
 use App\BulkOutboundOrder;
+use App\Helper;
 use App\Http\Requests\Request;
 use App\Models\RobotOrderJob;
 use App\OutboundOrder;
@@ -35,15 +36,21 @@ class RemoveOrderFromRobotSortRequest extends Request
                             ->whereIn('batchable_type', [OutboundOrder::class,BulkOutboundOrder::class])
                             ->first()
                     ) {
-                        return $fail($this->attributes()[$attribute] . '不存在');
+                        return $fail(Helper::trans('batch-outbound-orders.remove-order-from-robot-sort.not-exist', [
+                            'attribute' => $this->attributes()[$attribute]
+                        ]));
                     }
 
                     if (OutboundOrderPickingBatch::SORT_WITH_ROBOT != $batchOutboundOrder->sort_with) {
-                        return $fail($this->attributes()[$attribute] . '不是「机器人拣货」不支持移除');
+                        return $fail(Helper::trans('batch-outbound-orders.remove-order-from-robot-sort.not-robot-picking', [
+                            'attribute' => $this->attributes()[$attribute]
+                        ]));
                     }
 
                     if (OutboundOrderPickingBatch::STATE_SORTING != $batchOutboundOrder->state) {
-                        return $fail($this->attributes()[$attribute] . '不是「分拣中状态」不支持移除');
+                        return $fail(Helper::trans('batch-outbound-orders.remove-order-from-robot-sort.not-sorting-state', [
+                            'attribute' => $this->attributes()[$attribute]
+                        ]));
                     }
                     $this->offsetSet('batchOutboundOrder', $batchOutboundOrder);
                 },
@@ -70,7 +77,9 @@ class RemoveOrderFromRobotSortRequest extends Request
                     }
 
                     if (0 == $robotOrderJobs->count()) {
-                        return $fail($this->attributes()[$attribute] . '-没有需要移除的作业');
+                        return $fail(Helper::trans('batch-outbound-orders.remove-order-from-robot-sort.no-jobs-to-remove', [
+                            'attribute' => $this->attributes()[$attribute]
+                        ]));
                     }
 
                     foreach ($robotOrderJobs as $orderJob) {
@@ -80,7 +89,10 @@ class RemoveOrderFromRobotSortRequest extends Request
                                 [RobotOrderJob::STATE_CANCELED, RobotOrderJob::STATE_FAILED, RobotOrderJob::STATE_REJECT]
                             )
                         ) {
-                            return $fail($this->attributes()['robotJobId'] . '-' . $orderJob->id . '-不是「已取消」、「被拒绝」或「失败」状态不支持移除');
+                            return $fail(Helper::trans('batch-outbound-orders.remove-order-from-robot-sort.invalid-state-to-remove', [
+                                'robotJobId' => $this->attributes()['robotJobId'],
+                                'id' => $orderJob->id
+                            ]));
                         }
                     }
                     $this->offsetSet('robotOrderJobs', $robotOrderJobs);

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Api\V3;
 
+use App\Helper;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -17,9 +18,9 @@ class ErpNameIsWareHouseIdRequest extends FormRequest
     public function messages(): array
     {
         return array_merge([
-            'warehouseId.integer'  => '仓库ID必须是整数',
-            'warehouseId.required' => '仓库ID必填',
-            'warehouseId.min'      => '仓库ID必须大于0',
+            'warehouseId.integer'  => Helper::trans('erp-name-is-ware-house-id.warehouseId.integer'),
+            'warehouseId.required' => Helper::trans('erp-name-is-ware-house-id.warehouseId.required'),
+            'warehouseId.min'      => Helper::trans('erp-name-is-ware-house-id.warehouseId.min'),
         ], GeneralParameterValidationParams::$validateErpNameMessage);
     }
 }

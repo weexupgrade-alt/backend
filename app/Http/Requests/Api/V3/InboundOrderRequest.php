@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Api\V3;
 
+use App\Helper;
 use App\InboundOrder;
 use App\Rules\ValidBase64;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
@@ -22,17 +23,17 @@ class InboundOrderRequest extends FormRequest
             'commercialInvoiceFileBase64' => [
                 'required_if:isOfficialShipper,true',
                 'string',
-                new ValidBase64(['xlsx', 'xls'], '商业发票必须是 xlsx或xls 文件的合法 Base64 编码，允许合法范围（ [A–Z], [a–z], [0–9], +, /、可选末尾最多两个 =、字符串总长度必须是 4 的倍数）')
+                new ValidBase64(['xlsx', 'xls'], Helper::trans('inbound-order.rules.commercial-invoice-base64-format'))
             ],
             'customsFileBase64'           => [
                 'required_if:isOfficialShipper,true',
                 'string',
-                new ValidBase64(['xlsx', 'xls'], '海关文件必须是 xlsx或xls 文件的合法 Base64 编码，允许合法范围（ [A–Z], [a–z], [0–9], +, /、可选末尾最多两个 =、字符串总长度必须是 4 的倍数）')
+                new ValidBase64(['xlsx', 'xls'], Helper::trans('inbound-order.rules.customs-file-base64-format'))
             ],
             'packingListFileBase64'       => [
                 'required_if:isOfficialShipper,true',
                 'string',
-                new ValidBase64(['xlsx', 'xls'], '装箱单必须是 xlsx或xls 文件的合法 Base64 编码，允许合法范围（ [A–Z], [a–z], [0–9], +, /、可选末尾最多两个 =、字符串总长度必须是 4 的倍数）')
+                new ValidBase64(['xlsx', 'xls'], Helper::trans('inbound-order.rules.packing-list-base64-format'))
             ],
             'boxes'                       => 'required|array',
             'boxes.*.boxId'               => 'required|integer',
@@ -55,40 +56,40 @@ class InboundOrderRequest extends FormRequest
     public function messages(): array
     {
         return array_merge([
-            'isOfficialShipper.required'              => '是否至美通承运必需填写',
-            'isOfficialShipper.boolean'               => '是否至美通承运必需是布尔值',
-            'isTransport.required'                    => '是否转运必需填写',
-            'isTransport.boolean'                     => '是否转运必需是布尔值',
-            'entryType.required'                      => '发货类型必需填写',
-            'entryType.string'                        => '发货类型必需是字符串',
-            'entryType.in'                            => '发货类型必需是partly,express,full',
-            'trackingNumber.string'                   => '运单号或柜号必需是字符串',
-            'remark.string'                           => '备注必需是字符串',
-            'commercialInvoiceFileBase64.required_if' => '至美通承运必需提供商业发票',
-            'commercialInvoiceFileBase64.string'      => '商业发票必需是字符串',
-            'commercialInvoiceFileBase64.regex'       => '商业发票必需是base64编码',
-            'customsFileBase64.required_if'           => '至美通承运必需提供海关文件',
-            'customsFileBase64.string'                => '海关文件必需是字符串',
-            'customsFileBase64.regex'                 => '海关文件必需是base64编码',
-            'packingListFileBase64.required_if'       => '至美通承运必需提供装箱单',
-            'packingListFileBase64.string'            => '装箱单必需是字符串',
-            'packingListFileBase64.regex'             => '装箱单必需是base64编码',
-            'boxes.required'                          => '箱子必需填写',
-            'boxes.array'                             => '箱子必需是数组',
-            'boxes.*.boxId.required'                  => '箱子ID必需填写',
-            'boxes.*.boxId.integer'                   => '箱子ID必需是整数',
-            'boxes.*.items.required'                  => '箱子产品必需填写',
-            'boxes.*.items.array'                     => '箱子产品必需是数组',
-            'boxes.*.items.*.commodityId.required'    => '产品ID必传',
-            'boxes.*.items.*.commodityId.regex'       => '产品ID格式错误',
-            'boxes.*.items.*.commodityId.string'      => '产品ID格式错误',
-            'boxes.*.items.*.count.required'          => '产品数量必传',
-            'boxes.*.items.*.count.integer'           => '产品数量必须是整数',
-            'boxes.*.items.*.count.min'               => '产品数量不能小于1',
-            'warehouseId.integer'                     => '仓库ID必须是整数',
-            'warehouseId.min'                         => '仓库ID必须大于0',
-            'loadType.required_if'                    => '发货类型为「整柜」时，装载类型必填',
-            'loadType.in'                             => '选定的装载类型是无效的',
+            'isOfficialShipper.required'              => Helper::trans('inbound-order.rules.is-official-shipper-required'),
+            'isOfficialShipper.boolean'               => Helper::trans('inbound-order.rules.is-official-shipper-boolean'),
+            'isTransport.required'                    => Helper::trans('inbound-order.rules.is-transport-required'),
+            'isTransport.boolean'                     => Helper::trans('inbound-order.rules.is-transport-boolean'),
+            'entryType.required'                      => Helper::trans('inbound-order.rules.entry-type-required'),
+            'entryType.string'                        => Helper::trans('inbound-order.rules.entry-type-string'),
+            'entryType.in'                            => Helper::trans('inbound-order.rules.entry-type-in'),
+            'trackingNumber.string'                   => Helper::trans('inbound-order.rules.tracking-number-string'),
+            'remark.string'                           => Helper::trans('inbound-order.rules.remark-string'),
+            'commercialInvoiceFileBase64.required_if' => Helper::trans('inbound-order.rules.commercial-invoice-required-if'),
+            'commercialInvoiceFileBase64.string'      => Helper::trans('inbound-order.rules.commercial-invoice-string'),
+            'commercialInvoiceFileBase64.regex'       => Helper::trans('inbound-order.rules.commercial-invoice-regex'),
+            'customsFileBase64.required_if'           => Helper::trans('inbound-order.rules.customs-file-required-if'),
+            'customsFileBase64.string'                => Helper::trans('inbound-order.rules.customs-file-string'),
+            'customsFileBase64.regex'                 => Helper::trans('inbound-order.rules.customs-file-regex'),
+            'packingListFileBase64.required_if'       => Helper::trans('inbound-order.rules.packing-list-required-if'),
+            'packingListFileBase64.string'            => Helper::trans('inbound-order.rules.packing-list-string'),
+            'packingListFileBase64.regex'             => Helper::trans('inbound-order.rules.packing-list-regex'),
+            'boxes.required'                          => Helper::trans('inbound-order.rules.boxes-required'),
+            'boxes.array'                             => Helper::trans('inbound-order.rules.boxes-array'),
+            'boxes.*.boxId.required'                  => Helper::trans('inbound-order.rules.box-id-required'),
+            'boxes.*.boxId.integer'                   => Helper::trans('inbound-order.rules.box-id-integer'),
+            'boxes.*.items.required'                  => Helper::trans('inbound-order.rules.items-required'),
+            'boxes.*.items.array'                     => Helper::trans('inbound-order.rules.items-array'),
+            'boxes.*.items.*.commodityId.required'    => Helper::trans('inbound-order.rules.commodity-id-required'),
+            'boxes.*.items.*.commodityId.regex'       => Helper::trans('inbound-order.rules.commodity-id-regex'),
+            'boxes.*.items.*.commodityId.string'      => Helper::trans('inbound-order.rules.commodity-id-string'),
+            'boxes.*.items.*.count.required'          => Helper::trans('inbound-order.rules.count-required'),
+            'boxes.*.items.*.count.integer'           => Helper::trans('inbound-order.rules.count-integer'),
+            'boxes.*.items.*.count.min'               => Helper::trans('inbound-order.rules.count-min'),
+            'warehouseId.integer'                     => Helper::trans('inbound-order.rules.warehouse-id-integer'),
+            'warehouseId.min'                         => Helper::trans('inbound-order.rules.warehouse-id-min'),
+            'loadType.required_if'                    => Helper::trans('inbound-order.rules.load-type-required-if'),
+            'loadType.in'                             => Helper::trans('inbound-order.rules.load-type-in'),
         ], GeneralParameterValidationParams::$validateErpNameMessage);
     }
 }

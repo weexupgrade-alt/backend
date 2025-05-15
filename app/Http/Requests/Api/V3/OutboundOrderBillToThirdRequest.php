@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Api\V3;
 
+use App\Helper;
 use App\OutboundOrder;
 use App\Rules\ValidBase64;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
@@ -59,7 +60,7 @@ class OutboundOrderBillToThirdRequest extends FormRequest
                 'string',
                 new ValidBase64(
                     ['jpg', 'jpeg', 'gif', 'bmp', 'png', 'pdf'],
-                    '箱唛图片必须是 jpg、jpeg、gif、bmp、png 或 pdf 文件的合法 Base64 编码，允许合法范围（ [A–Z], [a–z], [0–9], +, /、可选末尾最多两个 =、字符串总长度必须是 4 的倍数）'
+                    Helper::trans('outbound-order-bill-to-third.messages.valid-base64-error')
                 )
             ],
 
@@ -72,44 +73,44 @@ class OutboundOrderBillToThirdRequest extends FormRequest
     public function messages(): array
     {
         return array_merge([
-            'items.array'                                             => '箱子产品必须是数组',
-            'items.*.commodityId.required'                            => '箱子产品ID必填',
-            'items.*.commodityId.regex'                               => '箱子产品ID格式错误',
-            'items.*.count.integer'                                   => '箱子产品数量必须是整数',
-            'items.*.count.required'                                  => '箱子产品数量必填',
-            'packageType.in'                                          => '包材类型错误',
-            'formData.required'                                       => '发货信息必填',
-            'formData.array'                                          => '发货信息必须是数组',
-            'formData.shipFrom.array'                                 => '发货信息发货人必须是数组',
-            'formData.shipFrom.contactName.string'                    => '发货信息发货人联系人必须是字符串',
-            'formData.shipFrom.phone.string'                          => '发货信息发货人电话必须是字符串',
-            'formData.reference_1.string'                             => '发货信息参考号1必须是字符串',
-            'formData.reference_2.string'                             => '发货信息参考号2必须是字符串',
-            'formData.shippingChannelKey.required'                    => '发货信息物流渠道必填',
-            'formData.shippingChannelKey.string'                      => '发货信息物流渠道必须是字符串',
-            'formData.billThirdParty.required'                        => '发货信息第三方账单必填',
-            'formData.billThirdParty.array'                           => '发货信息第三方账单必须是数组',
-            'formData.billThirdParty.billThirdPartyAccount.string'    => '发货信息第三方账单账号必须是字符串',
-            'formData.billThirdParty.billThirdPartyPostalCode.string' => '发货信息第三方账单邮编必须是字符串',
-            'formData.shipTo.required'                                => '发货信息收货人必填',
-            'formData.shipTo.array'                                   => '发货信息收货人必须是数组',
-            'formData.shipTo.contactName.required'                    => '发货信息收货人联系人必填',
-            'formData.shipTo.contactName.string'                      => '发货信息收货人联系人必须是字符串',
-            'formData.shipTo.phone.string'                            => '发货信息收货人电话必须是字符串',
-            'formData.shipTo.email.string'                            => '发货信息收货人邮箱必须是字符串',
-            'formData.shipTo.street1.string'                          => '发货信息收货人地址1必须是字符串',
-            'formData.shipTo.street2.string'                          => '发货信息收货人地址2必须是字符串',
-            'formData.shipTo.country.required'                        => '发货信息收货人国家必填',
-            'formData.shipTo.country.string'                          => '发货信息收货人国家必须是字符串',
-            'formData.shipTo.state.required'                          => '发货信息收货人省份必填',
-            'formData.shipTo.state.string'                            => '发货信息收货人省份必须是字符串',
-            'formData.shipTo.city.required'                           => '发货信息收货人城市必填',
-            'formData.shipTo.city.string'                             => '发货信息收货人城市必须是字符串',
-            'formData.shipTo.postalCode.required'                     => '发货信息收货人邮编必填',
-            'formData.shipTo.postalCode.string'                       => '发货信息收货人邮编必须是字符串',
-            'warehouseId.integer'                                     => '仓库ID必须是整数',
-            'warehouseId.min'                                         => '仓库ID必须大于0',
-            'packingSlipFileBase64.string'                            => '箱唛格式错误',
+            'items.array'                                             => Helper::trans('outbound-order-bill-to-third.messages.items-array'),
+            'items.*.commodityId.required'                            => Helper::trans('outbound-order-bill-to-third.messages.items-commodity-id-required'),
+            'items.*.commodityId.regex'                               => Helper::trans('outbound-order-bill-to-third.messages.items-commodity-id-regex'),
+            'items.*.count.integer'                                   => Helper::trans('outbound-order-bill-to-third.messages.items-count-integer'),
+            'items.*.count.required'                                  => Helper::trans('outbound-order-bill-to-third.messages.items-count-required'),
+            'packageType.in'                                          => Helper::trans('outbound-order-bill-to-third.messages.package-type-in'),
+            'formData.required'                                       => Helper::trans('outbound-order-bill-to-third.messages.form-data-required'),
+            'formData.array'                                          => Helper::trans('outbound-order-bill-to-third.messages.form-data-array'),
+            'formData.shipFrom.array'                                 => Helper::trans('outbound-order-bill-to-third.messages.form-data-ship-from-array'),
+            'formData.shipFrom.contactName.string'                    => Helper::trans('outbound-order-bill-to-third.messages.form-data-ship-from-contact-name-string'),
+            'formData.shipFrom.phone.string'                          => Helper::trans('outbound-order-bill-to-third.messages.form-data-ship-from-phone-string'),
+            'formData.reference_1.string'                             => Helper::trans('outbound-order-bill-to-third.messages.form-data-reference-1-string'),
+            'formData.reference_2.string'                             => Helper::trans('outbound-order-bill-to-third.messages.form-data-reference-2-string'),
+            'formData.shippingChannelKey.required'                    => Helper::trans('outbound-order-bill-to-third.messages.form-data-shipping-channel-key-required'),
+            'formData.shippingChannelKey.string'                      => Helper::trans('outbound-order-bill-to-third.messages.form-data-shipping-channel-key-string'),
+            'formData.billThirdParty.required'                        => Helper::trans('outbound-order-bill-to-third.messages.form-data-bill-third-party-required'),
+            'formData.billThirdParty.array'                           => Helper::trans('outbound-order-bill-to-third.messages.form-data-bill-third-party-array'),
+            'formData.billThirdParty.billThirdPartyAccount.string'    => Helper::trans('outbound-order-bill-to-third.messages.form-data-bill-third-party-account-string'),
+            'formData.billThirdParty.billThirdPartyPostalCode.string' => Helper::trans('outbound-order-bill-to-third.messages.form-data-bill-third-party-postal-code-string'),
+            'formData.shipTo.required'                                => Helper::trans('outbound-order-bill-to-third.messages.form-data-ship-to-required'),
+            'formData.shipTo.array'                                   => Helper::trans('outbound-order-bill-to-third.messages.form-data-ship-to-array'),
+            'formData.shipTo.contactName.required'                    => Helper::trans('outbound-order-bill-to-third.messages.form-data-ship-to-contact-name-required'),
+            'formData.shipTo.contactName.string'                      => Helper::trans('outbound-order-bill-to-third.messages.form-data-ship-to-contact-name-string'),
+            'formData.shipTo.phone.string'                            => Helper::trans('outbound-order-bill-to-third.messages.form-data-ship-to-phone-string'),
+            'formData.shipTo.email.string'                            => Helper::trans('outbound-order-bill-to-third.messages.form-data-ship-to-email-string'),
+            'formData.shipTo.street1.string'                          => Helper::trans('outbound-order-bill-to-third.messages.form-data-ship-to-street1-string'),
+            'formData.shipTo.street2.string'                          => Helper::trans('outbound-order-bill-to-third.messages.form-data-ship-to-street2-string'),
+            'formData.shipTo.country.required'                        => Helper::trans('outbound-order-bill-to-third.messages.form-data-ship-to-country-required'),
+            'formData.shipTo.country.string'                          => Helper::trans('outbound-order-bill-to-third.messages.form-data-ship-to-country-string'),
+            'formData.shipTo.state.required'                          => Helper::trans('outbound-order-bill-to-third.messages.form-data-ship-to-state-required'),
+            'formData.shipTo.state.string'                            => Helper::trans('outbound-order-bill-to-third.messages.form-data-ship-to-state-string'),
+            'formData.shipTo.city.required'                           => Helper::trans('outbound-order-bill-to-third.messages.form-data-ship-to-city-required'),
+            'formData.shipTo.city.string'                             => Helper::trans('outbound-order-bill-to-third.messages.form-data-ship-to-city-string'),
+            'formData.shipTo.postalCode.required'                     => Helper::trans('outbound-order-bill-to-third.messages.form-data-ship-to-postal-code-required'),
+            'formData.shipTo.postalCode.string'                       => Helper::trans('outbound-order-bill-to-third.messages.form-data-ship-to-postal-code-string'),
+            'warehouseId.integer'                                     => Helper::trans('outbound-order-bill-to-third.messages.warehouse-id-integer'),
+            'warehouseId.min'                                         => Helper::trans('outbound-order-bill-to-third.messages.warehouse-id-min'),
+            'packingSlipFileBase64.string'                            => Helper::trans('outbound-order-bill-to-third.messages.packing-slip-file-base64-string'),
         ], GeneralParameterValidationParams::$validateErpNameMessage);
     }
 }

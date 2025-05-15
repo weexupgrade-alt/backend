@@ -43,8 +43,8 @@ class BatchUploadTrackingRequest extends FormRequest
     public function messages()
     {
         return [
-            'tracking_numbers.required' => 'Trackings不可留空',
-            'tracking_numbers.regex' => '跟踪号只能是数字或字母的组合',
+            'tracking_numbers.required' => Helper::trans('outbound-order-deliveries.batch-upload-tracking.trackings-required'),
+            'tracking_numbers.regex' => Helper::trans('outbound-order-deliveries.batch-upload-tracking.tracking-numbers-regex'),
         ];
     }
 

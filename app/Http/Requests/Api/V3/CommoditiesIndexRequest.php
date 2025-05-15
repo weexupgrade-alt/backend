@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Api\V3;
 
+use App\Helper;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -20,10 +21,10 @@ class CommoditiesIndexRequest extends FormRequest
     {
         return array_merge(
             [
-            'barCodeOrSKU.string' => '条形码/SKU必须是字符串',
-            'name.string'         => '名称必须是字符串',
-            'isEnabled.string'    => '状态必须是字符串',
-            'isEnabled.in'        => '状态必须是 enabled 或 disabled',
+            'barCodeOrSKU.string' => Helper::trans('commodities-index.bar-code-or-sku-must-be-string'),
+            'name.string'         => Helper::trans('commodities-index.name-must-be-string'),
+            'isEnabled.string'    => Helper::trans('commodities-index.status-must-be-string'),
+            'isEnabled.in'        => Helper::trans('commodities-index.status-must-be-enabled-or-disabled'),
             ],
             GeneralParameterValidationParams::$validateErpNameMessage,
             GeneralParameterValidationParams::$validateLimitMessage

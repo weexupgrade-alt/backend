@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin\OutboundOrderDeliveryBoxesController;
 
+use App\Helper;
 use App\OutboundOrderDeliveryBox;
 use App\Rules\SnowflakeId;
 use Illuminate\Foundation\Http\FormRequest;
@@ -19,7 +20,7 @@ class OutboundOrderBoxRequest extends FormRequest
                 new SnowflakeId('id'),
                 function ($attribute, $value, $fail) {
                     if (!$box = OutboundOrderDeliveryBox::query()->find($value)) {
-                        return $fail('box 不存在，请核对');
+                        return $fail(Helper::trans('outbound-order-delivery-boxes.box-not-exist'));
                     }
 
                     $this->offsetSet('box', $box);
