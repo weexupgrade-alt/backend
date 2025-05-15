@@ -54,11 +54,6 @@ class OrderConfirmStatus implements ShouldQueue
         $temuOrderList = $this->orderList;
         /** @var OutboundOrder $outboundOrder */
         $outboundOrder = $temuOrderList->outboundOrder;
-        Helper::writeLog('debug', 'TEMU OrderConfirmStatus Handle:' . json_encode([
-            'outbound_order_id' => $outboundOrder->id  ?? '',
-            'temu_query_batch_order_list_id' => $temuOrderList->id ?? ''
-        ]));
-
         try {
             DB::transaction(function () use ($outboundOrder) {
                 // 检查库存是否足够

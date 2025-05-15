@@ -203,10 +203,6 @@ class TemuQueryBatchOrderList extends Model implements Auditable
     public function confirmOutboundOrder(): void
     {
         if ($this->outboundOrder) {
-            Helper::writeLog('debug', 'TEMU OrderConfirmStatus Dispatch:' . json_encode([
-                'outbound_order_id' => $this->outboundOrder->id  ?? '',
-                'temu_query_batch_order_list_id' => $this->id ?? ''
-            ]));
             OrderConfirmStatus::dispatch($this)->onQueue('temu:order-confirm-status')->afterCommit();
         } else {
             throw new LogicException('一件代发订单不存在');

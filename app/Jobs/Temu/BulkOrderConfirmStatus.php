@@ -54,11 +54,6 @@ class BulkOrderConfirmStatus implements ShouldQueue
         $temuBulkOrderList = $this->orderList;
         /** @var BulkOutboundOrder $bulkOutboundOrder */
         $bulkOutboundOrder = $temuBulkOrderList->bulkOutboundOrder;
-        Helper::writeLog('debug', 'TEMU BulkOrderConfirmStatus Handle:' . json_encode([
-            'bulk_outbound_order_id' => $bulkOutboundOrder->id  ?? '',
-            'temu_query_bulk_batch_order_list_id' => $temuBulkOrderList->id ?? ''
-        ]));
-
         try {
             DB::transaction(function () use ($bulkOutboundOrder) {
                 // 检查库存是否足够
