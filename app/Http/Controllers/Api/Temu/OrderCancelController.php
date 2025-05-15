@@ -10,7 +10,6 @@ use App\Models\Temu\TemuQueryBatchOrderList;
 use App\Models\Temu\TemuQueryBulkBatchOrder;
 use App\Models\Temu\TemuQueryBulkBatchOrderList;
 use App\OutboundOrder;
-use Exception;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 

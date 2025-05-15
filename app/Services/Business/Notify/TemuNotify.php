@@ -104,9 +104,12 @@ class TemuNotify extends NotifyServer
 
     /**
      * @desc 管理员删除temu订单通知
-     * @param $content
-     * @param Throwable $e
-     * @param string $pushType
+     *
+     * @param             $content
+     * @param  Throwable  $e
+     * @param  string     $pushType
+     * @param  string     $level
+     *
      * @return void
      */
     public static function temuDeleteOrderWarn($content, Throwable $e, string $pushType, string $level = Feishu::LEVEL_WARN): void
