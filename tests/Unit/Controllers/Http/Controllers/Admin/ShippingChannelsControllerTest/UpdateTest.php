@@ -9,6 +9,7 @@ class UpdateTest extends UnitTestCase
 {
     /**
      * @test
+     * @group test22
      */
     public function testUpdateSuccess()
     {
@@ -78,6 +79,33 @@ class UpdateTest extends UnitTestCase
                 $this->assertFalse(isset($channelFromBusiness[$key])); // 业务中获取的渠道参数
             } else {
                 $this->assertEquals($channelData, $channelFromBusiness[$key]); // 业务中获取的渠道参数
+            }
+        }
+        // 查询 channels_config 表
+        $channelsConfig = \App\ChannelsConfig::query()->where('key', $channelKey)->first();
+        foreach ($datasUpdate as $key => $value) {
+            // 查看表是否有该字段
+            if (isset($channelsConfig->$key)) {
+                // 判断是否符合修改成功
+                if (is_int($value) || is_float($value)) {
+                    $this->assertEquals(
+                        round($value, 3),
+                        round($channelsConfig->$key, 3)
+                    );
+                } elseif (is_array($channelsConfig->$key)) {
+                    // 处理数组类型
+                    if (isset($value['extra_price_func'])) {
+                        unset($value['extra_price_func']);
+                    }
+                    ksort($channelsConfig->$key);
+                    ksort($value);
+                    $this->assertEquals(
+                        $value,
+                        $channelsConfig->$key
+                    );
+                } else {
+                    $this->assertEquals($value, $channelsConfig->$key);
+                }
             }
         }
     }

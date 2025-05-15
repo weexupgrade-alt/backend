@@ -16,6 +16,12 @@ class ShippingChannelAbstractionTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function setUp(): void
+    {
+        parent::setUp();
+        // 执行数据填充 seeders
+        $this->seed(\Database\Seeders\ChannelsConfigEnabledParametersSeeder::class);
+    }
     /**
      * @return void
      * @throws \ReflectionException
@@ -41,7 +47,7 @@ class ShippingChannelAbstractionTest extends TestCase
                 return str_replace('-', '', $word);
             }, $parts);
             $channel = implode('', $parts) . 'Channel';
-            $channel = 'App\Services\ShippingNewChannels\\' . $channel;
+            $channel = 'App\Services\Business\ShippingChannels\ShippingNewChannels\\' . $channel;
             // 实例化对象
             $channel = new $channel((new ShippingNewChannel())->get($channelKey)->toArray());
             // 断言$channel 是否有 $config 作为子类
@@ -49,7 +55,6 @@ class ShippingChannelAbstractionTest extends TestCase
 
             // 1. 遍历配置中属性
             $keysToCheck = ['name', 'zone_table','tracking_url', 'price_table', 'chinese_name', 'english_name', 'api'];
-
             foreach ($config as $keyCheck => $valueCheck) {
                 // 只对指定的 key 进行断言
                 if (!in_array($keyCheck, $keysToCheck)) {
