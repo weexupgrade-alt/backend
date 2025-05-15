@@ -525,7 +525,7 @@ class OutboundOrdersService
                 }
 
                 if ($order->isPlatformOrder()) {
-                    throw new ApiV3Exception('该订单目已发送至第三方合作平台，无法操作。');
+                    throw new ApiV3Exception('该订单已发送至第三方合作平台，无法操作。');
                 }
                 $orderToDelete = $order->order_type ==
                 OutboundOrder::TYPE_OUTBOUND_ORDER ? $order : BulkOutboundOrder::query()->where('orderId', $orderIds)->first();

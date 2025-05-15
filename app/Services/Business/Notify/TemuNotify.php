@@ -105,11 +105,11 @@ class TemuNotify extends NotifyServer
     /**
      * @desc 管理员删除temu订单通知
      * @param $content
-     * @param Exception $e
+     * @param Throwable $e
      * @param string $pushType
      * @return void
      */
-    public static function temuDeleteOrderWarn($content, Exception $e, string $pushType, string $level = Feishu::LEVEL_WARN): void
+    public static function temuDeleteOrderWarn($content, Throwable $e, string $pushType, string $level = Feishu::LEVEL_WARN): void
     {
         $msg = self::$deleteOrderWarn . "\n" . '推送类型：' . $pushType . "\n" . '请求数据：' . $content . "\n" . '请求id：' . SnowflakeService::getInstance()->getRequestId() . "\n" . '异常信息：' . $e->getMessage() ;
         if ($level == Feishu::LEVEL_CRITICAL) {

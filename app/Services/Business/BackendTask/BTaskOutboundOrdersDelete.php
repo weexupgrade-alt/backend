@@ -66,7 +66,7 @@ class BTaskOutboundOrdersDelete extends BackendTaskService
                 $order = BulkOutboundOrder::find($orderId);
             }
             if ($order->isPlatformOrder()) {
-                throw new LogicException('该订单目已发送至第三方合作平台，无法操作。');
+                throw new LogicException('该订单已发送至第三方合作平台，无法操作。');
             }
             $order->delete();
         }

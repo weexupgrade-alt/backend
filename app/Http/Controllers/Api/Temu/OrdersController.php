@@ -49,7 +49,7 @@ class OrdersController extends TemuController
                 'errorCode' => 0,
                 'result' => [
                     'batchOrderNo' => $batchOrder->batch_order_no,
-                    'orderStatus' => $batchOrder->status
+                    'orderStatus' => 10 // TEMU可能会因为超时重试，这时候若返回其他订单状态TEMU认为请求不成功，只能返回 10
                 ],
                 'serverTime' => time(),
                 'success' => true
