@@ -3,7 +3,6 @@
 namespace App\Models\Temu;
 
 use App\Exceptions\LogicException;
-use App\Helper;
 use App\Jobs\Temu\OrderConfirmStatus;
 use App\OutboundOrder;
 use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Abstract\TemuService;

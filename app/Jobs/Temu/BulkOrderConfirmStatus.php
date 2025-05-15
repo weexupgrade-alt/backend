@@ -5,7 +5,6 @@ namespace App\Jobs\Temu;
 use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Exceptions\LogicException;
-use App\Helper;
 use App\Jobs\Temu\Http\TemuHttp;
 use App\Jobs\Temu\Log\LogService;
 use App\Models\Temu\TemuQueryBulkBatchOrder;

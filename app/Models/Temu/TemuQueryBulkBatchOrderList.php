@@ -4,7 +4,6 @@ namespace App\Models\Temu;
 
 use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
-use App\Helper;
 use App\Jobs\Temu\BulkOrderConfirmStatus;
 use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Abstract\TemuService;
 use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Business\TemuQueryBulkBatchOrderListService;
