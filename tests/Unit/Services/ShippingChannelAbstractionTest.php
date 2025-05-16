@@ -21,8 +21,6 @@ class ShippingChannelAbstractionTest extends TestCase
     public function setUp(): void
     {
         parent::setUp();
-        // 执行数据填充 seeders
-        $this->seed(ChannelsConfigEnabledParametersSeeder::class);
     }
     /**
      * @return void

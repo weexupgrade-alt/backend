@@ -268,8 +268,11 @@ class ShippingOldChannel
 
         //日志记录
         $orderClass = get_class($order);
-        /** @psalm-suppress NoInterfaceProperties */
-        \App\Helper::writeLog("province_extra_price", "class:{$orderClass},id:{$order->id},fromProvince:{$fromProvince},toProvince:{$toProvince},extraPrice:{$extraPrice}");/** @phpstan-ignore-next-line */
+        /**
+         * @psalm-suppress NoInterfaceProperties
+         * @phpstan-ignore-next-line
+         */
+        \App\Helper::writeLog("province_extra_price", "class:{$orderClass},id:{$order->id},fromProvince:{$fromProvince},toProvince:{$toProvince},extraPrice:{$extraPrice}");
 
         return $extraPrice;
     }
@@ -333,8 +336,11 @@ class ShippingOldChannel
 
             //日志记录
             $class = get_class($order);
-            /** @psalm-suppress NoInterfaceProperties */
-            \App\Helper::writeLog("remote_extra_price", "class:{$class},id:{$order->id},postcode:{$toPostalCode},zone:{$zone},weight:{$weight},extraPriceByWeight:{$extraPriceByWeight},min_price:{$minPrice}\n");/** @phpstan-ignore-next-line */
+            /**
+             * @psalm-suppress NoInterfaceProperties
+             * @phpstan-ignore-next-line
+             */
+            \App\Helper::writeLog("remote_extra_price", "class:{$class},id:{$order->id},postcode:{$toPostalCode},zone:{$zone},weight:{$weight},extraPriceByWeight:{$extraPriceByWeight},min_price:{$minPrice}\n");
         } else {
             //按固定金额计算偏远附加费
             $extraPrice += $remoteExtraPrice[$zone];

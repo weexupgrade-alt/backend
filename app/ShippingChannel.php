@@ -243,7 +243,7 @@ class ShippingChannel
         $extraPrice = 0;
 
         //特定省份附加费, 针对CA省份额外收取17美金 , 无论发件还是收件
-        $provinceExtraPrice = $this->getAttribute('province_extra_price'); // msg：20250226 gzy 本次不需要处理这个渠道 ZIPTO_HD_LTL todo
+        $provinceExtraPrice = $this->getAttribute('province_extra_price');
 
         if (!$provinceExtraPrice) {
             return $extraPrice;
@@ -1306,7 +1306,7 @@ class ShippingChannel
         $volumeEquation = $this->getVolumeEquation();
         $volumeLimit = $this->getVolumeLimit();
         /** @var string|null $volumeLimit */
-        if (is_null($volumeLimit)) {  /** @phpstan-ignore-line */
+        if (is_null($volumeLimit)) {
             return $this->matchSuccess();
         }
 
@@ -1870,7 +1870,7 @@ class ShippingChannel
 
     /**
      * @return bool
-     * 是否价格表每个区间的价格都是单价，需要乘以克数todo
+     * 是否价格表每个区间的价格都是单价，需要乘以克数
      * 默认 否，子类可根据具体渠道需求重写
      * use_price_unit
      */
@@ -1880,7 +1880,7 @@ class ShippingChannel
     }
 
     /**
-     * 获取渠道的长度限制 todo
+     * 获取渠道的长度限制
      * length_limit
      */
     public function getLengthLimit()
@@ -1889,7 +1889,7 @@ class ShippingChannel
     }
 
     /**
-     * 获取渠道的宽限制 todo
+     * 获取渠道的宽限制
      * width_limit
      */
     public function getWidthLimit()
@@ -1898,7 +1898,7 @@ class ShippingChannel
     }
 
     /**
-     * 获取渠道的高限制 todo
+     * 获取渠道的高限制
      * height_limit
      */
     public function getHeightLimit()
@@ -1925,7 +1925,7 @@ class ShippingChannel
     }
 
     /**
-     * 获取渠道的尺寸限制单位 todo
+     * 获取渠道的尺寸限制单位
      * dimension_limit_unit
      */
     public function getDimensionLimitUnit(): string
@@ -1943,7 +1943,7 @@ class ShippingChannel
     }
 
     /**
-     * 获取渠道的重量限制 todo
+     * 获取渠道的重量限制
      * weight_limit
      */
     public function getWeightLimit()
@@ -1952,7 +1952,7 @@ class ShippingChannel
     }
 
     /**
-     * 获取渠道的重量限制单位todo
+     * 获取渠道的重量限制单位
      * weight_limit_unit
      */
     public function getWeightLimitUnit(): string
@@ -1970,7 +1970,7 @@ class ShippingChannel
     }
 
     /**
-     * 获取三边第一边数据 todo
+     * 获取三边第一边数据
      */
     public function getLongestSide()
     {
@@ -1978,7 +1978,7 @@ class ShippingChannel
     }
 
     /**
-     * 获取三边第二边数据 todo
+     * 获取三边第二边数据
      * second_long_side
      */
     public function getSecondLongSide()
@@ -1987,7 +1987,7 @@ class ShippingChannel
     }
 
     /**
-     * 获取三边第三边数据 todo
+     * 获取三边第三边数据
      * third_long_side
      */
     public function getThirdLongSide()
@@ -2033,7 +2033,7 @@ class ShippingChannel
 
     /**
      * 是否支持退件
-     * 默认 否，子类可根据具体渠道需求重写 todo
+     * 默认 否，子类可根据具体渠道需求重写
      * return_channel
      */
     public function isReturnChannel(): bool
@@ -2045,7 +2045,7 @@ class ShippingChannel
      * @return bool
      * 是否使用偏远分区
      * use_remote_zone
-     * 默认 否，子类可根据具体渠道需求重写 todo
+     * 默认 否，子类可根据具体渠道需求重写
      */
     public function isUseRemoteZone(): bool
     {
@@ -2103,7 +2103,7 @@ class ShippingChannel
     }
 
     /**
-     * 获取燃油费率todo
+     * 获取燃油费率
      */
     public function getFuleRate()
     {
@@ -2111,7 +2111,7 @@ class ShippingChannel
     }
 
     /**
-     * ZipToHdLtlChannel特有 获取保底最低价 - 价格表每个区间计算出的价格小于最低价，则使用最低价todo
+     * ZipToHdLtlChannel特有 获取保底最低价 - 价格表每个区间计算出的价格小于最低价，则使用最低价
      * 默认 []，子类可根据具体渠道需求重写
      */
     public function getLowestPrice()
@@ -2120,7 +2120,7 @@ class ShippingChannel
     }
 
     /**
-     * ZipToHdLtlChannel特有 包材费固定todo
+     * ZipToHdLtlChannel特有 包材费固定
      * 默认 null，子类可根据具体渠道需求重写
      */
     public function getChargePacking()
@@ -2131,7 +2131,7 @@ class ShippingChannel
     /**
      * ZipToHdLtlChannel特有 // 服务费
      * 默认 []，子类可根据具体渠道需求重写
-     * charge_service todo
+     * charge_service
      */
     public function getChargeService()
     {

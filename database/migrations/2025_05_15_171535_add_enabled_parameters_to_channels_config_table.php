@@ -19,6 +19,7 @@ class AddEnabledParametersToChannelsConfigTable extends Migration
             $table->json('enabled_parameters')->default(json_encode([]))->after('extra_params');
         });
 
+
         // 2. 初始化 enabled_parameters
         $channelsConfig = config('shipping.channels');
 
