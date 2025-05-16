@@ -48,6 +48,7 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
         $this->commodityWarehouse = $this->commodityWarehouseCreateOrUpdate([
             'sorting_count' => 3,
             'commodity_id' => $commodity,
+            'updated_at' => now()->subMinutes(6),
         ]);
 
         // 构造有货订单
@@ -55,6 +56,7 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
             'user_id' => 80000,
             'warehouse_id' => $this->commodityWarehouse->warehouse_id,
             'stock_sufficiency' => true,
+            'confirm_at' => now()->subMinutes(6),
         ]);
         $this->order->changeState(OutboundOrder::STATE_SORTED);
 

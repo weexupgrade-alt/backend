@@ -16,7 +16,6 @@ use App\Warehouse;
 use App\WarehouseStorage;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
 
 class StatisticRepeatLockStockCommoditiesCommand extends Command
 {
@@ -46,17 +45,18 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
         // 检查小包商品 sorting_count  --- 开始
         $this->info('开始扫描 commodity_warehouses 表');
         Helper::WriteLog($logFile, '开始扫描 commodity_warehouses 表');
+
+        $fiveMinutesAgo = now()->subMinutes(5);
+
         foreach ($warehouses as $warehouse) {
             $commodityWarehouses = CommodityWarehouse::query()
                 ->with('commodity')
                 ->where('warehouse_id', $warehouse->id)
                 ->where('sorting_count', '>', 0)
+                ->where('updated_at', '<=', $fiveMinutesAgo)
                 ->cursor();
             foreach ($commodityWarehouses as $commodityWarehouse) {
-                DB::transaction(function () use ($warehouse, $commodityWarehouse) {
-                    $commodityWarehouse = CommodityWarehouse::query()->lockForUpdate()->find($commodityWarehouse->id);
-                    $this->isNeedRelease($commodityWarehouse, $warehouse->id);
-                });
+                $this->isNeedRelease($commodityWarehouse, $warehouse->id, $fiveMinutesAgo);
             }
         }
         $this->info('扫描 commodity_warehouses 表完成');
@@ -76,7 +76,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
      * 是否需要释放库存
      * return bool
      */
-    public function isNeedRelease($commodityWarehouse, $warehouseId)
+    public function isNeedRelease($commodityWarehouse, $warehouseId, $fiveMinutesAgo)
     {
         $time = date('Y-m-d H:i:s');
         // 查询对应商品「拣货中」、「完成拣货」的订单所需的商品数量，如果锁库数 > 所需数量，则释放重复锁定对的库存
@@ -86,6 +86,10 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
             ->where('stock_sufficiency', true)
             ->where('warehouse_id', $warehouseId)
             ->where('updated_at', "<=", $time)
+            ->where(function ($query) use ($fiveMinutesAgo) {
+                $query->whereNull('confirm_at')
+                    ->orWhere('confirm_at', '<=', $fiveMinutesAgo);
+            })
             ->where('user_id', $commodityWarehouse->commodity->user_id)
             ->whereIn(
                 'state',
@@ -163,7 +167,6 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
             Helper::WriteLog($this->logFile, $message);
         }
     }
-
 
     /**
      * 排查是否有订单在库存充足的情况下，但未有锁库存的情况
@@ -253,7 +256,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
         ])->whereNull('deleted_at')
             ->where('is_transport', false)
             ->where('stock_sufficiency', true)
-            ->where('created_at', '>=', '2023-01-01')
+            ->where('created_at', '>=', '2025-01-01')
             ->orderBy('confirm_at', 'asc')->cursor();
 
         $messages = $this->checkOrderBackLogDetail($orders);
@@ -302,6 +305,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
 
         /** @var OutboundOrder $order */
         foreach ($orders as $order) {
+            Helper::writeLog($this->logFile, "订单：{$order->id},{$order->orderId}，{$order->state}，{$order->created_at}");
             foreach ($order->hasManyItems as $item) {
                 // 如果 sku 为缺货，或者未有标记锁定状态，那么是异常情况
                 if (($item->lock_status == null || $item->lock_status == OrderItem::SKU_INSUFFINCIENCY) && $this->isNeedCheck($order)) {
@@ -363,6 +367,8 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
                 ) {
                     $message = "订单：{$order->id},{$order->orderId}，中的商品：{$item->commodity->id}, {$item->commodity->barCode} 锁定状态为：
                         {$item->lock_status}，但 backlog 中已有下架方案，数量为：{$backlogCount}";
+                    // $item->lock_status = OrderItem::SKU_SUFFINCIENCY;
+                    // $item->save();
                     Helper::writeLog($this->logFile, $message);
                     $messages[] = $message;
                 } elseif ($item->lock_status == OrderItem::SKU_SUFFINCIENCY && $backlogCount != $item->count && $this->isNeedCheck($order)) {
