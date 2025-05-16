@@ -505,6 +505,9 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     83648 => [User::ERP_SELLFOX],
                     83593 => [User::ERP_SELLFOX],
                     83483 => [User::ERP_SELLFOX],
+                    83143 => [User::ERP_SELLFOX],
+                    // ShopElf 网店精灵
+                    82299 => [User::ERP_SHOPELF],
                 ];
 
                 return isset($userErpMap[$userId]) && in_array($erpName, $userErpMap[$userId], true);
