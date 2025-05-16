@@ -381,7 +381,10 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                         'Other',
                         'Other1',
                         User::ERP_DIANXIAOMI,
-                        User::ERP_YICANG
+                        User::ERP_YICANG,
+                        User::ERP_MABANG,
+                        User::ERP_SHOPELF,
+                        User::ERP_SELLFOX,
                     ], true),
                     default => false,
                 };
@@ -391,7 +394,10 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                         'Other',
                         'Other1',
                         User::ERP_DIANXIAOMI,
-                        User::ERP_YICANG
+                        User::ERP_YICANG,
+                        User::ERP_MABANG,
+                        User::ERP_SHOPELF,
+                        User::ERP_SELLFOX,
                     ], true),// 用于单元测试
                     81130 => $erpName === User::ERP_JHERP,
                     81200 => $erpName === User::ERP_MABANG,
@@ -407,7 +413,14 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
             case "production":// 灰度环境｜生产环境
                 // 每个 userId 可允许的 erpName 列表
                 $userErpMap = [
-                    80000 => ['Other', 'Other1', User::ERP_DIANXIAOMI, User::ERP_YICANG],
+                    80000 => [
+                        'Other', 'Other1',
+                        User::ERP_DIANXIAOMI,
+                        User::ERP_YICANG,
+                        User::ERP_MABANG,
+                        User::ERP_SHOPELF,
+                        User::ERP_SELLFOX,
+                    ],
                     82670 => [User::ERP_MABANG],
                     83193 => [User::ERP_MABANG],
                     82490 => [User::ERP_MABANG],
