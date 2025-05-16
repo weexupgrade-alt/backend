@@ -22,8 +22,10 @@ class UniUniPlusChannel extends ShippingNewChannel
     public function applyConfig(array $attributes): void
     {
         // 自定义特殊配置
+        $attributes['domestic_channel'] = $this->isDomesticChannel();
         $attributes['weight_limit_unit'] = $this->getWeightLimitUnit();
         $attributes['label_watermark_params'] = $this->getLabelWatermarkParams();
+        $attributes['volume_limit'] = $this->getVolumeLimit();
         // 将配置应用到渠道
         $this->attributes = $attributes;
     }
@@ -49,5 +51,10 @@ class UniUniPlusChannel extends ShippingNewChannel
     public function isDomesticChannel(): bool
     {
         return true;
+    }
+
+    public function getVolumeLimit()
+    {
+        return '<27000';
     }
 }
