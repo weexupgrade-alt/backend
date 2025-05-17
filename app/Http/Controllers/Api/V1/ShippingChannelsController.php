@@ -29,11 +29,11 @@ class ShippingChannelsController extends ApiController
         $warehouseId = request('warehouse_id', Commodity::currentWarehouse());
 
         if (!$erpName) {
-            return response()->json(['message' => 'ERP名称必须填写'], 400);
+            return response()->json(['message' => Helper::trans('shipping-channels.index.erp-name-required')], 400);
         }
 
         if (!User::isERPSupported($erpName)) {
-            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
+            return response()->json(['message' => Helper::trans('shipping-channels.index.erp-not-supported')], 400);
         }
 
         $userId = !Auth::user() ?: Auth::user()->id;
@@ -184,7 +184,7 @@ class ShippingChannelsController extends ApiController
                     'name' => $channelName,
                     'ename' => $channel->getAttribute('name'),
                     'price' => $price,
-                    'errors' => '不适用'
+                    'errors' => Helper::trans('shipping-channels.shipping-charge-calculate.not-available')
                 ];
                 continue;
             }

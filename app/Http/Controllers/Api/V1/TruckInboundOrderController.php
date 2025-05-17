@@ -390,7 +390,7 @@ class TruckInboundOrderController extends ApiController
         try {
             $order = $this->getPostOrder($request);
             $this->deleteOrder($order);
-            return response()->json(['message' => '操作成功']);
+            return response()->json(['message' => Helper::trans('truck-inbound-order.delete.success')]);
         } catch (LogicException $e) {
             return response()->json(['message' => $e->getMessage()], 400);
         }

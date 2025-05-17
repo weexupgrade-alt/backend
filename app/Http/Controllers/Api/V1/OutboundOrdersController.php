@@ -44,11 +44,11 @@ class OutboundOrdersController extends ApiController
         $erpName = request('erp_name');
 
         if (!$erpName) {
-            return response()->json(['message' => 'ERP名称必须填写'], 400);
+            return response()->json(['message' => Helper::trans('outbound-orders.index.erp-name-required')], 400);
         }
 
         if (!User::isERPSupported($erpName)) {
-            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
+            return response()->json(['message' => Helper::trans('outbound-orders.index.erp-not-supported')], 400);
         }
 
         if ($startDate) {
@@ -64,7 +64,7 @@ class OutboundOrdersController extends ApiController
         if ($orderIds) {
             $orderIds = explode(",", $orderIds);
             if (count($orderIds) > 50) {
-                return response()->json(['message' => '指定订单ID总数不能超过50个'], 400);
+                return response()->json(['message' => Helper::trans('outbound-orders.index.order-ids-limit')], 400);
             }
             $this->baseQuery->whereIn('orderId', collect($orderIds)->filter());
         }
@@ -79,16 +79,16 @@ class OutboundOrdersController extends ApiController
         $erpName = request('erp_name');
 
         if (!$erpName) {
-            return response()->json(['message' => 'ERP名称必须填写'], 400);
+            return response()->json(['message' => Helper::trans('outbound-orders.index.erp-name-required')], 400);
         }
 
         if (!User::isERPSupported($erpName)) {
-            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
+            return response()->json(['message' => Helper::trans('outbound-orders.index.erp-not-supported')], 400);
         }
 
         $order = $this->baseQuery->where('orderId', $orderId)->first();
         if (!$order) {
-            return response()->json(['message' => '找不到订单，请重新确认订单号'], 400);
+            return response()->json(['message' => Helper::trans('outbound-orders.show.order-not-found')], 400);
         }
         return response()->json($order->makeHidden(['price_table', 'user'])->makeVisible('prices_table')->toArray());
     }
@@ -103,13 +103,13 @@ class OutboundOrdersController extends ApiController
         $erpOrderId = request('erp_order_id');
 
         if (!$erpOrderId) {
-            return response()->json(['message' => 'ERP订单号必须填写'], 400);
+            return response()->json(['message' => Helper::trans('outbound-orders.erp-show.erp-order-id-required')], 400);
         }
 
         // 只支持店小秘的订单查询
         $order = $this->baseQuery->where('erp_order_id', $erpOrderId)->where('erp_name', User::ERP_DIANXIAOMI)->first();
         if (!$order) {
-            return response()->json(['message' => '找不到订单，请重新确认订单号'], 400);
+            return response()->json(['message' => Helper::trans('outbound-orders.show.order-not-found')], 400);
         }
         return response()->json($order->makeHidden(['price_table', 'user'])->makeVisible('prices_table')->toArray());
     }
@@ -119,7 +119,7 @@ class OutboundOrdersController extends ApiController
         $items = $request->json('orderIds');
 
         if (empty($items) || count($items) == 0) {
-            return response()->json(['message' => '订单号必须填写'], 400);
+            return response()->json(['message' => Helper::trans('outbound-orders.cancel.order-ids-required')], 400);
         }
 
         $items = collect($items);
@@ -127,7 +127,7 @@ class OutboundOrdersController extends ApiController
 
         DB::transaction(function () use ($items, &$res) {
             try {
-                $res = ['message' => '取消成功'];
+                $res = ['message' => Helper::trans('outbound-orders.cancel.success')];
 
                 $orderIds = $items->filter(function ($value, $key) {
                     return starts_with($value, OutboundOrder::getOrderIdPrefix());
@@ -156,7 +156,7 @@ class OutboundOrdersController extends ApiController
         });
 
         if (key_exists('orderIds', $res) === false) {
-            return response()->json(['message' => '取消失败'], 400);
+            return response()->json(['message' => Helper::trans('outbound-orders.cancel.failed')], 400);
         }
 
         return response()->json($res, 200);
@@ -180,7 +180,7 @@ class OutboundOrdersController extends ApiController
 
         $packageType = $request->json('package_type');
         if ($packageType && !OutboundOrder::isValidPackageTypes($packageType)) {
-            return response()->json(['message' => '包材类型提交错误'], 400);
+            return response()->json(['message' => Helper::trans('outbound-orders.store.package-type-error')], 400);
         }
 
         $shippingChannel = ShippingChannel::get(
@@ -193,19 +193,19 @@ class OutboundOrdersController extends ApiController
             $shippingChannel->getAttribute('disabled') == 'true' ||
             !WarehouseShippingChannel::checkWarehouseBindChannelValid($warehouseId, $shippingChannel->getAttribute('key'), true)
         ) {
-            return response()->json(['message' => '渠道不可用 请选择其他渠道'], 400);
+            return response()->json(['message' => Helper::trans('outbound-orders.store.channel-unavailable')], 400);
         }
 
         if (!isset($orderData['erp_name']) || !isset($orderData['erp_order_id'])) {
-            return response()->json(['message' => 'ERP名称或ERP订单ID必须填写'], 400);
+            return response()->json(['message' => Helper::trans('outbound-orders.store.erp-info-required')], 400);
         }
 
         if (!User::isERPSupported($orderData['erp_name'])) {
-            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
+            return response()->json(['message' => Helper::trans('outbound-orders.index.erp-not-supported')], 400);
         }
 
         if (!$warehouseId || !Warehouse::isSupported($warehouseId)) {
-            return response()->json(['message' => '仓库ID未填写或仓库ID非法'], 400);
+            return response()->json(['message' => Helper::trans('outbound-orders.store.warehouse-id-invalid')], 400);
         }
 
         if (!$addressData) {

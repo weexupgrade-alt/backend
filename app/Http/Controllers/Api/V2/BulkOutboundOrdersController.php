@@ -42,19 +42,19 @@ class BulkOutboundOrdersController extends ApiController
         }
 
         if ($type != BulkOutboundOrder::TYPE_CUSTOMER_LABEL) {
-            return response()->json(['message' => '不支持的大宗订单类型'], 400);
+            return response()->json(['message' => Helper::trans('bulk-outbound-orders.store-customer-label.unsupported-type')], 400);
         }
 
         if (!isset($erpName) || !isset($erpOrderId)) {
-            return response()->json(['message' => 'ERP名称或ERP订单ID必须填写'], 400);
+            return response()->json(['message' => Helper::trans('bulk-outbound-orders.store-customer-label.erp-required')], 400);
         }
 
         if (!User::isERPSupported($erpName)) {
-            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
+            return response()->json(['message' => Helper::trans('bulk-outbound-orders.store-customer-label.unsupported-erp')], 400);
         }
 
         if (!$warehouseId || !Warehouse::isSupported($warehouseId)) {
-            return response()->json(['message' => '仓库ID未填写或仓库ID非法'], 400);
+            return response()->json(['message' => Helper::trans('bulk-outbound-orders.store-customer-label.invalid-warehouse')], 400);
         }
 
         $res = null;
@@ -109,19 +109,19 @@ class BulkOutboundOrdersController extends ApiController
         $deliveries = $request->json('deliveries');
 
         if ($type != BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
-            return response()->json(['message' => '不支持的大宗订单类型'], 400);
+            return response()->json(['message' => Helper::trans('bulk-outbound-orders.store-bill-to-third.unsupported-type')], 400);
         }
 
         if (!isset($erpName) || !isset($erpOrderId)) {
-            return response()->json(['message' => 'ERP名称或ERP订单ID必须填写'], 400);
+            return response()->json(['message' => Helper::trans('bulk-outbound-orders.store-bill-to-third.erp-required')], 400);
         }
 
         if (!User::isERPSupported($erpName)) {
-            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
+            return response()->json(['message' => Helper::trans('bulk-outbound-orders.store-bill-to-third.unsupported-erp')], 400);
         }
 
         if (!$warehouseId || !Warehouse::isSupported($warehouseId)) {
-            return response()->json(['message' => '仓库ID未填写或仓库ID非法'], 400);
+            return response()->json(['message' => Helper::trans('bulk-outbound-orders.store-bill-to-third.invalid-warehouse')], 400);
         }
 
         $res = null;
