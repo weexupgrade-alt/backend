@@ -95,19 +95,22 @@ class BatchOutboundOrdersController extends BaseController
             throw new LogicException('no orders found');
         }
 
-        $orderAbleIds = $orders->pluck('id')->unique()->toArray();
-        $commodityIds = collect([]);
-        $orders->each(function ($order) use (&$commodityIds) {
-            $order->items->each(function ($item) use (&$commodityIds) {
-                $commodityIds->add($item->commodity_id);
+        $orderAndCommodityIds = collect([]);
+        $orders->each(function ($order) use (&$orderAndCommodityIds) {
+            $order->items->each(function ($item) use (&$orderAndCommodityIds) {
+                $orderAndCommodityIds->add([$item->orderable_id, $item->commodity_id]);
             });
         });
-        $commodityIds = $commodityIds->unique()->toArray();
         //由于 OrderItem 的 backlogs 方法没法预加载处理，所以此处通过手动重实现backlogs来达到预加载
-        $backlogs = WarehouseStorageCommodityBacklog::query()->whereIn('source_id', $orderAbleIds)
-            ->whereIn('commodity_id', $commodityIds)
+        $backlogs = WarehouseStorageCommodityBacklog::query()
             ->where('status', WarehouseStorageCommodityBacklog::STATUS_DRAFT)
-            ->get();
+            ->where(function ($query) use ($orderAndCommodityIds) {
+                $orderAndCommodityIds->each(function ($item) use ($query) {
+                    $query->orWhere(function ($query) use ($item) {
+                        $query->where('source_id', $item[0])->where('commodity_id', $item[1]);
+                    });
+                });
+            })->get();
         $backlogsGrouped = $backlogs->groupBy(function ($backlog) {
             return $backlog->source_id . '|' . $backlog->commodity_id;
         });

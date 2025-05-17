@@ -109,6 +109,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             $batchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create([]);
             $outboundOrder = factory(OutboundOrder::class)->create([
                 'batch_id' => $batchOutboundOrder->id,
+                'stock_sufficiency' => true,
                 'label_image_url' => 'http://baidu.com/label-of-pdfs'
             ]);
             factory(OrderAddress::class)->create([
@@ -120,17 +121,19 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             ]);
             $orderItem = factory(OrderItem::class)->create([
                 'orderable_id' => $outboundOrder->id,
+                'commodity_id' => $commodity->id,
+                'count' => 20,
             ]);
             $this->commodityWarehouseCreateOrUpdate([
                 'commodity_id' => $commodity->id,
                 'warehouse_id' => $outboundOrder->warehouse->id,
-                'storage_area' => Warehouse::AREA_RACK,
+                'storage_area' => Warehouse::AREA_STACK,
             ]);
             $container = factory(WarehouseStorage::class)->create([
                 'commodity_id' => $commodity->id,
                 'warehouse_id' => $outboundOrder->warehouse->id,
                 'release_at' => null,
-                'storage_area' => Warehouse::AREA_RACK,
+                'storage_area' => Warehouse::AREA_STACK,
                 'type' => null,
             ]);
             if ($containerId > 0) {
@@ -148,7 +151,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
                     'container_id' => $container->container_id,
                     'warehouse_id' => $outboundOrder->warehouse->id,
                     'released_at' => null,
-                    'storage_area' => Warehouse::AREA_RACK,
+                    'storage_area' => Warehouse::AREA_STACK,
                 ]);
             });
 
@@ -156,14 +159,21 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             $container->take_batch_time = $batch->put_on_at;
             $container->save();
 
-            $outboundOrder->tryLockItems();
+            // 下架方案
+            WarehouseStorageCommodityBacklog::generate(
+                $commodity->id,
+                $outboundOrder->warehouse->id,
+                $orderItem->count,
+                $outboundOrder->id,
+                WarehouseStorageCommodityBacklog::SOURCE_ORDER
+            );
             return [$container, $batchOutboundOrder];
         };
         list($container1, $batchOutboundOrder1) = $createBatch(0);
         list($container2, $batchOutboundOrder2) = $createBatch($container1->container_id + 1);
         $ids = [
-            $batchOutboundOrder1->id,
             $batchOutboundOrder2->id,
+            $batchOutboundOrder1->id,
         ];
         $body = array(
             'ids' => $ids,
