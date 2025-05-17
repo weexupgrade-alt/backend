@@ -40,7 +40,6 @@ class UniUniPlusChannel extends ShippingChannel
         // 几个附加费，初始化为0
         $priceList = [
             'over_long_price' => 0,
-            'over_weight_price' => 0,
             'over_large_price' => 0,
         ];
 
@@ -61,13 +60,8 @@ class UniUniPlusChannel extends ShippingChannel
         }
 
 
-        // 取得 $priceList 里的最大值，同时把不是最大值的置为 0
-        $price = max($priceList);
-        foreach ($priceList as $key => $value) {
-            if ($value != $price) {
-                $priceList[$key] = 0;
-            }
-        }
+        // 附加费叠加收取
+        $price = array_sum($priceList);
 
         if ($withOverResults) {
             return array_merge([
