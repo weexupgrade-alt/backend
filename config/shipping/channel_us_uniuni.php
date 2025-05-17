@@ -15,6 +15,7 @@ return [
                 // 几个附加费，初始化为0
                 $priceList = [
                     'over_long_price' => 0,
+                    'over_weight_price' => 0,
                     'over_large_price' => 0,
                 ];
 
@@ -105,6 +106,7 @@ return [
                 // 几个附加费，初始化为0
                 $priceList = [
                     'over_long_price' => 0,
+                    //'over_weight_price' => 0,
                     'over_large_price' => 0,
                 ];
 
