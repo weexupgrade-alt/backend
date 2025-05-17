@@ -54,6 +54,21 @@ return [
                 return $price;
             },
         ],
+        // 旺季时间段
+        'busy_season_time_slot' => [
+            'start_at' => date('Y') . '-01-01',
+            'end_at' => date('Y') . '-12-31', // 截止日期是计算到了当天最后一毫秒
+        ],
+        // 旺季附加费的配置
+        'busy_season_price' => [
+            'large' => 0,  //超大旺季附加费
+            'long_weight' => 0, //超长超重旺季附加费
+        ],
+        // 旺季住宅地址收费时间段
+        'residential_extra_time' => [
+            'start_at' => '2022-10-31',
+            'end_at' => '2023-01-15', // 截止日期是计算到了当天最后一毫秒
+        ],
         'vol_weight_parameter' => 7000,
         'zone_table' => 'uniuni_zone',
         'use_warehouse_zone' => 'true',
@@ -144,6 +159,21 @@ return [
                 }
                 return $price;
             },
+        ],
+        // 旺季时间段
+        'busy_season_time_slot' => [
+            'start_at' => date('Y') . '-01-01',
+            'end_at' => date('Y') . '-12-31', // 截止日期是计算到了当天最后一毫秒
+        ],
+        // 旺季附加费的配置
+        'busy_season_price' => [
+            'large' => 0,  //超大旺季附加费
+            'long_weight' => 0, //超长超重旺季附加费
+        ],
+        // 旺季住宅地址收费时间段
+        'residential_extra_time' => [
+            'start_at' => '2022-10-31',
+            'end_at' => '2023-01-15', // 截止日期是计算到了当天最后一毫秒
         ],
         'vol_weight_parameter' => 7000,
         'zone_table' => 'uniuni_zone',
