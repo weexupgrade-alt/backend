@@ -85,24 +85,24 @@ class PutAwayValidateManager
             {
                 // 查询提交的储位是否在系统内
                 if (empty($this->container)) {
-                    throw new InventoryException('储位：' . $this->containerId . ' 不存在');
+                    throw new InventoryException(Helper::trans('put-away-validate-manager.validate-base-data.container-not-exist', ['containerId' => $this->containerId]));
                 }
                 // 上架，如果商品数量大于最大容量进行报错
                 if ($this->count > $this->maxcount) {
-                    throw new InventoryException('储位：' . $this->containerId . ' 当前容量已超最大容量');
+                    throw new InventoryException(Helper::trans('put-away-validate-manager.validate-base-data.container-over-capacity', ['containerId' => $this->containerId]));
                 }
                 if (!empty($this->container->commodity_id)) {
                     if ($this->container->commodity_id != $this->commodityId) {
-                        throw new InventoryException('储位：' . $this->containerId . ' 已被其它商品占用');
+                        throw new InventoryException(Helper::trans('put-away-validate-manager.validate-base-data.container-occupied', ['containerId' => $this->containerId]));
                     }
                     if (($this->container->total_mounted_count + $this->count) > $this->maxcount) {
-                        throw new InventoryException('储位：' . $this->containerId . ' 当前容量已超最大容量 ');
+                        throw new InventoryException(Helper::trans('put-away-validate-manager.validate-base-data.container-over-capacity-2', ['containerId' => $this->containerId]));
                     }
                 }
                 // 验证下当前上架是否是上架不符合要求的储位
                 // 比如非转运的上架 不可能上架转运储位
                 if ($this->container->is_transport && !is_null($this->container->commodity_id)) {
-                    throw new InventoryException('储位：' . $this->containerId . ' 是转运储位，非转运不可以上架');
+                    throw new InventoryException(Helper::trans('put-away-validate-manager.validate-base-data.container-transport-only', ['containerId' => $this->containerId]));
                 }
             }
 
@@ -136,7 +136,7 @@ class PutAwayValidateManager
                         return ($row['commodity_id'] == $commodityId && $row['storage_area'] == Warehouse::AREA_STACK);
                     })->isNotEmpty();
                     if ($exits) {
-                        throw new InventoryException('商品：' . $this->sku . ' 发货区域为流通区首次上架流通区储位时必须放满');
+                        throw new InventoryException(Helper::trans('put-away-validate-manager.validate-first-put-away-rack.rack-must-full-first-time', ['sku' => $this->sku]));
                     }
                 }
 
@@ -146,7 +146,7 @@ class PutAwayValidateManager
                     && $this->commodityStorageArea->storage_area == Warehouse::AREA_STACK
                 ) {
                     // 如果发货区域密集区存在，那么任何情况 流通区都不能在上架了
-                    throw new InventoryException('SKU：' . $this->sku . ' 发货区域为密集区只能上架密集区储位');
+                    throw new InventoryException(Helper::trans('put-away-validate-manager.validate-first-put-away-rack.stack-only', ['sku' => $this->sku]));
                 }
 
                 // 如果未有发货区域，但是用户配置独占密集区，那么也不能上架流通区
@@ -157,8 +157,11 @@ class PutAwayValidateManager
                 ) {
                     $allUserConfig = config('stack_storage');
                     $userConfig = $allUserConfig[$commodity->user_id][$this->warehouseId];
-                    $message = "用户{$commodity->user_id}只能上架到密集区的{$userConfig['start']}-{$userConfig['end']}储位";
-                    throw new InventoryException($message);
+                    throw new InventoryException(Helper::trans('put-away-validate-manager.validate-first-put-away-rack.stack-only-config', [
+                        'userId' => $commodity->user_id,
+                        'start' => $userConfig['start'],
+                        'end' => $userConfig['end']
+                    ]));
                 }
             }
 
@@ -228,7 +231,7 @@ class PutAwayValidateManager
                     ->where('storage_area', Warehouse::AREA_STACK)
                     ->exists();
                 if ($containerStack) {
-                    throw new InventoryException('SKU：' . $this->sku . '，此商品已经有密集区储位，不可以上架流通区');
+                    throw new InventoryException(Helper::trans('put-away-validate-manager.validate-follow-up-put-away-rack.stack-exists', ['sku' => $this->sku]));
                 }
 
                 $containerRack = WarehouseStorage::query()
@@ -238,7 +241,7 @@ class PutAwayValidateManager
                     ->where('container_id', '!=', $this->containerId)
                     ->exists();
                 if ($containerRack) {
-                    throw new InventoryException('SKU：' . $this->sku . ' 单个商品只能占用一个流通区储位');
+                    throw new InventoryException(Helper::trans('put-away-validate-manager.validate-follow-up-put-away-rack.single-rack-only', ['sku' => $this->sku]));
                 }
 
                 // 查看下 发货区域，如果发货区域是密集区，那么流通区是不能上的
@@ -247,7 +250,7 @@ class PutAwayValidateManager
                     && $this->commodityStorageArea->storage_area == Warehouse::AREA_STACK
                 ) {
                     // 如果发货区域密集区存在，那么任何情况 流通区都不能在上架了
-                    throw new InventoryException('商品：' . $this->sku . ' 发货区域为密集区只能上架密集区储位');
+                    throw new InventoryException(Helper::trans('put-away-validate-manager.validate-follow-up-put-away-rack.stack-only', ['sku' => $this->sku]));
                 }
             }
 
@@ -362,7 +365,7 @@ class PutAwayValidateManager
                 // 验证下当前上架是否是上架不符合要求的储位
                 // 比如转运的上架 不可能上架非转运储位
                 if (!$storage->is_transport && !is_null($storage->commodity_id)) {
-                    throw new InventoryException('储位：' . $this->containerId . ' 是非转运储位，转运不可以上架');
+                    throw new InventoryException(Helper::trans('put-away-validate-manager.validate-transport.non-transport-container', ['containerId' => $this->containerId]));
                 }
             }
         };
@@ -401,7 +404,7 @@ class PutAwayValidateManager
         });
         if ($errors->isNotEmpty()) {
             $commodityBarCodes = Commodity::query()->whereIn('id', $errors->first())->pluck('barCode')->all();
-            throw new InventoryException('barCode：' . implode('、', $commodityBarCodes) . '，产品填写的储位是相同的，请进行检查');
+            throw new InventoryException(Helper::trans('put-away-validate-manager.validate-main.same-container', ['barCodes' => implode('、', $commodityBarCodes)]));
         }
 
         // 批量查出来的商品发货区域，减少查询次数
@@ -507,7 +510,7 @@ class PutAwayValidateManager
         foreach ($commodityAndArea as $item) {
             $counted = array_count_values($item);
             if (isset($counted[Warehouse::AREA_RACK]) && $counted[Warehouse::AREA_RACK] > 1) {
-                throw new InventoryException('单个商品只能占用一个流通区储位');
+                throw new InventoryException(Helper::trans('put-away-validate-manager.validate-main.single-rack-only'));
             }
         }
 

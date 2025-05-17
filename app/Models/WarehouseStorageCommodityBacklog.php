@@ -186,7 +186,10 @@ class WarehouseStorageCommodityBacklog extends Model implements Auditable
                 'storage_area' => Warehouse::AREA_STACK
             ])->sum('count');
             $available = $totalStack - $totalBacklog;
-            throw new InventoryException("商品：{$commodity->barCode} 密集区可用库存不足（{$available}）无法继续补货");
+            throw new InventoryException(Helper::trans('warehouse-storage-commodity-backlog.get-containers.stack-inventory-insufficient', [
+                'barcode' => $commodity->barCode,
+                'available' => $available
+            ]));
         }
 
         return $containers;
@@ -309,7 +312,7 @@ class WarehouseStorageCommodityBacklog extends Model implements Auditable
             ])->get();
             Helper::writeLog('backlog', "commodity: $commodityId, warehouse: $warehouseId 没有可用储位");
             Helper::writeLog('backlog', $allContainers);
-            throw new InventoryException('库存不足');
+            throw new InventoryException(Helper::trans('warehouse-storage-commodity-backlog.generate.inventory-insufficient'));
         }
         $totalDeduceCount = 0;
         $totalNeedCount = $count;
@@ -382,7 +385,10 @@ class WarehouseStorageCommodityBacklog extends Model implements Auditable
         ) {
             $commodity = Commodity::find($commodityId);
             $barcode = $commodity ? $commodity->barCode : $commodityId;
-            throw new InventoryException("商品：{$barcode} 可用库存不足（{$totalDeduceCount}）");
+            throw new InventoryException(Helper::trans('warehouse-storage-commodity-backlog.generate.inventory-insufficient', [
+                'barcode' => $barcode,
+                'count' => $totalDeduceCount
+            ]));
         }
     }
 

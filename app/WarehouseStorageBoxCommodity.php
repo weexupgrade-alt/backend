@@ -2,6 +2,7 @@
 
 namespace App;
 
+use App\Helper;
 use App\Exceptions\InventoryException;
 use App\Observers\UserDisableObserver;
 use App\Services\Business\Charge\Manager\CommodityStorageManager;
@@ -332,7 +333,9 @@ class WarehouseStorageBoxCommodity extends BoxItem implements Auditable
                 已阻止入库";
                         Helper::writeLog('container', $message);
                         Feishu::sendNotifyText($message, Feishu::LEVEL_WARN, [Feishu::TAG_STORAGE]);
-                        throw new InventoryException("储位：{$container->container_id} 当前容量已超最大容量 ");
+                        throw new InventoryException(Helper::trans('warehouse-storage-box-commodity.saved.exceed-max-capacity', [
+                            'container_id' => $container->container_id
+                        ]));
                     }
 
                     if ($container->total_mounted_count >= $container->maxcount) {

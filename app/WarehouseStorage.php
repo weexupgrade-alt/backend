@@ -13,6 +13,7 @@ use App\Services\Business\Inventory\StorageManager\StorageManager;
 use App\Services\Internal\Notify\Feishu;
 use App\Traits\HasSnowflakePrimary;
 use Carbon\Carbon;
+use App\Helper;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Collection;
@@ -251,7 +252,7 @@ class WarehouseStorage extends Storage implements Auditable
             Feishu::sendNotifyText(Helper::sendNorm($this, $content), Feishu::LEVEL_ERROR, [
                 Feishu::TAG_STORAGE,
             ]);
-            throw new InventoryException('[' . $this->id . ']找不到该储位历史记录');
+            throw new InventoryException(Helper::trans('warehouse-storage.current-history.history-not-found', ['id' => $this->id]));
         }
 
         if (count($histories) > 1) {
@@ -259,7 +260,7 @@ class WarehouseStorage extends Storage implements Auditable
             Feishu::sendNotifyText(Helper::sendNorm($this, $content), Feishu::LEVEL_ERROR, [
                 Feishu::TAG_STORAGE,
             ]);
-            throw new InventoryException('[' . $this->id . ']未释放的储位历史记录不止1条');
+            throw new InventoryException(Helper::trans('warehouse-storage.current-history.multiple-histories', ['id' => $this->id]));
         }
 
         return array_first($histories);
@@ -427,11 +428,11 @@ class WarehouseStorage extends Storage implements Auditable
     {
         $isNewStorage = false;
         if ($count == 0) {
-            throw new InventoryException('货物数量为0, 不占用储位');
+            throw new InventoryException(Helper::trans('warehouse-storage.try-hold.zero-items'));
         }
 
         if (is_null($storageArea)) {
-            throw new InventoryException('上架中，缺少上架区域字段');
+            throw new InventoryException(Helper::trans('warehouse-storage.try-hold.missing-area'));
         }
 
         // 拿取需要上架的储位
@@ -445,7 +446,7 @@ class WarehouseStorage extends Storage implements Auditable
             ->first();
 
         if (is_null($container)) {
-            throw new InventoryException('系统中未查找到需要上架的储位');
+            throw new InventoryException(Helper::trans('warehouse-storage.try-hold.storage-not-found'));
         }
 
         if (is_null($container->commodity_id)) {
@@ -481,7 +482,7 @@ class WarehouseStorage extends Storage implements Auditable
         // 之所以加上 user_id !== null，是因为储位3.0拆分时，没有填充这个字段，如果后面确定不会出现这种情况，可以去掉
         if ($this->currentHistory()->user_id != $this->user_id && $this->user_id !== null) {
             Helper::writeLog('storage_release', "储位历史记录当前占用用户与储位占用用户不一致, {$this->currentHistory()->user_id} != {$this->user_id}");
-            throw new InventoryException('[' . $this->currentHistory()->id . ']储位历史记录当前占用用户与储位占用用户不一致');
+            throw new InventoryException(Helper::trans('warehouse-storage.try-release.user-mismatch', ['id' => $this->currentHistory()->id]));
         }
 
         $commodityId = $this->commodity_id;
@@ -669,7 +670,7 @@ class WarehouseStorage extends Storage implements Auditable
                     Feishu::sendNotifyText($message, Feishu::LEVEL_WARN, [
                         Feishu::TAG_STORAGE,
                     ]);
-                    throw new InventoryException("储位：{$container->container_id} 当前容量已超最大容量 ");
+                    throw new InventoryException(Helper::trans('warehouse-storage.boot.capacity-exceeded', ['containerId' => $container->container_id]));
                 }
             }
         });
@@ -690,7 +691,7 @@ class WarehouseStorage extends Storage implements Auditable
         if ($count == 0) {
             Helper::writeLog('transfer', "count is 0");
             $commodity = Commodity::find($commodityId);
-            throw new InventoryException("商品：{$commodity->barCode} 可用库存已为0，无法转移");
+            throw new InventoryException(Helper::trans('warehouse-storage.get-commodity-transfer-container.zero-stock', ['barCode' => $commodity->barCode]));
         }
         $recommendContainers = [];
         // 流通区推荐一个，可以放下当前库存的储位

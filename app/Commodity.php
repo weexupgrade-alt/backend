@@ -20,6 +20,7 @@ use App\Services\Internal\UserPanel\UserPanelService;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\RobotTrait;
 use Carbon\Carbon;
+use App\Helper;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Cache;
@@ -1243,7 +1244,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
 
         $warehouse->total_mounted_count = $newCount;
         if (!$warehouse->save()) {
-            throw new InventoryException('Warehouse TotalMountedCount 保存失败');
+            throw new InventoryException(Helper::trans('commodity.add-warehouse-mounted-count.save-failed'));
         }
 
         return [$beforeCount, $newCount];
@@ -1261,7 +1262,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
 
         $warehouse->total_mounted_count = $newCount;
         if (!$warehouse->save()) {
-            throw new InventoryException('Warehouse TotalMountedCount 保存失败');
+            throw new InventoryException(Helper::trans('commodity.deduce-warehouse-mounted-count.save-failed'));
         }
 
         return [$beforeCount, $newCount];
@@ -1283,7 +1284,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
         $warehouse = $query->first();
 
         if (!$warehouse) {
-            throw new InventoryException(__("exceptions.commodity-not-found-in-warehouse", [
+            throw new InventoryException(Helper::trans("exceptions.commodity-not-found-in-warehouse", [
                 'warehouseId' => $warehouseId,
                 'commodityId' => $this->id
             ]));
