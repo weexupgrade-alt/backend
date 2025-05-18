@@ -92,6 +92,7 @@ use App\Console\Commands\Sys\Currency\CheckCurrencyConsistenceCommand;
 use App\Console\Commands\Sys\PollAndCheckOrderInventory;
 use App\Console\Commands\Sys\PollAndEarlyWarningTasks;
 use App\Console\Commands\Sys\PollAndUpdateTasks;
+use App\Console\Commands\Sys\PollTasksConcurrentLockCleanup;
 use App\Console\Commands\Sys\Robot\AutoCancelRobotJobs;
 use App\Console\Commands\Sys\Robot\AutoCreateRobotPickBatch;
 use App\Console\Commands\Sys\Robot\CheckTimeoutJobs;
@@ -129,6 +130,7 @@ class Kernel extends ConsoleKernel
 
         // 异步任务相关
         PollAndUpdateTasks::class,
+        PollTasksConcurrentLockCleanup::class,
         // 异步任务轮训预警
         PollAndEarlyWarningTasks::class,
 
@@ -409,6 +411,8 @@ class Kernel extends ConsoleKernel
         $schedule->command('sys:backend-task-poll-and-update-tasks')->everyFiveMinutes()->withoutOverlapping(30);
         // 异步任务轮询预警
         $schedule->command('sys:backend-task-poll-early-warning-tasks')->everyMinute()->withoutOverlapping(30);
+        // backend-task 并发任务锁 自动解锁 兜底
+        $schedule->command('sys:backend-task-poll-tasks-concurrent-lock-cleanup')->everyMinute()->withoutOverlapping(30);
 
         // 未扣费订单定期扣费 北京时间 9点, 11点，13点，15点各执行一次，防止用户面板出账后给用户解禁
         $schedule->command(UnpaidOrderSchedules::class)->cron('0 9,11,13,15 * * *')->withoutOverlapping()->onOneServer();

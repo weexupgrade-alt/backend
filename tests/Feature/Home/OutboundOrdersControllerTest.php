@@ -13,6 +13,7 @@ use App\OrderItem;
 use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
 use App\OutboundOrderDeliveryBoxItem;
+use App\Services\Business\BackendTask\BTaskOutboundOrdersConfirm;
 use App\ShippingChannel;
 use App\User;
 use App\Warehouse;
@@ -40,6 +41,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $user = User::query()->first();
         $this->user = $user;
         factory(WarehouseShippingChannel::class)->create(['warehouse_id' => 1, 'channel_key' => 'FedEx_GRD']);
+        $this->app['redis']->flushdb();
     }
 
     /**
@@ -772,7 +774,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             ]);
         });
         $this->setPrivateValue($order, 'api', $shippingChannel);
-        $order->runEvent('confirm');
+        $order->runEvent('confirming');
         $this->assertEquals(OutboundOrder::STATE_ACCOUNTING_INVENTORY, $order->currentState());
     }
 
@@ -948,11 +950,12 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     /**
      * 小包出库分批确认订单 - 成功
      * @group OutboundOrders
+     * @group OutboundOrdersConfirm
      * @group outbound-validation
      */
     public function testOutboundOrdersSpreadBatchConfirmSuccess()
     {
-        $order = factory(OutboundOrder::class)->create();
+        $order = factory(OutboundOrder::class)->create(['shipping_channel_key' => 'PAC_SS']);
         factory(OrderAddress::class)->create([
             'orderable_id' => $order->id
         ]);
@@ -963,6 +966,163 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                 'currentState' => OutboundOrder::STATE_DRAFT
             ]
         )->assertStatus(200);
+    }
+
+    /**
+     * 小包出库分批确认订单 - 成功 - 预检
+     * @group OutboundOrders
+     * @group OutboundOrdersConfirm2
+     */
+    public function testOutboundOrdersSpreadBatchConfirmWithSufficiencySuccess()
+    {
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => 80000, 'state' => OutboundOrder::STATE_DRAFT, 'warehouse_id' => 1,
+            'shipping_channel_key' => 'PAC_SS',
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+        $res = $this->signIn($this->user)->patchJson(
+            route('home.outbound-orders.spread-batch-confirm'),
+            [
+                'preCheck' => true,
+                'currentState' => OutboundOrder::STATE_DRAFT
+            ]
+        );
+        $res->assertStatus(200);
+        $this->assertEquals($res->json('data')['totalTargetNum'], 1);
+        $this->assertEquals($res->json('data')['totalTargetNumError'], 0);
+        $this->assertEquals($res->json('data')['specificMsg'], '预检，当前可执行的该类订单数目为1');
+        $this->assertEquals($res->json('data')['taskIds'], []);
+    }
+
+    /**
+     * 小包出库分批确认订单 - 成功
+     * @group OutboundOrders
+     * @group OutboundOrdersConfirm3
+     */
+    public function testOutboundOrdersSpreadBatchConfirmWithSufficiencySuccess2()
+    {
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => 80000, 'state' => OutboundOrder::STATE_DRAFT, 'warehouse_id' => 1,
+            'shipping_channel_key' => 'PAC_SS',
+            'order_type' => OutboundOrder::TYPE_OUTBOUND_ORDER,
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+        $order2 = factory(OutboundOrder::class)->create([
+            'user_id' => 80000, 'state' => OutboundOrder::STATE_DRAFT, 'warehouse_id' => 1,
+            'order_type' => OutboundOrder::TYPE_OUTBOUND_ORDER,
+            'shipping_channel_key' => 'PAC_SS',
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order2->id
+        ]);
+        $res = $this->signIn($this->user)->patchJson(
+            route('home.outbound-orders.spread-batch-confirm'),
+            [
+                'currentState' => OutboundOrder::STATE_DRAFT,
+                'specificIds' => "$order->id,$order2->id",
+            ]
+        );
+
+        $res->assertStatus(200);
+        $this->assertEquals($res->json('data')['totalTargetNum'], 2);
+        $this->assertEquals($res->json('data')['totalTargetNumError'], 0);
+
+        $res = $this->signIn($this->user)->patchJson(
+            route('home.outbound-orders.spread-batch-confirm'),
+            [
+                'currentState' => OutboundOrder::STATE_DRAFT,
+                'specificIds' => "$order->id,$order2->id",
+            ]
+        );
+        $res->assertStatus(422);
+        $this->assertEquals($res->json('message'), "没有找到符合条件的订单");
+
+        $order = factory(BulkOutboundOrder::class)->create([
+            'user_id' => 80000, 'state' => OutboundOrder::STATE_DRAFT, 'warehouse_id' => 1,
+            'shipping_channel_key' => 'PAC_SS',
+            'order_type' => OutboundOrder::TYPE_OUTBOUND_ORDER,
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+        $order2 = factory(BulkOutboundOrder::class)->create([
+            'user_id' => 80000, 'state' => OutboundOrder::STATE_DRAFT, 'warehouse_id' => 1,
+            'order_type' => OutboundOrder::TYPE_OUTBOUND_ORDER,
+            'shipping_channel_key' => 'PAC_SS',
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order2->id
+        ]);
+        $res = $this->signIn($this->user)->patchJson(
+            route('home.outbound-orders.spread-batch-confirm'),
+            [
+                'currentState' => OutboundOrder::STATE_DRAFT,
+                'specificIds' => "$order->id,$order2->id",
+            ]
+        );
+        $res->assertStatus(200);
+        $this->assertEquals($res->json('data')['totalTargetNum'], 2);
+        $this->assertEquals($res->json('data')['totalTargetNumError'], 0);
+    }
+    /**
+     * 当前可执行的该类订单数目为' . $totalTargetNum . '，数目过大，请缩小筛选范围。'
+     * 小包出库分批确认订单
+     * @group OutboundOrdersConfirm4
+     */
+    public function testOutboundOrdersSpreadBatchConfirmWithSufficiency3()
+    {
+        $class = BTaskOutboundOrdersConfirm::class;
+        $class::$maxTargetsNum = 1;
+
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => 80000, 'state' => OutboundOrder::STATE_DRAFT, 'warehouse_id' => 1,
+            'shipping_channel_key' => 'PAC_SS',
+            'order_type' => OutboundOrder::TYPE_OUTBOUND_ORDER,
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+        $order2 = factory(OutboundOrder::class)->create([
+            'user_id' => 80000, 'state' => OutboundOrder::STATE_DRAFT, 'warehouse_id' => 1,
+            'order_type' => OutboundOrder::TYPE_OUTBOUND_ORDER,
+            'shipping_channel_key' => 'PAC_SS',
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order2->id
+        ]);
+        $res = $this->signIn($this->user)->patchJson(
+            route('home.outbound-orders.spread-batch-confirm'),
+            [
+                'currentState' => OutboundOrder::STATE_DRAFT,
+                'specificIds' => "$order->id,$order2->id",
+            ]
+        );
+        $res->assertStatus(422);
+        $this->assertEquals($res->json('message'), "当前可执行的标的数目为2，数目过大，请缩小筛选范围。");
+        $class::$maxTargetsNum = 1000;
+    }
+
+    /**
+     * 没有找到符合条件的订单
+     * 小包出库分批确认订单
+     * @group OutboundOrdersConfirm5
+     */
+    public function testOutboundOrdersSpreadBatchConfirmWithSufficiency4()
+    {
+        $res = $this->signIn($this->user)->patchJson(
+            route('home.outbound-orders.spread-batch-confirm'),
+            [
+                'currentState' => OutboundOrder::STATE_DRAFT,
+                'ids' => [123],
+                'preCheck' => false
+            ]
+        );
+        $res->assertStatus(422);
+        $this->assertEquals($res->json('message'), "没有找到符合条件的订单");
     }
 
     /**

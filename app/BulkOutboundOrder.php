@@ -178,6 +178,15 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
 
         $events = [
             [
+                'name' => 'confirm',
+                'from' => static::STATE_DRAFT,
+                'to' => static::STATE_CONFIRMING,
+                'before' => function () {
+                },
+                'after' => function () {
+                }
+            ],
+            [
                 'name' => 'to_lock_and_sort', //锁定进入等待分拣
                 'from' => [static::STATE_DRAFT, static::STATE_CONFIRMING],
                 'to' => static::STATE_ACCOUNTING_INVENTORY,
@@ -202,6 +211,7 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
                 'from' => static::STATE_ACCOUNTING_INVENTORY,
                 'to' => static::STATE_WAITING_FOR_SORT,
                 'before' => function () {
+                    $this->deleteBanLock(); // 删除并发锁
                     $this->tryLockStockSufficiency();
                 },
                 'after' => function () {
@@ -220,6 +230,7 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
                     $this->cancelBackLog();
                 },
                 'after' => function () {
+                    $this->deleteBanLock();// 删除并发锁
                     $this->freeStockSufficiency();
                 },
             ],
@@ -256,7 +267,7 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
             ],
             [
                 'name' => 'waiting_for_sub_box',
-                'from' => static::STATE_DRAFT,
+                'from' => [static::STATE_DRAFT, static::STATE_CONFIRMING],
                 'to' => static::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
                 'before' => function () {
                     $this->subBoxes();
@@ -268,22 +279,24 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
             ],
             [
                 'name' => 'no_sub_box_confirm',
-                'from' => static::STATE_DRAFT,
+                'from' => [static::STATE_DRAFT, static::STATE_CONFIRMING],
                 'to' => static::STATE_WAITING_FOR_SUB_BOX,
                 'before' => function () {
                 },
                 'after' => function () {
                     $this->performWarehouseHandleItems();
+                    $this->deleteBanLock(); // 删除并发锁
                 }
             ],
             [
                 'name' => 'waiting_for_packing_slip_confirm',
-                'from' => static::STATE_DRAFT,
+                'from' => [static::STATE_DRAFT, static::STATE_CONFIRMING],
                 'to' => static::STATE_WAITING_FOR_PACKING_SLIP,
                 'before' => function () {
                 },
                 'after' => function () {
                     $this->performWarehouseHandleItems();
+                    $this->deleteBanLock(); // 删除并发锁
                 }
             ],
             [
@@ -294,6 +307,7 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
                 },
                 'after' => function () {
                     $this->performWarehouseHandleItems();
+                    $this->deleteBanLock(); // 删除并发锁
                 }
             ],
             [
@@ -319,6 +333,7 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
                 'from' => static::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
                 'to' => static::STATE_WAITING_FOR_SUB_BOX,
                 'after' => function () {
+                    $this->deleteBanLock(); // 删除并发锁
                 }
             ],
             [
@@ -621,13 +636,14 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
         if ($this->isThird()) {
             // $this->runEvent('waiting_for_ship_confirm');
         } elseif ($this->canTransport()) {
+            //「waiting_for_packing_slip_confirm」这个状态机 直接转换状态 会到下一个订单状态所以直接可以删除并发锁
             $this->runEvent('waiting_for_packing_slip_confirm');
-        } else {
-            // 触发锁库
-            $this->tryLockStockSufficiency();
+        } else {// 批量中转&&非转运
+                // 触发锁库
+                $this->tryLockStockSufficiency();
 
-            // 生成下架方案
-            $this->tryLockItems();
+                // 生成下架方案
+                $this->tryLockItems();
 
             if ($this->noAutoSubBox()) {
                 $this->runEvent('no_sub_box_confirm');

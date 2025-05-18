@@ -1221,11 +1221,6 @@ parameters:
 			path: app/Services/Global/SysLock/SimpleRoughLock.php
 
 		-
-			message: "#^Unsafe call to private method App\\\\Services\\\\Global\\\\SysLock\\\\SimpleRoughLock\\:\\:key\\(\\) through static\\:\\:\\.$#"
-			count: 5
-			path: app/Services/Global/SysLock/SimpleRoughLock.php
-
-		-
 			message: "#^Access to an undefined property App\\\\ReturnPlanEntry\\:\\:\\$count\\.$#"
 			count: 1
 			path: app/Services/Business/Statistics/UserIndexLogic.php

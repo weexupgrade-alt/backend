@@ -84,7 +84,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
 
     /**
      * @return void
-     * @group outbound-validation2
+     * @group outbound-validation22
      */
     public function testSpreadBatchConfirm()
     {
@@ -132,6 +132,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                 'user_id' => 80000,
                 'warehouse_id' => 1,
                 'state' => 'draft',
+                'created_at' => '2023-04-17 18:00:00',
+                'shop_name' => '杨如鹏',
                 'shipping_channel_key' => 'PAC_SS',
                 'label_image_url' => 'http://baidu.com'
             ]);
