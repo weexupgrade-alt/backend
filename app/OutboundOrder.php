@@ -929,7 +929,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             throw new LogicException('没有接收到扫描的产品信息。');
         }
         // 全部查出来，避免每次都查询数据库
-        $orderItems = $this->items()->get();
+        $orderItems = $this->items;
         $commoditys = Commodity::query()
             ->whereIn('barCode', collect($scanOrderItemParams)->pluck('barcode')->unique()->toArray())
             ->get()
