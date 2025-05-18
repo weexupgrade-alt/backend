@@ -1557,6 +1557,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         // @whj-notice ，由于地址和订单，是多态关联的关系，这里如果是用 OutboundOrder::class 来读取地址，
         // 会读不到 orderable_type = BulkOutboundOrder::class 的地址。 所以这里直接通过 id 来查地址
         // 类似的临时改动有 hasManyItems ，后面需要去掉
+        //@todo 由于使用不是标准的 Eloquent 关系（如 hasOne 或 belongsTo），所以这里没法使用预加载。批量查询时是会存在性能问题、而改为hasOne后，调用此方法地方全部要重写
+        //return $this->hasOne(OrderAddress::class, 'id', 'orderable_id');
+        //所以此处优化需要另开新 ISSUE 来处理
         return OrderAddress::query()->where('orderable_id', $this->id)->first();
     }
 

@@ -2,14 +2,18 @@
 
 namespace Tests\Feature\Http\Controllers\Admin;
 
+use App\BackendTask;
 use App\BulkOutboundOrder;
 use App\Commodity;
+use App\Jobs\Kafka\AdminBatchOutboundOrderPrintLabels;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
 use App\Models\WarehouseStorageCommodityBacklog;
+use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\OutboundOrderPickingBatch;
+use App\Services\Business\BackendTask\BTaskAdminBatchOutboundOrderPrintLabels;
 use App\User;
 use App\Warehouse;
 use App\WarehouseStorage;
@@ -88,6 +92,106 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
                 'code' => 400,
             ]);
         }
+    }
+
+    /**
+     * @group testPrintLabelsSortIndex
+     * @return void
+     */
+    public function testPrintLabelsSortIndex()
+    {
+        Queue::fake();
+        putenv("KAFKA_ENABLE=true");
+        $this->mock('zfiles_service', function (MockInterface $mock) {
+            $mock->shouldReceive('batchPrintLabels')->withAnyArgs()->andReturn('http://baidu.com/label-of-pdfs');
+        });
+        $createBatch = function ($containerId = 0) {
+            $batchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create([]);
+            $outboundOrder = factory(OutboundOrder::class)->create([
+                'batch_id' => $batchOutboundOrder->id,
+                'stock_sufficiency' => true,
+                'label_image_url' => 'http://baidu.com/label-of-pdfs'
+            ]);
+            factory(OrderAddress::class)->create([
+                'orderable_id' => $outboundOrder->id,
+                'orderable_type' => OutboundOrder::class,
+            ]);
+            $commodity = factory(Commodity::class)->create([
+                'user_id' => $this->user->id,
+            ]);
+            $orderItem = factory(OrderItem::class)->create([
+                'orderable_id' => $outboundOrder->id,
+                'commodity_id' => $commodity->id,
+                'count' => 20,
+            ]);
+            $this->commodityWarehouseCreateOrUpdate([
+                'commodity_id' => $commodity->id,
+                'warehouse_id' => $outboundOrder->warehouse->id,
+                'storage_area' => Warehouse::AREA_STACK,
+            ]);
+            $container = factory(WarehouseStorage::class)->create([
+                'commodity_id' => $commodity->id,
+                'warehouse_id' => $outboundOrder->warehouse->id,
+                'release_at' => null,
+                'storage_area' => Warehouse::AREA_STACK,
+                'type' => null,
+            ]);
+            if ($containerId > 0) {
+                $container->container_id = $containerId;
+                $container->save();
+            }
+            $this->withoutEvents();
+            // 如果触发事件，会触发补货，然后会报异常没有可用储位，因为此时 $container 还没设置最老批次
+            $batch = WarehouseStorageBoxCommodity::withoutEvents(function () use ($container, $commodity, $outboundOrder) {
+                return factory(WarehouseStorageBoxCommodity::class)->create([
+                    'count' => 100,
+                    'mounted_count' => 100,
+                    'user_id' => $outboundOrder->user->id,
+                    'commodity_id' => $commodity->id,
+                    'container_id' => $container->container_id,
+                    'warehouse_id' => $outboundOrder->warehouse->id,
+                    'released_at' => null,
+                    'storage_area' => Warehouse::AREA_STACK,
+                ]);
+            });
+
+            $container->take_batch_id = $batch->id;
+            $container->take_batch_time = $batch->put_on_at;
+            $container->save();
+
+            // 下架方案
+            WarehouseStorageCommodityBacklog::generate(
+                $commodity->id,
+                $outboundOrder->warehouse->id,
+                $orderItem->count,
+                $outboundOrder->id,
+                WarehouseStorageCommodityBacklog::SOURCE_ORDER
+            );
+            return [$container, $batchOutboundOrder];
+        };
+        list($container1, $batchOutboundOrder1) = $createBatch(0);
+        list($container2, $batchOutboundOrder2) = $createBatch($container1->container_id + 1);
+        $ids = [
+            $batchOutboundOrder2->id,
+            $batchOutboundOrder1->id,
+        ];
+        $body = array(
+            'ids' => $ids,
+            'language' => 'zh_CN',
+        );
+        $response = $this->adminSignIn()->json('GET', 'admin/batch-outbound-orders/print-labels', $body);
+        $response->assertStatus(200);
+        $taskHash = hash('sha256', BTaskAdminBatchOutboundOrderPrintLabels::TYPE . join('|', $ids));
+        $task = BackendTask::query()->whereJsonContains('params', ['taskHash' => $taskHash])->first();
+        $orders = OutboundOrder::query()->whereIn('batch_id', $ids)->get();
+        $orders = $orders->sortBy('sortIndex');
+        $orderIds = $orders->map(function ($order) {
+            return $order->orderId;
+        })->flatten()->all();
+        //断言消息和使用sortIndex 排序结果相同
+        Queue::assertPushed(function (AdminBatchOutboundOrderPrintLabels $job) use ($orderIds) {
+            return $job->data['orderIds'] == $orderIds;
+        });
     }
 
     public function testFinish()
