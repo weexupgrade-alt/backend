@@ -275,4 +275,56 @@ class OutboundCustomerLabelReaderTest extends FeatureTestCase
         // 异步导入插入数据库方法
         $this->reader->setRow($data, $this->userId, $createBackendTask['id']);
     }
+
+
+    /**
+     * tracking_no 不能重复
+     */
+    public function testFailTrackingNoDuplicate()
+    {
+        // 创建异步任务
+        $createBackendTask = $this->reader->pushProcess(
+            OutboundOrderCustomerLabelExcelReader::class,
+            '',
+            ['2']
+        );
+
+        $warehouse = Warehouse::query()->first();
+
+        // 创建一个产品
+        $commodity = factory(Commodity::class)->create(
+            ['user_id' => $this->userId]
+        );
+
+        // 假设tracking_no 已经存在某个订单
+        $trackingNo = $this->faker->randomNumber(8);
+        factory(OutboundOrder::class)->create([
+            'tracking_no' => $trackingNo,
+            'warehouse_id' => $warehouse->id,
+        ]);
+
+        // 准备数据
+        $data = [
+            'tracking_no'          => $trackingNo,
+            'warehouse_id'         => $warehouse->code,
+            'package_type'         => 'custom',
+            'barCode'              => $commodity->barCode,
+            'count'                => 1,
+            'reference_1'          => $this->faker->randomNumber(8),
+            'identifier'           => 2,
+            'commodities'          => [
+                [
+                    'barCode' => $commodity->barCode,
+                    'count'   => 1
+                ]
+            ]
+        ];
+
+        // 断言异常
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage("「" . $trackingNo . "」的运单号已存在, 请检查后重新上传");
+
+        // 异步导入插入数据库方法
+        $this->reader->setRow($data, $this->userId, $createBackendTask['id']);
+    }
 }
