@@ -18,4 +18,5 @@ return [
     'US_EXP' => 'channel_us_exp',
     'CA_POST' => 'channel_ca_post',
     'CA_UPS' => 'channel_ca_ups',
+    'US_UNIUNI' => 'channel_us_uniuni',
 ];
