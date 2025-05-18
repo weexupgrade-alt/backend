@@ -4,11 +4,11 @@ namespace App\Http\Controllers\Api\Temu;
 
 use App\Models\Temu\TemuQueryReturnOrder;
 use App\ReturnOrder;
-use App\Services\Business\ThirdpartyLogicServices\Temu\Service\Business\TemuQueryReturnOrderService;
-use Exception;
+use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Business\TemuQueryReturnOrderService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class ReturnOrdersController extends TemuController
 {
@@ -36,8 +36,11 @@ class ReturnOrdersController extends TemuController
 
     /**
      * @desc   9.1 退货单推送合作仓接口
+     *
      * @param  Request  $request
+     *
      * @return array
+     * @throws Throwable
      */
     public function returnOrdersCreate(Request $request): array
     {
@@ -75,7 +78,7 @@ class ReturnOrdersController extends TemuController
                     'orderStatus' => $temuQueryReturnOrder->status
                 ]
             ];
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             DB::rollBack();
             $message = $e->getMessage();
             if ($e instanceof ValidationException) {
@@ -97,8 +100,11 @@ class ReturnOrdersController extends TemuController
     /**
      * @desc   9.2 退货单更新接口
      * bg.certified.warehouse.return.order.update
+     *
      * @param  Request  $request
+     *
      * @return array
+     * @throws Throwable
      */
     public function returnOrdersUpdate(Request $request)
     {
@@ -151,7 +157,7 @@ class ReturnOrdersController extends TemuController
                     'orderStatus' => 60
                 ]
             ];
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             DB::rollBack();
             $message = $e->getMessage();
             if ($e instanceof ValidationException) {
@@ -171,12 +177,14 @@ class ReturnOrdersController extends TemuController
     }
 
 
-
     /**
      * @desc   9.3 退货单取消接口
      * bg.certified.warehouse.return.order.cancel
+     *
      * @param  Request  $request
+     *
      * @return array
+     * @throws Throwable
      */
     public function returnOrdersCancel(Request $request)
     {
@@ -235,7 +243,7 @@ class ReturnOrdersController extends TemuController
                     'orderStatus' => 80
                 ]
             ];
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             DB::rollBack();
             return [
                 'success' => false,

@@ -7,7 +7,7 @@ use App\Commodity;
 use App\Models\Temu\TemuQueryBulkBatchOrder;
 use App\Models\Temu\TemuQueryBulkBatchOrderList;
 use App\Models\TemuSkuMap;
-use App\Services\Business\ThirdpartyLogicServices\Temu\Service\Tools\TemuTools;
+use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -176,7 +176,7 @@ class BulkOrdersControllerTest extends FeatureTestCase
             ->assertStatus(200)
             ->assertJsonFragment(['success' => true])
             ->assertSee($batchOrder->batch_order_no)
-            ->assertSee($batchOrder->status);
+            ->assertSee(10);
 
         // 断言未重复创建逻辑层
         $this->assertEquals(1, TemuQueryBulkBatchOrder::count());

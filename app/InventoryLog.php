@@ -5,7 +5,7 @@ namespace App;
 use App\Jobs\Temu\WarehouseInventoryChangePush;
 use App\Models\TemuSkuMap;
 use App\Observers\UserDisableObserver;
-use App\Services\Business\ThirdpartyLogicServices\Temu\Service\Tools\TemuTools;
+use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -192,7 +192,7 @@ class InventoryLog extends AppModel
         self::created(function ($model) {
             if (TemuSkuMap::where('user_id', $model->user_id)->exists() && in_array($model->warehouse_id, TemuTools::getConfigWarehouseIds())) {
                 // 分发库存变动队列
-                WarehouseInventoryChangePush::dispatch($model)->onQueue('temu:warehouse-inventory-change');
+                WarehouseInventoryChangePush::dispatch($model)->onQueue('temu:warehouse-inventory-change')->afterCommit();
             }
         });
     }

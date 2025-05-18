@@ -82,7 +82,8 @@ return [
             'FedEx Ground',
             'FedEx Ground Economy',
             'USPS Ground Advantage',
-            'UPS Next Day Air Saver'
+            'UPS Next Day Air Saver',
+            'UPS Ground saver'
         ],
         'CA1' => [
             'UPS Ground',
@@ -96,7 +97,8 @@ return [
             'FedEx Ground',
             'FedEx Ground Economy',
             'USPS Ground Advantage',
-            'UPS Next Day Air Saver'
+            'UPS Next Day Air Saver',
+            'UPS Ground saver'
         ],
         'NC1' => [
             'UPS Ground',
@@ -110,7 +112,8 @@ return [
             'FedEx Ground',
             'FedEx Ground Economy',
             'USPS Ground Advantage',
-            'UPS Next Day Air Saver'
+            'UPS Next Day Air Saver',
+            'UPS Ground saver'
         ],
         'TX1' => [
             'UPS Ground',
@@ -124,7 +127,8 @@ return [
             'FedEx Ground',
             'FedEx Ground Economy',
             'USPS Ground Advantage',
-            'UPS Next Day Air Saver'
+            'UPS Next Day Air Saver',
+            'UPS Ground saver'
         ],
     ],
     'supported_warehouses' => [

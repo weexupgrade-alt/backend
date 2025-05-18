@@ -46,7 +46,7 @@ class DispatchOrdersTest extends FeatureTestCase
         $this->userConfig = factory(TkPullOrderUserConfig::class)->create();
         $this->shopInfo = $this->userConfig->thirdPartyShopInfo;
         $this->tkWarehouseId = $this->faker->randomNumber(9, true);
-        $this->warehouse = Warehouse::first();
+        $this->warehouse = Warehouse::find(1);
         $this->shopInfo->tk_warehouse_map = [$this->tkWarehouseId => $this->warehouse->code];
         $this->shopInfo->save();
         $this->commodity = factory(Commodity::class)->create([
@@ -186,7 +186,6 @@ class DispatchOrdersTest extends FeatureTestCase
                     'warehouse_id' => $this->tkWarehouseId ,
                     'shipping_type' => TkOriginalOrder::SHIPPING_TYPE_TIKTOK,
                     'status' => TkOriginalOrder::AWAITING_COLLECTION,
-                    'shipping_provider' => 'TT Virtual UDP',
                     'split_or_combine_tag' => '',
                     'fulfillment_type' => 'FULFILLMENT_BY_SELLER',
                     'line_items' => [ $this->generateOrderItem([
@@ -231,7 +230,6 @@ class DispatchOrdersTest extends FeatureTestCase
                     'warehouse_id' => $this->tkWarehouseId ,
                     'shipping_type' => TkOriginalOrder::SHIPPING_TYPE_TIKTOK,
                     'status' => TkOriginalOrder::AWAITING_COLLECTION,
-                    'shipping_provider' => 'TT Virtual UDP',
                     'split_or_combine_tag' => 'split',
                     'fulfillment_type' => 'FULFILLMENT_BY_SELLER',
                     'line_items' => [
@@ -292,7 +290,6 @@ class DispatchOrdersTest extends FeatureTestCase
                     'warehouse_id' => $this->tkWarehouseId ,
                     'shipping_type' => TkOriginalOrder::SHIPPING_TYPE_TIKTOK,
                     'status' => TkOriginalOrder::AWAITING_COLLECTION,
-                    'shipping_provider' => 'TT Virtual UDP',
                     'split_or_combine_tag' => 'combined',
                     'package_id' => $tk1->packages[0]['package_id'],
                     'fulfillment_type' => 'FULFILLMENT_BY_SELLER',
@@ -307,7 +304,6 @@ class DispatchOrdersTest extends FeatureTestCase
                     'warehouse_id' => $this->tkWarehouseId ,
                     'shipping_type' => TkOriginalOrder::SHIPPING_TYPE_TIKTOK,
                     'status' => TkOriginalOrder::AWAITING_COLLECTION,
-                    'shipping_provider' => 'TT Virtual UDP',
                     'split_or_combine_tag' => 'combined',
                     'package_id' => $tk1->packages[0]['package_id'],
                     'fulfillment_type' => 'FULFILLMENT_BY_SELLER',

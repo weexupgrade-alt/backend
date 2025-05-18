@@ -125,7 +125,6 @@ Route::group(['namespace' => 'App\Http\Controllers\Api\V2', 'prefix' => 'v2'], f
         Route::get('bulk-outbound-orders', ['as' => 'api.v2.bulk-outboundOrders.index', 'uses' => 'BulkOutboundOrdersController@index']);
 
         // 根据单号查询出库单
-        Route::get('bulk-outbound-orders/{queryValue}', ['as' => 'api.v2.bulk-outboundOrders.show', 'uses' => 'BulkOutboundOrdersController@show']);
         // 根据erp单号查询出库单
 
         // 创建出库单

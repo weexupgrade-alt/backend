@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Api\Temu;
 
-use App\Services\Business\ThirdpartyLogicServices\Temu\Service\Tools\TemuTools;
+use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use Illuminate\Http\Request;
 
 class TemuHelperController extends TemuController

@@ -143,7 +143,7 @@ class ScanOrderController extends BaseController
 
 
         if (!$actualLength || !$actualWidth || !$actualHeight) {
-            if ($order->has_volume_weight) { // 如果订单有体积重量，则需要提交长宽高
+            if ($order->has_volume_weight && $order->isNotSingle()) { // 如果订单有体积重量，则需要提交长宽高； 但是 single 单不需要 #4198
                 throw new LogicException("订单渠道为 {$order->shipping_channel_key} ，需提交长宽高");
             }
             // 如果订单没有体积重量，且没有提交(或者没有全部提交)长宽高，则都置为 null
@@ -179,7 +179,7 @@ class ScanOrderController extends BaseController
         $material = null;
         $materialId = $request->json('material_id', "");
 
-        if (!$materialId && $order->is_package) {
+        if (!$materialId && $order->package_type) {
             return $this->response([], '客户要求包材', 422);
         } elseif ($materialId) {
             $material = PackingMaterial::find($materialId);
@@ -191,20 +191,33 @@ class ScanOrderController extends BaseController
         \DB::transaction(function () use (&$order, $material, $actualWeight, $actualLength, $actualWidth, $actualHeight, $shippingChannelTransform) {
             if ($material) {
                 $order->packing_charge = $material->charge;
-                $order->actual_height = $material->height;
-                $order->actual_width = $material->width;
-                $order->actual_length = $material->length;
                 $order->package_id = $material->id;
-                $order->dimension_unit = 'in';
+                if ($order->isSingle()) { // 对于 single 单，尺寸特殊处理 #4198
+                    if (str_starts_with($material->barcode, 'BOX_')) { # 如果是 box，实际尺寸使用包材尺寸 ； 非 box 的包材，实际尺寸使用产品尺寸
+                        $order->actual_height = $material->height;
+                        $order->actual_width = $material->width;
+                        $order->actual_length = $material->length;
+                    }
+                    // 对于 single 单，实际重量使用产品重+包材重；
+                    $order->actual_weight = $material->weight + $order->itemsWeight();
+
+                    Helper::writeLog('debug', $material->weight);
+                    Helper::writeLog('debug', $order->itemsWeight());
+                } else {
+                    // 非single单，有提交尺寸的情况下，使用提交的尺寸，没有则使用包材的尺寸
+                    $order->actual_height = $actualHeight ? $actualHeight : $material->height;
+                    $order->actual_width = $actualWidth ? $actualWidth : $material->width;
+                    $order->actual_length = $actualLength ? $actualLength : $material->length;
+                    $order->actual_weight = $actualWeight;
+                }
             } else {
                 $order->packing_charge = 0;
                 $order->package_id = 0;
+                $order->actual_height = $actualHeight;
+                $order->actual_width = $actualWidth;
+                $order->actual_length = $actualLength;
+                $order->actual_weight = $actualWeight; // 如果是 single 单，没有包材的情况下，实际重量应当是：产品重； 这里 $actualWeight 会是null ，所以计算实重时是会按照 产品重来计算
             }
-
-            $order->actual_weight = $actualWeight;
-            $order->actual_length = $actualLength;
-            $order->actual_width = $actualWidth;
-            $order->actual_height = $actualHeight;
 
             // 扫描出库，无法计算运费运费的订单，抛出提示信息
             if (!isset($order->priceTable['sum'])) {
@@ -258,13 +271,16 @@ class ScanOrderController extends BaseController
         if ($order->isTransfer()) {
             throw new LogicException('该订单类型不能通过扫描来发货。');
         }
+        if (!$order->isUpdateGeometryScan()) {
+            throw new LogicException('该订单目前不可用于几何扫描出库。');
+        }
 
         $order->validateOrderItems();
 
         $material = null;
         $materialId = $request->json('material_id', "");
 
-        if (!$materialId && $order->is_package) {
+        if (!$materialId && $order->package_type) {
             return $this->response([], '客户要求包材', 422);
         } elseif ($materialId) {
             $material = PackingMaterial::find($materialId);
@@ -318,8 +334,12 @@ class ScanOrderController extends BaseController
         ]);
     }
 
+    /**
+     * @deprecated 经过和前端确认，这个接口没有调用到了
+     */
     public function applyPackingMaterial($id, ApplyPackingMaterialRequest $request)
     {
+        Helper::deprecatedLog("applyPackingMaterial");
         $materialId = $request->json('material_id');
         $material   = PackingMaterial::find($materialId);
 

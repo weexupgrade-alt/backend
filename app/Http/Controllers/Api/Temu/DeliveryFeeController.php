@@ -6,19 +6,23 @@ use App\Http\Requests\Temu\DeliveryFeeController\FeeCalcRequest;
 use App\Jobs\Temu\DeliveryFeeCalcPush;
 use App\Models\Temu\TemuQueryDeliveryFeeCalc;
 use App\Services\Business\Notify\TemuNotify;
-use App\Services\Business\ThirdpartyLogicServices\Temu\Service\Abstract\TemuService;
-use App\Services\Business\ThirdpartyLogicServices\Temu\Service\Business\TemuQueryDeliveryFeeCalcService;
+use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Abstract\TemuService;
+use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Business\TemuQueryDeliveryFeeCalcService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class DeliveryFeeController extends TemuController
 {
     /**
      * @desc 6.1 运费预估查询
      * bg.certified.warehouse.delivery.fee.calc
-     * @param FeeCalcRequest $request
+     *
+     * @param  FeeCalcRequest  $request
+     *
      * @return array
+     * @throws Throwable
      */
     public function deliveryFeeCalc(FeeCalcRequest $request)
     {
@@ -55,7 +59,7 @@ class DeliveryFeeController extends TemuController
                 'errorCode' => 0,
                 'serverTime' => time(),
             ];
-        } catch (\Exception $e) {
+        } catch (Throwable $e) {
             DB::rollBack();
             $message = $e->getMessage();
             if ($e instanceof ValidationException) {

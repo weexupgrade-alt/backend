@@ -55,7 +55,8 @@ class OutboundOrderRequest extends FormRequest
             'consigneeAddress.phone'       => 'string',//联系电话
 
             'items'               => 'required|array',//产品
-            'items.*.commodityId' => 'required|string',//产品id
+            // 必须是数字
+            'items.*.commodityId' => 'required|string|regex:/^\d+$/',//产品ID
             'items.*.count'       => 'required|integer',//产品数量
             // 判断包材类型
             'packageType'         => 'in:' . implode(
@@ -91,6 +92,7 @@ class OutboundOrderRequest extends FormRequest
             'shippingChannelKey.required'            => '物流渠道必填',
             'items.required'                         => '产品必填',
             'items.*.commodityId.required'           => '产品ID必填',
+            'items.*.commodityId.regex'              => '产品ID格式错误',
             'items.*.count.required'                 => '产品数量必填',
             'items.*.count.integer'                  => '产品数量必须是整数',
             'warehouseId.integer'                    => '仓库ID必须是整数',
