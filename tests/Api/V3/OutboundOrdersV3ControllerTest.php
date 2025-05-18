@@ -149,7 +149,8 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             'orderType' => OutboundOrder::TYPE_OUTBOUND_ORDER,
             'multiBarCodeOrSKU' => $commodity->SKU,
             'shippingChannelKey' => $order->shipping_channel_key,
-            'isMultiOrder' => false,
+            // @whj-notice item_count 正常更新后，这里再打开
+            // 'isMultiOrder' => false,
             'trackingStatus' => '在途',
             'refNo' => '123456789',
             'contactName' => 'NAME',

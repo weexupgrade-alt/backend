@@ -113,6 +113,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 use App\Console\Commands\Sys\Tiktok\DispatchOrders;
 use App\Console\Commands\Sys\Tiktok\PullOrders;
+use App\Console\Commands\UpdateItemCountCommand;
 
 class Kernel extends ConsoleKernel
 {
@@ -336,6 +337,7 @@ class Kernel extends ConsoleKernel
         // TikTok相关
         PullOrders::class,
         DispatchOrders::class,
+        UpdateItemCountCommand::class,
     ];
 
     /**
@@ -448,6 +450,13 @@ class Kernel extends ConsoleKernel
         // $schedule->command(PullOrders::class)->hourly()->runInBackground()->onOneServer()->withoutOverlapping();
         // tiktok 分发订单 每个小时执行一次 如果任务还在执行则不执行 24小时内互斥
         // $schedule->command(DispatchOrders::class)->hourly()->runInBackground()->onOneServer()->withoutOverlapping();
+
+        // 北京时间 每天晚上八点 到 第二天早上6点 ，每小时的23分执行一次
+        $schedule->command(UpdateItemCountCommand::class)
+            ->hourlyAt(23)
+            ->between('20:00', '06:00')
+            ->runInBackground()
+            ->withoutOverlapping(20)->onOneServer();
     }
 
     /**
