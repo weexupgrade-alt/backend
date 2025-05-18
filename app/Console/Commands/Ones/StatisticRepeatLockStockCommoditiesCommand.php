@@ -52,7 +52,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
             $commodityWarehouses = CommodityWarehouse::query()
                 ->with('commodity')
                 ->where('warehouse_id', $warehouse->id)
-                ->where('sorting_count', '>', 0)
+                ->where('sorting_count', '!=', 0)
                 ->where('updated_at', '<=', $fiveMinutesAgo)
                 ->cursor();
             foreach ($commodityWarehouses as $commodityWarehouse) {
