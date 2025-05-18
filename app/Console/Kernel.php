@@ -394,7 +394,7 @@ class Kernel extends ConsoleKernel
         $schedule->command('sys:poll-and-check-order-inventory')->everyThirtyMinutes()->runInBackground()->withoutOverlapping(20)->onOneServer();
 
         // 修复重复锁定库存商品的 sorting_count
-        $schedule->command('ones:statistic-repeat-lock-stock-commodities --fix=1')->everyThirtyMinutes()->runInBackground()->withoutOverlapping(20)->onOneServer();
+        $schedule->command('ones:statistic-repeat-lock-stock-commodities --fix=1')->hourlyAt(43)->runInBackground()->withoutOverlapping(20)->onOneServer();
 
         // 计算用户未扣费的总额, 跳过每日执行扣费计划的时间段
         $schedule->command(CalculateUserUncharged::class)->hourly();
