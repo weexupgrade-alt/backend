@@ -1833,7 +1833,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 ->whereHas('tasks', function (Builder $query) {
                     $query->where([
                         ['orderable_id', $this->id],
-                        ['orderable_type', self::class],
+                        ['orderable_type', get_class($this)],
                     ]);
                 })
                 ->whereNotIn('state', [
