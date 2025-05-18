@@ -915,16 +915,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
      */
     public function validateScanOrderItems($scanOrderItemParams = null): void
     {
-        // 这里追加一个判断，如果是机器人作业，则不进行这个校验
-        $orderableType = $this->isSmallOrder() ? OutboundOrder::class : BulkOutboundOrder::class;
-        $isRobot = RobotOrderJobTask::query()
-            ->where('orderable_id', $this->id)
-            ->where('orderable_type', $orderableType)
-            ->exists();
-        if ($isRobot) {
-            return; // 机器人作业，不进行校验
-        }
-
         if (empty($scanOrderItemParams)) {
             throw new LogicException('没有接收到扫描的产品信息。');
         }

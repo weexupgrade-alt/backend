@@ -422,6 +422,15 @@ class ScanOrdersControllerTest extends FeatureTestCase
         factory(OrderAddress::class)->create([
             'orderable_id' => $order->id
         ]);
+
+        $orderableType = $order->isSmallOrder() ? OutboundOrder::class : BulkOutboundOrder::class;
+        $commodity = factory(Commodity::class)->create();
+        factory(OrderItem::class, 1)->create([
+            'orderable_id' => $order->id,
+            'orderable_type' => $orderableType,
+            'commodity_id' => $commodity->id,
+            'count' => 2,
+        ]);
         $order->changeState(OutboundOrder::STATE_SORTED);
         // 拣货作业
         $robotTask = factory(RobotOrderJobTask::class)->create([
@@ -439,6 +448,12 @@ class ScanOrdersControllerTest extends FeatureTestCase
                 'actual_length' => $this->faker->numberBetween(10, 50),
                 'actual_width' => $this->faker->numberBetween(10, 50),
                 'actual_height' => $this->faker->numberBetween(1, 10),
+                'order_items' => [
+                    [
+                        'barcode' => $commodity->barCode,
+                        'count' => 2,
+                    ],
+                ],
             ]
         )->assertStatus(200);
         // 拣货作业状态更新
@@ -854,6 +869,9 @@ class ScanOrdersControllerTest extends FeatureTestCase
                 ],
             ]
         );
+        if ($response->status() != 200) {
+            print_r($response->json());
+        }
         $response->assertStatus(200);
         $order->refresh();
         $this->assertEquals($order->state, OutboundOrder::STATE_UNCHARGED);
