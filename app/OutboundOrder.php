@@ -907,6 +907,56 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         }
     }
 
+    /**
+     * 订单扫描出库的时候，校验订单的商品是否正确
+     * @param $scanOrderItemParams
+     * @return void
+     * @throws LogicException
+     */
+    public function validateScanOrderItems($scanOrderItemParams = null): void
+    {
+        // 这里追加一个判断，如果是机器人作业，则不进行这个校验
+        $orderableType = $this->isSmallOrder() ? OutboundOrder::class : BulkOutboundOrder::class;
+        $isRobot = RobotOrderJobTask::query()
+            ->where('orderable_id', $this->id)
+            ->where('orderable_type', $orderableType)
+            ->exists();
+        if ($isRobot) {
+            return; // 机器人作业，不进行校验
+        }
+
+        if (empty($scanOrderItemParams)) {
+            throw new LogicException('没有接收到扫描的产品信息。');
+        }
+        // 全部查出来，避免每次都查询数据库
+        $orderItems = $this->items()->get();
+        $commoditys = Commodity::query()
+            ->whereIn('barCode', collect($scanOrderItemParams)->pluck('barcode')->unique()->toArray())
+            ->get()
+            ->keyBy('barCode');
+
+        // 检查扫描的产品信息和订单内的产品信息是否匹配
+        foreach ($scanOrderItemParams as $scanItem) {
+            $barCode = $scanItem['barcode'] ?? null;
+            $count = $scanItem['count'] ?? null;
+            throw_if(
+                !$barCode || !$count,
+                LogicException::class,
+                "提交扫描的产品信息不完整。"
+            );
+            throw_if(
+                empty($commoditys[$barCode]),
+                LogicException::class,
+                "条码[{$barCode}]的商品不存在，请确认是否扫描正确。"
+            );
+            throw_if(
+                $orderItems->where('commodity_id', $commoditys[$barCode]->id)->where('count', $count)->isEmpty(),
+                LogicException::class,
+                "扫描的产品条码: {$barCode} 和订单内的产品信息不匹配。"
+            );
+        }
+    }
+
     public function validateShippingChannel($throw = true, $scanParams = null)
     {
         // 原大宗的逻辑
