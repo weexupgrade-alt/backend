@@ -136,7 +136,7 @@ class AliLog
             if (env('APP_ENV') == 'testing') { // 测试的异常，不发飞书
                 return ;
             }
-            Feishu::sendNotifyText("日志推送阿里云报错" . $e->getMessage(), Feishu::LEVEL_ERROR, [
+            Feishu::sendNotifyText("日志推送阿里云报错" . $e->getMessage(), Feishu::LEVEL_WARN, [
                 Feishu::TAG_ALIYUN
             ]);
             file_put_contents("/var/www/webapp/storage/logs/ali_error.log", "日志推送阿里云报错:" . json_encode($array) . PHP_EOL, FILE_APPEND);
@@ -172,7 +172,7 @@ class AliLog
             $log->setContents($contents);
             $client->log([$log]);
         } catch (Exception $e) {
-            Feishu::sendNotifyText("日志推送阿里云报错" . $e->getMessage(), Feishu::LEVEL_ERROR, [
+            Feishu::sendNotifyText("日志推送阿里云报错" . $e->getMessage(), Feishu::LEVEL_WARN, [
                 Feishu::TAG_ALIYUN
             ]);
         }
