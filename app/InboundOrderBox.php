@@ -3,6 +3,7 @@
 namespace App;
 
 use App\Exceptions\LogicException;
+use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Model;
@@ -50,6 +51,15 @@ class InboundOrderBox extends Model implements Auditable
     public static function boot()
     {
         parent::boot();
+
+        self::saving(function (InboundOrderBox $model) {
+            // 验证一下箱子ID 是否符合规范
+            throw_if(
+                !preg_match(GeneralParameterValidationParams::$validateInboundBoxIdRequired['rule'], $model->boxId),
+                LogicException::class,
+                GeneralParameterValidationParams::$validateInboundBoxIdRequired['message']
+            );
+        });
 
         self::updating(function (InboundOrderBox $model) {
             if ($model->getOriginal('state') === self::STATE_DISABLED) { //弃用的箱子一般不给update
