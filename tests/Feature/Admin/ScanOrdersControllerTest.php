@@ -470,9 +470,16 @@ class ScanOrdersControllerTest extends FeatureTestCase
      */
     public function testScanOrdersUpdateMarkHybridPickingOrderJobSuccess()
     {
+        $commodity = factory(Commodity::class)->create();
         $order = factory(OutboundOrder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
+        ]);
+        factory(OrderItem::class, 1)->create([
+            'orderable_id' => $order->id,
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity->id,
+            'count' => 2,
         ]);
         // 发货地址
         factory(OrderAddress::class)->create([
@@ -495,6 +502,12 @@ class ScanOrdersControllerTest extends FeatureTestCase
                 'actual_length' => $this->faker->numberBetween(10, 50),
                 'actual_width' => $this->faker->numberBetween(10, 50),
                 'actual_height' => $this->faker->numberBetween(1, 10),
+                'order_items' => [
+                    [
+                        'barcode' => $commodity->barCode,
+                        'count' => 2,
+                    ],
+                ],
             ]
         )->assertStatus(200);
         // 拣货作业状态更新
