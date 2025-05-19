@@ -198,18 +198,6 @@ class ZipToExpPlusChannel extends ShippingChannel
     }
 
     /**
-     * @return array
-     * 获取偏远附加费
-     * remote_extra_price
-     */
-    public function getRemoteExtraPriceValue(): array
-    {
-        return [
-            'default' => 1.25,
-        ];
-    }
-
-    /**
      * 获取水印标签参数
      * label_watermark_params
      */

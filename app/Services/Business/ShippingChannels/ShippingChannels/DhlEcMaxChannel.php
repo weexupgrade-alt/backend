@@ -115,18 +115,6 @@ class DhlEcMaxChannel extends ShippingChannel
     }
 
     /**
-     * @return array
-     * 获取偏远附加费
-     * remote_extra_price
-     */
-    public function getRemoteExtraPriceValue(): array
-    {
-        return [
-            'default' => 1.75,
-        ];
-    }
-
-    /**
      * 获取体积限制
      * 默认 null，子类可根据具体渠道需求重写
      */

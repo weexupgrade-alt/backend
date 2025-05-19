@@ -101,18 +101,6 @@ class DhlEcExpPlusChannel extends ShippingChannel
     }
 
     /**
-     * @return array
-     * 获取偏远地区附加费
-     * remote_extra_price
-     */
-    public function getRemoteExtraPriceValue(): array
-    {
-        return [
-            'default' => 1.75,
-        ];
-    }
-
-    /**
      * 获取水印标签参数
      * label_watermark_params
      */

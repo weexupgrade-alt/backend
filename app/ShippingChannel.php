@@ -407,7 +407,7 @@ class ShippingChannel
         // 价格表
         $zone = $this->getShippingZone($customPostalCode, $customCountryCode, $warehouseId);
 
-        $priceTableUnit = $this->getPriceTableWeightUnit();
+        $priceTableUnit = $this->getAttribute('price_table_weight_unit', 'oz');
         $calPriceWithoutZone = $this->getAttribute('price_without_zone', false);// msg: gzy 疑似没有使用到这个参数，并且也没有这个参数了
         $shippingWeight = $this->shippingWeight($order, $priceTableUnit);
 

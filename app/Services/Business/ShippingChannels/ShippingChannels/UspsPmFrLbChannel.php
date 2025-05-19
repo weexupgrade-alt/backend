@@ -90,17 +90,6 @@ class UspsPmFrLbChannel extends ShippingChannel
         return false;
     }
 
-
-
-    /**
-     * @return float
-     * 获取 price 仅 USPS_PM_FR_LB 支持
-     */
-    public function getPrice(): float
-    {
-        return 17.05;
-    }
-
     /**
      * 获取水印标签参数
      * label_watermark_params

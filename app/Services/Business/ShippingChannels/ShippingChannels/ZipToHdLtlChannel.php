@@ -171,25 +171,6 @@ class ZipToHdLtlChannel extends ShippingChannel
 
     /**
      * @return array
-     * 获取偏远附加费
-     * remote_extra_price
-     */
-    public function getRemoteExtraPriceValue(): array
-    {
-        return [
-            'zonea' => [
-                'per_kg' => 0.38, //每kg附加费
-                'min_price' => 50, //最小附加费金额
-            ],
-            'zoneb' => [
-                'per_kg' => 0.55,
-                'min_price' => 75,
-            ],
-        ];
-    }
-
-    /**
-     * @return array
      * //特定发件或收件省/州附加运费
      * province_extra_price
      */
