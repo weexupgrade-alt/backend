@@ -84,9 +84,7 @@ class PollAndCheckOrderInventory extends Command
             if ($_error) {
                 $msg .= '最后错误信息为：' . Helper::exceptionSimpleMsg($_error);
             }
-            NotifyServer::sendError($msg, [
-                Feishu::TAG_STORAGE
-            ]);
+            Feishu::sendNotifyText($msg, Feishu::LEVEL_WARN);
         }
     }
 
@@ -99,7 +97,7 @@ class PollAndCheckOrderInventory extends Command
     public function handle()
     {
         $orders = OutboundOrder::where('state', LockableOrder::STATE_ACCOUNTING_INVENTORY)
-            ->where('confirm_at', '<=', Carbon::now()->subMinutes(1))
+            ->where('confirm_at', '<=', Carbon::now()->subMinutes(5))
             ->orderBy('confirm_at', 'asc')
             ->limit(100)
             ->cursor();

@@ -32,9 +32,9 @@ class SupportTicketsController extends BaseController
         $queryDateRange = $request->input('queryDateRange');
         $queryCatgory = $request->input('queryCatgory');
 
-        $query = SupportTicket::select(
-            \DB::raw("DISTINCT ON (ticket_id) *")
-        )->where('user_id', $user->id);
+        $query = SupportTicket::query()
+            ->where('main_ticket', true)
+            ->where('user_id', $user->id);
 
         $startDate = null;
         $endDate = null;
@@ -106,6 +106,7 @@ class SupportTicketsController extends BaseController
             'sender_id' => \Auth::user()->id,
             'receiver_id' => 'system',
             'ticket_id' => $ticketId,
+            'main_ticket' => true
         ]);
 
         SupportTicket::create($data);

@@ -7,12 +7,13 @@ use App\Http\Requests\Temu\InventoryController\InventoryChangeListRequest;
 use App\Http\Requests\Temu\InventoryController\InventoryListRequest;
 use App\InboundOrder;
 use App\Services\Business\Notify\TemuNotify;
-use App\Services\Business\ThirdpartyLogicServices\Temu\Service\Logic\InventoryLogic;
-use App\Services\Business\ThirdpartyLogicServices\Temu\Service\Tools\TemuTools;
+use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Logic\InventoryLogic;
+use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use App\Warehouse;
 use App\WarehouseInventoryLog;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Throwable;
 
 class InventoryController extends TemuController
 {
@@ -75,7 +76,7 @@ class InventoryController extends TemuController
                 ],
                 'serverTime' => time()
             ];
-        } catch (\Exception $e) {
+        } catch (Throwable $e) {
             TemuNotify::responseError(self::INVENTORY_LIST_ERROR['msg'] . ':' . $e->getMessage(), $e);
             return [
                 'success' => false,
@@ -175,7 +176,7 @@ class InventoryController extends TemuController
                 ],
                 'serverTime' => time()
             ];
-        } catch (\Exception $e) {
+        } catch (Throwable $e) {
             TemuNotify::responseError(self::INVENTORY_CHANGE_LIST_ERROR['msg'] . ':' . $e->getMessage(), $e);
             return [
                 'success' => false,

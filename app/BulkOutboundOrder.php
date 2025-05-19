@@ -3,9 +3,8 @@
 namespace App;
 
 use App\Exceptions\LogicException;
-use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodes;
-use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodesTimeout;
-use App\Models\RobotOrderJob;
+use App\Jobs\Kafka\OutboundOrderLabelWatermark;
+use App\Jobs\Kafka\OutboundOrderLabelWatermarkTimeout;
 use App\Models\RobotOrderJobTask;
 use App\Observers\UserDisableObserver;
 use App\Scopes\BulkOrderTypeScope;
@@ -179,6 +178,15 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
 
         $events = [
             [
+                'name' => 'confirm',
+                'from' => static::STATE_DRAFT,
+                'to' => static::STATE_CONFIRMING,
+                'before' => function () {
+                },
+                'after' => function () {
+                }
+            ],
+            [
                 'name' => 'to_lock_and_sort', //锁定进入等待分拣
                 'from' => [static::STATE_DRAFT, static::STATE_CONFIRMING],
                 'to' => static::STATE_ACCOUNTING_INVENTORY,
@@ -203,6 +211,7 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
                 'from' => static::STATE_ACCOUNTING_INVENTORY,
                 'to' => static::STATE_WAITING_FOR_SORT,
                 'before' => function () {
+                    $this->deleteBanLock(); // 删除并发锁
                     $this->tryLockStockSufficiency();
                 },
                 'after' => function () {
@@ -221,6 +230,7 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
                     $this->cancelBackLog();
                 },
                 'after' => function () {
+                    $this->deleteBanLock();// 删除并发锁
                     $this->freeStockSufficiency();
                 },
             ],
@@ -257,7 +267,7 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
             ],
             [
                 'name' => 'waiting_for_sub_box',
-                'from' => static::STATE_DRAFT,
+                'from' => [static::STATE_DRAFT, static::STATE_CONFIRMING],
                 'to' => static::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
                 'before' => function () {
                     $this->subBoxes();
@@ -269,22 +279,24 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
             ],
             [
                 'name' => 'no_sub_box_confirm',
-                'from' => static::STATE_DRAFT,
+                'from' => [static::STATE_DRAFT, static::STATE_CONFIRMING],
                 'to' => static::STATE_WAITING_FOR_SUB_BOX,
                 'before' => function () {
                 },
                 'after' => function () {
                     $this->performWarehouseHandleItems();
+                    $this->deleteBanLock(); // 删除并发锁
                 }
             ],
             [
                 'name' => 'waiting_for_packing_slip_confirm',
-                'from' => static::STATE_DRAFT,
+                'from' => [static::STATE_DRAFT, static::STATE_CONFIRMING],
                 'to' => static::STATE_WAITING_FOR_PACKING_SLIP,
                 'before' => function () {
                 },
                 'after' => function () {
                     $this->performWarehouseHandleItems();
+                    $this->deleteBanLock(); // 删除并发锁
                 }
             ],
             [
@@ -295,6 +307,7 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
                 },
                 'after' => function () {
                     $this->performWarehouseHandleItems();
+                    $this->deleteBanLock(); // 删除并发锁
                 }
             ],
             [
@@ -320,6 +333,7 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
                 'from' => static::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
                 'to' => static::STATE_WAITING_FOR_SUB_BOX,
                 'after' => function () {
+                    $this->deleteBanLock(); // 删除并发锁
                 }
             ],
             [
@@ -622,13 +636,14 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
         if ($this->isThird()) {
             // $this->runEvent('waiting_for_ship_confirm');
         } elseif ($this->canTransport()) {
+            //「waiting_for_packing_slip_confirm」这个状态机 直接转换状态 会到下一个订单状态所以直接可以删除并发锁
             $this->runEvent('waiting_for_packing_slip_confirm');
-        } else {
-            // 触发锁库
-            $this->tryLockStockSufficiency();
+        } else {// 批量中转&&非转运
+                // 触发锁库
+                $this->tryLockStockSufficiency();
 
-            // 生成下架方案
-            $this->tryLockItems();
+                // 生成下架方案
+                $this->tryLockItems();
 
             if ($this->noAutoSubBox()) {
                 $this->runEvent('no_sub_box_confirm');
@@ -670,9 +685,9 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
             //生产消息提交给Kafka
             $message = array();
             $message['taskHash'] = $taskHash;
-            $message['taskType'] = 'BulkOutboundOrderMarkBarcodes';
+            $message['taskType'] = 'OutboundOrderLabelWatermark';
             $message['apiType'] = 'pdf-watermark';
-            $message['dataId'] = $dataId;
+            $message['ids'] = $dataId;
             $message['orderId'] = $orderId;
             $message['backendTaskId'] = $this->backendTaskId;
             $message['fileUrls'] = [$pdfUrl];
@@ -688,9 +703,12 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
                 "opacity" => 1 //透明度
             ];
 
-            AdminBulkOutboundOrderMarkBarcodes::dispatch($message);
-            AdminBulkOutboundOrderMarkBarcodesTimeout::dispatch($message);
-            \App\Helper::writeLog("kafka_bulk_box_add_watermark", "orderId : {$orderId} , pdfUrl : {$pdfUrl} , watermarkText : {$watermarkText} dipatched");
+            OutboundOrderLabelWatermark::dispatch($message);
+            OutboundOrderLabelWatermarkTimeout::dispatch($message);
+            \App\Helper::writeLog(
+                "kafka_bulk_box_add_watermark",
+                "orderId : {$orderId} , pdfUrl : {$pdfUrl} , watermarkText : {$watermarkText} dipatched"
+            );
         }
     }
 
@@ -745,39 +763,6 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
         RobotOrderJobTask::orderComplete($this->id, self::class);
     }
 
-    /**
-     * 当订单删除时，取消对应的机器人拣货作业
-     */
-    public function cancelRobotOrderJob()
-    {
-        // 如果订单是 Sorting 状态
-        if (self::STATE_SORTING == $this->currentState()) {
-            $robotOrderJobs = RobotOrderJob::query()
-                ->whereHas('tasks', function (Builder $query) {
-                    $query->where([
-                        ['orderable_id', $this->id],
-                        ['orderable_type', self::class],
-                    ]);
-                })
-                ->whereNotIn('state', [
-                    RobotOrderJob::STATE_SORTED,
-                    RobotOrderJob::STATE_SCANNED,
-                    RobotOrderJob::STATE_OUTBOUND,
-                    RobotOrderJob::STATE_COMPLETED,
-                    RobotOrderJob::STATE_FAILED,
-                    RobotOrderJob::STATE_CANCELED,
-                ])
-                ->orderByDesc('created_at')
-                ->get();
-
-            // 如果存在机器人作业
-            if ($robotOrderJobs->count() > 0) {
-                OutboundOrderPickingBatch::cancelRobotSort($robotOrderJobs);
-            }
-        }
-    }
-
-
     public function hasFullDataAccess($currentWarehouse = null)
     {
         return app('admin_permission_guard')->can("admin.outbound-orders.full-access", $currentWarehouse);
@@ -815,12 +800,6 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
                 //                }
 
                 SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_BULK_ORDER_CHANGE_STATE);
-                // 作废订单 释放占用数量
-                $model->freeStockSufficiency();
-                $model->cancelBackLog();
-
-                // 取消对应的机器人拣货作业
-                $model->cancelRobotOrderJob();
             }
         );
 
@@ -861,5 +840,11 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
         }
 
         return $volume;
+    }
+
+    public function chargeItems()
+    {
+        // 在 ChargeManager 中，自提通过 custom_channel 字段判断
+        return $this->getChargeManager()->chargeItemsSelected();
     }
 }

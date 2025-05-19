@@ -10,13 +10,14 @@ use App\Jobs\Temu\Log\LogService;
 use App\Models\Temu\TemuQueryBulkBatchOrder;
 use App\Models\Temu\TemuQueryBulkBatchOrderList;
 use App\Services\Business\Notify\TemuNotify;
-use App\Services\Business\ThirdpartyLogicServices\Temu\Service\Tools\TemuTools;
+use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 class BulkOrderConfirmStatus implements ShouldQueue
 {
@@ -52,7 +53,6 @@ class BulkOrderConfirmStatus implements ShouldQueue
         $temuBulkOrderList = $this->orderList;
         /** @var BulkOutboundOrder $bulkOutboundOrder */
         $bulkOutboundOrder = $temuBulkOrderList->bulkOutboundOrder;
-
         try {
             DB::transaction(function () use ($bulkOutboundOrder) {
                 // 检查库存是否足够
@@ -73,7 +73,7 @@ class BulkOrderConfirmStatus implements ShouldQueue
                 }
                 $bulkOutboundOrder->runEvent('to_lock_and_sort');
             });
-        } catch (\Throwable $th) {
+        } catch (Throwable $th) {
             // 小包出库单确认失败
             $errorMessage = $th->getMessage();
             $businessData = [

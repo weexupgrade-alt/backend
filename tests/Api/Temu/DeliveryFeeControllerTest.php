@@ -7,7 +7,7 @@ use App\Jobs\Temu\DeliveryFeeCalcPush;
 use App\Models\Temu\TemuQueryDeliveryFeeCalc;
 use App\Models\TemuSkuMap;
 use App\Models\WarehouseShippingChannel;
-use App\Services\Business\ThirdpartyLogicServices\Temu\Service\Tools\TemuTools;
+use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use App\Warehouse;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;

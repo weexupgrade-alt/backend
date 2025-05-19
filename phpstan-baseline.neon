@@ -873,7 +873,7 @@ parameters:
 		-
 			message: "#^Anonymous function has an unused use \\$log\\.$#"
 			count: 1
-			path: app/Jobs/Kafka/AdminBulkOutboundOrderMarkBarcodesTimeout.php
+			path: app/Jobs/Kafka/AdminBulkOutboundOrderMarkBarcodesTimeoutDeprecated.php
 
 		-
 			message: "#^Property App\\\\Jobs\\\\Temu\\\\CooperationChangePush\\:\\:\\$form is never read, only written\\.$#"
@@ -1221,11 +1221,6 @@ parameters:
 			path: app/Services/Global/SysLock/SimpleRoughLock.php
 
 		-
-			message: "#^Unsafe call to private method App\\\\Services\\\\Global\\\\SysLock\\\\SimpleRoughLock\\:\\:key\\(\\) through static\\:\\:\\.$#"
-			count: 5
-			path: app/Services/Global/SysLock/SimpleRoughLock.php
-
-		-
 			message: "#^Access to an undefined property App\\\\ReturnPlanEntry\\:\\:\\$count\\.$#"
 			count: 1
 			path: app/Services/Business/Statistics/UserIndexLogic.php
@@ -1403,27 +1398,27 @@ parameters:
 		-
 			message: "#^Negated boolean expression is always false\\.$#"
 			count: 1
-			path: app/Services/Business/ThirdpartyLogicServices/Temu/Service/Listeners/Events/BulkOutboundOrderEventHandler.php
+			path: app/Services/Business/ThirdpartyLogicServices/Service/Temu/Listeners/Events/BulkOutboundOrderEventHandler.php
 
 		-
 			message: "#^Negated boolean expression is always false\\.$#"
 			count: 1
-			path: app/Services/Business/ThirdpartyLogicServices/Temu/Service/Listeners/Events/OutboundOrderEventHandler.php
+			path: app/Services/Business/ThirdpartyLogicServices/Service/Temu/Listeners/Events/OutboundOrderEventHandler.php
 
 		-
 			message: "#^Negated boolean expression is always false\\.$#"
 			count: 1
-			path: app/Services/Business/ThirdpartyLogicServices/Temu/Service/Listeners/Events/ReturnOrderEventHandler.php
+			path: app/Services/Business/ThirdpartyLogicServices/Service/Temu/Listeners/Events/ReturnOrderEventHandler.php
 
 		-
 			message: "#^Negated boolean expression is always false\\.$#"
 			count: 1
-			path: app/Services/Business/ThirdpartyLogicServices/Temu/Service/Listeners/Events/WarehouseEntryEventHandler.php
+			path: app/Services/Business/ThirdpartyLogicServices/Service/Temu/Listeners/Events/WarehouseEntryEventHandler.php
 
 		-
 			message: "#^Call to an undefined method Illuminate\\\\Support\\\\Collection&iterable\\<App\\\\Models\\\\Temu\\\\TemuQueryBulkBatchOrderList\\>\\:\\:load\\(\\)\\.$#"
 			count: 1
-			path: app/Services/Business/ThirdpartyLogicServices/Temu/Service/Logic/OrderFeeLogic.php
+			path: app/Services/Business/ThirdpartyLogicServices/Service/Temu/Logic/OrderFeeLogic.php
 
 		-
 			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$box\\.$#"

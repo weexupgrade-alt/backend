@@ -24,6 +24,7 @@ class CalculateUnchargedJob implements ShouldQueue
 
     private $orders;
     private $userGroup;
+    private $jobId;
 
     /**
      * Create a new job instance.
@@ -32,10 +33,11 @@ class CalculateUnchargedJob implements ShouldQueue
      * @param array $userGroup
      * @return void
      */
-    public function __construct($orders, $userGroup)
+    public function __construct($orders, $userGroup, $jobId)
     {
         $this->orders = $orders;
         $this->userGroup = $userGroup;
+        $this->jobId = $jobId;
     }
 
     /**
@@ -47,6 +49,7 @@ class CalculateUnchargedJob implements ShouldQueue
         Helper::switchReadDatabase(true);
         $orders = $this->orders;
         $userGroup = $this->userGroup;
+        $jobId = $this->jobId;
 
         // 订单都计算完成，设置REDIS值
         if ($orders->isEmpty()) {
@@ -54,36 +57,41 @@ class CalculateUnchargedJob implements ShouldQueue
                 Redis::set(join('|', [CalculateUserUncharged::CACHE_KEY,CalculateUserUncharged::TYPE_OUTBOUND,$userId]), $group[CalculateUserUncharged::TYPE_OUTBOUND]);
                 Redis::set(join('|', [CalculateUserUncharged::CACHE_KEY,CalculateUserUncharged::TYPE_OUTBOUND_CAD,$userId]), $group[CalculateUserUncharged::TYPE_OUTBOUND_CAD]);
             }
+            // 解除执行锁
+            Redis::del(CalculateUserUncharged::CACHE_RUNNING_LOCK);
+            Helper::writeLog('calc_uncharged', "Job " . $jobId . " finished at :" . date('Y-m-d H:i:s'));
             return;
         }
         $orderId = $orders->pop();
         $order = OutboundOrder::find($orderId);
-        if ($order->isBulkOrder()) { // 大宗订单重新获取模型
+        if ($order && $order->isBulkOrder()) { // 大宗订单重新获取模型
             $order = BulkOutboundOrder::find($order->id);
         }
-        $userId = $order->user_id;
-        $table = $order->getPriceTable();
-        if (isset($table['error'])) {
-            // 计算价格有误
-            $msg =  "OrderId:{$order->orderId}，计算失败：{$table['error']}。Id:{$order->id}";
-            Helper::writeLog('calc_uncharged', $msg);
-            $error_txt = Redis::get(CalculateUserUncharged::CACHE_NOTIFY_TXT_KEY) ?? ''; /** @phpstan-ignore-line */
-            $error_txt .= $msg . PHP_EOL;
-            Redis::set(CalculateUserUncharged::CACHE_NOTIFY_TXT_KEY, $error_txt) ;
-        } else {
-            // 累加未计费
-            $amount = round($table['sum'], 2);
-            Helper::writeLog('calc_uncharged', "OrderId:{$order->orderId}，未扣费:{$amount}{$order->currency}");
-            if (!isset($userGroup[$userId])) {
-                $userGroup[$userId] = [
-                    CalculateUserUncharged::TYPE_OUTBOUND => 0,
-                    CalculateUserUncharged::TYPE_OUTBOUND_CAD => 0,
-                ];
+        if ($order && $order->currentState() == OutboundOrder::STATE_UNCHARGED) {
+            $userId = $order->user_id;
+            $table = $order->getPriceTable();
+            if (isset($table['error'])) {
+                // 计算价格有误
+                $msg = "OrderId: {$order->orderId}，计算失败：{$table['error']}。Id: {$order->id}";
+                Helper::writeLog('calc_uncharged', $msg);
+                $error_txt = Redis::get(CalculateUserUncharged::CACHE_NOTIFY_TXT_KEY) ?? ''; /** @phpstan-ignore-line */
+                $error_txt .= $msg . PHP_EOL;
+                Redis::set(CalculateUserUncharged::CACHE_NOTIFY_TXT_KEY, $error_txt) ;
+            } else {
+                // 累加未计费
+                $amount = round($table['sum'], 2);
+                Helper::writeLog('calc_uncharged', "Job " . $jobId . " Left:" . $orders->count() . ", OrderId: {$order->orderId}，未扣费:{$amount}{$order->currency}");
+                if (!isset($userGroup[$userId])) {
+                    $userGroup[$userId] = [
+                        CalculateUserUncharged::TYPE_OUTBOUND => 0,
+                        CalculateUserUncharged::TYPE_OUTBOUND_CAD => 0,
+                    ];
+                }
+                $type = $order->currency == Warehouse::CURRENCY_USD ? CalculateUserUncharged::TYPE_OUTBOUND : CalculateUserUncharged::TYPE_OUTBOUND_CAD;
+                $userGroup[$userId][$type] = round($userGroup[$userId][$type] + $amount, 2);
             }
-            $type = $order->currency == Warehouse::CURRENCY_USD ? CalculateUserUncharged::TYPE_OUTBOUND : CalculateUserUncharged::TYPE_OUTBOUND_CAD;
-            $userGroup[$userId][$type] = round($userGroup[$userId][$type] + $amount, 2);
         }
         // 继续分发计算未扣费订单
-        CalculateUnchargedJob::dispatch($orders, $userGroup);
+        CalculateUnchargedJob::dispatch($orders, $userGroup, $jobId);
     }
 }

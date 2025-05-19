@@ -219,19 +219,22 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 'from' => static::STATE_DRAFT,
                 'to' => static::STATE_CONFIRMING,
                 'before' => function () {
-                    $this->beforeConfirm();
+//                    $this->beforeConfirm();
                 },
                 'after' => function () {
-                    $this->afterConfirm();
+//                    $this->afterConfirm();
                 }
             ],
             [
                 'name' => 'confirming',
-                'from' => static::STATE_CONFIRMING,
+                'from' => [static::STATE_CONFIRMING, static::STATE_DRAFT],
                 'to' => static::STATE_ACCOUNTING_INVENTORY,
                 'before' => function () {
+                    $this->beforeConfirm();
                 },
                 'after' => function () {
+                    // 结束并发锁
+                    $this->deleteBanLock();
                     $this->performWarehouseHandleItems();
                     // 如果是在 btask 中确认，直接执行 accounting_inventory 事件
                     // 而如果不在btask中，触发 $this->fireConfirmedEvent()， 交给 inventory 队列锁库存
@@ -258,6 +261,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 'after' => function () {
                     $this->clearDhlCn22();
                     $this->voidLabel();
+                    $this->deleteBanLock();// 结束并发锁
                 },
             ],
             [
@@ -275,7 +279,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             ],
             [
                 'name' => 'cancel_confirm',
-                'from' => [static::STATE_WAITING_FOR_SORT, static::STATE_ACCOUNTING_INVENTORY],
+                'from' => [static::STATE_CONFIRMING, static::STATE_WAITING_FOR_SORT, static::STATE_ACCOUNTING_INVENTORY],
                 'to' => static::STATE_DRAFT,
                 'before' => function () {
                     $this->cancelConfirm();
@@ -285,6 +289,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     $this->clearDhlCn22();
                     $this->voidLabel();
                     $this->freeStockSufficiency();
+                    $this->deleteBanLock();// 结束并发锁
                 },
             ],
             [
@@ -1179,6 +1184,15 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $this->save();
     }
 
+    /**
+     * 结束并发锁
+     */
+    public function deleteBanLock(): void
+    {
+        $typeLock = SimpleRoughLock::TYPE_OUTBOUND_ORDERS_CONFIRM . ':' . $this->orderId;
+        SimpleRoughLock::delete($typeLock);
+    }
+
     public function getLabelImageUrlAttribute()
     {
         $imageUrl = parent::getLabelImageUrlAttribute();
@@ -1557,6 +1571,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         // @whj-notice ，由于地址和订单，是多态关联的关系，这里如果是用 OutboundOrder::class 来读取地址，
         // 会读不到 orderable_type = BulkOutboundOrder::class 的地址。 所以这里直接通过 id 来查地址
         // 类似的临时改动有 hasManyItems ，后面需要去掉
+        //@todo 由于使用不是标准的 Eloquent 关系（如 hasOne 或 belongsTo），所以这里没法使用预加载。批量查询时是会存在性能问题、而改为hasOne后，调用此方法地方全部要重写
+        //return $this->hasOne(OrderAddress::class, 'id', 'orderable_id');
+        //所以此处优化需要另开新 ISSUE 来处理
         return OrderAddress::query()->where('orderable_id', $this->id)->first();
     }
 
@@ -1833,7 +1850,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 ->whereHas('tasks', function (Builder $query) {
                     $query->where([
                         ['orderable_id', $this->id],
-                        ['orderable_type', self::class],
+                        ['orderable_type', get_class($this)],
                     ]);
                 })
                 ->whereNotIn('state', [
@@ -3615,5 +3632,25 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return [
             'data' => $order
         ];
+    }
+
+
+    /**
+     * 是否只有单一商品（即单sku，单数量）
+     */
+    public function isSingle()
+    {
+        if ($this->hasManyItems->isNotEmpty() && $this->hasManyItems->count() == 1) {
+            $item = $this->hasManyItems->first();
+            if ($item->count == 1) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public function isNotSingle()
+    {
+        return !$this->isSingle();
     }
 }

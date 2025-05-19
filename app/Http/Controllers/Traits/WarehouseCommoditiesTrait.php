@@ -224,37 +224,45 @@ trait WarehouseCommoditiesTrait
             })->toArray();
 
         // 计算 need_count，包括小包出库单和大宗非转运出库单的需求总数
-        $needCounts = DB::table('outbound_orders')
-            ->join('order_items', function ($join) {
-                $join->on('outbound_orders.id', '=', 'order_items.orderable_id')
-                    ->whereIn('order_items.orderable_type', [OutboundOrder::class, BulkOutboundOrder::class]);
-            })
-            ->whereNull('outbound_orders.deleted_at')
-            ->whereNull('order_items.deleted_at')
-            ->where('outbound_orders.warehouse_id', $warehouseId)
-            ->whereIn('outbound_orders.state', [
-                OutboundOrder::STATE_WAITING_FOR_SORT,
-                OutboundOrder::STATE_SORTING,
-                OutboundOrder::STATE_SORTED,
-                OutboundOrder::STATE_UNCHARGED,
-                BulkOutboundOrder::STATE_WAITING_FOR_SHIP,
-                BulkOutboundOrder::STATE_WAITING_FOR_SUB_BOX,
-                BulkOutboundOrder::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
-                BulkOutboundOrder::STATE_WAITING_FOR_TRACKING,
-                BulkOutboundOrder::STATE_WAITING_FOR_PACKING_SLIP,
-            ])
-            ->where('is_transport', false)
-            ->whereIn('order_items.commodity_id', $commodityIds)
-            ->select(
-                'order_items.commodity_id',
-                DB::raw('SUM(order_items.count) as need_count')
-            )
-            ->groupBy('order_items.commodity_id')
-            ->get()
-            ->mapWithKeys(function ($item) {
-                return [$item->commodity_id => $item->need_count];
-            })
-            ->toArray();
+        $needCounts = [];
+        //按20来切分，分批查询。
+        collect($commodityIds)->chunk(20)->each(function ($chunkIds) use ($warehouseId, $isUser, $userId, &$needCounts) {
+            $tmpNeedCounts = DB::table('outbound_orders')
+                ->join('order_items', function ($join) {
+                    $join->on('outbound_orders.id', '=', 'order_items.orderable_id')
+                        ->whereIn('order_items.orderable_type', [OutboundOrder::class, BulkOutboundOrder::class]);
+                })
+                ->whereNull('outbound_orders.deleted_at')
+                ->whereNull('order_items.deleted_at')
+                ->where('outbound_orders.warehouse_id', $warehouseId)
+                ->whereIn('outbound_orders.state', [
+                    OutboundOrder::STATE_WAITING_FOR_SORT,
+                    OutboundOrder::STATE_SORTING,
+                    OutboundOrder::STATE_SORTED,
+                    OutboundOrder::STATE_UNCHARGED,
+                    BulkOutboundOrder::STATE_WAITING_FOR_SHIP,
+                    BulkOutboundOrder::STATE_WAITING_FOR_SUB_BOX,
+                    BulkOutboundOrder::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
+                    BulkOutboundOrder::STATE_WAITING_FOR_TRACKING,
+                    BulkOutboundOrder::STATE_WAITING_FOR_PACKING_SLIP,
+                ])
+                ->where('is_transport', false)
+                ->whereIn('order_items.commodity_id', $chunkIds)
+                ->when($isUser, function ($query) use ($userId) {
+                    return $query->where('outbound_orders.user_id', $userId);
+                })
+                ->select(
+                    'order_items.commodity_id',
+                    DB::raw('SUM(order_items.count) as need_count')
+                )
+                ->groupBy('order_items.commodity_id')
+                ->get()
+                ->mapWithKeys(function ($item) {
+                    return [$item->commodity_id => $item->need_count];
+                })
+                ->toArray();
+            $needCounts = $needCounts + $tmpNeedCounts;
+        });
 
         // 获取产品的流通区、密集区储位信息
         $rackContainers = WarehouseStorage::where('warehouse_id', $warehouseId)

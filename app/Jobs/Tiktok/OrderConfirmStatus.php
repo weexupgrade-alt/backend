@@ -6,9 +6,9 @@ use App\Commodity;
 use App\Models\Tiktok\ThirdPartyShopInfo;
 use App\Models\Tiktok\TkOriginalOrder;
 use App\OutboundOrder;
-use App\Services\Internal\Notify\Feishu;
 use App\Services\Business\Notify\TikTokNotify;
-use App\Services\Business\ThirdpartyLogicServices\TikTok\Exceptions\TiktokException;
+use App\Services\Business\ThirdpartyLogicServices\Service\TikTok\Exceptions\TiktokException;
+use App\Services\Internal\Notify\Feishu;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -81,7 +81,7 @@ class OrderConfirmStatus implements ShouldQueue
                 if (!empty($inSufficientCommodities)) {
                     throw new TiktokException(TiktokException::OUT_OF_STOCK['msg'] . ':' . implode(';', $inSufficientCommodities), TiktokException::OUT_OF_STOCK['code']);
                 }
-                $outboundOrder->runEvent("confirm");
+                $outboundOrder->runEvent("confirming");
             });
         } catch (Throwable $th) {
             // tk小包出库单确认失败

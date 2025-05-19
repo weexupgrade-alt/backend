@@ -9,12 +9,15 @@ use App\Jobs\Temu\Log\LogService;
 use App\Models\Temu\TemuQueryBulkBatchOrder;
 use App\Models\Temu\TemuQueryBulkBatchOrderList;
 use App\Services\Business\Notify\TemuNotify;
-use App\Services\Business\ThirdpartyLogicServices\Temu\Service\Tools\TemuTools;
+use App\Services\Internal\Notify\Feishu;
+use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\DB;
+use Throwable;
 
 class BulkOrderCancelStatus implements ShouldQueue
 {
@@ -65,47 +68,54 @@ class BulkOrderCancelStatus implements ShouldQueue
      * Execute the job.
      *
      * @return void
-     * @throws LogicException
+     * @throws LogicException|Throwable
      */
     public function handle(): void
     {
-        $temuBulkOrderList = TemuQueryBulkBatchOrderList::where('bulk_outbound_order_id', $this->bulkOutboundOrder->id)->first();
-        $errorMessage = TemuQueryBulkBatchOrderList::DELETE_REASON_SYSTEM_ROLLBACK;
-
-        $businessData = [
-            'batchOrderNo' => $temuBulkOrderList->batch_order_no,
-            'cwProviderCode' => config('temu.cw_provider_code'),
-            'cwProviderName' => config('temu.cw_provider_name'),
-            'orderSnList' => TemuTools::getChangedOrderSn($temuBulkOrderList->split_order_list),
-            'orderStatus' => 99,
-            'statusChangeTs' => time(),
-            'failCode' => '',
-            'failReason' => $errorMessage
-        ];
-
         $pushType = 'bulk.outbound.order.rollback.status.change.push';
-        // 飞书推送警告
-        TemuNotify::temuConfirmWarn(json_encode($businessData, JSON_UNESCAPED_UNICODE), new LogicException('带面单: ' . TemuQueryBulkBatchOrderList::DELETE_REASON_SYSTEM_ROLLBACK), $pushType);
+        try {
+            DB::beginTransaction();
+            $temuBulkOrderList = TemuQueryBulkBatchOrderList::where('bulk_outbound_order_id', $this->bulkOutboundOrder->id)->first();
+            $errorMessage = TemuQueryBulkBatchOrderList::DELETE_REASON_SYSTEM_ROLLBACK;
 
-        // 删除出库单逻辑层
-        $temuBulkOrderList->delete_reason = $errorMessage;
-        $temuBulkOrderList->save();
-        /** @var TemuQueryBulkBatchOrder $temuQueryBulkBatchOrder */
-        $temuQueryBulkBatchOrder = $temuBulkOrderList->bulkBatchOrder;
-        $temuQueryBulkBatchOrder->runEvent('cancel');
+            $businessData = [
+                'batchOrderNo' => $temuBulkOrderList->batch_order_no,
+                'cwProviderCode' => config('temu.cw_provider_code'),
+                'cwProviderName' => config('temu.cw_provider_name'),
+                'orderSnList' => TemuTools::getChangedOrderSn($temuBulkOrderList->split_order_list),
+                'orderStatus' => 99,
+                'statusChangeTs' => time(),
+                'failCode' => '',
+                'failReason' => $errorMessage
+            ];
 
-        $uri = config('temu.common_uri.order-status-change');
-        $request = TemuTools::addRequestCommonParams($businessData, $uri);
+            // 飞书推送警告
+            TemuNotify::temuConfirmWarn(json_encode($businessData, JSON_UNESCAPED_UNICODE), new LogicException('带面单: ' . TemuQueryBulkBatchOrderList::DELETE_REASON_SYSTEM_ROLLBACK), $pushType);
 
-        $this->sendRequest($request, [
-            'user_id' => $this->bulkOutboundOrder->user_id,
-            'temu_query_bulk_batch_orders_id' => $temuBulkOrderList->bulk_batch_id,
-            'temu_query_bulk_order_lists_id' => $temuBulkOrderList->id,
-            'bulk_outbound_orders_id' => $this->bulkOutboundOrder->id,
-            'tracking_number' => $temuQueryBulkBatchOrder->tracking_number,
-            'shipping_channel_key' => $temuQueryBulkBatchOrder->carrier_name,
-            'fromState' => $this->fromState,
-            'toState' => $this->toState,
-        ], $pushType);              // 特殊标记
+            // 删除出库单逻辑层
+            $temuBulkOrderList->delete_reason = $errorMessage;
+            $temuBulkOrderList->save();
+            /** @var TemuQueryBulkBatchOrder $temuQueryBulkBatchOrder */
+            $temuQueryBulkBatchOrder = $temuBulkOrderList->bulkBatchOrder;
+            $temuQueryBulkBatchOrder->runEvent('cancel');
+
+            $uri = config('temu.common_uri.order-status-change');
+            $request = TemuTools::addRequestCommonParams($businessData, $uri);
+
+            $this->sendRequest($request, [
+                'user_id' => $this->bulkOutboundOrder->user_id,
+                'temu_query_bulk_batch_orders_id' => $temuBulkOrderList->bulk_batch_id,
+                'temu_query_bulk_order_lists_id' => $temuBulkOrderList->id,
+                'bulk_outbound_orders_id' => $this->bulkOutboundOrder->id,
+                'tracking_number' => $temuQueryBulkBatchOrder->tracking_number,
+                'shipping_channel_key' => $temuQueryBulkBatchOrder->carrier_name,
+                'fromState' => $this->fromState,
+                'toState' => $this->toState,
+            ], $pushType);              // 特殊标记
+            DB::commit();
+        } catch (Throwable $th) {
+            DB::rollBack();
+            TemuNotify::temuConfirmWarn(json_encode($businessData ?? [], JSON_UNESCAPED_UNICODE), $th, $pushType, Feishu::LEVEL_CRITICAL);
+        }
     }
 }

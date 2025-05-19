@@ -27,6 +27,7 @@ use App\Console\Commands\Manuals\Init\InitWarehouse;
 use App\Console\Commands\Manuals\Inventory\ReLockStockOutboundOrder;
 use App\Console\Commands\Manuals\Permissions\AddPermissionsToAdminUserNew;
 use App\Console\Commands\Manuals\Permissions\AddPermissionsToRoleNew;
+use App\Console\Commands\Manuals\Permissions\ExportRoleWarehousePermissions;
 use App\Console\Commands\Manuals\Permissions\CopyAllRolesOneWarehousePermissionsToAnotherOne;
 use App\Console\Commands\Manuals\Permissions\UpdateRolePermissions;
 use App\Console\Commands\Manuals\Sync\SyncEbayOrderByExcel;
@@ -59,6 +60,7 @@ use App\Console\Commands\Ones\Incrementer\SyncSequenceToRedisAndTableCommand;
 use App\Console\Commands\Ones\Release\InboundOrder\AddLoadTypeToInboundOrder20250214;
 use App\Console\Commands\Ones\Release\Message\HandleMessageNamespaceHistoryData;
 use App\Console\Commands\Ones\Release\Message\HandleMessageOrderOnHistoryData;
+use App\Console\Commands\Ones\Release\SupportTickets\AddMainTicketToSupportTickets20250512;
 use App\Console\Commands\Ones\ResetTimestampWithoutTimeZone;
 use App\Console\Commands\Ones\Robot\InitRobotToteAndBin;
 use App\Console\Commands\Ones\StatisticRepeatLockStockCommoditiesCommand;
@@ -90,6 +92,7 @@ use App\Console\Commands\Sys\Currency\CheckCurrencyConsistenceCommand;
 use App\Console\Commands\Sys\PollAndCheckOrderInventory;
 use App\Console\Commands\Sys\PollAndEarlyWarningTasks;
 use App\Console\Commands\Sys\PollAndUpdateTasks;
+use App\Console\Commands\Sys\PollTasksConcurrentLockCleanup;
 use App\Console\Commands\Sys\Robot\AutoCancelRobotJobs;
 use App\Console\Commands\Sys\Robot\AutoCreateRobotPickBatch;
 use App\Console\Commands\Sys\Robot\CheckTimeoutJobs;
@@ -112,6 +115,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 use App\Console\Commands\Sys\Tiktok\DispatchOrders;
 use App\Console\Commands\Sys\Tiktok\PullOrders;
+use App\Console\Commands\UpdateItemCountCommand;
 
 class Kernel extends ConsoleKernel
 {
@@ -127,6 +131,7 @@ class Kernel extends ConsoleKernel
 
         // 异步任务相关
         PollAndUpdateTasks::class,
+        PollTasksConcurrentLockCleanup::class,
         // 异步任务轮训预警
         PollAndEarlyWarningTasks::class,
 
@@ -219,6 +224,9 @@ class Kernel extends ConsoleKernel
         UpdateRolePermissions::class,
         AddPermissionsToRoleNew::class,
         AddPermissionsToAdminUserNew::class,
+
+        // 导出角色权限
+        ExportRoleWarehousePermissions::class,
         CopyAllRolesOneWarehousePermissionsToAnotherOne::class,
 
         // --- manual 手动命令 结束 ---
@@ -238,6 +246,8 @@ class Kernel extends ConsoleKernel
         UpdateUserEmployeePermission20250306::class,
 
         AddLoadTypeToInboundOrder20250214::class,
+        AddMainTicketToSupportTickets20250512::class,
+
         // 几何相关接口权限
         AddGeometryScanPermissionsToAdminRole20250419::class,
 
@@ -332,6 +342,7 @@ class Kernel extends ConsoleKernel
         // TikTok相关
         PullOrders::class,
         DispatchOrders::class,
+        UpdateItemCountCommand::class,
     ];
 
     /**
@@ -387,7 +398,7 @@ class Kernel extends ConsoleKernel
         $schedule->command('sys:poll-and-check-order-inventory')->everyThirtyMinutes()->runInBackground()->withoutOverlapping(20)->onOneServer();
 
         // 修复重复锁定库存商品的 sorting_count
-        $schedule->command('ones:statistic-repeat-lock-stock-commodities --fix=1')->everyThirtyMinutes()->runInBackground()->withoutOverlapping(20)->onOneServer();
+        $schedule->command('ones:statistic-repeat-lock-stock-commodities --fix=1')->hourlyAt(43)->runInBackground()->withoutOverlapping(20)->onOneServer();
 
         // 计算用户未扣费的总额, 跳过每日执行扣费计划的时间段
         $schedule->command(CalculateUserUncharged::class)->hourly();
@@ -402,6 +413,8 @@ class Kernel extends ConsoleKernel
         $schedule->command('sys:backend-task-poll-and-update-tasks')->everyFiveMinutes()->withoutOverlapping(30);
         // 异步任务轮询预警
         $schedule->command('sys:backend-task-poll-early-warning-tasks')->everyMinute()->withoutOverlapping(30);
+        // backend-task 并发任务锁 自动解锁 兜底
+        $schedule->command('sys:backend-task-poll-tasks-concurrent-lock-cleanup')->everyMinute()->withoutOverlapping(30);
 
         // 未扣费订单定期扣费 北京时间 9点, 11点，13点，15点各执行一次，防止用户面板出账后给用户解禁
         $schedule->command(UnpaidOrderSchedules::class)->cron('0 9,11,13,15 * * *')->withoutOverlapping()->onOneServer();
@@ -412,7 +425,7 @@ class Kernel extends ConsoleKernel
         $schedule->command(InventoryCheck4::class)->dailyAt('08:40');
         $schedule->command(AutoOutboundForUsers::class)->dailyAt('09:30');
 
-        $schedule->command(CheckContainerBackLog::class)->everyTenMinutes();
+        $schedule->command(CheckContainerBackLog::class)->everyThreeHours();
 
         // 储位3.0 的几个检查项
 //        $schedule->command('manuals:warehouse3:check-storage-commodity-batch-info --sendType=feiShu')->everyTwoHours();
@@ -444,6 +457,13 @@ class Kernel extends ConsoleKernel
         // $schedule->command(PullOrders::class)->hourly()->runInBackground()->onOneServer()->withoutOverlapping();
         // tiktok 分发订单 每个小时执行一次 如果任务还在执行则不执行 24小时内互斥
         // $schedule->command(DispatchOrders::class)->hourly()->runInBackground()->onOneServer()->withoutOverlapping();
+
+        // 北京时间 每天晚上八点 到 第二天早上6点 ，每小时的23分执行一次
+        $schedule->command(UpdateItemCountCommand::class)
+            ->hourlyAt(23)
+            ->between('20:00', '06:00')
+            ->runInBackground()
+            ->withoutOverlapping(20)->onOneServer();
     }
 
     /**

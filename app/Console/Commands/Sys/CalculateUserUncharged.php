@@ -8,9 +8,11 @@ use App\OutboundOrder;
 use App\Services\Global\SysLock\SimpleRoughLock;
 use App\Services\Internal\Notify\Feishu;
 use App\Services\Business\Notify\NotifyServer;
+use App\User;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Redis;
+use Illuminate\Support\Str;
 
 class CalculateUserUncharged extends Command
 {
@@ -33,6 +35,7 @@ class CalculateUserUncharged extends Command
     public const CACHE_KEY = 'USER_UNCHARGED_TOTAL';
     public const CACHE_NOTIFY_KEY = 'USER_UNCHARGED_NOTIFY' ;
     public const CACHE_NOTIFY_TXT_KEY = 'USER_UNCHARGED_NOTIFY_TXT' ;
+    public const CACHE_RUNNING_LOCK = 'USER_UNCHARGED_RUNNING_LOCK' ;
 
     /**
      * Create a new command instance.
@@ -52,18 +55,35 @@ class CalculateUserUncharged extends Command
     public function handle()
     {
         if (
-            SimpleRoughLock::isLockExists(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING)
+            SimpleRoughLock::isLockExists(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING) ||
+            Redis::get(self::CACHE_RUNNING_LOCK)
         ) {
-            // 执行前检查是否在扣费计划中，如果是则不执行
+            // 执行前检查是否在[扣费计划中]或是[上一次的还未执行完]，如果是则不执行
             return ;
         }
-        Helper::writeLog('calc_uncharged', "Job started at :" . date('Y-m-d H:i:s'));
+        $jobId = Str::uuid();
+        Helper::writeLog('calc_uncharged', "Job " . $jobId . " started at :" . date('Y-m-d H:i:s'));
         //根据配置切换到主从DB，读自动到从库，写自动到主库
         Helper::switchReadDatabase(true);
         // 所有未扣费订单，包含原小包 和 大宗
         $orderIds = OutboundOrder::where('state', OutboundOrder::STATE_UNCHARGED)->get()->pluck('id');
+        Helper::writeLog('calc_uncharged', "Job " . $jobId . " Total:" . $orderIds->count());
         $userGroup = [];
-        CalculateUnchargedJob::dispatch($orderIds, $userGroup);
+        // 初始化用户未扣费订单余额，若用户已经没有未扣费订单，这里会把之前的缓存清零
+        $user_ids = User::whereNotIn('state', ['disabled'])->get()->pluck('id');
+        foreach ($user_ids as $userId) {
+            if (!isset($userGroup[$userId])) {
+                $userGroup[$userId] = [
+                    static::TYPE_OUTBOUND => 0,
+                    static::TYPE_OUTBOUND_CAD => 0,
+                ];
+            }
+        }
+        // 设置运行锁，若未扣费账单太多，一天内不重复执行
+        Redis::set(self::CACHE_RUNNING_LOCK, 1);
+        Redis::expire(CalculateUserUncharged::CACHE_RUNNING_LOCK, 86400);
+        // 分发计算 job
+        CalculateUnchargedJob::dispatch($orderIds, $userGroup, $jobId);
 
         // 若有异常情况，通知飞书
         $notified = Redis::get(CalculateUserUncharged::CACHE_NOTIFY_KEY);
@@ -72,10 +92,9 @@ class CalculateUserUncharged extends Command
             Redis::set(CalculateUserUncharged::CACHE_NOTIFY_KEY, 1);
             Redis::expire(CalculateUserUncharged::CACHE_NOTIFY_KEY, Carbon::parse("17:00")->addDay(1)->diffInSeconds()); /** @phpstan-ignore-line */
             Redis::del(CalculateUserUncharged::CACHE_NOTIFY_TXT_KEY);
+            Helper::writeLog('calc_uncharged', $error_txt);
             NotifyServer::sendError($error_txt, [Feishu::TAG_CHARGE], Feishu::LEVEL_ERROR);
         }
-
-        Helper::writeLog('calc_uncharged', "Job finished at :" . date('Y-m-d H:i:s'));
     }
 
     /**

@@ -3,7 +3,7 @@
 namespace Tests\Unit\Jobs\Kafka;
 
 use App\BulkOutboundOrder;
-use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodes;
+use App\Jobs\Kafka\OutboundOrderLabelWatermark;
 use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
 use App\Services\Business\BackendTask\BackendTaskService;
@@ -38,7 +38,7 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
     {
         \Queue::fake();
 
-        $taskHash = md5('AdminBulkOutboundOrderMarkBarcodes');
+        $taskHash = md5('OutboundOrderLabelWatermark');
 
         $data = [
             'taskHash' => $taskHash,
@@ -48,10 +48,10 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
             ],
         ];
 
-        AdminBulkOutboundOrderMarkBarcodes::dispatch($data);
+        OutboundOrderLabelWatermark::dispatch($data);
 
-        \Queue::assertPushedOn('file-service', AdminBulkOutboundOrderMarkBarcodes::class);
-        \Queue::assertPushed(AdminBulkOutboundOrderMarkBarcodes::class, function ($job) use ($taskHash) {
+        \Queue::assertPushedOn('file-service', OutboundOrderLabelWatermark::class);
+        \Queue::assertPushed(OutboundOrderLabelWatermark::class, function ($job) use ($taskHash) {
             return $job->data['taskHash'] === $taskHash;
         });
     }
@@ -82,12 +82,12 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
                     ]
                 ],
             ],
-            'dataId' => $outboundOrder->id,
+            'ids' => $outboundOrder->id,
             'orderId' => $outboundOrder->orderId,
             'boxCount' => 1,
         ];
 
-        $job = new AdminBulkOutboundOrderMarkBarcodes(json_decode(json_encode($data)));
+        $job = new OutboundOrderLabelWatermark(json_decode(json_encode($data)));
         $code = $job->handle();
         // 打水印成功状态码
         $this->assertEquals(0, $code);
@@ -129,14 +129,14 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
                     ]
                 ],
             ],
-            'dataId' => $outboundOrder->id,
+            'ids' => $outboundOrder->id,
             'orderId' => $outboundOrder->orderId,
             'boxCount' => 1,
         ];
-        $job = new AdminBulkOutboundOrderMarkBarcodes(json_decode(json_encode($data)));
+        $job = new OutboundOrderLabelWatermark(json_decode(json_encode($data)));
         $code = $job->handle();
         // 打水印出错状态码
-        $this->assertEquals(-1, $code);
+        $this->assertEquals(-6, $code);
         // 订单回滚为草稿
         $this->assertEquals(\App\BulkOutboundOrder::STATE_DRAFT, $outboundOrder->refresh()->currentState());
     }
@@ -157,7 +157,6 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
 
         $data = [
             'error' => '出错',
-            'ids' => 1,
             'result' => [
                 'files' => [
                     [
@@ -165,11 +164,11 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
                     ]
                 ],
             ],
-            'dataId' => $outboundOrder->id,
+            'ids' => $outboundOrder->id,
             'orderId' => $outboundOrder->orderId,
             'boxCount' => 1,
         ];
-        $job = new AdminBulkOutboundOrderMarkBarcodes(json_decode(json_encode($data)));
+        $job = new OutboundOrderLabelWatermark(json_decode(json_encode($data)));
         $code = $job->handle();
         // 打水印出错状态码
         $this->assertEquals(-4, $code);
@@ -183,12 +182,11 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
     public function testOrderNotExists()
     {
         $data = [
-            'ids' => 2,
-            'dataId' => '2', //不存在的订单id
+            'ids' => '2', //不存在的订单id
             'orderId' => '2',
             'boxCount' => 1,
         ];
-        $job = new AdminBulkOutboundOrderMarkBarcodes(json_decode(json_encode($data)));
+        $job = new OutboundOrderLabelWatermark(json_decode(json_encode($data)));
         $return = $job->handle();
         $this->assertEquals(-3, $return);
     }
@@ -204,11 +202,11 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
     public function testException()
     {
         $data = [
-            'dataId' => 'exception',
+            'ids' => 'exception',
             'orderId' => '',
             'boxCount' => 0,
         ];
-        $job = new AdminBulkOutboundOrderMarkBarcodes(json_decode(json_encode($data)));
+        $job = new OutboundOrderLabelWatermark(json_decode(json_encode($data)));
         $code = $job->handle();
         $this->assertEquals($code, -6);
     }
@@ -219,7 +217,6 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
     public function testNotGetLock()
     {
         $data = [
-            'ids' => 1,
             'result' => [
                 'files' => [
                     [
@@ -227,7 +224,7 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
                     ]
                 ],
             ],
-            'dataId' => '1',
+            'ids' => '1',
             'orderId' => '1',
             'boxCount' => 1,
         ];
@@ -243,9 +240,9 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
         ]);
 
 
-        Cache::lock('AdminBulkOutboundOrderMarkBarcodesLock' . $outboundOrder->orderId, 20)->get();
+        Cache::lock('OutboundOrderLabelWatermarkLock' . $outboundOrder->id, 20)->get();
 
-        $job = new AdminBulkOutboundOrderMarkBarcodes(json_decode(json_encode($data)));
+        $job = new OutboundOrderLabelWatermark(json_decode(json_encode($data)));
         $code = $job->handle();
         $this->assertEquals(-5, $code);
     }
@@ -266,7 +263,6 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
 
         $data = [
             'error' => '出错',
-            'ids' => $box->id,
             'result' => [
                 'files' => [
                     [
@@ -274,12 +270,12 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
                     ]
                 ],
             ],
-            'dataId' => $bulkOutboundOrder->id,
+            'ids' => $bulkOutboundOrder->id,
             'orderId' => $bulkOutboundOrder->orderId,
             'backendTaskId' => $backendTaskDetails['id'],
             'boxCount' => 1,
         ];
-        $job = new AdminBulkOutboundOrderMarkBarcodes(json_decode(json_encode($data)));
+        $job = new OutboundOrderLabelWatermark(json_decode(json_encode($data)));
         $job->handle();
         $service = BackendTaskService::makeFromExisted($backendTaskDetails['id']);
         $backendTaskDetails = $service->getDetails();

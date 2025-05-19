@@ -3,7 +3,7 @@
 namespace App\Jobs\Temu\Http;
 
 use App\Services\Business\Notify\TemuNotify;
-use App\Services\Business\ThirdpartyLogicServices\Temu\Service\Tools\TemuTools;
+use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use App\Services\Internal\Notify\Feishu;
 use Illuminate\Support\Facades\Http;
 
@@ -23,7 +23,7 @@ trait TemuHttp
         $temuHost = $hostArr['temu_host'];
 
         try {
-            $response = Http::timeout(4)
+            $response = Http::timeout(20)
                 ->retry(3, 1000)
                 ->withHeaders(['Content-Type' => 'application/json'])
                 ->post($host, $request);
