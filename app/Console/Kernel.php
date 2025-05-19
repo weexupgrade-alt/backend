@@ -57,6 +57,7 @@ use App\Console\Commands\Ones\Commodity\UpdateUserCommodityBarcodeAndSku;
 use App\Console\Commands\Ones\Fixtures\FixOldInventoryLogCommodityId;
 use App\Console\Commands\Ones\Incrementer\SyncCacheSequenceToRedisAndTableCommand;
 use App\Console\Commands\Ones\Incrementer\SyncSequenceToRedisAndTableCommand;
+use App\Console\Commands\Ones\Release\Acl\InitWarehouseCommodityAndUserRelation;
 use App\Console\Commands\Ones\Release\InboundOrder\AddLoadTypeToInboundOrder20250214;
 use App\Console\Commands\Ones\Release\Message\HandleMessageNamespaceHistoryData;
 use App\Console\Commands\Ones\Release\Message\HandleMessageOrderOnHistoryData;
@@ -250,6 +251,9 @@ class Kernel extends ConsoleKernel
 
         // 几何相关接口权限
         AddGeometryScanPermissionsToAdminRole20250419::class,
+
+        // 初始化仓库-产品、客户关联数据
+        InitWarehouseCommodityAndUserRelation::class,
 
         // --- ones 一次性命令 结束 ---
         CheckCurrencyConsistenceCommand::class, // 定时脚本检验扣费时候的币种和原始订单是否一致

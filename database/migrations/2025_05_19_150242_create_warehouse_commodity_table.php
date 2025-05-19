@@ -19,6 +19,7 @@ class CreateWarehouseCommodityTable extends Migration
             $table->unsignedBigInteger('warehouse_id')->index()->comment('仓库ID');
             $table->unsignedBigInteger('commodity_id')->index()->comment('产品ID');
             $table->timestamps();
+            $table->softDeletes();
 
             // 唯一性约束（避免重复关联）
             $table->unique(['warehouse_id', 'commodity_id']);

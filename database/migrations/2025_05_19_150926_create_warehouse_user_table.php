@@ -19,6 +19,7 @@ class CreateWarehouseUserTable extends Migration
             $table->unsignedBigInteger('warehouse_id')->index()->comment('仓库ID');
             $table->unsignedBigInteger('user_id')->index()->comment('用户ID');
             $table->timestamps();
+            $table->softDeletes();
 
             // 唯一性约束（避免重复关联）
             $table->unique(['warehouse_id', 'user_id']);
