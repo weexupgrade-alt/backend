@@ -662,7 +662,7 @@ class OutboundOrdersService
         if ($total == 0) {
             throw new ApiV3Exception('没有找到符合条件的订单');
         }
-        $confirmedOrderIds = DB::transaction(function () use ($orders) {
+        $service = DB::transaction(function () use ($orders, $serviceClass, $search) {
             $confirmedOrderIds = [];
             foreach ($orders as $order) {
                 try {
@@ -682,14 +682,13 @@ class OutboundOrdersService
                     continue;// 投递前使用 SETNX 判断是否已处理，若存在则跳过
                 }
             }
-            return $confirmedOrderIds;
-        });
-
-        try {
-            $service = $serviceClass::makeNew($confirmedOrderIds, Auth::user(), [
+            return $serviceClass::makeNew($confirmedOrderIds, Auth::user(), [
                 'search'      => $search,
                 'concurrency' => $serviceClass::$concurrency,
             ]);
+        });
+
+        try {
             $service->dispatch();
             $totalTargetNum = $service->getTotalTargetNum();
             $backendTaskId = $service->getModelId();
