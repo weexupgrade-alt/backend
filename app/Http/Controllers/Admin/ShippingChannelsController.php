@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\ChannelsConfig;
 use App\Exceptions\LogicException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ShippingChannelsController\BatchQueryWarehouseChannelsRequest;
@@ -106,7 +107,6 @@ class ShippingChannelsController extends Controller
             // 排除通用参数字段
             'common_parameters'
         ]);
-
         // 通用参数是否全部提交
         // 判断 common_parameters 中的字段是否全部在 $data 中
         $dataKeys = array_keys($data);
@@ -123,6 +123,10 @@ class ShippingChannelsController extends Controller
 
         $prefix = "shipping-channel-config-";
         Setting::set($prefix . $key, $data);
+        // 更新 channels_config 表
+        foreach ($data as $channelKey => $channelValue) {
+            ChannelsConfig::set($key, $channelKey, $channelValue);
+        }
         return $this->response();
     }
 }

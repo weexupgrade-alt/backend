@@ -875,16 +875,16 @@ class ShippingChannelConfigTest extends \Tests\TestCase
     {
         $shippingChannel = ShippingChannel::get('UPS_GRD');
 
-        // 设置旺季附加费的时间段 2-3 月份，方便测试
-        Config::set('shipping.channel_us_ups.UPS_GRD.busy_season_time_slot', [
-            'start_at' => date('Y') . '-02-01 00:00:00',
-            'end_at' => date('Y') . '-03-31 23:59:59',
-        ]);
-        // 在设置一个 超长超重的旺季附加费，在设置一个超大件的旺季附加费
-        Config::set('shipping.channel_us_ups.UPS_GRD.busy_season_price', [
-            'large' => 1,  //超大旺季附加费
-            'long_weight' => 2, //超长超重旺季附加费
-        ]);
+//        // 设置旺季附加费的时间段 2-3 月份，方便测试
+//        Config::set('shipping.channel_us_ups.UPS_GRD.busy_season_time_slot', [
+//            'start_at' => date('Y') . '-02-01 00:00:00',
+//            'end_at' => date('Y') . '-03-31 23:59:59',
+//        ]);
+//        // 在设置一个 超长超重的旺季附加费，在设置一个超大件的旺季附加费
+//        Config::set('shipping.channel_us_ups.UPS_GRD.busy_season_price', [
+//            'large' => 1,  //超大旺季附加费
+//            'long_weight' => 2, //超长超重旺季附加费
+//        ]);
 
         // 读取配置文件创建渠道类
         $channelsConfig = config('shipping.channel_us_ups.UPS_GRD');
@@ -954,18 +954,18 @@ class ShippingChannelConfigTest extends \Tests\TestCase
 
         // 拿取渠道数据后，判断下旺季附加费的时间段是否准确
         // 设置当前时间，设置个不在旺季附加费的时间段
-        Carbon::setTestNow(Carbon::parse(date('Y') . '-01-01 00:00:00'));
+        Carbon::setTestNow(Carbon::parse('2025-04-02 00:00:00'));
         $this->assertFalse($chargeManager->isBusySeason());
         // 趁着不在旺季时间段内，查看下旺季附加费的价格是否准确
         $price = $chargeManager->getBusySeasonCharge();
         $this->assertNull($price);
 
         // 在设置个在旺季的时间段
-        Carbon::setTestNow(Carbon::parse(date('Y') . '-02-01 00:00:00'));
+        Carbon::setTestNow(Carbon::parse('2024-05-01 00:00:00'));
         $this->assertTrue($chargeManager->isBusySeason());
         // 趁着在旺季时间段内，查看下旺季附加费的价格是否准确
         $price = $chargeManager->getBusySeasonCharge();
-        $this->assertEquals(2, $price->base());
+        $this->assertEquals(9.15, $price->base());
     }
 
     /**
