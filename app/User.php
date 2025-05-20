@@ -515,6 +515,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     83237 => [User::ERP_DIANXIAOMI],
                     84152 => [User::ERP_DIANXIAOMI],
                     83618 => [User::ERP_DIANXIAOMI],
+                    83740 => [User::ERP_DIANXIAOMI],
                     // ERP_LINGXING
                     82607 => [User::ERP_LINGXING],
                     // ERP_SELLFOX
