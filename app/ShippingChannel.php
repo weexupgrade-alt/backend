@@ -826,6 +826,23 @@ class ShippingChannel
                 }
             }
 
+            //有前置0的，如上面未匹配到则重新使用5位来匹配下
+            if (starts_with($shipToPostalCode, '0')) {
+                foreach ($zoneTable as $record) {
+                    if (!$record) {
+                        continue;
+                    }
+                    $zipCodeRange = $record['zipcode'];
+                    $zone = $record['zone'];
+
+                    $mather = new RangeMatcher($zipCodeRange);
+                    $shortPostalCode5 = substr($shipToPostalCode, 0, 5);
+                    if ($mather->matching($shortPostalCode5)) {
+                        return $zone;
+                    }
+                }
+            }
+
             return null;
         } catch (\Exception $e) {
             throw new LogicException('Cant find shipping zone of order...');

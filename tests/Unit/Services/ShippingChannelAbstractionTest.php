@@ -7,14 +7,13 @@ use App\Exceptions\LogicException;
 use App\Services\Business\ShippingChannels\Factories\ShippingChannelFactory;
 use App\ShippingChannel;
 use App\ShippingOldChannel;
-use Database\Seeders\ChannelsConfigEnabledParametersSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\TestCase;
+use Tests\FeatureTestCase;
 
 /**
  * 渠道抽象验证单元测试
  */
-class ShippingChannelAbstractionTest extends TestCase
+class ShippingChannelAbstractionTest extends FeatureTestCase
 {
     use RefreshDatabase;
 
@@ -181,7 +180,7 @@ class ShippingChannelAbstractionTest extends TestCase
                     if (is_int($channelsOldValue) || is_float($channelsOldValue)) {
                         $this->assertEquals(
                             round($channelsOldValue, 3),
-                            round($old[$channelsOldKey], 3)
+                            round($new[$channelsOldKey], 3)
                         );
                     } elseif (is_array($old[$channelsOldKey])) {// 处理数组的情况
                         if (isset($old[$channelsOldKey]['extra_price_func'])) {
