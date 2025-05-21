@@ -331,6 +331,7 @@ class StrategyManagerTest extends FeatureTestCase
      * 库存接口
      * 出库单（一件代发、平台自提（上传））
      * 物流渠道
+     * @group v32
      */
     public function testGetStrategiesBlocksDisabledRoutesWithField5()
     {
