@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Api\V3\Strategy\Strategies;
 use App\Exceptions\ApiV3Exception;
 use Illuminate\Support\Facades\Route;
 
-class V3ApiERPTTOOLStrategy implements ModifyStrategy
+class V3ApiERPTToolStrategy implements ModifyStrategy
 {
     /**
      * 不允许访问的路由名称列表
