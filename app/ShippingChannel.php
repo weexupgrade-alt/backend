@@ -223,7 +223,7 @@ class ShippingChannel
     {
         $api = $this->getApiClassInstance($order);
 
-        $apiParams = $this->getApiParams();
+        $apiParams = $this->getAttribute('api_params');
         return $api->extraPrice($apiParams, $withOverResults);
     }
 
@@ -525,7 +525,7 @@ class ShippingChannel
      */
     public function getShippingZone($postalCode, $countryCode, $warehouseId)
     {
-        if ($this->getZoneTable($warehouseId)) {
+        if ($this->getAttribute('zone_table', $warehouseId)) {
             if ($this->isInternationalChannel()) {
                 // 国际渠道通过国家代码获取分区
                 $zone = $this->getZoneOfCountryCode($countryCode, $warehouseId);
@@ -823,6 +823,23 @@ class ShippingChannel
                 }
                 if ($mather->matching($shortPostalCode3)) {
                     return $zone;
+                }
+            }
+
+            //有前置0的，如上面未匹配到则重新使用5位来匹配下
+            if (starts_with($shipToPostalCode, '0')) {
+                foreach ($zoneTable as $record) {
+                    if (!$record) {
+                        continue;
+                    }
+                    $zipCodeRange = $record['zipcode'];
+                    $zone = $record['zone'];
+
+                    $mather = new RangeMatcher($zipCodeRange);
+                    $shortPostalCode5 = substr($shipToPostalCode, 0, 5);
+                    if ($mather->matching($shortPostalCode5)) {
+                        return $zone;
+                    }
                 }
             }
 
@@ -2143,17 +2160,16 @@ class ShippingChannel
      */
     public function getPrice()
     {
-        return $this->getAttribute('price') ?? null;
+        return $this->getAttribute('price') ?? 0;
     }
 
     /**
-     * @return array
      * 获取偏远附加费
      * remote_extra_price
      */
-    public function getRemoteExtraPriceValue(): array
+    public function getRemoteExtraPriceValue()
     {
-        return $this->getAttribute('remote_extra_price') ?? [];
+        return $this->getAttribute('remote_extra_price') ?? null;
     }
 
     /**

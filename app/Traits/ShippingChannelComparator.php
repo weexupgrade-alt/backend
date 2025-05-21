@@ -6,6 +6,8 @@ use App\ChannelsConfig;
 use App\Helper;
 use App\Services\Business\ShippingChannels\Factories\ShippingChannelFactory;
 use App\Services\Internal\Notify\Feishu;
+use App\Setting;
+use App\ShippingOldChannel;
 use Illuminate\Support\Facades\Auth;
 use Throwable;
 
@@ -19,20 +21,21 @@ trait ShippingChannelComparator
         try {
             // 获取渠道类
             $oldChannel = get_class($this);
+            // ------------------------------ 获取旧渠道的配置 start
             // 取数据库配置
             $key = $this->attributes['key']
                 ??
                 ChannelsConfig::query()->where('name', $this->attributes['name'])->value('key');
             $warehouseId = $this->attributes['warehouse_id'] ?? null;
+            // 获取渠道的配置信息
+            $channelsConfig = config('shipping.channels');
+            $channelConfig = $channelsConfig[$key];
+            $channelConfig['key'] = $key;
             // 获取当前用户 id
             $userId = auth('admin')->user() ? true : Auth::guard('web')->id();
-            // 获取渠道的配置信息 从数据库获取
-            $channelConfig =  ChannelsConfig::query()->where('key', $key)->first();
-            if ($channelConfig) {
-                $channelConfig = $channelConfig->toArray();
-                $channelConfig['key'] = $key;
-            }
-
+            // 获取数据库配置
+            $dbConfig = Setting::get(Setting::SHPPING_CHANNEL_CONFIG_PREFIX . $key);
+            $dbConfig = $dbConfig ?: [];
             // 获取面板配置
             $panelConfig = [];
             if ($userId && $warehouseId) {
@@ -42,11 +45,19 @@ trait ShippingChannelComparator
             }
             // 合并配置
             $finalConfig = collect($channelConfig);
-            $attributes = $finalConfig->replaceRecursive($panelConfig)->toArray();
+            $attributes = $finalConfig->replaceRecursive($dbConfig)->replaceRecursive($panelConfig)->toArray();
+            // 只保留「通用参数」和「已启用参数」
+            $attributes = array_intersect_key($attributes, array_flip(array_merge(
+                ShippingOldChannel::COMMON_PARAMETERS,
+                $attributes['enabled_parameters']
+            )));
+            // 记录仓库 id
+            $attributes['warehouse_id'] = $warehouseId;
             // 使用工厂类创建渠道实例
             $channel = ShippingChannelFactory::createOldChannel($key);
             // 将配置应用到渠道对象
             $channel->applyConfig($attributes);
+            // ------------------------------ 获取旧渠道的配置 end
 
             // 202505 新旧渠道切换，现在这个是旧版返回
             $newResult = call_user_func_array([$channel, $method], $arguments);
