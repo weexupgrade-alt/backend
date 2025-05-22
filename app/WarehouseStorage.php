@@ -176,7 +176,7 @@ class WarehouseStorage extends Storage implements Auditable
             ],
             [
                 'type' => 'text',
-                'label' => '储位id',
+                'label' => Helper::trans('warehouse-storage.get-filters.storage-id'),
                 'name' => 'container_id',
                 'validations' => [
                     'isAlphanumeric' => true

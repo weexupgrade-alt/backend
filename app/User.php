@@ -2,6 +2,7 @@
 
 namespace App;
 
+use App\Helper;
 use App\Interfaces\RoleUserContract;
 use App\Observers\UserDisableObserver;
 use App\Services\External\WeChatService;
@@ -188,7 +189,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
             [
                 'type' => 'text',
                 'name' => 'userId',
-                'label' => '客户ID',
+                'label' => Helper::trans('user.get-filters.customer-id'),
             ],
             [
                 'type' => 'text',
@@ -198,7 +199,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
             [
                 'type' => 'text',
                 'name' => 'phone',
-                'label' => '联系电话',
+                'label' => Helper::trans('user.get-filters.phone'),
                 'validations' => [
                     'isTelNumber' => true
                 ]
@@ -210,7 +211,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                 'options' => 'enums.user.state',
             ],
             self::currencyFilter(),
-            self::filterDate('注册时间')
+            self::filterDate(Helper::trans('user.get-filters.register-time'))
         ];
     }
 

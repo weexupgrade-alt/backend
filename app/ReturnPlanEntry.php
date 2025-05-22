@@ -132,7 +132,7 @@ class ReturnPlanEntry extends InboundOrder implements Auditable
             ],
             [
                 'type' => 'tag',
-                'label' => '订单号/跟踪号',
+                'label' => Helper::trans('return-plan-entry.get-filters.order-id-or-tracking'),
                 'name' => 'multiOrderIdOrTrackingNo',
                 'validations' => [
                     'isAlphanumericDashSpace' => true

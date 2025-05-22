@@ -101,17 +101,17 @@ class StorageManager
     public static function validateShelvesErrorMessageArray()
     {
         return [
-            'shelves_data.*.commodity_id.required' => '商品id必须传递',
-            'shelves_data.*.count.required' => '商品数量必须填写',
-            'shelves_data.*.count.numeric' => '商品数量格式错误，请填写数字',
-            'shelves_data.*.count.min' => '上架商品数量必须大于1',
-            'shelves_data.*.count.max' => '上架商品数量不能超过10万',
-            'shelves_data.*.storage_area.required' => '区域类型必须填写',
-            'shelves_data.*.maxcount.required' => '最大存放数量必须填写',
-            'shelves_data.*.maxcount.numeric' => '最大存放数量格式错误，请填写数字',
-            'shelves_data.*.maxcount.min' => '最大存放数量必须大于1',
-            'shelves_data.*.maxcount.max' => '最大存放数量不能超过10万',
-            'shelves_data.*.container_id.required' => '存放储位信息必须填写',
+            'shelves_data.*.commodity_id.required' => Helper::trans('storage-manager.validate-shelves-error-message-array.commodity-id-required'),
+            'shelves_data.*.count.required' => Helper::trans('storage-manager.validate-shelves-error-message-array.count-required'),
+            'shelves_data.*.count.numeric' => Helper::trans('storage-manager.validate-shelves-error-message-array.count-numeric'),
+            'shelves_data.*.count.min' => Helper::trans('storage-manager.validate-shelves-error-message-array.count-min'),
+            'shelves_data.*.count.max' => Helper::trans('storage-manager.validate-shelves-error-message-array.count-max'),
+            'shelves_data.*.storage_area.required' => Helper::trans('storage-manager.validate-shelves-error-message-array.storage-area-required'),
+            'shelves_data.*.maxcount.required' => Helper::trans('storage-manager.validate-shelves-error-message-array.maxcount-required'),
+            'shelves_data.*.maxcount.numeric' => Helper::trans('storage-manager.validate-shelves-error-message-array.maxcount-numeric'),
+            'shelves_data.*.maxcount.min' => Helper::trans('storage-manager.validate-shelves-error-message-array.maxcount-min'),
+            'shelves_data.*.maxcount.max' => Helper::trans('storage-manager.validate-shelves-error-message-array.maxcount-max'),
+            'shelves_data.*.container_id.required' => Helper::trans('storage-manager.validate-shelves-error-message-array.container-id-required'),
             //'shelves_data.*.box_id.required' => '转运上架箱子数据必须填写',
         ];
     }

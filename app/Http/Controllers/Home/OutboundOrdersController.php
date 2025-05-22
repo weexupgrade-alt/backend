@@ -1569,7 +1569,7 @@ class OutboundOrdersController extends BaseController
                 if (!$matchedOrder) {
                     $fails[] = [
                         'orderId' => $orderId,
-                        'error' => '无法匹配到您的订单',
+                        'error' => Helper::trans('outbound-orders.batch-picking-slips.order-not-found'),
                     ];
                     continue;
                 }
@@ -1577,7 +1577,7 @@ class OutboundOrdersController extends BaseController
                 if ($matchedOrder->state !== OutboundOrder::STATE_DRAFT) {
                     $fails[] = [
                         'orderId' => $orderId,
-                        'error' => '订单只有在草稿状态时才能上传箱唛',
+                        'error' => Helper::trans('outbound-orders.batch-picking-slips.draft-state-required'),
                     ];
                     continue;
                 }
@@ -1585,7 +1585,7 @@ class OutboundOrdersController extends BaseController
                 if (!isset($v['packing_slip_url']) || empty($v['packing_slip_url'])) {
                     $fails[] = [
                         'orderId' => $orderId,
-                        'error' => '箱唛文件未上传成功',
+                        'error' => Helper::trans('outbound-orders.batch-picking-slips.file-upload-failed'),
                     ];
                     continue;
                 }
@@ -1593,7 +1593,7 @@ class OutboundOrdersController extends BaseController
                 if (!starts_with($v['packing_slip_url'], 'packing-slips')) {
                     $fails[] = [
                         'orderId' => $orderId,
-                        'error' => '箱唛文件上传出错: url format wrong.',
+                        'error' => Helper::trans('outbound-orders.batch-picking-slips.invalid-file-url'),
                     ];
                     continue;
                 }

@@ -3,6 +3,7 @@
 namespace App\Services\Business\Payment;
 
 use App\ChargeOrder;
+use App\Helper;
 use App\Incrementer;
 use App\Services\External\Payment\JoinPaySDK\exceptions\ExistPaidException;
 use Carbon\Carbon;
@@ -105,13 +106,13 @@ class PaymentService
                     ->where('charge_order_id', $chargeOrderId)
                     ->whereIn('pay_state', [self::PAY_STATE_PAID, self::PAY_STATE_PAID_FAILED])->first();
                 if ($orderExists) {
-                    $payStatus = "已支付失败";
+                    $payStatus = Helper::trans("payment-service.callback-charge-success.paid-failed");
                     if ($orderExists->pay_state === self::PAY_STATE_PAID) {
-                        $payStatus = "已支付成功";
+                        $payStatus = Helper::trans("payment-service.callback-charge-success.paid-success");
                     }
-                    throw new ExistPaidException($chargeOrderId . $payStatus . "，重复回调或调用");
+                    throw new ExistPaidException($chargeOrderId . $payStatus . Helper::trans("payment-service.callback-charge-success.duplicate-callback"));
                 }
-                throw new \Exception("未支付状态的充值记录不存在");
+                throw new \Exception(Helper::trans("payment-service.callback-charge-success.unpaid-not-exist"));
             }
 
             $orderCharge->pay_state = self::PAY_STATE_PAID;
@@ -340,7 +341,7 @@ class PaymentService
                 'state' => false,
                 'code' => 550,
                 'data' => ['trace' => $e->getTraceAsString(), 'message' => $e->getMessage(), 'file' => $e->getFile(), 'line' => $e->getLine()],
-                'msg' => '程序异常，异常内容：' . $e->getMessage()
+                'msg' => Helper::trans("payment-service.order-query-strategy.exception") . $e->getMessage()
             ];
         }
         return $return;
