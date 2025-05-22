@@ -156,8 +156,8 @@ class PollAndUpdateTasks extends Command
                     foreach ($_targets as $targets) {
                         SimpleRoughLock::delete(SimpleRoughLock::TYPE_OUTBOUND_ORDERS_CONFIRM . ':' . $targets);
                         // 如果该子任务状态是确认中 则回滚，任务已完成但是状态还是已完成则认为该子任务异常
-                        $order = OutboundOrder::find($targets);
-                        if ($order->state == OutboundOrder::STATE_CONFIRMING) {
+                        $order = OutboundOrder::query()->decideTrashed()->find($targets);
+                        if ($order && $order->state == OutboundOrder::STATE_CONFIRMING) {
                             if ($order->isBulkOrder()) {
                                 $order = BulkOutboundOrder::find($targets);
                                 $order->runEvent('cancel_confirm');

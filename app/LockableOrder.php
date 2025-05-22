@@ -391,7 +391,9 @@ class LockableOrder extends AppModel
                     $this->labelImageWatermarkByKafka();
                 } else {
                     $this->checkRobotPickable(); /** @phpstan-ignore-line */
-                    $this->markBarcodesToPDFByKafka();
+                    if ($this->isThird()) {
+                        $this->markBarcodesToPDFByKafka();
+                    }
                 }
             }
         } catch (LogicException $e) {

@@ -532,7 +532,7 @@ class OutboundOrdersController extends BaseController
         if ($total == 0) {
             throw new LogicException('没有找到符合条件的订单');
         }
-        return $this->response(DB::transaction(function () use ($serviceClass, $orders, $search) {
+        $service = DB::transaction(function () use ($orders, $serviceClass, $search) {
             $confirmedOrderIds = [];
             foreach ($orders as $order) {
                 try {
@@ -552,31 +552,32 @@ class OutboundOrdersController extends BaseController
                     continue;// 投递前使用 SETNX 判断是否已处理，若存在则跳过
                 }
             }
-            try {
-                $service = $serviceClass::makeNew($confirmedOrderIds, Auth::user(), [
-                    'search'      => $search,
-                    'concurrency' => $serviceClass::$concurrency,
-                ]);
-                $service->dispatch();
-                $totalTargetNum = $service->getTotalTargetNum();
-                $backendTaskId = $service->getModelId();
-                BackendTaskService::markRunning((string)$backendTaskId);
-            } catch (\Throwable $exception) {
-                Helper::writeLog(BackendTaskService::$logFile, $exception->getMessage());
-                if (isset($backendTaskId)) {
-                    BackendTaskService::unmarkRunning((string)$backendTaskId);
-                }
-                throw new LogicException($exception->getMessage());
+            return $serviceClass::makeNew($confirmedOrderIds, Auth::user(), [
+                'search'      => $search,
+                'concurrency' => $serviceClass::$concurrency,
+            ]);
+        });
+
+        try {
+            $service->dispatch();
+            $totalTargetNum = $service->getTotalTargetNum();
+            $backendTaskId = $service->getModelId();
+            BackendTaskService::markRunning((string)$backendTaskId);
+        } catch (\Throwable $exception) {
+            Helper::writeLog(BackendTaskService::$logFile, $exception->getMessage());
+            if (isset($backendTaskId)) {
+                BackendTaskService::unmarkRunning((string)$backendTaskId);
             }
-            $ordersCount = $orders->count();
-            $totalTargetNumError = $ordersCount - $totalTargetNum;
-            return [
-                'totalTargetNum'      => $ordersCount,
-                'totalTargetNumError' => $totalTargetNumError,
-                'specificMsg'         => "批量确认任务已创建共提交 $ordersCount 个，成功 $totalTargetNum 个，忽略 $totalTargetNumError 个，正在执行中，请稍后查看结果。",
-                'taskIds'             => [$backendTaskId],
-            ];
-        }));
+            throw new LogicException($exception->getMessage());
+        }
+        $ordersCount = $orders->count();
+        $totalTargetNumError = $ordersCount - $totalTargetNum;
+        return $this->response([
+            'totalTargetNum'      => $ordersCount,
+            'totalTargetNumError' => $totalTargetNumError,
+            'specificMsg'         => "批量确认任务已创建共提交 $ordersCount 个，成功 $totalTargetNum 个，忽略 $totalTargetNumError 个，正在执行中，请稍后查看结果。",
+            'taskIds'             => [$backendTaskId],
+        ]);
     }
 
     public function spreadBatchDelete(SpreadBatchDeleteRequest $request)

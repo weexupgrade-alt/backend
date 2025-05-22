@@ -66,8 +66,8 @@ class PollTasksConcurrentLockCleanup extends Command
             foreach ($_taskId as $id) {
                 SimpleRoughLock::delete(SimpleRoughLock::TYPE_OUTBOUND_ORDERS_CONFIRM . ':' . $id);
                 // 如果该子任务状态是确认中 则回滚，任务已完成但是状态还是已完成则认为该子任务异常
-                $order = OutboundOrder::find($id);
-                if ($order->state == OutboundOrder::STATE_CONFIRMING) {
+                $order = OutboundOrder::query()->decideTrashed()->find($id);
+                if ($order && $order->state == OutboundOrder::STATE_CONFIRMING) {
                     if ($order->isBulkOrder()) {
                         $bulkOrder = BulkOutboundOrder::find($id);
                         $bulkOrder->runEvent('cancel_confirm');
