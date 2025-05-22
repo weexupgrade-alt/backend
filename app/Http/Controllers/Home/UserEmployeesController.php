@@ -161,6 +161,6 @@ class UserEmployeesController extends BaseController
         }
         $employee->delete();
 
-        return $this->response([], '删除成功');
+        return $this->response([], Helper::trans('user-employees.destroy.delete-success'));
     }
 }

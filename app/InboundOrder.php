@@ -189,26 +189,26 @@ class InboundOrder extends AppModel implements Auditable
             ],
             [
                 'type' => 'tag',
-                'label' => '运单号或柜号',
+                'label' => Helper::trans('inbound-order.get-filters.tracking-number'),
                 'name' => 'trackingNumber',
             ],
             self::filterDate(),
             [
                 'type' => 'select',
                 'name' => 'state',
-                'label' => '状态',
+                'label' => Helper::trans('inbound-order.get-filters.state'),
                 'options' => 'enums.warehouse-entries-plan.state',
             ],
             [
                 'type' => 'select',
                 'name' => 'entryType',
-                'label' => '发货类型',
+                'label' => Helper::trans('inbound-order.get-filters.entry-type'),
                 'options' => 'enums.warehouse-entries-plan.entryType',
             ],
             [
                 'type' => 'select',
                 'name' => 'isOfficialShipper',
-                'label' => '是否由至美通承运',
+                'label' => Helper::trans('inbound-order.get-filters.is-official-shipper'),
                 'options' => 'enums.bool',
             ],
         ];

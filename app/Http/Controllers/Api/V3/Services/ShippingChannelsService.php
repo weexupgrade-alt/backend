@@ -79,7 +79,7 @@ class ShippingChannelsService
     ): array {
         $countries = config('countries');
         if (!isset($countries[$countryCode])) {# 判断是否是有效的国家代码
-            throw new ApiV3Exception(__("exceptions.country-code-error"));
+            throw new ApiV3Exception(Helper::trans("exceptions.country-code-error"));
         }
         /** @var Warehouse $warehouse */
         $warehouse = Warehouse::query()->find($warehouseId);

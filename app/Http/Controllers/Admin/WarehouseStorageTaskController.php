@@ -376,7 +376,7 @@ class WarehouseStorageTaskController extends BaseController
                 $task->runEvent('finish');
             });
         }
-        return $this->response([], "操作成功");
+        return $this->response([], Helper::trans('warehouse-storage-task.finish.success'));
     }
 
     public function finishBulkCommodity($id, FinishBulkCommodityRequest $request)
@@ -421,7 +421,7 @@ class WarehouseStorageTaskController extends BaseController
     {
         $task = WarehouseStorageTask::find($id);
         $task->runEvent('cancel');
-        return $this->response([], "取消成功");
+        return $this->response([], Helper::trans('warehouse-storage-task.cancel.success'));
     }
 
     /**
@@ -435,7 +435,7 @@ class WarehouseStorageTaskController extends BaseController
         $task->runEvent('start');
         $task['backlogs'] = $task->backLogsGroupByContainer();
         $task['shelves'] = $task->getShelvesData();
-        return $this->response($task, "操作成功");
+        return $this->response($task, Helper::trans('warehouse-storage-task.start.success'));
     }
 
 
@@ -510,7 +510,7 @@ class WarehouseStorageTaskController extends BaseController
         }
 
         if (!$commodity) {
-            return $this->response([], '查询不到商品', 422);
+            return $this->response([], Helper::trans('warehouse-storage-task.transfer-search.commodity-not-found'), 422);
         }
         $taskQuery = WarehouseStorageTask::query();
         $taskQuery->with('commodity');
@@ -582,7 +582,7 @@ class WarehouseStorageTaskController extends BaseController
         $crossSourceType = [WarehouseStorageTask::SOURCE_BULK_COMMODITY_CROSS_AREA_TRANSFER, WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER];
         $transferSourceType = [WarehouseStorageTask::SOURCE_BULK_COMMODITY_TRANSFER, WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER];
         if (in_array($sourceType, $crossSourceType) && !$count) {
-            return $this->response([], '跨区域转移需要填写数量', 422);
+            return $this->response([], Helper::trans('warehouse-storage-task.create-commodity-transfer.count-required'), 422);
         }
 
         $lock = $commodityClass::banByCommodityId($commodityId, 'createCommodityTransfer');
@@ -602,7 +602,7 @@ class WarehouseStorageTaskController extends BaseController
         }
 
         if ($fromContainer->is_transport) {
-            throw new LogicException("不能从转运储位转移库存");
+            throw new LogicException(Helper::trans('warehouse-storage-task.create-commodity-transfer.cannot-transfer-from-transport'));
         }
 
         if ($fromContainer->commodity_id != $commodityId) {
@@ -702,7 +702,7 @@ class WarehouseStorageTaskController extends BaseController
         }
 
         if ($targetContainer->is_transport) {
-            throw new LogicException("不能转移到转运储位");
+            throw new LogicException(Helper::trans('warehouse-storage-task.finish-transfer.cannot-transfer-to-transport'));
         }
         // 大宗的原有历史储位，不允许转入
         if ($targetContainer->allow_type == WarehouseStorage::ALLOW_TYPE_OUTBOUND) {
@@ -713,6 +713,6 @@ class WarehouseStorageTaskController extends BaseController
         }
         $task = WarehouseStorageTask::find($id);
         $task->finishCommodityTransfer($targetContainer, $orderArea);
-        return $this->response([], '操作成功');
+        return $this->response([], Helper::trans('warehouse-storage-task.finish.success'));
     }
 }

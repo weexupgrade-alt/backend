@@ -176,10 +176,10 @@ class UserStatementsController extends BaseController
         // 新增传入货币参数
         $currency = $request->get('currency');
         if (empty($currency)) {
-            return $this->response([], '请选择赔付货币币种', 422);
+            return $this->response([], Helper::trans('user-statements.store.select-currency'), 422);
         }
         if (!in_array($currency, Warehouse::getCurrencyList())) {
-            return $this->response([], '选择的币种不合法', 422);
+            return $this->response([], Helper::trans('user-statements.store.invalid-currency'), 422);
         }
 
         if (empty($orderId)) {

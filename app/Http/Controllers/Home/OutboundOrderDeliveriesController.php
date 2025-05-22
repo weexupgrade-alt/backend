@@ -74,7 +74,7 @@ class OutboundOrderDeliveriesController extends BaseController
                 ->select("outbound_order_boxes.*")
                 ->get();
             if ($tracking && $boxes->isEmpty() === false) {
-                return $this->response([], 'Duplicate tracking are used', 422);
+                return $this->response([], Helper::trans('outbound-order-deliveries.batch-upload-tracking.duplicate-tracking'), 422);
             }
 
             if (!$box) {
@@ -102,10 +102,10 @@ class OutboundOrderDeliveriesController extends BaseController
     {
         $order = BulkOutboundOrder::find($id);
         if (!$order) {
-            return $this->response([], '找不到对应的出库订单,请检查订单是否已作废', 422);
+            return $this->response([], Helper::trans('outbound-order-deliveries.address-save.order-not-found'), 422);
         }
         if (!$order->canChangeAddress()) {
-            return $this->response([], '当前订单已获取Label,不能修改地址', 422);
+            return $this->response([], Helper::trans('outbound-order-deliveries.address-save.cannot-change-address'), 422);
         }
         $address = $request->only(['country', 'company_name', 'state', 'city', 'street1', 'street2', 'postal_code']);
 

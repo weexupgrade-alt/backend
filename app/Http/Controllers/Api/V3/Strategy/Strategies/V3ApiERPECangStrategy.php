@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V3\Strategy\Strategies;
 
 use App\Exceptions\ApiV3Exception;
+use App\Helper;
 
 class V3ApiERPECangStrategy implements ModifyStrategy
 {
@@ -17,7 +18,7 @@ class V3ApiERPECangStrategy implements ModifyStrategy
             &&
             str_starts_with(request()->getRequestUri(), '/api/v3/inbound-orders')
         ) {
-            throw new ApiV3Exception('该接口暂未开放');
+            throw new ApiV3Exception(Helper::trans('api.v3.strategy.e-cang.modify-request.not-open'));
         }
         return $request;
     }

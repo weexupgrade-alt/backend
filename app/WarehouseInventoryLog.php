@@ -2,6 +2,7 @@
 
 namespace App;
 
+use App\Helper;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\App;
 
@@ -101,25 +102,25 @@ class WarehouseInventoryLog extends InventoryLog
             ],
             [
                 'type' => 'text',
-                'label' => '储位',
+                'label' => Helper::trans('warehouse-inventory-log.get-filters.container'),
                 'name' => 'containerId',
                 'validations' => [
                     'isAlphanumericDash' => true
                 ]
             ],
-            self::filterDate('更新时间'),
+            self::filterDate(Helper::trans('warehouse-inventory-log.get-filters.update-time')),
             [
-                'label' => '类型',
+                'label' => Helper::trans('warehouse-inventory-log.get-filters.type'),
                 'name' => 'queryType',
                 'type' => 'select',
                 'clearable' => true,
                 'options' => [
                     [
-                        'label' => '入库',
+                        'label' => Helper::trans('warehouse-inventory-log.get-filters.in'),
                         'value' => 'in',
                     ],
                     [
-                        'label' => '出库',
+                        'label' => Helper::trans('warehouse-inventory-log.get-filters.out'),
                         'value' => '出库',
                     ]
                 ],

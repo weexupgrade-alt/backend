@@ -180,7 +180,7 @@ class ScanOrderController extends BaseController
         $materialId = $request->json('material_id', "");
 
         if (!$materialId && $order->package_type) {
-            return $this->response([], '客户要求包材', 422);
+            return $this->response([], Helper::trans('scan-order.update.customer-request-package'), 422);
         } elseif ($materialId) {
             $material = PackingMaterial::find($materialId);
             if (!$order->isCorrectPackage($material)) {
@@ -275,7 +275,7 @@ class ScanOrderController extends BaseController
             throw new LogicException(Helper::trans('scan-order.update-geometry-scan.invalid-order-type'));
         }
         if (!$order->isUpdateGeometryScan()) {
-            throw new LogicException('该订单目前不可用于几何扫描出库。');
+            throw new LogicException(Helper::trans('scan-order.update-geometry-scan.not-available-for-geometry-scan'));
         }
 
         $order->validateOrderItems();
@@ -387,7 +387,7 @@ class ScanOrderController extends BaseController
             $this->sendWeChatTpl($order);
         }
 
-        return $this->response([], '添加待扣费队列成功');
+        return $this->response([], Helper::trans('scan-order.charge.add-to-deduction-queue-success'));
     }
 
     public function revert($id, RevertRequest $request)

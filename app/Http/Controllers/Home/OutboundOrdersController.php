@@ -540,14 +540,14 @@ class OutboundOrdersController extends BaseController
 
                 $taskHasSplited = false;
                 if (count($targetOsm) > 0 && count($targetNotOsm) > 0) {
-                    $specificMsg = '任务提交成功！系统已为您分配了两个后台任务以进行批量操作。';
+                    $specificMsg = Helper::trans('outbound-orders.sub-spread-batch-confirm.task-split-success');
                     $taskHasSplited = true;
                     Helper::WriteLog(BackendTaskService::$logFile, 'outbound order split tasks for confirm:osmCount=' . count($targetOsm) . ' | notCount=' . count($targetNotOsm));
                 }
 
                 if (count($targetNotOsm) > 0) {
                     $taskParams = ['search' => $search];
-                    $taskHasSplited && $taskParams['taskName'] = '跨页批量确认订单-1';
+                    $taskHasSplited && $taskParams['taskName'] = Helper::trans('outbound-orders.sub-spread-batch-confirm.batch-confirm-task-1');
                     $notOsmService = $serviceClass::makeNew($targetNotOsm, $this->user, $taskParams);
                     $totalTargetNum += $notOsmService->getTotalTargetNum();
                     $serviceList[] = [
@@ -558,7 +558,7 @@ class OutboundOrdersController extends BaseController
                 if (count($targetOsm) > 0) {
                     $taskParams = ['search' => $search];
                     if ($taskHasSplited) {
-                        $taskParams['taskName'] = '跨页批量确认订单-2';
+                        $taskParams['taskName'] = Helper::trans('outbound-orders.sub-spread-batch-confirm.batch-confirm-task-2');
                         $taskParams['isSubsequenceTask'] = true; // 指定这是分割出来的跟随任务
                     }
                     $osmService = $serviceClass::makeNew($targetOsm, $this->user, $taskParams);
@@ -1254,14 +1254,14 @@ class OutboundOrdersController extends BaseController
                 } else {
                     $order = BulkOutboundOrder::find($id);
                     $order->confirm();
-                    $message = '确认成功';
+                    $message = Helper::trans('outbound-orders.change-state.confirm-success');
                 }
             }
 
             // 退回草稿
             if ($eventName == 'cancel_confirm') {
                 if ($order->isPlatformOrder()) {
-                    throw new LogicException('该订单目已发送至第三方合作平台，无法操作。');
+                    throw new LogicException(Helper::trans('outbound-orders.change-state.order-sent-to-platform'));
                 }
                 if ($order->isSmallOrder()) { //小包出库
                     // 去掉渠道显性判断 USPS_FC_PACKAGE 1. 是否可以退回草稿 否
@@ -1283,7 +1283,7 @@ class OutboundOrdersController extends BaseController
                     }
                     $order->runEvent('cancel_confirm');
                 }
-                $message = '退回成功';
+                    $message = Helper::trans('outbound-orders.change-state.revert-success');
             }
 
             // 以下都适用于大宗订单，所以用大宗模型 BulkOutboundOrder
@@ -1302,7 +1302,7 @@ class OutboundOrdersController extends BaseController
 
             if ($eventName == 'revert-sub-box') {
                 $order->runEvent('revert_sub_box');
-                $message = '已请求重新分箱';
+                    $message = Helper::trans('outbound-orders.change-state.request-rebox');
             }
 
             // 自提增加client 端确认 tracking
@@ -1316,7 +1316,7 @@ class OutboundOrdersController extends BaseController
 
                 if ($bool) {
                     $order->runEvent('confirm_tracking');
-                    $message = '已确认tracking';
+                    $message = Helper::trans('outbound-orders.change-state.tracking-confirmed');
                 } else {
                     throw new LogicException(Helper::trans('outbound-orders.change-state.confirm-all-box-tracking'));
                 }

@@ -38,6 +38,6 @@ class MessagesController extends BaseController
 
         return $this->response([
             'unreadMessageCount' => $unreadMessageCount,
-        ], '阅读成功');
+        ], Helper::trans('messages.readall.success'));
     }
 }

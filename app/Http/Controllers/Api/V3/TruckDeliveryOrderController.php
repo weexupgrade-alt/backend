@@ -23,7 +23,7 @@ class TruckDeliveryOrderController extends ApiController
     {
         $user = Auth::user();
         if (empty($user) || !$user->can_use_truck_service) {
-            throw new ApiV3Exception('尚未开通卡车服务');
+            throw new ApiV3Exception(Helper::trans('v3.truck-delivery-order.get-user-id.not-enabled'));
         }
         $validator = validator(
             request()->all(),

@@ -33,7 +33,7 @@ class WarehouseStorageController extends BaseController
         $storageManager = new StorageManager();
         $container = $storageManager->getStorageInfo($containerId, $storageArea, $warehouseId);
         if (empty($container)) {
-            return $this->response([], '没有找到对应储位！', 400);
+            return $this->response([], Helper::trans('warehouse-storage.container.storage-not-found'), 400);
         }
         return $this->response($container);
     }

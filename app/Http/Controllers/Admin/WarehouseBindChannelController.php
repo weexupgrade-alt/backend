@@ -110,6 +110,6 @@ class WarehouseBindChannelController extends BaseController
                 });
         });
 
-        return $this->response('修改成功');
+        return $this->response(Helper::trans('warehouse-bind-channel.save.update-success'));
     }
 }

@@ -93,7 +93,7 @@ class CommodityDiscardController extends BaseController
         /** @var CommodityDiscard $commodityDiscard */
         $commodityDiscard = CommodityDiscard::query()->find($id);
         if (!$commodityDiscard || $commodityDiscard->state != CommodityDiscard::STATE_DRAFT || $commodityDiscard->user_id != auth()->id()) { /** @phpstan-ignore-line */
-            return $this->response([], '当前状态不能确认', 400);
+            return $this->response([], Helper::trans('commodity-discard.confirm.state-not-allowed'), 400);
         }
         $commodityDiscard->confirm();
 
@@ -112,13 +112,13 @@ class CommodityDiscardController extends BaseController
         /** @var CommodityDiscard $commodityDiscard */
         $commodityDiscard = CommodityDiscard::query()->find($id);
         if (!$commodityDiscard || $commodityDiscard->state != CommodityDiscard::STATE_DRAFT || $commodityDiscard->user_id != auth()->id()) { /** @phpstan-ignore-line */
-            return $this->response([], '当前状态不能修改', 400);
+            return $this->response([], Helper::trans('commodity-discard.update.state-not-allowed'), 400);
         }
 
         /** @var Commodity $commodity */
         $commodity = Commodity::query()->find($commodityDiscard->commodity_id);
         if (!$commodity->canDeduceCount($count, $warehouseId, false)) {
-            return $this->response([], '商品库存不足', 400);
+            return $this->response([], Helper::trans('commodity-discard.update.inventory-not-enough'), 400);
         }
         $commodityDiscard->count = $count;
         $commodityDiscard->save();
@@ -142,7 +142,7 @@ class CommodityDiscardController extends BaseController
 
         Helper::writeLog('commodity-discard', 'start: comId=' . $commodityId . '| count=' . $count . '| wId=' . $warehouseId);
         if (!$commodity->canDeduceCount($count, $warehouseId, false)) {
-            return $this->response([], '商品库存不足', 400);
+            return $this->response([], Helper::trans('commodity-discard.store.inventory-not-enough'), 400);
         }
 
         CommodityDiscard::create([
@@ -160,7 +160,7 @@ class CommodityDiscardController extends BaseController
         /** @var CommodityDiscard $commodityDiscard */
         $commodityDiscard = CommodityDiscard::query()->find($id);
         if (!$commodityDiscard || $commodityDiscard->state != CommodityDiscard::STATE_DRAFT || $commodityDiscard->user_id != auth()->id()) { /** @phpstan-ignore-line */
-            return $this->response([], '当前状态不能作废', 400);
+            return $this->response([], Helper::trans('commodity-discard.cancel.state-not-allowed'), 400);
         }
         $commodityDiscard->cancel();
         return $this->response();

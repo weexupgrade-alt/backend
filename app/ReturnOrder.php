@@ -176,7 +176,7 @@ class ReturnOrder extends ShippingOrder implements Auditable
             ],
             [
                 'type' => 'text',
-                'label' => '参考号',
+                'label' => Helper::trans('return-order.get-filters.reference-no'),
                 'name' => 'reference',
             ],
             [
@@ -193,11 +193,11 @@ class ReturnOrder extends ShippingOrder implements Auditable
     {
         switch ($this->state) {
             case static::STATE_CONFIRMED:
-                return '已确认';
+                return Helper::trans('return-order.human-state.confirmed');
             case static::STATE_DRAFT:
-                return '草稿';
+                return Helper::trans('return-order.human-state.draft');
             case static::STATE_FINISHED:
-                return '完成';
+                return Helper::trans('return-order.human-state.finished');
         }
 
         return '-';

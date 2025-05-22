@@ -83,11 +83,11 @@ class OutboundOrdersController extends BaseController
         $query3 = $request->input('query3');
 
         if (strlen($query1) < 1 || strlen($query2) < 1) {
-            return $this->response([], 'tracking不能为空', 422);
+            return $this->response([], Helper::trans("outbound-orders.search.tracking-empty"), 422);
         }
         //$query1长度大于34的时候$query3必填
         if (strlen($query1) >= 34 && strlen($query3) < 1) {
-            return $this->response([], 'query3不能为空', 422);
+            return $this->response([], Helper::trans("outbound-orders.search.query3-empty"), 422);
         }
 
         $order = OutboundOrder::decideTrashed()
@@ -113,7 +113,7 @@ class OutboundOrdersController extends BaseController
         $order = $order->first();
 
         if (is_null($order)) {
-            return $this->response([], '未找到订单记录', 422);
+            return $this->response([], Helper::trans("outbound-orders.search.order-not-found"), 422);
         }
 
         // 小包订单
@@ -121,7 +121,7 @@ class OutboundOrdersController extends BaseController
         if ($order->isSmallOrder()) {
             if (is_null($request->input('skip-state-check')) && !$order->isState(OutboundOrder::STATE_SORTED)) {
                 $humanState = $order->humanState();
-                return $this->response([], '订单状态不正确，该订单状态为：' . $humanState . $order->state . $order->orderId, 422);
+                return $this->response([], Helper::trans("outbound-orders.search.invalid-state", ['state' => $humanState . $order->state . $order->orderId]), 422);
             }
 
             // 去掉渠道显性判断 PAC_SS 7. 是否允许执行扣费
@@ -136,7 +136,7 @@ class OutboundOrdersController extends BaseController
             }
 
             if ($request->input('source-from') == 'return-order-claim' && !$order->user->can_claim) {
-                return $this->response([], __("exceptions.unactivated-return-order-service"), 422);
+                return $this->response([], Helper::trans("exceptions.unactivated-return-order-service"), 422);
             }
 
             $order->makeHidden(['price_table', 'prices_table']);
@@ -166,11 +166,11 @@ class OutboundOrdersController extends BaseController
             $order = $order; // 避免静态检查报错
 
             if (!in_array($order->order_type, BulkOutboundOrder::typesForScan())) {
-                return $this->response([], '订单类型不正确，该订单类型为：' . $order->order_type, 422);
+                return $this->response([], Helper::trans("outbound-orders.search.invalid-type", ['type' => $order->order_type]), 422);
             }
             if (!$order->isState(BulkOutboundOrder::STATE_SORTED)) {
                 $humanState = $order->state;
-                return $this->response([], '订单状态不正确，该订单状态为：' . $humanState, 422);
+                return $this->response([], Helper::trans("outbound-orders.search.invalid-state", ['state' => $humanState]), 422);
             }
 
             $data = $order->toArray();
@@ -652,11 +652,11 @@ class OutboundOrdersController extends BaseController
                 ->first();
 
             if (!$order) {
-                return $this->response([], '未查找到相应订单, 请核对订单号', 404);
+                return $this->response([], Helper::trans("outbound-orders.change-shipping-channel.order-not-found"), 404);
             }
 
             if ($order->isBulkOrder()) {
-                return $this->response([], '该类型的订单不支持变更渠道：' . $order->order_type, 400);
+                return $this->response([], Helper::trans("outbound-orders.change-shipping-channel.unsupported-type", ['type' => $order->order_type]), 400);
             }
         }
 
@@ -882,13 +882,13 @@ class OutboundOrdersController extends BaseController
         try {
             $order->subBoxFulfilled();
         } catch (LogicException $exception) {
-            $message = $exception->getMessage() . '请修改分箱信息';
+            $message = $exception->getMessage() . Helper::trans("outbound-orders.sub-box.modify-box-info");
             return $this->response([], $message, 400);
         }
 
         $order->runEvent('sub_box');
 
-        return $this->response(['redirect' => url('admin.outbound-orders.index')], '分箱成功');
+        return $this->response(['redirect' => url('admin.outbound-orders.index')], Helper::trans("outbound-orders.sub-box.success"));
     }
 
     public function changeState($id, ChangeStateRequest $request)
@@ -913,7 +913,7 @@ class OutboundOrdersController extends BaseController
                 }
             }
             $order->runEvent('confirm_tracking');
-            $message = '确认成功';
+            $message = Helper::trans("outbound-orders.change-state.confirm-success");
         }
 
         if ($eventName == 'confirm-ship') {
@@ -942,7 +942,7 @@ class OutboundOrdersController extends BaseController
                 throw new UserStatementException($e->getMessage());
             }
 
-            $message = '添加待扣费队列成功';
+            $message = Helper::trans("outbound-orders.change-state.charge-queue-success");
         }
 
         try {

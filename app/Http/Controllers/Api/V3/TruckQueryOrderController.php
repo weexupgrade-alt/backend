@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V3;
 
 use App\Exceptions\ApiV3Exception;
+use App\Helper;
 use App\Exceptions\LogicException;
 use App\Http\Controllers\Traits\TruckQueryOrderTrait;
 use App\Models\TruckQueryOrder;
@@ -24,7 +25,7 @@ class TruckQueryOrderController extends ApiController
     {
         $user = Auth::user();
         if (empty($user) || !$user->can_use_truck_service) {
-            throw new ApiV3Exception('尚未开通卡车服务');
+            throw new ApiV3Exception(Helper::trans('v3.truck-query-order.get-user-id.not-opened'));
         }
         $validator = validator(
             request()->all(),
@@ -241,10 +242,10 @@ class TruckQueryOrderController extends ApiController
                     ->first();
             }
             if (!$order) {
-                throw new ApiV3Exception("没有找到这个订单");
+                throw new ApiV3Exception(Helper::trans('v3.truck-query-order.submit.order-not-found'));
             }
             if ($order->status != TruckQueryOrder::STATE_DRAFT) {
-                throw new ApiV3Exception("询价单已经提交过");
+                throw new ApiV3Exception(Helper::trans('v3.truck-query-order.submit.already-submitted'));
             }
             $order->runEvent('query');
             return $this->response($order);

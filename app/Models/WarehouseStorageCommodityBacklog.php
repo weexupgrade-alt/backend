@@ -93,46 +93,46 @@ class WarehouseStorageCommodityBacklog extends Model implements Auditable
         $name = "";
         switch ($source) {
             case WarehouseStorageTask::SOURCE_BULK_COMMODITY_CHANGE_TYPE:
-                $name = '大转小';
+                $name = Helper::trans('warehouse-storage-commodity-backlog.source-to-name.bulk-to-small');
                 break;
             case WarehouseStorageTask::SOURCE_COMMODITIES_CHANGE_TYPE:
-                $name = '小转大';
+                $name = Helper::trans('warehouse-storage-commodity-backlog.source-to-name.small-to-bulk');
                 break;
             case WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER:
-                $name = '跨区域转移';
+                $name = Helper::trans('warehouse-storage-commodity-backlog.source-to-name.cross-area-transfer');
                 break;
             case WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER:
-                $name = '同区域转移';
+                $name = Helper::trans('warehouse-storage-commodity-backlog.source-to-name.same-area-transfer');
                 break;
             case WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER:
-                $name = '订单补货';
+                $name = Helper::trans('warehouse-storage-commodity-backlog.source-to-name.order-replenishment');
                 break;
             case WarehouseStorageTask::SOURCE_ROBOT_OUTBOUND_RACK_COMMODITIES_TRANSFER:
-                $name = '机器人订单补货';
+                $name = Helper::trans('warehouse-storage-commodity-backlog.source-to-name.robot-order-replenishment');
                 break;
             case WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER:
-                $name = '流通区补货';
+                $name = Helper::trans('warehouse-storage-commodity-backlog.source-to-name.circulation-area-replenishment');
                 break;
             case WarehouseStorageTask::SOURCE_ROBOT_RACK_COMMODITIES_TRANSFER:
-                $name = '机器人流通区补货';
+                $name = Helper::trans('warehouse-storage-commodity-backlog.source-to-name.robot-circulation-area-replenishment');
                 break;
             case WarehouseStorageTask::SOURCE_RETURN_PLAN_COMMODITY_CHANGE_TYPE:
-                $name = '退仓转小包';
+                $name = Helper::trans('warehouse-storage-commodity-backlog.source-to-name.return-to-small');
                 break;
             case WarehouseStorageTask::SOURCE_SCATTERED_PUT_AWAY:
-                $name = '零星下架';
+                $name = Helper::trans('warehouse-storage-commodity-backlog.source-to-name.scattered-put-away');
                 break;
             case WarehouseStorageCommodityBacklog::SOURCE_ORDER:
-                $name = '订单出库';
+                $name = Helper::trans('warehouse-storage-commodity-backlog.source-to-name.order-outbound');
                 break;
             case WarehouseStorageCommodityBacklog::SOURCE_COMMODITY_DISCARD:
-                $name = '小包弃置';
+                $name = Helper::trans('warehouse-storage-commodity-backlog.source-to-name.small-discard');
                 break;
             case WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER:
-                $name = '大宗非转运订单';
+                $name = Helper::trans('warehouse-storage-commodity-backlog.source-to-name.bulk-non-transport-order');
                 break;
             case WarehouseStorageCommodityBacklog::SOURCE_BULK_COMMODITY_DISCARD:
-                $name = '大宗弃置';
+                $name = Helper::trans('warehouse-storage-commodity-backlog.source-to-name.bulk-discard');
                 break;
         }
         return $name;

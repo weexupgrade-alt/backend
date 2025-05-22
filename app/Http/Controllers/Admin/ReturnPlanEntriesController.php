@@ -208,7 +208,10 @@ class ReturnPlanEntriesController extends BaseController
         // box所属退仓入库单是否属于当前仓库
         $warehouseId = Commodity::currentWarehouse();
         if ($warehouseId != $box->entry->warehouse_id) {
-            return $this->response([], '退仓计划属于仓库: ' . $box->entry->warehouse_id . ', 当前仓库为：' . $warehouseId, 422);
+            return $this->response([], Helper::trans('return-plan-entries.search.warehouse-mismatch', [
+                'warehouse' => $box->entry->warehouse_id,
+                'current' => $warehouseId
+            ]), 422);
         }
         return $this->response($box);
     }
@@ -648,7 +651,7 @@ class ReturnPlanEntriesController extends BaseController
             }
             $entry->delete();
 
-            return $this->response([], '删除成功');
+            return $this->response([], Helper::trans('return-plan-entries.destroy.delete-success'));
         } else {
             return $this->response([], Helper::trans('return-plan-entries.destroy.already-checked'), 400);
         }

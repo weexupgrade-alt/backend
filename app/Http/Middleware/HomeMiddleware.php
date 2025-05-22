@@ -9,6 +9,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Helper;
 use App\Http\Controllers\Traits\ResponseJSON;
 use App\MessageHelper;
 use App\UserArrearageNotice;
@@ -62,14 +63,14 @@ class HomeMiddleware
         $confirmed = Auth::guard('web')->user()->confirmed_clause;
         $route = $request->route()->getName();
         if (!$confirmed && !in_array($route, $this->except)) {
-            return $this->response(['redirect' => 'user.dashboard', 'route' => $route, 'confirmed_clause' => $confirmed], '您还未确认用户协议，请先确认。', 422);
+            return $this->response(['redirect' => 'user.dashboard', 'route' => $route, 'confirmed_clause' => $confirmed], Helper::trans('home-middleware.handle.unconfirmed-clause'), 422);
         }
 
         $emailVerified = Auth::guard('web')->user()->email_verify;
         $emailVeriTimeAfter = Carbon::parse('2017-01-01');
         if (Carbon::parse(Auth::guard('web')->user()->created_at)->gt($emailVeriTimeAfter)) {
             if (1 !== $emailVerified && !in_array($route, $this->except)) {
-                return $this->response(['redirect' => 'home.account.show-change-email', 'route' => $route, 'email_verify' => $emailVerified], '您的邮箱还未通过验证，请先验证。', 422);
+                return $this->response(['redirect' => 'home.account.show-change-email', 'route' => $route, 'email_verify' => $emailVerified], Helper::trans('home-middleware.handle.unverified-email'), 422);
             }
         }
 
@@ -77,11 +78,11 @@ class HomeMiddleware
 
         // 禁止访问
         if ($user->isDisabled()) {
-            return $this->response(['redirect' => 'user.dashboard', 'route' => $route], '账户已禁用', 422);
+            return $this->response(['redirect' => 'user.dashboard', 'route' => $route], Helper::trans('home-middleware.handle.account-disabled'), 422);
         }
 
         if (!in_array($userId, $this->keepAliveUser) && $user->isLimited() && !in_array($route, $limitedExcept) && !$request->isMethod('get')) {
-            $message = '您有未付账单，请及时续费！';
+            $message = Helper::trans('home-middleware.handle.unpaid-bill');
 
             // 判断用户今日是否已发送过欠费站内信通知
             $res = UserArrearageNotice::where('user_id', $userId)->where('created_at', '>=', Carbon::now()->toDateString())->count();
@@ -103,11 +104,11 @@ class HomeMiddleware
             $employeeUser = \Auth::guard('user_employee')->setToken($emplyeeToken)->user();
 
             if (!$employeeUser['status']) {
-                return $this->response(['redirect' => 'user.dashboard', 'route' => $route], '该子账户已禁用', 422);
+                return $this->response(['redirect' => 'user.dashboard', 'route' => $route], Helper::trans('home-middleware.handle.subaccount-disabled'), 422);
             }
 
             if (!$employeeUser->can($route)) {
-                return $this->response(['redirect' => 'user.dashboard', 'err' => 'denied', 'route' => $route], '无权限，操作被拒绝，请联系管理员。', 422);
+                return $this->response(['redirect' => 'user.dashboard', 'err' => 'denied', 'route' => $route], Helper::trans('home-middleware.handle.permission-denied'), 422);
             }
         }
 

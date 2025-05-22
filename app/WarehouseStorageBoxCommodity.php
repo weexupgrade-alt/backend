@@ -105,7 +105,7 @@ class WarehouseStorageBoxCommodity extends BoxItem implements Auditable
             ],
             [
                 'type' => 'text',
-                'label' => '储位',
+                'label' => Helper::trans('warehouse-storage-box-commodity.get-filters.container'),
                 'name' => 'containerId',
                 'validations' => [
                     'isAlphanumeric' => true
@@ -113,7 +113,7 @@ class WarehouseStorageBoxCommodity extends BoxItem implements Auditable
             ],
             [
                 'type' => 'select',
-                'label' => '状态',
+                'label' => Helper::trans('warehouse-storage-box-commodity.get-filters.status'),
                 'name' => 'isEnabled',
                 'options' => 'enums.commodity-enable'
             ]

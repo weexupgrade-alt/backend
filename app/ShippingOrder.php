@@ -223,7 +223,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
             ],
             [
                 'type' => 'tag',
-                'label' => '订单号/运单号',
+                'label' => Helper::trans('shipping-order.get-filters.order-or-tracking'),
                 'name' => 'multiOrderIdOrTrackingNo',
             ],
             [
@@ -259,27 +259,27 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
                 'label' => 'tracking_status',
                 'options' => [
                     [
-                        'label' => '已取件',
+                        'label' => Helper::trans('shipping-order.get-filters.picked-up'),
                         'value' => '已取件',
                     ],
                     [
-                        'label' => '转运中',
+                        'label' => Helper::trans('shipping-order.get-filters.in-transit'),
                         'value' => '转运中',
                     ],
                     [
-                        'label' => '已接收',
+                        'label' => Helper::trans('shipping-order.get-filters.received'),
                         'value' => '已接收',
                     ],
                     [
-                        'label' => '在途',
+                        'label' => Helper::trans('shipping-order.get-filters.on-the-way'),
                         'value' => '在途',
                     ],
                     [
-                        'label' => '外出投递',
+                        'label' => Helper::trans('shipping-order.get-filters.out-for-delivery'),
                         'value' => '外出投递',
                     ],
                     [
-                        'label' => '送达',
+                        'label' => Helper::trans('shipping-order.get-filters.delivered'),
                         'value' => '送达',
                     ],
                 ],

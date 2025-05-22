@@ -99,7 +99,7 @@ class CommodityDiscardController extends BaseController
         /** @var CommodityDiscard $commodityDiscard */
         $commodityDiscard = CommodityDiscard::query()->find($id);
         if (!$commodityDiscard || $commodityDiscard->state == CommodityDiscard::STATE_FINISHED) { /** @phpstan-ignore-line */
-            return $this->response([], '当前状态不能作废', 400);
+            return $this->response([], Helper::trans('commodity-discard.cancel.state-cannot-cancel'), 400);
         }
         $commodityDiscard->cancel();
 
@@ -125,7 +125,7 @@ class CommodityDiscardController extends BaseController
         /** @var CommodityDiscard $commodityDiscard */
         $commodityDiscard = CommodityDiscard::query()->find($id);
         if (!$commodityDiscard) { /** @phpstan-ignore-line */
-            return $this->response([], '未找到弃置订单', 400);
+            return $this->response([], Helper::trans('commodity-discard.finish.order-not-found'), 400);
         }
 
         try {

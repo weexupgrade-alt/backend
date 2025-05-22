@@ -80,10 +80,10 @@ class OnlineChargeController extends Controller
             return $this->requestPaypalPayment($amount, $currency);
         } elseif ($payment == self::JOINPAY_WECHAT || $payment == self::JOINPAY_ALIPAY) {
             if (!config('payments.joinpay.wechat.enabled', true) && $payment == self::JOINPAY_WECHAT) {
-                return $this->response([], '接口维护中. ', 400);
+                return $this->response([], Helper::trans('home.online-charge.create.maintenance'), 400);
             }
             if (!config('payments.joinpay.alipay.enabled', true) && $payment == self::JOINPAY_ALIPAY) {
-                return $this->response([], '接口维护中. ', 400);
+                return $this->response([], Helper::trans('home.online-charge.create.maintenance'), 400);
             }
             return $this->requestJoinpay($amount, $currency, $payment);
         } else {
@@ -104,7 +104,7 @@ class OnlineChargeController extends Controller
         }
 
         if (!$orderNumber || !$order) {
-            return $this->response([], '参数异常，请检查参数', 400);
+            return $this->response([], Helper::trans('home.online-charge.search.invalid-params'), 400);
         }
         $resData = [
             'charge_order_id' => $order->charge_order_id,
@@ -114,11 +114,11 @@ class OnlineChargeController extends Controller
         ];
         switch ($order->pay_state) {
             case PaymentService::PAY_STATE_UNPAID:
-                return $this->response($resData, '等待回调');
+                return $this->response($resData, Helper::trans('home.online-charge.search.waiting-callback'));
             case PaymentService::PAY_STATE_PAID:
-                return $this->response($resData, '支付成功');
+                return $this->response($resData, Helper::trans('home.online-charge.search.payment-success'));
             default:
-                return $this->response($resData, '支付失败');
+                return $this->response($resData, Helper::trans('home.online-charge.search.payment-failed'));
         }
     }
 

@@ -328,7 +328,7 @@ trait WarehouseEntriesController
                 }
 
                 $entry->runEvent($eventName);
-                $message = '确认成功';
+                $message = Helper::trans('warehouse-entries.change-state.confirm-success');
             }
 
             return $this->response([], $message);
@@ -578,7 +578,7 @@ trait WarehouseEntriesController
     {
         $warehouseEntry = $this->findResourceById($id);
         if (!$warehouseEntry) {
-            return $this->response([], '未找到对应的入库单，请核对', 400);
+            return $this->response([], Helper::trans('warehouse-entries.count-detail.not-found'), 400);
         } else {
             $items = $warehouseEntry->items()->with('commodity')->with('box.entry')->whereHas('box', function ($query) {
                 return $query;

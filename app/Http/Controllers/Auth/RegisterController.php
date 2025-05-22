@@ -120,7 +120,7 @@ class RegisterController extends Controller
             ]);
 
             if (!$user->id) {
-                throw new \Exception('用户创建失败');
+                throw new \Exception(Helper::trans('register.create.user-create-failed'));
             }
 
             dispatch(function () use ($user) {

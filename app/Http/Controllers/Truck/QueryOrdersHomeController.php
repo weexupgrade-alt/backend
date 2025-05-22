@@ -50,7 +50,7 @@ class QueryOrdersHomeController extends Controller
     public function batchStore(Request $request)
     {
         $count = $this->importFromExcel($request);
-        return $this->response([], "成功导入{$count}条记录");
+        return $this->response([], Helper::trans('query-orders-home.batch-store.success-import', ['count' => $count]));
     }
 
     /**
@@ -110,6 +110,6 @@ class QueryOrdersHomeController extends Controller
                 }
             });
         }
-        return $this->response([], "成功作废{$count}条记录");
+        return $this->response([], Helper::trans('query-orders-home.batch-delete.success-cancel', ['count' => $count]));
     }
 }

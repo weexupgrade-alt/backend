@@ -257,7 +257,7 @@ class RobotOrderJobsAdminController extends Controller
 
                 // 平台自提
                 if (!in_array($order->order_type, OutboundOrder::typesForScan())) {
-                    return $this->response([], '订单类型不正确，该订单类型为：' . $order->order_type, 422);
+                    return $this->response([], Helper::trans('robot.order-jobs-admin.scan-order.invalid-order-type', ['type' => $order->order_type]), 422);
                 }
 
                 foreach ($order->hasManyItems as $item) {
