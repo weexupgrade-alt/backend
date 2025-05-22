@@ -1577,7 +1577,7 @@ class ShippingChannel
         return $sPool->get($singletonId);
     }
 
-    public static function all($userId = null, $warehouseId = null)
+    public static function all($userId = null, $warehouseId = null, $filterDisabledParameters = true)
     {
         $service = app('user_panel');
         // 获取渠道的配置信息 从数据库获取
@@ -1597,6 +1597,17 @@ class ShippingChannel
 
             $finalConfig = collect($channelConfig);
             $attributes = $finalConfig->replaceRecursive($panelConfig)->toArray();
+
+            if ($filterDisabledParameters) {
+                // 只保留「通用参数」和「已启用参数」
+                $attributes = array_intersect_key($attributes, array_flip(array_merge(
+                    ShippingChannel::COMMON_PARAMETERS,
+                    $attributes['enabled_parameters']
+                )));
+            }
+
+            // 记录仓库 id
+            $attributes['warehouse_id'] = $warehouseId;
 
             $channel = ShippingChannelFactory::create($channelName);
             $channel->applyConfig($attributes);

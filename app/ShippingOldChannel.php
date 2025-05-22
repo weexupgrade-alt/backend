@@ -1577,7 +1577,7 @@ class ShippingOldChannel
         return $sPool->get($singletonId);
     }
 
-    public static function all($userId = null, $warehouseId = null)
+    public static function all($userId = null, $warehouseId = null, $filterDisabledParameters = true)
     {
         $service = app('user_panel');
         $rawConfig = config('shipping.channels');
@@ -1599,6 +1599,17 @@ class ShippingOldChannel
 
             $finalConfig = collect($channelConfig);
             $attributes = $finalConfig->replaceRecursive($dbConfig)->replaceRecursive($panelConfig)->toArray();
+
+            if ($filterDisabledParameters) {
+                // 只保留「通用参数」和「已启用参数」
+                $attributes = array_intersect_key($attributes, array_flip(array_merge(
+                    ShippingChannel::COMMON_PARAMETERS,
+                    $attributes['enabled_parameters']
+                )));
+            }
+
+            // 记录仓库 id
+            $attributes['warehouse_id'] = $warehouseId;
 
             $channel = ShippingChannelFactory::createOldChannel($channelName);
             $channel->applyConfig($attributes);
