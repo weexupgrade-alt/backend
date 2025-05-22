@@ -1537,12 +1537,6 @@ class ShippingChannel
         $finalConfig = collect($channelConfig);
         $attributes = $finalConfig->replaceRecursive($panelConfig)->toArray();
 
-        // 只保留「通用参数」和「已启用参数」
-        $attributes = array_intersect_key($attributes, array_flip(array_merge(
-            ShippingChannel::COMMON_PARAMETERS,
-            $attributes['enabled_parameters']
-        )));
-
         // 记录仓库 id
         $attributes['warehouse_id'] = $warehouseId;
 
@@ -1550,6 +1544,9 @@ class ShippingChannel
         $channel = ShippingChannelFactory::create($key);
         // 将配置应用到渠道对象
         $channel->applyConfig($attributes);
+
+        // 过滤掉未启用的参数
+        $channel->filterDisabledParameters();
 
         return $channel;
     }
@@ -1598,19 +1595,17 @@ class ShippingChannel
             $finalConfig = collect($channelConfig);
             $attributes = $finalConfig->replaceRecursive($panelConfig)->toArray();
 
-            if ($filterDisabledParameters) {
-                // 只保留「通用参数」和「已启用参数」
-                $attributes = array_intersect_key($attributes, array_flip(array_merge(
-                    ShippingChannel::COMMON_PARAMETERS,
-                    $attributes['enabled_parameters']
-                )));
-            }
-
             // 记录仓库 id
             $attributes['warehouse_id'] = $warehouseId;
 
             $channel = ShippingChannelFactory::create($channelName);
             $channel->applyConfig($attributes);
+
+            if ($filterDisabledParameters) {
+                // 过滤掉未启用的参数
+                $channel->filterDisabledParameters();
+            }
+
             $channels[] = $channel;
         }
 
@@ -2195,5 +2190,18 @@ class ShippingChannel
     public function getEnabledParameters()
     {
         return $this->getAttribute('enabled_parameters') ?? [];
+    }
+
+    /**
+     * 过滤掉未启用的参数
+     * @return void
+     */
+    private function filterDisabledParameters()
+    {
+        // 只保留「通用参数」和「已启用参数」
+        $this->attributes = array_intersect_key($this->attributes, array_flip(array_merge(
+            ShippingChannel::COMMON_PARAMETERS,
+            $this->attributes['enabled_parameters']
+        )));
     }
 }
