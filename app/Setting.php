@@ -50,8 +50,12 @@ class Setting extends Model implements Auditable
 
     public static function set($key, $value, $name = '')
     {
-        $record = self::where('key', $key)->first();
+        $record = self::where('key', $key)->withTrashed()->first();
         if ($record) {
+            if ($record->trashed()) {
+                $record->restore();
+            }
+
             $record->value = $value;
             return $record->save();
         } else {
