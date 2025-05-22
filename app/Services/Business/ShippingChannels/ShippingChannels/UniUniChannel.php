@@ -22,7 +22,7 @@ class UniUniChannel extends ShippingChannel
     {
         // 自定义特殊配置
         $attributes['domestic_channel'] = $this->isDomesticChannel();
-        $attributes['weight_limit_unit'] = $this->getWeightLimitUnit();
+        $attributes['volume_equation'] = $this->getVolumeEquation();
         $attributes['label_watermark_params'] = $this->getLabelWatermarkParams();
         $attributes['volume_limit'] = $this->getVolumeLimit();
         $attributes['busy_season_time_slot'] = $this->getBusySeasonTimeSlot();

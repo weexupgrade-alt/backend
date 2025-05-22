@@ -105,6 +105,9 @@ return [
             'weight_limit',
             'weight_limit_unit',
             'zone_table',
+            'longest_side',
+            'volume_limit',
+            'volume_equation'
         ]
     ],
     'UNIUNI_PLUS' => [
@@ -211,6 +214,9 @@ return [
             'weight_limit',
             'weight_limit_unit',
             'zone_table',
+            'longest_side',
+            'volume_limit',
+            'volume_equation'
         ]
     ],
 ];

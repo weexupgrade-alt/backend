@@ -50,11 +50,18 @@ class Setting extends Model implements Auditable
 
     public static function set($key, $value, $name = '')
     {
-        $record = self::where('key', $key)->first();
+        // 包含软删除的数据一起查
+        $record = self::withTrashed()->where('key', $key)->first();
         if ($record) {
+            // 如果是软删除的，先恢复
+            if ($record->trashed()) {
+                $record->restore();
+            }
+            // 更新值
             $record->value = $value;
             return $record->save();
         } else {
+            // 正常插入
             $setting = new self();
             $setting->key = $key;
             $setting->value = $value;

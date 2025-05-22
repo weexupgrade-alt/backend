@@ -17,6 +17,9 @@ class AddEnabledParametersToChannelsConfigTable extends Migration
     {
         Schema::table('channels_config', function (Blueprint $table) {
             $table->json('enabled_parameters')->default(json_encode([]))->after('extra_params');
+            $table->string('dimension_limit_unit')->default('cm');
+            $table->string('weight_limit_unit')->default('g');
+            $table->decimal('service_charge_rate', 10, 2)->default(0);
         });
 
 
@@ -26,6 +29,9 @@ class AddEnabledParametersToChannelsConfigTable extends Migration
         foreach ($channelsConfig as $key => $config) {
             DB::table('channels_config')->where('key', $key)->update([
                 'enabled_parameters' => json_encode($config['enabled_parameters'] ?? []),
+                'dimension_limit_unit' => $config['dimension_limit_unit'] ?? 'cm',
+                'weight_limit_unit' => $config['weight_limit_unit'] ?? 'g',
+                'service_charge_rate' => $config['service_charge_rate'] ?? 0,
             ]);
         }
     }
