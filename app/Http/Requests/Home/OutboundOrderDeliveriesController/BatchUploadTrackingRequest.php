@@ -4,6 +4,7 @@ namespace App\Http\Requests\Home\OutboundOrderDeliveriesController;
 
 use App\OutboundOrder;
 use App\Rules\SnowflakeId;
+use App\Helper;
 use Illuminate\Foundation\Http\FormRequest;
 
 class BatchUploadTrackingRequest extends FormRequest

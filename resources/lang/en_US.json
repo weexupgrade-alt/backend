@@ -2631,5 +2631,6 @@
   "user.get-filters.phone": "Phone Number",
   "user.get-filters.register-time": "Registration Time",
   "unique-commodity.creating.sku-or-barcode-exists": "Product SKU - :sku or barCode - :barcode already exists, cannot create unique commodity",
-  "return-plan-entry.get-filters.order-id-or-tracking": "Order ID/Tracking Number"
+  "return-plan-entry.get-filters.order-id-or-tracking": "Order ID/Tracking Number",
+  "warehouse-storage-commodity-backlog.generate.inventory-insufficient-2": "Product: :barcode has insufficient available stock (:totalDeduceCount) "
 }

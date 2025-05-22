@@ -279,7 +279,6 @@ class OutboundOrdersService
         }
         $order = $order->withTrashed()->first();
         if (!$order) {
-            /** @phpstan-ignore-next-line */
             throw new ApiV3Exception(Helper::trans('v3.outbound-orders.show.order-not-found', ['orderId' => $orderId ?? $erpOrderId]));
         }
         $order->makeHidden(['price_table', 'user']);

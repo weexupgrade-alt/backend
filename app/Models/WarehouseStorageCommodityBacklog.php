@@ -385,9 +385,9 @@ class WarehouseStorageCommodityBacklog extends Model implements Auditable
         ) {
             $commodity = Commodity::find($commodityId);
             $barcode = $commodity ? $commodity->barCode : $commodityId;
-            throw new InventoryException(Helper::trans('warehouse-storage-commodity-backlog.generate.inventory-insufficient', [
+            throw new InventoryException(Helper::trans('warehouse-storage-commodity-backlog.generate.inventory-insufficient-2', [
                 'barcode' => $barcode,
-                'count' => $totalDeduceCount
+                'totalDeduceCount' => $totalDeduceCount
             ]));
         }
     }

@@ -2,7 +2,6 @@
 
 namespace App\Services\Global\Validation\GeneralParameterValidation;
 
-use App\Helper;
 use App\Rules\ERPSupportedValidation;
 
 class GeneralParameterValidationParams
@@ -17,7 +16,7 @@ class GeneralParameterValidationParams
             'tracking_no' => 'nullable|regex:/^[a-zA-Z0-9]+$/',
         ],
         'message' => [
-            'tracking_no.regex' => Helper::trans('general-parameter-validation.validate-tracking-no.tracking-number-format'),
+            'tracking_no.regex' => '跟踪号只能是数字或字母的组合',
         ]
     ];
 
@@ -26,7 +25,7 @@ class GeneralParameterValidationParams
             'queryTrackingNo' => 'nullable|regex:/^[a-zA-Z0-9]+$/',
         ],
         'message' => [
-            'queryTrackingNo.regex' => Helper::trans('general-parameter-validation.validate-tracking-no.tracking-number-format'),
+            'queryTrackingNo.regex' => '跟踪号只能是数字或字母的组合',
         ]
     ];
 
@@ -36,7 +35,7 @@ class GeneralParameterValidationParams
             'tracking_number' => 'nullable|regex:/^[a-zA-Z0-9]+$/',
         ],
         'message' => [
-            'tracking_number.regex' => Helper::trans('general-parameter-validation.validate-tracking-no.tracking-number-format'),
+            'tracking_number.regex' => '跟踪号只能是数字或字母的组合',
         ]
     ];
 
@@ -53,9 +52,9 @@ class GeneralParameterValidationParams
             'warehouseId' => 'nullable|integer|min:1',
         ],
         'message' => [
-            'warehouseId.required' => Helper::trans('general-parameter-validation.validate-warehouse-id-big.required'),
-            'warehouseId.integer'  => Helper::trans('general-parameter-validation.validate-warehouse-id-big.format-error'),
-            'warehouseId.min'      => Helper::trans('general-parameter-validation.validate-warehouse-id-big.format-error'),
+            'warehouseId.required' => '仓库编号必填',
+            'warehouseId.integer'  => '仓库编号格式错误',
+            'warehouseId.min'      => '仓库编号格式错误',
         ]
     ];
 
@@ -113,8 +112,8 @@ class GeneralParameterValidationParams
     }
 
     public static array $validateErpNameMessage = [
-        'erpName.required' => Helper::trans('general-parameter-validation.validate-erp-name.required'),
-        'erpName.string'   => Helper::trans('general-parameter-validation.validate-erp-name.string'),
+        'erpName.required' => 'ERP名称必须填写',
+        'erpName.string'   => 'ERP名称必须是字符串',
     ];
 
     /**
@@ -128,9 +127,9 @@ class GeneralParameterValidationParams
         ];
     }
     public static array $validateLimitMessage = [
-        'limit.integer' => Helper::trans('general-parameter-validation.validate-limit.integer'),
-        'limit.min'     => Helper::trans('general-parameter-validation.validate-limit.min'),
-        'limit.max'     => Helper::trans('general-parameter-validation.validate-limit.max'),
+        'limit.integer' => 'limit参数必须是整数',
+        'limit.min'     => 'limit参数最小值为1',
+        'limit.max'     => 'limit参数最大值为100',
     ];
     // ------------通用验证函数---------
 
@@ -147,7 +146,7 @@ class GeneralParameterValidationParams
     {
         // 看下$value 里面是否有 '-' 这个符号
         if (!str_contains($value, ' - ')) {
-            return $fail(Helper::trans('validation.date-range-format-error'));
+            return $fail('日期范围格式错误');
         }
 
         list($startDate, $endDate) = explode(' - ', $value);
@@ -156,14 +155,14 @@ class GeneralParameterValidationParams
         $endNumeric = is_numeric($endDate);
 
         if ($startNumeric !== $endNumeric) {
-            return $fail(Helper::trans('validation.date-format-error'));
+            return $fail('日期格式错误');
         }
 
         $pattern = '/^(\d{4}-\d{2}-\d{2})\s-\s(\d{4}-\d{2}-\d{2})$/';
 
         // 验证开始时间和结束时间是否匹配正则表达式
         if (!preg_match($pattern, $value)) {
-            return $fail(Helper::trans('validation.date-format-error'));
+            return $fail('日期格式错误');
         }
     }
 

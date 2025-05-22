@@ -59,12 +59,6 @@ class BackendTask extends Model implements Auditable
     public const TARGET_STATUS_INIT = 200;
     public const TARGET_STATUS_ENDED = 500;
 
-    protected static $statuses = [
-        self::STATUS_INIT => ['name' => Helper::trans('backend-task.get-status-name.waiting')],
-        self::STATUS_PROCESSING => ['name' => Helper::trans('backend-task.get-status-name.processing')],
-        self::STATUS_ENDED => ['name' => Helper::trans('backend-task.get-status-name.ended')],
-        self::STATUS_FAILED => ['name' => Helper::trans('backend-task.get-status-name.failed')],
-    ];
 
     protected $table = 'backend_task';
 
@@ -218,7 +212,13 @@ class BackendTask extends Model implements Auditable
 
     public function getStatusNameAttribute()
     {
-        return static::$statuses[$this->status]['name'];
+        $statuses = [
+            self::STATUS_INIT => ['name' => Helper::trans('backend-task.get-status-name.waiting')],
+            self::STATUS_PROCESSING => ['name' => Helper::trans('backend-task.get-status-name.processing')],
+            self::STATUS_ENDED => ['name' => Helper::trans('backend-task.get-status-name.ended')],
+            self::STATUS_FAILED => ['name' => Helper::trans('backend-task.get-status-name.failed')],
+        ];
+        return $statuses[$this->status]['name'];
     }
 
     public function getFailedNumAttribute()

@@ -11,7 +11,7 @@ trait ResponseJSON
         $data = $input;
         $meta = [];
 
-        if ($msg == null) {
+        if ($msg === null) {
             $msg = Helper::trans('response-json.default.success');
         }
 
