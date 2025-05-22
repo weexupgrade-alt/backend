@@ -13,6 +13,7 @@ use App\Warehouse;
 use App\WarehouseInventoryLog;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Throwable;
 
 class InventoryController extends TemuController
 {
@@ -75,7 +76,7 @@ class InventoryController extends TemuController
                 ],
                 'serverTime' => time()
             ];
-        } catch (\Exception $e) {
+        } catch (Throwable $e) {
             TemuNotify::responseError(self::INVENTORY_LIST_ERROR['msg'] . ':' . $e->getMessage(), $e);
             return [
                 'success' => false,
@@ -175,7 +176,7 @@ class InventoryController extends TemuController
                 ],
                 'serverTime' => time()
             ];
-        } catch (\Exception $e) {
+        } catch (Throwable $e) {
             TemuNotify::responseError(self::INVENTORY_CHANGE_LIST_ERROR['msg'] . ':' . $e->getMessage(), $e);
             return [
                 'success' => false,

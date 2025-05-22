@@ -42,7 +42,7 @@ class ShippingChannelsController extends Controller
     // 不走权限的渠道列表页
     public function all(IndexRequest $request)
     {
-        $channelAll = ShippingChannel::all();
+        $channelAll = ShippingChannel::all(null, null, false);
 
         $channels = [];
         foreach ($channelAll as $config) {
