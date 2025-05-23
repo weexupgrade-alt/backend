@@ -1537,6 +1537,11 @@ class ShippingOldChannel
         $finalConfig = collect($channelConfig);
         $attributes = $finalConfig->replaceRecursive($dbConfig)->replaceRecursive($panelConfig)->toArray();
 
+        // 如果数据库配置有 enabled_parameters 字段，则强制使用数据库的配置，避免被文件配置覆盖
+        if (isset($dbConfig['enabled_parameters'])) {
+            $attributes['enabled_parameters'] = $dbConfig['enabled_parameters'];
+        }
+
         // 记录仓库 id
         $attributes['warehouse_id'] = $warehouseId;
 
@@ -1596,6 +1601,11 @@ class ShippingOldChannel
 
             $finalConfig = collect($channelConfig);
             $attributes = $finalConfig->replaceRecursive($dbConfig)->replaceRecursive($panelConfig)->toArray();
+
+            // 如果数据库配置有 enabled_parameters 字段，则强制使用数据库的配置，避免被文件配置覆盖
+            if (isset($dbConfig['enabled_parameters'])) {
+                $attributes['enabled_parameters'] = $dbConfig['enabled_parameters'];
+            }
 
             // 记录仓库 id
             $attributes['warehouse_id'] = $warehouseId;
