@@ -4,6 +4,7 @@ namespace Http\Controllers\Admin\ShippingChannelsControllerTest;
 
 use App\Setting;
 use App\ShippingChannel;
+use App\ShippingOldChannel;
 use Tests\Unit\UnitTestCase;
 
 class UpdateTest extends UnitTestCase
@@ -72,6 +73,8 @@ class UpdateTest extends UnitTestCase
 
         // 业务中获取的渠道参数
         $channelFromBusiness = ShippingChannel::get($channelKey)->toArray();
+        ShippingOldChannel::get($channelKey)->toArray();
+        ShippingOldChannel::all()->toArray();
 
         // 所有字段返回的从参数是否正确
         foreach ($channelDatas as $key => $channelData) {
