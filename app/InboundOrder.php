@@ -661,7 +661,7 @@ class InboundOrder extends AppModel implements Auditable
      */
     public static function isValidEntryId($entryId)
     {
-        return preg_match("/^A\d{16}$/", $entryId);
+        return preg_match("/^B?A\d{15,16}$/", $entryId);
     }
 
     protected static function orderIdPrefix()
