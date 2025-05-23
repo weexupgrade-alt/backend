@@ -32,7 +32,7 @@ class ZipToPsChannel extends ShippingChannel
     public function applyConfig(array $attributes): void
     {
         // 自定义特殊配置
-        $attributes['weight_limit_unit'] = $this->getWeightLimitUnit();
+
         $attributes['label_watermark_params'] = $this->getLabelWatermarkParams();
         $attributes['busy_season_price'] = $this->getBusySeasonPrice();
         $attributes['residential_extra_time'] = $this->getResidentialExtraTime();

@@ -32,13 +32,13 @@ class ZipToExpPlusSpChannel extends ShippingChannel
     public function applyConfig(array $attributes): void
     {
         // 自定义特殊配置
-        $attributes['weight_limit_unit'] = $this->getWeightLimitUnit();
+
         $attributes['label_watermark_params'] = $this->getLabelWatermarkParams();
         $attributes['busy_season_price'] = $this->getBusySeasonPrice();
         $attributes['residential_extra_time'] = $this->getResidentialExtraTime();
         $attributes['residential_extra_price'] = '0';
         $attributes['busy_season_time_slot'] = $this->getBusySeasonTimeSlot();
-        $attributes['dimension_limit_unit'] = $this->getDimensionLimitUnit();
+
         $attributes['tracking_url'] = $this->tracking_url;
         // 将配置应用到渠道
         $this->attributes = $attributes;

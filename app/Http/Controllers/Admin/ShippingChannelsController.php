@@ -26,7 +26,8 @@ class ShippingChannelsController extends Controller
             $channelKeys = WarehouseShippingChannel::getWarehouseBindChannelList($warehouseId);
         }
 
-        $channelsConfig = config('shipping.channels');
+        $channelsConfig = ChannelsConfig::query()->get();
+        $channelsConfig = collect($channelsConfig)->keyBy('key');
         foreach ($channelsConfig as $key => $config) {
             if ($warehouseId && !in_array($key, $channelKeys)) {
                 continue;
@@ -61,7 +62,8 @@ class ShippingChannelsController extends Controller
     public function batchQueryWarehouseChannels(BatchQueryWarehouseChannelsRequest $request)
     {
         $channels = [];
-        $channelsConfig = config('shipping.channels');
+        $channelsConfig = ChannelsConfig::query()->get();
+        $channelsConfig = collect($channelsConfig)->keyBy('key');
 
         $warehouseId = $request->input('warehouse_id');
         // 如果没传入参数，那么拿取所有仓库id

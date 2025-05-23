@@ -31,7 +31,7 @@ class DhlEcExpPlusChannel extends ShippingChannel
     public function applyConfig(array $attributes): void
     {
         // 自定义特殊配置
-        $attributes['weight_limit_unit'] = $this->getWeightLimitUnit();
+
         $attributes['busy_season_time_slot'] = $this->getBusySeasonTimeSlot();
         $attributes['busy_season_price'] = $this->getBusySeasonPrice();
         $attributes['residential_extra_time'] = $this->getResidentialExtraTime();
@@ -40,7 +40,6 @@ class DhlEcExpPlusChannel extends ShippingChannel
         $attributes['tracking_url'] = $this->tracking_url;
         $attributes['volume_equation'] = $this->getVolumeEquation();
         $attributes['volume_limit'] = $this->getVolumeLimit();
-        $attributes['dimension_limit_unit'] = $this->getDimensionLimitUnit();
         // 将配置应用到渠道
         $this->attributes = $attributes;
     }

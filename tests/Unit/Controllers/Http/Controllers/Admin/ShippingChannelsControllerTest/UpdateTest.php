@@ -19,8 +19,7 @@ class UpdateTest extends UnitTestCase
         $baseUrl = 'admin.shipping-channels.update';
 
         $channelKey = 'FedEx_GRD_LARGE';
-        $channelDatas = config('shipping.channels.' . $channelKey);
-        $channelDatas['key'] = $channelKey;
+        $channelDatas = ShippingChannel::get($channelKey)->toArray();
 
         $datasUpdate = [
             'name'                   => $channelDatas['name'] . 'updated',
@@ -156,8 +155,7 @@ class UpdateTest extends UnitTestCase
         $baseUrl = 'admin.shipping-channels.update';
 
         $channelKey = 'FedEx_GRD_LARGE';
-        $channelDatas = config('shipping.channels.' . $channelKey);
-        $channelDatas['key'] = $channelKey;
+        $channelDatas = ShippingChannel::get($channelKey)->toArray();
         $enabledParameters = $channelDatas['enabled_parameters'];
 
         $datasUpdate = [
