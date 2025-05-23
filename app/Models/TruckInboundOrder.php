@@ -300,7 +300,8 @@ class TruckInboundOrder extends Model implements Auditable
     {
         $today = date('ymd');
         $namespace = 'truck_inbound_order' . $userId . $today;
-        $id = str_pad(Incrementer::nextVal($namespace), 3, '0', STR_PAD_LEFT);
+        $padLength = Incrementer::padLength(3);
+        $id = str_pad(Incrementer::nextVal($namespace), $padLength, '0', STR_PAD_LEFT);
 
         return self::INBOUND_ORDER_PREFIX . $userId . $today . $id;
     }

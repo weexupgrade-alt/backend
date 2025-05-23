@@ -47,7 +47,8 @@ class CommodityDiscardRecord extends AppModel implements Auditable
     {
         $today = date('ymd');
         $namespace = 'DES' . $userId . $today;
-        $id = str_pad(Incrementer::nextVal($namespace), 4, '0', STR_PAD_LEFT);
+        $padLength = Incrementer::padLength(4);
+        $id = str_pad(Incrementer::nextVal($namespace), $padLength, '0', STR_PAD_LEFT);
         return 'DES' . $userId . $today . $id;
     }
 

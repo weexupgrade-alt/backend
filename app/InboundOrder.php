@@ -652,7 +652,8 @@ class InboundOrder extends AppModel implements Auditable
         $today = date('ymd');
         $namespace = 'inboundorder' . $user_id . $today;
         $orderId = Incrementer::nextVal($namespace);
-        $orderId = str_pad($orderId, 4, '0', STR_PAD_LEFT);
+        $padLength = Incrementer::padLength(4);
+        $orderId = str_pad($orderId, $padLength, '0', STR_PAD_LEFT);
         return static::orderIdPrefix() . $user_id . $today . $orderId;
     }
 
