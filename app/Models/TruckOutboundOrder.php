@@ -376,7 +376,7 @@ class TruckOutboundOrder extends Model implements Auditable
             if (empty($this->zipto_ref)) {
                 throw new LogicException("{$this->outbound_sn}:至美通头程单号缺失");
             }
-            if (!preg_match("/^(BA|A)8\d{14}$/", $this->zipto_ref)) {
+            if (!InboundOrder::isValidEntryId($this->zipto_ref)) {
                 throw new LogicException("{$this->outbound_sn}:至美通头程单号填写不正确");
             }
             $isBulk = starts_with($this->zipto_ref, 'BA');
