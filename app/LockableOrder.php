@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Redis;
  * @property int|string $warehouse_id
  * @property bool|null $stock_sufficiency
  * @property Collection|null $items
+ * @property int $id
  * @property int $user_id
  * @property string|null $orderId
  * @property int|null $batch_id
@@ -244,6 +245,7 @@ class LockableOrder extends AppModel
                 if ($lockedBackLogs->count() > 0) {
                     // 拼接锁定的业务类型、业务单号、锁定数量
                     $lockedBackLogsStr = '';
+                    /** @var WarehouseStorageCommodityBacklog $lockedBackLog */
                     foreach ($lockedBackLogs as $lockedBackLog) {
                         $lockedBackLogsStr .= $lockedBackLog->source . ': ' . $lockedBackLog->source_id . '，锁定数量：' . $lockedBackLog->count . ';';
                     }

@@ -6,8 +6,11 @@ use App\BackendTask;
 use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Models\WarehouseStorageCommodityBacklog;
+use App\OutboundOrderDeliveryBox;
+use App\OutboundOrderDeliveryBoxItem;
 use App\User;
 use App\Warehouse;
+use App\WarehouseStorage;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
@@ -646,6 +649,15 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'count' => 1,
         ]);
 
+        $box = factory(OutboundOrderDeliveryBox::class)->create([
+            'order_id' => $bulkOutboundOrder->id
+        ]);
+        factory(OutboundOrderDeliveryBoxItem::class)->create([
+            'box_id' => $box->id,
+            'commodity_id' => $commodity->id,
+            'count' => 1,
+        ]);
+
         // 模拟几个业务类型的下架方案
         factory(WarehouseStorageCommodityBacklog::class)->create([
             'commodity_id' => $commodity->id,
@@ -654,6 +666,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'source' => WarehouseStorageCommodityBacklog::SOURCE_COMMODITY_DISCARD,
             'source_id' => 123456789012345,
             'status' => WarehouseStorageCommodityBacklog::STATUS_DRAFT,
+            'warehouses_storages_id' => factory(WarehouseStorage::class)->create(),
         ]);
 
         factory(WarehouseStorageCommodityBacklog::class)->create([
@@ -663,6 +676,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'source' => WarehouseStorageCommodityBacklog::SOURCE_ORDER,
             'source_id' => 543210987654321,
             'status' => WarehouseStorageCommodityBacklog::STATUS_DRAFT,
+            'warehouses_storages_id' => factory(WarehouseStorage::class)->create(),
         ]);
 
         $response = $this->signIn($this->user)->json('PATCH', 'home/outbound-orders/' . $bulkOutboundOrder->id . '/change-state', [

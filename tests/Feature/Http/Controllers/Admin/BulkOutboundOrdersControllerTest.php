@@ -764,6 +764,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
             'source' => WarehouseStorageCommodityBacklog::SOURCE_COMMODITY_DISCARD,
             'source_id' => 123456789012345,
             'status' => WarehouseStorageCommodityBacklog::STATUS_DRAFT,
+            'warehouses_storages_id' => factory(WarehouseStorage::class)->create(),
         ]);
 
         factory(WarehouseStorageCommodityBacklog::class)->create([
@@ -773,6 +774,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
             'source' => WarehouseStorageCommodityBacklog::SOURCE_ORDER,
             'source_id' => 543210987654321,
             'status' => WarehouseStorageCommodityBacklog::STATUS_DRAFT,
+            'warehouses_storages_id' => factory(WarehouseStorage::class)->create(),
         ]);
 
         foreach ($bodyList as $body) {
