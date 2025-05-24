@@ -31,14 +31,14 @@ class UploadTrackingRequest extends OutboundOrderBoxRequest
             ],
         ]);
 
-        $rules = array_merge($rules, GeneralParameterValidationParams::$validateTrackingNo['rule']);
+        $rules = array_merge($rules, GeneralParameterValidationParams::validateTrackingNo()['rule']);
         return $rules;
     }
 
     public function messages()
     {
         $messages = [];
-        $messages = array_merge($messages, GeneralParameterValidationParams::$validateTrackingNo['message']);
+        $messages = array_merge($messages, GeneralParameterValidationParams::validateTrackingNo()['message']);
         return $messages;
     }
 }

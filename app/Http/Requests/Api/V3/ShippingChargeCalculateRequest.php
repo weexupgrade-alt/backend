@@ -34,6 +34,6 @@ class ShippingChargeCalculateRequest extends FormRequest
             'width.required'       => '宽为必填项',
             'width.numeric'        => '宽必需是数字',
             'state.required'       => '州为必填项',
-        ], GeneralParameterValidationParams::$validateErpNameMessage);
+        ], GeneralParameterValidationParams::validateErpNameMessage());
     }
 }

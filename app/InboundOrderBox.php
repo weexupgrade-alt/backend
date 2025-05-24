@@ -55,9 +55,9 @@ class InboundOrderBox extends Model implements Auditable
         self::saving(function (InboundOrderBox $model) {
             // 验证一下箱子ID 是否符合规范
             throw_if(
-                !preg_match(GeneralParameterValidationParams::$validateInboundBoxIdRequired['rule'], $model->boxId),
+                !preg_match(GeneralParameterValidationParams::validateInboundBoxIdRequired()['rule'], $model->boxId),
                 LogicException::class,
-                GeneralParameterValidationParams::$validateInboundBoxIdRequired['message']
+                GeneralParameterValidationParams::validateInboundBoxIdRequired()['message']
             );
         });
 

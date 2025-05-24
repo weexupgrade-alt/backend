@@ -35,7 +35,7 @@ class AdminMiddleware
         Validator::make(
             $request->all(),
             array_merge(
-                GeneralParameterValidationParams::$validateWarehouseIdBig['rule']
+                GeneralParameterValidationParams::validateWarehouseIdBig()['rule']
             )
         )->validate();
 

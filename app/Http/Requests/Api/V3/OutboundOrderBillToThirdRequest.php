@@ -64,7 +64,7 @@ class OutboundOrderBillToThirdRequest extends FormRequest
             ],
 
             'warehouseId' =>
-                GeneralParameterValidationParams::$validateWarehouseIdBig['rule']['warehouseId'],
+                GeneralParameterValidationParams::validateWarehouseIdBig()['rule']['warehouseId'],
             'erpOrderId' => 'nullable|string',
         ], GeneralParameterValidationParams::validateErpName());
     }
@@ -110,6 +110,6 @@ class OutboundOrderBillToThirdRequest extends FormRequest
             'warehouseId.integer'                                     => '仓库ID必须是整数',
             'warehouseId.min'                                         => '仓库ID必须大于0',
             'packingSlipFileBase64.string'                            => '箱唛格式错误',
-        ], GeneralParameterValidationParams::$validateErpNameMessage);
+        ], GeneralParameterValidationParams::validateErpNameMessage());
     }
 }

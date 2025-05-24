@@ -19,7 +19,7 @@ class WarehouseStorageRequest extends FormRequest
                 'nullable',
                 'string',
             ],
-            GeneralParameterValidationParams::$validateWarehouseIdBig['rule'],
+            GeneralParameterValidationParams::validateWarehouseIdBig()['rule'],
         ];
     }
 }

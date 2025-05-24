@@ -26,7 +26,7 @@ class IndexRequest extends FormRequest
 
         return array_merge(
             $rules,
-            GeneralParameterValidationParams::$validateWarehouseId['rule'],
+            GeneralParameterValidationParams::validateWarehouseId()['rule'],
         );
     }
 }
