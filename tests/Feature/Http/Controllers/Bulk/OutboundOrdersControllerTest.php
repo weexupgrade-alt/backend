@@ -5,6 +5,7 @@ namespace Tests\Feature\Http\Controllers\Bulk;
 use App\BackendTask;
 use App\BulkOutboundOrder;
 use App\Commodity;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\User;
 use App\Warehouse;
 use Database\Seeders\TestingSeeder;
@@ -636,12 +637,40 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $bulkOutboundOrder->state = BulkOutboundOrder::STATE_WAITING_FOR_CONFIRM_SUB_BOX;
         $bulkOutboundOrder->save();
 
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id
+        ]);
+
+        $bulkOutboundOrder->items()->create([
+            'commodity_id' => $commodity->id,
+            'count' => 1,
+        ]);
+
+        // 模拟几个业务类型的下架方案
+        factory(WarehouseStorageCommodityBacklog::class)->create([
+            'commodity_id' => $commodity->id,
+            'count' => 1,
+            'warehouse_id' => $bulkOutboundOrder->warehouse_id,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_COMMODITY_DISCARD,
+            'source_id' => 123456789012345,
+            'status' => WarehouseStorageCommodityBacklog::STATUS_DRAFT,
+        ]);
+
+        factory(WarehouseStorageCommodityBacklog::class)->create([
+            'commodity_id' => $commodity->id,
+            'count' => 1,
+            'warehouse_id' => $bulkOutboundOrder->warehouse_id,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_ORDER,
+            'source_id' => 543210987654321,
+            'status' => WarehouseStorageCommodityBacklog::STATUS_DRAFT,
+        ]);
+
         $response = $this->signIn($this->user)->json('PATCH', 'home/outbound-orders/' . $bulkOutboundOrder->id . '/change-state', [
             'event' => 'confirm-sub-box'
         ]);
         $response->assertStatus(400);
         $response->assertExactJson([
-            'message' => '库存不足，订单锁定库存失败',
+            'message' => '订单 item BarCode ： ' . $commodity->barcode . ' 锁定库存失败，需要数量 1 ， 其他业务锁定情况：commodity_discard: 123456789012345，锁定数量：1;outbound: 543210987654321，锁定数量：1;',
             'code' => 400,
             'data' => [],
             'meta' => []

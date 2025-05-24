@@ -232,7 +232,24 @@ class LockableOrder extends AppModel
         foreach ($this->items as $item) {
             // 有不充足的就停止
             if ($item->refresh()->lock_status != OrderItem::SKU_SUFFINCIENCY) {
-                throw new LogicException('订单 item BarCode: ' . $item->commodity->barCode . ' 锁定库存失败');
+                // 查询商品被哪些业务锁定
+                $lockedBackLogs = WarehouseStorageCommodityBacklog::query()
+                    ->where('commodity_id', $item->commodity_id)
+                    ->where('warehouse_id', $this->warehouse_id)
+                    ->where('source_id', '<>', $this->id)
+                    ->where('status', WarehouseStorageCommodityBacklog::STATUS_DRAFT)
+                    ->get();
+
+                $lockedBackLogsStr = '';
+                if ($lockedBackLogs->count() > 0) {
+                    // 拼接锁定的业务类型、业务单号、锁定数量
+                    $lockedBackLogsStr = '';
+                    foreach ($lockedBackLogs as $lockedBackLog) {
+                        $lockedBackLogsStr .= $lockedBackLog->source . ': ' . $lockedBackLog->source_id . '，锁定数量：' . $lockedBackLog->count . ';';
+                    }
+                }
+
+                throw new LogicException('订单 item BarCode ： ' . $item->commodity->barCode . ' 锁定库存失败，需要数量 ' . $item->count . ' ， 其他业务锁定情况：' . $lockedBackLogsStr);
             }
         }
     }
