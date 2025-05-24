@@ -953,9 +953,11 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         }
 
 
+        $isGetMaxInWeight = false;
         if ((!$scanParams || !$scanParams['weight']) && $this->package_type && !$this->actual_weight) {
             $warehouse = Warehouse::find($this->warehouse_id);
             $weight = ShippingOrder::itemsSumWeightWithPackage($this->items, $this->package_type, $warehouse);
+            $isGetMaxInWeight = true;
         }
 
         $shippingChannel = $this->getShippingChannel();
@@ -967,6 +969,11 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         // 无偏远地区价格表且命中偏远地区邮编
         if ($shippingChannel->isRemoteZone($this->getCustomPostalCode())) {
             throw new LogicException('邮编' . $this->getCustomPostalCode() . '不在服务区域内');
+        }
+
+        //体积重和产品重取最大重
+        if ($isGetMaxInWeight) {
+            $weight = $shippingChannel->getMaxInWeightAndVolumeWeight($weight, $length, $width, $height);
         }
 
         Helper::WriteLog('zipto_charging', '[' . $this->id . '] ' . json_encode([$this->state, $this->orderId, "ItemsCount: {$this->items->count()}", $this->shipping_channel_key, $weight, $length, $width, $height]));
