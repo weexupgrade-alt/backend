@@ -79,9 +79,9 @@ class CalculateUserUncharged extends Command
                 ];
             }
         }
-        // 设置运行锁，若未扣费账单太多，一小时后不重复执行
+        // 设置运行锁，若未扣费账单太多，一天内不重复执行
         Redis::set(self::CACHE_RUNNING_LOCK, 1);
-        Redis::expire(CalculateUserUncharged::CACHE_RUNNING_LOCK, 3700);
+        Redis::expire(CalculateUserUncharged::CACHE_RUNNING_LOCK, 86400);
         // 分发计算 job
         CalculateUnchargedJob::dispatch($orderIds, $userGroup, $jobId);
 
@@ -92,6 +92,7 @@ class CalculateUserUncharged extends Command
             Redis::set(CalculateUserUncharged::CACHE_NOTIFY_KEY, 1);
             Redis::expire(CalculateUserUncharged::CACHE_NOTIFY_KEY, Carbon::parse("17:00")->addDay(1)->diffInSeconds()); /** @phpstan-ignore-line */
             Redis::del(CalculateUserUncharged::CACHE_NOTIFY_TXT_KEY);
+            Helper::writeLog('calc_uncharged', $error_txt);
             NotifyServer::sendError($error_txt, [Feishu::TAG_CHARGE], Feishu::LEVEL_ERROR);
         }
     }

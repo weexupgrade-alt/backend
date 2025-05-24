@@ -2,6 +2,8 @@
 
 namespace App;
 
+use App\Services\Global\SingletonPool\PoolSetting;
+use App\Services\Global\SingletonPool\PoolWarehouse;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -34,8 +36,8 @@ class Setting extends Model implements Auditable
 
     public static function get($key, $default = null)
     {
-        $value = self::where('key', $key)->first();
-        if ($value) {
+        $value = self::singleton($key);
+        if ($value && $value->value) {
             $value = $value->value;
         } else {
             $value = $default;
@@ -46,6 +48,15 @@ class Setting extends Model implements Auditable
         }
 
         return $value;
+    }
+
+    public static function singleton($key)
+    {
+        $sPool = PoolSetting::i();
+        if (!$sPool->exists($key)) {
+            $sPool->set($key, static::where('key', $key)->first() ?? new static());
+        }
+        return $sPool->get($key);
     }
 
     public static function set($key, $value, $name = '')

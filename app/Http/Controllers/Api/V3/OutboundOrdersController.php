@@ -68,7 +68,7 @@ class OutboundOrdersController extends ApiController
             GeneralParameterValidationParams::validateErpName(),
             GeneralParameterValidationParams::$validateErpNameMessage
         );
-        $data = $this->outboundOrdersService->show($orderId);
+        $data = $this->outboundOrdersService->show($orderId, null, $request->input('erpName'));
         return $this->response($data);
     }
 
@@ -86,7 +86,7 @@ class OutboundOrdersController extends ApiController
             GeneralParameterValidationParams::$validateErpNameMessage
         );
         // 只支持店小秘的订单查询
-        $data = $this->outboundOrdersService->show(null, $erpOrderId);
+        $data = $this->outboundOrdersService->show(null, $erpOrderId, $request->input('erpName'));
         return $this->response($data);
     }
 

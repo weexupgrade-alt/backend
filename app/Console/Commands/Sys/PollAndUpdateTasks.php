@@ -3,7 +3,9 @@
 namespace App\Console\Commands\Sys;
 
 use App\BackendTask;
+use App\BulkOutboundOrder;
 use App\Helper;
+use App\OutboundOrder;
 use App\Services\Business\AsyncTask\ExcelReader\Manager\Client\Commodity\CommodityExcelReader;
 use App\Services\Business\AsyncTask\ExcelReader\Manager\Client\Inbound\InboundOrderExcelReader;
 use App\Services\Business\AsyncTask\ExcelReader\Manager\Client\Outbound\OutboundOrderBillToThirdExcelReader;
@@ -31,9 +33,9 @@ use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Return\ReturnPlanEn
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\User\HostUserStatementsExcelWriter;
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Warehouse\WarehouseCommoditiesExcelWriter;
 use App\Services\Business\BackendTask\BackendTaskService;
-use App\Services\Business\BackendTask\BTaskAdminBatchOutboundOrderPrintLabels;
 use App\Services\Business\BackendTask\BTaskOutboundOrdersConfirm;
 use App\Services\Global\SysLock\LockDefine;
+use App\Services\Global\SysLock\SimpleRoughLock;
 use App\Services\Internal\Notify\Feishu;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
@@ -142,6 +144,30 @@ class PollAndUpdateTasks extends Command
                         "- 任务开始时间: `{$info->started_at}`\n" .
                         "- 最后更新时间: `{$info->updated_at}`\n";
                     Feishu::sendNotifyText($msg, Feishu::LEVEL_WARN, [Feishu::TAG_ASYNC]);
+
+                    // 移除并发锁 自动兜底操作
+                    // 获取 key
+                    $_targets = $info->targets;// 子任务集合
+                    if (empty($_targets)) {
+                        return;
+                    }
+                    $_targets = array_keys($_targets);
+                    // 删除锁定
+                    foreach ($_targets as $targets) {
+                        SimpleRoughLock::delete(SimpleRoughLock::TYPE_OUTBOUND_ORDERS_CONFIRM . ':' . $targets);
+                        // 如果该子任务状态是确认中 则回滚，任务已完成但是状态还是已完成则认为该子任务异常
+                        $order = OutboundOrder::query()->decideTrashed()->find($targets);
+                        if ($order && $order->state == OutboundOrder::STATE_CONFIRMING) {
+                            if ($order->isBulkOrder()) {
+                                $order = BulkOutboundOrder::find($targets);
+                                $order->runEvent('cancel_confirm');
+                            } else {
+                                $order->runEvent('cancel_confirming');
+                            }
+                        }
+                    }
+                    // 清理完成后，删除该任务的 Redis 记录
+                    BackendTaskService::unmarkRunning($info->id);
                 }
                 \DB::transaction(function () use ($service) {
                     $service->endAllByTimeout();

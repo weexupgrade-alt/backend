@@ -125,7 +125,7 @@ class SmsController
             ->asDefaultClient();
 
         $templatesConf = config('sms.templates');
-        $templateParam = ['code' => $code, 'product' => '至美通'];
+        $templateParam = ['code' => $code];
         $templateCode = $templatesConf[$templateType]['template_code'];
 
         $result = AlibabaCloud::rpc()

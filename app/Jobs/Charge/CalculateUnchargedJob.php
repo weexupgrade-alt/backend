@@ -72,7 +72,7 @@ class CalculateUnchargedJob implements ShouldQueue
             $table = $order->getPriceTable();
             if (isset($table['error'])) {
                 // 计算价格有误
-                $msg = "OrderId:{$order->orderId}，计算失败：{$table['error']}。Id:{$order->id}";
+                $msg = "OrderId: {$order->orderId}，计算失败：{$table['error']}。Id: {$order->id}";
                 Helper::writeLog('calc_uncharged', $msg);
                 $error_txt = Redis::get(CalculateUserUncharged::CACHE_NOTIFY_TXT_KEY) ?? ''; /** @phpstan-ignore-line */
                 $error_txt .= $msg . PHP_EOL;
@@ -80,7 +80,7 @@ class CalculateUnchargedJob implements ShouldQueue
             } else {
                 // 累加未计费
                 $amount = round($table['sum'], 2);
-                Helper::writeLog('calc_uncharged', "Job " . $jobId . " Left:" . $orders->count() . ", OrderId:{$order->orderId}，未扣费:{$amount}{$order->currency}");
+                Helper::writeLog('calc_uncharged', "Job " . $jobId . " Left:" . $orders->count() . ", OrderId: {$order->orderId}，未扣费:{$amount}{$order->currency}");
                 if (!isset($userGroup[$userId])) {
                     $userGroup[$userId] = [
                         CalculateUserUncharged::TYPE_OUTBOUND => 0,

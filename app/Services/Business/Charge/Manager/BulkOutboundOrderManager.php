@@ -76,8 +76,10 @@ class BulkOutboundOrderManager extends ChargeManager
     {
         $charge = 0;
 
-        foreach ($this->chargeable->boxes as $box) {
-            $charge += $box->base_shipping_charge;
+        if (!$this->chargeable->custom_channel) { //自提不收取
+            foreach ($this->chargeable->boxes as $box) {
+                $charge += $box->base_shipping_charge;
+            }
         }
 
         return new ChargeItem(static::getChargeName('CHARGE_NAME_SHIPPING'), $charge, [

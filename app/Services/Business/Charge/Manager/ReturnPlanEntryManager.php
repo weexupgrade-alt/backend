@@ -52,7 +52,7 @@ class ReturnPlanEntryManager extends ChargeManager
             'is_inbound_first' => $inboundFirst,
             'items_count' => $itemsCount,
             'boxes_with_skus_count' => $boxesWithSkusCount,
-            'chargeable_id' => $this->chargeable->id,
+            'chargeable_id' => (string)$this->chargeable->id,
             'chargeable_class' => get_class($this->chargeable),
         ];
         return $service->getChargePackages(

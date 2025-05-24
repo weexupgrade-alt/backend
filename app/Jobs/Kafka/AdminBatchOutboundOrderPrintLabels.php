@@ -20,7 +20,7 @@ class AdminBatchOutboundOrderPrintLabels extends KafkaJob implements ShouldQueue
     use SerializesModels;
 
     public $data;
-    public const MAX_ORDERS = 3000; // 最大订单数，临界值是3300个订单，超过3300个订单会报错 Broker: Message size too large.
+    public const MAX_ORDERS = 800; // 最大订单数，临界值是3300个订单，超过3300个订单会报错 Broker: Message size too large.
 
     /**
      * Create a new job instance.
