@@ -68,7 +68,7 @@ class GeometryService
 
         // 按tracking搜索时，限制半年内的订单
         // 匹配 query1 是否是 O812022505090002 格式的订单号
-        if (!preg_match('/^O\d{15}$/', $params['query1'])) {
+        if (!OutboundOrder::validOrderId($params['query1'])) {
             $orderInfo->where('created_at', '>=', Carbon::now()->subMonths(6));
         }
 

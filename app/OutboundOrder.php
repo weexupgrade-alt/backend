@@ -3660,4 +3660,14 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     {
         return !$this->isSingle();
     }
+
+    /**
+     * 订单号是否合规
+     * @param string $string
+     * @return int|false
+     */
+    public static function validOrderId(string $string)
+    {
+        return preg_match('/^[OB]\d{15,16}$/', $string);
+    }
 }
