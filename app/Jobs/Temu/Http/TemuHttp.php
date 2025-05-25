@@ -2,6 +2,7 @@
 
 namespace App\Jobs\Temu\Http;
 
+use App\Helper;
 use App\Services\Business\Notify\TemuNotify;
 use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use App\Services\Internal\Notify\Feishu;
@@ -25,7 +26,10 @@ trait TemuHttp
         try {
             $response = Http::timeout(20)
                 ->retry(3, 1000)
-                ->withHeaders(['Content-Type' => 'application/json'])
+                ->withHeaders([
+                    'Content-Type' => 'application/json',
+                    'Z-RequestId' => Helper::getCurrentRequestUUidAndUserAndRoleName()['uuid'] ?? '',
+                ])
                 ->post($host, $request);
 
             $res = $response->json();

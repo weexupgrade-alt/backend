@@ -37,7 +37,10 @@ trait TikTokHttp
         try {
             $client = Http::timeout(4)
                 ->retry(3, 1000)
-                ->withHeaders(['x-tts-access-token' => $shopInfo->shop_access_token])
+                ->withHeaders([
+                    'x-tts-access-token' => $shopInfo->shop_access_token,
+                    'Z-RequestId' => Helper::getCurrentRequestUUidAndUserAndRoleName()['uuid'] ?? '',
+                ])
                 ->contentType($contentType);
 
             if ($contentType === 'application/json') {
