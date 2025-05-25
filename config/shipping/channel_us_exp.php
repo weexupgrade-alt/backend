@@ -223,7 +223,7 @@ return [
         // 旺季住宅地址收费金额
         'residential_extra_price' => 0,
         'vol_weight_parameter' => 6600, // 体积重=长*宽*高/6700，实重与体积重取大值
-        'fule_rate' => 0.383,
+        'fule_rate' => 0.356,
         'price_table' => 'zipto_ltl',
         'price_table_weight_unit' => 'kg',
         'zone_table' => 'zipto_ltl_zone',
