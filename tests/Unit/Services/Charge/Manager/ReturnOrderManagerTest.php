@@ -2,8 +2,10 @@
 
 namespace Tests\Unit\Services\Charge\Manager;
 
+use App\Commodity;
 use App\Helper;
 use App\OrderAddress;
+use App\OrderItem;
 use App\ReturnOrder;
 use App\Services\Business\Charge\Manager\ReturnOrderManager;
 use App\Services\Business\ShippingChannels\Factories\ShippingChannelFactory;
@@ -224,7 +226,7 @@ class ReturnOrderManagerTest extends FeatureTestCase
         }
     }
 
-     /**
+    /**
      * @group Unit/Services/Charge/Manager
      * 测试费用为零
      */
@@ -254,5 +256,47 @@ class ReturnOrderManagerTest extends FeatureTestCase
         $order->shipping_channel_key = 'USPS_PM';
         $isZeroPermitted = $manager->isZeroPermitted();
         $this->assertEquals(false, $isZeroPermitted);
+    }
+
+    /**
+     * 订单在确认时就应当扣费
+     *
+     * @return void
+     */
+    public function testChargeOrderAtConfirm()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => 80000,
+            'weight' => 100,
+            'length' => 10,
+            'width' => 10,
+            'height' => 10,
+        ]);
+
+        $order = factory(ReturnOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'shipping_channel_key' => 'ZIPTO_HD_LTL', //刻意这样设置，因为会走 void 的 api ，confirm 时 getLabel 方法才不会报错
+        ]);
+
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => ReturnOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 1,
+        ]);
+
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id,
+            'orderable_type' => ReturnOrder::class,
+            'city' => 'New York',
+            'state' => 'NY',
+            'country' => 'US',
+            'postal_code' => '10011',
+        ]);
+
+        $order->runEvent('confirm');
+        $order->refresh();
+        $this->assertNotNull($order->price_table);
     }
 }

@@ -219,19 +219,22 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 'from' => static::STATE_DRAFT,
                 'to' => static::STATE_CONFIRMING,
                 'before' => function () {
-                    $this->beforeConfirm();
+//                    $this->beforeConfirm();
                 },
                 'after' => function () {
-                    $this->afterConfirm();
+//                    $this->afterConfirm();
                 }
             ],
             [
                 'name' => 'confirming',
-                'from' => static::STATE_CONFIRMING,
+                'from' => [static::STATE_CONFIRMING, static::STATE_DRAFT],
                 'to' => static::STATE_ACCOUNTING_INVENTORY,
                 'before' => function () {
+                    $this->beforeConfirm();
                 },
                 'after' => function () {
+                    // 结束并发锁
+                    $this->deleteBanLock();
                     $this->performWarehouseHandleItems();
                     // 如果是在 btask 中确认，直接执行 accounting_inventory 事件
                     // 而如果不在btask中，触发 $this->fireConfirmedEvent()， 交给 inventory 队列锁库存
@@ -258,6 +261,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 'after' => function () {
                     $this->clearDhlCn22();
                     $this->voidLabel();
+                    $this->deleteBanLock();// 结束并发锁
                 },
             ],
             [
@@ -275,7 +279,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             ],
             [
                 'name' => 'cancel_confirm',
-                'from' => [static::STATE_WAITING_FOR_SORT, static::STATE_ACCOUNTING_INVENTORY],
+                'from' => [static::STATE_CONFIRMING, static::STATE_WAITING_FOR_SORT, static::STATE_ACCOUNTING_INVENTORY],
                 'to' => static::STATE_DRAFT,
                 'before' => function () {
                     $this->cancelConfirm();
@@ -285,6 +289,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     $this->clearDhlCn22();
                     $this->voidLabel();
                     $this->freeStockSufficiency();
+                    $this->deleteBanLock();// 结束并发锁
                 },
             ],
             [
@@ -948,9 +953,11 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         }
 
 
+        $isGetMaxInWeight = false;
         if ((!$scanParams || !$scanParams['weight']) && $this->package_type && !$this->actual_weight) {
             $warehouse = Warehouse::find($this->warehouse_id);
             $weight = ShippingOrder::itemsSumWeightWithPackage($this->items, $this->package_type, $warehouse);
+            $isGetMaxInWeight = true;
         }
 
         $shippingChannel = $this->getShippingChannel();
@@ -962,6 +969,11 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         // 无偏远地区价格表且命中偏远地区邮编
         if ($shippingChannel->isRemoteZone($this->getCustomPostalCode())) {
             throw new LogicException('邮编' . $this->getCustomPostalCode() . '不在服务区域内');
+        }
+
+        //体积重和产品重取最大重
+        if ($isGetMaxInWeight) {
+            $weight = $shippingChannel->getMaxInWeightAndVolumeWeight($weight, $length, $width, $height);
         }
 
         Helper::WriteLog('zipto_charging', '[' . $this->id . '] ' . json_encode([$this->state, $this->orderId, "ItemsCount: {$this->items->count()}", $this->shipping_channel_key, $weight, $length, $width, $height]));
@@ -1177,6 +1189,15 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             $this->meta = $meta;
         }
         $this->save();
+    }
+
+    /**
+     * 结束并发锁
+     */
+    public function deleteBanLock(): void
+    {
+        $typeLock = SimpleRoughLock::TYPE_OUTBOUND_ORDERS_CONFIRM . ':' . $this->orderId;
+        SimpleRoughLock::delete($typeLock);
     }
 
     public function getLabelImageUrlAttribute()
@@ -1557,6 +1578,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         // @whj-notice ，由于地址和订单，是多态关联的关系，这里如果是用 OutboundOrder::class 来读取地址，
         // 会读不到 orderable_type = BulkOutboundOrder::class 的地址。 所以这里直接通过 id 来查地址
         // 类似的临时改动有 hasManyItems ，后面需要去掉
+        //@todo 由于使用不是标准的 Eloquent 关系（如 hasOne 或 belongsTo），所以这里没法使用预加载。批量查询时是会存在性能问题、而改为hasOne后，调用此方法地方全部要重写
+        //return $this->hasOne(OrderAddress::class, 'id', 'orderable_id');
+        //所以此处优化需要另开新 ISSUE 来处理
         return OrderAddress::query()->where('orderable_id', $this->id)->first();
     }
 
@@ -1833,7 +1857,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 ->whereHas('tasks', function (Builder $query) {
                     $query->where([
                         ['orderable_id', $this->id],
-                        ['orderable_type', self::class],
+                        ['orderable_type', get_class($this)],
                     ]);
                 })
                 ->whereNotIn('state', [
@@ -3635,5 +3659,15 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public function isNotSingle()
     {
         return !$this->isSingle();
+    }
+
+    /**
+     * 订单号是否合规
+     * @param string $string
+     * @return int|false
+     */
+    public static function validOrderId(string $string)
+    {
+        return preg_match('/^[OB]\d{15,16}$/', $string);
     }
 }

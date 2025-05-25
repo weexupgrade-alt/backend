@@ -84,7 +84,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
 
     /**
      * @return void
-     * @group outbound-validation2
+     * @group outbound-validation22
      */
     public function testSpreadBatchConfirm()
     {
@@ -132,6 +132,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                 'user_id' => 80000,
                 'warehouse_id' => 1,
                 'state' => 'draft',
+                'created_at' => '2023-04-17 18:00:00',
+                'shop_name' => '杨如鹏',
                 'shipping_channel_key' => 'PAC_SS',
                 'label_image_url' => 'http://baidu.com'
             ]);
@@ -707,6 +709,25 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         }
     }
     /**
+     * 测试TEMU订单草稿确认失败
+     * @group Temu
+     * @group outbound-validation
+     */
+    public function testConfirmTemuOrderBlocked()
+    {
+        $outboundOrder = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'shipping_channel_key' => 'FedEx_GRD'
+        ]);
+        $batchOrderList = factory(TemuQueryBatchOrderList::class)->create(['user_id' => $outboundOrder->user_id]);
+        $batchOrderList->outbound_order_id = $outboundOrder->id;
+        $batchOrderList->save();
+
+        $this->json('PATCH', 'home/outbound-orders/' . $outboundOrder->id . '/change-state', ['event' => 'confirm'])
+            ->assertStatus(400)
+            ->assertSee('该订单已发送至第三方合作平台，无法操作。');
+    }
+    /**
      * 测试撤回TEMU订单到草稿失败
      * @group Temu
      * @group outbound-validation
@@ -723,7 +744,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
 
         $this->json('PATCH', 'home/outbound-orders/' . $outboundOrder->id . '/change-state', ['event' => 'cancel_confirm'])
             ->assertStatus(400)
-            ->assertSee('该订单目已发送至第三方合作平台，无法操作。');
+            ->assertSee('该订单已发送至第三方合作平台，无法操作。');
     }
     /**
      * 测试作废TEMU订单失败
@@ -740,8 +761,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $batchOrderList->save();
 
         $this->json('DELETE', 'home/outbound-orders/' . $outboundOrder->id)
-            ->assertStatus(422) // 该订单目已发送至第三方合作平台，无法操作。
-            ->assertSee('\\u8be5\u8ba2\u5355\u76ee\u5df2\u53d1\u9001\u81f3\u7b2c\u4e09\u65b9\u5408\u4f5c\u5e73\u53f0\uff0c\u65e0\u6cd5\u64cd\u4f5c\u3002');
+            ->assertStatus(422) // 该订单已发送至第三方合作平台，无法操作。
+            ->assertSee('\\u8be5\u8ba2\u5355\u5df2\u53d1\u9001\u81f3\u7b2c\u4e09\u65b9\u5408\u4f5c\u5e73\u53f0\uff0c\u65e0\u6cd5\u64cd\u4f5c\u3002');
     }
     /**
      * 测试批量作废TEMU订单失败
@@ -773,8 +794,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'home/outbound-orders/spread-batch-delete',
             ['currentState' => OutboundOrder::STATE_WAITING_FOR_SORT,'preCheck' => false]
         )
-            ->assertStatus(422) // 该订单目已发送至第三方合作平台，无法操作。
-            ->assertSee('\u8be5\u8ba2\u5355\u76ee\u5df2\u53d1\u9001\u81f3\u7b2c\u4e09\u65b9\u5408\u4f5c\u5e73\u53f0\uff0c\u65e0\u6cd5\u64cd\u4f5c\u3002');
+            ->assertStatus(422) // 该订单已发送至第三方合作平台，无法操作。
+            ->assertSee('\u8be5\u8ba2\u5355\u5df2\u53d1\u9001\u81f3\u7b2c\u4e09\u65b9\u5408\u4f5c\u5e73\u53f0\uff0c\u65e0\u6cd5\u64cd\u4f5c\u3002');
     }
     /**
      * 测试撤回 Tiktok 订单到草稿失败
@@ -796,7 +817,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
 
         $this->json('PATCH', 'home/outbound-orders/' . $outboundOrder->id . '/change-state', ['event' => 'cancel_confirm'])
             ->assertStatus(400)
-            ->assertSee('该订单目已发送至第三方合作平台，无法操作。');
+            ->assertSee('该订单已发送至第三方合作平台，无法操作。');
     }
     /**
      * 测试作废 Tiktok 订单失败
@@ -816,8 +837,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         ]);
 
         $this->json('DELETE', 'home/outbound-orders/' . $outboundOrder->id)
-            ->assertStatus(422) // 该订单目已发送至第三方合作平台，无法操作。
-            ->assertSee('\\u8be5\u8ba2\u5355\u76ee\u5df2\u53d1\u9001\u81f3\u7b2c\u4e09\u65b9\u5408\u4f5c\u5e73\u53f0\uff0c\u65e0\u6cd5\u64cd\u4f5c\u3002');
+            ->assertStatus(422) // 该订单已发送至第三方合作平台，无法操作。
+            ->assertSee('\\u8be5\u8ba2\u5355\u5df2\u53d1\u9001\u81f3\u7b2c\u4e09\u65b9\u5408\u4f5c\u5e73\u53f0\uff0c\u65e0\u6cd5\u64cd\u4f5c\u3002');
     }
 
     /**

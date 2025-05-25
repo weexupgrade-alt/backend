@@ -15,6 +15,8 @@ use App\Services\Business\ShippingChannels\ShippingChannels\FedExGrdChannel;
 use App\Services\Business\ShippingChannels\ShippingChannels\FedExGrdLargeChannel;
 use App\Services\Business\ShippingChannels\ShippingChannels\PacSsChannel;
 use App\Services\Business\ShippingChannels\ShippingChannels\PostCadChannel;
+use App\Services\Business\ShippingChannels\ShippingChannels\UniUniChannel;
+use App\Services\Business\ShippingChannels\ShippingChannels\UniUniPlusChannel;
 use App\Services\Business\ShippingChannels\ShippingChannels\Ups2DayAirChannel;
 use App\Services\Business\ShippingChannels\ShippingChannels\UpsCadGrdChannel;
 use App\Services\Business\ShippingChannels\ShippingChannels\UpsGrdChannel;
@@ -71,6 +73,8 @@ class ShippingChannelFactory
             'ZIPTO_USPS'                    => new ZipToUspsChannel(),
             'POST_CAD'                      => new PostCadChannel(),
             'UPS_CAD_GRD'                   => new UpsCadGrdChannel(),
+            'UNIUNI'                        => new UniUniChannel(),
+            'UNIUNI_PLUS'                   => new UniUniPlusChannel(),
             null                            => null,
             default                         => new ShippingChannel(),
         };
@@ -113,6 +117,8 @@ class ShippingChannelFactory
             'ZIPTO_USPS'                    => new \App\Services\Business\ShippingChannels\ShippingNewChannels\ZipToUspsChannel(),
             'POST_CAD'                      => new \App\Services\Business\ShippingChannels\ShippingNewChannels\PostCadChannel(),
             'UPS_CAD_GRD'                   => new \App\Services\Business\ShippingChannels\ShippingNewChannels\UpsCadGrdChannel(),
+            'UNIUNI'                        => new \App\Services\Business\ShippingChannels\ShippingNewChannels\UniUniChannel(),
+            'UNIUNI_PLUS'                   => new \App\Services\Business\ShippingChannels\ShippingNewChannels\UniUniPlusChannel(),
             null                            => null,
             default                         => new ShippingNewChannel(),
         };

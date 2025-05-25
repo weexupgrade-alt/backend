@@ -9,14 +9,18 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class WarehouseEntriesController extends TemuController
 {
     /**
      * @desc  11.1 备货入库委托单创建接口
      * bg.certified.warehouse.stockapply.create
-     * @param Request $request
+     *
+     * @param  Request  $request
+     *
      * @return array
+     * @throws Throwable
      */
     public function store(Request $request)
     {
@@ -31,7 +35,7 @@ class WarehouseEntriesController extends TemuController
                     $temuEntry = TemuQueryEntryService::store($data);
                     $temuEntry->runEvent('accept');
                 });
-            } catch (\Exception $e) {
+            } catch (Throwable $e) {
                 $message = $e->getMessage();
                 if ($e instanceof ValidationException) {
                     $message = join(',', $e->validator->errors()->all());

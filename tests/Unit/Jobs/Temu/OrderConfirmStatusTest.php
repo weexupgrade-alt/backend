@@ -50,9 +50,26 @@ class OrderConfirmStatusTest extends FeatureTestCase
     public function testTemuQueryBatchOrderListConfirmOutboundOrder()
     {
         Queue::fake();
+        $outboundOrder = factory(OutboundOrder::class)->create(['user_id' => $this->user->id]);
         $orderList = factory(TemuQueryBatchOrderList::class)->create(['user_id' => $this->user->id]);
+        // 关联 OutboundOrder 和 TemuQueryBatchOrderList
+        $orderList->outbound_order_id = $outboundOrder->id;
+        $orderList->save();
         $orderList->confirmOutboundOrder();
         Queue::assertPushedOn('temu:order-confirm-status', OrderConfirmStatus::class);
+    }
+
+    /**
+     * @group Temu
+     * 测试推送出库单确认队列
+     */
+    public function testTemuQueryBatchOrderListConfirmOutboundOrderFail()
+    {
+        Queue::fake();
+        $orderList = factory(TemuQueryBatchOrderList::class)->create(['user_id' => $this->user->id]);
+        $this->expectExceptionMessage('一件代发订单不存在');
+        $orderList->confirmOutboundOrder();
+        Queue::assertNothingPushed('temu:order-confirm-status');
     }
     /**
      * @group Temu

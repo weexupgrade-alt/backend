@@ -10,9 +10,9 @@ use App\Models\TemuSkuMap;
 use App\Services\Business\Notify\TemuNotify;
 use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use Carbon\Carbon;
-use Exception;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 class CommoditiesController extends TemuController
 {
@@ -28,8 +28,11 @@ class CommoditiesController extends TemuController
     /**
      * @desc 2.1 商品查询（新）
      * bg.certified.warehouse.sku.infos.list.get
-     * @param SkuInfoListRequest $request
+     *
+     * @param  SkuInfoListRequest  $request
+     *
      * @return array
+     * @throws Throwable
      */
     public function skuInfoList(SkuInfoListRequest $request)
     {
@@ -89,7 +92,7 @@ class CommoditiesController extends TemuController
                     'skuInfoList' => $commodities
                 ]
             ];
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             DB::rollBack();
             TemuNotify::responseError(self::COMMODITY_QUERY_FAILED_NEW['msg'] . ':' . $e->getMessage(), $e);
             return [
@@ -107,8 +110,11 @@ class CommoditiesController extends TemuController
      * @desc 2.2 商品查询（旧）
      * bg.certified.warehouse.sku.infos.get
      * 只查小包的商品信息
-     * @param CommodityListRequest $request
+     *
+     * @param  CommodityListRequest  $request
+     *
      * @return array
+     * @throws Throwable
      */
     public function commodityList(CommodityListRequest $request)
     {
@@ -150,7 +156,7 @@ class CommoditiesController extends TemuController
                 ],
                 'serverTime' => time()
             ];
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             TemuNotify::responseError(self::COMMODITY_QUERY_FAILED['msg'] . ':' . $e->getMessage(), $e);
             DB::rollBack();
             return [
@@ -167,8 +173,11 @@ class CommoditiesController extends TemuController
      * @desc 2.4 商品详细信息查询
      * bg.certified.warehouse.sku.infos.details.get
      * 只查小包的商品信息
-     * @param CommodityDetailRequest $request
+     *
+     * @param  CommodityDetailRequest  $request
+     *
      * @return array
+     * @throws Throwable
      */
     public function commodityDetail(CommodityDetailRequest $request)
     {
@@ -265,7 +274,7 @@ class CommoditiesController extends TemuController
                     'skuInfoList' => $commodities
                 ]
             ];
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             DB::rollBack();
             TemuNotify::responseError(self::COMMODITY_QUERY_FAILED_NEW['msg'] . ':' . $e->getMessage(), $e);
             return [
@@ -280,9 +289,12 @@ class CommoditiesController extends TemuController
 
     /**
      * @desc 更新 temu_sku_maps 映射表
-     * @param int $userId
-     * @param array $commodities
+     *
+     * @param  int    $userId
+     * @param  array  $commodities
+     *
      * @return void
+     * @throws Throwable
      */
     private function updateSkuMaps(int $userId, array $commodities): void
     {

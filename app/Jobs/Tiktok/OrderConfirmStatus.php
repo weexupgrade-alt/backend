@@ -81,7 +81,7 @@ class OrderConfirmStatus implements ShouldQueue
                 if (!empty($inSufficientCommodities)) {
                     throw new TiktokException(TiktokException::OUT_OF_STOCK['msg'] . ':' . implode(';', $inSufficientCommodities), TiktokException::OUT_OF_STOCK['code']);
                 }
-                $outboundOrder->runEvent("confirm");
+                $outboundOrder->runEvent("confirming");
             });
         } catch (Throwable $th) {
             // tk小包出库单确认失败

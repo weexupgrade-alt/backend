@@ -188,7 +188,7 @@ class TruckOutboundOrder extends Model implements Auditable
         'amazon_ref' => 'nullable|alpha_num|max:8',
         'warehouse_code' => 'nullable|string|max:4',
         'tracking_number' => 'nullable|string|max:1024',
-        'zipto_ref' => 'nullable|string|max:17',
+        'zipto_ref' => 'nullable|string|max:18',
         'count' => 'required|integer|between:1,10000',
         'volume' => 'required|numeric|between:0.01,10000',
         'actual_weight' => 'required|numeric|between:0.01,10000',
@@ -376,7 +376,7 @@ class TruckOutboundOrder extends Model implements Auditable
             if (empty($this->zipto_ref)) {
                 throw new LogicException("{$this->outbound_sn}:至美通头程单号缺失");
             }
-            if (!preg_match("/^(BA|A)8\d{14}$/", $this->zipto_ref)) {
+            if (!InboundOrder::isValidEntryId($this->zipto_ref)) {
                 throw new LogicException("{$this->outbound_sn}:至美通头程单号填写不正确");
             }
             $isBulk = starts_with($this->zipto_ref, 'BA');
@@ -475,7 +475,8 @@ class TruckOutboundOrder extends Model implements Auditable
     {
         $today = date('ymd');
         $namespace = 'truck_outbound_order' . $userId . $today;
-        $id = str_pad(Incrementer::nextVal($namespace), 3, '0', STR_PAD_LEFT);
+        $padLength = Incrementer::padLength(3);
+        $id = str_pad(Incrementer::nextVal($namespace), $padLength, '0', STR_PAD_LEFT);
 
         return self::OUTBOUND_ORDER_PREFIX . $userId . $today . $id;
     }

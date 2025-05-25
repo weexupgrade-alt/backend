@@ -9,6 +9,12 @@ class GeneralParameterValidationParams
     // 记录一些参数通用的验证规则，
     // 以下函数在改动之前，查看调用的地方，此处的验证是通用性质的验证
     // -------------------------------------------------------
+    // 验证头程箱子箱号的通用规则
+    // boxId
+    public static array $validateInboundBoxIdRequired = [
+        'rule' => '/^[a-zA-Z0-9]+$/',
+        'message' => '箱子ID只能是数字或字母数字的组合',
+    ];
 
     // 验证 tracking_no 参数通用规则
     public static array $validateTrackingNo = [

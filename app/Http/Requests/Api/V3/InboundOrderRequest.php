@@ -35,7 +35,7 @@ class InboundOrderRequest extends FormRequest
                 new ValidBase64(['xlsx', 'xls'], '装箱单必须是 xlsx或xls 文件的合法 Base64 编码，允许合法范围（ [A–Z], [a–z], [0–9], +, /、可选末尾最多两个 =、字符串总长度必须是 4 的倍数）')
             ],
             'boxes'                       => 'required|array',
-            'boxes.*.boxId'               => 'required|integer',
+            'boxes.*.boxId'               => 'required|integer|regex:' . GeneralParameterValidationParams::$validateInboundBoxIdRequired['rule'],
             'boxes.*.items'               => 'required|array',
             'boxes.*.items.*.commodityId' => 'required|string|regex:/^\d+$/',
             'boxes.*.items.*.count'       => 'required|integer|min:1',
@@ -77,6 +77,7 @@ class InboundOrderRequest extends FormRequest
             'boxes.array'                             => '箱子必需是数组',
             'boxes.*.boxId.required'                  => '箱子ID必需填写',
             'boxes.*.boxId.integer'                   => '箱子ID必需是整数',
+            'boxes.*.boxId.regex'                     => GeneralParameterValidationParams::$validateInboundBoxIdRequired['message'],
             'boxes.*.items.required'                  => '箱子产品必需填写',
             'boxes.*.items.array'                     => '箱子产品必需是数组',
             'boxes.*.items.*.commodityId.required'    => '产品ID必传',

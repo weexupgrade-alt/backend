@@ -84,8 +84,12 @@ class SupportTicketsControllerTest extends FeatureTestCase
 
     public function testIndexWithTicketIdFilter()
     {
-        $supportTicket1 = factory(SupportTicket::class)->create();
-        $supportTicket2 = factory(SupportTicket::class)->create();
+        $supportTicket1 = factory(SupportTicket::class)->create([
+            'main_ticket' => true,
+        ]);
+        $supportTicket2 = factory(SupportTicket::class)->create([
+            'main_ticket' => true,
+        ]);
         $supportTicket3 = factory(SupportTicket::class)->create();
         $body = [
             'queryTicketIds' => implode(',', [
