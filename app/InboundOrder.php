@@ -656,6 +656,14 @@ class InboundOrder extends AppModel implements Auditable
         return static::orderIdPrefix() . $user_id . $today . $orderId;
     }
 
+    /**
+     * 校验填写的头程单号是否有效
+     */
+    public static function isValidEntryId($entryId)
+    {
+        return preg_match("/^B?A\d{15,16}$/", $entryId);
+    }
+
     protected static function orderIdPrefix()
     {
         return 'A';
