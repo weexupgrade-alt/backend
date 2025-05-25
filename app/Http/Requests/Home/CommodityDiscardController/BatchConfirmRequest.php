@@ -25,7 +25,7 @@ class BatchConfirmRequest extends FormRequest
         ];
         return array_merge(
             $rules,
-            GeneralParameterValidationParams::$validateWarehouseIdBig['rule']
+            GeneralParameterValidationParams::validateWarehouseIdBig()['rule']
         );
     }
 }

@@ -95,8 +95,8 @@ class SupportTicketsController extends BaseController
     {
         // 验证下追踪号的准确性
         $request->validate(
-            GeneralParameterValidationParams::$validateTrackingNumber['rule'],
-            GeneralParameterValidationParams::$validateTrackingNumber['message']
+            GeneralParameterValidationParams::validateTrackingNumber()['rule'],
+            GeneralParameterValidationParams::validateTrackingNumber()['message']
         );
         $data = $request->all();
         $ticketId = SupportTicket::calcTicketId(\Auth::user()->id);
