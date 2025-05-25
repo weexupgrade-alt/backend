@@ -4,6 +4,7 @@ namespace Tests;
 
 use App\Services\Internal\UserPanel\UserPanelService;
 use App\User;
+use Database\Seeders\ChannelsConfigEnabledParametersSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Mockery;
@@ -31,6 +32,7 @@ class FeatureTestCase extends TestCase
         if (!defined('LARAVEL_START')) {
             define('LARAVEL_START', microtime(true));
         }
+        $this->seed(ChannelsConfigEnabledParametersSeeder::class);
         $this->mockMessageServer();
     }
 

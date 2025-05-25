@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Services\Charge\Manager;
 
+use App\ChannelsConfig;
 use App\Commodity;
 use App\Helper;
 use App\OrderAddress;
@@ -67,8 +68,9 @@ class ReturnOrderManagerTest extends FeatureTestCase
             // 后续逻辑中的 Class 判断有误，MOCK 的 Class 不是原 ReturnOrder::class
             $order = Mockery::mock(ReturnOrder::class)->makePartial();
             $manager = Mockery::mock(ReturnOrderManager::class)->makePartial();
-            // 重新创建 ShippingChannel
-            $channelsConfig = config('shipping.channels');
+            // 重新创建 ShippingChannel 20250522 从数据库获取渠道
+            $channelsConfig = ChannelsConfig::query()->get();
+            $channelsConfig = collect($channelsConfig)->keyBy('key')->toArray();
             $key = $item['channel_key'];
             $shippingChannel = ShippingChannelFactory::create($key);
             $shippingChannel->applyConfig($channelsConfig[$key]);

@@ -26,6 +26,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
 
     /**
      * 三方上传，client 应该能看到 label_image_url 字段
+     * @group test32
      */
     public function testShowLabelImageUrlWhenCustomerLaber()
     {
