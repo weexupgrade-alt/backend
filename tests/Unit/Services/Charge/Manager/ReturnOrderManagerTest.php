@@ -10,6 +10,7 @@ use App\ReturnOrder;
 use App\Services\Business\Charge\Manager\ReturnOrderManager;
 use App\Services\Business\ShippingChannels\Factories\ShippingChannelFactory;
 use App\User;
+use App\Services\Internal\Notify\Feishu;
 use Database\Seeders\TestingSeeder;
 use Mockery;
 use Tests\FeatureTestCase;
@@ -225,6 +226,37 @@ class ReturnOrderManagerTest extends FeatureTestCase
         }
     }
 
+    /**
+     * @group Unit/Services/Charge/Manager
+     * 测试费用为零
+     */
+    public function testTotalPriceIsZero()
+    {
+        $this->mock(Feishu::class, function ($mock) {
+            $mock->shouldReceive('sendNotifyText')->withAnyArgs();
+        });
+        $order = Mockery::mock(ReturnOrder::class)->makePartial();
+        $manager = Mockery::mock(ReturnOrderManager::class)->makePartial();
+        $order->user = $this->user;
+        $order->shipping_channel_key = 'PAC_SS';
+        $order->actual_weight = 100;
+        $order->warehouse_id = 1;
+        $order->currency = 'USD';
+        $manager->chargeable = $order;
+        $isZeroPermitted = $manager->isZeroPermitted();
+        // PAC_SS 允许为零
+        $this->assertEquals(true, $isZeroPermitted);
+        $notifyResult = $manager->notifyForZeroOrNegativePrice(0);
+        // 推送通知等级为 info
+        $this->assertEquals(Feishu::LEVEL_INFO, $notifyResult['level']);
+        // 负数时推送等级为 critical
+        $notifyResult = $manager->notifyForZeroOrNegativePrice(-1);
+        $this->assertEquals(Feishu::LEVEL_CRITICAL, $notifyResult['level']);
+        // 非 PAC_SS 渠道不允许为零
+        $order->shipping_channel_key = 'USPS_PM';
+        $isZeroPermitted = $manager->isZeroPermitted();
+        $this->assertEquals(false, $isZeroPermitted);
+    }
 
     /**
      * 订单在确认时就应当扣费

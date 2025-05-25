@@ -6,6 +6,7 @@ use App\Helper;
 use App\InboundOrder;
 use App\Services\Business\Charge\Manager\WarehouseEntry\ThirdParty\UnloadingExpressManager;
 use Mockery;
+use App\Services\Internal\Notify\Feishu;
 use Tests\FeatureTestCase;
 
 class ThirdPartyUnloadingExpressManagerTest extends FeatureTestCase
@@ -73,5 +74,37 @@ class ThirdPartyUnloadingExpressManagerTest extends FeatureTestCase
             $chargeItem = $manager->getUnloadingSkus();
             $this->assertEquals($item['charge_base'], $chargeItem->price(), "测试数据:" . json_encode($item));
         }
+    }
+
+    /**
+     * @group Unit/Services/Charge/Manager
+     * 测试费用为零
+     */
+    public function testTotalPriceIsZero()
+    {
+        $this->mock(Feishu::class, function ($mock) {
+            $mock->shouldReceive('sendNotifyText')->withAnyArgs();
+        });
+        $entry = Mockery::mock(InboundOrder::class)->makePartial();
+        $entry->currency = 'USD';
+        $entry->shouldReceive('boxes->count')->andReturn(1);
+        $manager = new UnloadingExpressManager($entry);
+        $isZeroPermitted = $manager->isZeroPermitted();
+        // 美元 允许为零
+        $this->assertEquals(true, $isZeroPermitted);
+        $notifyResult = $manager->notifyForZeroOrNegativePrice(0);
+        $chargeItem = $manager->getUnloadingCharge();
+        $this->assertEquals(0, $chargeItem->price());
+        // 推送通知等级为 info
+        $this->assertEquals(Feishu::LEVEL_INFO, $notifyResult['level']);
+        // 负数时推送等级为 critical
+        $notifyResult = $manager->notifyForZeroOrNegativePrice(-1);
+        $this->assertEquals(Feishu::LEVEL_CRITICAL, $notifyResult['level']);
+        // 加币 不允许为零
+        $entry->currency = 'CAD';
+        $isZeroPermitted = $manager->isZeroPermitted();
+        $this->assertEquals(false, $isZeroPermitted);
+        $chargeItem = $manager->getUnloadingCharge();
+        $this->assertNotEquals(0, $chargeItem->price());
     }
 }

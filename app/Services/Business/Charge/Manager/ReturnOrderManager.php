@@ -191,4 +191,16 @@ class ReturnOrderManager extends ChargeManager
             return null;
         }
     }
+
+    /**
+     * 是否允许计费为零
+     */
+    public function isZeroPermitted()
+    {
+        // 自选渠道
+        if ($this->chargeable->isUserDefinedChannelOrder()) {
+            return true;
+        }
+        return false;
+    }
 }
