@@ -38,6 +38,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -909,6 +910,72 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         });
         if (!$exists) {
             throw new LogicException('订单存在未知的产品，请检查并修改');
+        }
+    }
+
+    /**
+     * 订单扫描出库的时候，校验订单的商品是否正确
+     * @param $scanOrderItemParams
+     * @return void
+     * @throws LogicException
+     */
+    public function validateScanOrderItems($scanOrderItemParams = null): void
+    {
+        try {
+            if (empty($scanOrderItemParams)) {
+                throw new LogicException('没有接收到扫描的产品信息。');
+            }
+            // 这里要看下进来的产品barcode 有没有两个相同的
+            $barcodes = collect($scanOrderItemParams)->duplicates('barcode')->isNotEmpty();
+            if ($barcodes) {
+                // 扫描的时候，存在多个 barcode 的情况， 推送飞书，后续详细检查
+                Feishu::sendNotifyText(
+                    "🚨 订单 {$this->orderId} 扫描的时候，存在多个 barcode 的情况，🔎 数据构成：" .
+                    PHP_EOL .
+                    json_encode($scanOrderItemParams, JSON_PRETTY_PRINT),
+                    Feishu::LEVEL_WARN
+                );
+                // 正常给通过， 不影响正常出库
+                return;
+            }
+            // 全部查出来，避免每次都查询数据库
+            $orderItems = $this->items;
+            $commoditys = Commodity::query()
+                ->whereIn('barCode', collect($scanOrderItemParams)->pluck('barcode')->unique()->toArray())
+                ->get()
+                ->keyBy('barCode');
+
+            // 检查扫描的产品信息和订单内的产品信息是否匹配
+            foreach ($scanOrderItemParams as $scanItem) {
+                $barCode = $scanItem['barcode'] ?? null;
+                $count = $scanItem['count'] ?? null;
+                throw_if(
+                    !$barCode || !$count,
+                    LogicException::class,
+                    "提交扫描的产品信息不完整。"
+                );
+                throw_if(
+                    empty($commoditys[$barCode]),
+                    LogicException::class,
+                    "条码[{$barCode}]的商品不存在，请确认是否扫描正确。"
+                );
+                throw_if(
+                    $orderItems->where('commodity_id', $commoditys[$barCode]->id)->where('count', $count)->isEmpty(),
+                    LogicException::class,
+                    "扫描的产品条码: {$barCode} 和订单内的产品信息不匹配。"
+                );
+            }
+        } catch (LogicException $e) {
+            // 暂时先都给过，出问题，推飞书，再检查是否需要修改校验逻辑
+            Feishu::sendNotifyText(
+                "🚨 订单 {$this->orderId} 扫描的时候，存在问题，🔎 错误信息：{$e->getMessage()}",
+                Feishu::LEVEL_WARN
+            );
+            // 单元测试环境下，抛出异常，方便测试
+            if (App::environment('testing')) {
+                throw $e;
+            }
+            return;
         }
     }
 
