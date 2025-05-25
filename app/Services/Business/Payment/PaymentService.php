@@ -49,7 +49,8 @@ class PaymentService
     {
         $today = date('ymd');
         $namespace = self::INCREMENTER_NAMESPACE . $userId . $today;
-        $id = str_pad(Incrementer::nextVal($namespace), 4, '0', STR_PAD_LEFT);
+        $padLength = Incrementer::padLength(4);
+        $id = str_pad(Incrementer::nextVal($namespace), $padLength, '0', STR_PAD_LEFT);
         $this->chargeOrderId = $today . $userId . $id;
         return $this->chargeOrderId;
     }
