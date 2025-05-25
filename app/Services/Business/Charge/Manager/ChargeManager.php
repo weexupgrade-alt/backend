@@ -1016,8 +1016,9 @@ class ChargeManager
             }
         } catch (\Throwable $th) {
             $message .= "比较计算的价格表异常：" . PHP_EOL;
-            $message .=  $th->getMessage() . PHP_EOL . $th->getTraceAsString();
+            $message .=  $th->getMessage();
             Feishu::sendNotifyText($message, Feishu::LEVEL_ERROR, [Feishu::TAG_CHARGE]);
+            $message .= PHP_EOL . $th->getTraceAsString();
             Helper::writeLog('compare_charge', $message);
             return $message;
         }

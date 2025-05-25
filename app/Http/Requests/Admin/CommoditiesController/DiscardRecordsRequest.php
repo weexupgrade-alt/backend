@@ -25,8 +25,8 @@ class DiscardRecordsRequest extends FormRequest
         ];
         return array_merge(
             $rules,
-            GeneralParameterValidationParams::$validateUserId['rule'],
-            GeneralParameterValidationParams::$validateWarehouseIdBig['rule']
+            GeneralParameterValidationParams::validateUserId()['rule'],
+            GeneralParameterValidationParams::validateWarehouseIdBig()['rule']
         );
     }
 }

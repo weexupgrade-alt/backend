@@ -24,8 +24,8 @@ class ShippingOrdersController extends BaseController
     {
         // 验证下tacking_number参数
         $request->validate(
-            GeneralParameterValidationParams::$validateTrackingNumber['rule'],
-            GeneralParameterValidationParams::$validateTrackingNumber['message'],
+            GeneralParameterValidationParams::validateTrackingNumber()['rule'],
+            GeneralParameterValidationParams::validateTrackingNumber()['message'],
         );
         $orderType = $request->input('orderType');
         $order = $this->findOrderByIdAndType($id, $orderType);

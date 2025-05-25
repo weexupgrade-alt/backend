@@ -20,6 +20,6 @@ class ErpNameIsWareHouseIdRequest extends FormRequest
             'warehouseId.integer'  => '仓库ID必须是整数',
             'warehouseId.required' => '仓库ID必填',
             'warehouseId.min'      => '仓库ID必须大于0',
-        ], GeneralParameterValidationParams::$validateErpNameMessage);
+        ], GeneralParameterValidationParams::validateErpNameMessage());
     }
 }

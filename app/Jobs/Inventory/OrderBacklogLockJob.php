@@ -58,7 +58,7 @@ class OrderBacklogLockJob implements ShouldQueue
                 Feishu::sendNotifyText("tryLockItems 出现异常，请排查，异常信息：{$e->getMessage()}", Feishu::LEVEL_INFO);
             } catch (\Exception $e) {
                 Helper::writeLog('item_lock', "relock item in available increase job, order_id: {$order->id}, error message: {$e->getMessage()}, error stack: {$e->getTraceAsString()}");
-                Feishu::sendNotifyText("tryLockItems 出现异常，请排查，异常信息：{$e->getMessage()} ；调用栈：{$e->getTraceAsString()} ", Feishu::LEVEL_ERROR);
+                Feishu::sendNotifyText("tryLockItems 出现异常，请排查，异常信息：{$e->getMessage()} ", Feishu::LEVEL_ERROR);
             }
         }
     }

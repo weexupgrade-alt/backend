@@ -1523,6 +1523,13 @@ class ShippingChannel
                 'channel_abstraction_verification',
                 "验证渠道抽象子类的数据从 key 获取 shipping channel 对象出现异常: {$e->getMessage()}, error stack: {$e->getTraceAsString()}"
             );
+            Feishu::sendNotifyText(
+                "验证渠道抽象子类的数据从 key 获取 shipping channel 对象出现异常，请排查，异常信息：{$e->getMessage()} ",
+                Feishu::LEVEL_WARN,
+                [
+                    Feishu::TAG_ASYNC
+                ]
+            );
         }
 
         // 获取面板配置

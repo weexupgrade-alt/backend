@@ -150,9 +150,9 @@ class InboundOrderReader extends ExcelReader implements WithColumnLimit, OnEachR
                 $boxId = $row['box_id'];
                 // 验证一下箱子ID 是否符合规范
                 throw_if(
-                    !preg_match(GeneralParameterValidationParams::$validateInboundBoxIdRequired['rule'], $boxId),
+                    !preg_match(GeneralParameterValidationParams::validateInboundBoxIdRequired()['rule'], $boxId),
                     LogicException::class,
-                    GeneralParameterValidationParams::$validateInboundBoxIdRequired['message']
+                    GeneralParameterValidationParams::validateInboundBoxIdRequired()['message']
                 );
 
                 $box = $this->warehouseEntry->boxes()->updateOrCreate(['boxId' => $boxId], ['boxId' => $boxId]);

@@ -39,8 +39,8 @@ class OutboundOrderDeliveriesController extends Controller
             // 验证一下跟踪号格式
             Validator::make(
                 ['tracking_number' => $tracking],
-                GeneralParameterValidationParams::$validateTrackingNumber['rule'],
-                GeneralParameterValidationParams::$validateTrackingNumber['message']
+                GeneralParameterValidationParams::validateTrackingNumber()['rule'],
+                GeneralParameterValidationParams::validateTrackingNumber()['message']
             )->validate();
 
             // 根据Tracking索引找到对应箱子

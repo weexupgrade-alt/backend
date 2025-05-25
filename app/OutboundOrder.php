@@ -2564,8 +2564,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         // 检验 tracking_no 的格式
         Validator::make(
             ['tracking_number' => $tracking_no],
-            GeneralParameterValidationParams::$validateTrackingNumber['rule'],
-            GeneralParameterValidationParams::$validateTrackingNumber['message']
+            GeneralParameterValidationParams::validateTrackingNumber()['rule'],
+            GeneralParameterValidationParams::validateTrackingNumber()['message']
         )->validate();
         $this->tracking_no = Helper::removeBlank($tracking_no);
 
@@ -3659,5 +3659,15 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public function isNotSingle()
     {
         return !$this->isSingle();
+    }
+
+    /**
+     * 订单号是否合规
+     * @param string $string
+     * @return int|false
+     */
+    public static function validOrderId(string $string)
+    {
+        return preg_match('/^[OB]\d{15,16}$/', $string);
     }
 }

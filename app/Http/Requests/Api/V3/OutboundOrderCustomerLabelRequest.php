@@ -48,7 +48,7 @@ class OutboundOrderCustomerLabelRequest extends FormRequest
             ),
             'reference1'           => 'string',
             'warehouseId'          =>
-                GeneralParameterValidationParams::$validateWarehouseIdBig['rule']['warehouseId'],
+                GeneralParameterValidationParams::validateWarehouseIdBig()['rule']['warehouseId'],
             'erpOrderId' => 'nullable|string',
         ], GeneralParameterValidationParams::validateErpName());
     }
@@ -72,7 +72,7 @@ class OutboundOrderCustomerLabelRequest extends FormRequest
             'packageType.in'                => '包材类型格式错误',
             'reference1.string'             => '参考1格式错误',
             'warehouseId.required'          =>
-                GeneralParameterValidationParams::$validateWarehouseIdBig['message'],
-        ], GeneralParameterValidationParams::$validateErpNameMessage);
+                GeneralParameterValidationParams::validateWarehouseIdBig()['message'],
+        ], GeneralParameterValidationParams::validateErpNameMessage());
     }
 }
