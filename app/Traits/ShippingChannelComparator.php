@@ -80,11 +80,17 @@ trait ShippingChannelComparator
                     "新版渠道: `$key`\n" .
                     "调用方法: `$method`\n" .
                     "旧版结果: " . json_encode($oldResult, JSON_UNESCAPED_UNICODE) . "\n" .
-                    "新版结果: " . json_encode($newResult, JSON_UNESCAPED_UNICODE) . "\n" .
-                    "调用堆栈:\n" . implode("\n", $traceLog);
-                Feishu::sendNotifyText($error, Feishu::LEVEL_ERROR);
+                    "新版结果: " . json_encode($newResult, JSON_UNESCAPED_UNICODE) . "\n";
+                Feishu::sendNotifyText(
+                    $error,
+                    Feishu::LEVEL_WARN,
+                    [
+                        Feishu::TAG_ASYNC,
+                    ]
+                );
                 // 记录原渠道的参数
-                $error .= "原渠道参数：" . json_encode($this->toArray());
+                $error .= "调用堆栈:\n" . implode("\n", $traceLog) . "\n" .
+                    "原渠道参数：" . json_encode($this->toArray());
                 Helper::writeLog('channel_abstraction_verification', $error);
             }
         } catch (Throwable $e) {
@@ -101,13 +107,20 @@ trait ShippingChannelComparator
             }, $traceInfo);
 
             $error = "【渠道抽象方法对比器 - 调用新版渠道时异常】\n" .
-                "渠道: `$oldChannel`\n" .  /** @phpstan-ignore-line */
+                "渠道: `$oldChannel`\n" . /** @phpstan-ignore-line */
                 "方法: `$method`\n" .
-                "异常信息: `" . $e->getMessage() . "`\n" . $e->getTraceAsString() . "\n" .
-                "调用堆栈:\n" . implode("\n", $traceLog);
+                "异常信息: `" . $e->getMessage() . "`\n";
 
+            Feishu::sendNotifyText(
+                $error,
+                Feishu::LEVEL_WARN,
+                [
+                    Feishu::TAG_ASYNC,
+                ]
+            );
+
+            $error .= "调用堆栈:\n" . implode("\n", $traceLog);
             Helper::writeLog('channel_abstraction_verification', $error);
-            Feishu::sendNotifyText($error, Feishu::LEVEL_ERROR);
         }
 
         // 返回旧版的结果

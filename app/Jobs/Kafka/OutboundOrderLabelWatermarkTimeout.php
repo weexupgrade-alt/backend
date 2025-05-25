@@ -148,7 +148,7 @@ class OutboundOrderLabelWatermarkTimeout implements ShouldQueue
             $message = $e->getMessage();
             $traceText = $e->getTraceAsString();
             Feishu::sendNotifyText(
-                "出库订单打水印超时检查出错，ID {$dataId}，异常信息 {$message}，trace：" . str_limit($traceText, 1000),
+                "出库订单打水印超时检查出错，ID {$dataId}，异常信息 {$message}",
                 Feishu::LEVEL_WARN,
                 [
                     Feishu::TAG_WATERMARK,
