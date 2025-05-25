@@ -81,7 +81,24 @@ class StrategyManagerTest extends FeatureTestCase
     public function testGetStrategiesBlocksDisabledRoutes()
     {
         $erpName = 'ECang';
+        $endpoints = [
+            ['method' => 'POST', 'uri' => 'api/v3/outbound-orders', 'data' => ['orderType' => 'bill_to_third']],
+            ['method' => 'POST', 'uri' => 'api/v3/outbound-orders', 'data' => ['orderType' => 'customer_label']],
+        ];
 
+        foreach ($endpoints as $endpoint) {
+            $response = $this->withHeaders([
+                'Authorization' => 'Bearer ' . $this->user->api_token
+            ])->json($endpoint['method'], $endpoint['uri'], array_merge(['erpName' => $erpName], $endpoint['data']));
+
+            if ($endpoint['data']['orderType'] === 'bill_to_third') {
+                $response->assertStatus(422);
+                $response->assertJson(['message' => '该接口暂未开放']);
+            } else {
+                // 不传其他参数 这里会显性错误某某字段没有传，不会是 422 肯定是 400
+                $response->assertStatus(400);
+            }
+        }
         $endpoints = [
             ['method' => 'POST', 'uri' => 'api/v3/inbound-orders'],
             ['method' => 'GET', 'uri' => 'api/v3/inbound-orders/1'],
@@ -89,7 +106,6 @@ class StrategyManagerTest extends FeatureTestCase
             ['method' => 'PUT', 'uri' => 'api/v3/inbound-orders/1'],
             ['method' => 'DELETE', 'uri' => 'api/v3/inbound-orders/1'],
         ];
-
         foreach ($endpoints as $endpoint) {
             $response = $this->withHeaders([
                 'Authorization' => 'Bearer ' . $this->user->api_token
@@ -293,6 +309,78 @@ class StrategyManagerTest extends FeatureTestCase
             ['method' => 'GET', 'uri' => 'api/v3/inbound-orders'],
             ['method' => 'PUT', 'uri' => 'api/v3/inbound-orders/1'],
             ['method' => 'DELETE', 'uri' => 'api/v3/inbound-orders/1'],
+        ];
+        foreach ($endpoints as $endpoint) {
+            $response = $this->withHeaders([
+                'Authorization' => 'Bearer ' . $this->user->api_token
+            ])->json($endpoint['method'], $endpoint['uri'], ['erpName' => $erpName]);
+            $response->assertStatus(422);
+            $response->assertJson(['message' => '该接口暂未开放']);
+        }
+
+        // 测试一个正常没有封禁的接口
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('GET', 'api/v3/warehouses', ['erpName' => $erpName]);
+        $response->assertStatus(200);
+    }
+
+    /**
+     * 通途（ERP_TTOOL）接口范围
+     * 仓库接口
+     * 库存接口
+     * 出库单（一件代发、平台自提（上传））
+     * 物流渠道
+     * @group v32
+     */
+    public function testGetStrategiesBlocksDisabledRoutesWithField5()
+    {
+        $erpName = 'TTool';
+
+        $endpoints = [
+            ['method' => 'POST', 'uri' => 'api/v3/outbound-orders', 'data' => ['orderType' => 'bill_to_third']],
+            ['method' => 'POST', 'uri' => 'api/v3/outbound-orders', 'data' => ['orderType' => 'customer_label']],
+        ];
+
+        foreach ($endpoints as $endpoint) {
+            $response = $this->withHeaders([
+                'Authorization' => 'Bearer ' . $this->user->api_token
+            ])->json($endpoint['method'], $endpoint['uri'], array_merge(['erpName' => $erpName], $endpoint['data']));
+
+            if ($endpoint['data']['orderType'] === 'bill_to_third') {
+                $response->assertStatus(422);
+                $response->assertJson(['message' => '该接口暂未开放']);
+            } else {
+                // 不传其他参数 这里会显性错误某某字段没有传，不会是 422 肯定是 400
+                $response->assertStatus(400);
+            }
+        }
+
+        // 常规黑名单
+        // 'api.v3.inbound-order.store',
+        //        'api.v3.inbound-order.show',
+        //        'api.v3.inbound-order.index',
+        //        'api.v3.inbound-order.update',
+        //        'api.v3.inbound-order.destroy',
+        //        // 产品
+        //        'api.v3.commodities.index',
+        //        'api.v3.commodities.show',
+        //        // 出库单不需要批量确认
+        //        'api.v3.outboundOrders.batchConfirm',
+        //        'api.v3.outboundOrders.batchConfirmTask',
+        //        // 运费计算
+        //        'api.v3.shipping-channels.charge-calculate'
+        $endpoints = [
+            ['method' => 'POST', 'uri' => 'api/v3/inbound-orders'],
+            ['method' => 'GET', 'uri' => 'api/v3/inbound-orders/1'],
+            ['method' => 'GET', 'uri' => 'api/v3/inbound-orders'],
+            ['method' => 'PUT', 'uri' => 'api/v3/inbound-orders/1'],
+            ['method' => 'DELETE', 'uri' => 'api/v3/inbound-orders/1'],
+            ['method' => 'GET', 'uri' => 'api/v3/commodities'],
+            ['method' => 'GET', 'uri' => 'api/v3/commodities/1'],
+            ['method' => 'POST', 'uri' => 'api/v3/outbound-orders/batch-confirm'],
+            ['method' => 'GET', 'uri' => 'api/v3/outbound-orders/batch-confirm-task/1'],
+            ['method' => 'POST', 'uri' => 'api/v3/shipping-channels/charge-calculate'],
         ];
         foreach ($endpoints as $endpoint) {
             $response = $this->withHeaders([
