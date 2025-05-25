@@ -191,7 +191,7 @@ class OutboundOrderWriter extends DefaultWriter
     {
         $res = [];
 
-        $this->data->load(['items.commodity','shipTo', 'boxes.items.commodity', 'boxes.packingMaterial', 'hasManyItems.commodity']);
+        $this->data->load(['items.commodity', 'shipTo', 'shipOrderAddress', 'boxes.items.commodity', 'boxes.packingMaterial', 'hasManyItems.commodity']);
 
         foreach ($this->data as $item) {
             if ($item->deleted_at && !$this->hasDeleted) {

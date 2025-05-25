@@ -68,7 +68,7 @@ class OutboundOrdersService
             ->withoutGlobalScope(OutboundOrderTypeScope::class)
             ->where('user_id', Auth::id());
         $ordersQuery = $this->baseQuery
-            ->with(['items', 'shipTo'])
+            ->with(['items', 'shipTo', 'shipOrderAddress'])
             ->orderBy('created_at', $createdAtOrder)
             ->orderBy('id', 'desc');
 
@@ -234,7 +234,7 @@ class OutboundOrdersService
     public function index($request)
     {
         list($ordersQuery) = $this->dealCommonQueries($request);
-        $ordersQuery->with(['items.commodity', 'shipTo', 'boxes']);
+        $ordersQuery->with(['items.commodity', 'shipTo', 'shipOrderAddress', 'boxes']);
 
         $pagination = $this->baseQuery->paginate($request->input('limit', 50));
         $orders = $pagination->getCollection();

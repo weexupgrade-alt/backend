@@ -26,7 +26,7 @@ class OutboundOrdersController extends ApiController
         $this->middleware(function ($request, $next) {
             $this->baseQuery = OutboundOrder::with([
                 'items.commodity',
-                'shipTo',
+                'shipTo', 'shipOrderAddress'
             ])->where('user_id', Auth::user()->id)
             ->where('order_type', OutboundOrder::TYPE_OUTBOUND_ORDER); // 这样只读取原小包订单
             return $next($request);
