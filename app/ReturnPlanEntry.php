@@ -3,6 +3,8 @@
 namespace App;
 
 use App\Exceptions\LogicException;
+use App\Models\Acl\WarehouseCommodity;
+use App\Models\Acl\WarehouseUser;
 use App\Observers\UserDisableObserver;
 use App\Services\Business\Inventory\AssignWarehouse;
 use App\Traits\HasPriceTable;
@@ -168,7 +170,7 @@ class ReturnPlanEntry extends InboundOrder implements Auditable
                 'before' => function () {
                 },
                 'after' => function () {
-                    $this->performWarehouseHandleItems();
+                    $this->performWarehouseCommodityAndUserRelation();
                     MessageHelper::notifyReturnEntryCreated($this);
                 },
             ],
@@ -549,21 +551,12 @@ class ReturnPlanEntry extends InboundOrder implements Auditable
         return app('admin_permission_guard')->can('admin.return-plan-entries.full-access', $currentWarehouse);
     }
 
-    public function performWarehouseHandleItems()
+    public function performWarehouseCommodityAndUserRelation()
     {
-        DataScopePermission::createWarehouseHandleItem(
-            $this->user_id,
-            User::class,
-            $this->warehouse_id,
-            'return-plan-entries'
-        );
-        foreach ($this->items as $item) {
-            DataScopePermission::createWarehouseHandleItem(
-                $item->commodity_id,
-                Commodity::class,
-                $this->warehouse_id,
-                'return-plan-entries'
-            );
+        WarehouseUser::createWarehouseUserRelation($this->warehouse_id, $this->user_id);
+
+        foreach ($this->items()->get() as $item) {
+            WarehouseCommodity::createWarehouseCommodityRelation($this->warehouse_id, $item->commodity_id);
         }
     }
 
