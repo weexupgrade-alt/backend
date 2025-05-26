@@ -273,7 +273,6 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
                     $this->subBoxes();
                 },
                 'after' => function () {
-                    $this->performWarehouseHandleItems();
                     $this->checkSubBox();
                 }
             ],
@@ -284,7 +283,6 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
                 'before' => function () {
                 },
                 'after' => function () {
-                    $this->performWarehouseHandleItems();
                     $this->deleteBanLock(); // 删除并发锁
                 }
             ],
@@ -295,7 +293,6 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
                 'before' => function () {
                 },
                 'after' => function () {
-                    $this->performWarehouseHandleItems();
                     $this->deleteBanLock(); // 删除并发锁
                 }
             ],
@@ -306,7 +303,6 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
                 'before' => function () {
                 },
                 'after' => function () {
-                    $this->performWarehouseHandleItems();
                     $this->deleteBanLock(); // 删除并发锁
                 }
             ],

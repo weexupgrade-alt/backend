@@ -236,7 +236,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 'after' => function () {
                     // 结束并发锁
                     $this->deleteBanLock();
-                    $this->performWarehouseHandleItems();
                     // 如果是在 btask 中确认，直接执行 accounting_inventory 事件
                     // 而如果不在btask中，触发 $this->fireConfirmedEvent()， 交给 inventory 队列锁库存
                     // https://github.com/zipto/backend-app/issues/1967
@@ -1687,29 +1686,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             'admin.outbound-orders.full-access',
             $currentWarehouse
         );
-    }
-
-    /**
-     * @return void
-     * @throws LogicException
-     */
-    public function performWarehouseHandleItems()
-    {
-        DataScopePermission::createWarehouseHandleItem(
-            $this->user_id,
-            User::class,
-            $this->warehouse_id,
-            'outbound-orders'
-        );
-
-        foreach ($this->items as $item) {
-            DataScopePermission::createWarehouseHandleItem(
-                $item->commodity_id,
-                Commodity::class,
-                $this->warehouse_id,
-                'outbound-orders'
-            );
-        }
     }
 
     public static function getDHLOrdersWithoutManifests()
