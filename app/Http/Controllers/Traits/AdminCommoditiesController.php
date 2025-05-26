@@ -54,6 +54,9 @@ trait AdminCommoditiesController
         $commodityWarehouseTable = (new CommodityWarehouse())->getTable();
         $commodityTable = (new Commodity())->getTable();
         $commoditiesQuery = Commodity::query()
+            ->whereHas('handleWarehouses', function (Builder $query) use ($warehouseId) {
+                $query->where('warehouse_id', $warehouseId);
+            })
             ->orderBy('created_at')
             ->orderBy('id');
 

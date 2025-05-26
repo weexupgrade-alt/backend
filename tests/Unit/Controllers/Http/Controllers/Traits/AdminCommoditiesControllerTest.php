@@ -2,8 +2,11 @@
 
 namespace Http\Controllers\Traits;
 
+use App\AdminUser;
 use App\BackendTask;
 use App\Commodity;
+use App\Models\Acl\WarehouseCommodity;
+use App\User;
 use Tests\Unit\UnitTestCase;
 
 class AdminCommoditiesControllerTest extends UnitTestCase
@@ -189,4 +192,36 @@ class AdminCommoditiesControllerTest extends UnitTestCase
 //            'code' => 400,
 //        ]);
 //    }
+
+
+    /**
+     * 产品列表按仓库区分数据
+     * @test
+     * @return void
+     */
+    public function testIndexSuccess()
+    {
+        $warehouseId = AdminUser::query()->find(1)->default_warehouse;
+        $userId = User::query()->find(80000);
+
+        $commodity1 = factory(Commodity::class)->create([
+            'user_id' => $userId,
+        ]);
+
+        $commodity2 = factory(Commodity::class)->create([
+            'user_id' => $userId,
+        ]);
+
+        WarehouseCommodity::createWarehouseCommodityRelation($warehouseId, $commodity1->id);
+
+        $this->adminSignIn();
+        $baseUrl = 'admin.commodities.index';
+
+        $url = route($baseUrl);
+        $response = $this->get($url);
+        $response->assertStatus(200);
+
+        $response->assertSee($commodity1->id);
+        $response->assertDontSee($commodity2->id);
+    }
 }

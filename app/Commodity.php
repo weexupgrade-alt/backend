@@ -7,6 +7,7 @@ use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
 use App\Exceptions\TransferException;
 use App\Interfaces\PrintAble;
+use App\Models\Acl\WarehouseCommodity;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
 use App\Observers\UserDisableObserver;
@@ -1305,5 +1306,17 @@ class Commodity extends AppModel implements PrintAble, Auditable
             ->where('commodity_id', $this->id)
             ->where('mounted_count', '>', 0)
             ->sum('mounted_count');
+    }
+
+    /**
+     * 产品出现过的仓库
+     * @return HasMany
+     */
+    public function handleWarehouses()
+    {
+        return $this->hasMany(
+            WarehouseCommodity::class,
+            'commodity_id',
+        );
     }
 }
