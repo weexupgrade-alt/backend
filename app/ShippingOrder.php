@@ -815,7 +815,10 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
     public function getSortIndexAttribute()
     {
         //重构出库单的分拣ID计算方法，修复 Label 合并后的顺序错乱问题 https://github.com/zipto/backend-app/issues/2983
-        return $this->items->first()->backlogs()->min('container.container_id');
+        $minContainer = $this->items->first()->backlogs()->sortBy(function ($item) {
+            return $item->container->storage_area . $item->container->container_id;
+        }, SORT_NATURAL)->first();
+        return $minContainer->container->storage_area . $minContainer->container->container_id;
     }
 
     public function getHasVolumeWeightAttribute()

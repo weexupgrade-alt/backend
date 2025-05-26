@@ -33,9 +33,9 @@ class FinishRequest extends FormRequest
                         }
                     } else {
                         // 人工拣货批次需要检查批次是否打印标签，机器人拣货批次打印标签是每个订单扫描出库时打印
-                        if ($batch->batchable_type == BulkOutboundOrder::class && $batch->bulk_print_state != OutboundOrderPickingBatch::BULK_PRINT_SUCCESS) {
-                            return $fail('完成批次前，请先打印标签');
-                        }
+                        // if ($batch->batchable_type == BulkOutboundOrder::class && $batch->bulk_print_state != OutboundOrderPickingBatch::BULK_PRINT_SUCCESS) {
+                        //     return $fail('完成批次前，请先打印标签');
+                        // }
                     }
 
                     $this->offsetSet('batch', $batch);

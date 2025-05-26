@@ -184,7 +184,9 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         $taskHash = hash('sha256', BTaskAdminBatchOutboundOrderPrintLabels::TYPE . join('|', $ids));
         $task = BackendTask::query()->whereJsonContains('params', ['taskHash' => $taskHash])->first();
         $orders = OutboundOrder::query()->whereIn('batch_id', $ids)->get();
-        $orders = $orders->sortBy('sortIndex');
+        $orders = $orders->sortBy(function ($item) {
+            return $item->sortIndex;
+        }, SORT_NATURAL);
         $orderIds = $orders->map(function ($order) {
             return $order->orderId;
         })->flatten()->all();
