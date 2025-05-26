@@ -3,6 +3,8 @@
 namespace App;
 
 use App\Exceptions\LogicException;
+use App\Models\Acl\WarehouseCommodity;
+use App\Models\Acl\WarehouseUser;
 use App\Observers\UserDisableObserver;
 use App\Observers\ValidationTrackingObserver;
 use App\Services\Business\Charge\Manager\ReturnOrderManager;
@@ -129,7 +131,7 @@ class ReturnOrder extends ShippingOrder implements Auditable
                     $this->charge();
                 },
                 'after' => function () {
-                    $this->performWarehouseHandleItems();
+                    $this->performWarehouseCommodityAndUserRelation();
                 }
             ],
             [
@@ -407,21 +409,13 @@ class ReturnOrder extends ShippingOrder implements Auditable
         return app('admin_permission_guard')->can("admin.return-orders.full-access", $currentWarehouse);
     }
 
-    public function performWarehouseHandleItems()
+
+    public function performWarehouseCommodityAndUserRelation()
     {
-        DataScopePermission::createWarehouseHandleItem(
-            $this->user_id,
-            User::class,
-            $this->warehouse_id,
-            "return-orders"
-        );
-        foreach ($this->items as $item) {
-            DataScopePermission::createWarehouseHandleItem(
-                $item->commodity_id,
-                Commodity::class,
-                $this->warehouse_id,
-                "return-orders"
-            );
+        WarehouseUser::createWarehouseUserRelation($this->warehouse_id, $this->user_id);
+
+        foreach ($this->items()->get() as $item) {
+            WarehouseCommodity::createWarehouseCommodityRelation($this->warehouse_id, $item->commodity_id);
         }
     }
 
