@@ -86,7 +86,6 @@ use Tymon\JWTAuth\Contracts\JWTSubject;
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\Commodity[] $commodities
  * @property-read int|null $commodities_count
  * @property-read mixed $name_to_string
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\DataScopePermission[] $handleItems
  * @property-read int|null $handle_items_count
  * @property-read \Illuminate\Notifications\DatabaseNotificationCollection|\Illuminate\Notifications\DatabaseNotification[] $notifications
  * @property-read int|null $notifications_count
@@ -229,11 +228,6 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
             'warehouse_id',
             $this->default_warehouse
         );
-    }
-
-    public function handleItems()
-    {
-        return $this->morphMany(DataScopePermission::class, 'handleable');
     }
 
     public function profits()
