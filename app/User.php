@@ -3,6 +3,7 @@
 namespace App;
 
 use App\Interfaces\RoleUserContract;
+use App\Models\Acl\WarehouseUser;
 use App\Observers\UserDisableObserver;
 use App\Services\External\WeChatService;
 use App\Services\Global\RequestCache;
@@ -856,5 +857,17 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     public function setCertificateImageAttribute($certificateImage): void
     {
         $this->attributes['certificate_image'] = Helper::ossPath($certificateImage);
+    }
+
+    /**
+     * 客户现过的仓库
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     */
+    public function handleWarehouses()
+    {
+        return $this->hasMany(
+            WarehouseUser::class,
+            'user_id',
+        );
     }
 }

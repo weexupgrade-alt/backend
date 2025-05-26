@@ -10,9 +10,10 @@ use App\Http\Requests\Admin\UsersController\ShowChangeStateRequest;
 use App\Http\Requests\Admin\UsersController\ShowDiscountsRequest;
 use App\Rules\IntegerArray;
 use App\User;
-use Auth;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class UsersController extends BaseController
 {
@@ -23,12 +24,17 @@ class UsersController extends BaseController
         ]);
         $username = $request->input('username');
         $queryUserIds = $request->input('userIds');
+        $warehouseId = Auth::guard('admin')->user()->default_warehouse;
 
         $phone = $request->input('phone');
         $state = $request->input('state');
         $currency = $request->input('currency');
         $queryDateRange = $request->input('queryDateRange');
-        $usersQuery = User::orderBy('id', 'desc');
+        $usersQuery = User::query()
+            ->whereHas('handleWarehouses', function (Builder $query) use ($warehouseId) {
+                $query->where('warehouse_id', $warehouseId);
+            })
+            ->orderBy('id', 'desc');
 
         if ($username) {
             $usersQuery = $usersQuery->where('username', $username);

@@ -1310,7 +1310,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
 
     /**
      * 产品出现过的仓库
-     * @return HasMany
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany
      */
     public function handleWarehouses()
     {

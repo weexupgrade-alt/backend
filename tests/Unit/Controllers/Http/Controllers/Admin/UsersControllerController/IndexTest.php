@@ -2,11 +2,22 @@
 
 namespace Http\Controllers\Admin\UsersControllerController;
 
+use App\AdminUser;
+use App\Models\Acl\WarehouseUser;
+use App\User;
+use Database\Seeders\TestingSeeder;
+use Tests\FeatureTestCase;
 use Tests\Unit\Services\GeneralParameterValidationParamsTest;
-use Tests\Unit\UnitTestCase;
 
-class IndexTest extends UnitTestCase
+class IndexTest extends FeatureTestCase
 {
+    public function setUp(): void
+    {
+        parent::setUp();
+        $this->mockUserPanel([]);
+        $this->seed(TestingSeeder::class);
+    }
+
     /**
      * @test
      * @group api-params-validate-query
@@ -52,5 +63,31 @@ class IndexTest extends UnitTestCase
             $content = json_decode($resposne->content(), true);
             $this->assertEquals($message, $content['message']);
         }
+    }
+
+    /**
+     * 客户列表按仓库区分数据
+     * @test
+     * @return void
+     */
+    public function testIndexSuccess()
+    {
+        $warehouseId = AdminUser::query()->find(1)->default_warehouse;
+
+        $user1 = factory(User::class)->create();
+
+        $user2 = factory(User::class)->create();
+
+        WarehouseUser::createWarehouseUserRelation($warehouseId, $user1->id);
+
+        $this->adminSignIn();
+        $baseUrl = 'admin.users.index';
+
+        $url = route($baseUrl);
+        $response = $this->get($url);
+        $response->assertStatus(200);
+
+        $response->assertSee($user1->id);
+        $response->assertDontSee($user2->id);
     }
 }
