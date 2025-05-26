@@ -139,6 +139,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     public const ERP_JIJIA = 'jijiaERP';
     public const ERP_LINGXING_WMS = 'LINGXING_WMS';//node LINGXING_WMS 这个和 LINGXING 视为两个独立的ERP 没有关系
     public const ERP_SELLFOX = 'SELLFOX';// 赛狐
+    public const ERP_MIAOSHOW = 'Miaoshou';// 妙手
 
     protected $userFromUserpanel;
 
@@ -385,6 +386,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                         User::ERP_MABANG,
                         User::ERP_SHOPELF,
                         User::ERP_SELLFOX,
+                        User::ERP_TONGTU,
                     ], true),
                     default => false,
                 };
@@ -407,6 +409,8 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     81205 => $erpName === User::ERP_LINGXING_WMS,
                     81206 => $erpName === User::ERP_TONGTU,
                     81204 => $erpName === User::ERP_SELLFOX,
+                    81209 => $erpName === User::ERP_MIAOSHOW,
+                    81208 => $erpName === User::ERP_JSTERP,
                     default => false,
                 };
             case "grey":
@@ -512,6 +516,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     83237 => [User::ERP_DIANXIAOMI],
                     84152 => [User::ERP_DIANXIAOMI],
                     83618 => [User::ERP_DIANXIAOMI],
+                    83740 => [User::ERP_DIANXIAOMI],
                     // ERP_LINGXING
                     82607 => [User::ERP_LINGXING],
                     // ERP_SELLFOX
@@ -521,6 +526,12 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     83143 => [User::ERP_SELLFOX],
                     // ShopElf 网店精灵
                     82299 => [User::ERP_SHOPELF],
+                    // ERP_ODOO
+                    81212 => [User::ERP_ODOO],
+                    // 通途 TTool
+                    83346 => [User::ERP_TONGTU],
+                    82199 => [User::ERP_TONGTU],
+                    82436 => [User::ERP_TONGTU],
                 ];
 
                 return isset($userErpMap[$userId]) && in_array($erpName, $userErpMap[$userId], true);

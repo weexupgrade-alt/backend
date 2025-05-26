@@ -179,10 +179,13 @@ class OutboundOrderTransferReader extends ExcelReader implements WithColumnLimit
             $message = $e->getMessage();
             $traceText = $e->getTraceAsString();
             Feishu::sendNotifyText(
-                "异步导入异常信息 {$message}，trace：" . str_limit($traceText, 1000),
+                "异步导入异常信息 {$message}",
                 Feishu::LEVEL_WARN
             );
-            Helper::writeLog('async_excel_writer_log', $message);
+            Helper::writeLog(
+                'async_excel_writer_log',
+                "异步导入异常信息 {$message}，trace：" . str_limit($traceText, 1000)
+            );
             DB::rollBack();
             throw new Exception($e->getMessage());
         }

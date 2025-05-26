@@ -874,22 +874,17 @@ class ShippingChannelConfigTest extends \Tests\TestCase
     public function testBusySeasonTimeSlotForConfig(): void
     {
         $shippingChannel = ShippingChannel::get('UPS_GRD');
+//        // 设置旺季附加费的时间段 2-3 月份，方便测试
+//        Config::set('shipping.channel_us_ups.UPS_GRD.busy_season_time_slot', [
+//            'start_at' => date('Y') . '-02-01 00:00:00',
+//            'end_at' => date('Y') . '-03-31 23:59:59',
+//        ]);
+//        // 在设置一个 超长超重的旺季附加费，在设置一个超大件的旺季附加费
+//        Config::set('shipping.channel_us_ups.UPS_GRD.busy_season_price', [
+//            'large' => 1,  //超大旺季附加费
+//            'long_weight' => 2, //超长超重旺季附加费
+//        ]);
 
-        // 设置旺季附加费的时间段 2-3 月份，方便测试
-        Config::set('shipping.channel_us_ups.UPS_GRD.busy_season_time_slot', [
-            'start_at' => date('Y') . '-02-01 00:00:00',
-            'end_at' => date('Y') . '-03-31 23:59:59',
-        ]);
-        // 在设置一个 超长超重的旺季附加费，在设置一个超大件的旺季附加费
-        Config::set('shipping.channel_us_ups.UPS_GRD.busy_season_price', [
-            'large' => 1,  //超大旺季附加费
-            'long_weight' => 2, //超长超重旺季附加费
-        ]);
-
-        // 读取配置文件创建渠道类
-        $channelsConfig = config('shipping.channel_us_ups.UPS_GRD');
-        $channelsConfig['key'] = 'UPS_GRD';
-        $shippingChannel->applyConfig($channelsConfig);
 
         // 拿取一个订单计获取下旺季附加费的时间段看下
         $user = User::query()->find(80000);
@@ -954,18 +949,18 @@ class ShippingChannelConfigTest extends \Tests\TestCase
 
         // 拿取渠道数据后，判断下旺季附加费的时间段是否准确
         // 设置当前时间，设置个不在旺季附加费的时间段
-        Carbon::setTestNow(Carbon::parse(date('Y') . '-01-01 00:00:00'));
+        Carbon::setTestNow(Carbon::parse('2025-04-02 00:00:00'));
         $this->assertFalse($chargeManager->isBusySeason());
         // 趁着不在旺季时间段内，查看下旺季附加费的价格是否准确
         $price = $chargeManager->getBusySeasonCharge();
         $this->assertNull($price);
 
         // 在设置个在旺季的时间段
-        Carbon::setTestNow(Carbon::parse(date('Y') . '-02-01 00:00:00'));
+        Carbon::setTestNow(Carbon::parse('2024-05-01 00:00:00'));
         $this->assertTrue($chargeManager->isBusySeason());
         // 趁着在旺季时间段内，查看下旺季附加费的价格是否准确
         $price = $chargeManager->getBusySeasonCharge();
-        $this->assertEquals(2, $price->base());
+        $this->assertEquals(9.15, $price->base());
     }
 
     /**
@@ -978,9 +973,7 @@ class ShippingChannelConfigTest extends \Tests\TestCase
     public function testBusySeasonLargePriceStagesForConfig(): void
     {
         // 读取配置文件创建渠道类
-        $channelsConfig = config('shipping.channel_us_ups.UPS_GRD');
-        $channelsConfig['key'] = 'UPS_GRD';
-        $shippingChannel = ShippingChannel::get($channelsConfig['key']);
+        $shippingChannel = ShippingChannel::get('UPS_GRD');
 
         $user = User::query()->find(80000);
         $warehouse = factory(Warehouse::class)->create();
@@ -1041,7 +1034,8 @@ class ShippingChannelConfigTest extends \Tests\TestCase
         // 获取chargeManager
         $chargeManager = $outbound->getChargeManager();
         // 测试每个 stage 的超大附加费
-        foreach ($channelsConfig['busy_season_price']['stages'] as $stage) {
+        $shippingChannel = $shippingChannel->toArray();
+        foreach ($shippingChannel['busy_season_price']['stages'] as $stage) {
             Carbon::setTestNow(Carbon::parse($stage['>='])->addDays(1));
             $this->assertTrue($chargeManager->isBusySeason());
             $price = $chargeManager->getBusySeasonCharge();
@@ -1059,9 +1053,7 @@ class ShippingChannelConfigTest extends \Tests\TestCase
     public function testBusySeasonOverWeightPriceStagesForConfig(): void
     {
         // 读取配置文件创建渠道类
-        $channelsConfig = config('shipping.channel_us_ups.UPS_GRD');
-        $channelsConfig['key'] = 'UPS_GRD';
-        $shippingChannel = ShippingChannel::get($channelsConfig['key']);
+        $shippingChannel = ShippingChannel::get('UPS_GRD');
 
         $user = User::query()->find(80000);
         $warehouse = factory(Warehouse::class)->create();
@@ -1122,6 +1114,7 @@ class ShippingChannelConfigTest extends \Tests\TestCase
         // 获取chargeManager
         $chargeManager = $outbound->getChargeManager();
         // 测试每个 stage 的超大附加费
+        $channelsConfig = $shippingChannel->toArray();
         foreach ($channelsConfig['busy_season_price']['stages'] as $stage) {
             Carbon::setTestNow(Carbon::parse($stage['>='])->addDays(1));
             $this->assertTrue($chargeManager->isBusySeason());

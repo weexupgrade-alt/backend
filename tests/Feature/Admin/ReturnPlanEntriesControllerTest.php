@@ -120,8 +120,8 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
     /**
      * 校验 List 请求
      * return [
-     * GeneralParameterValidationParams::$validateQueryUserIdBig['rule'],
-     * GeneralParameterValidationParams::$validateWarehouseIdBig['rule'],
+     * GeneralParameterValidationParams::validateQueryUserIdBig()['rule'],
+     * GeneralParameterValidationParams::validateWarehouseIdBig()['rule'],
      * 'queryDateRange' => [
      * 'nullable',
      * 'string',

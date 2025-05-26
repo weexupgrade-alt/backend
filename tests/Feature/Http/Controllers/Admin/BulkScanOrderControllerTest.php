@@ -121,6 +121,7 @@ class BulkScanOrderControllerTest extends FeatureTestCase
      */
     public function testUpdate()
     {
+        $commodity = factory(Commodity::class)->create();
         $this->withoutExceptionHandling();
         $bodyList = array(
             0 =>
@@ -129,6 +130,12 @@ class BulkScanOrderControllerTest extends FeatureTestCase
                     'actual_length' => 100,
                     'actual_width' => 100,
                     'actual_height' => 100,
+                    'order_items' => [
+                        [
+                            'barcode' => $commodity->barCode,
+                            'count' => 2,
+                        ],
+                    ],
                 ),
         );
         $this->mockUserPanel([
@@ -141,6 +148,12 @@ class BulkScanOrderControllerTest extends FeatureTestCase
         ]);
         $order = factory(BulkOutboundOrder::class)->create([
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+        ]);
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => BulkOutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 2,
         ]);
         $order->state = BulkOutboundOrder::STATE_WAITING_FOR_SHIP;
         $order->save();
@@ -182,6 +195,7 @@ class BulkScanOrderControllerTest extends FeatureTestCase
      */
     public function testUpdateWithMaterial()
     {
+        $commodity = factory(Commodity::class)->create();
         $order = factory(BulkOutboundOrder::class)->create([
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
             'package_type' => OutboundOrder::PACKAGE_TYPE_BUBBLE,
@@ -189,6 +203,12 @@ class BulkScanOrderControllerTest extends FeatureTestCase
         ]);
         $order->state = BulkOutboundOrder::STATE_WAITING_FOR_SHIP;
         $order->save();
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => BulkOutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 2,
+        ]);
 
         // 客户要求包材，但未填写包材： 422
         $response = $this->adminSignIn()->json('PATCH', 'admin/scan-order/' . $order->id, []);
@@ -209,6 +229,12 @@ class BulkScanOrderControllerTest extends FeatureTestCase
             'actual_length' => 100,
             'actual_width' => 100,
             'actual_height' => 100,
+            'order_items' => [
+                [
+                    'barcode' => $commodity->barCode,
+                    'count' => 2,
+                ],
+            ],
         ]);
         $response->assertStatus(200);
         // 断言包材写入了 订单

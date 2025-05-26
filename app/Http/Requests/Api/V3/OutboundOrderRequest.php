@@ -74,7 +74,7 @@ class OutboundOrderRequest extends FormRequest
             'shopName'            => 'string',//店铺名称
             'remark'              => 'string',//备注
             'erpOrderId'          => 'nullable|string',
-            'warehouseId'         => GeneralParameterValidationParams::$validateWarehouseIdBig['rule']['warehouseId'],
+            'warehouseId'         => GeneralParameterValidationParams::validateWarehouseIdBig()['rule']['warehouseId'],
         ], GeneralParameterValidationParams::validateErpName());
     }
 
@@ -97,6 +97,6 @@ class OutboundOrderRequest extends FormRequest
             'items.*.count.integer'                  => '产品数量必须是整数',
             'warehouseId.integer'                    => '仓库ID必须是整数',
             'warehouseId.min'                        => '仓库ID必须大于0',
-        ], GeneralParameterValidationParams::$validateErpNameMessage);
+        ], GeneralParameterValidationParams::validateErpNameMessage());
     }
 }

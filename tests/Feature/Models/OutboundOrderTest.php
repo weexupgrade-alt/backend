@@ -195,4 +195,50 @@ class OutboundOrderTest extends FeatureTestCase
         $order->calCommodityWeight();
         $this->assertEquals(round(330 / 3, 2), $commodity->refresh()->weight);
     }
+
+    /**
+     * 测试有效的订单号格式
+     */
+    public function testValidOrderIdSuccess()
+    {
+        $orderIds = [
+            'O123456789012345',
+            'B123456789012345',
+            'O1234567890123456',
+            'B1234567890123456',
+            'O000000000000001',
+            'B000000000000001',
+            'O9999999999999999',
+            'B9999999999999999',
+        ];
+
+        foreach ($orderIds as $orderId) {
+            $this->assertEquals(1, OutboundOrder::validOrderId($orderId));
+        }
+    }
+
+    /**
+     * 测试无效的订单号格式
+     */
+    public function testInvalidOrderIdSuccess()
+    {
+        $orderIds = [
+            '',                    // 空字符串
+            '123456789012345',     // 缺少O前缀
+            'o123456789012345',    // 小写o前缀
+            'O12345678901234',     // 只有14位数字
+            'O12345678901234567',  // 17位数字
+            'O12345678901234A',    // 包含非数字字符
+            'OX23456789012345',    // 包含非数字字符
+            ' O123456789012345',   // 前导空格
+            'O123456789012345 ',   // 尾随空格
+            123456789012345,       // 数字类型
+            'O12345',              // 太短
+            'ORDER1234567890',     // 前缀太长
+        ];
+
+        foreach ($orderIds as $orderId) {
+            $this->assertEquals(0, OutboundOrder::validOrderId($orderId));
+        }
+    }
 }

@@ -1421,31 +1421,6 @@ parameters:
 			path: app/Services/Business/ThirdpartyLogicServices/Service/Temu/Logic/OrderFeeLogic.php
 
 		-
-			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$box\\.$#"
-			count: 1
-			path: app/ShippingChannel.php
-
-		-
-			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$id\\.$#"
-			count: 3
-			path: app/ShippingChannel.php
-
-		-
-			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$is_transport\\.$#"
-			count: 1
-			path: app/ShippingChannel.php
-
-		-
-			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$user_id\\.$#"
-			count: 1
-			path: app/ShippingChannel.php
-
-		-
-			message: "#^Dead catch \\- ErrorException is never thrown in the try block\\.$#"
-			count: 1
-			path: app/ShippingChannel.php
-
-		-
 			message: "#^Access to an undefined property App\\\\ShippingOrder\\:\\:\\$charged_meta\\.$#"
 			count: 1
 			path: app/ShippingOrder.php

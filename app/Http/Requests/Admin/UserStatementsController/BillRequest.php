@@ -20,7 +20,7 @@ class BillRequest extends FormRequest
         ];
         return array_merge(
             $rules,
-            GeneralParameterValidationParams::$validateUserId['rule'],
+            GeneralParameterValidationParams::validateUserId()['rule'],
         );
     }
 }

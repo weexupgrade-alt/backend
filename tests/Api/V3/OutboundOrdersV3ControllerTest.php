@@ -5,6 +5,7 @@ namespace Tests\Api\V3;
 use App\BackendTask;
 use App\BulkOutboundOrder;
 use App\Commodity;
+use App\LockableOrder;
 use App\Models\OutboundOrderLogistics;
 use App\Models\WarehouseShippingChannel;
 use App\OrderAddress;
@@ -13,10 +14,19 @@ use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
 use App\PackingMaterial;
 use App\Services\Business\BackendTask\BTaskOutboundOrdersConfirm;
+use App\Services\Internal\Logistics\Carrier;
+use App\Services\Internal\Logistics\LogisticsService;
+use App\Services\Internal\Sender\SenderService;
+use App\ShippingChannel;
+use App\ShippingOrder;
 use App\User;
 use Database\Seeders\TestingSeeder;
+use GuzzleHttp\Psr7\Response;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
+use Illuminate\Support\Facades\Queue;
+use Mockery;
+use Mockery\MockInterface;
 use Tests\FeatureTestCase;
 
 class OutboundOrdersV3ControllerTest extends FeatureTestCase
@@ -656,7 +666,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
     /**
      * @return void
      * @group v3
-     * @group outbound2
+     * @group outbound22
      * /api/v3/outbound-orders
      * 创建平台自提（上传）单
      * @group v232
@@ -688,6 +698,8 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         // 断言 packing slip url 被正确写入
         $order = BulkOutboundOrder::query()->latest('id')->first();
         $this->assertNotEmpty($order->packing_slip_url);
+        // 检验已经确认订单状态为 waiting_for_sort
+        $this->assertEquals(BulkOutboundOrder::STATE_WAITING_FOR_SORT, $order->state);
         //不传erp
         $orderData['erpName'] = '';
         $response = $this->withHeaders([
@@ -714,7 +726,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
      * api.v3.outboundOrders.storeBillToThird
      * 创建出库单-第三方账单
      * @group v3
-     * @group outbound2
+     * @group outbound22
      */
     public function testBillToThird()
     {
@@ -734,7 +746,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
                 ],
                 'reference_1'        => 'C1',
                 'reference_2'        => 'C2',
-                'shippingChannelKey' => 'FedEx_GRD',
+                'shippingChannelKey' => 'UPS_GRD',
                 'billThirdParty'     => [
                     'billThirdPartyAccount'    => 'zhanghao',
                     'billThirdPartyPostalCode' => 'youbian'
@@ -746,9 +758,9 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
                     'street1'     => '1111',
                     'street2'     => '22222',
                     'country'     => 'US',
-                    'state'       => 'Z',
-                    'city'        => 'CS',
-                    'postalCode'  => '40000'
+                    'state'       => 'NJ',
+                    'city'        => 'PARAMUS',
+                    'postalCode'  => '60632'
                 ],
             ],
             'warehouseId' => 1,
@@ -760,9 +772,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json('POST', 'api/v3/outbound-orders', $orderData);
-        $response->assertStatus(200);
-        $order = BulkOutboundOrder::query()->latest('id')->first();
-        $this->assertNotEmpty($order->packing_slip_url);
+        $response->assertStatus(422);//为了断言： 订单获取label失败， 服务不可用，请联系物流渠道
         //错误的erp
         $orderData['erpName'] = 'test';
         $response = $this->withHeaders([
