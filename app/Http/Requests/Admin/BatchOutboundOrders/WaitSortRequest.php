@@ -52,8 +52,8 @@ class WaitSortRequest extends FormRequest
         ];
         return array_merge(
             $rules,
-            GeneralParameterValidationParams::$validateQueryUserIdBig['rule'],
-            GeneralParameterValidationParams::$validateWarehouseIdBig['rule']
+            GeneralParameterValidationParams::validateQueryUserIdBig()['rule'],
+            GeneralParameterValidationParams::validateWarehouseIdBig()['rule']
         );
     }
 }

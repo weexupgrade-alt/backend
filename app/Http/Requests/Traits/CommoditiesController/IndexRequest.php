@@ -40,6 +40,6 @@ class IndexRequest extends FormRequest
                 Rule::in(GeneralParameterValidationParams::$validateBoolean)
             ],
         ];
-        return array_merge($rules, GeneralParameterValidationParams::$validateWarehouseIdBig['rule']);
+        return array_merge($rules, GeneralParameterValidationParams::validateWarehouseIdBig()['rule']);
     }
 }

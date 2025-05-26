@@ -25,8 +25,8 @@ class CommoditiesIndexRequest extends FormRequest
             'isEnabled.string'    => '状态必须是字符串',
             'isEnabled.in'        => '状态必须是 enabled 或 disabled',
             ],
-            GeneralParameterValidationParams::$validateErpNameMessage,
-            GeneralParameterValidationParams::$validateLimitMessage
+            GeneralParameterValidationParams::validateErpNameMessage(),
+            GeneralParameterValidationParams::validateLimitMessage()
         );
     }
 }

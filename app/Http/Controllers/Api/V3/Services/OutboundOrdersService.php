@@ -490,6 +490,7 @@ class OutboundOrdersService
                         'erp_name' => $requestParams['erp_name'] ?? null,
                         'erp_order_id' => $requestParams['erp_order_id'] ?? null,
                     ]);
+                    $order->confirm();// 确认订单
                 } elseif ($order->order_type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
                     $order->createBillToThirdOrderFromData([
                         'items' => $box['items'],
@@ -503,6 +504,7 @@ class OutboundOrdersService
                         'erp_name' => $requestParams['erp_name'] ?? null,
                         'erp_order_id' => $requestParams['erp_order_id'] ?? null,
                     ]);
+                    $order->confirm();// 确认订单
                 }
                 return ['orderId' => $order->orderId];
             });

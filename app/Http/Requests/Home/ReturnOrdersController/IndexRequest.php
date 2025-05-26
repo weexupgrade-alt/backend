@@ -30,6 +30,6 @@ class IndexRequest extends FormRequest
                 }
             ],
         ];
-        return array_merge($rule, GeneralParameterValidationParams::$validateWarehouseIdBig['rule']);
+        return array_merge($rule, GeneralParameterValidationParams::validateWarehouseIdBig()['rule']);
     }
 }

@@ -9,6 +9,6 @@ class IndexRequest extends FormRequest
 {
     public function rules(): array
     {
-        return GeneralParameterValidationParams::$validateWarehouseId['rule'];
+        return GeneralParameterValidationParams::validateWarehouseId()['rule'];
     }
 }

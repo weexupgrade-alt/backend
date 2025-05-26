@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\ChannelsConfig;
 use App\Exceptions\LogicException;
 use App\Http\Requests\Admin\WarehouseBindChannel\IndexRequest;
 use App\Http\Requests\Admin\WarehouseBindChannel\SaveRequest;
@@ -24,13 +25,12 @@ class WarehouseBindChannelController extends BaseController
          * @psalm-suppress UndefinedMagicPropertyFetch
          */
         $warehouseCountry = strtoupper($warehouse->country);
-
         // 拿取现在已经绑定的渠道
         $bindChannel = WarehouseShippingChannel::getWarehouseBindChannelList($warehouseId);
         // 拿取一下所有的渠道，已绑定渠道拿取一下交集
         $bindChannel = collect($bindChannel)
             ->intersect(
-                collect(config('shipping.channels'))->keys()
+                collect(ChannelsConfig::query()->pluck('key'))
             )
             ->values()
             ->toArray();
@@ -78,8 +78,7 @@ class WarehouseBindChannelController extends BaseController
             throw new LogicException('仓库不存在');
         }
         // 验证下 提交过来的渠道是否是合法渠道
-        $configChannel = config('shipping.channels');
-        $allChannels = array_keys($configChannel);
+        $allChannels = ChannelsConfig::query()->pluck('key')->toArray();
         foreach ($channels as $channel) {
             if (!in_array($channel, $allChannels)) {
                 throw new LogicException("{$channel} 渠道不存在");

@@ -2,12 +2,16 @@
 
 namespace Tests\Unit\Services\Charge\Manager;
 
+use App\ChannelsConfig;
+use App\Commodity;
 use App\Helper;
 use App\OrderAddress;
+use App\OrderItem;
 use App\ReturnOrder;
 use App\Services\Business\Charge\Manager\ReturnOrderManager;
 use App\Services\Business\ShippingChannels\Factories\ShippingChannelFactory;
 use App\User;
+use App\Services\Internal\Notify\Feishu;
 use Database\Seeders\TestingSeeder;
 use Mockery;
 use Tests\FeatureTestCase;
@@ -64,8 +68,9 @@ class ReturnOrderManagerTest extends FeatureTestCase
             // 后续逻辑中的 Class 判断有误，MOCK 的 Class 不是原 ReturnOrder::class
             $order = Mockery::mock(ReturnOrder::class)->makePartial();
             $manager = Mockery::mock(ReturnOrderManager::class)->makePartial();
-            // 重新创建 ShippingChannel
-            $channelsConfig = config('shipping.channels');
+            // 重新创建 ShippingChannel 20250522 从数据库获取渠道
+            $channelsConfig = ChannelsConfig::query()->get();
+            $channelsConfig = collect($channelsConfig)->keyBy('key')->toArray();
             $key = $item['channel_key'];
             $shippingChannel = ShippingChannelFactory::create($key);
             $shippingChannel->applyConfig($channelsConfig[$key]);
@@ -221,5 +226,79 @@ class ReturnOrderManagerTest extends FeatureTestCase
                 $this->assertEquals($item['charge_base'], $busyCharge->price(), "测试数据:" . json_encode($item));
             }
         }
+    }
+
+    /**
+     * @group Unit/Services/Charge/Manager
+     * 测试费用为零
+     */
+    public function testTotalPriceIsZero()
+    {
+        $this->mock(Feishu::class, function ($mock) {
+            $mock->shouldReceive('sendNotifyText')->withAnyArgs();
+        });
+        $order = Mockery::mock(ReturnOrder::class)->makePartial();
+        $manager = Mockery::mock(ReturnOrderManager::class)->makePartial();
+        $order->user = $this->user;
+        $order->shipping_channel_key = 'PAC_SS';
+        $order->actual_weight = 100;
+        $order->warehouse_id = 1;
+        $order->currency = 'USD';
+        $manager->chargeable = $order;
+        $isZeroPermitted = $manager->isZeroPermitted();
+        // PAC_SS 允许为零
+        $this->assertEquals(true, $isZeroPermitted);
+        $notifyResult = $manager->notifyForZeroOrNegativePrice(0);
+        // 推送通知等级为 info
+        $this->assertEquals(Feishu::LEVEL_INFO, $notifyResult['level']);
+        // 负数时推送等级为 critical
+        $notifyResult = $manager->notifyForZeroOrNegativePrice(-1);
+        $this->assertEquals(Feishu::LEVEL_CRITICAL, $notifyResult['level']);
+        // 非 PAC_SS 渠道不允许为零
+        $order->shipping_channel_key = 'USPS_PM';
+        $isZeroPermitted = $manager->isZeroPermitted();
+        $this->assertEquals(false, $isZeroPermitted);
+    }
+
+    /**
+     * 订单在确认时就应当扣费
+     *
+     * @return void
+     */
+    public function testChargeOrderAtConfirm()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => 80000,
+            'weight' => 100,
+            'length' => 10,
+            'width' => 10,
+            'height' => 10,
+        ]);
+
+        $order = factory(ReturnOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'shipping_channel_key' => 'ZIPTO_HD_LTL', //刻意这样设置，因为会走 void 的 api ，confirm 时 getLabel 方法才不会报错
+        ]);
+
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => ReturnOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 1,
+        ]);
+
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id,
+            'orderable_type' => ReturnOrder::class,
+            'city' => 'New York',
+            'state' => 'NY',
+            'country' => 'US',
+            'postal_code' => '10011',
+        ]);
+
+        $order->runEvent('confirm');
+        $order->refresh();
+        $this->assertNotNull($order->price_table);
     }
 }

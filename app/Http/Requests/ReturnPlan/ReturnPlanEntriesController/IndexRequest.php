@@ -25,7 +25,7 @@ class IndexRequest extends FormRequest
                 'nullable',
                 'string',
             ],
-            'warehouseId'    => GeneralParameterValidationParams::$validateWarehouseIdBig['rule']['warehouseId'],
+            'warehouseId'    => GeneralParameterValidationParams::validateWarehouseIdBig()['rule']['warehouseId'],
             'queryDateRange' => [
                 'nullable', 'string', function ($attribute, $value, $fail) {
                     return GeneralParameterValidationParams::validateDateRange($attribute, $value, $fail);

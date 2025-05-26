@@ -105,6 +105,9 @@ return [
             'weight_limit',
             'weight_limit_unit',
             'zone_table',
+            'longest_side',
+            'volume_equation',
+            'volume_limit'
         ]
     ],
     'UNIUNI_PLUS' => [
@@ -183,7 +186,7 @@ return [
         'volume_limit' => '<27000',
         'price_table' => 'uniuni_plus',
         'price_table_weight_unit' => 'g',
-        'weight_limit' => '0-13500)',
+        'weight_limit' => '450-13500)',
         'weight_limit_unit' => 'g',
         'domestic_channel' => true,
         'outbound_channel' => true,
@@ -211,6 +214,9 @@ return [
             'weight_limit',
             'weight_limit_unit',
             'zone_table',
+            'longest_side',
+            'volume_equation',
+            'volume_limit'
         ]
     ],
 ];

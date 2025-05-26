@@ -13,7 +13,7 @@ class LackLabelOrdersRequest extends FormRequest
             'onlyCount'   => [
                 'nullable',
             ],
-            'warehouseId' => GeneralParameterValidationParams::$validateWarehouseIdBig['rule']['warehouseId'],
+            'warehouseId' => GeneralParameterValidationParams::validateWarehouseIdBig()['rule']['warehouseId'],
         ];
     }
 }

@@ -10,7 +10,7 @@ class ErpNameWareHouseIdRequest extends FormRequest
     public function rules(): array
     {
         return array_merge([
-            'warehouseId' => GeneralParameterValidationParams::$validateWarehouseIdBig['rule']['warehouseId'],
+            'warehouseId' => GeneralParameterValidationParams::validateWarehouseIdBig()['rule']['warehouseId'],
         ], GeneralParameterValidationParams::validateErpName());
     }
 
@@ -19,6 +19,6 @@ class ErpNameWareHouseIdRequest extends FormRequest
         return array_merge([
             'warehouseId.integer'  => '仓库ID必须是整数',
             'warehouseId.min'      => '仓库ID必须大于0',
-        ], GeneralParameterValidationParams::$validateErpNameMessage);
+        ], GeneralParameterValidationParams::validateErpNameMessage());
     }
 }

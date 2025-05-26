@@ -6,11 +6,47 @@ use App\Jobs\SequenceRecordJob;
 use App\Models\SequenceRecord;
 use App\Services\Internal\Notify\Feishu;
 use DB;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Redis;
 
 class Incrementer
 {
-    const REDIS_PREFIX = 'SEQUENCE_';
+    public const REDIS_PREFIX = 'SEQUENCE_';
+
+    public const PAD_LENGTH = 5; //填充长度
+    public const MAX_VALUE = 99999; // 最大值
+    public const ALERT_VALUE = 80000; // 最大值的的 80% 作为预警值
+
+    public const ACTIVE_DATE = '2025-05-26'; // 生效日期
+
+    /**
+     * 序列填充长度
+     * @param int $oldLength
+     * @return int
+     */
+    public static function padLength(int $oldLength): int
+    {
+        // 确保新的长度在 2025年5月26日 周一零点生效，之前保持旧的长度
+        $targetDate = Carbon::parse(static::ACTIVE_DATE);
+        $now = Carbon::now();
+        if ($now->lt($targetDate)) {
+            return $oldLength;
+        }
+        return static::PAD_LENGTH;
+    }
+
+    /**
+     * 是否飞书预警
+     * @param int $value
+     * @return bool
+     */
+    public static function shouldAlert(int $value): bool
+    {
+        if ($value > static::ALERT_VALUE) {
+            return true;
+        }
+        return false;
+    }
 
     public static function nextVal($namespace)
     {
@@ -24,6 +60,11 @@ class Incrementer
         $lastValFromDB = self::lastValFromDB($namespace);
         // 生成 Redis 序列
         $nextValFromRedis = self::nextValFromRedis($namespace);
+
+        if (self::shouldAlert($nextValFromRedis)) {
+            // 飞书预警通知
+            Feishu::sendNotifyText("自增序列超过预警值<br>namespace => {$namespace}<br>value => {$nextValFromRedis}", Feishu::LEVEL_ERROR);
+        }
         // Redis 生成序列永远比数据库的最后值要大
         if ($nextValFromRedis <= $lastValFromDB) {
             // 飞书错误通知

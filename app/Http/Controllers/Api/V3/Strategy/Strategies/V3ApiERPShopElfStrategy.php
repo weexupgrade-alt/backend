@@ -36,10 +36,10 @@ class V3ApiERPShopElfStrategy implements ModifyStrategy
     ];
     /**
      * @throws \Exception
-     * 店小秘接口范围
+     * 网店精灵（ERP_SHOPELF）接口范围
      * 仓库接口
      * 库存接口
-     * 出库单（一件代发、平台自提、批量确认）
+     * 出库单（一件代发、平台自提（上传）、批量确认）
      * 物流渠道
  */
     public function modifyRequest(array $request): array
@@ -55,23 +55,6 @@ class V3ApiERPShopElfStrategy implements ModifyStrategy
                 if (isset($request[$key]) && $request[$key] === $value) {
                     throw new ApiV3Exception('该接口暂未开放');
                 }
-            }
-        }
-        $urlKey = [
-            'commercialInvoiceFileBase64',
-            'customsFileBase64',
-            'packingListFileBase64',
-            'labelImageFileBase64',
-            'packingSlipFileBase64'
-        ];
-        // 如果请求体参数中含有以上字段 并且 是 http 的 url 则下载下来 转为 base64 ，如果下载不下来则报错
-        foreach ($urlKey as $key) {
-            if (isset($request[$key]) && filter_var($request[$key], FILTER_VALIDATE_URL)) {
-                $file = file_get_contents($request[$key]);
-                if ($file === false) {
-                    throw new \Exception('下载文件失败');
-                }
-                $request[$key] = base64_encode($file);
             }
         }
         return $request; // 默认不修改

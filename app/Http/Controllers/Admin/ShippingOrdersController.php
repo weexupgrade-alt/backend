@@ -28,8 +28,8 @@ class ShippingOrdersController extends BaseController
         if ($request->input('updateType') == 'tracking') {
             // 验证下tacking_number参数
             $request->validate(
-                GeneralParameterValidationParams::$validateTrackingNumber['rule'],
-                GeneralParameterValidationParams::$validateTrackingNumber['message'],
+                GeneralParameterValidationParams::validateTrackingNumber()['rule'],
+                GeneralParameterValidationParams::validateTrackingNumber()['message'],
             );
         }
 

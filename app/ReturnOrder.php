@@ -87,7 +87,7 @@ class ReturnOrder extends ShippingOrder implements Auditable
     public const SHOW_STATE_STOCKING = 'stocking'; // 清点中
     public const SHOW_STATE_DELETED = 'deleted'; // 已删除
 
-    public const SOURCE_ALI = 'ali';
+    public const SOURCE_ALI = 'ali'; // deprecated ， 后面进一步观察后，和 OrderItemsController::putAway() 一起删掉
 
     protected $table = 'return_orders';
 
@@ -345,6 +345,14 @@ class ReturnOrder extends ShippingOrder implements Auditable
 
             // 获取Label
             $this->getLabel();
+
+            // 保存价格表
+            $this->savePriceTable();
+
+            // 计费以及扣费
+            $chargeManager = $this->getChargeManager();
+            $chargeManager->setMeta(['warehouse_id' => $this->warehouse_id,]);
+            $chargeManager->doCharge();
         });
     }
 

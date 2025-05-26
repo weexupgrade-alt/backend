@@ -28,6 +28,30 @@ class UnloadingExpressManager extends UnloadingFullManager
     }
 
     /**
+     * 是否允许计费为零
+     * 影响飞书推送
+     * 修改计费内容时，需要同步修改
+     */
+    public function isZeroPermitted()
+    {
+        // 非首次上架
+        if ($this->chargeable->state == InboundOrder::STATE_ON_SHELVES) {
+            return true;
+        }
+
+        $perBoxCharge = Helper::getCurrencyData([
+            Warehouse::CURRENCY_USD => 0,
+            Warehouse::CURRENCY_CAD => 1,
+        ], $this->chargeable->currency);
+
+        // 如果每箱费用为 0，则允许为零
+        if ($perBoxCharge == 0) {
+            return true;
+        }
+        return false;
+    }
+
+    /**
      * 三方头程 快递 加币收取卸柜费，1c 一箱，美元不收取
      */
     public function getUnloadingCharge()

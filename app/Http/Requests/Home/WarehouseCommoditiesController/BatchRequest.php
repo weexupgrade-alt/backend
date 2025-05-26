@@ -19,7 +19,7 @@ class BatchRequest extends FormRequest
                 new SnowflakeId('id'),
             ]
         ];
-        return array_merge($rule, GeneralParameterValidationParams::$validateWarehouseIdBig['rule']);
+        return array_merge($rule, GeneralParameterValidationParams::validateWarehouseIdBig()['rule']);
     }
 
     protected function prepareForValidation()
