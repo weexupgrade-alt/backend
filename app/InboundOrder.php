@@ -3,6 +3,8 @@
 namespace App;
 
 use App\Exceptions\LogicException;
+use App\Models\Acl\WarehouseCommodity;
+use App\Models\Acl\WarehouseUser;
 use App\Models\Temu\TemuQueryEntries;
 use App\Observers\UserDisableObserver;
 use App\Services\Business\BackendTask\BackendTaskService;
@@ -927,41 +929,12 @@ class InboundOrder extends AppModel implements Auditable
         );
     }
 
-    public function performWarehouseHandleItems()
+    public function performWarehouseCommodityAndUserRelation()
     {
-        $entryId = $this->entryId;
+        WarehouseUser::createWarehouseUserRelation($this->warehouse_id, $this->user_id);
 
-        if (0 === strpos($entryId, 'A')) {
-            DataScopePermission::createWarehouseHandleItem(
-                $this->user_id,
-                User::class,
-                $this->warehouse_id,
-                'warehouse-entries'
-            );
-            foreach ($this->items as $item) {
-                DataScopePermission::createWarehouseHandleItem(
-                    $item->commodity_id,
-                    Commodity::class,
-                    $this->warehouse_id,
-                    'warehouse-entries'
-                );
-            }
-        }
-        if (0 === strpos($entryId, 'BA')) {
-            DataScopePermission::createWarehouseHandleItem(
-                $this->user_id,
-                User::class,
-                $this->warehouse_id,
-                'bulk-warehouse-entries'
-            );
-            foreach ($this->items as $item) {
-                DataScopePermission::createWarehouseHandleItem(
-                    $item->commodity_id,
-                    Commodity::class,
-                    $this->warehouse_id,
-                    'bulk-warehouse-entries'
-                );
-            }
+        foreach ($this->items()->get() as $item) {
+            WarehouseCommodity::createWarehouseCommodityRelation($this->warehouse_id, $item->commodity_id);
         }
     }
 
@@ -1029,11 +1002,11 @@ class InboundOrder extends AppModel implements Auditable
                 // 创建完头程之后给管理员发消息
                 MessageHelper::notifyEntryCreated($model);
             }
-            $model->performWarehouseHandleItems();
+            $model->performWarehouseCommodityAndUserRelation();
         });
 
         self::updated(function ($model) {
-            $model->performWarehouseHandleItems();
+            $model->performWarehouseCommodityAndUserRelation();
         });
 
         self::observe(UserDisableObserver::class);

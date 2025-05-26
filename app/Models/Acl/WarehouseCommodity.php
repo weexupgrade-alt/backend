@@ -18,4 +18,26 @@ class WarehouseCommodity extends Model implements Auditable
         'warehouse_id',
         'commodity_id',
     ];
+
+    /**
+     * 创建或更新仓库-产品关联关系
+     * @param int $warehouseId
+     * @param int $commodityId
+     * @return void
+     */
+    public static function createWarehouseCommodityRelation(int $warehouseId, int $commodityId)
+    {
+        self::updateOrCreate(
+            // 查询条件
+            [
+                'warehouse_id' => $warehouseId,
+                'commodity_id' => $commodityId,
+            ],
+            // 更新或创建的数据
+            [
+                'warehouse_id' => $warehouseId,
+                'commodity_id' => $commodityId,
+            ]
+        );
+    }
 }

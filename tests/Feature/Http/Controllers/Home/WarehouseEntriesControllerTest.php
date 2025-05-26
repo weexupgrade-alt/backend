@@ -6,6 +6,8 @@ use App\Commodity;
 use App\InboundOrder;
 use App\InboundOrderBox;
 use App\InboundOrderBoxItem;
+use App\Models\Acl\WarehouseCommodity;
+use App\Models\Acl\WarehouseUser;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
@@ -253,6 +255,29 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
                 'is_transport' => false,
             ])
             ->count());
+
+        $warehouseId = User::query()
+            ->where('id', $userId)
+            ->value('default_warehouse');
+
+        // 仓库-产品关系，仓库客户关系是否建立
+        $this->assertTrue(
+            WarehouseCommodity::query()
+                ->where([
+                    'warehouse_id' => $warehouseId,
+                    'commodity_id' => $commodity->id,
+                ])
+                ->exists()
+        );
+
+        $this->assertTrue(
+            WarehouseUser::query()
+                ->where([
+                    'warehouse_id' => $warehouseId,
+                    'user_id' => $userId,
+                ])
+                ->exists()
+        );
     }
 
     /**
