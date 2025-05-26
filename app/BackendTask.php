@@ -207,7 +207,7 @@ class BackendTask extends Model implements Auditable
             return $this->params['taskName'];
         }
         $typeConf = BackendTaskService::types($this->type);
-        return $typeConf['name'];
+        return $typeConf['name']();
     }
 
     public function getStatusNameAttribute()

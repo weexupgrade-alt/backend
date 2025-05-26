@@ -72,249 +72,365 @@ return [
     'types' => [
         BTaskOutboundOrdersConfirm::TYPE => [
             'class' => BTaskOutboundOrdersConfirm::class,
-            'name' => Helper::trans('backend-task.outbound-orders-confirm.name'),
+            'name' => function () {
+                return Helper::trans('backend-task.outbound-orders-confirm.name');
+            },
         ],
         BTaskOutboundOrdersDelete::TYPE => [
             'class' => BTaskOutboundOrdersDelete::class,
-            'name' => Helper::trans('backend-task.outbound-orders-delete.name'),
+            'name' => function () {
+                return Helper::trans('backend-task.outbound-orders-delete.name');
+            },
         ],
 
         BTaskAdminOutboundOrdersDelete::TYPE => [
             'class' => BTaskAdminOutboundOrdersDelete::class,
-            'name' => Helper::trans('backend-task.admin-outbound-orders-delete.name'),
+            'name' => function () {
+                return Helper::trans('backend-task.admin-outbound-orders-delete.name');
+            },
         ],
 
         BTaskWarehouseEntriesDelete::TYPE => [
             'class' => BTaskWarehouseEntriesDelete::class,
-            'name' => Helper::trans('backend-task.warehouse-entries-delete.name'),
+            'name' => function () {
+                return Helper::trans('backend-task.warehouse-entries-delete.name');
+            },
         ],
 
         BTaskAdminWarehouseEntriesDelete::TYPE => [
             'class' => BTaskAdminWarehouseEntriesDelete::class,
-            'name' => Helper::trans('backend-task.admin-warehouse-entries-delete.name'),
+            'name' => function () {
+                return Helper::trans('backend-task.admin-warehouse-entries-delete.name');
+            },
         ],
 
         BTaskBulkOutboundOrdersConfirm::TYPE => [
             'class' => BTaskBulkOutboundOrdersConfirm::class,
-            'name' => Helper::trans('backend-task.bulk-outbound-orders-confirm.name'),
+            'name' => function () {
+                return Helper::trans('backend-task.bulk-outbound-orders-confirm.name');
+            },
         ],
         BTaskBulkOutboundOrdersDelete::TYPE => [
             'class' => BTaskBulkOutboundOrdersDelete::class,
-            'name' => Helper::trans('backend-task.bulk-outbound-orders-delete.name'),
+            'name' => function () {
+                return Helper::trans('backend-task.bulk-outbound-orders-delete.name');
+            },
         ],
 
         BTaskAdminBulkOutboundOrdersDelete::TYPE => [
             'class' => BTaskAdminBulkOutboundOrdersDelete::class,
-            'name' => Helper::trans('backend-task.admin-bulk-outbound-orders-delete.name'),
+            'name' => function () {
+                return Helper::trans('backend-task.admin-bulk-outbound-orders-delete.name');
+            },
         ],
 
         BTaskBulkWarehouseEntriesDelete::TYPE => [
             'class' => BTaskBulkWarehouseEntriesDelete::class,
-            'name' => Helper::trans('backend-task.bulk-warehouse-entries-delete.name'),
+            'name' => function () {
+                return Helper::trans('backend-task.bulk-warehouse-entries-delete.name');
+            },
         ],
         BTaskAdminBulkWarehouseEntriesDelete::TYPE => [
             'class' => BTaskAdminBulkWarehouseEntriesDelete::class,
-            'name' => Helper::trans('backend-task.admin-bulk-warehouse-entries-delete.name'),
+            'name' => function () {
+                return Helper::trans('backend-task.admin-bulk-warehouse-entries-delete.name');
+            },
         ],
         BTaskAdminCommodityStorageCharge::TYPE => [
             'class' => BTaskAdminCommodityStorageCharge::class,
-            'name' => Helper::trans('backend-task.admin-commodity-storage-charge.name'),
+            'name' => function () {
+                return Helper::trans('backend-task.admin-commodity-storage-charge.name');
+            },
         ],
         BTaskAdminReturnBulkStorageHistoryCharge::TYPE => [
             'class' => BTaskAdminReturnBulkStorageHistoryCharge::class,
-            'name' => Helper::trans('backend-task.admin-return-bulk-storage-history-charge.name'),
+            'name' => function () {
+                return Helper::trans('backend-task.admin-return-bulk-storage-history-charge.name');
+            },
         ],
         BTaskAdminBulkTransportStorageHistoryCharge::TYPE => [
             'class' => BTaskAdminBulkTransportStorageHistoryCharge::class,
-            'name' => Helper::trans('backend-task.admin-bulk-transport-storage-history-charge.name'),
+            'name' => function () {
+                return Helper::trans('backend-task.admin-bulk-transport-storage-history-charge.name');
+            },
         ],
         BTaskAdminBulkPutCommodityBatchCharge::TYPE => [
             'class' => BTaskAdminBulkPutCommodityBatchCharge::class,
-            'name' => Helper::trans('backend-task.admin-bulk-put-commodity-batch-charge.name'),
+            'name' => function () {
+                return Helper::trans('backend-task.admin-bulk-put-commodity-batch-charge.name');
+            },
         ],
         BTaskCreateManifests::TYPE => [
             'class' => BTaskCreateManifests::class,
-            'name'  => Helper::trans('backend-task.create-manifests.name'),
+            'name'  => function () {
+                return Helper::trans('backend-task.create-manifests.name');
+            },
         ],
         BTaskAdminBatchOutboundOrderPrintLabels::TYPE => [
             'class' => BTaskAdminBatchOutboundOrderPrintLabels::class,
-            'name'  => Helper::trans('backend-task.admin-batch-outbound-order-print-labels.name'),
+            'name'  => function () {
+                return Helper::trans('backend-task.admin-batch-outbound-order-print-labels.name');
+            },
         ],
         BTaskAdminBulkOutboundOrderPrintLabels::TYPE => [
             'class' => BTaskAdminBulkOutboundOrderPrintLabels::class,
-            'name'  => Helper::trans('backend-task.admin-bulk-outbound-order-print-labels.name'),
+            'name'  => function () {
+                return Helper::trans('backend-task.admin-bulk-outbound-order-print-labels.name');
+            },
         ],
         BTaskAdminBulkOutboundOrderGetLabels::TYPE => [
             'class' => BTaskAdminBulkOutboundOrderGetLabels::class,
-            'name'  => Helper::trans('backend-task.admin-bulk-outbound-order-get-labels.name'),
+            'name'  => function () {
+                return Helper::trans('backend-task.admin-bulk-outbound-order-get-labels.name');
+            },
         ],
         BTaskAdminBatchOutboundOrderBulkPrintLabels::TYPE => [
             'class' => BTaskAdminBatchOutboundOrderBulkPrintLabels::class,
-            'name'  => Helper::trans('backend-task.admin-batch-outbound-order-bulk-print-labels.name'),
+            'name'  => function () {
+                return Helper::trans('backend-task.admin-batch-outbound-order-bulk-print-labels.name');
+            },
         ],
         BTaskAdminBulkBatchOutboundOrderPrintLabels::TYPE => [
             'class' => BTaskAdminBulkBatchOutboundOrderPrintLabels::class,
-            'name'  => Helper::trans('backend-task.admin-bulk-batch-outbound-order-print-labels.name'),
+            'name'  => function () {
+                return Helper::trans('backend-task.admin-bulk-batch-outbound-order-print-labels.name');
+            },
         ],
         BTaskRobotWarehouseEntryPutawayJobConfirm::TYPE => [
             'class' => BTaskRobotWarehouseEntryPutawayJobConfirm::class,
-            'name'  => Helper::trans('backend-task.robot-warehouse-entry-putaway-job-confirm.name'),
+            'name'  => function () {
+                return Helper::trans('backend-task.robot-warehouse-entry-putaway-job-confirm.name');
+            },
         ],
         BTaskRobotWarehouseEntryPutawayJobCancel::TYPE => [
             'class' => BTaskRobotWarehouseEntryPutawayJobCancel::class,
-            'name'  => Helper::trans('backend-task.robot-warehouse-entry-putaway-job-cancel.name'),
+            'name'  => function () {
+                return Helper::trans('backend-task.robot-warehouse-entry-putaway-job-cancel.name');
+            },
         ],
         BTaskRobotTransferPutawayJobConfirm::TYPE => [
             'class' => BTaskRobotTransferPutawayJobConfirm::class,
-            'name'  => Helper::trans('backend-task.robot-transfer-putaway-job-confirm.name'),
+            'name'  => function () {
+                return Helper::trans('backend-task.robot-transfer-putaway-job-confirm.name');
+            },
         ],
         BTaskRobotTransferPutawayJobCancel::TYPE => [
             'class' => BTaskRobotTransferPutawayJobCancel::class,
-            'name'  => Helper::trans('backend-task.robot-transfer-putaway-job-cancel.name'),
+            'name'  => function () {
+                return Helper::trans('backend-task.robot-transfer-putaway-job-cancel.name');
+            },
         ],
         BTaskRobotOrderJobNew::TYPE => [
             'class' => BTaskRobotOrderJobNew::class,
-            'name'  => Helper::trans('backend-task.robot-order-job-new.name'),
+            'name'  => function () {
+                return Helper::trans('backend-task.robot-order-job-new.name');
+            },
         ],
         BTaskRobotOrderJobHold::TYPE => [
             'class' => BTaskRobotOrderJobHold::class,
-            'name'  => Helper::trans('backend-task.robot-order-job-hold.name'),
+            'name'  => function () {
+                return Helper::trans('backend-task.robot-order-job-hold.name');
+            },
         ],
         BTaskRobotOrderJobHeldRelease::TYPE => [
             'class' => BTaskRobotOrderJobHeldRelease::class,
-            'name'  => Helper::trans('backend-task.robot-order-job-held-release.name'),
+            'name'  => function () {
+                return Helper::trans('backend-task.robot-order-job-held-release.name');
+            },
         ],
         BTaskRobotOrderJobCancel::TYPE => [
             'class' => BTaskRobotOrderJobCancel::class,
-            'name'  => Helper::trans('backend-task.robot-order-job-cancel.name'),
+            'name'  => function () {
+                return Helper::trans('backend-task.robot-order-job-cancel.name');
+            },
         ],
         BTaskRobotOrderJobUpdate::TYPE => [
             'class' => BTaskRobotOrderJobUpdate::class,
-            'name'  => Helper::trans('backend-task.robot-order-job-update.name'),
+            'name'  => function () {
+                return Helper::trans('backend-task.robot-order-job-update.name');
+            },
         ],
         // 一件代发弃置任务
         BTaskCommodityDiscardCancel::TYPE => [
             'class' => BTaskCommodityDiscardCancel::class,
-            'name'  => Helper::trans('backend-task.commodity-discard-cancel.name'),
+            'name'  => function () {
+                return Helper::trans('backend-task.commodity-discard-cancel.name');
+            },
         ],
         BTaskCommodityDiscardConfirm::TYPE => [
             'class' => BTaskCommodityDiscardConfirm::class,
-            'name'  => Helper::trans('backend-task.commodity-discard-confirm.name'),
+            'name'  => function () {
+                return Helper::trans('backend-task.commodity-discard-confirm.name');
+            },
         ],
         BTaskAdminCommodityDiscardCancel::TYPE => [
             'class' => BTaskAdminCommodityDiscardCancel::class,
-            'name'  => Helper::trans('backend-task.admin-commodity-discard-cancel.name'),
+            'name'  => function () {
+                return Helper::trans('backend-task.admin-commodity-discard-cancel.name');
+            },
         ],
         BTaskAdminCommodityDiscardFinish::TYPE => [
             'class' => BTaskAdminCommodityDiscardFinish::class,
-            'name'  => Helper::trans('backend-task.admin-commodity-discard-finish.name'),
+            'name'  => function () {
+                return Helper::trans('backend-task.admin-commodity-discard-finish.name');
+            },
         ],
         ReturnOrderExcelWriter::TYPE => [
             'class' => ReturnOrderExcelWriter::class,
-            'name'  => Helper::trans('backend-task.return-order-excel-writer.name'),
+            'name'  => function () {
+                return Helper::trans('backend-task.return-order-excel-writer.name');
+            },
         ],
         OutboundOrdersExcelWriter::TYPE => [
             'class' => OutboundOrdersExcelWriter::class,
-            'name'  => Helper::trans('backend-task.outbound-orders-excel-writer.name'),
+            'name'  => function () {
+                return Helper::trans('backend-task.outbound-orders-excel-writer.name');
+            },
         ],
         WarehouseCommoditiesExcelWriter::TYPE => [
             'class' => WarehouseCommoditiesExcelWriter::class,
-            'name'  => Helper::trans('backend-task.warehouse-commodities-excel-writer.name'),
+            'name'  => function () {
+                return Helper::trans('backend-task.warehouse-commodities-excel-writer.name');
+            },
         ],
         InboundOrderExcelWriter::TYPE => [
             'class' => InboundOrderExcelWriter::class,
-            'name'  => Helper::trans('backend-task.inbound-order-excel-writer.name'),
+            'name'  => function () {
+                return Helper::trans('backend-task.inbound-order-excel-writer.name');
+            },
         ],
         CommoditiesHostExcelWriter::TYPE => [
             'class' => CommoditiesHostExcelWriter::class,
-            'name'  => Helper::trans('backend-task.commodities-host-excel-writer.name'),
+            'name'  => function () {
+                return Helper::trans('backend-task.commodities-host-excel-writer.name');
+            },
         ],
         ReturnPlanEntriesHostExcelWriter::TYPE => [
             'class' => ReturnPlanEntriesHostExcelWriter::class,
-            'name'  => Helper::trans('backend-task.return-plan-entries-host-excel-writer.name'),
+            'name'  => function () {
+                return Helper::trans('backend-task.return-plan-entries-host-excel-writer.name');
+            },
         ],
         HostUserStatementsExcelWriter::TYPE => [
             'class' => HostUserStatementsExcelWriter::class,
-            'name'  => Helper::trans('backend-task.host-user-statements-excel-writer.name'),
+            'name'  => function () {
+                return Helper::trans('backend-task.host-user-statements-excel-writer.name');
+            },
         ],
         CommoditiesExcelWriter::TYPE => [
             'class' => CommoditiesExcelWriter::class,
-            'name'  => Helper::trans('backend-task.commodities-excel-writer.name'),
+            'name'  => function () {
+                return Helper::trans('backend-task.commodities-excel-writer.name');
+            },
         ],
         WarehouseCommoditiesClientExcelWriter::TYPE => [
             'class' => WarehouseCommoditiesClientExcelWriter::class,
-            'name'  => Helper::trans('backend-task.warehouse-commodities-client-excel-writer.name'),
+            'name'  => function () {
+                return Helper::trans('backend-task.warehouse-commodities-client-excel-writer.name');
+            },
         ],
         ClientInboundOrderExcelWriter::TYPE => [
             'class' => ClientInboundOrderExcelWriter::class,
-            'name'  => Helper::trans('backend-task.client-inbound-order-excel-writer.name'),
+            'name'  => function () {
+                return Helper::trans('backend-task.client-inbound-order-excel-writer.name');
+            },
         ],
         ReturnOrderClientExcelWriter::TYPE => [
             'class' => ReturnOrderClientExcelWriter::class,
-            'name'  => Helper::trans('backend-task.return-order-client-excel-writer.name'),
+            'name'  => function () {
+                return Helper::trans('backend-task.return-order-client-excel-writer.name');
+            },
         ],
         OutboundOrdersClientExcelWriter::TYPE => [
             'class' => OutboundOrdersClientExcelWriter::class,
-            'name'  => Helper::trans('backend-task.outbound-orders-client-excel-writer.name'),
+            'name'  => function () {
+                return Helper::trans('backend-task.outbound-orders-client-excel-writer.name');
+            },
         ],
         UserReturnPlanEntryExcelWriter::TYPE => [
             'class' => UserReturnPlanEntryExcelWriter::class,
-            'name'  => Helper::trans('backend-task.user-return-plan-entry-excel-writer.name'),
+            'name'  => function () {
+                return Helper::trans('backend-task.user-return-plan-entry-excel-writer.name');
+            },
         ],
         ClientUserStatementsExcelWriter::TYPE => [
             'class' => ClientUserStatementsExcelWriter::class,
-            'name'  => Helper::trans('backend-task.client-user-statements-excel-writer.name'),
+            'name'  => function () {
+                return Helper::trans('backend-task.client-user-statements-excel-writer.name');
+            },
         ],
         InventoryLogExcelWriter::TYPE => [
             'class' => InventoryLogExcelWriter::class,
-            'name'  => Helper::trans('backend-task.inventory-log-excel-writer.name'),
+            'name'  => function () {
+                return Helper::trans('backend-task.inventory-log-excel-writer.name');
+            },
         ],
         OutboundOrderBoxExcelWriter::TYPE => [
             'class'  => OutboundOrderBoxExcelWriter::class,
-            'name'   => Helper::trans('backend-task.outbound-order-box-excel-writer.name'),
+            'name'   => function () {
+                return Helper::trans('backend-task.outbound-order-box-excel-writer.name');
+            },
         ],
         InboundOrderShowExcelWriter::TYPE => [
             'class'  => InboundOrderShowExcelWriter::class,
-            'name'   => Helper::trans('backend-task.inbound-order-show-excel-writer.name'),
+            'name'   => function () {
+                return Helper::trans('backend-task.inbound-order-show-excel-writer.name');
+            },
         ],
         OutboundOrdersExcelReader::TYPE  => [
             'class'  => OutboundOrdersExcelReader::class,
-            'name'   => Helper::trans('backend-task.outbound-orders-excel-reader.name'),
+            'name'   => function () {
+                return Helper::trans('backend-task.outbound-orders-excel-reader.name');
+            },
             'reader' => OutboundOrderReader::class,
         ],
         CommodityExcelReader::TYPE     => [
             'class'  => CommodityExcelReader::class,
-            'name'   => Helper::trans('backend-task.commodity-excel-reader.name'),
+            'name'   => function () {
+                return Helper::trans('backend-task.commodity-excel-reader.name');
+            },
             'reader' => CommodityReader::class
         ],
         InboundOrderExcelReader::TYPE => [
             'class'  => InboundOrderExcelReader::class,
-            'name'   => Helper::trans('backend-task.inbound-order-excel-reader.name'),
+            'name'   => function () {
+                return Helper::trans('backend-task.inbound-order-excel-reader.name');
+            },
             'reader' => InboundOrderReader::class
         ],
         ReturnOrderExcelReader::TYPE => [
             'class'  => ReturnOrderExcelReader::class,
-            'name'   => Helper::trans('backend-task.return-order-excel-reader.name'),
+            'name'   => function () {
+                return Helper::trans('backend-task.return-order-excel-reader.name');
+            },
             'reader' => ReturnOrderReader::class
         ],
         OutboundOrderTransferExcelReader::TYPE => [
             'class'  => OutboundOrderTransferExcelReader::class,
-            'name'   => Helper::trans('backend-task.outbound-order-transfer-excel-reader.name'),
+            'name'   => function () {
+                return Helper::trans('backend-task.outbound-order-transfer-excel-reader.name');
+            },
             'reader' => OutboundOrderTransferReader::class
         ],
         OutboundOrderBillToThirdExcelReader::TYPE => [
             'class'  => OutboundOrderBillToThirdExcelReader::class,
-            'name'   => Helper::trans('backend-task.outbound-order-bill-to-third-excel-reader.name'),
+            'name'   => function () {
+                return Helper::trans('backend-task.outbound-order-bill-to-third-excel-reader.name');
+            },
             'reader' => OutboundOrderBillToThirdReader::class
         ],
         OutboundOrderCustomerLabelExcelReader::TYPE => [
             'class'  => OutboundOrderCustomerLabelExcelReader::class,
-            'name'   => Helper::trans('backend-task.outbound-order-customer-label-excel-reader.name'),
+            'name'   => function () {
+                return Helper::trans('backend-task.outbound-order-customer-label-excel-reader.name');
+            },
             'reader' => OutboundOrderCustomerLabelReader::class
         ],
         ReturnPlanEntryExcelReader::TYPE => [
             'class'  => ReturnPlanEntryExcelReader::class,
-            'name'   => Helper::trans('backend-task.return-plan-entry-excel-reader.name'),
+            'name'   => function () {
+                return Helper::trans('backend-task.return-plan-entry-excel-reader.name');
+            },
             'reader' => ReturnPlanEntryReader::class
         ],
     ],
