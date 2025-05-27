@@ -179,7 +179,11 @@ class OutboundOrderWriter extends DefaultWriter
             $price = floatval($priceItem['price']);
             $sum += $price;
             if (!in_array($priceName, array_keys($priceList))) {
-                Feishu::sendNotifyText("小包订单导出：费用条目：{$priceName} 没有在导出列表中，请尽快加上", 'info', ['outbound_order']);
+                Feishu::sendNotifyText(
+                    "小包订单导出：费用条目：{$priceName} 没有在导出列表中，请尽快加上",
+                    Feishu::LEVEL_INFO,
+                    ['outbound_order']
+                );
                 continue;
             }
             $priceList[$priceName] = $price;

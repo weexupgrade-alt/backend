@@ -145,6 +145,16 @@ class OutboundOrderCustomerLabelReader extends ExcelReader implements WithColumn
                 if (!$warehouse) {
                     throw new LogicException(Helper::trans('outbound-order-customer-label-reader.set-row.warehouse-not-exist', ['code' => $row['warehouse_id']]));
                 }
+
+                // tracking 重复校验
+                $existsTracking = OutboundOrder::query()
+                    ->where('tracking_no', $row['tracking_no'])
+                    ->where('created_at', '>', \now()->startOfDay()->addMonths(-6))
+                    ->exists();
+                if ($existsTracking) {
+                    throw new LogicException("「" . $row['tracking_no'] . "」的运单号已存在, 请检查后重新上传");
+                }
+
                 $warehouse = Warehouse::byCode($row['warehouse_id']);
                 $this->order->warehouse_id = $warehouse->id;
                 $this->order->user_id = $userId;

@@ -35,6 +35,6 @@ class ShippingChargeCalculateRequest extends FormRequest
             'width.required'       => Helper::trans('shipping-charge-calculate.rules.width-required'),
             'width.numeric'        => Helper::trans('shipping-charge-calculate.rules.width-numeric'),
             'state.required'       => Helper::trans('shipping-charge-calculate.rules.state-required'),
-        ], GeneralParameterValidationParams::$validateErpNameMessage);
+        ], GeneralParameterValidationParams::validateErpNameMessage());
     }
 }

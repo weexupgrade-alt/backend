@@ -167,6 +167,10 @@ class ScanOrderController extends BaseController
 
         $order->validateOrderItems();
 
+        // 这里需要前端将扫描的产品传递过来，根据产品信息，去查看和订单内的产品和数量是否匹配
+        $scanOrderItems = $request->json('order_items', null);
+        $order->validateScanOrderItems($scanOrderItems);
+
         $shippingChannelTransform = null;
         if (!$order->isThird()) { // 一件代发订单才需要转换渠道
             $shippingChannelTransform = $order->shippingChannelTransform([
@@ -279,6 +283,10 @@ class ScanOrderController extends BaseController
         }
 
         $order->validateOrderItems();
+
+        // 这里需要前端将扫描的产品传递过来，根据产品信息，去查看和订单内的产品和数量是否匹配
+        $scanOrderItems = $request->json('order_items', null);
+        $order->validateScanOrderItems($scanOrderItems);
 
         $material = null;
         $materialId = $request->json('material_id', "");

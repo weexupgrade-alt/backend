@@ -10,9 +10,9 @@ class IndexRequest extends FormRequest
     public function rules(): array
     {
         return [
-            GeneralParameterValidationParams::$validateQueryUserIdBig['rule'],
-            GeneralParameterValidationParams::$validateWarehouseIdBig['rule'],
-            GeneralParameterValidationParams::$validateTrackingNoBig['rule'],
+            GeneralParameterValidationParams::validateQueryUserIdBig()['rule'],
+            GeneralParameterValidationParams::validateWarehouseIdBig()['rule'],
+            GeneralParameterValidationParams::validateTrackingNoBig()['rule'],
             'queryDateRange' => [
                 'nullable',
                 'string',

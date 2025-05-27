@@ -11,7 +11,7 @@ class IndexRequest extends FormRequest
     public function rules(): array
     {
         return [
-            GeneralParameterValidationParams::$validateUserId['rule'],
+            GeneralParameterValidationParams::validateUserId()['rule'],
             'multiSkuOrBarCode' => [
                 'nullable',
                 'string',
@@ -25,7 +25,7 @@ class IndexRequest extends FormRequest
                 'nullable',
                 'string',
             ],
-            GeneralParameterValidationParams::$validateWarehouseIdBig['rule'],
+            GeneralParameterValidationParams::validateWarehouseIdBig()['rule'],
             'groupByContainer' => [
                 'nullable',
                 'integer',

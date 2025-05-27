@@ -11,7 +11,7 @@ class CommodityStockInfoIndexRequest extends FormRequest
     public function rules(): array
     {
         return array_merge([
-            'warehouseId'  => GeneralParameterValidationParams::$validateWarehouseIdBig['rule']['warehouseId'],
+            'warehouseId'  => GeneralParameterValidationParams::validateWarehouseIdBig()['rule']['warehouseId'],
             'barCodeOrSKU' => 'nullable|string',
             'name'         => 'nullable|string',
             'isEnabled'    => 'nullable|string|in:enabled,disabled',
@@ -29,8 +29,8 @@ class CommodityStockInfoIndexRequest extends FormRequest
             'isEnabled.string'     => Helper::trans('commodity-stock-info-index.messages.status-must-be-string'),
             'isEnabled.in'         => Helper::trans('commodity-stock-info-index.messages.status-must-be-enabled-or-disabled'),
             ],
-            GeneralParameterValidationParams::$validateErpNameMessage,
-            GeneralParameterValidationParams::$validateLimitMessage
+            GeneralParameterValidationParams::validateErpNameMessage(),
+            GeneralParameterValidationParams::validateLimitMessage()
         );
     }
 }

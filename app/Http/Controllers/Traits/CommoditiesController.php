@@ -154,11 +154,17 @@ trait CommoditiesController
                 $message = $e->getMessage();
                 $traceText = $e->getTraceAsString();
                 Feishu::sendNotifyText(
-                    CommoditiesExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
-                    Feishu::LEVEL_WARN
+                    CommoditiesExcelWriter::$name . "异常信息 {$message}",
+                    Feishu::LEVEL_WARN,
+                    [
+                        Feishu::TAG_ASYNC,
+                    ]
                 );
-                Helper::writeLog('async_excel_writer_log', $message);
-                throw new \App\Exceptions\LogicException(Helper::trans('exceptions.common.message', ['message' => $e->getMessage()]));
+                Helper::writeLog(
+                    'async_excel_writer_log',
+                    CommoditiesExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000)
+                );
+                throw new \App\Exceptions\LogicException($e->getMessage());
             }
         }
         if ($full) {
@@ -175,10 +181,18 @@ trait CommoditiesController
             }
         }
 
-        // 小包查询库数量
-        foreach ($commodities as $commodity) {
-            $commodity->total_mounted_count = $commodity->totalCountByWarehouse($warehouseId);
-        }
+        //按500一批来批量查询库数量
+        $commodities->chunk(500)->map(function ($chunkCommodities) use ($warehouseId) {
+            $ids = $chunkCommodities->pluck('id');
+            $commodityTotalMountedCount = CommodityWarehouse::query()
+                ->where(['warehouse_id' => $warehouseId])
+                ->whereIn('commodity_id', $ids)->get()
+                ->pluck('total_mounted_count', 'commodity_id');
+            foreach ($chunkCommodities as $commodity) {  /** @phpstan-ignore-line */
+                $commodity->total_mounted_count = $commodityTotalMountedCount[$commodity->id] ?? 0;
+            }
+            return $chunkCommodities;
+        });
 
         return $this->response($commodities);
     }

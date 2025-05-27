@@ -31,8 +31,8 @@ class TruckOutboundOrderController extends ApiController
                 GeneralParameterValidationParams::validateLimit()
             ),
             array_merge(
-                GeneralParameterValidationParams::$validateErpNameMessage,
-                GeneralParameterValidationParams::$validateLimitMessage
+                GeneralParameterValidationParams::validateErpNameMessage(),
+                GeneralParameterValidationParams::validateLimitMessage()
             )
         );
         if ($validator->fails()) {

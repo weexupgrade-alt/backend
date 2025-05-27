@@ -50,7 +50,7 @@ class OutboundBatchConfirmRequest extends FormRequest
                     Rule::in(GeneralParameterValidationParams::$validateBoolean)
                 ],
             'warehouseId'        =>
-                GeneralParameterValidationParams::$validateWarehouseIdBig['rule']['warehouseId'],
+                GeneralParameterValidationParams::validateWarehouseIdBig()['rule']['warehouseId'],
             'multiOrderIds'      => 'nullable|string',//订单号/跟踪号
             'multiErpOrderIds'   => 'nullable|string',//erp订单号
             'multiBarCodeOrSKU'  => 'nullable|string',//SKU/条码
@@ -100,6 +100,6 @@ class OutboundBatchConfirmRequest extends FormRequest
             'trackingStatus.string'         => Helper::trans('outbound-batch-confirm.messages.tracking-status-string'),
             'warehouseId.integer'           => Helper::trans('outbound-batch-confirm.messages.warehouse-id-integer'),
             'warehouseId.min'               => Helper::trans('outbound-batch-confirm.messages.warehouse-id-min'),
-        ], GeneralParameterValidationParams::$validateErpNameMessage);
+        ], GeneralParameterValidationParams::validateErpNameMessage());
     }
 }

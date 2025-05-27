@@ -36,11 +36,11 @@ class InboundOrderRequest extends FormRequest
                 new ValidBase64(['xlsx', 'xls'], Helper::trans('inbound-order.rules.packing-list-base64-format'))
             ],
             'boxes'                       => 'required|array',
-            'boxes.*.boxId'               => 'required|integer',
+            'boxes.*.boxId'               => 'required|integer|regex:' . GeneralParameterValidationParams::validateInboundBoxIdRequired()['rule'],
             'boxes.*.items'               => 'required|array',
             'boxes.*.items.*.commodityId' => 'required|string|regex:/^\d+$/',
             'boxes.*.items.*.count'       => 'required|integer|min:1',
-            'warehouseId'                 => GeneralParameterValidationParams::$validateWarehouseIdBig['rule']['warehouseId'],
+            'warehouseId'                 => GeneralParameterValidationParams::validateWarehouseIdBig()['rule']['warehouseId'],
             'loadType'               => [
                 'nullable',
                 'string',
@@ -78,6 +78,7 @@ class InboundOrderRequest extends FormRequest
             'boxes.array'                             => Helper::trans('inbound-order.rules.boxes-array'),
             'boxes.*.boxId.required'                  => Helper::trans('inbound-order.rules.box-id-required'),
             'boxes.*.boxId.integer'                   => Helper::trans('inbound-order.rules.box-id-integer'),
+            'boxes.*.boxId.regex'                     => GeneralParameterValidationParams::validateInboundBoxIdRequired()['message'],
             'boxes.*.items.required'                  => Helper::trans('inbound-order.rules.items-required'),
             'boxes.*.items.array'                     => Helper::trans('inbound-order.rules.items-array'),
             'boxes.*.items.*.commodityId.required'    => Helper::trans('inbound-order.rules.commodity-id-required'),
@@ -90,6 +91,6 @@ class InboundOrderRequest extends FormRequest
             'warehouseId.min'                         => Helper::trans('inbound-order.rules.warehouse-id-min'),
             'loadType.required_if'                    => Helper::trans('inbound-order.rules.load-type-required-if'),
             'loadType.in'                             => Helper::trans('inbound-order.rules.load-type-in'),
-        ], GeneralParameterValidationParams::$validateErpNameMessage);
+        ], GeneralParameterValidationParams::validateErpNameMessage());
     }
 }

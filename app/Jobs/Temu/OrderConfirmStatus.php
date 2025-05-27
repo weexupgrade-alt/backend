@@ -18,6 +18,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 class OrderConfirmStatus implements ShouldQueue
 {
@@ -53,7 +54,6 @@ class OrderConfirmStatus implements ShouldQueue
         $temuOrderList = $this->orderList;
         /** @var OutboundOrder $outboundOrder */
         $outboundOrder = $temuOrderList->outboundOrder;
-
         try {
             DB::transaction(function () use ($outboundOrder) {
                 // 检查库存是否足够
@@ -72,9 +72,9 @@ class OrderConfirmStatus implements ShouldQueue
                 if (!empty($inSufficientCommodities)) {
                     throw new LogicException(Helper::trans("exceptions.common.message", ['message' => implode(';', $inSufficientCommodities)]));
                 }
-                $outboundOrder->runEvent("confirm");
+                $outboundOrder->runEvent("confirming");
             });
-        } catch (\Throwable $th) {
+        } catch (Throwable $th) {
             // 小包出库单确认失败
             $errorMessage = $th->getMessage();
             $businessData = [

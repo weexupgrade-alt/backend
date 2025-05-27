@@ -84,9 +84,7 @@ class PollAndCheckOrderInventory extends Command
             if ($_error) {
                 $msg .= '最后错误信息为：' . Helper::exceptionSimpleMsg($_error);
             }
-            NotifyServer::sendError($msg, [
-                Feishu::TAG_STORAGE
-            ]);
+            Feishu::sendNotifyText($msg, Feishu::LEVEL_WARN);
         }
     }
 

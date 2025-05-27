@@ -104,17 +104,26 @@ class UnpaidOrderJob implements ShouldQueue
                 $order = BulkOutboundOrder::find($order->id);
             }
 
+            $order->refresh();
+            if ($order->state != 'uncharged') {
+                $this->writeLog('order aborted', ['reason' => 'order state not uncharged', 'order_state' => $order->state, 'order_info' => $orderInfo]);
+                continue; // 不是未扣费状态，跳过
+            }
+
             try {
-                $order->refresh();
-                if ($order->state != 'uncharged') {
-                    throw new LogicException(Helper::trans('charge.unpaid-order-job.order-state-not-uncharged'));
-                }
                 $order->runEvent('run_charge'); // 置为 charging 状态
+            } catch (\Exception $e) {
+                // 如果有抛出异常，那就是拿不到锁，那就是其他进程正在扣费，这里就不处理了
+                $this->writeLog('order aborted', ['reason' => 'order cannot get lock', 'order_state' => $order->state, 'order_info' => $orderInfo]);
+                continue;
+            }
+
+            try {
                 $order->runCharge();
             } catch (\Exception $e) {
                 $order->refresh();
                 if ($order->canRunEvent('revert_charge')) {
-                    $order->runEvent('revert_charge'); // 如果有抛出异常，回滚状态为 uncharged
+                    $order->runEvent('revert_charge'); // 如果有抛出异常，因为前面已经置为 charging 状态，需要回滚状态为 uncharged ，
                 }
                 $errMsg = $e->getMessage();
                 $this->writeLog('order charge failed', ['error' => $errMsg, 'order_info' => $orderInfo]);

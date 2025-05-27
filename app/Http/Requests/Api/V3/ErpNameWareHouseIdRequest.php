@@ -11,7 +11,7 @@ class ErpNameWareHouseIdRequest extends FormRequest
     public function rules(): array
     {
         return array_merge([
-            'warehouseId' => GeneralParameterValidationParams::$validateWarehouseIdBig['rule']['warehouseId'],
+            'warehouseId' => GeneralParameterValidationParams::validateWarehouseIdBig()['rule']['warehouseId'],
         ], GeneralParameterValidationParams::validateErpName());
     }
 
@@ -20,6 +20,6 @@ class ErpNameWareHouseIdRequest extends FormRequest
         return array_merge([
             'warehouseId.integer'  => Helper::trans('erp-name-ware-house-id.messages.warehouse-id-must-be-integer'),
             'warehouseId.min'      => Helper::trans('erp-name-ware-house-id.messages.warehouse-id-must-greater-than-zero'),
-        ], GeneralParameterValidationParams::$validateErpNameMessage);
+        ], GeneralParameterValidationParams::validateErpNameMessage());
     }
 }

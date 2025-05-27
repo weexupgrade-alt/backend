@@ -5,9 +5,9 @@ namespace App\Services\Business\ShippingChannels\ShippingChannels;
 use App\Helper;
 use App\ShippingChannel;
 use App\ShippingOrderInterface;
-use App\Traits\ShippingChannelComparator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\File;
+use App\Traits\ShippingChannelComparator;
 use App\Exceptions\LogicException;
 
 class ZipToExpChannel extends ShippingChannel
@@ -15,11 +15,37 @@ class ZipToExpChannel extends ShippingChannel
     use ShippingChannelComparator;
 
     protected $attributes;
+    protected string $name = 'ZIPTO EXP';
+    protected string $chinese_name = '至美通快速小包（EXP)';
+    protected string $english_name = 'ZIPTO EXP';
+    protected string $api = 'zipto_exp';
+    protected string $price_table = 'zipto_exp';
+    protected string $zone_table = 'osm_zone';
+    protected $tracking_url = 'http://osmart.osmworldwide.us/tracking/results?trackingNumbers=';
+
+    /**
+     * @param $trackingNo
+     * @return string 获取跟踪链接
+     * 获取跟踪链接
+     */
+    public function getTrackingUrl($trackingNo): string
+    {
+        return $this->tracking_url . $trackingNo;
+    }
 
     public function applyConfig(array $attributes): void
     {
         // 自定义特殊配置
 
+
+        $attributes['busy_season_time_slot'] = $this->getBusySeasonTimeSlot();
+        $attributes['busy_season_price'] = $this->getBusySeasonPrice();
+        $attributes['residential_extra_time'] = $this->getResidentialExtraTime();
+        $attributes['residential_extra_price'] = 0;
+        $attributes['volume_equation'] = $this->getVolumeEquation();
+        $attributes['volume_limit'] = $this->getVolumeLimit();
+        $attributes['label_watermark_params'] = $this->getLabelWatermarkParams();
+        $attributes['tracking_url'] = $this->tracking_url;
         // 将配置应用到渠道
         $this->attributes = $attributes;
     }
@@ -109,8 +135,8 @@ class ZipToExpChannel extends ShippingChannel
         // 取得 $priceList 里的最大值，同时把不是最大值的置为 0
         $price = max($priceList);
         foreach ($priceList as $key => $value) {
-            /** @phpstan-ignore-next-line */
-            if ($value != $price) {
+            /** @psalm-suppress TypeDoesNotContainType */
+            if ($value != $price) { /** @phpstan-ignore-line */
                 $priceList[$key] = 0;
             }
         }
@@ -207,6 +233,64 @@ class ZipToExpChannel extends ShippingChannel
         }
 
         return $remoteExtraZoneTableName;
+    }
+
+    /**
+     * @return array
+     * 旺季时间段
+     */
+    public function getBusySeasonTimeSlot(): array
+    {
+        return [
+            'start_at' => date('Y') . '-01-01',
+            'end_at'   => date('Y') . '-12-31', // 截止日期是计算到了当天最后一毫秒
+        ];
+    }
+
+    /**
+     * @return array
+     * 旺季附加费的配置
+     */
+    public function getBusySeasonPrice(): array
+    {
+        return [
+            'large'       => 0,  //超大旺季附加费
+            'long_weight' => 0, //超长超重旺季附加费
+        ];
+    }
+
+    /**
+     * @return array
+     * 旺季住宅地址收费时间段
+     */
+    public function getResidentialExtraTime(): array
+    {
+        return [
+            'start_at' => '2022-10-31',
+            'end_at'   => '2023-01-15', // 截止日期是计算到了当天最后一毫秒
+        ];
+    }
+
+    /**
+     * 获取水印标签参数
+     * label_watermark_params
+     */
+    public function getLabelWatermarkParams(): array
+    {
+        return[
+            'g' => 'ne',
+            'x' => '-5',
+            'y' => '130'
+        ];
+    }
+
+    /**
+     * 获取体积限制
+     * 默认 null，子类可根据具体渠道需求重写
+     */
+    public function getVolumeLimit(): string
+    {
+        return '<55000';
     }
 
     /**

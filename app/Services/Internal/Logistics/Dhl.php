@@ -102,7 +102,8 @@ class Dhl extends LogisticsService
         if (is_null($packingId)) {
             $today = date('Ymd');
             $namespace = 'DHL_PACKING' . $today;
-            $id = str_pad(Incrementer::nextVal($namespace), 4, '0', STR_PAD_LEFT);
+            $padLength = Incrementer::padLength(4);
+            $id = str_pad(Incrementer::nextVal($namespace), $padLength, '0', STR_PAD_LEFT);
             $packingId = 'PAGM' . $today . $id;
             $this->order->dhl_packing_id = $packingId;
         }

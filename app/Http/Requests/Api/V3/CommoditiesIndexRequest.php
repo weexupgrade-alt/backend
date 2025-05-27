@@ -26,8 +26,8 @@ class CommoditiesIndexRequest extends FormRequest
             'isEnabled.string'    => Helper::trans('commodities-index.status-must-be-string'),
             'isEnabled.in'        => Helper::trans('commodities-index.status-must-be-enabled-or-disabled'),
             ],
-            GeneralParameterValidationParams::$validateErpNameMessage,
-            GeneralParameterValidationParams::$validateLimitMessage
+            GeneralParameterValidationParams::validateErpNameMessage(),
+            GeneralParameterValidationParams::validateLimitMessage()
         );
     }
 }

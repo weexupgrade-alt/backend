@@ -18,8 +18,8 @@ class ValidationTrackingObserver
     {
         $validator = Validator::make(
             $model->getAttributes(),
-            GeneralParameterValidationParams::$validateTrackingNo['rule'], // tracking_no 通用验证
-            GeneralParameterValidationParams::$validateTrackingNo['message'],
+            GeneralParameterValidationParams::validateTrackingNo()['rule'], // tracking_no 通用验证
+            GeneralParameterValidationParams::validateTrackingNo()['message'],
         );
 
         // 参数验证错误

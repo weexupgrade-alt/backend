@@ -28,8 +28,8 @@ class WarehousesController extends ApiController
                 GeneralParameterValidationParams::validateLimit()
             ),
             array_merge(
-                GeneralParameterValidationParams::$validateErpNameMessage,
-                GeneralParameterValidationParams::$validateLimitMessage
+                GeneralParameterValidationParams::validateErpNameMessage(),
+                GeneralParameterValidationParams::validateLimitMessage()
             )
         );
         $warehouses = Warehouse::query()

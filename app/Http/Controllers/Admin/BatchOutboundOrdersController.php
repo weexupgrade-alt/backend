@@ -95,7 +95,40 @@ class BatchOutboundOrdersController extends BaseController
             throw new LogicException(Helper::trans('batch-outbound-orders.print-labels-by-kafka.no-orders-found'));
         }
 
-        $orders = $orders->sortBy('sortIndex');
+        //按 100 来切分，分批查询
+        $orders->chunk(100)->each(function ($orderChunks) {
+            $orderAndCommodityIds = collect([]);
+            $orderChunks->each(function ($order) use (&$orderAndCommodityIds) {
+                $order->items->each(function ($item) use (&$orderAndCommodityIds) {
+                    $orderAndCommodityIds->add([$item->orderable_id, $item->commodity_id]);
+                });
+            });
+            //由于 OrderItem 的 backlogs 方法没法预加载处理，所以此处通过手动重实现backlogs来达到预加载
+            $backlogs = WarehouseStorageCommodityBacklog::query()
+                ->where('status', WarehouseStorageCommodityBacklog::STATUS_DRAFT)
+                ->where(function ($query) use ($orderAndCommodityIds) {
+                    $orderAndCommodityIds->each(function ($item) use ($query) {
+                        $query->orWhere(function ($query) use ($item) {
+                            $query->where('source_id', $item[0])->where('commodity_id', $item[1]);
+                        });
+                    });
+                })->get();
+            $backlogsGrouped = $backlogs->groupBy(function ($backlog) {
+                return $backlog->source_id . '|' . $backlog->commodity_id;
+            });
+            $orderChunks->each(function ($order) use ($backlogsGrouped) {
+                //$this->items->first()->backlogs()
+                $item = $order->items->first();
+                $key = $order->id . '|' . $item->commodity_id;
+                //$order->setRelation('backlogs', $backlogsGrouped->get($key, collect([])));
+                //getSortIndexAttribute()实现相同
+                //backlogs()->min('container.container_id');
+                $order->setRelation('newSortIndex', $backlogsGrouped->get($key, collect([]))->min('container.container_id'));
+            });
+        });
+
+        //使用 newSortIndex 字段替换掉来 sortIndex 来排序
+        $orders = $orders->sortBy('newSortIndex');
 
         //把批次ID拼接字符串并进行SHA-256加密，用来做唯一性校验
         //这里使用sha256而不是md5 ，是因为sonarqube扫描时会报md5不安全的问题
@@ -318,18 +351,25 @@ class BatchOutboundOrdersController extends BaseController
 
         $query->orderBy('stock_sufficiency', 'desc')->orderBy('id', 'desc');
 
-
         // 大宗订单
         if (in_array($orderType, BulkOutboundOrder::supportOrderTypes())) {
             $pagination = $this->paginate(
-                $query,
+                $query->with(['hasManyItems.commodity', 'items.commodity', 'items.stockTake', 'shipTo', 'packingMaterial', 'warehouse', 'user']),
                 request('page', 20),
-                request('perPage', 20)
+                request('perPage', 20),
+                [
+                    'fule_rate',
+                    'service_charge_rate',
+                    'price_table',
+                    'prices_table',
+                    'has_volume_weight',
+                    'label_image_url'
+                ]
             );
         } else {
             // 小包订单
             $pagination = $this->paginate(
-                $query,
+                $query->with(['hasManyItems.commodity', 'items.commodity', 'items.stockTake', 'shipTo', 'packingMaterial', 'warehouse', 'user']),
                 request('page', 20),
                 request('perPage', 20),
                 [

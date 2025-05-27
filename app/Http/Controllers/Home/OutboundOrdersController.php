@@ -42,6 +42,7 @@ use App\Services\Business\BackendTask\BackendTaskService;
 use App\Services\Business\BackendTask\BTaskOutboundOrdersConfirm;
 use App\Services\Business\BackendTask\BTaskOutboundOrdersDelete;
 use App\Services\Global\SnowflakeService;
+use App\Services\Global\SysLock\SimpleRoughLock;
 use App\Services\Internal\Notify\Feishu;
 use App\ShippingChannel;
 use App\ShippingOrder;
@@ -416,11 +417,17 @@ class OutboundOrdersController extends BaseController
                 $message = $e->getMessage();
                 $traceText = $e->getTraceAsString();
                 Feishu::sendNotifyText(
-                    OutboundOrdersClientExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
-                    Feishu::LEVEL_WARN
+                    OutboundOrdersClientExcelWriter::$name . "异常信息 {$message}",
+                    Feishu::LEVEL_WARN,
+                    [
+                        Feishu::TAG_ASYNC,
+                    ]
                 );
-                Helper::writeLog('async_excel_writer_log', $message);
-                throw new \App\Exceptions\LogicException(Helper::trans('exceptions.common.message', ['message' => $e->getMessage()]));
+                Helper::writeLog(
+                    'async_excel_writer_log',
+                    OutboundOrdersClientExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000)
+                );
+                throw new \App\Exceptions\LogicException($e->getMessage());
             }
         }
 
@@ -494,92 +501,89 @@ class OutboundOrdersController extends BaseController
         $search = $request->all();  //目前仅仅是为了记录在task中，和实际搜索无关。
 
         if (count($specificIds) > 0) { //如果是指定了一批ID，那么就直接按它们来生成任务
-            $service = $serviceClass::makeNew($specificIds, Auth::user(), ['search' => $search]);
+            // 查询草稿状态的订单
+            /** @psalm-suppress UndefinedClass */
+            $orders = OutboundOrder::query()->where('user_id', Auth::id())
+                ->whereIn('id', $specificIds)
+                ->where('state', OutboundOrder::STATE_DRAFT)
+                ->get();
+        } else {
+            $preCheck = $request->input('preCheck', true);
+            $isQueryWarehouse = true;
+            // 跨页批量确认时按创建时间从早到晚的顺序处理
+            $createAtOrder = 'asc';
+            list($query, $qParams) = $this->dealCommonQueries($request, $isQueryWarehouse, $createAtOrder);
+            // 限制批量跨页确认的最大订单数量为 $maxTargetsNum
+            $query->limit($serviceClass::$maxTargetsNum);
+            $query->setEagerLoads([]);
+
+            $serviceClass::validTargetsQuery($query);
+
+            if ($preCheck) { //预检，只是返回可执行的单位的总数
+                $totalTargetNum = $query->count();
+                if ($totalTargetNum > $serviceClass::$maxTargetsNum) {
+                    throw new LogicException('当前可执行的该类订单数目为' . $totalTargetNum . '，数目过大，请缩小筛选范围。');
+                }
+                return $this->response([
+                    'totalTargetNum'      => $totalTargetNum,
+                    'totalTargetNumError' => 0,
+                    'specificMsg'         => '预检，当前可执行的该类订单数目为' . $totalTargetNum,
+                    'taskIds'             => [],
+                ]);
+            } else { //放入后台异步任务执行
+                $orders = $query->get();
+            }
+        }
+        $total = $orders->count();
+        if ($total == 0) {
+            throw new LogicException('没有找到符合条件的订单');
+        }
+        $service = DB::transaction(function () use ($orders, $serviceClass, $search) {
+            $confirmedOrderIds = [];
+            foreach ($orders as $order) {
+                try {
+                    // 子任务级订单去重机制（基于 Redis SETNX）（子任务去重机制）
+                    $typeLock = SimpleRoughLock::TYPE_OUTBOUND_ORDERS_CONFIRM . ':' . $order->id;
+                    if (SimpleRoughLock::isLockExists($typeLock)) {
+                        continue;
+                    }
+                    if ($order->isBulkOrder()) {
+                        $bulkOrder = BulkOutboundOrder::find($order->id);
+                        $bulkOrder->runEvent('confirm');
+                    } else {
+                        $order->runEvent('confirm');
+                    }
+                    $confirmedOrderIds[] = $order->id;
+                } catch (LogicException) {
+                    continue;// 投递前使用 SETNX 判断是否已处理，若存在则跳过
+                }
+            }
+            return $serviceClass::makeNew($confirmedOrderIds, Auth::user(), [
+                'search'      => $search,
+                'concurrency' => $serviceClass::$concurrency,
+            ]);
+        });
+
+        try {
             $service->dispatch();
             $totalTargetNum = $service->getTotalTargetNum();
-            return $this->response(['totalTargetNum' => $totalTargetNum]);
-        }
-
-        $preCheck = $request->input('preCheck', true);
-        $isQueryWarehouse = true;
-        // 跨页批量确认时按创建时间从早到晚的顺序处理
-        $createAtOrder = 'asc';
-        list($query, $qParams) = $this->dealCommonQueries($request, $isQueryWarehouse, $createAtOrder);
-        // 限制批量跨页确认的最大订单数量为 $maxTargetsNum
-        $query->limit($serviceClass::$maxTargetsNum);
-        $query->setEagerLoads([]);
-
-        $serviceClass::validTargetsQuery($query);
-        $specificMsg = '';
-
-        if ($preCheck) { //预检，只是返回可执行的单位的总数
-            $totalTargetNum = $query->count();
-            if ($totalTargetNum > $serviceClass::$maxTargetsNum) {
-                throw new LogicException(Helper::trans('outbound-orders.spread-batch-confirm.targets-exceeded', ['total' => $totalTargetNum]));
+            $backendTaskId = $service->getModelId();
+            BackendTaskService::markRunning((string)$backendTaskId);
+        } catch (\Throwable $exception) {
+            Helper::writeLog(BackendTaskService::$logFile, $exception->getMessage());
+            if (isset($backendTaskId)) {
+                BackendTaskService::unmarkRunning((string)$backendTaskId);
             }
-        } else { //放入后台异步任务执行
-            $originTargetList = $query->select(['id', 'shipping_channel_key'])->get();
-            $totalTargetNum = 0;
-            $serviceList = [];
-
-            DB::transaction(function () use ($serviceClass, $originTargetList, &$totalTargetNum, &$specificMsg, $search, &$serviceList) {
-                $targetOsm = [];
-                $targetNotOsm = [];
-                // 去掉渠道显性判断 ZIPTO_EXP 7. 筛选 osm 渠道 keys
-                // 去掉渠道显性判断 ZIPTO_EXP_PLUS 6. 筛选 osm 渠道 keys
-                // $osmChannels = ['ZIPTO_EXP', 'ZIPTO_EXP_PLUS'];
-                foreach ($originTargetList as $_oriTarget) {
-                    /** @var ShippingChannel $shippingChannel */
-                    $shippingChannel = $_oriTarget->getShippingChannel();
-                    if ($shippingChannel && $shippingChannel->isOsmChannel()) { /** @phpstan-ignore-line */
-                        $targetOsm[] = $_oriTarget->id;
-                    } else {
-                        $targetNotOsm[] = $_oriTarget->id;
-                    }
-                }
-
-                $taskHasSplited = false;
-                if (count($targetOsm) > 0 && count($targetNotOsm) > 0) {
-                    $specificMsg = Helper::trans('outbound-orders.sub-spread-batch-confirm.task-split-success');
-                    $taskHasSplited = true;
-                    Helper::WriteLog(BackendTaskService::$logFile, 'outbound order split tasks for confirm:osmCount=' . count($targetOsm) . ' | notCount=' . count($targetNotOsm));
-                }
-
-                if (count($targetNotOsm) > 0) {
-                    $taskParams = ['search' => $search];
-                    $taskHasSplited && $taskParams['taskName'] = Helper::trans('outbound-orders.sub-spread-batch-confirm.batch-confirm-task-1');
-                    $notOsmService = $serviceClass::makeNew($targetNotOsm, $this->user, $taskParams);
-                    $totalTargetNum += $notOsmService->getTotalTargetNum();
-                    $serviceList[] = [
-                        'srv' => $notOsmService,
-                        'specQueue' => null,
-                    ];
-                }
-                if (count($targetOsm) > 0) {
-                    $taskParams = ['search' => $search];
-                    if ($taskHasSplited) {
-                        $taskParams['taskName'] = Helper::trans('outbound-orders.sub-spread-batch-confirm.batch-confirm-task-2');
-                        $taskParams['isSubsequenceTask'] = true; // 指定这是分割出来的跟随任务
-                    }
-                    $osmService = $serviceClass::makeNew($targetOsm, $this->user, $taskParams);
-                    $totalTargetNum += $osmService->getTotalTargetNum();
-                    $serviceList[] = [
-                        'srv' => $osmService,
-                        'specQueue' => 'backend_task_osm',
-                    ];
-                }
-            });
-            // 事务成功再分配队列
-            foreach ($serviceList as $_v) {
-                if (!empty($_v['specQueue'])) {
-                    $_v['srv']->dispatch($_v['specQueue']);
-                } else {
-                    $_v['srv']->dispatch();
-                }
-            }
+            throw new LogicException($exception->getMessage());
         }
-
-        return $this->response(['totalTargetNum' => $totalTargetNum, 'specificMsg' => $specificMsg]);
+        $ordersCount = $orders->count();
+        $totalTargetNumError = $ordersCount - $totalTargetNum;
+        return $this->response([
+            'totalTargetNum'      => $ordersCount,
+            'totalTargetNumError' => $totalTargetNumError,
+            'specificMsg'         => "批量确认任务已创建共提交 $ordersCount 个，成功 $totalTargetNum 个，忽略 $totalTargetNumError 个，正在执行中，请稍后查看结果。",
+            'taskIds'             => [$backendTaskId],
+        ]);
     }
 
     public function spreadBatchDelete(SpreadBatchDeleteRequest $request)
@@ -1211,7 +1215,7 @@ class OutboundOrdersController extends BaseController
         }
 
         if ($order->isPlatformOrder()) {
-            throw new LogicException(Helper::trans('outbound-orders.duplicate.order-sent-to-temu'));
+            throw new LogicException('该订单已发送至第三方合作平台，无法操作。');
         }
 
         $orderToDelete = $order->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER ? $order : BulkOutboundOrder::find($id);
@@ -1246,6 +1250,9 @@ class OutboundOrdersController extends BaseController
 
         try {
             if ($eventName == 'confirm') {
+                if ($order->isPlatformOrder()) {
+                    throw new LogicException('该订单已发送至第三方合作平台，无法操作。');
+                }
                 // 小包为异步确认
                 if ($order->isSmallOrder()) {
                     $serviceClass = BTaskOutboundOrdersConfirm::class;
@@ -1261,7 +1268,7 @@ class OutboundOrdersController extends BaseController
             // 退回草稿
             if ($eventName == 'cancel_confirm') {
                 if ($order->isPlatformOrder()) {
-                    throw new LogicException(Helper::trans('outbound-orders.change-state.order-sent-to-platform'));
+                    throw new LogicException('该订单已发送至第三方合作平台，无法操作。');
                 }
                 if ($order->isSmallOrder()) { //小包出库
                     // 去掉渠道显性判断 USPS_FC_PACKAGE 1. 是否可以退回草稿 否
@@ -1498,13 +1505,17 @@ class OutboundOrdersController extends BaseController
             $message = $e->getMessage();
             $traceText = $e->getTraceAsString();
             Feishu::sendNotifyText(
-                OutboundOrderBoxExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
-                Feishu::LEVEL_WARN
+                OutboundOrderBoxExcelWriter::$name . "异常信息 {$message}",
+                Feishu::LEVEL_WARN,
+                [
+                    Feishu::TAG_ASYNC,
+                ]
             );
-            Helper::writeLog('async_excel_writer_log', $message);
-            throw new LogicException(Helper::trans("exceptions.common.message", [
-                'message' => $e->getMessage()
-            ]));
+            Helper::writeLog(
+                'async_excel_writer_log',
+                OutboundOrderBoxExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000)
+            );
+            throw new LogicException($e->getMessage());
         }
     }
 

@@ -38,7 +38,7 @@ class ReturnPlanEntryErrorManager extends ChargeManager
             'changes_count' => $this->chargeable->count,
             'discards_count' => $this->chargeable->count,
             'photos_count' => empty($this->chargeable->images) ? 0 : count($this->chargeable->images),
-            'chargeable_id' => $this->chargeable->id,
+            'chargeable_id' => (string)$this->chargeable->id,
             'chargeable_class' => get_class($this->chargeable),
         ];
         return $service->getChargePackages(

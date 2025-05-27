@@ -186,7 +186,7 @@ class UnloadingFullManager extends ChargeManager
                             ->pluck('commodity_id')
                             ->unique()
                             ->count(),
-            'chargeable_id' => $this->chargeable->id,
+            'chargeable_id' => (string)$this->chargeable->id,
             'chargeable_class' => get_class($this->chargeable),
         ];
         return $service->getChargePackages(

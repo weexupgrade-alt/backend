@@ -152,7 +152,6 @@ class OutboundOrderLabelWatermark extends KafkaJob implements ShouldQueue
             $message = $e->getMessage();
             $traceText = $e->getTraceAsString();
             $feishuText = "场景: {$scene}, 订单ID: {$orderId}, 异常信息 {$message}，数据: " . json_encode($this->data);
-            $feishuText .= "，trace：" . str_limit($traceText, 1000);
             Feishu::sendNotifyText(
                 $feishuText,
                 Feishu::LEVEL_ERROR,

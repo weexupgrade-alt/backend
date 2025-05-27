@@ -32,7 +32,7 @@ class OutboundOrderIndexRequest extends FormRequest
     {
         return array_merge([
             'warehouseId'        =>
-                GeneralParameterValidationParams::$validateWarehouseIdBig['rule']['warehouseId'],
+                GeneralParameterValidationParams::validateWarehouseIdBig()['rule']['warehouseId'],
             'multiOrderIds'      => 'nullable|string',//订单号/跟踪号
             'multiErpOrderIds'   => 'nullable|string',//erp订单号
             'multiBarCodeOrSKU'  => 'nullable|string',//SKU/条码
@@ -69,6 +69,6 @@ class OutboundOrderIndexRequest extends FormRequest
             'trackingStatus.string'         => Helper::trans('outbound-order-index.tracking-status-string'),
             'warehouseId.integer'           => Helper::trans('outbound-order-index.warehouse-id-integer'),
             'warehouseId.min'               => Helper::trans('outbound-order-index.warehouse-id-min'),
-        ], GeneralParameterValidationParams::$validateErpNameMessage);
+        ], GeneralParameterValidationParams::validateErpNameMessage());
     }
 }

@@ -58,7 +58,7 @@ class ReturnOrderManager extends ChargeManager
             'height' => $height,
             'weight' => $weight,
             'total_volume' => $totalVolume,
-            'chargeable_id' => $this->chargeable->id,
+            'chargeable_id' => (string)$this->chargeable->id,
             'chargeable_class' => get_class($this->chargeable),
         ];
         $packageTable = $service->getChargePackages(
@@ -190,5 +190,17 @@ class ReturnOrderManager extends ChargeManager
         } else {
             return null;
         }
+    }
+
+    /**
+     * 是否允许计费为零
+     */
+    public function isZeroPermitted()
+    {
+        // 自选渠道
+        if ($this->chargeable->isUserDefinedChannelOrder()) {
+            return true;
+        }
+        return false;
     }
 }

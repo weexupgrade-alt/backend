@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\ChannelsConfig;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Controllers\Controller;
@@ -26,7 +27,8 @@ class ShippingChannelsController extends Controller
             $channelKeys = WarehouseShippingChannel::getWarehouseBindChannelList($warehouseId);
         }
 
-        $channelsConfig = config('shipping.channels');
+        $channelsConfig = ChannelsConfig::query()->get();
+        $channelsConfig = collect($channelsConfig)->keyBy('key');
         foreach ($channelsConfig as $key => $config) {
             if ($warehouseId && !in_array($key, $channelKeys)) {
                 continue;
@@ -41,7 +43,7 @@ class ShippingChannelsController extends Controller
     // 不走权限的渠道列表页
     public function all(IndexRequest $request)
     {
-        $channelAll = ShippingChannel::all();
+        $channelAll = ShippingChannel::all(null, null, false);
 
         $channels = [];
         foreach ($channelAll as $config) {
@@ -61,7 +63,8 @@ class ShippingChannelsController extends Controller
     public function batchQueryWarehouseChannels(BatchQueryWarehouseChannelsRequest $request)
     {
         $channels = [];
-        $channelsConfig = config('shipping.channels');
+        $channelsConfig = ChannelsConfig::query()->get();
+        $channelsConfig = collect($channelsConfig)->keyBy('key');
 
         $warehouseId = $request->input('warehouse_id');
         // 如果没传入参数，那么拿取所有仓库id
@@ -107,7 +110,6 @@ class ShippingChannelsController extends Controller
             // 排除通用参数字段
             'common_parameters'
         ]);
-
         // 通用参数是否全部提交
         // 判断 common_parameters 中的字段是否全部在 $data 中
         $dataKeys = array_keys($data);
@@ -124,6 +126,10 @@ class ShippingChannelsController extends Controller
 
         $prefix = "shipping-channel-config-";
         Setting::set($prefix . $key, $data);
+        // 更新 channels_config 表
+        foreach ($data as $channelKey => $channelValue) {
+            ChannelsConfig::set($key, $channelKey, $channelValue);
+        }
         return $this->response();
     }
 }

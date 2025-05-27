@@ -20,6 +20,6 @@ class GetTrackStatusRequest extends FormRequest
         return array_merge([
             'multiTrackingNumbers.string'   => Helper::trans('get-track-status.messages.tracking-number-must-be-string'),
             'multiTrackingNumbers.required' => Helper::trans('get-track-status.messages.tracking-number-required'),
-        ], GeneralParameterValidationParams::$validateErpNameMessage);
+        ], GeneralParameterValidationParams::validateErpNameMessage());
     }
 }

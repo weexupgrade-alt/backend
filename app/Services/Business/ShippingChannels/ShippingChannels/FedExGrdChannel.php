@@ -15,10 +15,36 @@ class FedExGrdChannel extends ShippingChannel
     use ShippingChannelComparator;
 
     protected $attributes;
+    protected string $name = 'FedEx GROUND SMALL';
+    protected string $chinese_name = 'FedEx 地面服务 小货';
+    protected string $english_name = 'FedEx GROUND Small';
+    protected string $api = 'fedex';
+    protected string $zone_table = 'fedex_zone';
+    protected string $price_table = 'fedex_ground';
+    protected $tracking_url = 'https://www.fedex.com/apps/fedextrack/index.html?tracknumbers=';
+
+    /**
+     * @param $trackingNo
+     * @return string 获取跟踪链接
+     * 获取跟踪链接
+     */
+    public function getTrackingUrl($trackingNo): string
+    {
+        return $this->tracking_url . $trackingNo;
+    }
+
+
     public function applyConfig(array $attributes): void
     {
         // 自定义特殊配置
 
+
+        $attributes['busy_season_time_slot'] = $this->getBusySeasonTimeSlot();
+        $attributes['busy_season_price'] = $this->getBusySeasonPrice();
+        $attributes['residential_extra_time'] = $this->getResidentialExtraTime();
+        $attributes['residential_extra_price'] = $this->getResidentialExtraPrice();
+        $attributes['label_watermark_params'] = $this->getLabelWatermarkParams();
+        $attributes['tracking_url'] = $this->tracking_url;
         // 将配置应用到渠道
         $this->attributes = $attributes;
     }
@@ -77,11 +103,11 @@ class FedExGrdChannel extends ShippingChannel
 
     /**
      * 获取住宅地址旺季附加费收费金额
-     * @return mixed
+     * residential_extra_price
      */
-    public function getResidentialExtraPrice()
+    public function getResidentialExtraPrice(): float
     {
-        return $this->getAttribute('residential_extra_price');
+        return 2.2;
     }
 
     /**
@@ -164,6 +190,80 @@ class FedExGrdChannel extends ShippingChannel
         }
 
         return $price;
+    }
+
+    /**
+     * @return array
+     * 旺季时间段
+     */
+    public function getBusySeasonTimeSlot(): array
+    {
+        return [
+            'start_at' => '2024-01-01',
+            'end_at'   => '2025-01-19', // 截止日期是计算到了当天最后一毫秒
+        ];
+    }
+
+    /**
+     * @return array
+     * 旺季附加费的配置
+     */
+    public function getBusySeasonPrice(): array
+    {
+        return [
+            // 时间必须完全衔接，注意 >= 和 <
+            'stages' => [
+                [
+                    // 2024-09-30 ~ 2024-11-24
+                    '>=' => '2024-09-30 00:00:00',
+                    '<' => '2024-11-25 00:00:00',
+                    'large' => 99.71,  //超大旺季附加费
+                    'long_weight' => 9.15, //超长超重旺季附加费
+                ],
+                [
+                    // 2024-11-25 ~ 2024-12-29
+                    '>=' => '2024-11-25 00:00:00',
+                    '<' => '2024-12-30 00:00:00',
+                    'large' => 118,  //超大旺季附加费
+                    'long_weight' => 11.8, //超长超重旺季附加费
+                ],
+                [
+                    // 2024-12-29 ~ 2025-01-19
+                    '>=' => '2024-12-30 00:00:00',
+                    '<' => '2025-01-20 00:00:00',
+                    'large' => 99.71,  //超大旺季附加费
+                    'long_weight' => 9.15, //超长超重旺季附加费
+                ],
+            ],
+            // 如stages的时间皆未命中，则取此处的金额
+            'large' => 99.71,  //超大旺季附加费
+            'long_weight' => 9.15, //超长超重旺季附加费
+        ];
+    }
+
+    /**
+     * @return array
+     * 旺季住宅地址收费时间段
+     */
+    public function getResidentialExtraTime(): array
+    {
+        return [
+            'start_at' => '2022-10-31',
+            'end_at'   => '2023-01-15', // 截止日期是计算到了当天最后一毫秒
+        ];
+    }
+
+    /**
+     * 获取水印标签参数
+     * label_watermark_params
+     */
+    public function getLabelWatermarkParams(): array
+    {
+        return[
+            'g' => 'sw',
+            'x' => '5',
+            'y' => '190'
+        ];
     }
 
     /**

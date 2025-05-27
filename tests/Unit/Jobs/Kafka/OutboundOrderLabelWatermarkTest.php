@@ -74,7 +74,7 @@ class OutboundOrderLabelWatermarkTest extends TestCase
             ]);
         });
         $this->setPrivateValue($order, 'api', $shippingChannel);
-        $order->runEvent('confirm');
+        $order->runEvent('confirming');
 
         // 测试渠道修改后重新打水印
         $data = [
@@ -144,7 +144,7 @@ class OutboundOrderLabelWatermarkTest extends TestCase
         // 无需打水印
         $this->assertEquals(false, $order->labelImageWatermarkByKafka('confirm'));
         // 运行确认后不会获取label
-        $order->runEvent('confirm');
+        $order->runEvent('confirming');
         // 没有label
         $this->assertEquals(null, $order->label_image_url);
         // 当前渠道无需label
@@ -185,7 +185,7 @@ class OutboundOrderLabelWatermarkTest extends TestCase
             ]);
         });
         $this->setPrivateValue($order, 'api', $shippingChannel);
-        $order->runEvent('confirm');
+        $order->runEvent('confirming');
 
         // 测试修改渠道时打水印失败
         $data = [

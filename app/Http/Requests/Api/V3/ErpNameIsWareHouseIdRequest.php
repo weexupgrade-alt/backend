@@ -21,6 +21,6 @@ class ErpNameIsWareHouseIdRequest extends FormRequest
             'warehouseId.integer'  => Helper::trans('erp-name-is-ware-house-id.warehouseId.integer'),
             'warehouseId.required' => Helper::trans('erp-name-is-ware-house-id.warehouseId.required'),
             'warehouseId.min'      => Helper::trans('erp-name-is-ware-house-id.warehouseId.min'),
-        ], GeneralParameterValidationParams::$validateErpNameMessage);
+        ], GeneralParameterValidationParams::validateErpNameMessage());
     }
 }

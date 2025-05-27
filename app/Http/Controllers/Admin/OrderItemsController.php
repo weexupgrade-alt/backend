@@ -45,6 +45,7 @@ class OrderItemsController extends Controller
      */
     public function putAway(Request $request, $id)
     {
+        Helper::deprecatedLog("OrderItemsController::putaway");
         $mountCount   = $request->json('mount_count');
         $actualWeight = $request->json('actual_weight');
         $actualLength = $request->json('actual_length');

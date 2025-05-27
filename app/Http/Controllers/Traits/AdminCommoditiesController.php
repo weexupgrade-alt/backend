@@ -239,11 +239,17 @@ trait AdminCommoditiesController
                 $message = $e->getMessage();
                 $traceText = $e->getTraceAsString();
                 Feishu::sendNotifyText(
-                    CommoditiesHostExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
-                    Feishu::LEVEL_WARN
+                    CommoditiesHostExcelWriter::$name . "异常信息 {$message}",
+                    Feishu::LEVEL_WARN,
+                    [
+                        Feishu::TAG_ASYNC,
+                    ]
                 );
-                Helper::writeLog('async_excel_writer_log', $message);
-                throw new LogicException(Helper::trans('exceptions.common.message', ['message' => $e->getMessage()]));
+                Helper::writeLog(
+                    'async_excel_writer_log',
+                    CommoditiesHostExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000)
+                );
+                throw new LogicException($e->getMessage());
             }
         }
 

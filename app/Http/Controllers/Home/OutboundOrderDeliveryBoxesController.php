@@ -35,8 +35,8 @@ class OutboundOrderDeliveryBoxesController extends BaseController
     {
         // 验证一下 tracking_number 参数格式
         $request->validate(
-            GeneralParameterValidationParams::$validateTrackingNumber['rule'],
-            GeneralParameterValidationParams::$validateTrackingNumber['message']
+            GeneralParameterValidationParams::validateTrackingNumber()['rule'],
+            GeneralParameterValidationParams::validateTrackingNumber()['message']
         );
         $box = $this->findResource($id);
 

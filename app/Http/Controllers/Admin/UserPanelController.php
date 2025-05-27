@@ -1205,11 +1205,14 @@ class UserPanelController extends BaseController
                 $message = $e->getMessage();
                 $traceText = $e->getTraceAsString();
                 Feishu::sendNotifyText(
-                    HostUserStatementsExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
+                    HostUserStatementsExcelWriter::$name . "异常信息 {$message}",
                     Feishu::LEVEL_ERROR
                 );
-                Helper::writeLog('async_excel_writer_log', $message);
-                throw new LogicException(Helper::trans('exceptions.common.message', ['message' => $e->getMessage()]));
+                Helper::writeLog(
+                    'async_excel_writer_log',
+                    HostUserStatementsExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000)
+                );
+                throw new LogicException($e->getMessage());
             }
         } catch (LogicException $e) {
             return $this->response([], $e->getMessage(), 403);

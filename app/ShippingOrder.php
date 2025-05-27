@@ -337,7 +337,8 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         $today = date('ymd');
         $namespace = 'order' . $user_id . $today;
 
-        $id = str_pad(Incrementer::nextVal($namespace), 4, '0', STR_PAD_LEFT);
+        $padLength = Incrementer::padLength(4);
+        $id = str_pad(Incrementer::nextVal($namespace), $padLength, '0', STR_PAD_LEFT);
 
         return static::getOrderIdPrefix() . $user_id . $today . $id;
     }

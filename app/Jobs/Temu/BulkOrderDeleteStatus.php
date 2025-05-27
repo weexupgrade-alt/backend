@@ -18,6 +18,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 class BulkOrderDeleteStatus implements ShouldQueue
 {
@@ -68,19 +69,18 @@ class BulkOrderDeleteStatus implements ShouldQueue
      * Execute the job.
      *
      * @return void
-     * @throws LogicException
+     * @throws LogicException|Throwable
      */
     public function handle(): void
     {
         $pushType = 'bulk.outbound.order.admin.delete.change.push';
+        $temuBulkOrderList = TemuQueryBulkBatchOrderList::where('bulk_outbound_order_id', $this->bulkOutboundOrder->id)->first();
+        $errorMessage = TemuQueryBulkBatchOrderList::DELETE_REASON_ADMIN_DELETE;
+        if (!$temuBulkOrderList) { // 多次请求删除，可能会出现已删除的订单找不到
+            return;
+        }
         try {
             DB::beginTransaction();
-            $temuBulkOrderList = TemuQueryBulkBatchOrderList::where('bulk_outbound_order_id', $this->bulkOutboundOrder->id)->first();
-            $errorMessage = TemuQueryBulkBatchOrderList::DELETE_REASON_ADMIN_DELETE;
-            if (!$temuBulkOrderList) { // 多次请求删除，可能会出现已删除的订单找不到
-                return;
-            }
-
             $businessData = [
                 'batchOrderNo' => $temuBulkOrderList->batch_order_no,
                 'cwProviderCode' => config('temu.cw_provider_code'),
@@ -118,7 +118,7 @@ class BulkOrderDeleteStatus implements ShouldQueue
                 'toState' => $this->toState,
             ], $pushType);              // 特殊标记
             DB::commit();
-        } catch (\Throwable $th) {
+        } catch (Throwable $th) {
             DB::rollBack();
             TemuNotify::temuDeleteOrderWarn(json_encode($businessData ?? [], JSON_UNESCAPED_UNICODE), $th, $pushType, Feishu::LEVEL_CRITICAL);
         }

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Temu;
 use App\Services\Business\Notify\TemuNotify;
 use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use App\Warehouse;
+use Throwable;
 
 class WarehousesController extends TemuController
 {
@@ -45,7 +46,7 @@ class WarehousesController extends TemuController
                 ],
                 'serverTime' => time()
             ];
-        } catch (\Exception $e) {
+        } catch (Throwable $e) {
             TemuNotify::responseError(self::WAREHOUSE_LIST_ERROR['msg'] . ':' . $e->getMessage(), $e);
             return [
                 'success' => false,

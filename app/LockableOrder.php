@@ -21,6 +21,7 @@ use App\Helper;
  * @property int|string $warehouse_id
  * @property bool|null $stock_sufficiency
  * @property Collection|null $items
+ * @property int $id
  * @property int $user_id
  * @property string|null $orderId
  * @property int|null $batch_id
@@ -233,7 +234,25 @@ class LockableOrder extends AppModel
         foreach ($this->items as $item) {
             // 有不充足的就停止
             if ($item->refresh()->lock_status != OrderItem::SKU_SUFFINCIENCY) {
-                throw new LogicException(Helper::trans('lockable-order.is-all-items-has-back-log.lock-failed', ['barCode' => $item->commodity->barCode]));
+                // 查询商品被哪些业务锁定
+                $lockedBackLogs = WarehouseStorageCommodityBacklog::query()
+                    ->where('commodity_id', $item->commodity_id)
+                    ->where('warehouse_id', $this->warehouse_id)
+                    ->where('source_id', '<>', $this->id)
+                    ->where('status', WarehouseStorageCommodityBacklog::STATUS_DRAFT)
+                    ->get();
+
+                $lockedBackLogsStr = '';
+                if ($lockedBackLogs->count() > 0) {
+                    // 拼接锁定的业务类型、业务单号、锁定数量
+                    $lockedBackLogsStr = '';
+                    /** @var WarehouseStorageCommodityBacklog $lockedBackLog */
+                    foreach ($lockedBackLogs as $lockedBackLog) {
+                        $lockedBackLogsStr .= $lockedBackLog->source . ': ' . $lockedBackLog->source_id . '，锁定数量：' . $lockedBackLog->count . ';';
+                    }
+                }
+
+                throw new LogicException('订单 item BarCode ： ' . $item->commodity->barCode . ' 锁定库存失败，需要数量 ' . $item->count . ' ， 其他业务锁定情况：' . $lockedBackLogsStr);
             }
         }
     }
@@ -394,7 +413,9 @@ class LockableOrder extends AppModel
                     $this->labelImageWatermarkByKafka();
                 } else {
                     $this->checkRobotPickable(); /** @phpstan-ignore-line */
-                    $this->markBarcodesToPDFByKafka();
+                    if ($this->isThird()) {
+                        $this->markBarcodesToPDFByKafka();
+                    }
                 }
             }
         } catch (LogicException $e) {
