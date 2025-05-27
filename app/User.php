@@ -387,6 +387,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                         User::ERP_SHOPELF,
                         User::ERP_SELLFOX,
                         User::ERP_TONGTU,
+                        User::ERP_JHERP
                     ], true),
                     default => false,
                 };
@@ -517,6 +518,8 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     84152 => [User::ERP_DIANXIAOMI],
                     83618 => [User::ERP_DIANXIAOMI],
                     83740 => [User::ERP_DIANXIAOMI],
+                    83773 => [User::ERP_DIANXIAOMI],
+                    83587 => [User::ERP_DIANXIAOMI],
                     // ERP_LINGXING
                     82607 => [User::ERP_LINGXING],
                     // ERP_SELLFOX
@@ -532,6 +535,16 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     83346 => [User::ERP_TONGTU],
                     82199 => [User::ERP_TONGTU],
                     82436 => [User::ERP_TONGTU],
+                    // 鲸荟 ERP_JHERP
+                    83538 => [User::ERP_JHERP],
+                    83410 => [User::ERP_JHERP],
+                    81904 => [User::ERP_JHERP],
+                    82848 => [User::ERP_JHERP],
+                    82124 => [User::ERP_JHERP],
+                    82229 => [User::ERP_JHERP],
+                    83109 => [User::ERP_JHERP],
+                    83434 => [User::ERP_JHERP],
+                    83199 => [User::ERP_JHERP],
                 ];
 
                 return isset($userErpMap[$userId]) && in_array($erpName, $userErpMap[$userId], true);
