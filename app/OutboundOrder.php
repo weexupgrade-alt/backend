@@ -2332,7 +2332,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         if (!$this->canGetLabel()) {
             if ($this->isThird()) { // 三方直连 label 是在 订单这一层的
                 if (strlen($this->label_image_url) < 1) {
-                    Helper::trans('outbound-order.label.upload-required', ['trackingNo' => $this->tracking_no])
+                    throw new LogicException(Helper::trans('outbound-order.label.upload-required', ['trackingNo' => $this->tracking_no]));
                 }
             } else { // 批量中转
                 foreach ($this->boxes as $box) {

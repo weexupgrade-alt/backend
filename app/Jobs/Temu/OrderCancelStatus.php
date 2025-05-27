@@ -88,8 +88,8 @@ class OrderCancelStatus implements ShouldQueue
 
             // 飞书推送警告
             TemuNotify::temuConfirmWarn(json_encode($businessData, JSON_UNESCAPED_UNICODE), new LogicException(Helper::trans('temu.order-cancel-status.system-rollback', [
-            'reason' => TemuQueryBatchOrderList::DELETE_REASON_SYSTEM_ROLLBACK
-        ])), $pushType);
+                'reason' => TemuQueryBatchOrderList::DELETE_REASON_SYSTEM_ROLLBACK
+            ])), $pushType);
 
             // 删除出库单逻辑层
             $temuOrderList->delete_reason = $errorMessage;

@@ -816,11 +816,11 @@ class OutboundOrdersController extends BaseController
         if ($originOrder->isSmallOrder()) {
             // 小包出库单包含TEMU订单不能重发(包含已删除的)
             if ($originOrder->temuBatchOrder()->withTrashed()->exists()) {
-                throw new LogicException(Helper::trans('outbound-orders.duplicate.order-sent-to-temu'));
+                throw new LogicException(Helper::trans('outbound-orders.duplicate.order-sent-to-third-platform'));
             }
         } else {
             if ($originOrder->temuBulkBatchOrder()->withTrashed()->exists()) {
-                throw new LogicException(Helper::trans('outbound-orders.duplicate.order-sent-to-temu'));
+                throw new LogicException(Helper::trans('outbound-orders.duplicate.order-sent-to-third-platform'));
             }
         }
         try {
@@ -1215,7 +1215,7 @@ class OutboundOrdersController extends BaseController
         }
 
         if ($order->isPlatformOrder()) {
-            throw new LogicException('该订单已发送至第三方合作平台，无法操作。');
+            throw new LogicException(Helper::trans('outbound-orders.change-state.order-sent-to-third-platform'));
         }
 
         $orderToDelete = $order->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER ? $order : BulkOutboundOrder::find($id);
@@ -1251,7 +1251,7 @@ class OutboundOrdersController extends BaseController
         try {
             if ($eventName == 'confirm') {
                 if ($order->isPlatformOrder()) {
-                    throw new LogicException('该订单已发送至第三方合作平台，无法操作。');
+                    throw new LogicException(Helper::trans('outbound-orders.change-state.order-sent-to-third-platform'));
                 }
                 // 小包为异步确认
                 if ($order->isSmallOrder()) {
@@ -1268,7 +1268,7 @@ class OutboundOrdersController extends BaseController
             // 退回草稿
             if ($eventName == 'cancel_confirm') {
                 if ($order->isPlatformOrder()) {
-                    throw new LogicException('该订单已发送至第三方合作平台，无法操作。');
+                    throw new LogicException(Helper::trans('outbound-orders.change-state.order-sent-to-third-platform'));
                 }
                 if ($order->isSmallOrder()) { //小包出库
                     // 去掉渠道显性判断 USPS_FC_PACKAGE 1. 是否可以退回草稿 否
@@ -1279,15 +1279,9 @@ class OutboundOrdersController extends BaseController
                     if ($shippingChannel && !$shippingChannel->canCancelConfirm()) { /** @phpstan-ignore-line */
                         throw new LogicException(Helper::trans('outbound-orders.change-state.shipping-channel-cannot-revert', ['channel' => $shippingChannel->getAttribute('key')]));
                     }
-                    if ($order->isPlatformOrder()) {
-                        throw new LogicException(Helper::trans('outbound-orders.change-state.order-sent-to-temu'));
-                    }
                     $order->runEvent('cancel_confirm');
                 } else { // 大宗出库
                     $order = BulkOutboundOrder::findOrFail($id);
-                    if ($order->isPlatformOrder()) {
-                        throw new LogicException(Helper::trans('outbound-orders.duplicate.order-sent-to-temu'));
-                    }
                     $order->runEvent('cancel_confirm');
                 }
                     $message = Helper::trans('outbound-orders.change-state.revert-success');

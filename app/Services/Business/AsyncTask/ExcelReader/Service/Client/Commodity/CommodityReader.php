@@ -125,10 +125,7 @@ class CommodityReader extends ExcelReader implements WithColumnLimit, OnEachRow,
                 }
                 Helper::writeLog('async_excel_reader_log', $error);
                 DB::rollBack();
-                throw new LogicException(Helper::trans("exceptions.common.message", [
-                    'message' => $error
-                ]));
-            }
+                throw new LogicException($error);
             }
 
             $this->commodity = new Commodity($row);
@@ -144,17 +141,13 @@ class CommodityReader extends ExcelReader implements WithColumnLimit, OnEachRow,
         } catch (LogicException $e) {
             DB::rollBack();
             $service->dealFailedJobs($data['identifier'], $e);
-            throw new LogicException(Helper::trans("exceptions.common.message", [
-                'message' => $e->getMessage()
-            ]));
+            throw new LogicException($e->getMessage());
         } catch (Exception $e) {
             $message = $e->getMessage();
             $traceText = $e->getTraceAsString();
             Helper::writeLog('async_excel_reader_log', [$message, $traceText]);
             DB::rollBack();
-            throw new Exception(Helper::trans("exceptions.common.message", [
-                'message' => $e->getMessage()
-            ]));
+            throw new Exception($e->getMessage());
         }
     }
 

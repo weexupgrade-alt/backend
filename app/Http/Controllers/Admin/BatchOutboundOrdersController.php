@@ -394,7 +394,7 @@ class BatchOutboundOrdersController extends BaseController
     {
         $batchOrder = OutboundOrderPickingBatch::find($id);
 
-        if (empty($batchOrder)) {/** @phpstan-ignore-line */
+        if (empty($batchOrder)) {
             throw new LogicException(Helper::trans('batch-outbound-orders.show.batch-not-exists'));
         }
 
