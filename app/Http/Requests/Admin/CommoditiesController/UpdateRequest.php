@@ -55,15 +55,15 @@ class UpdateRequest extends Request
             'id.integer'  => Helper::trans('commodities.update.id-integer'),
             'id.min'      => Helper::trans('commodities.update.id-min'),
 
-            'barCode.regex'  => Helper::trans('commodities.update.barCode-regex'),
-            'barCode.min'    => Helper::trans('commodities.update.barCode-min'),
-            'barCode.max'    => Helper::trans('commodities.update.barCode-max'),
-            'barCode.unique' => Helper::trans('commodities.update.barCode-unique'),
+            'barCode.regex'  => Helper::trans('commodities.update.barcode-regex'),
+            'barCode.min'    => Helper::trans('commodities.update.barcode-min'),
+            'barCode.max'    => Helper::trans('commodities.update.barcode-max'),
+            'barCode.unique' => Helper::trans('commodities.update.barcode-unique'),
 
-            'SKU.regex'  => Helper::trans('commodities.update.SKU-regex'),
-            'SKU.min'    => Helper::trans('commodities.update.SKU-min'),
-            'SKU.max'    => Helper::trans('commodities.update.SKU-max'),
-            'SKU.unique' => Helper::trans('commodities.update.SKU-unique'),
+            'SKU.regex'  => Helper::trans('commodities.update.sku-regex'),
+            'SKU.min'    => Helper::trans('commodities.update.sku-min'),
+            'SKU.max'    => Helper::trans('commodities.update.sku-max'),
+            'SKU.unique' => Helper::trans('commodities.update.sku-unique'),
 
             'declareEnglishName.required' => Helper::trans('commodities.update.declareEnglishName-required'),
             'declareEnglishName.max'      => Helper::trans('commodities.update.declareEnglishName-max'),

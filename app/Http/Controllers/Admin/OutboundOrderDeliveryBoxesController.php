@@ -49,7 +49,7 @@ class OutboundOrderDeliveryBoxesController extends Controller
             ->get();
 
         if ($tracking_no && $boxes->isEmpty() === false) {
-            return $this->response([], 'Duplicate tracking are used', 422);
+            return $this->response([], Helper::trans('validate.common.duplicate-tracking'), 422);
         }
 
         $box->tracking_no          = $tracking_no;

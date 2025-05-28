@@ -55,7 +55,7 @@ class OutboundOrderDeliveriesController extends Controller
                 ->select("outbound_order_boxes.*")
                 ->get();
             if ($tracking && $boxes->isEmpty() === false) {
-                return $this->response([], 'Duplicate tracking are used', 422);
+                return $this->response([], Helper::trans('validate.common.duplicate-tracking'), 422);
             }
 
             if (!$box) {

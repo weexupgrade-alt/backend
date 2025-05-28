@@ -74,7 +74,7 @@ class OutboundOrderDeliveriesController extends BaseController
                 ->select("outbound_order_boxes.*")
                 ->get();
             if ($tracking && $boxes->isEmpty() === false) {
-                return $this->response([], Helper::trans('outbound-order-deliveries.batch-upload-tracking.duplicate-tracking'), 422);
+                return $this->response([], Helper::trans('validate.common.duplicate-tracking'), 422);
             }
 
             if (!$box) {

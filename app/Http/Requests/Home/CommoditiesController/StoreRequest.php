@@ -41,15 +41,15 @@ class StoreRequest extends Request
     public function messages()
     {
         return [
-            'barCode.regex' => Helper::trans('commodities.store.barcode-invalid-chars'),
-            'barCode.min' => Helper::trans('commodities.store.barcode-min-length'),
-            'barCode.max' => Helper::trans('commodities.store.barcode-max-length'),
-            'barCode.unique' => Helper::trans('commodities.store.barcode-exists'),
+            'barCode.regex' => Helper::trans('commodities.update.barcode-regex'),
+            'barCode.min' => Helper::trans('commodities.update.barcode-min'),
+            'barCode.max' => Helper::trans('commodities.update.barcode-max'),
+            'barCode.unique' => Helper::trans('commodities.update.barcode-unique'),
 
-            'SKU.regex' => Helper::trans('commodities.store.sku-invalid-chars'),
-            'SKU.min' => Helper::trans('commodities.store.sku-min-length'),
-            'SKU.max' => Helper::trans('commodities.store.sku-max-length'),
-            'SKU.unique' => Helper::trans('commodities.store.sku-exists'),
+            'SKU.regex' => Helper::trans('commodities.update.sku-regex'),
+            'SKU.min' => Helper::trans('commodities.update.sku-min'),
+            'SKU.max' => Helper::trans('commodities.update.sku-max'),
+            'SKU.unique' => Helper::trans('commodities.update.sku-unique'),
 
             'declareEnglishName.required' => Helper::trans('commodities.store.english-name-required'),
             'declareEnglishName.max' => Helper::trans('commodities.store.english-name-max-length'),

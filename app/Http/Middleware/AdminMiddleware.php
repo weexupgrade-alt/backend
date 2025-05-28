@@ -41,7 +41,7 @@ class AdminMiddleware
         )->validate();
 
         if (Auth::guard('admin')->guest()) {
-            return $this->response([], Helper::trans('admin-middleware.handle.unauthenticated'), 401);
+            return $this->response([], Helper::trans('auth.common.unauthenticated'), 401);
         }
 
         /**

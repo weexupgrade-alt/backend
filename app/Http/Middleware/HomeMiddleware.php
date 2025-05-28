@@ -55,7 +55,7 @@ class HomeMiddleware
     public function handle($request, Closure $next)
     {
         if (!Auth::guard('web')->check()) {
-            return $this->response([], 'Unauthenticated', 401);
+            return $this->response([], Helper::trans('auth.common.unauthenticated'), 401);
         }
         $limitedExcept = array_merge($this->limitedExcept, $this->except); //应该包含基础的except
 
@@ -98,7 +98,7 @@ class HomeMiddleware
         // 子账户鉴权
         if ($emplyeeToken = UserEmployee::getUserEmployeeToken()) {
             if (!Auth::guard('user_employee')->setToken($emplyeeToken)->check()) {
-                return $this->response([], 'Unauthenticated', 401);
+                return $this->response([], Helper::trans('auth.common.unauthenticated'), 401);
             }
 
             $employeeUser = \Auth::guard('user_employee')->setToken($emplyeeToken)->user();
