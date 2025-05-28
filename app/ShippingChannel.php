@@ -2173,7 +2173,7 @@ class ShippingChannel
      */
     public function getPrice()
     {
-        return $this->getAttribute('price') ?? 0;
+        return $this->getAttribute('price') ?? null;
     }
 
     /**

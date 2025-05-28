@@ -2169,12 +2169,11 @@ class ShippingOldChannel
     }
 
     /**
-     * @return float
      * 获取 price 仅 USPS_PM_FR_LB 支持
      */
-    public function getPrice(): float
+    public function getPrice()
     {
-        return 0;
+        return null;
     }
 
     /**
@@ -2263,7 +2262,7 @@ class ShippingOldChannel
                     $newFuncValue = $channel->$method();
                     $funcValue == $newFuncValue
                         ?:
-                        throw new LogicException("{$channelKey} 子类中 {$method} 方法返回值不正确");
+                        throw new LogicException("{$channelKey} 子类中 {$method} 方法返回值不正确，新渠道：{$newFuncValue}，旧渠道：{$funcValue}");
                 }
                 continue;
             }
@@ -2275,9 +2274,11 @@ class ShippingOldChannel
                 $funcValue = number_format((float) $funcValue, 2, '.', '');
                 $newFuncValue = number_format((float) $newFuncValue, 2, '.', '');
             }
+            $old = json_encode($funcValue, JSON_UNESCAPED_UNICODE);
+            $new = json_encode($newFuncValue, JSON_UNESCAPED_UNICODE);
             // 判断值是否正确
             if (json_encode($funcValue, JSON_UNESCAPED_UNICODE) != json_encode($newFuncValue, JSON_UNESCAPED_UNICODE)) {
-                throw new LogicException("{$channelKey} 子类中 {$method} 方法返回值不正确");
+                throw new LogicException("{$channelKey} 子类中 {$method} 方法返回值不正确,新渠道：$new , 旧渠道：$old");
             }
         }
         return true;
