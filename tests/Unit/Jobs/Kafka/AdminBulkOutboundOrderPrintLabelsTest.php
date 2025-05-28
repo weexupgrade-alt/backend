@@ -53,6 +53,7 @@ class AdminBulkOutboundOrderPrintLabelsTest extends TestCase
 
         $task = factory(BackendTask::class)->create([
             'params' => $data,
+            'status' => BackendTask::STATUS_PROCESSING
         ]);
 
         $job = new AdminBulkOutboundOrderPrintLabels(json_decode(json_encode($data)));
