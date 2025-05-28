@@ -66,6 +66,7 @@ use App\Console\Commands\Ones\Robot\InitRobotToteAndBin;
 use App\Console\Commands\Ones\StatisticRepeatLockStockCommoditiesCommand;
 use App\Console\Commands\Ones\Temp\OpenAllUserSupportTicketsCommand;
 use App\Console\Commands\Ones\TranslateDataAbsolutePathToRelativePath;
+use App\Console\Commands\Ones\UniUniAndUniUniPlusMerge;
 use App\Console\Commands\Ones\Warehouse3\AddStackStorage1;
 use App\Console\Commands\Ones\Warehouse3\CheckContainerBackLog;
 use App\Console\Commands\Sys\CalculateUserUncharged;
@@ -343,6 +344,8 @@ class Kernel extends ConsoleKernel
         PullOrders::class,
         DispatchOrders::class,
         UpdateItemCountCommand::class,
+
+        UniUniAndUniUniPlusMerge::class,
     ];
 
     /**
