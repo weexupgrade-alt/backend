@@ -431,7 +431,7 @@ class ReturnPlanEntriesController extends BaseController
                                             ]
                                         )
                                     );
-                                    $manager->setMeta('头程号：' . $entry->entryId);
+                                    $manager->setMeta($entry->entryId);
                                     $manager->setStorageArea($storageArea); // 设置区域
                                     $manager->setMaxcount($maxcount);  // 最大发货数量
                                     $manager->setContainerId($containerId);  // 储位编号
@@ -580,7 +580,7 @@ class ReturnPlanEntriesController extends BaseController
                             ]
                         )
                     );
-                    $manager->setMeta('订单号：' . $entry->entryId);
+                    $manager->setMeta($entry->entryId);
                     $manager->setStorageArea($storageArea); // 设置区域
                     $manager->setMaxcount($maxcount);  // 最大发货数量
                     $manager->setContainerId($containerId);  // 储位编号

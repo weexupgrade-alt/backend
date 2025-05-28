@@ -177,7 +177,7 @@ class CommodityDiscard extends AppModel implements Auditable
                     InventoryLog::CHANGE_METHOD_COMMODITY_DISCARD,
                     $this->id,
                     WarehouseStorageCommodityBacklog::SOURCE_COMMODITY_DISCARD,
-                    "弃置订单：{$this->id}",
+                    "{$this->id}",
                     ["discard_id" => $this->id]
                 );
                 Commodity::releaseLock($lock, $this->commodity_id, 'finish-commodity-discard');

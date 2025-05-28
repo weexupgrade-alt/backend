@@ -436,7 +436,7 @@ class WarehouseManager
             $log->setChangeMethod(InventoryLog::CHANGE_METHOD_RETURN_PLAN_DELETE);
             $log->setBeforeQuantity($beforeQuantity);
             $log->setDeduceQuantity($item->mounted_count);
-            $log->setRemark("退仓储位删除tracking为:{$box->tracking_no}的箱子");
+            $log->setRemark("{$box->tracking_no}");
             $maxCount = $container->maxcount ?: 0;
             $log->setBeforeMaxCount($maxCount);
             $log->setAfterMaxCount($maxCount);

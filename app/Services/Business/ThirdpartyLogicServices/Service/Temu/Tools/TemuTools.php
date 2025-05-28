@@ -118,6 +118,7 @@ class TemuTools
      * @desc 获取出库单订单号
      * @param string $input
      * @return string
+     * whj-notice: 出入库日志备注将不再写入前缀，后面这里可以去掉
      */
     public static function convertOrderNumber(string $input): string
     {
