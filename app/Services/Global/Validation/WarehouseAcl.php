@@ -1,0 +1,21 @@
+<?php
+
+namespace App\Services\Global\Validation;
+
+use App\Exceptions\LogicException;
+use App\Services\Business\Inventory\CurrentWarehouse;
+
+class WarehouseAcl
+{
+    use CurrentWarehouse;
+
+    // 验证业务订单所属的 warehouse_id 是否与当前登录用户的 warehouse_id 一致
+    public static function validateOrderWarehouseOwnership($orderWarehouseId)
+    {
+        $currentWarehouseId = self::currentWarehouse();
+        if ($orderWarehouseId != $currentWarehouseId) {
+            // 如果不一致，抛出异常
+            throw new LogicException('订单所属仓库与当前登录管理员的仓库不一致，禁止操作', 422);
+        }
+    }
+}

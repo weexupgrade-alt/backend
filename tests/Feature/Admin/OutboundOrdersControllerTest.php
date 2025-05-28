@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Admin;
 
+use App\AdminUser;
 use App\BackendTask;
 use App\BulkOutboundOrder;
 use App\Commodity;
@@ -31,11 +32,14 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     use WithFaker;
     use SignIn;
 
+    private $adminUser;
+
     public function setUp(): void
     {
         parent::setUp();
         $this->seed(TestingSeeder::class);
         $this->mockUserPanel([]);
+        $this->adminUser = AdminUser::query()->find(1);
     }
     /**
      * 小包出库搜索 - 成功
@@ -43,7 +47,9 @@ class OutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testOutboundOrdersSearchSuccess()
     {
-        $order = factory(OutboundOrder::class)->create();
+        $order = factory(OutboundOrder::class)->create([
+            'warehouse_id' => $this->adminUser->default_warehouse,
+        ]);
         // 发货地址
         factory(OrderAddress::class)->create([
             'orderable_id' => $order->id
@@ -103,6 +109,25 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         );
         $response->assertStatus(422);
         $response->assertSee('未找到订单记录');
+
+        // 订单所属仓库与当前登录用户仓库不一致
+        $order->created_at = Carbon::now();
+        $order->warehouse_id = $order->warehouse_id + 1;
+        $order->save();
+
+        $response = $this->adminSignIn()->get(
+            route('admin.outbound-orders.search', [
+                'query1' => $order->tracking_no,
+                'query2' => $order->tracking_no,
+                'query3' => $order->tracking_no,
+            ])
+        );
+
+        $response->assertStatus(422);
+        $response->assertExactJson([
+            'message' => '订单所属仓库与当前登录管理员的仓库不一致，禁止操作',
+            'code' => 422,
+        ]);
     }
     /**
      * 小包出库搜索失败 - 出库单状态不正确
@@ -110,7 +135,9 @@ class OutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testOutboundOrdersSearchWithWrongStateFail()
     {
-        $order = factory(OutboundOrder::class)->create();
+        $order = factory(OutboundOrder::class)->create([
+            'warehouse_id' => $this->adminUser->default_warehouse,
+        ]);
         // 发货地址
         factory(OrderAddress::class)->create([
             'orderable_id' => $order->id
@@ -351,7 +378,9 @@ class OutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testOutboundOrdersSearchBarCodeChangedSuccess()
     {
-        $order = factory(OutboundOrder::class)->create();
+        $order = factory(OutboundOrder::class)->create([
+            'warehouse_id' => $this->adminUser->default_warehouse,
+        ]);
         // 发货地址
         factory(OrderAddress::class)->create([
             'orderable_id' => $order->id

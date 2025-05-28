@@ -19,6 +19,7 @@ use App\Models\RobotToteBin;
 use App\OutboundOrder;
 use App\Scopes\OutboundOrderTypeScope;
 use App\Services\Business\Notify\NotifyServer;
+use App\Services\Global\Validation\WarehouseAcl;
 use App\Services\Internal\Notify\Feishu;
 use App\ShippingChannel;
 use Illuminate\Database\Eloquent\Builder;
@@ -223,6 +224,9 @@ class RobotOrderJobsAdminController extends Controller
                 Helper::writeLog('robot_scan_order', 'Query:' . $query . 'taskCount:' . $taskCount . ' , ' . $msg);
                 throw new LogicException($msg);
             }
+
+            // 检查订单所在仓库与当前登录仓库是否一致
+            WarehouseAcl::validateOrderWarehouseOwnership($order->warehouse_id);
 
             $data = $order->toArray();
             $newItems = [];

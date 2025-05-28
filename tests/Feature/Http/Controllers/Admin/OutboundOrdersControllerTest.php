@@ -34,7 +34,9 @@ class OutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testSearch()
     {
-        $outboundOrder = factory(OutboundOrder::class)->create();
+        $outboundOrder = factory(OutboundOrder::class)->create([
+            'warehouse_id' => $this->user->default_warehouse
+        ]);
         $outboundOrder->state = OutboundOrder::STATE_SORTED;
         $outboundOrder->save();
         $bodyList = array(
