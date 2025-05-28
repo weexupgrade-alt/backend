@@ -57,6 +57,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
+use Tests\Unit\Services\ShippingOrder\OutboundTest;
 
 class BatchOutboundOrdersController extends BaseController
 {
@@ -82,11 +83,13 @@ class BatchOutboundOrdersController extends BaseController
             throw new LogicException('no ids found');
         }
 
-        $orderClass = $request->input('type') == OutboundOrder::class
-            ? OutboundOrder::class
-            : BulkOutboundOrder::class;
+        if ($request->input('type') == OutboundOrder::class) {
+            $query = OutboundOrder::query();
+        } else {
+            $query = BulkOutboundOrder::query();
+        }
 
-        $orders = $orderClass::with([
+        $orders = $query->with([
             'items',
             'items.commodity',
             'items.commodity.warehouseStorage' => function ($query) {
@@ -133,7 +136,10 @@ class BatchOutboundOrdersController extends BaseController
                 $minContainer = $backlogsGrouped->get($key, collect([]))->sortBy(function ($item) {
                     return $item->container->storage_area . $item->container->container_id;
                 }, SORT_NATURAL)->first();
-                $newSortIndex = $minContainer->container->storage_area . $minContainer->container->container_id;
+                $newSortIndex = '';
+                if ($minContainer) {
+                    $newSortIndex = $minContainer->container->storage_area . $minContainer->container->container_id;
+                }
                 $order->setRelation('newSortIndex', $newSortIndex);
             });
         });
@@ -491,7 +497,6 @@ class BatchOutboundOrdersController extends BaseController
         DB::transaction(function () use ($orderType, $orders, $sortWith, &$batch) {
             $batch = new OutboundOrderPickingBatch();
             $batch->batchable_type = $orderType == OutboundOrder::TYPE_OUTBOUND_ORDER ? OutboundOrder::class : BulkOutboundOrder::class;
-            // $batch->bulk_print_state = OutboundOrder::TYPE_OUTBOUND_ORDER ? null : OutboundOrderPickingBatch::BULK_PRINTING;
             $batch->sort_with = $sortWith;
             $batch->save();
 
@@ -585,10 +590,6 @@ class BatchOutboundOrdersController extends BaseController
 
             /** @psalm-suppress InvalidArgument */
             $this->verifyShippingChannelExclusivity($orders);
-
-            // if ($orderType != OutboundOrder::TYPE_OUTBOUND_ORDER) {
-            //     $this->bulkPrintLabelsByKafka($batch->id, true);
-            // }
         });
 
         return $this->response([
@@ -638,8 +639,6 @@ class BatchOutboundOrdersController extends BaseController
      */
     private function bulkPrintLabelsByKafka($batchId, $isRetry = false)
     {
-        helper::deprecatedLog(__METHOD__);
-
         $logIDs = $batchId;
 
         Helper::writeLog('kafka_batch_bulk_print_labels', $logIDs . ' | start');
@@ -662,9 +661,7 @@ class BatchOutboundOrdersController extends BaseController
             throw new LogicException('no orders found');
         }
 
-        $orders = $orders->sortBy(function ($item) {
-            return $item->sortIndex;
-        }, SORT_NATURAL);
+        $orders = $orders->sortBy('sortIndex');
 
         //把批次ID拼接字符串并进行SHA-256加密，用来做唯一性校验
         //这里使用sha256而不是md5 ，是因为sonarqube扫描时会报md5不安全的问题
@@ -729,6 +726,7 @@ class BatchOutboundOrdersController extends BaseController
 
 
     /**
+     * @deprecated
      * @param BulkPrintStateRequest $request
      * @return \Illuminate\Http\JsonResponse
      * @throws LogicException

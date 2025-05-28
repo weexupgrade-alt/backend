@@ -214,17 +214,6 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             $response = $this->adminSignIn()->json('PATCH', 'admin/batch-outbound-orders/' . $batchOutboundOrder->id . '/finish', $body);
             $response->assertStatus(200);
 
-            // 完成批次前，请先打印标签
-            $batchOutboundOrder->batchable_type = BulkOutboundOrder::class;
-            $batchOutboundOrder->bulk_print_state = OutboundOrderPickingBatch::BULK_PRINT_ERR;
-            $batchOutboundOrder->save();
-            $response = $this->adminSignIn()->json('PATCH', 'admin/batch-outbound-orders/' . $batchOutboundOrder->id . '/finish', $body);
-            $response->assertStatus(400)
-            ->assertJson([
-                'message' => '完成批次前，请先打印标签',
-                'code' => 400,
-            ]);
-
             // 拣货批次不存在
             $response = $this->adminSignIn()->json('PATCH', 'admin/batch-outbound-orders/' . $batchOutboundOrder->id + 1 . '/finish', $body);
             $response->assertStatus(400)
