@@ -787,7 +787,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
                 case 'confirm':
                     $showState = 'confirming';
                     break;
-                case 'to_lock_and_sort':
+                case 'confirming':
                     $showState = 'confirming';
                     break;
                 case 'delete':
@@ -987,6 +987,9 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
     public function isShippingLabelRequired()
     {
         $shippingChannel = $this->getShippingChannel();
+        if (!$shippingChannel) {
+            return false;
+        }
         // 渠道返回label必填 == 非自定义渠道 && 渠道接口不是void
         return !$this->isUserDefinedChannelOrder()
             && $shippingChannel->getAttribute('api') != 'void';
@@ -1000,11 +1003,6 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         return $shippingChannel && $shippingChannel->isUserDefined(); /** @phpstan-ignore-line */
     }
 
-    // 弃用
-    // public function isUPSGrdChannelOrder()
-    // {
-    //     return $this->shipping_channel_key == 'UPS_GRD';
-    // }
 
     public function canEditOrderManually()
     {

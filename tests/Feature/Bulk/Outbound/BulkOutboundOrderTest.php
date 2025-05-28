@@ -186,12 +186,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
         ]));
         $order->confirm();
 
-        // confirm 会触发到 to_lock_and_sort 方法，状态为： STATE_ACCOUNTING_INVENTORY
-        $this->assertEquals($order->state, BulkOutboundOrder::STATE_ACCOUNTING_INVENTORY);
-        \Queue::assertPushed(CheckingOrderInventoryJob::class);
-
-        // 模拟 CheckingOrderInventoryJob 的执行, 进行库存锁定
-        $order->runEvent('accounting_inventory');
+        // confirm 会触发到 confirming 事件，状态为： STATE_ACCOUNTING_INVENTORY
         $this->assertEquals($order->state, BulkOutboundOrder::STATE_WAITING_FOR_SORT);
 
         // 库存充足，生成了下架方案

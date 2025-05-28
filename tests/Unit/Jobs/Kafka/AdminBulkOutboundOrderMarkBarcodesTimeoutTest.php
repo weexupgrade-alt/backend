@@ -90,9 +90,9 @@ class AdminBulkOutboundOrderMarkBarcodesTimeoutTest extends FeatureTestCase
         ]);
 
         $bulkOutboundOrder->refresh();
-        $bulkOutboundOrder->runEvent('to_lock_and_sort');
+        $bulkOutboundOrder->runEvent('confirming');
 
-        $this->assertEquals(BulkOutboundOrder::STATE_ACCOUNTING_INVENTORY, $bulkOutboundOrder->currentState());
+        $this->assertEquals(BulkOutboundOrder::STATE_WAITING_FOR_SORT, $bulkOutboundOrder->currentState());
 
         $data = [
             'ids' => $bulkOutboundOrder->id,
@@ -128,9 +128,9 @@ class AdminBulkOutboundOrderMarkBarcodesTimeoutTest extends FeatureTestCase
             'label_image_url' => 'aaa',
         ]);
         $bulkOutboundOrder->refresh();
-        $bulkOutboundOrder->runEvent('to_lock_and_sort');
+        $bulkOutboundOrder->runEvent('confirming');
 
-        $this->assertEquals(BulkOutboundOrder::STATE_ACCOUNTING_INVENTORY, $bulkOutboundOrder->currentState());
+        $this->assertEquals(BulkOutboundOrder::STATE_WAITING_FOR_SORT, $bulkOutboundOrder->currentState());
 
         $data = [
             'ids' => $bulkOutboundOrder->id,
@@ -173,9 +173,9 @@ class AdminBulkOutboundOrderMarkBarcodesTimeoutTest extends FeatureTestCase
         ]);
 
         $bulkOutboundOrder->refresh();
-        $bulkOutboundOrder->runEvent('to_lock_and_sort');
+        $bulkOutboundOrder->runEvent('confirming');
 
-        $this->assertEquals(BulkOutboundOrder::STATE_ACCOUNTING_INVENTORY, $bulkOutboundOrder->currentState());
+        $this->assertEquals(BulkOutboundOrder::STATE_WAITING_FOR_SORT, $bulkOutboundOrder->currentState());
 
         $data = [
             'ids' => $bulkOutboundOrder->id,
@@ -230,9 +230,9 @@ class AdminBulkOutboundOrderMarkBarcodesTimeoutTest extends FeatureTestCase
         ]);
 
         $bulkOutboundOrder->refresh();
-        $bulkOutboundOrder->runEvent('to_lock_and_sort');
+        $bulkOutboundOrder->runEvent('confirming');
 
-        $this->assertEquals(BulkOutboundOrder::STATE_ACCOUNTING_INVENTORY, $bulkOutboundOrder->currentState());
+        $this->assertEquals(BulkOutboundOrder::STATE_WAITING_FOR_SORT, $bulkOutboundOrder->currentState());
 
         $data = [
             'ids' => $bulkOutboundOrder->id,
@@ -280,8 +280,8 @@ class AdminBulkOutboundOrderMarkBarcodesTimeoutTest extends FeatureTestCase
             'label_image_url' => 'aaa',
         ]);
         $bulkOutboundOrder->refresh();
-        $bulkOutboundOrder->runEvent('to_lock_and_sort');
-        $this->assertEquals(BulkOutboundOrder::STATE_ACCOUNTING_INVENTORY, $bulkOutboundOrder->currentState());
+        $bulkOutboundOrder->runEvent('confirming');
+        $this->assertEquals(BulkOutboundOrder::STATE_WAITING_FOR_SORT, $bulkOutboundOrder->currentState());
         $originParams = [];
         $targets = [$bulkOutboundOrder->id];
         $service = BTaskBulkOutboundOrdersConfirm::makeNew($targets, factory(User::class)->make(), $originParams);

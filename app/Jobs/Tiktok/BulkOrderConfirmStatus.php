@@ -78,7 +78,7 @@ class BulkOrderConfirmStatus implements ShouldQueue
                 if (!empty($inSufficientCommodities)) {
                     throw new TiktokException(TiktokException::OUT_OF_STOCK['msg'] . ':' . implode(';', $inSufficientCommodities), TiktokException::OUT_OF_STOCK['code']);
                 }
-                $bulkOutboundOrder->runEvent('to_lock_and_sort');
+                $bulkOutboundOrder->runEvent('confirming');
             });
         } catch (Throwable $th) {
             // tk三方单确认失败

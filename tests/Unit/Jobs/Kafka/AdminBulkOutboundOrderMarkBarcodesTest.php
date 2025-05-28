@@ -72,7 +72,7 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
 
 
         $outboundOrder->refresh();
-        $outboundOrder->runEvent('to_lock_and_sort');
+        $outboundOrder->runEvent('confirming');
 
         $data = [
             'result' => [
@@ -118,7 +118,7 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
         ]);
 
         $outboundOrder->refresh();
-        $outboundOrder->runEvent('to_lock_and_sort');
+        $outboundOrder->runEvent('confirming');
 
         $data = [
             'error' => '出错',

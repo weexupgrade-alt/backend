@@ -71,7 +71,7 @@ class BulkOrderConfirmStatus implements ShouldQueue
                 if (!empty($inSufficientCommodities)) {
                     throw new LogicException(implode(';', $inSufficientCommodities));
                 }
-                $bulkOutboundOrder->runEvent('to_lock_and_sort');
+                $bulkOutboundOrder->runEvent('confirming');
             });
         } catch (Throwable $th) {
             // 小包出库单确认失败
