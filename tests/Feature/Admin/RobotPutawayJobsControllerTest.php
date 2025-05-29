@@ -158,7 +158,9 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
         $commodity2 = factory(Commodity::class)->create([
             'user_id' => $userId
         ]);
-        $entry = factory(InboundOrder::class)->create();
+        $entry = factory(InboundOrder::class)->create([
+            'warehouse_id' => 1,
+        ]);
         $entry->state = InboundOrder::STATE_ON_SHELVES;
         $entry->save();
         $entryBox = factory(InboundOrderBox::class)->create([
@@ -220,6 +222,22 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
         ->assertSee('warehouseStorage')
         ->assertJsonFragment(['canUseRobot' => true])
         ->assertJsonMissing(['canUseRobot' => false]);
+
+        // 订单所属仓库与当前登录用户仓库不一致
+        $entry->warehouse_id = $entry->warehouse_id + 1;
+        $entry->save();
+
+        $response = $this->adminSignIn()->getJson(
+            route(
+                "admin.robot.robot-warehouse-entry-search",
+                ['id' => $entry->entryId]
+            )
+        );
+        $response->assertStatus(422)
+            ->assertExactJson([
+                'message' => '订单所属仓库与当前登录管理员的仓库不一致，禁止操作',
+                'code' => 422,
+            ]);
     }
     /**
      * 搜索机器人头程单时不可使用机器人
@@ -231,7 +249,9 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $userId
         ]);
-        $entry = factory(InboundOrder::class)->create();
+        $entry = factory(InboundOrder::class)->create([
+            'warehouse_id' => 1,
+        ]);
         $entry->state = InboundOrder::STATE_ON_SHELVES;
         $entry->save();
         $entryBox = factory(InboundOrderBox::class)->create([
@@ -263,7 +283,9 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
         $commodity2 = factory(Commodity::class)->create([
             'user_id' => $userId
         ]);
-        $entry = factory(InboundOrder::class)->create();
+        $entry = factory(InboundOrder::class)->create([
+            'warehouse_id' => 1,
+        ]);
         $entry->state = InboundOrder::STATE_ON_SHELVES;
         $entry->save();
         $entryBox = factory(InboundOrderBox::class)->create([
@@ -347,7 +369,9 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
      */
     public function testRobotWarehouseEntrySearchCantPutAwayFail()
     {
-        $warehouseEntry = factory(InboundOrder::class)->create();
+        $warehouseEntry = factory(InboundOrder::class)->create([
+            'warehouse_id' => 1,
+        ]);
         $this->adminSignIn()->getJson(
             route(
                 "admin.robot.robot-warehouse-entry-search",
@@ -1603,7 +1627,9 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
         $commodity2 = factory(Commodity::class)->create([
             'user_id' => $userId
         ]);
-        $entry = factory(InboundOrder::class)->create();
+        $entry = factory(InboundOrder::class)->create([
+            'warehouse_id' => 1,
+        ]);
         $entry->state = InboundOrder::STATE_ON_SHELVES;
         $entry->save();
         $entryBox = factory(InboundOrderBox::class)->create([

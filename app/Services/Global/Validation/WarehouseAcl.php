@@ -12,7 +12,8 @@ class WarehouseAcl
     // 验证业务订单所属的 warehouse_id 是否与当前登录用户的 warehouse_id 一致
     public static function validateOrderWarehouseOwnership($orderWarehouseId)
     {
-        $currentWarehouseId = self::currentWarehouse();
+        // 获取 request 中的 warehouseId, 如果没有，就使用当前登录用户的 warehouse_id
+        $currentWarehouseId = request()->inputValueEmptyDefault('warehouseId', self::currentWarehouse());
         if ($orderWarehouseId != $currentWarehouseId) {
             // 如果不一致，抛出异常
             throw new LogicException('订单所属仓库与当前登录管理员的仓库不一致，禁止操作', 422);

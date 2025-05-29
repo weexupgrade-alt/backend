@@ -25,6 +25,7 @@ use App\Services\Business\Inventory\StorageManager\StorageManager;
 use App\Services\External\WeChatService;
 use App\Services\Global\ImageService;
 use App\Services\Global\SnowflakeService;
+use App\Services\Global\Validation\WarehouseAcl;
 use App\Services\Internal\Notify\Feishu;
 use App\Warehouse;
 use App\WarehouseStorage;
@@ -429,6 +430,9 @@ trait AdminWarehouseEntriesController
         if (is_null($entry)) {
             throw new LogicException('没有查找到对应记录');
         }
+
+        // 检查订单所在仓库与当前登录仓库是否一致
+        WarehouseAcl::validateOrderWarehouseOwnership($entry->warehouse_id);
 
         if (!$entry->canPutAway()) {
             throw new LogicException("当前头程状态 " . $entry->state . " 无法上架");
