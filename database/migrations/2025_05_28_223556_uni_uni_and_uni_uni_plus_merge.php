@@ -16,7 +16,8 @@ class UniUniAndUniUniPlusMerge extends Migration
     {
         DB::table('channels_config')->where('key', 'UNIUNI_PLUS')->delete();
         DB::table('channels_config')->where('key', 'UNIUNI')->update([
-            'weight_limit' => '0-13500)'
+            'weight_limit' => '0-13500)',
+            'chinese_name' => 'UNIUNI',
         ]);
     }
 
@@ -53,7 +54,7 @@ class UniUniAndUniUniPlusMerge extends Migration
             'return_channel' => false,
             'created_at' => Carbon::now(),
             'updated_at' => Carbon::now(),
-            'enabled_parameters'=>[
+            'enabled_parameters' => [
                 "api_params",
                 "dimension_equation",
                 "dimension_limit",
@@ -78,7 +79,8 @@ class UniUniAndUniUniPlusMerge extends Migration
             ]
         ]);
         DB::table('channels_config')->where('key', 'UNIUNI')->update([
-            'weight_limit' => '0-450)'
+            'weight_limit' => '0-450)',
+            'chinese_name' => 'UNIUNI小包',
         ]);
     }
 }
