@@ -72,12 +72,12 @@ class StockTakeRequest extends FormRequest
                 'numeric',
             ];
             $rules['commodities.*.unqualified_count'] = [
-                'numeric',
+                'integer',
                 'min:0',
             ];
             $rules['commodities.*.count'] = [
 //                'required',
-                'numeric',
+                'integer',
                 'min:0',
                 'max:100000'
             ];
@@ -100,8 +100,8 @@ class StockTakeRequest extends FormRequest
             'commodities.*.id.required' => '商品ID字段必须传递',
             'commodities.*.id.numeric' => '商品ID字段格式错误',
             'commodities.*.count.required' => '商品数量不能为空',
-            'commodities.*.count.numeric' => '商品数量格式错误，请填写数字',
-            'commodities.*.unqualified_count.numeric' => '废弃数量格式错误，请填写数字',
+            'commodities.*.count.integer' => '商品数量格式错误，请填写数字',
+            'commodities.*.unqualified_count.integer' => '废弃数量格式错误，请填写数字',
             'commodities.*.unqualified_count.min' => '废弃数量必须大等于0',
             'commodities.*.count.min' => '商品数量必须大于1',
             'commodities.*.count.max' => '上架商品数量不能超过10万',
