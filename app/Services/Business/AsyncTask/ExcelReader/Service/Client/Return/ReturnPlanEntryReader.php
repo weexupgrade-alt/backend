@@ -14,19 +14,12 @@ use App\User;
 use App\Warehouse;
 use Exception;
 use Illuminate\Support\Facades\DB;
-use Maatwebsite\Excel\Concerns\OnEachRow;
-use Maatwebsite\Excel\Concerns\WithColumnLimit;
-use Maatwebsite\Excel\Concerns\WithCustomValueBinder;
-use Maatwebsite\Excel\Concerns\WithHeadingRow;
-use Maatwebsite\Excel\Imports\HeadingRowFormatter;
-use Maatwebsite\Excel\Row;
-use PhpOffice\PhpSpreadsheet\Cell\Cell;
 
-class ReturnPlanEntryReader extends ExcelReader implements WithColumnLimit, OnEachRow, WithHeadingRow, WithCustomValueBinder
+class ReturnPlanEntryReader extends ExcelReader
 {
     private $returnPlanEntry = null;
     private $isCheckRepair = false;
-    private array $map = [
+    public array $map = [
         '仓库代码' => 'warehouse_id',
         '是否为卡车发货' => 'is_truck',
         '是否为维修检测' => 'is_check_repair',
@@ -41,13 +34,6 @@ class ReturnPlanEntryReader extends ExcelReader implements WithColumnLimit, OnEa
         '数量' => 'count',
     ];
 
-    public function __construct()
-    {
-        HeadingRowFormatter::extend('custom', function ($value) {
-            return $this->map[$value] ?? null;
-        });
-    }
-
     public function header(): array
     {
         return $this->map;
@@ -56,16 +42,6 @@ class ReturnPlanEntryReader extends ExcelReader implements WithColumnLimit, OnEa
     protected function excelReaderClass(): string
     {
         return ReturnPlanEntryExcelReader::class;
-    }
-
-    /**
-     * 限制读取的最大列，优化导入速度
-     * @link https://github.com/zipto/backend-app/issues/2853
-     * @return string
-     */
-    public function endColumn(): string
-    {
-        return 'Z';
     }
 
 
@@ -79,14 +55,6 @@ class ReturnPlanEntryReader extends ExcelReader implements WithColumnLimit, OnEa
         return Commodity::query();
     }
 
-    public function bindValue(Cell $cell, $value)
-    {
-        return parent::bindValue($cell, $value);
-    }
-
-    public function onRow(Row $row)
-    {
-    }
     /**
      * User: Yan
      * DateTime: 2024/9/6

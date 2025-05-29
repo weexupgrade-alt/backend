@@ -14,18 +14,11 @@ use Exception;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
-use Maatwebsite\Excel\Concerns\OnEachRow;
-use Maatwebsite\Excel\Concerns\WithColumnLimit;
-use Maatwebsite\Excel\Concerns\WithCustomValueBinder;
-use Maatwebsite\Excel\Concerns\WithHeadingRow;
-use Maatwebsite\Excel\Imports\HeadingRowFormatter;
-use Maatwebsite\Excel\Row;
-use PhpOffice\PhpSpreadsheet\Cell\Cell;
 
-class ReturnOrderReader extends ExcelReader implements WithColumnLimit, OnEachRow, WithHeadingRow, WithCustomValueBinder
+class ReturnOrderReader extends ExcelReader
 {
     private $order = null;
-    private array $map = [
+    public array $map = [
         '仓库代码'     => 'warehouse_id',
         '产品SKU'      => 'SKU',
         '数量'         => 'count',
@@ -40,18 +33,6 @@ class ReturnOrderReader extends ExcelReader implements WithColumnLimit, OnEachRo
         '联系电话'     => 'phone',
         '物流渠道'     => 'shippingChannelKey',
     ];
-
-    public function __construct()
-    {
-        HeadingRowFormatter::extend('custom', function ($value) {
-            return $this->map[$value] ?? null;
-        });
-    }
-
-    public function bindValue(Cell $cell, $value)
-    {
-        return parent::bindValue($cell, $value);
-    }
 
     public function header(): array
     {
@@ -82,20 +63,6 @@ class ReturnOrderReader extends ExcelReader implements WithColumnLimit, OnEachRo
             'count.min'             => '数量不能小于1, 请检查后重新上传',
             'warehouse_id.exists'   => '仓库不存在, 请检查后重新上传',
         ];
-    }
-
-    public function onRow(Row $row)
-    {
-    }
-
-    /**
-     * 限制读取的最大列，优化导入速度
-     * @link https://github.com/zipto/backend-app/issues/2853
-     * @return string
-     */
-    public function endColumn(): string
-    {
-        return 'Z';
     }
 
     public function newOrder()

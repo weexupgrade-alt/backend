@@ -56,6 +56,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Vtiful\Kernel\Excel;
 
 class OutboundOrdersController extends BaseController
 {
