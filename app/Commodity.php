@@ -897,8 +897,10 @@ class Commodity extends AppModel implements PrintAble, Auditable
         return $data;
     }
 
+    /** @deprecated */
     public function hasFullDataAccess($currentWarehouse = null)
     {
+        \App\Helper::deprecatedLog('\App\Commodity::hasFullDataAccess');
         return app('admin_permission_guard')->can(
             "admin.commodities.full-access",
             $currentWarehouse

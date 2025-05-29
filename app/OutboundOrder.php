@@ -1680,8 +1680,10 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return '';
     }
 
+    /** @deprecated */
     public function hasFullDataAccess($currentWarehouse = null)
     {
+        \App\Helper::deprecatedLog('\App\OutboundOrder::hasFullDataAccess');
         return app('admin_permission_guard')->can(
             'admin.outbound-orders.full-access',
             $currentWarehouse

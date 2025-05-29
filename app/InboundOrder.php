@@ -921,8 +921,10 @@ class InboundOrder extends AppModel implements Auditable
         return $this->entryId;
     }
 
+    /** @deprecated */
     public function hasFullDataAccess($currentWarehouse = null)
     {
+        \App\Helper::deprecatedLog('\App\InboundOrder::hasFullDataAccess');
         return app('admin_permission_guard')->can(
             'admin.warehouse-entries.full-access',
             $currentWarehouse

@@ -647,8 +647,10 @@ class WarehouseStorage extends Storage implements Auditable
         return $message;
     }
 
+    /** @deprecated */
     public function hasFullDataAccess($currentWarehouse = null)
     {
+        \App\Helper::deprecatedLog('\App\WarehouseStorage::hasFullDataAccess');
         return app('admin_permission_guard')->can("admin.warehouse-storages.full-access", $currentWarehouse);
     }
 

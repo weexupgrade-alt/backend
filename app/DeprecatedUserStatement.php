@@ -147,8 +147,10 @@ class DeprecatedUserStatement extends AppModel implements Auditable
         return 0;
     }
 
+    /** @deprecated */
     public function hasFullDataAccess($currentWarehouse = null)
     {
+        \App\Helper::deprecatedLog('\App\DeprecatedUserStatement::hasFullDataAccess');
         return app('admin_permission_guard')->can(
             'admin.user-statements.full-access',
             $currentWarehouse

@@ -759,8 +759,10 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
         RobotOrderJobTask::orderComplete($this->id, self::class);
     }
 
+    /** @deprecated */
     public function hasFullDataAccess($currentWarehouse = null)
     {
+        \App\Helper::deprecatedLog('\App\BulkOutboundOrder::hasFullDataAccess');
         return app('admin_permission_guard')->can("admin.outbound-orders.full-access", $currentWarehouse);
     }
 

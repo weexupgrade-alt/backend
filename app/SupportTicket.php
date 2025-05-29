@@ -245,8 +245,10 @@ class SupportTicket extends AppModel implements Auditable
         return $catgory;
     }
 
+    /** @deprecated */
     public function hasFullDataAccess($currentWarehouse = null)
     {
+        \App\Helper::deprecatedLog('\App\SupportTicket::hasFullDataAccess');
         return app('admin_permission_guard')->can(
             "admin.support-tickets.full-access",
             $currentWarehouse
