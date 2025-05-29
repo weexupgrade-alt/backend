@@ -652,6 +652,9 @@ class OutboundOrdersController extends BaseController
                 return $this->response([], '未查找到相应订单, 请核对订单号', 404);
             }
 
+            // 订单所属仓库与当前登录仓库不一致
+            WarehouseAcl::validateOrderWarehouseOwnership($order->warehouse_id);
+
             if ($order->isBulkOrder()) {
                 return $this->response([], '该类型的订单不支持变更渠道：' . $order->order_type, 400);
             }
