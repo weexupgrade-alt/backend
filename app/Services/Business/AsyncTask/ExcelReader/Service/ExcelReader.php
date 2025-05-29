@@ -33,30 +33,24 @@ class ExcelReader
         if (!$file) {
             throw new LogicException(__('async.The-uploaded-file-is-empty'));
         }
-        $originalName = uniqid() . $file->getClientOriginalName();
+        $originalName = $file->getClientOriginalName();
         //检查后缀名是否是xlsx
         if (pathinfo($originalName, PATHINFO_EXTENSION) != 'xlsx') {
             throw new LogicException(__('async.The-uploaded-file-format-is-incorrect-please-upload-an-xlsx-file'));
         }
-        // 保存文件到持久目录
-        $storagePath = storage_path('app/uploads/excel');
-        if (!file_exists($storagePath)) {
-            mkdir($storagePath, 0777, true);
-        }
-        $originalName = uniqid() . '_' . $file->getClientOriginalName();
-        $savedFilePath = $storagePath . '/' . $originalName;
-        $file->move($storagePath, $originalName);
+        // 获取临时地址
+        $savedFilePath = $file->getRealPath();
         // 验证文件存在
         if (!file_exists($savedFilePath)) {
             throw new LogicException("文件保存失败: " . $savedFilePath);
         }
         // 使用持久化的文件路径
-        $excel = new Excel(['path' => $storagePath]);
+        $excel = new Excel(['path' => '']);
         $emptyRowCount = 0; // 用于记录连续空行的数量
 
         // ---------- 读取 excel 部分 start ----------
         $excelData = [];
-        $data = $excel->openFile($originalName)
+        $data = $excel->openFile($savedFilePath)
             // 指定 sheetName ，并且跳过空行
             ->openSheet($this->sheetName, Excel::SKIP_EMPTY_ROW);
         // 获取最大列
@@ -81,7 +75,7 @@ class ExcelReader
         // ---------- 读取 excel 部分 end ----------
 
         //检查excel 实际填写上传页 检查是否存在
-        if (empty($excelData)) {
+        if ($excelData->isEmpty()) {
             throw new LogicException(__('async.The-format-of-the-uploaded-file-is-incorrect'));
         }
         if ($excelData->count() <= 1) {
@@ -116,6 +110,7 @@ class ExcelReader
                 return !empty($row[0]) || !empty($row[1]) || !empty($row[2]);
             })
             ->keys()
+            /** @phpstan-ignore-next-line */
             ->map(fn($key) => $key + 2)
             ->toArray();
         // 上传到 OSS

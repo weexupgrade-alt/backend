@@ -30,7 +30,7 @@ RUN apt-get install -y wget unzip
     && make \
     && make install \
     && pecl install rdkafka \
-    && docker-php-ext-enable rdkafka \
+    && docker-php-ext-enable rdkafka
 
 # 安装 xlswriter 扩展
 RUN pecl install xlswriter \

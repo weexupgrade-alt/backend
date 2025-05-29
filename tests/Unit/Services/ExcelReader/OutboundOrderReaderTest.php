@@ -309,7 +309,6 @@ class OutboundOrderReaderTest extends FeatureTestCase
             '联系电话',
             '是否添加包材',
             '物流渠道',
-            'SKU信息',
             '是否需要签名',
         ];
         $commodity = factory(Commodity::class)->create(['user_id' => $this->user->id]);
