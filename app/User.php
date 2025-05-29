@@ -412,6 +412,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     81204 => $erpName === User::ERP_SELLFOX,
                     81209 => $erpName === User::ERP_MIAOSHOW,
                     81208 => $erpName === User::ERP_JSTERP,
+                    81148 => $erpName === User::ERP_SOGOODSELLER,
                     default => false,
                 };
             case "grey":
@@ -520,6 +521,8 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     83740 => [User::ERP_DIANXIAOMI],
                     83773 => [User::ERP_DIANXIAOMI],
                     83587 => [User::ERP_DIANXIAOMI],
+                    83717 => [User::ERP_DIANXIAOMI],
+                    83733 => [User::ERP_DIANXIAOMI],
                     // ERP_LINGXING
                     82607 => [User::ERP_LINGXING],
                     // ERP_SELLFOX
