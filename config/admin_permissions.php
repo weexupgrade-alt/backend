@@ -457,20 +457,20 @@ return [
             //         'admin.warehouse-entries.full-access'
             //     ],
             // ],
-            [
-                'key' => 'warehouse-entries-users-access',
-                'name' => '仓库客户数据访问',
-                'values' => [
-                    'admin.warehouse-entries.users-access'
-                ],
-            ],
-            [
-                'key' => 'warehouse-entries-commodities-access',
-                'name' => '仓库产品数据访问',
-                'values' => [
-                    'admin.warehouse-entries.commodities-access'
-                ],
-            ],
+            // [
+            //     'key' => 'warehouse-entries-users-access',
+            //     'name' => '仓库客户数据访问',
+            //     'values' => [
+            //         'admin.warehouse-entries.users-access'
+            //     ],
+            // ],
+            // [
+            //     'key' => 'warehouse-entries-commodities-access',
+            //     'name' => '仓库产品数据访问',
+            //     'values' => [
+            //         'admin.warehouse-entries.commodities-access'
+            //     ],
+            // ],
             [
                 'key' => 'warehouse-entries-index',
                 'name' => '头程单列表',
@@ -600,20 +600,20 @@ return [
             //         'admin.outbound-orders.full-access'
             //     ],
             // ],
-            [
-                'key' => 'outbound-orders-users-access',
-                'name' => '仓库客户数据访问', //
-                'values' => [
-                    'admin.outbound-orders.users-access'
-                ],
-            ],
-            [
-                'key' => 'outbound-orders-commodities-access',
-                'name' => '仓库产品数据访问',
-                'values' => [
-                    'admin.outbound-orders.commodities-access'
-                ],
-            ],
+            // [
+            //     'key' => 'outbound-orders-users-access',
+            //     'name' => '仓库客户数据访问', //
+            //     'values' => [
+            //         'admin.outbound-orders.users-access'
+            //     ],
+            // ],
+            // [
+            //     'key' => 'outbound-orders-commodities-access',
+            //     'name' => '仓库产品数据访问',
+            //     'values' => [
+            //         'admin.outbound-orders.commodities-access'
+            //     ],
+            // ],
             [
                 'key' => 'outbound-orders-index',
                 'name' => '出库订单列表',
@@ -921,20 +921,20 @@ return [
             //         'admin.return-orders.full-access'
             //     ],
             // ],
-            [
-                'key' => 'return-orders-users-access',
-                'name' => '仓库客户数据访问', //
-                'values' => [
-                    'admin.return-orders.users-access'
-                ],
-            ],
-            [
-                'key' => 'return-orders-commodities-access',
-                'name' => '仓库小包产品数据访问',
-                'values' => [
-                    'admin.return-orders.commodities-access'
-                ],
-            ],
+            // [
+            //     'key' => 'return-orders-users-access',
+            //     'name' => '仓库客户数据访问', //
+            //     'values' => [
+            //         'admin.return-orders.users-access'
+            //     ],
+            // ],
+            // [
+            //     'key' => 'return-orders-commodities-access',
+            //     'name' => '仓库小包产品数据访问',
+            //     'values' => [
+            //         'admin.return-orders.commodities-access'
+            //     ],
+            // ],
             [
                 'key' => 'return-orders-index',
                 'name' => '退件订单列表',
@@ -987,20 +987,20 @@ return [
             //         'admin.return-plan-entries.full-access'
             //     ],
             // ],
-            [
-                'key' => 'return-plan-entries-users-access',
-                'name' => '仓库客户数据访问', //
-                'values' => [
-                    'admin.return-plan-entries.users-access'
-                ],
-            ],
-            [
-                'key' => 'return-plan-entries-commodities-access',
-                'name' => '仓库产品数据访问',
-                'values' => [
-                    'admin.return-plan-entries.commodities-access'
-                ],
-            ],
+            // [
+            //     'key' => 'return-plan-entries-users-access',
+            //     'name' => '仓库客户数据访问', //
+            //     'values' => [
+            //         'admin.return-plan-entries.users-access'
+            //     ],
+            // ],
+            // [
+            //     'key' => 'return-plan-entries-commodities-access',
+            //     'name' => '仓库产品数据访问',
+            //     'values' => [
+            //         'admin.return-plan-entries.commodities-access'
+            //     ],
+            // ],
             [
                 'key' => 'return-plan-entries-list',
                 'name' => '退仓订单列表',
