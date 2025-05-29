@@ -15,6 +15,7 @@ use App\Services\Business\AsyncTask\AsyncTaskService;
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Return\ReturnOrderExcelWriter;
 use App\Services\Business\AsyncTask\ExcelWriter\Service\Return\ReturnOrderWriter;
 use App\Services\Global\SnowflakeService;
+use App\Services\Global\Validation\WarehouseAcl;
 use App\Services\Internal\Notify\Feishu;
 use App\Warehouse;
 use Carbon\Carbon;
@@ -41,6 +42,9 @@ class ReturnOrdersController extends BaseController
                 ->orWhere('tracking_no', $queryOrderId2)
                 ->first();
             if ($order) {
+                // 检查订单所在仓库与当前登录仓库是否一致
+                WarehouseAcl::validateOrderWarehouseOwnership($order->warehouse_id);
+
                 $items = $order->items;
                 //显性显示出stocktake
                 $items->append('stocktake');
