@@ -30,6 +30,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property int $compensate_status
  * @property int $notice_status
  * @property string|null $compensate_time
+ * @property bool $main_ticket
  * @property \Illuminate\Support\Carbon|null $deleted_at
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
  * @property-read int|null $audits_count
@@ -74,6 +75,11 @@ class SupportTicket extends AppModel implements Auditable
         'compensate_status',
         'notice_status',
         'compensate_time',
+        'main_ticket',
+    ];
+
+    protected $casts = [
+        'main_ticket' => 'boolean',
     ];
 
     protected $appends = ['order_amount', 'statement_amount', 'original_catgory', 'human_status'];
@@ -183,7 +189,8 @@ class SupportTicket extends AppModel implements Auditable
         $today = date('Ymd');
         $namespace = 'support_ticket' . $user_id . $today;
 
-        $id = str_pad(Incrementer::nextVal($namespace), 4, '0', STR_PAD_LEFT);
+        $padLength = Incrementer::padLength(4);
+        $id = str_pad(Incrementer::nextVal($namespace), $padLength, '0', STR_PAD_LEFT);
 
         return 'T-' . $today . '-' . $user_id . '-' . $id;
     }

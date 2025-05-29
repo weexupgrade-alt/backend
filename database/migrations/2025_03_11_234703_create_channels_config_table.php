@@ -766,7 +766,7 @@ class CreateChannelsConfigTable extends Migration
             'extra_params'=> json_encode([]),
             'outbound_channel'=> true,
             'return_channel'=> true,
-            'disabled'=> true,
+            // 'disabled'=> true,
             'created_at' => Carbon::now(),
             'updated_at' => Carbon::now(),
         ]);

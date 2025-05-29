@@ -209,10 +209,16 @@ trait AdminWarehouseEntriesController
                 $message = $e->getMessage();
                 $traceText = $e->getTraceAsString();
                 Feishu::sendNotifyText(
-                    InboundOrderExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
-                    Feishu::LEVEL_WARN
+                    InboundOrderExcelWriter::$name . "异常信息 {$message}",
+                    Feishu::LEVEL_WARN,
+                    [
+                        Feishu::TAG_ASYNC,
+                    ]
                 );
-                Helper::writeLog('async_excel_writer_log', $message);
+                Helper::writeLog(
+                    'async_excel_writer_log',
+                    InboundOrderExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000)
+                );
                 throw new \App\Exceptions\LogicException($e->getMessage());
             }
         }
@@ -348,10 +354,16 @@ trait AdminWarehouseEntriesController
                 $message = $e->getMessage();
                 $traceText = $e->getTraceAsString();
                 Feishu::sendNotifyText(
-                    InboundOrderHostShowExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
-                    Feishu::LEVEL_WARN
+                    InboundOrderHostShowExcelWriter::$name . "异常信息 {$message}",
+                    Feishu::LEVEL_WARN,
+                    [
+                        Feishu::TAG_ASYNC,
+                    ]
                 );
-                Helper::writeLog('async_excel_writer_log', $message);
+                Helper::writeLog(
+                    'async_excel_writer_log',
+                    InboundOrderHostShowExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000)
+                );
                 throw new LogicException($e->getMessage());
             }
         }

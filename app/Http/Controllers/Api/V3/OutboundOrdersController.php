@@ -45,8 +45,8 @@ class OutboundOrdersController extends ApiController
                 GeneralParameterValidationParams::validateLimit()
             ),
             array_merge(
-                GeneralParameterValidationParams::$validateErpNameMessage,
-                GeneralParameterValidationParams::$validateLimitMessage
+                GeneralParameterValidationParams::validateErpNameMessage(),
+                GeneralParameterValidationParams::validateLimitMessage()
             )
         );
         $data = $this->outboundOrdersService->index($request);
@@ -66,9 +66,9 @@ class OutboundOrdersController extends ApiController
     {
         $request->validate(
             GeneralParameterValidationParams::validateErpName(),
-            GeneralParameterValidationParams::$validateErpNameMessage
+            GeneralParameterValidationParams::validateErpNameMessage()
         );
-        $data = $this->outboundOrdersService->show($orderId);
+        $data = $this->outboundOrdersService->show($orderId, null, $request->input('erpName'));
         return $this->response($data);
     }
 
@@ -83,10 +83,10 @@ class OutboundOrdersController extends ApiController
     {
         $request->validate(
             GeneralParameterValidationParams::validateErpName(),
-            GeneralParameterValidationParams::$validateErpNameMessage
+            GeneralParameterValidationParams::validateErpNameMessage()
         );
         // 只支持店小秘的订单查询
-        $data = $this->outboundOrdersService->show(null, $erpOrderId);
+        $data = $this->outboundOrdersService->show(null, $erpOrderId, $request->input('erpName'));
         return $this->response($data);
     }
 
@@ -206,7 +206,7 @@ class OutboundOrdersController extends ApiController
     {
         $request->validate(
             GeneralParameterValidationParams::validateErpName(),
-            GeneralParameterValidationParams::$validateErpNameMessage
+            GeneralParameterValidationParams::validateErpNameMessage()
         );
         $this->outboundOrdersService->cancel([$orderId]);
         return $this->response();
@@ -229,11 +229,11 @@ class OutboundOrdersController extends ApiController
         $request->validate(
             array_merge(
                 GeneralParameterValidationParams::validateErpName(),
-                GeneralParameterValidationParams::$validateTrackingNo['rule'],
+                GeneralParameterValidationParams::validateTrackingNo()['rule'],
             ),
             array_merge(
-                GeneralParameterValidationParams::$validateErpNameMessage,
-                GeneralParameterValidationParams::$validateTrackingNo['message'],
+                GeneralParameterValidationParams::validateErpNameMessage(),
+                GeneralParameterValidationParams::validateTrackingNo()['message'],
             )
         );
         $this->outboundOrdersService->updateTracking($trackingNo, $request->all());
@@ -325,7 +325,7 @@ class OutboundOrdersController extends ApiController
     {
         $request->validate(
             GeneralParameterValidationParams::validateErpName(),
-            GeneralParameterValidationParams::$validateErpNameMessage
+            GeneralParameterValidationParams::validateErpNameMessage()
         );
         try {
             return $this->response(

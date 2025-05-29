@@ -12,11 +12,12 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Queue;
 use Mockery\MockInterface;
 use Tests\TestCase;
+use Tests\Traits\MockData;
 
 class BulkOutboundOrderTest extends TestCase
 {
     use DatabaseTransactions;
-
+    use MockData;
 
     public function testmarkBarcodesToPDFByKafkaWithBox()
     {
@@ -255,5 +256,38 @@ class BulkOutboundOrderTest extends TestCase
         ]);
 
         $this->assertFalse($bulkOutboundOrder->canChangeAddress());
+    }
+    /**
+     * 测试大宗订单PAC_SS渠道保存价格表
+     * @test
+     * @group Unit/Models
+     * @return void
+     */
+    public function testTransferOrderCustomChannelSavePriceTable()
+    {
+        $this->mock('user_panel', function (MockInterface $mock) {
+            $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+            $mock->shouldReceive('getOneDiscount')->withAnyArgs();
+            $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn($this->getChargeNamesMockData());
+            $mock->shouldReceive('pay')->withAnyArgs();
+        });
+        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
+            'type' => BulkOutboundOrder::TYPE_TRANSFER,
+            'order_type' => BulkOutboundOrder::TYPE_TRANSFER,
+            'shipping_channel_key' => 'PAC_SS',
+            'custom_channel' => 1,
+        ]);
+        $bulkOutboundOrder->state = BulkOutboundOrder::STATE_CHARGING;
+        $bulkOutboundOrder->save();
+        factory(OutboundOrderDeliveryBox::class)->create([
+            'order_id' => $bulkOutboundOrder->id,
+            'label_image_url' => 'label_url'
+        ]);
+
+        $bulkOutboundOrder->runCharge();
+        // 自提渠道
+        $this->assertStringContainsString('\u81ea\u63d0\u8d39', $bulkOutboundOrder->getRawOriginal('price_table')); // 自提费
+        $this->assertStringContainsString('\u5904\u7406\u8d39', $bulkOutboundOrder->getRawOriginal('price_table')); // 处理费
     }
 }

@@ -2404,6 +2404,18 @@
       <code>$this-&gt;order-&gt;width</code>
     </UndefinedMagicPropertyFetch>
   </file>
+  <file src="app/Services/Internal/Logistics/UniUni.php">
+    <UndefinedMagicPropertyFetch occurrences="8">
+        <code>$this-&gt;order-&gt;height</code>
+        <code>$this-&gt;order-&gt;height</code>
+        <code>$this-&gt;order-&gt;length</code>
+        <code>$this-&gt;order-&gt;length</code>
+        <code>$this-&gt;order-&gt;total_volume</code>
+        <code>$this-&gt;order-&gt;weight</code>
+        <code>$this-&gt;order-&gt;width</code>
+        <code>$this-&gt;order-&gt;width</code>
+    </UndefinedMagicPropertyFetch>
+  </file>
   <file src="app/Services/Internal/Logistics/Ups.php">
     <NoInterfaceProperties occurrences="11">
       <code>$this-&gt;order-&gt;actual_weight</code>

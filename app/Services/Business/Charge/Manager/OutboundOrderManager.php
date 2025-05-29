@@ -124,7 +124,7 @@ class OutboundOrderManager extends ChargeManager
             'height' => $height,
             'weight' => $weight,
             'total_volume' => $totalVolume,
-            'chargeable_id' => $this->chargeable->id,
+            'chargeable_id' => (string)$this->chargeable->id,
             'chargeable_class' => get_class($this->chargeable),
         ];
         $packageTable = $service->getChargePackages(

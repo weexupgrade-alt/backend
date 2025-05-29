@@ -4,13 +4,17 @@ namespace Http\Controllers\Home;
 
 use App\Commodity;
 use App\User;
+use App\Warehouse;
+use App\WarehouseStorage;
+use App\WarehouseStorageBox;
+use App\WarehouseStorageBoxCommodity;
 use Tests\Unit\UnitTestCase;
 
 class CommoditiesControllerTest extends UnitTestCase
 {
     /**
      * @test
-     * @group zpc-0604
+     * @group zpc-060411
      * @return void
      */
     public function testIndexBatchQuery(): void
@@ -35,6 +39,29 @@ class CommoditiesControllerTest extends UnitTestCase
             ]),
         ];
 
+        $commodity = $arrData['commodity1'];
+        //对commodity1产品增加库存 10个
+        $container = factory(WarehouseStorage::class)->create([
+            'warehouse_id' => 1,
+            'release_at' => null,
+            'storage_area' => Warehouse::AREA_RACK,
+            'commodity_id' => $commodity->id,
+        ]);
+        $storageBox = factory(WarehouseStorageBox::class)->create([
+            'container_id' => $container->id,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
+        factory(WarehouseStorageBoxCommodity::class)->create([
+            'user_id' => $commodity->user_id,
+            'warehouse_id' => $container->warehouse_id,
+            'commodity_id' => $commodity->id,
+            'storage_area' => Warehouse::AREA_RACK,
+            'container_id' => $container->container_id,
+            'mounted_count' => 10,
+            'box_id' => $storageBox->id,
+        ]);
+        $commodity->addWarehouseMountedCount(10, 1);
+
         $user = User::query()->where(['id' => 80000])->first();
         $this->signIn($user);
         /**
@@ -46,6 +73,16 @@ class CommoditiesControllerTest extends UnitTestCase
             ]));
         $content = json_decode($response->content(), true);
         $this->assertEquals(1, $content['data']['total']);
+        //验证返回的total_mounted_count是否一致
+        $this->assertEquals(10, $content['data']['data'][0]['total_mounted_count']);
+        $this->assertEquals($commodity->totalCountByWarehouse(1), $content['data']['data'][0]['total_mounted_count']);
+
+        $response = $this->get('/home/commodities?' . http_build_query([
+                'barCode' => $arrData['commodity2']->SKU,
+            ]));
+        $content = json_decode($response->content(), true);
+        $this->assertEquals(1, $content['data']['total']);
+        $this->assertEquals(0, $content['data']['data'][0]['total_mounted_count']);
 
         // 批量查询 SKU
         $response = $this->get('/home/commodities?' . http_build_query([

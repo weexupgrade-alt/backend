@@ -198,10 +198,15 @@ class TemuQueryBatchOrderList extends Model implements Auditable
     /**
      * @desc 确认出库单
      * @return void
+     * @throws LogicException
      */
     public function confirmOutboundOrder(): void
     {
-        OrderConfirmStatus::dispatch($this)->onQueue('temu:order-confirm-status')->afterCommit();
+        if ($this->outboundOrder) {
+            OrderConfirmStatus::dispatch($this)->onQueue('temu:order-confirm-status')->afterCommit();
+        } else {
+            throw new LogicException('一件代发订单不存在');
+        }
     }
 
     /**

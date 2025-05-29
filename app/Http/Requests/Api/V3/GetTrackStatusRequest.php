@@ -19,6 +19,6 @@ class GetTrackStatusRequest extends FormRequest
         return array_merge([
             'multiTrackingNumbers.string'   => '运单号或柜号必须是字符串',
             'multiTrackingNumbers.required' => '运单号或柜号必须填写',
-        ], GeneralParameterValidationParams::$validateErpNameMessage);
+        ], GeneralParameterValidationParams::validateErpNameMessage());
     }
 }

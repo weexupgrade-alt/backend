@@ -10,8 +10,8 @@ use App\Models\Temu\TemuQueryBatchOrderList;
 use App\Models\Temu\TemuQueryBulkBatchOrder;
 use App\Models\Temu\TemuQueryBulkBatchOrderList;
 use App\OutboundOrder;
-use Exception;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 class OrderCancelController extends TemuController
 {
@@ -24,8 +24,11 @@ class OrderCancelController extends TemuController
     /**
      * @desc 4.2 合作仓订单取消操作接口
      * 包含小包单和大宗单
-     * @param OrderCancelRequest $request
+     *
+     * @param  OrderCancelRequest  $request
+     *
      * @return array
+     * @throws Throwable
      */
     public function orderCancel(OrderCancelRequest $request)
     {
@@ -58,7 +61,7 @@ class OrderCancelController extends TemuController
                 ],
                 'serverTime' => time()
             ];
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             DB::rollBack();
             return [
                 'success' => false,

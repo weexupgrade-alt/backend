@@ -54,7 +54,7 @@ class InboundOrderController extends ApiController
     {
         $request->validate(
             GeneralParameterValidationParams::validateErpName(),
-            GeneralParameterValidationParams::$validateErpNameMessage
+            GeneralParameterValidationParams::validateErpNameMessage()
         );
         $multiEntryId = $request->input('entryId');
         if (isset($multiEntryId)) {
@@ -182,7 +182,7 @@ class InboundOrderController extends ApiController
     {
         $request->validate(
             GeneralParameterValidationParams::validateErpName(),
-            GeneralParameterValidationParams::$validateErpNameMessage
+            GeneralParameterValidationParams::validateErpNameMessage()
         );
         $inboundOrderInfo = $this->inboundOrderService->show($entryId);
         return $this->response($inboundOrderInfo);
@@ -201,7 +201,7 @@ class InboundOrderController extends ApiController
     {
         $request->validate(
             GeneralParameterValidationParams::validateErpName(),
-            GeneralParameterValidationParams::$validateErpNameMessage
+            GeneralParameterValidationParams::validateErpNameMessage()
         );
         $this->inboundOrderService->destroy($entryId);
         return $this->response();

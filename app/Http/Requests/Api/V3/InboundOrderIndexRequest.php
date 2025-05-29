@@ -13,7 +13,7 @@ class InboundOrderIndexRequest extends FormRequest
         return array_merge([
             //逗号隔开的入库单ID 不能超过50个
             'multiEntryIds'        => 'nullable|string',
-            'warehouseId'          => GeneralParameterValidationParams::$validateWarehouseIdBig['rule']['warehouseId'],
+            'warehouseId'          => GeneralParameterValidationParams::validateWarehouseIdBig()['rule']['warehouseId'],
             'entryType'            => 'nullable|string',
             'state'                => 'nullable|string',
             'multiTrackingNumbers' => 'nullable|string',
@@ -36,8 +36,8 @@ class InboundOrderIndexRequest extends FormRequest
             'createdAtDateRange.string'     => '创建时间范围必须是字符串',
             'createdAtDateRange.date_range' => '创建时间范围格式错误',
             ],
-            GeneralParameterValidationParams::$validateErpNameMessage,
-            GeneralParameterValidationParams::$validateLimitMessage
+            GeneralParameterValidationParams::validateErpNameMessage(),
+            GeneralParameterValidationParams::validateLimitMessage()
         );
     }
 }

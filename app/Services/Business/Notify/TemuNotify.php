@@ -28,11 +28,11 @@ class TemuNotify extends NotifyServer
     /**
      * @desc 发送正常请求响应异常通知
      * @param string $content
-     * @param Exception $e
+     * @param Throwable $e
      * @param string $level 错误等级
      * @return void
      */
-    public static function responseError(string $content, Exception $e, string $level = Feishu::LEVEL_ERROR): void
+    public static function responseError(string $content, Throwable $e, string $level = Feishu::LEVEL_ERROR): void
     {
         $msg = self::$responseError . "\n" . '异常信息：' . $content . "\n" . '请求id：' . SnowflakeService::getInstance()->getRequestId() . "\n" . '异常信息：' . $e->getMessage() . "\n" . '异常堆栈：' . $e->getTraceAsString();
         self::sendInfo($msg, [Feishu::TAG_TEMU_ZIPTO_RESPONSE], $level);
@@ -104,12 +104,15 @@ class TemuNotify extends NotifyServer
 
     /**
      * @desc 管理员删除temu订单通知
-     * @param $content
-     * @param Exception $e
-     * @param string $pushType
+     *
+     * @param             $content
+     * @param  Throwable  $e
+     * @param  string     $pushType
+     * @param  string     $level
+     *
      * @return void
      */
-    public static function temuDeleteOrderWarn($content, Exception $e, string $pushType, string $level = Feishu::LEVEL_WARN): void
+    public static function temuDeleteOrderWarn($content, Throwable $e, string $pushType, string $level = Feishu::LEVEL_WARN): void
     {
         $msg = self::$deleteOrderWarn . "\n" . '推送类型：' . $pushType . "\n" . '请求数据：' . $content . "\n" . '请求id：' . SnowflakeService::getInstance()->getRequestId() . "\n" . '异常信息：' . $e->getMessage() ;
         if ($level == Feishu::LEVEL_CRITICAL) {

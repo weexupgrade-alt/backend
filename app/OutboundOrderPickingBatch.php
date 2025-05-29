@@ -558,7 +558,7 @@ class OutboundOrderPickingBatch extends Model implements Auditable
                 'concurrency' => RobotOrderJob::BTASK_CONCURRENCY * 10,
             ]
         );
-        $btask->dispatch('robot');
+        $btask->dispatch('robot', true);
     }
 
     /**

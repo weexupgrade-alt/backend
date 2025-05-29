@@ -31,6 +31,8 @@ use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Return\ReturnPlanEn
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\User\HostUserStatementsExcelWriter;
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Warehouse\WarehouseCommoditiesExcelWriter;
 use App\Services\Business\BackendTask\BackendTaskService;
+use App\Services\Business\BackendTask\BTaskAdminBulkTransportStorageHistoryCharge;
+use App\Services\Business\BackendTask\BTaskAdminReturnBulkStorageHistoryCharge;
 use App\Services\Business\BackendTask\BTaskOutboundOrdersConfirm;
 use App\Services\Global\SysLock\LockDefine;
 use App\Services\Internal\Notify\Feishu;
@@ -100,6 +102,13 @@ class PollAndEarlyWarningTasks extends Command
         WarehouseCommoditiesExcelWriter::TYPE,
     ];
 
+    // 临时调整 60分钟 后才预警的异步任务
+    protected array $forceEndWhiteList60Min = [
+        // 扣费相关
+        BTaskAdminBulkTransportStorageHistoryCharge::TYPE,
+        BTaskAdminReturnBulkStorageHistoryCharge::TYPE,
+    ];
+
     /**
      * Execute the console command.
      */
@@ -108,10 +117,13 @@ class PollAndEarlyWarningTasks extends Command
         $now = now();
         $timeoutPoint = $now->copy()->subSeconds(BackendTaskService::$warningTime);// 20分钟
         $timeoutWhiteListPoint = $now->copy()->subSeconds(BackendTaskService::$warningWhitelistTime);// 10分
+        $timeout60MinPoint = $now->copy()->subMinutes(60); // 60分钟
 
         $shouldEndTasks = BackendTask::query()
             ->where('status', '!=', BackendTask::STATUS_ENDED)
             ->where('updated_at', '<', $timeoutPoint)
+            // 不包含 60分钟白名单
+            ->whereNotIn('type', $this->forceEndWhiteList60Min)
             ->pluck('id');
         // 查询白名单十分钟预警
         $shouldEndTasksWhiteList = BackendTask::query()
@@ -119,7 +131,14 @@ class PollAndEarlyWarningTasks extends Command
             ->whereIn('type', $this->forceEndWhiteList)
             ->where('updated_at', '<', $timeoutWhiteListPoint)
             ->pluck('id');
-        $shouldEndTasks = $shouldEndTasks->merge($shouldEndTasksWhiteList);
+        // 60分钟的白名单任务
+        $shouldEndTasksWhiteList60Min = BackendTask::query()
+            ->where('status', '!=', BackendTask::STATUS_ENDED)
+            ->whereIn('type', $this->forceEndWhiteList60Min)
+            ->where('updated_at', '<', $timeout60MinPoint)
+            ->pluck('id');
+        $shouldEndTasks = $shouldEndTasks->merge($shouldEndTasksWhiteList)
+            ->merge($shouldEndTasksWhiteList60Min);
         $shouldEndTasks = $shouldEndTasks->unique();
         Helper::writeLog(BackendTaskService::$logFile, 'PollAndEarlyWarningTasks query:' . json_encode($shouldEndTasks->toArray()));
 

@@ -105,6 +105,20 @@ class ShippingChannelTest extends FeatureTestCase
         $zone = $channel->getZoneOfPostalCode('A0AA0A', $this->warehouse_id);
         $this->assertEquals('h5', $zone);
     }
+
+    /**
+     * 测试 UNIUNI 渠道 1号仓库通过邮编获取对应区域
+     * @group  testGetZoneOfPostalCodeUniUni
+     * @return void
+     * @throws LogicException
+     */
+    public function testGetZoneOfPostalCodeUniUni()
+    {
+        // 文件地址: config/shipping/zone_tables/uniuni_zone1.csv
+        $channel = ShippingChannel::get('UNIUNI', $this->user_id, $this->warehouse_id, true);
+        $zone = $channel->getZoneOfPostalCode('02864', $this->warehouse_id);
+        $this->assertEquals('5', $zone);
+    }
     /**
      * 测试 ZIPTO_EXP 渠道 获取总体积错误
      * 方法已重构暂时模拟不到没有体积参数的情况

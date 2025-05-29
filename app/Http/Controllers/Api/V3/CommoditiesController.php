@@ -52,7 +52,7 @@ class CommoditiesController extends ApiController
     {
         $request->validate(
             GeneralParameterValidationParams::validateErpName(),
-            GeneralParameterValidationParams::$validateErpNameMessage
+            GeneralParameterValidationParams::validateErpNameMessage()
         );
         $commodity = $this->commoditiesService->show($barCodeOrSKU);
         return $this->response($commodity);

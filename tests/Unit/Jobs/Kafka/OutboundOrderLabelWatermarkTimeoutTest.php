@@ -72,7 +72,7 @@ class OutboundOrderLabelWatermarkTimeoutTest extends TestCase
         $this->setPrivateValue($order, 'api', $shippingChannel);
 
 
-        $order->runEvent('confirm');
+        $order->runEvent('confirming');
 
         $this->assertEquals(OutboundOrder::STATE_ACCOUNTING_INVENTORY, $order->currentState());
 
@@ -134,7 +134,7 @@ class OutboundOrderLabelWatermarkTimeoutTest extends TestCase
         $this->setPrivateValue($order, 'api', $shippingChannel);
 
 
-        $order->runEvent('confirm');
+        $order->runEvent('confirming');
 
         $this->assertEquals(OutboundOrder::STATE_ACCOUNTING_INVENTORY, $order->currentState());
 
@@ -203,7 +203,7 @@ class OutboundOrderLabelWatermarkTimeoutTest extends TestCase
         $this->setPrivateValue($order, 'api', $shippingChannel);
 
 
-        $order->runEvent('confirm');
+        $order->runEvent('confirming');
 
         $this->assertEquals(OutboundOrder::STATE_ACCOUNTING_INVENTORY, $order->currentState());
 

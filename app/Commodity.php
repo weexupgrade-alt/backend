@@ -558,7 +558,8 @@ class Commodity extends AppModel implements PrintAble, Auditable
     {
         $namespace = 'commodity' . $user_id;
 
-        $id = str_pad(Incrementer::nextVal($namespace), 5, '0', STR_PAD_LEFT);
+        $padLength = Incrementer::padLength(5);
+        $id = str_pad(Incrementer::nextVal($namespace), $padLength, '0', STR_PAD_LEFT);
 
         return $user_id . $id;
     }

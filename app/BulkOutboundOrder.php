@@ -6,7 +6,6 @@ use App\Exceptions\LogicException;
 use App\Models\HybridPickingOrderJobTask;
 use App\Jobs\Kafka\OutboundOrderLabelWatermark;
 use App\Jobs\Kafka\OutboundOrderLabelWatermarkTimeout;
-use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
 use App\Observers\UserDisableObserver;
 use App\Scopes\BulkOrderTypeScope;
@@ -180,6 +179,15 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
 
         $events = [
             [
+                'name' => 'confirm',
+                'from' => static::STATE_DRAFT,
+                'to' => static::STATE_CONFIRMING,
+                'before' => function () {
+                },
+                'after' => function () {
+                }
+            ],
+            [
                 'name' => 'to_lock_and_sort', //锁定进入等待分拣
                 'from' => [static::STATE_DRAFT, static::STATE_CONFIRMING],
                 'to' => static::STATE_ACCOUNTING_INVENTORY,
@@ -204,6 +212,7 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
                 'from' => static::STATE_ACCOUNTING_INVENTORY,
                 'to' => static::STATE_WAITING_FOR_SORT,
                 'before' => function () {
+                    $this->deleteBanLock(); // 删除并发锁
                     $this->tryLockStockSufficiency();
                 },
                 'after' => function () {
@@ -222,6 +231,7 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
                     $this->cancelBackLog();
                 },
                 'after' => function () {
+                    $this->deleteBanLock();// 删除并发锁
                     $this->freeStockSufficiency();
                 },
             ],
@@ -258,7 +268,7 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
             ],
             [
                 'name' => 'waiting_for_sub_box',
-                'from' => static::STATE_DRAFT,
+                'from' => [static::STATE_DRAFT, static::STATE_CONFIRMING],
                 'to' => static::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
                 'before' => function () {
                     $this->subBoxes();
@@ -270,22 +280,24 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
             ],
             [
                 'name' => 'no_sub_box_confirm',
-                'from' => static::STATE_DRAFT,
+                'from' => [static::STATE_DRAFT, static::STATE_CONFIRMING],
                 'to' => static::STATE_WAITING_FOR_SUB_BOX,
                 'before' => function () {
                 },
                 'after' => function () {
                     $this->performWarehouseHandleItems();
+                    $this->deleteBanLock(); // 删除并发锁
                 }
             ],
             [
                 'name' => 'waiting_for_packing_slip_confirm',
-                'from' => static::STATE_DRAFT,
+                'from' => [static::STATE_DRAFT, static::STATE_CONFIRMING],
                 'to' => static::STATE_WAITING_FOR_PACKING_SLIP,
                 'before' => function () {
                 },
                 'after' => function () {
                     $this->performWarehouseHandleItems();
+                    $this->deleteBanLock(); // 删除并发锁
                 }
             ],
             [
@@ -296,6 +308,7 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
                 },
                 'after' => function () {
                     $this->performWarehouseHandleItems();
+                    $this->deleteBanLock(); // 删除并发锁
                 }
             ],
             [
@@ -303,11 +316,11 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
                 'from' => static::STATE_WAITING_FOR_SUB_BOX,
                 'to' => static::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
                 'before' => function () {
-                    // 检查订单是否缺货
-                    if (true !== $this->isStockSufficiency()) {
-                        // 订单锁库失败
-                        throw new LogicException('库存不足，订单锁定库存失败');
-                    }
+                    // 检查订单是否缺货，「如果 item 库存不足，那订单肯定库存不足，所以不需要再对订单的 isStockSufficiency 进行判断」 暂时注释掉 @wanger 2025-05-24
+                    // if (true !== $this->isStockSufficiency()) {
+                    //     // 订单锁库失败
+                    //     throw new LogicException('库存不足，订单锁定库存失败');
+                    // }
 
                     // 检查订单 item 是否库充足
                     $this->isAllItemsHasBackLog();
@@ -321,6 +334,7 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
                 'from' => static::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
                 'to' => static::STATE_WAITING_FOR_SUB_BOX,
                 'after' => function () {
+                    $this->deleteBanLock(); // 删除并发锁
                 }
             ],
             [
@@ -328,11 +342,11 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
                 'from' => static::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
                 'to' => static::STATE_WAITING_FOR_PACKING_SLIP,
                 'before' => function () {
-                    // 检查订单是否缺货
-                    if (true !== $this->isStockSufficiency()) {
-                        // 订单锁库失败
-                        throw new LogicException('库存不足，订单锁定库存失败');
-                    }
+                    // 检查订单是否缺货，「如果 item 库存不足，那订单肯定库存不足，所以不需要再对订单的 isStockSufficiency 进行判断」 暂时注释掉 @wanger 2025-05-24
+                    // if (true !== $this->isStockSufficiency()) {
+                    //     // 订单锁库失败
+                    //     throw new LogicException('库存不足，订单锁定库存失败');
+                    // }
 
                     // 检查订单 item 是否库充足
                     $this->isAllItemsHasBackLog();
@@ -626,13 +640,14 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
         if ($this->isThird()) {
             // $this->runEvent('waiting_for_ship_confirm');
         } elseif ($this->canTransport()) {
+            //「waiting_for_packing_slip_confirm」这个状态机 直接转换状态 会到下一个订单状态所以直接可以删除并发锁
             $this->runEvent('waiting_for_packing_slip_confirm');
-        } else {
-            // 触发锁库
-            $this->tryLockStockSufficiency();
+        } else {// 批量中转&&非转运
+                // 触发锁库
+                $this->tryLockStockSufficiency();
 
-            // 生成下架方案
-            $this->tryLockItems();
+                // 生成下架方案
+                $this->tryLockItems();
 
             if ($this->noAutoSubBox()) {
                 $this->runEvent('no_sub_box_confirm');
@@ -792,7 +807,6 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
         }
     }
 
-
     public function hasFullDataAccess($currentWarehouse = null)
     {
         return app('admin_permission_guard')->can("admin.outbound-orders.full-access", $currentWarehouse);
@@ -830,12 +844,6 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
                 //                }
 
                 SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_BULK_ORDER_CHANGE_STATE);
-                // 作废订单 释放占用数量
-                $model->freeStockSufficiency();
-                $model->cancelBackLog();
-
-                // 取消对应的机器人拣货作业
-                $model->cancelRobotOrderJob();
             }
         );
 
@@ -876,5 +884,11 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
         }
 
         return $volume;
+    }
+
+    public function chargeItems()
+    {
+        // 在 ChargeManager 中，自提通过 custom_channel 字段判断
+        return $this->getChargeManager()->chargeItemsSelected();
     }
 }

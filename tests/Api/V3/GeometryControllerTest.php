@@ -35,7 +35,7 @@ class GeometryControllerTest extends FeatureTestCase
      * User: Yan
      * DateTime: 2024/11/6
      * @return void
-     * @group testMeasureUploadPost
+     * @group testMeasureUploadPost2
      * 几何回调接口-修改产品信息
      */
     public function testMeasureUploadPost()

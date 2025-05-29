@@ -34,7 +34,7 @@ class UpdateRequest extends FormRequest
                     ['required'],
                     explode(
                         '|',
-                        GeneralParameterValidationParams::$validateTrackingNumber['rule']['tracking_number']
+                        GeneralParameterValidationParams::validateTrackingNumber()['rule']['tracking_number']
                     )
                 ),
             'cant_sold_barcodes'          => ['nullable', 'string', 'max:255'],

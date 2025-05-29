@@ -9,86 +9,126 @@ class GeneralParameterValidationParams
     // 记录一些参数通用的验证规则，
     // 以下函数在改动之前，查看调用的地方，此处的验证是通用性质的验证
     // -------------------------------------------------------
+    // 验证头程箱子箱号的通用规则
+    // boxId
+    public static function validateInboundBoxIdRequired(): array
+    {
+        return [
+            'rule' => '/^[a-zA-Z0-9]+$/',
+            'message' => '箱子ID只能是数字或字母数字的组合',
+        ];
+    }
 
     // 验证 tracking_no 参数通用规则
-    public static array $validateTrackingNo = [
-        'rule' => [
-            'tracking_no' => 'nullable|regex:/^[a-zA-Z0-9]+$/',
-        ],
-        'message' => [
-            'tracking_no.regex' => '跟踪号只能是数字或字母的组合',
-        ]
-    ];
+    public static function validateTrackingNo(): array
+    {
+        return [
+            'rule' => [
+                'tracking_no' => 'nullable|regex:/^[a-zA-Z0-9]+$/',
+            ],
+            'message' => [
+                'tracking_no.regex' => '跟踪号只能是数字或字母的组合',
+            ]
+        ];
+    }
 
-    public static array $validateTrackingNoBig = [
-        'rule' => [
-            'queryTrackingNo' => 'nullable|regex:/^[a-zA-Z0-9]+$/',
-        ],
-        'message' => [
-            'queryTrackingNo.regex' => '跟踪号只能是数字或字母的组合',
-        ]
-    ];
+    public static function validateTrackingNoBig(): array
+    {
+        return [
+            'rule' => [
+                'queryTrackingNo' => 'nullable|regex:/^[a-zA-Z0-9]+$/',
+            ],
+            'message' => [
+                'queryTrackingNo.regex' => '跟踪号只能是数字或字母的组合',
+            ]
+        ];
+    }
 
     // 验证 tracking_number 参数通用规则
-    public static array $validateTrackingNumber = [
-        'rule' => [
-            'tracking_number' => 'nullable|regex:/^[a-zA-Z0-9]+$/',
-        ],
-        'message' => [
-            'tracking_number.regex' => '跟踪号只能是数字或字母的组合',
-        ]
-    ];
+    public static function validateTrackingNumber(): array
+    {
+        return [
+            'rule' => [
+                'tracking_number' => 'nullable|regex:/^[a-zA-Z0-9]+$/',
+            ],
+            'message' => [
+                'tracking_number.regex' => '跟踪号只能是数字或字母的组合',
+            ]
+        ];
+    }
 
     // 验证warehouse_id 参数通用规则
-    public static array $validateWarehouseId = [
-        'rule' => [
-            'warehouse_id' => 'nullable|integer|min:1',
-        ],
-    ];
+    public static function validateWarehouseId(): array
+    {
+        return [
+            'rule' => [
+                'warehouse_id' => 'nullable|integer|min:1',
+            ],
+        ];
+    }
 
     // 验证warehouseId 参数通用规则
-    public static array $validateWarehouseIdBig = [
-        'rule' => [
-            'warehouseId' => 'nullable|integer|min:1',
-        ],
-        'message' => [
-            'warehouseId.required' => '仓库编号必填',
-            'warehouseId.integer'  => '仓库编号格式错误',
-            'warehouseId.min'      => '仓库编号格式错误',
-        ]
-    ];
+    public static function validateWarehouseIdBig(): array
+    {
+        return [
+            'rule' => [
+                'warehouseId' => 'nullable|integer|min:1',
+            ],
+            'message' => [
+                'warehouseId.required' => '仓库编号必填',
+                'warehouseId.integer'  => '仓库编号格式错误',
+                'warehouseId.min'      => '仓库编号格式错误',
+            ]
+        ];
+    }
 
     // 验证admin_user_id 参数通用规则
-    public static array $validateAdminUserId = [
-        'rule' => [
-            'admin_user_id' => 'nullable|integer|min:1',
-        ],
-    ];
+    public static function validateAdminUserId(): array
+    {
+        return [
+            'rule' => [
+                'admin_user_id' => 'nullable|integer|min:1',
+            ],
+        ];
+    }
 
     // 验证user_id 参数通用规则
-    public static array $validateUserId = [
-        'rule' => [
-            'user_id' => 'nullable|integer|min:80000|max:90000',
-        ],
-    ];
+    public static function validateUserId(): array
+    {
+        return [
+            'rule' => [
+                'user_id' => 'nullable|integer|min:80000|max:90000',
+            ],
+        ];
+    }
 
-    public static array $validateQueryUserIdBig = [
-        'rule' => [
-            'queryUserId' => 'nullable|integer|min:80000|max:90000',
-        ],
-    ];
+    public static function validateQueryUserIdBig(): array
+    {
+        return [
+            'rule' => [
+                'queryUserId' => 'nullable|integer|min:80000|max:90000',
+            ],
+        ];
+    }
 
     // 验证userId 参数通用规则
-    public static array $validateUserIdBig = [
-        'rule' => [
-            'userId' => 'nullable|integer|min:80000|max:90000',
-        ],
-    ];
-    public static array $validateUserIdsBig = [
-        'rule' => [
-            'userIds' => 'nullable|integer|min:80000|max:90000',
-        ],
-    ];
+    public static function validateUserIdBig(): array
+    {
+        return [
+            'rule' => [
+                'userId' => 'nullable|integer|min:80000|max:90000',
+            ],
+        ];
+    }
+
+    public static function validateUserIdsBig(): array
+    {
+        return [
+            'rule' => [
+                'userIds' => 'nullable|integer|min:80000|max:90000',
+            ],
+        ];
+    }
 
     // 验证前端传递过来的 boolean相关的规则
     public static array $validateBoolean = [
@@ -111,10 +151,13 @@ class GeneralParameterValidationParams
         ];
     }
 
-    public static array $validateErpNameMessage = [
-        'erpName.required' => 'ERP名称必须填写',
-        'erpName.string'   => 'ERP名称必须是字符串',
-    ];
+    public static function validateErpNameMessage(): array
+    {
+        return [
+            'erpName.required' => 'ERP名称必须填写',
+            'erpName.string'   => 'ERP名称必须是字符串',
+        ];
+    }
 
     /**
      * @return array[]
@@ -126,11 +169,15 @@ class GeneralParameterValidationParams
             'limit' => ['nullable', 'integer', 'min:1', 'max:100'],
         ];
     }
-    public static array $validateLimitMessage = [
-        'limit.integer' => 'limit参数必须是整数',
-        'limit.min'     => 'limit参数最小值为1',
-        'limit.max'     => 'limit参数最大值为100',
-    ];
+
+    public static function validateLimitMessage(): array
+    {
+        return [
+            'limit.integer' => 'limit参数必须是整数',
+            'limit.min'     => 'limit参数最小值为1',
+            'limit.max'     => 'limit参数最大值为100',
+        ];
+    }
     // ------------通用验证函数---------
 
     /**

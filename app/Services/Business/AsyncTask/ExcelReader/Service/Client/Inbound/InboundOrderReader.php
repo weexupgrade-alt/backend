@@ -9,6 +9,7 @@ use App\InboundOrder;
 use App\Services\Business\AsyncTask\ExcelReader\Manager\Client\Inbound\InboundOrderExcelReader;
 use App\Services\Business\AsyncTask\ExcelReader\Service\ExcelReader;
 use App\Services\Business\BackendTask\BackendTaskService;
+use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\Warehouse;
 use Exception;
 use Illuminate\Support\Facades\DB;
@@ -147,6 +148,13 @@ class InboundOrderReader extends ExcelReader implements WithColumnLimit, OnEachR
 
             foreach ($data['commodities'] as $row) {
                 $boxId = $row['box_id'];
+                // 验证一下箱子ID 是否符合规范
+                throw_if(
+                    !preg_match(GeneralParameterValidationParams::validateInboundBoxIdRequired()['rule'], $boxId),
+                    LogicException::class,
+                    GeneralParameterValidationParams::validateInboundBoxIdRequired()['message']
+                );
+
                 $box = $this->warehouseEntry->boxes()->updateOrCreate(['boxId' => $boxId], ['boxId' => $boxId]);
                 $commodity = $this->commodityQuery()
                     ->withoutDisabled()

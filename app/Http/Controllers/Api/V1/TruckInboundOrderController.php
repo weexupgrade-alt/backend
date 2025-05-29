@@ -30,7 +30,7 @@ class TruckInboundOrderController extends ApiController
         $order = null;
         $validated = $request->validate([
             'order_id' => 'required_without:inbound_sn|numeric',
-            'inbound_sn' => 'required_without:order_id|regex:/TI8\d{13}/',
+            'inbound_sn' => 'required_without:order_id|regex:/TI\d+/',
         ]);
         if (isset($validated['order_id'])) {
             $order = TruckInboundOrder::find($validated['order_id']);

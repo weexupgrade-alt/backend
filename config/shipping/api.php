@@ -15,4 +15,5 @@ return [
     'ck1_fedex' => ['class' => \App\Services\Internal\Logistics\VoidCarrier::class],
     'ck1_usps' => ['class' => \App\Services\Internal\Logistics\VoidCarrier::class],
     'kcl_usps' => ['class' => \App\Services\Internal\Logistics\VoidCarrier::class],
+    'uniuni' => ['class' => \App\Services\Internal\Logistics\UniUni::class],
 ];
