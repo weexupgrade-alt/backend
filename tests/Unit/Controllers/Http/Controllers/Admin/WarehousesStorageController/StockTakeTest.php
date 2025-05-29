@@ -917,7 +917,7 @@ class StockTakeTest extends FeatureTestCase
                 'width' => $bulkCommodity->width,
                 'height' => $bulkCommodity->height,
                 'count' => '100',
-                'unqualified_count' => '2.',
+                'unqualified_count' => '2',
             ]],
             'source_id' => $warehouseEntry->id,
             'source_type' => InboundOrderStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT,
