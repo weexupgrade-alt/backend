@@ -129,7 +129,7 @@ class HomeController extends BaseController
     {
         $erpAccounts = [
             [
-                'name' => '至美通',
+                'name' => Helper::trans('home.personal-tokens.zipto'),
                 'token' => Auth::user()->api_token
             ],
         ];

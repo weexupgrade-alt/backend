@@ -45,6 +45,8 @@ class ValidBase64 implements Rule
 
     public function message(): string
     {
-        return $this->errorMessage ?: '字段 :attribute 必须是合法的 Base64 文件格式，允许合法范围（ [A–Z], [a–z], [0–9], +, /、可选末尾最多两个 =、字符串总长度必须是 4 的倍数）';
+        return $this->errorMessage ?: Helper::trans('valid-base64.message.invalid-base64-format', [
+            'attribute' => ':attribute'
+        ]);
     }
 }

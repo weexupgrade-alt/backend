@@ -2793,5 +2793,12 @@
   "shipping.tips.dhl-ecommerce-expedited-max": "Weight limit: within 450g, delivery time: 2-3 working days with 95% delivery rate! (excluding remote areas), delivery time: 3-4 working days with 95% delivery rate! (excluding remote areas)",
   "shipping.tips.ups-ground": "Delivery time: 2-5 days (excluding remote areas)",
   "shipping.tips.fedex-ground-2018": "Delivery time: 2-5 working days",
-  "shipping.tips.fedex": "Delivery time: 2-5 working days"
+  "shipping.tips.fedex": "Delivery time: 2-5 working days",
+  "rules.integer-array.message.validation-error": "All elements in :attribute must be integers between :min and :max.",
+  "array-or-empty.message.must-be-array-or-empty": ":attribute must be an array or empty array.",
+  "home.personal-tokens.zipto": "Zipto",
+  "erp-supported-validation.message.unsupported-erp": "Unsupported ERP, please contact customer service",
+  "integer-array-snowflake-id.message.invalid-parameter": "Parameter :attribute is invalid.",
+  "snowflake-id.message.invalid-parameter": ":attribute is invalid.",
+  "valid-base64.message.invalid-base64-format": "The :attribute must be a valid Base64 format (allowed characters: [A-Z], [a-z], [0-9], +, /, with optional maximum two = at the end, and the total length must be a multiple of 4)"
 }
