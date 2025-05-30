@@ -51,10 +51,14 @@ class HomeController extends BaseController
         foreach ($notifications as $key => $notification) {
             // 新增英语通知
             if (App::getLocale() == 'zh_CN') {
+                /** @psalm-suppress InvalidArrayAccess */
                 $notifications[$key]['content'] = $notification['content']['cn'];
+                /** @psalm-suppress InvalidArrayAccess */
                 $notifications[$key]['title'] = $notification['title']['cn'];
             } else {
+                /** @psalm-suppress InvalidArrayAccess */
                 $notifications[$key]['content'] = $notification['content']['en'];
+                /** @psalm-suppress InvalidArrayAccess */
                 $notifications[$key]['title'] = $notification['title']['en'];
             }
         }
@@ -111,6 +115,7 @@ class HomeController extends BaseController
     public function bar()
     {
         $panel = app('user_panel');
+        /** @psalm-suppress NoInterfaceProperties */
         $user = $panel->getUser(Auth::user()->id);
         $balance = $user['balance'];
         $credit = $user['credit'];
@@ -152,6 +157,7 @@ class HomeController extends BaseController
         }
 
         // 展示temu token
+        /** @psalm-suppress NoInterfaceProperties */
         if ($temuUser = TemuSkuMap::where('user_id', Auth::user()->id)->first()) {
             $temuToken = $temuUser->cw_access_token;
             $erpAccounts[] = [

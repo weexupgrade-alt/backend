@@ -355,7 +355,7 @@ September 5, 2023<br><br>',
         'content' => [
             'cn' => '尊敬的至美通客户： <br><br>感谢您对至美通长期以来的支持！为了持续提供优质稳定的服务，我司对由平台提供物流面单进行发货的业务名称（例如Wayfair、Homedepot、Overstock平台发货模式）进行了必要的调整。<br><br>从即日起业务名称“三方面单”统一改为“平台自提”。系统内创建大宗订单出库渠道“三方面单（上传）”改为“平台自提（上传）”，“三方面单（直连）”改为“平台自提（直连）”。请在创建系统订单和查询报价表报价时注意所选择的业务名称。<br><br>顺颂商祺<br><br>至美通供应链<br>2023年07月12日',
             'en' => 'Dear Valued Zipto Customer,<br><br>
-Thank you for your continued support! To ensure consistent service quality, we'."'".'re standardizing the terminology for platform-labeled shipments (e.g. Wayfair, Homedepot, Overstock fulfillment models):<br><br>
+Thank you for your continued support! To ensure consistent service quality, we' . "'" . 're standardizing the terminology for platform-labeled shipments (e.g. Wayfair, Homedepot, Overstock fulfillment models):<br><br>
 Effective immediately:<br><br>
 "Third-party Label" renamed to "Platform Self-Pickup"<br><br>
 System updates:<br><br>
