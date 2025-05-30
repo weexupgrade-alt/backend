@@ -14,6 +14,6 @@ class IndexRequest extends FormRequest
      */
     public function rules()
     {
-        return GeneralParameterValidationParams::$validateWarehouseIdBig['rule'];
+        return GeneralParameterValidationParams::validateWarehouseIdBig()['rule'];
     }
 }

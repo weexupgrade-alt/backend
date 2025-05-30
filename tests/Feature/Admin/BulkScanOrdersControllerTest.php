@@ -9,6 +9,7 @@ use App\Commodity;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
 use App\OrderItem;
+use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -36,13 +37,14 @@ class BulkScanOrdersControllerTest extends FeatureTestCase
      */
     public function testScanOrdersUpdateMarkOrderJobSuccess()
     {
+        $commodity = factory(Commodity::class)->create();
         $order = factory(BulkOutboundOrder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
         $commodity = factory(Commodity::class)->create();
-        $orderItem = factory(OrderItem::class, 1)->create([
+        factory(OrderItem::class, 1)->create([
             'orderable_id' => $order->id,
             'orderable_type' => BulkOutboundOrder::class,
             'commodity_id' => $commodity->id,
@@ -85,10 +87,17 @@ class BulkScanOrdersControllerTest extends FeatureTestCase
      */
     public function testScanOrdersUpdateMarkHybridPickingOrderJobSuccess()
     {
+        $commodity = factory(Commodity::class)->create();
         $order = factory(BulkOutboundOrder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+        ]);
+        factory(OrderItem::class, 1)->create([
+            'orderable_id' => $order->id,
+            'orderable_type' => BulkOutboundOrder::class,
+            'commodity_id' => $commodity->id,
+            'count' => 2,
         ]);
 
         $order->changeState(BulkOutboundOrder::STATE_SORTED);
@@ -108,6 +117,12 @@ class BulkScanOrdersControllerTest extends FeatureTestCase
                 'actual_length' => $this->faker->numberBetween(10, 50),
                 'actual_width' => $this->faker->numberBetween(10, 50),
                 'actual_height' => $this->faker->numberBetween(1, 10),
+                'order_items' => [
+                    [
+                        'barcode' => $commodity->barCode,
+                        'count' => 2,
+                    ],
+                ],
             ]
         )->assertStatus(200);
         // 拣货作业状态更新
