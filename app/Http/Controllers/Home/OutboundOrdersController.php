@@ -120,16 +120,6 @@ class OutboundOrdersController extends BaseController
             // 分页拿取箱子内的 items
             $order->boxesItemsBatch();
 
-            if (isset($order->price_table['items'])) {
-                $priceTable = $order->price_table;
-                foreach ($priceTable['items'] as $key => $item) {
-                    unset($item['base']);
-                    unset($item['operation']);
-                    $priceTable['items'][$key] = $item;
-                }
-                $order->price_table = $priceTable;
-            }
-
             $packingMaterials = PackingMaterial::query()->where('currency', $order->currency)->get();
             // 这一步将费用等的数据给计算出来，然后开始清除boxes的数据，boxes的数据在另外接口分页进行返回
             $order = json_encode($order);

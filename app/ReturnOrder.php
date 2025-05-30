@@ -102,6 +102,7 @@ class ReturnOrder extends ShippingOrder implements Auditable
     protected $appends = [
         'actions',
         'show_state',
+        'prices_table',
     ];
 
     public $actualWeight;
