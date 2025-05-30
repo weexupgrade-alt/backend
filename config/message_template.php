@@ -234,7 +234,7 @@ return [
 
     'return_plan_logged_entry_created' => [
         'zh_CN' => '客户:user_id创建了退仓计划:entry_id，包含了:tracking，请处理。',
-        'en' => '客户:user_id创建了退仓计划:entry_id，包含了:tracking，请处理。',
+        'en' => 'Customer :user_id has created return plan :entry_id containing :tracking, please process.',
         'params' => [
             'order_no' => 'entry_id',
             'SKU' => null,
@@ -246,7 +246,7 @@ return [
     ],
     'return_plan_error_created' => [
         'zh_CN' => ':entry_id有不能正常处理的产品，需要选择处理方式',
-        'en' => ':entry_id有不能正常处理的产品，需要选择处理方式',
+        'en' => 'There are products in :entry_id that cannot be processed normally, please select a processing method.',
         'params' => [
             'order_no' => 'entry_id',
             'SKU' => null,
@@ -348,8 +348,8 @@ return [
     ],
 
     'arrearage_notice' => [
-        'zh_CN' => ':message',
-        'en' => 'BulkOrder:orderId wait to shipping , orderAount:orderAmount',
+        'zh_CN' => '您有未付账单，请及时续费！',
+        'en' => 'There are unpaid bills, please pay attention to the renewal!',
         'params' => [
             'order_no' => null,
             'SKU' => null,
@@ -361,7 +361,7 @@ return [
 
     'send_reward' => [
         'zh_CN' => '感谢使用至美通海外仓的服务，同时为了感谢您的支持，已向您的账户中发送$50的奖励，谢谢',
-        'en' => '感谢使用至美通海外仓的服务，同时为了感谢您的支持，已向您的账户中发送$50的奖励，谢谢',
+        'en' => 'Thank you for using Zipto Overseas Warehouse services. To show our appreciation for your support, we have credited $50 to your account. Thank you!',
         'params' => [
             'order_no' => null,
             'SKU' => null,
@@ -372,8 +372,8 @@ return [
     ],
 
     'support_notice' => [
-        'zh_CN' => '您好，我们已收到您所提交的工单，工单号，正在努力为您解决问题，请耐心等候。任何情况我们会第一时间与您联系。感谢选择使用至美通海外仓！',
-        'en' => '您好，我们已收到您所提交的工单，工单号，正在努力为您解决问题，请耐心等候。任何情况我们会第一时间与您联系。感谢选择使用至美通海外仓！',
+        'zh_CN' => '您好，我们已收到您所提交的工单，正在努力为您解决问题，请耐心等候。任何情况我们会第一时间与您联系。感谢选择使用至美通海外仓！',
+        'en' => 'Hello, we have received your service ticket and are working hard to resolve the issue. Please wait patiently. We will contact you immediately with any updates. Thank you for choosing Zipto Overseas Warehouse!',
         'params' => [
             'order_no' => null,
             'SKU' => null,
@@ -385,7 +385,7 @@ return [
     ],
     'truck_delivery_change' => [
         'zh_CN' => '您的卡车送货单:delivery_sn费用发生变更，费用名目:charge_names，总费用:charge_total',
-        'en' => '您的卡车送货单:delivery_sn费用发生变更，费用名目:charge_names，总费用:charge_total',
+        'en' => 'Your truck delivery note :delivery_sn has been updated. Charge items :charge_names , Total amount :charge_total',
         'params' => [
             'order_no' => null,
             'SKU' => null,
@@ -397,7 +397,7 @@ return [
 
     'client_commodity_change_type' => [
         'zh_CN' => '您提交的:type任务:status，仓库 :warehouse, SKU :sku ,  条码 :barCode , 转移数量 :count .',
-        'en' => '您提交的:type任务:status，仓库 :warehouse, SKU :sku ,  条码 :barCode , 转移数量 :count .',
+        'en' => 'The :type task :status you submitted, Warehouse: :warehouse, SKU: :sku, Barcode: :barCode, Transfer quantity: :count.',
         'params' => [
             'order_no' => null,
             'SKU' => 'sku',
@@ -409,7 +409,7 @@ return [
     ],
     'host_commodity_change_type' => [
         'zh_CN' => '客户 :user_id 创建了:type 任务，请及时处理。',
-        'en' => '客户 :user_id 创建了:type 任务，请及时处理。',
+        'en' => 'Customer :user_id created :type task, please handle it in time.',
         'params' => [
             'order_no' => null,
             'SKU' => null,
