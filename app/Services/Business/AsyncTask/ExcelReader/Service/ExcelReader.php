@@ -13,8 +13,6 @@ use Vtiful\Kernel\Excel;
 
 class ExcelReader
 {
-    protected string $sheetName = '实际填写上传页';
-
     protected array $map = [];
 
     /**
@@ -47,12 +45,19 @@ class ExcelReader
         // 使用持久化的文件路径
         $excel = new Excel(['path' => '']);
         $emptyRowCount = 0; // 用于记录连续空行的数量
+        // 校验 sheet 是否存在
+        $sheetList = $excel->openFile($savedFilePath)
+            ->sheetList();
+        // 判断sheet是否存在
+        if (!in_array(__('async.upload-page'), $sheetList)) {
+            throw new LogicException(__('async.The-uploaded-file-format'));
+        }
 
         // ---------- 读取 excel 部分 start ----------
         $excelData = [];
         $data = $excel->openFile($savedFilePath)
             // 指定 sheetName ，并且跳过空行
-            ->openSheet($this->sheetName, Excel::SKIP_EMPTY_ROW);
+            ->openSheet(__('async.upload-page'), Excel::SKIP_EMPTY_ROW);
         // 获取最大列
         $endColIndex = count($this->header());
         // 游标的模式获取数据
