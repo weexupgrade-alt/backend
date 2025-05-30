@@ -2688,5 +2688,14 @@
   "warehouse-inventory-log.human-change-method.return-plan-delete": "退仓计划删除",
   "warehouse-inventory-log.human-change-method.return-plan-error": "换标",
   "warehouse-inventory-log.human-change-method.bulk-return-error-matched": "异常货物认领",
-  "warehouse-inventory-log.human-change-method.empty-commodity-storage": "手动清库存"
+  "warehouse-inventory-log.human-change-method.empty-commodity-storage": "手动清库存",
+  "shipping.tips.dhl-ecommerce-ground": "时效：2-8工作日（偏远地区除外）",
+  "shipping.tips.dhl-ecommerce-expedited": "DHL EXP: 1-5工作日（偏远地区除外）",
+  "shipping.tips.dhl-ecommerce-expedited-plus": "时效：2-5工作日（偏远地区除外）",
+  "shipping.tips.ups-expedited-mail-innovation-exp": "UPS EXP:2-7工作日（偏远地区除外）",
+  "shipping.tips.ups-expedited-mail-innovation-exp-plus": "时效：2-7工作日（偏远地区除外）",
+  "shipping.tips.dhl-ecommerce-expedited-max": "重量限制：450g以内时效：2-3工作日95%妥投率！（偏远地区除外）,时效：3-4工作日95%妥投率！（偏远地区除外）",
+  "shipping.tips.ups-ground": "时效：2-5天（偏远地区除外）",
+  "shipping.tips.fedex-ground-2018": "时效：2-5个工作日",
+  "shipping.tips.fedex": "时效：2-5个工作日"
 }

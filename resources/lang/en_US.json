@@ -2784,5 +2784,14 @@
   "warehouse-inventory-log.human-change-method.return-plan-delete": "Return Plan Delete",
   "warehouse-inventory-log.human-change-method.return-plan-error": "Relabel",
   "warehouse-inventory-log.human-change-method.bulk-return-error-matched": "Bulk Return Error Matched",
-  "warehouse-inventory-log.human-change-method.empty-commodity-storage": "Manual Clear Inventory"
+  "warehouse-inventory-log.human-change-method.empty-commodity-storage": "Manual Clear Inventory",
+  "shipping.tips.dhl-ecommerce-ground": "Delivery time: 2-8 working days (excluding remote areas)",
+  "shipping.tips.dhl-ecommerce-expedited": "DHL EXP: 1-5 working days (excluding remote areas)",
+  "shipping.tips.dhl-ecommerce-expedited-plus": "Delivery time: 2-5 working days (excluding remote areas)",
+  "shipping.tips.ups-expedited-mail-innovation-exp": "UPS EXP: 2-7 working days (excluding remote areas)",
+  "shipping.tips.ups-expedited-mail-innovation-exp-plus": "Delivery time: 2-7 working days (excluding remote areas)",
+  "shipping.tips.dhl-ecommerce-expedited-max": "Weight limit: within 450g, delivery time: 2-3 working days with 95% delivery rate! (excluding remote areas), delivery time: 3-4 working days with 95% delivery rate! (excluding remote areas)",
+  "shipping.tips.ups-ground": "Delivery time: 2-5 days (excluding remote areas)",
+  "shipping.tips.fedex-ground-2018": "Delivery time: 2-5 working days",
+  "shipping.tips.fedex": "Delivery time: 2-5 working days"
 }
