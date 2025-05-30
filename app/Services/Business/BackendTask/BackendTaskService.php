@@ -23,7 +23,10 @@ use Illuminate\Support\Facades\Redis;
 abstract class BackendTaskService
 {
     public static $logFile = 'backend_task';
-
+    public static function getName(): string
+    {
+        return '';
+    }
     public static string $redisRunNngKey = 'BackendTask:running';
 
     public static $maxTargetsNum = 1000;
@@ -664,7 +667,7 @@ abstract class BackendTaskService
         $date = time();
         return ($userId ? $userId . '-' : null) .
             ($warehouseCode ? $warehouseCode . '-' : null) .
-            $date . '—' . static::$name . $postfix;
+            $date . '—' . self::getName() . $postfix;
     }
 
     /**

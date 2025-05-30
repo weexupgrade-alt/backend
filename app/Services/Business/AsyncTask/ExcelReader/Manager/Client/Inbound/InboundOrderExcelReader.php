@@ -2,6 +2,7 @@
 
 namespace App\Services\Business\AsyncTask\ExcelReader\Manager\Client\Inbound;
 
+use App\Helper;
 use App\InboundOrder;
 use App\Services\Business\BackendTask\BackendTaskService;
 use App\User;
@@ -22,7 +23,10 @@ class InboundOrderExcelReader extends BackendTaskService
     public static $concurrency = 1; //并发任务数
 
     public static string $name = '导入入库单';
-
+    public static function getName(): string
+    {
+        return Helper::trans('backend-task.inbound-order-excel-reader.name');
+    }
     public static function validTargetsQuery(Builder $query)
     {
         //unused

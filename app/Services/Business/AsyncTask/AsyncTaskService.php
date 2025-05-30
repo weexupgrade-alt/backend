@@ -6,6 +6,7 @@ use App\BackendTask;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Services\Global\SysLock\LockDefine;
+use App\Services\Internal\Notify\Feishu;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -32,16 +33,27 @@ class AsyncTaskService
      */
     public function redisLPush(string $queue, $data, int $delay = 0): bool|int
     {
-        $now = time();
-        $package_str = json_encode([
-            'id'       => rand(),
-            'time'     => $now,
-            'delay'    => $delay,
-            'attempts' => 0,
-            'queue'    => $queue,
-            'data'     => $data
-        ]);
-        return $this->redis->lPush($this->queue_waiting . $queue, $package_str);
+        try {
+            $now = time();
+            $package_str = json_encode([
+                'id'       => rand(),
+                'time'     => $now,
+                'delay'    => $delay,
+                'attempts' => 0,
+                'queue'    => $queue,
+                'data'     => $data
+            ]);
+            return $this->redis->lPush($this->queue_waiting . $queue, $package_str);
+        } catch (\Throwable $throwable) {
+            $message = $throwable->getMessage();
+            $traceText = $throwable->getTraceAsString();
+            Feishu::sendNotifyText(
+                '异步服务推送队列异常：' . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
+                Feishu::LEVEL_WARN,
+            );
+            Helper::writeLog('async_excel_writer_log', $message);
+            return 0;
+        }
     }
 
     /**
