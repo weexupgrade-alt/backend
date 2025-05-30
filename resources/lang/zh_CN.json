@@ -2702,7 +2702,7 @@
   "array-or-empty.message.must-be-array-or-empty": ":attribute必须是数组或者空数组。",
   "home.personal-tokens.zipto": "至美通",
   "erp-supported-validation.message.unsupported-erp": "不支持的ERP, 请联系客服",
-  "integer-array-snowflake-id.message.invalid-parameter": "参数 :attribute 不合法。",
+  "integer-array-snowflake-id.message.invalid-parameter": ":attribute 参数不合法。",
   "snowflake-id.message.invalid-parameter": ":attribute 参数不合法。",
   "valid-base64.message.invalid-base64-format": "字段 :attribute 必须是合法的 Base64 文件格式，允许合法范围（ [A–Z], [a–z], [0–9], +, /、可选末尾最多两个 =、字符串总长度必须是 4 的倍数）"
 }
