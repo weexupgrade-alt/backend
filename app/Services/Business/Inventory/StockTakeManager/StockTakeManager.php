@@ -114,13 +114,13 @@ class StockTakeManager
         }
 
         if (empty($this->commodities)) {
-            throw new LogicException('请传递清点商品数据');
+            throw new LogicException(Helper::trans('stock-take-manager.validate-data.empty-commodities'));
         }
         if (!is_array($this->commodities)) {
-            throw new LogicException('清点商品数据格式错误');
+            throw new LogicException(Helper::trans('stock-take-manager.validate-data.invalid-commodities-format'));
         }
         if (!(count($this->commodities) > 0)) {
-            throw new LogicException('传递的清点商品数为0');
+            throw new LogicException(Helper::trans('stock-take-manager.validate-data.zero-commodities'));
         }
     }
     /**
@@ -201,9 +201,9 @@ class StockTakeManager
             || Arr::get($commodityData, 'height', 0) <= 0 || Arr::get($commodityData, 'width', 0) <= 0
         ) {
             if ($commodity->need_measure) {
-                throw new LogicException('产品尺寸重量发生变化，需要重新测量输入尺寸重量');
+                throw new LogicException(Helper::trans('stock-take-manager.validate-first-entry.need-remesure'));
             } else {
-                throw new LogicException('产品首次上架需要输入尺寸重量');
+                throw new LogicException(Helper::trans('stock-take-manager.validate-first-entry.first-entry-required'));
             }
         }
         if (!Arr::get($commodityData, 'confirmed_change', false) && !$commodity->need_measure) {
@@ -214,7 +214,7 @@ class StockTakeManager
             $widthChange = (intval($commodityData['width']) - $commodity->width) / max($commodity->width, 1);
             // 若变更尺寸重量小于原尺寸重量，则不会被更新，因此不取abs，也不做告警提示
             if ($weightChange > 0.3 || $lengthChange > 0.3 || $heightChange > 0.3 || $widthChange > 0.3) {
-                throw new LogicException('产品尺寸重量变化大于30%');
+                throw new LogicException(Helper::trans('stock-take-manager.validate-first-entry.size-change-exceeded'));
             }
         }
     }

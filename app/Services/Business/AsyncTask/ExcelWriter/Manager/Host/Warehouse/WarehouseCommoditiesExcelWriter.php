@@ -3,6 +3,7 @@
 namespace App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Warehouse;
 
 use App\AdminUser;
+use App\Helper;
 use App\Services\Business\BackendTask\BackendTaskService;
 use App\Warehouse;
 use Illuminate\Database\Eloquent\Builder;
@@ -22,7 +23,10 @@ class WarehouseCommoditiesExcelWriter extends BackendTaskService
     public static $concurrency = 1; //并发任务数
 
     public static string $name = 'host 库存查询导出';
-
+    public static function getName(): string
+    {
+        return Helper::trans('backend-task.warehouse-commodities-excel-writer.name');
+    }
 
     public static function validTargetsQuery(Builder $query)
     {

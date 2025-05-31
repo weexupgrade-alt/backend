@@ -141,7 +141,7 @@ class OutboundOrderReader extends ExcelReader implements WithColumnLimit, OnEach
                         true
                     )
                 ) {
-                    throw new LogicException(__("exceptions.invalid-shipping-channel", ['key' => $data['identifier']]));
+                    throw new LogicException(Helper::trans("exceptions.invalid-shipping-channel", ['key' => $data['identifier']]));
                 }
                 // 如果渠道没有配置签收费，是否签收填了是也会被忽略
                 if ($shippingChannel->getSigconPrice() == null) {
@@ -206,13 +206,17 @@ class OutboundOrderReader extends ExcelReader implements WithColumnLimit, OnEach
         } catch (LogicException $e) {
             DB::rollBack();
             $service->dealFailedJobs($data['identifier'], $e);
-            throw new LogicException($e->getMessage());
+            throw new LogicException(Helper::trans("exceptions.common.message", [
+                'message' => $e->getMessage()
+            ]));
         } catch (Exception $e) {
             $message = $e->getMessage();
             $traceText = $e->getTraceAsString();
             Helper::writeLog('async_excel_reader_log', [$message, $traceText]);
             DB::rollBack();
-            throw new Exception($e->getMessage());
+            throw new Exception(Helper::trans("exceptions.common.message", [
+                'message' => $e->getMessage()
+            ]));
         }
     }
 

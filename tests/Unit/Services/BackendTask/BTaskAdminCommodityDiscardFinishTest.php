@@ -43,7 +43,7 @@ class BTaskAdminCommodityDiscardFinishTest extends FeatureTestCase
         $targetId = 0;
         $target = null;
         $btask = new FakeClassCommodityDiscardFinish();
-        $this->expectExceptionMessage('未找到订单:' . $targetId);
+        $this->expectExceptionMessage('未找到订单: ' . $targetId);
         $btask->doJobTest($targetId, $target);
     }
 

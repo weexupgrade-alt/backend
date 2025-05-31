@@ -38,11 +38,11 @@ class TikTokTools
     public static function getWarehouse(string $warehouseCode): Warehouse
     {
         if (!$warehouseCode) {
-            throw new LogicException('仓储代码不能为空');
+            throw new LogicException(Helper::trans('tiktok-tools.get-warehouse.warehouse-code-empty'));
         }
         $warehouse = Warehouse::where(['code' => $warehouseCode, 'active' => true])->first();
         if (!$warehouse) {
-            throw new LogicException('未找到海外仓信息');
+            throw new LogicException(Helper::trans('tiktok-tools.get-warehouse.warehouse-not-found'));
         }
 
         return $warehouse;
@@ -110,7 +110,7 @@ class TikTokTools
         $response = self::sendRequest('refresh-token', $shopInfo, [], [], [], Feishu::LEVEL_ERROR);
         if (!$response['success']) {
             // 刷新token失败
-            return ['success' => false, 'msg' => '刷新店铺token请求失败:' . $response['msg']];
+            return ['success' => false, 'msg' => Helper::trans('tiktok-tools.refresh-token.refresh-failed') . $response['msg']];
         }
         $authData = $response['data'];
         // 保存token
@@ -126,7 +126,7 @@ class TikTokTools
             'tk_granted_scopes'       => $authData['granted_scopes'],
         ]);
 
-        return ['success' => true, 'msg' => 'success'];
+            return ['success' => true, 'msg' => Helper::trans('tiktok-tools.refresh-token.success')];
     }
 
 
@@ -152,20 +152,20 @@ class TikTokTools
         // 请求label图片
         $label = TikTokHttp::sendRequest('get-package-shipping-document', $shopInfo, $queryData, [], $append, Feishu::LEVEL_ERROR);
         if (!$label['success']) {
-            throw new LogicException('获取tk-label地址失败:' . $label['msg']);
+            throw new LogicException(Helper::trans('tiktok-tools.get-label-image-base64.get-label-failed') . $label['msg']);
         }
         $labelUrl = $label['data']['doc_url'];
         // 获取图片base64
         $pdfData = Helper::curl($labelUrl, false, false, true);
         if ($pdfData === false) {
             Feishu::sendNotifyText('tk_label_image_url 下载失败，原地址' . $labelUrl, Feishu::LEVEL_INFO, [Feishu::TAG_TIMEOUT]);
-            throw new LogicException('tk_label_image_url 下载失败，原地址' . $labelUrl);
+            throw new LogicException(Helper::trans('tiktok-tools.get-label-image-base64.download-failed') . $labelUrl);
         }
         $base64Data = base64_encode($pdfData);
         // 查看文件类型，
         $extension = Helper::getBase64Extension($base64Data);
         if (!in_array($extension, ['png', 'jpg', 'pdf'])) {
-            throw new LogicException('tk_label_image_url 不支持的文件类型：' . $extension);
+            throw new LogicException(Helper::trans('tiktok-tools.get-label-image-base64.unsupported-file-type') . $extension);
         }
 
         return self::resizeAndRotatePdfImage($base64Data, 0, 1200, 1800);

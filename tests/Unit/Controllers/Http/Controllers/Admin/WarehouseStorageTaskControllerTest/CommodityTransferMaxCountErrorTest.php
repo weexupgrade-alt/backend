@@ -125,7 +125,7 @@ class CommodityTransferMaxCountErrorTest extends TestCase
         try {
             $task->finishCommodityTransfer($targetStorage, Warehouse::AREA_RACK);
         } catch (\Throwable $e) {
-            $this->assertEquals("目标储位：{$targetStorage->container_id} 当前容量已超最大容量", $e->getMessage());
+            $this->assertEquals("目标储位: {$targetStorage->container_id} 当前容量已超最大容量", $e->getMessage());
         }
     }
 }

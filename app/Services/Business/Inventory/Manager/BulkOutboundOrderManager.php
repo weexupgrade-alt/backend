@@ -3,6 +3,7 @@
 namespace App\Services\Business\Inventory\Manager;
 
 use App\Exceptions\InventoryException;
+use App\Helper;
 use App\InventoryLog;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\OrderItem;
@@ -31,7 +32,11 @@ class BulkOutboundOrderManager extends InventoryManager
         if ($isTransport) { // 转运订单：校验库存是否充足
             $availableCount = $commodity->warehouseMountedCountRealTime($warehouseId);
             if ($this->inventoryChangeCount > $availableCount) {
-                throw new InventoryException('发货信息1中SKU为 ' . $commodity->SKU . ' 的商品库存不足，现有 ' . $availableCount . ' 需求 ' . $this->inventoryChangeCount);
+                throw new InventoryException(Helper::trans('bulk-outbound-order.save-inventories.insufficient-stock', [
+                    'sku' => $commodity->SKU,
+                    'available' => $availableCount,
+                    'demand' => $this->inventoryChangeCount
+                ]));
             }
         }
 

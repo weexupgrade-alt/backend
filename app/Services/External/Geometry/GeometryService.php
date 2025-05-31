@@ -5,6 +5,7 @@ namespace App\Services\External\Geometry;
 use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\OutboundOrder;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -21,7 +22,7 @@ class GeometryService
         return match ($type) {
             'updateCommodities' => $this->updateCommodities($params),//处理几何设备处理产品测量数据更新
             'scanOutboundOrder' => $this->scanOutboundOrder($params),//处理几何设备处理出库订单
-            default => throw new LogicException('type 无效'),
+            default => throw new LogicException(Helper::trans('geometry.upload-post.type-invalid')),
         };
     }
 
@@ -38,7 +39,7 @@ class GeometryService
         // 查询商品是否存在
         $commodityInfo = Commodity::query()->where('barCode', $params['barcode'])->first();
         if (!$commodityInfo) {
-            throw new LogicException('商品不存在');
+            throw new LogicException(Helper::trans('geometry.update-commodities.commodity-not-exist'));
         }
         // 重量$params['weight'] 单位 kg 转换为 g
         $params['weight'] = $params['weight'] * 1000;
@@ -75,12 +76,12 @@ class GeometryService
         $orderInfo = $orderInfo->first();
 
         if (is_null($orderInfo)) {
-            throw new LogicException('未找到订单记录');
+            throw new LogicException(Helper::trans('geometry.scan-outbound-order.order-not-found'));
         }
 
         // 非待测量的状态不允许扫描
         if ($orderInfo->state != OutboundOrder::STATE_WAITING_FOR_MEASUREMENT) {
-            throw new LogicException('订单状态异常');
+            throw new LogicException(Helper::trans('geometry.scan-outbound-order.order-state-error'));
         }
 
         if ($orderInfo->isBulkOrder()) {

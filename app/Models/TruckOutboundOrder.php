@@ -339,7 +339,7 @@ class TruckOutboundOrder extends Model implements Auditable
         static::creating(
             function ($model) {
                 if (empty($model->inbound_id)) {
-                    throw new LogicException("库内操作单ID必填");
+                    throw new LogicException(Helper::trans('truck-outbound-order.construct.inbound-id-required'));
                 }
                 $model->outbound_sn = self::generateSN($model->user_id);
 
@@ -360,24 +360,24 @@ class TruckOutboundOrder extends Model implements Auditable
     {
         $warehouse = Warehouse::find($this->warehouse_id);
         if (!$warehouse || $warehouse->has_truck_service === false) {
-            throw new LogicException("选定的仓库不可用或没有卡车服务");
+            throw new LogicException(Helper::trans('truck-outbound-order.check-valid.warehouse-unavailable'));
         }
         // 非至美通头程、非暂存需包含地址
         if ($this->requireAddress()) {
             if (!$this->address) {
-                throw new LogicException("{$this->outbound_sn}:地址详情必填");
+                throw new LogicException(Helper::trans('truck-outbound-order.check-valid.address-required', ['outbound_sn' => $this->outbound_sn]));
             }
             if (empty($this->address->phone) && empty($this->address->email)) {
-                throw new LogicException("{$this->outbound_sn}:电话或邮件至少填写一个");
+                throw new LogicException(Helper::trans('truck-outbound-order.check-valid.phone-or-email-required', ['outbound_sn' => $this->outbound_sn]));
             }
         }
         if ($this->outbound_dest == self::DEST_ZIPTO) {
             // 校验至美通 大宗\小包 头程订单
             if (empty($this->zipto_ref)) {
-                throw new LogicException("{$this->outbound_sn}:至美通头程单号缺失");
+                throw new LogicException(Helper::trans('truck-outbound-order.check-valid.zipto-ref-missing', ['outbound_sn' => $this->outbound_sn]));
             }
             if (!InboundOrder::isValidEntryId($this->zipto_ref)) {
-                throw new LogicException("{$this->outbound_sn}:至美通头程单号填写不正确");
+                throw new LogicException(Helper::trans('truck-outbound-order.check-valid.zipto-ref-invalid', ['outbound_sn' => $this->outbound_sn]));
             }
             $isBulk = starts_with($this->zipto_ref, 'BA');
             $entryOrder = null;
@@ -390,25 +390,25 @@ class TruckOutboundOrder extends Model implements Auditable
                 $entryState = InboundOrder::STATE_ON_SHELVES;
             }
             if (empty($entryOrder)) {
-                throw new LogicException("{$this->outbound_sn}:至美通头程单未找到");
+                throw new LogicException(Helper::trans('truck-outbound-order.check-valid.zipto-ref-not-found', ['outbound_sn' => $this->outbound_sn]));
             }
             if ($entryOrder->currentState() == $entryState) {
-                throw new LogicException("{$this->outbound_sn}:至美通头程单已上架");
+                throw new LogicException(Helper::trans('truck-outbound-order.check-valid.zipto-ref-shelved', ['outbound_sn' => $this->outbound_sn]));
             }
         }
         if ($this->outbound_dest == self::DEST_AMAZON) {
             // 亚马逊关联检查
             if (empty($this->warehouse_code)) {
-                throw new LogicException("{$this->outbound_sn}:仓库编码必填");
+                throw new LogicException(Helper::trans('truck-outbound-order.check-valid.warehouse-code-required', ['outbound_sn' => $this->outbound_sn]));
             }
             if (empty($this->shipment_id)) {
-                throw new LogicException("{$this->outbound_sn}:SHIPMENT ID必填");
+                throw new LogicException(Helper::trans('truck-outbound-order.check-valid.shipment-id-required', ['outbound_sn' => $this->outbound_sn]));
             }
             if (empty($this->amazon_ref)) {
-                throw new LogicException("{$this->outbound_sn}: REF ID 必填");
+                throw new LogicException(Helper::trans('truck-outbound-order.check-valid.ref-id-required', ['outbound_sn' => $this->outbound_sn]));
             }
             if (!preg_match("/^(FBA)[\w]{9}$/", $this->shipment_id)) {
-                throw new LogicException("{$this->outbound_sn}:shipment_id格式不正确");
+                throw new LogicException(Helper::trans('truck-outbound-order.check-valid.shipment-id-invalid', ['outbound_sn' => $this->outbound_sn]));
             }
         }
     }
@@ -420,7 +420,7 @@ class TruckOutboundOrder extends Model implements Auditable
     public function checkOutboundTypeNotHold()
     {
         if ($this->outbound_type == self::TYPE_HOLD) {
-            throw new LogicException("请修改发货类型");
+            throw new LogicException(Helper::trans('truck-outbound-order.check-valid.change-outbound-type'));
         }
     }
 
@@ -449,10 +449,10 @@ class TruckOutboundOrder extends Model implements Auditable
             ]
         );
         if ($vali->fails()) {
-            throw new LogicException($vali->errors()->first());
+            throw new LogicException(Helper::trans("exceptions.common.message", ['message' => $vali->errors()->first()]));
         }
         if (empty($data['phone']) && empty($data['email'])) {
-            throw new LogicException("电话和邮件地址必须填写一个");
+            throw new LogicException(Helper::trans('truck-outbound-order.store-address.phone-or-email-required'));
         }
         $address = new OrderAddress(
             [
@@ -484,7 +484,7 @@ class TruckOutboundOrder extends Model implements Auditable
     public function checkOutboundTypeChange()
     {
         if (!in_array($this->currentState(), $this->changeTypeAvailableState)) {
-            throw new LogicException("不能修改发货类型");
+            throw new LogicException(Helper::trans('truck-outbound-order.check-valid.cannot-change-outbound-type'));
         }
         if ($this->isState(self::STATE_WAITING_FOR_SHIP)) {
             $this->changeState(self::STATE_SORTED);
@@ -494,7 +494,7 @@ class TruckOutboundOrder extends Model implements Auditable
     public function checkIsCustomChange()
     {
         if (!in_array($this->currentState(), $this->changeTypeAvailableState)) {
-            throw new LogicException("不能修改自提类型");
+            throw new LogicException(Helper::trans('truck-outbound-order.check-valid.cannot-change-custom-type'));
         }
         $this->custom_fee = 0;
         $this->shipping_fee = 0;
@@ -505,47 +505,47 @@ class TruckOutboundOrder extends Model implements Auditable
     {
         if ($this->actual_count <= 0) {
             // 实际数量可能超过预报数量，装错或填写错误
-            throw new LogicException("实际数量填写错误");
+            throw new LogicException(Helper::trans('truck-outbound-order.check-valid.actual-count-error'));
         }
     }
     public function checkShippingTime()
     {
         if (!$this->inboundOrder->actual_shipping_time) {
-            throw new LogicException("实际入库时间尚未填写");
+            throw new LogicException(Helper::trans('truck-outbound-order.check-valid.actual-shipping-time-required'));
         }
     }
     public function canRunReadyEvent()
     {
         $this->checkValid();
         if ($this->outbound_type == self::TYPE_HOLD) {
-            throw new LogicException("请选择发货类型");
+            throw new LogicException(Helper::trans('truck-outbound-order.check-valid.select-outbound-type'));
         }
         if ($this->outbound_type == self::TYPE_TRUCK) {
             if (empty($this->pallet_time)) {
-                throw new LogicException("请填写打托时间");
+                throw new LogicException(Helper::trans('truck-outbound-order.check-valid.pallet-time-required'));
             }
             if (empty($this->pallet_count)) {
-                throw new LogicException("请填写卡板数");
+                throw new LogicException(Helper::trans('truck-outbound-order.check-valid.pallet-count-required'));
             }
             if (empty($this->pallet_size)) {
-                throw new LogicException("请填写卡板尺寸");
+                throw new LogicException(Helper::trans('truck-outbound-order.check-valid.pallet-size-required'));
             }
         }
     }
     public function canRunRequestCustomPickEvent()
     {
         if (!$this->is_custom) {
-            throw new LogicException("非自提不能执行此事件");
+            throw new LogicException(Helper::trans('truck-outbound-order.check-valid.not-custom-order'));
         }
         if (empty($this->custom_pick_time)) {
-            throw new LogicException("请填写提货时间");
+                throw new LogicException(Helper::trans('truck-outbound-order.check-valid.pickup-time-required'));
         }
         if ($this->outbound_type == self::TYPE_TRUCK) {
             if (empty($this->custom_contact)) {
-                throw new LogicException("请填写提货联系人");
+                throw new LogicException(Helper::trans('truck-outbound-order.check-valid.pickup-contact-required'));
             }
             if (empty($this->custom_mobile)) {
-                throw new LogicException("请填写提货联系电话");
+                throw new LogicException(Helper::trans('truck-outbound-order.check-valid.pickup-phone-required'));
             }
         }
     }
@@ -553,11 +553,11 @@ class TruckOutboundOrder extends Model implements Auditable
     public function canRunConfirmCustomPickEvent()
     {
         if (!$this->is_custom) {
-            throw new LogicException("非自提不能执行此事件");
+            throw new LogicException(Helper::trans('truck-outbound-order.can-run-confirm-custom-pick-event.not-custom-order'));
         }
         if ($this->outbound_type == self::TYPE_TRUCK) {
             if (empty($this->bill_of_landing)) {
-                throw new LogicException("请上传BOL");
+                throw new LogicException(Helper::trans('truck-outbound-order.check-valid.bol-required'));
             }
         }
     }
@@ -566,17 +566,17 @@ class TruckOutboundOrder extends Model implements Auditable
     {
         if ($this->is_custom) {
             if (!$this->isState(self::STATE_CONFIRMED_CUSTOM_PICK)) {
-                throw new LogicException("当前自提订单不能完成");
+                throw new LogicException(Helper::trans('truck-outbound-order.check-valid.custom-order-cannot-complete'));
             }
             if (round($this->custom_fee) <= 0) {
-                throw new LogicException("请填写自提费");
+                throw new LogicException(Helper::trans('truck-outbound-order.check-valid.custom-fee-required'));
             }
         } else {
             if (!$this->isState(self::STATE_WAITING_FOR_SHIP)) {
-                throw new LogicException("当前非自提订单不能完成");
+                throw new LogicException(Helper::trans('truck-outbound-order.check-valid.non-custom-order-cannot-complete'));
             }
             if (round($this->shipping_fee) <= 0) {
-                throw new LogicException("请填写运费");
+                throw new LogicException(Helper::trans('truck-outbound-order.check-valid.shipping-fee-required'));
             }
         }
         if ($this->inboundOrder->isState(TruckInboundOrder::STATE_SUBMITTED)) {
@@ -587,11 +587,11 @@ class TruckOutboundOrder extends Model implements Auditable
                 ($this->outbound_dest == self::DEST_AMAZON || $this->outbound_dest == self::DEST_PRIVATE)
                 && (empty($this->plan_fba_time) || empty($this->actual_fba_time))
             ) {
-                throw new LogicException("请填写FBA时间");
+                throw new LogicException(Helper::trans('truck-outbound-order.can-run-finish-event.fba-time-required'));
             }
             $this->pickup_time = Carbon::now();
             if (empty($this->proof_of_delivery)) {
-                throw new LogicException("请上传货物收据");
+                throw new LogicException(Helper::trans('truck-outbound-order.can-run-finish-event.proof-of-delivery-required'));
             }
         } elseif ($this->outbound_type == self::TYPE_EXPRESS) {
             // 默认时间为提柜到仓第二天交付，遇到周末顺延至周一交付
@@ -688,11 +688,11 @@ class TruckOutboundOrder extends Model implements Auditable
     public function getStorage()
     {
         if (!$this->inboundOrder->actual_shipping_time) {
-            throw new LogicException("实际入库时间尚未填写");
+            throw new LogicException(Helper::trans('truck-outbound-order.get-storage.actual-shipping-time-required'));
         }
         $startTime = Carbon::parse($this->inboundOrder->actual_shipping_time);
         if (Carbon::now()->isBefore($startTime)) {
-            throw new LogicException("实际入库时间填写错误");
+            throw new LogicException(Helper::trans('truck-outbound-order.get-storage.actual-shipping-time-invalid'));
         }
         $diffDays = Carbon::now()->diffInDays($startTime);
         $calculatedDays = max($diffDays - self::STORAGE_FREE_DAYS, 0);
@@ -713,7 +713,7 @@ class TruckOutboundOrder extends Model implements Auditable
     {
         $shipping = round($this->shipping_fee, 2);
         if ($shipping < 0) {
-            throw new LogicException("运费填写错误");
+            throw new LogicException(Helper::trans('truck-outbound-order.get-shipping-fee.invalid'));
         }
         $item = $this->getChargeItem($this->getShippingChargeName());
         $item['amount'] = 1;
@@ -725,7 +725,7 @@ class TruckOutboundOrder extends Model implements Auditable
     {
         $customFee = round($this->custom_fee, 2);
         if ($customFee < 0) {
-            throw new LogicException("自提费填写错误");
+            throw new LogicException(Helper::trans('truck-outbound-order.get-custom-fee.invalid'));
         }
         $item = $this->getChargeItem($this->getPickupSelfChargeName());
         $item['amount'] = 1;
@@ -741,7 +741,7 @@ class TruckOutboundOrder extends Model implements Auditable
                 return round($item['price'], 2);
             }
         }
-        throw new LogicException("获取仓储费项目失败");
+        throw new LogicException(Helper::trans('truck-outbound-order.get-storage-origin-charge.failed'));
     }
     public function getStorageAmount()
     {

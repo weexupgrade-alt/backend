@@ -25,7 +25,11 @@ class BulkOrderTransferManager extends BulkOutboundOrderManager
             Feishu::sendNotifyText($message, Feishu::LEVEL_INFO, [
                 Feishu::TAG_EXCEPTION
             ]);
-            throw new LogicException($message);
+            throw new LogicException(
+                Helper::trans("exceptions.common.message", [
+                    'message' => $message
+                ])
+            );
         }
         return true;
     }

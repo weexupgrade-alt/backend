@@ -84,7 +84,7 @@ class InventoryLogsController extends BaseController
             $to = Carbon::parse($endDate)->endOfDay();
             // 导出时限制查询范围不能超过三个月
             if ($exportExcel && $from->copy()->endOfDay()->floatDiffInMonths($to) > 3) {
-                throw new \App\Exceptions\LogicException('导出时间范围不能超过三个月');
+                throw new \App\Exceptions\LogicException(Helper::trans('inventory-logs.index.export-time-range-exceeded'));
             }
 
             $logsQuery->whereBetween('created_at', [$from, $to]);

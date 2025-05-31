@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin\BatchOutboundOrders;
 
 use App\BulkOutboundOrder;
+use App\Helper;
 use App\Http\Requests\Request;
 use App\Models\RobotOrderJob;
 use App\OutboundOrder;
@@ -35,15 +36,21 @@ class ResendRobotSortRequest extends Request
                             ->whereIn('batchable_type', [OutboundOrder::class,BulkOutboundOrder::class])
                             ->first()
                     ) {
-                        return $fail($this->attributes()[$attribute] . '不存在');
+                        return $fail(Helper::trans('batch-outbound-orders.resend-robot-sort.not-exist', [
+                            'attribute' => $this->attributes()[$attribute]
+                        ]));
                     }
 
                     if (OutboundOrderPickingBatch::SORT_WITH_ROBOT != $batchOutboundOrder->sort_with) {
-                        return $fail($this->attributes()[$attribute] . '不是「机器人拣货」不支持重新推送');
+                        return $fail(Helper::trans('batch-outbound-orders.resend-robot-sort.not-robot-picking', [
+                            'attribute' => $this->attributes()[$attribute]
+                        ]));
                     }
 
                     if (OutboundOrderPickingBatch::STATE_SORTING != $batchOutboundOrder->state) {
-                        return $fail($this->attributes()[$attribute] . '不是「分拣中状态」不支持重新推送');
+                        return $fail(Helper::trans('batch-outbound-orders.resend-robot-sort.not-sorting-state', [
+                            'attribute' => $this->attributes()[$attribute]
+                        ]));
                     }
                     $this->offsetSet('batchOutboundOrder', $batchOutboundOrder);
                 },
@@ -67,7 +74,10 @@ class ResendRobotSortRequest extends Request
                     }
                     foreach ($robotOrderJobs as $orderJob) {
                         if (RobotOrderJob::STATE_SENDING != $orderJob->state) {
-                            return $fail($this->attributes()['robotJobId'] . '-' . $orderJob->id . '-不是「推送中」状态不支持重新推送');
+                            return $fail(Helper::trans('batch-outbound-orders.resend-robot-sort.not-sending-state', [
+                                'robotJobId' => $this->attributes()['robotJobId'],
+                                'id' => $orderJob->id
+                            ]));
                         }
                     }
                     $this->offsetSet('robotOrderJobs', $robotOrderJobs);

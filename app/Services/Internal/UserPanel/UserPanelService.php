@@ -191,6 +191,10 @@ class UserPanelService
      */
     public function beforeRequestParamsHandle(string $method, mixed &$data, string $type, $isVerifyMethod = true)
     {
+        // 增加多语言传参
+        if (!isset($data['headers']['Accept-Language'])) {
+            $data['headers']['Accept-Language'] = app()->getLocale();
+        }
         // 批量处理 GET 请求类型， POST 修改数据大部分需要手动来处理,
         if ($isVerifyMethod === true) {
             if ($method !== 'GET') {
@@ -284,7 +288,9 @@ class UserPanelService
             Helper::WriteLog("user-service-api", "Authentic-Error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
             // 保持原汁原味的错误返回
             if ($default === 'export') {
-                throw new LogicException($message, $code, $exception);
+                throw new LogicException(Helper::trans("exceptions.common.message", [
+                    'message' => $message
+                ]), $code, $exception);
             }
             // 将默认值穿过李，保证response返回给前端必须有code，message，data
             $responseBodyData['code'] = $code;
@@ -300,7 +306,7 @@ class UserPanelService
             // 记录用户面板的异常错误
             Helper::WriteLog("user-service-api", "Authentic-Error: {$message}, Request: {$requestBody}");
             // 返回一个友好提示的错误，没必要使用系统级异常抛出去，用户面板异常报错是会推送到飞书的。
-            throw new LogicException('服务异常，请稍后重试', 500, $exception);
+            throw new LogicException(Helper::trans('user-panel.request-authentic.service-error'), 500, $exception);
         }
     }
 
@@ -340,7 +346,11 @@ class UserPanelService
             Helper::WriteLog("user-service-api", "Error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
 
             if ($default == "throw") {
-                throw new LogicException($message);
+                throw new LogicException(
+                    Helper::trans("exceptions.common.message", [
+                        'message' => $message
+                    ])
+                );
             }
 
             return $default;
@@ -931,7 +941,7 @@ class UserPanelService
         if ($code != 200) {
             // https://github.com/zipto/backend-app/issues/3029
             // 若返回不是200，有可能用户面板对传参校验有问题，需要抛出异常中断后续数据操作
-            throw new LogicException("用户初始化失败,请检查提交数据");
+            throw new LogicException(Helper::trans('user-panel.push-user.init-failed'));
         }
         $this->pushCommodityHandleDiscounts08($user->id);
     }
@@ -1067,6 +1077,19 @@ class UserPanelService
         }
 
         return $chargeNames;
+    }
+
+    public function getChargeNameToEngMap()
+    {
+        $chargeMap = Cache::get('charge_names_map');
+        if (!$chargeMap) {
+            $chargeNames = $this->getChargeNames();
+            foreach ($chargeNames as $chargeItem) {
+                $chargeMap[$chargeItem['chinese_name']] = $chargeItem['name'];
+            }
+            Cache::put('charge_names_map', $chargeMap);
+        }
+        return $chargeMap;
     }
 
     public function getTruckChargesWithDefault($defaultItems, $userId, $warehouseId, $mode, $dockPiers = null)

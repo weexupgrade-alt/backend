@@ -10,6 +10,7 @@ use App\Models\Temu\TemuQueryBatchOrder;
 use App\Models\Temu\TemuQueryBatchOrderList;
 use App\OutboundOrder;
 use App\Services\Business\Notify\TemuNotify;
+use App\Helper;
 use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -69,7 +70,7 @@ class OrderConfirmStatus implements ShouldQueue
                     }
                 }
                 if (!empty($inSufficientCommodities)) {
-                    throw new LogicException(implode(';', $inSufficientCommodities));
+                    throw new LogicException(Helper::trans("exceptions.common.message", ['message' => implode(';', $inSufficientCommodities)]));
                 }
                 $outboundOrder->runEvent("confirming");
             });

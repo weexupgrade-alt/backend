@@ -114,16 +114,18 @@ class OutboundOrderBillToThirdReader extends ExcelReader implements WithColumnLi
                 }
             });
             if (empty($row['shipping_channel_key'])) {
-                throw new LogicException(__("exceptions.shipping-channel-required"));
+                throw new LogicException(Helper::trans("exceptions.shipping-channel-required"));
             } else {
                 if (!in_array($row['shipping_channel_key'], OutboundOrder::supportShippingChannels())) {
-                    throw new LogicException('Unknown shipping channel key.');
+                    throw new LogicException(Helper::trans('outbound-order-bill-to-third-reader.set-row.unknown-shipping-channel'));
                 }
             }
             $modelName = $this->newOrder();
             $this->order = new $modelName();
             if (!Warehouse::byCode($row['warehouse_id'])) {
-                throw new LogicException("仓库代码为「" . $row['warehouse_id'] . "」的仓库不存在, 请检查后重新上传");
+                throw new LogicException(Helper::trans('outbound-order-bill-to-third-reader.set-row.warehouse-not-exist', [
+                    'warehouse_id' => $row['warehouse_id']
+                ]));
             }
             $this->order->warehouse_id = Warehouse::byCode($row['warehouse_id'])->id;
             $this->order->is_transport = false;
@@ -157,13 +159,17 @@ class OutboundOrderBillToThirdReader extends ExcelReader implements WithColumnLi
         } catch (LogicException $e) {
             DB::rollBack();
             $service->dealFailedJobs($data['identifier'], $e);
-            throw new LogicException($e->getMessage());
+            throw new LogicException(Helper::trans("exceptions.common.message", [
+                'message' => $e->getMessage()
+            ]));
         } catch (Exception $e) {
             $message = $e->getMessage();
             $traceText = $e->getTraceAsString();
             Helper::writeLog('async_excel_reader_log', [$message, $traceText]);
             DB::rollBack();
-            throw new Exception($e->getMessage());
+            throw new Exception(Helper::trans("exceptions.common.message", [
+                'message' => $e->getMessage()
+            ]));
         }
     }
 
@@ -202,7 +208,10 @@ class OutboundOrderBillToThirdReader extends ExcelReader implements WithColumnLi
             ->where('user_id', $userId)
             ->first();
         if (!$commodity) {
-            throw new LogicException("Line: $rowIndex barCode为「" . $row['barCode'] . "」的产品不存在, 请检查后重新上传");
+            throw new LogicException(Helper::trans('outbound-order-bill-to-third-reader.add-commodity.commodity-not-exist', [
+                'row_index' => $rowIndex,
+                'bar_code' => $row['barCode']
+            ]));
         }
         $orderItem = new OrderItem([
             'commodity_id' => $commodity->id,

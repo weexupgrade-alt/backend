@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin\BatchOutboundOrders;
 
 use App\BulkOutboundOrder;
+use App\Helper;
 use App\Http\Requests\Request;
 use App\Models\RobotOrderJob;
 use App\OutboundOrder;
@@ -34,15 +35,15 @@ class UpdateRobotSortRequest extends Request
                             ->whereIn('batchable_type', [OutboundOrder::class,BulkOutboundOrder::class])
                             ->first()
                     ) {
-                        return $fail($this->attributes()[$attribute] . '不存在');
+                        return $fail(Helper::trans('batch-outbound-orders.update-robot-sort.not-exist', [$this->attributes()[$attribute]]));
                     }
 
                     if (OutboundOrderPickingBatch::SORT_WITH_ROBOT != $batchOutboundOrder->sort_with) {
-                        return $fail($this->attributes()[$attribute] . '不是「机器人拣货」不支持更新');
+                        return $fail(Helper::trans('batch-outbound-orders.update-robot-sort.not-robot-picking', [$this->attributes()[$attribute]]));
                     }
 
                     if (OutboundOrderPickingBatch::STATE_SORTING != $batchOutboundOrder->state) {
-                        return $fail($this->attributes()[$attribute] . '不是「分拣中状态」不支持更新');
+                        return $fail(Helper::trans('batch-outbound-orders.update-robot-sort.not-sorting-state', [$this->attributes()[$attribute]]));
                     }
                     $this->offsetSet('batchOutboundOrder', $batchOutboundOrder);
                 }
@@ -60,16 +61,22 @@ class UpdateRobotSortRequest extends Request
                             // || !array_key_exists('job_priority_group', $robotJob) // 暂不启用
                             || !array_key_exists('single_unit', $robotJob)
                         ) {
-                            return $fail($this->attributes()[$attribute] . '-参数不完整');
+                            return $fail(Helper::trans('batch-outbound-orders.update-robot-sort.incomplete-params', [$this->attributes()[$attribute]]));
                         }
                         /** @var RobotOrderJob $robotOrderJob */
                         if (!$robotOrderJob = RobotOrderJob::query()->where('id', $robotJob['id'])->first()) {
-                            return $fail($this->attributes()['robotJobId'] . '-' . $robotJob['id'] . '-不存在');
+                            return $fail(Helper::trans('batch-outbound-orders.update-robot-sort.robot-job-not-exist', [
+                                'attribute' => $this->attributes()['robotJobId'],
+                                'id' => $robotJob['id']
+                            ]));
                         }
                         if (
                             !\in_array($robotOrderJob->state, [ RobotOrderJob::STATE_PROCESSING])
                         ) {
-                            return $fail($this->attributes()['robotJobId'] . '-' . $robotOrderJob->id . '-不是「处理中」状态不支持更新');
+                            return $fail(Helper::trans('batch-outbound-orders.update-robot-sort.not-processing-state', [
+                                'attribute' => $this->attributes()['robotJobId'],
+                                'id' => $robotOrderJob->id
+                            ]));
                         }
                         $robotJob['robotOrderJob'] = $robotOrderJob;
                         $robotJobs[] = $robotJob;
