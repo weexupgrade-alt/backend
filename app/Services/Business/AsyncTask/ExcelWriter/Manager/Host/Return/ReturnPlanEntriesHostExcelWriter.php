@@ -3,6 +3,7 @@
 namespace App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Return;
 
 use App\AdminUser;
+use App\Helper;
 use App\ReturnPlanEntry;
 use App\Services\Business\BackendTask\BackendTaskService;
 use Illuminate\Database\Eloquent\Builder;
@@ -25,7 +26,10 @@ class ReturnPlanEntriesHostExcelWriter extends BackendTaskService
     public static $concurrency = 1; //并发任务数
 
     public static string $name = 'host 退仓计划导出'; //并发任务数
-
+    public static function getName(): string
+    {
+        return Helper::trans('backend-task.return-plan-entries-host-excel-writer.name');
+    }
     public static function validTargetsQuery(Builder $query)
     {
         //unused

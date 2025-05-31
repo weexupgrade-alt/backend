@@ -2,6 +2,7 @@
 
 namespace App\Services\Business\AsyncTask\ExcelWriter\Service\Inbound;
 
+use App\Helper;
 use App\Services\Business\AsyncTask\ExcelWriter\Service\DefaultWriter;
 
 class InboundOrderShowWriter extends DefaultWriter
@@ -36,7 +37,7 @@ class InboundOrderShowWriter extends DefaultWriter
                     $trackingNumber,
                     $warehouse,
                     $remark,
-                    '箱子' . $itemBox->boxId,
+                    Helper::trans('warehouse-entries.box') . $itemBox->boxId,
                     $item->commodity->SKU ?? '',
                     $item->commodity->barCode ?? '',
                     $item->commodity->declareChineseName ?? '',

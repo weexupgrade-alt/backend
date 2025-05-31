@@ -529,7 +529,7 @@ class OutboundOrdersService
                 }
 
                 if ($order->isPlatformOrder()) {
-                    throw new ApiV3Exception('该订单已发送至第三方合作平台，无法操作。');
+                    throw new ApiV3Exception(Helper::trans('outbound-orders.change-state.order-sent-to-platform'));
                 }
                 $orderToDelete = $order->order_type ==
                 OutboundOrder::TYPE_OUTBOUND_ORDER ? $order : BulkOutboundOrder::query()->where('orderId', $orderIds)->first();
@@ -649,12 +649,12 @@ class OutboundOrdersService
             if ($preCheck) { //预检，只是返回可执行的单位的总数
                 $totalTargetNum = $query->count();
                 if ($totalTargetNum > $serviceClass::$maxTargetsNum) {
-                    throw new ApiV3Exception('当前可执行的该类订单数目为' . $totalTargetNum . '，数目过大，请缩小筛选范围。');
+                    throw new ApiV3Exception(Helper::trans('outbound-orders.spread-batch-confirm.targets-exceeded', ['total' => $totalTargetNum]));
                 }
                 return [
                     'totalTargetNum'      => $totalTargetNum,
                     'totalTargetNumError' => 0,
-                    'specificMsg'         => '预检，当前可执行的该类订单数目为' . $totalTargetNum,
+                    'specificMsg'         => Helper::trans('v3.outbound-orders.batch-confirm.too-many-orders', ['count' => $totalTargetNum]),
                     'taskIds'             => [],
                 ];
             } else { //放入后台异步任务执行
@@ -663,7 +663,7 @@ class OutboundOrdersService
         }
         $total = $orders->count();
         if ($total == 0) {
-            throw new ApiV3Exception('没有找到符合条件的订单');
+            throw new ApiV3Exception(Helper::trans('v3.outbound-orders.batch-confirm.order-not-found'));
         }
         $service = DB::transaction(function () use ($orders, $serviceClass, $search) {
             $confirmedOrderIds = [];
@@ -708,7 +708,12 @@ class OutboundOrdersService
         return [
             'totalTargetNum'      => $ordersCount,
             'totalTargetNumError' => $totalTargetNumError,
-            'specificMsg'         => "批量确认任务已创建共提交 $ordersCount 个，成功 $totalTargetNum 个，忽略 $totalTargetNumError 个，正在执行中，请稍后查看结果。",
+            // 多语言
+            'specificMsg'         => Helper::trans('v3.outbound-orders-service.sub-batch-confirm.specific-msg', [
+                'ordersCount' => $ordersCount,
+                'totalTargetNum' => $totalTargetNum,
+                'totalTargetNumError' => $totalTargetNumError
+            ]),
             'taskIds'             => [$backendTaskId],
         ];
     }
