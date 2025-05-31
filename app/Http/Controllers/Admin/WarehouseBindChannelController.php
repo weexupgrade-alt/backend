@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\ChannelsConfig;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Http\Requests\Admin\WarehouseBindChannel\IndexRequest;
 use App\Http\Requests\Admin\WarehouseBindChannel\SaveRequest;
 use App\Models\WarehouseShippingChannel;
@@ -18,7 +19,7 @@ class WarehouseBindChannelController extends BaseController
         $warehouseId = $request->input('warehouse_id');
         $warehouse = Warehouse::query()->find($warehouseId);
         if (is_null($warehouse)) {
-            throw new LogicException('仓库不存在');
+            throw new LogicException(Helper::trans('warehouse-bind-channel.index.warehouse-not-exist'));
         }
         // 将国家代码大写
         /**
@@ -75,13 +76,13 @@ class WarehouseBindChannelController extends BaseController
 
         $warehouse = Warehouse::query()->find($warehouseId);
         if (is_null($warehouse)) {
-            throw new LogicException('仓库不存在');
+            throw new LogicException(Helper::trans('warehouse-bind-channel.save.warehouse-not-exist'));
         }
         // 验证下 提交过来的渠道是否是合法渠道
         $allChannels = ChannelsConfig::query()->pluck('key')->toArray();
         foreach ($channels as $channel) {
             if (!in_array($channel, $allChannels)) {
-                throw new LogicException("{$channel} 渠道不存在");
+                throw new LogicException(Helper::trans('warehouse-bind-channel.save.channel-not-exist', ['channel' => $channel]));
             }
         }
 
@@ -108,6 +109,6 @@ class WarehouseBindChannelController extends BaseController
                 });
         });
 
-        return $this->response('修改成功');
+        return $this->response(Helper::trans('warehouse-bind-channel.save.update-success'));
     }
 }

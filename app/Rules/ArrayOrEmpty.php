@@ -2,6 +2,7 @@
 
 namespace App\Rules;
 
+use App\Helper;
 use Illuminate\Contracts\Validation\Rule;
 
 class ArrayOrEmpty implements Rule
@@ -39,6 +40,8 @@ class ArrayOrEmpty implements Rule
      */
     public function message()
     {
-        return $this->attribute . '必须是数组或者空数组。';
+        return Helper::trans('array-or-empty.message.must-be-array-or-empty', [
+            'attribute' => $this->attribute
+        ]);
     }
 }

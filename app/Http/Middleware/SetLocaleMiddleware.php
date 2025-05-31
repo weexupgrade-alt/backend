@@ -19,7 +19,7 @@ class SetLocaleMiddleware
         $lang = $requestLang ?: $request->headers->get('language');
 
         if ($lang == 'en_US') {
-            \App::setLocale('en');
+            \App::setLocale('en_US');
         }
 
         if ($lang == 'zh_CN') {

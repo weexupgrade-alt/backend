@@ -3,6 +3,7 @@
 namespace App\Services\Business\BackendTask;
 
 use App\AdminUser;
+use App\Helper;
 use App\Exceptions\LogicException;
 use App\Jobs\Robot\RobotEventLogUpdateJob;
 use App\Models\RobotEventLog;
@@ -62,10 +63,10 @@ class BTaskRobotTransferPutawayJobCancel extends BackendTaskService
                     return 1;
                 }
                 if ($logQuery->clone()->where('event_name', 'CANCELREJECT')->exists()) {
-                    throw new LogicException('作业取消被拒绝');
+                    throw new LogicException(Helper::trans('b-task-robot-transfer-putaway-job-cancel.do-job.cancel-rejected'));
                 }
             }
-            throw new LogicException('作业取消超时失败');
+            throw new LogicException(Helper::trans('b-task-robot-transfer-putaway-job-cancel.do-job.cancel-timeout'));
         } catch (\Exception $e) {
             RobotEventLogUpdateJob::dispatch([
                 'id'            => $eventId,

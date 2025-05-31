@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Tiktok;
 
+use App\Helper;
 use Illuminate\Foundation\Http\FormRequest;
 
 class WarehouseMapRequest extends FormRequest
@@ -24,8 +25,8 @@ class WarehouseMapRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'shop_id.required' => '店铺ID不能为空',
-            'shop_id.string' => '店铺ID格式不正确',
+            'shop_id.required' => Helper::trans('warehouse-map.messages.shop-id-required'),
+            'shop_id.string' => Helper::trans('warehouse-map.messages.shop-id-string'),
         ];
     }
 }

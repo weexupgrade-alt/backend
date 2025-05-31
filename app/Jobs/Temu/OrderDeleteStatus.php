@@ -3,6 +3,7 @@
 namespace App\Jobs\Temu;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Jobs\Temu\Http\TemuHttp;
 use App\Jobs\Temu\Log\LogService;
 use App\Models\Temu\TemuQueryBatchOrder;
@@ -88,7 +89,7 @@ class OrderDeleteStatus implements ShouldQueue
             ];
 
             // 飞书推送删除警告
-            TemuNotify::temuDeleteOrderWarn(json_encode($businessData, JSON_UNESCAPED_UNICODE), new LogicException('小包单: ' . TemuQueryBatchOrderList::DELETE_REASON_ADMIN_DELETE), $pushType);
+            TemuNotify::temuDeleteOrderWarn(json_encode($businessData, JSON_UNESCAPED_UNICODE), new LogicException(Helper::trans('temu.order-delete-status.handle.package-order', ['reason' => TemuQueryBatchOrderList::DELETE_REASON_ADMIN_DELETE])), $pushType);
 
             // 删除出库单逻辑层
             $temuOrderList->delete_reason = $errorMessage;

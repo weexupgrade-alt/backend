@@ -9,6 +9,7 @@ use App\Models\SystemNotificationRecord;
 use App\Models\TemuSkuMap;
 use App\Services\Business\Statistics\UserIndexLogic;
 use App\User;
+use App\Helper;
 use App\Warehouse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -128,7 +129,7 @@ class HomeController extends BaseController
     {
         $erpAccounts = [
             [
-                'name' => '至美通',
+                'name' => Helper::trans('home.personal-tokens.zipto'),
                 'token' => Auth::user()->api_token
             ],
         ];
@@ -167,12 +168,12 @@ class HomeController extends BaseController
             $user->email_verify = 1;
             $user->save();
             return $this->response([
-                'message' => '邮箱验证成功',
+                'message' => Helper::trans('home.verify-email.success'),
                 'redirect' => 'user.dashboard'
             ], "", 302);
         }
         return $this->response([
-            'message' => '邮箱验证失败'
+            'message' => Helper::trans('home.verify-email.failed')
         ], "");
     }
 

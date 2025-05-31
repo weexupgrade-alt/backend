@@ -69,6 +69,7 @@ use App\Console\Commands\Ones\TranslateDataAbsolutePathToRelativePath;
 use App\Console\Commands\Ones\UniUniAndUniUniPlusMerge;
 use App\Console\Commands\Ones\Warehouse3\AddStackStorage1;
 use App\Console\Commands\Ones\Warehouse3\CheckContainerBackLog;
+use App\Console\Commands\Ones\ConvertLangToJson;
 use App\Console\Commands\Sys\CalculateUserUncharged;
 use App\Console\Commands\Sys\Charge\AutoOutboundForUsers;
 use App\Console\Commands\Sys\Charge\BulkPutCommodityBatchMakeSchedules;
@@ -340,6 +341,8 @@ class Kernel extends ConsoleKernel
         InboundOrderPutAwayCommand::class,
         // 给有扫描出库权限的管理员分配权限
         AddShippingChannelTransformPermissionsToAdminRole20250320::class,
+        // 把语言包转换为JSON格式
+        ConvertLangToJson::class,
         // TikTok相关
         PullOrders::class,
         DispatchOrders::class,

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Api\V3;
 
+use App\Helper;
 use App\OutboundOrder;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Foundation\Http\FormRequest;
@@ -33,10 +34,10 @@ class OutboundOrderRequest extends FormRequest
             'customer_label' => (new OutboundOrderCustomerLabelRequest())->messages(),
             'bill_to_third' => (new OutboundOrderBillToThirdRequest())->messages(),
             default => [
-                'orderType.required' => '订单类型必填',
-                'orderType.string'   => '订单类型必须是字符串',
-                'orderType.in'       => '订单类型不合法',
-                'erpOrderId.string'  => 'ERP订单号必须是字符串',
+                'orderType.required' => Helper::trans('outbound-order.messages.order-type-required'),
+                'orderType.string'   => Helper::trans('outbound-order.messages.order-type-string'),
+                'orderType.in'       => Helper::trans('outbound-order.messages.order-type-invalid'),
+                'erpOrderId.string'  => Helper::trans('outbound-order.messages.erp-order-id-string'),
             ],
         };
     }
@@ -81,22 +82,22 @@ class OutboundOrderRequest extends FormRequest
     public function outboundOrderMessage(): array
     {
         return array_merge([
-            'packageType.in'                         => '包材类型不合法',
-            'consigneeAddress.contact_name.required' => '联系人姓名必填',
-            'consigneeAddress.country.string'        => '国家必须是字符串',
-            'consigneeAddress.state.required'        => '省份/州必填',
-            'consigneeAddress.city.required'         => '城市必填',
-            'consigneeAddress.street1.required'      => '地址1必填',
-            'consigneeAddress.postal_code.required'  => '邮编必填',
-            'consigneeAddress.phone.required'        => '联系电话必填',
-            'shippingChannelKey.required'            => '物流渠道必填',
-            'items.required'                         => '产品必填',
-            'items.*.commodityId.required'           => '产品ID必填',
-            'items.*.commodityId.regex'              => '产品ID格式错误',
-            'items.*.count.required'                 => '产品数量必填',
-            'items.*.count.integer'                  => '产品数量必须是整数',
-            'warehouseId.integer'                    => '仓库ID必须是整数',
-            'warehouseId.min'                        => '仓库ID必须大于0',
+            'packageType.in'                         => Helper::trans('outbound-order.outbound-order-message.package-type-invalid'),
+            'consigneeAddress.contact_name.required' => Helper::trans('outbound-order.outbound-order-message.contact-name-required'),
+            'consigneeAddress.country.string'        => Helper::trans('outbound-order.outbound-order-message.country-string'),
+            'consigneeAddress.state.required'        => Helper::trans('outbound-order.outbound-order-message.state-required'),
+            'consigneeAddress.city.required'         => Helper::trans('outbound-order.outbound-order-message.city-required'),
+            'consigneeAddress.street1.required'      => Helper::trans('outbound-order.outbound-order-message.street1-required'),
+            'consigneeAddress.postal_code.required'  => Helper::trans('outbound-order.outbound-order-message.postal-code-required'),
+            'consigneeAddress.phone.required'        => Helper::trans('outbound-order.outbound-order-message.phone-required'),
+            'shippingChannelKey.required'            => Helper::trans('outbound-order.outbound-order-message.shipping-channel-required'),
+            'items.required'                         => Helper::trans('outbound-order.outbound-order-message.items-required'),
+            'items.*.commodityId.required'           => Helper::trans('outbound-order.outbound-order-message.commodity-id-required'),
+            'items.*.commodityId.regex'              => Helper::trans('outbound-order.outbound-order-message.commodity-id-regex'),
+            'items.*.count.required'                 => Helper::trans('outbound-order.outbound-order-message.count-required'),
+            'items.*.count.integer'                  => Helper::trans('outbound-order.outbound-order-message.count-integer'),
+            'warehouseId.integer'                    => Helper::trans('outbound-order.outbound-order-message.warehouse-id-integer'),
+            'warehouseId.min'                        => Helper::trans('outbound-order.outbound-order-message.warehouse-id-min'),
         ], GeneralParameterValidationParams::validateErpNameMessage());
     }
 }

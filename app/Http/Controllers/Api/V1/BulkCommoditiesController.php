@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Commodity;
 use App\CommodityWarehouse;
+use App\Helper;
 use App\User;
 use Auth;
 use Illuminate\Http\Request;
@@ -18,11 +19,11 @@ class BulkCommoditiesController extends ApiController
         $erpName = $request->input('erp_name');
 
         if (!$erpName) {
-            return response()->json(['message' => 'ERP名称必须填写'], 400);
+            return response()->json(['message' => Helper::trans('bulk-commodities.index.erp-name-required')], 400);
         }
 
         if (!User::isERPSupported($erpName)) {
-            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
+            return response()->json(['message' => Helper::trans('bulk-commodities.index.unsupported-erp')], 400);
         }
 
         $commoditiesQuery = Commodity::where('user_id', Auth::user()->id)->orderBy('id');
@@ -54,11 +55,11 @@ class BulkCommoditiesController extends ApiController
         $erpName = request('erp_name');
 
         if (!$erpName) {
-            return response()->json(['message' => 'ERP名称必须填写'], 400);
+            return response()->json(['message' => Helper::trans('bulk-commodities.show.erp-name-required')], 400);
         }
 
         if (!User::isERPSupported($erpName)) {
-            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
+            return response()->json(['message' => Helper::trans('bulk-commodities.show.unsupported-erp')], 400);
         }
 
         $commodity = Commodity::where('user_id', Auth::user()->id)
@@ -70,7 +71,7 @@ class BulkCommoditiesController extends ApiController
         if ($commodity) {
             return response()->json($commodity->makeHidden(['warehouse_id']));
         } else {
-            return response()->json(['message' => 'data not found.'], 404);
+            return response()->json(['message' => Helper::trans('bulk-commodities.show.data-not-found')], 404);
         }
     }
 
@@ -80,11 +81,11 @@ class BulkCommoditiesController extends ApiController
         $erpName = $request->input('erp_name');
 
         if (!$erpName) {
-            return response()->json(['message' => 'ERP名称必须填写'], 400);
+            return response()->json(['message' => Helper::trans('bulk-commodities.stock-info-list.erp-name-required')], 400);
         }
 
         if (!User::isERPSupported($erpName)) {
-            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
+            return response()->json(['message' => Helper::trans('bulk-commodities.stock-info-list.unsupported-erp')], 400);
         }
 
         $query = CommodityWarehouse::select(['id', 'commodity_id', 'total_mounted_count', 'warehouse_id', 'sorting_count'])->with('commodity')
@@ -100,7 +101,7 @@ class BulkCommoditiesController extends ApiController
         $commodities = $query->paginate(request('limit', 50));
 
         if (!$commodities) {
-            return response()->json(['message' => 'data not found.'], 404);
+            return response()->json(['message' => Helper::trans('bulk-commodities.stock-info-list.data-not-found')], 404);
         }
 
         $commodityList = [];
@@ -126,11 +127,11 @@ class BulkCommoditiesController extends ApiController
         $erpName = request('erp_name');
 
         if (!$erpName) {
-            return response()->json(['message' => 'ERP名称必须填写'], 400);
+            return response()->json(['message' => Helper::trans('bulk-commodities.stock-info.erp-name-required')], 400);
         }
 
         if (!User::isERPSupported($erpName)) {
-            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
+            return response()->json(['message' => Helper::trans('bulk-commodities.stock-info.unsupported-erp')], 400);
         }
 
         $query = CommodityWarehouse::select(['id', 'commodity_id', 'total_mounted_count', 'warehouse_id', 'sorting_count'])->with('commodity')
@@ -149,7 +150,7 @@ class BulkCommoditiesController extends ApiController
         $commodities = $query->get();
 
         if (!$commodities) {
-            return response()->json(['message' => 'data not found.'], 404);
+            return response()->json(['message' => Helper::trans('bulk-commodities.stock-info.data-not-found')], 404);
         }
         $commodityList = [];
         foreach ($commodities as $key => $commodity) {

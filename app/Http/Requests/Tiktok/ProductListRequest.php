@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Tiktok;
 
+use App\Helper;
 use Illuminate\Foundation\Http\FormRequest;
 
 class ProductListRequest extends FormRequest
@@ -25,8 +26,8 @@ class ProductListRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'shop_id.required' => '店铺ID不能为空',
-            'next_page_token.string' => '分页令牌格式不正确'
+            'shop_id.required' => Helper::trans('product-list.messages.shop-id-required'),
+            'next_page_token.string' => Helper::trans('product-list.messages.next-page-token-string')
         ];
     }
 }

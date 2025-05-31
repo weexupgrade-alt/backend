@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin\OutboundOrdersController;
 
+use App\Helper;
 use App\OutboundOrder;
 use App\Rules\SnowflakeId;
 use Illuminate\Foundation\Http\FormRequest;
@@ -21,16 +22,18 @@ class ChangeOrderShippingChannelRequest extends FormRequest
                     $order = OutboundOrder::query()->find($value);
 
                     if (empty($order)) {
-                        return $fail('未查找到订单');
+                        return $fail(Helper::trans('outbound-orders.change-order-shipping-channel.not-found'));
                     }
 
                     if ($order->isBulkOrder()) {
-                        return $fail('该类型的订单不支持变更渠道' . $order->order_type);
+                        return $fail(Helper::trans('outbound-orders.change-order-shipping-channel.not-support-type', [
+                            'type' => $order->order_type
+                        ]));
                     }
 
                     // 第三方合作平台订单不能修改渠道
                     if ($order->isPlatformOrder()) {
-                        return $fail('此订单已经提交给第三方合作平台，无法修改订单信息');
+                        return $fail(Helper::trans('outbound-orders.change-order-shipping-channel.platform-order'));
                     }
                     $this->offsetSet('order', $order);
                 }

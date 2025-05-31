@@ -2,6 +2,7 @@
 
 namespace App\Rules;
 
+use App\Helper;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Contracts\Validation\Rule;
 
@@ -44,6 +45,8 @@ class SnowflakeId implements Rule
      */
     public function message()
     {
-        return $this->attribute . ' 参数不合法。';
+        return Helper::trans('snowflake-id.message.invalid-parameter', [
+            'attribute' => $this->attribute
+        ]);
     }
 }

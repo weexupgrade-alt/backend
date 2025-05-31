@@ -203,11 +203,11 @@ class ChargeManager
     public static function initAddtionChargeItem($addtionName, $addtionPrice, $addtionRemark)
     {
         if (in_array($addtionName, static::supportChargeNames())) {
-            throw new LogicException("保留费用名不能作为附加费用名, 请检查并修改");
+            throw new LogicException(Helper::trans("charge-manager.init-addtion-charge-item.reserved-name"));
         }
 
         if (!$addtionName || !$addtionPrice) {
-            throw new LogicException("附加费用名称和金额必须填写, 请检查并修改");
+            throw new LogicException(Helper::trans("charge-manager.init-addtion-charge-item.required-fields"));
         }
 
         return new AddtionChargeItem($addtionName, $addtionPrice, $addtionRemark);
@@ -800,7 +800,7 @@ class ChargeManager
         // 拿取渠道配置的住宅地址附加费时间段
         $channel = $this->chargeable->getShippingChannel();
         if (is_null($channel)) {
-            throw new LogicException("住宅地址附加费：找不到物流渠道");
+            throw new LogicException(Helper::trans("charge-manager.is-residential-extra-time.channel-not-found"));
         }
 
         $channelResidentialExtraTime = $channel->getResidentialExtraTime();

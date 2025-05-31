@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin\WarehouseEntries;
 
+use App\Helper;
 use App\Services\Business\Inventory\StorageManager\ShelvesManager;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Foundation\Http\FormRequest;
@@ -48,10 +49,10 @@ class ShelvesStorageInfoRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'count.required' => '商品数量必须填写',
-            'count.numeric' => '商品数量格式错误，请填写数字',
-            'count.min' => '上架商品数量必须大于1',
-            'count.max' => '上架商品数量不能超过10万',
+            'count.required' => Helper::trans('warehouse-entries.shelves-storage-info.count-required'),
+            'count.numeric' => Helper::trans('warehouse-entries.shelves-storage-info.count-numeric'),
+            'count.min' => Helper::trans('warehouse-entries.shelves-storage-info.count-min'),
+            'count.max' => Helper::trans('warehouse-entries.shelves-storage-info.count-max'),
         ];
     }
 }
