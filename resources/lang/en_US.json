@@ -2568,6 +2568,8 @@
   "v3.outbound-orders-service.sub-batch-confirm.specific-msg": "Batch confirmation task created, submitted :ordersCount orders, successfully processed :totalTargetNum, ignored :totalTargetNumError, currently executing, please check results later.",
   "v3.outbound-orders.batch-confirm.order-not-found": "No orders found matching the criteria",
   "v3.outbound-orders.batch-confirm.too-many-orders": "Pre-check, the number of orders that can be executed currently is :count",
+  "v3.download-file-failed": "Download File failed",
+  "v3.not-open": "This API is not available yet",
   "outbound-orders.batch-picking-slips.order-not-matched": "Cannot match your order",
   "outbound-orders.batch-picking-slips.draft-state-required": "Box labels can only be uploaded when the order is in draft state",
   "outbound-orders.batch-picking-slips.file-not-uploaded": "Packing slip file was not uploaded successfully",

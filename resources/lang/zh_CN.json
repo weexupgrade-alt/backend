@@ -2472,6 +2472,8 @@
   "v3.outbound-orders-service.sub-batch-confirm.specific-msg": "批量确认任务已创建共提交 :ordersCount 个，成功 :totalTargetNum 个，忽略 :totalTargetNumError 个，正在执行中，请稍后查看结果。",
   "v3.outbound-orders.batch-confirm.order-not-found": "没有找到符合条件的订单",
   "v3.outbound-orders.batch-confirm.too-many-orders": "预检，当前可执行的该类订单数目为 :count",
+  "v3.download-file-failed": "下载文件失败",
+  "v3.not-open": "该接口暂未开放",
   "outbound-orders.batch-picking-slips.order-not-matched": "无法匹配到您的订单",
   "outbound-orders.batch-picking-slips.draft-state-required": "订单只有在草稿状态时才能上传箱唛",
   "outbound-orders.batch-picking-slips.file-not-uploaded": "箱唛文件未上传成功",
