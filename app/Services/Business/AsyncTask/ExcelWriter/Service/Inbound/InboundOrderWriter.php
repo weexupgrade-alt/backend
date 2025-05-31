@@ -2,6 +2,7 @@
 
 namespace App\Services\Business\AsyncTask\ExcelWriter\Service\Inbound;
 
+use App\Helper;
 use App\InboundOrder;
 use App\Services\Business\AsyncTask\ExcelWriter\Service\DefaultWriter;
 
@@ -50,8 +51,8 @@ class InboundOrderWriter extends DefaultWriter
                 $item->entryId,
                 $this->getHumanType($item->entry_type),
                 $this->getHumanState($item->state),
-                $item->is_transport ? '是' : '否',
-                $item->is_official_shipper ? '是' : '否',
+                $item->is_transport ? Helper::trans('warehouse-commodities.Yes') : Helper::trans('warehouse-commodities.No'),
+                $item->is_official_shipper ? Helper::trans('warehouse-commodities.Yes') : Helper::trans('warehouse-commodities.No'),
                 $item->total_items_count,
                 $item->total_items_real_count,
                 $item->trackingNumber,
@@ -71,15 +72,15 @@ class InboundOrderWriter extends DefaultWriter
     {
         switch ($state) {
             case 'draft':
-                return '草稿';
+                return Helper::trans('warehouse-commodities.state.draft');
             case 'confirmed':
-                return '已提交';
+                return Helper::trans('warehouse-commodities.state.confirmed');
             case 'shipping':
-                return '在途';
+                return Helper::trans('warehouse-commodities.state.shipping');
             case 'reserved':
-                return '已预约';
+                return Helper::trans('warehouse-commodities.state.reserved');
             case 'on_shelves':
-                return '已上架';
+                return Helper::trans('warehouse-commodities.state.on_shelves');
             default:
                 return $state;
         }
@@ -89,11 +90,11 @@ class InboundOrderWriter extends DefaultWriter
     {
         switch ($entry_type) {
             case 'full':
-                return '整柜';
+                return Helper::trans('warehouse-commodities.full-container');
             case 'express':
-                return '快递';
+                return Helper::trans('warehouse-commodities.express');
             case 'partly':
-                return '散卡';
+                return Helper::trans('warehouse-commodities.loose-card');
             default:
                 return $entry_type;
         }
