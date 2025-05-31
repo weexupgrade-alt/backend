@@ -56,7 +56,7 @@ class BTaskBulkOutboundOrdersConfirm extends BackendTaskService
 
         //在异步环境下，需要考虑一些并发情况
         if (!$order) {
-            throw new LogicException('该订单已被删除。');
+            throw new LogicException(Helper::trans('bulk-outbound-orders-confirm.do-job.order-deleted'));
         } else {
             // 记录 BackendTask 的模型ID，用于异步打水印更新任务情况
             /** @var BulkOutboundOrder $order */

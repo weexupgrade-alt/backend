@@ -1076,11 +1076,6 @@ parameters:
 			path: app/Services/Business/BackendTask/BackendTaskService.php
 
 		-
-			message: "#^Static access to instance property App\\\\Services\\\\Business\\\\BackendTask\\\\BackendTaskService\\:\\:\\$name\\.$#"
-			count: 1
-			path: app/Services/Business/BackendTask/BackendTaskService.php
-
-		-
 			message: "#^Variable \\$ret in empty\\(\\) always exists and is not falsy\\.$#"
 			count: 1
 			path: app/Services/Business/BackendTask/BackendTaskService.php

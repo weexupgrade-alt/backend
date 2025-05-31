@@ -2,6 +2,7 @@
 
 namespace App\Services\Business\Statistics;
 
+use App\Helper;
 use App\OutboundOrder;
 use App\ReturnPlanEntry;
 use App\User;
@@ -66,12 +67,12 @@ class UserIndexLogic
 
         //占用的储位数量
         $storagesCount = WarehouseStorage::where('user_id', $userId)->count();
-        $containers = '目前，您的退仓货物在仓库中占用了' . $storagesCount . '个储位'; //，分别为';
+        $containers = Helper::trans('user-index.return-plan-info.storage-usage', ['count' => $storagesCount]);
         $detail = '';
 
         $messages = [
-            '目前，我们已收到并清点' . $returnPlansCount . '批次您的退仓货物，其中有' . $isTruck . '批次为卡车运输',
-            '目前，系统中已清点' . $total . '件您的退仓货物', //，其中有' . $error . '件因条码问题而不能被直接处理，请查看‘异常货物处理’',
+            Helper::trans('user-index.return-plan-info.received-checked', ['count' => $returnPlansCount, 'truckCount' => $isTruck]),
+            Helper::trans('user-index.return-plan-info.checked-items', ['count' => $total]),
             $containers,
             $detail
         ];

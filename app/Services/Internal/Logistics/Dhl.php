@@ -66,7 +66,9 @@ class Dhl extends LogisticsService
             if ($this->isInternationalShipping()) {
                 $value['countryOfOrigin'] = 'US';
                 if (!$item->commodity->hsCode) {
-                    throw new LogicException("DHL国际渠道HsCode必填，请补充产品{$item->commodity->SKU}的HsCode");
+                    throw new LogicException(Helper::trans('internal.logistics.dhl.hs-code-required', [
+                        'SKU' => $item->commodity->SKU
+                    ]));
                 }
                 $value['hsCode'] = $item->commodity->hsCode;
             }
@@ -131,19 +133,21 @@ class Dhl extends LogisticsService
         $responseJson = json_decode($response, true);
 
         if (isset($responseJson['errors'])) {
-            throw new LogicException($responseJson['errors']);
+            throw new LogicException(Helper::trans('internal.logistics.dhl.api-errors', [
+                'errors' => $responseJson['errors']
+            ]));
         }
 
         if (!isset($responseJson['url'])) {
-            throw new LogicException('Manifest pdf url not found.');
+            throw new LogicException(Helper::trans('internal.logistics.dhl.manifest-url-not-found'));
         }
 
         if (!isset($responseJson['failed'])) {
-            throw new LogicException('failed packages list not found.');
+            throw new LogicException(Helper::trans('internal.logistics.dhl.failed-list-not-found'));
         }
 
         if (empty($responseJson['url']) && $responseJson['failed']) {
-            throw new LogicException('All orders failed.');
+            throw new LogicException(Helper::trans('internal.logistics.dhl.all-orders-failed'));
         }
 
         return (array)$responseJson;

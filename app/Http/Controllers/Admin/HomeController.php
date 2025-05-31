@@ -106,7 +106,7 @@ class HomeController extends BaseController
                 ->where("orderId", trim($orderId))
                 ->first();
             if (!$order) {
-                $errors[] = "$orderId 订单不存在";
+                $errors[] = Helper::trans('home.submit-dhl-manifest.order-not-exist', ['orderId' => $orderId]);
                 continue;
             }
             $orders[] = $order;
@@ -123,7 +123,7 @@ class HomeController extends BaseController
 
         if (count($errors) > 0) {
             $msg = implode(", ", $errors);
-            return $this->response([], "提交完成. " . $msg, 400);
+            return $this->response([], Helper::trans('home.submit-dhl-manifest.submit-complete', ['msg' => $msg]), 400);
         }
 
         return $this->response($res);
@@ -135,12 +135,12 @@ class HomeController extends BaseController
 
         $file = $request->file("trackings");
         if (!$file) {
-            return $this->response([], "请选择文件", 400);
+            return $this->response([], Helper::trans('home.import-osm-tracking.select-file'), 400);
         }
 
         $warehouse = $request->get("warehouse", "");
         if (!$warehouse) {
-            return $this->response([], "请选择仓库", 400);
+            return $this->response([], Helper::trans('home.import-osm-tracking.select-warehouse'), 400);
         }
 
         $clientName = $file->getClientOriginalName();

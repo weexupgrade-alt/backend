@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin\ReservationController;
 
+use App\Helper;
 use App\InboundOrder;
 use App\InboundOrderReservation;
 use App\Rules\SnowflakeId;
@@ -20,7 +21,7 @@ class UpdateRequest extends FormRequest
             new SnowflakeId('id'),
             function ($attribute, $value, $fail) {
                 if (!$reservation = InboundOrderReservation::query()->find($value)) {
-                    return $fail("预约单不存在或已删除，不能执行该操作");
+                    return $fail(Helper::trans('reservation.update.not-exist-or-deleted'));
                 }
                 $this->offsetSet('reservation', $reservation);
             }
@@ -33,7 +34,7 @@ class UpdateRequest extends FormRequest
             'min:1',
             function ($attribute, $value, $fail) {
                 if (!$inboundOrder = InboundOrder::query()->where('entryId', $value)->first()) {
-                    return $fail("Can't found entry");
+                    return $fail(Helper::trans('reservation.update.entry-not-found'));
                 }
                 $this->offsetSet('inboundOrder', $inboundOrder);
             }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Home\OutboundOrdersController;
 
+use App\Helper;
 use App\OutboundOrder;
 use App\Rules\SnowflakeId;
 use Illuminate\Foundation\Http\FormRequest;
@@ -32,14 +33,14 @@ class SpreadBatchDeleteRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'ids.required'          => '请选择要作废的出库单',
-            'ids.array'             => '出库单参数错误',
-            'ids.*.required'        => '请选择要作废的出库单',
-            'ids.*.integer'         => '出库单参数错误',
-            'ids.*.min'             => '出库单参数错误',
-            'currentState.required' => '当前状态参数错误',
-            'currentState.string'   => '当前状态参数错误',
-            'currentState.in'       => '请先选择合适的状态。',
+            'ids.required'          => Helper::trans('outbound-orders.spread-batch-delete.select-order'),
+            'ids.array'             => Helper::trans('outbound-orders.spread-batch-delete.invalid-params'),
+            'ids.*.required'        => Helper::trans('outbound-orders.spread-batch-delete.select-order'),
+            'ids.*.integer'         => Helper::trans('outbound-orders.spread-batch-delete.invalid-params'),
+            'ids.*.min'             => Helper::trans('outbound-orders.spread-batch-delete.invalid-params'),
+            'currentState.required' => Helper::trans('outbound-orders.spread-batch-delete.invalid-state'),
+            'currentState.string'   => Helper::trans('outbound-orders.spread-batch-delete.invalid-state'),
+            'currentState.in'       => Helper::trans('outbound-orders.spread-batch-delete.select-state'),
         ];
     }
 }

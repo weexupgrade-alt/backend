@@ -2,6 +2,7 @@
 
 namespace App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\Return;
 
+use App\Helper;
 use App\ReturnOrder;
 use App\Services\Business\BackendTask\BackendTaskService;
 use App\User;
@@ -22,7 +23,10 @@ class UserReturnPlanEntryExcelWriter extends BackendTaskService
     public static $concurrency = 1; //并发任务数
 
     public static string $name = '我的退仓计划';
-
+    public static function getName(): string
+    {
+        return Helper::trans('return-plan-entries.my-return-plan-orders');
+    }
     public static function validTargetsQuery(Builder $query)
     {
         //unused

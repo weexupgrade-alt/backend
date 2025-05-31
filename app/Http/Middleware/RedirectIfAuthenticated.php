@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Helper;
 use App\Http\Controllers\Traits\ResponseJSON;
 use Closure;
 use Illuminate\Support\Facades\Auth;
@@ -21,7 +22,7 @@ class RedirectIfAuthenticated
     public function handle($request, Closure $next, $guard = null)
     {
         if (Auth::guard($guard)->check()) {
-            return $this->response([], '您当前已登录。', 401);
+            return $this->response([], Helper::trans('redirect-if-authenticated.handle.already-logged'), 401);
         }
 
         return $next($request);

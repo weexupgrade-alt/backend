@@ -9,6 +9,7 @@ use App\Services\Business\BackendTask\BTaskAdminCommodityStorageCharge;
 use App\Services\Business\BackendTask\BTaskAdminReturnBulkStorageHistoryCharge;
 use App\Traits\HasSnowflakePrimary;
 use Carbon\Carbon;
+use App\Helper;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -58,12 +59,6 @@ class BackendTask extends Model implements Auditable
     public const TARGET_STATUS_INIT = 200;
     public const TARGET_STATUS_ENDED = 500;
 
-    protected static $statuses = [
-        self::STATUS_INIT => ['name' => '等待中'],
-        self::STATUS_PROCESSING => ['name' => '执行中'],
-        self::STATUS_ENDED => ['name' => '已结束'],
-        self::STATUS_FAILED => ['name' => '失败'],
-    ];
 
     protected $table = 'backend_task';
 
@@ -212,12 +207,18 @@ class BackendTask extends Model implements Auditable
             return $this->params['taskName'];
         }
         $typeConf = BackendTaskService::types($this->type);
-        return $typeConf['name'];
+        return $typeConf['name']();
     }
 
     public function getStatusNameAttribute()
     {
-        return static::$statuses[$this->status]['name'];
+        $statuses = [
+            self::STATUS_INIT => ['name' => Helper::trans('backend-task.get-status-name.waiting')],
+            self::STATUS_PROCESSING => ['name' => Helper::trans('backend-task.get-status-name.processing')],
+            self::STATUS_ENDED => ['name' => Helper::trans('backend-task.get-status-name.ended')],
+            self::STATUS_FAILED => ['name' => Helper::trans('backend-task.get-status-name.failed')],
+        ];
+        return $statuses[$this->status]['name'];
     }
 
     public function getFailedNumAttribute()

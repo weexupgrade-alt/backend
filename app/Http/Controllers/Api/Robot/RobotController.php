@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\Robot;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Jobs\Robot\OrderJob\RobotOrderJobCallbackJob;
 use App\Jobs\Robot\PutawayJob\RobotPutawayJobCallbackJob;
 use App\Models\RobotEventLog;
@@ -24,13 +25,13 @@ class RobotController extends ApiController
         try {
             $xmlData = simplexml_load_string($request->getContent());
             if (!$xmlData) {
-                throw new LogicException();
+                throw new LogicException(Helper::trans('robot.common-check.not-effective-xml-data'));
             }
         } catch (\Throwable $th) {
             Feishu::sendNotifyText("机器人 {$type} 回调异常：body 不是有效的 xml 数据" . \PHP_EOL . $request->getContent(), Feishu::LEVEL_ERROR, [
                 Feishu::TAG_ROBOT
             ]);
-            throw new LogicException('Not effective XML data');
+            throw new LogicException(Helper::trans('robot.common-check.not-effective-xml-data'));
         }
 
         $rootElementName = $xmlData->getName();
@@ -39,7 +40,7 @@ class RobotController extends ApiController
             Feishu::sendNotifyText("机器人 {$type} 回调异常：RootElement not {$type}。" . \PHP_EOL . $request->getContent(), Feishu::LEVEL_ERROR, [
                 Feishu::TAG_ROBOT
             ]);
-            throw new LogicException('RootElement not ' . $type);
+            throw new LogicException(Helper::trans('robot.common-check.root-element-not-type', ['type' => $type]));
         }
 
         $requestData = \json_decode(str_replace('{}', '""', \json_encode($xmlData)), true);

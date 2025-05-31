@@ -222,13 +222,13 @@ class WayfairService
 
         if ($billOfLanding) {
             if (!isset($response['data']['purchaseOrders']['register']['billOfLading']['url'])) {
-                throw new LogicException("Register orders failed...BillOfLanding not found...");
+                throw new LogicException(Helper::trans('wayfair-service.get-label.bill-of-landing-not-found'));
             }
 
             $labelUrl = $response['data']['purchaseOrders']['register']['consolidatedShippingLabel']['url'];
         } else {
             if (!isset($response['data']['purchaseOrders']['register']['consolidatedShippingLabel']['url'])) {
-                throw new LogicException("Register orders failed...ShippingLabel not found...");
+                throw new LogicException(Helper::trans('wayfair-service.get-label.shipping-label-not-found'));
             }
 
             $labelUrl = $response['data']['purchaseOrders']['register']['consolidatedShippingLabel']['url'];
@@ -246,7 +246,7 @@ class WayfairService
         $labelImageUrl = $this->uploadBase64Image($labelImageContent, $poNumber);
 
         if (!preg_match("/(\d+)/", $poNumber, $matches)) {
-            throw new LogicException("Invalid poNumber {$poNumber}");
+            throw new LogicException(Helper::trans('wayfair-service.get-label.invalid-po-number', ['poNumber' => $poNumber]));
         }
 
         $shippingInfo = $this->getShippingInfo($matches[1]);

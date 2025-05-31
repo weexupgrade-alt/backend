@@ -47,7 +47,7 @@ class RobotCommonTraitTest extends FeatureTestCase
     public function testCommodityCreateFail()
     {
         $barcode = 'X1001';
-        $this->expectExceptionMessage("商品条码{$barcode}已经被占用");
+        $this->expectExceptionMessage("商品条码: {$barcode} 已经被占用");
         Commodity::create([
             'SKU' => $this->faker->numberBetween(500000, 50000000),
             'barCode' => $barcode,
@@ -83,7 +83,7 @@ class RobotCommonTraitTest extends FeatureTestCase
     {
         $barcode = 'P31011';
         $commodity = factory(Commodity::class)->create();
-        $this->expectExceptionMessage("商品条码{$barcode}已经被占用");
+        $this->expectExceptionMessage("商品条码: {$barcode} 已经被占用");
         $commodity->barCode = $barcode;
         $commodity->save();
     }
@@ -94,7 +94,7 @@ class RobotCommonTraitTest extends FeatureTestCase
     public function testBulkCommodityCreateFail()
     {
         $barcode = 'X1010';
-        $this->expectExceptionMessage("商品条码{$barcode}已经被占用");
+        $this->expectExceptionMessage("商品条码: {$barcode} 已经被占用");
         Commodity::create([
             'SKU' => $this->faker->numberBetween(500000, 50000000),
             'barCode' => $barcode,
@@ -130,7 +130,7 @@ class RobotCommonTraitTest extends FeatureTestCase
     {
         $barcode = 'P99999';
         $bulkCommodity = factory(Commodity::class)->create();
-        $this->expectExceptionMessage("商品条码{$barcode}已经被占用");
+        $this->expectExceptionMessage("商品条码: {$barcode} 已经被占用");
         $bulkCommodity->barCode = $barcode;
         $bulkCommodity->save();
     }

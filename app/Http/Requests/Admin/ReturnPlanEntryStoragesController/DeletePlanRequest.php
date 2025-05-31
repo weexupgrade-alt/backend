@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin\ReturnPlanEntryStoragesController;
 
+use App\Helper;
 use Illuminate\Foundation\Http\FormRequest;
 
 class DeletePlanRequest extends FormRequest
@@ -16,11 +17,11 @@ class DeletePlanRequest extends FormRequest
                     $ids = explode(',', $value);
                     /** @phpstan-ignore-next-line */
                     if (empty($ids)) {
-                        return $fail('ids 不能为空');
+                        return $fail(Helper::trans('return-plan-entry-storages.delete-plan.ids-cannot-be-empty'));
                     }
                     foreach ($ids as $id) {
                         if (!ctype_digit($id)) {
-                            return $fail("ids 必须是逗号分隔的整数");
+                            return $fail(Helper::trans('return-plan-entry-storages.delete-plan.ids-must-be-integers'));
                         }
                     }
                 },

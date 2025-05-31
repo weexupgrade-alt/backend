@@ -206,7 +206,7 @@ class CommoditiesService
             });
         $resources = $commodityQuery->first();
         if (!$resources) {
-            throw new ApiV3Exception('未找到产品');
+            throw new ApiV3Exception(Helper::trans('v3.commodities.stock-info.not-found'));
         }
         $commodityIds = [$resources->id];
         $countGroupByType = WarehouseStorage::getCountGroupByType($commodityIds, $warehouseId);
