@@ -4,6 +4,7 @@ namespace App\Services\Business\Inventory\StockTakeManager;
 
 use App\AdminUser;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\InboundOrderStocktakeItem;
 use App\OrderItem;
 use App\ReturnOrder;
@@ -39,7 +40,7 @@ class ReturnOrderStockTakeManager extends StockTakeManager
                 empty($commodity['height']) ||
                 empty($commodity['weight'])
             ) {
-                throw new LogicException('清点时，长宽高、重量属性必须填写');
+                throw new LogicException(Helper::trans('return-order-stock-take-manager.validate-data.dimensions-required'));
             }
         }
     }

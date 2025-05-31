@@ -2,6 +2,7 @@
 
 namespace App\Traits;
 
+use App\Helper;
 use Illuminate\Support\Str;
 use LogicException;
 
@@ -20,7 +21,9 @@ trait RobotTrait
     {
         $reserve = config('robot_tote_label')['reserve'];
         if (self::configMatching($reserve, $barcode)) {
-            throw new LogicException("商品条码{$barcode}已经被占用");
+            throw new LogicException(Helper::trans('robot.check-barcode-is-reserve.barcode-reserved', [
+                'barcode' => $barcode
+            ]));
         }
     }
 }

@@ -4,6 +4,7 @@ namespace App\Services\Business\Inventory\StorageManager;
 
 use App\AdminUser;
 use App\Exceptions\LogicException;
+use App\Helper;
 
 /**
  * 转运头程上架储位推荐管理
@@ -23,7 +24,7 @@ class TransportShelvesManager extends ShelvesManager
     public function __construct(int $commodityId, int $warehouseId, int $count, $sourceType, $sourceId, $sourceUserId, $isTransport = false)
     {
         if (!$isTransport) {
-            throw new LogicException('只有转运标识才能调用此ShelvesManager');
+            throw new LogicException(Helper::trans('transport-shelves.construct.only-transport-allowed'));
         }
 
         $this->commodityId = $commodityId;
@@ -36,7 +37,7 @@ class TransportShelvesManager extends ShelvesManager
         $adminUser = auth('admin')->user();
         $this->userId = $adminUser->id;
         if (empty($this->userId)) {
-            throw new LogicException('没有查找到当前登陆的账户！');
+            throw new LogicException(Helper::trans('transport-shelves.construct.user-not-found'));
         }
         $this->isTransport = $isTransport;
         // 实例化仓储管理类

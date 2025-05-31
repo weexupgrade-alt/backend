@@ -3,6 +3,7 @@
 namespace App\Services\Business\AsyncTask\ExcelReader\Manager\Client\Outbound;
 
 use App\BulkOutboundOrder;
+use App\Helper;
 use App\Services\Business\BackendTask\BackendTaskService;
 use App\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -22,7 +23,10 @@ class OutboundOrderBillToThirdExcelReader extends BackendTaskService
     public static $concurrency = 1; //并发任务数
 
     public static string $name = '平台自提（直连）订单导入';
-
+    public static function getName(): string
+    {
+        return Helper::trans('backend-task.outbound-order-bill-to-third-excel-reader.name');
+    }
     public static function validTargetsQuery(Builder $query)
     {
         //unused

@@ -154,7 +154,7 @@ class ReturnPlanEntryReaderTest extends FeatureTestCase
 
         // 异步导入插入数据库方法
         $this->expectException(LogicException::class);
-        $this->expectExceptionMessage("Line: 6 代码为「123456」的仓库不存在, 请检查后重新上传");
+        $this->expectExceptionMessage("Line 6 代码为「123456」的仓库不存在, 请检查后重新上传");
         $this->reader->setRow($data, $this->userId, $createBackendTask['id']);
     }
 

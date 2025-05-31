@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin\WarehouseEntries;
 
+use App\Helper;
 use App\InboundOrder;
 use App\Rules\SnowflakeId;
 use Illuminate\Foundation\Http\FormRequest;
@@ -19,7 +20,7 @@ class DestoryRequest extends FormRequest
                 new SnowflakeId('id'),
                 function ($attribute, $value, $fail) {
                     if (!$inboundOrder = InboundOrder::query()->find($value)) {
-                        return $fail('订单不存在，请核对');
+                        return $fail(Helper::trans('warehouse-entries.destory.not-exist'));
                     }
 
                     $this->offsetSet('inboundOrder', $inboundOrder);

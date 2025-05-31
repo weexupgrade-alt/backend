@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin\Robot;
 
+use App\Helper;
 use Illuminate\Foundation\Http\FormRequest;
 
 class RobotWarehouseEntrySearchRequest extends FormRequest
@@ -21,8 +22,8 @@ class RobotWarehouseEntrySearchRequest extends FormRequest
     public function messages()
     {
         return [
-            'id.required' => '头程单号必须填写',
-            'id.alpha_num' => '头程单号格式不正确',
+            'id.required' => Helper::trans('robot-warehouse-entry.messages.id-required'),
+            'id.alpha_num' => Helper::trans('robot-warehouse-entry.messages.id-alpha-num'),
         ];
     }
 }

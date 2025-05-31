@@ -57,7 +57,7 @@ class BTaskWarehouseEntriesDelete extends BackendTaskService
         if (!$entry) {
             null;
         } elseif (!in_array($entry->state, [InboundOrder::STATE_DRAFT])) {
-            throw new LogicException('该入库单的当前状态已不允许删除。');
+            throw new LogicException(Helper::trans('b-task-warehouse-entries-delete.do-job.state-not-allowed-delete'));
         } else {
             $entry->delete();
         }

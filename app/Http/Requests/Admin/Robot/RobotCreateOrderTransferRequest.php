@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin\Robot;
 
+use App\Helper;
 use Illuminate\Foundation\Http\FormRequest;
 
 class RobotCreateOrderTransferRequest extends FormRequest
@@ -22,10 +23,10 @@ class RobotCreateOrderTransferRequest extends FormRequest
     public function messages()
     {
         return [
-            'order_id.required' => '订单ID必须填写',
-            'order_id.numeric' => '订单ID格式不正确',
-            'item_id.required' => '商品ID必须填写',
-            'item_id.numeric' => '商品ID格式不正确',
+            'order_id.required' => Helper::trans('robot.create-order-transfer.order-id-required'),
+            'order_id.numeric' => Helper::trans('robot.create-order-transfer.order-id-numeric'),
+            'item_id.required' => Helper::trans('robot.create-order-transfer.item-id-required'),
+            'item_id.numeric' => Helper::trans('robot.create-order-transfer.item-id-numeric'),
         ];
     }
 }

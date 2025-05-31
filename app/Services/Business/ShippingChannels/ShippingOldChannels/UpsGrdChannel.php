@@ -5,6 +5,7 @@ namespace App\Services\Business\ShippingChannels\ShippingOldChannels;
 use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\OutboundOrder;
+use App\Helper;
 use App\ReturnOrder;
 use App\ShippingOldChannel;
 use App\ShippingOrderInterface;
@@ -42,7 +43,7 @@ class UpsGrdChannel extends ShippingOldChannel
     {
         if ($order->order_type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
             if (!$order->bill_third_party_account || !$order->bill_third_party_postal_code) {
-                throw new LogicException('bill third party account required.');
+                throw new LogicException(Helper::trans('shipping-channel.common.bill-third-party-account-required'));
             }
             return true;
         }

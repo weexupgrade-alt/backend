@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Home;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Http\Requests\Home\UserEmployeesController\IndexRequest;
 use App\Http\Requests\Home\UserEmployeesController\ShowRequest;
 use App\UserEmployee;
@@ -86,7 +87,7 @@ class UserEmployeesController extends BaseController
         $employee = $this->baseQuery->find($id);
 
         if (!$employee) {
-            throw new LogicException('找不到子账号' . $id);
+            throw new LogicException(Helper::trans('user-employees.user-not-found', ['id' => $id]));
         }
 
         $data = $this->handleRequestData($request->all());
@@ -145,7 +146,7 @@ class UserEmployeesController extends BaseController
         $employee = $this->baseQuery->find($id);
 
         if (!$employee) {
-            throw new LogicException('找不到子账号' . $id);
+            throw new LogicException(Helper::trans('user-employees.user-not-found', ['id' => $id]));
         }
 
         return $this->response($employee);
@@ -156,10 +157,10 @@ class UserEmployeesController extends BaseController
         $employee = $this->baseQuery->find($id);
 
         if (!$employee) {
-            throw new LogicException('找不到子账号' . $id);
+            throw new LogicException(Helper::trans('user-employees.user-not-found', ['id' => $id]));
         }
         $employee->delete();
 
-        return $this->response([], '删除成功');
+        return $this->response([], Helper::trans('user-employees.destroy.delete-success'));
     }
 }

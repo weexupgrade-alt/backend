@@ -28,7 +28,9 @@ class OutboundOrderDeliveriesController extends Controller
         $order = $request->input('order');
 
         if ($order->isNotTransfer()) {
-            throw new LogicException("当前订单为 {$order->order_type}， 不支持该操作");
+            throw new LogicException(Helper::trans('outbound-order-deliveries.batch-upload-tracking.order-type-not-supported', [
+                'order_type' => $order->order_type
+            ]));
         }
 
         $trackings = $request->input('tracking_numbers');
@@ -53,7 +55,7 @@ class OutboundOrderDeliveriesController extends Controller
                 ->select("outbound_order_boxes.*")
                 ->get();
             if ($tracking && $boxes->isEmpty() === false) {
-                return $this->response([], 'Duplicate tracking are used', 422);
+                return $this->response([], Helper::trans('validate.common.duplicate-tracking'), 422);
             }
 
             if (!$box) {

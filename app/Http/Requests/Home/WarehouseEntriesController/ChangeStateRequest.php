@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Home\WarehouseEntriesController;
 
+use App\Helper;
 use App\InboundOrder;
 use App\Rules\SnowflakeId;
 use Illuminate\Foundation\Http\FormRequest;
@@ -19,7 +20,7 @@ class ChangeStateRequest extends FormRequest
                 new SnowflakeId('id'),
                 function ($attribute, $value, $fail) {
                     if (!$inboundOrder = InboundOrder::query()->find($value)) {
-                        return $fail('头程单不存在或已删除，不能执行该操作');
+                        return $fail(Helper::trans('warehouse-entries.change-state.not-exist'));
                     }
                     $this->offsetSet('inboundOrder', $inboundOrder);
                 },

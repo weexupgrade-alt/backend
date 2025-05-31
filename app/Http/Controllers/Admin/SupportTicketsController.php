@@ -9,6 +9,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Helper;
 use App\MessageHelper;
 use App\SupportTicket;
 use App\User;
@@ -83,7 +84,7 @@ class SupportTicketsController extends BaseController
         $data = $request->only(['content', 'ticket_id', 'images']);
 
         if (empty($data['content'])) {
-            return $this->response([], '请填写回复内容 ', 422);
+            return $this->response([], Helper::trans('support-tickets.reply.content-required'), 422);
         }
 
         $ticket = SupportTicket::ticketGroup($data['ticket_id'])->firstOrFail();
@@ -142,17 +143,17 @@ class SupportTicketsController extends BaseController
 
         if ($request->isMethod('post')) {
             if ($ticket->status == SupportTicket::TICKET_CLOSED) {
-                return $this->response([], '工单已关闭，无法赔付', 422);
+                return $this->response([], Helper::trans('support-tickets.compensate.ticket-closed'), 422);
             }
 
             $user = User::find($ticket->user_id);
             $amount = $request->get('money');
             $currency = $request->get('currency');
             if (empty($currency)) {
-                return $this->response([], '请选择赔付货币币种', 422);
+                return $this->response([], Helper::trans('support-tickets.compensate.currency-required'), 422);
             }
             if (!in_array($currency, Warehouse::getCurrencyList())) {
-                return $this->response([], '选择的币种不合法', 422);
+                return $this->response([], Helper::trans('support-tickets.compensate.currency-invalid'), 422);
             }
 
             $remark = "工单：" . $ticket->ticket_id . ", ";

@@ -21,7 +21,7 @@ class TruckDeliveryOrderController extends ApiController
     {
         $user = Auth::user();
         if (empty($user) || !$user->can_use_truck_service) {
-            throw new LogicException('尚未开通卡车服务');
+            throw new LogicException(Helper::trans('truck-service.not-enabled'));
         }
         return $user->id;
     }
@@ -213,7 +213,7 @@ class TruckDeliveryOrderController extends ApiController
             ];
             $vali = validator($data, TruckDeliveryOrder::$rules);
             if ($vali->fails()) {
-                throw new LogicException($vali->errors()->first());
+                throw new LogicException(Helper::trans('exceptions.common.message', ['message' => $vali->errors()->first()]));
             }
             $order = $this->createOrder($data);
             $base64 = $request->input('do_base64');

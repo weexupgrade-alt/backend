@@ -238,7 +238,9 @@ class RobotService
             Feishu::TAG_ROBOT
         ]);
 
-        throw new LogicException($exceptionMessage, 400);
+        throw new LogicException(Helper::trans("exceptions.common.message", [
+            'message' => $exceptionMessage
+        ]), 400);
     }
 
     /**

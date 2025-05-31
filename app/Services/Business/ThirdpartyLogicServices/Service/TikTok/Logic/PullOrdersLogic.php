@@ -2,6 +2,7 @@
 
 namespace App\Services\Business\ThirdpartyLogicServices\Service\TikTok\Logic;
 
+use App\Helper;
 use App\Models\Tiktok\ThirdPartyShopInfo;
 use App\Models\Tiktok\TkOriginalOrder;
 use App\Models\Tiktok\TkPullOrderLog;
@@ -129,7 +130,7 @@ class PullOrdersLogic
 
         if (!$orderLists['success']) {
             // 拉取订单失败
-            return ['success' => false, 'orders' => self::$orders, 'msg' => '拉取订单失败:' . $orderLists['msg']];
+            return ['success' => false, 'orders' => self::$orders, 'msg' => Helper::trans('pull-orders.pull-orders.pull-fail') . ':' . $orderLists['msg']];
         }
 
         if ($orderLists['data']['next_page_token']) {
@@ -170,7 +171,7 @@ class PullOrdersLogic
         $orderDetails = TikTokHttp::sendRequest('get-order-detail', $shopInfo, $queryData, [], $append, Feishu::LEVEL_ERROR);
         if (!$orderDetails['success']) {
             // 拉取订单失败
-            return ['success' => false, 'orders' => [], 'msg' => '获取订单详情失败:' . $orderDetails['msg']];
+            return ['success' => false, 'orders' => [], 'msg' => Helper::trans('pull-orders.get-order-detail.fail') . ':' . $orderDetails['msg']];
         }
 
         if ($refresh) {

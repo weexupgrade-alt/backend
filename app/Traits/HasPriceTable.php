@@ -16,6 +16,23 @@ trait HasPriceTable
         }
     }
 
+    public function getPriceTableEngAttribute()
+    {
+        /** @psalm-suppress UndefinedThisPropertyFetch */
+        $priceTable = $this->price_table;
+        if (!isset($priceTable['items'])) {
+            return $priceTable;
+        }
+        $map = (array)app('user_panel')->getChargeNameToEngMap();
+        $mapKeys = array_keys($map);
+        foreach ($priceTable['items'] as &$item) {
+            if (in_array($item['name'], $mapKeys)) {
+                $item['name'] = $map[$item['name']] ;
+            }
+        }
+        return $priceTable;
+    }
+
     public function getPriceTable($chargeItems = null)
     {
         try {

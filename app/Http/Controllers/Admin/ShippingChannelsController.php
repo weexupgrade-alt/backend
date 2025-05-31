@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\ChannelsConfig;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ShippingChannelsController\BatchQueryWarehouseChannelsRequest;
 use App\Http\Requests\Admin\ShippingChannelsController\IndexRequest;
@@ -114,13 +115,13 @@ class ShippingChannelsController extends Controller
         $dataKeys = array_keys($data);
         $commonDiff = array_diff(ShippingChannel::COMMON_PARAMETERS, $dataKeys);
         if (!empty($commonDiff)) {
-            throw new LogicException('通用参数未全部提交: ' . implode(',', $commonDiff));
+            throw new LogicException(Helper::trans('shipping-channels.update.common-parameters-not-submitted', ['parameters' => implode(',', $commonDiff)]));
         }
 
         // 已启用参数是否全部提交
         $enableDiff = array_diff($data['enabled_parameters'], $dataKeys);
         if (!empty($enableDiff)) {
-            throw new LogicException('已启用参数未全部提交: ' . implode(',', $enableDiff));
+            throw new LogicException(Helper::trans('shipping-channels.update.enabled-parameters-not-submitted', ['parameters' => implode(',', $enableDiff)]));
         }
 
         $prefix = "shipping-channel-config-";

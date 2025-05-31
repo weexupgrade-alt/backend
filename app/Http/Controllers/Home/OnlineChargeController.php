@@ -71,7 +71,7 @@ class OnlineChargeController extends Controller
         $bank = $request->input('bank');
         $currency = $request->input('currency', Warehouse::CURRENCY_USD);
         if ($payment == self::JOINPAY_UNION && empty($bank)) {
-            throw new LogicException('请选择银行', 400);
+            throw new LogicException(Helper::trans('home.online-charge.create.bank-required'), 400);
         }
 
         Helper::writeLog('payment', 'payment-create-param' . json_encode($request->all()));
@@ -80,10 +80,10 @@ class OnlineChargeController extends Controller
             return $this->requestPaypalPayment($amount, $currency);
         } elseif ($payment == self::JOINPAY_WECHAT || $payment == self::JOINPAY_ALIPAY) {
             if (!config('payments.joinpay.wechat.enabled', true) && $payment == self::JOINPAY_WECHAT) {
-                return $this->response([], '接口维护中. ', 400);
+                return $this->response([], Helper::trans('home.online-charge.create.maintenance'), 400);
             }
             if (!config('payments.joinpay.alipay.enabled', true) && $payment == self::JOINPAY_ALIPAY) {
-                return $this->response([], '接口维护中. ', 400);
+                return $this->response([], Helper::trans('home.online-charge.create.maintenance'), 400);
             }
             return $this->requestJoinpay($amount, $currency, $payment);
         } else {
@@ -104,7 +104,7 @@ class OnlineChargeController extends Controller
         }
 
         if (!$orderNumber || !$order) {
-            return $this->response([], '参数异常，请检查参数', 400);
+            return $this->response([], Helper::trans('home.online-charge.search.invalid-params'), 400);
         }
         $resData = [
             'charge_order_id' => $order->charge_order_id,
@@ -114,11 +114,11 @@ class OnlineChargeController extends Controller
         ];
         switch ($order->pay_state) {
             case PaymentService::PAY_STATE_UNPAID:
-                return $this->response($resData, '等待回调');
+                return $this->response($resData, Helper::trans('home.online-charge.search.waiting-callback'));
             case PaymentService::PAY_STATE_PAID:
-                return $this->response($resData, '支付成功');
+                return $this->response($resData, Helper::trans('home.online-charge.search.payment-success'));
             default:
-                return $this->response($resData, '支付失败');
+                return $this->response($resData, Helper::trans('home.online-charge.search.payment-failed'));
         }
     }
 
@@ -268,7 +268,7 @@ class OnlineChargeController extends Controller
                 $paymentService->callbackChargeSuccess($chargeOrderId, $orderNumber, $payment->toArray(), $remark);
             }
 
-            return redirect()->to($url . route('home.online-charge.index', ['message' => '充值成功'], false));
+            return redirect()->to($url . route('home.online-charge.index', ['message' => Helper::trans('home.online-charge.charge-success')], false));
         } catch (PayPalConnectionException | Throwable $exception) {
             $message = $exception->getMessage();
             $level = Feishu::LEVEL_CRITICAL;
@@ -321,7 +321,7 @@ class OnlineChargeController extends Controller
                     Feishu::TAG_RECHARGE
                 ], Feishu::LEVEL_CRITICAL);
                 Helper::writeLog('payment', $type . '-response-sign-err, sign:' . $sign . ', hmac: ' . $hmac);
-                return response()->json(['message' => '签名验证失败，请重新提交'], 400);
+                return response()->json(['message' => Helper::trans('home.online-charge.sign-verify-failed')], 400);
             }
 
             $paymentService->saveUnpaidChargeData($user->id, $amount, $currency);
@@ -329,7 +329,7 @@ class OnlineChargeController extends Controller
             return response()->json([
                 'qrcode' => $params['rd_Pic'],
                 'orderid' => $params['r2_OrderNo'],
-                'message' => '请求成功'
+                'message' => Helper::trans('home.online-charge.request-success')
             ]);
         } catch (ClientException  $exception) {
             NotifyServer::sendError($type . ' NATIVE exception: ' . $exception->getMessage(), [
@@ -427,7 +427,7 @@ class OnlineChargeController extends Controller
             NotifyServer::sendError('paypal exception: ' . json_encode($info), [
                 Feishu::TAG_RECHARGE
             ], Feishu::LEVEL_CRITICAL);
-            throw new LogicException('PayPalConnectionException ' . $exception->getMessage());
+            throw new LogicException(Helper::trans('home.online-charge.request-paypal-payment.paypal-connection-error', ['message' => $exception->getMessage()]));
         }
     }
 }

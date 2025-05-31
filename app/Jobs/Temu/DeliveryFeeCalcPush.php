@@ -12,6 +12,7 @@ use App\Models\Temu\TemuQueryDeliveryFeeCalcBatch;
 use App\Models\Temu\TemuQueryOrder;
 use App\OutboundOrder;
 use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
+use App\Helper;
 use App\Warehouse;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -184,11 +185,11 @@ class DeliveryFeeCalcPush implements ShouldQueue
         // 这块只有小包有运费预估
         // 检查仓库是否支持
         if (!TemuTools::checkSupportWarehouseCode($warehouseCode)) {
-            throw new LogicException(TemuController::UN_SUPPORT_WAREHOUSES['msg'], TemuController::UN_SUPPORT_WAREHOUSES['code']);
+            throw new LogicException(Helper::trans("exceptions.common.message", ['message' => TemuController::UN_SUPPORT_WAREHOUSES['msg']]), TemuController::UN_SUPPORT_WAREHOUSES['code']);
         }
         // 检查物流渠道是否支持
         if (!TemuTools::checkSupportLogisticsProduct($warehouseCode, $logisticsProductCode)) {
-            throw new LogicException(TemuController::UN_SUPPORT_SHIPPING_CHANNEL['msg'], TemuController::UN_SUPPORT_SHIPPING_CHANNEL['code']);
+            throw new LogicException(Helper::trans("exceptions.common.message", ['message' => TemuController::UN_SUPPORT_SHIPPING_CHANNEL['msg']]), TemuController::UN_SUPPORT_SHIPPING_CHANNEL['code']);
         }
 
         $mapping = TemuTools::getChargeNamesMapping('chinese_name', 'name');
@@ -221,7 +222,7 @@ class DeliveryFeeCalcPush implements ShouldQueue
         foreach ($package->toArray() as $key => $item) {
             $commodity = Commodity::where(['SKU' => $key, 'user_id' => $userId])->first();
             if (!$commodity) {
-                throw new LogicException(TemuController::UN_SUPPORT_COMMODITY['msg'], TemuController::UN_SUPPORT_COMMODITY['code']);
+                throw new LogicException(Helper::trans("exceptions.common.message", ['message' => TemuController::UN_SUPPORT_COMMODITY['msg']]), TemuController::UN_SUPPORT_COMMODITY['code']);
             }
             $items[] = (object)[
                 'commodity_id' => $commodity->id,

@@ -410,7 +410,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         $response->assertStatus(200)
             ->assertJson([
                 'data' => [
-                    'error' => '已有' . $concurrency . '个同类型任务在进行中，已达上限，请稍后再试。'
+                    'error' => '已有' . $concurrency . '个同类型任务在进行中，已达上限，请稍后再试'
                 ]
             ]);
     }
