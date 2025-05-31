@@ -47,6 +47,7 @@ use Mockery\Exception;
 use OwenIt\Auditing\Contracts\Auditable;
 use Psr\Container\ContainerExceptionInterface;
 use Psr\Container\NotFoundExceptionInterface;
+use App\Helper;
 
 /**
  * App\OutboundOrder
@@ -502,7 +503,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         // 而且也应当不会调用到这个方法，所以抛出异常
         if ($this->isBulkOrder()) {
             Feishu::sendNotifyText("订单 {$this->orderId} 是大宗订单, 但是调用了 temuBatchOrder() 方法");
-            throw new LogicException("订单 {$this->orderId} 是大宗订单, 没有对应的 TemuQueryBatchOrderList");
+            throw new LogicException(Helper::trans('outbound-order.temu-batch-order.bulk-order-not-found', ['order-id' => $this->orderId]));
         }
         return $this->hasOne(TemuQueryBatchOrderList::class, 'outbound_order_id');
     }
@@ -516,7 +517,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         // 而且也应当不会调用到这个方法，所以抛出异常
         if ($this->isSmallOrder()) {
             Feishu::sendNotifyText("订单 {$this->orderId} 是小包订单, 但是调用了 temuBulkBatchOrder 方法");
-            throw new LogicException("订单 {$this->orderId} 是小包订单, 没有对应的 TemuQueryBulkBatchOrderList");
+            throw new LogicException(Helper::trans('outbound-order.temu-bulk-batch-order.small-order-not-found', ['order-id' => $this->orderId]));
         }
         return $this->hasOne(TemuQueryBulkBatchOrderList::class, 'bulk_outbound_order_id');
     }
@@ -690,7 +691,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         if ($this->isShippingLabelRequired()) {
             if (!$this->tracking_no || !$this->label_image_url) {
-                throw new LogicException('获取Tracking失败..');
+                throw new LogicException(Helper::trans('outbound-order.validate-shipping-channel.tracking-failed'));
             }
         }
         $this->confirm_at = Carbon::now();
@@ -723,7 +724,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         if ($this->isTransfer()) { //批量中转订单，以 box 为单位来获得label
             $channel = $this->getShippingChannel();
             if (is_null($channel)) {
-                throw new LogicException("Cant found channel " . $this->getShippingChannelKey());
+                throw new LogicException(Helper::trans('outbound-order.shipping.channel-not-found', ['channelKey' => $this->getShippingChannelKey()]));
             }
             foreach ($this->boxes as $boxIndex => $box) {
                 $box->getLabel($channel, $boxIndex);
@@ -797,7 +798,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     'kafka_outbound_label_watermark',
                     "order id : " . $this->getOrderId() . " error  label_image_url is null "
                 );
-                throw new LogicException("确认失败，订单未发现label");
+                throw new LogicException(Helper::trans('outbound-order.label.not-found'));
             }
             // 特殊渠道 无需获取label并打水印
             Helper::WriteLog(
@@ -903,14 +904,14 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         });
 
         if ($skuPerCount) {
-            throw new LogicException('订单不可包含多个相同产品，请检查并删除多余产品');
+            throw new LogicException(Helper::trans('outbound-order.validate-order-items.duplicate-items'));
         }
 
         $exists = collect($commodityIds)->every(function ($value, $key) {
             return Commodity::find($value);
         });
         if (!$exists) {
-            throw new LogicException('订单存在未知的产品，请检查并修改');
+            throw new LogicException(Helper::trans('outbound-order.validate-order-items.unknown-items'));
         }
     }
 
@@ -1017,7 +1018,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 : $this->weight;
 
         if (empty($this->shipping_channel_key)) {
-            throw new LogicException(__('exceptions.shipping-channel-required'));
+            throw new LogicException(Helper::trans('exceptions.shipping-channel-required'));
         }
 
 
@@ -1031,12 +1032,12 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $shippingChannel = $this->getShippingChannel();
 
         if ($shippingChannel->getAttribute('disabled') == 'true') {
-            throw new LogicException($this->shipping_channel_key . '已禁用，请核对');
+            throw new LogicException(Helper::trans('outbound-order.channel.disabled', ['channelKey' => $this->shipping_channel_key]));
         }
 
         // 无偏远地区价格表且命中偏远地区邮编
         if ($shippingChannel->isRemoteZone($this->getCustomPostalCode())) {
-            throw new LogicException('邮编' . $this->getCustomPostalCode() . '不在服务区域内');
+            throw new LogicException(Helper::trans('outbound-order.shipping.postal-code-not-supported', ['postalCode' => $this->getCustomPostalCode()]));
         }
 
         //体积重和产品重取最大重
@@ -1049,7 +1050,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         Helper::WriteLog('zipto_charging', '[' . $this->id . '] ' . json_encode([$this->state, $this->orderId, $errors]));
 
         if ($throw && count($errors) > 0) {
-            throw new LogicException(__('exceptions.shipping-channel-errors', ['shipping-channel-errors' => $this->shippingChannelErrorsToString($errors)]));
+            throw new LogicException(Helper::trans('exceptions.shipping-channel-errors', ['shipping-channel-errors' => $this->shippingChannelErrorsToString($errors)]));
         } else {
             Log::info(json_encode($errors));
 
@@ -1091,11 +1092,11 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             $this->refresh(); // 获得最新状态
 
             if ($this->state == static::STATE_FINISHED) {
-                throw new LogicException('订单已完成，无法重复扣费');
+                throw new LogicException(Helper::trans("outbound-order.charge.duplicate"));
             }
 
             if (!$this->canRunEvent('deduce_success')) {
-                throw new LogicException('订单不是已分拣或未扣费状态, 无法扣费...');
+                throw new LogicException(Helper::trans('outbound-order.charge.invalid-status'));
             }
 
             // 保存计费价目明细、保存PriceTable、减库存
@@ -1182,7 +1183,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             $orderType = $this->getChargeOrderType();
 
             if (!$this->supportOrderType($orderType)) {
-                throw new LogicException('不支持扣费的订单类型');
+                throw new LogicException(Helper::trans('outbound-order.charge.unsupported-type'));
             }
 
             $this->chargeManager = $this->chargeItemsMap()[$orderType];
@@ -1517,7 +1518,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         \DB::transaction(function () use ($newChannel) {
 
             if ($newChannel == $this->shipping_channel_key) {
-                throw new LogicException('新渠道和旧渠道一致');
+                throw new LogicException(Helper::trans('outbound-order.shipping-channel.same-as-old'));
             }
 
             $beforePrice = $this->price_table;
@@ -1539,7 +1540,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             if ($this->isState(static::STATE_FINISHED)) {
                 $newPrice = $this->getPriceTable();
                 if (isset($newPrice['error'])) {
-                    throw new LogicException(__('exceptions.invalid-shipping-price', ['price' => $newPrice['error']]));
+                    throw new LogicException(Helper::trans('exceptions.invalid-shipping-price', ['price' => $newPrice['error']]));
                 }
 
                 $this->savePriceTable();
@@ -1842,13 +1843,13 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
             // 不能创建 vc 订单
             if ($model->order_type == BulkOutboundOrder::TYPE_VC) {
-                throw new LogicException("VC order type is not supported.");
+                throw new LogicException(Helper::trans('outbound-order.vc.unsupported-type'));
             }
 
             if ($model->erp_name) {
                 $order = OutboundOrder::where('erp_name', $model->erp_name)->where('erp_order_id', $model->erp_order_id)->first();
                 if ($order) {
-                    throw new LogicException("{$model->erp_name} ref_no {$model->erp_order_id} exists. corresponding zipto order id {$order->orderId}.");
+                    throw new LogicException(Helper::trans('outbound-order.erp.duplicate-order', [ 'erpName' => $model->erp_name, 'erpOrderId' => $model->erp_order_id, 'ziptoOrderId' => $order->orderId ]));
                 }
             }
 
@@ -1868,7 +1869,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             // 如果这里拿不到锁，说明正在操作库存，此时不能删除
             $lock = Cache::lock($model->getDeleteLock(), 20);
             if (!$lock->get()) {
-                throw new LogicException('当前订单正在锁定库存，请稍后再作废');
+                throw new LogicException(Helper::trans('outbound-order.deleting.locked-inventory'));
             }
 
             // 作废订单 释放占用数量
@@ -2181,7 +2182,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     ->where('order_id', '!=', $this->id)
                     ->first();
                 if ($box) {
-                    throw new LogicException("Warehouse entry has been used.");
+                    throw new LogicException(Helper::trans('outbound-order.warehouse.entry-used'));
                 }
                 return;
             }
@@ -2337,12 +2338,12 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         if (!$this->canGetLabel()) {
             if ($this->isThird()) { // 三方直连 label 是在 订单这一层的
                 if (strlen($this->label_image_url) < 1) {
-                    throw new LogicException('请上传Tracking为 ' . $this->tracking_no . ' 的箱子的Label');
+                    throw new LogicException(Helper::trans('outbound-order.label.upload-required', ['trackingNo' => $this->tracking_no]));
                 }
             } else { // 批量中转
                 foreach ($this->boxes as $box) {
                     if (strlen($box->label_image_url) < 1) {
-                        throw new LogicException('请上传Tracking为 ' . $box->tracking_no . ' 的箱子的Label');
+                        throw new LogicException(Helper::trans('outbound-order.label.upload-required', ['trackingNo' => $box->tracking_no]));
                     }
                 }
             }
@@ -2355,7 +2356,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     {
         try {
             if (is_null($this->shipping_channel_key)) { // note: 等价与原 Delivery 里面的 checkPackingSlip 函数
-                throw new LogicException(__("exceptions.shipping-channel-required"));
+                throw new LogicException(Helper::trans("exceptions.shipping-channel-required"));
             }
             $this->checkShip();
             if ($this->isCustomChannel()) {
@@ -2364,7 +2365,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 MessageHelper::createBulkOutboundOrderReadyShippedMessage($this->user_id, $this->getOrderId(), $orderAmount, $balance, $this->warehouse_id);
             }
         } catch (LogicException $exception) {
-            throw new LogicException('发货信息1' . $exception->getMessage());
+            throw new LogicException(Helper::trans('outbound-order.shipping.info-error', ['errorMessage' => $exception->getMessage()]));
         }
     }
 
@@ -2377,7 +2378,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             }
             if (!empty($errors)) {
                 $msg = join('; ', $errors);
-                throw new LogicException($msg);
+                throw new LogicException(Helper::trans("exceptions.common.message", [
+                    'message' => $msg
+                ]));
             }
         }
     }
@@ -2386,7 +2389,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public function calcBaseShippingCharge()
     {
         if ($this->isNotTransfer()) {
-            throw new \LogicException("订单不是批量中转订单，不能计算运费");
+            throw new \LogicException(Helper::trans('outbound-order.transfer.cannot-calculate-fee'));
         }
         $channel = $this->getShippingChannel();
         if (!$channel) {
@@ -2431,7 +2434,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 );
             }
         } catch (\Exception $e) {
-            throw new LogicException($e->getMessage());
+            throw new LogicException(Helper::trans("exceptions.common.message", [
+                'message' => $e->getMessage()
+            ]));
         }
     }
 
@@ -2463,7 +2468,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         if (isset($data['package_type']) && OutboundOrder::isValidPackageTypes($data['package_type'])) {
             $this->package_type = $data['package_type'];
         } elseif (isset($data['package_type']) && !OutboundOrder::isValidPackageTypes($data['package_type'])) {
-            throw new LogicException("不支持的包材选项" . $data['package_type']);
+            throw new LogicException(Helper::trans('outbound-order.package.unsupported-type', ['packageType' => $data['package_type']]));
         }
 
         $this->save();
@@ -2506,7 +2511,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 ->first();
 
             if (!$commodity) {
-                throw new LogicException("产品" . $item['id'] . "不存在, 请检查");
+                throw new LogicException(Helper::trans('outbound-order.product.not-exist', ['productId' => $item['id']]));
             }
 
             $orderItem = new OrderItem(
@@ -2596,7 +2601,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             ->exists();
 
         if ($existsTracking) {
-            throw new LogicException(__("exceptions.tracking-repeat", [
+            throw new LogicException(Helper::trans("exceptions.tracking-repeat", [
                 'key' => 'Order'
             ]));
         }
@@ -2622,7 +2627,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 ->first();
 
             if (!$commodity) {
-                throw new LogicException("产品" . $item['id'] . "不存在, 请检查");
+                throw new LogicException(Helper::trans('outbound-order.product.not-exist', ['productId' => $item['id']]));
             }
 
             $orderItem = new OrderItem(
@@ -2644,7 +2649,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         // 包材选项：
         if ($package_type && !OutboundOrder::isValidPackageTypes($package_type)) {
-            throw new LogicException("不支持的包材选项" . $package_type);
+            throw new LogicException(Helper::trans('outbound-order.package.unsupported-type', ['packageType' => $package_type]));
         } elseif ($package_type && OutboundOrder::isValidPackageTypes($package_type)) {
             $this->package_type = $package_type;
         }
@@ -2662,7 +2667,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     Services\Internal\Notify\Feishu::sendNotifyText('label_image_url 下载失败，原地址' . $label_image_url, Feishu::LEVEL_INFO, [
                         Feishu::TAG_TIMEOUT
                     ]);
-                    throw new LogicException('label_image_url 下载失败，原地址' . $label_image_url);
+                    throw new LogicException(Helper::trans('outbound-order.label.download-failed', ['imageUrl' => $label_image_url]));
                 }
                 $base64Data = base64_encode($base64Data);
                 Helper::writeLog('v2-label-pdf-submit', $label_image_url);
@@ -2670,7 +2675,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 // 查看文件类型，
                 $extension = Helper::getBase64Extension($base64Data);
                 if (!in_array($extension, ['png', 'jpg', 'pdf'])) {
-                    throw new LogicException('label_image_url 不支持的文件类型：' . $extension);
+                    throw new LogicException(Helper::trans('outbound-order.label.unsupported-file-type', ['extension' => $extension]));
                 }
 
                 try {
@@ -2691,13 +2696,15 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     Services\Internal\Notify\Feishu::sendNotifyText("failed " . str_limit($e->getMessage(), 3000), Feishu::LEVEL_ERROR, [
                         Feishu::TAG_EXCEPTION
                     ]);
-                    throw new LogicException($e->getMessage());
+                    throw new LogicException(Helper::trans("exceptions.common.message", [
+                        'message' => $e->getMessage()
+                    ]));
                 } catch (\Exception $e) {
                     Log::info("图片转PDF失败:", [$e->getMessage()]);
                     Services\Internal\Notify\Feishu::sendNotifyText(str_limit("orderId:{$this->orderId}--" . $e->getMessage(), 3000), Feishu::LEVEL_ERROR, [
                         Feishu::TAG_EXCEPTION
                     ]);
-                    throw new LogicException('PDF 处理异常，请重新检查提交');
+                    throw new LogicException(Helper::trans('outbound-order.pdf.process-error'));
                 }
             }
         }
@@ -2710,7 +2717,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 if (Helper::isAPIV2ConvertImageToPDFERP($this->erp_name)) {
                     $extension = Helper::getBase64Extension($label_image_base64);
                     if (!in_array($extension, ['png', 'jpg'])) {
-                        throw new LogicException("不支持的label格式:" . $extension);
+                        throw new LogicException(Helper::trans('outbound-order.label.unsupported-format', ['extension' => $extension]));
                     }
                     $pdfPath = $this->base64ToPdf($label_image_base64);
                     $aliPath = 'label-of-pdfs/' . date('Y/m') . '/label-of-pdfs-' . rand(1000, 9999) . '-' . $this->orderId . '.pdf';
@@ -2721,7 +2728,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 Services\Internal\Notify\Feishu::sendNotifyText("failed " . str_limit($e->getMessage(), 3000), Feishu::LEVEL_ERROR, [
                     Feishu::TAG_EXCEPTION
                 ]);
-                throw new LogicException($e->getMessage());
+                throw new LogicException(Helper::trans("exceptions.common.message", [
+                    'message' => $e->getMessage()
+                ]));
             } catch (\Exception $e) {
                 Log::info("图片转PDF失败:$key", [$e->getMessage()]);
                 Services\Internal\Notify\Feishu::sendNotifyText(str_limit("orderId:{$this->orderId}--" . $e->getMessage(), 3000), Feishu::LEVEL_ERROR, [
@@ -2758,7 +2767,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             foreach ($boxes as $box) {
                 $box = InboundOrderBox::find($box['box_id']);
                 if (!$box->validateTransport($box['items'], true)) {
-                    throw new LogicException("Invalid bulk outbound order box params.");
+                    throw new LogicException(Helper::trans('outbound-order.bulk.invalid-box-params'));
                 }
 
                 foreach ($box['items'] as $item) {
@@ -2772,7 +2781,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 }
             }
         } else {
-            throw new LogicException("Invalid bulk outbound order transport params.");
+            throw new LogicException(Helper::trans('outbound-order.bulk.invalid-transport-params'));
         }
 
         // 发货信息
@@ -2832,7 +2841,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 });
                 $sumNewBarcodes = array_sum(array_column($item['newBarcodes'], 'count'));
                 if (count($item['newBarcodes']) > 0 && $sumNewBarcodes != $item['count']) {
-                    throw new LogicException("新条码数量与商品数量不一致，新条码数量:{$sumNewBarcodes}，商品数量:{$item['count']}");
+                    throw new LogicException(Helper::trans('outbound-order.barcode.count-mismatch', ['newBarcodeCount' => $sumNewBarcodes, 'itemCount' => $item['count']]));
                 }
                 foreach ($item['newBarcodes'] as $newBarcode) {
                     // 验证新条码，与系统中输入条码规则一致
@@ -2988,7 +2997,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             );
             if (in_array($this->order_type, BulkOutboundOrder::typesForScan())) {
                 if ($this->boxes->count() > 0) {
-                    throw new LogicException('该订单类型只能创建一个箱子。');
+                    throw new LogicException(Helper::trans('outbound-order.box.single-box-only'));
                 }
             }
         } catch (Exception $exception) {
@@ -3378,7 +3387,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             $this->validateShippingChannel(true, $scanParams);
         } catch (\Exception $e) {
             if (!$channel->canTransformPackage()) {
-                throw new LogicException('渠道校验错误，且无法转换，错误信息：' . $e->getMessage());
+                throw new LogicException(Helper::trans('outbound-order.channel.validation-error', ['errorMessage' => $e->getMessage()]));
             }
             // 标记转换原因
             $result['transform_reason'] = $e->getMessage();
@@ -3397,7 +3406,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 $this->validateShippingChannel(true, $scanParams);
                 $result['transformed'] = true;
             } catch (\Exception $e) {
-                throw new LogicException('源渠道校验错误，尝试转换为 ' . $this->shipping_channel_key . '后，依然校验错误：' . $e->getMessage());
+                throw new LogicException(Helper::trans('outbound-order.channel.conversion-failed', ['targetChannel' => $this->shipping_channel_key, 'errorMessage' => $e->getMessage()]));
             }
         }
 
@@ -3435,7 +3444,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             }
 
             if ($totalCount != $boxCount) {
-                throw new LogicException($item->commodity->SKU . '需求数量为' . $totalCount . '，分箱数量为' . $boxCount . '。');
+                throw new LogicException(Helper::trans('outbound-order.boxing.quantity-mismatch', [ 'sku' => $item->commodity->SKU, 'totalCount' => $totalCount, 'boxCount' => $boxCount ]));
             }
         }
 
@@ -3454,7 +3463,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 $box->base_shipping_additional_charge = null;
                 $box->save();
             } catch (\Exception $e) {
-                throw new LogicException($e->getMessage());
+                throw new LogicException(Helper::trans("exceptions.common.message", [
+                    'message' => $e->getMessage()
+                ]));
             }
         }
     }
@@ -3541,27 +3552,27 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $ship = $this->shipToAddress();
 
         if (is_null($ship)) {
-            throw new LogicException(__("exceptions.address-required"));
+            throw new LogicException(Helper::trans("exceptions.address-required"));
         }
 
         if (is_null($ship->company_name)) {
-            throw new LogicException(__("exceptions.name-required"));
+            throw new LogicException(Helper::trans("exceptions.name-required"));
         }
 
         if (is_null($ship->state)) {
-            throw new LogicException(__("exceptions.state-required"));
+            throw new LogicException(Helper::trans("exceptions.state-required"));
         }
 
         if (is_null($ship->city)) {
-            throw new LogicException(__("exceptions.city-required"));
+            throw new LogicException(Helper::trans("exceptions.city-required"));
         }
 
         if (is_null($ship->street1)) {
-            throw new LogicException(__("exceptions.address-required"));
+            throw new LogicException(Helper::trans("exceptions.address-required"));
         }
 
         if (is_null($ship->postal_code)) {
-            throw new LogicException(__("exceptions.zipcode-required"));
+            throw new LogicException(Helper::trans("exceptions.zipcode-required"));
         }
     }
 
@@ -3636,7 +3647,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $actualHeight = $params['height'];
 
         if (!is_numeric($actualLength) || !is_numeric($actualWidth) || !is_numeric($actualHeight)) {
-            throw new LogicException('实际长宽高必须都为数字，请检查输入');
+            throw new LogicException(Helper::trans('outbound-order.dimension.numeric-required'));
         }
 
         [$actualLength, $actualWidth, $actualHeight] = Helper::fixAllDimensions((float)$actualLength, (float)$actualWidth, (float)$actualHeight, 'scan-order', $order);
@@ -3646,7 +3657,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         }
 
         if ($actualWeight > pow(10, 8) || $actualHeight > pow(10, 8) || $actualWidth > pow(10, 8) || $actualLength > pow(10, 8)) {
-            throw new LogicException('长宽高、重量的最大值为100,000,000. 请检查是否超出最大值.');
+            throw new LogicException(Helper::trans('outbound-order.dimension.max-value-exceeded'));
         }
 
         $order->validateOrderItems();
@@ -3704,7 +3715,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     if ($order->canRunEvent('deduce_failed')) {
                         $order->runEvent('deduce_failed');
                     }
-                    throw new LogicException($e->getMessage() . '，订单已进入未扣费状态。');
+                    throw new LogicException(Helper::trans('outbound-order.charge.unpaid-status', ['errorMessage' => $e->getMessage()]));
                 }
             }
         });

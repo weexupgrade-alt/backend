@@ -8,6 +8,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use App\Helper;
 
 /**
  * Kafka异步任务-小包图片转PDF
@@ -51,7 +52,9 @@ class OutboundOrderLabelImageToPdf extends KafkaJob implements ShouldQueue
             $log .= 'order not found ,';
             $log .= 'data :' . json_encode($this->data);
             \App\Helper::writeLog("kafka_errors", $log);
-            throw new LogicException($log, 400);
+            throw new LogicException(Helper::trans("exceptions.common.message", [
+                'message' => $log
+            ]), 400);
         }
 
         $order->label_image_url = $this->data->result->files[0]->oss;

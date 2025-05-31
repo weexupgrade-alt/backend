@@ -6,6 +6,7 @@ use App\AdminUser;
 use App\Http\Controllers\Controller;
 use App\Models\AdminLogin;
 use App\User;
+use App\Helper;
 use Auth;
 use Illuminate\Http\Request;
 
@@ -60,7 +61,7 @@ class LoginController extends Controller
     public function logout()
     {
         auth('admin')->logout();
-        return response()->json(['message' => 'Logged out successfully.']);
+        return response()->json(['message' => Helper::trans('admin.logout.success')]);
     }
 
     public function refresh()

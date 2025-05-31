@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Traits\TruckInboundOrderTrait;
 use App\Models\TruckInboundOrder;
 use Illuminate\Http\Request;
+use App\Helper;
 
 class InboundOrdersHomeController extends Controller
 {
@@ -41,7 +42,7 @@ class InboundOrdersHomeController extends Controller
     public function batchStore(Request $request)
     {
         $count = $this->importFromExcel($request);
-        return $this->response([], "成功导入{$count}条记录");
+        return $this->response([], Helper::trans('truck.inbound-orders-home.batch-store.import-success', ['count' => $count]));
     }
     public function update($id, Request $request)
     {

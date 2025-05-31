@@ -4,6 +4,7 @@ namespace App\Services\Business\Inventory\StockTakeManager;
 
 use App\AdminUser;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\InboundOrder;
 use App\InboundOrderBox;
 use App\InboundOrderStocktake;
@@ -30,17 +31,20 @@ class BulkWarehouseEntriesTransportStockTakeManager extends StockTakeManager
         $this->isTruck = request('is_truck', null);
         $existStockTake = InboundOrderStocktake::query()->where('source_id', $this->sourceId)->exists();
         if ($this->isTruck !== null && $existStockTake && $this->getEntry()->is_truck != $this->isTruck) {
-            throw new LogicException('只有第一次清点，才能修改卡车属性');
+            throw new LogicException(Helper::trans('bulk-warehouse-entries-transport.validate-data.cannot-modify-truck-attribute'));
         }
 
         $this->arrivedTruckCount = request('arrivedTruckCount', null);
 
         if (!$this->containerStandard && $this->getEntry()->entry_type == InboundOrder::TYPE_FULL) {
-            throw new LogicException('货柜规格必填');
+            throw new LogicException(Helper::trans('bulk-warehouse-entries-transport.validate-data.container-standard-required'));
         }
 
         if ($this->getEntry()->state == InboundOrder::STATE_ON_SHELVES && $this->getEntry()->container_standard != $this->containerStandard) {
-            throw new LogicException('该入库单已上架且设置货柜规格为' . $this->getEntry()->container_standard . '，不可修改为' . $this->containerStandard);
+            throw new LogicException(Helper::trans('bulk-warehouse-entries-transport.validate-data.cannot-modify-container-standard', [
+                'old_standard' => $this->getEntry()->container_standard,
+                'new_standard' => $this->containerStandard
+            ]));
         }
         // 确保箱子不能重复清点
         $boxIds = array_column($this->boxes, 'id');
@@ -48,7 +52,9 @@ class BulkWarehouseEntriesTransportStockTakeManager extends StockTakeManager
             ->where('state', '!=', InboundOrderBox::STATE_WAIT)
             ->get();
         if ($entryBoxes->isNotEmpty()) {
-            throw new LogicException("箱子{$entryBoxes->pluck("boxId")->implode(",")} 已经被清点过了，不能重复清点");
+            throw new LogicException(Helper::trans('bulk-warehouse-entries-transport.validate-data.box-already-stocktaken', [
+                'box_ids' => $entryBoxes->pluck("boxId")->implode(",")
+            ]));
         }
     }
 
@@ -57,7 +63,7 @@ class BulkWarehouseEntriesTransportStockTakeManager extends StockTakeManager
         if ($this->entry == null) {
             $this->entry = InboundOrder::query()->find($this->sourceId);
             if ($this->entry == null) {
-                throw new LogicException('根据来源id未查找到对应订单');
+                throw new LogicException(Helper::trans('bulk-warehouse-entries-transport.get-entry.order-not-found'));
             }
         }
         return $this->entry;

@@ -27,6 +27,7 @@ class ShippingOldChannel
         'residential_extra_price',
         'residential_extra_time',
         'enabled_parameters',
+        'disabled',
     ];
 
     /**

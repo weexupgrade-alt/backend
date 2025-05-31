@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Exceptions\LogicException;
 use App\Http\Controllers\Traits\TruckInboundOrderTrait;
 use App\Models\TruckInboundOrder;
+use App\Helper;
 use Auth;
 use Illuminate\Http\Request;
 
@@ -20,7 +21,7 @@ class TruckInboundOrderController extends ApiController
     {
         $user = Auth::user();
         if (empty($user) || !$user->can_use_truck_service) {
-            throw new LogicException('尚未开通卡车服务');
+            throw new LogicException(Helper::trans('truck-service.not-enabled'));
         }
         return $user->id;
     }
@@ -38,10 +39,10 @@ class TruckInboundOrderController extends ApiController
             $order = TruckInboundOrder::where('inbound_sn', $validated['inbound_sn'])->first();
         }
         if (empty($order)) {
-            throw new LogicException("未找到该订单");
+            throw new LogicException(Helper::trans('truck-inbound-order.get-post-order.not-found'));
         }
         if ($order->user_id !== $this->userId) {
-            throw new LogicException("您不能操作这个订单");
+            throw new LogicException(Helper::trans('truck-inbound-order.get-post-order.not-allowed'));
         }
         return $order;
     }
@@ -359,7 +360,7 @@ class TruckInboundOrderController extends ApiController
         try {
             $order = $this->getPostOrder($request);
             if ($order->currentState() !== TruckInboundOrder::STATE_DRAFT) {
-                throw new LogicException("该库内操作单已经提交过");
+                throw new LogicException(Helper::trans('truck-inbound-order.submit.already-submitted'));
             }
             $order->runEvent('submit');
             return response()->json($order);
@@ -389,7 +390,7 @@ class TruckInboundOrderController extends ApiController
         try {
             $order = $this->getPostOrder($request);
             $this->deleteOrder($order);
-            return response()->json(['message' => '操作成功']);
+            return response()->json(['message' => Helper::trans('truck-inbound-order.delete.success')]);
         } catch (LogicException $e) {
             return response()->json(['message' => $e->getMessage()], 400);
         }

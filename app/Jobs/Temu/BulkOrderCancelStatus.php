@@ -3,6 +3,7 @@
 namespace App\Jobs\Temu;
 
 use App\BulkOutboundOrder;
+use App\Helper;
 use App\Exceptions\LogicException;
 use App\Jobs\Temu\Http\TemuHttp;
 use App\Jobs\Temu\Log\LogService;
@@ -90,7 +91,9 @@ class BulkOrderCancelStatus implements ShouldQueue
             ];
 
             // 飞书推送警告
-            TemuNotify::temuConfirmWarn(json_encode($businessData, JSON_UNESCAPED_UNICODE), new LogicException('带面单: ' . TemuQueryBulkBatchOrderList::DELETE_REASON_SYSTEM_ROLLBACK), $pushType);
+            TemuNotify::temuConfirmWarn(json_encode($businessData, JSON_UNESCAPED_UNICODE), new LogicException(Helper::trans('bulk-order-cancel-status.handle.with-label-exception', [
+                'reason' => TemuQueryBulkBatchOrderList::DELETE_REASON_SYSTEM_ROLLBACK
+            ])), $pushType);
 
             // 删除出库单逻辑层
             $temuBulkOrderList->delete_reason = $errorMessage;

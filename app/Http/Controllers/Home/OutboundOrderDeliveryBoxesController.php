@@ -41,13 +41,13 @@ class OutboundOrderDeliveryBoxesController extends BaseController
         $box = $this->findResource($id);
 
         if ($box->order && $box->order->isNotTransfer()) {
-            return $this->response([], "该类型的订单 {$box->order->order_type} 不支持调用本接口", 422);
+            return $this->response([], Helper::trans('outbound-order-delivery-boxes.update.order-type-not-supported', ['order_type' => $box->order->order_type]), 422);
         }
 
         $label = $request->input('label');
 
         if ($label && !starts_with($label, 'label-of-pdfs/')) {
-            return $this->response([], 'Label url must starts with label-of-pdfs/', 422);
+            return $this->response([], Helper::trans('outbound-order-delivery-boxes.update.label-url-prefix-error'), 422);
         }
 
         $tracking_no = $request->input('tracking_number');
@@ -58,7 +58,7 @@ class OutboundOrderDeliveryBoxesController extends BaseController
             ->get();
 
         if ($tracking_no && $boxes->isEmpty() === false) {
-            return $this->response([], 'Duplicate tracking are used', 422);
+            return $this->response([], Helper::trans('outbound-order-delivery-boxes.update.duplicate-tracking'), 422);
         }
 
         $box->tracking_no     = $tracking_no;
@@ -83,14 +83,14 @@ class OutboundOrderDeliveryBoxesController extends BaseController
     {
         $labels = $request->json('labels');
         if (empty($labels) || !is_array($labels)) {
-            throw new LogicException('上传内容错误');
+            throw new LogicException(Helper::trans('outbound-order-delivery-boxes.batch-labels.upload-content-error'));
         }
         $user = \Auth::user();
         $orderTypes = [BulkOutboundOrder::TYPE_CUSTOMER_LABEL];
 
         $max = 50;
         if (count($labels) > $max) {
-            throw new LogicException('上传文件数不能超过' . $max);
+            throw new LogicException(Helper::trans('outbound-order-delivery-boxes.batch-labels.upload-file-count-exceeded', ['max' => $max]));
         }
         $fails = [];
         $succeeds = [];
@@ -109,7 +109,7 @@ class OutboundOrderDeliveryBoxesController extends BaseController
                     ->get();
 
                 if ($matchedOrders->count() > 1) {
-                    $_errMsg = '匹配到了您多条订单: ';
+                    $_errMsg = Helper::trans('outbound-order-delivery-boxes.batch-labels.multiple-orders-matched');
                     foreach ($matchedOrders as $order) {
                         $_errMsg .= $order->orderId . ', ';
                     }
@@ -123,7 +123,7 @@ class OutboundOrderDeliveryBoxesController extends BaseController
                 if ($matchedOrders->count() < 1) {
                     $fails[] = [
                         'tracking' => $_tracking,
-                        'error' => '无法匹配到您的订单',
+                        'error' => Helper::trans('outbound-order-delivery-boxes.batch-labels.no-order-matched'),
                     ];
                     continue;
                 }
@@ -133,7 +133,7 @@ class OutboundOrderDeliveryBoxesController extends BaseController
                 if ($matchedOrder->state !== BulkOutboundOrder::STATE_DRAFT) {
                     $fails[] = [
                         'tracking' => $_tracking,
-                        'error' => '订单当前状态已无法上传Label，请确保订单状态为草稿',
+                        'error' => Helper::trans('outbound-order-delivery-boxes.batch-labels.invalid-state'),
                     ];
                     continue;
                 }
@@ -141,14 +141,14 @@ class OutboundOrderDeliveryBoxesController extends BaseController
                 if (!isset($v['label_image_url']) || empty($v['label_image_url'])) {
                     $fails[] = [
                         'tracking' => $_tracking,
-                        'error' => 'Label文件未上传成功',
+                        'error' => Helper::trans('outbound-order-delivery-boxes.batch-labels.label-not-uploaded'),
                     ];
                     continue;
                 }
                 if (!starts_with($v['label_image_url'], 'label-of')) {
                     $fails[] = [
                         'tracking' => $_tracking,
-                        'error' => 'Label文件上传出错: url format wrong.',
+                        'error' => Helper::trans('outbound-order-delivery-boxes.batch-labels.label-format-error'),
                     ];
                     continue;
                 }

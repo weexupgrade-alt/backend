@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin\WarehouseAddressController;
 
+use App\Helper;
 use App\Rules\SnowflakeId;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\Warehouse;
@@ -42,7 +43,7 @@ class UpdateRequest extends FormRequest
     public function messages()
     {
         return [
-            'state.required' => '州必须填写'
+            'state.required' => Helper::trans('warehouse-address.update.state-required')
         ];
     }
 

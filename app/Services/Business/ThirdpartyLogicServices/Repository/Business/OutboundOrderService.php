@@ -4,6 +4,7 @@ namespace App\Services\Business\ThirdpartyLogicServices\Repository\Business;
 
 use App\Commodity;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Models\WarehouseShippingChannel;
 use App\OrderAddress;
 use App\OrderItem;
@@ -56,7 +57,7 @@ class OutboundOrderService
             );
 
             if (!$shippingChannel) {
-                throw new LogicException('渠道不存在', 99);
+                throw new LogicException(Helper::trans('outbound-order-service.store.channel-not-exist'), 99);
             }
             // 校验仓库是否可用该渠道
             WarehouseShippingChannel::checkWarehouseBindChannelValid($warehouseId, $shippingChannel->getAttribute('key'));
@@ -86,7 +87,7 @@ class OutboundOrderService
         foreach ($data['items'] as $item) {
             $commodity = Commodity::where('id', $item['key'])->where('user_id', $userId)->first();
             if (!$commodity) {
-                throw new LogicException('产品ID不存在', 99);
+                throw new LogicException(Helper::trans('outbound-order-service.store.commodity-id-not-exist'), 99);
             }
 
             $orderItem = new OrderItem();

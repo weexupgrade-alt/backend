@@ -3,6 +3,7 @@
 namespace App\Services\Business\BackendTask;
 
 use App\AdminUser;
+use App\Helper;
 use App\Exceptions\LogicException;
 use App\Jobs\Robot\RobotEventLogUpdateJob;
 use App\Models\RobotEventLog;
@@ -62,10 +63,10 @@ class BTaskRobotWarehouseEntryPutawayJobConfirm extends BackendTaskService
                     return 1;
                 }
                 if ($logQuery->clone()->where('event_name', 'REJECT')->exists()) {
-                    throw new LogicException('作业被拒绝');
+                    throw new LogicException(Helper::trans('b-task-robot-warehouse-entry-putaway-job-confirm.do-job.job-rejected'));
                 }
             }
-            throw new LogicException('作业超时失败');
+            throw new LogicException(Helper::trans('b-task-robot-warehouse-entry-putaway-job-confirm.do-job.job-timeout'));
         } catch (\Exception $e) {
             RobotEventLogUpdateJob::dispatch([
                 'id'            => $eventId,

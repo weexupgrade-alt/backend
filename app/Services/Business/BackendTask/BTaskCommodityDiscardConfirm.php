@@ -4,6 +4,7 @@ namespace App\Services\Business\BackendTask;
 
 use App\CommodityDiscard;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\User;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -32,10 +33,10 @@ class BTaskCommodityDiscardConfirm extends BackendTaskService
         /** @var CommodityDiscard $commodityDiscard */
         $commodityDiscard = CommodityDiscard::query()->find($targetId);
         if (!$commodityDiscard) { /** @phpstan-ignore-line */
-            throw new LogicException('未找到订单:' . $targetId);
+            throw new LogicException(Helper::trans('backend-task.commodity-discard-confirm.not-found', ['id' => $targetId]));
         }
         if ($commodityDiscard->state != CommodityDiscard::STATE_DRAFT) {
-            throw new LogicException('弃置订单ID：' . $targetId . '，当前状态不能确认');
+            throw new LogicException(Helper::trans('backend-task.commodity-discard-confirm.invalid-state', ['id' => $targetId]));
         }
 
         $commodityDiscard->confirm();

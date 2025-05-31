@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\AdminUser;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Http\Requests\Admin\WarehouseAddressController\EditRequest;
 use App\Http\Requests\Admin\WarehouseAddressController\SetDefaultAddressRequest;
 use App\Http\Requests\Admin\WarehouseAddressController\UpdateRequest;
@@ -50,7 +51,7 @@ class WarehouseAddressController extends BaseController
         if ($user && $user instanceof AdminUser) {
             $user->update(['default_warehouse' => $id]);
         } else {
-            throw new LogicException("管理员用户未找到");
+            throw new LogicException(Helper::trans('warehouse-address.set-default-address.admin-not-exist'));
         }
 
         return $this->response();

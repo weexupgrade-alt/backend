@@ -296,7 +296,7 @@ class WarehouseManager
         $commodity = Commodity::find($commodityId);
 
         if (!$commodity) {
-            throw new InventoryException('找不到产品' . $commodityId);
+            throw new InventoryException(Helper::trans('warehouse-manager.outbound.product-not-found', ['commodity-id' => $commodityId]));
         }
 
         Helper::writeLog('backlog', 'outbound: ' . $commodityId . ' '
@@ -324,11 +324,11 @@ class WarehouseManager
             return $b->getAttributes();
         }));
         if ($backLogs->isEmpty()) {
-            $message = "出库任务 {$sourceId}, {$sourceType} 未有下架方案";
+            $message = Helper::trans('warehouse-manager.outbound.no-picking-plan-for-task', ['source-id' => $sourceId, 'source-type' => $sourceType]);
             if ($sourceType == WarehouseStorageCommodityBacklog::SOURCE_ORDER) {
                 /** @var OutboundOrder $order */
                 $order = OutboundOrder::find($sourceId);
-                $message = "订单 {$sourceId}, {$order->orderId} 未有下架方案";
+                $message = Helper::trans('warehouse-manager.outbound.no-picking-plan-for-order', ['source-id' => $sourceId, 'order-id' => $order->orderId]);
             }
             Helper::writeLog('backlog', $message);
             Feishu::sendNotifyText($message, Feishu::LEVEL_ERROR);
@@ -384,7 +384,7 @@ class WarehouseManager
                     ->where('storage_area', $batch->storage_area)
                     ->first() ?? null;
                 if (!$batch->container) {
-                    throw new InventoryException('找不到储位' . $batch->container_id);
+                    throw new InventoryException(Helper::trans('warehouse-manager.outbound.storage-not-found', ['container-id' => $batch->container_id]));
                 }
                 $batch->container->tryRelease();
 
@@ -451,7 +451,10 @@ class WarehouseManager
             if ($container->take_batch_time > $item->put_on_at) {
                 Helper::writeLog('return-plan-delete', $container);
                 Helper::writeLog('return-plan-delete', $item);
-                throw new LogicException("最老批次大于当前批次, 储位的最老批次为：{$container->take_batch_time}, 当前批次为：{$item->put_on_at}");
+                throw new LogicException(Helper::trans('warehouse-manager.box-delete.batch-time-conflict', [
+                    'old-batch' => $container->take_batch_time,
+                    'current-batch' => $item->put_on_at
+                ]));
             } elseif ($container->take_batch_time == $item->put_on_at) {
                 $nextBatch = WarehouseStorageCommodityBacklog::getNextBatch($container, $item);
                 $container->take_batch_time = $nextBatch ? $nextBatch->put_on_at : null;
@@ -482,7 +485,7 @@ class WarehouseManager
 
         // 需要扣减的库存数和实际储位中的库存数 不够就报错
         if ($needCount > $warehouseMountedCount) {
-            throw new InventoryException(__('exceptions.out-of-stock', ['SKU' => $commodity->SKU, 'needCount' => $needCount, 'totalCount' => $warehouseMountedCount]));
+            throw new InventoryException(Helper::trans('exceptions.out-of-stock', ['SKU' => $commodity->SKU, 'needCount' => $needCount, 'totalCount' => $warehouseMountedCount]));
         }
 
         $beforeCount = $warehouseMountedCount;
@@ -490,7 +493,7 @@ class WarehouseManager
         // 转运订单只能从关联的「头程箱子」对应的「储位箱子」中取货
         $items = WarehouseStorage::getOrderedContainers($commodityId, $warehouseId, $isTransport, $entryBoxIds);
         if ($items->isEmpty()) {
-            $message = "订单 {$sourceId}, {$order->orderId} 没有查询到对应的头程箱子";
+            $message = Helper::trans('warehouse-manager.transport-outbound.no-head-box', ['source-id' => $sourceId, 'order-id' => $order->orderId]);
             Helper::writeLog('backlog', $message);
             Feishu::sendNotifyText($message, Feishu::LEVEL_ERROR);
             throw new InventoryException($message);
@@ -502,7 +505,7 @@ class WarehouseManager
         }
 
         if ($needCount > $mountedTotalCount) {
-            throw new InventoryException(__('exceptions.out-of-stock', ['SKU' => $commodity->SKU, 'needCount' => $needCount, 'totalCount' => $mountedTotalCount]));
+            throw new InventoryException(Helper::trans('exceptions.out-of-stock', ['SKU' => $commodity->SKU, 'needCount' => $needCount, 'totalCount' => $mountedTotalCount]));
         }
 
         DB::transaction(function () use ($order, $needCount, $warehouseId, $commodity, $beforeCount, $items, $changeMethod, $remark) {

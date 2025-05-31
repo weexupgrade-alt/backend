@@ -108,7 +108,11 @@ class OrderLockJob implements ShouldQueue
             // 要注意不能死循环。用$tries控制
             $msg = 'try again with errorCount=' . $this->errorCount;
             Helper::WriteLog('inventory', __CLASS__ . ' AGAIN: ' . $msg);
-            throw new LogicException($msg);
+            throw new LogicException(
+                Helper::trans("exceptions.common.message", [
+                    'message' => $msg
+                ])
+            );
         }
     }
 }

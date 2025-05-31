@@ -8,6 +8,7 @@ use App\Traits\RoleUser;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 use Tymon\JWTAuth\Contracts\JWTSubject;
+use App\Helper;
 
 /**
  * App\UserEmployee
@@ -159,7 +160,7 @@ class UserEmployee extends AuthenticatableUser implements
             return response()->json([
                 'data' => [],
                 'meta' => [],
-                'message' => 'Unauthenticated',
+                'message' => Helper::trans('auth.common.unauthenticated'),
                 'code' => 401,
             ], 401, [], JSON_UNESCAPED_UNICODE);
         }

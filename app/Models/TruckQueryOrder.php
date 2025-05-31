@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\AdminUser;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Incrementer;
 use App\Services\Business\Charge\Manager\TruckServiceManager;
 use App\Traits\HasSnowflakePrimary;
@@ -186,25 +187,25 @@ class TruckQueryOrder extends Model implements Auditable
     public function canRunQueryEvent()
     {
         if (empty($this->country)) {
-            throw new LogicException("请填写国家代码");
+            throw new LogicException(Helper::trans('truck-query-order.can-run-query-event.country-required'));
         }
         if (empty($this->state)) {
-            throw new LogicException("请填写收货州");
+            throw new LogicException(Helper::trans('truck-query-order.can-run-query-event.state-required'));
         }
         if (empty($this->city)) {
-            throw new LogicException("请填写收货城市");
+            throw new LogicException(Helper::trans('truck-query-order.can-run-query-event.city-required'));
         }
         if (Carbon::parse($this->predictedDeliveryStart)->isBefore('now')) {
-            throw new LogicException("预计到港时间必须大于当前时间");
+            throw new LogicException(Helper::trans('truck-query-order.can-run-query-event.delivery-time-after-now'));
         }
     }
     public function canRunAnswerEvent()
     {
         if ($this->drayage <= 0) {
-            throw new LogicException("运费必须大于0");
+            throw new LogicException(Helper::trans('truck-query-order.can-run-answer-event.drayage-gt-zero'));
         }
         if (Carbon::parse($this->validBefore)->isBefore('now')) {
-            throw new LogicException("有效时间必须大于当前时间");
+            throw new LogicException(Helper::trans('truck-query-order.can-run-answer-event.valid-time-after-now'));
         }
     }
 
@@ -277,7 +278,7 @@ class TruckQueryOrder extends Model implements Auditable
         $end = Carbon::parse($this->predictedDeliveryEnd);
         $diffDays = $start->diffInDays($end);
         if ($diffDays > self::QUERY_DIFF_BETWEEN_DATES) {
-            throw new LogicException("预计到港时间和预计截止时间间隔不能超过4周");
+            throw new LogicException(Helper::trans('truck-query-order.check-date.delivery-time-gap-limit'));
         }
         return $this;
     }
@@ -304,18 +305,18 @@ class TruckQueryOrder extends Model implements Auditable
     public function valid()
     {
         if (!$this->isAnswered()) {
-            throw new LogicException("询价单必须是已回复的");
+            throw new LogicException(Helper::trans('truck-query-order.valid.must-be-answered'));
         }
         $now = Carbon::now();
         if ($now->greaterThan($this->validBefore)) {
             if ($this->currentState() !== self::STATE_OUTDATED) {
                 $this->runEvent('outdate');
             }
-            throw new LogicException('该报价已过期');
+            throw new LogicException(Helper::trans('truck-query-order.valid.quote-expired'));
         };
         $usedCount = TruckDeliveryOrder::where('queryId', $this->id)->count();
         if ($usedCount >= $this->entryCount) {
-            throw new LogicException('该报价单已被使用');
+            throw new LogicException(Helper::trans('truck-query-order.valid.quote-used'));
         }
     }
 

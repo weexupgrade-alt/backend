@@ -123,18 +123,18 @@ class JoinPayBankService
             $dataBody = json_decode($res, true);
             //"resp_code" => "SUCCESS"
             if (!isset($dataBody['resp_code']) || (isset($dataBody['resp_code']) && $dataBody['resp_code'] != 'SUCCESS')) {
-                $return['msg'] = '请求失败';
+                $return['msg'] = Helper::trans('join-pay-bank.request.fail');
                 $return['code'] = 501;
                 $return['data'] = ['body' => $dataBody];
                 return $return;
             }
             $return['state'] = true;
-            $return['msg'] = '成功';
+                $return['msg'] = Helper::trans('join-pay-bank.request.success');
             $return['code'] = 200;
             $return['data'] = ['data' => json_decode($dataBody['data'], true), 'body' => $dataBody];
             return $return;
         } catch (\Throwable $e) {
-            $return['msg'] = '请求出现异常，异常内容：' . $e->getMessage();
+            $return['msg'] = Helper::trans('join-pay-bank.request.exception', ['message' => $e->getMessage()]);
             $return['code'] = 550;
             $return['data'] = ['url' => $url, 'params' => $params, 'trace' => $e->getTraceAsString(), 'message' => $e->getMessage()];
             return $return;
@@ -177,7 +177,7 @@ class JoinPayBankService
                 $orderNumber = $data['data']['mch_order_no'];
                 $bank_code = $data['data']['bank_code'] . '_' . $data['data']['product_type'];
                 $bankName = self::getBankName($bank_code);
-                $remark = "joinpay: 网银支付，银行：{$bankName}，订单号：{$orderNumber}";
+                $remark = Helper::trans('join-pay-bank.joinpay-callback.remark', ['bank_name' => $bankName, 'order_number' => $orderNumber]);
                 $paymentService = new PaymentService(PaymentService::JOINPAY_NAME);
                 $paymentService->callbackChargeSuccess($orderNumber, $orderNumber, $data, $remark);
             } catch (Exception $e) {
@@ -221,7 +221,7 @@ class JoinPayBankService
 
     private static function getBankName($bank_code)
     {
-        $name = "未知银行";
+        $name = Helper::trans('join-pay-bank.get-bank-name.unknown-bank');
         // 去配置文件中找对应的银行名称
         $bank_list = config('payments.joinpay.bank_list');
         foreach ($bank_list as $bank) {

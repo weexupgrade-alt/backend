@@ -3,6 +3,7 @@
 namespace App\Services\Business\ShippingChannels\ShippingChannels;
 
 use App\BulkOutboundOrder;
+use App\Helper;
 use App\Exceptions\LogicException;
 use App\OutboundOrder;
 use App\RangeMatcher;
@@ -56,7 +57,7 @@ class FedExGrdLargeChannel extends ShippingChannel
     {
         if ($order->order_type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
             if (!$order->bill_third_party_account || !$order->bill_third_party_postal_code) {
-                throw new LogicException('bill third party account required.');
+                throw new LogicException(Helper::trans('shipping-channel.common.bill-third-party-account-required'));
             }
             return true;
         }
@@ -127,10 +128,10 @@ class FedExGrdLargeChannel extends ShippingChannel
         try {
             $shippingZone = $this->getShippingZoneFromOrder($order);
             if (!$shippingZone) {
-                throw new \App\Exceptions\LogicException('缺少邮编分区参数');
+                throw new LogicException(Helper::trans('fed-ex-grd-large-channel.get-extra-price.missing-postal-zone-param'));
             }
         } catch (\Throwable $th) {
-            throw new \App\Exceptions\LogicException('缺少邮编分区参数');
+            throw new LogicException(Helper::trans('fed-ex-grd-large-channel.get-extra-price.missing-postal-zone-param'));
         }
 
         // 超长附加费
@@ -153,7 +154,7 @@ class FedExGrdLargeChannel extends ShippingChannel
         ];
 
         if ($shippingZone < 2 || $shippingZone > 8) {
-            throw new \App\Exceptions\LogicException('获取附加费时未识别到邮编分区');
+            throw new LogicException(Helper::trans('fed-ex-grd-large-channel.get-extra-price.postal-zone-not-recognized'));
         }
 
         // 几个附加费，初始化为0

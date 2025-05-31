@@ -116,7 +116,10 @@ class ReturnPlanEntryReader extends ExcelReader implements WithColumnLimit, OnEa
                 //检查$returnPlanEntryAdd['warehouse_id']是否存在
                 if (!Warehouse::byCode($returnPlanEntryAdd['warehouse_id'])) {
                     throw new LogicException(
-                        "Line: " . $orderData['identifier'] . " 代码为「" . $orderData['warehouse_id'] . "」的仓库不存在, 请检查后重新上传"
+                        Helper::trans('return-plan-entry-reader.set-row.warehouse-not-exist', [
+                            'line' => $orderData['identifier'],
+                            'warehouse' => $orderData['warehouse_id']
+                        ])
                     );
                 }
                 $returnPlanEntryAdd['warehouse_id'] = Warehouse::byCode($returnPlanEntryAdd['warehouse_id'])->id;
@@ -127,7 +130,7 @@ class ReturnPlanEntryReader extends ExcelReader implements WithColumnLimit, OnEa
                     $user = User::query()->where('id', $userId)->first();
                     /** @var User $user */
                     if ($this->isCheckRepair && !$user->can_use_check_repair) {
-                        throw new LogicException("无维修检测业务权限，请联系客服开通");
+                        throw new LogicException(Helper::trans('return-plan-entry-reader.set-row.no-check-repair-permission'));
                     }
                 }
                 $this->isCheckRepair = $returnPlanEntryAdd['is_check_repair'] =
@@ -143,10 +146,14 @@ class ReturnPlanEntryReader extends ExcelReader implements WithColumnLimit, OnEa
                     ->where('user_id', $userId)
                     ->first();
                 if (!$commodity) {
-                    throw new LogicException("条码为「" . $row['barCode'] . "」的产品不存在, 请检查后重新上传");
+                    throw new LogicException(Helper::trans('return-plan-entry-reader.set-row.commodity-not-exist', [
+                        'barcode' => $row['barCode']
+                    ]));
                 }
                 if ($this->isCheckRepair && !$commodity->image) {
-                    throw new LogicException("维修检测退仓计划每箱货物都必须包含图片，请补充条码 {$row['barCode']} 的图片");
+                    throw new LogicException(Helper::trans('return-plan-entry-reader.set-row.commodity-image-required', [
+                        'barcode' => $row['barCode']
+                    ]));
                 }
                 $boxData = [
                     'boxId' => $orderData['identifier'],
@@ -169,7 +176,9 @@ class ReturnPlanEntryReader extends ExcelReader implements WithColumnLimit, OnEa
         } catch (LogicException $e) {
             DB::rollBack();
             $service->dealFailedJobs($orderData['identifier'], $e);
-            throw new LogicException($e->getMessage());
+            throw new LogicException(Helper::trans("exceptions.common.message", [
+                'message' => $e->getMessage()
+            ]));
         } catch (Exception $e) {
             $message = $e->getMessage();
             $traceText = $e->getTraceAsString();
@@ -182,7 +191,9 @@ class ReturnPlanEntryReader extends ExcelReader implements WithColumnLimit, OnEa
                 "异步导入异常信息 {$message}，trace：" . str_limit($traceText, 1000)
             );
             DB::rollBack();
-            throw new Exception($e->getMessage());
+            throw new Exception(Helper::trans("exceptions.common.message", [
+                'message' => $e->getMessage()
+            ]));
         }
     }
 }
