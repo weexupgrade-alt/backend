@@ -49,14 +49,14 @@ class UniUniAndUniUniPlusMerge extends Command
         $save = (int)$this->option('save');
         $query = OutboundOrder::query()
             ->where('shipping_channel_key', 'UNIUNI_PLUS')
-            ->orderBy('id');
+            ->orderBy('id')->withTrashed();
 
         $this->line('开始合并UNIUNI_PLUS渠道订单数据');
         $total = $query->count();
         $bar = $this->output->createProgressBar($total);
 
         $bar->start();
-        $query->chunk(100, function ($outboundOrders) use ($bar, $save) {
+        $query->chunkById(1000, function ($outboundOrders) use ($bar, $save) {
             $outboundOrders->each(function ($outboundOrder) use ($bar, $save) {
                 if (1 == $save) {
                     $outboundOrder->shipping_channel_key = 'UNIUNI';
