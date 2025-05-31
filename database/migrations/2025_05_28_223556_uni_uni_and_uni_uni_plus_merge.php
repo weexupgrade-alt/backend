@@ -1,6 +1,7 @@
 <?php
 // phpcs:ignoreFile
 
+use Carbon\Carbon;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -54,7 +55,7 @@ class UniUniAndUniUniPlusMerge extends Migration
             'return_channel' => false,
             'created_at' => Carbon::now(),
             'updated_at' => Carbon::now(),
-            'enabled_parameters' => [
+            'enabled_parameters' => json_encode([
                 "api_params",
                 "dimension_equation",
                 "dimension_limit",
@@ -76,7 +77,7 @@ class UniUniAndUniUniPlusMerge extends Migration
                 "longest_side",
                 "volume_equation",
                 "volume_limit"
-            ]
+            ])
         ]);
         DB::table('channels_config')->where('key', 'UNIUNI')->update([
             'weight_limit' => '0-450)',
