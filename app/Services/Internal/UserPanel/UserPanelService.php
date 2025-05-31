@@ -191,6 +191,10 @@ class UserPanelService
      */
     public function beforeRequestParamsHandle(string $method, mixed &$data, string $type, $isVerifyMethod = true)
     {
+        // 增加多语言传参
+        if (!isset($data['headers']['Accept-Language'])) {
+            $data['headers']['Accept-Language'] = app()->getLocale();
+        }
         // 批量处理 GET 请求类型， POST 修改数据大部分需要手动来处理,
         if ($isVerifyMethod === true) {
             if ($method !== 'GET') {
@@ -1073,6 +1077,19 @@ class UserPanelService
         }
 
         return $chargeNames;
+    }
+
+    public function getChargeNameToEngMap()
+    {
+        $chargeMap = Cache::get('charge_names_map');
+        if (!$chargeMap) {
+            $chargeNames = $this->getChargeNames();
+            foreach ($chargeNames as $chargeItem) {
+                $chargeMap[$chargeItem['chinese_name']] = $chargeItem['name'];
+            }
+            Cache::put('charge_names_map', $chargeMap);
+        }
+        return $chargeMap;
     }
 
     public function getTruckChargesWithDefault($defaultItems, $userId, $warehouseId, $mode, $dockPiers = null)
