@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin\BatchOutboundOrders;
 
+use App\Helper;
 use App\OutboundOrder;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Foundation\Http\FormRequest;
@@ -45,15 +46,15 @@ class WaitSortRequest extends FormRequest
                         OutboundOrder::TYPE_OUTBOUND_ORDER,
                         ])
                     ) {
-                        return $fail('类型错误,请传入 outbound_order,customer_label 或 bill_to_third');
+                        return $fail(Helper::trans('batch-outbound-orders.wait-sort.invalid-order-type'));
                     }
                 }
             ],
         ];
         return array_merge(
             $rules,
-            GeneralParameterValidationParams::$validateQueryUserIdBig['rule'],
-            GeneralParameterValidationParams::$validateWarehouseIdBig['rule']
+            GeneralParameterValidationParams::validateQueryUserIdBig()['rule'],
+            GeneralParameterValidationParams::validateWarehouseIdBig()['rule']
         );
     }
 }

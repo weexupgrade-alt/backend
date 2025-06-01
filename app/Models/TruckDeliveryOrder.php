@@ -259,16 +259,16 @@ class TruckDeliveryOrder extends Model implements Auditable
         self::currencyBoot();
         static::creating(function ($model) {
             if (empty($model->queryId)) {
-                throw new LogicException("QueryId未找到");
+                throw new LogicException(Helper::trans('truck-delivery-order.boot.query-id-not-found'));
             }
             $query = TruckQueryOrder::find($model->queryId);
             if (empty($query)) {
-                throw new LogicException("询价单未找到");
+                throw new LogicException(Helper::trans('truck-delivery-order.boot.query-order-not-found'));
             }
             if ($model->shipUnloadAt && $model->freeChargeUntil) {
                 $freeChargeUntil = Carbon::parse($model->freeChargeUntil);
                 if (Carbon::parse($model->shipUnloadAt)->isAfter($freeChargeUntil)) {
-                    throw new LogicException("卸船时间不能晚于免堆截止时间");
+                    throw new LogicException(Helper::trans('truck-delivery-order.boot.unload-time-after-free-storage'));
                 }
             }
         });
@@ -282,24 +282,24 @@ class TruckDeliveryOrder extends Model implements Auditable
     public function canRunAppointEvent()
     {
         if (empty($this->appointed_at)) {
-            throw new LogicException("预约时间必填");
+            throw new LogicException(Helper::trans('truck-delivery-order.can-run-appoint-event.appointment-time-required'));
         }
     }
     public function canRunLoadEvent()
     {
         if (empty($this->loaded_at)) {
-            throw new LogicException("提柜时间必填");
+            throw new LogicException(Helper::trans('truck-delivery-order.can-run-load-event.load-time-required'));
         }
         //做余额+信用额度的判断
         $total  = bcadd($this->getUser()->getCreditAttribute(), $this->getUser()->getBalanceAttribute(), 2);
         if ($this->getPrice() > floatval($total)) {
-            throw new LogicException("用户当前余额不足");
+            throw new LogicException(Helper::trans('truck-delivery-order.can-run-load-event.insufficient-balance'));
         }
     }
     public function canRunDeliverEvent()
     {
         if (empty($this->delivered_at)) {
-            throw new LogicException("请输入送达时间");
+            throw new LogicException(Helper::trans('truck-delivery-order.can-run-deliver-event.delivery-time-required'));
         }
     }
     public function canRunUnloadEvent()
@@ -311,16 +311,16 @@ class TruckDeliveryOrder extends Model implements Auditable
     public function canRunReturnEvent()
     {
         if (empty($this->returned_at)) {
-            throw new LogicException("请输入还柜时间");
+            throw new LogicException(Helper::trans('truck-delivery-order.can-run-return-event.return-time-required'));
         }
     }
     public function canRunFinishEvent()
     {
         if (empty($this->pod)) {
-            throw new LogicException("请上传POD");
+            throw new LogicException(Helper::trans('truck-delivery-order.can-run-finish-event.pod-required'));
         }
         if (empty($this->eir)) {
-            throw new LogicException("请上传EIR");
+            throw new LogicException(Helper::trans('truck-delivery-order.can-run-finish-event.eir-required'));
         }
     }
 
@@ -329,7 +329,8 @@ class TruckDeliveryOrder extends Model implements Auditable
         $today = date('ymd');
         $namespace = 'truck_delivery_order' . $userId . $today;
 
-        $id = str_pad(Incrementer::nextVal($namespace), 3, '0', STR_PAD_LEFT);
+        $padLength = Incrementer::padLength(3);
+        $id = str_pad(Incrementer::nextVal($namespace), $padLength, '0', STR_PAD_LEFT);
 
         return self::DELIVERY_ORDER_PREFIX . $userId . $today . $id;
     }
@@ -452,10 +453,13 @@ class TruckDeliveryOrder extends Model implements Auditable
                 'freePerDiemUntil',
             ];
         } elseif ($state == self::STATE_UNCHARGED || $state == self::STATE_FINISHED) {
-            throw new LogicException("Order is locked");
+            throw new LogicException(Helper::trans('truck-delivery-order.editable.order-locked'));
         }
         if (!empty($chk) && in_array($key, $chk)) {
-            throw new LogicException("Can't edit " . $key . " in " . $state . " state");
+            throw new LogicException(Helper::trans('truck-delivery-order.editable.cannot-edit-in-state', [
+                'key' => $key,
+                'state' => $state
+            ]));
         }
         return $this;
     }
@@ -500,7 +504,7 @@ class TruckDeliveryOrder extends Model implements Auditable
             return $this->queryOrder->chargeItems;
         }
         if (empty($this->saved_charges)) {
-            throw new LogicException("送货单价格表出错");
+            throw new LogicException(Helper::trans('truck-delivery-order.get-default-charge-items.invalid-price-table'));
         }
         return $this->saved_charges;
     }
@@ -524,10 +528,10 @@ class TruckDeliveryOrder extends Model implements Auditable
     public function checkDetails()
     {
         if (!is_array($this->chargeTable)) {
-            throw new LogicException("格式不正确");
+            throw new LogicException(Helper::trans('truck-delivery-order.check-details.invalid-format'));
         }
         if (!$this->queryOrder) {
-            throw new LogicException("未找到关联的询价单");
+            throw new LogicException(Helper::trans('truck-delivery-order.check-details.query-order-not-found'));
         }
         $mutex = [];
         // 始终将运费放在第一位,添加必收费用
@@ -547,7 +551,7 @@ class TruckDeliveryOrder extends Model implements Auditable
                 continue;
             }
             if ($key == $chassisName && $item['amount'] <= 0) {
-                throw new LogicException("车架费不能删除");
+                throw new LogicException(Helper::trans('truck-delivery-order.check-details.chassis-fee-cannot-delete'));
             }
             // 最初使用的是 final 作为最终价格
             if (isset($item['final']) && !isset($item['final_price'])) {
@@ -557,7 +561,9 @@ class TruckDeliveryOrder extends Model implements Auditable
             $merged = $this->checkAndMergeItem($item, $this->isState(self::STATE_DRAFT));
             if (!is_null($merged)) {
                 if (in_array($key, $mutex)) {
-                    throw new LogicException("扣费项目:{$merged['chinese_name']}与已有项目冲突");
+                    throw new LogicException(Helper::trans('truck-delivery-order.check-details.charge-item-conflict', [
+                        'chinese_name' => $merged['chinese_name']
+                    ]));
                 }
                 $mutex = array_merge($mutex, $merged['mutex']);
                 // 只显示当前扣费项目
@@ -656,7 +662,7 @@ class TruckDeliveryOrder extends Model implements Auditable
     {
         $user = User::find($this->userId);
         if (!$user) {
-            throw new LogicException("您的访问数据权限不足");
+            throw new LogicException(Helper::trans('truck-delivery-order.get-user.insufficient-permission'));
         }
         return $user;
     }

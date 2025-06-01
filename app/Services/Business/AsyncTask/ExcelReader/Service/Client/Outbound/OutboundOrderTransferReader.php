@@ -16,13 +16,10 @@ use App\Services\Internal\Notify\Feishu;
 use App\Warehouse;
 use Exception;
 use Illuminate\Support\Facades\DB;
-use Maatwebsite\Excel\Concerns\WithColumnLimit;
-use Maatwebsite\Excel\Concerns\WithHeadingRow;
-use Maatwebsite\Excel\Imports\HeadingRowFormatter;
 
-class OutboundOrderTransferReader extends ExcelReader implements WithColumnLimit, WithHeadingRow
+class OutboundOrderTransferReader extends ExcelReader
 {
-    private array $map;
+    public array $map;
 
     public function __construct()
     {
@@ -42,9 +39,6 @@ class OutboundOrderTransferReader extends ExcelReader implements WithColumnLimit
            (string)__('outbound-orders.count_t') => 'count',
            (string)__('outbound-orders.newBarCodes_t') => 'newBarCodes',
         ];
-        HeadingRowFormatter::extend('custom', function ($value) {
-            return $this->map[$value] ?? null;
-        });
     }
 
     public function header(): array
@@ -55,16 +49,6 @@ class OutboundOrderTransferReader extends ExcelReader implements WithColumnLimit
     protected function excelReaderClass(): string
     {
         return OutboundOrderTransferExcelReader::class;
-    }
-
-    /**
-     * 限制读取的最大列，优化导入速度
-     * @link https://github.com/zipto/backend-app/issues/2853
-     * @return string
-     */
-    public function endColumn(): string
-    {
-        return 'Z';
     }
 
     public function newOrder()
@@ -174,17 +158,24 @@ class OutboundOrderTransferReader extends ExcelReader implements WithColumnLimit
         } catch (LogicException $e) {
             DB::rollBack();
             $service->dealFailedJobs($orderData['identifier'], $e);
-            throw new LogicException($e->getMessage());
+            throw new LogicException(Helper::trans("exceptions.common.message", [
+                'message' => $e->getMessage()
+            ]));
         } catch (Exception $e) {
             $message = $e->getMessage();
             $traceText = $e->getTraceAsString();
             Feishu::sendNotifyText(
-                "异步导入异常信息 {$message}，trace：" . str_limit($traceText, 1000),
+                "异步导入异常信息 {$message}",
                 Feishu::LEVEL_WARN
             );
-            Helper::writeLog('async_excel_writer_log', $message);
+            Helper::writeLog(
+                'async_excel_writer_log',
+                "异步导入异常信息 {$message}，trace：" . str_limit($traceText, 1000)
+            );
             DB::rollBack();
-            throw new Exception($e->getMessage());
+            throw new Exception(Helper::trans("exceptions.common.message", [
+                'message' => $e->getMessage()
+            ]));
         }
     }
 }

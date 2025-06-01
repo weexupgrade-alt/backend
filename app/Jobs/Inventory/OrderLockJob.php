@@ -79,7 +79,7 @@ class OrderLockJob implements ShouldQueue
                         Feishu::sendNotifyText("tryLockItems 出现异常，请排查，异常信息：{$e->getMessage()}", Feishu::LEVEL_INFO);
                     } catch (\Exception $e) {
                         Helper::writeLog('item_lock', "relock item in available increase job, order_id: {$order->id}, {$order->orderId}, error message: {$e->getMessage()}, error stack: {$e->getTraceAsString()}");
-                        Feishu::sendNotifyText("tryLockItems 出现异常，请排查，异常信息：{$e->getMessage()} ；调用栈：{$e->getTraceAsString()} ", Feishu::LEVEL_ERROR);
+                        Feishu::sendNotifyText("tryLockItems 出现异常，请排查，异常信息：{$e->getMessage()} ", Feishu::LEVEL_ERROR);
                     }
                     if ($availableCount < 1) {
                         break;
@@ -108,7 +108,11 @@ class OrderLockJob implements ShouldQueue
             // 要注意不能死循环。用$tries控制
             $msg = 'try again with errorCount=' . $this->errorCount;
             Helper::WriteLog('inventory', __CLASS__ . ' AGAIN: ' . $msg);
-            throw new LogicException($msg);
+            throw new LogicException(
+                Helper::trans("exceptions.common.message", [
+                    'message' => $msg
+                ])
+            );
         }
     }
 }

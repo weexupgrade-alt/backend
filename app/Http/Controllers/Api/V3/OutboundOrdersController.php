@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V3;
 
 use App\Exceptions\ApiV3Exception;
+use App\Helper;
 use App\Exceptions\LogicException;
 use App\Http\Controllers\Api\V3\Services\OutboundOrdersService;
 use App\Http\Requests\Api\V3\GetTrackStatusRequest;
@@ -45,8 +46,8 @@ class OutboundOrdersController extends ApiController
                 GeneralParameterValidationParams::validateLimit()
             ),
             array_merge(
-                GeneralParameterValidationParams::$validateErpNameMessage,
-                GeneralParameterValidationParams::$validateLimitMessage
+                GeneralParameterValidationParams::validateErpNameMessage(),
+                GeneralParameterValidationParams::validateLimitMessage()
             )
         );
         $data = $this->outboundOrdersService->index($request);
@@ -66,7 +67,7 @@ class OutboundOrdersController extends ApiController
     {
         $request->validate(
             GeneralParameterValidationParams::validateErpName(),
-            GeneralParameterValidationParams::$validateErpNameMessage
+            GeneralParameterValidationParams::validateErpNameMessage()
         );
         $data = $this->outboundOrdersService->show($orderId, null, $request->input('erpName'));
         return $this->response($data);
@@ -83,7 +84,7 @@ class OutboundOrdersController extends ApiController
     {
         $request->validate(
             GeneralParameterValidationParams::validateErpName(),
-            GeneralParameterValidationParams::$validateErpNameMessage
+            GeneralParameterValidationParams::validateErpNameMessage()
         );
         // 只支持店小秘的订单查询
         $data = $this->outboundOrdersService->show(null, $erpOrderId, $request->input('erpName'));
@@ -167,7 +168,7 @@ class OutboundOrdersController extends ApiController
                 $res = $this->outboundOrdersService->store($requestData, $orderType);
                 break;
             default:
-                throw new ApiV3Exception('不支持的出库单类型');
+                throw new ApiV3Exception(Helper::trans('v3.outbound-orders.store.unsupported-order-type'));
         }
         return $this->response($res);
     }
@@ -206,7 +207,7 @@ class OutboundOrdersController extends ApiController
     {
         $request->validate(
             GeneralParameterValidationParams::validateErpName(),
-            GeneralParameterValidationParams::$validateErpNameMessage
+            GeneralParameterValidationParams::validateErpNameMessage()
         );
         $this->outboundOrdersService->cancel([$orderId]);
         return $this->response();
@@ -229,11 +230,11 @@ class OutboundOrdersController extends ApiController
         $request->validate(
             array_merge(
                 GeneralParameterValidationParams::validateErpName(),
-                GeneralParameterValidationParams::$validateTrackingNo['rule'],
+                GeneralParameterValidationParams::validateTrackingNo()['rule'],
             ),
             array_merge(
-                GeneralParameterValidationParams::$validateErpNameMessage,
-                GeneralParameterValidationParams::$validateTrackingNo['message'],
+                GeneralParameterValidationParams::validateErpNameMessage(),
+                GeneralParameterValidationParams::validateTrackingNo()['message'],
             )
         );
         $this->outboundOrdersService->updateTracking($trackingNo, $request->all());
@@ -254,7 +255,7 @@ class OutboundOrdersController extends ApiController
         if (isset($multiTrackingNumbers)) {
             $multiTrackingNumbers = explode(',', $multiTrackingNumbers);
             if (count($multiTrackingNumbers) > 50) {
-                throw new ApiV3Exception('运单号不能超过50个');
+                throw new ApiV3Exception(Helper::trans('v3.outbound-orders.get-track-status.exceed-tracking-number-limit'));
             }
         }
         $order = OutboundOrder::query();
@@ -283,7 +284,7 @@ class OutboundOrdersController extends ApiController
             }
         }
         if (!$data) {
-            throw new ApiV3Exception('渠道不可用，请选择其他渠道');
+            throw new ApiV3Exception(Helper::trans('v3.outbound-orders.get-track-status.channel-unavailable'));
         }
         return $this->response($data);
     }
@@ -325,7 +326,7 @@ class OutboundOrdersController extends ApiController
     {
         $request->validate(
             GeneralParameterValidationParams::validateErpName(),
-            GeneralParameterValidationParams::$validateErpNameMessage
+            GeneralParameterValidationParams::validateErpNameMessage()
         );
         try {
             return $this->response(

@@ -5,6 +5,7 @@ namespace App;
 use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use App\Helper;
 
 /**
  * App\Message
@@ -53,7 +54,7 @@ class Message extends AppModel implements Auditable
             ],
             [
                 'type' => 'text',
-                'label' => 'SKU/条码',
+                'label' => Helper::trans('message.get-filters.sku-barcode'),
                 'name' => 'multiSkuOrBarCode',
                 'validations' => [
                     'isAlphanumericDash' => true
@@ -73,27 +74,27 @@ class Message extends AppModel implements Auditable
                 'name' => 'namespace',
                 'options' => [
                     [
-                        'label' => '退仓计划',
+                        'label' => Helper::trans('message.get-filters.return-plan'),
                         'value' => 'return_plan',
                     ],
                     [
-                        'label' => '头程创建',
+                        'label' => Helper::trans('message.get-filters.create-entry'),
                         'value' => 'create_entry',
                     ],
                     [
-                        'label' => '小包商品储位转移',
+                        'label' => Helper::trans('message.get-filters.transfer-log'),
                         'value' => 'transfer_log',
                     ],
                     [
-                        'label' => '换标上架',
+                        'label' => Helper::trans('message.get-filters.bulk-to-common'),
                         'value' => 'bulk_to_common',
                     ],
                     [
-                        'label' => 'Tracking销毁提醒',
+                        'label' => Helper::trans('message.get-filters.tracking-expire'),
                         'value' => 'tracking_expire',
                     ],
                     [
-                        'label' => '其他',
+                        'label' => Helper::trans('message.get-filters.main'),
                         'value' => 'main',
                     ],
                 ],

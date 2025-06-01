@@ -193,7 +193,7 @@ class CommodityDiscardControllerTest extends FeatureTestCase
         $response = $this->signIn($this->user)->putJson(route('home.commodity-discard.batch-confirm', [
             'multiSkuOrBarCode' => 1,
         ]));
-        $response->assertJsonPath('message', '当前可执行的标的数目为0。');
+        $response->assertJsonPath('message', '当前可执行的标的数目为0');
 
         // 测试参数 userId 为 1
         $response = $this->signIn($this->user)->putJson(route('home.commodity-discard.batch-confirm', [
@@ -223,7 +223,7 @@ class CommodityDiscardControllerTest extends FeatureTestCase
         $response = $this->signIn($this->user)->deleteJson(route('home.commodity-discard.batch-cancel', [
             'multiSkuOrBarCode' => 1,
         ]));
-        $response->assertJsonPath('message', '当前可执行的标的数目为0。');
+        $response->assertJsonPath('message', '当前可执行的标的数目为0');
 
         // 测试参数 userId 为 1
         $response = $this->signIn($this->user)->deleteJson(route('home.commodity-discard.batch-cancel', [

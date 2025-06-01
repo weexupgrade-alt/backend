@@ -16,6 +16,6 @@ class SpreadBatchDeleteTest extends UnitTestCase
 
         $response = $this->adminSignIn()->delete($url, ['queryState' => 'zpc']);
         $response->assertStatus(422);
-        $response->assertJson(['message' => '请先选择合适的状态。']);
+        $response->assertJson(['message' => '请先选择合适的状态']);
     }
 }

@@ -196,7 +196,7 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
                     $this->validateShippingChannel();
 
                     if (!$this->autoGetLable()) {
-                        throw new LogicException('get label failed.');
+                        throw new LogicException(Helper::trans('bulk-outbound-order.to-lock-and-sort.get-label-failed'));
                     }
                     SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_BULK_ORDER_CHANGE_STATE);
                     $this->confirm_at = Carbon::now();
@@ -315,11 +315,11 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
                 'from' => static::STATE_WAITING_FOR_SUB_BOX,
                 'to' => static::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
                 'before' => function () {
-                    // 检查订单是否缺货
-                    if (true !== $this->isStockSufficiency()) {
-                        // 订单锁库失败
-                        throw new LogicException('库存不足，订单锁定库存失败');
-                    }
+                    // 检查订单是否缺货，「如果 item 库存不足，那订单肯定库存不足，所以不需要再对订单的 isStockSufficiency 进行判断」 暂时注释掉 @wanger 2025-05-24
+                    // if (true !== $this->isStockSufficiency()) {
+                    //     // 订单锁库失败
+                    //     throw new LogicException('库存不足，订单锁定库存失败');
+                    // }
 
                     // 检查订单 item 是否库充足
                     $this->isAllItemsHasBackLog();
@@ -341,11 +341,11 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
                 'from' => static::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
                 'to' => static::STATE_WAITING_FOR_PACKING_SLIP,
                 'before' => function () {
-                    // 检查订单是否缺货
-                    if (true !== $this->isStockSufficiency()) {
-                        // 订单锁库失败
-                        throw new LogicException('库存不足，订单锁定库存失败');
-                    }
+                    // 检查订单是否缺货，「如果 item 库存不足，那订单肯定库存不足，所以不需要再对订单的 isStockSufficiency 进行判断」 暂时注释掉 @wanger 2025-05-24
+                    // if (true !== $this->isStockSufficiency()) {
+                    //     // 订单锁库失败
+                    //     throw new LogicException('库存不足，订单锁定库存失败');
+                    // }
 
                     // 检查订单 item 是否库充足
                     $this->isAllItemsHasBackLog();
@@ -726,11 +726,11 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
         DB::transaction(
             function () {
                 if (!isset($this->priceTable['sum'])) {
-                    throw new LogicException('订单无法计算价格');
+                    throw new LogicException(Helper::trans('bulk-outbound-order.run-charge.price-cannot-calculate'));
                 }
 
                 if (!$this->canRunEvent('deduce_success')) {
-                    throw new LogicException('订单不是已分拣，等待发货或未扣费状态, 无法扣费...');
+                    throw new LogicException(Helper::trans('bulk-outbound-order.run-charge.invalid-state'));
                 }
 
                 // 保存计费价目明细、保存PriceTable、减库存

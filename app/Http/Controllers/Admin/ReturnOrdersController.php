@@ -77,6 +77,8 @@ class ReturnOrdersController extends BaseController
             ->orderBy('deleted_at', 'desc')
             ->orderBy('id', 'desc');
 
+        $orders_query->with(['items.commodity', 'shipFrom']);
+
         if ($queryOrderId) {
             $queryOrderIds = explode(',', $queryOrderId);
 
@@ -196,7 +198,7 @@ class ReturnOrdersController extends BaseController
                     Feishu::LEVEL_WARN,
                 );
                 Helper::writeLog('async_excel_writer_log', $message);
-                throw new LogicException($e->getMessage());
+                throw new LogicException(Helper::trans('exceptions.common.message', ['message' => $e->getMessage()]));
             }
         }
         $orders = $orders_query->paginate(request('perPage', 20));

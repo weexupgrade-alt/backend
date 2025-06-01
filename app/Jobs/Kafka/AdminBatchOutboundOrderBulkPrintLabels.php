@@ -12,6 +12,7 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 
 /**
+ * @deprecated
  * Kafka异步任务-出库批量打印标签
  */
 

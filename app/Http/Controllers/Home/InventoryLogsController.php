@@ -84,7 +84,7 @@ class InventoryLogsController extends BaseController
             $to = Carbon::parse($endDate)->endOfDay();
             // 导出时限制查询范围不能超过三个月
             if ($exportExcel && $from->copy()->endOfDay()->floatDiffInMonths($to) > 3) {
-                throw new \App\Exceptions\LogicException('导出时间范围不能超过三个月');
+                throw new \App\Exceptions\LogicException(Helper::trans('inventory-logs.index.export-time-range-exceeded'));
             }
 
             $logsQuery->whereBetween('created_at', [$from, $to]);
@@ -141,10 +141,16 @@ class InventoryLogsController extends BaseController
                 $message = $e->getMessage();
                 $traceText = $e->getTraceAsString();
                 Feishu::sendNotifyText(
-                    InventoryLogExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
-                    Feishu::LEVEL_WARN
+                    InventoryLogExcelWriter::$name . "异常信息 {$message}",
+                    Feishu::LEVEL_WARN,
+                    [
+                        Feishu::TAG_ASYNC,
+                    ]
                 );
-                Helper::writeLog('async_excel_writer_log', $message);
+                Helper::writeLog(
+                    'async_excel_writer_log',
+                    InventoryLogExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000)
+                );
                 throw new \App\Exceptions\LogicException($e->getMessage());
             }
         }

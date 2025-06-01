@@ -151,7 +151,10 @@ class InventoryCheck3Test extends FeatureTestCase
             'change_method' => InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY,
             'commodity_id' => $this->bulkCommodity->id,
             'warehouse_id' => 1,
-            'remark' => "头程号：" . $returnPlanEntry->entryId,
+            'remark' => $this->faker->randomElement([
+                "头程号：" . $returnPlanEntry->entryId,
+                $returnPlanEntry->entryId,
+            ]),
         ]);
 
 
@@ -173,7 +176,10 @@ class InventoryCheck3Test extends FeatureTestCase
             'change_method' => InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY,
             'commodity_id' => $this->bulkCommodity->id,
             'warehouse_id' => 1,
-            'remark' => "头程号：" . $returnPlanEntry->entryId,
+            'remark' => $this->faker->randomElement([
+                "头程号：" . $returnPlanEntry->entryId,
+                $returnPlanEntry->entryId,
+            ]),
         ]);
 
         $this->runAndCheck($logError, $logCorrect);
@@ -201,7 +207,10 @@ class InventoryCheck3Test extends FeatureTestCase
             'change_method' => InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER,
             'commodity_id' => $this->bulkCommodity->id,
             'warehouse_id' => 1,
-            'remark' => "出库单单号：" . $orders->first()->orderId,
+            'remark' => $this->faker->randomElement([
+                "出库单单号：" . $orders->first()->orderId,
+                $orders->first()->orderId,
+            ]),
         ]);
 
         factory(OrderItem::class)->create([
@@ -218,7 +227,10 @@ class InventoryCheck3Test extends FeatureTestCase
             'change_method' => InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER,
             'commodity_id' => $this->bulkCommodity->id,
             'warehouse_id' => 1,
-            'remark' => "出库单单号：" . $orders->last()->orderId,
+            'remark' => $this->faker->randomElement([
+                "出库单单号：" . $orders->last()->orderId,
+                $orders->last()->orderId,
+            ]),
         ]);
 
         $this->runAndCheck($logError, $logCorrect);
@@ -242,7 +254,10 @@ class InventoryCheck3Test extends FeatureTestCase
             'change_method' => InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY,
             'commodity_id' => $this->bulkCommodity->id,
             'warehouse_id' => 1,
-            'remark' => "头程号：" . $entries->first()->entryId,
+            'remark' => $this->faker->randomElement([
+                "头程号：" . $entries->first()->entryId,
+                $entries->first()->entryId,
+            ]),
         ]);
 
         factory(InboundOrderBoxItem::class)->create([
@@ -258,7 +273,10 @@ class InventoryCheck3Test extends FeatureTestCase
             'change_method' => InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY,
             'commodity_id' => $this->bulkCommodity->id,
             'warehouse_id' => 1,
-            'remark' => "头程号：" . $entries->last()->entryId,
+            'remark' => $this->faker->randomElement([
+                "头程号：" . $entries->last()->entryId,
+                $entries->last()->entryId,
+            ]),
         ]);
         $this->runAndCheck($logError, $logCorrect);
     }
@@ -310,7 +328,10 @@ class InventoryCheck3Test extends FeatureTestCase
             'change_method' => InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER,
             'commodity_id' => $this->commodity->id,
             'warehouse_id' => 1,
-            'remark' => "出库单单号：" . $order1->orderId,
+            'remark' => $this->faker->randomElement([
+                "出库单单号：" . $order1->orderId,
+                $order1->orderId,
+            ]),
         ]);
         $order2 = factory(OutboundOrder::class)->create([
             'user_id' => 80000,
@@ -328,7 +349,10 @@ class InventoryCheck3Test extends FeatureTestCase
             'change_method' => InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER,
             'commodity_id' => $this->commodity->id,
             'warehouse_id' => 1,
-            'remark' => "出库单单号：" . $order2->orderId,
+            'remark' => $this->faker->randomElement([
+                "出库单单号：" . $order2->orderId,
+                $order2->orderId,
+            ]),
         ]);
 
         $this->runAndCheck($logError, $logCorrect);

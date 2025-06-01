@@ -74,7 +74,7 @@ class BTaskCommodityDiscardConfirmTest extends FeatureTestCase
         $targetId = 0;
         $target = null;
         $btask = new FakeClassCommodityDiscardConfirm();
-        $this->expectExceptionMessage('未找到订单:' . $targetId);
+        $this->expectExceptionMessage('未找到订单: ' . $targetId);
         $btask->doJobTest($targetId, $target);
     }
 

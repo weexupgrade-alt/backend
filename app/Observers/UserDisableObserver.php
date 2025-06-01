@@ -3,6 +3,7 @@
 namespace App\Observers;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Traits\RoleUser;
 use App\User;
 
@@ -52,7 +53,7 @@ class UserDisableObserver
         }
 
         if (User::isDisabledUser($obj->user_id) && !$this->isSpecialAdmin) {
-            throw new LogicException("该用户已禁用，操作失败");
+            throw new LogicException(Helper::trans('user-disable-observer.only-special-admin-can-deal-with-disabled-user.user-disabled'));
         }
 
         return true;

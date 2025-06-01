@@ -3,6 +3,7 @@
 namespace App;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Observers\UserDisableObserver;
 use App\Observers\ValidationTrackingObserver;
 use App\Services\Business\Charge\Manager\ReturnOrderManager;
@@ -87,7 +88,7 @@ class ReturnOrder extends ShippingOrder implements Auditable
     public const SHOW_STATE_STOCKING = 'stocking'; // 清点中
     public const SHOW_STATE_DELETED = 'deleted'; // 已删除
 
-    public const SOURCE_ALI = 'ali';
+    public const SOURCE_ALI = 'ali'; // deprecated ， 后面进一步观察后，和 OrderItemsController::putAway() 一起删掉
 
     protected $table = 'return_orders';
 
@@ -101,6 +102,7 @@ class ReturnOrder extends ShippingOrder implements Auditable
     protected $appends = [
         'actions',
         'show_state',
+        'prices_table',
     ];
 
     public $actualWeight;
@@ -175,7 +177,7 @@ class ReturnOrder extends ShippingOrder implements Auditable
             ],
             [
                 'type' => 'text',
-                'label' => '参考号',
+                'label' => Helper::trans('return-order.get-filters.reference-no'),
                 'name' => 'reference',
             ],
             [
@@ -192,11 +194,11 @@ class ReturnOrder extends ShippingOrder implements Auditable
     {
         switch ($this->state) {
             case static::STATE_CONFIRMED:
-                return '已确认';
+                return Helper::trans('return-order.human-state.confirmed');
             case static::STATE_DRAFT:
-                return '草稿';
+                return Helper::trans('return-order.human-state.draft');
             case static::STATE_FINISHED:
-                return '完成';
+                return Helper::trans('return-order.human-state.finished');
         }
 
         return '-';
@@ -340,11 +342,19 @@ class ReturnOrder extends ShippingOrder implements Auditable
 
         \DB::transaction(function () {
             if (!isset($this->priceTable['sum'])) {
-                throw new LogicException('订单无法计算价格');
+                throw new LogicException(Helper::trans('return-order.charge.price-cannot-calculate'));
             }
 
             // 获取Label
             $this->getLabel();
+
+            // 保存价格表
+            $this->savePriceTable();
+
+            // 计费以及扣费
+            $chargeManager = $this->getChargeManager();
+            $chargeManager->setMeta(['warehouse_id' => $this->warehouse_id,]);
+            $chargeManager->doCharge();
         });
     }
 

@@ -2,6 +2,7 @@
 
 namespace App;
 
+use App\Helper;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\App;
 
@@ -101,25 +102,25 @@ class WarehouseInventoryLog extends InventoryLog
             ],
             [
                 'type' => 'text',
-                'label' => '储位',
+                'label' => Helper::trans('warehouse-inventory-log.get-filters.container'),
                 'name' => 'containerId',
                 'validations' => [
                     'isAlphanumericDash' => true
                 ]
             ],
-            self::filterDate('更新时间'),
+            self::filterDate(Helper::trans('warehouse-inventory-log.get-filters.update-time')),
             [
-                'label' => '类型',
+                'label' => Helper::trans('warehouse-inventory-log.get-filters.type'),
                 'name' => 'queryType',
                 'type' => 'select',
                 'clearable' => true,
                 'options' => [
                     [
-                        'label' => '入库',
+                        'label' => Helper::trans('warehouse-inventory-log.get-filters.in'),
                         'value' => 'in',
                     ],
                     [
-                        'label' => '出库',
+                        'label' => Helper::trans('warehouse-inventory-log.get-filters.out'),
                         'value' => '出库',
                     ]
                 ],
@@ -180,74 +181,72 @@ class WarehouseInventoryLog extends InventoryLog
 
     public function humanChangeMethod()
     {
-        $isChinese = App::getLocale() == 'zh_CN';
 
         switch ($this->change_method) {
             //原小包
             case static::CHANGE_METHOD_SCATTERED_PUT_AWAY:
-                $changeMethod = $this->add_quantity > 0 ? '零星上架' : '零星下架';
+                $changeMethod = $this->add_quantity > 0 ? Helper::trans('warehouse-inventory-log.human-change-method.scattered-put-away-add') : Helper::trans('warehouse-inventory-log.human-change-method.scattered-put-away-sub');
                 break;
             case static::CHANGE_METHOD_WARE_HOUSE_ENTRY:
-                $changeMethod = '入库单入库';
+                $changeMethod = Helper::trans('warehouse-inventory-log.human-change-method.warehouse-entry');
                 break;
             case static::CHANGE_METHOD_INVENTORY_CHECK:
-                $changeMethod = '库存盘点';
+                $changeMethod = Helper::trans('warehouse-inventory-log.human-change-method.inventory-check');
                 break;
             case static::CHANGE_METHOD_RETURN_ORDER:
-                $changeMethod = '退件订单入库';
+                $changeMethod = Helper::trans('warehouse-inventory-log.human-change-method.return-order');
                 break;
             case static::CHANGE_METHOD_RETURN_CLAIM:
-                $changeMethod = '退件认领入库';
+                $changeMethod = Helper::trans('warehouse-inventory-log.human-change-method.return-claim');
                 break;
             case static::CHANGE_METHOD_OUTBOUND_ORDER:
-                $changeMethod = '订单出库';
+                $changeMethod = Helper::trans('warehouse-inventory-log.human-change-method.outbound-order');
                 break;
             case static::MIGRATION:
-                $changeMethod = '数据迁移';
+                $changeMethod = Helper::trans('warehouse-inventory-log.human-change-method.migration');
                 break;
             case static::CHANGE_METHOD_TO_COMMON_COMMODITY:
-                $changeMethod = '大宗货物转移';
+                $changeMethod = Helper::trans('warehouse-inventory-log.human-change-method.to-common-commodity');
                 break;
             case static::CHANGE_METHOD_TO_BULK_COMMODITY:
-                $changeMethod = '小转大';
+                $changeMethod = Helper::trans('warehouse-inventory-log.human-change-method.to-bulk-commodity');
                 break;
             case static::CHANGE_METHOD_COMMODITY_DISCARD:
-                $changeMethod = '弃置';
+                $changeMethod = Helper::trans('warehouse-inventory-log.human-change-method.commodity-discard');
                 break;
             //原大宗
             case InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY:
-                $changeMethod = $isChinese ? '小转大' : 'CHANGE TO BULK COMMODITY';
+                $changeMethod = Helper::trans('warehouse-inventory-log.human-change-method.to-bulk-commodity');
                 break;
             case InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY:
-                $name = $this->add_quantity > 0 ? '零星上架' : '零星下架';
-                $changeMethod = $isChinese ? $name : 'BULK SCATTER PUTAWAY';
+                $changeMethod = $this->add_quantity > 0 ? Helper::trans('warehouse-inventory-log.human-change-method.scattered-put-away-add') : Helper::trans('warehouse-inventory-log.human-change-method.scattered-put-away-sub');
                 break;
             case InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY:
-                $changeMethod = $isChinese ? '大转小' : 'CHANGE TO COMMON COMMODITY';
+                $changeMethod = Helper::trans('warehouse-inventory-log.human-change-method.to-common-commodity');
                 break;
             case InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY:
-                $changeMethod = $isChinese ? '头程入库' : 'BULK WAREHOUSE ENTRY';
+                $changeMethod = Helper::trans('warehouse-inventory-log.human-change-method.bulk-warehouse-entry');
                 break;
             case InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY:
-                $changeMethod = $isChinese ? '退仓入库' : 'RETURN PLAN ENTRY';
+                $changeMethod = Helper::trans('warehouse-inventory-log.human-change-method.return-plan-entry');
                 break;
             case InventoryLog::CHANGE_METHOD_RETURN_PLAN_DELETE:
-                $changeMethod = $isChinese ? '退仓计划删除' : 'RETURN PLAN DELETE';
+                $changeMethod = Helper::trans('warehouse-inventory-log.human-change-method.return-plan-delete');
                 break;
             case InventoryLog::CHANGE_METHOD_BULK_COMMODITY_DISCARD:
-                $changeMethod = $isChinese ? '弃置' : 'BULK COMMODITY DISCARD';
+                $changeMethod = Helper::trans('warehouse-inventory-log.human-change-method.commodity-discard');
                 break;
             case InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER:
-                $changeMethod = '订单出库';
+                $changeMethod = Helper::trans('warehouse-inventory-log.human-change-method.outbound-order');
                 break;
             case InventoryLog::CHANGE_METHOD_RETURN_PLAN_ERROR:
-                $changeMethod = $isChinese ? '换标' : 'BULK COMMODITY CHANGE BARCODE';
+                $changeMethod = Helper::trans('warehouse-inventory-log.human-change-method.return-plan-error');
                 break;
             case InventoryLog::CHANGE_METHOD_BULK_RETURN_ERROR_MATCHED:
-                $changeMethod = $isChinese ? '异常货物认领' : 'ERROR COMMODITY MATCHED';
+                $changeMethod = Helper::trans('warehouse-inventory-log.human-change-method.bulk-return-error-matched');
                 break;
             case InventoryLog::CHANGE_EMPTY_COMMODITY_STORAGE:
-                $changeMethod = $isChinese ? '手动清库存' : 'Manual inventory clearance';
+                $changeMethod = Helper::trans('warehouse-inventory-log.human-change-method.empty-commodity-storage');
                 break;
             default:
                 $changeMethod = $this->change_method;

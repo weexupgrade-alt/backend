@@ -14,18 +14,11 @@ use Exception;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
-use Maatwebsite\Excel\Concerns\OnEachRow;
-use Maatwebsite\Excel\Concerns\WithColumnLimit;
-use Maatwebsite\Excel\Concerns\WithCustomValueBinder;
-use Maatwebsite\Excel\Concerns\WithHeadingRow;
-use Maatwebsite\Excel\Imports\HeadingRowFormatter;
-use Maatwebsite\Excel\Row;
-use PhpOffice\PhpSpreadsheet\Cell\Cell;
 
-class ReturnOrderReader extends ExcelReader implements WithColumnLimit, OnEachRow, WithHeadingRow, WithCustomValueBinder
+class ReturnOrderReader extends ExcelReader
 {
     private $order = null;
-    private array $map = [
+    public array $map = [
         '仓库代码'     => 'warehouse_id',
         '产品SKU'      => 'SKU',
         '数量'         => 'count',
@@ -40,18 +33,6 @@ class ReturnOrderReader extends ExcelReader implements WithColumnLimit, OnEachRo
         '联系电话'     => 'phone',
         '物流渠道'     => 'shippingChannelKey',
     ];
-
-    public function __construct()
-    {
-        HeadingRowFormatter::extend('custom', function ($value) {
-            return $this->map[$value] ?? null;
-        });
-    }
-
-    public function bindValue(Cell $cell, $value)
-    {
-        return parent::bindValue($cell, $value);
-    }
 
     public function header(): array
     {
@@ -75,27 +56,13 @@ class ReturnOrderReader extends ExcelReader implements WithColumnLimit, OnEachRo
     public function rulesMessages(): array
     {
         return [
-            'SKU.exists'            => 'SKU的产品不存在, 请检查后重新上传',
-            'shippingChannelKey.in' => '不允许的退件物流渠道, 请检查后重新上传',
-            'count.required'        => '数量不能为空, 请检查后重新上传',
-            'count.integer'         => '数量无效, 请检查后重新上传',
-            'count.min'             => '数量不能小于1, 请检查后重新上传',
-            'warehouse_id.exists'   => '仓库不存在, 请检查后重新上传',
+            'SKU.exists'            => Helper::trans('return-order-reader.rules-messages.sku-not-exist'),
+            'shippingChannelKey.in' => Helper::trans('return-order-reader.rules-messages.invalid-shipping-channel'),
+            'count.required'        => Helper::trans('return-order-reader.rules-messages.count-required'),
+            'count.integer'         => Helper::trans('return-order-reader.rules-messages.invalid-count'),
+            'count.min'             => Helper::trans('return-order-reader.rules-messages.min-count'),
+            'warehouse_id.exists'   => Helper::trans('return-order-reader.rules-messages.warehouse-not-exist'),
         ];
-    }
-
-    public function onRow(Row $row)
-    {
-    }
-
-    /**
-     * 限制读取的最大列，优化导入速度
-     * @link https://github.com/zipto/backend-app/issues/2853
-     * @return string
-     */
-    public function endColumn(): string
-    {
-        return 'Z';
     }
 
     public function newOrder()
@@ -139,7 +106,9 @@ class ReturnOrderReader extends ExcelReader implements WithColumnLimit, OnEachRo
                 }
                 Helper::writeLog('async_excel_reader_log', $error);
                 DB::rollBack();
-                throw new LogicException($error);
+                throw new LogicException(Helper::trans("exceptions.common.message", [
+                    'message' => $error
+                ]));
             }
 
             $modelName = $this->newOrder();
@@ -147,7 +116,9 @@ class ReturnOrderReader extends ExcelReader implements WithColumnLimit, OnEachRo
             $this->order->user_id = $userId;
             //检查仓库是否存在
             if (!Warehouse::byCode($row['warehouse_id'])) {
-                throw new LogicException("仓库代码为「" . $row['warehouse_id'] . "」的仓库不存在, 请检查后重新上传");
+                throw new LogicException(Helper::trans('return-order-reader.set-row.warehouse-not-exist', [
+                    'code' => $row['warehouse_id']
+                ]));
             }
             $this->order->warehouse_id = Warehouse::byCode($row['warehouse_id'])->id;
             $this->order->shipping_channel_key = $row['shippingChannelKey'];
@@ -188,7 +159,9 @@ class ReturnOrderReader extends ExcelReader implements WithColumnLimit, OnEachRo
         } catch (LogicException $e) {
             DB::rollBack();
             $service->dealFailedJobs($data['identifier'], $e);
-            throw new LogicException($e->getMessage());
+            throw new LogicException(Helper::trans("exceptions.common.message", [
+                'message' => $e->getMessage()
+            ]));
         } catch (Exception $e) {
             $message = $e->getMessage();
             $traceText = $e->getTraceAsString();

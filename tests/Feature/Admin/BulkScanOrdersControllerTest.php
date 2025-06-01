@@ -3,8 +3,10 @@
 namespace Tests\Feature\Admin;
 
 use App\BulkOutboundOrder;
+use App\Commodity;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
+use App\OrderItem;
 use App\OutboundOrderDeliveryBox;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -37,6 +39,13 @@ class BulkScanOrdersControllerTest extends FeatureTestCase
             'warehouse_id' => 1,
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
+        $commodity = factory(Commodity::class)->create();
+        $orderItem = factory(OrderItem::class, 1)->create([
+            'orderable_id' => $order->id,
+            'orderable_type' => BulkOutboundOrder::class,
+            'commodity_id' => $commodity->id,
+            'count' => 2,
+        ]);
 
         $order->changeState(BulkOutboundOrder::STATE_SORTED);
         // 拣货作业
@@ -55,6 +64,12 @@ class BulkScanOrdersControllerTest extends FeatureTestCase
                 'actual_length' => $this->faker->numberBetween(10, 50),
                 'actual_width' => $this->faker->numberBetween(10, 50),
                 'actual_height' => $this->faker->numberBetween(1, 10),
+                'order_items' => [
+                    [
+                        'barcode' => $commodity->barCode,
+                        'count' => 2,
+                    ],
+                ],
             ]
         )->assertStatus(200);
         // 拣货作业状态更新

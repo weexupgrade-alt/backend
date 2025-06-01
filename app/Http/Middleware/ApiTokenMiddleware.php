@@ -21,30 +21,30 @@ class ApiTokenMiddleware
                 $token = $tokens[1];
             }
             if ($token && $tokens[0] != 'Bearer') {
-                throw new LogicException('仅支持 Bearer token 鉴权,请检查');
+                throw new LogicException(Helper::trans('api-token.handle.bearer-only'));
             }
         }
 
         if (!$token) {
-            throw new LogicException('Token 必须填写');
+            throw new LogicException(Helper::trans('api-token.handle.token-required'));
         }
 
         $user = \App\User::where('api_token', $token)->first();
 
         if (!$user) {
-            throw new LogicException('Token 无效');
+            throw new LogicException(Helper::trans('api-token.handle.invalid-token'));
         }
 
         if ($user->isDisabled()) {
-            throw new LogicException('账户已禁用');
+            throw new LogicException(Helper::trans('api-token.handle.account-disabled'));
         }
 
         if (!in_array($user->id, $this->keepAliveUser) && $user->isLimited()) {
-            throw new LogicException('您有未付账单，请及时续费');
+            throw new LogicException(Helper::trans('api-token.handle.unpaid-bill'));
         }
 
         if (!$user->confirmed_clause) {
-            throw new LogicException('您还未确认用户协议，请先确认');
+            throw new LogicException(Helper::trans('api-token.handle.unconfirmed-clause'));
         }
 
         $request->setUserResolver(function () use ($user) {

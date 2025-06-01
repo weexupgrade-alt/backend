@@ -13,18 +13,12 @@ use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterVa
 use App\Warehouse;
 use Exception;
 use Illuminate\Support\Facades\DB;
-use Maatwebsite\Excel\Concerns\OnEachRow;
-use Maatwebsite\Excel\Concerns\WithColumnLimit;
-use Maatwebsite\Excel\Concerns\WithCustomValueBinder;
-use Maatwebsite\Excel\Concerns\WithHeadingRow;
-use Maatwebsite\Excel\Imports\HeadingRowFormatter;
-use Maatwebsite\Excel\Row;
-use PhpOffice\PhpSpreadsheet\Cell\Cell;
+use Throwable;
 
-class InboundOrderReader extends ExcelReader implements WithColumnLimit, OnEachRow, WithHeadingRow, WithCustomValueBinder
+class InboundOrderReader extends ExcelReader
 {
     private $warehouseEntry = null;
-    private array $map;
+    public array $map;
 
     public function __construct()
     {
@@ -39,9 +33,6 @@ class InboundOrderReader extends ExcelReader implements WithColumnLimit, OnEachR
             (string)__('warehouse-commodities.quantity') => 'count',
             (string)__('warehouse-commodities.box-number') => 'box_id',
         ];
-        HeadingRowFormatter::extend('custom', function ($value) {
-            return $this->map[$value] ?? null;
-        });
     }
 
     public function header(): array
@@ -53,15 +44,6 @@ class InboundOrderReader extends ExcelReader implements WithColumnLimit, OnEachR
     {
         return InboundOrderExcelReader::class;
     }
-    /**
-     * 限制读取的最大列，优化导入速度
-     * @link https://github.com/zipto/backend-app/issues/2853
-     * @return string
-     */
-    public function endColumn(): string
-    {
-        return 'Z';
-    }
 
     public function newEntry()
     {
@@ -71,11 +53,6 @@ class InboundOrderReader extends ExcelReader implements WithColumnLimit, OnEachR
     public function commodityQuery()
     {
         return Commodity::query();
-    }
-
-    public function bindValue(Cell $cell, $value)
-    {
-        return parent::bindValue($cell, $value);
     }
 
     public function getEntryType($type)
@@ -99,20 +76,12 @@ class InboundOrderReader extends ExcelReader implements WithColumnLimit, OnEachR
     }
 
     /**
-     * @throws LogicException
-     */
-    public function onRow(Row $row)
-    {
-    }
-
-
-    /**
      * User: Yan
      * @param array $data // 异步回调excel数据
      * @param int $userId // 用户id
      * @param int $id // 异步任务id
      * @return bool
-     * @throws Exception
+     * @throws Exception|Throwable
      * 异步导入插入数据库方法
      */
     public function setRow(array $data, int $userId, int $id): bool
@@ -150,9 +119,9 @@ class InboundOrderReader extends ExcelReader implements WithColumnLimit, OnEachR
                 $boxId = $row['box_id'];
                 // 验证一下箱子ID 是否符合规范
                 throw_if(
-                    !preg_match(GeneralParameterValidationParams::$validateInboundBoxIdRequired['rule'], $boxId),
+                    !preg_match(GeneralParameterValidationParams::validateInboundBoxIdRequired()['rule'], $boxId),
                     LogicException::class,
-                    GeneralParameterValidationParams::$validateInboundBoxIdRequired['message']
+                    GeneralParameterValidationParams::validateInboundBoxIdRequired()['message']
                 );
 
                 $box = $this->warehouseEntry->boxes()->updateOrCreate(['boxId' => $boxId], ['boxId' => $boxId]);
@@ -184,13 +153,17 @@ class InboundOrderReader extends ExcelReader implements WithColumnLimit, OnEachR
         } catch (LogicException $e) {
             DB::rollBack();
             $service->dealFailedJobs($data['identifier'], $e);
-            throw new LogicException($e->getMessage());
+            throw new LogicException(Helper::trans("exceptions.common.message", [
+                'message' => $e->getMessage()
+            ]));
         } catch (Exception $e) {
             $message = $e->getMessage();
             $traceText = $e->getTraceAsString();
             Helper::writeLog('async_excel_writer_log', [$message, $traceText]);
             DB::rollBack();
-            throw new Exception($e->getMessage());
+            throw new Exception(Helper::trans("exceptions.common.message", [
+                'message' => $e->getMessage()
+            ]));
         }
     }
 }

@@ -4,6 +4,7 @@ namespace Tests\Unit\Controllers\Http\Controllers;
 
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\File;
 use Tests\FeatureTestCase;
 
 class SmsControllerTest extends FeatureTestCase
@@ -76,7 +77,12 @@ class SmsControllerTest extends FeatureTestCase
                 'type'          => 'pwd_change_code',
             ])
         );
-        $response->assertSee('code: 404, Specified access key is not found.');
+        $response->assertStatus(422);
+        $logContent = File::get(storage_path('logs/send_sms.log'));
+        $this->assertStringContainsString(
+            'code: 404, Specified access key is not found.',
+            $logContent
+        );
     }
 
     /**

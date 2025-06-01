@@ -2,6 +2,7 @@
 
 namespace App\Rules;
 
+use App\Helper;
 use App\User;
 use Illuminate\Contracts\Validation\Rule;
 
@@ -17,6 +18,6 @@ class ERPSupportedValidation implements Rule
 
     public function message(): string
     {
-        return '不支持的ERP, 请联系客服';
+        return Helper::trans('erp-supported-validation.message.unsupported-erp');
     }
 }

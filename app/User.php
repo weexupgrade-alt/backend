@@ -2,6 +2,7 @@
 
 namespace App;
 
+use App\Helper;
 use App\Interfaces\RoleUserContract;
 use App\Observers\UserDisableObserver;
 use App\Services\External\WeChatService;
@@ -43,10 +44,15 @@ use Tymon\JWTAuth\Contracts\JWTSubject;
  * @property \App\UserDiscount|null|array $discounts
  * @property array|null $in_review_discounts
  * @property string $discounts_review_state
+ * @property string $vendors_review_state
  * @property int|null $discounts_submitter_id
- * @property string|null $discounts_submit_at
+ * @property int|null $vendors_submitter_id
+ * @property string|\Carbon\Carbon|null $discounts_submit_at
+ * @property string|\Carbon\Carbon|null $vendors_submit_at
  * @property int|null $discounts_reviewer_id
+ * @property int|null $vendors_reviewer_id
  * @property string|\Carbon\Carbon|null $discounts_review_at
+ * @property string|\Carbon\Carbon|null $vendors_review_at
  * @property string|null $api_token
  * @property bool $can_use_bulk_service
  * @property bool $confirmed_bulk_clause
@@ -139,6 +145,11 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     public const ERP_JIJIA = 'jijiaERP';
     public const ERP_LINGXING_WMS = 'LINGXING_WMS';//node LINGXING_WMS 这个和 LINGXING 视为两个独立的ERP 没有关系
     public const ERP_SELLFOX = 'SELLFOX';// 赛狐
+    public const ERP_MIAOSHOW = 'Miaoshou';// 妙手
+
+
+    public const REVIEW_STATE_IN_REVIEW = 'in_review';
+    public const REVIEW_STATE_REVIEWED = 'reviewed';
 
     protected $userFromUserpanel;
 
@@ -188,7 +199,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
             [
                 'type' => 'text',
                 'name' => 'userId',
-                'label' => '客户ID',
+                'label' => Helper::trans('user.get-filters.customer-id'),
             ],
             [
                 'type' => 'text',
@@ -198,7 +209,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
             [
                 'type' => 'text',
                 'name' => 'phone',
-                'label' => '联系电话',
+                'label' => Helper::trans('user.get-filters.phone'),
                 'validations' => [
                     'isTelNumber' => true
                 ]
@@ -210,7 +221,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                 'options' => 'enums.user.state',
             ],
             self::currencyFilter(),
-            self::filterDate('注册时间')
+            self::filterDate(Helper::trans('user.get-filters.register-time'))
         ];
     }
 
@@ -385,6 +396,8 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                         User::ERP_MABANG,
                         User::ERP_SHOPELF,
                         User::ERP_SELLFOX,
+                        User::ERP_TONGTU,
+                        User::ERP_JHERP
                     ], true),
                     default => false,
                 };
@@ -407,6 +420,9 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     81205 => $erpName === User::ERP_LINGXING_WMS,
                     81206 => $erpName === User::ERP_TONGTU,
                     81204 => $erpName === User::ERP_SELLFOX,
+                    81209 => $erpName === User::ERP_MIAOSHOW,
+                    81208 => $erpName === User::ERP_JSTERP,
+                    81148 => $erpName === User::ERP_SOGOODSELLER,
                     default => false,
                 };
             case "grey":
@@ -512,6 +528,11 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     83237 => [User::ERP_DIANXIAOMI],
                     84152 => [User::ERP_DIANXIAOMI],
                     83618 => [User::ERP_DIANXIAOMI],
+                    83740 => [User::ERP_DIANXIAOMI],
+                    83773 => [User::ERP_DIANXIAOMI],
+                    83587 => [User::ERP_DIANXIAOMI],
+                    83717 => [User::ERP_DIANXIAOMI],
+                    83733 => [User::ERP_DIANXIAOMI],
                     // ERP_LINGXING
                     82607 => [User::ERP_LINGXING],
                     // ERP_SELLFOX
@@ -521,6 +542,23 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     83143 => [User::ERP_SELLFOX],
                     // ShopElf 网店精灵
                     82299 => [User::ERP_SHOPELF],
+                    // ERP_ODOO
+                    81212 => [User::ERP_ODOO],
+                    // 通途 TTool
+                    83346 => [User::ERP_TONGTU],
+                    82199 => [User::ERP_TONGTU],
+                    82436 => [User::ERP_TONGTU],
+                    // 鲸荟 ERP_JHERP
+                    83538 => [User::ERP_JHERP],
+                    83410 => [User::ERP_JHERP],
+                    81904 => [User::ERP_JHERP],
+                    82848 => [User::ERP_JHERP],
+                    82124 => [User::ERP_JHERP],
+                    82229 => [User::ERP_JHERP],
+                    83109 => [User::ERP_JHERP],
+                    83434 => [User::ERP_JHERP],
+                    83199 => [User::ERP_JHERP],
+                    82612 => [User::ERP_JHERP],
                 ];
 
                 return isset($userErpMap[$userId]) && in_array($erpName, $userErpMap[$userId], true);
@@ -606,10 +644,9 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     }
 
 
-    public function updateDiscount($discounts, $submitterId)
+    public function updateDiscount($submitterId)
     {
-        $this->in_review_discounts = $discounts;
-        $this->discounts_review_state = 'in_review';
+        $this->discounts_review_state = self::REVIEW_STATE_IN_REVIEW;
         $this->discounts_submitter_id = $submitterId;
         $this->discounts_submit_at = Carbon::now();
         $this->save();
@@ -617,10 +654,25 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
 
     public function reviewDiscount($reviewerId)
     {
-        $this->discounts = $this->in_review_discounts;
-        $this->discounts_review_state = 'reviewed';
+        $this->discounts_review_state = self::REVIEW_STATE_REVIEWED;
         $this->discounts_reviewer_id = $reviewerId;
         $this->discounts_review_at = Carbon::now();
+        $this->save();
+    }
+
+    public function updateVendor($submitterId)
+    {
+        $this->vendors_review_state = self::REVIEW_STATE_IN_REVIEW;
+        $this->vendors_submitter_id = $submitterId;
+        $this->vendors_submit_at = Carbon::now();
+        $this->save();
+    }
+
+    public function reviewVendor($reviewerId)
+    {
+        $this->vendors_review_state = self::REVIEW_STATE_REVIEWED;
+        $this->vendors_reviewer_id = $reviewerId;
+        $this->vendors_review_at = Carbon::now();
         $this->save();
     }
 

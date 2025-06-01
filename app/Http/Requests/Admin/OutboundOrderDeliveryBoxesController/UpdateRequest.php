@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin\OutboundOrderDeliveryBoxesController;
 
+use App\Helper;
 use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
 use App\Rules\SnowflakeId;
@@ -25,7 +26,7 @@ class UpdateRequest extends FormRequest
                 new SnowflakeId('id'),
                 function ($attribute, $value, $fail) {
                     if (!$box = OutboundOrderDeliveryBox::query()->find($value)) {
-                        return $fail('box 不存在，请核对');
+                        return $fail(Helper::trans('outbound-order-delivery-boxes.update.box-not-exist'));
                     }
 
                     $this->offsetSet('box', $box);
@@ -37,7 +38,7 @@ class UpdateRequest extends FormRequest
                     /** @var OutboundOrder $order */
                     $order = OutboundOrder::query()->find($value);
                     if (!$order) { /** @phpstan-ignore-line */
-                        return $fail('订单不存在');
+                        return $fail(Helper::trans('outbound-order-delivery-boxes.update.order-not-exist'));
                     }
 
                     $this->offsetSet('order', $order);
@@ -55,9 +56,9 @@ class UpdateRequest extends FormRequest
     public function messages()
     {
         return [
-            'box.items.required' => '请选择箱内商品',
-            'box.items.min' => '请选择箱内商品',
-            'box.weight.min' => '请填写正确的箱子重量',
+            'box.items.required' => Helper::trans('outbound-order-delivery-boxes.update.items-required'),
+            'box.items.min' => Helper::trans('outbound-order-delivery-boxes.update.items-required'),
+            'box.weight.min' => Helper::trans('outbound-order-delivery-boxes.update.weight-min'),
         ];
     }
 

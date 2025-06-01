@@ -2,6 +2,7 @@
 
 namespace App;
 
+use App\Helper;
 use App\Observers\UserDisableObserver;
 use App\Services\Charge\Manager\SupportTicketManager;
 use App\Traits\HasSnowflakePrimary;
@@ -89,7 +90,7 @@ class SupportTicket extends AppModel implements Auditable
         return [
             [
                 'type' => 'text',
-                'label' => '客户ID',
+                'label' => Helper::trans('support-ticket.get-filters.customer-id'),
                 'name' => 'userId',
               ],
             [
@@ -168,19 +169,19 @@ class SupportTicket extends AppModel implements Auditable
     {
         switch ($this->status) {
             case self::TICKET_CREATED:
-                return '等待处理';
+                return Helper::trans('support-ticket.human-status.waiting-process');
             case self::TICKET_SYSTEM_REPLY:
-                return '管理员已回复';
+                return Helper::trans('support-ticket.human-status.admin-replied');
             case self::TICKET_CLIENT_REPLY:
-                return '用户已回复';
+                return Helper::trans('support-ticket.human-status.user-replied');
             case self::TICKET_CLOSED:
-                return '已关闭';
+                return Helper::trans('support-ticket.human-status.closed');
             case self::TICKET_COMPENSATE:
-                return '已赔付';
+                return Helper::trans('support-ticket.human-status.compensated');
             case self::TICKET_COMPLETE:
-                return '已完成';
+                return Helper::trans('support-ticket.human-status.completed');
             default:
-                return '已创建';
+                return Helper::trans('support-ticket.human-status.created');
         }
     }
 
@@ -189,7 +190,8 @@ class SupportTicket extends AppModel implements Auditable
         $today = date('Ymd');
         $namespace = 'support_ticket' . $user_id . $today;
 
-        $id = str_pad(Incrementer::nextVal($namespace), 4, '0', STR_PAD_LEFT);
+        $padLength = Incrementer::padLength(4);
+        $id = str_pad(Incrementer::nextVal($namespace), $padLength, '0', STR_PAD_LEFT);
 
         return 'T-' . $today . '-' . $user_id . '-' . $id;
     }

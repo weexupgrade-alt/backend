@@ -1103,7 +1103,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             ]
         );
         $res->assertStatus(422);
-        $this->assertEquals($res->json('message'), "当前可执行的标的数目为2，数目过大，请缩小筛选范围。");
+        $this->assertEquals($res->json('message'), "当前可执行的标的数目为2，数目过大，请缩小筛选范围");
         $class::$maxTargetsNum = 1000;
     }
 
