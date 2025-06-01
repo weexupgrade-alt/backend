@@ -34,5 +34,6 @@ $factory->define(OutboundOrder::class, function (Faker $faker) {
         'bill_of_landing' => $faker->word(),
         'sub_box_type' => $faker->randomElement([1,2,3]),
         'ship_from' => ['key' => 'value'],
+        'charged_meta' => [],
     ];
 });
