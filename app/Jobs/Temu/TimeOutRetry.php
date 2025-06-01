@@ -8,9 +8,12 @@ use App\Models\Temu\TemuQueryBatchOrderList;
 use App\Models\Temu\TemuQueryPushErrorLog;
 use App\Services\Business\Notify\TemuNotify;
 use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
+use Exception;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Http;
@@ -265,11 +268,11 @@ class TimeOutRetry implements ShouldQueue
             } else {
                 return $this->handleLogicError($res, $request, $logAppend, $pushType, $host, $temuHost);
             }
-        } catch (\Illuminate\Http\Client\ConnectionException $e) {
+        } catch (ConnectionException $e) {
             return $this->handleConnectionError($e, $request, $logAppend, $pushType, $host, $temuHost, $pushId, $retryTimes);
-        } catch (\Illuminate\Http\Client\RequestException $e) {
+        } catch (RequestException $e) {
             return $this->handleRequestError($e, $request, $logAppend, $pushType, $host, $temuHost);
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             return $this->handleGeneralError($e, $request, $logAppend, $pushType, $host, $temuHost);
         }
 
