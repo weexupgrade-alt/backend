@@ -82,13 +82,20 @@ class BatchOutboundOrdersController extends BaseController
             throw new LogicException(Helper::trans('batch-outbound-orders.print-labels-by-kafka.no-ids-found'));
         }
 
-        $orders = OutboundOrder::with([
+        if ($request->input('type') == OutboundOrder::class) {
+            $query = OutboundOrder::query();
+        } else {
+            $query = BulkOutboundOrder::query();
+        }
+
+        $orders = $query->with([
             'items',
             'items.commodity',
             'items.commodity.warehouseStorage' => function ($query) {
                 $query->orderBy('warehouse_id', 'desc');
             }
         ])->whereIn('batch_id', $ids)->get();
+
 
         if ($orders->count() == 0) {
             Helper::writeLog('kafka_batch_print_labels', $logIDs . ' | exited with an error : no orders found');
@@ -123,12 +130,24 @@ class BatchOutboundOrdersController extends BaseController
                 //$order->setRelation('backlogs', $backlogsGrouped->get($key, collect([])));
                 //getSortIndexAttribute()实现相同
                 //backlogs()->min('container.container_id');
-                $order->setRelation('newSortIndex', $backlogsGrouped->get($key, collect([]))->min('container.container_id'));
+
+                // 对储位区域和编号进行自然排序，并拿到最小的储位
+                $minContainer = $backlogsGrouped->get($key, collect([]))->sortBy(function ($item) {
+                    return $item->container->storage_area . $item->container->container_id;
+                }, SORT_NATURAL)->first();
+                $newSortIndex = '';
+                if ($minContainer) {
+                    $newSortIndex = $minContainer->container->storage_area . $minContainer->container->container_id;
+                }
+                $order->setRelation('newSortIndex', $newSortIndex);
             });
         });
 
-        //使用 newSortIndex 字段替换掉来 sortIndex 来排序
-        $orders = $orders->sortBy('newSortIndex');
+        // 使用 newSortIndex 字段替换掉来 sortIndex 来排序
+        // 使用自然排序，而非字典排序
+        $orders = $orders->sortBy(function ($item) {
+            return $item->newSortIndex;
+        }, SORT_NATURAL);
 
         //把批次ID拼接字符串并进行SHA-256加密，用来做唯一性校验
         //这里使用sha256而不是md5 ，是因为sonarqube扫描时会报md5不安全的问题
@@ -210,13 +229,7 @@ class BatchOutboundOrdersController extends BaseController
      */
     public function printLabels(PrintLabelsRequest $request)
     {
-        $type = $request->input('type');
-
-        if ($type == OutboundOrder::class) {
-            return $this->printLabelsByKafka($request);
-        } else {
-            return $this->bulkPrintLabels($request);
-        }
+        return $this->printLabelsByKafka($request);
     }
 
     /**
@@ -483,7 +496,6 @@ class BatchOutboundOrdersController extends BaseController
         DB::transaction(function () use ($orderType, $orders, $sortWith, &$batch) {
             $batch = new OutboundOrderPickingBatch();
             $batch->batchable_type = $orderType == OutboundOrder::TYPE_OUTBOUND_ORDER ? OutboundOrder::class : BulkOutboundOrder::class;
-            $batch->bulk_print_state = OutboundOrder::TYPE_OUTBOUND_ORDER ? null : OutboundOrderPickingBatch::BULK_PRINTING;
             $batch->sort_with = $sortWith;
             $batch->save();
 
@@ -577,10 +589,6 @@ class BatchOutboundOrdersController extends BaseController
 
             /** @psalm-suppress InvalidArgument */
             $this->verifyShippingChannelExclusivity($orders);
-
-            if ($orderType != OutboundOrder::TYPE_OUTBOUND_ORDER) {
-                $this->bulkPrintLabelsByKafka($batch->id, true);
-            }
         });
 
         return $this->response([
@@ -625,6 +633,7 @@ class BatchOutboundOrdersController extends BaseController
 
 
     /**
+     * @deprecated
      * 通过Kafka连接文件服务进行批量打印Labels
      */
     private function bulkPrintLabelsByKafka($batchId, $isRetry = false)
@@ -716,6 +725,7 @@ class BatchOutboundOrdersController extends BaseController
 
 
     /**
+     * @deprecated
      * @param BulkPrintStateRequest $request
      * @return \Illuminate\Http\JsonResponse
      * @throws LogicException
@@ -830,10 +840,13 @@ class BatchOutboundOrdersController extends BaseController
 
     /**
      * 大宗打印标签
+     * @deprecated
      * @throws LogicException
      */
     public function bulkPrintLabels(Request $request)
     {
+        helper::deprecatedLog(__METHOD__);
+
         $ids = $request->input('ids');
         $count = count($ids);
 
@@ -855,6 +868,7 @@ class BatchOutboundOrdersController extends BaseController
 
     /**
      * @desc 通过Kafka连接文件服务进行批量打印Labels
+     * @deprecated
      * @param           $ids
      * @param  Request  $request
      * @return JsonResponse
