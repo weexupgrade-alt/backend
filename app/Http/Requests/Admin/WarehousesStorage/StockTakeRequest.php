@@ -73,12 +73,12 @@ class StockTakeRequest extends FormRequest
                 'numeric',
             ];
             $rules['commodities.*.unqualified_count'] = [
-                'numeric',
+                'integer',
                 'min:0',
             ];
             $rules['commodities.*.count'] = [
 //                'required',
-                'numeric',
+                'integer',
                 'min:0',
                 'max:100000'
             ];
@@ -101,8 +101,8 @@ class StockTakeRequest extends FormRequest
             'commodities.*.id.required' => Helper::trans('warehouses-storage.stock-take.commodity-id-required'),
             'commodities.*.id.numeric' => Helper::trans('warehouses-storage.stock-take.commodity-id-numeric'),
             'commodities.*.count.required' => Helper::trans('warehouses-storage.stock-take.commodity-count-required'),
-            'commodities.*.count.numeric' => Helper::trans('warehouses-storage.stock-take.commodity-count-numeric'),
-            'commodities.*.unqualified_count.numeric' => Helper::trans('warehouses-storage.stock-take.unqualified-count-numeric'),
+            'commodities.*.count.integer' => Helper::trans('warehouses-storage.stock-take.commodity-count-numeric'),
+            'commodities.*.unqualified_count.integer' => Helper::trans('warehouses-storage.stock-take.unqualified-count-numeric'),
             'commodities.*.unqualified_count.min' => Helper::trans('warehouses-storage.stock-take.unqualified-count-min'),
             'commodities.*.count.min' => Helper::trans('warehouses-storage.stock-take.commodity-count-min'),
             'commodities.*.count.max' => Helper::trans('warehouses-storage.stock-take.commodity-count-max'),
