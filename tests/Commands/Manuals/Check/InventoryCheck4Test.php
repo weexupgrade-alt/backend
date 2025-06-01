@@ -207,7 +207,10 @@ class InventoryCheck4Test extends FeatureTestCase
             'warehouse_id' => $order->warehouse_id,
             'change_method' => InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER,
             'deduce_quantity' => 1,
-            'remark' => '出库单单号：' . $order->orderId
+            'remark' => $this->faker->randomElement([
+                '出库单单号：' . $order->orderId,
+                $order->orderId,
+            ])
         ]);
         $this->artisan('inventory:check-4');
         // 数据都符合预期，应当没有记录
@@ -301,7 +304,10 @@ class InventoryCheck4Test extends FeatureTestCase
             'deduce_quantity' => 1,
             'commodity_id' => $commodity->id,
             'order_id' => $bulkOutboundOrder->id,
-            'remark' => "出库单单号：{$bulkOutboundOrder->orderId}",
+            'remark' => $this->faker->randomElement([
+                "出库单单号：{$bulkOutboundOrder->orderId}",
+                $bulkOutboundOrder->orderId,
+            ]),
         ]);
 
         $this->artisan('inventory:check-4');

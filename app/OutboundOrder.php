@@ -1135,7 +1135,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER
                 );
                 $manager->setExternalData(['warehouse_id' => $this->warehouse_id]);
-                $manager->setMeta('出库单单号：' . $this->orderId);
+                $manager->setMeta($this->orderId);
                 $manager->doInventory();
             });
         }
