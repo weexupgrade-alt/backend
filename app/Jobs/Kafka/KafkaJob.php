@@ -18,7 +18,7 @@ abstract class KafkaJob
 
         $taskHash = $this->data->taskHash;
 
-        $task = BackendTask::query()->whereJsonContains('params', ['taskHash' => $taskHash])->first();
+        $task = BackendTask::query()->where('status', BackendTask::STATUS_PROCESSING)->whereJsonContains('params', ['taskHash' => $taskHash])->first();
 
         if (!$task) {
             $log .= 'task not found, data :' . json_encode($this->data);
