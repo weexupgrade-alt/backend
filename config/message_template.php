@@ -348,8 +348,8 @@ return [
     ],
 
     'arrearage_notice' => [
-        'zh_CN' => ':message',
-        'en_US' => ':message',
+        'zh_CN' => '您有未付账单，请及时续费！',
+        'en_US' => 'There are unpaid bills, please pay attention to the renewal!',
         'params' => [
             'order_no' => null,
             'SKU' => null,
@@ -361,7 +361,7 @@ return [
 
     'send_reward' => [
         'zh_CN' => '感谢使用至美通海外仓的服务，同时为了感谢您的支持，已向您的账户中发送$50的奖励，谢谢',
-        'en_US' => 'Thank you for using ZMT Overseas Warehouse services. As a token of appreciation, we have credited $50 to your account.',
+        'en_US' => 'Thank you for using Zipto Overseas Warehouse services. To show our appreciation for your support, we have credited $50 to your account. Thank you!',
         'params' => [
             'order_no' => null,
             'SKU' => null,
@@ -372,8 +372,8 @@ return [
     ],
 
     'support_notice' => [
-        'zh_CN' => '您好，我们已收到您所提交的工单，工单号，正在努力为您解决问题，请耐心等候。任何情况我们会第一时间与您联系。感谢选择使用至美通海外仓！',
-        'en_US' => 'We have received your support ticket and are working to resolve it. Please wait patiently. We will contact you promptly with any updates. Thank you for choosing ZMT Overseas Warehouse!',
+        'zh_CN' => '您好，我们已收到您所提交的工单，正在努力为您解决问题，请耐心等候。任何情况我们会第一时间与您联系。感谢选择使用至美通海外仓！',
+        'en_US' => 'Hello, we have received your service ticket and are working hard to resolve the issue. Please wait patiently. We will contact you immediately with any updates. Thank you for choosing Zipto Overseas Warehouse!',
         'params' => [
             'order_no' => null,
             'SKU' => null,
@@ -385,7 +385,7 @@ return [
     ],
     'truck_delivery_change' => [
         'zh_CN' => '您的卡车送货单:delivery_sn费用发生变更，费用名目:charge_names，总费用:charge_total',
-        'en_US' => 'Your truck delivery order :delivery_sn charges have been updated. Charge items: :charge_names, total amount: :charge_total',
+        'en_US' => 'Your truck delivery note :delivery_sn has been updated. Charge items :charge_names , Total amount :charge_total',
         'params' => [
             'order_no' => null,
             'SKU' => null,
@@ -397,7 +397,7 @@ return [
 
     'client_commodity_change_type' => [
         'zh_CN' => '您提交的:type任务:status，仓库 :warehouse, SKU :sku ,  条码 :barCode , 转移数量 :count .',
-        'en_US' => 'Your submitted :type task status: :status, warehouse: :warehouse, SKU: :sku, barcode: :barCode, transfer quantity: :count.',
+        'en_US' => 'The :type task :status you submitted, Warehouse: :warehouse, SKU: :sku, Barcode: :barCode, Transfer quantity: :count.',
         'params' => [
             'order_no' => null,
             'SKU' => 'sku',
@@ -409,7 +409,7 @@ return [
     ],
     'host_commodity_change_type' => [
         'zh_CN' => '客户 :user_id 创建了:type 任务，请及时处理。',
-        'en_US' => 'Customer :user_id has created a :type task. Please process promptly.',
+        'en_US' => 'Customer :user_id created :type task, please handle it in time.',
         'params' => [
             'order_no' => null,
             'SKU' => null,
@@ -420,8 +420,8 @@ return [
         'group' => 'change_notification',
     ],
     'tk_shop_auth_expiration_reminder' => [
-        'zh_CN' => '您的店铺授权已经到期，请及时处理。tiktok店铺id: shop_id, 店铺名称: shop_name, 授权到期时间: refresh_token_expire_in',
-        'en_US' => 'Your shop authorization has expired, please handle it in time. tiktok shop id: shop_id, shop name: shop_name, authorization expiration time: refresh_token_expire_in',
+        'zh_CN' => '您的店铺授权已经到期，请及时处理。tiktok店铺id :shop_id, 店铺名称 :shop_name, 授权到期时间 :refresh_token_expire_in',
+        'en_US' => 'Your shop authorization has expired, please handle it in time. tiktok shop id :shop_id, shop name :shop_name, authorization expiration time :refresh_token_expire_in',
         'params' => [
             'order_no' => null,
             'SKU' => null,
@@ -432,8 +432,8 @@ return [
         'group' => 'tiktok_shop',
     ],
     'tk_shop_before_auth_expiration_reminder' => [
-        'zh_CN' => '您的店铺授权即将到期，请及时处理。tiktok店铺id: shop_id, 店铺名称: shop_name, 授权到期时间: refresh_token_expire_in',
-        'en_US' => 'Your shop authorization is about to expire, please handle it in time. tiktok shop id: shop_id, shop name: shop_name, authorization expiration time: refresh_token_expire_in',
+        'zh_CN' => '您的店铺授权即将到期，请及时处理。tiktok店铺id :shop_id, 店铺名称 :shop_name, 授权到期时间 :refresh_token_expire_in',
+        'en_US' => 'Your shop authorization is about to expire, please handle it in time. tiktok shop id :shop_id, shop name :shop_name, authorization expiration time :refresh_token_expire_in',
         'params' => [
             'order_no' => null,
             'SKU' => null,

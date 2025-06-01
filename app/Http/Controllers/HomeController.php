@@ -12,6 +12,7 @@ use App\User;
 use App\Helper;
 use App\Warehouse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Auth;
 
 class HomeController extends BaseController
@@ -36,10 +37,8 @@ class HomeController extends BaseController
         $unreadMessageCount = min($unreadMessageCount, 99);
 
         $notifications = config('system_notification');
-        // TODO 缺英语通知
-        if (\App::getLocale() != 'zh_CN') {
-        }
 
+        // 先剔除掉过期的通知
         foreach ($notifications as $key => $notification) {
             // 过期的通知不显示
             /** @psalm-suppress InvalidArrayOffset */
@@ -50,6 +49,20 @@ class HomeController extends BaseController
             }
         }
         $notifications = array_values($notifications);
+        foreach ($notifications as $key => $notification) {
+            // 新增英语通知
+            if (App::getLocale() == 'zh_CN') {
+                /** @psalm-suppress InvalidArrayAccess */
+                $notifications[$key]['content'] = $notification['content']['cn'];
+                /** @psalm-suppress InvalidArrayAccess */
+                $notifications[$key]['title'] = $notification['title']['cn'];
+            } else {
+                /** @psalm-suppress InvalidArrayAccess */
+                $notifications[$key]['content'] = $notification['content']['en'];
+                /** @psalm-suppress InvalidArrayAccess */
+                $notifications[$key]['title'] = $notification['title']['en'];
+            }
+        }
 
         // 查询已读情况，返回给前端
         $systemNotificationRecord = SystemNotificationRecord::query()->where('user_id', Auth::user()->id)->get()->pluck('uuid')->toArray();
@@ -103,6 +116,7 @@ class HomeController extends BaseController
     public function bar()
     {
         $panel = app('user_panel');
+        /** @psalm-suppress NoInterfaceProperties */
         $user = $panel->getUser(Auth::user()->id);
         $balance = $user['balance'];
         $credit = $user['credit'];
@@ -144,6 +158,7 @@ class HomeController extends BaseController
         }
 
         // 展示temu token
+        /** @psalm-suppress NoInterfaceProperties */
         if ($temuUser = TemuSkuMap::where('user_id', Auth::user()->id)->first()) {
             $temuToken = $temuUser->cw_access_token;
             $erpAccounts[] = [
