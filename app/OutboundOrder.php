@@ -1040,7 +1040,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         }
 
         //体积重和产品重取最大重
-        if ($isGetMaxInWeight) {
+        //没有传入$scanParams或 $scanParams['weight'] 等于没有传入重量时都去获取最大重
+        if ($isGetMaxInWeight || (!$scanParams || !$scanParams['weight'])) {
             $weight = $shippingChannel->getMaxInWeightAndVolumeWeight($weight, $length, $width, $height);
         }
 
