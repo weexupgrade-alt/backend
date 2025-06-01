@@ -34,7 +34,7 @@ RUN apt-get install -y wget unzip
 
 # 安装 xlswriter 扩展
 RUN pecl install xlswriter \
-        && echo "extension=xlswriter.so" > /usr/local/etc/php/conf.d/xlswriter.ini \
+        && echo "extension=xlswriter.so" > /usr/local/etc/php/conf.d/xlswriter.ini
 
 COPY php.ini /usr/local/etc/php/
 COPY www.conf /usr/local/etc/php-fpm.d/

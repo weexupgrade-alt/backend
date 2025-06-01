@@ -941,7 +941,7 @@ LUA;
                         "average_time" => $cmdAvgTime
                     ];
                 }
-                if ($overallCount <= $threshold) { // 最低 500推送兜底
+                if ($overallCount < $threshold) { // 最低 500推送兜底
                     return;
                 }
 

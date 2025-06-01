@@ -50,7 +50,7 @@ class ExcelReader
             ->sheetList();
         // 判断sheet是否存在
         if (!in_array(__('async.upload-page'), $sheetList)) {
-            throw new LogicException(__('async.The-uploaded-file-format'));
+            throw new LogicException(__('async.The-format-of-the-uploaded-file-is-incorrect'));
         }
 
         // ---------- 读取 excel 部分 start ----------
