@@ -25,6 +25,8 @@ class UserPanelService
 {
     protected $client;
 
+    protected array|null $chargeNames = null;
+
     public const CHARGE_MODE_ONCE = 'once';
     public const CHARGE_MODE_CYCLE = 'cycle';
     public const CHARGE_MODE_MUTI = 'muti';
@@ -1065,6 +1067,10 @@ class UserPanelService
 
     public function getChargeNames()
     {
+        if ($this->chargeNames) {
+            return $this->chargeNames;
+        }
+
         $chargeNames = Cache::get('charge_names');
 
         if (!$chargeNames) {
@@ -1076,6 +1082,7 @@ class UserPanelService
             Cache::put('charge_names', $chargeNames);
         }
 
+        $this->chargeNames = $chargeNames;
         return $chargeNames;
     }
 

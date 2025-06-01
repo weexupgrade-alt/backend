@@ -77,6 +77,8 @@ class ReturnOrdersController extends BaseController
             ->orderBy('deleted_at', 'desc')
             ->orderBy('id', 'desc');
 
+        $orders_query->with(['items.commodity', 'shipFrom']);
+
         if ($queryOrderId) {
             $queryOrderIds = explode(',', $queryOrderId);
 

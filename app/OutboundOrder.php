@@ -172,6 +172,7 @@ use App\Helper;
  * @property-read int|null $has_many_items_count
  * @property-read int|null $items_count
  * @property-read \App\OrderAddress|null $shipTo
+ * @property-read \App\OrderAddress|null $shipOrderAddress
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\StateMachineLog[] $stateLogs
  * @property-read int|null $state_logs_count
  * @property-read TemuQueryBatchOrderList|null $temuBatchOrder
@@ -1647,10 +1648,15 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         // @whj-notice ，由于地址和订单，是多态关联的关系，这里如果是用 OutboundOrder::class 来读取地址，
         // 会读不到 orderable_type = BulkOutboundOrder::class 的地址。 所以这里直接通过 id 来查地址
         // 类似的临时改动有 hasManyItems ，后面需要去掉
-        //@todo 由于使用不是标准的 Eloquent 关系（如 hasOne 或 belongsTo），所以这里没法使用预加载。批量查询时是会存在性能问题、而改为hasOne后，调用此方法地方全部要重写
-        //return $this->hasOne(OrderAddress::class, 'id', 'orderable_id');
-        //所以此处优化需要另开新 ISSUE 来处理
         return OrderAddress::query()->where('orderable_id', $this->id)->first();
+    }
+
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\HasOne
+     */
+    public function shipOrderAddress()
+    {
+        return $this->hasOne(OrderAddress::class, 'orderable_id', 'id');
     }
 
     public function shipItems()
@@ -1718,7 +1724,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     {
         $dhlChannels = array_keys(config('shipping.channel_us_dhl'));
 
-        $orders = OutboundOrder::with('shipTo')
+        $orders = OutboundOrder::with('shipTo', 'shipOrderAddress')
             // ->where(function ($query) {
             //     return $query->where('order_type', static::TYPE_DIRECT_ORDER)
             //         ->orWhere(function ($q) {
@@ -3608,7 +3614,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     {
         $array = parent::toArray();
         $array['items'] = isset($array['items']) && count($array['items']) > 0 ? $array['items'] : $this->hasManyItems;
-        $array['ship_to'] = $this->shipToAddress();
+        $array['ship_to'] = $this->shipOrderAddress;
         return $array;
     }
 

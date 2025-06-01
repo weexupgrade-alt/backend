@@ -25,7 +25,7 @@ class BulkOutboundOrdersController extends ApiController
                 'items.commodity',
                 'boxes.items.commodity',
                 'boxes.packingMaterial',
-                'shipTo'
+                'shipTo', 'shipOrderAddress'
             ])->where('user_id', Auth::user()->id);
             return $next($request);
         });
