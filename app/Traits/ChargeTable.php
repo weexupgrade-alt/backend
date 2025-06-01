@@ -3,6 +3,7 @@
 namespace App\Traits;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 
 trait ChargeTable
 {
@@ -25,7 +26,7 @@ trait ChargeTable
             }
         }
         if (is_null($originItem)) {
-            throw new LogicException("获取项目:{$name}失败");
+            throw new LogicException(Helper::trans('charge-table.get-charge-item.not-found', ['name' => $name]));
         }
         return $originItem;
     }
@@ -60,21 +61,21 @@ trait ChargeTable
         $items = $this->getDefaultChargeItems();
         $search = array_search($charge['name'], $names);
         if (false === $search) {
-            throw new LogicException("未找到费用项目: {$charge['name']}");
+            throw new LogicException(Helper::trans('charge-table.check-and-merge-item.item-not-found', ['name' => $charge['name']]));
         }
         $ret = $items[$search];
         if (!isset($charge['final_price'])) {
-            throw new LogicException("扣费项目: {$ret['chinese_name']}未填写总价");
+            throw new LogicException(Helper::trans('charge-table.check-and-merge-item.price-not-set', ['chinese-name' => $ret['chinese_name']]));
         }
         $roundFinal = round($charge['final_price'], 2);
         if ($roundFinal < 0) {
-            throw new LogicException("扣费项目: {$ret['chinese_name']}总价填写错误");
+            throw new LogicException(Helper::trans('charge-table.check-and-merge-item.price-error', ['chinese-name' => $ret['chinese_name']]));
         }
         $intAmount = 0;
         if (isset($charge['amount'])) {
             $intAmount = intval($charge['amount']);
             if ($intAmount < 0) {
-                throw new LogicException("扣费项目: {$ret['chinese_name']}数量填写错误");
+                throw new LogicException(Helper::trans('charge-table.check-and-merge-item.amount-error', ['chinese-name' => $ret['chinese_name']]));
             }
         }
         $calcultedFinal = floatval(bcmul((string)$intAmount, (string)$ret['price'], 2));
@@ -82,7 +83,7 @@ trait ChargeTable
             if ($forceMerge) {
                 $roundFinal = $calcultedFinal;
             } else {
-                throw new LogicException("扣费项目: {$ret['chinese_name']}计费错误");
+                throw new LogicException(Helper::trans('charge-table.check-and-merge-item.calculation-error', ['chinese-name' => $ret['chinese_name']]));
             }
         }
         if ($roundFinal == 0) {

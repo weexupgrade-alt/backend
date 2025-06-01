@@ -132,7 +132,7 @@ class ExcelReader extends DefaultValueBinder
         return [
             'res'       => $res,
             'taskCount' => count($taskIds),
-            'taskName'  => $excelReader::$name,
+            'taskName'  => $excelReader::getName(),
             'id'        => $backendId,
             'language' => App::getLocale()
         ];

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin\BatchOutboundOrders;
 
+use App\Helper;
 use App\Rules\SnowflakeId;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -23,9 +24,9 @@ class BulkPrintStateRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'id.required' => '批次ID为空，无法查询',
-            'id.integer' => '批次ID 必须是个整数',
-            'id.min' => '批次ID 不能小于1',
+            'id.required' => Helper::trans('batch-outbound-orders.bulk-print-state.id-empty'),
+            'id.integer' => Helper::trans('batch-outbound-orders.bulk-print-state.id-integer'),
+            'id.min' => Helper::trans('batch-outbound-orders.bulk-print-state.id-min'),
         ];
     }
 }

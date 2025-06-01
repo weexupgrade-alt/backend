@@ -206,7 +206,7 @@ class BatchSortWithRobotTest extends RobotTestCase
         );
 
         $response->assertExactJson([
-            'message' => '拣货批次-' . $batchIds[3] . '-不是「分拣中状态」不支持机创建器人分拣',
+            'message' => '拣货批次-' . $batchIds[3] . '-不是「分拣中状态」不支持创建机器人分拣',
             'code' => 400,
         ]);
     }

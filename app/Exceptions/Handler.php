@@ -111,6 +111,6 @@ class Handler extends ExceptionHandler
      */
     protected function unauthenticated($request, AuthenticationException $exception)
     {
-        return response()->json(['errors' => 'Unauthenticated.'], 401);
+        return response()->json(['errors' => Helper::trans('auth.common.unauthenticated')], 401);
     }
 }

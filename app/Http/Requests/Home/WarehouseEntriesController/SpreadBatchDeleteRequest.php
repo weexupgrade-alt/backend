@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Home\WarehouseEntriesController;
 
+use App\Helper;
 use App\InboundOrder;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -18,7 +19,7 @@ class SpreadBatchDeleteRequest extends FormRequest
                     //只有某些状态的订单可以作废。
                     //目前用户访问列表的时候，默认是草稿
                     if (!in_array($value, [InboundOrder::STATE_DRAFT])) {
-                        return $fail('请先选择合适的状态。');
+                        return $fail(Helper::trans('warehouse-entries.spread-batch-delete.choose-appropriate-state'));
                     }
                 },
             ]
@@ -28,8 +29,8 @@ class SpreadBatchDeleteRequest extends FormRequest
     public function messages()
     {
         return [
-            'state.required' => '状态字段为必填项。',
-            'state.string' => '状态必须为字符串格式。',
+            'state.required' => Helper::trans('warehouse-entries.spread-batch-delete.state-required'),
+            'state.string' => Helper::trans('warehouse-entries.spread-batch-delete.state-must-be-string'),
         ];
     }
 }

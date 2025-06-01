@@ -23,7 +23,10 @@ use Illuminate\Support\Facades\Redis;
 abstract class BackendTaskService
 {
     public static $logFile = 'backend_task';
-
+    public static function getName(): string
+    {
+        return '';
+    }
     public static string $redisRunNngKey = 'BackendTask:running';
 
     public static $maxTargetsNum = 1000;
@@ -139,17 +142,17 @@ abstract class BackendTaskService
     {
         // 基础快速验证
         if (!static::$type) {
-            throw new LogicException('can run only in concrete class.');
+            throw new LogicException(Helper::trans('backend-task.check-make-new-valid.concrete-class'));
         }
         if ($user->getMorphClass() !== static::$userType) {
-            throw new LogicException(__CLASS__ . 'this user type is not supported.');
+            throw new LogicException(Helper::trans('backend-task.check-make-new-valid.user-type-not-supported', ['class' => __CLASS__]));
         }
         $originTotal = count($originTargets);
         if ($originTotal > static::$maxTargetsNum) {
-            throw new LogicException('当前可执行的标的数目为' . $originTotal . '，数目过大，请缩小筛选范围。');
+            throw new LogicException(Helper::trans('backend-task.check-make-new-valid.targets-too-many', ['count' => $originTotal]));
         }
         if ($originTotal <= 0) {
-            throw new LogicException('当前可执行的标的数目为0。');
+            throw new LogicException(Helper::trans('backend-task.check-make-new-valid.no-targets'));
         }
     }
 
@@ -182,14 +185,14 @@ abstract class BackendTaskService
         if (!isset($originParams['concurrency'])) {
             if ($predecessorQ->first()) {
                 if (AdminUser::class === static::$userType) {
-                    throw new LogicException('当前在各管理员中已经有一个同类型的批量操作在进行中，请稍后再试。');
+                    throw new LogicException(Helper::trans('backend-task.check-make-new-limit.admin-concurrency'));
                 } else {
-                    throw new LogicException('当前您已经有一个同类型的批量操作在进行中，请稍后再试。');
+                    throw new LogicException(Helper::trans('backend-task.check-make-new-limit.user-concurrency'));
                 }
             }
         } else {
             if ($predecessorQ->count() >= $originParams['concurrency']) {
-                throw new LogicException('已有' . $predecessorQ->count() . '个同类型任务在进行中，已达上限，请稍后再试。');
+                throw new LogicException(Helper::trans('backend-task.check-make-new-limit.max-concurrency', ['count' => $predecessorQ->count()]));
             }
         }
     }
@@ -664,7 +667,7 @@ abstract class BackendTaskService
         $date = time();
         return ($userId ? $userId . '-' : null) .
             ($warehouseCode ? $warehouseCode . '-' : null) .
-            $date . '—' . static::$name . $postfix;
+            $date . '—' . self::getName() . $postfix;
     }
 
     /**

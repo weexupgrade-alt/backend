@@ -4,6 +4,7 @@ namespace App\Jobs\Temu;
 
 use App\BulkOutboundOrder;
 use App\Commodity;
+use App\Helper;
 use App\Exceptions\LogicException;
 use App\Jobs\Temu\Http\TemuHttp;
 use App\Jobs\Temu\Log\LogService;
@@ -69,7 +70,7 @@ class BulkOrderConfirmStatus implements ShouldQueue
                     }
                 }
                 if (!empty($inSufficientCommodities)) {
-                    throw new LogicException(implode(';', $inSufficientCommodities));
+                    throw new LogicException(Helper::trans("exceptions.common.message", ['message' => implode(';', $inSufficientCommodities)]));
                 }
                 $bulkOutboundOrder->runEvent('to_lock_and_sort');
             });

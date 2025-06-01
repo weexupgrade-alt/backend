@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\External;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Models\ExternalShortLink;
 use App\Models\TruckDeliveryOrder;
 use Illuminate\Http\JsonResponse;
@@ -13,12 +14,12 @@ class TruckDeliveryOrderController extends ShortLinkController
     protected function getDeliveryOrder(string|null $code): TruckDeliveryOrder
     {
         if (empty($code)) {
-            throw new LogicException('Code无效');
+            throw new LogicException(Helper::trans('truck-delivery-order.get-delivery-order.code-invalid'));
         }
         $link = $this->getLink($code);
         $order = $link->linkable;
         if ($link->linkable_type != TruckDeliveryOrder::class || empty($order)) { /** @phpstan-ignore-line */
-            throw new LogicException('未找到关联的送货单');
+            throw new LogicException(Helper::trans('truck-delivery-order.get-delivery-order.not-found'));
         }
         return $order; /** @phpstan-ignore-line */
     }
@@ -53,7 +54,7 @@ class TruckDeliveryOrderController extends ShortLinkController
         $code = $request->input('code');
         $doUrl = $request->input('do_url');
         if (empty($doUrl)) {
-            throw new LogicException('请上传DO文件');
+            throw new LogicException(Helper::trans('truck-delivery-order.upload-do-file.require-do-file'));
         }
         $order = $this->getDeliveryOrder($code);
         $order->editable('dourl')->saveDourl($doUrl);

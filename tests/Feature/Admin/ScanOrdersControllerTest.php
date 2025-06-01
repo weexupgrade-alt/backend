@@ -749,7 +749,7 @@ class ScanOrdersControllerTest extends FeatureTestCase
         );
 
         $response->assertStatus(422);
-        $this->assertStringContainsString('订单不存在', $response->json('message'));
+        $this->assertStringContainsString('未找到订单记录', $response->json('message'));
     }
 
     /**

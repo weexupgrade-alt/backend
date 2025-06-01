@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin\BatchOutboundOrders;
 
+use App\Helper;
 use App\BulkOutboundOrder;
 use App\Http\Requests\Request;
 use App\OutboundOrder;
@@ -26,22 +27,31 @@ class BatchSortWithRobotRequest extends Request
                         ->get();
 
                     if (0 == $batchOutboundOrders->count()) {
-                        return $fail('未查询到有效的拣货批次');
+                        return $fail(Helper::trans('batch-sort-with-robot.rules.no-batches-found'));
                     }
 
                     foreach ($batchOutboundOrders as $batchOutboundOrder) {
                         // 是否存在机器人作业
                         if ($batchOutboundOrder->robotOrderJobs()->count() > 0) {
-                            return $fail($this->attributes()['id'] . '-' . $batchOutboundOrder->id . '-已存在机器人作业，请勿重复操作');
+                            return $fail(Helper::trans('batch-sort-with-robot.rules.robot-job-exists', [
+                                'id1' => $this->attributes()['id'],
+                                'id2' => $batchOutboundOrder->id
+                            ]));
                         }
 
                         // 是否上锁
                         if (Cache::get('batch_create_robot_job_' . $batchOutboundOrder->id)) {
-                            return $fail($this->attributes()['id'] . '-' . $batchOutboundOrder->id . '-机器人作业创建中，请勿重复操作');
+                            return $fail(Helper::trans('batch-sort-with-robot.rules.robot-job-creating', [
+                                'id1' => $this->attributes()['id'],
+                                'id2' => $batchOutboundOrder->id
+                            ]));
                         }
 
                         if (OutboundOrderPickingBatch::STATE_SORTING != $batchOutboundOrder->state) {
-                            return $fail($this->attributes()['id'] . '-' . $batchOutboundOrder->id . '-不是「分拣中状态」不支持机创建器人分拣');
+                            return $fail(Helper::trans('batch-sort-with-robot.rules.not-sorting-state', [
+                                'id1' => $this->attributes()['id'],
+                                'id2' => $batchOutboundOrder->id
+                            ]));
                         }
                     }
                     $this->offsetSet('batchOutboundOrders', $batchOutboundOrders);

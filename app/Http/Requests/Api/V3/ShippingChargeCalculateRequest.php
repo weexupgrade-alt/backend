@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Api\V3;
 
+use App\Helper;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -23,17 +24,17 @@ class ShippingChargeCalculateRequest extends FormRequest
     public function messages(): array
     {
         return array_merge([
-            'countryCode.required' => '国家代码为必填项',
-            'postalCode.required'  => '邮政编码为必填项',
-            'weight.required'      => '重量为必填项',
-            'weight.numeric'       => '重量必需是数字',
-            'length.required'      => '长度为必填项',
-            'length.numeric'       => '长度必需是数字',
-            'height.required'      => '高为必填项',
-            'height.numeric'       => '高必需是数字',
-            'width.required'       => '宽为必填项',
-            'width.numeric'        => '宽必需是数字',
-            'state.required'       => '州为必填项',
+            'countryCode.required' => Helper::trans('shipping-charge-calculate.rules.country-code-required'),
+            'postalCode.required'  => Helper::trans('shipping-charge-calculate.rules.postal-code-required'),
+            'weight.required'      => Helper::trans('shipping-charge-calculate.rules.weight-required'),
+            'weight.numeric'       => Helper::trans('shipping-charge-calculate.rules.weight-numeric'),
+            'length.required'      => Helper::trans('shipping-charge-calculate.rules.length-required'),
+            'length.numeric'       => Helper::trans('shipping-charge-calculate.rules.length-numeric'),
+            'height.required'      => Helper::trans('shipping-charge-calculate.rules.height-required'),
+            'height.numeric'       => Helper::trans('shipping-charge-calculate.rules.height-numeric'),
+            'width.required'       => Helper::trans('shipping-charge-calculate.rules.width-required'),
+            'width.numeric'        => Helper::trans('shipping-charge-calculate.rules.width-numeric'),
+            'state.required'       => Helper::trans('shipping-charge-calculate.rules.state-required'),
         ], GeneralParameterValidationParams::validateErpNameMessage());
     }
 }

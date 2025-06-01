@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin\ReservationController;
 
+use App\Helper;
 use App\InboundOrderReservation;
 use App\Rules\SnowflakeId;
 use Illuminate\Foundation\Http\FormRequest;
@@ -19,7 +20,7 @@ class DestoryRequest extends FormRequest
                 new SnowflakeId('id'),
                 function ($attribute, $value, $fail) {
                     if (!$reservation = InboundOrderReservation::query()->find($value)) {
-                        return $fail('预约单不存在，请核对');
+                        return $fail(Helper::trans('reservation.destory.not-exist'));
                     }
 
                     $this->offsetSet('reservation', $reservation);
