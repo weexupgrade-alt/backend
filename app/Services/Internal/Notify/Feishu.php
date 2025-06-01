@@ -28,6 +28,7 @@ class Feishu
     public const TAG_CHARGE = 'charge';
     public const TAG_TEMU_ZIPTO_RESPONSE = 'TEMU-temu请求zipto响应异常';
     public const TAG_TEMU_ZIPTO_PUSH = 'TEMU-zipto推送temu错误';
+    public const TAG_TEMU_ZIPTO_PUSH_TIME_OUT = 'TEMU-zipto推送temu错误-网络超时';
     public const TAG_TEMU_CONFIRM_WARN = 'TEMU-zipto异步确认订单失败';
     public const TAG_TEMU_ADMIN_DELETE_ORDER_WARN = 'TEMU-管理员删除订单通知';
     public const TAG_TEMU_STATISTICS = 'TEMU-统计推送';

@@ -95,7 +95,7 @@ class BulkOrderDeleteStatus implements ShouldQueue
             // 飞书推送删除警告
             TemuNotify::temuDeleteOrderWarn(json_encode($businessData, JSON_UNESCAPED_UNICODE), new LogicException(Helper::trans('temu.bulk-order-delete-status.with-label', [
                 'reason' => TemuQueryBulkBatchOrderList::DELETE_REASON_ADMIN_DELETE
-            ])), $pushType);
+            ])), $pushType, Feishu::LEVEL_INFO);
 
             // 删除出库单逻辑层
             $temuBulkOrderList->delete_reason = $errorMessage;
