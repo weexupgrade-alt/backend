@@ -27,7 +27,7 @@ class BTaskAdminBulkOutboundOrderPrintLabelsTest extends TestCase
         $this->assertNotNull($task);
 
         $this->expectException(LogicException::class);
-        $this->expectExceptionMessage("当前在各管理员中已经有一个同类型的批量操作在进行中，请稍后再试。");
+        $this->expectExceptionMessage("当前在各管理员中已经有一个同类型的批量操作在进行中，请稍后再试");
         BTaskAdminBulkOutboundOrderPrintLabels::makeNew($ids, $loginUser, ['taskHash' => $taskHash]);
     }
 

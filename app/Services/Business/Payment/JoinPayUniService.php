@@ -29,7 +29,7 @@ class JoinPayUniService
         $frpCode = match ($type) {
             OnlineChargeController::JOINPAY_WECHAT => self::FRP_CODE_WEIXIN,
             OnlineChargeController::JOINPAY_ALIPAY => self::FRP_CODE_ALIPAY,
-            default => throw new Exception('支付类型错误'),
+            default => throw new Exception(Helper::trans('join-pay-uni-service.payment-service-class.payment-type-error')),
         };
         $paymentService = self::paymentServiceClass($frpCode);
 
@@ -117,7 +117,7 @@ class JoinPayUniService
             case self::FRP_CODE_WEIXIN:
                 return new PaymentService(PaymentService::JOINPAY_NAME, PaymentService::JOINPAY_SUB_PAYMENT_WECHAT);
             default:
-                throw new Exception('支付类型错误');
+                throw new Exception(Helper::trans('join-pay-uni-service.payment-service-class.payment-type-error'));
         }
     }
 
@@ -155,18 +155,18 @@ class JoinPayUniService
 
             // hmac 可能为大写，而 sign 为小写， 所以都转为小写比较
             if (strtolower($sign) != strtolower($hmac)) {
-                $return['msg'] = '签名验证失败';
+                $return['msg'] = Helper::trans('join-pay-uni-service.request.sign-verify-fail');
                 $return['code'] = 501;
                 $return['data'] = ['body' => $resBody, 'status_code' => $response->getStatusCode(), 'sign' => $sign];
                 return $return;
             }
             $return['state'] = true;
-            $return['msg'] = '成功';
+            $return['msg'] = Helper::trans('join-pay-uni-service.request.success');
             $return['code'] = 200;
             $return['data'] = ['body' => $resBody, 'status_code' => $response->getStatusCode(), 'sign' => $sign];
             return $return;
         } catch (\Throwable  $exception) {
-            $return['msg'] = '请求出现异常，异常内容：' . $exception->getMessage();
+            $return['msg'] = Helper::trans('join-pay-uni-service.request.exception-occurred') . $exception->getMessage();
             $return['code'] = 550;
             $return['data'] = ['url' => $url, 'params' => $params, 'trace' => $exception->getTraceAsString(), 'message' => $exception->getMessage()];
             return $return;

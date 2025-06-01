@@ -4,6 +4,7 @@ namespace App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Commodity;
 
 use App\AdminUser;
 use App\Commodity;
+use App\Helper;
 use App\Services\Business\BackendTask\BackendTaskService;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -22,6 +23,10 @@ class CommoditiesHostExcelWriter extends BackendTaskService
     public static $concurrency = 1; //并发任务数
 
     public static string $name = 'host 产品管理导出';
+    public static function getName(): string
+    {
+        return Helper::trans('backend-task.commodities-host-excel-writer.name');
+    }
 
     public static function validTargetsQuery(Builder $query)
     {

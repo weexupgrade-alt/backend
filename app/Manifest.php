@@ -7,6 +7,7 @@ use App\Services\Internal\Logistics\Dhl;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\WordToPdf;
 use Carbon\Carbon;
+use App\Helper;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -194,7 +195,10 @@ class Manifest extends Model implements Auditable
 
         // 存在错误，返回错误内容
         if ($internationalErrorMessage && $domesticErrorMessage) {
-            throw new LogicException('internationalUrlsError-' . $internationalErrorMessage . '-or-domesticUrlsError-' . $domesticErrorMessage);
+            throw new LogicException(Helper::trans('manifest.create-manifests.international-or-domestic-error', [
+                'internationalError' => $internationalErrorMessage,
+                'domesticError' => $domesticErrorMessage
+            ]));
         }
 
         // 存在成功，保存manifest

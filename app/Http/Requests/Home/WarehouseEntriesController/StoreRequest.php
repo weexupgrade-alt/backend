@@ -34,7 +34,7 @@ class StoreRequest extends FormRequest
                         return isset($firstItem['id']) && isset($firstItem['count']);
                     });
                     if ($boxes->isEmpty()) {
-                        $fail(__("exceptions.box-required"));
+                        $fail(Helper::trans("exceptions.box-required"));
                     }
                 },
             ],
@@ -59,7 +59,7 @@ class StoreRequest extends FormRequest
             $entryType = $this->input('data.entryType');
 
             if (!InboundOrder::supportEntryType($isOfficial, $entryType)) {
-                $validator->errors()->add('data.entryType', '不支持的发货类型，请核对');
+                $validator->errors()->add('data.entryType', Helper::trans('warehouse-entries.store.unsupported-shipping-type'));
             }
 
             if ($isOfficial) {
@@ -67,7 +67,7 @@ class StoreRequest extends FormRequest
                                     $this->input('data.packingListUrl') ||
                                     $this->input('data.customsFileUrl');
                 if (!$hasRequiredFiles) {
-                    $validator->errors()->add('data', 'Commercial Invoice/Packing List/Customs File required.');
+                    $validator->errors()->add('data', Helper::trans('warehouse-entries.store.required-files'));
                 }
             }
         });
@@ -76,12 +76,12 @@ class StoreRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'data.isOfficialShipper.required' => '是否至美通承运必填，请核对',
-            'data.entryType.required' => '发货类型必填',
-            'data.trackingNumber.required_if' => '运单号/柜号必填，请核对',
-            'data.loadType.required_if' => '发货类型为「整柜」时，装载类型必填',
-            'data.loadType.in' => '选定的装载类型是无效的',
-            'data.boxes.required' => __("exceptions.box-required"),
+            'data.isOfficialShipper.required' => Helper::trans('warehouse-entries.store.official-shipper-required'),
+            'data.entryType.required' => Helper::trans('warehouse-entries.store.entry-type-required'),
+            'data.trackingNumber.required_if' => Helper::trans('warehouse-entries.store.tracking-number-required'),
+            'data.loadType.required_if' => Helper::trans('warehouse-entries.store.load-type-required'),
+            'data.loadType.in' => Helper::trans('warehouse-entries.store.invalid-load-type'),
+            'data.boxes.required' => Helper::trans("exceptions.box-required"),
         ];
     }
 

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Commodity;
+use App\Helper;
 use App\Exceptions\LogicException;
 use App\Http\Requests\Admin\WarehouseStorageTask\CancelRequest;
 use App\Http\Requests\Admin\WarehouseStorageTask\CanTransferListRequest;
@@ -294,7 +295,8 @@ class WarehouseStorageTaskController extends BaseController
             ])->first();
             // 如果该储位有其他未完成的下架任务，不能发起补货
             if ($container->backlogs()->sum('count') > 0) {
-                throw new LogicException($container->backlogTypeAndCountToMsg($commodity->barCode));
+                $message = $container->backlogTypeAndCountToMsg($commodity->barCode);
+                throw new LogicException(Helper::trans('warehouse-storage-task.common.backlog-exists', ['message' => $message]));
             }
 
             // 最大转移数量，直接补满
@@ -342,7 +344,8 @@ class WarehouseStorageTaskController extends BaseController
                          * @psalm-suppress UndefinedMagicPropertyFetch
                          * @psalm-suppress UndefinedMagicMethod
                          */
-                        throw new LogicException($container->backlogTypeAndCountToMsg($commodity->barCode));
+                        $message = $container->backlogTypeAndCountToMsg($commodity->barCode);
+                        throw new LogicException(Helper::trans('warehouse-storage-task.common.backlog-exists', ['message' => $message]));
                     }
 
                     // 需要转移的数量 = 需求数量 - 已有数量
@@ -373,7 +376,7 @@ class WarehouseStorageTaskController extends BaseController
                 $task->runEvent('finish');
             });
         }
-        return $this->response([], "操作成功");
+        return $this->response([], Helper::trans('warehouse-storage-task.finish.success'));
     }
 
     public function finishBulkCommodity($id, FinishBulkCommodityRequest $request)
@@ -418,7 +421,7 @@ class WarehouseStorageTaskController extends BaseController
     {
         $task = WarehouseStorageTask::find($id);
         $task->runEvent('cancel');
-        return $this->response([], "取消成功");
+        return $this->response([], Helper::trans('warehouse-storage-task.cancel.success'));
     }
 
     /**
@@ -432,7 +435,7 @@ class WarehouseStorageTaskController extends BaseController
         $task->runEvent('start');
         $task['backlogs'] = $task->backLogsGroupByContainer();
         $task['shelves'] = $task->getShelvesData();
-        return $this->response($task, "操作成功");
+        return $this->response($task, Helper::trans('warehouse-storage-task.start.success'));
     }
 
 
@@ -507,7 +510,7 @@ class WarehouseStorageTaskController extends BaseController
         }
 
         if (!$commodity) {
-            return $this->response([], '查询不到商品', 422);
+            return $this->response([], Helper::trans('warehouse-storage-task.transfer-search.commodity-not-found'), 422);
         }
         $taskQuery = WarehouseStorageTask::query();
         $taskQuery->with('commodity');
@@ -579,7 +582,7 @@ class WarehouseStorageTaskController extends BaseController
         $crossSourceType = [WarehouseStorageTask::SOURCE_BULK_COMMODITY_CROSS_AREA_TRANSFER, WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER];
         $transferSourceType = [WarehouseStorageTask::SOURCE_BULK_COMMODITY_TRANSFER, WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER];
         if (in_array($sourceType, $crossSourceType) && !$count) {
-            return $this->response([], '跨区域转移需要填写数量', 422);
+            return $this->response([], Helper::trans('warehouse-storage-task.create-commodity-transfer.count-required'), 422);
         }
 
         $lock = $commodityClass::banByCommodityId($commodityId, 'createCommodityTransfer');
@@ -594,18 +597,22 @@ class WarehouseStorageTaskController extends BaseController
 
         // 如果该储位有其他未完成的下架任务，不能发起转移
         if ($fromContainer->backlogs()->sum('count') > 0) {
-            throw new LogicException($fromContainer->backlogTypeAndCountToMsg($commodity->barCode));
+            $message = $fromContainer->backlogTypeAndCountToMsg($commodity->barCode);
+            throw new LogicException(Helper::trans('warehouse-storage-task.common.backlog-exists', ['message' => $message]));
         }
 
         if ($fromContainer->is_transport) {
-            throw new LogicException("不能从转运储位转移库存");
+            throw new LogicException(Helper::trans('warehouse-storage-task.create-commodity-transfer.cannot-transfer-from-transport'));
         }
 
         if ($fromContainer->commodity_id != $commodityId) {
             /** @var Commodity $commodity */
 
             $commodityClass::releaseLock($lock, $commodityId, 'createCommodityTransferNeedRefresh');
-            throw new LogicException("源储位 {$fromContainer->container_id} 已不被 {$commodity->barCode} 占据，请刷新页面获得最新数据");
+            throw new LogicException(Helper::trans('warehouse-storage-task.create-commodity-transfer.container-not-occupied', [
+                'container_id' => $fromContainer->container_id,
+                'barcode' => $commodity->barCode
+            ]));
         }
 
         //推荐的储位，如果是跨区域转移，需要推荐另一个区域的
@@ -620,7 +627,10 @@ class WarehouseStorageTaskController extends BaseController
         // 如果已有任务，但和当前类型不一样，提示先完成之前的任务；
         if ($task && $task->source_type != $sourceType) {
             $commodityClass::releaseLock($lock, $commodityId, 'createCommodityTransferNeedFinishBefore');
-            throw new LogicException("商品：{$task->commodity->barCode},已有" . WarehouseStorageCommodityBacklog::sourceToName($task->source_type) . "任务，请先完成或取消该任务");
+            throw new LogicException(Helper::trans('warehouse-storage-task.create-commodity-transfer.existing-task', [
+                'barcode' => $task->commodity->barCode,
+                'task_type' => WarehouseStorageCommodityBacklog::sourceToName($task->source_type)
+            ]));
         }
 
         // 跨区域转移，需要先完成前一个转移任务
@@ -629,7 +639,9 @@ class WarehouseStorageTaskController extends BaseController
             $task->log->meta['from_container_id'] != $fromContainer->id
         ) {
             $commodityClass::releaseLock($lock, $commodityId, 'createCommodityTransferNeedFinishBefore');
-            throw new LogicException("商品：{$task->commodity->barCode} 有商品转移待办任务，请完成后再操作");
+            throw new LogicException(Helper::trans('warehouse-storage-task.create-commodity-transfer.pending-task', [
+                'barcode' => $task->commodity->barCode
+            ]));
         }
 
         try {
@@ -683,18 +695,24 @@ class WarehouseStorageTaskController extends BaseController
             ])->first(); //目标储位
 
         if (!$targetContainer) {
-            throw new LogicException("{$storageArea}的储位{$containerId}不存在");
+            throw new LogicException(Helper::trans('warehouse-storage-task.finish-transfer.container-not-exist', [
+                'storage_area' => $storageArea,
+                'container_id' => $containerId
+            ]));
         }
 
         if ($targetContainer->is_transport) {
-            throw new LogicException("不能转移到转运储位");
+            throw new LogicException(Helper::trans('warehouse-storage-task.finish-transfer.cannot-transfer-to-transport'));
         }
         // 大宗的原有历史储位，不允许转入
         if ($targetContainer->allow_type == WarehouseStorage::ALLOW_TYPE_OUTBOUND) {
-            throw new LogicException("{$storageArea}的储位{$containerId}为历史储位，不允许转入");
+            throw new LogicException(Helper::trans('warehouse-storage-task.finish-transfer.historical-container', [
+                'storage_area' => $storageArea,
+                'container_id' => $containerId
+            ]));
         }
         $task = WarehouseStorageTask::find($id);
         $task->finishCommodityTransfer($targetContainer, $orderArea);
-        return $this->response([], '操作成功');
+        return $this->response([], Helper::trans('warehouse-storage-task.finish.success'));
     }
 }

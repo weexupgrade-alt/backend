@@ -174,7 +174,9 @@ class OutboundOrderTransferReader extends ExcelReader implements WithColumnLimit
         } catch (LogicException $e) {
             DB::rollBack();
             $service->dealFailedJobs($orderData['identifier'], $e);
-            throw new LogicException($e->getMessage());
+            throw new LogicException(Helper::trans("exceptions.common.message", [
+                'message' => $e->getMessage()
+            ]));
         } catch (Exception $e) {
             $message = $e->getMessage();
             $traceText = $e->getTraceAsString();
@@ -187,7 +189,9 @@ class OutboundOrderTransferReader extends ExcelReader implements WithColumnLimit
                 "异步导入异常信息 {$message}，trace：" . str_limit($traceText, 1000)
             );
             DB::rollBack();
-            throw new Exception($e->getMessage());
+            throw new Exception(Helper::trans("exceptions.common.message", [
+                'message' => $e->getMessage()
+            ]));
         }
     }
 }

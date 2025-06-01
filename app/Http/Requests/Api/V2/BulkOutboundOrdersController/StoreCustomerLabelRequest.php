@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Api\V2\BulkOutboundOrdersController;
 
+use App\Helper;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreCustomerLabelRequest extends FormRequest
@@ -27,8 +28,8 @@ class StoreCustomerLabelRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'box.tracking_no.regex' => '跟踪号只能是数字或字母的组合',
-            'boxes.*.tracking_no.regex' => '跟踪号只能是数字或字母的组合',
+            'box.tracking_no.regex' => Helper::trans('bulk-outbound-orders.store-customer-label.tracking-number-format'),
+            'boxes.*.tracking_no.regex' => Helper::trans('bulk-outbound-orders.store-customer-label.tracking-number-format'),
         ];
     }
 }

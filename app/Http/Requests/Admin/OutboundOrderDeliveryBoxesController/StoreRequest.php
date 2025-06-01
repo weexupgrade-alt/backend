@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin\OutboundOrderDeliveryBoxesController;
 
+use App\Helper;
 use App\OutboundOrder;
 use App\User;
 use Illuminate\Foundation\Http\FormRequest;
@@ -22,12 +23,12 @@ class StoreRequest extends FormRequest
                     /** @var OutboundOrder $order */
                     $order = OutboundOrder::query()->find($value);
                     if (!$order) { /** @phpstan-ignore-line */
-                        return $fail('订单不存在');
+                        return $fail(Helper::trans('outbound-order-delivery-boxes.authorize.order-not-exist'));
                     }
 
                     $user = User::query()->find($order->user_id);
                     if ($user->isLimited()) {
-                        return $fail('该用户还有欠费账单，无法分箱');
+                        return $fail(Helper::trans('outbound-order-delivery-boxes.authorize.user-has-arrearage'));
                     }
 
                     $this->offsetSet('order', $order);
@@ -45,9 +46,9 @@ class StoreRequest extends FormRequest
     public function messages()
     {
         return [
-            'box.items.required' => '请选择箱内商品',
-            'box.items.min' => '请选择箱内商品',
-            'box.weight.min' => '请填写正确的箱子重量',
+            'box.items.required' => Helper::trans('outbound-order-delivery-boxes.messages.box-items-required'),
+            'box.items.min' => Helper::trans('outbound-order-delivery-boxes.messages.box-items-required'),
+            'box.weight.min' => Helper::trans('outbound-order-delivery-boxes.messages.box-weight-min'),
         ];
     }
 }

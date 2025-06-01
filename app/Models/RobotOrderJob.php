@@ -203,7 +203,7 @@ class RobotOrderJob extends Model implements Auditable
                 /** @var Warehouse $warehouse */
                 $warehouse = Warehouse::find($model->warehouse_id);
                 if (!$warehouse->has_robot_service) {
-                    throw new LogicException("该仓库不支持机器人服务");
+                    throw new LogicException(Helper::trans('robot-order-job.booted.robot-service-not-supported'));
                 }
             }
         );
@@ -308,17 +308,21 @@ class RobotOrderJob extends Model implements Auditable
             );
             // 流通区：储位id > RobotOrderJob::MAX_RACK_CONTAINER_ID 的不能创建机器人拣货批次
             if (Warehouse::AREA_RACK == $backLog->storage_area && $backLog->container_id > RobotOrderJob::MAX_RACK_CONTAINER_ID) {
-                throw new LogicException(
-                    '订单：' . $order->orderId . '，SKU：' . $backLog->commodity->SKU
-                    . ' 储位编号：' . $backLog->container_id . ' > ' . RobotOrderJob::MAX_RACK_CONTAINER_ID . ' 不能创建批次'
-                );
+                    throw new LogicException(Helper::trans('robot-order-job.check-storage-available.rack-container-exceeded', [
+                        'orderId' => $order->orderId,
+                        'SKU' => $backLog->commodity->SKU,
+                        'containerId' => $backLog->container_id,
+                        'maxContainerId' => RobotOrderJob::MAX_RACK_CONTAINER_ID
+                    ]));
             }
             // 密集区：储位id > RobotOrderJob::MAX_STACK_CONTAINER_ID 的不能创建机器人拣货批次
             if (Warehouse::AREA_STACK == $backLog->storage_area && $backLog->container_id > RobotOrderJob::MAX_STACK_CONTAINER_ID) {
-                throw new LogicException(
-                    '订单：' . $order->orderId . '，SKU：' . $backLog->commodity->SKU
-                    . ' 储位编号：' . $backLog->container_id . ' > ' . RobotOrderJob::MAX_STACK_CONTAINER_ID . ' 不能创建批次'
-                );
+                    throw new LogicException(Helper::trans('robot-order-job.check-storage-available.stack-container-exceeded', [
+                        'orderId' => $order->orderId,
+                        'SKU' => $backLog->commodity->SKU,
+                        'containerId' => $backLog->container_id,
+                        'maxContainerId' => RobotOrderJob::MAX_STACK_CONTAINER_ID
+                    ]));
             }
         }
     }

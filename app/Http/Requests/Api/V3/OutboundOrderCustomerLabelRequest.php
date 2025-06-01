@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Api\V3;
 
+use App\Helper;
 use App\OutboundOrder;
 use App\Rules\ValidBase64;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
@@ -25,7 +26,7 @@ class OutboundOrderCustomerLabelRequest extends FormRequest
                 'string',
                 new ValidBase64(
                     ['jpg', 'jpeg', 'gif', 'bmp', 'png', 'pdf'],
-                    '标签图片必须是 jpg、jpeg、gif、bmp、png 或 pdf 文件的合法 Base64 编码，允许合法范围（ [A–Z], [a–z], [0–9], +, /、可选末尾最多两个 =、字符串总长度必须是 4 的倍数）'
+                    Helper::trans('outbound-order-customer-label.invalid-base64-image')
                 )
             ],
             'packingSlipFileBase64' => [
@@ -33,7 +34,7 @@ class OutboundOrderCustomerLabelRequest extends FormRequest
                 'string',
                 new ValidBase64(
                     ['jpg', 'jpeg', 'gif', 'bmp', 'png', 'pdf'],
-                    '箱唛图片必须是 jpg、jpeg、gif、bmp、png 或 pdf 文件的合法 Base64 编码，允许合法范围（ [A–Z], [a–z], [0–9], +, /、可选末尾最多两个 =、字符串总长度必须是 4 的倍数）'
+                    Helper::trans('outbound-order-customer-label.invalid-base64-packing-slip')
                 )
             ],
             'trackingNumber'       => 'required|string',
@@ -56,21 +57,21 @@ class OutboundOrderCustomerLabelRequest extends FormRequest
     public function messages(): array
     {
         return array_merge([
-            'items.required'                => '产品不能为空',
-            'items.array'                   => '产品格式错误',
-            'items.*.commodityId.required'  => '产品ID不能为空',
-            'items.*.commodityId.string'    => '产品ID格式错误',
-            'items.*.commodityId.regex'     => '产品ID格式错误',
-            'items.*.count.required'        => '产品数量不能为空',
-            'items.*.count.integer'         => '产品数量格式错误',
-            'labelImageFileBase64.required' => '标签图片不能为空',
-            'labelImageFileBase64.string'   => '标签图片格式错误',
-            'labelImageFileBase64.regex'    => '标签图片格式错误',
-            'packingSlipFileBase64.string'  => '箱唛格式错误',
-            'trackingNumber.required'       => '运单号不能为空',
-            'trackingNumber.string'         => '运单号格式错误',
-            'packageType.in'                => '包材类型格式错误',
-            'reference1.string'             => '参考1格式错误',
+            'items.required'                => Helper::trans('outbound-order-customer-label.items-required'),
+            'items.array'                   => Helper::trans('outbound-order-customer-label.items-array'),
+            'items.*.commodityId.required'  => Helper::trans('outbound-order-customer-label.commodity-id-required'),
+            'items.*.commodityId.string'    => Helper::trans('outbound-order-customer-label.commodity-id-string'),
+            'items.*.commodityId.regex'     => Helper::trans('outbound-order-customer-label.commodity-id-string'),
+            'items.*.count.required'        => Helper::trans('outbound-order-customer-label.count-required'),
+            'items.*.count.integer'         => Helper::trans('outbound-order-customer-label.count-integer'),
+            'labelImageFileBase64.required' => Helper::trans('outbound-order-customer-label.label-image-required'),
+            'labelImageFileBase64.string'   => Helper::trans('outbound-order-customer-label.label-image-string'),
+            'labelImageFileBase64.regex'    => Helper::trans('outbound-order-customer-label.label-image-string'),
+            'packingSlipFileBase64.string'  => Helper::trans('outbound-order-customer-label.packing-slip-string'),
+            'trackingNumber.required'       => Helper::trans('outbound-order-customer-label.tracking-number-required'),
+            'trackingNumber.string'         => Helper::trans('outbound-order-customer-label.tracking-number-string'),
+            'packageType.in'                => Helper::trans('outbound-order-customer-label.package-type-in'),
+            'reference1.string'             => Helper::trans('outbound-order-customer-label.reference1-string'),
             'warehouseId.required'          =>
                 GeneralParameterValidationParams::validateWarehouseIdBig()['message'],
         ], GeneralParameterValidationParams::validateErpNameMessage());

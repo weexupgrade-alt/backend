@@ -278,6 +278,6 @@ class DHLTest extends FeatureTestCase
         $order = $this->createDHLOrder('DHL_PARCEL_INT_DIRECT_PLT', 30, "CA", 'VVVVVV');
         $prices = $order->getPriceTable();
         $this->assertEquals(100, $prices['code']);
-        $this->assertEquals('Cant find shipping zone of order', $prices['error']);
+        $this->assertEquals('找不到订单的运输区域', $prices['error']);
     }
 }

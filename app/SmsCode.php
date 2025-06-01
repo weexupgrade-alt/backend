@@ -3,6 +3,7 @@
 namespace App;
 
 use App\Traits\HasSnowflakePrimary;
+use App\Helper;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -40,11 +41,11 @@ class SmsCode extends Model
         $error = null;
 
         if (!$res) {
-            $error = '手机验证码错误';
+            $error = Helper::trans('sms-code.check-code.code-error');
         } elseif ($res->status == 1) {
-            $error = '手机验证码已使用，请获取新验证码';
+            $error = Helper::trans('sms-code.check-code.code-used');
         } elseif (time() - $res->expire_time > 1) {
-            $error = '手机验证码已过期，请获取新验证码';
+            $error = Helper::trans('sms-code.check-code.code-expired');
         }
 
         if (is_null($error)) { //成功
