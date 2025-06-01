@@ -314,7 +314,7 @@ class TimeOutRetry implements ShouldQueue
         }
         // 检查重试次数是否超过配置次数
         if ($retryTimes < config('temu.time_out_retry_times')) {
-            TimeOutRetry::dispatch($pushId, $pushType)->onQueue('temu:time-out-retry')->afterCommit()->delay(Carbon::now()->addminutes(30));
+            TimeOutRetry::dispatch($pushId, $pushType)->onQueue('temu:time-out-retry')->afterCommit()->delay(Carbon::now()->addMinutes(30));
         }
 
         return null;
