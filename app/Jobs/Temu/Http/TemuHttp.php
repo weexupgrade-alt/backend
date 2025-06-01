@@ -7,6 +7,7 @@ use App\Jobs\Temu\TimeOutRetry;
 use App\Services\Business\Notify\TemuNotify;
 use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use App\Services\Internal\Notify\Feishu;
+use Carbon\Carbon;
 use Exception;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
@@ -149,7 +150,7 @@ trait TemuHttp
             return ['success' => false, 'message' => $e->getMessage()];
         }
 
-        TimeOutRetry::dispatch($message['push_id'], $pushType)->onQueue('temu:time-out-retry')->afterCommit()->delay(now()->addMinutes(30));
+        TimeOutRetry::dispatch($message['push_id'], $pushType)->onQueue('temu:time-out-retry')->afterCommit()->delay(Carbon::now()->addMinutes(30));
 
         return null;
     }
