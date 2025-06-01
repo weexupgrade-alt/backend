@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin\WarehouseStorageTask;
 
+use App\Helper;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -34,7 +35,7 @@ class CanTransferListRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'status.in' => '状态必须是 draft, starting, unstart 之一',
+            'status.in' => Helper::trans('warehouse-storage-task.can-transfer-list.status-invalid'),
         ];
     }
 }

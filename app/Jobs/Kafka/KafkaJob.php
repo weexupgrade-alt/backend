@@ -5,6 +5,7 @@ namespace App\Jobs\Kafka;
 use App\BackendTask;
 use App\Exceptions\LogicException;
 use Carbon\Carbon;
+use App\Helper;
 
 abstract class KafkaJob
 {
@@ -22,7 +23,9 @@ abstract class KafkaJob
         if (!$task) {
             $log .= 'task not found, data :' . json_encode($this->data);
             \App\Helper::writeLog("kafka_errors", $log);
-            throw new LogicException($log, 400);
+            throw new LogicException(Helper::trans("exceptions.common.message", [
+                'message' => $log
+            ]), 400);
         }
 
         $task->params = $this->data;

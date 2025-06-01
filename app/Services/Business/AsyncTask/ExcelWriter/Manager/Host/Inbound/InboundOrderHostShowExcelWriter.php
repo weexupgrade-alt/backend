@@ -3,6 +3,7 @@
 namespace App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Inbound;
 
 use App\AdminUser;
+use App\Helper;
 use App\InboundOrder;
 use App\Services\Business\BackendTask\BackendTaskService;
 use Illuminate\Database\Eloquent\Builder;
@@ -22,7 +23,10 @@ class InboundOrderHostShowExcelWriter extends BackendTaskService
     public static $concurrency = 1; //并发任务数
 
     public static string $name = 'host 入库单详情导出';
-
+    public static function getName(): string
+    {
+        return Helper::trans('backend-task.inbound-order-show-excel-writer.name');
+    }
     public static function validTargetsQuery(Builder $query)
     {
         //unused

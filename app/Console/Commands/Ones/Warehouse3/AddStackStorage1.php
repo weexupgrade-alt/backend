@@ -40,17 +40,17 @@ class AddStackStorage1 extends Command
         }
 
         if (empty($this->storageArea)) {
-            throw new LogicException('请选择新增的储位类型：stack 或者 rack');
+            throw new LogicException(Helper::trans('warehouse3.add-stack-storage1.storage-type-required'));
         }
 
         if (empty($start)) {
-            throw new LogicException('开始储位编号不能为空或者0');
+            throw new LogicException(Helper::trans('warehouse3.add-stack-storage1.start-number-required'));
         }
         if (empty($end)) {
-            throw new LogicException('结束储位编号不能为空或者0');
+            throw new LogicException(Helper::trans('warehouse3.add-stack-storage1.end-number-required'));
         }
         if ($start >= $end) {
-            throw new LogicException('开始储位编号不能大于或者等于结束储位编号');
+            throw new LogicException(Helper::trans('warehouse3.add-stack-storage1.start-gt-end'));
         }
         $start = intval($start);
         $end = intval($end);
@@ -63,7 +63,7 @@ class AddStackStorage1 extends Command
             ->where('warehouse_id', $warehouseId)
             ->exists();
         if ($exists) {
-            throw new LogicException("本次新增储位已经在系统内存在！仓库id：{$warehouseId}");
+            throw new LogicException(Helper::trans('warehouse3.add-stack-storage1.storage-exists', ['warehouseId' => $warehouseId]));
         }
 
         // 采用每个单独创建的形式，方便审计表保存创建记录，如果后续在灰度测试创建速度太慢，那么可以考虑采用批量的形式来创建
@@ -75,7 +75,7 @@ class AddStackStorage1 extends Command
                 ->get();
             /** @psalm-suppress UndefinedMagicMethod */
             if ($warehouse->count() <= 0) {
-                throw new LogicException('单独选择的仓库：' . $warehouseId . '；没有查到仓库数据');
+                throw new LogicException(Helper::trans('warehouse3.add-stack-storage1.warehouse-not-found', ['warehouseId' => $warehouseId]));
             }
         } else {
             /** @var mixed|null|Warehouse $warehouse */

@@ -4,6 +4,7 @@ namespace App\Services\Business\Inventory\StockTakeManager;
 
 use App\AdminUser;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\InboundOrder;
 use App\InboundOrderStocktake;
 use App\InboundOrderStocktakeItem;
@@ -29,20 +30,23 @@ class BulkWarehouseEntriesNonTransportStockTakeManager extends StockTakeManager
         $this->isTruck = request('is_truck', null);
         $existStockTake = InboundOrderStocktake::query()->where('source_id', $this->sourceId)->exists();
         if ($this->isTruck !== null && $existStockTake && $this->getEntry()->is_truck != $this->isTruck) {
-            throw new LogicException('只有第一次清点，才能修改卡车属性');
+            throw new LogicException(Helper::trans('bulk-warehouse-entries-non-transport.validate-data.modify-truck-attribute'));
         }
 
         // 如果是卡车，那么第一次清点则必须填写实到卡板数，因为会在第一次上架时扣费
         $this->arrivedTruckCount = request('arrivedTruckCount', null);
         if ($this->isTruck && !$existStockTake && $this->arrivedTruckCount === null) {
-            throw new LogicException('卡车清点，第一次清点必须填写实到卡板数');
+            throw new LogicException(Helper::trans('bulk-warehouse-entries-non-transport.validate-data.arrived-truck-count-required'));
         }
 
         if (!$this->containerStandard && $this->getEntry()->entry_type == InboundOrder::TYPE_FULL) {
-            throw new LogicException('货柜规格必填');
+            throw new LogicException(Helper::trans('bulk-warehouse-entries-non-transport.validate-data.container-standard-required'));
         }
         if ($this->getEntry()->state == InboundOrder::STATE_ON_SHELVES && $this->getEntry()->container_standard != $this->containerStandard) {
-            throw new LogicException('该入库单已上架且设置货柜规格为' . $this->getEntry()->container_standard . '，不可修改为' . $this->containerStandard);
+            throw new LogicException(Helper::trans('bulk-warehouse-entries-non-transport.validate-data.container-standard-cannot-change', [
+                'current' => $this->getEntry()->container_standard,
+                'new' => $this->containerStandard
+            ]));
         }
     }
 
@@ -51,7 +55,7 @@ class BulkWarehouseEntriesNonTransportStockTakeManager extends StockTakeManager
         if ($this->entry == null) {
             $this->entry = InboundOrder::query()->find($this->sourceId);
             if ($this->entry == null) {
-                throw new LogicException('根据来源id未查找到对应订单');
+                throw new LogicException(Helper::trans('bulk-warehouse-entries-non-transport.get-entry.order-not-found'));
             }
         }
         return $this->entry;

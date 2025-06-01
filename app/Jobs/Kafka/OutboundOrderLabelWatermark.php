@@ -88,7 +88,9 @@ class OutboundOrderLabelWatermark extends KafkaJob implements ShouldQueue
                         return 0;
                     } else {
                         $lock->release();
-                        throw new LogicException($this->data->error);
+                        throw new LogicException(Helper::trans("exceptions.common.message", [
+                            'message' => $this->data->error
+                        ]));
                     }
                 }
 
@@ -129,7 +131,9 @@ class OutboundOrderLabelWatermark extends KafkaJob implements ShouldQueue
                     });
                     Helper::writeLog("kafka_outbound_order_watermark_handle", $logText);
                     $lock->release();
-                    throw new LogicException($this->data->error);
+                    throw new LogicException(Helper::trans("exceptions.common.message", [
+                        'message' => $this->data->error
+                    ]));
                 }
                 DB::transaction(function () use ($outboundOrder) {
                     /** @psalm-suppress UndefinedPropertyAssignment */

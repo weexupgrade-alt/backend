@@ -65,7 +65,7 @@ trait WarehouseEntriesController
             ->find($id);
 
         if (!$warehouseEntry) {
-            throw new LogicException('入库单已删除，无法打印');
+            throw new LogicException(Helper::trans('warehouse-entries.print.entry-deleted'));
         }
 
         $datetime = now()->format('Y-m-d H:i:s');
@@ -297,7 +297,7 @@ trait WarehouseEntriesController
         if ($preCheck) { //预检，只是返回可执行的单位的总数
             $totalTargetNum = $query->count();
             if ($totalTargetNum > $serviceClass::$maxTargetsNum) {
-                throw new LogicException('当前可执行的该类订单数目为' . $totalTargetNum . '，数目过大，请缩小筛选范围。');
+                throw new LogicException(Helper::trans('warehouse-entries.index.targets-too-many', ['count' => $totalTargetNum]));
             }
         } else { //放入后台异步任务执行
             $originTargets = $query->pluck('id')->all();
@@ -330,11 +330,11 @@ trait WarehouseEntriesController
 
             if ($eventName == 'confirm' || $eventName == 'confirm_shipping') {
                 if ($entry->is_official_shipper && (!$entry->commercial_invoice_url || !$entry->packing_list_url || !$entry->customs_file_url)) {
-                    throw new LogicException('请补充票据地址、装箱单地址、自定义文件地址');
+                    throw new LogicException(Helper::trans('warehouse-entries.change-state.missing-documents'));
                 }
 
                 $entry->runEvent($eventName);
-                $message = '确认成功';
+                $message = Helper::trans('warehouse-entries.change-state.confirm-success');
             }
 
             return $this->response([], $message);
@@ -360,11 +360,11 @@ trait WarehouseEntriesController
             return $this->response($response);
         } catch (LogicException $e) {
             $message = $e->getMessage();
-            throw new LogicException($message);
+            throw new LogicException(Helper::trans('exceptions.common.message', ['message' => $message]));
         } catch (Exception $e) {
             $message = $e->getMessage();
             Helper::writeLog('async_excel_reader_log', $message);
-            throw new LogicException($message);
+            throw new LogicException(Helper::trans('exceptions.common.message', ['message' => $message]));
         }
     }
 
@@ -590,7 +590,7 @@ trait WarehouseEntriesController
     {
         $warehouseEntry = $this->findResourceById($id);
         if (!$warehouseEntry) {
-            return $this->response([], '未找到对应的入库单，请核对', 400);
+            return $this->response([], Helper::trans('warehouse-entries.count-detail.not-found'), 400);
         } else {
             $items = $warehouseEntry->items()->with('commodity')->with('box.entry')->whereHas('box', function ($query) {
                 return $query;

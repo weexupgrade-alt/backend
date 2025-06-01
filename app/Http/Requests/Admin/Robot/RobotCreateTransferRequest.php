@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin\Robot;
 
+use App\Helper;
 use Illuminate\Foundation\Http\FormRequest;
 
 class RobotCreateTransferRequest extends FormRequest
@@ -21,8 +22,8 @@ class RobotCreateTransferRequest extends FormRequest
     public function messages()
     {
         return [
-            'storage_id.required' => '储位ID必须填写',
-            'storage_id.numeric' => '储位ID格式不正确',
+            'storage_id.required' => Helper::trans('robot-create-transfer.messages.storage-id-required'),
+            'storage_id.numeric' => Helper::trans('robot-create-transfer.messages.storage-id-numeric'),
         ];
     }
 }

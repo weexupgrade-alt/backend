@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Home;
 
 use App\Commodity;
+use App\Helper;
 use App\Http\Controllers\Traits\WarehouseCommoditiesTrait;
 use App\Http\Requests\Home\WarehouseCommoditiesController\BatchRequest;
 use App\Http\Requests\Home\WarehouseCommoditiesController\IndexRequest;
@@ -33,7 +34,7 @@ class WarehouseCommoditiesController extends BaseController
     public function batch($id, BatchRequest $request)
     {
         if (empty($id)) {
-            return $this->response([], '商品ID必传', 400);
+            return $this->response([], Helper::trans('warehouse-commodities.batch.commodity-id-required'), 400);
         }
 
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());

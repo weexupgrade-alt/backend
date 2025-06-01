@@ -3,6 +3,7 @@
 namespace App\Services\Business\BackendTask;
 
 use App\AdminUser;
+use App\Helper;
 use App\Models\RobotEventLog;
 use App\Models\RobotOrderJob;
 use App\Services\External\Robot\RobotOrderJobService;
@@ -41,7 +42,7 @@ class BTaskRobotOrderJobCancel extends BackendTaskService
                 ->first();
 
             if (!$robotOrderJob) { /** @phpstan-ignore-line */
-                throw new LogicException('未找到拣货作业：' . $targetId);
+                throw new LogicException(Helper::trans('b-task-robot-order-job-cancel.do-job.not-found-picking-job', ['targetId' => $targetId]));
             }
 
             $robotEventLog = RobotEventLog::query()
@@ -51,7 +52,7 @@ class BTaskRobotOrderJobCancel extends BackendTaskService
                 ->first();
 
             if (!$robotEventLog) {
-                throw new LogicException('未找到 robotEventLog：' . $this->model->params['robotJobs'][$targetId]);
+                throw new LogicException(Helper::trans('b-task-robot-order-job-cancel.do-job.not-found-robot-event-log', ['robotJobId' => $this->model->params['robotJobs'][$targetId]]));
             }
 
             $robotOrderJobService = new RobotOrderJobService();
@@ -102,7 +103,7 @@ class BTaskRobotOrderJobCancel extends BackendTaskService
             // ]);
             // throw new LogicException("作业取消超时失败：" . $targetId);
         } catch (\Throwable $th) {
-            throw new LogicException($th->getMessage());
+            throw new LogicException(Helper::trans('exceptions.common.message', ['message' => $th->getMessage()]));
         }
     }
 }

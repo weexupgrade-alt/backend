@@ -3,6 +3,7 @@
 namespace App\Services\Business\AsyncTask\ExcelReader\Manager\Client\Commodity;
 
 use App\Commodity;
+use App\Helper;
 use App\Services\Business\BackendTask\BackendTaskService;
 use App\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -22,6 +23,10 @@ class CommodityExcelReader extends BackendTaskService
     public static $concurrency = 1; //并发任务数
 
     public static string $name = '产品创建导入';
+    public static function getName(): string
+    {
+        return Helper::trans('backend-task.commodity-excel-reader.name');
+    }
 
     public static function validTargetsQuery(Builder $query)
     {

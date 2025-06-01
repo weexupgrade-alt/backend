@@ -3,6 +3,7 @@
 namespace App;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -169,7 +170,7 @@ class OrderAddress extends Model implements Auditable
             $order = $model->order;
 
             if (!$country && $model->orderable_type == OutboundOrder::class && $order->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER) {
-                throw new LogicException("Country required.");
+                throw new LogicException(Helper::trans('order-address.boot.country-required'));
             }
 
             // 美国邮编必须为纯数字
@@ -177,7 +178,7 @@ class OrderAddress extends Model implements Auditable
                 $postalCode = $model->postal_code;
                 $regex = preg_match_all('/\d+/', $postalCode, $match);
                 if ($regex === 0 || $regex === false || $postalCode != implode('', $match[0])) {
-                    throw new LogicException("Postal code in US must be number.");
+                    throw new LogicException(Helper::trans('order-address.boot.postal-code-must-be-number'));
                 }
             }
 

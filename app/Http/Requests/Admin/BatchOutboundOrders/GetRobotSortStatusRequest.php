@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin\BatchOutboundOrders;
 
 use App\BulkOutboundOrder;
+use App\Helper;
 use App\Http\Requests\Request;
 use App\OutboundOrder;
 use App\OutboundOrderPickingBatch;
@@ -33,11 +34,11 @@ class GetRobotSortStatusRequest extends Request
                             ->whereIn('batchable_type', [OutboundOrder::class,BulkOutboundOrder::class])
                             ->first()
                     ) {
-                        return $fail($this->attributes()[$attribute] . '不存在');
+                        return $fail(Helper::trans('batch-outbound-orders.get-robot-sort-status.not-exist', ['attribute' => $this->attributes()[$attribute]]));
                     }
 
                     if (OutboundOrderPickingBatch::SORT_WITH_ROBOT != $batchOutboundOrder->sort_with) {
-                        return $fail($this->attributes()[$attribute] . '不是「机器人拣货」不支持该查询');
+                        return $fail(Helper::trans('batch-outbound-orders.get-robot-sort-status.not-robot-picking', ['attribute' => $this->attributes()[$attribute]]));
                     }
                     $this->offsetSet('batchOutboundOrder', $batchOutboundOrder);
                 },

@@ -20,11 +20,11 @@ class CommoditiesController extends ApiController
         $erpName = request('erp_name');
 
         if (!$erpName) {
-            return response()->json(['message' => 'ERP名称必须填写'], 400);
+            return response()->json(['message' => Helper::trans('commodities.index.erp-name-required')], 400);
         }
 
         if (!User::isERPSupported($erpName)) {
-            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
+            return response()->json(['message' => Helper::trans('commodities.index.unsupported-erp')], 400);
         }
 
         $commoditiesQuery = Commodity::where('user_id', Auth::user()->id)->orderBy('id');
@@ -56,11 +56,11 @@ class CommoditiesController extends ApiController
         $erpName = request('erp_name');
 
         if (!$erpName) {
-            return response()->json(['message' => 'ERP名称必须填写'], 400);
+            return response()->json(['message' => Helper::trans('commodities.show.erp-name-required')], 400);
         }
 
         if (!User::isERPSupported($erpName)) {
-            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
+            return response()->json(['message' => Helper::trans('commodities.show.unsupported-erp')], 400);
         }
 
         $commodity = Commodity::where('user_id', Auth::user()->id)
@@ -72,7 +72,7 @@ class CommoditiesController extends ApiController
         if ($commodity) {
             return response()->json($commodity->makeHidden(['warehouse_id']));
         } else {
-            return response()->json(['message' => 'data not found.'], 404);
+            return response()->json(['message' => Helper::trans('commodities.show.data-not-found')], 404);
         }
     }
 
@@ -83,11 +83,11 @@ class CommoditiesController extends ApiController
         $erpName = request('erp_name');
 
         if (!$erpName) {
-            return response()->json(['message' => 'ERP名称必须填写'], 400);
+            return response()->json(['message' => Helper::trans('commodities.stock-info-list.erp-name-required')], 400);
         }
 
         if (!User::isERPSupported($erpName)) {
-            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
+            return response()->json(['message' => Helper::trans('commodities.stock-info-list.unsupported-erp')], 400);
         }
 
         $query = CommodityWarehouse::select(['id', 'commodity_id', 'total_mounted_count', 'warehouse_id', 'sorting_count'])->with('commodity')
@@ -103,7 +103,7 @@ class CommoditiesController extends ApiController
         $commodities = $query->paginate(request('limit', 50));
 
         if (!$commodities) {
-            return response()->json(['message' => 'data not found.'], 404);
+            return response()->json(['message' => Helper::trans('commodities.stock-info-list.data-not-found')], 404);
         }
 
         $commodityList = [];
@@ -128,11 +128,11 @@ class CommoditiesController extends ApiController
         $erpName = request('erp_name');
 
         if (!$erpName) {
-            return response()->json(['message' => 'ERP名称必须填写'], 400);
+            return response()->json(['message' => Helper::trans('commodities.stock-info.erp-name-required')], 400);
         }
 
         if (!User::isERPSupported($erpName)) {
-            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
+            return response()->json(['message' => Helper::trans('commodities.stock-info.unsupported-erp')], 400);
         }
 
         $query = CommodityWarehouse::select(['id', 'commodity_id', 'total_mounted_count', 'warehouse_id', 'sorting_count'])->with('commodity')
@@ -151,7 +151,7 @@ class CommoditiesController extends ApiController
         $commodities = $query->get();
 
         if (!$commodities) {
-            return response()->json(['message' => 'data not found.'], 404);
+            return response()->json(['message' => Helper::trans('commodities.stock-info.data-not-found')], 404);
         }
 
         $commodityList = [];

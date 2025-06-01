@@ -66,7 +66,7 @@ class SmsController
 
             // 是否过了60s
             if (Cache::get($key) && !App::environment('testing')) {
-                throw new LogicException('请求过于频繁请稍后再试');
+                throw new LogicException(Helper::trans('sms.request.too-many-times'));
             }
 
             // 当天次数是否已用完
@@ -76,7 +76,7 @@ class SmsController
                 ->whereBetween('created_at', [\now()->startOfDay(), \now()])
                 ->count();
             if ($todayCount >= 15) {
-                throw new LogicException('您当天发送短信的次数已用完！');
+                throw new LogicException(Helper::trans('sms.request.reach-daily-limit'));
             }
 
             $code = rand(100000, 999999);

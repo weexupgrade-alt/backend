@@ -3,6 +3,7 @@
 namespace App;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Services\Business\Payment\PaymentService;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
@@ -78,10 +79,10 @@ class ChargeOrder extends Model implements Auditable
     {
         $amount = $this->actual_deposit_amount;
         if ($amount <= 0) {
-            throw new LogicException("实际入账金额小于等于0，请检查");
+            throw new LogicException(Helper::trans('charge-order.pay.amount-less-than-zero'));
         }
         if ($amount > $this->amount) {
-            throw new LogicException("实际入账金额大于入账金额，请检查");
+            throw new LogicException(Helper::trans('charge-order.pay.amount-greater-than-deposit'));
         }
         $this->user->addBalance(
             $amount,

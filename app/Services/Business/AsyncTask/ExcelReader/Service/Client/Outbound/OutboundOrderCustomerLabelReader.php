@@ -97,10 +97,10 @@ class OutboundOrderCustomerLabelReader extends ExcelReader implements WithColumn
     public function setPackageType(array $row, int $rowIndex)
     {
         if (!isset($row['package_type'])) {
-            throw new LogicException("Line: $rowIndex 是否添加包材必填");
+            throw new LogicException(Helper::trans('outbound-order-customer-label-reader.set-package-type.package-type-required', ['line' => $rowIndex]));
         }
         if (!in_array($row['package_type'], ['仓库自选包材', '添加塑料袋', '添加气泡袋', '添加纸箱', '不添加包材'])) {
-            throw new LogicException("Line: $rowIndex 是否添加包材填写错误");
+            throw new LogicException(Helper::trans('outbound-order-customer-label-reader.set-package-type.package-type-invalid', ['line' => $rowIndex]));
         }
 
         if ($row['package_type'] == "仓库自选包材") {
@@ -143,7 +143,7 @@ class OutboundOrderCustomerLabelReader extends ExcelReader implements WithColumn
                 $this->order = new $modelName();
                 $warehouse = Warehouse::byCode($row['warehouse_id']);
                 if (!$warehouse) {
-                    throw new LogicException("仓库代码为「" . $row['warehouse_id'] . "」的仓库不存在, 请检查后重新上传");
+                    throw new LogicException(Helper::trans('outbound-order-customer-label-reader.set-row.warehouse-not-exist', ['code' => $row['warehouse_id']]));
                 }
 
                 // tracking 重复校验
@@ -172,7 +172,7 @@ class OutboundOrderCustomerLabelReader extends ExcelReader implements WithColumn
                     ->where('user_id', $userId)
                     ->first();
                 if (!$commodity) {
-                    throw new LogicException("条码为「" . $subordinate['barCode'] . "」的产品不存在, 请检查后重新上传");
+                    throw new LogicException(Helper::trans('outbound-order-customer-label-reader.set-row.commodity-not-exist', ['barcode' => $subordinate['barCode']]));
                 }
                 $orderItem = new OrderItem([
                     'commodity_id' => $commodity->id,
@@ -191,13 +191,17 @@ class OutboundOrderCustomerLabelReader extends ExcelReader implements WithColumn
         } catch (LogicException $e) {
             DB::rollBack();
             $service->dealFailedJobs($data['identifier'], $e);
-            throw new LogicException($e->getMessage());
+            throw new LogicException(Helper::trans("exceptions.common.message", [
+                'message' => $e->getMessage()
+            ]));
         } catch (Exception $e) {
             $message = $e->getMessage();
             $traceText = $e->getTraceAsString();
             Helper::writeLog('async_excel_reader_log', [$message, $traceText]);
             DB::rollBack();
-            throw new Exception($e->getMessage());
+            throw new Exception(Helper::trans("exceptions.common.message", [
+                'message' => $e->getMessage()
+            ]));
         }
     }
 }

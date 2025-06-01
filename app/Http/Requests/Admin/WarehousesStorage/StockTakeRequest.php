@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin\WarehousesStorage;
 
+use App\Helper;
 use App\InboundOrder;
 use App\InboundOrderStocktake;
 use Illuminate\Foundation\Http\FormRequest;
@@ -97,25 +98,25 @@ class StockTakeRequest extends FormRequest
     public function messages()
     {
         return [
-            'commodities.*.id.required' => '商品ID字段必须传递',
-            'commodities.*.id.numeric' => '商品ID字段格式错误',
-            'commodities.*.count.required' => '商品数量不能为空',
-            'commodities.*.count.numeric' => '商品数量格式错误，请填写数字',
-            'commodities.*.unqualified_count.numeric' => '废弃数量格式错误，请填写数字',
-            'commodities.*.unqualified_count.min' => '废弃数量必须大等于0',
-            'commodities.*.count.min' => '商品数量必须大于1',
-            'commodities.*.count.max' => '上架商品数量不能超过10万',
-            'commodities.*.weight.gt' => '重量不能小于等于0',
-            'commodities.*.length.gt' => '长度不能小于等于0',
-            'commodities.*.width.gt' => '宽度不能小于等于0',
-            'commodities.*.height.gt' => '高度不能小于等于0',
-            'commodities.*.weight.max' => '重量最大值为999,999，请检查是否超出最大值',
-            'commodities.*.length.max' => '长度最大值为100,000,000，请检查是否超出最大值',
-            'commodities.*.width.max' => '宽度最大值为100,000,000，请检查是否超出最大值',
-            'commodities.*.height.max' => '高度最大值为100,000,000，请检查是否超出最大值',
-            'commodities.required' => '请填写清点数据',
-            'commodities.array' => '清点数据格式不正确',
-            'loadType.in' => '选定的装载类型是无效的',
+            'commodities.*.id.required' => Helper::trans('warehouses-storage.stock-take.commodity-id-required'),
+            'commodities.*.id.numeric' => Helper::trans('warehouses-storage.stock-take.commodity-id-numeric'),
+            'commodities.*.count.required' => Helper::trans('warehouses-storage.stock-take.commodity-count-required'),
+            'commodities.*.count.numeric' => Helper::trans('warehouses-storage.stock-take.commodity-count-numeric'),
+            'commodities.*.unqualified_count.numeric' => Helper::trans('warehouses-storage.stock-take.unqualified-count-numeric'),
+            'commodities.*.unqualified_count.min' => Helper::trans('warehouses-storage.stock-take.unqualified-count-min'),
+            'commodities.*.count.min' => Helper::trans('warehouses-storage.stock-take.commodity-count-min'),
+            'commodities.*.count.max' => Helper::trans('warehouses-storage.stock-take.commodity-count-max'),
+            'commodities.*.weight.gt' => Helper::trans('warehouses-storage.stock-take.weight-gt'),
+            'commodities.*.length.gt' => Helper::trans('warehouses-storage.stock-take.length-gt'),
+            'commodities.*.width.gt' => Helper::trans('warehouses-storage.stock-take.width-gt'),
+            'commodities.*.height.gt' => Helper::trans('warehouses-storage.stock-take.height-gt'),
+            'commodities.*.weight.max' => Helper::trans('warehouses-storage.stock-take.weight-max'),
+            'commodities.*.length.max' => Helper::trans('warehouses-storage.stock-take.length-max'),
+            'commodities.*.width.max' => Helper::trans('warehouses-storage.stock-take.width-max'),
+            'commodities.*.height.max' => Helper::trans('warehouses-storage.stock-take.height-max'),
+            'commodities.required' => Helper::trans('warehouses-storage.stock-take.commodities-required'),
+            'commodities.array' => Helper::trans('warehouses-storage.stock-take.commodities-array'),
+            'loadType.in' => Helper::trans('warehouses-storage.stock-take.load-type-invalid'),
         ];
     }
 }

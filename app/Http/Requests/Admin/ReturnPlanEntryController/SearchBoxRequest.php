@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin\ReturnPlanEntryController;
 
+use App\Helper;
 use Illuminate\Foundation\Http\FormRequest;
 
 class SearchBoxRequest extends FormRequest
@@ -25,7 +26,7 @@ class SearchBoxRequest extends FormRequest
     {
         $validator->after(function ($validator) {
             if (strlen($this->input('query1')) >= 34 && strlen($this->input('query3')) < 1) {
-                $validator->errors()->add('query3', 'query3不能为空');
+                $validator->errors()->add('query3', Helper::trans('return-plan-entry.search-box.query3-required'));
             }
         });
     }

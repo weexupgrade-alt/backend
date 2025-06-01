@@ -2,6 +2,8 @@
 
 namespace App;
 
+use App\Helper;
+
 /**
  * App\BulkOutboundOrderBatch
  * 虚拟 model 方便设置大宗分拣出库查询属性
@@ -16,19 +18,19 @@ class BulkOutboundOrderBatch extends AppModel
             self::warehouseFilter(),
             [
                 'type' => 'text',
-                'lable' => '客户ID',
-                'placeholder' => '用户ID',
+                'lable' => Helper::trans('bulk-outbound-order.get-filters.customer-id'),
+                'placeholder' => Helper::trans('bulk-outbound-order.get-filters.user-id'),
                 'name' => 'queryUserId',
             ],
             [
                 'type' => 'text',
-                'lable' => 'SKU/条码',
-                'placeholder' => 'SKU/条码',
+                'lable' => Helper::trans('bulk-outbound-order.get-filters.sku-barcode'),
+                'placeholder' => Helper::trans('bulk-outbound-order.get-filters.sku-barcode'),
                 'name' => 'barCode',
             ],
             [
-                'lable' => '订单号',
-                'placeholder' => '订单号',
+                'lable' => Helper::trans('bulk-outbound-order.get-filters.order-id'),
+                'placeholder' => Helper::trans('bulk-outbound-order.get-filters.order-id'),
                 'name' => 'queryOrderId',
                 'type' => 'text',
                 'validations' => [
