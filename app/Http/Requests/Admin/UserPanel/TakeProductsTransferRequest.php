@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin\UserPanel;
 
+use App\Services\Internal\UserPanel\UserPanelService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -18,7 +19,7 @@ class TakeProductsTransferRequest extends FormRequest
             ],
             'mode' => [
                 'string',
-                Rule::in(["bulk_commodity", "commodity"]),
+                Rule::in(UserPanelService::getUserPanelProductTypeList()),
             ],
             'key' => [
                 'string',

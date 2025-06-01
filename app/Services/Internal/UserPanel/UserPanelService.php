@@ -97,9 +97,6 @@ class UserPanelService
     public static function getUserPanelProductTypeList(): array
     {
         return [
-            self::TYPE_COMMODITY,
-            self::TYPE_VIRTUAL_COMMODITY,
-            self::TYPE_BULK_COMMODITY,
             self::TYPE_COMMON_COMMODITY,
         ];
     }
@@ -134,6 +131,41 @@ class UserPanelService
             self::DISCOUNT_TYPE_NORMAL_STORAGE,
             self::DISCOUNT_TYPE_RETURN_PLAN_STORAGE,
         ];
+    }
+
+    /**
+     * 整理返回用户面板中定义的 vendor_mode 常量，暂时用途主要用于数据验证
+     * @return string[]
+     */
+    public static function getUserPanelVendorModeList(): array
+    {
+        return [
+            self::NAME_SHIPPING,
+            self::TYPE_COMMON_COMMODITY,
+        ];
+    }
+
+    /**
+     * 将数据config 和 config_draft 中的空数组转换为 hash
+     * @return string[]
+     */
+    public static function convertDataConfigArrayToHash($preData): array
+    {
+        $data = &$preData;
+        if (isset($preData['data'])) {
+            $data = &$preData['data'];
+        }
+        if (is_array($data)) {
+            foreach ($data as &$item) {
+                if (isset($item['config']) && empty($item['config'])) {
+                    $item['config'] = new \stdClass();
+                }
+                if (isset($item['config_draft']) && empty($item['config_draft'])) {
+                    $item['config_draft'] = new \stdClass();
+                }
+            }
+        }
+        return $preData;
     }
 
     /**
@@ -533,9 +565,10 @@ class UserPanelService
      */
     public function getVendorsForTransfer(int $userId, array $queryData): mixed
     {
-        return $this->requestAuthentic("Vendors", "GET", "/vendors/u/{$userId}", [
+        $data = $this->requestAuthentic("Vendors", "GET", "/vendors/u/{$userId}", [
             'query' => $queryData,
         ]);
+        return self::convertDataConfigArrayToHash($data);
     }
 
     /**
@@ -547,7 +580,35 @@ class UserPanelService
      */
     public function postVendorsSaveForTransfer(int $userId, array $postData): mixed
     {
-        return $this->requestAuthentic("Vendors", "POST", "/vendors/u/{$userId}/save", [
+        $data = $this->requestAuthentic("Vendors", "POST", "/vendors/u/{$userId}/save", [
+            'json' => $postData,
+        ]);
+        return self::convertDataConfigArrayToHash($data);
+    }
+
+    /**
+     * 去用户面板里面确认折扣数据，作为前端中转接口，直接将数据进行返回，不进行额外加工
+     * @param array $postData 确认折扣的数据
+     * @return mixed
+     * @throws GuzzleException
+     */
+    public function postVendorsConfirmForTransfer(array $postData): mixed
+    {
+        $data = $this->requestAuthentic("Vendors", "POST", "/vendors/confirm", [
+            'json' => $postData,
+        ]);
+        return self::convertDataConfigArrayToHash($data);
+    }
+
+    /**
+     * 去用户面板里面确认折扣数据，作为前端中转接口，直接将数据进行返回，不进行额外加工
+     * @param array $postData 确认折扣的数据
+     * @return mixed
+     * @throws GuzzleException
+     */
+    public function postVendorsResetForTransfer(array $postData): mixed
+    {
+        return $this->requestAuthentic("Vendors", "POST", "/vendors/reset", [
             'json' => $postData,
         ]);
     }
