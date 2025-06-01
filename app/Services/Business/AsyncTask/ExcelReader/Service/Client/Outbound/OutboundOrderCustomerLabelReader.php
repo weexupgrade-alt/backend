@@ -14,21 +14,12 @@ use App\Services\Business\BackendTask\BackendTaskService;
 use App\Warehouse;
 use Exception;
 use Illuminate\Support\Facades\DB;
-use Maatwebsite\Excel\Concerns\OnEachRow;
-use Maatwebsite\Excel\Concerns\WithColumnLimit;
-use Maatwebsite\Excel\Concerns\WithCustomValueBinder;
-use Maatwebsite\Excel\Concerns\WithHeadingRow;
-use Maatwebsite\Excel\Imports\HeadingRowFormatter;
-use Maatwebsite\Excel\Row;
-use PhpOffice\PhpSpreadsheet\Cell\Cell;
 
-class OutboundOrderCustomerLabelReader extends ExcelReader implements WithColumnLimit, OnEachRow, WithHeadingRow, WithCustomValueBinder
+class OutboundOrderCustomerLabelReader extends ExcelReader
 {
-    private $rowsCount = 0;
-
     private $order;
 
-    private array $map = [
+    public array $map = [
         '运单号'       => 'tracking_no',
         '仓库代码'     => 'warehouse_id',
         '是否添加包材' => 'package_type',
@@ -36,13 +27,6 @@ class OutboundOrderCustomerLabelReader extends ExcelReader implements WithColumn
         '数量'         => 'count',
         '参考号'       => 'reference_1',
     ];
-
-    public function __construct()
-    {
-        HeadingRowFormatter::extend('custom', function ($value) {
-            return $this->map[$value] ?? null;
-        });
-    }
 
     public function header(): array
     {
@@ -54,16 +38,6 @@ class OutboundOrderCustomerLabelReader extends ExcelReader implements WithColumn
         return OutboundOrderCustomerLabelExcelReader::class;
     }
 
-    /**
-     * 限制读取的最大列，优化导入速度
-     * @link https://github.com/zipto/backend-app/issues/2853
-     * @return string
-     */
-    public function endColumn(): string
-    {
-        return 'Z';
-    }
-
     public function newOrder()
     {
         return BulkOutboundOrder::class;
@@ -72,20 +46,6 @@ class OutboundOrderCustomerLabelReader extends ExcelReader implements WithColumn
     public function commodityQuery()
     {
         return Commodity::query();
-    }
-
-    public function bindValue(Cell $cell, $value)
-    {
-        return parent::bindValue($cell, $value);
-    }
-
-    public function onRow(Row $row)
-    {
-    }
-
-    public function getRowCount(): int
-    {
-        return $this->rowsCount;
     }
 
     /**

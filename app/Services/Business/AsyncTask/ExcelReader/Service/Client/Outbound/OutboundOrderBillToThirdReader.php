@@ -15,18 +15,11 @@ use App\Services\Business\BackendTask\BackendTaskService;
 use App\Warehouse;
 use Exception;
 use Illuminate\Support\Facades\DB;
-use Maatwebsite\Excel\Concerns\OnEachRow;
-use Maatwebsite\Excel\Concerns\WithColumnLimit;
-use Maatwebsite\Excel\Concerns\WithCustomValueBinder;
-use Maatwebsite\Excel\Concerns\WithHeadingRow;
-use Maatwebsite\Excel\Imports\HeadingRowFormatter;
-use Maatwebsite\Excel\Row;
-use PhpOffice\PhpSpreadsheet\Cell\Cell;
 
-class OutboundOrderBillToThirdReader extends ExcelReader implements WithColumnLimit, OnEachRow, WithHeadingRow, WithCustomValueBinder
+class OutboundOrderBillToThirdReader extends ExcelReader
 {
     private $order = null;
-    private $map = [
+    public array $map = [
         '参考号1' => 'reference_1',
         '参考号2' => 'reference_2',
         '仓库代码' => 'warehouse_id',
@@ -49,13 +42,6 @@ class OutboundOrderBillToThirdReader extends ExcelReader implements WithColumnLi
         '发件电话' => 'shipfrom|phone',
     ];
 
-    public function __construct()
-    {
-        HeadingRowFormatter::extend('custom', function ($value) {
-            return $this->map[$value] ?? null;
-        });
-    }
-
     public function header(): array
     {
         return $this->map;
@@ -66,16 +52,6 @@ class OutboundOrderBillToThirdReader extends ExcelReader implements WithColumnLi
         return OutboundOrderBillToThirdExcelReader::class;
     }
 
-    /**
-     * 限制读取的最大列，优化导入速度
-     * @link https://github.com/zipto/backend-app/issues/2853
-     * @return string
-     */
-    public function endColumn(): string
-    {
-        return 'Z';
-    }
-
     public function newOrder()
     {
         return BulkOutboundOrder::class;
@@ -84,15 +60,6 @@ class OutboundOrderBillToThirdReader extends ExcelReader implements WithColumnLi
     public function commodityQuery()
     {
         return Commodity::query();
-    }
-
-    public function bindValue(Cell $cell, $value)
-    {
-        return parent::bindValue($cell, $value);
-    }
-
-    public function onRow(Row $row)
-    {
     }
 
     /**
