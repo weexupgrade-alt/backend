@@ -4,6 +4,7 @@ namespace App\Services\Business\Inventory\Manager;
 
 use App\Commodity;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\InboundOrderStocktake;
 use App\InboundOrderStocktakeItem;
 use App\Services\Business\Inventory\WarehouseManager;
@@ -52,7 +53,7 @@ class ReturnPlanEntryManager extends InventoryManager
         /** @var InboundOrderStocktake|null $stockTake */
         $stockTake = InboundOrderStocktake::query()->find($stockTakeId);
         if ($stockTake == null) {
-            throw new LogicException('没有查找到对应清点单');
+            throw new LogicException(Helper::trans('return-plan-entry.do-inventory-success.stocktake-not-found'));
         }
         // 如果是转运 这里应该分开来处理, 转运不需要清点详情
         // 修改清点单详情的商品上架数量
@@ -60,12 +61,12 @@ class ReturnPlanEntryManager extends InventoryManager
         /** @var InboundOrderStocktakeItem|null  $stockTakeItem */
         $stockTakeItem = InboundOrderStocktakeItem::query()->find($stockTakeItemId);
         if (empty($stockTakeItem)) {
-            throw new LogicException('清点详情不存在');
+            throw new LogicException(Helper::trans('return-plan-entry.do-inventory-success.stocktake-item-not-exist'));
         }
 
         /** @psalm-suppress UndefinedMagicPropertyFetch  */
         if ($stockTakeItem->stocktake_id != $stockTakeId) {
-            throw new LogicException('清点详情和清点单对应不上');
+            throw new LogicException(Helper::trans('return-plan-entry.do-inventory-success.stocktake-item-mismatch'));
         }
 
         // 修改清点详情表上架数量

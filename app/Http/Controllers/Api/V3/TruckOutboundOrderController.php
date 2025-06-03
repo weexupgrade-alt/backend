@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V3;
 
 use App\Exceptions\ApiV3Exception;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Http\Controllers\Traits\TruckOutboundOrderTrait;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Support\Facades\Auth;
@@ -21,7 +22,7 @@ class TruckOutboundOrderController extends ApiController
     {
         $user = Auth::user();
         if (empty($user) || !$user->can_use_truck_service) {
-            throw new ApiV3Exception('尚未开通卡车服务');
+            throw new ApiV3Exception(Helper::trans('v3.truck-outbound-order.get-user-id.not-enabled'));
         }
         $validator = validator(
             request()->all(),

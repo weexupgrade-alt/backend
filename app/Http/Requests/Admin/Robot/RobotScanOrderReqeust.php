@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin\Robot;
 
+use App\Helper;
 use Illuminate\Foundation\Http\FormRequest;
 
 class RobotScanOrderReqeust extends FormRequest
@@ -21,8 +22,8 @@ class RobotScanOrderReqeust extends FormRequest
     public function messages()
     {
         return [
-            'query.required' => '请输入查询条码或料箱格编号',
-            'query.alpha_dash' => '输入的查询字符格式不正确',
+            'query.required' => Helper::trans('robot.scan-order.query-required'),
+            'query.alpha_dash' => Helper::trans('robot.scan-order.query-alpha-dash'),
         ];
     }
 }

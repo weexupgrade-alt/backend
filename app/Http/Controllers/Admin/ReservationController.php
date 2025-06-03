@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Commodity;
+use App\Helper;
 use App\Http\Requests\Admin\ReservationController\DestoryRequest;
 use App\Http\Requests\Admin\ReservationController\IndexRequest;
 use App\Http\Requests\Admin\ReservationController\UpdateRequest;
@@ -46,17 +47,17 @@ class ReservationController extends BaseController
         $warehouseEntry = InboundOrderReservation::checkEntryIdValid($data['entryId']);
 
         if (!$warehouseEntry) {
-            return $this->response([], "Can't found entry", 404);
+            return $this->response([], Helper::trans('reservation.store.not-found'), 404);
         }
 
         if ($warehouseEntry->reservation) {
-            return $this->response([], '订单已预约', 404);
+            return $this->response([], Helper::trans('reservation.store.already-reserved'), 404);
         }
 
         $exist = InboundOrderReservation::checkTimeRange($warehouseId, $data['location'], $data['start_at'], $data['end_at']);
 
         if ($exist) {
-            return $this->response(['status' => 0], '该时间段已经被占用', '400');
+            return $this->response(['status' => 0], Helper::trans('reservation.store.time-slot-taken'), '400');
         }
 
         $reservation = new InboundOrderReservation($data);
@@ -79,7 +80,7 @@ class ReservationController extends BaseController
         );
 
         if ($exist) {
-            return $this->response(['status' => 0], '该时间段已经被占用', '400');
+            return $this->response(['status' => 0], Helper::trans('reservation.update.time-slot-taken'), '400');
         }
 
         $reservation->update($request->only(['location', 'start_at', 'end_at', 'note']));

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Truck;
 
 use App\Exceptions\LogicException;
 use App\Http\Controllers\Controller;
+use App\Helper;
 use App\Http\Controllers\Traits\TruckQueryOrderTrait;
 use App\Models\TruckQueryOrder;
 use Auth;
@@ -64,7 +65,7 @@ class QueryOrdersAdminController extends Controller
             $order->currentState() != TruckQueryOrder::STATE_QUERING &&
             $order->currentState() != TruckQueryOrder::STATE_AUTO_RESPONSED
         ) {
-            throw new LogicException("不能修改这个询价单");
+            throw new LogicException(Helper::trans("query-orders-admin.update.cannot-modify"));
         }
         $order->adminId = $this->adminId;
         if ($request->has('validBefore')) {
@@ -73,7 +74,7 @@ class QueryOrdersAdminController extends Controller
         if ($request->has('drayage')) {
             $drayage = round($request->input('drayage'), 2);
             if ($drayage <= 0 || $drayage > 100000) {
-                throw new LogicException("运费填写有误");
+                throw new LogicException(Helper::trans("query-orders-admin.update.invalid-freight"));
             }
             $order->drayage = $drayage;
         }
@@ -95,7 +96,7 @@ class QueryOrdersAdminController extends Controller
     {
         $order = $this->getOrder($id);
         if (count($order->deliveryOrders) > 0) {
-            throw new LogicException("该询价单不能作废");
+            throw new LogicException(Helper::trans("query-orders-admin.destroy.cannot-cancel"));
         }
         $order->delete();
         return $this->response();

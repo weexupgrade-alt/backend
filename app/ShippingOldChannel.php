@@ -1500,28 +1500,7 @@ class ShippingOldChannel
 
         $channelConfig = $channelsConfig[$key];
         $channelConfig['key'] = $key;
-        try {
-            // 根据 key 找到正确的渠道子类
-            $channel = ShippingChannelFactory::create($key);
-            $channelConfigNew =  ChannelsConfig::query()->get();
-            $channelConfigNew = $channelConfigNew->keyBy('key')->toArray();
-            if (!isset($channelConfigNew[$key])) {
-                if ($noException) {
-                    return null;
-                } else {
-                    throw new LogicException(__("exceptions.invalid-shipping-channel", ['key' => $key]));
-                }
-            }
-            $channelConfigNew = $channelConfigNew[$key];
-            $channel->applyConfig($channelConfigNew);
-            (new ShippingOldChannel())->verificationGet($channel, $key, $channelsConfig[$key]);
-        } catch (\Throwable $e) {
-            Helper::writeLog(
-                'channel_abstraction_verification',
-                "验证渠道抽象子类的数据从 key 获取 shipping channel 对象出现异常: {$e->getMessage()}, error stack: {$e->getTraceAsString()}"
-            );
-            Feishu::sendNotifyText("验证渠道抽象子类的数据从 key 获取 shipping channel 对象出现异常，请排查，异常信息：{$e->getMessage()} ；调用栈：{$e->getTraceAsString()} ", Feishu::LEVEL_ERROR);
-        }
+
         // 获取数据库配置
         $dbConfig = Setting::get(Setting::SHPPING_CHANNEL_CONFIG_PREFIX . $key);
         $dbConfig = $dbConfig ?: [];
@@ -1537,6 +1516,31 @@ class ShippingOldChannel
         // 合并配置
         $finalConfig = collect($channelConfig);
         $attributes = $finalConfig->replaceRecursive($dbConfig)->replaceRecursive($panelConfig)->toArray();
+
+        try {
+            // 根据 key 找到正确的渠道子类
+            $channel = ShippingChannelFactory::create($key);
+            $channelConfigNew =  ChannelsConfig::query()->get();
+            $channelConfigNew = $channelConfigNew->keyBy('key')->toArray();
+            if (!isset($channelConfigNew[$key])) {
+                if ($noException) {
+                    return null;
+                } else {
+                    throw new LogicException(__("exceptions.invalid-shipping-channel", ['key' => $key]));
+                }
+            }
+            $channelConfigNew = $channelConfigNew[$key];
+            $channel->applyConfig($channelConfigNew);
+            $oldConfig = $attributes;
+            unset($oldConfig['key'], $oldConfig['warehouse_id']);
+            (new ShippingOldChannel())->verificationGet($channel, $key, $oldConfig);
+        } catch (\Throwable $e) {
+            Helper::writeLog(
+                'channel_abstraction_verification',
+                "验证渠道抽象子类的数据从 key 获取 shipping channel 对象出现异常: {$e->getMessage()}, error stack: {$e->getTraceAsString()}"
+            );
+            Feishu::sendNotifyText("验证渠道抽象子类的数据从 key 获取 shipping channel 对象出现异常，请排查，异常信息：{$e->getMessage()} ；调用栈：{$e->getTraceAsString()} ", Feishu::LEVEL_ERROR);
+        }
 
         // 如果数据库配置有 enabled_parameters 字段，则强制使用数据库的配置，避免被文件配置覆盖
         if (isset($dbConfig['enabled_parameters'])) {
@@ -2166,12 +2170,11 @@ class ShippingOldChannel
     }
 
     /**
-     * @return float
      * 获取 price 仅 USPS_PM_FR_LB 支持
      */
-    public function getPrice(): float
+    public function getPrice()
     {
-        return 0;
+        return null;
     }
 
     /**
@@ -2260,7 +2263,7 @@ class ShippingOldChannel
                     $newFuncValue = $channel->$method();
                     $funcValue == $newFuncValue
                         ?:
-                        throw new LogicException("{$channelKey} 子类中 {$method} 方法返回值不正确");
+                        throw new LogicException("{$channelKey} 子类中 {$method} 方法返回值不正确，新渠道：{$newFuncValue}，旧渠道：{$funcValue}");
                 }
                 continue;
             }
@@ -2272,9 +2275,11 @@ class ShippingOldChannel
                 $funcValue = number_format((float) $funcValue, 2, '.', '');
                 $newFuncValue = number_format((float) $newFuncValue, 2, '.', '');
             }
+            $old = json_encode($funcValue, JSON_UNESCAPED_UNICODE);
+            $new = json_encode($newFuncValue, JSON_UNESCAPED_UNICODE);
             // 判断值是否正确
             if (json_encode($funcValue, JSON_UNESCAPED_UNICODE) != json_encode($newFuncValue, JSON_UNESCAPED_UNICODE)) {
-                throw new LogicException("{$channelKey} 子类中 {$method} 方法返回值不正确");
+                throw new LogicException("{$channelKey} 子类中 {$method} 方法返回值不正确,新渠道：$new , 旧渠道：$old");
             }
         }
         return true;

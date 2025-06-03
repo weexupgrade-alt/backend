@@ -56,6 +56,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Vtiful\Kernel\Excel;
 
 class OutboundOrdersController extends BaseController
 {
@@ -99,7 +100,7 @@ class OutboundOrdersController extends BaseController
         $order = $this->baseQuery->withTrashed()->find($id);
 
         if (!$order) {
-            throw new LogicException('找不到订单' . $id);
+            throw new LogicException(Helper::trans('outbound-orders.common.order-not-found'));
         }
 
         if ($order->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER) {
@@ -119,16 +120,6 @@ class OutboundOrdersController extends BaseController
 
             // 分页拿取箱子内的 items
             $order->boxesItemsBatch();
-
-            if (isset($order->price_table['items'])) {
-                $priceTable = $order->price_table;
-                foreach ($priceTable['items'] as $key => $item) {
-                    unset($item['base']);
-                    unset($item['operation']);
-                    $priceTable['items'][$key] = $item;
-                }
-                $order->price_table = $priceTable;
-            }
 
             $packingMaterials = PackingMaterial::query()->where('currency', $order->currency)->get();
             // 这一步将费用等的数据给计算出来，然后开始清除boxes的数据，boxes的数据在另外接口分页进行返回
@@ -201,7 +192,7 @@ class OutboundOrdersController extends BaseController
         $useIdIn = false;
 
         $ordersQuery = $this->baseQuery
-            ->with(['items', 'shipTo'])
+            ->with(['items', 'shipTo', 'shipOrderAddress'])
             ->orderBy('outbound_orders.created_at', $createdAtOrder)
             ->orderBy('id', 'desc');
 
@@ -311,7 +302,7 @@ class OutboundOrdersController extends BaseController
                 $from = Carbon::parse($startDate)->startOfDay();
                 $to = Carbon::parse($endDate)->endOfDay();
                 if ($from->copy()->endOfDay()->diffInMonths($to) > 3) {
-                    throw new LogicException('查询时间范围不能超过三个月');
+                    throw new LogicException(Helper::trans('outbound-orders.deal-common-queries.time-range-exceeded'));
                 }
             }
             $ordersQuery->whereBetween('outbound_orders.created_at', [$from, $to]);
@@ -369,7 +360,7 @@ class OutboundOrdersController extends BaseController
             $isQueryWarehouse = true;
         }
         list($ordersQuery, $qParams, $removeTime) = $this->dealCommonQueries($request, $isQueryWarehouse);
-        $ordersQuery->with(['items.commodity', 'shipTo', 'boxes', 'boxes.packingMaterial', 'boxes.items.commodity', 'hasManyItems.commodity']);
+        $ordersQuery->with(['items.commodity', 'shipTo', 'shipOrderAddress', 'boxes', 'boxes.packingMaterial', 'boxes.items.commodity', 'hasManyItems.commodity']);
 
         if ($exportExcel) {
             $startTime = date('Y-m-d H:i:s', time());
@@ -472,10 +463,10 @@ class OutboundOrdersController extends BaseController
         if ($specificIds && strlen($specificIds) > 1) {
             $specificIds = explode(',', $specificIds);
             if (count($specificIds) < 2) {
-                throw new LogicException('当前页有错误发生，请刷新重试。');
+                throw new LogicException(Helper::trans('outbound-orders.spread-batch-confirm.page-error'));
             }
             if (count($specificIds) > 50) {
-                throw new LogicException('您选择的标的数已超过单页操作上限。');
+                throw new LogicException(Helper::trans('outbound-orders.spread-batch-confirm.max-items-exceeded'));
             }
             return $this->subSpreadBatchConfirm($request, $serviceClass, $specificIds);
         }
@@ -483,7 +474,7 @@ class OutboundOrdersController extends BaseController
         //只有草稿状态的订单可以确认。
         $currentState = $request->input('currentState');
         if (!$currentState || OutboundOrder::STATE_DRAFT !== $currentState) {
-            throw new LogicException('请先选择合适的状态。');
+            throw new LogicException(Helper::trans('outbound-orders.spread-batch-confirm.invalid-state'));
         } else {
             //只选择草稿状态的订单
             $request->merge(['currentState' => OutboundOrder::STATE_DRAFT]);
@@ -592,7 +583,7 @@ class OutboundOrdersController extends BaseController
         //如果用户没有选定任何一种可作废的状态，直接返回0。（前端也应该判断是否出现按钮）
         $currentState = $request->input('currentState');
         if (!$currentState || !in_array($currentState, OutboundOrder::canDeleteStates())) {
-            throw new LogicException('请先选择合适的状态。');
+            throw new LogicException(Helper::trans('outbound-orders.spread-batch-delete.invalid-state'));
         } else {
             return $this->spreadBatchCommonDeal($request, BTaskOutboundOrdersDelete::class);
         }
@@ -616,7 +607,7 @@ class OutboundOrdersController extends BaseController
         if ($preCheck) { //预检，只是返回可执行的单位的总数
             $totalTargetNum = $query->count();
             if ($totalTargetNum > $serviceClass::$maxTargetsNum) {
-                throw new LogicException('当前可执行的该类订单数目为' . $totalTargetNum . '，数目过大，请缩小筛选范围。');
+                throw new LogicException(Helper::trans('outbound-orders.spread-batch-delete.targets-exceeded', ['total' => $totalTargetNum]));
             }
         } else { //放入后台异步任务执行
             $originTargets = $query->pluck('id')->all();
@@ -636,7 +627,7 @@ class OutboundOrdersController extends BaseController
             $shippingChannel = ShippingChannel::get($shippingChannelKey, true);
 
             if (!$shippingChannel) {
-                throw new LogicException(__('exceptions.invalid-shipping-channel', ['key' => $shippingChannelKey]));
+                throw new LogicException(Helper::trans('exceptions.invalid-shipping-channel', ['key' => $shippingChannelKey]));
             }
 
             if ($shippingChannel->getSigconPrice()) {
@@ -658,12 +649,12 @@ class OutboundOrdersController extends BaseController
         $order = $this->baseQuery->find($id);
 
         if (!$order) {
-            throw new LogicException('订单不存在，请核对');
+            throw new LogicException(Helper::trans('outbound-orders.common.order-not-found'));
         }
 
         if ($order->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER) {
             if ($order->state != OutboundOrder::STATE_DRAFT) {
-                throw new LogicException('订单非草稿状态，请核对');
+                throw new LogicException(Helper::trans('outbound-orders.update.invalid-state'));
             }
             $addressData = $request->json('consigneeAddress');
             $items = $request->json('items');
@@ -678,7 +669,7 @@ class OutboundOrdersController extends BaseController
             ]);
             $packageType = $request->json('package_type');
             if ($packageType && !OutboundOrder::isValidPackageTypes($packageType)) {
-                throw new LogicException('包材类型提交错误');
+                throw new LogicException(Helper::trans('outbound-orders.update.invalid-package-type'));
             }
 
             DB::transaction(function () use ($orderData, $items, $addressData, $order) {
@@ -750,7 +741,7 @@ class OutboundOrdersController extends BaseController
             $shipping_channel_key = $request->json('shipping_channel_key');
 
             if ($order->state != BulkOutboundOrder::STATE_DRAFT) {
-                throw new LogicException('State draft required.');
+                throw new LogicException(Helper::trans('outbound-orders.update.state-draft-required'));
             }
 
             DB::transaction(function () use ($ship_from, $ship_to, $shipping_channel_key, $reference_2, $tracking_no, $items, $label_image_url, $label_image_base64, $package_type, $packing_slip_url, $boxes, $commodities, $reference_1, $formData, $warehouseId, $billThirdParty, $isTransport, $refNo, $order) {
@@ -806,21 +797,21 @@ class OutboundOrdersController extends BaseController
         $originOrder = OutboundOrder::find($id);
 
         if (!$originOrder) {
-            throw new LogicException('找不到订单' . $id);
+            throw new LogicException(Helper::trans('outbound-orders.common.order-not-found'));
         }
 
         if (!$originOrder->canDuplicate()) {
-            throw new LogicException('该订单类型不支持一键重发' . $originOrder->order_type);
+            throw new LogicException(Helper::trans('outbound-orders.duplicate.unsupported-order-type', ['type' => $originOrder->order_type]));
         }
 
         if ($originOrder->isSmallOrder()) {
             // 小包出库单包含TEMU订单不能重发(包含已删除的)
             if ($originOrder->temuBatchOrder()->withTrashed()->exists()) {
-                throw new LogicException('该订单目已发送至TEMU，请在TEMU中操作。');
+                throw new LogicException(Helper::trans('outbound-orders.duplicate.order-sent-to-third-platform'));
             }
         } else {
             if ($originOrder->temuBulkBatchOrder()->withTrashed()->exists()) {
-                throw new LogicException('该订单目已发送至TEMU，请在TEMU中操作。');
+                throw new LogicException(Helper::trans('outbound-orders.duplicate.order-sent-to-third-platform'));
             }
         }
         try {
@@ -838,7 +829,7 @@ class OutboundOrdersController extends BaseController
                     $this->duplicateTransferOrder($originOrder);
                     break;
                 default:
-                    throw new LogicException('该订单类型不支持一键重发' . $originOrder->order_type);
+                    throw new LogicException(Helper::trans('outbound-orders.duplicate.unsupported-order-type') . $originOrder->order_type);
             }
             return $this->response();
         } catch (LogicException $e) {
@@ -1022,7 +1013,7 @@ class OutboundOrdersController extends BaseController
 
             $packageType = $request->json('package_type');
             if ($packageType && !OutboundOrder::isValidPackageTypes($packageType)) {
-                throw new LogicException('包材类型提交错误');
+                throw new LogicException(Helper::trans('outbound-orders.update.invalid-package-type'));
             }
 
             DB::transaction(function () use ($orderData, $items, $addressData, $orderType) {
@@ -1041,7 +1032,7 @@ class OutboundOrdersController extends BaseController
                     );
 
                     if (!$shippingChannel) {
-                        throw new LogicException(__('exceptions.invalid-shipping-channel', ['key' => $shippingChannelKey]));
+                        throw new LogicException(Helper::trans('exceptions.invalid-shipping-channel', ['key' => $shippingChannelKey]));
                     }
 
                     // 校验仓库是否可用该渠道
@@ -1078,7 +1069,7 @@ class OutboundOrdersController extends BaseController
                 foreach ($items as $item) {
                     $commodity = Commodity::where('id', $item['key'])->where('user_id', $userId)->first();
                     if (!$commodity) {
-                        throw new LogicException('产品ID不存在');
+                        throw new LogicException(Helper::trans('outbound-orders.store.commodity-not-found'));
                     }
                     $orderItem = new OrderItem();
                     $orderItem->commodity_id = $item['key'];
@@ -1117,7 +1108,7 @@ class OutboundOrdersController extends BaseController
             $ship_from = $request->json('ship_from');
 
             if (is_null($orderType) || !in_array($orderType, BulkOutboundOrder::supportOrderTypes())) {
-                throw new LogicException("Unknown order type.");
+                throw new LogicException(Helper::trans('outbound-orders.store.unknown-order-type'));
             }
 
             DB::transaction(function () use ($tracking_no, $items, $label_image_url, $label_image_base64, $package_type, $packing_slip_url, $boxes, $commodities, $reference_1, $reference_2, $shipping_channel_key, $ship_to, $ship_from, $formData, $warehouseId, $billThirdParty, $isTransport, $refNo, $orderType) {
@@ -1173,7 +1164,7 @@ class OutboundOrdersController extends BaseController
     public function batchStore(Request $request): JsonResponse
     {
         if (!$request->hasFile('file')) {
-            throw new LogicException("文件上传错误", 422);
+            throw new LogicException(Helper::trans('outbound-orders.batch-store.file-upload-error'), 422);
         }
         $orderType = $request->post('type');
         $orderReader = match ($orderType) {
@@ -1181,19 +1172,19 @@ class OutboundOrdersController extends BaseController
             BulkOutboundOrder::TYPE_CUSTOMER_LABEL => new OutboundOrderCustomerLabelReader(),# 三方（上传）
             BulkOutboundOrder::TYPE_BILL_TO_THIRD => new OutboundOrderBillToThirdReader(),# 三方（直连）
             BulkOutboundOrder::TYPE_TRANSFER => new OutboundOrderTransferReader(),# 批量中转
-            default => throw new LogicException("未知订单类型", 422),
+            default => throw new LogicException(Helper::trans('outbound-orders.batch-store.unknown-order-type'), 422),
         };
         try {
             $response = $orderReader->pushAsyncTask($request->file('file'));
             return $this->response($response);
         } catch (LogicException $e) {
             $message = $e->getMessage();
-            throw new LogicException($message);
+            throw new LogicException(Helper::trans('outbound-orders.async-excel-reader.error-message', ['message' => $message]));
         } catch (Exception $e) {
             $message = $e->getMessage();
             $traceText = $e->getTraceAsString();
             Helper::writeLog('async_excel_reader_log', [$message, $traceText]);
-            throw new LogicException($e->getMessage());
+            throw new LogicException(Helper::trans('outbound-orders.async-excel-reader.error-message', ['message' => $e->getMessage()]));
         }
     }
 
@@ -1215,18 +1206,18 @@ class OutboundOrdersController extends BaseController
     {
         $order = $this->baseQuery->find($id);
         if (!$order) {
-            throw new LogicException('订单不存在或已作废: ' . $id);
+            throw new LogicException(Helper::trans('outbound-orders.common.order-not-found'));
         }
 
         if ($order->isPlatformOrder()) {
-            throw new LogicException('该订单已发送至第三方合作平台，无法操作。');
+            throw new LogicException(Helper::trans('outbound-orders.change-state.order-sent-to-third-platform'));
         }
 
         $orderToDelete = $order->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER ? $order : BulkOutboundOrder::find($id);
         if ($orderToDelete->canDelete()) {
             $orderToDelete->delete();
         } else {
-            throw new LogicException('该订单目前状态已无法删除，请联系至美通。');
+            throw new LogicException(Helper::trans('outbound-orders.destroy.cannot-delete'));
         }
         return $this->response();
     }
@@ -1242,20 +1233,20 @@ class OutboundOrdersController extends BaseController
         $message = null;
 
         if (!$order) {
-            throw new LogicException('找不到订单' . $id);
+            throw new LogicException(Helper::trans('outbound-orders.common.order-not-found'));
         }
 
         $eventName = $request->input('event');
 
 
         if ($order->isSmallOrder() && !$order->shipping_channel_key) {
-            throw new LogicException(__('exceptions.invalid-shipping-channel', ['key' => '']));
+            throw new LogicException(Helper::trans('exceptions.invalid-shipping-channel', ['key' => '']));
         }
 
         try {
             if ($eventName == 'confirm') {
                 if ($order->isPlatformOrder()) {
-                    throw new LogicException('该订单已发送至第三方合作平台，无法操作。');
+                    throw new LogicException(Helper::trans('outbound-orders.change-state.order-sent-to-third-platform'));
                 }
                 // 小包为异步确认
                 if ($order->isSmallOrder()) {
@@ -1265,14 +1256,14 @@ class OutboundOrdersController extends BaseController
                 } else {
                     $order = BulkOutboundOrder::find($id);
                     $order->confirm();
-                    $message = '确认成功';
+                    $message = Helper::trans('outbound-orders.change-state.confirm-success');
                 }
             }
 
             // 退回草稿
             if ($eventName == 'cancel_confirm') {
                 if ($order->isPlatformOrder()) {
-                    throw new LogicException('该订单已发送至第三方合作平台，无法操作。');
+                    throw new LogicException(Helper::trans('outbound-orders.change-state.order-sent-to-third-platform'));
                 }
                 if ($order->isSmallOrder()) { //小包出库
                     // 去掉渠道显性判断 USPS_FC_PACKAGE 1. 是否可以退回草稿 否
@@ -1281,14 +1272,14 @@ class OutboundOrdersController extends BaseController
                     /** @var ShippingChannel $shippingChannel */
                     $shippingChannel = $order->getShippingChannel();
                     if ($shippingChannel && !$shippingChannel->canCancelConfirm()) { /** @phpstan-ignore-line */
-                        throw new LogicException("物流渠道{$shippingChannel->getAttribute('key')}无法撤为草稿，请核对");
+                        throw new LogicException(Helper::trans('outbound-orders.change-state.shipping-channel-cannot-revert', ['channel' => $shippingChannel->getAttribute('key')]));
                     }
                     $order->runEvent('cancel_confirm');
                 } else { // 大宗出库
                     $order = BulkOutboundOrder::findOrFail($id);
                     $order->runEvent('cancel_confirm');
                 }
-                $message = '退回成功';
+                    $message = Helper::trans('outbound-orders.change-state.revert-success');
             }
 
             // 以下都适用于大宗订单，所以用大宗模型 BulkOutboundOrder
@@ -1307,7 +1298,7 @@ class OutboundOrdersController extends BaseController
 
             if ($eventName == 'revert-sub-box') {
                 $order->runEvent('revert_sub_box');
-                $message = '已请求重新分箱';
+                    $message = Helper::trans('outbound-orders.change-state.request-rebox');
             }
 
             // 自提增加client 端确认 tracking
@@ -1321,9 +1312,9 @@ class OutboundOrdersController extends BaseController
 
                 if ($bool) {
                     $order->runEvent('confirm_tracking');
-                    $message = '已确认tracking';
+                    $message = Helper::trans('outbound-orders.change-state.tracking-confirmed');
                 } else {
-                    throw new LogicException('请确认所有箱子tracking已上传');
+                    throw new LogicException(Helper::trans('outbound-orders.change-state.confirm-all-box-tracking'));
                 }
             }
         } catch (UserStatementException | LogicException | Exception $e) {
@@ -1338,7 +1329,7 @@ class OutboundOrdersController extends BaseController
     {
         $order = BulkOutboundOrder::find($id);
         if (!$order) {
-            throw new LogicException('找不到订单, 或者该订单类型不能添加备注, id:' . $id);
+            throw new LogicException(Helper::trans('outbound-orders.common.order-not-found', ['id' => $id]));
         }
         $remark = $request->input('remark');
 
@@ -1395,10 +1386,10 @@ class OutboundOrdersController extends BaseController
     {
         $order = BulkOutboundOrder::withTrashed()->find($id);
         if (!$order) {
-            throw new LogicException('订单不存在');
+            throw new LogicException(Helper::trans('outbound-orders.common.order-not-found'));
         }
         if ($order->isNotTransfer()) {
-            throw new LogicException('当前订单为：' . $order->order_type . '类型，没有分箱信息');
+            throw new LogicException(Helper::trans('outbound-orders.get-box-page-data.invalid-order-type', ['type' => $order->order_type]));
         }
         $boxIds = $order->boxes->pluck('id')->toArray();
         /** @var mixed $boxes */
@@ -1443,7 +1434,7 @@ class OutboundOrdersController extends BaseController
             $order = BulkOutboundOrder::find($id);
             $data = [];
             if (!$order) {
-                throw new LogicException('找不到订单' . $id);
+                throw new LogicException(Helper::trans('outbound-orders.common.order-not-found'));
             }
             foreach ($order->boxes as $key => $box) {
                 foreach ($box->items as $k => $item) {
@@ -1546,13 +1537,13 @@ class OutboundOrdersController extends BaseController
     {
         $slips = $request->json('slips');
         if (empty($slips) || !is_array($slips)) {
-            throw new LogicException('上传内容错误');
+            throw new LogicException(Helper::trans('outbound-orders.batch-picking-slips.upload-error'));
         }
         $user = Auth::user();
 
         $max = 50;
         if (count($slips) > $max) {
-            throw new LogicException('上传文件数不能超过' . $max);
+            throw new LogicException(Helper::trans('outbound-orders.batch-picking-slips.max-files-exceeded', ['max' => $max]));
         }
 
         $fails = [];
@@ -1578,7 +1569,7 @@ class OutboundOrdersController extends BaseController
                 if (!$matchedOrder) {
                     $fails[] = [
                         'orderId' => $orderId,
-                        'error' => '无法匹配到您的订单',
+                        'error' => Helper::trans('outbound-orders.batch-picking-slips.order-not-found'),
                     ];
                     continue;
                 }
@@ -1586,7 +1577,7 @@ class OutboundOrdersController extends BaseController
                 if ($matchedOrder->state !== OutboundOrder::STATE_DRAFT) {
                     $fails[] = [
                         'orderId' => $orderId,
-                        'error' => '订单只有在草稿状态时才能上传箱唛',
+                        'error' => Helper::trans('outbound-orders.batch-picking-slips.draft-state-required'),
                     ];
                     continue;
                 }
@@ -1594,7 +1585,7 @@ class OutboundOrdersController extends BaseController
                 if (!isset($v['packing_slip_url']) || empty($v['packing_slip_url'])) {
                     $fails[] = [
                         'orderId' => $orderId,
-                        'error' => '箱唛文件未上传成功',
+                        'error' => Helper::trans('outbound-orders.batch-picking-slips.file-upload-failed'),
                     ];
                     continue;
                 }
@@ -1602,7 +1593,7 @@ class OutboundOrdersController extends BaseController
                 if (!starts_with($v['packing_slip_url'], 'packing-slips')) {
                     $fails[] = [
                         'orderId' => $orderId,
-                        'error' => '箱唛文件上传出错: url format wrong.',
+                        'error' => Helper::trans('outbound-orders.batch-picking-slips.invalid-file-url'),
                     ];
                     continue;
                 }

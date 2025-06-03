@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V2;
 
 use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Http\Requests\Api\V2\BulkOutboundOrdersController\StoreCustomerLabelRequest;
 use App\User;
 use App\Warehouse;
@@ -21,7 +22,7 @@ class BulkOutboundOrdersController extends ApiController
                 'items.commodity',
                 'boxes.items.commodity',
                 'boxes.packingMaterial',
-                'shipTo'
+                'shipTo', 'shipOrderAddress'
             ])->where('user_id', \auth()->id());
             return $next($request);
         });
@@ -41,19 +42,19 @@ class BulkOutboundOrdersController extends ApiController
         }
 
         if ($type != BulkOutboundOrder::TYPE_CUSTOMER_LABEL) {
-            return response()->json(['message' => '不支持的大宗订单类型'], 400);
+            return response()->json(['message' => Helper::trans('bulk-outbound-orders.store-customer-label.unsupported-type')], 400);
         }
 
         if (!isset($erpName) || !isset($erpOrderId)) {
-            return response()->json(['message' => 'ERP名称或ERP订单ID必须填写'], 400);
+            return response()->json(['message' => Helper::trans('bulk-outbound-orders.store-customer-label.erp-required')], 400);
         }
 
         if (!User::isERPSupported($erpName)) {
-            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
+            return response()->json(['message' => Helper::trans('bulk-outbound-orders.store-customer-label.unsupported-erp')], 400);
         }
 
         if (!$warehouseId || !Warehouse::isSupported($warehouseId)) {
-            return response()->json(['message' => '仓库ID未填写或仓库ID非法'], 400);
+            return response()->json(['message' => Helper::trans('bulk-outbound-orders.store-customer-label.invalid-warehouse')], 400);
         }
 
         $res = null;
@@ -74,7 +75,7 @@ class BulkOutboundOrdersController extends ApiController
                 $order->save();
 
                 if (count($boxes) > 1) {
-                    throw new LogicException('只支持一个箱子');
+                    throw new LogicException(Helper::trans('bulk-outbound-orders.store-customer-label.only-one-box-allowed'));
                 }
 
                 $box = $boxes[0];
@@ -91,7 +92,7 @@ class BulkOutboundOrdersController extends ApiController
                 $order->confirm();
                 $res = ["orderId" => $order->orderId];
             } catch (\Exception $ex) {
-                throw new LogicException('创建失败: ' .  $ex->getMessage());
+                throw new LogicException(Helper::trans('bulk-outbound-orders.store-customer-label.create-failed', ['error' => $ex->getMessage()]));
             }
         });
 
@@ -108,19 +109,19 @@ class BulkOutboundOrdersController extends ApiController
         $deliveries = $request->json('deliveries');
 
         if ($type != BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
-            return response()->json(['message' => '不支持的大宗订单类型'], 400);
+            return response()->json(['message' => Helper::trans('bulk-outbound-orders.store-bill-to-third.unsupported-type')], 400);
         }
 
         if (!isset($erpName) || !isset($erpOrderId)) {
-            return response()->json(['message' => 'ERP名称或ERP订单ID必须填写'], 400);
+            return response()->json(['message' => Helper::trans('bulk-outbound-orders.store-bill-to-third.erp-required')], 400);
         }
 
         if (!User::isERPSupported($erpName)) {
-            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
+            return response()->json(['message' => Helper::trans('bulk-outbound-orders.store-bill-to-third.unsupported-erp')], 400);
         }
 
         if (!$warehouseId || !Warehouse::isSupported($warehouseId)) {
-            return response()->json(['message' => '仓库ID未填写或仓库ID非法'], 400);
+            return response()->json(['message' => Helper::trans('bulk-outbound-orders.store-bill-to-third.invalid-warehouse')], 400);
         }
 
         $res = null;
@@ -154,7 +155,7 @@ class BulkOutboundOrdersController extends ApiController
 
                 $res = ["orderId" => $order->orderId];
             } catch (\Exception $ex) {
-                throw new LogicException('创建失败: ' .  $ex->getMessage());
+                throw new LogicException(Helper::trans('bulk-outbound-orders.store-bill-to-third.create-failed', ['error' => $ex->getMessage()]));
             }
         });
 
@@ -169,7 +170,7 @@ class BulkOutboundOrdersController extends ApiController
             if ($order->canDelete() && !$order->isPlatformOrder()) {
                 $order->delete();
             } else {
-                throw new LogicException('该订单目前状态已无法删除，请联系至美通。');
+                throw new LogicException(Helper::trans('bulk-outbound-orders.destroy.cannot-delete'));
             }
         }
 

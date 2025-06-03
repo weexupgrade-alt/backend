@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Temu;
 
 use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Http\Requests\Temu\OrderCancelController\OrderCancelRequest;
 use App\Models\Temu\TemuQueryBatchOrder;
 use App\Models\Temu\TemuQueryBatchOrderList;
@@ -91,7 +92,7 @@ class OrderCancelController extends TemuController
         $userId = auth()->id();
 
         if (!$temuQueryBatchOrder && !$temuQueryBulkBatchOrder) {
-            throw new LogicException('Order cancel failed. Please double check your order number or status.', self::CANCEL_FAIL);
+            throw new LogicException(Helper::trans('temu.order-cancel.failed-check-order'), self::CANCEL_FAIL);
         }
 
         if ($temuQueryBatchOrder) {
@@ -102,7 +103,7 @@ class OrderCancelController extends TemuController
                 ->canDeleted()->whereIn('id', $outboundOrderIds)->get();
             // 检查是否可以全部删除
             if ($orders->count() != count($outboundOrderIds)) {
-                throw new LogicException('Order cancel failed. Please double check your order number or status.', self::CANCEL_FAIL);
+                throw new LogicException(Helper::trans('temu.order-cancel.failed-check-order'), self::CANCEL_FAIL);
             }
             $temuQueryBatchOrder->setDeleteReason(TemuQueryBatchOrderList::DELETE_REASON_TEMU_OPERATION);
             $temuQueryBatchOrder->runEvent('cancel');
@@ -116,7 +117,7 @@ class OrderCancelController extends TemuController
             });
             // 检查是否可以全部删除
             if ($canDeleteCount != count($outboundOrderIds)) {
-                throw new LogicException('Order cancel failed. Please double check your order number or status.', self::CANCEL_FAIL);
+                throw new LogicException(Helper::trans('temu.order-cancel.failed-check-order'), self::CANCEL_FAIL);
             }
             $temuQueryBulkBatchOrder->setDeleteReason(TemuQueryBulkBatchOrderList::DELETE_REASON_TEMU_OPERATION);
             $temuQueryBulkBatchOrder->runEvent('cancel');

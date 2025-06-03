@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Helper;
 use Illuminate\Foundation\Http\FormRequest;
 
 class OutboundOrderRequest extends FormRequest
@@ -30,13 +31,13 @@ class OutboundOrderRequest extends FormRequest
     public function messages()
     {
         return [
-            'items.*.count.required' => '产品数量必须填写',
-            'consigneeAddress.postal_code.required' => '邮编必须填写',
-            'consigneeAddress.country.required' => '国家/地区必须填写',
-            'consigneeAddress.city.required' => '城市必须填写',
-            'consigneeAddress.state.required' => '省份/州必须填写',
-            'consigneeAddress.street1.required' => '地址必须填写',
-            'consigneeAddress.contact_name.required' => '姓名必须填写',
+            'items.*.count.required' => Helper::trans('outbound-order.messages.count-required'),
+            'consigneeAddress.postal_code.required' => Helper::trans('outbound-order.messages.postal-code-required'),
+            'consigneeAddress.country.required' => Helper::trans('outbound-order.messages.country-required'),
+            'consigneeAddress.city.required' => Helper::trans('outbound-order.messages.city-required'),
+            'consigneeAddress.state.required' => Helper::trans('outbound-order.messages.state-required'),
+            'consigneeAddress.street1.required' => Helper::trans('outbound-order.messages.street-required'),
+            'consigneeAddress.contact_name.required' => Helper::trans('outbound-order.messages.contact-name-required'),
         ];
     }
 }

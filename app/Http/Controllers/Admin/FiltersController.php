@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Helper;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderBatch;
 use App\Commodity;
@@ -51,7 +52,7 @@ class FiltersController extends BaseController
         ];
         $filterId = $request->input('filterId');
         if (!isset($filerModeMap[$filterId])) {
-            throw new LogicException('filterId 对应的 model 未配置');
+            throw new LogicException(Helper::trans('filters.index.filter-not-configured'));
         }
 
         $filters = $filerModeMap[$filterId]::getFilters();

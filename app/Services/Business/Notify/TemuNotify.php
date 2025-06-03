@@ -5,7 +5,7 @@ namespace App\Services\Business\Notify;
 use App\Helper;
 use App\Services\Global\SnowflakeService;
 use App\Services\Internal\Notify\Feishu;
-use Exception;
+use Illuminate\Http\Client\ConnectionException;
 use Throwable;
 
 class TemuNotify extends NotifyServer
@@ -56,17 +56,19 @@ class TemuNotify extends NotifyServer
     }
 
 
-
     /**
      * @desc 发送推送异常通知
-     * @param $content
-     * @param  string  $level
+     *
+     * @param                  $content
+     * @param  Throwable       $e
+     * @param  string          $level
+     *
      * @return void
      */
-    public static function pushError($content, string $level = Feishu::LEVEL_ERROR): void
+    public static function pushError($content, Throwable $e, string $level = Feishu::LEVEL_ERROR): void
     {
         $msg = self::$pushError . "\n" . $content;
-        self::sendInfo($msg, [Feishu::TAG_TEMU_ZIPTO_PUSH], $level);
+        self::sendInfo($msg, [$e instanceof ConnectionException ? Feishu::TAG_TEMU_ZIPTO_PUSH_TIME_OUT : Feishu::TAG_TEMU_ZIPTO_PUSH], $level);
     }
 
     /**
@@ -75,10 +77,11 @@ class TemuNotify extends NotifyServer
      * @param             $content
      * @param  Throwable  $e
      * @param  string     $pushType
+     * @param  string     $level
      *
      * @return void
      */
-    public static function temuConfirmWarn($content, Throwable $e, string $pushType, $level = Feishu::LEVEL_WARN): void
+    public static function temuConfirmWarn($content, Throwable $e, string $pushType, string $level = Feishu::LEVEL_WARN): void
     {
         $msg = self::$confirmWarn . "\n" . '推送类型：' . $pushType . "\n" . '请求数据：' . $content . "\n" . '请求id：' . SnowflakeService::getInstance()->getRequestId() . "\n" . '异常信息：' . $e->getMessage() ;
         if ($level == Feishu::LEVEL_CRITICAL) {
@@ -114,7 +117,7 @@ class TemuNotify extends NotifyServer
      */
     public static function temuDeleteOrderWarn($content, Throwable $e, string $pushType, string $level = Feishu::LEVEL_WARN): void
     {
-        $msg = self::$deleteOrderWarn . "\n" . '推送类型：' . $pushType . "\n" . '请求数据：' . $content . "\n" . '请求id：' . SnowflakeService::getInstance()->getRequestId() . "\n" . '异常信息：' . $e->getMessage() ;
+        $msg = self::$deleteOrderWarn . "\n" . '推送类型：' . $pushType . "\n" . '请求数据：' . $content . "\n" . '请求id：' . SnowflakeService::getInstance()->getRequestId() . "\n" . '异常信息：' . $e->getMessage();
         if ($level == Feishu::LEVEL_CRITICAL) {
             $msg .= "\n" . '异常堆栈：' . $e->getTraceAsString();
         }

@@ -62,7 +62,7 @@ class BTaskOutboundOrdersConfirm extends BackendTaskService
         $order = OutboundOrder::query()->where('user_id', $this->model->user_id)->find($orderId);
 
         if (!$order) {
-            throw new LogicException('该订单已被删除。');
+            throw new LogicException(Helper::trans('btask-outbound-orders-confirm.do-job.order-deleted'));
         } else {
             if ($order->isPlatformOrder()) {
                 throw new LogicException('该订单已发送至第三方合作平台，无法操作。');

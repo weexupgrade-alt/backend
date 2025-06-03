@@ -402,11 +402,11 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
         DB::transaction(
             function () {
                 if (!isset($this->priceTable['sum'])) {
-                    throw new LogicException('订单无法计算价格');
+                    throw new LogicException(Helper::trans('bulk-outbound-order.run-charge.price-cannot-calculate'));
                 }
 
                 if (!$this->canRunEvent('deduce_success')) {
-                    throw new LogicException('订单不是已分拣，等待发货或未扣费状态, 无法扣费...');
+                    throw new LogicException(Helper::trans('bulk-outbound-order.run-charge.invalid-state'));
                 }
 
                 // 保存计费价目明细、保存PriceTable、减库存

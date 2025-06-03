@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin\OutboundOrders;
 
+use App\Helper;
 use App\Http\Requests\Request;
 use App\OutboundOrder;
 use Illuminate\Validation\Rule;
@@ -28,7 +29,7 @@ class ParcelImgArchiveRequest extends Request
                 function ($attribute, $value, $fail) {
                     $outboundOrder = $this->input('outboundOrder');
                     if ($outboundOrder && $value != $outboundOrder->tracking_no) {
-                        return $fail($this->attributes()[$attribute] . '-和订单不匹配');
+                        return $fail(Helper::trans('outbound-orders.parcel-img-archive.tracking-no-not-match', ['attribute' => $this->attributes()[$attribute]]));
                     }
                 }
             ],
@@ -38,7 +39,7 @@ class ParcelImgArchiveRequest extends Request
                 function ($attribute, $value, $fail) {
                     $praseUrl = \parse_url($value);
                     if (empty($praseUrl['path']) || '/' == $praseUrl['path']) {
-                        return $fail($this->attributes()[$attribute] . '-未解析到图片路径');
+                        return $fail(Helper::trans('outbound-orders.parcel-img-archive.image-path-not-parsed', ['attribute' => $this->attributes()[$attribute]]));
                     }
                     $this->offsetSet('dimensionImageSrc', $praseUrl['path']);
                 }
@@ -49,7 +50,7 @@ class ParcelImgArchiveRequest extends Request
                 function ($attribute, $value, $fail) {
                     $praseUrl = \parse_url($value);
                     if (empty($praseUrl['path']) || '/' == $praseUrl['path']) {
-                        return $fail($this->attributes()[$attribute] . '-未解析到图片路径');
+                        return $fail(Helper::trans('outbound-orders.parcel-img-archive.image-path-not-parsed', ['attribute' => $this->attributes()[$attribute]]));
                     }
                     $this->offsetSet('parcelImageSrc', $praseUrl['path']);
                 }

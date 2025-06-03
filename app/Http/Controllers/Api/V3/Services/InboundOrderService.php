@@ -56,7 +56,7 @@ class InboundOrderService
                 /** @var Commodity $commodityModelName */
                 $commodityModelName::query()->find($item['id'])
                     ?:
-                throw new ApiV3Exception('商品id:' . $item['id'] . '不存在');
+                throw new ApiV3Exception(Helper::trans('inbound-order.store.commodity-not-exist', ['id' => $item['id']]));
             }
         }
         return DB::transaction(function () use ($request) {
@@ -227,7 +227,7 @@ class InboundOrderService
             ->where(['entryId' => $entryId])
             ->first();
         if (!$inboundOrderInfo) {
-            throw new ApiV3Exception('入库单不存在');
+            throw new ApiV3Exception(Helper::trans('inbound-order.show.not-exist'));
         }
         $inboundOrderInfo->boxes->each(function ($box) {
             $box->items->each->setAppends([
@@ -259,11 +259,11 @@ class InboundOrderService
     {
         $inboundInfo = InboundOrder::query()->where('entryId', $entryId)->first();
         if (!$inboundInfo) {
-            throw new ApiV3Exception('订单不存在，请核对');
+            throw new ApiV3Exception(Helper::trans('inbound-order.update.order-not-exist'));
         }
 
         if ($inboundInfo->state != InboundOrder::STATE_DRAFT) {
-            throw new ApiV3Exception('订单非草稿状态，请核对');
+            throw new ApiV3Exception(Helper::trans('inbound-order.update.not-draft-state'));
         }
         DB::transaction(function () use ($inboundInfo, $request) {
             $inboundInfo->update($request);
@@ -310,7 +310,7 @@ class InboundOrderService
     {
         $inboundInfo = InboundOrder::query()->where('entryId', $entryId)->first();
         if (!$inboundInfo) {
-            throw new ApiV3Exception('入库单不存在');
+            throw new ApiV3Exception(Helper::trans('inbound-order.destroy.not-exist'));
         }
         $inboundInfo->delete();
         return $inboundInfo;
@@ -335,7 +335,7 @@ class InboundOrderService
             $type = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
         }
         if ($type == '') {
-            throw new ApiV3Exception('不支持的文件类型');
+            throw new ApiV3Exception(Helper::trans('inbound-order.base64to-oss-url.unsupported-file-type'));
         }
         return Helper::uploadOss($base64File, $fileKey, $type, true);
     }

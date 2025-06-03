@@ -75,14 +75,14 @@ class ResetPasswordController extends Controller
                 function ($attribute, $value, $fail) {
                     if (is_numeric($value)) { // 避免很多用户填写了 手机号，导致去查询用户表报错， 在这里校验如果是填写数字，则必须是80000-90000之间的数字
                         if ($value < 80000 || $value > 90000) {
-                            $fail('用户名或ID填写错误');
+                            $fail(Helper::trans('reset-password.reset-by-mobile.user-id-error'));
                         }
                     }
                 },
             ],
             'password' => $this->passwordRules(),
         ], [
-            'password.regex' => '密码必须包含大小写字母、数字、特殊字符，最少8位，最多32位',
+            'password.regex' => Helper::trans('reset-password.reset-by-mobile.password-format'),
         ]);
         $data = $request->all();
         $query = User::query()->where('mobile_country_code', $data['mobile_country_code'])
@@ -99,10 +99,10 @@ class ResetPasswordController extends Controller
         $users = $query->get();
 
         if ($users->count() > 1) {
-            return $this->response([], '匹配到的用户数大于1，请联系客服。', 400);
+            return $this->response([], Helper::trans('reset-password.reset-by-mobile.multiple-users'), 400);
         }
         if ($users->count() < 1) {
-            return $this->response([], '依据您输入的手机号、及用户名或ID，系统匹配不到该用户。', 400);
+            return $this->response([], Helper::trans('reset-password.reset-by-mobile.user-not-found'), 400);
         }
         $user = $users->first();
 

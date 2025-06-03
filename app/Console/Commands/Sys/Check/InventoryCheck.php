@@ -69,7 +69,6 @@ class InventoryCheck extends Command
             ->whereIn('event', [
                 InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
                 InventoryLog::EVENT_COMMODITY_STORAGE_CHANGE,
-                // InventoryLog::EVENT_BULK_SCATTERED_CHANGE,
             ])
             ->chunkById(100, function ($logs) use (&$totalCount, &$errorCount) {
                 foreach ($logs as $log) {

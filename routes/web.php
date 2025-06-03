@@ -205,6 +205,8 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     // 用户面板-获取渠道配置相关
     Route::get('user-panel/vendors/u/{id}', 'UserPanelController@takeVendorsTransfer')->name('admin.user-panel.take-vendors-transfer');
     Route::post('user-panel/vendors/u/{id}/save', 'UserPanelController@saveVendorsTransfer')->name('admin.user-panel.save-vendors-transfer');
+    Route::post('user-panel/vendors/confirm', 'UserPanelController@confirmVendorsTransfer')->name('admin.user-panel.confirm-vendors-transfer');
+    Route::delete('user-panel/vendors/reset', 'UserPanelController@resetVendorsTransfer')->name('admin.user-panel.reset-vendors-transfer');
 
     // 用户面板-产品配置相关
     Route::get('user-panel/products/u/{id}', 'UserPanelController@takeProductsTransfer')->name('admin.user-panel.take-products-transfer');

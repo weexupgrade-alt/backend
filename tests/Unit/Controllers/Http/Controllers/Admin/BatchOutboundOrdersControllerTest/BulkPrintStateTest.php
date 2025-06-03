@@ -14,6 +14,7 @@ class BulkPrintStateTest extends UnitTestCase
      */
     public function bulkprintStateTest()
     {
+        $this->markTestSkipped('已废弃的测试，暂保留代码');
         $this->adminSignIn();
         $baseUrl = 'admin.batch-outbound-orders.print-state';
 

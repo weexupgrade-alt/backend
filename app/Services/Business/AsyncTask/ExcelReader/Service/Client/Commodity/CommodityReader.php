@@ -12,20 +12,12 @@ use Exception;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
-use Maatwebsite\Excel\Concerns\OnEachRow;
-use Maatwebsite\Excel\Concerns\WithColumnLimit;
-use Maatwebsite\Excel\Concerns\WithCustomValueBinder;
-use Maatwebsite\Excel\Concerns\WithEvents;
-use Maatwebsite\Excel\Concerns\WithHeadingRow;
 use Maatwebsite\Excel\Events\AfterImport;
-use Maatwebsite\Excel\Imports\HeadingRowFormatter;
-use Maatwebsite\Excel\Row;
-use PhpOffice\PhpSpreadsheet\Cell\Cell;
 
-class CommodityReader extends ExcelReader implements WithColumnLimit, OnEachRow, WithHeadingRow, WithCustomValueBinder, WithEvents
+class CommodityReader extends ExcelReader
 {
     private $commodity = null;
-    private array $map;
+    public array $map;
 
     public function __construct()
     {
@@ -45,24 +37,6 @@ class CommodityReader extends ExcelReader implements WithColumnLimit, OnEachRow,
             (string)__('commodities.has_battery')       => 'hasBattery',
             (string)__('commodities.platform-sku')      => 'platformSKU',
         ];
-        HeadingRowFormatter::extend('custom', function ($value) {
-            return $this->map[$value] ?? null;
-        });
-    }
-
-    /**
-     * 限制读取的最大列，优化导入速度
-     * @link https://github.com/zipto/backend-app/issues/2853
-     * @return string
-     */
-    public function endColumn(): string
-    {
-        return 'Z';
-    }
-
-    public function bindValue(Cell $cell, $value)
-    {
-        return parent::bindValue($cell, $value);
     }
 
     protected function excelReaderClass(): string
@@ -74,9 +48,6 @@ class CommodityReader extends ExcelReader implements WithColumnLimit, OnEachRow,
     public function header(): array
     {
         return $this->map;
-    }
-    public function onRow(Row $row)
-    {
     }
 
     /**

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin\UserPanel;
 
+use App\Services\Internal\UserPanel\UserPanelService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -13,7 +14,7 @@ class SaveVendorsTransferRequest extends FormRequest
             'name' => [
                 'string',
             ],
-            'config' => [
+            'config_draft' => [
                 'array',
             ],
             'warehouse_id' => [
@@ -22,7 +23,7 @@ class SaveVendorsTransferRequest extends FormRequest
             ],
             'mode' => [
                 'string',
-                Rule::in(["shipping", "commodity", "bulk_commodity"]),
+                Rule::in(UserPanelService::getUserPanelVendorModeList()),
             ],
         ];
     }

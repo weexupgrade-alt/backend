@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin\Robot;
 
+use App\Helper;
 use App\Http\Requests\Admin\WarehousesStorage\StockTakeRequest;
 
 class RobotTransferStocktakeRequest extends StockTakeRequest
@@ -22,9 +23,9 @@ class RobotTransferStocktakeRequest extends StockTakeRequest
     {
         $parentMessages = parent::messages();
         $subMessages = [
-            'tote_id.required' => '请选择料箱',
-            'commodities.*.bin_id.required' => '料箱格ID字段必须传递',
-            'commodities.*.bin_id.numeric' => '料箱格ID字段格式错误',
+            'tote_id.required' => Helper::trans('robot.transfer-stocktake.tote-id-required'),
+            'commodities.*.bin_id.required' => Helper::trans('robot.transfer-stocktake.bin-id-required'),
+            'commodities.*.bin_id.numeric' => Helper::trans('robot.transfer-stocktake.bin-id-numeric'),
         ];
         return array_merge_recursive($parentMessages, $subMessages);
     }

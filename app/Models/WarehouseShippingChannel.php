@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -63,7 +64,7 @@ class WarehouseShippingChannel extends Model implements Auditable
             if ($noException) {
                 return false;
             } else {
-                throw new LogicException("渠道{$channelKey}不可用 请选择其他渠道");
+                throw new LogicException(Helper::trans('warehouse-shipping-channel.check-warehouse-bind-channel-valid.channel-not-available', ['channel' => $channelKey]));
             }
         }
         return true;

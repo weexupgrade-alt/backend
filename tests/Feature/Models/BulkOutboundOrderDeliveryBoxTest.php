@@ -11,7 +11,7 @@ use App\PackingMaterial;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
-use LogicException;
+use App\Exceptions\LogicException;
 use Tests\FeatureTestCase;
 
 class BulkOutboundOrderDeliveryBoxTest extends FeatureTestCase

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin\ShippingChannelsController;
 
+use App\Helper;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateRequest extends FormRequest
@@ -20,7 +21,7 @@ class UpdateRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'enabled_parameters' => '已启用的参数',
+            'enabled_parameters' => Helper::trans('shipping-channels.update.enabled-parameters'),
         ];
     }
 }

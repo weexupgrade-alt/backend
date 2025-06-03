@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V3;
 
 use App\Exceptions\ApiV3Exception;
+use App\Helper;
 use App\Http\Requests\Api\V3\ErpNameIsWareHouseIdRequest;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\Warehouse;
@@ -48,7 +49,7 @@ class WarehousesController extends ApiController
         $warehouseId = $request->input('warehouseId');
         $warehouse = Warehouse::query()->find($warehouseId);
         if (!$warehouse) {
-            throw new ApiV3Exception('仓库不存在');
+            throw new ApiV3Exception(Helper::trans('v3.warehouses.set-default.not-exist'));
         }
         $user = Auth::user();
         $user->default_warehouse = $warehouseId;

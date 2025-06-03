@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin\Robot;
 
+use App\Helper;
 use Illuminate\Foundation\Http\FormRequest;
 
 class RobotDoPutAwayRequest extends FormRequest
@@ -21,8 +22,8 @@ class RobotDoPutAwayRequest extends FormRequest
     public function messages()
     {
         return [
-            'stocktake_id.required' => '任务ID必须填写',
-            'stocktake_id.numeric' => '任务ID格式不正确',
+            'stocktake_id.required' => Helper::trans('robot-do-put-away.messages.stocktake-id-required'),
+            'stocktake_id.numeric' => Helper::trans('robot-do-put-away.messages.stocktake-id-numeric'),
         ];
     }
 }

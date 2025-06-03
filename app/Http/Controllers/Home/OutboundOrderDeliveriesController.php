@@ -23,7 +23,7 @@ class OutboundOrderDeliveriesController extends BaseController
 {
     public function edit($id)
     {
-        throw new \LogicException("此接口已废弃");
+        throw new \LogicException(Helper::trans('outbound-order-deliveries.edit.deprecated'));
 //        $delivery = $this->findResource($id);
 //        return $this->response([
 //            'delivery' => $delivery,
@@ -33,7 +33,7 @@ class OutboundOrderDeliveriesController extends BaseController
 
     public function batchEditTracking($id)
     {
-        throw new \LogicException("此接口已废弃");
+        throw new \LogicException(Helper::trans('outbound-order-deliveries.batch-edit-tracking.deprecated'));
 //        $delivery = $this->findResource($id);
 //        return $this->response([
 //            'delivery' => $delivery
@@ -44,12 +44,12 @@ class OutboundOrderDeliveriesController extends BaseController
     {
         $order = OutboundOrder::find($id);
         if (!$order) {
-            throw new LogicException('找不到订单');
+            throw new LogicException(Helper::trans('outbound-orders.common.order-not-found'));
         }
 
         // 如果不是批量中转订单，直接抛出异常
         if ($order->isNotTransfer()) {
-            throw new LogicException("当前订单为 {$order->order_type}， 不支持该操作");
+            throw new LogicException(Helper::trans('outbound-order-deliveries.batch-upload-tracking.unsupported-order-type', ['order_type' => $order->order_type]));
         }
 
         $trackings = $request->input('tracking_numbers');
@@ -74,7 +74,7 @@ class OutboundOrderDeliveriesController extends BaseController
                 ->select("outbound_order_boxes.*")
                 ->get();
             if ($tracking && $boxes->isEmpty() === false) {
-                return $this->response([], 'Duplicate tracking are used', 422);
+                return $this->response([], Helper::trans('validate.common.duplicate-tracking'), 422);
             }
 
             if (!$box) {
@@ -89,7 +89,7 @@ class OutboundOrderDeliveriesController extends BaseController
     public function addressEdit($id)
     {
         // 此接口只是查询 delivery 信息，去掉 delivery 一层后，应当作废
-        throw new \LogicException("此接口已废弃");
+        throw new \LogicException(Helper::trans('outbound-order-deliveries.address-edit.deprecated'));
 
 //        $delivery = $this->findResource($id);
 //
@@ -102,10 +102,10 @@ class OutboundOrderDeliveriesController extends BaseController
     {
         $order = BulkOutboundOrder::find($id);
         if (!$order) {
-            return $this->response([], '找不到对应的出库订单,请检查订单是否已作废', 422);
+            return $this->response([], Helper::trans('outbound-order-deliveries.address-save.order-not-found'), 422);
         }
         if (!$order->canChangeAddress()) {
-            return $this->response([], '当前订单已获取Label,不能修改地址', 422);
+            return $this->response([], Helper::trans('outbound-order-deliveries.address-save.cannot-change-address'), 422);
         }
         $address = $request->only(['country', 'company_name', 'state', 'city', 'street1', 'street2', 'postal_code']);
 
@@ -132,12 +132,12 @@ class OutboundOrderDeliveriesController extends BaseController
         /** @var OutboundOrder|null $order */
         $order = OutboundOrder::find($id);
         if (is_null($order)) {
-            throw new LogicException('找不到订单');
+            throw new LogicException(Helper::trans('outbound-orders.common.order-not-found'));
         }
 
         // 如果是小包订单，直接抛出异常
         if ($order->isSmallOrder()) {
-            throw new LogicException('小包订单不支持此操作');
+            throw new LogicException(Helper::trans('outbound-order-deliveries.update-slip.small-order-not-supported'));
         }
 
         $shippingChannelKey = $request->input('shipping_channel_key', null);
@@ -150,7 +150,7 @@ class OutboundOrderDeliveriesController extends BaseController
             $order->isThird() &&
             ($billOfLanding || $shippingChannelKey || $customChannel)
         ) {
-            throw new \LogicException("三方订单调用此接口只能更新箱唛");
+            throw new \LogicException(Helper::trans('outbound-order-deliveries.update-slip.third-order-only-update-slip'));
         }
 
         if ($shippingChannelKey) {

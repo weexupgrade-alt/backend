@@ -13,6 +13,7 @@ use Cache;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Redis;
+use App\Helper;
 
 /**
  * LockableOrder: 可锁定订单，把订单锁定的相关逻辑抽象到这个类中
@@ -283,7 +284,9 @@ class LockableOrder extends AppModel
     public function startSort()
     {
         if (true !== $this->isStockSufficiency()) {
-            throw new LogicException(__("exceptions.not-enough-inventory-for", ['key' => $this->orderId]));
+            throw new LogicException(
+                Helper::trans("exceptions.not-enough-inventory-for", ['key' => $this->orderId])
+            );
         }
     }
 
@@ -460,7 +463,9 @@ class LockableOrder extends AppModel
         if (empty($containerRack)) {
             $message = "订单：{$this->orderId}, {$this->id} sku: {$item->commodity->barCode} 为流通区发货，未找到流通区储位";
             Helper::writeLog('item_lock', $message);
-            throw new LogicException($message);
+            throw new LogicException(Helper::trans("exceptions.common.message", [
+                'message' => $message
+            ]));
         }
         $countRackFree = $containerRack->countFree(); // 流通区未锁定数量
         Helper::writeLog('item_lock', $countRackFree);

@@ -54,7 +54,11 @@ class SimpleRoughLock
             if (!$errMsg) {
                 $errMsg = '系统正在对该功能进行锁定中，请稍后再试。';
             }
-            throw new LogicException($errMsg);
+            throw new LogicException(
+                Helper::trans("exceptions.common.message", [
+                    'message' => $errMsg
+                ])
+            );
         }
     }
 
