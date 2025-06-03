@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Robot;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Traits\ChainQuerySearch;
 use App\Http\Controllers\Traits\RobotCommonTrait;
@@ -33,7 +34,7 @@ class RobotTotesAdminController extends Controller
     {
         $tote = RobotTote::where('tote_sn', $request->input('tote_sn'))->with('bins')->first();
         if (!$tote) {
-            throw new LogicException('未找到料箱');
+            throw new LogicException(Helper::trans('robot-totes-admin.detail.not-found'));
         }
         $tote->checkAvailable();
         return $this->response($tote);

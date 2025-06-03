@@ -12,7 +12,7 @@ class UniUniChannel extends ShippingChannel
 
     protected $attributes;
     protected string $name = 'UNIUNI';
-    protected string $chinese_name = 'UNIUNI小包';
+    protected string $chinese_name = 'UNIUNI';
     protected string $english_name = 'UNIUNI';
     protected string $api = 'uniuni';
     protected string $price_table = 'uniuni';

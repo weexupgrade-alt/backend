@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Helper;
 use App\Http\Controllers\Traits\ResponseJSON;
 use App\Warehouse;
 use Closure;
@@ -21,7 +22,7 @@ class WarehouseMiddleware
         }
 
         if (!empty($warehouse_id) && Warehouse::isDisable($warehouse_id)) {
-            return $this->response([], '仓库已禁用，禁止提交数据', 422);
+            return $this->response([], Helper::trans('warehouse.handle.disabled'), 422);
         }
         return $next($request);
     }

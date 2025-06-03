@@ -39,21 +39,21 @@ class WarehouseStorageRobotTaskTest extends FeatureTestCase
             'commodity_id' => $commodity->id,
         ]);
         // 已有机器人与人工互斥
-        $this->expectExceptionMessage("商品条码：{$commodity->barCode}有正在进行中的机器人补货任务，不能开始人工补货");
+        $this->expectExceptionMessage("商品条码: {$commodity->barCode} 有正在进行中的机器人补货任务，不能开始人工补货");
         WarehouseStorageRobotTask::getTaskAndCheckIfMutax($commodity, WarehouseStorageRobotTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER, $task->source_id);
         $task->source_type = WarehouseStorageRobotTask::SOURCE_ROBOT_RACK_COMMODITIES_TRANSFER;
         $task->save();
-        $this->expectExceptionMessage("商品条码：{$commodity->barCode}有正在进行中的机器人补货任务，不能开始人工补货");
+        $this->expectExceptionMessage("商品条码: {$commodity->barCode}有正在进行中的机器人补货任务，不能开始人工补货");
         WarehouseStorageRobotTask::getTaskAndCheckIfMutax($commodity, WarehouseStorageRobotTask::SOURCE_RACK_COMMODITIES_TRANSFER, $task->source_id);
 
         // 已有人工与机器人互斥
         $task->source_type = WarehouseStorageRobotTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER;
         $task->save();
-        $this->expectExceptionMessage("商品条码：{$commodity->barCode}有正在进行中的人工补货任务，不能开始机器人补货");
+        $this->expectExceptionMessage("商品条码: {$commodity->barCode}有正在进行中的人工补货任务，不能开始机器人补货");
         WarehouseStorageRobotTask::getTaskAndCheckIfMutax($commodity, WarehouseStorageRobotTask::SOURCE_ROBOT_OUTBOUND_RACK_COMMODITIES_TRANSFER, $task->source_id);
         $task->source_type = WarehouseStorageRobotTask::SOURCE_RACK_COMMODITIES_TRANSFER;
         $task->save();
-        $this->expectExceptionMessage("商品条码：{$commodity->barCode}有正在进行中的人工补货任务，不能开始机器人补货");
+        $this->expectExceptionMessage("商品条码: {$commodity->barCode}有正在进行中的人工补货任务，不能开始机器人补货");
         WarehouseStorageRobotTask::getTaskAndCheckIfMutax($commodity, WarehouseStorageRobotTask::SOURCE_ROBOT_RACK_COMMODITIES_TRANSFER, $task->source_id);
     }
 /**

@@ -74,7 +74,6 @@ class ShippingChannelFactory
             'POST_CAD'                      => new PostCadChannel(),
             'UPS_CAD_GRD'                   => new UpsCadGrdChannel(),
             'UNIUNI'                        => new UniUniChannel(),
-            'UNIUNI_PLUS'                   => new UniUniPlusChannel(),
             null                            => null,
             default                         => new ShippingChannel(),
         };
@@ -118,7 +117,6 @@ class ShippingChannelFactory
             'POST_CAD'                      => new \App\Services\Business\ShippingChannels\ShippingOldChannels\PostCadChannel(),
             'UPS_CAD_GRD'                   => new \App\Services\Business\ShippingChannels\ShippingOldChannels\UpsCadGrdChannel(),
             'UNIUNI'                        => new \App\Services\Business\ShippingChannels\ShippingOldChannels\UniUniChannel(),
-            'UNIUNI_PLUS'                   => new \App\Services\Business\ShippingChannels\ShippingOldChannels\UniUniPlusChannel(),
             null                            => null,
             default                         => new ShippingOldChannel(),
         };

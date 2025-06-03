@@ -4,6 +4,7 @@ namespace App\Services\Business\Inventory\Manager;
 
 use App\Commodity;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\InboundOrderStocktake;
 use App\InventoryLog;
 use App\Services\Business\Inventory\WarehouseManager;
@@ -24,7 +25,7 @@ class ReturnOrderManager extends InventoryManager
         $remark = null;
         $sourceId = null;
         if (isset($this->externalData['order'])) {
-            $remark = '订单号：' . $this->externalData['order']->orderId;
+            $remark = $this->externalData['order']->orderId;
             $sourceId = $this->externalData['order']->id;
         }
 
@@ -57,7 +58,7 @@ class ReturnOrderManager extends InventoryManager
         /** @var InboundOrderStocktake $stockTake */
         $stockTake = InboundOrderStocktake::query()->find($stockTakeId);
         if ($stockTake == null) {
-            throw new LogicException('没有查找到对应清点单');
+            throw new LogicException(Helper::trans('return-order.do-inventory-success.stocktake-not-found'));
         }
         $stockTake->runEvent('finished');
     }

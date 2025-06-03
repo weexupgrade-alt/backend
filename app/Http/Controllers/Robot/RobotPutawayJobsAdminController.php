@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Robot;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Traits\ChainQuerySearch;
 use App\Http\Controllers\Traits\RobotCommonTrait;
@@ -52,7 +53,7 @@ class RobotPutawayJobsAdminController extends Controller
     {
         $job = RobotPutawayJob::where($type, $id)->first();
         if (!$job) {
-            throw new LogicException('没有找到对应记录');
+            throw new LogicException(Helper::trans('robot-putaway-jobs.get-job.not-found'));
         }
         return $job;
     }
@@ -163,14 +164,14 @@ class RobotPutawayJobsAdminController extends Controller
             ->first();
 
         if (!$entry) { /** @phpstan-ignore-line */
-            throw new LogicException('没有查找到对应记录');
+            throw new LogicException(Helper::trans('robot-putaway-jobs.warehouse-entry-search.not-found'));
         }
 
         // 检查订单所在仓库与当前登录仓库是否一致
         WarehouseAcl::validateOrderWarehouseOwnership($entry->warehouse_id);
 
         if (!$entry->canPutAway()) {
-            throw new LogicException("当前头程状态 " . $entry->state . " 无法上架");
+            throw new LogicException(Helper::trans('robot-putaway-jobs.warehouse-entry-search.invalid-state', ['state' => $entry->state]));
         }
         $boxes = [] ;
         $entry->boxes->each(function ($box) use ($entry, &$boxes) {
@@ -219,7 +220,7 @@ class RobotPutawayJobsAdminController extends Controller
             }
         });
         if (empty($boxes)) {
-            throw new LogicException('该头程的所有商品无可用储位，请使用人工上架');
+            throw new LogicException(Helper::trans('robot-putaway-jobs.warehouse-entry-search.no-available-storage'));
         }
         // 修改返回的头程 boxes 属性，只返回可用机器人的数据
         $res = $entry->toArray();
@@ -248,7 +249,7 @@ class RobotPutawayJobsAdminController extends Controller
                 ]
             )
         ) {
-            throw new LogicException('来源类型错误');
+            throw new LogicException(Helper::trans('robot-putaway-jobs.warehouse-entry-stocktake.invalid-source-type'));
         }
 
         /** @var StockTakeManager $managerClass */
@@ -273,7 +274,7 @@ class RobotPutawayJobsAdminController extends Controller
         if ($job->isState(RobotPutawayJob::STATE_SYSTEM_PUTAWAY_FAILED)) {
             $job->completeJob();
         } else {
-            throw new LogicException('非上架失败的任务不允许重试');
+            throw new LogicException(Helper::trans('robot-putaway-jobs.warehouse-entry-retry-putaway-job.invalid-state'));
         }
         return $this->response();
     }
@@ -330,7 +331,7 @@ class RobotPutawayJobsAdminController extends Controller
             if (!$task) {
                 // 如果该储位有其他未完成的下架任务，不能发起补货
                 if ($container->backlogs()->sum('count') > 0) {
-                    throw new LogicException("储位 {$container->container_id} 有其他未完成的下架任务，不能发起补货");
+                    throw new LogicException(Helper::trans('robot-putaway-jobs.create-transfer.pending-tasks', ['container_id' => $container->container_id]));
                 }
                 // 需要转移的数量 = 需求数量 - 已有数量
                 $transferCount = $container->maxcount - $container->total_mounted_count;
@@ -372,7 +373,7 @@ class RobotPutawayJobsAdminController extends Controller
             ])->first();
             // 如果该储位有其他未完成的下架任务，不能发起补货
             if ($container->backlogs()->sum('count') > 0) {
-                throw new LogicException('该储位有其他未完成的下架任务，不能发起补货');
+                throw new LogicException(Helper::trans('robot-putaway-jobs.create-order-transfer.pending-tasks'));
             }
             // 最大转移数量，直接补满
             $transferCount = $container->maxcount - $container->getTotalMountedCountAttribute() > 0 ?

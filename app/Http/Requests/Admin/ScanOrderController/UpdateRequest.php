@@ -9,6 +9,7 @@ use App\Rules\SnowflakeId;
 use App\Scopes\OutboundOrderTypeScope;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\ValidationException;
+use App\Helper;
 
 class UpdateRequest extends FormRequest
 {
@@ -75,7 +76,7 @@ class UpdateRequest extends FormRequest
             ->find($id);
 
         if (!$order) {
-            throw new LogicException("Order not found.");
+            throw new LogicException(Helper::trans("outbound-orders.common.order-not-found"));
         }
 
         if (in_array($order->order_type, BulkOutboundOrder::supportOrderTypes())) {
@@ -88,27 +89,27 @@ class UpdateRequest extends FormRequest
     public function messages()
     {
         return [
-            'id.required'            => 'ID 不能为空',
-            'id.integer'             => 'ID 必须是整数',
-            'id.min'                 => 'ID 必须大于 0',
-            'id.snowflake_id'        => 'ID 格式错误',
-            'actual_weight.required' => '出库重量不能为空',
-            'actual_weight.numeric'  => '出库重量必须是数字',
-            'actual_weight.gt'       => '出库重量必须大于 0',
-            'actual_length.required' => '出库长度不能为空',
-            'actual_length.numeric'  => '出库长度必须是数字',
-            'actual_length.gt'       => '出库长度必须大于 0',
-            'actual_width.required'  => '出库宽度不能为空',
-            'actual_width.numeric'   => '出库宽度必须是数字',
-            'actual_width.gt'        => '出库宽度必须大于 0',
-            'actual_height.required' => '出库高度不能为空',
-            'actual_height.numeric'  => '出库高度必须是数字',
-            'actual_height.gt'       => '出库高度必须大于 0',
+            'id.required'            => Helper::trans('scan-order.update.id-required'),
+            'id.integer'             => Helper::trans('scan-order.update.id-integer'),
+            'id.min'                 => Helper::trans('scan-order.update.id-min'),
+            'id.snowflake_id'        => Helper::trans('scan-order.update.id-snowflake-id'),
+            'actual_weight.required' => Helper::trans('scan-order.update.actual-weight-required'),
+            'actual_weight.numeric'  => Helper::trans('scan-order.update.actual-weight-numeric'),
+            'actual_weight.gt'       => Helper::trans('scan-order.update.actual-weight-gt'),
+            'actual_length.required' => Helper::trans('scan-order.update.actual-length-required'),
+            'actual_length.numeric'  => Helper::trans('scan-order.update.actual-length-numeric'),
+            'actual_length.gt'       => Helper::trans('scan-order.update.actual-length-gt'),
+            'actual_width.required'  => Helper::trans('scan-order.update.actual-width-required'),
+            'actual_width.numeric'   => Helper::trans('scan-order.update.actual-width-numeric'),
+            'actual_width.gt'        => Helper::trans('scan-order.update.actual-width-gt'),
+            'actual_height.required' => Helper::trans('scan-order.update.actual-height-required'),
+            'actual_height.numeric'  => Helper::trans('scan-order.update.actual-height-numeric'),
+            'actual_height.gt'       => Helper::trans('scan-order.update.actual-height-gt'),
 
-            'actual_weight.in' => '该订单为 single 单，无需提交重量',
-            'actual_length.in' => '该订单为 single 单，无需提交长度',
-            'actual_width.in'  => '该订单为 single 单，无需提交宽度',
-            'actual_height.in' => '该订单为 single 单，无需提交高度',
+            'actual_weight.in' => Helper::trans('scan-order.update.actual-weight-in'),
+            'actual_length.in' => Helper::trans('scan-order.update.actual-length-in'),
+            'actual_width.in'  => Helper::trans('scan-order.update.actual-width-in'),
+            'actual_height.in' => Helper::trans('scan-order.update.actual-height-in'),
         ];
     }
 

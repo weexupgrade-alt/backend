@@ -62,11 +62,11 @@ class LogisticsService extends Carrier
         Helper::writeLog('get-label', '获取label结果' . $response);
 
         if (empty($responseArray)) {
-            throw new LogicException("服务不可用，请联系物流渠道");
+            throw new LogicException(Helper::trans('logistics-service.resolve-response.service-unavailable'));
         }
 
         if (isset($responseArray['errors'])) {
-            throw new LogicException($responseArray['errors']);
+            throw new LogicException(Helper::trans("exceptions.common.message", ['message' => $responseArray['errors']]));
         }
 
         return $responseArray;
@@ -190,7 +190,7 @@ class LogisticsService extends Carrier
 
         // 大宗长度单位为in，非厘米（cm），需要子类中重写当前方法完成单位转换
         if ($this->order->getOrderType() == \App\BulkOutboundOrder::class) {
-            throw new LogicException("BulkOutboundOrder dimensions transform required.");
+            throw new LogicException(Helper::trans('logistics-service.get-package-dimensions.bulk-transform-required'));
         }
 
         return [

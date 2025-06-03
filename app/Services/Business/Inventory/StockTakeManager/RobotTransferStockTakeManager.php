@@ -3,6 +3,7 @@
 namespace App\Services\Business\Inventory\StockTakeManager;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\InboundOrderStocktakeItem;
 use App\Models\RobotPutawayJob;
 use App\Models\RobotPutawayJobTask;
@@ -38,7 +39,7 @@ class RobotTransferStockTakeManager extends StockTakeManager
     {
         parent::validateData();
         if (collect($this->commodities)->unique('id')->count() > 1) {
-            throw new LogicException('存在多个补货商品，请检查');
+            throw new LogicException(Helper::trans('robot-transfer-stock-take.validate-data.multiple-commodities'));
         }
     }
     public function getRobotTask()
@@ -47,7 +48,7 @@ class RobotTransferStockTakeManager extends StockTakeManager
             $this->robotTask = WarehouseStorageRobotTask::find($this->sourceId);
         }
         if (!$this->robotTask) {
-            throw new LogicException('未找到对应的机器人补货任务');
+            throw new LogicException(Helper::trans('robot-transfer-stock-take.get-robot-task.not-found'));
         }
         return $this->robotTask;
     }
@@ -63,10 +64,10 @@ class RobotTransferStockTakeManager extends StockTakeManager
                             ->where('storage_area', Warehouse::AREA_RACK)
                             ->first();
             if (!$warehouseStorage) {
-                throw new LogicException('储位不存在');
+                throw new LogicException(Helper::trans('robot-transfer-stock-take.stock-take-before.storage-not-exist'));
             }
             if (!$warehouseStorage->isNotFull()) {
-                throw new LogicException('储位已满');
+                throw new LogicException(Helper::trans('robot-transfer-stock-take.stock-take-before.storage-full'));
             }
             $commodity = $warehouseStorage->commodity;
             // 将商品信息填入到 warehouseStorage

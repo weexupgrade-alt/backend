@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin\BulkOutboundOrders;
 
 use App\BulkOutboundOrder;
+use App\Helper;
 use App\Http\Requests\Request;
 use Illuminate\Validation\Rule;
 
@@ -29,7 +30,7 @@ class ParcelImgArchiveRequest extends Request
                     if (
                         !BulkOutboundOrder::query()->find($value)
                     ) {
-                        return $fail($this->attributes()[$attribute] . '不存在');
+                        return $fail($this->attributes()[$attribute] . Helper::trans('bulk-outbound-orders.parcel-img-archive.not-exist'));
                     }
 
                     $this->offsetSet('bulkOutboundOrderId', $value);
@@ -46,7 +47,7 @@ class ParcelImgArchiveRequest extends Request
                                 ->where('tracking_no', $value)
                                 ->first()
                         ) {
-                            return $fail($this->attributes()[$attribute] . '-对应的 box 不存在');
+                            return $fail($this->attributes()[$attribute] . '-' . Helper::trans('bulk-outbound-orders.parcel-img-archive.box-not-exist'));
                         }
                         $this->offsetSet('box', $box);
                     }
@@ -58,7 +59,7 @@ class ParcelImgArchiveRequest extends Request
                 function ($attribute, $value, $fail) {
                     $praseUrl = \parse_url($value);
                     if (empty($praseUrl['path']) || '/' == $praseUrl['path']) {
-                        return $fail($this->attributes()[$attribute] . '-未解析到图片路径');
+                        return $fail($this->attributes()[$attribute] . '-' . Helper::trans('bulk-outbound-orders.parcel-img-archive.image-path-not-parsed'));
                     }
                     $this->offsetSet('dimensionImageSrc', $praseUrl['path']);
                 }
@@ -69,7 +70,7 @@ class ParcelImgArchiveRequest extends Request
                 function ($attribute, $value, $fail) {
                     $praseUrl = \parse_url($value);
                     if (empty($praseUrl['path']) || '/' == $praseUrl['path']) {
-                        return $fail($this->attributes()[$attribute] . '-未解析到图片路径');
+                        return $fail($this->attributes()[$attribute] . '-' . Helper::trans('bulk-outbound-orders.parcel-img-archive.image-path-not-parsed'));
                     }
                     $this->offsetSet('parcelImageSrc', $praseUrl['path']);
                 }

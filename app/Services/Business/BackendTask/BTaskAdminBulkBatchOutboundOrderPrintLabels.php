@@ -7,6 +7,7 @@ use App\OutboundOrder;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
+ *@deprecated
  * 大宗拣货出库多个批次批量打印标签
  */
 class BTaskAdminBulkBatchOutboundOrderPrintLabels extends BackendTaskService

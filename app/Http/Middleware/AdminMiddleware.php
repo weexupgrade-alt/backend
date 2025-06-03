@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Helper;
 use App\AdminRolePermission;
 use App\AdminUserPermission;
 use App\Http\Controllers\Traits\ResponseJSON;
@@ -40,7 +41,7 @@ class AdminMiddleware
         )->validate();
 
         if (Auth::guard('admin')->guest()) {
-            return $this->response([], 'Unauthenticated', 401);
+            return $this->response([], Helper::trans('auth.common.unauthenticated'), 401);
         }
 
         /**
@@ -54,19 +55,19 @@ class AdminMiddleware
         // {{{ 密码不达标准，则强制修改密码
         $passwordVerify = $currentAdmin->password_verify;
         if (1 !== $passwordVerify && !in_array($route, $this->except)) {
-            return $this->response(['redirect' => 'admin.account.show-change-password', 'route' => $route, 'password_verify' => $passwordVerify], '您的密码强度还没达到标准，请先修改。', 422);
+            return $this->response(['redirect' => 'admin.account.show-change-password', 'route' => $route, 'password_verify' => $passwordVerify], Helper::trans('admin-middleware.handle.password-not-strong-enough'), 422);
         }
         // }}}
 
         $perpage = $request->input("perPage");
         if ($perpage >= 500) {
-            return $this->response(['redirect' => 'admin.dashboard', 'err' => 'max-perpage'], 'perpage超过限制，操作被拒绝，请联系管理员。', 400);
+            return $this->response(['redirect' => 'admin.dashboard', 'err' => 'max-perpage'], Helper::trans('admin-middleware.handle.perpage-exceed-limit'), 400);
         }
 
         // 没有切换仓库的权限，则不接受修改仓库的传参
         $warehouseId = $request->input("warehouseId");
         if ($warehouseId && !$currentAdmin->can("admin.warehouse-address.set-default", $warehouseId) && $currentAdmin->default_warehouse != $warehouseId) {
-            return $this->response(['redirect' => 'admin.dashboard', 'err' => 'set-warehouse'], '无权限，操作被拒绝，请联系管理员。', 422);
+            return $this->response(['redirect' => 'admin.dashboard', 'err' => 'set-warehouse'], Helper::trans('admin-middleware.handle.permission-denied'), 422);
         }
 
         $currentWarehouse = $request->input("warehouseId") ?? $currentAdmin->default_warehouse;
@@ -81,7 +82,7 @@ class AdminMiddleware
             if (in_array($route, $this->silentExcept)) {
                 return $this->response([], '', 409);
             }
-            return $this->response(['redirect' => 'admin.dashboard', 'err' => 'denied'], '无权限，操作被拒绝，请联系管理员。', 422);
+            return $this->response(['redirect' => 'admin.dashboard', 'err' => 'denied'], Helper::trans('admin-middleware.handle.permission-denied'), 422);
         }
 
         // 按权限筛选条件构造查询参数
@@ -120,7 +121,7 @@ class AdminMiddleware
         }
 
         if ($this->uniqueLogin($currentAdmin, $request)) {
-            return $this->response([], '您已在另一台设备上登录，您已被登出', 401);
+            return $this->response([], Helper::trans('admin-middleware.unique-login.logged-in-another-device'), 401);
         }
 
         return $next($request);

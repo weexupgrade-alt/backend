@@ -2,6 +2,7 @@
 
 namespace App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\Outbound;
 
+use App\Helper;
 use App\OutboundOrder;
 use App\Services\Business\BackendTask\BackendTaskService;
 use App\User;
@@ -22,7 +23,10 @@ class OutboundOrderBoxExcelWriter extends BackendTaskService
     public static $concurrency = 1; //并发任务数
 
     public static string $name = '分箱结果导出';
-
+    public static function getName(): string
+    {
+        return Helper::trans('backend-task.outbound-order-box-excel-writer.name');
+    }
     public static function validTargetsQuery(Builder $query)
     {
         //unused

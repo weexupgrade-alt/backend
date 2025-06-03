@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Tiktok;
 
+use App\Helper;
 use Illuminate\Foundation\Http\FormRequest;
 
 class ShopAuthRequest extends FormRequest
@@ -24,8 +25,8 @@ class ShopAuthRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'code.required' => '授权码不能为空',
-            'code.string' => '授权码格式不正确',
+            'code.required' => Helper::trans('shop-auth.messages.code-required'),
+            'code.string' => Helper::trans('shop-auth.messages.code-string'),
         ];
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin\ReturnPlanEntryStoragesController;
 
+use App\Helper;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -43,7 +44,7 @@ class IndexRequest extends FormRequest
     {
         $validator->after(function ($validator) {
             if ($this->input('groupByContainer') == 1 && empty($this->input('commodityId'))) {
-                $validator->errors()->add('commodityId', '商品ID必传');
+                $validator->errors()->add('commodityId', Helper::trans('return-plan-entry-storages.index.commodity-id-required'));
             }
         });
     }

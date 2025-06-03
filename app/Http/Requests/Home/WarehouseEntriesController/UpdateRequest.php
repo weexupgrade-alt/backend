@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Home\WarehouseEntriesController;
 
+use App\Helper;
 use App\InboundOrder;
 use App\Rules\SnowflakeId;
 
@@ -19,12 +20,12 @@ class UpdateRequest extends StoreRequest
             new SnowflakeId('id'),
             function ($attribute, $value, $fail) {
                 if (!$inboundOrder = InboundOrder::query()->find($value)) {
-                    return $fail('订单不存在，请核对');
+                    return $fail(Helper::trans('warehouse-entries.update.not-exist'));
                 }
 
                 /** @psalm-suppress UndefinedMagicPropertyFetch */
                 if ($inboundOrder->state != InboundOrder::STATE_DRAFT) {
-                    return $fail('订单非草稿状态，请核对');
+                    return $fail(Helper::trans('warehouse-entries.update.not-draft'));
                 }
 
                 $this->offsetSet('inboundOrder', $inboundOrder);

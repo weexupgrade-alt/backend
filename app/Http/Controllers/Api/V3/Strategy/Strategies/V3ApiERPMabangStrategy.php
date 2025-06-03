@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V3\Strategy\Strategies;
 
 use App\Exceptions\ApiV3Exception;
+use App\Helper;
 use Illuminate\Support\Facades\Route;
 
 class V3ApiERPMabangStrategy implements ModifyStrategy
@@ -37,7 +38,7 @@ class V3ApiERPMabangStrategy implements ModifyStrategy
         if (isset($this->disabledRoutesWithField[$routeName])) {
             foreach ($this->disabledRoutesWithField[$routeName] as $key => $value) {
                 if (isset($request[$key]) && $request[$key] === $value) {
-                    throw new ApiV3Exception('该接口暂未开放');
+                    throw new ApiV3Exception(Helper::trans('v3.not-open'));
                 }
             }
         }

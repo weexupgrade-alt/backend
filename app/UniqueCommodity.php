@@ -3,6 +3,7 @@
 namespace App;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -107,7 +108,10 @@ class UniqueCommodity extends AppModel implements Auditable
                         ->exists()
                     ) {
                         throw  new LogicException(
-                            '产品SKU - ' . $model->SKU . ' - 或 barCode - ' . $model->barCode . ' 已存在不能创建唯一产品',
+                            Helper::trans('unique-commodity.creating.sku-or-barcode-exists', [
+                                'sku' => $model->SKU,
+                                'barcode' => $model->barCode
+                            ]),
                             422
                         );
                     }

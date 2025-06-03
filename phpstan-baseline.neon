@@ -366,11 +366,6 @@ parameters:
 			path: app/Http/Controllers/Admin/BatchOutboundOrdersController.php
 
 		-
-			message: "#^Ternary operator condition is always true\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/BatchOutboundOrdersController.php
-
-		-
 			message: "#^Access to an undefined property App\\\\Commodity\\:\\:\\$category\\.$#"
 			count: 1
 			path: app/Http/Controllers/Admin/CommoditiesController.php
@@ -1072,11 +1067,6 @@ parameters:
 
 		-
 			message: "#^Anonymous function has an unused use \\$now\\.$#"
-			count: 1
-			path: app/Services/Business/BackendTask/BackendTaskService.php
-
-		-
-			message: "#^Static access to instance property App\\\\Services\\\\Business\\\\BackendTask\\\\BackendTaskService\\:\\:\\$name\\.$#"
 			count: 1
 			path: app/Services/Business/BackendTask/BackendTaskService.php
 

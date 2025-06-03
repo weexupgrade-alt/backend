@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin\Robot;
 
+use App\Helper;
 use Illuminate\Foundation\Http\FormRequest;
 
 class RobotRetryPutAwayRequest extends FormRequest
@@ -21,8 +22,8 @@ class RobotRetryPutAwayRequest extends FormRequest
     public function messages()
     {
         return [
-            'job_id.required' => '任务ID必须填写',
-            'job_id.numeric' => '任务ID格式不正确',
+            'job_id.required' => Helper::trans('robot-retry-put-away.messages.job-id-required'),
+            'job_id.numeric' => Helper::trans('robot-retry-put-away.messages.job-id-numeric'),
         ];
     }
 }

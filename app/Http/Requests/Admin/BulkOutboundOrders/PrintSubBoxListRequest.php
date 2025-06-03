@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin\BulkOutboundOrders;
 
 use App\BulkOutboundOrder;
+use App\Helper;
 use App\Rules\SnowflakeId;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -19,7 +20,7 @@ class PrintSubBoxListRequest extends FormRequest
                 'bail',
                 function ($attribute, $value, $fail) {
                     if (!$order = BulkOutboundOrder::query()->find($value)) {
-                        return $fail('对应订单不存在');
+                        return $fail(Helper::trans('bulk-outbound-orders.print-sub-box-list.order-not-exist'));
                     }
                     $this->offsetSet('order', $order);
                 }

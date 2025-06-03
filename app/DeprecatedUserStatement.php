@@ -2,6 +2,7 @@
 
 namespace App;
 
+use App\Helper;
 use App\Traits\HasSnowflakePrimary;
 use Cache;
 use Carbon\Carbon;
@@ -72,11 +73,11 @@ class DeprecatedUserStatement extends AppModel implements Auditable
                 'name' => 'direction',
                 'options' => [
                     [
-                        'label' => '入账',
+                        'label' => Helper::trans('deprecated-user-statement.get-filters.in'),
                         'value' => 'in',
                     ],
                     [
-                        'label' => '出账',
+                        'label' => Helper::trans('deprecated-user-statement.get-filters.out'),
                         'value' => 'out',
                     ],
                 ],

@@ -12,6 +12,7 @@ use App\Warehouse;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use LogicException;
+use App\Helper;
 
 class ScatteredShelvesManager extends InventoryManager
 {
@@ -71,7 +72,9 @@ class ScatteredShelvesManager extends InventoryManager
             $commodity = Commodity::query()
                 ->find($commodityId);
             if (!isset($commodity)) {
-                throw new LogicException($commodityId . '，商品不存在');
+                throw new LogicException(Helper::trans('scattered-shelves.put-away.commodity-not-exist', [
+                    'commodityId' => $commodityId
+                ]));
             }
 
             $userId = $commodity->user_id;
@@ -94,7 +97,9 @@ class ScatteredShelvesManager extends InventoryManager
                 $commodity = Commodity::query()
                     ->find($commodityId);
                 if (!isset($commodity)) {
-                    throw new LogicException($commodityId . '，商品不存在');
+                    throw new LogicException(Helper::trans('scattered-shelves.put-away.commodity-not-exist', [
+                        'commodityId' => $commodityId
+                    ]));
                 }
                 /** @var Commodity $commodity */
                 $commodity->transferCount = $data['count'];

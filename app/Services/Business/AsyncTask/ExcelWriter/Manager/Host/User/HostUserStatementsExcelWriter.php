@@ -3,6 +3,7 @@
 namespace App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\User;
 
 use App\AdminUser;
+use App\Helper;
 use App\Services\Business\BackendTask\BackendTaskService;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -21,6 +22,10 @@ class HostUserStatementsExcelWriter extends BackendTaskService
     public static $concurrency = 1; //并发任务数
 
     public static string $name = 'host 金额流水导出'; //并发任务数
+    public static function getName(): string
+    {
+        return Helper::trans('backend-task.host-user-statements-excel-writer.name');
+    }
 
     public static function validTargetsQuery(Builder $query)
     {

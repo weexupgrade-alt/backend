@@ -90,7 +90,7 @@ class ReturnPlanEntriesController extends BaseController
             $to = Carbon::parse($endDate)->endOfDay();
             // 导出时限制查询范围不能超过三个月
             if ($exportExcel && $from->copy()->endOfDay()->floatDiffInMonths($to) > 3 && !$removeTime) {
-                throw new LogicException('导出时间范围不能超过三个月');
+                throw new LogicException(Helper::trans('return-plan-entries.list.export-time-range-exceeded'));
             }
             $removeTime = true;
         }
@@ -172,7 +172,7 @@ class ReturnPlanEntriesController extends BaseController
                     Feishu::LEVEL_WARN
                 );
                 Helper::writeLog('async_excel_writer_log', $message);
-                throw new LogicException($e->getMessage());
+                throw new LogicException(Helper::trans('exceptions.common.message', ['message' => $e->getMessage()]));
             }
         }
 
@@ -210,7 +210,10 @@ class ReturnPlanEntriesController extends BaseController
         WarehouseAcl::validateOrderWarehouseOwnership($box->entry->warehouse_id);
         $warehouseId = Commodity::currentWarehouse();
         if ($warehouseId != $box->entry->warehouse_id) {
-            return $this->response([], '退仓计划属于仓库: ' . $box->entry->warehouse_id . ', 当前仓库为：' . $warehouseId, 422);
+            return $this->response([], Helper::trans('return-plan-entries.search.warehouse-mismatch', [
+                'warehouse' => $box->entry->warehouse_id,
+                'current' => $warehouseId
+            ]), 422);
         }
         return $this->response($box);
     }
@@ -244,7 +247,7 @@ class ReturnPlanEntriesController extends BaseController
                 'return-plan-batch-putaway',
                 '需要上架的清点单已经有部分上架了，请查询后继续上架，清点单ID' . $finishedExitis->id
             );
-            throw new LogicException('需要上架的清点单已经有部分上架了，请查询后继续上架');
+                throw new LogicException(Helper::trans('return-plan-entries.put-away-batch-shelves.partially-put-away'));
         }
 
         // 拿取所有清点数据
@@ -254,7 +257,7 @@ class ReturnPlanEntriesController extends BaseController
             ->get()
             ->keyBy('id');
         if ($stockTakeItems->pluck('warehouse_id')->unique()->count() > 1) {
-            throw new LogicException('需要上架的清点单不属于同一个仓库，请检查后在此提交');
+                throw new LogicException(Helper::trans('return-plan-entries.put-away-batch-shelves.different-warehouses'));
         }
         // 拿取下仓库id
         $warehouseId = $stockTakeItems->first()->warehouse_id;
@@ -274,7 +277,7 @@ class ReturnPlanEntriesController extends BaseController
         })->values()->each(function ($item) use ($stockTakeCommodityCount) {
             $commodity_id = $item['commodity_id'];
             if ($item['count'] != $stockTakeCommodityCount[$commodity_id]['count']) {
-                throw new LogicException('清点数量和上架数量不一致，请检查');
+                throw new LogicException(Helper::trans('return-plan-entries.put-away-batch-shelves.count-mismatch'));
             }
         });
 
@@ -411,7 +414,7 @@ class ReturnPlanEntriesController extends BaseController
                                     $commodity = Commodity::query()
                                         ->find($commodityId);
                                     if (empty($commodity)) {
-                                        throw new LogicException($commodityId . '，商品不存在');
+                                        throw new LogicException(Helper::trans('return-plan-entries.commodity-not-exist', ['id' => $commodityId]));
                                     }
                                     // 库存变更
                                     /** @psalm-suppress UndefinedPropertyAssignment */
@@ -433,7 +436,7 @@ class ReturnPlanEntriesController extends BaseController
                                             ]
                                         )
                                     );
-                                    $manager->setMeta('头程号：' . $entry->entryId);
+                                    $manager->setMeta($entry->entryId);
                                     $manager->setStorageArea($storageArea); // 设置区域
                                     $manager->setMaxcount($maxcount);  // 最大发货数量
                                     $manager->setContainerId($containerId);  // 储位编号
@@ -498,7 +501,7 @@ class ReturnPlanEntriesController extends BaseController
 
         // 如果清点单已经完成，则不允许继续上架
         if ($stockTake->status == InboundOrderStocktake::STATUS_FINISHED) {
-            throw new LogicException('需要上架的清点单已经上架了，请查询后继续上架');
+            throw new LogicException(Helper::trans('return-plan-entries.put-away-shelves.already-finished'));
         }
         /** @var ReturnPlanEntryBox|null $returnBox */
         $returnBox = $stockTake->items->first()->returnBox;
@@ -562,7 +565,7 @@ class ReturnPlanEntriesController extends BaseController
                     $commodity = Commodity::query()
                         ->find($commodityId);
                     if (empty($commodity)) {
-                        throw new LogicException($commodityId . '，商品不存在');
+                        throw new LogicException(Helper::trans('return-plan-entries.commodity-not-exist', ['id' => $commodityId]));
                     }
                     // 库存变更
                     /** @psalm-suppress UndefinedPropertyAssignment */
@@ -582,7 +585,7 @@ class ReturnPlanEntriesController extends BaseController
                             ]
                         )
                     );
-                    $manager->setMeta('订单号：' . $entry->entryId);
+                    $manager->setMeta($entry->entryId);
                     $manager->setStorageArea($storageArea); // 设置区域
                     $manager->setMaxcount($maxcount);  // 最大发货数量
                     $manager->setContainerId($containerId);  // 储位编号
@@ -631,7 +634,7 @@ class ReturnPlanEntriesController extends BaseController
             ->find($boxId);
 
         if (empty($box)) {
-            throw new LogicException('box 详情未找到');
+            throw new LogicException(Helper::trans('return-plan-entries.show-box.not-found'));
         }
 
         return $this->response($box);
@@ -650,9 +653,9 @@ class ReturnPlanEntriesController extends BaseController
             }
             $entry->delete();
 
-            return $this->response([], '删除成功');
+            return $this->response([], Helper::trans('return-plan-entries.destroy.delete-success'));
         } else {
-            return $this->response([], '已完成清点, 无法删除', 400);
+            return $this->response([], Helper::trans('return-plan-entries.destroy.already-checked'), 400);
         }
     }
 

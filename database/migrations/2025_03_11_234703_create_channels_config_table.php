@@ -710,7 +710,7 @@ class CreateChannelsConfigTable extends Migration
             'extra_params'=> json_encode([]),
             'weight_limit'=> '0-67500)',
             'vol_weight_parameter'=> 6600,
-            'fule_rate' => 0.383,
+            'fule_rate' => 0.356,
             'zone_table'=> 'zipto_ltl_zone',
             'price_table'=> 'zipto_ltl',
             'price_table_weight_unit' => 'kg',
