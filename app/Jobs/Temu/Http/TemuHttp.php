@@ -46,9 +46,7 @@ trait TemuHttp
             if (in_array($pushType, $emptyResultArr) && $res['success']) {
                 $this->logSuccess($response, $request, $logAppend, $pushType, $host, $temuHost);
                 return ['success' => true, 'message' => 'success'];
-            }
-
-            if ($res['success'] && $res['result']['success']) {
+            } elseif ($res['success'] && $res['result']['success']) {
                 $this->logSuccess($response, $request, $logAppend, $pushType, $host, $temuHost);
             } else {
                 return $this->handleLogicError($res, $request, $logAppend, $pushType, $host, $temuHost);
