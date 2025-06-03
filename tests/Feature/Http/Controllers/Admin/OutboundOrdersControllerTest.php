@@ -109,6 +109,20 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                 'message' => '订单所属仓库与当前登录管理员的仓库不一致，禁止操作',
                 'code' => 422,
             ]);
+
+        // 语言切换成英文
+        app()->setLocale('en_US');
+        $response = $this->adminSignIn()->json('GET', 'admin/outbound-orders/change-shipping-channel', [
+            'commit' => 'commit',
+            'orderId' => $outboundOrder->orderId,
+        ]);
+
+        // dd($response->json());
+        $response->assertStatus(422)
+            ->assertExactJson([
+                'message' => 'Order warehouse does not match current admin warehouse, operation prohibited.',
+                'code' => 422,
+            ]);
     }
 
     /**

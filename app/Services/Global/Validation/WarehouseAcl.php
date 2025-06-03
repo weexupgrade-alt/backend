@@ -3,6 +3,7 @@
 namespace App\Services\Global\Validation;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Services\Business\Inventory\CurrentWarehouse;
 
 class WarehouseAcl
@@ -16,7 +17,7 @@ class WarehouseAcl
         $currentWarehouseId = request()->inputValueEmptyDefault('warehouseId', self::currentWarehouse());
         if ($orderWarehouseId != $currentWarehouseId) {
             // 如果不一致，抛出异常
-            throw new LogicException('订单所属仓库与当前登录管理员的仓库不一致，禁止操作', 422);
+            throw new LogicException(Helper::trans('warehouse-acl.order-warehouse-mismatch'), 422);
         }
     }
 }
