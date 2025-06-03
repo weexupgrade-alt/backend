@@ -63,6 +63,15 @@ class IndexTest extends TestCase
         $content = json_decode($resposne->content(), true);
         $this->assertEquals('is out of stock 必须是数字', $content['message']);
 
+
+        $resposne = $this->signIn($user)->get(route('home.outbound-orders.index', [
+            'isTransport' => 'asd'
+        ]));
+        $resposne->assertStatus(400);
+        $content = json_decode($resposne->content(), true);
+        $this->assertEquals('is transport 必须是数字', $content['message']);
+
+
         // 验证一下时间范围
         foreach (GeneralParameterValidationParamsTest::validateRangeDateErrorCondition() as $key => $message) {
             $resposne = $this->signIn($user)->get(route('home.outbound-orders.index', [
