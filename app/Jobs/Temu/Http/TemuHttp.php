@@ -25,11 +25,15 @@ trait TemuHttp
         $temuHost = $hostArr['temu_host'];
 
         try {
+            $uuid = Helper::getCurrentRequestUUidAndUserAndRoleName()['uuid'] ?? '';
+            if (is_object($uuid)) {
+                $uuid = $uuid->toString();
+            }
             $response = Http::timeout(20)
                 ->retry(3, 1000)
                 ->withHeaders([
                     'Content-Type' => 'application/json',
-                    'Z-RequestId' => Helper::getCurrentRequestUUidAndUserAndRoleName()['uuid'] ?? '',
+                    'Z-RequestId' => $uuid,
                 ])
                 ->post($host, $request);
 
