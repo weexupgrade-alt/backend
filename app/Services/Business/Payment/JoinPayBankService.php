@@ -13,6 +13,7 @@ use App\Services\External\Payment\JoinPaySDK\utils\RSAUtil;
 use App\Services\External\Payment\JoinPaySDK\utils\SignUtil;
 use App\Services\Internal\Notify\Feishu;
 use Exception;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 class JoinPayBankService
@@ -187,7 +188,7 @@ class JoinPayBankService
                 if ($e instanceof ExistPaidException) {
                     $level = Feishu::LEVEL_INFO;
                 }
-                \Log::error('joinpay exception: ' . json_encode($data) . ' message : ' . $message);
+                Log::error('joinpay exception: ' . json_encode($data) . ' message : ' . $message);
                 Helper::writeLog('payment', 'joinpay-callback-bank-error: ' . json_encode($data) . ' message : ' . $message);
                 NotifyServer::sendError('joinpay callback exception: ' . json_encode($data) . ' message : ' . $message, [
                     Feishu::TAG_RECHARGE,
@@ -208,7 +209,7 @@ class JoinPayBankService
                 if ($e instanceof ExistPaidException) {
                     $level = Feishu::LEVEL_INFO;
                 }
-                \Log::error('joinpay exception: ' . json_encode($data) . ' message : ' . $message);
+                Log::error('joinpay exception: ' . json_encode($data) . ' message : ' . $message);
                 Helper::writeLog('payment', 'joinpay-callback-bank-error: ' . json_encode($data) . ' message : ' . $message);
                 NotifyServer::sendError('joinpay callback exception: ' . json_encode($data) . ' message : ' . $message, [
                     Feishu::TAG_RECHARGE,

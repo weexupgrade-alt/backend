@@ -6,7 +6,7 @@ use App\Helper;
 use GuzzleHttp\Client;
 use GuzzleHttp\Pool;
 use GuzzleHttp\Psr7\Request;
-use Log;
+use Illuminate\Support\Facades\Log;
 
 trait ImagesToPdf
 {

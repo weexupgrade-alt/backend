@@ -8,6 +8,7 @@ use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 
 class Feishu
 {
@@ -141,7 +142,7 @@ class Feishu
             Helper::writeLog('feishu_notify', "sender-service : " . json_encode($data));
         } catch (\Exception $exception) {
             $message = $exception->getMessage();
-            \Log::info("Send notify error: {$message}");
+            Log::info("Send notify error: {$message}");
             return null;
         }
     }

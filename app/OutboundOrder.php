@@ -1361,7 +1361,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             imagepng($image, $filePath);
             imagedestroy($image);
         } catch (\Exception $e) {
-            \Log::info($this->id . ' -> ' . $e->getMessage());
+            Log::info($this->id . ' -> ' . $e->getMessage());
 
             return null;
         }

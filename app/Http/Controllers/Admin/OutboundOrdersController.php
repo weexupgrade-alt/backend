@@ -66,6 +66,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class OutboundOrdersController extends BaseController
 {
@@ -1092,7 +1093,7 @@ class OutboundOrdersController extends BaseController
             ->orderBy('created_at', 'asc')
             ->get();
 
-        \Log::info(json_encode($orders));
+        Log::info(json_encode($orders));
 
         foreach ($orders as $order) {
             $orderInventoryChecks = [];
@@ -1120,6 +1121,7 @@ class OutboundOrdersController extends BaseController
                 if (!isset($orderInventoryChecks[$commodityId])) {
                     $orderInventoryChecks[$commodityId] = 0;
                 }
+                /** @psalm-suppress InvalidOperand */
                 $orderInventoryChecks[$commodityId] += $count;
             }
 
