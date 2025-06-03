@@ -81,6 +81,7 @@ use App\Console\Commands\Sys\Charge\CommodityStoragesMakeSchedules;
 use App\Console\Commands\Sys\Charge\LockForSchedulesMaking;
 use App\Console\Commands\Sys\Charge\ReturnBulkStorageHistoryMakeSchedules;
 use App\Console\Commands\Sys\Charge\UnpaidOrderSchedules;
+use App\Console\Commands\Sys\Check\AliyunLogCheck;
 use App\Console\Commands\Sys\Check\CheckContainerSupplyCommand;
 use App\Console\Commands\Sys\Check\CheckWeightSizeNegative;
 use App\Console\Commands\Sys\Check\CommodityTotalMountedCountCheck;
@@ -349,6 +350,7 @@ class Kernel extends ConsoleKernel
         UpdateItemCountCommand::class,
 
         UniUniAndUniUniPlusMerge::class,
+        AliyunLogCheck::class,
     ];
 
     /**
@@ -399,6 +401,7 @@ class Kernel extends ConsoleKernel
 
         $schedule->command('horizon:snapshot')->everyFiveMinutes();
         $schedule->command(SystemReconcile::class)->dailyAt('00:05');
+        $schedule->command(AliyunLogCheck::class)->dailyAt('23:05');
 
         // 轮询 锁库存中 的订单
         $schedule->command('sys:poll-and-check-order-inventory')->everyThirtyMinutes()->runInBackground()->withoutOverlapping(20)->onOneServer();
