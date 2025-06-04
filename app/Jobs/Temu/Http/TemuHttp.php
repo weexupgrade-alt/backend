@@ -33,7 +33,7 @@ trait TemuHttp
                 ->retry(3, 1000)
                 ->withHeaders([
                     'Content-Type' => 'application/json',
-                    'Z-RequestId' => $uuid,
+                    'z-request-id' => $uuid,
                 ])
                 ->post($host, $request);
 

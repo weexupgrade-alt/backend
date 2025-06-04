@@ -43,7 +43,7 @@ trait TikTokHttp
                 ->retry(3, 1000)
                 ->withHeaders([
                     'x-tts-access-token' => $shopInfo->shop_access_token,
-                    'Z-RequestId' => $uuid,
+                    'z-request-id' => $uuid,
                 ])
                 ->contentType($contentType);
 

@@ -772,7 +772,7 @@ class Helper
         }
         $tagsRequests = config($uuidRequestUuidKey);
         if (!$tagsRequests) {
-            $uuid = request()->header('Z-RequestId');
+            $uuid = request()->header('z-request-id');
             if (!$uuid) {
                 $uuid = \Illuminate\Support\Str::uuid();
             }
