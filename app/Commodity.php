@@ -1079,7 +1079,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
         if ($exist) {
             $commodity = self::find($commodityId);
             $barcode = $commodity ? $commodity->barCode : $commodityId;
-            throw new TransferException("商品：{$barcode} 有商品转移待办任务，请完成后再操作");
+            throw new TransferException(Helper::trans("exceptions.commodity.transfer-pending", ['barcode' => $barcode]));
         }
     }
 

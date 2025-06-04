@@ -248,11 +248,19 @@ class LockableOrder extends AppModel
                     $lockedBackLogsStr = '';
                     /** @var WarehouseStorageCommodityBacklog $lockedBackLog */
                     foreach ($lockedBackLogs as $lockedBackLog) {
-                        $lockedBackLogsStr .= $lockedBackLog->source . ': ' . $lockedBackLog->source_id . '，锁定数量：' . $lockedBackLog->count . ';';
+                        $lockedBackLogsStr .= Helper::trans('lockable-order.locked-backlog.info', [
+                            'source' => $lockedBackLog->source,
+                            'source_id' => $lockedBackLog->source_id,
+                            'count' => $lockedBackLog->count
+                        ]);
                     }
                 }
 
-                throw new LogicException('订单 item BarCode ： ' . $item->commodity->barCode . ' 锁定库存失败，需要数量 ' . $item->count . ' ， 其他业务锁定情况：' . $lockedBackLogsStr);
+                throw new LogicException(Helper::trans("lockable-order.is-all-items-has-back-log.lock-failed", [
+                    'barcode' => $item->commodity->barCode,
+                    'count' => $item->count,
+                    'lockedInfo' => $lockedBackLogsStr
+                ]));
             }
         }
     }

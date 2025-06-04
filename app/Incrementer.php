@@ -5,6 +5,7 @@ namespace App;
 use App\Jobs\SequenceRecordJob;
 use App\Models\SequenceRecord;
 use App\Services\Internal\Notify\Feishu;
+use App\Helper;
 use DB;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Redis;
@@ -69,7 +70,7 @@ class Incrementer
         if ($nextValFromRedis <= $lastValFromDB) {
             // 飞书错误通知
             Feishu::sendNotifyText("Redis序列生成错误<br> key => " . $namespace . "<br>DB =>  " . $lastValFromDB . "<br>Redis => " . $nextValFromRedis . ", Redis的值比数据库的小 ", Feishu::LEVEL_ERROR);
-            throw new \Exception("序列生成错误");
+            throw new \Exception(Helper::trans('incrementer.next-val.sequence-error'));
             // 必要时切换为从数据库读取序列并覆盖到 redis 中
             // $nextValFromRedis = self::nextValFromRedis($namespace, $lastValFromDB);
         }

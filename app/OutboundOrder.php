@@ -370,7 +370,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 'before' => function () {
                     $lock = Cache::lock($this->orderId . "_charging", 10);
                     if (!$lock->get()) {
-                        throw new LogicException("订单{$this->orderId}正在被其他进程扣费，请10秒后再查看订单最新状态");
+                        throw new LogicException(Helper::trans('outbound-order.lock.charging', ['orderId' => $this->orderId]));
                     }
                 }
             ],
@@ -925,7 +925,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     {
         try {
             if (empty($scanOrderItemParams)) {
-                throw new LogicException('没有接收到扫描的产品信息。');
+                throw new LogicException(Helper::trans('outbound.validate.no-scan-items'));
             }
             // 这里要看下进来的产品barcode 有没有两个相同的
             $barcodes = collect($scanOrderItemParams)->duplicates('barcode')->isNotEmpty();
