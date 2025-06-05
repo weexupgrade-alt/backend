@@ -190,7 +190,7 @@ class ScanOrderController extends BaseController
             if (!$order->isCorrectPackage($material)) {
                 return $this->response([], Helper::trans('scan-order.update.package-mismatch', [
                     'required' => $order->getPackageTypeName(),
-                    'selected' => "{$material->name}($material->barcode)"
+                    'selected' => "{$material->getNameByLanguage()}($material->barcode)"
                 ]), 422);
             }
         }
@@ -300,7 +300,7 @@ class ScanOrderController extends BaseController
                     [],
                     Helper::trans('scan-order.update-geometry-scan.package-mismatch', [
                         'required' => $order->getPackageTypeName(),
-                        'selected' => "{$material->name}($material->barcode)"
+                        'selected' => "{$material->getNameByLanguage()}($material->barcode)"
                     ]),
                     422
                 );

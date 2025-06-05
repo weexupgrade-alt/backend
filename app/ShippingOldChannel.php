@@ -1666,7 +1666,7 @@ class ShippingOldChannel
                     return PackingMaterial::all(); // 从数据库中获取所有包材
                 });
                 $packingMaterial = $allPackingMaterials->firstWhere('barcode', $packingMaterialBarcode);
-                $errorMsg .= "<br>**包材**：" . $packingMaterial->name . "<br>**包材重量**: " . $packingMaterial->weight;
+                $errorMsg .= "<br>**包材**：" . $packingMaterial->chinese_name . "<br>**包材重量**: " . $packingMaterial->weight;
             } else {
                 $errorMsg .= "<br>**包材**：无";
             }

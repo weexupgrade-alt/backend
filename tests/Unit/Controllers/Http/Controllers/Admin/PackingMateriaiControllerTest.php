@@ -6,14 +6,14 @@ use App\PackingMaterial;
 use App\Warehouse;
 use Database\Seeders\AdminUserSeeder;
 use Database\Seeders\TestingSeeder;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\Traits\SignIn;
 
 class PackingMateriaiControllerTest extends \Tests\TestCase
 {
     // 回滚测试数据
-    use DatabaseTransactions;
+    use RefreshDatabase;
     // 方便生成fake数据
     use WithFaker;
     // 方便登录
@@ -67,7 +67,8 @@ class PackingMateriaiControllerTest extends \Tests\TestCase
         ]);
 
         $params = [
-            "name" => "测试1",
+            "chinese_name" => "测试1",
+            "english_name" => "test1",
             "barcode" => "00001asd",
             "charge" => "1.00",
             "length" => "1.00",
@@ -99,8 +100,10 @@ class PackingMateriaiControllerTest extends \Tests\TestCase
      */
     public function testCreatedPackingCurrency()
     {
+        $this->withoutExceptionHandling();
         $params = [
-            "name" => "测试1",
+            "chinese_name" => "测试1",
+            "english_name" => "test1",
             "barcode" => "00001asd",
             "charge" => "1.00",
             "length" => "1.00",

@@ -26,7 +26,8 @@ class PackingMaterialsRequest extends FormRequest
     public function rules()
     {
         return [
-            'name' => 'required',
+            'chinese_name' => 'required',
+            'english_name' => 'required',
             'charge' => 'required|numeric',
             'length' => 'required|numeric',
             'width' => 'required|numeric',
