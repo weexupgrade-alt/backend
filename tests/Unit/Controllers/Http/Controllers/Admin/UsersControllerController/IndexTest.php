@@ -6,6 +6,7 @@ use App\AdminUser;
 use App\Models\Acl\WarehouseUser;
 use App\User;
 use Database\Seeders\TestingSeeder;
+use Lauthz\Facades\Enforcer;
 use Tests\FeatureTestCase;
 use Tests\Unit\Services\GeneralParameterValidationParamsTest;
 
@@ -72,7 +73,9 @@ class IndexTest extends FeatureTestCase
      */
     public function testIndexSuccess()
     {
-        $warehouseId = AdminUser::query()->find(1)->default_warehouse;
+        // 使用普通管理员
+        $adminUser = AdminUser::query()->find(2);
+        $warehouseId = $adminUser->default_warehouse;
 
         $user1 = factory(User::class)->create();
 
@@ -80,7 +83,19 @@ class IndexTest extends FeatureTestCase
 
         WarehouseUser::createWarehouseUserRelation($warehouseId, $user1->id);
 
-        $this->adminSignIn();
+        // 给管理员分配角色
+        Enforcer::addRoleForUser((string)$adminUser->id, 'r_' . $adminUser->role_id);
+
+        // 给管理员分配客户列表权限
+        Enforcer::addPermissionForUser(
+            'r_' . $adminUser->role_id,
+            (string)$warehouseId,
+            'admin.users.index',
+            'r.admin_rule.password_verify == 1',
+            'allow'
+        );
+
+        $this->adminSignIn($adminUser);
         $baseUrl = 'admin.users.index';
 
         $url = route($baseUrl);

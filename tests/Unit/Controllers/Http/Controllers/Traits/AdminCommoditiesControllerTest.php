@@ -7,6 +7,7 @@ use App\BackendTask;
 use App\Commodity;
 use App\Models\Acl\WarehouseCommodity;
 use App\User;
+use Lauthz\Facades\Enforcer;
 use Tests\Unit\UnitTestCase;
 
 class AdminCommoditiesControllerTest extends UnitTestCase
@@ -201,7 +202,9 @@ class AdminCommoditiesControllerTest extends UnitTestCase
      */
     public function testIndexSuccess()
     {
-        $warehouseId = AdminUser::query()->find(1)->default_warehouse;
+        // 使用普通管理员
+        $adminUser = AdminUser::query()->find(2);
+        $warehouseId = $adminUser->default_warehouse;
         $userId = User::query()->find(80000);
 
         $commodity1 = factory(Commodity::class)->create([
@@ -214,7 +217,19 @@ class AdminCommoditiesControllerTest extends UnitTestCase
 
         WarehouseCommodity::createWarehouseCommodityRelation($warehouseId, $commodity1->id);
 
-        $this->adminSignIn();
+        // 给管理员分配角色
+        Enforcer::addRoleForUser((string)$adminUser->id, 'r_' . $adminUser->role_id);
+
+        // 给管理员分配产品列表权限
+        Enforcer::addPermissionForUser(
+            'r_' . $adminUser->role_id,
+            (string)$warehouseId,
+            'admin.commodities.index',
+            'r.admin_rule.password_verify == 1',
+            'allow'
+        );
+
+        $this->adminSignIn($adminUser);
         $baseUrl = 'admin.commodities.index';
 
         $url = route($baseUrl);

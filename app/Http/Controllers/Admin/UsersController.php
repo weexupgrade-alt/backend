@@ -36,10 +36,14 @@ class UsersController extends BaseController
         $currency = $request->input('currency');
         $queryDateRange = $request->input('queryDateRange');
         $usersQuery = User::query()
-            ->whereHas('handleWarehouses', function (Builder $query) use ($warehouseId) {
-                $query->where('warehouse_id', $warehouseId);
-            })
             ->orderBy('id', 'desc');
+
+        $userModle = new User();
+        if (!$userModle->hasFullDataAccess($warehouseId)) {
+            $usersQuery =  $usersQuery->whereHas('handleWarehouses', function (Builder $query) use ($warehouseId) {
+                $query->where('warehouse_id', $warehouseId);
+            });
+        }
 
         if ($username) {
             $usersQuery = $usersQuery->where('username', $username);

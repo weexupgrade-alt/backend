@@ -55,7 +55,7 @@ class DataAccessScope implements Scope
         $cypressTestUserID = env('CYPRESS_TEST_USER_IDS');
         if ($cypressTestUserID) {
             $cypressTestUserIDs = explode(',', $cypressTestUserID);
-            if ($user && in_array($user->id, $cypressTestUserIDs)) {
+            if ($user && in_array($user->id, $cypressTestUserIDs)) { /** @phpstan-ignore-line */
                 $builder->whereIn($key, $userIDs);
                 return;
             }
