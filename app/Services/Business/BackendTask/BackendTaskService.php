@@ -25,7 +25,7 @@ abstract class BackendTaskService
     public static $logFile = 'backend_task';
     public static function getName(): string
     {
-        return '';
+        return static::getName();
     }
     public static string $redisRunNngKey = 'BackendTask:running';
 
