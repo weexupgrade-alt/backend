@@ -177,10 +177,8 @@ class InventoryLog extends AppModel
         }
     }
 
-    /** @deprecated */
     public function hasFullDataAccess($currentWarehouse = null)
     {
-        \App\Helper::deprecatedLog('\App\InventoryLog::hasFullDataAccess');
         return app('admin_permission_guard')->can(
             "admin.warehouse-storages.full-access",
             $currentWarehouse

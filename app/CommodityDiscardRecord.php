@@ -52,10 +52,8 @@ class CommodityDiscardRecord extends AppModel implements Auditable
         return 'DES' . $userId . $today . $id;
     }
 
-    /** @deprecated */
     public function hasFullDataAccess($currentWarehouse = null)
     {
-        \App\Helper::deprecatedLog('\App\CommodityDiscardRecord::hasFullDataAccess');
         return app('admin_permission_guard')->can(
             "admin.ommodities.full-access",
             $currentWarehouse

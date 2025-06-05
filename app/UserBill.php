@@ -52,10 +52,8 @@ class UserBill extends Model implements Auditable
         return true;
     }
 
-    /** @deprecated */
     public function hasFullDataAccess($currentWarehouse = null)
     {
-        \App\Helper::deprecatedLog('\App\UserBill::hasFullDataAccess');
         return app('admin_permission_guard')->can(
             "admin.user-statements.full-access",
             $currentWarehouse

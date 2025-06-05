@@ -804,10 +804,8 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
         });
     }
 
-    /** @deprecated */
     public function hasFullDataAccess($currentWarehouse = null)
     {
-        \App\Helper::deprecatedLog('\App\User::hasFullDataAccess');
         return app('admin_permission_guard')->can(
             'admin.users.full-access',
             $currentWarehouse

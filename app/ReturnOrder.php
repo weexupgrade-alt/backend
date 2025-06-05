@@ -406,10 +406,8 @@ class ReturnOrder extends ShippingOrder implements Auditable
         return 'R';
     }
 
-    /** @deprecated */
     public function hasFullDataAccess($currentWarehouse = null)
     {
-        \App\Helper::deprecatedLog('\App\ReturnOrder::hasFullDataAccess');
         return app('admin_permission_guard')->can("admin.return-orders.full-access", $currentWarehouse);
     }
 
