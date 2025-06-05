@@ -2812,5 +2812,8 @@
   "integer-array-snowflake-id.message.invalid-parameter": "Parameter :attribute is invalid.",
   "snowflake-id.message.invalid-parameter": ":attribute is invalid.",
   "valid-base64.message.invalid-base64-format": "The :attribute must be a valid Base64 format (allowed characters: [A-Z], [a-z], [0-9], +, /, with optional maximum two = at the end, and the total length must be a multiple of 4)",
-  "warehouse-acl.order-warehouse-mismatch": "Order warehouse does not match current admin warehouse, operation prohibited."
+  "warehouse-acl.order-warehouse-mismatch": "Order warehouse does not match current admin warehouse, operation prohibited.",
+  "bulk-outbound-order.type.transfer": "transfer",
+  "bulk-outbound-order.type.customer-label": "customer label",
+  "bulk-outbound-order.type.bill-to-third": "bill to third"
 }
