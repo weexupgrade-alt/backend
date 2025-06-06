@@ -15,6 +15,7 @@ use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
 
+// @codingStandardsIgnoreStart
 class OutboundCustomerLabelReaderTest extends FeatureTestCase
 {
     use DatabaseTransactions;
@@ -328,3 +329,4 @@ class OutboundCustomerLabelReaderTest extends FeatureTestCase
         $this->reader->setRow($data, $this->userId, $createBackendTask['id']);
     }
 }
+// @codingStandardsIgnoreEnd

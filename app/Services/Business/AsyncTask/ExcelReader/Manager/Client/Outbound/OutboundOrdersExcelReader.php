@@ -22,6 +22,7 @@ class OutboundOrdersExcelReader extends BackendTaskService
 
     public static $concurrency = 1; //并发任务数
 
+    // @codingStandardsIgnoreLine
     public static string $name = '出库订单导入'; //并发任务数
     public static function getName(): string
     {

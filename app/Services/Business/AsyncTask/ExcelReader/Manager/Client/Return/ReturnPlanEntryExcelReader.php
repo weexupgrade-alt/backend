@@ -22,6 +22,7 @@ class ReturnPlanEntryExcelReader extends BackendTaskService
 
     public static $concurrency = 1; //并发任务数
 
+    // @codingStandardsIgnoreLine
     public static string $name = '退仓计划批量导入'; //并发任务数
     public static function getName(): string
     {

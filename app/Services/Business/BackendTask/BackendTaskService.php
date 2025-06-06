@@ -592,7 +592,7 @@ abstract class BackendTaskService
                 continue;
             }
             $_target['status'] = BackendTask::TARGET_STATUS_FAILED;
-            $_target['error'] = '任务超时，请重试';
+            $_target['error'] = Helper::trans('async-task.timeout');
             $_target['errLine'] = 0;
             $newFailedIds[$_targetId] = 1;
             //把执行中的标记给去除
@@ -605,7 +605,9 @@ abstract class BackendTaskService
         $this->model->progress_current = $this->model->progress_total;
         $this->model->status = BackendTask::STATUS_ENDED;
         $this->model->ended_at = $now;
-        $this->model->error_log_json = ['messages' => ['任务超时']];
+        $this->model->error_log_json = json_encode([
+            'messages' => [(string)Helper::trans('async-task.timeout-message')],
+        ], JSON_UNESCAPED_UNICODE);
         if (is_null($this->model->started_at)) {
             $this->model->started_at = $now;
         }
