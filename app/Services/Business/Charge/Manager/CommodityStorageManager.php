@@ -19,6 +19,7 @@ class CommodityStorageManager extends ChargeManager
 
     private $commodity = null;
     public $newMessage = [];
+    public $engMessage = [];
 
     public static function getAllChargeables()
     {
@@ -105,8 +106,9 @@ class CommodityStorageManager extends ChargeManager
         if (count($this->newMessage) > 0) {
             $message = implode(";", array_unique($this->newMessage));
         } else {
-            $message = '仓库' . $this->getWarehouseCode() . '小包仓储费扣费' . $this->chargeable->container_id;
+            $message = 'Warehouse ' . $this->getWarehouseCode() . 'Storage Charge' . $this->chargeable->container_id;
         }
+        $meta['eng_message'] = implode(";", array_unique($this->engMessage));
         return $this->executeAtomicCharge($totalPrice, $message, null, null, $meta, true);
     }
 
@@ -147,6 +149,7 @@ class CommodityStorageManager extends ChargeManager
 
         Helper::WriteLog('commodity-storage-charge', '[containerId]' . $this->chargeable->container_id . '[commodityType]' . $commodityType . '[putOnDays]' . $putOnDays . '[charge]' . $charge);
 
+        // @codingStandardsIgnoreStart
         $logMeta = [
             'last_executed_at' => $this->today,
             'last_paid_at' => $this->lastPaidAt(),
@@ -174,6 +177,8 @@ class CommodityStorageManager extends ChargeManager
 
         //扣费的流水备注 - XX产品条码，在XX仓库，X日-X日，数量X，仓租X
         $this->newMessage[] = "{$this->commodity->barCode}, 在{$this->getWarehouseCode()}, {$this->startPaidAt->format('Y-m-d')}~{$this->today->toDateString()}, 数量{$count}, 仓租{$charge} ";
+        $this->engMessage[] = "{$this->commodity->barCode}, At {$this->getWarehouseCode()}, {$this->startPaidAt->format('Y-m-d')}~{$this->today->toDateString()}, Count: {$count}, Storage Charge: {$charge}";
+        // @codingStandardsIgnoreEnd
 
         return new ChargeItem(static::getChargeName('CHARGE_NAME_STORAGE'), $charge, [
             'discount' => [
@@ -205,8 +210,10 @@ class CommodityStorageManager extends ChargeManager
         list($originVolume, $volume, $totalVolume) = $this->calcVolume($this->commodity->volume('m', 4), $count);
         $charge = round(0.1 * $totalVolume, 2);
 
+        // @codingStandardsIgnoreStart
         $this->newMessage[] = "旺季附加费{$charge}";
         Helper::writeLog("commodity-storage-charge", "小包：{$this->commodity->barCode}, 体积：{$totalVolume}, 数量:{$count}, 旺季附加费: {$charge}");
+        // @codingStandardsIgnoreEnd
 
         return new ChargeItem(static::getChargeName('CHARGE_NAME_STORAGE_BUSY_SEASON_ADDITIONAL'), $charge, [
             'discount' => [
