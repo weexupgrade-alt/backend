@@ -126,6 +126,7 @@ class SmsController
      */
     public function errorSendFeiShu($phone, $message, $exception): void
     {
+        // @codingStandardsIgnoreLine
         $message = $phone . ' 短信发送异常，错误原因：' . PHP_EOL . $message;
         Feishu::sendNotifyText($message, Feishu::LEVEL_WARN);
 

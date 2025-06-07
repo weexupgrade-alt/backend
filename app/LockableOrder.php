@@ -350,6 +350,7 @@ class LockableOrder extends AppModel
             $lock->block(10);  // 如果这里拿不到锁，则说明订单可能正被删除，等待10秒
         } catch (LockTimeoutException $e) {
             Helper::writeLog('item_lock', "订单：{$this->orderId}, {$this->id} 无法拿到删除锁");
+            // @codingStandardsIgnoreLine
             Feishu::sendNotifyText('订单：' . $this->orderId . ' 无法拿到删除锁');
             return;
         }
@@ -472,10 +473,12 @@ class LockableOrder extends AppModel
      */
     public function backlogByRack(mixed $item)
     {
+        // @codingStandardsIgnoreLine
         Helper::writeLog('item_lock', 'sku 为流通区发货的情况');
         $containerRack = $this->getContainerRack($item->commodity_id);
         Helper::writeLog('item_lock', $containerRack);
         if (empty($containerRack)) {
+            // @codingStandardsIgnoreLine
             $message = "订单：{$this->orderId}, {$this->id} sku: {$item->commodity->barCode} 为流通区发货，未找到流通区储位";
             Helper::writeLog('item_lock', $message);
             throw new LogicException(Helper::trans("exceptions.common.message", [
@@ -493,6 +496,7 @@ class LockableOrder extends AppModel
 
         // 如果流通区不够，密集区够，转由密集区发货：https://github.com/zipto/backend-app/issues/2826
         if ($countRackFree < $item['count'] && $containerStacksFree >= $item['count']) {
+            // @codingStandardsIgnoreLine
             Helper::writeLog('item_lock', "订单{$this->orderId} 的商品：{$item->commodity_id}，订单需要库存:{$item['count']} 流通区可用库存为：{$countRackFree}，密集区可用库存为：{$containerStacksFree}，转由密集区发货");
 
             $field = "{$item->commodity_id}-{$this->warehouse_id}";

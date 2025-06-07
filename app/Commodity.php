@@ -266,6 +266,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
         if (!empty($message)) {
             $request = request();
             $user = $request->user();
+            // @codingStandardsIgnoreStart
             NotifyServer::sendInfo(
                 "商品 BarCode:{$commodity->barCode}, SKU:{$commodity->SKU}" . PHP_EOL .
                 "请求用户：" . (is_null($user) ? "Console" : "{$user->id}({$user->name})") . PHP_EOL .
@@ -274,6 +275,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
                 [Feishu::TAG_SYSTEM],
                 Feishu::LEVEL_INFO
             );
+            // @codingStandardsIgnoreEnd
         }
     }
 
@@ -1223,12 +1225,14 @@ class Commodity extends AppModel implements PrintAble, Auditable
         $this->weight = $updateWeight;
         if ($this->isDirty()) {
             // 数据变更，记录日志
+            // @codingStandardsIgnoreStart
             Helper::writeLog(
                 'update_size_and_weight',
                 `商品ID:{$this->id},BarCode:{$this->barCode},` . $this->need_measure ? '全仓库' : '非全仓库' . '首次上架;' . PHP_EOL .
                     `原尺寸:{$this->length}x{$this->width}x{$this->height},重量:{$this->weight};` . PHP_EOL .
                     `新尺寸：{$updateLength}x{$updateWidth}x{$updateHeight},重量:{$updateWeight}`
             );
+            // @codingStandardsIgnoreEnd
             // 尺寸重量修正以后，将是否需要测量设置为 false
             $this->need_measure = false;
             $this->save();

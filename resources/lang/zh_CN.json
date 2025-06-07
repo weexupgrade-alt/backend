@@ -2724,5 +2724,10 @@
   "v3-api-erp-jherp.modify-request.interface-not-open": "该接口暂未开放",
   "outbound-orders.spread-batch-common-deal.pre-check": "预检，当前可执行的该类订单数目为:count",
   "outbound-orders.spread-batch-common-deal.order-not-found": "没有找到符合条件的订单",
-  "lockable-order.locked-backlog.info": ":source: :source_id，锁定数量：:count;"
+  "lockable-order.locked-backlog.info": ":source: :source_id，锁定数量：:count;",
+  "outbound-order.scan-order-items.incomplete-info": "提交扫描的产品信息不完整。",
+  "outbound-order.scan-order-items.commodity-not-exists": "条码[:barCode]的商品不存在，请确认是否扫描正确。",
+  "outbound-order.scan-order-items.commodity-not-match": "扫描的产品条码: :barCode 和订单内的产品信息不匹配。",
+  "outbound-order.check-force-picking-slip.no-box-mark": "发货信息1未上传箱唛",
+  "outbound-order.delivery-items.count-must-integer": "商品总数量必须是大于等于1的整数"
 }
