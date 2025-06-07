@@ -13,6 +13,7 @@ use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
 use Tests\TestCase;
 
+// @codingStandardsIgnoreStart
 class StrategyManagerTest extends FeatureTestCase
 {
     use \phpmock\phpunit\PHPMock;
@@ -527,3 +528,4 @@ class StrategyManagerTest extends FeatureTestCase
         }
     }
 }
+// @codingStandardsIgnoreEnd

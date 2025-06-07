@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V3\Strategy\Strategies;
 
 use App\Exceptions\ApiV3Exception;
+use App\Helper;
 use Illuminate\Support\Facades\Route;
 
 # 领星WMS（ERP_ LINGXING_WMS）接口范围
@@ -53,13 +54,13 @@ class V3ApiERPLINGXINGWMSStrategy implements ModifyStrategy
         $routeName = Route::currentRouteName();
         // 检查当前路由是否在可用接口列表中，不在则抛出异常
         if (!in_array($routeName, $this->disabledRoutesWithField)) {
-            throw new ApiV3Exception('该接口暂未开放', 403);
+            throw new ApiV3Exception(Helper::trans('v3.not-open'), 403);
         }
         // 如果是出库单接口 并且 orderType = bill_to_third 则不允许访问
         if (isset($this->disabledRoutesWith[$routeName])) {
             foreach ($this->disabledRoutesWith[$routeName] as $key => $value) {
                 if (isset($request[$key]) && $request[$key] === $value) {
-                    throw new ApiV3Exception('该接口暂未开放');
+                    throw new ApiV3Exception(Helper::trans('v3.not-open'));
                 }
             }
         }
