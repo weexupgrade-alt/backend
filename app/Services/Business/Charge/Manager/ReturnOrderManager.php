@@ -86,6 +86,7 @@ class ReturnOrderManager extends ChargeManager
         $totalPrice = $this->totalPrice();
         $orderId = $this->chargeable->orderId;
         $trackingNumber = $this->chargeable->tracking_no;
+        // @codingStandardsIgnoreLine
         $message = '退件订单' . $orderId . '扣费';
 
         return $this->executeAtomicCharge($totalPrice, $message, $orderId, $trackingNumber, $meta, $force);
@@ -200,6 +201,13 @@ class ReturnOrderManager extends ChargeManager
         // 自选渠道
         if ($this->chargeable->isUserDefinedChannelOrder()) {
             return true;
+        }
+
+        // 多次扣费，且来源不是 ali 允许为零
+        if ($this->chargeTerm == ChargeManager::CHARGE_TERM_MUTIPLE) {
+            if ($this->chargeable->source != ReturnOrder::SOURCE_ALI) {
+                return true;
+            }
         }
         return false;
     }
