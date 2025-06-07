@@ -6,6 +6,10 @@ use App\AdminUser;
 use App\OutboundOrder;
 use Illuminate\Database\Eloquent\Builder;
 
+/**
+ *@deprecated
+ * 大宗拣货出库批次打印标签
+ */
 class BTaskAdminBatchOutboundOrderBulkPrintLabels extends BackendTaskService
 {
     public const TYPE = 'admin_batch_outbound_order_bulk_print_labels';

@@ -14,19 +14,12 @@ use App\User;
 use App\Warehouse;
 use Exception;
 use Illuminate\Support\Facades\DB;
-use Maatwebsite\Excel\Concerns\OnEachRow;
-use Maatwebsite\Excel\Concerns\WithColumnLimit;
-use Maatwebsite\Excel\Concerns\WithCustomValueBinder;
-use Maatwebsite\Excel\Concerns\WithHeadingRow;
-use Maatwebsite\Excel\Imports\HeadingRowFormatter;
-use Maatwebsite\Excel\Row;
-use PhpOffice\PhpSpreadsheet\Cell\Cell;
 
-class ReturnPlanEntryReader extends ExcelReader implements WithColumnLimit, OnEachRow, WithHeadingRow, WithCustomValueBinder
+class ReturnPlanEntryReader extends ExcelReader
 {
     private $returnPlanEntry = null;
     private $isCheckRepair = false;
-    private array $map = [
+    public array $map = [
         '仓库代码' => 'warehouse_id',
         '是否为卡车发货' => 'is_truck',
         '是否为维修检测' => 'is_check_repair',
@@ -41,13 +34,6 @@ class ReturnPlanEntryReader extends ExcelReader implements WithColumnLimit, OnEa
         '数量' => 'count',
     ];
 
-    public function __construct()
-    {
-        HeadingRowFormatter::extend('custom', function ($value) {
-            return $this->map[$value] ?? null;
-        });
-    }
-
     public function header(): array
     {
         return $this->map;
@@ -56,16 +42,6 @@ class ReturnPlanEntryReader extends ExcelReader implements WithColumnLimit, OnEa
     protected function excelReaderClass(): string
     {
         return ReturnPlanEntryExcelReader::class;
-    }
-
-    /**
-     * 限制读取的最大列，优化导入速度
-     * @link https://github.com/zipto/backend-app/issues/2853
-     * @return string
-     */
-    public function endColumn(): string
-    {
-        return 'Z';
     }
 
 
@@ -79,14 +55,6 @@ class ReturnPlanEntryReader extends ExcelReader implements WithColumnLimit, OnEa
         return Commodity::query();
     }
 
-    public function bindValue(Cell $cell, $value)
-    {
-        return parent::bindValue($cell, $value);
-    }
-
-    public function onRow(Row $row)
-    {
-    }
     /**
      * User: Yan
      * DateTime: 2024/9/6
@@ -116,7 +84,10 @@ class ReturnPlanEntryReader extends ExcelReader implements WithColumnLimit, OnEa
                 //检查$returnPlanEntryAdd['warehouse_id']是否存在
                 if (!Warehouse::byCode($returnPlanEntryAdd['warehouse_id'])) {
                     throw new LogicException(
-                        "Line: " . $orderData['identifier'] . " 代码为「" . $orderData['warehouse_id'] . "」的仓库不存在, 请检查后重新上传"
+                        Helper::trans('return-plan-entry-reader.set-row.warehouse-not-exist', [
+                            'line' => $orderData['identifier'],
+                            'warehouse' => $orderData['warehouse_id']
+                        ])
                     );
                 }
                 $returnPlanEntryAdd['warehouse_id'] = Warehouse::byCode($returnPlanEntryAdd['warehouse_id'])->id;
@@ -127,7 +98,7 @@ class ReturnPlanEntryReader extends ExcelReader implements WithColumnLimit, OnEa
                     $user = User::query()->where('id', $userId)->first();
                     /** @var User $user */
                     if ($this->isCheckRepair && !$user->can_use_check_repair) {
-                        throw new LogicException("无维修检测业务权限，请联系客服开通");
+                        throw new LogicException(Helper::trans('return-plan-entry-reader.set-row.no-check-repair-permission'));
                     }
                 }
                 $this->isCheckRepair = $returnPlanEntryAdd['is_check_repair'] =
@@ -143,10 +114,14 @@ class ReturnPlanEntryReader extends ExcelReader implements WithColumnLimit, OnEa
                     ->where('user_id', $userId)
                     ->first();
                 if (!$commodity) {
-                    throw new LogicException("条码为「" . $row['barCode'] . "」的产品不存在, 请检查后重新上传");
+                    throw new LogicException(Helper::trans('return-plan-entry-reader.set-row.commodity-not-exist', [
+                        'barcode' => $row['barCode']
+                    ]));
                 }
                 if ($this->isCheckRepair && !$commodity->image) {
-                    throw new LogicException("维修检测退仓计划每箱货物都必须包含图片，请补充条码 {$row['barCode']} 的图片");
+                    throw new LogicException(Helper::trans('return-plan-entry-reader.set-row.commodity-image-required', [
+                        'barcode' => $row['barCode']
+                    ]));
                 }
                 $boxData = [
                     'boxId' => $orderData['identifier'],
@@ -169,17 +144,24 @@ class ReturnPlanEntryReader extends ExcelReader implements WithColumnLimit, OnEa
         } catch (LogicException $e) {
             DB::rollBack();
             $service->dealFailedJobs($orderData['identifier'], $e);
-            throw new LogicException($e->getMessage());
+            throw new LogicException(Helper::trans("exceptions.common.message", [
+                'message' => $e->getMessage()
+            ]));
         } catch (Exception $e) {
             $message = $e->getMessage();
             $traceText = $e->getTraceAsString();
             Feishu::sendNotifyText(
-                "异步导入异常信息 {$message}，trace：" . str_limit($traceText, 1000),
+                "异步导入异常信息 {$message}",
                 Feishu::LEVEL_WARN
             );
-            Helper::writeLog('async_excel_writer_log', $message);
+            Helper::writeLog(
+                'async_excel_writer_log',
+                "异步导入异常信息 {$message}，trace：" . str_limit($traceText, 1000)
+            );
             DB::rollBack();
-            throw new Exception($e->getMessage());
+            throw new Exception(Helper::trans("exceptions.common.message", [
+                'message' => $e->getMessage()
+            ]));
         }
     }
 }

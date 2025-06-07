@@ -124,7 +124,7 @@ class OutboundOrderManager extends ChargeManager
             'height' => $height,
             'weight' => $weight,
             'total_volume' => $totalVolume,
-            'chargeable_id' => $this->chargeable->id,
+            'chargeable_id' => (string)$this->chargeable->id,
             'chargeable_class' => get_class($this->chargeable),
         ];
         $packageTable = $service->getChargePackages(
@@ -431,7 +431,7 @@ class OutboundOrderManager extends ChargeManager
         /** @var ShippingChannel $shippingChannel */
         $shippingChannel = $this->chargeable->getShippingChannel();
         if (empty($shippingChannel)) { /** @phpstan-ignore-line */
-            throw new LogicException("住宅地址附加费：找不到物流渠道");
+            throw new LogicException(Helper::trans('outbound-order.get-residential-extra-price.shipping-channel-not-found'));
         }
 
         // 判断是 ups 还是 fedex

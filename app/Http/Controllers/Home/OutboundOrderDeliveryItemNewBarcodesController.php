@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Home;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Models\OutboundOrderDeliveryItemNewBarcode;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -26,7 +27,7 @@ class OutboundOrderDeliveryItemNewBarcodesController extends BaseController
         ]);
         // 验证id必须存在
         $newBarCode = OutboundOrderDeliveryItemNewBarcode::find($id);
-        throw_if(!$newBarCode, LogicException::class, '无法找到NewBarcode信息: ' . $id);
+        throw_if(!$newBarCode, LogicException::class, Helper::trans('outbound-order-delivery-item-new-barcodes.update-pdf.not-found', ['id' => $id]));
 
         // 更新数据
         $newBarCode->new_barcode_image_url = $request->new_barcode_image_url;

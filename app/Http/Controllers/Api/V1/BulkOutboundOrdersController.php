@@ -25,7 +25,7 @@ class BulkOutboundOrdersController extends ApiController
                 'items.commodity',
                 'boxes.items.commodity',
                 'boxes.packingMaterial',
-                'shipTo'
+                'shipTo', 'shipOrderAddress'
             ])->where('user_id', Auth::user()->id);
             return $next($request);
         });
@@ -40,11 +40,11 @@ class BulkOutboundOrdersController extends ApiController
         $erpName = $request->input('erp_name');
 
         if (!$erpName) {
-            return response()->json(['message' => 'ERP名称必须填写'], 400);
+            return response()->json(['message' => Helper::trans('bulk-outbound-orders.index.erp-name-required')], 400);
         }
 
         if (!User::isERPSupported($erpName)) {
-            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
+            return response()->json(['message' => Helper::trans('bulk-outbound-orders.index.unsupported-erp')], 400);
         }
 
         if ($startDate) {
@@ -60,7 +60,7 @@ class BulkOutboundOrdersController extends ApiController
         if ($orderIds) {
             $orderIds = explode(",", $orderIds);
             if (count($orderIds) > 50) {
-                return response()->json(['message' => '指定订单ID总数不能超过50个'], 400);
+                return response()->json(['message' => Helper::trans('bulk-outbound-orders.index.max-order-ids-exceeded')], 400);
             }
             $this->baseQuery->whereIn('orderId', collect($orderIds)->filter());
         }
@@ -83,11 +83,11 @@ class BulkOutboundOrdersController extends ApiController
         $queryType = request('query_type', 'orderId');
 
         if (!$erpName) {
-            return response()->json(['message' => 'ERP名称必须填写'], 400);
+            return response()->json(['message' => Helper::trans('bulk-outbound-orders.show.erp-name-required')], 400);
         }
 
         if (!User::isERPSupported($erpName)) {
-            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
+            return response()->json(['message' => Helper::trans('bulk-outbound-orders.show.unsupported-erp')], 400);
         }
 
         if ($queryType == 'erp_order_id') {
@@ -100,7 +100,7 @@ class BulkOutboundOrdersController extends ApiController
         }
 
         if (!$order) {
-            return response()->json(['message' => '找不到订单，请重新确认订单号'], 400);
+            return response()->json(['message' => Helper::trans('bulk-outbound-orders.show.order-not-found')], 400);
         }
         $order = $this->reverseDelivery($order);
         return response()->json($order->makeHidden(['price_table', 'user'])
@@ -111,13 +111,13 @@ class BulkOutboundOrdersController extends ApiController
     {
         // 验证下箱子里面的tracking_no参数是否合法
         $request->validate(
-            GeneralParameterValidationParams::$validateTrackingNo['rule'],
-            GeneralParameterValidationParams::$validateTrackingNo['message'],
+            GeneralParameterValidationParams::validateTrackingNo()['rule'],
+            GeneralParameterValidationParams::validateTrackingNo()['message'],
         );
 
         $tracking = $request->input('tracking_no');
         if (strlen($tracking) < 1) {
-            return response()->json(['message' => '请输入Tracking'], 400);
+            return response()->json(['message' => Helper::trans('bulk-outbound-orders.update-tracking.tracking-required')], 400);
         }
 
         $order = OutboundOrder::where('user_id', \Auth::user()->id)
@@ -130,7 +130,7 @@ class BulkOutboundOrdersController extends ApiController
             ->first();
 
         if (!$order) {
-            return response()->json(['message' => '找不到订单，请重新确认Tracking'], 400);
+            return response()->json(['message' => Helper::trans('bulk-outbound-orders.update-tracking.order-not-found')], 400);
         }
         $year = date('Y');
         $month = date('m');
@@ -206,26 +206,26 @@ class BulkOutboundOrdersController extends ApiController
         foreach ($boxes as $box) {
             Validator::make(
                 $box,
-                GeneralParameterValidationParams::$validateTrackingNo['rule'],
-                GeneralParameterValidationParams::$validateTrackingNo['message'],
+                GeneralParameterValidationParams::validateTrackingNo()['rule'],
+                GeneralParameterValidationParams::validateTrackingNo()['message'],
             )->validate();
         }
 
         if ($type != BulkOutboundOrder::SOURCE_WAYFAIR) {
-            return response()->json(['message' => '不支持的大宗订单类型'], 400);
+            return response()->json(['message' => Helper::trans('bulk-outbound-orders.store.unsupported-order-type')], 400);
         }
         $orderSource = $type;
 
         if (!isset($erpName) || !isset($erpOrderId)) {
-            return response()->json(['message' => 'ERP名称或ERP订单ID必须填写'], 400);
+            return response()->json(['message' => Helper::trans('bulk-outbound-orders.store.erp-info-required')], 400);
         }
 
         if (!User::isERPSupported($erpName)) {
-            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
+            return response()->json(['message' => Helper::trans('bulk-outbound-orders.store.unsupported-erp')], 400);
         }
 
         if (!$warehouseId || !Warehouse::isSupported($warehouseId)) {
-            return response()->json(['message' => '仓库ID未填写或仓库ID非法'], 400);
+            return response()->json(['message' => Helper::trans('bulk-outbound-orders.store.invalid-warehouse-id')], 400);
         }
 
         $res = null;
@@ -247,7 +247,7 @@ class BulkOutboundOrdersController extends ApiController
                 $order->save();
 
                 if (count($boxes) > 1) {
-                    throw new LogicException('只支持一个箱子');
+                    throw new LogicException(Helper::trans('bulk-outbound-orders.store.only-one-box-supported'));
                 }
 
                 $box = $boxes[0];
@@ -265,7 +265,7 @@ class BulkOutboundOrdersController extends ApiController
 
                 $res = ["orderId" => $order->orderId];
             } catch (\Exception $ex) {
-                throw new LogicException('创建失败: ' . $ex->getMessage());
+                throw new LogicException(Helper::trans('bulk-outbound-orders.store.creation-failed', ['error' => $ex->getMessage()]));
             }
         });
 

@@ -26,6 +26,40 @@ class UnloadingPartlyManager extends UnloadingFullManager
             return $item && $item->base() > 0;
         })->toArray();
     }
+
+
+    /**
+     * 是否允许计费为零
+     * 影响飞书推送
+     * 修改计费内容时，需要同步修改
+     */
+    public function isZeroPermitted()
+    {
+        // 非首次上架
+        if ($this->chargeable->state == InboundOrder::STATE_ON_SHELVES) {
+            return true;
+        }
+        $perBoxCharge = Helper::getCurrencyData([
+            Warehouse::CURRENCY_USD => 0,
+            Warehouse::CURRENCY_CAD => 5,
+        ], $this->chargeable->currency);
+        // 首次上架，每箱费用为零
+        if ($perBoxCharge == 0) {
+            return true;
+        }
+        // 非卡车类型
+        if (!$this->chargeable->is_truck) {
+            return true;
+        }
+        // 卡车类型，卡板数为 0
+        $arrivedTruckCount = !empty($this->chargeable->arrived_truck_count) ? intval($this->chargeable->arrived_truck_count) : 0;
+
+        if ($arrivedTruckCount == 0) {
+            return true;
+        }
+        return false;
+    }
+
     /**
      * 三方头程 散柜 加币收取卸柜费，5c 一托，美元不收取
      * @return ChargeItem

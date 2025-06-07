@@ -88,7 +88,9 @@ class OutboundOrderLabelWatermark extends KafkaJob implements ShouldQueue
                         return 0;
                     } else {
                         $lock->release();
-                        throw new LogicException($this->data->error);
+                        throw new LogicException(Helper::trans("exceptions.common.message", [
+                            'message' => $this->data->error
+                        ]));
                     }
                 }
 
@@ -129,7 +131,9 @@ class OutboundOrderLabelWatermark extends KafkaJob implements ShouldQueue
                     });
                     Helper::writeLog("kafka_outbound_order_watermark_handle", $logText);
                     $lock->release();
-                    throw new LogicException($this->data->error);
+                    throw new LogicException(Helper::trans("exceptions.common.message", [
+                        'message' => $this->data->error
+                    ]));
                 }
                 DB::transaction(function () use ($outboundOrder) {
                     /** @psalm-suppress UndefinedPropertyAssignment */
@@ -148,7 +152,6 @@ class OutboundOrderLabelWatermark extends KafkaJob implements ShouldQueue
             $message = $e->getMessage();
             $traceText = $e->getTraceAsString();
             $feishuText = "场景: {$scene}, 订单ID: {$orderId}, 异常信息 {$message}，数据: " . json_encode($this->data);
-            $feishuText .= "，trace：" . str_limit($traceText, 1000);
             Feishu::sendNotifyText(
                 $feishuText,
                 Feishu::LEVEL_ERROR,

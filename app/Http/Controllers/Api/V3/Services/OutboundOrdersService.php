@@ -17,6 +17,7 @@ use App\PackingMaterial;
 use App\Scopes\OutboundOrderTypeScope;
 use App\Services\Business\BackendTask\BackendTaskService;
 use App\Services\Business\BackendTask\BTaskOutboundOrdersConfirm;
+use App\Services\Global\SysLock\SimpleRoughLock;
 use App\ShippingChannel;
 use App\ShippingOrder;
 use App\User;
@@ -67,7 +68,7 @@ class OutboundOrdersService
             ->withoutGlobalScope(OutboundOrderTypeScope::class)
             ->where('user_id', Auth::id());
         $ordersQuery = $this->baseQuery
-            ->with(['items', 'shipTo'])
+            ->with(['items', 'shipTo', 'shipOrderAddress'])
             ->orderBy('created_at', $createdAtOrder)
             ->orderBy('id', 'desc');
 
@@ -182,7 +183,7 @@ class OutboundOrdersService
                 $from = Carbon::parse($startDate)->startOfDay();
                 $to = Carbon::parse($endDate)->endOfDay();
                 if ($from->copy()->endOfDay()->diffInMonths($to) > 3) {
-                    throw new ApiV3Exception('查询时间范围不能超过三个月');
+                    throw new ApiV3Exception(Helper::trans('v3.outbound-orders.deal-common-queries.time-range-exceed'));
                 }
             }
             $ordersQuery->whereBetween('created_at', [$from, $to]);
@@ -233,7 +234,7 @@ class OutboundOrdersService
     public function index($request)
     {
         list($ordersQuery) = $this->dealCommonQueries($request);
-        $ordersQuery->with(['items.commodity', 'shipTo', 'boxes']);
+        $ordersQuery->with(['items.commodity', 'shipTo', 'shipOrderAddress', 'boxes']);
 
         $pagination = $this->baseQuery->paginate($request->input('limit', 50));
         $orders = $pagination->getCollection();
@@ -262,25 +263,26 @@ class OutboundOrdersService
      * 查询出库单详情
      * @throws ApiV3Exception
      */
-    public function show(string $orderId = null, string $erpOrderId = null)
+    public function show(string $orderId = null, string $erpOrderId = null, string $erpName = null)
     {
         if ($orderId === null && $erpOrderId === null) {
-            throw new ApiV3Exception('订单ID或者ERP订单ID必须传一个');
+            throw new ApiV3Exception(Helper::trans('v3.outbound-orders.show.order-id-required'));
         }
         /** @psalm-suppress UndefinedClass */
         $order = OutboundOrder::query()
             ->withoutGlobalScope(OutboundOrderTypeScope::class)
             ->where('user_id', Auth::id());
         if ($erpOrderId) {
-            $order = $order->where('erp_order_id', $erpOrderId)
-                ->where('erp_name', User::ERP_DIANXIAOMI);
+            $order = $order->where('erp_order_id', $erpOrderId);
+            if ($erpName) {
+                $order = $order->where('erp_name', $erpName);
+            }
         } else {
             $order = $order->where('orderId', $orderId);
         }
         $order = $order->withTrashed()->first();
         if (!$order) {
-            /** @phpstan-ignore-next-line */
-            throw new ApiV3Exception('找不到订单' . $orderId ?? $erpOrderId);
+            throw new ApiV3Exception(Helper::trans('v3.outbound-orders.show.order-not-found', ['orderId' => $orderId ?? $erpOrderId]));
         }
         $order->makeHidden(['price_table', 'user']);
         if ($order->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER) {
@@ -420,7 +422,7 @@ class OutboundOrdersService
                 foreach ($items as $item) {
                     $commodity = Commodity::where('id', $item['id'])->where('user_id', $userId)->first();
                     if (!$commodity) {
-                        throw new ApiV3Exception('产品ID不存在');
+                        throw new ApiV3Exception(Helper::trans('v3.outbound-orders.store.commodity-not-exist'));
                     }
                     $orderItem = new OrderItem();
                     $orderItem->commodity_id = $item['id'];
@@ -487,6 +489,7 @@ class OutboundOrdersService
                         'erp_name' => $requestParams['erp_name'] ?? null,
                         'erp_order_id' => $requestParams['erp_order_id'] ?? null,
                     ]);
+                    $order->confirm();// 确认订单
                 } elseif ($order->order_type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
                     $order->createBillToThirdOrderFromData([
                         'items' => $box['items'],
@@ -500,6 +503,7 @@ class OutboundOrdersService
                         'erp_name' => $requestParams['erp_name'] ?? null,
                         'erp_order_id' => $requestParams['erp_order_id'] ?? null,
                     ]);
+                    $order->confirm();// 确认订单
                 }
                 return ['orderId' => $order->orderId];
             });
@@ -521,18 +525,18 @@ class OutboundOrdersService
             foreach ($orderIds as $orderId) {
                 $order = OutboundOrder::query()->where('orderId', $orderId)->first();
                 if (!$order) {
-                    throw new ApiV3Exception('订单不存在: ' . $orderId);
+                    throw new ApiV3Exception(Helper::trans('v3.outbound-orders.cancel.order-not-exist', ['orderId' => $orderId]));
                 }
 
                 if ($order->isPlatformOrder()) {
-                    throw new ApiV3Exception('该订单已发送至第三方合作平台，无法操作。');
+                    throw new ApiV3Exception(Helper::trans('outbound-orders.change-state.order-sent-to-platform'));
                 }
                 $orderToDelete = $order->order_type ==
                 OutboundOrder::TYPE_OUTBOUND_ORDER ? $order : BulkOutboundOrder::query()->where('orderId', $orderIds)->first();
                 if ($orderToDelete->canDelete()) {
                     $orderToDelete->delete();
                 } else {
-                    throw new ApiV3Exception('该订单目前状态已无法删除，请联系至美通。');
+                    throw new ApiV3Exception(Helper::trans('v3.outbound-orders.cancel.order-cannot-delete'));
                 }
             }
         });
@@ -559,7 +563,7 @@ class OutboundOrdersService
             ->first();
 
         if (!$order) {
-            throw new ApiV3Exception('找不到订单，请重新确认Tracking');
+            throw new ApiV3Exception(Helper::trans('v3.outbound-orders.update-tracking.order-not-found'));
         }
         $year = date('Y');
         $month = date('m');
@@ -578,7 +582,7 @@ class OutboundOrdersService
                 $type = 'image/' . $extension;
             }
             if ($fileKey == '' || $type == '') {
-                throw new ApiV3Exception('不支持的文件类型');
+                throw new ApiV3Exception(Helper::trans('v3.outbound-orders.update-tracking.invalid-file-type'));
             }
             $labelImageUrl = Helper::uploadOss($params['labelImageFileBase64'], $fileKey, $type);
 
@@ -606,7 +610,7 @@ class OutboundOrdersService
                 $type = 'image/' . $extension;
             }
             if ($type == '') {
-                throw new ApiV3Exception('不支持的文件类型');
+                throw new ApiV3Exception(Helper::trans('v3.outbound-orders-service.update-tracking.unsupported-file-type'));
             }
             $packingSlipUrl = Helper::uploadOss($params['packingSlipFileBase64'], $fileKey, $type);
             $order->packing_slip_url = $packingSlipUrl;
@@ -620,95 +624,98 @@ class OutboundOrdersService
      * @param array $specificIds
      * @return array
      * @throws ApiV3Exception
-     * backend_task_v3_api,backend_task_osm_v3_api
+     * v3 批量确认出库单
      */
     public function subBatchConfirm(Request $request, $serviceClass, array $specificIds = []): array
     {
         $search = $request->all();  //目前仅仅是为了记录在task中，和实际搜索无关。
-        $queue = 'backend_task_v3_api';// 默认v3的队列
-        $queueOsm = 'backend_task_osm_v3_api';// 默认v3-osm的队列
         if (count($specificIds) > 0) { //如果是指定了一批ID，那么就直接按它们来生成任务
-            $service = $serviceClass::makeNew($specificIds, Auth::user(), ['search' => $search]);
-            $service->dispatch($queue);
-            $totalTargetNum = $service->getTotalTargetNum();
-            return ['totalTargetNum' => $totalTargetNum, 'taskIds' => [$service->getModelId()]];
-        }
+            // 查询草稿状态的订单
+            /** @psalm-suppress UndefinedClass */
+            $orders = OutboundOrder::query()->where('user_id', Auth::id())
+                ->whereIn('id', $specificIds)
+                ->where('state', OutboundOrder::STATE_DRAFT)
+                ->get();
+        } else {
+            $preCheck = $request->input('preCheck', true);
+            // 跨页批量确认时按创建时间从早到晚的顺序处理
+            $createAtOrder = 'asc';
+            list($query, $qParams) = $this->dealCommonQueries($request, $createAtOrder);
+            // 限制批量跨页确认的最大订单数量为 $maxTargetsNum
+            $query->limit($serviceClass::$maxTargetsNum);
+            $query->setEagerLoads([]);
 
-        $preCheck = $request->input('preCheck', true);
-        // 跨页批量确认时按创建时间从早到晚的顺序处理
-        $createAtOrder = 'asc';
-        list($query, $qParams) = $this->dealCommonQueries($request, $createAtOrder);
-        // 限制批量跨页确认的最大订单数量为 $maxTargetsNum
-        $query->limit($serviceClass::$maxTargetsNum);
-        $query->setEagerLoads([]);
-
-        $serviceClass::validTargetsQuery($query);
-        $specificMsg = '';
-        $taskIds = [];
-
-        if ($preCheck) { //预检，只是返回可执行的单位的总数
-            $totalTargetNum = $query->count();
-            if ($totalTargetNum > $serviceClass::$maxTargetsNum) {
-                throw new ApiV3Exception('当前可执行的该类订单数目为' . $totalTargetNum . '，数目过大，请缩小筛选范围。');
+            $serviceClass::validTargetsQuery($query);
+            if ($preCheck) { //预检，只是返回可执行的单位的总数
+                $totalTargetNum = $query->count();
+                if ($totalTargetNum > $serviceClass::$maxTargetsNum) {
+                    throw new ApiV3Exception(Helper::trans('outbound-orders.spread-batch-confirm.targets-exceeded', ['total' => $totalTargetNum]));
+                }
+                return [
+                    'totalTargetNum'      => $totalTargetNum,
+                    'totalTargetNumError' => 0,
+                    'specificMsg'         => Helper::trans('v3.outbound-orders.batch-confirm.too-many-orders', ['count' => $totalTargetNum]),
+                    'taskIds'             => [],
+                ];
+            } else { //放入后台异步任务执行
+                $orders = $query->get();
             }
-        } else { //放入后台异步任务执行
-            $originTargetList = $query->select(['id', 'shipping_channel_key'])->get();
-            $totalTargetNum = 0;
-            $serviceList = [];
-            DB::transaction(function () use ($serviceClass, $originTargetList, &$totalTargetNum, &$specificMsg, $search, &$serviceList, $queue, $queueOsm) {
-                $targetOsm = [];
-                $targetNotOsm = [];
-                // 去掉渠道显性判断 ZIPTO_EXP 7. 筛选 osm 渠道 keys
-                // 去掉渠道显性判断 ZIPTO_EXP_PLUS 6. 筛选 osm 渠道 keys
-                // $osmChannels = ['ZIPTO_EXP', 'ZIPTO_EXP_PLUS'];
-                foreach ($originTargetList as $_oriTarget) {
-                    /** @var ShippingChannel $shippingChannel */
-                    $shippingChannel = $_oriTarget->getShippingChannel();
-                    if ($shippingChannel && $shippingChannel->isOsmChannel()) { /** @phpstan-ignore-line */
-                        $targetOsm[] = $_oriTarget->id;
+        }
+        $total = $orders->count();
+        if ($total == 0) {
+            throw new ApiV3Exception(Helper::trans('v3.outbound-orders.batch-confirm.order-not-found'));
+        }
+        $service = DB::transaction(function () use ($orders, $serviceClass, $search) {
+            $confirmedOrderIds = [];
+            foreach ($orders as $order) {
+                try {
+                    // 子任务级订单去重机制（基于 Redis SETNX）（子任务去重机制）
+                    $typeLock = SimpleRoughLock::TYPE_OUTBOUND_ORDERS_CONFIRM . ':' . $order->id;
+                    if (SimpleRoughLock::isLockExists($typeLock)) {
+                        continue;
+                    }
+                    if ($order->isBulkOrder()) {
+                        $bulkOrder = BulkOutboundOrder::find($order->id);
+                        $bulkOrder->runEvent('confirm');
                     } else {
-                        $targetNotOsm[] = $_oriTarget->id;
+                        $order->runEvent('confirm');
                     }
+                    $confirmedOrderIds[] = $order->id;
+                } catch (LogicException) {
+                    continue;// 投递前使用 SETNX 判断是否已处理，若存在则跳过
                 }
-
-                $taskHasSplited = false;
-                if (count($targetOsm) > 0 && count($targetNotOsm) > 0) {
-                    $specificMsg = '任务提交成功！系统已为您分配了两个后台任务以进行批量操作。';
-                    $taskHasSplited = true;
-                    Helper::WriteLog(BackendTaskService::$logFile, 'v3 - outbound order split tasks for confirm:osmCount=' . count($targetOsm) . ' | notCount=' . count($targetNotOsm));
-                }
-
-                if (count($targetNotOsm) > 0) {
-                    $taskParams = ['search' => $search];
-                    $taskHasSplited && $taskParams['taskName'] = 'V3对外接口跨页批量确认订单-1';
-                    $notOsmService = $serviceClass::makeNew($targetNotOsm, Auth::user(), $taskParams);
-                    $totalTargetNum += $notOsmService->getTotalTargetNum();
-                    $serviceList[] = [
-                        'srv' => $notOsmService,
-                        'specQueue' => $queue,
-                    ];
-                }
-                if (count($targetOsm) > 0) {
-                    $taskParams = ['search' => $search];
-                    if ($taskHasSplited) {
-                        $taskParams['taskName'] = 'V3对外接口跨页批量确认订单-2';
-                        $taskParams['isSubsequenceTask'] = true; // 指定这是分割出来的跟随任务
-                    }
-                    $osmService = $serviceClass::makeNew($targetOsm, Auth::user(), $taskParams);
-                    $totalTargetNum += $osmService->getTotalTargetNum();
-                    $serviceList[] = [
-                        'srv' => $osmService,
-                        'specQueue' => $queueOsm,
-                    ];
-                }
-            });
-            // 事务成功再分配队列
-            foreach ($serviceList as $_v) {
-                $_v['srv']->dispatch($_v['specQueue']);
-                $taskIds[] = $_v['srv']->getModelId();
             }
+            return $serviceClass::makeNew($confirmedOrderIds, Auth::user(), [
+                'search'      => $search,
+                'concurrency' => $serviceClass::$concurrency,
+            ]);
+        });
+
+        try {
+            $service->dispatch();
+            $totalTargetNum = $service->getTotalTargetNum();
+            $backendTaskId = $service->getModelId();
+            BackendTaskService::markRunning((string)$backendTaskId);
+        } catch (\Throwable $exception) {
+            Helper::writeLog(BackendTaskService::$logFile, $exception->getMessage());
+            if (isset($backendTaskId)) {
+                BackendTaskService::unmarkRunning((string)$backendTaskId);
+            }
+            throw new ApiV3Exception($exception->getMessage());
         }
-        return ['totalTargetNum' => $totalTargetNum, 'specificMsg' => $specificMsg, 'taskIds' => $taskIds];
+        $ordersCount = $orders->count();
+        $totalTargetNumError = $ordersCount - $totalTargetNum;
+        return [
+            'totalTargetNum'      => $ordersCount,
+            'totalTargetNumError' => $totalTargetNumError,
+            // 多语言
+            'specificMsg'         => Helper::trans('v3.outbound-orders-service.sub-batch-confirm.specific-msg', [
+                'ordersCount' => $ordersCount,
+                'totalTargetNum' => $totalTargetNum,
+                'totalTargetNumError' => $totalTargetNumError
+            ]),
+            'taskIds'             => [$backendTaskId],
+        ];
     }
 
     /**
@@ -745,7 +752,7 @@ class OutboundOrdersService
             ])
             ->find($taskId);
         if (!$taskInfo) {
-            throw new ApiV3Exception('找不到该任务');
+            throw new ApiV3Exception(Helper::trans('v3.outbound-orders.get-batch-confirm-task.task-not-found'));
         }
         $taskInfo = $taskInfo->toArray();
         $taskInfo['created_at'] = Carbon::parse($taskInfo['created_at'])->format('Y-m-d H:i:s');

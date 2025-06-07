@@ -45,6 +45,7 @@ class OrderItemsController extends Controller
      */
     public function putAway(Request $request, $id)
     {
+        Helper::deprecatedLog("OrderItemsController::putaway");
         $mountCount   = $request->json('mount_count');
         $actualWeight = $request->json('actual_weight');
         $actualLength = $request->json('actual_length');
@@ -53,22 +54,22 @@ class OrderItemsController extends Controller
 
         //实际长宽高和重量必须填写 见issue #1002
         if (!$actualWeight || !$actualLength || !$actualWidth || !$actualHeight) {
-            throw new LogicException("实际长宽高与重量必须填写");
+            throw new LogicException(Helper::trans('order-items.put-away.actual-dimensions-required'));
         }
 
         $item = OrderItem::find($id);
         if (!$item) {
-            throw new LogicException("Invalid order item id");
+            throw new LogicException(Helper::trans('order-items.put-away.invalid-item-id'));
         }
 
         $order = $item->orderable;
 
         if (is_null($order)) {
-            throw new LogicException("未找到订单，无法认领");
+            throw new LogicException(Helper::trans('order-items.put-away.order-not-found'));
         }
 
         if ($order->state == OutboundOrder::STATE_FINISHED) {
-            throw new LogicException("订单已完成，无法认领");
+            throw new LogicException(Helper::trans('order-items.put-away.order-finished'));
         }
 
         // 退件ali单
@@ -132,14 +133,14 @@ class OrderItemsController extends Controller
         /** @var OrderItem $item */
         $item = OrderItem::query()->find($id);
         if ($item == null) {
-            throw new LogicException("Invalid order item id");
+            throw new LogicException(Helper::trans('order-items.put-away-shelves.invalid-item-id'));
         }
         $order = $item->orderable;
         if (is_null($order)) {
-            throw new LogicException("未找到订单，无法认领");
+            throw new LogicException(Helper::trans('order-items.put-away-shelves.order-not-found'));
         }
         if ($order->state == OutboundOrder::STATE_FINISHED) {
-            throw new LogicException("订单已完成，无法认领");
+            throw new LogicException(Helper::trans('order-items.put-away-shelves.order-finished'));
         }
 
         $shelvesData = $request->input('shelves_data');
@@ -193,7 +194,7 @@ class OrderItemsController extends Controller
                     $commodity = Commodity::query()
                         ->find($commodityId);
                     if (empty($commodity)) {
-                        throw new LogicException($commodityId . '，商品不存在');
+                        throw new LogicException(Helper::trans('order-items.put-away-shelves.commodity-not-exist', ['commodityId' => $commodityId]));
                     }
                     // 库存变更
                     /** @psalm-suppress UndefinedPropertyAssignment    */

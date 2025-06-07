@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Home;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Warehouse;
 use Illuminate\Http\Request;
 
@@ -18,7 +19,7 @@ class WarehouseAddressController extends BaseController
     public function setDefaultAddress(Request $request, $id)
     {
         if (Warehouse::isDisable($id)) {
-            throw new LogicException("不能切换到已禁用仓库");
+            throw new LogicException(Helper::trans('home.warehouse-address.set-default-address.cannot-switch-to-disabled'));
         }
 
         // 看是否是子账号，如果是则单独设置子账号的默认仓库 #2444

@@ -42,6 +42,13 @@ class ReturnOrdersController extends BaseController
                 ->first();
             if ($order) {
                 $items = $order->items;
+                //显性显示出stocktake
+                $items->append('stocktake');
+                $items->each(function ($item) {
+                    $item->orderable->items->each(function ($item) {
+                        $item->append('stocktake');
+                    });
+                });
             }
             return $this->response($items);
         }
@@ -69,6 +76,8 @@ class ReturnOrdersController extends BaseController
             ->where('warehouse_id', $warehouseId)
             ->orderBy('deleted_at', 'desc')
             ->orderBy('id', 'desc');
+
+        $orders_query->with(['items.commodity', 'shipFrom']);
 
         if ($queryOrderId) {
             $queryOrderIds = explode(',', $queryOrderId);
@@ -189,7 +198,7 @@ class ReturnOrdersController extends BaseController
                     Feishu::LEVEL_WARN,
                 );
                 Helper::writeLog('async_excel_writer_log', $message);
-                throw new LogicException($e->getMessage());
+                throw new LogicException(Helper::trans('exceptions.common.message', ['message' => $e->getMessage()]));
             }
         }
         $orders = $orders_query->paginate(request('perPage', 20));

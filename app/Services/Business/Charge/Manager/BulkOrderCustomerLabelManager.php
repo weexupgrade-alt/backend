@@ -37,7 +37,7 @@ class BulkOrderCustomerLabelManager extends BulkOutboundOrderManager
             'order_weight' => (float)$weight,
             'tray_count' => $trayCount,
             'packing_material_charge' => $packingMaterialCharge,
-            'chargeable_id' => $this->chargeable->id,
+            'chargeable_id' => (string)$this->chargeable->id,
             'chargeable_class' => get_class($this->chargeable),
         ];
         return $service->getChargePackages(

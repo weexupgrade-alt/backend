@@ -4,6 +4,7 @@ namespace App\Services\Business\ThirdpartyLogicServices\Repository\Business;
 
 use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
+use App\Helper;
 
 class BulkOutboundOrderService
 {
@@ -33,7 +34,7 @@ class BulkOutboundOrderService
     public static function store($preData): BulkOutboundOrder|null
     {
         if (!isset($preData['order_type']) || !in_array($preData['order_type'], BulkOutboundOrder::supportOrderTypes())) {
-            throw new LogicException("Unknown order type.");
+            throw new LogicException(Helper::trans('temu.bulk-outbound-order-service.store.unknown-order-type'));
         }
         if ($preData['order_type'] == BulkOutboundOrder::TYPE_CUSTOMER_LABEL) {
             return self::storeCustomerLabel($preData);
@@ -68,7 +69,7 @@ class BulkOutboundOrderService
         $order->save();
 
         if (count($boxes) > 1) {
-            throw new LogicException('只支持一个箱子');
+            throw new LogicException(Helper::trans('temu.bulk-outbound-order-service.store-customer-label.single-box-only'));
         }
         $reference_1 = $deliveries ? $deliveries['reference_1'] : null;
         $box = $boxes[0];

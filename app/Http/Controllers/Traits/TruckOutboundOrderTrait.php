@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Traits;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Models\TruckInboundOrder;
 use App\Models\TruckOutboundOrder;
 use App\OrderAddress;
@@ -18,10 +19,10 @@ trait TruckOutboundOrderTrait
     {
         $order = TruckOutboundOrder::find($id);
         if (empty($order)) {
-            throw new LogicException("操作条目未找到");
+            throw new LogicException(Helper::trans('truck-outbound-order.get-order.not-found'));
         }
         if ($this->isUser && $order->user_id != $this->userId) {
-            throw new LogicException("您不能访问这个操作条目");
+            throw new LogicException(Helper::trans('truck-outbound-order.get-order.access-denied'));
         }
         return $order;
     }
@@ -79,15 +80,15 @@ trait TruckOutboundOrderTrait
     protected function createOrder(Request $request)
     {
         if (!$this->userId) {
-            throw new LogicException("未找到用户");
+            throw new LogicException(Helper::trans('truck-outbound-order.create-order.user-not-found'));
         }
         $inboundId = $request->input('inbound_id');
         if (!is_numeric($inboundId)) {
-            throw new LogicException("库内操作单ID不正确");
+            throw new LogicException(Helper::trans('truck-outbound-order.create-order.invalid-inbound-id'));
         }
         $order = TruckInboundOrder::find($inboundId);
         if (!$order) {
-            throw new LogicException("未找到关联库内操作单");
+            throw new LogicException(Helper::trans('truck-outbound-order.create-order.inbound-order-not-found'));
         }
         $data = $request->all();
         $data['user_id'] = $this->userId;
@@ -97,7 +98,9 @@ trait TruckOutboundOrderTrait
 
         $vali = validator($data, TruckOutboundOrder::$rules);
         if ($vali->fails()) {
-            throw new LogicException($vali->errors()->first());
+            throw new LogicException(Helper::trans('exceptions.common.message', [
+                'message' => $vali->errors()->first()
+            ]));
         }
         $order = null;
         DB::transaction(
@@ -113,7 +116,7 @@ trait TruckOutboundOrderTrait
     protected function editOrder(TruckOutboundOrder $order, Request $request)
     {
         if ($order->currentState() == TruckOutboundOrder::STATE_FINISHED) {
-            throw new LogicException("您不能编辑这个操作条目");
+            throw new LogicException(Helper::trans('truck-outbound-order.edit-order.cannot-edit'));
         }
         foreach ($order->getFillable() as $key) {
             if ($request->has($key)) { // 传过来的值可能是 false
@@ -123,7 +126,7 @@ trait TruckOutboundOrderTrait
                         $tmp = Carbon::parse($request->input($key))->timezone(config('app.timezone'));
                     }
                     if ($key == 'pallet_time' && Carbon::now()->isAfter($tmp)) {
-                        throw new LogicException("打托时间需要晚于当前时间");
+                        throw new LogicException(Helper::trans('truck-outbound-order.edit-order.pallet-time-later'));
                     }
                     $order->setAttribute($key, $tmp);
                 }
@@ -138,7 +141,7 @@ trait TruckOutboundOrderTrait
                     TruckOutboundOrder::STATE_PAUSED,
                 ];
                 if (!in_array($order->currentState(), $allowState)) {
-                    throw new LogicException("您不能编辑这个操作条目");
+                    throw new LogicException(Helper::trans('truck-outbound-order.edit-order.cannot-edit-operation'));
                 }
                 $changes = [];
                 if ($order->isState(TruckOutboundOrder::STATE_PAUSED)) {
@@ -152,13 +155,13 @@ trait TruckOutboundOrderTrait
                     $changes = array_diff(array_keys($order->getDirty()), ['custom_pick_time','custom_contact','custom_mobile']);
                 }
                 if (count($changes) > 0) {
-                    throw new LogicException("您不能编辑其它无关字段");
+                    throw new LogicException(Helper::trans('truck-outbound-order.edit-order.cannot-edit-other-fields'));
                 }
             }
         } else { // HOST
             if ($order->isDirty('outbound_type')) {
                 if ($order->outbound_type == TruckOutboundOrder::TYPE_HOLD) {
-                    throw new LogicException("暂存货物需要由CLIENT申请");
+                    throw new LogicException(Helper::trans('truck-outbound-order.edit-order.hold-requires-client'));
                 }
                 $order->checkOutboundTypeChange();
             }
@@ -168,14 +171,16 @@ trait TruckOutboundOrderTrait
             if ($request->has('shipping_fee')) {
                 $shippingFee = round($request->input('shipping_fee'), 2);
                 if ($shippingFee <= 0 || $shippingFee > 100000) {
-                    throw new LogicException("运费输入不正确");
+                    throw new LogicException(Helper::trans('truck-outbound-order.edit-order.invalid-shipping-fee'));
                 }
                 $order->shipping_fee = $shippingFee;
             }
         }
         $vali = validator($order->toArray(), TruckOutboundOrder::$rules);
         if ($vali->fails()) {
-            throw new LogicException($vali->errors()->first());
+            throw new LogicException(Helper::trans('exceptions.common.message', [
+                'message' => $vali->errors()->first()
+            ]));
         }
         $order->checkChargeTable()->save();
         if ($order->address) {  /** @phpstan-ignore-line */
@@ -194,7 +199,9 @@ trait TruckOutboundOrderTrait
                 ]
             );
             if ($vali->fails()) {
-                throw new LogicException($vali->errors()->first());
+                throw new LogicException(Helper::trans('exceptions.common.message', [
+                    'message' => $vali->errors()->first()
+                ]));
             }
             $address = OrderAddress::where('orderable_id', $order->id)->where('orderable_type', TruckOutboundOrder::class)->first();
             $address->update($addressData);
@@ -210,7 +217,7 @@ trait TruckOutboundOrderTrait
             )['event'];
             $forbidden = ['sort','confirm_pause','ready','finish','reject_custom_pick','confirm_custom_pick'];
             if ($this->isUser && in_array($event, $forbidden)) {
-                throw new LogicException("您不能触发该事件");
+                throw new LogicException(Helper::trans('truck-outbound-order.edit-order.cannot-trigger-event'));
             }
             if ($event == 'sort') {
                 $order->sortEventOnType();
@@ -222,13 +229,13 @@ trait TruckOutboundOrderTrait
     protected function deleteOrder(TruckOutboundOrder $order)
     {
         if ($this->isUser && $order->currentState() != TruckOutboundOrder::STATE_DRAFT) {
-            throw new LogicException("您不能作废这个操作条目");
+            throw new LogicException(Helper::trans('truck-outbound-order.delete-order.cannot-delete'));
         }
         if (
             $order->currentState() == TruckOutboundOrder::STATE_UNCHARGED
             || $order->currentState() == TruckOutboundOrder::STATE_FINISHED
         ) {
-            throw new LogicException("您不能作废这个操作条目");
+            throw new LogicException(Helper::trans('truck-outbound-order.delete-order.cannot-delete'));
         }
         DB::transaction(
             function () use ($order) {

@@ -3,6 +3,7 @@
 namespace App;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Models\Temu\TemuQueryEntries;
 use App\Observers\UserDisableObserver;
 use App\Services\Business\BackendTask\BackendTaskService;
@@ -188,26 +189,26 @@ class InboundOrder extends AppModel implements Auditable
             ],
             [
                 'type' => 'tag',
-                'label' => '运单号或柜号',
+                'label' => Helper::trans('inbound-order.get-filters.tracking-number'),
                 'name' => 'trackingNumber',
             ],
             self::filterDate(),
             [
                 'type' => 'select',
                 'name' => 'state',
-                'label' => '状态',
+                'label' => Helper::trans('inbound-order.get-filters.state'),
                 'options' => 'enums.warehouse-entries-plan.state',
             ],
             [
                 'type' => 'select',
                 'name' => 'entryType',
-                'label' => '发货类型',
+                'label' => Helper::trans('inbound-order.get-filters.entry-type'),
                 'options' => 'enums.warehouse-entries-plan.entryType',
             ],
             [
                 'type' => 'select',
                 'name' => 'isOfficialShipper',
-                'label' => '是否由至美通承运',
+                'label' => Helper::trans('inbound-order.get-filters.is-official-shipper'),
                 'options' => 'enums.bool',
             ],
         ];
@@ -652,8 +653,17 @@ class InboundOrder extends AppModel implements Auditable
         $today = date('ymd');
         $namespace = 'inboundorder' . $user_id . $today;
         $orderId = Incrementer::nextVal($namespace);
-        $orderId = str_pad($orderId, 4, '0', STR_PAD_LEFT);
+        $padLength = Incrementer::padLength(4);
+        $orderId = str_pad($orderId, $padLength, '0', STR_PAD_LEFT);
         return static::orderIdPrefix() . $user_id . $today . $orderId;
+    }
+
+    /**
+     * 校验填写的头程单号是否有效
+     */
+    public static function isValidEntryId($entryId)
+    {
+        return preg_match("/^B?A\d{15,16}$/", $entryId);
     }
 
     protected static function orderIdPrefix()
@@ -720,7 +730,7 @@ class InboundOrder extends AppModel implements Auditable
     public function beforeFinished()
     {
         if (!$this->canPutAway()) {
-            throw new LogicException("Cant finish entry.");
+            throw new LogicException(Helper::trans('inbound-order.before-finished.cant-finish'));
         }
     }
 
@@ -737,7 +747,7 @@ class InboundOrder extends AppModel implements Auditable
             return static::commodityQuery()->find($value);
         });
         if (!$exists) {
-            throw new LogicException('订单存在未知的产品，请检查并修改');
+            throw new LogicException(Helper::trans('inbound-order.validate-order-items.unknown-products'));
         }
     }
 
@@ -811,7 +821,9 @@ class InboundOrder extends AppModel implements Auditable
                 if (!$isTransport) {
                     $commodity = Commodity::query()->find($data['commodity_id']);
                     if (empty($commodity)) {
-                        throw new LogicException($data['commodity_id'] . '，商品不存在');
+                        throw new LogicException(Helper::trans('inbound-order.run-charge.commodity-not-exist', [
+                            'commodityId' => $data['commodity_id']
+                        ]));
                     }
                     $commodity->transferCount = $data['count'];
                 }
@@ -838,7 +850,7 @@ class InboundOrder extends AppModel implements Auditable
                         ]
                     )
                 );
-                $manager->setMeta('头程号：' . $this->entryId);
+                $manager->setMeta($this->entryId);
                 $manager->setStorageArea($data['storage_area']); // 设置区域
                 $manager->setMaxcount($data['maxcount'] ?? null);  // 最大发货数量
                 $manager->setContainerId($data['container_id']);  // 储位编号
@@ -865,7 +877,7 @@ class InboundOrder extends AppModel implements Auditable
     public function setChargeType($type)
     {
         if (!in_array($type, [static::CHARGE_COUNTING, static::CHARGE_UNLOADING])) {
-            throw new LogicException('不支持扣费的头程类型');
+            throw new LogicException(Helper::trans('inbound-order.set-charge-type.unsupported-type'));
         }
 
         if ($type == static::CHARGE_UNLOADING) {
@@ -873,7 +885,7 @@ class InboundOrder extends AppModel implements Auditable
             $entryType = $this->entry_type;
 
             if (!static::supportEntryType($this->is_official_shipper, $this->entry_type)) {
-                throw new LogicException('不支持扣费的头程类型1');
+                throw new LogicException(Helper::trans('inbound-order.set-charge-type.unsupported-type'));
             }
 
             $type = "unloading_{$official}_{$entryType}";

@@ -93,8 +93,6 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
 
     // 分拣相关：
     Route::get('batch-outbound-orders/wait_sort', 'BatchOutboundOrdersController@waitSort')->name("admin.batch-outbound-orders.wait-sort");
-
-    Route::get('batch-outbound-orders/print-state', 'BatchOutboundOrdersController@printState')->name('admin.batch-outbound-orders.print-state'); // 大宗打印状态查询
     Route::get('batch-outbound-orders/print-labels', 'BatchOutboundOrdersController@printLabels')->name('admin.batch-outbound-orders.print-labels');
     Route::patch('batch-outbound-orders/{id}/finish', 'BatchOutboundOrdersController@finish')->name('admin.batch-outbound-orders.finish');
     Route::patch('batch-outbound-orders/{id}/cancel', 'BatchOutboundOrdersController@cancel')->name('admin.batch-outbound-orders.cancel');

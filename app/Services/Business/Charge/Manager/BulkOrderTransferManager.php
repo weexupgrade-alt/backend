@@ -25,7 +25,11 @@ class BulkOrderTransferManager extends BulkOutboundOrderManager
             Feishu::sendNotifyText($message, Feishu::LEVEL_INFO, [
                 Feishu::TAG_EXCEPTION
             ]);
-            throw new LogicException($message);
+            throw new LogicException(
+                Helper::trans("exceptions.common.message", [
+                    'message' => $message
+                ])
+            );
         }
         return true;
     }
@@ -82,19 +86,21 @@ class BulkOrderTransferManager extends BulkOutboundOrderManager
             $itemsCount = $box->items->count();
             $baseShippingCharge += $box->base_shipping_charge;
 
-            if (!$channel) {
-                continue;
+            $boxArr = [];
+
+            if (!$this->chargeable->canTransport()) {
+                $boxArr['items_count'] = $itemsCount ?? 0;
             }
-            // 参照 app/Services/Charge/Manager/BulkOutboundOrderManager.php#L152
-            $adapter = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $channel);
-            $boxes[] = [
-                'length' => $adapter->length,
-                'width' => $adapter->width,
-                'height' => $adapter->height,
-                'weight' => $adapter->weight,
-                'total_volume' => $adapter->total_volume,
-                'items_count' => $itemsCount ?? 0
-            ];
+            if ($channel) {
+                // 参照 app/Services/Charge/Manager/BulkOutboundOrderManager.php#L152
+                $adapter = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $channel);
+                $boxArr['length'] = $adapter->length;
+                $boxArr['width'] = $adapter->width;
+                $boxArr['height'] = $adapter->height;
+                $boxArr['weight'] = $adapter->weight;
+                $boxArr['total_volume'] = $adapter->total_volume;
+            }
+            $boxes[] = $boxArr;
         }
 
         // 计费需要计算的额外参数
@@ -111,7 +117,7 @@ class BulkOrderTransferManager extends BulkOutboundOrderManager
             'packing_material_charge' => $packingMaterialCharge,
             'base_shipping_charge' => $baseShippingCharge,
             'boxes' => $boxes,
-            'chargeable_id' => $this->chargeable->id,
+            'chargeable_id' => (string)$this->chargeable->id,
             'chargeable_class' => get_class($this->chargeable),
         ];
         $packageTable = $service->getChargePackages(
@@ -141,7 +147,7 @@ class BulkOrderTransferManager extends BulkOutboundOrderManager
         //卡板（托盘）的处理费
         $perTrayCharge = Helper::getCurrencyData([
             Warehouse::CURRENCY_USD => 5,
-            Warehouse::CURRENCY_CAD => 10,
+            Warehouse::CURRENCY_CAD => 20,
         ], $this->chargeable->currency);
         $charge += $perTrayCharge * $this->getTrayCount();
 

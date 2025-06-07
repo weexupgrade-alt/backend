@@ -25,6 +25,8 @@ class UserPanelService
 {
     protected $client;
 
+    protected array|null $chargeNames = null;
+
     public const CHARGE_MODE_ONCE = 'once';
     public const CHARGE_MODE_CYCLE = 'cycle';
     public const CHARGE_MODE_MUTI = 'muti';
@@ -95,9 +97,6 @@ class UserPanelService
     public static function getUserPanelProductTypeList(): array
     {
         return [
-            self::TYPE_COMMODITY,
-            self::TYPE_VIRTUAL_COMMODITY,
-            self::TYPE_BULK_COMMODITY,
             self::TYPE_COMMON_COMMODITY,
         ];
     }
@@ -132,6 +131,41 @@ class UserPanelService
             self::DISCOUNT_TYPE_NORMAL_STORAGE,
             self::DISCOUNT_TYPE_RETURN_PLAN_STORAGE,
         ];
+    }
+
+    /**
+     * 整理返回用户面板中定义的 vendor_mode 常量，暂时用途主要用于数据验证
+     * @return string[]
+     */
+    public static function getUserPanelVendorModeList(): array
+    {
+        return [
+            self::NAME_SHIPPING,
+            self::TYPE_COMMON_COMMODITY,
+        ];
+    }
+
+    /**
+     * 将数据config 和 config_draft 中的空数组转换为 hash
+     * @return string[]
+     */
+    public static function convertDataConfigArrayToHash($preData): array
+    {
+        $data = &$preData;
+        if (isset($preData['data'])) {
+            $data = &$preData['data'];
+        }
+        if (is_array($data)) {
+            foreach ($data as &$item) {
+                if (isset($item['config']) && empty($item['config'])) {
+                    $item['config'] = new \stdClass();
+                }
+                if (isset($item['config_draft']) && empty($item['config_draft'])) {
+                    $item['config_draft'] = new \stdClass();
+                }
+            }
+        }
+        return $preData;
     }
 
     /**
@@ -181,7 +215,7 @@ class UserPanelService
         }
 
         /** @var Warehouse $warehouse */
-        $warehouse = Warehouse::query()->find($warehouseId);
+        $warehouse = Warehouse::singleton($warehouseId);
         $data['currency'] = $warehouse->currency;
     }
 
@@ -191,6 +225,10 @@ class UserPanelService
      */
     public function beforeRequestParamsHandle(string $method, mixed &$data, string $type, $isVerifyMethod = true)
     {
+        // 增加多语言传参
+        if (!isset($data['headers']['Accept-Language'])) {
+            $data['headers']['Accept-Language'] = app()->getLocale();
+        }
         // 批量处理 GET 请求类型， POST 修改数据大部分需要手动来处理,
         if ($isVerifyMethod === true) {
             if ($method !== 'GET') {
@@ -284,7 +322,9 @@ class UserPanelService
             Helper::WriteLog("user-service-api", "Authentic-Error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
             // 保持原汁原味的错误返回
             if ($default === 'export') {
-                throw new LogicException($message, $code, $exception);
+                throw new LogicException(Helper::trans("exceptions.common.message", [
+                    'message' => $message
+                ]), $code, $exception);
             }
             // 将默认值穿过李，保证response返回给前端必须有code，message，data
             $responseBodyData['code'] = $code;
@@ -300,7 +340,7 @@ class UserPanelService
             // 记录用户面板的异常错误
             Helper::WriteLog("user-service-api", "Authentic-Error: {$message}, Request: {$requestBody}");
             // 返回一个友好提示的错误，没必要使用系统级异常抛出去，用户面板异常报错是会推送到飞书的。
-            throw new LogicException('服务异常，请稍后重试', 500, $exception);
+            throw new LogicException(Helper::trans('user-panel.request-authentic.service-error'), 500, $exception);
         }
     }
 
@@ -340,7 +380,11 @@ class UserPanelService
             Helper::WriteLog("user-service-api", "Error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
 
             if ($default == "throw") {
-                throw new LogicException($message);
+                throw new LogicException(
+                    Helper::trans("exceptions.common.message", [
+                        'message' => $message
+                    ])
+                );
             }
 
             return $default;
@@ -521,9 +565,10 @@ class UserPanelService
      */
     public function getVendorsForTransfer(int $userId, array $queryData): mixed
     {
-        return $this->requestAuthentic("Vendors", "GET", "/vendors/u/{$userId}", [
+        $data = $this->requestAuthentic("Vendors", "GET", "/vendors/u/{$userId}", [
             'query' => $queryData,
         ]);
+        return self::convertDataConfigArrayToHash($data);
     }
 
     /**
@@ -535,7 +580,35 @@ class UserPanelService
      */
     public function postVendorsSaveForTransfer(int $userId, array $postData): mixed
     {
-        return $this->requestAuthentic("Vendors", "POST", "/vendors/u/{$userId}/save", [
+        $data = $this->requestAuthentic("Vendors", "POST", "/vendors/u/{$userId}/save", [
+            'json' => $postData,
+        ]);
+        return self::convertDataConfigArrayToHash($data);
+    }
+
+    /**
+     * 去用户面板里面确认折扣数据，作为前端中转接口，直接将数据进行返回，不进行额外加工
+     * @param array $postData 确认折扣的数据
+     * @return mixed
+     * @throws GuzzleException
+     */
+    public function postVendorsConfirmForTransfer(array $postData): mixed
+    {
+        $data = $this->requestAuthentic("Vendors", "POST", "/vendors/confirm", [
+            'json' => $postData,
+        ]);
+        return self::convertDataConfigArrayToHash($data);
+    }
+
+    /**
+     * 去用户面板里面确认折扣数据，作为前端中转接口，直接将数据进行返回，不进行额外加工
+     * @param array $postData 确认折扣的数据
+     * @return mixed
+     * @throws GuzzleException
+     */
+    public function postVendorsResetForTransfer(array $postData): mixed
+    {
+        return $this->requestAuthentic("Vendors", "POST", "/vendors/reset", [
             'json' => $postData,
         ]);
     }
@@ -931,7 +1004,7 @@ class UserPanelService
         if ($code != 200) {
             // https://github.com/zipto/backend-app/issues/3029
             // 若返回不是200，有可能用户面板对传参校验有问题，需要抛出异常中断后续数据操作
-            throw new LogicException("用户初始化失败,请检查提交数据");
+            throw new LogicException(Helper::trans('user-panel.push-user.init-failed'));
         }
         $this->pushCommodityHandleDiscounts08($user->id);
     }
@@ -968,11 +1041,11 @@ class UserPanelService
     }
 
     /**
+     * @return array
      * @todo wxh
      *    因为：表和模型进行了改名，导致模型名变更。计费流水为了兼容旧数据，传递给用户面板的数据都使用旧模型名称
      *    identifier_type字段临时映射关系，保留传递到用户面板的参数还是使用旧值
      *    后续用户面板所有数据处理完成后，则此函数可以废弃
-     * @return array
      */
     public static function identifierTypeOldToMapsRelation(array $queryData): array
     {
@@ -1055,6 +1128,10 @@ class UserPanelService
 
     public function getChargeNames()
     {
+        if ($this->chargeNames) {
+            return $this->chargeNames;
+        }
+
         $chargeNames = Cache::get('charge_names');
 
         if (!$chargeNames) {
@@ -1066,7 +1143,21 @@ class UserPanelService
             Cache::put('charge_names', $chargeNames);
         }
 
+        $this->chargeNames = $chargeNames;
         return $chargeNames;
+    }
+
+    public function getChargeNameToEngMap()
+    {
+        $chargeMap = Cache::get('charge_names_map');
+        if (!$chargeMap) {
+            $chargeNames = $this->getChargeNames();
+            foreach ($chargeNames as $chargeItem) {
+                $chargeMap[$chargeItem['chinese_name']] = $chargeItem['name'];
+            }
+            Cache::put('charge_names_map', $chargeMap);
+        }
+        return $chargeMap;
     }
 
     public function getTruckChargesWithDefault($defaultItems, $userId, $warehouseId, $mode, $dockPiers = null)

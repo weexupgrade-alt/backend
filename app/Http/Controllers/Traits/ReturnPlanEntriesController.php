@@ -57,7 +57,7 @@ trait ReturnPlanEntriesController
         $directOrderIds = $request->input('data.directOrderIds');
 
         if (count($boxes) < 1) {
-            throw new LogicException(__("exceptions.box-required"));
+            throw new LogicException(Helper::trans("exceptions.box-required"));
         }
 
         $data = $this->beforeStore($request);
@@ -82,12 +82,12 @@ trait ReturnPlanEntriesController
                     $boxData['trackingNumber'] = $value['trackingNumber'];
                     $boxData['trackingNumber'] = Helper::removeBlank($boxData['trackingNumber']);
                 } else {
-                    throw new LogicException("运单号不能为空");
+                    throw new LogicException(Helper::trans("return-plan-entries.store.tracking-number-required"));
                 }
 
                 $validate = Validator::make($boxData, ReturnPlanEntryBox::$rules);
                 if ($validate->fails()) {
-                    throw new LogicException("运单号:{$boxData['trackingNumber']}重复，请检查");
+                    throw new LogicException(Helper::trans("return-plan-entries.store.tracking-number-duplicate", ['trackingNumber' => $boxData['trackingNumber']]));
                 }
 
                 $box = new $warehouseEntryBoxModelName($boxData);

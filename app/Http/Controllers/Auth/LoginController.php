@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use Auth;
+use App\Helper;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 
@@ -35,7 +36,7 @@ class LoginController extends Controller
     public function logout()
     {
         auth()->logout();
-        return response()->json(['message' => 'Logged out successfully.']);
+        return response()->json(['message' => Helper::trans('user.logout.success')]);
     }
 
     public function refresh()

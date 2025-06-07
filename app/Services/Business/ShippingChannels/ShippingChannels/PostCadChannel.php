@@ -16,9 +16,23 @@ class PostCadChannel extends ShippingChannel
     {
         // 自定义特殊配置
 
+
+        $attributes['busy_season_time_slot'] = $this->getBusySeasonTimeSlot();
+        $attributes['busy_season_price'] = $this->getBusySeasonPrice();
+        $attributes['residential_extra_time'] = $this->getResidentialExtraTime();
+        $attributes['residential_extra_price'] = '0';
+        $attributes['domestic_channel'] = $this->isDomesticChannel();
+        $attributes['label_watermark_params'] = $this->getLabelWatermarkParams();
         // 将配置应用到渠道
         $this->attributes = $attributes;
     }
+
+    protected string $name = 'POST CAD';
+    protected string $chinese_name = 'POST CAD 地面服务';
+    protected string $english_name = 'POST CAD Ground';
+    protected string $api = 'post_cad';
+    protected string $zone_table = 'post_cad_ground';
+    protected string $price_table = 'post_cad_ground';
 
     /**
      * 获取附加费，渠道配置文件中的 extra_price_func 方法，迁移到此处执行
@@ -87,6 +101,64 @@ class PostCadChannel extends ShippingChannel
         }
 
         return $price;
+    }
+
+    /**
+     * 是否是国内渠道
+     * @return bool
+     */
+    public function isDomesticChannel(): bool
+    {
+        return true;
+    }
+
+    /**
+     * @return array
+     * 旺季时间段
+     */
+    public function getBusySeasonTimeSlot(): array
+    {
+        return [
+            'start_at' => date('Y') . '-01-01',
+            'end_at'   => date('Y') . '-12-31', // 截止日期是计算到了当天最后一毫秒
+        ];
+    }
+
+    /**
+     * @return array
+     * 旺季附加费的配置
+     */
+    public function getBusySeasonPrice(): array
+    {
+        return [
+            'large'       => 0,  //超大旺季附加费
+            'long_weight' => 0, //超长超重旺季附加费
+        ];
+    }
+
+    /**
+     * @return array
+     * 旺季住宅地址收费时间段
+     */
+    public function getResidentialExtraTime(): array
+    {
+        return [
+            'start_at' => '2022-10-31',
+            'end_at'   => '2023-01-15', // 截止日期是计算到了当天最后一毫秒
+        ];
+    }
+
+    /**
+     * 获取水印标签参数
+     * label_watermark_params
+     */
+    public function getLabelWatermarkParams(): array
+    {
+        return[
+            'g' => 'sw',
+            'x' => '5',
+            'y' => '165'
+        ];
     }
 
     /**

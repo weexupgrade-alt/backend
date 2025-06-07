@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin\AdminUsersController;
 
 use App\AdminUser;
+use App\Helper;
 use App\Rules\SnowflakeId;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -19,7 +20,7 @@ class EditRequest extends FormRequest
                 'bail',
                 function ($attribute, $value, $fail) {
                     if (!$adminUser = AdminUser::query()->find($value)) {
-                        return $fail('对应管理员不存在');
+                        return $fail(Helper::trans('admin-users.edit.not-exist'));
                     }
 
                     $this->offsetSet('admin', $adminUser);

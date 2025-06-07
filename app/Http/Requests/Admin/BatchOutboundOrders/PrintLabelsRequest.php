@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin\BatchOutboundOrders;
 
+use App\Helper;
 use App\OutboundOrderPickingBatch;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -17,7 +18,7 @@ class PrintLabelsRequest extends FormRequest
                 function ($attribute, $value, $fail) {
                     $batches = OutboundOrderPickingBatch::query()->withTrashed()->whereIn('id', $value)->get();
                     if (count($batches) !== count($value)) {
-                        return $fail('分拣批次不存在');
+                        return $fail(Helper::trans('batch-outbound-orders.print-labels.batch-not-exist'));
                     }
 
                     $type = null;
@@ -25,7 +26,7 @@ class PrintLabelsRequest extends FormRequest
                         if ($type === null) {
                             $type = $batch->batchable_type;
                         } elseif ($type != $batch->batchable_type) {
-                            return $fail('平台自提 和 代发，不能同时打印');
+                            return $fail(Helper::trans('batch-outbound-orders.print-labels.mixed-types-not-allowed'));
                         }
                     }
 

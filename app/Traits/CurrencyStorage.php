@@ -60,7 +60,7 @@ trait CurrencyStorage
             json_encode($model->getAttributes()));
         // 必须查找到，查找不到直接报错
         if (empty($currency)) {
-            throw new LogicException('没有找到对应的货币单位');
+            throw new LogicException(Helper::trans('currency-storage.get-currency-for-condition.no-currency-found'));
         }
         return $currency;
     }

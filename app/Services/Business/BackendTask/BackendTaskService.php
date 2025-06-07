@@ -4,14 +4,18 @@ namespace App\Services\Business\BackendTask;
 
 use App\AdminUser;
 use App\BackendTask;
+use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Jobs\BackendTaskProcessJob;
+use App\OutboundOrder;
 use App\Services\Global\SysLock\LockDefine;
+use App\Services\Global\SysLock\SimpleRoughLock;
 use App\User;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Redis;
 
 /**
  * @property string $name
@@ -19,6 +23,11 @@ use Illuminate\Support\Facades\Cache;
 abstract class BackendTaskService
 {
     public static $logFile = 'backend_task';
+    public static function getName(): string
+    {
+        return '';
+    }
+    public static string $redisRunNngKey = 'BackendTask:running';
 
     public static $maxTargetsNum = 1000;
 
@@ -133,17 +142,17 @@ abstract class BackendTaskService
     {
         // 基础快速验证
         if (!static::$type) {
-            throw new LogicException('can run only in concrete class.');
+            throw new LogicException(Helper::trans('backend-task.check-make-new-valid.concrete-class'));
         }
         if ($user->getMorphClass() !== static::$userType) {
-            throw new LogicException(__CLASS__ . 'this user type is not supported.');
+            throw new LogicException(Helper::trans('backend-task.check-make-new-valid.user-type-not-supported', ['class' => __CLASS__]));
         }
         $originTotal = count($originTargets);
         if ($originTotal > static::$maxTargetsNum) {
-            throw new LogicException('当前可执行的标的数目为' . $originTotal . '，数目过大，请缩小筛选范围。');
+            throw new LogicException(Helper::trans('backend-task.check-make-new-valid.targets-too-many', ['count' => $originTotal]));
         }
         if ($originTotal <= 0) {
-            throw new LogicException('当前可执行的标的数目为0。');
+            throw new LogicException(Helper::trans('backend-task.check-make-new-valid.no-targets'));
         }
     }
 
@@ -176,14 +185,14 @@ abstract class BackendTaskService
         if (!isset($originParams['concurrency'])) {
             if ($predecessorQ->first()) {
                 if (AdminUser::class === static::$userType) {
-                    throw new LogicException('当前在各管理员中已经有一个同类型的批量操作在进行中，请稍后再试。');
+                    throw new LogicException(Helper::trans('backend-task.check-make-new-limit.admin-concurrency'));
                 } else {
-                    throw new LogicException('当前您已经有一个同类型的批量操作在进行中，请稍后再试。');
+                    throw new LogicException(Helper::trans('backend-task.check-make-new-limit.user-concurrency'));
                 }
             }
         } else {
             if ($predecessorQ->count() >= $originParams['concurrency']) {
-                throw new LogicException('已有' . $predecessorQ->count() . '个同类型任务在进行中，已达上限，请稍后再试。');
+                throw new LogicException(Helper::trans('backend-task.check-make-new-limit.max-concurrency', ['count' => $predecessorQ->count()]));
             }
         }
     }
@@ -262,14 +271,12 @@ abstract class BackendTaskService
     {
     }
 
-    public function dispatch($specificQueue = null)
+    public function dispatch($specificQueue = null, bool $afterCommit = false)
     {
-
-        // 批量确认任务，根据规则选择不同队列 https://github.com/zipto/backend-app/issues/3412
+        // 批量确认任务，根据规则选择不同队列 https://github.com/zipto/backend-app/issues/4166#issuecomment-2858892397
         $queue = $this->queueSelectionByRules(
             static::$type,
-            $this->model->user_id,
-            count($this->model->targets)
+            $this->model->user_id
         );
         Helper::writeLog(
             static::$logFile,
@@ -300,8 +307,15 @@ abstract class BackendTaskService
         Helper::writeLog(static::$logFile, 'Using queue:' . $queue);
 
         foreach ($this->model->targets as $targetId => $_v) {
-            BackendTaskProcessJob::dispatch($this->model->id, $targetId)
+            if ($afterCommit) {
+                BackendTaskProcessJob::dispatch($this->model->id, $targetId)
+                    ->onQueue($queue)
+                    ->afterCommit();
+            } else {
+                BackendTaskProcessJob::dispatch($this->model->id, $targetId)
                 ->onQueue($queue);
+            }
+
             //给标的记录一个执行中的标记
             $jobMarkKey = static::jobMarkKey(static::$targetType, $targetId);
             $jobMarkData = [
@@ -316,27 +330,44 @@ abstract class BackendTaskService
     }
 
     /**
-     * 根据规则选择不同队列 https://github.com/zipto/backend-app/issues/3412
+     * ---根据规则选择不同队列 https://github.com/zipto/backend-app/issues/3412 -- 已废弃2025-05-10
+     * 根据新规则
+     * 1. 新增队列池（新增） backend_task_1 ~ _5
+     * 2. 用户专属队列（原有）    backend_task_user_{userId}
+     * 3. 后台队列池（原有） backend_task、backend_task_second、backend_task_osm、backend_task_massive_confirm
+     * 用户专属队列优先级最高，其次在新增队列池（新增）+ 后台队列池（原有）分配队列排队数量低的
+     * https://github.com/zipto/backend-app/issues/4166#issuecomment-2858892397
      * @param string $type 任务类型
      * @param int $userId 用户ID
-     * @param int $targetsCount 标的数量
+     * // param int $targetsCount 标的数量 废弃
      * @return string|false
      */
-    public function queueSelectionByRules($type, $userId, $targetsCount)
+    public function queueSelectionByRules($type, $userId)
     {
         $queueSelectionConfig = config('backend_task.queueSelection');
         if (in_array($type, $queueSelectionConfig['taskTypes'])) {
+            // 1.用户专属队列优先级最高
             $rules = $queueSelectionConfig['rules'];
             $rulesByUserId = $rules['byUserId'];
             if (isset($rulesByUserId[$userId])) {
                 return $rulesByUserId[$userId]['queueName'];
             }
-            $rulesByTargetsCount = $rules['byTargetsCount'];
-            foreach ($rulesByTargetsCount as $count => $queue) {
-                if ($targetsCount >= $count) {
-                    return $queue['queueName'];
-                }
+//            $rulesByTargetsCount = $rules['byTargetsCount'];
+//            foreach ($rulesByTargetsCount as $count => $queue) {
+//                if ($targetsCount >= $count) {
+//                    return $queue['queueName'];
+//                }
+//            } msg: 废弃队列数量大于 100的时候使用backend_task_massive_confirm队列
+            // 2. 第二优先级队列池分配队列排队数量低的
+            // 根据查询每个队列的负载情况，选择负载最小的队列
+            $queueNames = $rules['queuePool']; // 所有待选择的队列名
+            $queueLoad = [];
+            foreach ($queueNames as $queueName) {
+                $queueLoad[$queueName] = Redis::llen('queues:' . $queueName); // 获取每个队列当前排队任务数
             }
+            // 按照任务数升序排序
+            asort($queueLoad);
+            return array_key_first($queueLoad) ?? false; // 获取第一个队列名
         }
         return false;
     }
@@ -455,6 +486,14 @@ abstract class BackendTaskService
         //把执行中的标记给去除
         $markKey = static::jobMarkKey(static::$targetType, $targetId);
         Cache::forget($markKey);
+
+
+        $queueSelectionConfig = config('backend_task.queueSelection');
+        // 如果当前任务是「批量确认任务」且完成任务 删除锁
+        if (in_array($this->model->type, $queueSelectionConfig['taskTypes'])) {
+            $typeLock = SimpleRoughLock::TYPE_OUTBOUND_ORDERS_CONFIRM . ':' . $targetId;
+            SimpleRoughLock::delete($typeLock);
+        }
     }
 
     public function dealFailedJobs($targetId, \Throwable $exception)
@@ -485,7 +524,22 @@ abstract class BackendTaskService
 
         //失败也照样算进度。
         $this->forwardProgress($targetId);
-
+        $queueSelectionConfig = config('backend_task.queueSelection');
+        // 如果当前任务是「批量确认任务」失败需要删除锁, 如果状态还是在「确认中」状态则需要回滚到草稿
+        if (in_array($this->model->type, $queueSelectionConfig['taskTypes'])) {
+            $order = OutboundOrder::find($targetId);
+            if ($order->isBulkOrder()) {
+                $bulkOrder = BulkOutboundOrder::find($targetId);
+                if ($order->state == OutboundOrder::STATE_CONFIRMING) {
+                    $bulkOrder->runEvent('cancel_confirm');
+                }
+            } else {
+                if ($order->state == OutboundOrder::STATE_CONFIRMING) {
+                    $order->runEvent('cancel_confirming');
+                }
+            }
+            $order->deleteBanLock();
+        }
         $this->model->save();
     }
 
@@ -613,6 +667,34 @@ abstract class BackendTaskService
         $date = time();
         return ($userId ? $userId . '-' : null) .
             ($warehouseCode ? $warehouseCode . '-' : null) .
-            $date . '—' . static::$name . $postfix;
+            $date . '—' . self::getName() . $postfix;
+    }
+
+    /**
+     * Redis 集合 key：记录所有正在运行的后台任务 ID
+     */
+    public static function markRunning($taskId): void
+    {
+        Redis::sadd(static::$redisRunNngKey, $taskId);
+    }
+
+    /**
+     * 取消标记正在运行的后台任务
+     *
+     * @param  $taskId // 任务 ID
+     */
+    public static function unmarkRunning($taskId): void
+    {
+        Redis::srem(static::$redisRunNngKey, $taskId);
+    }
+
+    /**
+     * 获取所有正在运行的后台任务 ID
+     *
+     * @return array
+     */
+    public static function getRunningTasks(): array
+    {
+        return Redis::smembers(static::$redisRunNngKey);
     }
 }

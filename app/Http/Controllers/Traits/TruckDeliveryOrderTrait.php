@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Traits;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Models\TruckDeliveryOrder;
 use App\Models\TruckQueryOrder;
 use Carbon\Carbon;
@@ -18,8 +19,8 @@ trait TruckDeliveryOrderTrait
             'state' => 'string|in:draft,submitted,appointed,loaded,delivered,unloaded,returned,finished,uncharged',
             'userId' => 'numeric|gte:80000',
             'user_id' => 'numeric|gte:80000',
-            'deliverySN' => 'alpha_num|max:16',
-            'delivery_sn' => 'alpha_num|max:16',
+            'deliverySN' => 'alpha_num|max:18',
+            'delivery_sn' => 'alpha_num|max:18',
             'containerNumber' => 'alpha_num|max:11',
             'container_number' => 'alpha_num|max:11',
             'arrivedAtRange' => 'string|max:23',
@@ -69,10 +70,10 @@ trait TruckDeliveryOrderTrait
     {
         $order = TruckDeliveryOrder::find($id);
         if (empty($order)) {
-            throw new LogicException("送货单未找到");
+            throw new LogicException(Helper::trans("truck-delivery-order.get-order.not-found"));
         }
         if ($this->isUser && $order->userId != $this->userId) {
-            throw new LogicException("您不能访问这个送货单");
+            throw new LogicException(Helper::trans("truck-delivery-order.get-order.no-permission"));
         }
         return $order;
     }
@@ -88,7 +89,7 @@ trait TruckDeliveryOrderTrait
                     if ($key == 'email') {
                         $emailVali = validator(['emails' => explode(',', $request->input('email'))], ['emails.*' => 'required|email']);
                         if ($emailVali->fails()) {
-                            throw new LogicException('邮件地址不正确');
+                            throw new LogicException(Helper::trans('truck-delivery-order.edit-order.invalid-email'));
                         }
                     }
                 }
@@ -101,19 +102,19 @@ trait TruckDeliveryOrderTrait
         $order->checkDetails();
         $vali = validator($order->toArray(), TruckDeliveryOrder::$rules);
         if ($vali->fails()) {
-            throw new LogicException($vali->errors()->first());
+            throw new LogicException(Helper::trans('exceptions.common.message', ['message' => $vali->errors()->first()]));
         }
         if ($request->input('extra_files') === []) {
             // extra_files 不能提交空数组
-            throw new LogicException('超重文件不能为空');
+            throw new LogicException(Helper::trans('truck-delivery-order.edit-order.empty-overweight-file'));
         }
         if ($order->requireOverweightFile()) {
-            throw new LogicException('请提交超重文件');
+            throw new LogicException(Helper::trans('truck-delivery-order.edit-order.require-overweight-file'));
         }
         if ($request->has('event')) {
             $event = $request->input('event');
             if (!in_array($event, ['submit','appoint','load','deliver','unload','return','finish'])) {
-                throw new LogicException('您不能执行当前事件');
+                throw new LogicException(Helper::trans('truck-delivery-order.edit-order.invalid-event'));
             }
             $order->runEvent($event);
         }
@@ -123,12 +124,12 @@ trait TruckDeliveryOrderTrait
     {
         $query = TruckQueryOrder::find($validatedData['queryId']);
         if (empty($query)) {
-            throw new LogicException("询价单未找到");
+            throw new LogicException(Helper::trans("truck-delivery-order.create-order.query-not-found"));
         }
         $query->valid();
         $emailVali = validator(['emails' => explode(',', $validatedData['email'])], ['emails.*' => 'required|email']);
         if ($emailVali->fails()) {
-            throw new LogicException('邮件地址不正确');
+            throw new LogicException(Helper::trans('truck-delivery-order.create-order.invalid-email'));
         }
         $order = new TruckDeliveryOrder($validatedData);
         if (isset($validatedData['arrivedAt'])) {

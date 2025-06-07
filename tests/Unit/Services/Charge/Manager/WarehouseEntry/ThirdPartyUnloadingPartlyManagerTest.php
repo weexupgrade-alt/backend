@@ -6,6 +6,7 @@ use App\Helper;
 use App\InboundOrder;
 use App\Services\Business\Charge\Manager\WarehouseEntry\ThirdParty\UnloadingPartlyManager;
 use Mockery;
+use App\Services\Internal\Notify\Feishu;
 use Tests\FeatureTestCase;
 
 class ThirdPartyUnloadingPartlyManagerTest extends FeatureTestCase
@@ -71,5 +72,48 @@ class ThirdPartyUnloadingPartlyManagerTest extends FeatureTestCase
             $chargeItem = $manager->getUnloadingSkus();
             $this->assertEquals($item['charge_base'], $chargeItem->price(), "测试数据:" . json_encode($item));
         }
+    }
+
+    /**
+     * @group Unit/Services/Charge/Manager
+     * 测试费用为零
+     */
+    public function testTotalPriceIsZero()
+    {
+        $this->mock(Feishu::class, function ($mock) {
+            $mock->shouldReceive('sendNotifyText')->withAnyArgs();
+        });
+        $entry = Mockery::mock(InboundOrder::class)->makePartial();
+        $entry->currency = 'USD';
+        $entry->state = InboundOrder::STATE_ON_SHELVES;
+        $entry->shouldReceive('boxes->count')->andReturn(1);
+        $manager = new UnloadingPartlyManager($entry);
+        $isZeroPermitted = $manager->isZeroPermitted();
+        // 非首次上架
+        $chargeItem = $manager->getUnloadingCharge();
+        $this->assertEquals(0, $chargeItem->price());
+        $this->assertEquals(true, $isZeroPermitted);
+        $notifyResult = $manager->notifyForZeroOrNegativePrice(0);
+        // 推送通知等级为 info
+        $this->assertEquals(Feishu::LEVEL_INFO, $notifyResult['level']);
+        // 负数时推送等级为 critical
+        $notifyResult = $manager->notifyForZeroOrNegativePrice(-1);
+        $this->assertEquals(Feishu::LEVEL_CRITICAL, $notifyResult['level']);
+        // 加币，卡车类型，有卡板数 不允许为零
+        $entry->state = InboundOrder::STATE_SHIPPING;
+        $entry->currency = 'CAD';
+        $entry->is_truck = true;
+        $entry->arrived_truck_count = 1;
+        $isZeroPermitted = $manager->isZeroPermitted();
+        $chargeItem = $manager->getUnloadingCharge();
+        $this->assertNotEquals(0, $chargeItem->price());
+        $this->assertEquals(false, $isZeroPermitted);
+
+        // 非卡车类型，允许为零
+        $entry->is_truck = false;
+        $isZeroPermitted = $manager->isZeroPermitted();
+        $chargeItem = $manager->getUnloadingCharge();
+        $this->assertEquals(0, $chargeItem->price());
+        $this->assertEquals(true, $isZeroPermitted);
     }
 }

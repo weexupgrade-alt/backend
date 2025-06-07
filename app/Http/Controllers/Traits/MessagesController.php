@@ -183,7 +183,7 @@ trait MessagesController
 
         return $this->response([
             'unreadMessageCount' => 0,
-        ], '全部标记为阅读成功');
+        ], Helper::trans('messages.read-all-batch.mark-all-success'));
     }
 
     public function show($id)

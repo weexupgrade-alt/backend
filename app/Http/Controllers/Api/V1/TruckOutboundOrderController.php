@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Http\Controllers\Traits\TruckOutboundOrderTrait;
 use Auth;
 
@@ -19,7 +20,7 @@ class TruckOutboundOrderController extends ApiController
     {
         $user = Auth::user();
         if (empty($user) || !$user->can_use_truck_service) {
-            throw new LogicException('尚未开通卡车服务');
+            throw new LogicException(Helper::trans('truck-service.not-enabled'));
         }
         return $user->id;
     }

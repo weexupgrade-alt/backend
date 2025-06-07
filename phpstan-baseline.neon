@@ -366,11 +366,6 @@ parameters:
 			path: app/Http/Controllers/Admin/BatchOutboundOrdersController.php
 
 		-
-			message: "#^Ternary operator condition is always true\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/BatchOutboundOrdersController.php
-
-		-
 			message: "#^Access to an undefined property App\\\\Commodity\\:\\:\\$category\\.$#"
 			count: 1
 			path: app/Http/Controllers/Admin/CommoditiesController.php
@@ -1076,11 +1071,6 @@ parameters:
 			path: app/Services/Business/BackendTask/BackendTaskService.php
 
 		-
-			message: "#^Static access to instance property App\\\\Services\\\\Business\\\\BackendTask\\\\BackendTaskService\\:\\:\\$name\\.$#"
-			count: 1
-			path: app/Services/Business/BackendTask/BackendTaskService.php
-
-		-
 			message: "#^Variable \\$ret in empty\\(\\) always exists and is not falsy\\.$#"
 			count: 1
 			path: app/Services/Business/BackendTask/BackendTaskService.php
@@ -1218,11 +1208,6 @@ parameters:
 		-
 			message: "#^Negated boolean expression is always true\\.$#"
 			count: 1
-			path: app/Services/Global/SysLock/SimpleRoughLock.php
-
-		-
-			message: "#^Unsafe call to private method App\\\\Services\\\\Global\\\\SysLock\\\\SimpleRoughLock\\:\\:key\\(\\) through static\\:\\:\\.$#"
-			count: 5
 			path: app/Services/Global/SysLock/SimpleRoughLock.php
 
 		-
@@ -1424,31 +1409,6 @@ parameters:
 			message: "#^Call to an undefined method Illuminate\\\\Support\\\\Collection&iterable\\<App\\\\Models\\\\Temu\\\\TemuQueryBulkBatchOrderList\\>\\:\\:load\\(\\)\\.$#"
 			count: 1
 			path: app/Services/Business/ThirdpartyLogicServices/Service/Temu/Logic/OrderFeeLogic.php
-
-		-
-			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$box\\.$#"
-			count: 1
-			path: app/ShippingChannel.php
-
-		-
-			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$id\\.$#"
-			count: 3
-			path: app/ShippingChannel.php
-
-		-
-			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$is_transport\\.$#"
-			count: 1
-			path: app/ShippingChannel.php
-
-		-
-			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$user_id\\.$#"
-			count: 1
-			path: app/ShippingChannel.php
-
-		-
-			message: "#^Dead catch \\- ErrorException is never thrown in the try block\\.$#"
-			count: 1
-			path: app/ShippingChannel.php
 
 		-
 			message: "#^Access to an undefined property App\\\\ShippingOrder\\:\\:\\$charged_meta\\.$#"

@@ -3,6 +3,7 @@
 namespace App\Services\Business\ThirdpartyLogicServices\Service\Temu\Business;
 
 use App\Commodity;
+use App\Helper;
 use App\Exceptions\LogicException;
 use App\Models\Temu\TemuQueryBatchOrderList;
 use App\OutboundOrder;
@@ -63,7 +64,7 @@ class TemuQueryBatchOrderListService extends TemuService
         foreach ($items->toArray() as $sku => $item) {
             $commodity = Commodity::where(['SKU' => $sku, 'user_id' => $model->user_id])->first(); // 只找小包产品
             if (!$commodity) {
-                throw new LogicException('产品ID不存在', 99);
+                throw new LogicException(Helper::trans('temu-query-batch-order-list.store-outbound-order.product-not-exist'), 99);
             }
             $data['items'][] = [
                 'key' => $commodity->id,

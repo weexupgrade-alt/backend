@@ -173,7 +173,7 @@ class InventoryCheck3 extends Command
         })->sum('mounted_count');
 
         $inventoryCount = WarehouseInventoryLog::where('commodity_id', $commodityId)
-            ->where('remark', "头程号：$entryId")
+            ->where('remark', $remark)
             ->whereIn('event', [
                 InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
                 InventoryLog::EVENT_BULK_SCATTERED_CHANGE,

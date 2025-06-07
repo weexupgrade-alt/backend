@@ -6,6 +6,7 @@ use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\OutboundOrder;
+use App\Services\Global\SysLock\SimpleRoughLock;
 use Illuminate\Database\Eloquent\Builder;
 
 class BTaskOutboundOrdersConfirm extends BackendTaskService
@@ -19,6 +20,8 @@ class BTaskOutboundOrdersConfirm extends BackendTaskService
     protected static $detailsSelects = ['orderId as target_name'];
 
     protected static $action = 'confirm';
+
+    public static $concurrency = 5; //并发任务数 调整至 5 可并发 https://github.com/zipto/backend-app/issues/4166
 
     public static function validTargetsQuery(Builder $query)
     {
@@ -50,7 +53,8 @@ class BTaskOutboundOrdersConfirm extends BackendTaskService
     protected function doJob($targetId, &$target): int
     {
         $orderId = $targetId;
-
+        // 查询该子任务是否已经被锁定
+        SimpleRoughLock::banByLockEX(SimpleRoughLock::TYPE_OUTBOUND_ORDERS_CONFIRM . ':' . $orderId);
         //必须限定当前用户
         /**
          * @var OutboundOrder $order
@@ -58,7 +62,7 @@ class BTaskOutboundOrdersConfirm extends BackendTaskService
         $order = OutboundOrder::query()->where('user_id', $this->model->user_id)->find($orderId);
 
         if (!$order) {
-            throw new LogicException('该订单已被删除。');
+            throw new LogicException(Helper::trans('btask-outbound-orders-confirm.do-job.order-deleted'));
         } else {
             if ($order->isPlatformOrder()) {
                 throw new LogicException('该订单已发送至第三方合作平台，无法操作。');
@@ -68,7 +72,7 @@ class BTaskOutboundOrdersConfirm extends BackendTaskService
                 $order = BulkOutboundOrder::find($orderId);
                 $order->confirm();
             } else {
-                $order->runEvent('confirm');
+                $order->runEvent('confirming');
             }
         }
 

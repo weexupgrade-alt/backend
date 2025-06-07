@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin\WarehouseEntries;
 
+use App\Helper;
 use App\InboundOrder;
 use App\InboundOrderStocktake;
 use App\Rules\SnowflakeId;
@@ -20,14 +21,14 @@ class UpdateRequest extends FormRequest
                 new SnowflakeId('id'),
                 function ($attribute, $value, $fail) {
                     if (!$inboundOrder = InboundOrder::query()->find($value)) {
-                        return $fail('订单不存在，请核对');
+                        return $fail(Helper::trans('warehouse-entries.update.not-exist'));
                     }
 
                     // 只有在清点之前，才可以修改 转运属性
                     if ($this->exists('data.is_transport')) {
                         $existStockTake = InboundOrderStocktake::query()->where('source_id', $value)->exists();
                         if ($existStockTake) {
-                            return $fail("当前头程已经开始清点，不可修改转运属性");
+                            return $fail(Helper::trans('warehouse-entries.update.stocktake-started'));
                         }
                     }
 

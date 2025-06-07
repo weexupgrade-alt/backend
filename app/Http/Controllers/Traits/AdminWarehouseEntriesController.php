@@ -209,10 +209,16 @@ trait AdminWarehouseEntriesController
                 $message = $e->getMessage();
                 $traceText = $e->getTraceAsString();
                 Feishu::sendNotifyText(
-                    InboundOrderExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
-                    Feishu::LEVEL_WARN
+                    InboundOrderExcelWriter::$name . "异常信息 {$message}",
+                    Feishu::LEVEL_WARN,
+                    [
+                        Feishu::TAG_ASYNC,
+                    ]
                 );
-                Helper::writeLog('async_excel_writer_log', $message);
+                Helper::writeLog(
+                    'async_excel_writer_log',
+                    InboundOrderExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000)
+                );
                 throw new \App\Exceptions\LogicException($e->getMessage());
             }
         }
@@ -254,7 +260,9 @@ trait AdminWarehouseEntriesController
         if ($preCheck) { //预检，只是返回可执行的单位的总数
             $totalTargetNum = $query->count();
             if ($totalTargetNum > $serviceClass::$maxTargetsNum) {
-                throw new LogicException('当前可执行的该类订单数目为' . $totalTargetNum . '，数目过大，请缩小筛选范围。');
+                throw new LogicException(Helper::trans('admin-warehouse-entries.spread-batch-common-deal.targets-too-many', [
+                    'count' => $totalTargetNum
+                ]));
             }
         } else { //放入后台异步任务执行
             $originTargets = $query->pluck('id')->all();
@@ -348,10 +356,16 @@ trait AdminWarehouseEntriesController
                 $message = $e->getMessage();
                 $traceText = $e->getTraceAsString();
                 Feishu::sendNotifyText(
-                    InboundOrderHostShowExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
-                    Feishu::LEVEL_WARN
+                    InboundOrderHostShowExcelWriter::$name . "异常信息 {$message}",
+                    Feishu::LEVEL_WARN,
+                    [
+                        Feishu::TAG_ASYNC,
+                    ]
                 );
-                Helper::writeLog('async_excel_writer_log', $message);
+                Helper::writeLog(
+                    'async_excel_writer_log',
+                    InboundOrderHostShowExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000)
+                );
                 throw new LogicException($e->getMessage());
             }
         }
@@ -415,11 +429,13 @@ trait AdminWarehouseEntriesController
         }
 
         if (is_null($entry)) {
-            throw new LogicException('没有查找到对应记录');
+            throw new LogicException(Helper::trans('admin-warehouse-entries.search.not-found'));
         }
 
         if (!$entry->canPutAway()) {
-            throw new LogicException("当前头程状态 " . $entry->state . " 无法上架");
+            throw new LogicException(Helper::trans('admin-warehouse-entries.search.cannot-putaway', [
+                'state' => $entry->state
+            ]));
         }
 
         if (is_null($boxId)) {
@@ -448,7 +464,7 @@ trait AdminWarehouseEntriesController
             ])
             ->find($id);
         if (!$warehouseEntry) {
-            throw new LogicException('入库单已删除，无法打印');
+            throw new LogicException(Helper::trans('admin-warehouse-entries.print.deleted'));
         }
         $warehouseEntry->entryId_dns1d = DNS1DFacade::getBarcodePNG("{$warehouseEntry->entryId}", "C128B", 1, 50);
         $warehouseEntry->boxes->each(function ($box) {
@@ -493,7 +509,7 @@ trait AdminWarehouseEntriesController
 
         if ($eventName == 'approved') {
             $warehouseEntry->runEvent($eventName);
-            $message = '审核成功';
+            $message = Helper::trans('admin-warehouse-entries.change-state.approved');
         }
 
         if ($eventName == 'approve_failed') {
@@ -505,17 +521,17 @@ trait AdminWarehouseEntriesController
             $warehouseEntry->save();
 
             $warehouseEntry->runEvent($eventName);
-            $message = '审核失败';
+            $message = Helper::trans('admin-warehouse-entries.change-state.approve-failed');
         }
 
         if ($eventName == 'reserved') {
             $warehouseEntry->runEvent($eventName);
-            $message = '预约成功';
+            $message = Helper::trans('admin-warehouse-entries.change-state.reserved');
         }
 
         if ($eventName == 'cancel_reserved') {
             $warehouseEntry->runEvent($eventName);
-            $message = '撤销预约成功';
+            $message = Helper::trans('admin-warehouse-entries.change-state.cancel-reserved');
         }
 
         return $this->response([], $message);
@@ -526,7 +542,7 @@ trait AdminWarehouseEntriesController
     {
         $warehouseEntry = $this->findResourceById($id);
         if (!$warehouseEntry) {
-            return $this->response([], '未找到对应的入库单，请核对', 400);
+            return $this->response([], Helper::trans('admin-warehouse-entries.count-detail.not-found'), 400);
         }
 
         if ($warehouseEntry->is_transport) {
@@ -654,7 +670,7 @@ trait AdminWarehouseEntriesController
                     'shelves_data.*.stocktake_item_id' => [
                         'required',
                         'min:1',
-                        new SnowflakeId('清点详情'),
+                        new SnowflakeId(Helper::trans('admin-warehouse-entries.snowflake-id.stocktake-detail')),
                     ]
                 ]
             ),
@@ -662,10 +678,10 @@ trait AdminWarehouseEntriesController
                 StorageManager::validateShelvesErrorMessageArray(),
                 ($isTransport ?
                     [
-                        'shelves_data.*.box_id.required' => '转运上架箱子数据必须填写',
+                        'shelves_data.*.box_id.required' => Helper::trans('admin-warehouse-entries.do-put-away.transport-box-required'),
                     ] :
                     [
-                        'shelves_data.*.stocktake_item_id.required' => '清点详情字段必须填写',
+                        'shelves_data.*.stocktake_item_id.required' => Helper::trans('admin-warehouse-entries.do-put-away.stocktake-item-required'),
                     ])
             )
         )->validate();
@@ -673,16 +689,16 @@ trait AdminWarehouseEntriesController
         // 上架数据
         $shelvesData = $request->input('shelves_data', null);
         if (empty($shelvesData) || !is_array($shelvesData)) {
-            return $this->response([], '上架数据不存在，或者格式错误', 400);
+            return $this->response([], Helper::trans('admin-warehouse-entries.do-put-away.data-error'), 400);
         }
         // 上架对应清点单id
         $stockTakeId = $request->input('stocktake_id', null);
         if (empty($stockTakeId)) {
-            return $this->response([], '对应清点单数据未传递', 400);
+            return $this->response([], Helper::trans('admin-warehouse-entries.do-put-away.stocktake-missing'), 400);
         }
 
         if (!$entry) {  /** @phpstan-ignore-line */
-            return $this->response([], '未找到对应的入库单，请核对', 404);
+            return $this->response([], Helper::trans('admin-warehouse-entries.count-detail.not-found'), 404);
         }
 
         // 是否为卡车批次以及实到的卡板数（每个卡板包含多个箱子，每个卡板对应一个卡车储位）

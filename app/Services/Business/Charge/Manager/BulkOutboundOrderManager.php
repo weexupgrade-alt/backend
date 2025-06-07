@@ -76,8 +76,10 @@ class BulkOutboundOrderManager extends ChargeManager
     {
         $charge = 0;
 
-        foreach ($this->chargeable->boxes as $box) {
-            $charge += $box->base_shipping_charge;
+        if (!$this->chargeable->custom_channel) { //自提不收取
+            foreach ($this->chargeable->boxes as $box) {
+                $charge += $box->base_shipping_charge;
+            }
         }
 
         return new ChargeItem(static::getChargeName('CHARGE_NAME_SHIPPING'), $charge, [
@@ -94,7 +96,7 @@ class BulkOutboundOrderManager extends ChargeManager
 
         $perTagCharge = Helper::getCurrencyData([
             Warehouse::CURRENCY_USD => 0.2,
-            Warehouse::CURRENCY_CAD => 0.4,
+            Warehouse::CURRENCY_CAD => 0.6,
         ], $this->chargeable->currency);
 
         foreach ($this->chargeable->items as $item) {

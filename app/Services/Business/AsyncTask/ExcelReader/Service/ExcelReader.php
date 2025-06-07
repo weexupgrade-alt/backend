@@ -9,11 +9,12 @@ use App\Services\Business\AsyncTask\AsyncTaskService;
 use App\Services\Business\AsyncTask\ExcelReader\Service\Client\Outbound\OutboundOrderReader;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Auth;
-use Maatwebsite\Excel\Facades\Excel;
-use PhpOffice\PhpSpreadsheet\Cell\DefaultValueBinder;
+use Vtiful\Kernel\Excel;
 
-class ExcelReader extends DefaultValueBinder
+class ExcelReader
 {
+    protected array $map = [];
+
     /**
      * @param $file
      * @return array
@@ -35,36 +36,74 @@ class ExcelReader extends DefaultValueBinder
         if (pathinfo($originalName, PATHINFO_EXTENSION) != 'xlsx') {
             throw new LogicException(__('async.The-uploaded-file-format-is-incorrect-please-upload-an-xlsx-file'));
         }
-        $sheetsReader = new MutipleSheetReader($file);
-        //检查excel 实际填写上传页 检查是否存在
-        if (!isset(Excel::toCollection($sheetsReader, $file)['' . __('async.upload-page')])) {
+        // 获取临时地址
+        $savedFilePath = $file->getRealPath();
+        // 验证文件存在
+        if (!file_exists($savedFilePath)) {
+            throw new LogicException("文件保存失败: " . $savedFilePath);
+        }
+        // 使用持久化的文件路径
+        $excel = new Excel(['path' => '']);
+        $emptyRowCount = 0; // 用于记录连续空行的数量
+        // 校验 sheet 是否存在
+        $sheetList = $excel->openFile($savedFilePath)
+            ->sheetList();
+        // 判断sheet是否存在
+        if (!in_array(__('async.upload-page'), $sheetList)) {
             throw new LogicException(__('async.The-format-of-the-uploaded-file-is-incorrect'));
         }
-        $excelData = Excel::toCollection($sheetsReader, $file)['' . __('async.upload-page')];
+
+        // ---------- 读取 excel 部分 start ----------
+        $excelData = [];
+        $data = $excel->openFile($savedFilePath)
+            // 指定 sheetName ，并且跳过空行
+            ->openSheet(__('async.upload-page'), Excel::SKIP_EMPTY_ROW);
+        // 获取最大列
+        $endColIndex = count($this->header());
+        // 游标的模式获取数据
+        while ($row = $excel->nextRow()) {
+            // 过滤列
+            $row = array_slice($row, 0, $endColIndex);
+            // 如果连续存在 10 行空行，则停止读取
+            if (count(array_filter($row)) == 0) {
+                $emptyRowCount++;
+                if ($emptyRowCount >= 10) {
+                    break;
+                }
+            } else {
+                $emptyRowCount = 0;
+            }
+            // 处理每一行数据
+            $excelData[] = $row;
+        }
+        $excelData = collect($excelData);
+        // ---------- 读取 excel 部分 end ----------
+
+        //检查excel 实际填写上传页 检查是否存在
+        if ($excelData->isEmpty()) {
+            throw new LogicException(__('async.The-format-of-the-uploaded-file-is-incorrect'));
+        }
         if ($excelData->count() <= 1) {
             throw new LogicException(__('async.The-format-of-the-uploaded-file-is-incorrect-null'));
         }
-        //取出表头 判断是否上传正确的excel
+
+        // 取出表头 判断是否上传正确的excel
         $header = $excelData->first();
-        $diff = array_diff(array_keys($this->header()), $header->toArray());
+        $diff = array_diff(array_keys($this->header()), $header);
         if ($diff) {
             throw new LogicException(__('async.The-uploaded-file-format'));
         }
+
+        // 处理数据，去掉表头
         $rows = $excelData->slice(1)->values();
         $rows = $rows->map(function ($row) {
             return [
                 'row' => $row,
-                'hasData' => $row->filter(fn($value) => !empty($value))->isNotEmpty(),
+                'hasData' => collect($row)->filter(fn($value) => !empty($value))->isNotEmpty(),
             ];
         });
         // 找到最后一条有数据的行
         $lastDataIndex = collect($rows)->reverse()->search(fn($item) => $item['hasData'] === true);
-        // 不允许 如果前面的空行后面还跟着有数据行 中间夹空的情况
-        foreach ($rows as $index => $item) {
-            if (!$item['hasData'] && $index < $lastDataIndex) {
-                throw new LogicException(__('async.The-uploaded-file-contains-empty-rows'));
-            }
-        }
         // 最终筛选出要处理的 taskIds
         $taskIds = collect($rows)
             ->slice(0, $lastDataIndex + 1)
@@ -76,8 +115,10 @@ class ExcelReader extends DefaultValueBinder
                 return !empty($row[0]) || !empty($row[1]) || !empty($row[2]);
             })
             ->keys()
+            /** @phpstan-ignore-next-line */
             ->map(fn($key) => $key + 2)
             ->toArray();
+        // 上传到 OSS
         $fileKey = sprintf(
             "asyncExcel/%s/%s/%s.%s",
             date('Y'),  // 当前年份
@@ -85,11 +126,12 @@ class ExcelReader extends DefaultValueBinder
             Helper::createUuid(),  // 生成唯一的文件名
             $file->getClientOriginalExtension()  // 获取文件的原始扩展名
         );
-        $realPath = $file->getRealPath();
-        $fileUrl = Helper::uploadOss($realPath, $fileKey, 'excel');
+        $fileUrl = Helper::uploadOss($savedFilePath, $fileKey, 'excel');
         if (!$fileUrl) {
             throw new LogicException(__('async.uploaded-error'));
         }
+        // 删除本地保存的文件
+        unlink($savedFilePath);
         return self::pushProcess($this->excelReaderClass(), $fileUrl, $taskIds);
     }
 
@@ -132,7 +174,7 @@ class ExcelReader extends DefaultValueBinder
         return [
             'res'       => $res,
             'taskCount' => count($taskIds),
-            'taskName'  => $excelReader::$name,
+            'taskName'  => $excelReader::getName(),
             'id'        => $backendId,
             'language' => App::getLocale()
         ];

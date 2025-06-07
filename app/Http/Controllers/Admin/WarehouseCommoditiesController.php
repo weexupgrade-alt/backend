@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Helper;
 use App\Commodity;
 use App\Http\Controllers\Traits\WarehouseCommoditiesTrait;
 use App\Http\Requests\Admin\WarehouseCommoditiesController\BatchRequest;
@@ -41,7 +42,7 @@ class WarehouseCommoditiesController extends BaseController
     public function batch($id, BatchRequest $request)
     {
         if (empty($id)) {
-            return $this->response([], '商品ID必传', 400);
+            return $this->response([], Helper::trans('warehouse-commodities.batch.commodity-id-required'), 400);
         }
 
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
@@ -81,7 +82,7 @@ class WarehouseCommoditiesController extends BaseController
     {
         $commodityId = request('commodity_id');
         if (empty($commodityId)) {
-            return $this->response([], '商品ID必传', 400);
+            return $this->response([], Helper::trans('warehouse-commodities.containers.commodity-id-required'), 400);
         }
         $warehouseId = request('warehouseId', Commodity::currentWarehouse());
         // 获取储位信息
@@ -138,7 +139,7 @@ class WarehouseCommoditiesController extends BaseController
         $storageArea = request('storage_area');
         $containerId = request('container_id');
         if (!$commodityId && (!$storageArea || !$containerId)) {
-            return $this->response([], '商品ID或储位ID必传', 400);
+            return $this->response([], Helper::trans('warehouse-commodities.inventory-lock-details.commodity-or-storage-required'), 400);
         }
         $page = $request->input('page', 1);
         $perPage = $request->input('perPage', 20);
@@ -160,12 +161,12 @@ class WarehouseCommoditiesController extends BaseController
         $container = WarehouseStorage::query()
             ->find($id);
         if (empty($container)) {
-            return $this->response([], '储位不存在', 400);
+            return $this->response([], Helper::trans('warehouse-commodities.update-container.storage-not-exist'), 400);
         }
         $maxCount = $request->input('maxcount');
         $currentMountedCount = $container->getTotalMountedCountAttribute();
         if ($maxCount < $currentMountedCount) {
-            return $this->response([], '最大容量不能小于当前库存:' . $currentMountedCount, 400);
+            return $this->response([], Helper::trans('warehouse-commodities.update-container.max-count-less-than-current', ['count' => $currentMountedCount]), 400);
         }
 
         $container->update([

@@ -32,7 +32,7 @@ class ChargeTableTraitTest extends TestCase
     public function testGetChargeItem()
     {
         $this->expectException(LogicException::class);
-        $this->expectExceptionMessage('获取项目:invalid_name失败');
+        $this->expectExceptionMessage('获取项目invalid_name失败');
         $this->getChargeItem('invalid_name');
     }
 }

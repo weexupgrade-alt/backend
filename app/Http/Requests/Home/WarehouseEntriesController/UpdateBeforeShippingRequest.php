@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Home\WarehouseEntriesController;
 
+use App\Helper;
 use App\InboundOrder;
 use App\Rules\SnowflakeId;
 use Illuminate\Foundation\Http\FormRequest;
@@ -19,13 +20,13 @@ class UpdateBeforeShippingRequest extends FormRequest
                 new SnowflakeId('id'),
                 function ($attribute, $value, $fail) {
                     if (!$inboundOrder = InboundOrder::query()->find($value)) {
-                        return $fail('订单不存在，请核对');
+                        return $fail(Helper::trans('warehouse-entries.update-before-shipping.not-exist'));
                     }
 
                     // 已确认状态和在途状态可以修改
                     /** @psalm-suppress UndefinedMagicPropertyFetch */
                     if ($inboundOrder->state != InboundOrder::STATE_CONFIRMED && $inboundOrder->state != InboundOrder::STATE_SHIPPING) {
-                        return $fail('订单非已确认状态和在途状态，请核对');
+                        return $fail(Helper::trans('warehouse-entries.update-before-shipping.invalid-state'));
                     }
 
                     $this->offsetSet('inboundOrder', $inboundOrder);
@@ -43,7 +44,7 @@ class UpdateBeforeShippingRequest extends FormRequest
                         return isset($firstItem['id']) && isset($firstItem['count']);
                     });
                     if ($boxes->isEmpty()) {
-                        $fail(__("exceptions.box-required"));
+                        $fail(Helper::trans("exceptions.box-required"));
                     }
                 },
             ],

@@ -11,6 +11,7 @@ use App\Traits\StateMachine;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Validator;
 use OwenIt\Auditing\Contracts\Auditable;
+use App\Helper;
 
 /**
  * App\ReturnPlanEntry
@@ -131,7 +132,7 @@ class ReturnPlanEntry extends InboundOrder implements Auditable
             ],
             [
                 'type' => 'tag',
-                'label' => '订单号/跟踪号',
+                'label' => Helper::trans('return-plan-entry.get-filters.order-id-or-tracking'),
                 'name' => 'multiOrderIdOrTrackingNo',
                 'validations' => [
                     'isAlphanumericDashSpace' => true
@@ -509,7 +510,9 @@ class ReturnPlanEntry extends InboundOrder implements Auditable
             try {
                 $validate = Validator::make($boxAttributes, ReturnPlanEntryBox::$rules);
                 if ($validate->fails()) {
-                    throw new LogicException("运单号:{$boxAttributes['trackingNumber']}重复，请检查");
+                    throw new LogicException(Helper::trans("return-plan-entry.build.tracking-duplicate", [
+                        'tracking' => $boxAttributes['trackingNumber']
+                    ]));
                 }
 
                 $entryBox = $entry->boxes()->create($boxAttributes);
@@ -527,7 +530,9 @@ class ReturnPlanEntry extends InboundOrder implements Auditable
                         ->first();
                     $userId = ($userId == null) ? $commodity->user_id : $userId;
                     if ($userId != $commodity->user_id) {
-                        throw new LogicException("订单内的货物{$commodity->barCode}属于不同客户, 请检查后重新提交");
+                        throw new LogicException(Helper::trans("return-plan-entry.build.different-customer", [
+                            'barcode' => $commodity->barCode
+                        ]));
                     }
 
                     $commodity->fixWidthLengthHeightWeight($item['length'], $item['height'], $item['width'], $item['weight']);
@@ -539,7 +544,9 @@ class ReturnPlanEntry extends InboundOrder implements Auditable
 
                 return $entry;
             } catch (\Exception $ex) {
-                throw new LogicException($ex->getMessage());
+                throw new LogicException(Helper::trans("exceptions.common.message", [
+                    'message' => $ex->getMessage()
+                ]));
             }
         });
     }
