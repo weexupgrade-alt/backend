@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V2\Traits;
 use App\Exceptions\LogicException;
 use App\InboundOrder;
 use App\InboundOrderBox;
+use App\Helper;
 use App\InboundOrderBoxItem;
 use DB;
 use Illuminate\Http\Request;
@@ -27,19 +28,19 @@ trait WarehouseEntriesController
         $remark = $request->input('remark', '');
 
         if (is_null($isOfficial)) {
-            throw new LogicException("是否至美通承运必填，请核对");
+            throw new LogicException(Helper::trans("warehouse-entries.validate-request.is-official-required"));
         }
 
         if ($isOfficial && !$commercialInvoiceUrl && !$packingListUrl && !$customsFileUrl) {
-            throw new LogicException("Commercial Invoice/Packing List/Customs File required.");
+            throw new LogicException(Helper::trans("warehouse-entries.validate-request.documents-required"));
         }
 
         if (!$isOfficial && !$trackingNumber) {
-            throw new LogicException("运单号/柜号必填，请核对");
+            throw new LogicException(Helper::trans("warehouse-entries.validate-request.tracking-number-required"));
         }
 
         if (!InboundOrder::supportEntryType($isOfficial, $entryType)) {
-            throw new LogicException('不支持的发货类型，请核对');
+            throw new LogicException(Helper::trans('warehouse-entries.validate-request.unsupported-entry-type'));
         }
 
         $boxes = $request->input('boxes');
@@ -57,7 +58,7 @@ trait WarehouseEntriesController
         })->all();
 
         if (count($boxes) < 1) {
-            throw new LogicException(__("exceptions.box-required"));
+            throw new LogicException(Helper::trans("exceptions.box-required"));
         }
 
         $data = [

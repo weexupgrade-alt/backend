@@ -14,20 +14,13 @@ use App\ShippingChannel;
 use App\Warehouse;
 use Exception;
 use Illuminate\Support\Facades\DB;
-use Maatwebsite\Excel\Concerns\OnEachRow;
-use Maatwebsite\Excel\Concerns\WithColumnLimit;
-use Maatwebsite\Excel\Concerns\WithCustomValueBinder;
-use Maatwebsite\Excel\Concerns\WithHeadingRow;
-use Maatwebsite\Excel\Imports\HeadingRowFormatter;
-use Maatwebsite\Excel\Row;
-use PhpOffice\PhpSpreadsheet\Cell\Cell;
 
-class OutboundOrderReader extends ExcelReader implements WithColumnLimit, OnEachRow, WithHeadingRow, WithCustomValueBinder
+class OutboundOrderReader extends ExcelReader
 {
     private $order = null;
     private string $orderType;
 
-    private array $map;
+    public array $map;
 
     public function __construct()
     {
@@ -51,9 +44,6 @@ class OutboundOrderReader extends ExcelReader implements WithColumnLimit, OnEach
             (string)__('outbound-orders.shipping_channel_key') => 'shipping_channel_key',
             (string)__('outbound-orders.is_sigcon') => 'is_sigcon',
         ];
-        HeadingRowFormatter::extend('custom', function ($value) {
-            return $this->map[$value] ?? null;
-        });
     }
 
     public function header(): array
@@ -64,15 +54,6 @@ class OutboundOrderReader extends ExcelReader implements WithColumnLimit, OnEach
     protected function excelReaderClass(): string
     {
         return OutboundOrdersExcelReader::class;
-    }
-    /**
-     * 限制读取的最大列，优化导入速度
-     * @link https://github.com/zipto/backend-app/issues/2853
-     * @return string
-     */
-    public function endColumn(): string
-    {
-        return 'Z';
     }
 
     public function newOrder()
@@ -85,17 +66,6 @@ class OutboundOrderReader extends ExcelReader implements WithColumnLimit, OnEach
         return Commodity::query();
     }
 
-    public function bindValue(Cell $cell, $value)
-    {
-        return parent::bindValue($cell, $value);
-    }
-
-    /**
-     * @throws LogicException
-     */
-    public function onRow(Row $row)
-    {
-    }
     /**
      * User: Yan
      * DateTime: 2024/9/29
@@ -141,7 +111,7 @@ class OutboundOrderReader extends ExcelReader implements WithColumnLimit, OnEach
                         true
                     )
                 ) {
-                    throw new LogicException(__("exceptions.invalid-shipping-channel", ['key' => $data['identifier']]));
+                    throw new LogicException(Helper::trans("exceptions.invalid-shipping-channel", ['key' => $data['identifier']]));
                 }
                 // 如果渠道没有配置签收费，是否签收填了是也会被忽略
                 if ($shippingChannel->getSigconPrice() == null) {
@@ -206,13 +176,17 @@ class OutboundOrderReader extends ExcelReader implements WithColumnLimit, OnEach
         } catch (LogicException $e) {
             DB::rollBack();
             $service->dealFailedJobs($data['identifier'], $e);
-            throw new LogicException($e->getMessage());
+            throw new LogicException(Helper::trans("exceptions.common.message", [
+                'message' => $e->getMessage()
+            ]));
         } catch (Exception $e) {
             $message = $e->getMessage();
             $traceText = $e->getTraceAsString();
             Helper::writeLog('async_excel_reader_log', [$message, $traceText]);
             DB::rollBack();
-            throw new Exception($e->getMessage());
+            throw new Exception(Helper::trans("exceptions.common.message", [
+                'message' => $e->getMessage()
+            ]));
         }
     }
 

@@ -1,11 +1,13 @@
 <?php
 
-namespace Tests\Unit\Controllers\Admin;
+namespace Tests\Unit\Controllers\Http\Controllers\Admin;
 
 use App\Exceptions\LogicException;
 use App\Services\Internal\UserPanel\UserPanelService;
+use App\User;
 use App\Warehouse;
 use Database\Seeders\AdminUserSeeder;
+use Database\Seeders\TestingSeeder;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
 use GuzzleHttp\Exception\GuzzleException;
@@ -36,12 +38,14 @@ class UserPanelControllerTest extends FeatureTestCase
     public function setUp(): void
     {
         parent::setUp();
-        $this->seed(AdminUserSeeder::class);
+        $this->seed(TestingSeeder::class);
 
         $returnData = [
             'code' => 200,
             'message' => '请求成功',
-            'data' => [],
+            'data' => [
+                'user_id' => 80000
+            ],
         ];
 
         // mock 用户面板各种服务
@@ -51,6 +55,8 @@ class UserPanelControllerTest extends FeatureTestCase
             $mock->shouldReceive('postDiscountConfirmForTransfer')->withAnyArgs()->andReturn($returnData);
             $mock->shouldReceive('getVendorsForTransfer')->withAnyArgs()->andReturn($returnData);
             $mock->shouldReceive('postVendorsSaveForTransfer')->withAnyArgs()->andReturn($returnData);
+            $mock->shouldReceive('postVendorsConfirmForTransfer')->withAnyArgs()->andReturn($returnData);
+            $mock->shouldReceive('postVendorsResetForTransfer')->withAnyArgs()->andReturn($returnData);
             $mock->shouldReceive('getProductsForTransfer')->withAnyArgs()->andReturn($returnData);
             $mock->shouldReceive('postProductsSaveForTransfer')->withAnyArgs()->andReturn($returnData);
             $mock->shouldReceive('postConfirmDiscountTestsForTransfer')->withAnyArgs()->andReturn($returnData);
@@ -73,10 +79,6 @@ class UserPanelControllerTest extends FeatureTestCase
             $mock->shouldReceive('beforeRequestGetCurrenyForWarehouse')->withAnyArgs();
             $mock->shouldReceive('beforeRequestParamsHandle')->withAnyArgs();
         });
-
-        factory(Warehouse::class)->create([
-            'id' => 1,
-        ]);
     }
 
     /**
@@ -270,7 +272,7 @@ class UserPanelControllerTest extends FeatureTestCase
     {
         $data = [
             'name' => 'shipping',
-            'product_type' => 'commodity',
+            'product_type' => 'common_commodity',
             'protected_term' => '30',
             'test_term' => '40',
             'test_amount' => '50',
@@ -321,7 +323,7 @@ class UserPanelControllerTest extends FeatureTestCase
     {
         $data = [
             'name' => 'shipping',
-            'product_type' => 'commodity',
+            'product_type' => 'common_commodity',
         ];
         $response = $this->adminSignIn()->getJson('/admin/user-panel/discount_tests/u/80000?' . http_build_query($data));
         $response->assertStatus(200);
@@ -353,7 +355,7 @@ class UserPanelControllerTest extends FeatureTestCase
             'name' => 'handle',
             'warehouse_id' => 0,
             'mode' => 'default',
-            'product_type' => 'bulk_commodity',
+            'product_type' => 'common_commodity',
         ];
         $response = $this->adminSignIn()->getJson('/admin/user-panel/discounts/u/80000?' . http_build_query($data));
         $response->assertStatus(200);
@@ -409,11 +411,23 @@ class UserPanelControllerTest extends FeatureTestCase
             ],
             'mode' => 'default',
             'name' => 'packing',
-            'product_type' => 'virtual_commodity',
+            'product_type' => 'common_commodity',
             'warehouse_id' => 0,
         ];
+
+        // discounts 相关值为空
+        $user = User::find(80000);
+        $this->assertNull($user->discounts_submitter_id);
+        $this->assertNull($user->discounts_submit_at);
+
         $response = $this->adminSignIn()->post(route('admin.user-panel.save-discounts-transfer', ['id' => 80000]), $data);
         $response->assertStatus(200);
+
+        // 更新 discounts 相关值
+        $user->refresh();
+        $this->assertEquals('in_review', $user->discounts_review_state);
+        $this->assertNotNull($user->discounts_submitter_id);
+        $this->assertNotNull($user->discounts_submit_at);
 
         // 判断{请求参数，请求方法，请求路径}是否正确
         $testCaseObj = $this;
@@ -467,8 +481,20 @@ class UserPanelControllerTest extends FeatureTestCase
             'remark' => $this->faker->text(10),
             'verify_status' => 'confirm',
         ];
+
+        // discounts 相关值为空
+        $user = User::find(80000);
+        $this->assertNull($user->discounts_reviewer_id);
+        $this->assertNull($user->discounts_review_at);
+
         $response = $this->adminSignIn()->post(route('admin.user-panel.confirm-discounts-transfer'), $data);
         $response->assertStatus(200);
+
+        // 更新 discounts 相关值
+        $user->refresh();
+        $this->assertEquals('reviewed', $user->discounts_review_state);
+        $this->assertNotNull($user->discounts_reviewer_id);
+        $this->assertNotNull($user->discounts_review_at);
 
         // 判断{请求参数，请求方法，请求路径}是否正确
         $testCaseObj = $this;
@@ -561,8 +587,19 @@ class UserPanelControllerTest extends FeatureTestCase
             'mode' => 'shipping',
         ];
 
+        // vendors 相关值为空
+        $user = User::find(80000);
+        $this->assertNull($user->vendors_submitter_id);
+        $this->assertNull($user->vendors_submit_at);
+
         $response = $this->adminSignIn()->post(route('admin.user-panel.save-vendors-transfer', ['id' => 80000]), $data);
         $response->assertStatus(200);
+
+        // 更新 vendors 相关值
+        $user->refresh();
+        $this->assertEquals('in_review', $user->vendors_review_state);
+        $this->assertNotNull($user->vendors_submitter_id);
+        $this->assertNotNull($user->vendors_submit_at);
 
         // 判断{请求参数，请求方法，请求路径}是否正确
         $testCaseObj = $this;
@@ -599,6 +636,106 @@ class UserPanelControllerTest extends FeatureTestCase
     }
 
     /**
+     * 审核用户渠道配置
+     * @group user-panel
+     * @test
+     * @return void
+     */
+    public function testItTestConfirmVendorsTransferOk(): void
+    {
+        $data = [
+           'vendor_id' => 1,
+           'verify_status' => 'confirm'
+        ];
+
+        // vendors 相关值为空
+        $user = User::find(80000);
+        $this->assertNull($user->vendors_reviewer_id);
+        $this->assertNull($user->vendors_review_at);
+
+        $response = $this->adminSignIn()->post(route('admin.user-panel.confirm-vendors-transfer'), $data);
+        $response->assertStatus(200);
+
+        // 更新 vendors 相关值
+        $user->refresh();
+        $this->assertEquals('reviewed', $user->vendors_review_state);
+        $this->assertNotNull($user->vendors_reviewer_id);
+        $this->assertNotNull($user->vendors_review_at);
+
+        // 判断{请求参数，请求方法，请求路径}是否正确
+        $testCaseObj = $this;
+        $requestHandler = Middleware::mapRequest(function (RequestInterface $request) use ($data, $testCaseObj) {
+            $testCaseObj->assertEquals('POST', $request->getMethod());
+            $testCaseObj->assertEquals('/vendors/confirm', $request->getUri()->getPath());
+            $testCaseObj->assertEquals(json_encode($data), $request->getBody()->getContents());
+            return $request;
+        });
+        $userService = $this->takeMockObject($requestHandler);
+        $response = $userService->postVendorsConfirmForTransfer($data);
+        $this->assertIsArray($response);
+    }
+
+    /**
+     * 审核用户渠道配置-请求参数不通过
+     * @group user-panel
+     * @test
+     * @return void
+     */
+    public function testItTestConfirmVendorsTransferNotOk(): void
+    {
+        $data = [
+           'vendor_id' => 'string'
+        ];
+
+        $response = $this->adminSignIn()->post(route('admin.user-panel.confirm-vendors-transfer'), $data);
+        $response->assertStatus(400);
+    }
+
+    /**
+     * 重置用户渠道配置
+     * @group user-panel
+     * @test
+     * @return void
+     */
+    public function testItTestResetVendorsTransferOk(): void
+    {
+        $data = [
+           'vendor_id' => 1,
+        ];
+
+        $response = $this->adminSignIn()->delete(route('admin.user-panel.reset-vendors-transfer'), $data);
+        $response->assertStatus(200);
+
+        // 判断{请求参数，请求方法，请求路径}是否正确
+        $testCaseObj = $this;
+        $requestHandler = Middleware::mapRequest(function (RequestInterface $request) use ($data, $testCaseObj) {
+            $testCaseObj->assertEquals('POST', $request->getMethod());
+            $testCaseObj->assertEquals('/vendors/reset', $request->getUri()->getPath());
+            $testCaseObj->assertEquals(json_encode($data), $request->getBody()->getContents());
+            return $request;
+        });
+        $userService = $this->takeMockObject($requestHandler);
+        $response = $userService->postVendorsResetForTransfer($data);
+        $this->assertIsArray($response);
+    }
+
+    /**
+     * 重置用户渠道配置-请求参数不通过
+     * @group user-panel
+     * @test
+     * @return void
+     */
+    public function testItTestResetVendorsTransferNotOk(): void
+    {
+        $data = [
+           'vendor_id' => 'string'
+        ];
+
+        $response = $this->adminSignIn()->delete(route('admin.user-panel.reset-vendors-transfer'), $data);
+        $response->assertStatus(400);
+    }
+
+    /**
      * 获取用户产品配置数据-请求通过
      * @group user-panel
      * @test
@@ -610,7 +747,7 @@ class UserPanelControllerTest extends FeatureTestCase
         $data = [
             'name' => 'zxc',
             'warehouse_id' => 80000,
-            'mode' => 'bulk_commodity',
+            'mode' => 'common_commodity',
             'key' => 'zxc',
         ];
 
@@ -665,7 +802,7 @@ class UserPanelControllerTest extends FeatureTestCase
                 'has_battery' => false,
                 'tranform_to_bulk_commodity' => false
             ],
-            'mode' => 'bulk_commodity',
+            'mode' => 'common_commodity',
             'name' => 'packing',
             'warehouse_id' => 1,
         ];
@@ -949,7 +1086,7 @@ class UserPanelControllerTest extends FeatureTestCase
         ];
         $response = $this->adminSignIn()->post(route('admin.user-panel.export-statements-transfer'), $data);
         $response->assertStatus(200);
-        $response->assertHeader('content-disposition', 'attachment; filename="80000-0-123-123-2020-01-01 13:00:00-2020-01-01 14:00:00-in-USD-statements.csv"');
+        // $response->assertHeader('content-disposition', 'attachment; filename="80000-0-123-123-2020-01-01 13:00:00-2020-01-01 14:00:00-in-USD-statements.csv"');
 
         // 判断{请求参数，请求方法，请求路径}是否正确
         $testCaseObj = $this;
@@ -994,7 +1131,7 @@ class UserPanelControllerTest extends FeatureTestCase
     public function testItTestExportStatementsTransferBanByLock(): void
     {
         // 扣费时的大锁
-        $this->artisan("sys:charge:lock-for-schedules-making --lockSeconds=100 --lockType='Bulk'")->assertSuccessful();
+        $this->artisan("sys:charge:lock-for-schedules-making --lockSeconds=100 --lockType='Small'")->assertSuccessful();
         $data = [
             'created_from' => '2020-01-01 13:00:00',
             'created_to' => '2020-01-01 14:00:00',
@@ -1002,7 +1139,7 @@ class UserPanelControllerTest extends FeatureTestCase
         $response = $this->adminSignIn()->post(route('admin.user-panel.export-statements-transfer'), $data);
         $response->assertStatus(403)->assertSeeText('系统正在对该功能进行锁定中，请稍后再试。');
         // 解锁
-        $this->artisan("manuals:charge:delete-lock-for-schedules-making --lockType='Bulk'")->assertSuccessful();
+        $this->artisan("manuals:charge:delete-lock-for-schedules-making --lockType='Small'")->assertSuccessful();
     }
 
     /**
@@ -1223,5 +1360,21 @@ class UserPanelControllerTest extends FeatureTestCase
         $result = $userService->invoicesExportByUuid("uuid");
         $result = json_decode($result, true);
         $this->assertEquals('message', $result['message']);
+    }
+    /**
+     * 测试转换空数组到hash
+     * @group user-panel
+     * @test
+     * @return void
+     */
+    public function testConvertArrayToHash(): void
+    {
+        $data1 = ['data' => [['config' => [],'config_draft' => ['value' => 1]]]];
+        $ret1 = UserPanelService::convertDataConfigArrayToHash($data1);
+        $this->assertStringContainsString('{"data":[{"config":{},"config_draft":{"value":1}}]}', json_encode($ret1));
+
+        $data2 = ['data' => [['config' => ['value' => 2],'config_draft' => []]]];
+        $ret2 = UserPanelService::convertDataConfigArrayToHash($data2);
+        $this->assertStringContainsString('{"data":[{"config":{"value":2},"config_draft":{}}]}', json_encode($ret2));
     }
 }

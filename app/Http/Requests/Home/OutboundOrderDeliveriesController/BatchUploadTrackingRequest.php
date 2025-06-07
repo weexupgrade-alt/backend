@@ -4,6 +4,7 @@ namespace App\Http\Requests\Home\OutboundOrderDeliveriesController;
 
 use App\OutboundOrder;
 use App\Rules\SnowflakeId;
+use App\Helper;
 use Illuminate\Foundation\Http\FormRequest;
 
 class BatchUploadTrackingRequest extends FormRequest
@@ -28,12 +29,12 @@ class BatchUploadTrackingRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'id.required'               => 'id 不能为空',
-            'id.integer'                => 'id 必须是整数',
-            'id.min'                    => 'id 最小值为 1',
-            'id.snowflake_id'           => 'id 不是有效的雪花算法 id',
-            'tracking_numbers.required' => 'Trackings 不可留空',
-            'tracking_numbers.string'   => 'Trackings 必须是字符串',
+            'id.required'               => Helper::trans('outbound-order-deliveries.batch-upload-tracking.id-required'),
+            'id.integer'                => Helper::trans('outbound-order-deliveries.batch-upload-tracking.id-integer'),
+            'id.min'                    => Helper::trans('outbound-order-deliveries.batch-upload-tracking.id-min'),
+            'id.snowflake_id'           => Helper::trans('outbound-order-deliveries.batch-upload-tracking.id-snowflake-id'),
+            'tracking_numbers.required' => Helper::trans('outbound-order-deliveries.batch-upload-tracking.tracking-numbers-required'),
+            'tracking_numbers.string'   => Helper::trans('outbound-order-deliveries.batch-upload-tracking.tracking-numbers-string'),
         ];
     }
 

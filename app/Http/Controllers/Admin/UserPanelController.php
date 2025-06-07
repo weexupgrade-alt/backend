@@ -6,8 +6,10 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Requests\Admin\UserPanel\ConfirmDiscountsTransferRequest;
 use App\Http\Requests\Admin\UserPanel\ConfirmDiscountTestsTransferRequest;
+use App\Http\Requests\Admin\UserPanel\ConfirmVendorsTransferRequest;
 use App\Http\Requests\Admin\UserPanel\ExportStatementsTransferRequest;
 use App\Http\Requests\Admin\UserPanel\GetUsersTransferRequest;
+use App\Http\Requests\Admin\UserPanel\ResetVendorsTransferRequest;
 use App\Http\Requests\Admin\UserPanel\RestDiscountsTransferRequest;
 use App\Http\Requests\Admin\UserPanel\SaveDiscountsTransferRequest;
 use App\Http\Requests\Admin\UserPanel\SaveDiscountTestsTransferRequest;
@@ -29,6 +31,7 @@ use App\Services\Global\SnowflakeService;
 use App\Services\Global\SysLock\SimpleRoughLock;
 use App\Services\Internal\Notify\Feishu;
 use App\Services\Internal\UserPanel\UserPanelService;
+use App\User;
 use Exception;
 use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Http\JsonResponse;
@@ -56,7 +59,7 @@ class UserPanelController extends BaseController
      * @apiParam {string="shipping","handle","packing","storage","transport_storage","storage_busy_season_addtion","change_barcode","pickup_self","live_unloading"} name
      * @apiParam {int} [warehouse_id]
      * @apiParam {string="default","by_month","by_vendor","by_cargo"} [mode]
-     * @apiParam {string="commodity","virtual_commodity","bulk_commodity"} [product_type]
+     * @apiParam {string="common_commodity"} [product_type]
      *
      * @apiSuccessExample {json} Success-Response:
      * HTTP/1.1 200 OK
@@ -129,7 +132,7 @@ class UserPanelController extends BaseController
      * @apiBody {array} config_draft
      * @apiBody {string="shipping","handle","packing","storage","transport_storage","storage_busy_season_addtion","change_barcode","pickup_self","live_unloading"} [name]
      * @apiBody {string="default","by_month","by_vendor","by_cargo"} [mode]
-     * @apiBody {string="commodity","virtual_commodity","bulk_commodity"} [product_type]
+     * @apiBody {string="common_commodity"} [product_type]
      * @apiBody {int} [warehouse_id]
      *
      * @apiSuccessExample {json} Success-Response:
@@ -194,9 +197,14 @@ class UserPanelController extends BaseController
         $data = $request->validated();
         $this->userPanel->beforeRequestGetCurrenyForWarehouse($data['warehouse_id'], $data);
 
-        $retDat = $this->userPanel->postDiscountSaveForTransfer($id, $data);
+        $retData = $this->userPanel->postDiscountSaveForTransfer($id, $data);
+        if ($retData['code'] == 200 && isset($retData['data']['user_id'])) {
+            $user = User::find($retData['data']['user_id']);
+            /** @psalm-suppress NoInterfaceProperties */
+            $user->updateDiscount(Auth::guard('admin')->user()->id);
+        }
 
-        return $this->response($retDat['data'], $retDat['message'], $retDat['code']);
+        return $this->response($retData['data'], $retData['message'], $retData['code']);
     }
 
     /**
@@ -271,6 +279,11 @@ class UserPanelController extends BaseController
     public function confirmDiscountsTransfer(ConfirmDiscountsTransferRequest $request)
     {
         $retData = $this->userPanel->postDiscountConfirmForTransfer($request->validated());
+        if ($retData['code'] == 200 && isset($retData['data']['user_id'])) {
+            $user = User::find($retData['data']['user_id']);
+            /** @psalm-suppress NoInterfaceProperties */
+            $user->reviewDiscount(Auth::guard('admin')->user()->id);
+        }
         return $this->response($retData['data'], $retData['message'], $retData['code']);
     }
 
@@ -349,7 +362,7 @@ class UserPanelController extends BaseController
      * @apiParam {integer} id 用户id
      * @apiParam {string} [name] Name
      * @apiParam {number} [warehouse_id] 仓库id
-     * @apiParam {string="shipping","commodity","bulk_commodity"} [mode] Mode
+     * @apiParam {string="shipping","common_commodity"} [mode] Mode
      * @apiParam {string} [key] Key
      *
      * @apiSuccessExample {json} Success-Response:
@@ -415,7 +428,7 @@ class UserPanelController extends BaseController
      *
      * @apiBody {string} name Name
      * @apiBody {number} warehouse_id 仓库id
-     * @apiBody {string="shipping","commodity","bulk_commodity"} mode "Mode"
+     * @apiBody {string="shipping","common_commodity"} mode "Mode"
      * @apiBody {array} config 配置数据
      *
      * @apiSuccessExample {json} Success-Response:
@@ -469,11 +482,45 @@ class UserPanelController extends BaseController
      */
     public function saveVendorsTransfer(SaveVendorsTransferRequest $request, int $id)
     {
-
         $data = $request->validated();
         $this->userPanel->beforeRequestGetCurrenyForWarehouse($data['warehouse_id'], $data);
 
         $retData = $this->userPanel->postVendorsSaveForTransfer($id, $data);
+        if ($retData['code'] == 200 && isset($retData['data']['user_id'])) {
+            $user = User::find($retData['data']['user_id']);
+            /** @psalm-suppress NoInterfaceProperties */
+            $user->updateVendor(Auth::guard('admin')->user()->id);
+        }
+
+        return $this->response($retData['data'], $retData['message'], $retData['code']);
+    }
+
+    /**
+     * 确认审核渠道配置-转发前端请求
+     * @param ConfirmVendorsTransferRequest $request
+     * @return JsonResponse
+     * @throws GuzzleException
+     */
+    public function confirmVendorsTransfer(ConfirmVendorsTransferRequest $request)
+    {
+        $retData = $this->userPanel->postVendorsConfirmForTransfer($request->validated());
+        if ($retData['code'] == 200 && isset($retData['data']['user_id'])) {
+            $user = User::find($retData['data']['user_id']);
+            /** @psalm-suppress NoInterfaceProperties */
+            $user->reviewVendor(Auth::guard('admin')->user()->id);
+        }
+        return $this->response($retData['data'], $retData['message'], $retData['code']);
+    }
+
+    /**
+     * 重置删除渠道配置-转发前端请求
+     * @param ResetVendorsTransferRequest $request
+     * @return JsonResponse
+     * @throws GuzzleException
+     */
+    public function resetVendorsTransfer(ResetVendorsTransferRequest $request)
+    {
+        $retData = $this->userPanel->postVendorsResetForTransfer($request->validated());
         return $this->response($retData['data'], $retData['message'], $retData['code']);
     }
 
@@ -487,7 +534,7 @@ class UserPanelController extends BaseController
      * @apiParam {integer} id 用户id
      * @apiParam {string} name "Name"
      * @apiParam {number} [warehouse_id] 仓库id
-     * @apiParam {string="bulk_commodity","commodity"} [mode] "Mode"
+     * @apiParam {string="common_commodity"} [mode] "Mode"
      * @apiParam {string} [key] "Key"
      *
      * @apiSuccessExample {json} Success-Response:
@@ -553,7 +600,7 @@ class UserPanelController extends BaseController
      * @apiBody {array} config 产品配置数据
      * @apiBody {string} name "Name"
      * @apiBody {number} [warehouse_id] 仓库id
-     * @apiBody {string="bulk_commodity","commodity"} [mode] "Mode"
+     * @apiBody {string="common_commodity"} [mode] "Mode"
      *
      * @apiSuccessExample {json} Success-Response:
      * http/1.1 200 ok
@@ -1200,7 +1247,7 @@ class UserPanelController extends BaseController
             } catch (LogicException $e) {
                 $message = $e->getMessage();
                 Helper::writeLog('async_excel_writer_log', $message);
-                throw new LogicException($e->getMessage());
+                throw new LogicException(Helper::trans('exceptions.common.message', ['message' => $e->getMessage()]));
             } catch (Exception $e) {
                 $message = $e->getMessage();
                 $traceText = $e->getTraceAsString();

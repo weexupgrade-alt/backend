@@ -19,8 +19,8 @@ class OrderStatusCheck extends Command
     // 检查5天内的订单
     public $checkDay = 5;
 
-    // 60秒内变更状态的订单，状态变更可能还在队列中，不检查
-    public $gapTime = 60;
+    // 120秒内变更状态的订单，状态变更可能还在队列中，不检查
+    public $gapTime = 120;
 
     public function handle()
     {

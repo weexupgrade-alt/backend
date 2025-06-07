@@ -702,6 +702,7 @@ class UserPanelServiceTest extends TestCase
         ]);
         $result = $userService->getChargeNames();
 
+        $this->assertEquals($this->getPrivateValue($userService, 'chargeNames'), $result);
         $this->assertEquals($this->getChargeNamesMockData(), $result);
     }
 

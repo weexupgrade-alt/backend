@@ -1265,7 +1265,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         ]);
         //当前可执行的标的数目为3，数目过大，请缩小筛选范围。
         $message = $response->json('message');
-        $this->assertStringContainsString('当前可执行的标的数目为3，数目过大，请缩小筛选范围。', $message);
+        $this->assertStringContainsString('当前可执行的标的数目为3，数目过大，请缩小筛选范围', $message);
     }
 
     /**

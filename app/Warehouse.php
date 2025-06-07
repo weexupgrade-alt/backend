@@ -3,6 +3,7 @@
 namespace App;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Services\Global\SingletonPool\PoolWarehouse;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
@@ -117,7 +118,7 @@ class Warehouse extends Model implements Auditable
     public function getCurrencyAttribute($value)
     {
         if (empty($value)) {
-            throw new LogicException('仓库还没有设置币种');
+            throw new LogicException(Helper::trans('warehouse.get-currency-attribute.currency-not-set'));
         }
         return $value;
     }

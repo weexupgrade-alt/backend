@@ -118,6 +118,7 @@ class TemuTools
      * @desc 获取出库单订单号
      * @param string $input
      * @return string
+     * whj-notice: 出入库日志备注将不再写入前缀，后面这里可以去掉
      */
     public static function convertOrderNumber(string $input): string
     {
@@ -202,11 +203,11 @@ class TemuTools
     public static function getWarehouse(string $warehouseCode): Warehouse
     {
         if (!$warehouseCode) {
-            throw new LogicException('仓储代码不能为空');
+            throw new LogicException(Helper::trans('temu-tools.get-warehouse.empty-warehouse-code'));
         }
         $warehouse = Warehouse::where(['code' => $warehouseCode, 'active' => true])->first();
         if (!$warehouse) {
-            throw new LogicException('未找到海外仓信息');
+            throw new LogicException(Helper::trans('temu-tools.get-warehouse.warehouse-not-found'));
         }
         return $warehouse;
     }

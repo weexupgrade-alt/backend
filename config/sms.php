@@ -14,7 +14,7 @@ return [
     // 2025.04.16 国内短信使用新的配置文件
     'accesskey_id' => 'LTAI5t5sRLnCMWBn1wkJhhAn',
     'access_key_secret' => 'pmZ4qD8rnzlTqqMrcDXnC6uTRkqN8e',
-    'sign_name' => '至美通供应链管理',
+    'sign_name' => '至美通供应链',
     'international_accesskey_id' => 'LTAI5tH8bSCSs9zjvcYZWuiQ',
     'international_access_key_secret' => 'm7BfjDfJfO4sIrMqhhMB6EcFzfOOSx',
     'international_sign_name' => 'Zipto',

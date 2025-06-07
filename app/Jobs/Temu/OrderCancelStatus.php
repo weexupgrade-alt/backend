@@ -2,6 +2,7 @@
 
 namespace App\Jobs\Temu;
 
+use App\Helper;
 use App\Exceptions\LogicException;
 use App\Jobs\Temu\Http\TemuHttp;
 use App\Jobs\Temu\Log\LogService;
@@ -86,7 +87,9 @@ class OrderCancelStatus implements ShouldQueue
             ];
 
             // 飞书推送警告
-            TemuNotify::temuConfirmWarn(json_encode($businessData, JSON_UNESCAPED_UNICODE), new LogicException('小包单: ' . TemuQueryBatchOrderList::DELETE_REASON_SYSTEM_ROLLBACK), $pushType);
+            TemuNotify::temuConfirmWarn(json_encode($businessData, JSON_UNESCAPED_UNICODE), new LogicException(Helper::trans('temu.order-cancel-status.system-rollback', [
+                'reason' => TemuQueryBatchOrderList::DELETE_REASON_SYSTEM_ROLLBACK
+            ])), $pushType);
 
             // 删除出库单逻辑层
             $temuOrderList->delete_reason = $errorMessage;

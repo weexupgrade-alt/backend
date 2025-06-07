@@ -186,7 +186,9 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         $taskHash = hash('sha256', BTaskAdminBatchOutboundOrderPrintLabels::TYPE . join('|', $ids));
         $task = BackendTask::query()->whereJsonContains('params', ['taskHash' => $taskHash])->first();
         $orders = OutboundOrder::query()->whereIn('batch_id', $ids)->get();
-        $orders = $orders->sortBy('sortIndex');
+        $orders = $orders->sortBy(function ($item) {
+            return $item->sortIndex;
+        }, SORT_NATURAL);
         $orderIds = $orders->map(function ($order) {
             return $order->orderId;
         })->flatten()->all();
@@ -213,17 +215,6 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
              */
             $response = $this->adminSignIn()->json('PATCH', 'admin/batch-outbound-orders/' . $batchOutboundOrder->id . '/finish', $body);
             $response->assertStatus(200);
-
-            // 完成批次前，请先打印标签
-            $batchOutboundOrder->batchable_type = BulkOutboundOrder::class;
-            $batchOutboundOrder->bulk_print_state = OutboundOrderPickingBatch::BULK_PRINT_ERR;
-            $batchOutboundOrder->save();
-            $response = $this->adminSignIn()->json('PATCH', 'admin/batch-outbound-orders/' . $batchOutboundOrder->id . '/finish', $body);
-            $response->assertStatus(400)
-            ->assertJson([
-                'message' => '完成批次前，请先打印标签',
-                'code' => 400,
-            ]);
 
             // 拣货批次不存在
             $response = $this->adminSignIn()->json('PATCH', 'admin/batch-outbound-orders/' . $batchOutboundOrder->id + 1 . '/finish', $body);

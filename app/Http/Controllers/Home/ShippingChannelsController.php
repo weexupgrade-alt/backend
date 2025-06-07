@@ -9,6 +9,7 @@ use App\ShippingChannel;
 use App\ShippingOrder;
 use App\OutboundOrder;
 use App\Warehouse;
+use App\Helper;
 use Auth;
 use Illuminate\Http\Request;
 use stdClass;
@@ -176,7 +177,7 @@ class ShippingChannelsController extends BaseController
 
             $channelObject = $channel->toArray();
 
-            $channelObject['tip'] = isset($tips[$channelObject['name']]) ? $tips[$channelObject['name']] : '';
+            $channelObject['tip'] = isset($tips[$channelObject['name']]) ? Helper::trans($tips[$channelObject['name']]) : '';
             $channelObject['errors'] = $errors;
             return $channelObject;
         });

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Traits;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Models\TruckInboundOrder;
 use App\Models\TruckOutboundOrder;
 use App\OrderAddress;
@@ -21,10 +22,10 @@ trait TruckInboundOrderTrait
     {
         $order = TruckInboundOrder::find($id);
         if (empty($order)) {
-            throw new LogicException("库内操作单未找到");
+            throw new LogicException(Helper::trans('truck-inbound-order-trait.get-order.not-found'));
         }
         if ($this->isUser && $order->user_id != $this->userId) {
-            throw new LogicException("您不能访问这个库内操作单");
+            throw new LogicException(Helper::trans('truck-inbound-order-trait.get-order.access-denied'));
         }
         return $order;
     }
@@ -88,13 +89,13 @@ trait TruckInboundOrderTrait
     protected function createOrder(Request $request)
     {
         if (!$this->userId) {
-            throw new LogicException("用户未找到");
+            throw new LogicException(Helper::trans('truck-inbound-order-trait.create-order.user-not-found'));
         }
         $validatedData = array_except($request->validate(TruckInboundOrder::$rules), ['plan_shipping_time','actual_shipping_time']);
         $validatedData['user_id'] = $this->userId;
         $outboundOrders = $validatedData['outbound_orders'] ?? ($validatedData['outboundOrders'] ?? []);
         if (count($outboundOrders) < 1) {
-            throw new LogicException('至少需要包含1个操作条目');
+            throw new LogicException(Helper::trans('truck-inbound-order-trait.create-order.at-least-one-item'));
         }
         $order = null;
         DB::transaction(function () use ($validatedData, $outboundOrders, &$order) {
@@ -106,7 +107,7 @@ trait TruckInboundOrderTrait
                 $outboundOrder['warehouse_id'] = $order->warehouse_id;
                 $vali = validator($outboundOrder, TruckOutboundOrder::$rules);
                 if ($vali->fails()) {
-                    throw new LogicException($vali->errors()->first());
+                    throw new LogicException(Helper::trans('exceptions.common.message', ['message' => $vali->errors()->first()]));
                 }
                 $created = TruckOutboundOrder::create($outboundOrder);
                 if ($created->requireAddress() || isset($outboundOrder['street1'])) {
@@ -138,20 +139,20 @@ trait TruckInboundOrderTrait
 
         $vali = validator($order->toArray(), TruckInboundOrder::$rules);
         if ($vali->fails()) {
-            throw new LogicException($vali->errors()->first());
+            throw new LogicException(Helper::trans('exceptions.common.message', ['message' => $vali->errors()->first()]));
         }
         if ($order->isDirty()) {
             if (
                 $order->currentState() == TruckInboundOrder::STATE_FINISHED ||
                 $order->currentState() == TruckInboundOrder::STATE_UNCHARGED
             ) {
-                throw new LogicException("您不能编辑这个库内操作单");
+                throw new LogicException(Helper::trans('truck-inbound-order-trait.edit-order.cannot-edit'));
             }
             if (
                 ($order->isDirty('container_number') || $order->isDirty('warehouse_id')) &&
                 $order->currentState() !== TruckInboundOrder::STATE_DRAFT
             ) {
-                throw new LogicException("已提交的库内操作单不能编辑");
+                throw new LogicException(Helper::trans('truck-inbound-order-trait.edit-order.cannot-edit-submitted'));
             }
             DB::transaction(function () use ($order) {
                 if ($order->isDirty('container_number')) {
@@ -159,13 +160,13 @@ trait TruckInboundOrderTrait
                         $order->inbound_type === TruckInboundOrder::TYPE_FULL &&
                         !preg_match("/^[a-zA-Z]{4}\d{7}$/", $order->container_number)
                     ) {
-                        throw new LogicException("填写的柜号不正确");
+                        throw new LogicException(Helper::trans('truck-inbound-order-trait.edit-order.invalid-container-number'));
                     }
                     if (
                         !empty($order->container_number) &&
                         TruckInboundOrder::where('container_number', $order->container_number)->count() > 0
                     ) {
-                        throw new LogicException("填写的柜号/运单号在系统中重复");
+                        throw new LogicException(Helper::trans('truck-inbound-order-trait.edit-order.duplicate-container-number'));
                     }
 
                     TruckOutboundOrder::where('inbound_id', $order->id)
@@ -177,7 +178,7 @@ trait TruckInboundOrderTrait
                 if ($order->isDirty('warehouse_id')) {
                     $warehouse = Warehouse::find($order->warehouse_id);
                     if (!$warehouse || $warehouse->has_truck_service === false) {
-                        throw new LogicException('未找到填写的仓库,或该仓库没有卡车业务');
+                        throw new LogicException(Helper::trans('truck-inbound-order-trait.edit-order.warehouse-not-found'));
                     }
                     TruckOutboundOrder::where('inbound_id')
                         ->each(function ($item) use ($warehouse) {
@@ -196,13 +197,13 @@ trait TruckInboundOrderTrait
     protected function deleteOrder(TruckInboundOrder $order)
     {
         if ($this->isUser && $order->currentState() != TruckInboundOrder::STATE_DRAFT) {
-            throw new LogicException("您不能作废这个库内操作单");
+            throw new LogicException(Helper::trans('truck-inbound-order-trait.delete-order.cannot-delete'));
         }
         if (
             $order->currentState() == TruckInboundOrder::STATE_UNCHARGED ||
             $order->currentState() == TruckInboundOrder::STATE_FINISHED
         ) {
-            throw new LogicException("库内操作单已完成或未扣费不能作废");
+            throw new LogicException(Helper::trans('truck-inbound-order-trait.delete-order.cannot-delete-completed'));
         }
         DB::transaction(function () use ($order) {
             foreach ($order->outboundOrders as $outbound) {  /** @phpstan-ignore-line */
@@ -219,7 +220,7 @@ trait TruckInboundOrderTrait
     protected function importFromExcel(Request $request)
     {
         if (!$this->userId) {
-            throw new LogicException("User not found");
+            throw new LogicException(Helper::trans('truck-inbound-order-trait.import-order.user-not-found'));
         }
         $count = 0;
         if ($request->hasFile('file')) {
@@ -229,7 +230,7 @@ trait TruckInboundOrderTrait
             DB::transaction(function () use ($data, &$count) {
                 $warehouse = Warehouse::where('code', $data->getZiptoWarehouse())->where('has_truck_service', true)->first();
                 if (!$warehouse) {
-                    throw new LogicException('未找到填写的仓库,或该仓库没有卡车业务');
+                    throw new LogicException(Helper::trans('truck-inbound-order-trait.import-order.warehouse-not-found'));
                 }
                 $order = TruckInboundOrder::create([
                     'inbound_type' => 'full',
@@ -238,7 +239,7 @@ trait TruckInboundOrderTrait
                     'user_id' => $this->userId,
                 ]);
                 if (count($data->getSheetData()) < 1) {
-                    throw new LogicException('当前导入至少需要包含1个操作条目');
+                    throw new LogicException(Helper::trans('truck-inbound-order-trait.import-order.at-least-one-item'));
                 }
                 foreach ($data->getSheetData() as $outboundOrder) {
                     $count++;

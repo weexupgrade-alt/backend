@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin\WarehouseAddressController;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Rules\SnowflakeId;
 use App\Warehouse;
 use Illuminate\Foundation\Http\FormRequest;
@@ -20,7 +21,7 @@ class SetDefaultAddressRequest extends FormRequest
                 new SnowflakeId('id'),
                 function ($attribute, $value, $fail) {
                     if (Warehouse::isDisable($value)) {
-                        throw new LogicException("不能切换到已禁用仓库");
+                        throw new LogicException(Helper::trans('warehouse-address.set-default.cannot-switch-disabled'));
                     }
                 }
             ],

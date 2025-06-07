@@ -15,6 +15,7 @@ use Illuminate\Http\UploadedFile;
 use Tests\FeatureTestCase;
 use Tests\Traits\MockData;
 use Tests\Traits\SignIn;
+use Vtiful\Kernel\Excel;
 
 class OutboundOrderReaderTest extends FeatureTestCase
 {
@@ -49,6 +50,49 @@ class OutboundOrderReaderTest extends FeatureTestCase
 
         factory(WarehouseShippingChannel::class)->create(['warehouse_id' => 1, 'channel_key' => 'ZIPTO_EXP']);
         factory(WarehouseShippingChannel::class)->create(['warehouse_id' => 1, 'channel_key' => 'POST_CAD']);
+    }
+
+    /**
+     * @test
+     * @group Unit/Services
+     * @group task-import
+     * @group v2excel2
+     * 检查 Vtiful\Kernel\Excel 是否可用
+     */
+    public function testOutboundOrdersImport()
+    {
+        if (!extension_loaded('xlswriter')) {
+            // xlswriter 扩展未加载 不正确 报错
+            $this->fail("xlswriter 扩展未加载");
+        }
+
+        try {
+            // 测试 Excel 创建功能
+            $excel = new Excel([
+                'path' => __DIR__,
+            ]);
+            $excelFile = $excel->fileName('test.xlsx');
+            $testExcel = $excelFile->header(['ID', 'Name'])
+                ->data([[1, 'Test']])
+                ->output();
+            // 功能没问题
+            $this->assertTrue(file_exists($testExcel));
+
+            // 测试读取
+            $config   = ['path' => './tests'];
+            $excel    = new Excel($config);
+            $filePath = $excel->fileName('tutorial.xlsx')
+                ->header(['Item', 'Cost'])
+                ->output();
+
+            $data = $excel->openFile('tutorial.xlsx')
+                ->openSheet()
+                ->getSheetData();
+
+            $this->assertNotEmpty($data);
+        } catch (\Exception $e) {
+            $this->fail("Excel 创建失败: " . $e->getMessage());
+        }
     }
 
     /**
@@ -265,7 +309,6 @@ class OutboundOrderReaderTest extends FeatureTestCase
             '联系电话',
             '是否添加包材',
             '物流渠道',
-            'SKU信息',
             '是否需要签名',
         ];
         $commodity = factory(Commodity::class)->create(['user_id' => $this->user->id]);

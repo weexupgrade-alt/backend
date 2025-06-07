@@ -23,7 +23,7 @@ class AccountController extends BaseController
                 'confirmed'
             ]),
         ], [
-            'oldPassword.required' => '旧密码字段必须填写'
+            'oldPassword.required' => Helper::trans('account.change-password.old-password-required')
         ]);
 
         $oldPassword = $request->input('oldPassword');
@@ -38,7 +38,7 @@ class AccountController extends BaseController
         // }
 
         if (!Hash::check($oldPassword, $user->password)) {
-            return $this->response([], '原密码不正确', 400);
+            return $this->response([], Helper::trans('account.change-password.incorrect-password'), 400);
         }
 
         $user->password = Hash::make($password);
@@ -98,7 +98,7 @@ class AccountController extends BaseController
 
         $newEmail = trim($request->input('email'));
         if ($newEmail === $user->email) {
-            return $this->response([], '请输入新邮箱', 400);
+            return $this->response([], Helper::trans('account.change-email.new-email-required'), 400);
         }
         $mobileCode = $request->input('mobileCode');
         $emailCode = $request->input('emailCode');
@@ -182,14 +182,14 @@ class AccountController extends BaseController
         if (1 === $user->email_verify) {
             return $this->response();
         }
-        return $this->response([], '您的邮箱还没有通过验证，请到邮箱中检查邮件。', 400);
+            return $this->response([], Helper::trans('account.check-email-verify.not-verified'), 400);
     }
 
     public function sendEmailVerify(Request $request)
     {
         $user = $this->user;
         if (1 === $user->email_verify) {
-            return $this->response([], '您的邮箱已通过验证，请刷新页面。', 400);
+            return $this->response([], Helper::trans('account.send-email-verify.already-verified'), 400);
         }
         $user->sendEmailVerification();
         return $this->response();

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V3\Strategy\Strategies;
 
 use App\Exceptions\ApiV3Exception;
 use Illuminate\Support\Facades\Route;
+use App\Helper;
 
 class V3ApiERPECangStrategy implements ModifyStrategy
 {
@@ -45,14 +46,14 @@ class V3ApiERPECangStrategy implements ModifyStrategy
         $routeName = Route::currentRouteName();
 
         if (in_array($routeName, $this->disabledRoutes, true)) {
-            throw new ApiV3Exception('该接口暂未开放');
+            throw new ApiV3Exception(Helper::trans('api.v3.strategy.e-cang.modify-request.not-open'));
         }
 
         // 如果是出库单接口 并且 orderType = bill_to_third 则不允许访问
         if (isset($this->disabledRoutesWithField[$routeName])) {
             foreach ($this->disabledRoutesWithField[$routeName] as $key => $value) {
                 if (isset($request[$key]) && $request[$key] === $value) {
-                    throw new ApiV3Exception('该接口暂未开放');
+                    throw new ApiV3Exception(Helper::trans('api.v3.strategy.e-cang.modify-request.not-open'));
                 }
             }
         }

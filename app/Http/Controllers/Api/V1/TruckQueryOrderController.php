@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Http\Controllers\Traits\TruckQueryOrderTrait;
 use App\Models\TruckQueryOrder;
 use Auth;
@@ -20,7 +21,7 @@ class TruckQueryOrderController extends ApiController
     {
         $user = Auth::user();
         if (empty($user) || !$user->can_use_truck_service) {
-            throw new LogicException('尚未开通卡车服务');
+            throw new LogicException(Helper::trans('truck-service.not-enabled'));
         }
         return $user->id;
     }
@@ -157,7 +158,7 @@ class TruckQueryOrderController extends ApiController
             ];
             $vali = validator($data, TruckQueryOrder::$rules);
             if ($vali->fails()) {
-                throw new LogicException($vali->errors()->first());
+                throw new LogicException(Helper::trans('exceptions.common.message', ['message' => $vali->errors()->first()]));
             }
             $order = new TruckQueryOrder($data);
             $order->userId = $userId;
@@ -227,10 +228,10 @@ class TruckQueryOrderController extends ApiController
                 $order = TruckQueryOrder::where('querySN', $valid['query_sn'])->first();
             }
             if (empty($order)) {
-                throw new LogicException("没有找到这个订单");
+                throw new LogicException(Helper::trans('truck-query-order.submit.not-found'));
             }
             if ($order->status != TruckQueryOrder::STATE_DRAFT) {
-                throw new LogicException("询价单已经提交过");
+                throw new LogicException(Helper::trans('truck-query-order.submit.already-submitted'));
             }
             $order->runEvent('query');
             return response()->json($order);

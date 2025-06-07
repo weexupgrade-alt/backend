@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin\BatchOutboundOrders;
 
 use App\BulkOutboundOrder;
+use App\Helper;
 use App\Http\Requests\Request;
 use App\Models\HybridPickingOrderJob;
 use App\Models\RobotOrderJob;
@@ -36,11 +37,11 @@ class CancelRequest extends Request
                         ->first();
 
                     if (!$batch) { /** @phpstan-ignore-line */
-                        return $fail($this->attributes()[$attribute] . '不存在');
+                        return $fail(Helper::trans('batch-outbound-orders.cancel.not-exist', ['attribute' => $this->attributes()[$attribute]]));
                     }
 
                     if (OutboundOrderPickingBatch::STATE_SORTING != $batch->state) {
-                        return $fail($this->attributes()[$attribute] . '不是「分拣中状态」不支持取消');
+                        return $fail(Helper::trans('batch-outbound-orders.cancel.not-sorting-state', ['attribute' => $this->attributes()[$attribute]]));
                     }
 
                     if (
@@ -49,7 +50,7 @@ class CancelRequest extends Request
                         ->where('state', '<>', RobotOrderJob::STATE_DELETED)
                             ->count()
                     ) {
-                        return $fail('该批次已创建机器人拣货作业，且作业未全部取消，不支持撤销');
+                        return $fail(Helper::trans('batch-outbound-orders.cancel.has-robot-jobs'));
                     }
 
                     if (

@@ -2,6 +2,7 @@
 
 namespace App\Traits;
 
+use App\Helper;
 use App\OutboundOrder;
 use App\PackingMaterial;
 
@@ -69,13 +70,13 @@ trait OrderMaterial
     {
         switch ($this->package_type) {
             case OutboundOrder::PACKAGE_TYPE_BOX:
-                return '纸箱';
+                return Helper::trans('order-material.get-package-type-name.box');
             case OutboundOrder::PACKAGE_TYPE_BUBBLE:
-                return '气泡袋';
+                return Helper::trans('order-material.get-package-type-name.bubble');
             case OutboundOrder::PACKAGE_TYPE_PLASTIC:
-                return '塑料袋';
+                return Helper::trans('order-material.get-package-type-name.plastic');
             case OutboundOrder::PACKAGE_TYPE_CUSTOM:
-                return '仓库自选';
+                return Helper::trans('order-material.get-package-type-name.custom');
         }
         return '-';
     }

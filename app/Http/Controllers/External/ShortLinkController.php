@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ExternalShortLink;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Routing\Redirector;
+use App\Helper;
 
 class ShortLinkController extends Controller
 {
@@ -15,7 +16,7 @@ class ShortLinkController extends Controller
         ExternalShortLink::setOutdatedInvalid();
         $link = ExternalShortLink::where('code', $code)->first();
         if (empty($link) || !$link->isValid()) {
-            throw new LogicException('链接无效或已过期');
+            throw new LogicException(Helper::trans('short-link.get-link.invalid-or-expired'));
         }
         return $link;
     }
@@ -23,7 +24,7 @@ class ShortLinkController extends Controller
     {
         $link = $this->getLink($code);
         if (empty($link->redirect_to)) {
-            throw new LogicException('该链接无法跳转');
+            throw new LogicException(Helper::trans('short-link.index.cannot-redirect'));
         }
         return redirect($link->redirect_to);
     }

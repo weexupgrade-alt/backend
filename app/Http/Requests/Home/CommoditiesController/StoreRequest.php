@@ -4,6 +4,7 @@ namespace App\Http\Requests\Home\CommoditiesController;
 
 use App\Http\Requests\Request;
 use Illuminate\Validation\Rule;
+use App\Helper;
 
 class StoreRequest extends Request
 {
@@ -40,45 +41,45 @@ class StoreRequest extends Request
     public function messages()
     {
         return [
-            'barCode.regex' => '条码只能包含字母、数字、下划线和短横线',
-            'barCode.min' => '条码长度不能少于 5 个字符',
-            'barCode.max' => '条码长度不能超过 35 个字符',
-            'barCode.unique' => '条码 已存在',
+            'barCode.regex' => Helper::trans('commodities.update.barcode-regex'),
+            'barCode.min' => Helper::trans('commodities.update.barcode-min'),
+            'barCode.max' => Helper::trans('commodities.update.barcode-max'),
+            'barCode.unique' => Helper::trans('commodities.update.barcode-unique'),
 
-            'SKU.regex' => 'SKU 只能包含字母、数字、下划线和短横线',
-            'SKU.min' => 'SKU 长度不能少于 5 个字符',
-            'SKU.max' => 'SKU 长度不能超过 35 个字符',
-            'SKU.unique' => 'SKU 已存在',
+            'SKU.regex' => Helper::trans('commodities.update.sku-regex'),
+            'SKU.min' => Helper::trans('commodities.update.sku-min'),
+            'SKU.max' => Helper::trans('commodities.update.sku-max'),
+            'SKU.unique' => Helper::trans('commodities.update.sku-unique'),
 
-            'declareEnglishName.required' => '英文申报名称不能为空',
-            'declareEnglishName.max' => '英文申报名称长度不能超过 255 个字符',
-            'declareEnglishName.not_regex' => '英文申报名称不能包含特殊字符',
+            'declareEnglishName.required' => Helper::trans('commodities.store.english-name-required'),
+            'declareEnglishName.max' => Helper::trans('commodities.store.english-name-max-length'),
+            'declareEnglishName.not_regex' => Helper::trans('commodities.store.english-name-invalid-chars'),
 
-            'declareChineseName.required' => '中文申报名称不能为空',
-            'declareChineseName.max' => '中文申报名称长度不能超过 255 个字符',
-            'declareChineseName.not_regex' => '中文申报名称不能包含特殊字符',
+            'declareChineseName.required' => Helper::trans('commodities.store.chinese-name-required'),
+            'declareChineseName.max' => Helper::trans('commodities.store.chinese-name-max-length'),
+            'declareChineseName.not_regex' => Helper::trans('commodities.store.chinese-name-invalid-chars'),
 
-            'declareValue.required' => '申报价值不能为空',
-            'declareValue.numeric' => '申报价值必须是数值',
-            'declareValue.min' => '申报价值必须大于 0.01',
+            'declareValue.required' => Helper::trans('commodities.store.declare-value-required'),
+            'declareValue.numeric' => Helper::trans('commodities.store.declare-value-numeric'),
+            'declareValue.min' => Helper::trans('commodities.store.declare-value-min'),
 
-            'weight.required' => '重量不能为空',
-            'weight.numeric' => '重量必须是数值',
-            'weight.between' => '重量必须在 0.01 到 999999.99 之间',
+            'weight.required' => Helper::trans('commodities.store.weight-required'),
+            'weight.numeric' => Helper::trans('commodities.store.weight-numeric'),
+            'weight.between' => Helper::trans('commodities.store.weight-between'),
 
-            'height.required' => '高度不能为空',
-            'height.numeric' => '高度必须是数值',
-            'height.between' => '高度必须在 0.01 到 999999.99 之间',
+            'height.required' => Helper::trans('commodities.store.height-required'),
+            'height.numeric' => Helper::trans('commodities.store.height-numeric'),
+            'height.between' => Helper::trans('commodities.store.height-between'),
 
-            'width.required' => '宽度不能为空',
-            'width.numeric' => '宽度必须是数值',
-            'width.between' => '宽度必须在 0.01 到 999999.99 之间',
+            'width.required' => Helper::trans('commodities.store.width-required'),
+            'width.numeric' => Helper::trans('commodities.store.width-numeric'),
+            'width.between' => Helper::trans('commodities.store.width-between'),
 
-            'length.required' => '长度不能为空',
-            'length.numeric' => '长度必须是数值',
-            'length.between' => '长度必须在 0.01 到 999999.99 之间',
+            'length.required' => Helper::trans('commodities.store.length-required'),
+            'length.numeric' => Helper::trans('commodities.store.length-numeric'),
+            'length.between' => Helper::trans('commodities.store.length-between'),
 
-            'category_id.required' => '分类 ID 不能为空',
+            'category_id.required' => Helper::trans('commodities.store.category-id-required'),
         ];
     }
 }

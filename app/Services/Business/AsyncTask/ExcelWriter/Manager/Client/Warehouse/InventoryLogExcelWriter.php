@@ -2,6 +2,7 @@
 
 namespace App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\Warehouse;
 
+use App\Helper;
 use App\InventoryLog;
 use App\Services\Business\BackendTask\BackendTaskService;
 use App\User;
@@ -22,7 +23,10 @@ class InventoryLogExcelWriter extends BackendTaskService
     public static $concurrency = 1; //并发任务数
 
     public static string $name = '出入库存记录导出';
-
+    public static function getName(): string
+    {
+        return Helper::trans('backend-task.inventory-log-excel-writer.name');
+    }
     public static function validTargetsQuery(Builder $query)
     {
         //unused

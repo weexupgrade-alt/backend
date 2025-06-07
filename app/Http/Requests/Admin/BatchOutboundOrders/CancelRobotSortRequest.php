@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin\BatchOutboundOrders;
 
 use App\BulkOutboundOrder;
+use App\Helper;
 use App\Http\Requests\Request;
 use App\Models\RobotOrderJob;
 use App\OutboundOrder;
@@ -35,15 +36,15 @@ class CancelRobotSortRequest extends Request
                             ->whereIn('batchable_type', [OutboundOrder::class,BulkOutboundOrder::class])
                             ->first()
                     ) {
-                        return $fail($this->attributes()[$attribute] . '不存在');
+                        return $fail(Helper::trans('batch-outbound-orders.cancel-robot-sort.not-exist', ['attribute' => $this->attributes()[$attribute]]));
                     }
 
                     if (OutboundOrderPickingBatch::SORT_WITH_ROBOT != $batchOutboundOrder->sort_with) {
-                        return $fail($this->attributes()[$attribute] . '不是「机器人拣货」不支持取消');
+                        return $fail(Helper::trans('batch-outbound-orders.cancel-robot-sort.not-robot-sort', ['attribute' => $this->attributes()[$attribute]]));
                     }
 
                     if (OutboundOrderPickingBatch::STATE_SORTING != $batchOutboundOrder->state) {
-                        return $fail($this->attributes()[$attribute] . '不是「分拣中状态」不支持取消');
+                        return $fail(Helper::trans('batch-outbound-orders.cancel-robot-sort.not-sorting-state', ['attribute' => $this->attributes()[$attribute]]));
                     }
                     $this->offsetSet('batchOutboundOrder', $batchOutboundOrder);
                 },
@@ -72,12 +73,18 @@ class CancelRobotSortRequest extends Request
                                 [RobotOrderJob::STATE_HOLD, RobotOrderJob::STATE_PROCESSING, RobotOrderJob::STATE_ACCEPT]
                             )
                         ) {
-                            return $fail($this->attributes()['robotJobId'] . '-' . $orderJob->id . '-不是「暂停」、「处理中」或「已接受」状态不支持取消');
+                            return $fail(Helper::trans('batch-outbound-orders.cancel-robot-sort.not-hold-or-processing', [
+                                'robotJobId' => $this->attributes()['robotJobId'],
+                                'id' => $orderJob->id
+                            ]));
                         }
 
                         // 是否收到过 pick,pickcomplete 回调
                         if ($orderJob->picks->count() > 0) {
-                            return $fail($this->attributes()['robotJobId'] . '-' . $orderJob->id . '-已收到 PICK 回调，不支持取消');
+                            return $fail(Helper::trans('batch-outbound-orders.cancel-robot-sort.received-pick-callback', [
+                                'robotJobId' => $this->attributes()['robotJobId'],
+                                'id' => $orderJob->id
+                            ]));
                         }
                     }
                     $this->offsetSet('robotOrderJobs', $robotOrderJobs);

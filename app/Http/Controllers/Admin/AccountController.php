@@ -19,7 +19,7 @@ class AccountController extends Controller
                 'confirmed'
             ]),
         ], [
-            'oldPassword.required' => '旧密码字段必须填写'
+            'oldPassword.required' => Helper::trans('account.change-password.old-password-required')
         ]);
 
         $oldPassword = $request->input('oldPassword');
@@ -28,7 +28,7 @@ class AccountController extends Controller
         $user = \Auth::guard('admin')->user();
 
         if (!\Hash::check($oldPassword, $user->password)) {
-            return $this->response([], '原密码不正确', 400);
+            return $this->response([], Helper::trans('account.change-password.old-password-incorrect'), 400);
         }
 
         $user->password = \Hash::make($password);

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Commodity;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Http\Controllers\Traits\AdminWarehouseEntriesController;
 use App\Http\Requests\Admin\WarehouseEntries\ShelvesStorageInfoRequest;
 use App\Http\Requests\Admin\WarehouseEntries\SpreadBatchDeleteRequest;
@@ -54,7 +55,7 @@ class WarehouseEntriesController extends BaseController
         // 针对传递的数据判断是否可以推荐储位
         if (empty($stockTakeId)) {
             if (empty($count) || empty($warehouseId) || empty($barCode)) {
-                throw new LogicException('关键参数缺失');
+                throw new LogicException(Helper::trans('warehouse-entries.shelves-storage-info.key-params-missing'));
             }
         }
         DB::transaction(function () use (&$data, $barCode, $warehouseId, $count, $sourceType, $sourceId, $stockTakeId, $isBatch) {
@@ -71,7 +72,7 @@ class WarehouseEntriesController extends BaseController
 
                     // 首先看下这批过来的清点单 是否有不同仓库的
                     if ($stockTakeItems->pluck('warehouse_id')->unique()->count() > 1) {
-                        throw new LogicException('不可以同时推荐多个仓库仓库的清点单');
+                        throw new LogicException(Helper::trans('warehouse-entries.shelves-storage-info.multi-warehouse-not-allowed'));
                     }
 
                     // 继续整理出来所有产品数据，将其产品数据汇总
@@ -100,7 +101,7 @@ class WarehouseEntriesController extends BaseController
                     /** @var InboundOrderStocktake $stockTake */
                     $stockTake = InboundOrderStocktake::query()->find($stockTakeId);
                     if ($stockTake == null) {
-                        throw new LogicException('没有查找到清点数据');
+                        throw new LogicException(Helper::trans('warehouse-entries.shelves-storage-info.stocktake-not-found'));
                     }
 
                     // 修改清点单状态
@@ -113,7 +114,7 @@ class WarehouseEntriesController extends BaseController
                         //count=0的清点不需要推荐储位
                         $stockTakeItems = InboundOrderStocktakeItem::query()->where('stocktake_id', $stockTakeId)->where("count", ">", 0)->get();
                         if ($stockTakeItems->isEmpty()) {
-                            throw new LogicException('清点数据商品数据为空');
+                            throw new LogicException(Helper::trans('warehouse-entries.shelves-storage-info.empty-stocktake-items'));
                         }
 
                         foreach ($stockTakeItems as $stockTakeItem) {
@@ -130,14 +131,14 @@ class WarehouseEntriesController extends BaseController
                         //转运推荐：未放满的已占据储位（最多20个储位）+ 1个新的未占据储位（只能是密集区和卡板区）
                         $entry = $this->findResourceById($stockTake->source_id);
                         if (!$entry) {
-                            throw new LogicException('未找到对应的入库单，请核对');
+                            throw new LogicException(Helper::trans('warehouse-entries.shelves-storage-info.inbound-order-not-found'));
                         }
                         //转运箱子详情表
                         $stockTakeBoxs = InboundOrderStocktakeBox::query()->with(['box' => function ($query) {
                             $query->select('id', 'boxId', 'state');
                         }])->where('stocktake_id', $stockTakeId)->select(['box_id', 'id', 'stocktake_id'])->get();
                         if ($stockTakeBoxs->isEmpty()) {
-                            throw new LogicException('清点数据箱子数据为空');
+                            throw new LogicException(Helper::trans('warehouse-entries.shelves-storage-info.empty-stocktake-boxes'));
                         }
 
                         $manager = new TransportShelvesManager(0, $entry->warehouse_id, $stockTakeBoxs->count(), $stockTake->source, $stockTake->source_id, $entry->user_id, $stockTake->is_transport);

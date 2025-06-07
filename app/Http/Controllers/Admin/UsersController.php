@@ -14,10 +14,15 @@ use Auth;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 
+/**
+ * @deprecated
+ * 目前用户表同步用户面板数据，且修改走转发 app/Http/Controllers/Admin/UserPanelController.php 控制器
+ */
 class UsersController extends BaseController
 {
     public function index(IndexRequest $request)
     {
+        \App\Helper::deprecatedLog('UsersController::index');
         $request->validate([
             'userIds' => ['nullable', new IntegerArray("userIds", 80000, 90000)],
         ]);
@@ -85,6 +90,7 @@ class UsersController extends BaseController
 
     public function showChangeState($id, ShowChangeStateRequest $request)
     {
+        \App\Helper::deprecatedLog('UsersController::showChangeState');
         $user = User::find($id);
 
         return $this->response($user);
@@ -92,6 +98,7 @@ class UsersController extends BaseController
 
     public function changeState(Request $request, $id)
     {
+        \App\Helper::deprecatedLog('UsersController::changeState');
         $user = User::find($id);
         $stateComment = $request->input('state_comment');
         $state = $request->input('state');
@@ -107,6 +114,7 @@ class UsersController extends BaseController
 
     public function showDiscounts($id, ShowDiscountsRequest $request)
     {
+        \App\Helper::deprecatedLog('UsersController::showDiscounts');
         $user = User::find($id);
         $discount = [];
         if ($user->discounts_review_state == 'in_review') {
@@ -122,6 +130,7 @@ class UsersController extends BaseController
 
     public function reviewDiscounts($id, ReviewDiscountsRequest $request)
     {
+        \App\Helper::deprecatedLog('UsersController::reviewDiscounts');
         $user = User::find($id);
         $discount = $user->in_review_discounts;
         $weightZone = Helper::readCsv(config_path('shipping/zipto_weight.csv'));
@@ -131,6 +140,7 @@ class UsersController extends BaseController
 
     public function submitReviewDiscounts(Request $request, $id)
     {
+        \App\Helper::deprecatedLog('UsersController::submitReviewDiscounts');
         $user = User::find($id);
         $user->reviewDiscount(Auth::guard('admin')->user()->id);
 
@@ -139,21 +149,23 @@ class UsersController extends BaseController
 
     public function saveDiscounts($id, Request $request)
     {
+        \App\Helper::deprecatedLog('UsersController::saveDiscounts');
         $user = User::find($id);
-        $discounts = $request->input('discounts');
 
-        $user->updateDiscount($discounts, Auth::guard('admin')->user()->id);
+        $user->updateDiscount(Auth::guard('admin')->user()->id);
 
         return $this->response();
     }
 
     public function show(User $user)
     {
+        \App\Helper::deprecatedLog('UsersController::show');
         return $this->response($user);
     }
 
     public function update(User $user, Request $request)
     {
+        \App\Helper::deprecatedLog('UsersController::update');
         $this->validate($request, [
             'credit' => 'numeric'
         ]);
