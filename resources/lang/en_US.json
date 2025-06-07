@@ -2811,5 +2811,9 @@
   "erp-supported-validation.message.unsupported-erp": "Unsupported ERP, please contact customer service",
   "integer-array-snowflake-id.message.invalid-parameter": "Parameter :attribute is invalid.",
   "snowflake-id.message.invalid-parameter": ":attribute is invalid.",
-  "valid-base64.message.invalid-base64-format": "The :attribute must be a valid Base64 format (allowed characters: [A-Z], [a-z], [0-9], +, /, with optional maximum two = at the end, and the total length must be a multiple of 4)"
+  "valid-base64.message.invalid-base64-format": "The :attribute must be a valid Base64 format (allowed characters: [A-Z], [a-z], [0-9], +, /, with optional maximum two = at the end, and the total length must be a multiple of 4)",
+  "outbound.validate-scan-order-items.params-empty": "The system did not receive any product information from the scan.",
+  "outbound.validate-scan-order-items.incomplete-information": "The submitted scanned product information is incomplete.",
+  "outbound.create-order-from-data.validate-count-integer": "Total product quantity must be an integer greater than or equal to 1.",
+  "outbound.create-order-from-data.validate-count-gte": "Total product quantity must be an integer greater than or equal to 1."
 }

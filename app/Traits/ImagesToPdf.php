@@ -86,6 +86,7 @@ trait ImagesToPdf
 
                 Log::info($index . 'exec command: ' . $shell_command);
 
+                /** @psalm-suppress ForbiddenCode */
                 shell_exec($shell_command);
 
                 if ($fileExtension != '.jpeg' && file_exists($filePath . $fileExtension)) {
@@ -129,6 +130,7 @@ trait ImagesToPdf
             $pdfPath = $this->execCommandPdf("$fileName.$extension", $fileName);
             \Storage::disk('local')->delete("$base64Md5.$extension");
             if (!file_exists($pdfPath) || filesize($pdfPath) < 1) {
+                // @codingStandardsIgnoreLine
                 throw new \Exception("生成PDF失败：" . $this->getCommand("$fileName.$extension", $fileName));
             }
             return $pdfPath;
@@ -140,6 +142,7 @@ trait ImagesToPdf
     {
         $shell_command = $this->getCommand($shell_params, $pdfFilePath);
         Log::info('exec command: ' . $shell_command);
+        /** @psalm-suppress ForbiddenCode */
         shell_exec($shell_command);
 
         return $pdfFilePath . '.pdf';

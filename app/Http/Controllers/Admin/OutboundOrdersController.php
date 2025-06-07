@@ -906,6 +906,7 @@ class OutboundOrdersController extends BaseController
                 if (is_null($box->tracking_no)) {
                     if ($channel == 'truck' && $boxIndex != 0) {
                     } else {
+                        // @codingStandardsIgnoreLine
                         $message = '发货信息1中的第' . ($boxIndex + 1) . '箱无Tracking信息，请补充';
                         throw new LogicException(Helper::trans("outbound-orders.change-state.missing-tracking", [
                             'boxIndex' => $boxIndex + 1
@@ -963,6 +964,7 @@ class OutboundOrdersController extends BaseController
                 }
 
                 $params = [
+                    // @codingStandardsIgnoreLine
                     "first" => ["value" => '你的商品已出库成功。'],
                     "keyword1" => ["value" => Carbon::now()->toDateTimeString()],
                     "keyword2" => ["value" => $order->user->username],

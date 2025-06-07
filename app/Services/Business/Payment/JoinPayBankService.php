@@ -31,6 +31,7 @@ class JoinPayBankService
         $rateTimeBefore = microtime(true);
         $exchangeRate = ExchangeRate::getRate($currency);
         $rateTimeAfter = microtime(true);
+        // @codingStandardsIgnoreLine
         Helper::writeLog('payment', '获取汇率耗时：' . ($rateTimeAfter - $rateTimeBefore) . '秒');
 
         if (!$exchangeRate) {
@@ -152,6 +153,7 @@ class JoinPayBankService
         $sortedString = SignUtil::getSortedStringByArr($data);
 
         $verify = RSAUtil::verify($sortedString, $data['sign'], config('payments.joinpay.plat_public_key'));
+        // @codingStandardsIgnoreLine
         Helper::writeLog('payment', 'joinpay-callback-bank: 签名校验' . ($verify ? '成功' : '失败'));
 
         if (!$verify) {

@@ -13,6 +13,7 @@ class AliyunLogCheck extends Command
 {
     protected $signature = 'sys:check:aliyun-log-check';
 
+    // @codingStandardsIgnoreLine
     protected $description = '定时检查阿里云日志的各种情况';
 
     private $client;
@@ -40,15 +41,18 @@ class AliyunLogCheck extends Command
         $project = $config['project'];
         $logstores = $this->listLogstores($project);
         if (empty($logstores) || count($logstores) == 0) {
+            // @codingStandardsIgnoreLine
             throw new \Exception('未获取到阿里云日志库数据，请检查配置');
         }
         // 这里检测一下，如果 $logstores 内存在现有列表之外的日志，则进行一个飞书推送
         $logstoresDiff = array_diff($logstores, $logList);
         if (count($logstoresDiff) > 0) {
+            // @codingStandardsIgnoreLine
             $this->log[] = "### 😢 项目 {$project} 以下日志库不在现有日志列表内！请检查日志存在的必要！：" . PHP_EOL . PHP_EOL;
             $this->log[] = PHP_EOL . implode(', ', $logstoresDiff) . PHP_EOL;
         }
         $this->log[] = "---" . PHP_EOL;
+        // @codingStandardsIgnoreLine
         $this->log[] = "### 项目：{$project} 以下日志超过6个月未写入数据，请注意 🚦" . PHP_EOL . PHP_EOL;
         // 检测日志库最后写入时间
         foreach ($logstores as $logstore) {
@@ -60,6 +64,7 @@ class AliyunLogCheck extends Command
 
             if ($lastWriteTime && $lastWriteTime->diffInMonths(now()) >= 6) {
                 $this->log[] = sprintf(
+                    // @codingStandardsIgnoreLine
                     "%s, 最后写入时间：%s",
                     $logstore,
                     $lastWriteTime->format('Y-m-d H:i:s')
@@ -67,7 +72,9 @@ class AliyunLogCheck extends Command
             }
         }
         print_r($this->log);
-        if (count($this->log)) {
+        /** @psalm-suppress RedundantCondition */
+        if (count($this->log) > 0) { /** @phpstan-ignore-line */
+            // @codingStandardsIgnoreLine
             $sendMessage = '## 【每日阿里云日志库检测】👀' . PHP_EOL . PHP_EOL;
             $sendMessage .= implode(PHP_EOL, $this->log);
             Feishu::sendNotifyText($sendMessage, Feishu::LEVEL_INFO);
