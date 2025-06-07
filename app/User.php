@@ -387,7 +387,8 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                         User::ERP_SHOPELF,
                         User::ERP_SELLFOX,
                         User::ERP_TONGTU,
-                        User::ERP_JHERP
+                        User::ERP_JHERP,
+                        User::ERP_LINGXING_WMS
                     ], true),
                     default => false,
                 };
@@ -550,6 +551,8 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     83434 => [User::ERP_JHERP],
                     83199 => [User::ERP_JHERP],
                     82612 => [User::ERP_JHERP],
+                    // 领星 WMS
+                    81672 => [User::ERP_LINGXING_WMS],
                 ];
 
                 return isset($userErpMap[$userId]) && in_array($erpName, $userErpMap[$userId], true);
