@@ -3,6 +3,7 @@
 namespace App\Models\Temu;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Jobs\Temu\OrderConfirmStatus;
 use App\OutboundOrder;
 use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Abstract\TemuService;
@@ -203,7 +204,7 @@ class TemuQueryBatchOrderList extends Model implements Auditable
     public function confirmOutboundOrder(): void
     {
         if ($this->outboundOrder) {
-            OrderConfirmStatus::dispatch($this)->onQueue('temu:order-confirm-status')->afterCommit();
+            OrderConfirmStatus::dispatch($this, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('temu:order-confirm-status')->afterCommit();
         } else {
             throw new LogicException('一件代发订单不存在');
         }

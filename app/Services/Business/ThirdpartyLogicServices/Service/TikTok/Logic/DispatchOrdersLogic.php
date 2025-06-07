@@ -2,6 +2,7 @@
 
 namespace App\Services\Business\ThirdpartyLogicServices\Service\TikTok\Logic;
 
+use App\Helper;
 use App\Jobs\Tiktok\OrderConfirmStatus;
 use App\Models\Tiktok\ThirdPartyShopCommodityMap;
 use App\Models\Tiktok\TkOriginalOrder;
@@ -121,7 +122,7 @@ class DispatchOrdersLogic
             DB::commit();
 
             // 分发订单确认队列
-            OrderConfirmStatus::dispatch($shopInfo, collect([$order]), $outboundOrder)->onQueue('tiktok:order-confirm-status')->afterCommit();
+            OrderConfirmStatus::dispatch($shopInfo, collect([$order]), $outboundOrder, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('tiktok:order-confirm-status')->afterCommit();
         } catch (Throwable $e) {
             DB::rollBack();
             $order->update(['state' => TkOriginalOrder::STATE_EXCEPTION, 'abnormal_reason' => $e->getMessage() . '小包普通单分发失败：' . $e->getTraceAsString(), 'abnormal_code' => $e->getCode() ?? null]); /** @phpstan-ignore-line */

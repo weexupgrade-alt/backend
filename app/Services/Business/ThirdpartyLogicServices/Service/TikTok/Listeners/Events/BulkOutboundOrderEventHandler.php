@@ -4,6 +4,7 @@ namespace App\Services\Business\ThirdpartyLogicServices\Service\TikTok\Listeners
 
 use App\BulkOutboundOrder;
 use App\Events\StateMachineAfterEvent;
+use App\Helper;
 use App\Jobs\Tiktok\BulkOrderCheckStatus;
 use App\Jobs\Tiktok\BulkOrderExceptionStatus;
 use App\Jobs\Tiktok\BulkOrderInfoPush;
@@ -41,15 +42,15 @@ class BulkOutboundOrderEventHandler
         switch ($toState) {
             case BulkOutboundOrder::STATE_DRAFT:
                 // 某些极端情况会出系统回滚出库单到草稿状态(如库存核算失败)
-                BulkOrderExceptionStatus::dispatch($model, $fromState, $toState)->onQueue('tiktok:bulk-order-exception-status')->afterCommit()->delay(now()->addSeconds(LockableOrder::LOCK_ORDER_TIME));
+                BulkOrderExceptionStatus::dispatch($model, $fromState, $toState, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('tiktok:bulk-order-exception-status')->afterCommit()->delay(now()->addSeconds(LockableOrder::LOCK_ORDER_TIME));
                 break;
             case BulkOutboundOrder::STATE_FINISHED:
-                BulkOrderInfoPush::dispatch($model, $fromState, $toState)->onQueue('tiktok:bulk-order-info-push')->afterCommit();
+                BulkOrderInfoPush::dispatch($model, $fromState, $toState, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('tiktok:bulk-order-info-push')->afterCommit();
                 break;
             case BulkOutboundOrder::STATE_SORTING:
                 if ($fromState == BulkOutboundOrder::STATE_WAITING_FOR_SORT) {
                     // 仅在从等待拣货状态切换到拣货中状态时触发
-                    BulkOrderCheckStatus::dispatch($model, $fromState, $toState)->onQueue('tiktok:bulk-order-check-status')->afterCommit();
+                    BulkOrderCheckStatus::dispatch($model, $fromState, $toState, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('tiktok:bulk-order-check-status')->afterCommit();
                 }
                 break;
             default:

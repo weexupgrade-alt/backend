@@ -800,7 +800,7 @@ class Helper
      * @param $isForce
      * @return array
      */
-    public static function setCurrentRequestUUidAndUserAndRoleName(array $data, bool $isForce = false): array|null
+    public static function setCurrentRequestUUidAndUserAndRoleName(array|null $data, bool $isForce = false): array|null
     {
         $uuidRequestUuidKey = 'app.audit_tags_requests';
         if (app()->runningInConsole()) {

@@ -4,6 +4,7 @@ namespace App\Jobs\Tiktok;
 
 use App\BulkOutboundOrder;
 use App\Commodity;
+use App\Helper;
 use App\Models\Tiktok\ThirdPartyShopInfo;
 use App\Models\Tiktok\TkOriginalOrder;
 use App\Services\Business\Notify\TikTokNotify;
@@ -29,16 +30,19 @@ class BulkOrderConfirmStatus implements ShouldQueue
     private Collection $tkOrders;
     private BulkOutboundOrder $bulkOutboundOrder;
 
+    protected array|null $batchUuidAndUsers;
+
     /**
      * Create a new job instance.
      *
      * @return void
      */
-    public function __construct(ThirdPartyShopInfo $shopInfo, Collection $tkOrders, BulkOutboundOrder $bulkOutboundOrder)
+    public function __construct(ThirdPartyShopInfo $shopInfo, Collection $tkOrders, BulkOutboundOrder $bulkOutboundOrder, array|null $batchUuidAndUsers = null)
     {
         $this->shopInfo = $shopInfo;
         $this->tkOrders = $tkOrders;                        # 如果是合单有多个订单，如果是拆单只有一个订单
         $this->bulkOutboundOrder = $bulkOutboundOrder;
+        $this->batchUuidAndUsers = $batchUuidAndUsers;
     }
 
 
@@ -49,6 +53,10 @@ class BulkOrderConfirmStatus implements ShouldQueue
      */
     public function handle(): void
     {
+        // 重新设置请求当时的uuid和用户，方便串联异步队列脚本
+        if ($this->batchUuidAndUsers) {
+            Helper::setCurrentRequestUUidAndUserAndRoleName($this->batchUuidAndUsers, true);
+        }
         /** @var TkOriginalOrder $firstTkOriginalOrder */
         $firstTkOriginalOrder = $this->tkOrders->first();                                           # tk订单
         $tag = strtolower($firstTkOriginalOrder->split_or_combine_tag);                             # 拆单或合单标记

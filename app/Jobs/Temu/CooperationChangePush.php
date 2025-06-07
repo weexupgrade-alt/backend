@@ -2,6 +2,7 @@
 
 namespace App\Jobs\Temu;
 
+use App\Helper;
 use App\Jobs\Temu\Http\TemuHttp;
 use App\Jobs\Temu\Log\LogService;
 use App\Models\Temu\TemuCooperationTrace;
@@ -25,17 +26,20 @@ class CooperationChangePush implements ShouldQueue
     private string $to;
     private TemuCooperationTrace $model;
 
+    protected array|null $batchUuidAndUsers;
+
 
     /**
      * Create a new job instance.
      *
      * @return void
      */
-    public function __construct(string $form, string $to, TemuCooperationTrace $model)
+    public function __construct(string $form, string $to, TemuCooperationTrace $model, array|null $batchUuidAndUsers = null)
     {
         $this->form = $form;
         $this->to = $to;
         $this->model = $model;
+        $this->batchUuidAndUsers = $batchUuidAndUsers;
     }
 
     /**
@@ -46,7 +50,10 @@ class CooperationChangePush implements ShouldQueue
      */
     public function handle(): void
     {
-
+        // 重新设置请求当时的uuid和用户，方便串联异步队列脚本
+        if ($this->batchUuidAndUsers) {
+            Helper::setCurrentRequestUUidAndUserAndRoleName($this->batchUuidAndUsers, true);
+        }
         $businessData = [
             'intentionTraceSn' => $this->model->intention_trace_sn,
             'cwProviderCode' => config('temu.cw_provider_code'),

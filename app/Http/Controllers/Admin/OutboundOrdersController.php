@@ -714,18 +714,18 @@ class OutboundOrdersController extends BaseController
         DB::transaction(function () use ($order) {
             if ($order->isTemuOrder()) {
                 if (BulkOutboundOrder::class == get_class($order)) {
-                    BulkOrderDeleteStatus::dispatch($order, $order->state, $order->state)
+                    BulkOrderDeleteStatus::dispatch($order, $order->state, $order->state, Helper::getCurrentRequestUUidAndUserAndRoleName())
                         ->onQueue('temu:bulk-order-admin-delete-status')->afterCommit();
                 } else {
-                    OrderDeleteStatus::dispatch($order, $order->state, $order->state)
+                    OrderDeleteStatus::dispatch($order, $order->state, $order->state, Helper::getCurrentRequestUUidAndUserAndRoleName())
                         ->onQueue('temu:order-admin-delete-status')->afterCommit();
                 }
             } elseif ($order->isTiktokOrder()) {
                 if (BulkOutboundOrder::class == get_class($order)) {
-                    BulkOrderRequestCancel::dispatch($order)
+                    BulkOrderRequestCancel::dispatch($order, Helper::getCurrentRequestUUidAndUserAndRoleName())
                         ->onQueue('tiktok:bulk-order-request-cancel')->afterCommit();
                 } else {
-                    OrderRequestCancel::dispatch($order)
+                    OrderRequestCancel::dispatch($order, Helper::getCurrentRequestUUidAndUserAndRoleName())
                         ->onQueue('tiktok:order-request-cancel')->afterCommit();
                 }
             } else {
