@@ -2811,5 +2811,7 @@
   "erp-supported-validation.message.unsupported-erp": "Unsupported ERP, please contact customer service",
   "integer-array-snowflake-id.message.invalid-parameter": "Parameter :attribute is invalid.",
   "snowflake-id.message.invalid-parameter": ":attribute is invalid.",
-  "valid-base64.message.invalid-base64-format": "The :attribute must be a valid Base64 format (allowed characters: [A-Z], [a-z], [0-9], +, /, with optional maximum two = at the end, and the total length must be a multiple of 4)"
+  "valid-base64.message.invalid-base64-format": "The :attribute must be a valid Base64 format (allowed characters: [A-Z], [a-z], [0-9], +, /, with optional maximum two = at the end, and the total length must be a multiple of 4)",
+  "user-reward-message": "Thank you for using Zipto Overseas Warehouse services. As a token of our appreciation for your support, a $50 reward has been credited to your account. Thank you!",
+  "user-email-verify-message": "Email Verification Zipto"
 }

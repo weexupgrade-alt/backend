@@ -2715,5 +2715,7 @@
   "erp-supported-validation.message.unsupported-erp": "不支持的ERP, 请联系客服",
   "integer-array-snowflake-id.message.invalid-parameter": ":attribute 参数不合法。",
   "snowflake-id.message.invalid-parameter": ":attribute 参数不合法。",
-  "valid-base64.message.invalid-base64-format": "字段 :attribute 必须是合法的 Base64 文件格式，允许合法范围（ [A–Z], [a–z], [0–9], +, /、可选末尾最多两个 =、字符串总长度必须是 4 的倍数）"
+  "valid-base64.message.invalid-base64-format": "字段 :attribute 必须是合法的 Base64 文件格式，允许合法范围（ [A–Z], [a–z], [0–9], +, /、可选末尾最多两个 =、字符串总长度必须是 4 的倍数）",
+  "user-reward-message": "感谢使用至美通海外仓的服务，同时为了感谢您的支持，已向您的账户中发送$50的奖励，谢谢",
+  "user-email-verify-message": "zipto邮箱校验"
 }
