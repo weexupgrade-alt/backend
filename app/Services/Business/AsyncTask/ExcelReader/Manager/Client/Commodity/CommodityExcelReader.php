@@ -22,6 +22,7 @@ class CommodityExcelReader extends BackendTaskService
 
     public static $concurrency = 1; //并发任务数
 
+    // @codingStandardsIgnoreLine
     public static string $name = '产品创建导入';
     public static function getName(): string
     {

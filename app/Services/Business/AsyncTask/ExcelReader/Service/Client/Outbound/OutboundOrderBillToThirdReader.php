@@ -19,28 +19,34 @@ use Illuminate\Support\Facades\DB;
 class OutboundOrderBillToThirdReader extends ExcelReader
 {
     private $order = null;
-    public array $map = [
-        '参考号1' => 'reference_1',
-        '参考号2' => 'reference_2',
-        '仓库代码' => 'warehouse_id',
-        '收件姓名' => 'shipto|contact_man',
-        '收件电话' => 'shipto|phone',
-        '收件邮箱' => 'shipto|email',
-        '收件地址1' => 'shipto|street1',
-        '收件地址2' => 'shipto|street2',
-        '收件城市' => 'shipto|city',
-        '收件州' => 'shipto|state',
-        '收件国家' => 'shipto|country',
-        '收件邮编' => 'shipto|postal_code',
-        '是否添加包材' => 'package_type',
-        '产品条码' => 'barCode',
-        '数量' => 'count',
-        '渠道' => 'shipping_channel_key',
-        '三方账号' => 'bill_third_party_account',
-        '三方账号邮编' => 'bill_third_party_postal_code',
-        '发件姓名' => 'shipfrom|contact_man',
-        '发件电话' => 'shipfrom|phone',
-    ];
+
+    public array $map;
+
+    public function __construct()
+    {
+        $this->map = [
+            (string)Helper::trans('outbound-orders.reference_id_1')                    => 'reference_1',//参考号1
+            (string)Helper::trans('outbound-orders.reference_id_2')                    => 'reference_2',//参考号2
+            (string)Helper::trans('outbound-orders.warehouse_id')                      => 'warehouse_id',//仓库代码
+            (string)Helper::trans('outbound-orders.recipient_name')                    => 'shipto|contact_man',//收件姓名
+            (string)Helper::trans('outbound-orders.contact_phone')                     => 'shipto|phone',//收件电话
+            (string)Helper::trans('outbound-orders.e-mail')                            => 'shipto|email',//收件邮箱
+            (string)Helper::trans('outbound-orders.shiptostreet1_t')                   => 'shipto|street1',//收件地址1
+            (string)Helper::trans('outbound-orders.shipto|street2_t')                  => 'shipto|street2',//收件地址2
+            (string)Helper::trans('outbound-orders.shipto|city_t')                     => 'shipto|city',//收件城市
+            (string)Helper::trans('outbound-orders.state_t')                           => 'shipto|state',//收件州
+            (string)Helper::trans('outbound-orders.country_t')                         => 'shipto|country',//收件国家
+            (string)Helper::trans('outbound-orders.postal_code_t')                     => 'shipto|postal_code',//收件邮编
+            (string)Helper::trans('outbound-orders.package_type')                      => 'package_type',//是否添加包材
+            (string)Helper::trans('outbound-orders.barCode_t')                         => 'barCode',//产品条码
+            (string)Helper::trans('outbound-orders.count_t')                           => 'count',//数量
+            (string)Helper::trans('outbound-orders.bill_channel_t')                    => 'shipping_channel_key',//渠道
+            (string)Helper::trans('outbound-orders.third-party_account_t')             => 'bill_third_party_account',//三方账号
+            (string)Helper::trans('outbound-orders.third-party_account_postal_code_t') => 'bill_third_party_postal_code',//三方账号邮编
+            (string)Helper::trans('outbound-orders.shipper_name')                      => 'shipfrom|contact_man',//发件姓名
+            (string)Helper::trans('outbound-orders.shipper_contact_phone_number')      => 'shipfrom|phone',//发件电话
+        ];
+    }
 
     public function header(): array
     {
@@ -195,15 +201,15 @@ class OutboundOrderBillToThirdReader extends ExcelReader
      */
     public function setPackageType(array $row)
     {
-        if ($row['package_type'] == "仓库自选包材") {
+        if ($row['package_type'] == Helper::trans('outbound-orders.warehouse-self-selected-packaging-material')) {
             return OutboundOrder::PACKAGE_TYPE_CUSTOM;
-        } elseif ($row['package_type'] == "添加塑料袋") {
+        } elseif ($row['package_type'] == Helper::trans('outbound-orders.add-plastic-bag')) {
             return OutboundOrder::PACKAGE_TYPE_PLASTIC;
-        } elseif ($row['package_type'] == "添加气泡袋") {
+        } elseif ($row['package_type'] == Helper::trans('outbound-orders.add-bubble-bag')) {
             return OutboundOrder::PACKAGE_TYPE_BUBBLE;
-        } elseif ($row['package_type'] == "添加纸箱") {
+        } elseif ($row['package_type'] == Helper::trans('outbound-orders.add-carton')) {
             return OutboundOrder::PACKAGE_TYPE_BOX;
-        } elseif ($row['package_type'] == "不添加包材") {
+        } elseif ($row['package_type'] == Helper::trans('outbound-orders.not-add-packaging-material')) {
             return null;
         }
         return null;

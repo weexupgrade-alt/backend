@@ -8,6 +8,7 @@ use App\Helper;
 use App\Services\Global\SysLock\LockDefine;
 use App\Services\Internal\Notify\Feishu;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redis;
@@ -35,6 +36,7 @@ class AsyncTaskService
     {
         try {
             $now = time();
+            $data['language'] = App::getLocale();
             $package_str = json_encode([
                 'id'       => rand(),
                 'time'     => $now,
