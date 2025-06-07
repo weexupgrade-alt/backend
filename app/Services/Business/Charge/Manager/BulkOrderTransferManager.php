@@ -147,7 +147,7 @@ class BulkOrderTransferManager extends BulkOutboundOrderManager
         //卡板（托盘）的处理费
         $perTrayCharge = Helper::getCurrencyData([
             Warehouse::CURRENCY_USD => 5,
-            Warehouse::CURRENCY_CAD => 10,
+            Warehouse::CURRENCY_CAD => 20,
         ], $this->chargeable->currency);
         $charge += $perTrayCharge * $this->getTrayCount();
 
