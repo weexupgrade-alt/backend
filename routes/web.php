@@ -430,4 +430,6 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
 
     //数据罗盘用户操作记录接口
     Route::get('activity-logs/list', [\App\Http\Controllers\Admin\ActivityLogController::class, 'list'])->name('admin.data-compass.activity-logs-list');
+
+    Route::get('helper/format-tracking', 'HelperController@formatTracking')->name('admin.helper.format-tracking');
 });
