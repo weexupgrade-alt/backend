@@ -4,7 +4,7 @@ namespace App\Listeners;
 
 use App\Http\Middleware\RequestMiddleware;
 use Illuminate\Database\Events\QueryExecuted;
-use Log;
+use Illuminate\Support\Facades\Log;
 
 class DbQueryListener
 {

@@ -24,8 +24,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
-use Log;
 use PayPal\Api\Amount;
 use PayPal\Api\Item;
 use PayPal\Api\ItemList;
@@ -163,12 +163,15 @@ class OnlineChargeController extends Controller
             Helper::writeLog('payment', $params['rc_BankCode'] . '-callback-no-r6_Status : ' . json_encode($params));
             return response('false');
         }
+        // @codingStandardsIgnoreLine
         $messageCode = '错误支付';
         switch ($params['rc_BankCode']) {
             case JoinPayUniService::FRP_CODE_WEIXIN:
+                // @codingStandardsIgnoreLine
                 $messageCode = '微信支付';
                 break;
             case JoinPayUniService::FRP_CODE_ALIPAY:
+                // @codingStandardsIgnoreLine
                 $messageCode = '支付宝支付';
                 break;
         }
@@ -178,6 +181,7 @@ class OnlineChargeController extends Controller
             //r6_Status=100才为支付成功
             try {
                 $orderNumber = $params['r2_OrderNo'];
+                // @codingStandardsIgnoreLine
                 $remark = "joinpay: " . $messageCode . "，订单号: " . $orderNumber;
                 $paymentService = new PaymentService(PaymentService::JOINPAY_NAME);
                 $paymentService->callbackChargeSuccess($orderNumber, $orderNumber, $params, $remark);
@@ -263,6 +267,7 @@ class OnlineChargeController extends Controller
             $result = $payment->execute($execution, $apiContext);
             if ($result->getState() == 'approved') {
                 $orderNumber = $payment->getId();
+                // @codingStandardsIgnoreLine
                 $remark = "paypal: 订单号: " . $orderNumber;
                 $paymentService = new PaymentService(PaymentService::PAYPAY_NAME);
                 $paymentService->callbackChargeSuccess($chargeOrderId, $orderNumber, $payment->toArray(), $remark);

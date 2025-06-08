@@ -1,0 +1,162 @@
+<?php
+
+namespace App\Http\Controllers\HybridPicking;
+
+use App\Exceptions\LogicException;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\HybridPicking\HybridPickingController\HybridPickingOrderJobResultRequest;
+use App\Jobs\HybridPicking\HybridPickingCallbackJob;
+use App\Models\HybridPickingOrderJob;
+use App\Models\HybridPickingOrderJobEventLog;
+use App\Services\Internal\Notify\Feishu;
+
+class HybridPickingController extends Controller
+{
+    protected function commonCheck(array $requestData)
+    {
+        // 同一个 requestId 的回调是否已处理
+        $processed = false;
+        if (isset($requestData['RequestId'])) {
+            $processed = HybridPickingOrderJobEventLog::query()
+            ->where('jobable_type', HybridPickingOrderJob::class)
+            ->where('jobable_id', $requestData['JobId'])
+            ->where('request_id', $requestData['RequestId'])
+            ->where('event_name', $requestData['EventType'])
+            ->exists();
+        }
+
+        // 处理过，则对日志进行标记
+        if ($processed) {
+            $requestData['remark'] = '回调已处理，跳过。';
+        }
+
+        // 写入回调日志
+        $eventResult = HybridPickingOrderJob::$callbackEventsMap[$requestData['EventType']] ?? '';
+
+        if ($requestData['EventType'] == 'PICKCOMPLETE') {
+            $tasks = $requestData['JobTasks']['OrderJobResultTask'];
+            if (0 == count(array_filter($tasks, 'is_array'))) {
+                $tasks = [$tasks];
+            }
+            $exceptions = collect($tasks)->map(function ($item) {
+                return [
+                    'IsException' => isset($item['ExceptionCode']) && !empty($item['ExceptionCode']),
+                    'ExceptionCode'   => $item['ExceptionCode'] ?? '',
+                    'ExceptionReason' => $item['ExceptionReason'] ?? ''
+                ];
+            });
+            if ($exceptions->sum('IsException') > 0) {
+                $eventResult .= '-异常';
+                $array = $exceptions->toArray();
+                $requestData['IsException'] = true;
+                $requestData['ExceptionCode'] = join(',', array_column($array, 'ExceptionCode'));
+                $requestData['ExceptionReason'] = join(',', array_column($array, 'ExceptionReason'));
+            }
+        }
+
+        /** @var HybridPickingOrderJobEventLog $hybridPickingOrderJobEventLog */
+        $hybridPickingOrderJobEventLog = HybridPickingOrderJob::callBackLog($requestData, HybridPickingOrderJob::class, $eventResult);
+
+        return [$requestData,$processed,$hybridPickingOrderJobEventLog];
+    }
+
+    /**
+     * orderJobResult
+     * 一次提交多个拣货作业
+     */
+    public function orderJobResult(HybridPickingOrderJobResultRequest $request)
+    {
+        $callBackDatas = $request->validated();
+
+        // 格式化回调数据
+        $callBackFormatDatas = [];
+        foreach ($callBackDatas['order_jobs'] as $callbackData) {
+            $orderJob = HybridPickingOrderJob::query()
+                ->with('tasks')
+                ->withTrashed()
+                ->find($callbackData['id']);
+
+            $data = [
+                'EventType' => 'PICKCOMPLETE',
+                'EventInfo' => '',
+                'JobId' => $orderJob->id,
+                'JobStatus' => 'COMPLETED',
+                'JobDate' => \now()->format('Y-m-d\TH:i:s'),
+                'JobStation' => 'WAREHOUSE',
+                'ToteId' => $orderJob->label_sn,
+                'JobRobot' => null,
+                'JobMethod' => $orderJob->job_method,
+                'RequestId' => HybridPickingOrderJob::createRequestId(),
+                'JobTasks' => [
+                    'OrderJobResultTask' => []
+                ]
+            ];
+
+            $orderJobResultTasks = [];
+            foreach ($callbackData['tasks'] as $task) {
+                $orderJobTask = $orderJob->tasks()->find($task['id']);
+
+                $orderJobResultTasks[] = [
+                    'JobTaskId' => $orderJobTask->id,
+                    'OrderId' => $orderJobTask->order_sn,
+                    'OrderLineId' => $orderJobTask->order_line_id,
+                    'OrderTaskId' => $orderJobTask->order_task_id,
+                    'CustOwner' => $orderJobTask->cust_owner,
+                    'SiteId' => $orderJobTask->site_id,
+                    'TaskStatus' => 'COMPLETED',
+                    'TaskType' => $orderJobTask->task_type,
+                    'TaskLocation' => $orderJobTask->task_location,
+                    'TaskQty' => $orderJobTask->task_qty,
+                    'ExecQty' => $task['exec_qty'],
+                    'ExecUser' => $task['exec_user'] ?? auth()->user()->name,
+                    'ExecDate' => \now()->format('Y-m-d\TH:i:s'),
+                    'ExecRobot' => null,
+                    'ItemNo' => $orderJobTask->item_no,
+                    'ExceptionCode' => $task['exception_code'] ?? '',
+                    'ExceptionReason' => $task['exception_reason'] ?? '',
+                ];
+            }
+            $data['JobTasks']['OrderJobResultTask'] = $orderJobResultTasks;
+            $callBackFormatDatas[] = $data;
+        }
+
+        foreach ($callBackFormatDatas as $callBackFormatData) {
+            try {
+                list($requestData,$processed,$hybridPickingOrderJobEventLog) = $this->commonCheck($callBackFormatData);
+                // 未处理过则进行回调处理
+                if (!$processed) {
+                   /** @var HybridPickingOrderJob $orderJob */
+                    $orderJob = HybridPickingOrderJob::query()->withTrashed()->find($requestData['JobId']);
+
+                    if (!$orderJob) { /** @phpstan-ignore-line */
+                        $errorMsg = '混合拣货回调异常：作业不存在';
+                        Feishu::sendNotifyText($errorMsg . $request->getContent(), Feishu::LEVEL_ERROR, [
+                            Feishu::TAG_HYBRID_PICKING
+                        ]);
+                        $hybridPickingOrderJobEventLog->is_exception = true;
+                        $hybridPickingOrderJobEventLog->exception_code = HybridPickingOrderJobEventLog::EXCEPTION_JOB_NOT_FOUND;
+                        $hybridPickingOrderJobEventLog->exception_reason = $errorMsg;
+                        $hybridPickingOrderJobEventLog->save();
+                    } else {
+                        HybridPickingCallbackJob::dispatch([
+                            'hybrid_picking_order_job_id' => $orderJob->id,
+                            'requestData' => $requestData,
+                            'hybridPickingOrderJobEventLogId' => $hybridPickingOrderJobEventLog->id,
+                        ]);
+                    }
+                }
+            } catch (LogicException $e) {
+                return response([
+                    'message' => 'Fail',
+                    'errorInfo' => $e->getMessage(),
+                    'code' => 422,
+                ], 422);
+            }
+        }
+
+        return response([
+            'message' => 'success',
+            'code' => 200,
+        ], 200);
+    }
+}

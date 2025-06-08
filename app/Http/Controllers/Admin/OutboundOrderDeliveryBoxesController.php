@@ -130,10 +130,12 @@ class OutboundOrderDeliveryBoxesController extends Controller
 
         $boxes = $order->boxes;
         foreach ($boxes as $box) {
-            $box->items()->each(function ($item) {
-                $item->delete();
+            DB::transaction(function () use ($box) {
+                $box->items()->each(function ($item) {
+                    $item->delete();
+                });
+                $box->delete();
             });
-            $box->delete();
         }
 
         return $this->response();

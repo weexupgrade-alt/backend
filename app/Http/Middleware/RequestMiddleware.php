@@ -6,7 +6,7 @@ use Auth;
 use Closure;
 use DB;
 use Illuminate\Http\Request;
-use Log;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 class RequestMiddleware

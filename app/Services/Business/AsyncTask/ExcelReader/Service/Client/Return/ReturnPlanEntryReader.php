@@ -19,21 +19,26 @@ class ReturnPlanEntryReader extends ExcelReader
 {
     private $returnPlanEntry = null;
     private $isCheckRepair = false;
-    public array $map = [
-        '仓库代码' => 'warehouse_id',
-        '是否为卡车发货' => 'is_truck',
-        '是否为维修检测' => 'is_check_repair',
-        '备注' => 'remark',
-        '总箱数' => 'boxes_count',
-        '发件人' => 'sender',
-        '地址' => 'address',
-        '邮编' => 'zipCode',
-        '联系方式' => 'contact',
-        '运单号' => 'trackingNumber',
-        '产品条码' => 'barCode',
-        '数量' => 'count',
-    ];
+    public array $map;
 
+    public function __construct()
+    {
+        // 初始化映射关系
+        $this->map = [
+            (string)Helper::trans('return-plan-entries.warehouse_id') => 'warehouse_id',//仓库代码
+            (string)Helper::trans('return-plan-entries.is_truck') => 'is_truck',//是否为卡车发货
+            (string)Helper::trans('return-plan-entries.is_check_repair') => 'is_check_repair',//是否为维修检测
+            (string)Helper::trans('return-plan-entries.note_t') => 'remark',//备注
+            (string)Helper::trans('return-plan-entries.boxes_count_t') => 'boxes_count',//总箱数
+            (string)Helper::trans('return-plan-entries.sender_t') => 'sender',//发件人
+            (string)Helper::trans('return-plan-entries.address') => 'address',//地址
+            (string)Helper::trans('return-plan-entries.postal-code') => 'zipCode',//邮编
+            (string)Helper::trans('return-plan-entries.contact') => 'contact',//联系方式
+            (string)Helper::trans('return-plan-entries.shipping-order-number_t') => 'trackingNumber',//运单号
+            (string)Helper::trans('outbound-orders.barCode_r') => 'barCode',//产品条码
+            (string)Helper::trans('outbound-orders.count_t') => 'count',//数量
+        ];
+    }
     public function header(): array
     {
         return $this->map;
@@ -79,7 +84,7 @@ class ReturnPlanEntryReader extends ExcelReader
                         $returnPlanEntryAdd[$key] = $value;
                     }
                 });
-                $this->isCheckRepair = $orderData['is_check_repair'] == '是';
+                $this->isCheckRepair = $orderData['is_check_repair'] == Helper::trans('async.Yes');
                 $returnPlanEntryAdd['user_id'] = $userId;
                 //检查$returnPlanEntryAdd['warehouse_id']是否存在
                 if (!Warehouse::byCode($returnPlanEntryAdd['warehouse_id'])) {
@@ -91,10 +96,10 @@ class ReturnPlanEntryReader extends ExcelReader
                     );
                 }
                 $returnPlanEntryAdd['warehouse_id'] = Warehouse::byCode($returnPlanEntryAdd['warehouse_id'])->id;
-                $returnPlanEntryAdd['is_truck'] = $returnPlanEntryAdd['is_truck'] == '是';
+                $returnPlanEntryAdd['is_truck'] = $returnPlanEntryAdd['is_truck'] == Helper::trans('async.Yes');
                 if (!empty($returnPlanEntryAdd['is_truck']) && !empty($returnPlanEntryAdd['is_check_repair'])) {
-                    $row['is_truck'] = $returnPlanEntryAdd['is_truck'] == '是';
-                    $this->isCheckRepair = $returnPlanEntryAdd['is_check_repair'] == '是';
+                    $row['is_truck'] = $returnPlanEntryAdd['is_truck'] == Helper::trans('async.Yes');
+                    $this->isCheckRepair = $returnPlanEntryAdd['is_check_repair'] == Helper::trans('async.Yes');
                     $user = User::query()->where('id', $userId)->first();
                     /** @var User $user */
                     if ($this->isCheckRepair && !$user->can_use_check_repair) {
@@ -102,7 +107,7 @@ class ReturnPlanEntryReader extends ExcelReader
                     }
                 }
                 $this->isCheckRepair = $returnPlanEntryAdd['is_check_repair'] =
-                    $returnPlanEntryAdd['is_check_repair'] == '是';
+                    $returnPlanEntryAdd['is_check_repair'] == Helper::trans('async.Yes');
                 $this->returnPlanEntry = new $modelName($returnPlanEntryAdd);
                 $this->returnPlanEntry->save();
             }

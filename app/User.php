@@ -392,7 +392,8 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                         User::ERP_SHOPELF,
                         User::ERP_SELLFOX,
                         User::ERP_TONGTU,
-                        User::ERP_JHERP
+                        User::ERP_JHERP,
+                        User::ERP_LINGXING_WMS
                     ], true),
                     default => false,
                 };
@@ -528,6 +529,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     83587 => [User::ERP_DIANXIAOMI],
                     83717 => [User::ERP_DIANXIAOMI],
                     83733 => [User::ERP_DIANXIAOMI],
+                    84358 => [User::ERP_DIANXIAOMI],
                     // ERP_LINGXING
                     82607 => [User::ERP_LINGXING],
                     // ERP_SELLFOX
@@ -554,6 +556,8 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     83434 => [User::ERP_JHERP],
                     83199 => [User::ERP_JHERP],
                     82612 => [User::ERP_JHERP],
+                    // 领星 WMS
+                    81672 => [User::ERP_LINGXING_WMS],
                 ];
 
                 return isset($userErpMap[$userId]) && in_array($erpName, $userErpMap[$userId], true);
@@ -704,7 +708,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
             if ($wxUser) {
                 $wechatService = new WeChatService();
                 $params = [
-                    'first' => ['value' => '支付成功'],
+                    'first' => ['value' => Helper::trans('home.online-charge.search.payment-success')],
                     'keyword1' => '',
                     'keyword2' => ['value' => $amount],
                     'keyword3' => [
@@ -748,7 +752,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
         if ($user) {
             $user->addBalance(
                 50,
-                '感谢使用至美通海外仓的服务，同时为了感谢您的支持，已向您的账户中发送$50的奖励，谢谢',
+                Helper::trans('user-reward-message'),
                 Warehouse::CURRENCY_USD,
                 false
             );
@@ -767,7 +771,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
             $this->email,
             'register',
             $this->username,
-            'zipto邮箱校验',
+            Helper::trans('user-email-verify-message'),
             [
                 'username' => $this->username,
                 'url' => $url
