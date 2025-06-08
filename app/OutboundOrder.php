@@ -1368,7 +1368,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             imagepng($image, $filePath);
             imagedestroy($image);
         } catch (\Exception $e) {
-            \Log::info($this->id . ' -> ' . $e->getMessage());
+            Log::info($this->id . ' -> ' . $e->getMessage());
 
             return null;
         }
@@ -1566,6 +1566,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                         UserPanelService::CHARGE_MODE_MUTI,
                         $this->chargeDetails,
                         $priceDifference,
+                        // @codingStandardsIgnoreLine
                         '订单变更渠道',
                         $warehouse->currency,
                         $this->orderId,
@@ -1579,6 +1580,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     // @codingStandardsIgnoreStart
                     $this->user->addBalance(
                         -$priceDifference,
+                        // @codingStandardsIgnoreLine
                         '订单变更渠道',
                         $warehouse->currency,
                         false,

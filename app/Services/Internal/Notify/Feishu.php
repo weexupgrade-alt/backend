@@ -8,6 +8,7 @@ use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 
 class Feishu
 {
@@ -26,11 +27,17 @@ class Feishu
     public const TAG_TIMEOUT = "timeout";
     public const TAG_EXCEPTION = "exception";
     public const TAG_CHARGE = 'charge';
+    // @codingStandardsIgnoreLine
     public const TAG_TEMU_ZIPTO_RESPONSE = 'TEMU-temu请求zipto响应异常';
+    // @codingStandardsIgnoreLine
     public const TAG_TEMU_ZIPTO_PUSH = 'TEMU-zipto推送temu错误';
+    // @codingStandardsIgnoreLine
     public const TAG_TEMU_ZIPTO_PUSH_TIME_OUT = 'TEMU-zipto推送temu错误-网络超时';
+    // @codingStandardsIgnoreLine
     public const TAG_TEMU_CONFIRM_WARN = 'TEMU-zipto异步确认订单失败';
+    // @codingStandardsIgnoreLine
     public const TAG_TEMU_ADMIN_DELETE_ORDER_WARN = 'TEMU-管理员删除订单通知';
+    // @codingStandardsIgnoreLine
     public const TAG_TEMU_STATISTICS = 'TEMU-统计推送';
     public const TAG_TIKTOK = 'TIKTOK';
     public const TAG_USER = 'user';
@@ -142,7 +149,7 @@ class Feishu
             Helper::writeLog('feishu_notify', "sender-service : " . json_encode($data));
         } catch (\Exception $exception) {
             $message = $exception->getMessage();
-            \Log::info("Send notify error: {$message}");
+            Log::info("Send notify error: {$message}");
             return null;
         }
     }
