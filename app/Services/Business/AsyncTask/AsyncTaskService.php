@@ -8,6 +8,7 @@ use App\Helper;
 use App\Services\Global\SysLock\LockDefine;
 use App\Services\Internal\Notify\Feishu;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redis;
@@ -35,6 +36,7 @@ class AsyncTaskService
     {
         try {
             $now = time();
+            $data['language'] = App::getLocale();
             $package_str = json_encode([
                 'id'       => rand(),
                 'time'     => $now,
@@ -47,10 +49,12 @@ class AsyncTaskService
         } catch (\Throwable $throwable) {
             $message = $throwable->getMessage();
             $traceText = $throwable->getTraceAsString();
+            // @codingStandardsIgnoreStart
             Feishu::sendNotifyText(
                 '异步服务推送队列异常：' . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
                 Feishu::LEVEL_WARN,
             );
+            // @codingStandardsIgnoreEnd
             Helper::writeLog('async_excel_writer_log', $message);
             return 0;
         }

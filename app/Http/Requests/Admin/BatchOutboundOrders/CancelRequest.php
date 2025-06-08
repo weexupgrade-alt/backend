@@ -5,6 +5,7 @@ namespace App\Http\Requests\Admin\BatchOutboundOrders;
 use App\BulkOutboundOrder;
 use App\Helper;
 use App\Http\Requests\Request;
+use App\Models\HybridPickingOrderJob;
 use App\Models\RobotOrderJob;
 use App\OutboundOrder;
 use App\OutboundOrderPickingBatch;
@@ -52,6 +53,14 @@ class CancelRequest extends Request
                         return $fail(Helper::trans('batch-outbound-orders.cancel.has-robot-jobs'));
                     }
 
+                    if (
+                        $batch->hybrid_job_created // 已创建拣货作业
+                        && 0 != $batch->hybridPickingOrderJobs() // 作业未全部删除
+                        ->where('state', '<>', HybridPickingOrderJob::STATE_DELETED)
+                            ->count()
+                    ) {
+                        return $fail('该批次已创建混合拣货作业，且作业未全部取消，不支持撤销');
+                    }
 
                     $this->offsetSet('batch', $batch);
                 }

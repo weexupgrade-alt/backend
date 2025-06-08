@@ -29,18 +29,18 @@ class ExcelReader
     {
         //验证文件是否为空
         if (!$file) {
-            throw new LogicException(__('async.The-uploaded-file-is-empty'));
+            throw new LogicException(Helper::trans('async.The-uploaded-file-is-empty'));
         }
         $originalName = $file->getClientOriginalName();
         //检查后缀名是否是xlsx
         if (pathinfo($originalName, PATHINFO_EXTENSION) != 'xlsx') {
-            throw new LogicException(__('async.The-uploaded-file-format-is-incorrect-please-upload-an-xlsx-file'));
+            throw new LogicException(Helper::trans('async.The-uploaded-file-format-is-incorrect-please-upload-an-xlsx-file'));
         }
         // 获取临时地址
         $savedFilePath = $file->getRealPath();
         // 验证文件存在
         if (!file_exists($savedFilePath)) {
-            throw new LogicException("文件保存失败: " . $savedFilePath);
+            throw new LogicException(Helper::trans('outbound-orders.batch-store.file-upload-error'));
         }
         // 使用持久化的文件路径
         $excel = new Excel(['path' => '']);
@@ -49,15 +49,15 @@ class ExcelReader
         $sheetList = $excel->openFile($savedFilePath)
             ->sheetList();
         // 判断sheet是否存在
-        if (!in_array(__('async.upload-page'), $sheetList)) {
-            throw new LogicException(__('async.The-format-of-the-uploaded-file-is-incorrect'));
+        if (!in_array(Helper::trans('async.upload-page'), $sheetList)) {
+            throw new LogicException(Helper::trans('async.The-format-of-the-uploaded-file-is-incorrect'));
         }
 
         // ---------- 读取 excel 部分 start ----------
         $excelData = [];
         $data = $excel->openFile($savedFilePath)
             // 指定 sheetName ，并且跳过空行
-            ->openSheet(__('async.upload-page'), Excel::SKIP_EMPTY_ROW);
+            ->openSheet(Helper::trans('async.upload-page'), Excel::SKIP_EMPTY_ROW);
         // 获取最大列
         $endColIndex = count($this->header());
         // 游标的模式获取数据
@@ -81,17 +81,17 @@ class ExcelReader
 
         //检查excel 实际填写上传页 检查是否存在
         if ($excelData->isEmpty()) {
-            throw new LogicException(__('async.The-format-of-the-uploaded-file-is-incorrect'));
+            throw new LogicException(Helper::trans('async.The-format-of-the-uploaded-file-is-incorrect'));
         }
         if ($excelData->count() <= 1) {
-            throw new LogicException(__('async.The-format-of-the-uploaded-file-is-incorrect-null'));
+            throw new LogicException(Helper::trans('async.The-format-of-the-uploaded-file-is-incorrect-null'));
         }
 
         // 取出表头 判断是否上传正确的excel
         $header = $excelData->first();
         $diff = array_diff(array_keys($this->header()), $header);
         if ($diff) {
-            throw new LogicException(__('async.The-uploaded-file-format'));
+            throw new LogicException(Helper::trans('async.The-uploaded-file-format'));
         }
 
         // 处理数据，去掉表头
@@ -128,7 +128,7 @@ class ExcelReader
         );
         $fileUrl = Helper::uploadOss($savedFilePath, $fileKey, 'excel');
         if (!$fileUrl) {
-            throw new LogicException(__('async.uploaded-error'));
+            throw new LogicException(Helper::trans('async.uploaded-error'));
         }
         // 删除本地保存的文件
         unlink($savedFilePath);

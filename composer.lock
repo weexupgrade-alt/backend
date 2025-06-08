@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "4260b12a9504213310c809b895b1657b",
+    "content-hash": "7a1cb6e6dfc775ccc8ef8b591be8ecbd",
     "packages": [
         {
             "name": "adbario/php-dot-notation",
@@ -64,6 +64,67 @@
                 "source": "https://github.com/adbario/php-dot-notation/tree/2.5.0"
             },
             "time": "2022-10-14T20:31:46+00:00"
+        },
+        {
+            "name": "alibabacloud/aliyun-log-php-sdk",
+            "version": "0.6.7",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/alibabacloud-sdk-php/aliyun-log-php-sdk.git",
+                "reference": "296204122caeb00296153b88ac5556d7a1fd47dd"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/alibabacloud-sdk-php/aliyun-log-php-sdk/zipball/296204122caeb00296153b88ac5556d7a1fd47dd",
+                "reference": "296204122caeb00296153b88ac5556d7a1fd47dd",
+                "shasum": "",
+                "mirrors": [
+                    {
+                        "url": "https://mirrors.aliyun.com/composer/dists/%package%/%reference%.%type%",
+                        "preferred": true
+                    }
+                ]
+            },
+            "require": {
+                "php": ">=7.1.7"
+            },
+            "require-dev": {
+                "phpunit/phpunit": "^11.2"
+            },
+            "type": "library",
+            "autoload": {
+                "files": [
+                    "Log_Autoload.php"
+                ]
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Qi Zhou"
+                },
+                {
+                    "name": "TingTao Sun"
+                },
+                {
+                    "name": "Leiyun Ma"
+                },
+                {
+                    "name": "Xin Zhang"
+                }
+            ],
+            "description": "The Php SDK of Alibaba log service",
+            "keywords": [
+                "SLS",
+                "alibaba",
+                "sdk"
+            ],
+            "support": {
+                "source": "https://github.com/alibabacloud-sdk-php/aliyun-log-php-sdk/tree/0.6.7"
+            },
+            "time": "2024-11-07T05:45:40+00:00"
         },
         {
             "name": "alibabacloud/client",
@@ -14720,6 +14781,6 @@
         "ext-curl": "*",
         "ext-json": "*"
     },
-    "platform-dev": {},
+    "platform-dev": [],
     "plugin-api-version": "2.6.0"
 }

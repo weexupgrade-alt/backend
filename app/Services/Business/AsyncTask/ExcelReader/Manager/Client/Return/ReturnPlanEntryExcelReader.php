@@ -2,6 +2,7 @@
 
 namespace App\Services\Business\AsyncTask\ExcelReader\Manager\Client\Return;
 
+use App\Helper;
 use App\ReturnPlanEntry;
 use App\Services\Business\BackendTask\BackendTaskService;
 use App\User;
@@ -21,8 +22,12 @@ class ReturnPlanEntryExcelReader extends BackendTaskService
 
     public static $concurrency = 1; //并发任务数
 
+    // @codingStandardsIgnoreLine
     public static string $name = '退仓计划批量导入'; //并发任务数
-
+    public static function getName(): string
+    {
+        return Helper::trans('backend-task.return-plan-entry-excel-reader.name');
+    }
     public static function validTargetsQuery(Builder $query)
     {
         //unused

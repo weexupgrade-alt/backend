@@ -18,22 +18,27 @@ use Illuminate\Validation\Rule;
 class ReturnOrderReader extends ExcelReader
 {
     private $order = null;
-    public array $map = [
-        '仓库代码'     => 'warehouse_id',
-        '产品SKU'      => 'SKU',
-        '数量'         => 'count',
-        '发货地址1'    => 'street1',
-        '发货地址2'    => 'street2',
-        '发货地址3'    => 'street3',
-        '发货邮编'     => 'postal_code',
-        '发货人名称'   => 'contact_name',
-        '发货国家代码' => 'country',
-        '发货省州'     => 'state',
-        '发货城市'     => 'city',
-        '联系电话'     => 'phone',
-        '物流渠道'     => 'shippingChannelKey',
-    ];
+    public array $map;
 
+    public function __construct()
+    {
+        // 初始化映射关系
+        $this->map = [
+            (string)Helper::trans('outbound-orders.warehouse_id') => 'warehouse_id',//仓库代码
+            (string)Helper::trans('outbound-orders.SKU') => 'SKU',//产品SKU
+            (string)Helper::trans('outbound-orders.count') => 'count',//数量
+            (string)Helper::trans('return-orders.street1') => 'street1',//发货地址1
+            (string)Helper::trans('return-orders.street2') => 'street2',//发货地址2
+            (string)Helper::trans('return-orders.street3') => 'street3',//发货地址3
+            (string)Helper::trans('return-orders.postal_code') => 'postal_code',//发货邮编
+            (string)Helper::trans('return-orders.contact_name') => 'contact_name',//发货人名称
+            (string)Helper::trans('return-orders.country_t') => 'country',//发货国家代码
+            (string)Helper::trans('return-orders.state_t') => 'state',//发货省州
+            (string)Helper::trans('return-orders.city_t') => 'city',//发货城市
+            (string)Helper::trans('return-orders.phone_t') => 'phone',//联系电话
+            (string)Helper::trans('return-orders.shipping-method_t') => 'shippingChannelKey',//物流渠道
+        ];
+    }
     public function header(): array
     {
         return $this->map;

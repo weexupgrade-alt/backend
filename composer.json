@@ -11,6 +11,7 @@
         "php": "^8.0",
         "ext-curl": "*",
         "ext-json": "*",
+        "alibabacloud/aliyun-log-php-sdk": "^0.6.7",
         "alibabacloud/client": "^1.5.31",
         "alibabacloud/darabonba-openapi": "^0.2.9",
         "alibabacloud/dysmsapi-20180501": "^1.0",

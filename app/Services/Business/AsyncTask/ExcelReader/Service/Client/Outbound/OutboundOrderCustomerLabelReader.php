@@ -19,14 +19,32 @@ class OutboundOrderCustomerLabelReader extends ExcelReader
 {
     private $order;
 
-    public array $map = [
-        '运单号'       => 'tracking_no',
-        '仓库代码'     => 'warehouse_id',
-        '是否添加包材' => 'package_type',
-        '产品条码'     => 'barCode',
-        '数量'         => 'count',
-        '参考号'       => 'reference_1',
-    ];
+    public array $map;
+
+    /**
+     * 包材类型
+     */
+    public array $inPackageType;
+
+    public function __construct()
+    {
+        $this->map = [
+            (string)Helper::trans('outbound-orders.tracking') => 'tracking_no',//运单号
+            (string)Helper::trans('outbound-orders.warehouse_id') => 'warehouse_id',//仓库代码
+            (string)Helper::trans('outbound-orders.package_type') => 'package_type',//是否添加包材
+            (string)Helper::trans('outbound-orders.barCode_t') => 'barCode',//产品条码
+            (string)Helper::trans('outbound-orders.count_t') => 'count',//数量
+            (string)Helper::trans('outbound-orders.reference_id') => 'reference_1',//参考号
+        ];
+
+        $this->inPackageType = [
+            (string)Helper::trans('outbound-orders.warehouse-self-selected-packaging-material'), // 仓库自选包材
+            (string)Helper::trans('outbound-orders.add-plastic-bag'), // 添加塑料袋
+            (string)Helper::trans('outbound-orders.add-bubble-bag'), // 添加气泡袋
+            (string)Helper::trans('outbound-orders.add-carton'), // 添加纸箱
+            (string)Helper::trans('outbound-orders.not-add-packaging-material'), // 不添加包材
+        ];
+    }
 
     public function header(): array
     {
@@ -59,19 +77,19 @@ class OutboundOrderCustomerLabelReader extends ExcelReader
         if (!isset($row['package_type'])) {
             throw new LogicException(Helper::trans('outbound-order-customer-label-reader.set-package-type.package-type-required', ['line' => $rowIndex]));
         }
-        if (!in_array($row['package_type'], ['仓库自选包材', '添加塑料袋', '添加气泡袋', '添加纸箱', '不添加包材'])) {
+        if (!in_array($row['package_type'], $this->inPackageType)) {
             throw new LogicException(Helper::trans('outbound-order-customer-label-reader.set-package-type.package-type-invalid', ['line' => $rowIndex]));
         }
 
-        if ($row['package_type'] == "仓库自选包材") {
+        if ($row['package_type'] == Helper::trans('outbound-orders.warehouse-self-selected-packaging-material')) {
             return OutboundOrder::PACKAGE_TYPE_CUSTOM;
-        } elseif ($row['package_type'] == "添加塑料袋") {
+        } elseif ($row['package_type'] == Helper::trans('outbound-orders.add-plastic-bag')) {
             return OutboundOrder::PACKAGE_TYPE_PLASTIC;
-        } elseif ($row['package_type'] == "添加气泡袋") {
+        } elseif ($row['package_type'] == Helper::trans('outbound-orders.add-bubble-bag')) {
             return OutboundOrder::PACKAGE_TYPE_BUBBLE;
-        } elseif ($row['package_type'] == "添加纸箱") {
+        } elseif ($row['package_type'] == Helper::trans('outbound-orders.add-carton')) {
             return OutboundOrder::PACKAGE_TYPE_BOX;
-        } elseif ($row['package_type'] == "不添加包材") {
+        } elseif ($row['package_type'] == Helper::trans('outbound-orders.not-add-packaging-material')) {
             return null;
         }
         return null;
@@ -112,7 +130,7 @@ class OutboundOrderCustomerLabelReader extends ExcelReader
                     ->where('created_at', '>', \now()->startOfDay()->addMonths(-6))
                     ->exists();
                 if ($existsTracking) {
-                    throw new LogicException("「" . $row['tracking_no'] . "」的运单号已存在, 请检查后重新上传");
+                    throw new LogicException(Helper::trans('outbound-orders.tracking-no-exists', ['tracking_no' => $row['tracking_no']]));
                 }
 
                 $warehouse = Warehouse::byCode($row['warehouse_id']);
