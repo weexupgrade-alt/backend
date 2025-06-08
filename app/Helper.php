@@ -1049,7 +1049,7 @@ LUA;
     /**
      * 格式化 tracking
      * @param string $tracking 原始 tracking
-     * @return array [query1 => 原始 tracking, query2 => 格式化后 tracking, result => 是否匹配规则, query3 => 格式化后 tracking]
+     * @return array [originalTrackingNo => 原始 tracking, formatedTrackingNo => 格式化后 tracking, result => 是否匹配规则, extra => 格式化后的附加 tracking]
      */
     public static function formatTracking(string $tracking): array
     {
@@ -1057,58 +1057,58 @@ LUA;
         $result = false;
 
         $returnArr = [
-            'query1' => $tracking,
-            'query2' => $query,
+            'originalTrackingNo' => $tracking,
+            'formatedTrackingNo' => $query,
             'result' => $result,
         ];
 
         // DHL: PAGM开头
         if (str_starts_with($query, 'PAGM')) {
-            $returnArr['query2'] = $query;
+            $returnArr['formatedTrackingNo'] = $query;
             $returnArr['result'] = true;
             return $returnArr;
         }
 
         // UPS: 1Z开头，18位
         if (str_starts_with($query, '1Z') && strlen($query) === 18) {
-            $returnArr['query2'] = $query;
+            $returnArr['formatedTrackingNo'] = $query;
             $returnArr['result'] = true;
             return $returnArr;
         }
 
         // USPS/类USPS: 420开头，30位，截取后22位
         if (str_starts_with($query, '420') && strlen($query) === 30) {
-            $returnArr['query2'] = substr($query, 8);
+            $returnArr['formatedTrackingNo'] = substr($query, 8);
             $returnArr['result'] = true;
             return $returnArr;
         }
 
         // USPS/类USPS: 420开头，34位，截取后22位
         if (str_starts_with($query, '420') && strlen($query) === 34) {
-            $returnArr['query2'] = substr($query, 8);
-            $returnArr['query3'] = substr($query, 12);
+            $returnArr['formatedTrackingNo'] = substr($query, 8);
+            $returnArr['extra'] = substr($query, 12);
             $returnArr['result'] = true;
             return $returnArr;
         }
 
         // FedEx: 34位截后12位，
         if (preg_match('/^\d+$/', $query) && strlen($query) === 34) {
-            $returnArr['query2'] = substr($query, 22);
-            $returnArr['query3'] = substr($query, 11, 12);
+            $returnArr['formatedTrackingNo'] = substr($query, 22);
+            $returnArr['extra'] = substr($query, 11, 12);
             $returnArr['result'] = true;
             return $returnArr;
         }
 
         // FedEx: 22位长截后15位
         if (preg_match('/^\d+$/', $query) && strlen($query) === 22) {
-            $returnArr['query2'] = substr($query, 7);
+            $returnArr['formatedTrackingNo'] = substr($query, 7);
             $returnArr['result'] = true;
             return $returnArr;
         }
 
         // FedEx: 12位长纯数字
         if (preg_match('/^\d+$/', $query) && strlen($query) === 12) {
-            $returnArr['query2'] = $query;
+            $returnArr['formatedTrackingNo'] = $query;
             $returnArr['result'] = true;
             return $returnArr;
         }

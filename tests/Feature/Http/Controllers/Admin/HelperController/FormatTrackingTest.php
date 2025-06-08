@@ -30,10 +30,10 @@ class FormatTrackingTest extends FeatureTestCase
         $response->assertStatus(200);
         $response->assertExactJson([
             "data" =>  [
-                "query1" => "1234567890123456789012345678901234",
-                "query2" => "345678901234",
+                "originalTrackingNo" => "1234567890123456789012345678901234",
+                "formatedTrackingNo" => "345678901234",
                 "result" => true,
-                "query3" => "234567890123",
+                "extra" => "234567890123",
             ],
             "meta" => [],
             "message" => "操作成功",

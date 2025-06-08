@@ -23,16 +23,16 @@ class FormatTrackingTest extends TestCase
             [
                 'pagm123456',
                 [
-                    'query1' => 'pagm123456',
-                    'query2' => 'PAGM123456',
+                    'originalTrackingNo' => 'pagm123456',
+                    'formatedTrackingNo' => 'PAGM123456',
                     'result' => true
                 ]
             ],
             [
                 '  PAGM789012  ',
                 [
-                    'query1' => '  PAGM789012  ',
-                    'query2' => 'PAGM789012',
+                    'originalTrackingNo' => '  PAGM789012  ',
+                    'formatedTrackingNo' => 'PAGM789012',
                     'result' => true
                 ]
             ],
@@ -41,16 +41,16 @@ class FormatTrackingTest extends TestCase
             [
                 '1Z1234567890123456',
                 [
-                    'query1' => '1Z1234567890123456',
-                    'query2' => '1Z1234567890123456',
+                    'originalTrackingNo' => '1Z1234567890123456',
+                    'formatedTrackingNo' => '1Z1234567890123456',
                     'result' => true
                 ]
             ],
             [
                 '1z9876543210987654',
                 [
-                    'query1' => '1z9876543210987654',
-                    'query2' => '1Z9876543210987654',
+                    'originalTrackingNo' => '1z9876543210987654',
+                    'formatedTrackingNo' => '1Z9876543210987654',
                     'result' => true
                 ]
             ],
@@ -59,8 +59,8 @@ class FormatTrackingTest extends TestCase
             [
                 '420123456789012345678901234567',
                 [
-                    'query1' => '420123456789012345678901234567',
-                    'query2' => '6789012345678901234567',
+                    'originalTrackingNo' => '420123456789012345678901234567',
+                    'formatedTrackingNo' => '6789012345678901234567',
                     'result' => true
                 ]
             ],
@@ -69,10 +69,10 @@ class FormatTrackingTest extends TestCase
             [
                 '4201234567890123456789012345678901',
                 [
-                    'query1' => '4201234567890123456789012345678901',
-                    'query2' => '67890123456789012345678901',
+                    'originalTrackingNo' => '4201234567890123456789012345678901',
+                    'formatedTrackingNo' => '67890123456789012345678901',
                     'result' => true,
-                    'query3' => '0123456789012345678901'
+                    'extra' => '0123456789012345678901'
                 ]
             ],
 
@@ -80,10 +80,10 @@ class FormatTrackingTest extends TestCase
             [
                 '1234567890123456789012345678901234',
                 [
-                    'query1' => '1234567890123456789012345678901234',
-                    'query2' => '345678901234',
+                    'originalTrackingNo' => '1234567890123456789012345678901234',
+                    'formatedTrackingNo' => '345678901234',
                     'result' => true,
-                    'query3' => '234567890123'
+                    'extra' => '234567890123'
                 ]
             ],
 
@@ -91,8 +91,8 @@ class FormatTrackingTest extends TestCase
             [
                 '1234567890123456789012',
                 [
-                    'query1' => '1234567890123456789012',
-                    'query2' => '890123456789012',
+                    'originalTrackingNo' => '1234567890123456789012',
+                    'formatedTrackingNo' => '890123456789012',
                     'result' => true
                 ]
             ],
@@ -101,8 +101,8 @@ class FormatTrackingTest extends TestCase
             [
                 '123456789012',
                 [
-                    'query1' => '123456789012',
-                    'query2' => '123456789012',
+                    'originalTrackingNo' => '123456789012',
+                    'formatedTrackingNo' => '123456789012',
                     'result' => true
                 ]
             ],
@@ -111,32 +111,32 @@ class FormatTrackingTest extends TestCase
             [
                 'INVALID123',
                 [
-                    'query1' => 'INVALID123',
-                    'query2' => 'INVALID123',
+                    'originalTrackingNo' => 'INVALID123',
+                    'formatedTrackingNo' => 'INVALID123',
                     'result' => false
                 ]
             ],
             [
                 '   abc123  ',
                 [
-                    'query1' => '   abc123  ',
-                    'query2' => 'ABC123',
+                    'originalTrackingNo' => '   abc123  ',
+                    'formatedTrackingNo' => 'ABC123',
                     'result' => false
                 ]
             ],
             [
                 '420123', // Too short for USPS
                 [
-                    'query1' => '420123',
-                    'query2' => '420123',
+                    'originalTrackingNo' => '420123',
+                    'formatedTrackingNo' => '420123',
                     'result' => false
                 ]
             ],
             [
                 '1Z123', // Too short for UPS
                 [
-                    'query1' => '1Z123',
-                    'query2' => '1Z123',
+                    'originalTrackingNo' => '1Z123',
+                    'formatedTrackingNo' => '1Z123',
                     'result' => false
                 ]
             ],
@@ -145,11 +145,11 @@ class FormatTrackingTest extends TestCase
 
     public function testFormatTrackingWithEmptyString()
     {
-        $this->assertEquals(['query1' => '', 'query2' => '', 'result' => false], Helper::formatTracking(''));
+        $this->assertEquals(['originalTrackingNo' => '', 'formatedTrackingNo' => '', 'result' => false], Helper::formatTracking(''));
     }
 
     public function testFormatTrackingWithWhitespace()
     {
-        $this->assertEquals(['query1' => '   ', 'query2' => '', 'result' => false], Helper::formatTracking('   '));
+        $this->assertEquals(['originalTrackingNo' => '   ', 'formatedTrackingNo' => '', 'result' => false], Helper::formatTracking('   '));
     }
 }
