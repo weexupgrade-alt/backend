@@ -71,6 +71,7 @@ use App\Console\Commands\Ones\Warehouse3\AddStackStorage1;
 use App\Console\Commands\Ones\Warehouse3\CheckContainerBackLog;
 use App\Console\Commands\Ones\ConvertLangToJson;
 use App\Console\Commands\Sys\CalculateUserUncharged;
+use App\Console\Commands\Sys\Charge\AutoOutboundEveryday;
 use App\Console\Commands\Sys\Charge\AutoOutboundForUsers;
 use App\Console\Commands\Sys\Charge\BulkPutCommodityBatchMakeSchedules;
 use App\Console\Commands\Sys\Charge\BulkTransportStorageHistoryMakeSchedules;
@@ -307,6 +308,7 @@ class Kernel extends ConsoleKernel
         SyncCacheSequenceToRedisAndTableCommand::class,
         SequenceSyncCheckCommand::class,
         AutoOutboundForUsers::class,
+        AutoOutboundEveryday::class,
         AutoCreateRobotPickBatch::class, // 自动创建机器人拣选批次x
         // temu检查
         OrderStatusCheck::class, // 检查订单状态
