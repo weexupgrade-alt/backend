@@ -81,4 +81,27 @@ class BackendTaskController extends BaseController
         }
         return $this->asyncTaskService->asyncExcelReaderTask($params);
     }
+
+    /**
+     * 异步导入任务校验数据,一次性获取
+     *
+     * @param Request $request
+     * @throws Exception
+     */
+    public function asyncCheckData(Request $request)
+    {
+        $params = $request->all();
+
+        $request->validate([
+            'identifying' => 'required|string',
+        ], [
+            'identifying.required' => 'The identifying field is required.',
+            'identifying.string'   => 'The identifying field must be a string.',
+        ]);
+        if ($params['identifying'] != config('backend_task.asyncTaskIdentifying')) {
+            Helper::writeLog('asyncExcelReaderTask', '异步导入任务异常请求');
+            return false;
+        }
+        return $this->asyncTaskService->asyncWriterCheckData($params);
+    }
 }

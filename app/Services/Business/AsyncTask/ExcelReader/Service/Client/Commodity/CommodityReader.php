@@ -10,6 +10,7 @@ use App\Services\Business\AsyncTask\ExcelReader\Service\ExcelReader;
 use App\Services\Business\BackendTask\BackendTaskService;
 use Exception;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Maatwebsite\Excel\Events\AfterImport;
@@ -51,6 +52,39 @@ class CommodityReader extends ExcelReader
     }
 
     /**
+     * 获取产品 SKU / barCode 校验集合
+     *
+     * @param int $userId 当前用户ID（用于数据隔离）
+     * @param array $data 包含 SKUs 和 barCodes 的数据
+     * @return array ['skus' => [], 'barCodes' => [], 'hash' => '']
+     */
+    public function checkData(int $userId, array $data): array
+    {
+        $skus = [];
+        if (!empty($data['SKUs'])) {
+            $skus = Commodity::query()
+                ->whereIn('SKU', $data['SKUs'])
+                ->pluck('SKU')
+                ->toArray();
+        }
+        $barCodes = [];
+        if (!empty($data['barCodes'])) {
+            $barCodes = Commodity::query()
+                ->whereIn('barCode', $data['barCodes'])
+                ->pluck('barCode')
+                ->toArray();
+        }
+        $result = [
+            'skus' => $skus,
+            'barCodes' => $barCodes,
+        ];
+        $hashInput = array_merge($skus, $barCodes);
+        sort($hashInput); // 保证顺序一致
+        $result['hash'] = md5(json_encode($hashInput));
+        return $result;
+    }
+
+    /**
      * User: Yan
      * DateTime: 2024/8/23
      * @param array $data
@@ -64,76 +98,26 @@ class CommodityReader extends ExcelReader
     {
         $service = BackendTaskService::makeFromExisted($id);
         try {
-            DB::beginTransaction();
-            $row = [];
-            # 验证数据
-            array_walk($data, function ($value, $key) use (&$row) {
-                $indexes = array_values($this->map);
-                if (in_array($key, $indexes)) {
-                    $row[$key] = $value;
-                }
-            });
-            $system_category = array_column(config('commodity_categories'), 'id', 'chinese_name');
-            if (!isset($system_category[$row['categoryName']])) {
-                $system_category = array_column(config('commodity_categories'), 'id', 'english_name');
-                if (!isset($system_category[$row['categoryName']])) {
-                    throw new LogicException(__('async.class-null'));
-                }
-            }
-            $row['category_id'] = $system_category[$row['categoryName']];
-            unset($row['categoryName']);
-            $row['hasBattery'] = $row['hasBattery'] == __('async.Yes');
-            $row['user_id'] = $userId;
-            $row['SKU'] = trim($row['SKU']);
-            $row['state'] = 'enabled';
-
-            $validator = Validator::make($row, $this->rules());
-
-            if ($validator->fails()) {# 验证失败 回调异步服务 异步服务处理失败信息
-                $error = '';
-                foreach ($validator->errors()->all() as $e) {
-                    $error .= $e . "; \n";
-                }
-                Helper::writeLog('async_excel_reader_log', $error);
-                DB::rollBack();
-                throw new LogicException($error);
-            }
-
-            $this->commodity = new Commodity($row);
+            $this->commodity = new Commodity($data);
             $this->commodity->save();
             # 更新backendTask任务
             $proJob = $service->processJob($data['identifier']);
             if ($proJob) {
-                DB::commit();
                 return true;
             }
-            DB::rollBack();
             return false;
         } catch (LogicException $e) {
-            DB::rollBack();
             $service->dealFailedJobs($data['identifier'], $e);
             throw new LogicException($e->getMessage());
         } catch (Exception $e) {
             $message = $e->getMessage();
             $traceText = $e->getTraceAsString();
             Helper::writeLog('async_excel_reader_log', [$message, $traceText]);
-            DB::rollBack();
             throw new Exception($e->getMessage());
         }
     }
 
-    public function rules(): array
-    {
-        $rules = Commodity::$rules;
-        // 添加唯一性校验
-        $rules['SKU'][] = Rule::unique('commodities')->whereNull('deleted_at');
-        $rules['barCode'][] = Rule::unique('commodities')->whereNull('deleted_at');
-
-        // 因为 category 需要根据中文名字来找到对应的 id，所以这里不需要验证 category_id，交给 onRow() 来处理
-        unset($rules['category_id']);
-        return $rules;
-    }
-
+    // msg: 怀疑是否没有用了
     public function registerEvents(): array
     {
         return [

@@ -36,6 +36,7 @@ Route::get('/support-tickets-notice', 'SupportTicketController@index');
 // 异步导出回调方法
 Route::post('/async-excel-writer-callback', [BackendTaskController::class, 'asyncExcelWriterCallback']);
 Route::post('/async-excel-reader-task', [BackendTaskController::class, 'asyncExcelReaderTask']);
+Route::post('/async-check-data', [BackendTaskController::class, 'asyncCheckData']);
 
 Route::get('verify-email/{token}', 'HomeController@verifyEmail')->name('home.verify-email');
 Route::get('warehouses', 'HomeController@warehouses')->name('warehouses');
