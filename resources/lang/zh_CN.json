@@ -249,6 +249,7 @@
   "inventory-logs.type": "类型",
   "inventory-logs.export-to-excel": "导出Excel",
   "inventory-logs.change-time": "变更时间",
+  "inventory-logs.warehouse": "仓库",
   "inventory-logs.increase": "增加数量",
   "inventory-logs.decrease": "减少数量",
   "inventory-logs.quantity-before-change": "变更前数量",

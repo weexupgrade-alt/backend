@@ -383,6 +383,7 @@
   "inventory-logs.type": "Type",
   "inventory-logs.export-to-excel": "Export To Excel",
   "inventory-logs.change-time": "Change Time",
+  "inventory-logs.warehouse": "Warehouse",
   "inventory-logs.increase": "Increase",
   "inventory-logs.decrease": "Decrease",
   "inventory-logs.quantity-before-change": "Quantity Before Change",

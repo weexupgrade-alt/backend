@@ -9,7 +9,7 @@ class InventoryLogWriter extends DefaultWriter
     protected function header(): array
     {
         return [
-            '仓库',
+            trans('inventory-logs.warehouse'),
             trans('inventory-logs.change-time'),
             trans('inventory-logs.barcode'),
             trans('inventory-logs.sku'),

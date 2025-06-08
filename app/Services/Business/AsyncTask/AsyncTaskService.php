@@ -49,10 +49,12 @@ class AsyncTaskService
         } catch (\Throwable $throwable) {
             $message = $throwable->getMessage();
             $traceText = $throwable->getTraceAsString();
+            // @codingStandardsIgnoreStart
             Feishu::sendNotifyText(
                 '异步服务推送队列异常：' . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
                 Feishu::LEVEL_WARN,
             );
+            // @codingStandardsIgnoreEnd
             Helper::writeLog('async_excel_writer_log', $message);
             return 0;
         }
