@@ -2779,5 +2779,7 @@
   "bulk-outbound-order.type.bill-to-third": "第三方打单",
   "async-task.timeout": "任务超时，请重试",
   "async-task.timeout-message": "任务超时",
+  "user-reward-message": "感谢使用至美通海外仓的服务，同时为了感谢您的支持，已向您的账户中发送$50的奖励，谢谢",
+  "user-email-verify-message": "zipto邮箱校验",
   "the.end.line":"结束行，翻译内容加在这一行的上面，避免合并冲突"
 }
