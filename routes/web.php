@@ -305,6 +305,9 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::patch('batch-outbound-orders/{id}/resend-robot-sort', 'BatchOutboundOrdersController@resendRobotSort')->name('admin.batch-outbound-orders.resend-robot-sort');
     Route::patch('batch-outbound-orders/{id}/remove-order-from-robot-sort', 'BatchOutboundOrdersController@removeOrderFromRobotSort')->name('admin.batch-outbound-orders.remove-order-from-robot-sort');
 
+    // 混合拣货
+    Route::patch('batch-outbound-orders/{id}/cancel-hybrid-picking', 'BatchOutboundOrdersController@cancelHybridPicking')->name('admin.batch-outbound-orders.cancel-hybrid-picking');
+
     // 下架任务相关
     Route::get('task/list', 'WarehouseStorageTaskController@index')->name('admin.storage-task.list');
     Route::post('task/create-order-transfer', 'WarehouseStorageTaskController@createOutboundTransfer')->name('admin.storage-task.create-outbound-transfer');

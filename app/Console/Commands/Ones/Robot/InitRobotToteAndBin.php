@@ -5,8 +5,10 @@ namespace App\Console\Commands\Ones\Robot;
 use App\Models\RobotTote;
 use App\Models\RobotToteBin;
 use App\Models\RobotToteType;
+use App\Warehouse;
 use Illuminate\Console\Command;
 
+// @codingStandardsIgnoreStart
 class InitRobotToteAndBin extends Command
 {
     /**
@@ -14,7 +16,8 @@ class InitRobotToteAndBin extends Command
      *
      * @var string
      */
-    protected $signature = 'ones:init:robot-tote-and-bin';
+    protected $signature = 'ones:init:robot-tote-and-bin
+                            {--warehouseIds= : 要初始化的仓库ID，多个用逗号分隔（默认1）}';
 
     /**
      * The console command description.
@@ -40,8 +43,12 @@ class InitRobotToteAndBin extends Command
      */
     public function handle()
     {
-        // 初始化料箱类型
-        if (RobotToteType::count() == 0) {
+        // 获取仓库ID参数，用逗号分隔
+        $warehouseIds = explode(',', $this->option('warehouseIds') ?? '1');
+
+        // 初始化料箱类型（保持不变）
+        if (RobotToteType::query()->count() == 0) {
+            $this->info('开始初始化料箱类型...');
             RobotToteType::create([
                 'name' => '单格料箱',
                 'outer_length' => 64.77,
@@ -83,8 +90,7 @@ class InitRobotToteAndBin extends Command
                 'inner_height' => 26.03,
             ]);
         }
-        // 初始化仓库
-        $warhouse_id = 1;
+
         // 初始化料箱
         // 料箱类型(格子数) => 初始化数量
         $init_array = [
@@ -94,34 +100,60 @@ class InitRobotToteAndBin extends Command
             'X6' => 999,
             'X9' => 999,
         ];
-        foreach ($init_array as $bin_type => $tote_count) {
-            $bin_count = $bin_type == 'T' ? 1 : substr($bin_type, 1);
-            $type = RobotToteType::where('bin_count', $bin_count)->first();
-            for ($i = 1; $i <= $tote_count; $i++) {
-                $tote_serial = str_pad((string)$i, 3, '0', STR_PAD_LEFT);
-                $tote_sn = $bin_type . $tote_serial ;
-                $tote = RobotTote::create([
-                    'tote_sn' => $tote_sn,
-                    'type_id' => $type->id,
-                    'warehouse_id' => $warhouse_id,
-                    'active' => true,
-                    'occupied' => false,
-                ]);
-                for ($j = 1; $j <= $bin_count; $j++) {
-                    $label_sn = 'P' . $bin_count . $tote_serial . $j;
-                    RobotToteBin::create([
-                        'tote_id' => $tote->id,
+
+        // 初始化仓库
+        // 进度条
+        $this->info('开始初始化仓库...');
+        $bar = $this->output->createProgressBar(count($warehouseIds));
+        $bar->start();
+        foreach ($warehouseIds as $warehouseId) {
+            $this->info("开始初始化仓库ID为 {$warehouseId} 的料箱...");
+
+            // 检查仓库ID是否存在
+            if (!Warehouse::where('id', $warehouseId)->exists()) {
+                $this->error("仓库ID为 {$warehouseId} 的仓库不存在，跳过初始化。");
+                continue;
+            }
+
+            // 检查是否已经存在该仓库的料箱
+            if (RobotTote::where('warehouse_id', $warehouseId)->count() > 0) {
+                $this->error("仓库ID为 {$warehouseId} 的料箱已存在，跳过初始化。");
+                continue;
+            }
+
+            foreach ($init_array as $bin_type => $tote_count) {
+                $bin_count = $bin_type == 'T' ? 1 : substr($bin_type, 1);
+                $type = RobotToteType::where('bin_count', $bin_count)->first();
+                for ($i = 1; $i <= $tote_count; $i++) {
+                    $tote_serial = str_pad((string)$i, 3, '0', STR_PAD_LEFT);
+                    $tote_sn = $bin_type . $tote_serial ;
+                    $tote = RobotTote::create([
+                        'tote_sn' => $tote_sn,
                         'type_id' => $type->id,
-                        'warehouse_id' => $warhouse_id,
-                        'label_sn' => $bin_count == 1 ? $tote_sn : $label_sn,
-                        'color' => 'Red',
+                        'warehouse_id' => $warehouseId, // 参数位置保持不变
+                        'active' => true,
                         'occupied' => false,
-                        'inner_length' => $type->inner_length,
-                        'inner_width' => $type->inner_width,
-                        'inner_height' => $type->inner_height,
                     ]);
+                    for ($j = 1; $j <= $bin_count; $j++) {
+                        $label_sn = 'P' . $bin_count . $tote_serial . $j;
+                        RobotToteBin::create([
+                            'tote_id' => $tote->id,
+                            'type_id' => $type->id,
+                            'warehouse_id' => $warehouseId, // 参数位置保持不变
+                            'label_sn' => $bin_count == 1 ? $tote_sn : $label_sn,
+                            'color' => 'Red',
+                            'occupied' => false,
+                            'inner_length' => $type->inner_length,
+                            'inner_width' => $type->inner_width,
+                            'inner_height' => $type->inner_height,
+                        ]);
+                    }
                 }
             }
+            $this->info("仓库ID为 {$warehouseId} 的料箱初始化完成。");
+            $bar->advance();
         }
+        $bar->finish();
     }
 }
+// @codingStandardsIgnoreEnd

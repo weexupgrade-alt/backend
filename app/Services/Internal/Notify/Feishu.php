@@ -54,6 +54,7 @@ class Feishu
     public const TAG_ROUTE = 'route';
     public const TAG_ROBOT = 'robot';
     public const TAG_SYSTEM = 'system';
+    public const TAG_HYBRID_PICKING = 'hybrid_picking'; // 混合拣货
 
 
     public static function getTokenHeader()

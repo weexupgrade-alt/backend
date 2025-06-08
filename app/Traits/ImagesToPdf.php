@@ -124,6 +124,7 @@ trait ImagesToPdf
     {
         $extension = Helper::getBase64Extension($base64);
         $base64Md5 = md5($base64);
+        /** @psalm-suppress UndefinedInterfaceMethod */
         $fileName = \Storage::disk('local')->path($base64Md5);
         $res = file_put_contents("$fileName.$extension", base64_decode($base64));
         if ($res !== false) {

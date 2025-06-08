@@ -10,6 +10,7 @@ use App\Helper;
 use App\Http\Controllers\Traits\RobotCommonTrait;
 use App\Http\Requests\Admin\BatchOutboundOrders\BatchSortWithRobotRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\BulkPrintStateRequest;
+use App\Http\Requests\Admin\BatchOutboundOrders\CancelHybridPickingRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\CancelRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\CancelRobotSortRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\FinishRequest;
@@ -26,6 +27,7 @@ use App\Http\Requests\Admin\BatchOutboundOrders\SortWithRobotRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\StoreRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\UpdateRobotSortRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\WaitSortRequest;
+use App\Jobs\HybridPicking\HybridPickingCreateOrderJob;
 use App\Jobs\Kafka\AdminBatchOutboundOrderBulkPrintLabels;
 use App\Jobs\Kafka\AdminBatchOutboundOrderPrintLabels;
 use App\Jobs\Kafka\AdminBulkBatchOutboundOrderPrintLabels;
@@ -405,9 +407,10 @@ class BatchOutboundOrdersController extends BaseController
 
     public function show($id, ShowRequest $request)
     {
+        /** @var OutboundOrderPickingBatch $batchOrder */
         $batchOrder = OutboundOrderPickingBatch::find($id);
 
-        if (empty($batchOrder)) {
+        if (empty($batchOrder)) { /** @phpstan-ignore-line */
             throw new LogicException(Helper::trans('batch-outbound-orders.show.batch-not-exists'));
         }
 
@@ -492,6 +495,7 @@ class BatchOutboundOrdersController extends BaseController
         /** @var OutboundOrder[]|BulkOutboundOrder[] $orders */
         $orders = $ordersQuery->get();
 
+        /** @var OutboundOrderPickingBatch $batch */
         $batch = null;
         DB::transaction(function () use ($orderType, $orders, $sortWith, &$batch) {
             $batch = new OutboundOrderPickingBatch();
@@ -590,6 +594,17 @@ class BatchOutboundOrdersController extends BaseController
             /** @psalm-suppress InvalidArgument */
             $this->verifyShippingChannelExclusivity($orders);
         });
+
+        // 混合分拣模式，触发创建混合分拣作业的异步任务
+        if (OutboundOrderPickingBatch::SORT_WITH_HYBRID == $batch->sort_with) {
+            // 给该批次上锁，状态更新完成以后解锁
+            Cache::put('batch_create_hybrid_job_' . $batch->id, 1);
+
+            HybridPickingCreateOrderJob::dispatch([
+                'admin_id' => \auth('admin')->id(),
+                'outbound_order_picking_batch_id' => $batch->id,
+            ]);
+        }
 
         return $this->response([
             'data' => [
@@ -1256,5 +1271,23 @@ class BatchOutboundOrdersController extends BaseController
             ->orderByDesc('created_at')
             ->paginate($perPage);
         return $this->response($robotOrderJobs);
+    }
+
+    /**
+     * 取消混合拣货作业
+     * @param CancelHybridPickingRequest $request
+     * @return JsonResponse
+     * @throws BindingResolutionException
+     */
+    public function cancelHybridPicking(CancelHybridPickingRequest $request)
+    {
+        $this->checkWarehouseSupport();
+        $data = $request->all();
+        $hybridPickingOrderJobs = $data['hybridPickingOrderJobs'];
+
+        // 取消混合拣货作业
+        OutboundOrderPickingBatch::cancelHybridPicking($hybridPickingOrderJobs);
+
+        return $this->response();
     }
 }
