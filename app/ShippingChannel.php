@@ -3,7 +3,6 @@
 namespace App;
 
 use App\Exceptions\LogicException;
-use App\Helper;
 use App\Services\Business\Charge\ChargeItem;
 use App\Services\Business\Charge\Manager\ChargeManager;
 use App\Services\Business\ShippingChannels\Factories\ShippingChannelFactory;
@@ -1649,6 +1648,7 @@ class ShippingChannel
 
         $errors = $this->available($weight, $length, $width, $height);
 
+        // @codingStandardsIgnoreStart
         if (!empty($errors)) {
             $errorMsg = "<br>**错误信息**: " . json_encode($errors, JSON_UNESCAPED_UNICODE);
             $packageType = $order->package_type;
@@ -1685,6 +1685,7 @@ class ShippingChannel
             // Feishu::sendNotifyText('一件代发订单保存失败，产品与包材的尺寸重量超过渠道限制。' . $errorMsg);
             throw new LogicException(Helper::trans('shipping-channel.verify-order-shipping-limits.over-limit'));
         }
+        // @codingStandardsIgnoreEnd
 
         return 'passed';
     }
