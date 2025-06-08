@@ -10,6 +10,8 @@ use App\Interfaces\PrintAble;
 use App\Jobs\Kafka\OutboundOrderLabelImageToPdf;
 use App\Jobs\Kafka\OutboundOrderLabelWatermark;
 use App\Jobs\Kafka\OutboundOrderLabelWatermarkTimeout;
+use App\Models\HybridPickingOrderJob;
+use App\Models\HybridPickingOrderJobTask;
 use App\Models\OutboundOrderDeliveryItemNewBarcode;
 use App\Models\OutboundOrderLogistics;
 use App\Models\RobotOrderJob;
@@ -131,6 +133,7 @@ use App\Helper;
  * @property string|null $sort_area 拣货区域：流通区/rack,密集区/stack,混合/mix
  * @property mixed $dimension_info 尺寸信息
  * @property \Illuminate\Support\Carbon|\Carbon\Carbon|null $robot_pick_failed_at 机器人拣货失败时间
+ * @property \Illuminate\Support\Carbon|\Carbon\Carbon|null $hybrid_pick_failed_at 混合拣货失败时间
  * @property array|null $addtion_price_table
  * @property int $auto_label
  * @property string|null $bill_third_party_account
@@ -190,6 +193,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     protected $dates = [
         'robot_pick_failed_at',
+        'hybrid_pick_failed_at',
     ];
 
     public function __construct(array $attributes = [])
@@ -361,6 +365,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     $this->calCommodityWeight();
                     // 标记关联的机器人任务已出库
                     $this->markRobotOrderJobTasks();
+
+                    // 标记关联的混合拣货任务已出库
+                    $this->markHybridPickingOrderJobTasks();
                 },
             ],
             [
@@ -370,7 +377,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 'before' => function () {
                     $lock = Cache::lock($this->orderId . "_charging", 10);
                     if (!$lock->get()) {
-                        throw new LogicException("订单{$this->orderId}正在被其他进程扣费，请10秒后再查看订单最新状态");
+                        throw new LogicException(Helper::trans('outbound-order.lock.charging', ['orderId' => $this->orderId]));
                     }
                 }
             ],
@@ -925,7 +932,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     {
         try {
             if (empty($scanOrderItemParams)) {
-                throw new LogicException('没有接收到扫描的产品信息。');
+                throw new LogicException(Helper::trans('outbound.validate.no-scan-items'));
             }
             // 这里要看下进来的产品barcode 有没有两个相同的
             $barcodes = collect($scanOrderItemParams)->duplicates('barcode')->isNotEmpty();
@@ -954,17 +961,17 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 throw_if(
                     !$barCode || !$count,
                     LogicException::class,
-                    "提交扫描的产品信息不完整。"
+                    Helper::trans("outbound-order.scan-order-items.incomplete-info")
                 );
                 throw_if(
                     empty($commoditys[$barCode]),
                     LogicException::class,
-                    "条码[{$barCode}]的商品不存在，请确认是否扫描正确。"
+                    Helper::trans("outbound-order.scan-order-items.commodity-not-exists", ['barCode' => $barCode])
                 );
                 throw_if(
                     $orderItems->where('commodity_id', $commoditys[$barCode]->id)->where('count', $count)->isEmpty(),
                     LogicException::class,
-                    "扫描的产品条码: {$barCode} 和订单内的产品信息不匹配。"
+                    Helper::trans("outbound-order.scan-order-items.commodity-not-match", ['barCode' => $barCode])
                 );
             }
         } catch (LogicException $e) {
@@ -1553,6 +1560,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 $warehouse = Warehouse::query()->findOrFail($this->warehouse_id);
                 // 新渠道费用更高，补扣
                 if ($priceDifference > 0) {
+                    // @codingStandardsIgnoreStart
                     $this->user->deduceBalance(
                         $this->warehouse_id,
                         UserPanelService::CHARGE_MODE_MUTI,
@@ -1563,10 +1571,12 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                         $this->orderId,
                         $this->tracking_no
                     );
+                    // @codingStandardsIgnoreEnd
                 }
 
                 // 新渠道费用更低，返还
                 if ($priceDifference < 0) {
+                    // @codingStandardsIgnoreStart
                     $this->user->addBalance(
                         -$priceDifference,
                         '订单变更渠道',
@@ -1574,6 +1584,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                         false,
                         $this->orderId
                     );
+                    // @codingStandardsIgnoreEnd
                 }
             }
 
@@ -1879,6 +1890,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
             // 取消对应的机器人拣货作业
             $model->cancelRobotOrderJob();
+
+            // 取消对应的混合拣货作业
+            $model->cancelHybridPickingOrderJob();
         });
 
         self::saving(function (OutboundOrder $model) {
@@ -1953,6 +1967,37 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         }
     }
 
+    /**
+     * 当订单删除时，取消对应的混合拣货作业
+     */
+    public function cancelHybridPickingOrderJob()
+    {
+        // 如果订单是 Sorting 状态
+        if (self::STATE_SORTING == $this->state) {
+            $hybridPickingOrderJobs = HybridPickingOrderJob::query()
+                ->whereHas('tasks', function (Builder $query) {
+                    $query->where([
+                        ['orderable_id', $this->id],
+                        ['orderable_type', self::class],
+                    ]);
+                })
+                ->whereNotIn('state', [
+                    HybridPickingOrderJob::STATE_SORTED,
+                    HybridPickingOrderJob::STATE_SCANNED,
+                    HybridPickingOrderJob::STATE_OUTBOUND,
+                    HybridPickingOrderJob::STATE_COMPLETED,
+                    HybridPickingOrderJob::STATE_FAILED,
+                    HybridPickingOrderJob::STATE_CANCELED,
+                ])
+                ->orderByDesc('created_at')
+                ->get();
+
+            // 如果存在机器人作业
+            if ($hybridPickingOrderJobs->count() > 0) {
+                OutboundOrderPickingBatch::cancelHybridPicking($hybridPickingOrderJobs);
+            }
+        }
+    }
 
     /**
      * 获得不同包材类型的水印
@@ -1985,6 +2030,14 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public function markRobotOrderJobTasks()
     {
         RobotOrderJobTask::orderComplete($this->id, self::class);
+    }
+
+    /**
+     * 标记关联的混合拣货任务为已完成
+     */
+    public function markHybridPickingOrderJobTasks()
+    {
+        HybridPickingOrderJobTask::orderComplete($this->id, self::class);
     }
 
     /**
@@ -2375,7 +2428,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         if (static::TYPE_VC === $this->order_type) {
             $errors = [];
             if (strlen($this->packing_slip_url) < 1) {
-                $errors[] = '发货信息1未上传箱唛';
+                $errors[] = Helper::trans("outbound-order.check-force-picking-slip.no-box-mark");
             }
             if (!empty($errors)) {
                 $msg = join('; ', $errors);
@@ -2665,6 +2718,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 // 请求文件内容
                 $base64Data = Helper::curl($label_image_url, false, false, true);
                 if ($base64Data === false) {
+                    // @codingStandardsIgnoreLine
                     Services\Internal\Notify\Feishu::sendNotifyText('label_image_url 下载失败，原地址' . $label_image_url, Feishu::LEVEL_INFO, [
                         Feishu::TAG_TIMEOUT
                     ]);
@@ -2701,6 +2755,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                         'message' => $e->getMessage()
                     ]));
                 } catch (\Exception $e) {
+                    // @codingStandardsIgnoreLine
                     Log::info("图片转PDF失败:", [$e->getMessage()]);
                     Services\Internal\Notify\Feishu::sendNotifyText(str_limit("orderId:{$this->orderId}--" . $e->getMessage(), 3000), Feishu::LEVEL_ERROR, [
                         Feishu::TAG_EXCEPTION
@@ -2818,8 +2873,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         // 发货信息中包含的货物
         foreach ($items as $item) {
             $validateMessages = [
-                'count.integer' => '商品总数量必须是大于等于1的整数',
-                'count.gte' => '商品总数量必须是大于等于1的整数',
+                'count.integer' => Helper::trans("outbound-order.delivery-items.count-must-integer"),
+                'count.gte' => Helper::trans("outbound-order.delivery-items.count-must-integer"),
             ];
             Validator::make(
                 $item,
@@ -3516,6 +3571,39 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public function setBillOfLandingAttribute($billOfLanding): void
     {
         $this->attributes['bill_of_landing'] = Helper::ossPath($billOfLanding);
+    }
+
+    public function getDeliveryInfoAttribute($deliveryInfo): ?string
+    {
+        // 这里如果是空值或者空字符串 返回原始值
+        if (is_null($deliveryInfo) || $deliveryInfo === '') {
+            return $deliveryInfo;
+        }
+        // 进行翻译
+        return $this->convertDeliveryInfo($deliveryInfo);
+    }
+
+    /**
+     * 将物流信息转换为对应的翻译文本
+     * 如果找不到对应的映射，则发送飞书通知并返回原始值
+     * 枚举值参见 OutboundOrderLogistics::$codeMaps
+     */
+    protected function convertDeliveryInfo($deliveryInfo): ?string
+    {
+        // 找不到对应的映射
+        $transKey = collect(OutboundOrderLogistics::$codeMaps)->firstWhere('cn', $deliveryInfo)['en'] ?? null;
+        // 飞书通知一下去补充新状态的映射
+        if (is_null($transKey)) {
+            Feishu::sendNotifyText(
+                "物流信息翻译失败，订单ID: {$this->id}，物流信息: {$deliveryInfo}，请检查是否有对应的映射。",
+                Feishu::LEVEL_ERROR
+            );
+            return $deliveryInfo; // 找不到映射key也返回原始值
+        }
+        // 对key进行处理将空格替换为下划线 统一标准
+        $transKey = str_replace(' ', '-', $transKey);
+
+        return Helper::trans('delivery-info.' . $transKey);
     }
 
     /**

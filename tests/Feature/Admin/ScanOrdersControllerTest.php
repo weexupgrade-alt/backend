@@ -5,6 +5,8 @@ namespace Tests\Feature\Admin;
 use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Jobs\ChargeJob;
+use App\Models\HybridPickingOrderJob;
+use App\Models\HybridPickingOrderJobTask;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
 use App\OrderAddress;
@@ -459,6 +461,58 @@ class ScanOrdersControllerTest extends FeatureTestCase
         // 拣货作业状态更新
         $this->assertEquals(RobotOrderJob::STATE_OUTBOUND, $robotTask->job->refresh()->state);
         $this->assertEquals(RobotOrderJobTask::STATE_OUTBOUND, $robotTask->refresh()->state);
+    }
+
+    /**
+     * 小包出库更新 - 成功且更新混合拣货作业
+     * @group OutboundOrders
+     * @group outbound-validation
+     */
+    public function testScanOrdersUpdateMarkHybridPickingOrderJobSuccess()
+    {
+        $commodity = factory(Commodity::class)->create();
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+        ]);
+        factory(OrderItem::class, 1)->create([
+            'orderable_id' => $order->id,
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity->id,
+            'count' => 2,
+        ]);
+        // 发货地址
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+        $order->changeState(OutboundOrder::STATE_SORTED);
+        // 拣货作业
+        $robotTask = factory(HybridPickingOrderJobTask::class)->create([
+            'orderable_id' => $order->id,
+            'orderable_type' => OutboundOrder::class,
+            'state' => HybridPickingOrderJobTask::STATE_SCANNED
+        ]);
+        // 切换作业状态为已扫描
+        $robotTask->job->checkTaskScaned();
+
+        $this->adminSignIn()->patchJson(
+            route('admin.scan-order.update', ['id' => $order->id]),
+            [
+                'actual_weight' => $this->faker->numberBetween(10, 50),
+                'actual_length' => $this->faker->numberBetween(10, 50),
+                'actual_width' => $this->faker->numberBetween(10, 50),
+                'actual_height' => $this->faker->numberBetween(1, 10),
+                'order_items' => [
+                    [
+                        'barcode' => $commodity->barCode,
+                        'count' => 2,
+                    ],
+                ],
+            ]
+        )->assertStatus(200);
+        // 拣货作业状态更新
+        $this->assertEquals(HybridPickingOrderJob::STATE_OUTBOUND, $robotTask->job->refresh()->state);
+        $this->assertEquals(HybridPickingOrderJobTask::STATE_OUTBOUND, $robotTask->refresh()->state);
     }
 
     /**

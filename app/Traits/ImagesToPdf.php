@@ -86,6 +86,7 @@ trait ImagesToPdf
 
                 Log::info($index . 'exec command: ' . $shell_command);
 
+                /** @psalm-suppress ForbiddenCode */
                 shell_exec($shell_command);
 
                 if ($fileExtension != '.jpeg' && file_exists($filePath . $fileExtension)) {
@@ -123,6 +124,7 @@ trait ImagesToPdf
     {
         $extension = Helper::getBase64Extension($base64);
         $base64Md5 = md5($base64);
+        /** @psalm-suppress UndefinedInterfaceMethod */
         $fileName = \Storage::disk('local')->path($base64Md5);
         $res = file_put_contents("$fileName.$extension", base64_decode($base64));
         if ($res !== false) {
@@ -140,6 +142,7 @@ trait ImagesToPdf
     {
         $shell_command = $this->getCommand($shell_params, $pdfFilePath);
         Log::info('exec command: ' . $shell_command);
+        /** @psalm-suppress ForbiddenCode */
         shell_exec($shell_command);
 
         return $pdfFilePath . '.pdf';
