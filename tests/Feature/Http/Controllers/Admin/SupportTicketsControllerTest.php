@@ -13,6 +13,7 @@ use Tests\FeatureTestCase;
  */
 class SupportTicketsControllerTest extends FeatureTestCase
 {
+    // @codingStandardsIgnoreStart
     use DatabaseTransactions;
 
 
@@ -252,4 +253,20 @@ class SupportTicketsControllerTest extends FeatureTestCase
             $response->assertStatus(200);
         }
     }
+
+    /**
+     * @return void
+     */
+    public function testCategoriesSuccess()
+    {
+        $response = $this->adminSignIn()->json('GET', route('admin.support-tickets.categories'));
+        $response->assertStatus(200);
+        $response->assertSee('产品操作');
+
+        app()->setLocale('en_US');
+        $response = $this->adminSignIn()->json('GET', route('admin.support-tickets.categories'));
+        $response->assertStatus(200);
+        $response->assertSee('Commodity Operation');
+    }
+    // @codingStandardsIgnoreEnd
 }

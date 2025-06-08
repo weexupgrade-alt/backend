@@ -10,6 +10,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Helper;
+use App\Http\Controllers\Traits\SupportTicketsController as TraitsSupportTicketsController;
 use App\MessageHelper;
 use App\SupportTicket;
 use App\User;
@@ -19,6 +20,8 @@ use Illuminate\Http\Request;
 
 class SupportTicketsController extends BaseController
 {
+    use TraitsSupportTicketsController;
+
     public function index(Request $request)
     {
         $this->validate($request, [

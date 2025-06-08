@@ -6,6 +6,7 @@ use App\Helper;
 use App\Observers\UserDisableObserver;
 use App\Services\Charge\Manager\SupportTicketManager;
 use App\Traits\HasSnowflakePrimary;
+use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
@@ -259,5 +260,51 @@ class SupportTicket extends AppModel implements Auditable
         parent::boot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
         self::observe(UserDisableObserver::class);
+    }
+
+    /**
+     * 返回工单分类
+     * @return (array{name: mixed, subCategories: array{name: mixed}[]}|array{name: mixed})[]
+     * @throws BindingResolutionException
+     */
+    public static function categories()
+    {
+        return [
+            [
+                'name' => Helper::trans('support-ticket.categories.commodity-operation'),
+                'subCategories' => [
+                    [
+                        'name' => Helper::trans('support-ticket.categories.commodity-operation-photograph')
+                    ],
+                    [
+                        'name' => Helper::trans('support-ticket.categories.commodity-operation-packaging replacement')
+                    ],
+                    [
+                        'name' => Helper::trans('support-ticket.categories.commodity-operation-commodity-inspection')
+                    ],
+                    [
+                        'name' => Helper::trans('support-ticket.categories.commodity-operation-commodity-repair')
+                    ]
+                ]
+            ],
+            [
+                'name' => Helper::trans('support-ticket.categories.expedited-shipping'),
+            ],
+            [
+                'name' => Helper::trans('support-ticket.categories.inventory-check'),
+            ],
+            [
+                'name' => Helper::trans('support-ticket.categories.feedback'),
+            ],
+            [
+                'name' => Helper::trans('support-ticket.categories.logistics-exception'),
+            ],
+            [
+                'name' => Helper::trans('support-ticket.categories.financial-issue'),
+            ],
+            [
+                'name' => Helper::trans('support-ticket.categories.wrong-or-damaged-shipment'),
+            ]
+        ];
     }
 }

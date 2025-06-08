@@ -2781,5 +2781,16 @@
   "async-task.timeout-message": "任务超时",
   "user-reward-message": "感谢使用至美通海外仓的服务，同时为了感谢您的支持，已向您的账户中发送$50的奖励，谢谢",
   "user-email-verify-message": "zipto邮箱校验",
-  "the.end.line":"结束行，翻译内容加在这一行的上面，避免合并冲突"
+  "support-ticket.categories.commodity-operation": "产品操作",
+  "support-ticket.categories.commodity-operation-photograph": "产品拍照",
+  "support-ticket.categories.commodity-operation-commodity-inspection": "产品检测",
+  "support-ticket.categories.commodity-operation-packaging replacement": "更换外包装",
+  "support-ticket.categories.commodity-operation-commodity-repair": "产品维修",
+  "support-ticket.categories.expedited-shipping": "加急发货",
+  "support-ticket.categories.inventory-check": "库存盘查",
+  "support-ticket.categories.feedback": "意见建议",
+  "support-ticket.categories.logistics-exception": "物流异常",
+  "support-ticket.categories.financial-issue": "财务问题",
+  "support-ticket.categories.wrong-or-damaged-shipment": "错发、破损",
+  "the.end.line": "结束行，翻译内容加在这一行的上面，避免合并冲突"
 }

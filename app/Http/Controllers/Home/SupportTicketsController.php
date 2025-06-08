@@ -9,6 +9,7 @@
 
 namespace App\Http\Controllers\Home;
 
+use App\Http\Controllers\Traits\SupportTicketsController as TraitsSupportTicketsController;
 use App\Http\Requests\Home\SupportTicketsController\IndexRequest;
 use App\Http\Requests\Home\SupportTicketsController\ShowRequest;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
@@ -18,6 +19,8 @@ use Illuminate\Http\Request;
 
 class SupportTicketsController extends BaseController
 {
+    use TraitsSupportTicketsController;
+
     public function index(IndexRequest $request)
     {
         $user = \Auth::user();
