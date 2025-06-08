@@ -3,6 +3,7 @@
 return [
     'env' => env('APP_ENV', 'local'),
     'max_weight' => 20000,
+    'time_out_retry_times' => 3,                                                           // 重试次数
     'test' => [
         'us' => [
             'dispatch' => 'https://dev-api.ziptousa.com/transfer?a=',

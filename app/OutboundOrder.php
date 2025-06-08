@@ -3524,6 +3524,39 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $this->attributes['bill_of_landing'] = Helper::ossPath($billOfLanding);
     }
 
+    public function getDeliveryInfoAttribute($deliveryInfo): ?string
+    {
+        // 这里如果是空值或者空字符串 返回原始值
+        if (is_null($deliveryInfo) || $deliveryInfo === '') {
+            return $deliveryInfo;
+        }
+        // 进行翻译
+        return $this->convertDeliveryInfo($deliveryInfo);
+    }
+
+    /**
+     * 将物流信息转换为对应的翻译文本
+     * 如果找不到对应的映射，则发送飞书通知并返回原始值
+     * 枚举值参见 OutboundOrderLogistics::$codeMaps
+     */
+    protected function convertDeliveryInfo($deliveryInfo): ?string
+    {
+        // 找不到对应的映射
+        $transKey = collect(OutboundOrderLogistics::$codeMaps)->firstWhere('cn', $deliveryInfo)['en'] ?? null;
+        // 飞书通知一下去补充新状态的映射
+        if (is_null($transKey)) {
+            Feishu::sendNotifyText(
+                "物流信息翻译失败，订单ID: {$this->id}，物流信息: {$deliveryInfo}，请检查是否有对应的映射。",
+                Feishu::LEVEL_ERROR
+            );
+            return $deliveryInfo; // 找不到映射key也返回原始值
+        }
+        // 对key进行处理将空格替换为下划线 统一标准
+        $transKey = str_replace(' ', '-', $transKey);
+
+        return Helper::trans('delivery-info.' . $transKey);
+    }
+
     /**
      * @return bool
      */

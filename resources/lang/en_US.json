@@ -2825,5 +2825,12 @@
   "outbound-order.scan-order-items.commodity-not-exists": "The product with barcode [:barCode] does not exist. Please confirm if it was scanned correctly.",
   "outbound-order.scan-order-items.commodity-not-match": "The scanned product barcode: :barCode does not match the product information in the order.",
   "outbound-order.check-force-picking-slip.no-box-mark": "Shipping information 1 has no box mark uploaded.",
-  "outbound-order.delivery-items.count-must-integer": "The total quantity of goods must be an integer greater than or equal to 1."
+  "outbound-order.delivery-items.count-must-integer": "The total quantity of goods must be an integer greater than or equal to 1.",
+  "delivery-info.accepted": "accepted",
+  "delivery-info.picked-up": "picked up",
+  "delivery-info.out-for-delivery": "out for delivery",
+  "delivery-info.in-transit": "in transit",
+  "delivery-info.on-the-way": "on the way",
+  "delivery-info.delivered": "delivered",
+  "delivery-info.exception": "exception"
 }
