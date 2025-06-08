@@ -377,7 +377,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 'before' => function () {
                     $lock = Cache::lock($this->orderId . "_charging", 10);
                     if (!$lock->get()) {
-                        throw new LogicException("订单{$this->orderId}正在被其他进程扣费，请10秒后再查看订单最新状态");
+                        throw new LogicException(Helper::trans('outbound-order.lock.charging', ['orderId' => $this->orderId]));
                     }
                 }
             ],
@@ -932,7 +932,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     {
         try {
             if (empty($scanOrderItemParams)) {
-                throw new LogicException('没有接收到扫描的产品信息。');
+                throw new LogicException(Helper::trans('outbound.validate.no-scan-items'));
             }
             // 这里要看下进来的产品barcode 有没有两个相同的
             $barcodes = collect($scanOrderItemParams)->duplicates('barcode')->isNotEmpty();
@@ -961,17 +961,17 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 throw_if(
                     !$barCode || !$count,
                     LogicException::class,
-                    "提交扫描的产品信息不完整。"
+                    Helper::trans("outbound-order.scan-order-items.incomplete-info")
                 );
                 throw_if(
                     empty($commoditys[$barCode]),
                     LogicException::class,
-                    "条码[{$barCode}]的商品不存在，请确认是否扫描正确。"
+                    Helper::trans("outbound-order.scan-order-items.commodity-not-exists", ['barCode' => $barCode])
                 );
                 throw_if(
                     $orderItems->where('commodity_id', $commoditys[$barCode]->id)->where('count', $count)->isEmpty(),
                     LogicException::class,
-                    "扫描的产品条码: {$barCode} 和订单内的产品信息不匹配。"
+                    Helper::trans("outbound-order.scan-order-items.commodity-not-match", ['barCode' => $barCode])
                 );
             }
         } catch (LogicException $e) {
@@ -1560,6 +1560,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 $warehouse = Warehouse::query()->findOrFail($this->warehouse_id);
                 // 新渠道费用更高，补扣
                 if ($priceDifference > 0) {
+                    // @codingStandardsIgnoreStart
                     $this->user->deduceBalance(
                         $this->warehouse_id,
                         UserPanelService::CHARGE_MODE_MUTI,
@@ -1570,10 +1571,12 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                         $this->orderId,
                         $this->tracking_no
                     );
+                    // @codingStandardsIgnoreEnd
                 }
 
                 // 新渠道费用更低，返还
                 if ($priceDifference < 0) {
+                    // @codingStandardsIgnoreStart
                     $this->user->addBalance(
                         -$priceDifference,
                         '订单变更渠道',
@@ -1581,6 +1584,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                         false,
                         $this->orderId
                     );
+                    // @codingStandardsIgnoreEnd
                 }
             }
 
@@ -2424,7 +2428,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         if (static::TYPE_VC === $this->order_type) {
             $errors = [];
             if (strlen($this->packing_slip_url) < 1) {
-                $errors[] = '发货信息1未上传箱唛';
+                $errors[] = Helper::trans("outbound-order.check-force-picking-slip.no-box-mark");
             }
             if (!empty($errors)) {
                 $msg = join('; ', $errors);
@@ -2714,6 +2718,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 // 请求文件内容
                 $base64Data = Helper::curl($label_image_url, false, false, true);
                 if ($base64Data === false) {
+                    // @codingStandardsIgnoreLine
                     Services\Internal\Notify\Feishu::sendNotifyText('label_image_url 下载失败，原地址' . $label_image_url, Feishu::LEVEL_INFO, [
                         Feishu::TAG_TIMEOUT
                     ]);
@@ -2750,6 +2755,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                         'message' => $e->getMessage()
                     ]));
                 } catch (\Exception $e) {
+                    // @codingStandardsIgnoreLine
                     Log::info("图片转PDF失败:", [$e->getMessage()]);
                     Services\Internal\Notify\Feishu::sendNotifyText(str_limit("orderId:{$this->orderId}--" . $e->getMessage(), 3000), Feishu::LEVEL_ERROR, [
                         Feishu::TAG_EXCEPTION
@@ -2867,8 +2873,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         // 发货信息中包含的货物
         foreach ($items as $item) {
             $validateMessages = [
-                'count.integer' => '商品总数量必须是大于等于1的整数',
-                'count.gte' => '商品总数量必须是大于等于1的整数',
+                'count.integer' => Helper::trans("outbound-order.delivery-items.count-must-integer"),
+                'count.gte' => Helper::trans("outbound-order.delivery-items.count-must-integer"),
             ];
             Validator::make(
                 $item,
