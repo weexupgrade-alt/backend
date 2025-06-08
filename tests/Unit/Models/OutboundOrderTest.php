@@ -1326,4 +1326,51 @@ class OutboundOrderTest extends FeatureTestCase
         $order->save();
         $this->assertEquals(Helper::ossUrl($order->meta['origin_label']), $order->getOriginLabelForMark());
     }
+
+    /**
+     * 测试 delivery_info 属性返回翻译后的文本
+     */
+    public function testGetDeliveryInfoAttributeReturnsTranslated()
+    {
+        // 定义一下数据库实际的值
+        $actualDeliveryInfo = [
+            'USPS已接受',
+            '在途',
+            '外出投递',
+            '已取件',
+            '已接受',
+            '异常',
+            '转运中',
+            '送达',
+            '',
+            null,
+        ];
+        // 定义翻译后的值
+        $translatedDeliveryInfo = [
+            'USPS已接受',
+            'on the way',
+            'out for delivery',
+            'picked up',
+            'accepted',
+            'exception',
+            'in transit',
+            'delivered',
+            '',
+            null,
+        ];
+        // 循环验证
+        foreach ($actualDeliveryInfo as $index => $info) {
+            app()->setLocale('en_US');
+            $order = factory(OutboundOrder::class)->create([
+                'user_id'              => $this->user->id,
+                'state'                => 'draft',
+                'shipping_channel_key' => 'PAC_SS',
+                'warehouse_id'         => 1,
+                'label_image_url'      => '',
+                'delivery_info'        => $info
+            ]);
+            // 断言 delivery_info 属性返回翻译后的文本
+            $this->assertEquals($translatedDeliveryInfo[$index], $order->delivery_info);
+        }
+    }
 }
