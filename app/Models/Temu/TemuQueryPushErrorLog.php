@@ -24,6 +24,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string $push_id
  * @property string $level
  * @property string $state
+ * @property int $retry_times
  * @property Carbon $created_at
  * @property Carbon $updated_at
  * @property Carbon $deleted_at
@@ -49,7 +50,8 @@ class TemuQueryPushErrorLog extends Model implements Auditable
         'response',
         'push_id',
         'level',
-        'state'
+        'state',
+        'retry_times'
     ];
 
     protected $casts = [
