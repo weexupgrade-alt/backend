@@ -47,21 +47,21 @@ class IndexTest extends TestCase
         ]));
         $resposne->assertStatus(400);
         $content = json_decode($resposne->content(), true);
-        $this->assertEquals('选定的 export excel 是无效的', $content['message']);
+        $this->assertEquals('选定的 export excel 是无效的', $content['message']); // @codingStandardsIgnoreLine
 
         $resposne = $this->signIn($user)->get(route('home.outbound-orders.index', [
             'queryIsMultiOrder' => 'asd'
         ]));
         $resposne->assertStatus(400);
         $content = json_decode($resposne->content(), true);
-        $this->assertEquals('选定的 query is multi order 是无效的', $content['message']);
+        $this->assertEquals('选定的 query is multi order 是无效的', $content['message']); // @codingStandardsIgnoreLine
 
         $resposne = $this->signIn($user)->get(route('home.outbound-orders.index', [
             'isOutOfStock' => 'asd'
         ]));
         $resposne->assertStatus(400);
         $content = json_decode($resposne->content(), true);
-        $this->assertEquals('is out of stock 必须是数字', $content['message']);
+        $this->assertEquals('is out of stock 必须是数字', $content['message']); // @codingStandardsIgnoreLine
 
 
         $resposne = $this->signIn($user)->get(route('home.outbound-orders.index', [
@@ -69,7 +69,7 @@ class IndexTest extends TestCase
         ]));
         $resposne->assertStatus(400);
         $content = json_decode($resposne->content(), true);
-        $this->assertEquals('is transport 必须是数字', $content['message']);
+        $this->assertEquals('is transport 必须是数字', $content['message']); // @codingStandardsIgnoreLine
 
 
         // 验证一下时间范围
