@@ -36,6 +36,7 @@ class FormatTrackingTest extends FeatureTestCase
                 "extra" => "234567890123",
             ],
             "meta" => [],
+            // @codingStandardsIgnoreLine
             "message" => "操作成功",
             "code" => 200
         ]);

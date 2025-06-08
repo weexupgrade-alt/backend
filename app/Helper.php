@@ -1049,7 +1049,7 @@ LUA;
     /**
      * 格式化 tracking
      * @param string $tracking 原始 tracking
-     * @return array [originalTrackingNo => 原始 tracking, formatedTrackingNo => 格式化后 tracking, result => 是否匹配规则, extra => 格式化后的附加 tracking]
+     * @return array [originalTrackingNo => 原始 tracking, formatedTrackingNo => 格式化后 tracking, result => 是否进行了格式化, extra => 格式化后的附加 tracking]
      */
     public static function formatTracking(string $tracking): array
     {
@@ -1112,6 +1112,23 @@ LUA;
             $returnArr['result'] = true;
             return $returnArr;
         }
+
+        // 卡车公司: 纯数字，长度不定，多为10位以内
+        if (preg_match('/^\d+$/', $query) && strlen($query) <= 10) {
+            $result = true;
+        }
+
+        // TBA开头且长度15位
+        if (str_starts_with($query, 'TBA') && strlen($query) === 15) {
+            $result = true;
+        }
+
+        // TBC开头且长度15位
+        if (str_starts_with($query, 'TBC') && strlen($query) === 15) {
+            $result = true;
+        }
+
+        $returnArr['result'] = $result;
 
         return $returnArr;
     }

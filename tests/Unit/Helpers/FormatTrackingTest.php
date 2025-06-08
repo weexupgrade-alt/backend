@@ -107,6 +107,36 @@ class FormatTrackingTest extends TestCase
                 ]
             ],
 
+            // 卡车公司: 纯数字，长度不定，多为10位以内
+            [
+                '1234567890',
+                [
+                    'originalTrackingNo' => '1234567890',
+                    'formatedTrackingNo' => '1234567890',
+                   'result' => true
+                ]
+            ],
+
+            // TBA开头且长度15位
+            [
+                'TBA123456789012',
+                [
+                    'originalTrackingNo' => 'TBA123456789012',
+                    'formatedTrackingNo' => 'TBA123456789012',
+                   'result' => true
+                ]
+            ],
+
+            // TBC开头且长度15位
+            [
+                'TBC123456789012',
+                [
+                    'originalTrackingNo' => 'TBC123456789012',
+                    'formatedTrackingNo' => 'TBC123456789012',
+                  'result' => true
+                ]
+            ],
+
             // Invalid cases
             [
                 'INVALID123',
@@ -125,15 +155,15 @@ class FormatTrackingTest extends TestCase
                 ]
             ],
             [
-                '420123', // Too short for USPS
+                '420123',
                 [
                     'originalTrackingNo' => '420123',
                     'formatedTrackingNo' => '420123',
-                    'result' => false
+                    'result' => true
                 ]
             ],
             [
-                '1Z123', // Too short for UPS
+                '1Z123',
                 [
                     'originalTrackingNo' => '1Z123',
                     'formatedTrackingNo' => '1Z123',
