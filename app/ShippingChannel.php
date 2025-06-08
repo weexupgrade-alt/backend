@@ -3,6 +3,7 @@
 namespace App;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Services\Business\Charge\ChargeItem;
 use App\Services\Business\Charge\Manager\ChargeManager;
 use App\Services\Business\ShippingChannels\Factories\ShippingChannelFactory;
@@ -1409,23 +1410,23 @@ class ShippingChannel
     {
         switch ($attribute) {
             case 'weight_limit':
-                return '重量限制';
+                return Helper::trans('shipping-channel.attribute-human.weight-limit');
             case 'volume_limit':
-                return '体积限制';
+                return Helper::trans('shipping-channel.attribute-human.volume-limit');
             case 'longest_side':
-                return '最长边限制';
+                return Helper::trans('shipping-channel.attribute-human.longest-side');
             case 'second_long_side':
-                return '第二长边限制';
+                return Helper::trans('shipping-channel.attribute-human.second-long-side');
             case 'third_long_side':
-                return '第三长边限制';
+                return Helper::trans('shipping-channel.attribute-human.third-long-side');
             case 'length_limit':
-                return '长度限制';
+                return Helper::trans('shipping-channel.attribute-human.length-limit');
             case 'width_limit':
-                return '宽度限制';
+                return Helper::trans('shipping-channel.attribute-human.width-limit');
             case 'height_limit':
-                return '高度限制';
+                return Helper::trans('shipping-channel.attribute-human.height-limit');
             case 'dimension_limit':
-                return '尺寸限制';
+                return Helper::trans('shipping-channel.attribute-human.dimension-limit');
             default:
                 return $attribute;
         }

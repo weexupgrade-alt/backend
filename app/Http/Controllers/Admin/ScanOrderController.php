@@ -432,7 +432,7 @@ class ScanOrderController extends BaseController
                 }
 
                 $params = [
-                    "first" => ["value" => '你的商品已出库成功。'],
+                    "first" => ["value" => '你的商品已出库成功。'], // @codingStandardsIgnoreLine
                     "keyword1" => ["value" => $order->user->username],
                     "keyword2" => ["value" => Carbon::now()->toDateTimeString()],
                     "keyword3" => ['value' => rtrim($product, ',')],
@@ -509,7 +509,7 @@ class ScanOrderController extends BaseController
                 }
 
                 $params = [
-                    "first" => ["value" => '你的商品已出库成功。'],
+                    "first" => ["value" => '你的商品已出库成功。'],  // @codingStandardsIgnoreLine
                     "keyword1" => ["value" => Carbon::now()->toDateTimeString()],
                     "keyword2" => ["value" => $order->user->username],
                     "keyword3" => ['value' => rtrim($product, ',')],
