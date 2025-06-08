@@ -2833,5 +2833,7 @@
   "delivery-info.on-the-way": "on the way",
   "delivery-info.delivered": "delivered",
   "delivery-info.exception": "exception",
+  "user-reward-message": "Thank you for using Zipto Overseas Warehouse services. As a token of our appreciation for your support, a $50 reward has been credited to your account. Thank you!",
+  "user-email-verify-message": "Email Verification Zipto",
   "the.end.line":"结束行，翻译内容加在这一行的上面，避免合并冲突"
 }

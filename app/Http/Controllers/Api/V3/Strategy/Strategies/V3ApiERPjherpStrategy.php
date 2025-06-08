@@ -31,7 +31,7 @@ class V3ApiERPjherpStrategy implements ModifyStrategy
 
         // 检查当前路由是否在可用接口列表中，不在则抛出异常
         if (!in_array($routeName, $this->disabledRoutesWithField)) {
-            throw new ApiV3Exception(Helper::trans('v3-api-erp-jherp.modify-request.interface-not-open'), 403);
+            throw new ApiV3Exception(Helper::trans('v3.not-open'), 403);
         }
         return $request; // 默认不修改
     }
