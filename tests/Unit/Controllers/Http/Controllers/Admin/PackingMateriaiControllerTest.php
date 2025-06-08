@@ -67,7 +67,7 @@ class PackingMateriaiControllerTest extends \Tests\TestCase
         ]);
 
         $params = [
-            "chinese_name" => "测试1",
+            "chinese_name" => "测试1",// @codingStandardsIgnoreLine
             "english_name" => "test1",
             "barcode" => "00001asd",
             "charge" => "1.00",
@@ -102,7 +102,7 @@ class PackingMateriaiControllerTest extends \Tests\TestCase
     {
         $this->withoutExceptionHandling();
         $params = [
-            "chinese_name" => "测试1",
+            "chinese_name" => "测试1", // @codingStandardsIgnoreLine
             "english_name" => "test1",
             "barcode" => "00001asd",
             "charge" => "1.00",

@@ -78,7 +78,7 @@ class PackingMaterialsControllerTest extends FeatureTestCase
         $bodyList = array(
             0 =>
                 array(
-                    'chinese_name' => 'L包装箱241812',
+                    'chinese_name' => 'L包装箱241812',  // @codingStandardsIgnoreLine
                     'english_name' => 'L box 241812',
                     'barcode' => 'BOX_LG',
                     'charge' => '3.50',
