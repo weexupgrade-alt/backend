@@ -2736,5 +2736,6 @@
   "delivery-info.in-transit": "转运中",
   "delivery-info.on-the-way": "在途",
   "delivery-info.delivered": "送达",
-  "delivery-info.exception": "异常"
+  "delivery-info.exception": "异常",
+  "the.end.line":"结束行，翻译内容加在这一行的上面，避免合并冲突"
 }
