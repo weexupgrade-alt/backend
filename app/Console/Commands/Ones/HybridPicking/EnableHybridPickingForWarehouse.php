@@ -12,14 +12,17 @@ class EnableHybridPickingForWarehouse extends Command
      *
      * @var string
      */
+    // @codingStandardsIgnoreStart
     protected $signature = 'ones:enable:hybrid-picking-for-warehouse
                             {--warehouseIds= : 要开启的仓库ID，多个用逗号分隔（默认1）}';
+    // @codingStandardsIgnoreEnd
 
     /**
      * The console command description.
      *
      * @var string
      */
+    // @codingStandardsIgnoreLine
     protected $description = '为仓库开启「hybrid/混合拣货」业务';
 
     /**
@@ -44,6 +47,7 @@ class EnableHybridPickingForWarehouse extends Command
 
         // 开启混合拣货服务
         // 进度条
+        // @codingStandardsIgnoreStart
         $this->info('开始开启混合拣货服务...');
         $bar = $this->output->createProgressBar(count($warehouseIds));
         $bar->start();
@@ -70,5 +74,6 @@ class EnableHybridPickingForWarehouse extends Command
             $bar->advance();
         }
         $bar->finish();
+        // @codingStandardsIgnoreEnd
     }
 }

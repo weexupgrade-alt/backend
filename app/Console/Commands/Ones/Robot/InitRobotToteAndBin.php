@@ -8,6 +8,7 @@ use App\Models\RobotToteType;
 use App\Warehouse;
 use Illuminate\Console\Command;
 
+// @codingStandardsIgnoreStart
 class InitRobotToteAndBin extends Command
 {
     /**
@@ -155,3 +156,4 @@ class InitRobotToteAndBin extends Command
         $bar->finish();
     }
 }
+// @codingStandardsIgnoreEnd

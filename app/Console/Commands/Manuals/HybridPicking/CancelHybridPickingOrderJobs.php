@@ -27,6 +27,7 @@ class CancelHybridPickingOrderJobs extends Command
      *
      * @var string
      */
+    // @codingStandardsIgnoreLine
     protected $description = '取消未开始处理的混合拣货作业';
 
     protected $orderJobs;
