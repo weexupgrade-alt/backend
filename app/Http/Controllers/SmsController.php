@@ -107,13 +107,13 @@ class SmsController
             return $this->response(['status' => 1]);
         } catch (ClientException $e) {
             $this->errorSendFeiShu($phone, $e->getErrorMessage(), $e);
-            throw new LogicException('短信发送异常，请稍后再试');
+            throw new LogicException(Helper::trans('sms.send.error-retry-later'));
         } catch (ServerException $e) {
             $this->errorSendFeiShu($phone, $e->getErrorMessage(), $e);
-            throw new LogicException('短信发送异常，请稍后再试');
+            throw new LogicException(Helper::trans('sms.send.error-retry-later'));
         } catch (Exception $e) {
             $this->errorSendFeiShu($phone, $e->getMessage(), $e);
-            throw new LogicException('短信发送异常，请稍后再试');
+            throw new LogicException(Helper::trans('sms.send.error-retry-later'));
         }
     }
 
@@ -126,6 +126,7 @@ class SmsController
      */
     public function errorSendFeiShu($phone, $message, $exception): void
     {
+        // @codingStandardsIgnoreLine
         $message = $phone . ' 短信发送异常，错误原因：' . PHP_EOL . $message;
         Feishu::sendNotifyText($message, Feishu::LEVEL_WARN);
 

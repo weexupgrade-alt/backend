@@ -34,6 +34,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property-read int|null $audits_count
  * @property string $currency  仓库对应货币参数
  * @property bool $has_robot_service 是否有机器人服务
+ * @property bool $has_hybrid_picking 是否有混合拣货服务
  * @property \Illuminate\Support\Carbon|null $deleted_at
  */
 class Warehouse extends Model implements Auditable

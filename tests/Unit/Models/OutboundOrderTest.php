@@ -10,6 +10,8 @@ use App\InventoryLog;
 use App\Jobs\Inventory\AvaiInventoryIncreaseJob;
 use App\Jobs\Kafka\OutboundOrderLabelImageToPdf;
 use App\Jobs\Kafka\OutboundOrderLabelWatermark;
+use App\Models\HybridPickingOrderJob;
+use App\Models\HybridPickingOrderJobTask;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
 use App\Models\WarehouseStorageCommodityBacklog;
@@ -1079,6 +1081,21 @@ class OutboundOrderTest extends FeatureTestCase
         $this->assertTrue($robotTask->refresh()->order_completed);
     }
 
+    /**
+     * 完成分拣时，标记对应混合拣货任务已分拣 - 成功
+     * @group Unit/Models
+     */
+    public function testMarkHybridPickingOrderJobTaskWhenSortedOutboundOrderSuccess()
+    {
+        $robotTask = factory(HybridPickingOrderJobTask::class)->create();
+        $outboundOrder = OutboundOrder::find($robotTask->orderable_id);
+        $this->assertFalse($robotTask->refresh()->order_completed);
+        $outboundOrder->markHybridPickingOrderJobTasks();
+        $this->assertEquals(HybridPickingOrderJobTask::STATE_COMPLETED, $robotTask->refresh()->state);
+        $this->assertEquals(HybridPickingOrderJob::STATE_COMPLETED, $robotTask->job->refresh()->state);
+        $this->assertTrue($robotTask->refresh()->order_completed);
+    }
+
     public function testConfirmInBtask()
     {
         $order = factory(OutboundOrder::class)->create([
@@ -1300,6 +1317,49 @@ class OutboundOrderTest extends FeatureTestCase
             'order_type' => OutboundOrder::TYPE_TRANSFER
         ]);
         $this->assertEquals(null, $order->calcBaseShippingCharge());
+    }
+
+    /**
+     * 删除小包订单时，取消对应的机器人拣货作业
+     */
+    public function cancelHybridPickingOrderJobWhenDeleteOutboundOrder($testState)
+    {
+        $hybridPickingOrderJobTask = \factory(HybridPickingOrderJobTask::class)->create();
+        $outboundOrder = OutboundOrder::query()
+            ->where('id', $hybridPickingOrderJobTask->orderable_id)
+            ->first();
+        $outboundOrder->state = OutboundOrder::STATE_SORTING;
+        $outboundOrder->save();
+
+        $hybridPickingOrderJob = HybridPickingOrderJob::query()
+            ->where('id', $hybridPickingOrderJobTask->job_id)
+            ->first();
+
+        $hybridPickingOrderJob->deleted_at = null;
+        $hybridPickingOrderJob->state = $testState;
+        $hybridPickingOrderJob->save();
+
+        $outboundOrder->delete();
+        $hybridPickingOrderJob->refresh();
+
+        $this->assertEquals('CANCELED', $hybridPickingOrderJob->state);
+    }
+
+    /**
+     * 删除小包订单时，取消对应的机器人拣货作业 - 成功
+     * @test
+     * @group Unit/Models
+     */
+    public function cancelHybridPickingOrderJobWhenDeleteOutboundOrderSuccess()
+    {
+        $testStates = [
+            HybridPickingOrderJob::STATE_CREATED,
+            HybridPickingOrderJob::STATE_PROCESSING,
+        ];
+
+        foreach ($testStates as $testState) {
+            $this->cancelHybridPickingOrderJobWhenDeleteOutboundOrder($testState);
+        }
     }
 
     public function testGetOriginLabelForMark()
