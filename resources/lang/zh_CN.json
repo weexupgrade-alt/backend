@@ -2792,5 +2792,9 @@
   "support-ticket.categories.logistics-exception": "物流异常",
   "support-ticket.categories.financial-issue": "财务问题",
   "support-ticket.categories.wrong-or-damaged-shipment": "错发、破损",
+  "support-tickets.compensate.remark.support-ticket": "工单",
+  "support-tickets.compensate.remark.order-number": "订单",
+  "support-tickets.compensate.remark.serial-number": "流水单",
+  "support-tickets.compensate.remark.compensate": "赔付",
   "the.end.line": "结束行，翻译内容加在这一行的上面，避免合并冲突"
 }
