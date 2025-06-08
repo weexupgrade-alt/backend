@@ -37,6 +37,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property mixed $need_measure
  * @property mixed $return_scan
  * @property mixed $weight
+ * @property mixed $imageUrl
  * @property mixed $height
  * @property mixed $length
  * @property mixed $width

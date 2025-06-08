@@ -10,6 +10,8 @@ use App\Interfaces\PrintAble;
 use App\Jobs\Kafka\OutboundOrderLabelImageToPdf;
 use App\Jobs\Kafka\OutboundOrderLabelWatermark;
 use App\Jobs\Kafka\OutboundOrderLabelWatermarkTimeout;
+use App\Models\HybridPickingOrderJob;
+use App\Models\HybridPickingOrderJobTask;
 use App\Models\OutboundOrderDeliveryItemNewBarcode;
 use App\Models\OutboundOrderLogistics;
 use App\Models\RobotOrderJob;
@@ -131,6 +133,7 @@ use App\Helper;
  * @property string|null $sort_area 拣货区域：流通区/rack,密集区/stack,混合/mix
  * @property mixed $dimension_info 尺寸信息
  * @property \Illuminate\Support\Carbon|\Carbon\Carbon|null $robot_pick_failed_at 机器人拣货失败时间
+ * @property \Illuminate\Support\Carbon|\Carbon\Carbon|null $hybrid_pick_failed_at 混合拣货失败时间
  * @property array|null $addtion_price_table
  * @property int $auto_label
  * @property string|null $bill_third_party_account
@@ -190,6 +193,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     protected $dates = [
         'robot_pick_failed_at',
+        'hybrid_pick_failed_at',
     ];
 
     public function __construct(array $attributes = [])
@@ -361,6 +365,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     $this->calCommodityWeight();
                     // 标记关联的机器人任务已出库
                     $this->markRobotOrderJobTasks();
+
+                    // 标记关联的混合拣货任务已出库
+                    $this->markHybridPickingOrderJobTasks();
                 },
             ],
             [
@@ -1879,6 +1886,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
             // 取消对应的机器人拣货作业
             $model->cancelRobotOrderJob();
+
+            // 取消对应的混合拣货作业
+            $model->cancelHybridPickingOrderJob();
         });
 
         self::saving(function (OutboundOrder $model) {
@@ -1953,6 +1963,37 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         }
     }
 
+    /**
+     * 当订单删除时，取消对应的混合拣货作业
+     */
+    public function cancelHybridPickingOrderJob()
+    {
+        // 如果订单是 Sorting 状态
+        if (self::STATE_SORTING == $this->state) {
+            $hybridPickingOrderJobs = HybridPickingOrderJob::query()
+                ->whereHas('tasks', function (Builder $query) {
+                    $query->where([
+                        ['orderable_id', $this->id],
+                        ['orderable_type', self::class],
+                    ]);
+                })
+                ->whereNotIn('state', [
+                    HybridPickingOrderJob::STATE_SORTED,
+                    HybridPickingOrderJob::STATE_SCANNED,
+                    HybridPickingOrderJob::STATE_OUTBOUND,
+                    HybridPickingOrderJob::STATE_COMPLETED,
+                    HybridPickingOrderJob::STATE_FAILED,
+                    HybridPickingOrderJob::STATE_CANCELED,
+                ])
+                ->orderByDesc('created_at')
+                ->get();
+
+            // 如果存在机器人作业
+            if ($hybridPickingOrderJobs->count() > 0) {
+                OutboundOrderPickingBatch::cancelHybridPicking($hybridPickingOrderJobs);
+            }
+        }
+    }
 
     /**
      * 获得不同包材类型的水印
@@ -1985,6 +2026,14 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public function markRobotOrderJobTasks()
     {
         RobotOrderJobTask::orderComplete($this->id, self::class);
+    }
+
+    /**
+     * 标记关联的混合拣货任务为已完成
+     */
+    public function markHybridPickingOrderJobTasks()
+    {
+        HybridPickingOrderJobTask::orderComplete($this->id, self::class);
     }
 
     /**

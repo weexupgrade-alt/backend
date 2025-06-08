@@ -5,6 +5,8 @@ namespace Tests\Feature\Http\Controllers\Admin;
 use App\BackendTask;
 use App\BulkOutboundOrder;
 use App\Commodity;
+use App\Models\HybridPickingOrderJob;
+use App\Models\HybridPickingOrderJobTask;
 use App\Jobs\Kafka\AdminBatchOutboundOrderPrintLabels;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
@@ -630,6 +632,24 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             'orderType' => OutboundOrder::TYPE_OUTBOUND_ORDER,
             'queryHasPackage' => 'false'
         ])->assertOk()->assertDontSee($order->id);
+
+        // 按照是否机器人拣货失败过滤
+        $order->robot_pick_failed_at = now();
+        $order->save();
+        $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/wait_sort', [
+            'orderType' => OutboundOrder::TYPE_OUTBOUND_ORDER,
+            'excludePickFailed' => 'true'
+        ])->assertOk()->assertDontSee($order->id);
+
+        // 混合拣货失败的可以继续创建批次
+        $order->robot_pick_failed_at = null;
+        $order->hybrid_pick_failed_at = now();
+        $order->save();
+
+        $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/wait_sort', [
+            'orderType' => OutboundOrder::TYPE_OUTBOUND_ORDER,
+            'excludePickFailed' => 'true'
+        ])->assertOk()->assertSee($order->id);
     }
 
 
@@ -792,5 +812,140 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
 
         $response = $this->adminSignIn()->patch('/admin/batch-outbound-orders/' . $batchOutboundOrder->id . '/cancel');
         $response->assertStatus(200);
+    }
+
+    /**
+     * 已创建混合拣货作业的批次的取消 - fail
+     * @test
+     * @group feature/http
+     */
+    public function testCancelBatchOutboundOrderHybridJobCreatedFail()
+    {
+        $batchOutboundOrder = \factory(OutboundOrderPickingBatch::class)->create([
+            'hybrid_job_created' => true
+        ]);
+
+        \factory(HybridPickingOrderJob::class)->create([
+            'batch_id' => $batchOutboundOrder->id,
+            'state' => HybridPickingOrderJob::STATE_CREATED
+        ]);
+
+        $response = $this->adminSignIn()->patch('/admin/batch-outbound-orders/' . $batchOutboundOrder->id . '/cancel');
+        $response->assertStatus(400);
+        $response->assertExactJson([
+            'message' => '该批次已创建混合拣货作业，且作业未全部取消，不支持撤销',
+            'code' => 400,
+        ]);
+    }
+
+    /**
+     * 已创建混合拣货作业且作业全部删除的批次的取消 - Success
+     * @test
+     * @group feature/http
+     */
+    public function testCancelBatchOutboundOrderHybridJobCreatedAndDeletedSuccess()
+    {
+        $batchOutboundOrder = \factory(OutboundOrderPickingBatch::class)->create([
+            'robot_job_created' => true
+        ]);
+
+        $outboundOrder = factory(OutboundOrder::class)->create([
+            'batch_id' => $batchOutboundOrder->id
+        ]);
+        $outboundOrder->state = OutboundOrder::STATE_SORTING;
+        $outboundOrder->save();
+
+        \factory(HybridPickingOrderJob::class)->create([
+            'batch_id' => $batchOutboundOrder->id,
+            'state' => HybridPickingOrderJob::STATE_DELETED
+        ]);
+
+        $response = $this->adminSignIn()->patch('/admin/batch-outbound-orders/' . $batchOutboundOrder->id . '/cancel');
+        $response->assertStatus(200);
+
+        $outboundOrder->refresh();
+        $this->assertNull($outboundOrder->batch_id);
+
+        $batchOutboundOrder->refresh();
+        $this->assertNotNull($batchOutboundOrder->deleted_at);
+    }
+
+    /**
+     * 混合拣货且有未完成的拣货作业
+     * @test
+     * @group feature/http
+     */
+    public function testFinishSortWithHybridNotComplete()
+    {
+        $batchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create([
+            'state' => OutboundOrderPickingBatch::STATE_SORTING,
+            'sort_with' => OutboundOrderPickingBatch::SORT_WITH_HYBRID,
+            'hybrid_completed' => false,
+        ]);
+
+        // 构造进行中的拣货作业
+        \factory(HybridPickingOrderJob::class)->create([
+            'batch_id' => $batchOutboundOrder->id,
+            'state' => HybridPickingOrderJob::STATE_PROCESSING,
+        ]);
+
+        $response = $this->adminSignIn()->json('PATCH', 'admin/batch-outbound-orders/' . $batchOutboundOrder->id . '/finish');
+        $response->assertStatus(400);
+        $response->assertExactJson([
+            'message' => '拣货类型为混合拣货且有未完成的作业，不能完成批次',
+            'code' => 400,
+        ]);
+
+        $batchOutboundOrder->refresh();
+        $this->assertEquals($batchOutboundOrder->state, OutboundOrderPickingBatch::STATE_SORTING);
+    }
+
+    /**
+     * 完成批次 - 混合拣货且有失败、取消、被拒绝的作业
+     * @test
+     * @group feature/http
+     */
+    public function testFinishSortWithFailedHybridOrderJob()
+    {
+        $batchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create([
+            'state' => OutboundOrderPickingBatch::STATE_SORTING,
+            'sort_with' => OutboundOrderPickingBatch::SORT_WITH_HYBRID,
+            'hybrid_completed' => false,
+        ]);
+
+        // 构造失败的拣货作业
+        $this->mockHybridPickingOrderJob($batchOutboundOrder->id, HybridPickingOrderJob::STATE_CANCELED);
+        $this->mockHybridPickingOrderJob($batchOutboundOrder->id, HybridPickingOrderJob::STATE_FAILED);
+        $this->mockHybridPickingOrderJob($batchOutboundOrder->id, HybridPickingOrderJob::STATE_COMPLETED);
+
+        /**
+         * url = /admin/batch-outbound-orders/483572253909454848/finish
+         * method = PATCH
+         * body = [[]]
+         */
+        $response = $this->adminSignIn()->json('PATCH', 'admin/batch-outbound-orders/' . $batchOutboundOrder->id . '/finish');
+        $response->assertStatus(200);
+
+        $batchOutboundOrder->refresh();
+        $this->assertEquals($batchOutboundOrder->state, OutboundOrderPickingBatch::STATE_SORTED);
+    }
+
+    public function mockHybridPickingOrderJob(int $batchOutboundOrderId, string $jobState)
+    {
+        // 构造失败的拣货作业
+        $order = \factory(OutboundOrder::class)->create([
+            'batch_id' => $batchOutboundOrderId,
+        ]);
+        $order->state = OutboundOrder::STATE_SORTING;
+        $order->save();
+
+        $orderJob = \factory(HybridPickingOrderJob::class)->create([
+            'batch_id' => $batchOutboundOrderId,
+            'state' => $jobState,
+        ]);
+        \factory(HybridPickingOrderJobTask::class)->create([
+            'job_id' => $orderJob->id,
+            'orderable_id' => $order->id
+        ]);
     }
 }

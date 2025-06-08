@@ -14,8 +14,9 @@ trait RobotCommonTrait
         // 如果包含仓库ID，检查该仓库是否可以使用机器人服务
         $warehouseId = request()->input('warehouseId') ?? request()->input('warehouse_id');
         if ($warehouseId) {
+            /** @var Warehouse $warehouse */
             $warehouse = Warehouse::find($warehouseId);
-            if (!$warehouse || !$warehouse->has_robot_service) {
+            if (!$warehouse || !$warehouse->has_robot_service) { /** @phpstan-ignore-line */
                 throw new LogicException(Helper::trans('robot-common.check-warehouse-support.warehouse-not-support'));
             }
         }
