@@ -41,6 +41,7 @@ use App\Console\Commands\Manuals\User\EmailForStrongPw;
 use App\Console\Commands\Manuals\User\ScanStrongPw;
 use App\Console\Commands\Manuals\User\SendVerifyEmail;
 use App\Console\Commands\Ones\Acl\AddGeometryScanPermissionsToAdminRole20250419;
+use App\Console\Commands\Ones\Acl\AddHybridPickingPermissionsToAdminRole20250608;
 use App\Console\Commands\Ones\Acl\AddInventoryLockDetailsPermissionsToAdminRole20250213;
 use App\Console\Commands\Ones\Acl\AddPermissionsToAdminUserMoveReservationsToWarehouseEntry20241031;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewMoveReservationsToWarehouseEntry20241031;
@@ -251,6 +252,7 @@ class Kernel extends ConsoleKernel
         AddPermissionsToAdminUserMoveReservationsToWarehouseEntry20241031::class,
         AddInventoryLockDetailsPermissionsToAdminRole20250213::class,
         UpdateUserEmployeePermission20250306::class,
+        AddHybridPickingPermissionsToAdminRole20250608::class,
 
         AddLoadTypeToInboundOrder20250214::class,
         AddMainTicketToSupportTickets20250512::class,
