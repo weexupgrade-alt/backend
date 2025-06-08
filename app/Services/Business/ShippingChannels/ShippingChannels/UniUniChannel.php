@@ -275,6 +275,33 @@ class UniUniChannel extends ShippingChannel
      */
     public function getZoneOfPostalCode($shipToPostalCode, $warehouseId = null)
     {
+        // UniUni的邮编都是5位数字,有前置0。分区zone为数字1~8
+        // 添加其他邮编对应分区zone，格式 [仓库id => [ 邮编 => 分区zone]] or [邮编 => 分区zone]
+        $otherPostalCodeZones = [
+            /*'1' => [
+                '29910' => '5',
+            ],*/
+        ];
+        /** @psalm-suppress TypeDoesNotContainType */
+        if (!empty($otherPostalCodeZones)) { /** @phpstan-ignore-line */
+            $otherRetZone = null;
+            $shipToPostalCodeUc = strtoupper($shipToPostalCode);
+            if (is_null($warehouseId)) {
+                if (isset($otherPostalCodeZones[$shipToPostalCodeUc])) { /** @phpstan-ignore-line */
+                    $otherRetZone = $otherPostalCodeZones[$shipToPostalCodeUc];
+                }
+            } else {
+                if (isset($otherPostalCodeZones[$warehouseId][$shipToPostalCodeUc])) {
+                    $otherRetZone = $otherPostalCodeZones[$warehouseId][$shipToPostalCodeUc];
+                }
+            }
+            if (!is_null($otherRetZone)) {
+                //分区zone为数字1~8
+                if (is_numeric($otherRetZone) && $otherRetZone >= 1 && $otherRetZone <= 8) {
+                    return $otherRetZone;
+                }
+            }
+        }
         return $this->__call('getZoneOfPostalCode', [$shipToPostalCode, $warehouseId]);
     }
 

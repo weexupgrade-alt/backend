@@ -15,4 +15,6 @@
     <rule ref="PSR12">
          <exclude name="Generic.Files.LineLength.TooLong" />
     </rule>
+
+    <rule ref="./app/Services/Global/StaticAnalysis/CodeSniffer/ruleset.xml"/>
 </ruleset>
