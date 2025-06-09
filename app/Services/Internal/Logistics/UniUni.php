@@ -94,7 +94,8 @@ class UniUni extends LogisticsService
     protected function getPackageWeight()
     {
         $labelWeight = $this->order->weight * self::LABEL_WEIGHT_COEFFICIENT;
-        $weight = (new WeightConverter($labelWeight, 'g'))->getWeightInUnit($this->getPackageWeightUnits());
+        //$weight = (new WeightConverter($labelWeight, 'g'))->getWeightInUnit($this->getPackageWeightUnits());
+        $weight = (new WeightConverter($labelWeight, 'g'))->ceilDec($labelWeight * 0.001, 2);
         $this->saveLabelWeight($labelWeight);
         return [
             "units" => $this->getPackageWeightUnits(),
