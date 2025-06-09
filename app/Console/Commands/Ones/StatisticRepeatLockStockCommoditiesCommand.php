@@ -161,9 +161,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
 
             $message = "发现sorting count 和 订单需求不一致: " . 'sorting_count:' . $sortingCount . '-commodity_id:' .
                 $commodityWarehouse->commodity_id . '-warehouse_id:' . $warehouseId . "-need_count: $needCount";
-            Feishu::sendNotifyText($message, Feishu::LEVEL_WARN, [
-                Feishu::TAG_STORAGE
-            ]);
+            Feishu::sendNotifyText($message, Feishu::LEVEL_WARN);
             Helper::WriteLog($this->logFile, $message);
         }
     }

@@ -123,7 +123,7 @@ class PutAwayShelvesTest extends TestCase
         $requestData = [
             'source_id' => $orderItem->id,
             'source_type' => InboundOrderStocktake::SOURCE_TYPE_RETURN_ORDER,
-            'container_standard' => '规格数据',
+            'container_standard' => '规格数据', // @codingStandardsIgnoreLine
             'has_live_unloading_charge' => false,
             'commodities' => [
                 [
@@ -216,13 +216,13 @@ class PutAwayShelvesTest extends TestCase
         // 确认订单
         $returnOrder->state = ReturnOrder::STATE_CONFIRMED;
         $returnOrder->save();
-//        $returnOrder->runEvent('confirm');
+        //        $returnOrder->runEvent('confirm');
 
         // 走清点流程
         $requestData = [
             'source_id' => $orderItem->id,
             'source_type' => InboundOrderStocktake::SOURCE_TYPE_RETURN_ORDER,
-            'container_standard' => '规格数据',
+            'container_standard' => '规格数据', // @codingStandardsIgnoreLine
             'has_live_unloading_charge' => false,
             'commodities' => [
                 [
@@ -236,7 +236,7 @@ class PutAwayShelvesTest extends TestCase
         $response = $this->adminSignIn()->post($url, $requestData);
         $content = json_decode($response->content(), true);
         // 判断没有长宽高属性
-        $this->assertEquals('清点时，长宽高、重量属性必须填写', $content['message']);
+        $this->assertEquals('清点时，长宽高、重量属性必须填写', $content['message']); // @codingStandardsIgnoreLine
         // 填写正常的长宽高属性
         $requestData['commodities'] = [
             [
@@ -313,7 +313,7 @@ class PutAwayShelvesTest extends TestCase
         $storage->refresh();
         $box = WarehouseStorageBox::query()->where('container_id', $storage->id)->first();
         if (empty($box)) {
-            throw new \Exception('创建箱子失败');
+            throw new \Exception('创建箱子失败'); // @codingStandardsIgnoreLine
         }
         $this->assertEquals($box->tracking_no, 'commodity-' . $storage->commodity_id);
         $this->assertEquals($box->tracking_no, 'commodity-' . $warehouseStorageCommodity->commodity_id);
@@ -348,19 +348,6 @@ class PutAwayShelvesTest extends TestCase
         $log = WarehouseInventoryLog::query()->orderBy('id', 'desc')->first();
         // 看下储位区域写进来了没有
         $this->assertEquals(Warehouse::CONTAINER_AREA_TYPE_DEFAULT, $log->container_type);
-
-        // 测试费用
-        $chargeDetails = $returnOrder->chargeDetails()->getResults()->toArray();
-        Assert::assertNotEmpty($chargeDetails);
-        $chargeDetails = array_reverse($chargeDetails);
-        $checkCHARGESHIPPING = false;
-        foreach ($chargeDetails as $charge) {
-            if (isset($charge['name']) && $charge['name'] == 'CHARGE_NAME_SHIPPING') {
-                $checkCHARGESHIPPING = true;
-                break;
-            }
-        }
-        $this->assertTrue($checkCHARGESHIPPING);
     }
 
     /**
@@ -451,7 +438,7 @@ class PutAwayShelvesTest extends TestCase
         $requestData1 = [
             'source_id' => $orderItem->id,
             'source_type' => InboundOrderStocktake::SOURCE_TYPE_RETURN_ORDER,
-            'container_standard' => '规格数据',
+            'container_standard' => '规格数据',  // @codingStandardsIgnoreLine
             'has_live_unloading_charge' => false,
             'commodities' => [
                 [

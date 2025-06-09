@@ -65,7 +65,7 @@ class BTaskOutboundOrdersConfirm extends BackendTaskService
             throw new LogicException(Helper::trans('btask-outbound-orders-confirm.do-job.order-deleted'));
         } else {
             if ($order->isPlatformOrder()) {
-                throw new LogicException('该订单已发送至第三方合作平台，无法操作。');
+                throw new LogicException(Helper::trans('outbound-orders.change-state.order-sent-to-platform'));
             }
             $order->setConfirmIn(OutboundOrder::CONFIRM_IN_BTASK);
             if ($order->isBulkOrder()) {
