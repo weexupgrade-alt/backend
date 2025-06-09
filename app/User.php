@@ -398,7 +398,8 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                         User::ERP_SELLFOX,
                         User::ERP_TONGTU,
                         User::ERP_JHERP,
-                        User::ERP_LINGXING_WMS
+                        User::ERP_LINGXING_WMS,
+                        User::ERP_SOGOODSELLER
                     ], true),
                     default => false,
                 };
@@ -553,7 +554,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     // 鲸荟 ERP_JHERP
                     83538 => [User::ERP_JHERP],
                     83410 => [User::ERP_JHERP],
-                    81904 => [User::ERP_JHERP],
+                    81904 => [User::ERP_JHERP, User::ERP_SOGOODSELLER],//Sogoodseller ERP_SOGOODSELLER
                     82848 => [User::ERP_JHERP],
                     82124 => [User::ERP_JHERP],
                     82229 => [User::ERP_JHERP],
