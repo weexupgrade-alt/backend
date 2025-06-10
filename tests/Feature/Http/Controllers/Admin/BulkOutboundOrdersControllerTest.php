@@ -25,6 +25,7 @@ use Tests\FeatureTestCase;
 /**
  * original_file = /www/zipto/app/Http/Controllers/Admin/BulkOutboundOrdersController.php
  */
+// @codingStandardsIgnoreStart
 class BulkOutboundOrdersControllerTest extends FeatureTestCase
 {
     use DatabaseTransactions;
@@ -863,3 +864,5 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         ]);
     }
 }
+
+// @codingStandardsIgnoreEnd

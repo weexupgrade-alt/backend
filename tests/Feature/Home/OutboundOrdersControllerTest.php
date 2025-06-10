@@ -28,6 +28,7 @@ use Mockery\MockInterface;
 use Tests\FeatureTestCase;
 use Tests\Traits\SignIn;
 
+// @codingStandardsIgnoreStart
 class OutboundOrdersControllerTest extends FeatureTestCase
 {
     use SignIn;
@@ -1440,3 +1441,5 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $this->assertEquals('无法匹配到您的订单', $data['fails'][1]['error']);
     }
 }
+
+// @codingStandardsIgnoreEnd

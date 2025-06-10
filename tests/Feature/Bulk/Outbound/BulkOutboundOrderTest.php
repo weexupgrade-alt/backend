@@ -686,7 +686,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
                 'is_transport' => false
             ],
             'meta' => [],
-            'message' => '操作成功',
+            'message' => '操作成功', // @codingStandardsIgnoreLine
             'code' => 200
         ]);
 

@@ -357,8 +357,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
                     // 标记关联的混合拣货任务已出库
                     $this->markHybridPickingOrderJobTasks();
-
-
                 },
             ],
             [
@@ -2506,7 +2504,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public function validateLable()
     {
         if ($this->order_type == self::TYPE_BILL_TO_THIRD && strlen($this->label_image_url) < 1) {
-            throw new LogicException('请上传Tracking为 ' . $this->tracking_no . ' 的箱子的Label');
+            throw new LogicException(Helper::trans('outbound-order.label.upload-required', ['trackingNo' => $this->tracking_no]));
         }
     }
 

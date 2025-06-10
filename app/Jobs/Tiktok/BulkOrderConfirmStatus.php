@@ -82,6 +82,7 @@ class BulkOrderConfirmStatus implements ShouldQueue
             });
         } catch (Throwable $th) {
             // tk三方单确认失败
+            // @codingStandardsIgnoreStart 下面的中文只是推送到飞书 和 记录到表格，不会给到客户， 先忽略
             $errorMessage = $th->getMessage();
             $tkOrderIdsStr = $bulkOutboundOrder->id . '，tk订单id：' . $this->tkOrders->pluck('tk_order_id')->implode(',');
             $reasonSuffix = '-bulk_outbound_order_id：' . $tkOrderIdsStr;
@@ -92,6 +93,8 @@ class BulkOrderConfirmStatus implements ShouldQueue
                 strtolower(TkOriginalOrder::COMBINE_TAG) => '合单',
                 default => '普通单',
             };
+
+            // @codingStandardsIgnoreEnd
             $reason = $reasonPrefix . $reasonType . $reasonSuffix;
 
             $appendData = [
@@ -137,7 +140,7 @@ class BulkOrderConfirmStatus implements ShouldQueue
             $this->tkOrders->each(function (TkOriginalOrder $tkOriginalOrder) use ($reason, $errorMessage, $th) {
                 $tkOriginalOrder->update([
                     'state'           => TkOriginalOrder::STATE_BULK_ORDER_CONFIRM_FAIL,
-                    'abnormal_reason' => $reason . ':' . $errorMessage . '调用大宗单确认接口失败：' . $th->getTraceAsString(),
+                    'abnormal_reason' => $reason . ':' . $errorMessage . '调用大宗单确认接口失败：' . $th->getTraceAsString(), // @codingStandardsIgnoreLine
                     'abnormal_code'   => $th->getCode() ?? null, /** @phpstan-ignore-line */
                 ]);
             });

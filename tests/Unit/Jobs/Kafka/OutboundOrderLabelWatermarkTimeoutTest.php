@@ -159,7 +159,7 @@ class OutboundOrderLabelWatermarkTimeoutTest extends TestCase
 
         $this->assertEquals($code, -2);
         $this->assertStringContainsString(
-            '重新发送打水印请求',
+            '重新发送打水印请求', // @codingStandardsIgnoreLine
             file_get_contents(storage_path('logs/kafka_outbound_order_watermark_timeout.log'))
         );
         $retryTimes = Cache::get('outbound_order_watermark_timeout_retry_times_' . $order->orderId);
@@ -231,7 +231,7 @@ class OutboundOrderLabelWatermarkTimeoutTest extends TestCase
 
         $this->assertEquals($code, -2);
         $this->assertStringContainsString(
-            '回滚为草稿',
+            '回滚为草稿',  // @codingStandardsIgnoreLine
             file_get_contents(storage_path('logs/kafka_outbound_order_watermark_timeout.log'))
         );
 
