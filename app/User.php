@@ -425,6 +425,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     81209 => $erpName === User::ERP_MIAOSHOW,
                     81208 => $erpName === User::ERP_JSTERP,
                     81148 => $erpName === User::ERP_SOGOODSELLER,
+                    81172 => $erpName === User::ERP_WDT,
                     default => false,
                 };
             case "grey":
