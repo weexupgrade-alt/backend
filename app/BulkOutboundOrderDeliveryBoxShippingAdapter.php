@@ -24,6 +24,7 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
     public $weight;
     public $user_id;
     public $is_transport;
+    public $order_type;
 
     // TODO 2021-04-14 有包材时用包材的长宽高，没包材时固定传1in*1in*1in
     public $length = null;
@@ -51,6 +52,7 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
         $this->warehouse_id = $this->order->warehouse_id;
         $this->user_id = $this->order->user_id;
         $this->is_transport = $this->order->is_transport;
+        $this->order_type = $this->order->order_type;
 
         // PackingMaterial数据表取出的包材长宽高的单位都是cm
         // 大宗箱子尺寸单位都是cm
