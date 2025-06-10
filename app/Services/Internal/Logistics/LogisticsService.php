@@ -204,6 +204,10 @@ class LogisticsService extends Carrier
     protected function getPackageWeight()
     {
         $labelWeight = $this->order->weight * self::LABEL_WEIGHT_COEFFICIENT;
+        //三方直连的订单 0.9那个系数变成1 也就是没系数 所有渠道都生效
+        if ($this->order->order_type == \App\OutboundOrder::TYPE_BILL_TO_THIRD) {
+            $labelWeight = $this->order->weight;
+        }
         $this->saveLabelWeight($labelWeight);
         return [
             "units" => $this->getPackageWeightUnits(),
