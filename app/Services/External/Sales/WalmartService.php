@@ -5,6 +5,7 @@ namespace App\Services\External\Sales;
 use Carbon\Carbon;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
+use Illuminate\Support\Facades\Log;
 
 class WalmartService
 {
@@ -84,7 +85,7 @@ class WalmartService
             $message = $exception->getMessage();
             $requestBody = json_encode($r);
             $responseBody = $exception->getResponse()->getBody();
-            \Log::error("[Walmart]Get order error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
+            Log::error("[Walmart]Get order error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
             return null;
         }
 

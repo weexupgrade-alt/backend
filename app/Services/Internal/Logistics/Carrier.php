@@ -6,7 +6,7 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use App\ShippingOrderInterface;
 use GuzzleHttp\Client;
-use Log;
+use Illuminate\Support\Facades\Log;
 use Psr\Http\Message\ResponseInterface;
 
 abstract class Carrier

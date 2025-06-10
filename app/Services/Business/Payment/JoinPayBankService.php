@@ -13,6 +13,7 @@ use App\Services\External\Payment\JoinPaySDK\utils\RSAUtil;
 use App\Services\External\Payment\JoinPaySDK\utils\SignUtil;
 use App\Services\Internal\Notify\Feishu;
 use Exception;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 class JoinPayBankService
@@ -30,6 +31,7 @@ class JoinPayBankService
         $rateTimeBefore = microtime(true);
         $exchangeRate = ExchangeRate::getRate($currency);
         $rateTimeAfter = microtime(true);
+        // @codingStandardsIgnoreLine
         Helper::writeLog('payment', '获取汇率耗时：' . ($rateTimeAfter - $rateTimeBefore) . '秒');
 
         if (!$exchangeRate) {
@@ -151,6 +153,7 @@ class JoinPayBankService
         $sortedString = SignUtil::getSortedStringByArr($data);
 
         $verify = RSAUtil::verify($sortedString, $data['sign'], config('payments.joinpay.plat_public_key'));
+        // @codingStandardsIgnoreLine
         Helper::writeLog('payment', 'joinpay-callback-bank: 签名校验' . ($verify ? '成功' : '失败'));
 
         if (!$verify) {
@@ -187,7 +190,7 @@ class JoinPayBankService
                 if ($e instanceof ExistPaidException) {
                     $level = Feishu::LEVEL_INFO;
                 }
-                \Log::error('joinpay exception: ' . json_encode($data) . ' message : ' . $message);
+                Log::error('joinpay exception: ' . json_encode($data) . ' message : ' . $message);
                 Helper::writeLog('payment', 'joinpay-callback-bank-error: ' . json_encode($data) . ' message : ' . $message);
                 NotifyServer::sendError('joinpay callback exception: ' . json_encode($data) . ' message : ' . $message, [
                     Feishu::TAG_RECHARGE,
@@ -208,7 +211,7 @@ class JoinPayBankService
                 if ($e instanceof ExistPaidException) {
                     $level = Feishu::LEVEL_INFO;
                 }
-                \Log::error('joinpay exception: ' . json_encode($data) . ' message : ' . $message);
+                Log::error('joinpay exception: ' . json_encode($data) . ' message : ' . $message);
                 Helper::writeLog('payment', 'joinpay-callback-bank-error: ' . json_encode($data) . ' message : ' . $message);
                 NotifyServer::sendError('joinpay callback exception: ' . json_encode($data) . ' message : ' . $message, [
                     Feishu::TAG_RECHARGE,

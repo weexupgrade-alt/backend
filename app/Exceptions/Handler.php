@@ -87,6 +87,11 @@ class Handler extends ExceptionHandler
                 'message' => $exception->getMessage(),
                 'code'    => $exception->getCode(),
             ], 422);
+        } elseif ($exception instanceof TransferException) {
+            return response()->json([
+                'message' => $exception->getMessage(),
+                'code'    => $exception->getCode(),
+            ], 422);
         }
 
         if ($exception instanceof TokenMismatchException) {

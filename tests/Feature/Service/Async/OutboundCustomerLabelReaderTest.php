@@ -15,6 +15,7 @@ use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
 
+// @codingStandardsIgnoreStart
 class OutboundCustomerLabelReaderTest extends FeatureTestCase
 {
     use DatabaseTransactions;
@@ -322,9 +323,10 @@ class OutboundCustomerLabelReaderTest extends FeatureTestCase
 
         // 断言异常
         $this->expectException(LogicException::class);
-        $this->expectExceptionMessage("「" . $trackingNo . "」的运单号已存在, 请检查后重新上传");
+        $this->expectExceptionMessage("运单号 $trackingNo 已存在，请检查后重新上传");
 
         // 异步导入插入数据库方法
         $this->reader->setRow($data, $this->userId, $createBackendTask['id']);
     }
 }
+// @codingStandardsIgnoreEnd

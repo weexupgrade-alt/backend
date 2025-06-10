@@ -96,7 +96,7 @@ class BulkOutboundOrderManager extends ChargeManager
 
         $perTagCharge = Helper::getCurrencyData([
             Warehouse::CURRENCY_USD => 0.2,
-            Warehouse::CURRENCY_CAD => 0.4,
+            Warehouse::CURRENCY_CAD => 0.6,
         ], $this->chargeable->currency);
 
         foreach ($this->chargeable->items as $item) {

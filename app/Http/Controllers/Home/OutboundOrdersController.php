@@ -513,12 +513,16 @@ class OutboundOrdersController extends BaseController
             if ($preCheck) { //预检，只是返回可执行的单位的总数
                 $totalTargetNum = $query->count();
                 if ($totalTargetNum > $serviceClass::$maxTargetsNum) {
-                    throw new LogicException('当前可执行的该类订单数目为' . $totalTargetNum . '，数目过大，请缩小筛选范围。');
+                    throw new LogicException(Helper::trans("outbound-orders.spread-batch-common-deal.too-many-orders", [
+                        'count' => $totalTargetNum
+                    ]));
                 }
                 return $this->response([
                     'totalTargetNum'      => $totalTargetNum,
                     'totalTargetNumError' => 0,
-                    'specificMsg'         => '预检，当前可执行的该类订单数目为' . $totalTargetNum,
+                    'specificMsg'         => Helper::trans("outbound-orders.spread-batch-common-deal.pre-check", [
+                        'count' => $totalTargetNum
+                    ]),
                     'taskIds'             => [],
                 ]);
             } else { //放入后台异步任务执行
@@ -527,7 +531,7 @@ class OutboundOrdersController extends BaseController
         }
         $total = $orders->count();
         if ($total == 0) {
-            throw new LogicException('没有找到符合条件的订单');
+            throw new LogicException(Helper::trans("outbound-orders.spread-batch-common-deal.order-not-found"));
         }
         $service = DB::transaction(function () use ($orders, $serviceClass, $search) {
             $confirmedOrderIds = [];
@@ -1286,7 +1290,7 @@ class OutboundOrdersController extends BaseController
             $order = BulkOutboundOrder::find($id);
             if ($eventName == 'confirm-sub-box') {
                 $order->runEvent('confirm_sub_box');
-                $message = '确认成功';
+                $message = Helper::trans('outbound-orders.change-state.confirm-success');
             }
 
             if ($eventName == 'confirm-packing-slip') {

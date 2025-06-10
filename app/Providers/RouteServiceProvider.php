@@ -57,6 +57,7 @@ class RouteServiceProvider extends ServiceProvider
 
         $this->mapTemuInnerRoute();
 
+        $this->mapHybridPickingRoute();
         $this->mapTiktokRoute();
 
         $this->mapTiktokInnerRoute();
@@ -155,6 +156,13 @@ class RouteServiceProvider extends ServiceProvider
         Route::prefix('temu/')
             ->namespace($this->namespace)
             ->group(base_path('routes/temuInner.php'));
+    }
+
+    protected function mapHybridPickingRoute()
+    {
+        Route::middleware('web')
+            ->namespace($this->namespace)
+            ->group(base_path('routes/hybridPicking.php'));
     }
 
     protected function mapTiktokRoute()
