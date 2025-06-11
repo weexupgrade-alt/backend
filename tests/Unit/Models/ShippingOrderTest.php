@@ -144,7 +144,7 @@ class ShippingOrderTest extends TestCase
     public function testException()
     {
 
-        $this->expectExceptionMessage('Dimensions correction failed, Model: stdClass，ID：1');
+        $this->expectExceptionMessage('Dimensions correction failed, Model: stdClass, ID: 1');
         $stdClass = new stdClass();
         $stdClass->id = 1;
         ShippingOrder::getDimensions($stdClass);
