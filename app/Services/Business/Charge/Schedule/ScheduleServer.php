@@ -193,6 +193,7 @@ abstract class ScheduleServer
             if (isset($chargeManager->newMessage) && !empty($chargeManager->newMessage)) {
                 if (is_array($chargeManager->newMessage)) {
                     $supplement['newMessages'] = $chargeManager->newMessage;
+                    $supplement['engMessages'] = $chargeManager->engMessage ?? '';
                 } else {
                     $supplement['newMessages'] = [$chargeManager->newMessage];
                 }
