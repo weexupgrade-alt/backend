@@ -18,9 +18,6 @@ class V3ApiERPSOGOODSELLERStrategy implements ModifyStrategy
         'api.v3.inbound-order.index',
         'api.v3.inbound-order.update',
         'api.v3.inbound-order.destroy',
-        // 产品
-        'api.v3.commodities.index',
-        'api.v3.commodities.show',
         // 运费计算
         'api.v3.shipping-channels.charge-calculate'
     ];
