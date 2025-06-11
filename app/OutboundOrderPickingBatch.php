@@ -770,13 +770,12 @@ class OutboundOrderPickingBatch extends Model implements Auditable
                         $orderJob->job_method = HybridPickingOrderJob::JOB_METHOD_STANDARD;
                         $orderJob->save();
                     }
-                    // 计算拣货任务的料箱类型
-                    $orderJob->tote_type = $toteService->getToteTypeByOrderJob($orderJob);
-                    // 推送拣货任务到 redis 列表
-                    $orderJobService->addJob($orderJob);
-                    $orderJob->save();
                 }
-
+                // 计算拣货任务的料箱类型
+                $orderJob->tote_type = $toteService->getToteTypeByOrderJob($orderJob);
+                // 推送拣货任务到 redis 列表
+                $orderJobService->addJob($orderJob);
+                $orderJob->save();
                 $orderJob->tasks()->createMany($tasks);
             }
 
