@@ -83,6 +83,7 @@ class Warehouse extends Model implements Auditable
         'active',
         'has_truck_service',
         'has_robot_service',
+        'has_hybrid_picking',
         'currency',
     ];
 
