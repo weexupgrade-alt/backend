@@ -4,6 +4,8 @@ namespace App\Services\Internal\Logistics;
 
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\ShippingChannel;
+use App\ShippingOldChannel;
 use App\ShippingOrderInterface;
 use GuzzleHttp\Client;
 use Illuminate\Support\Facades\Log;
@@ -22,14 +24,20 @@ abstract class Carrier
     protected $params;
 
     /**
+     * @var ShippingChannel|ShippingOldChannel 渠道类
+     */
+    protected $shippingChannel;
+
+    /**
      * Carrier constructor.
      * @param $order
      * @param array $params
      */
-    public function __construct(ShippingOrderInterface $order, $params = [])
+    public function __construct($shippingChannel, ShippingOrderInterface $order, $params = [])
     {
         $this->order = $order;
         $this->params = $params;
+        $this->shippingChannel = $shippingChannel;
     }
 
     abstract public function getLabel();
@@ -208,5 +216,10 @@ abstract class Carrier
         return $this->order->shipItems()->map(function ($item) {
             return $item->commodity->SKU;
         })->implode(',');
+    }
+
+    protected function getWeightConverter($weight, $unit): ShippingChannel|ShippingOldChannel
+    {
+        return $this->shippingChannel->setFromWeightAndUnit($weight, $unit);
     }
 }

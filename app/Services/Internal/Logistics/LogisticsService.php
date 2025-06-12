@@ -19,9 +19,9 @@ class LogisticsService extends Carrier
 
     protected $endpoints = [];
 
-    public function __construct(ShippingOrderInterface $order, $params = [])
+    public function __construct($shippingChannel, ShippingOrderInterface $order, $params = [])
     {
-        parent::__construct($order, $params);
+        parent::__construct($shippingChannel, $order, $params);
 
         $this->endpoints = [
             'get_label' => config('services.logistics.server_uri') . '/v1/label/' . static::CHANNEL_NAME,

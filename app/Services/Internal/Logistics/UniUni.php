@@ -100,7 +100,7 @@ class UniUni extends LogisticsService
             $labelWeight = $this->order->weight;
         }
         //$weight = (new WeightConverter($labelWeight, 'g'))->getWeightInUnit($this->getPackageWeightUnits());
-        $weight = (new WeightConverter($labelWeight, 'g'))->ceilDec($labelWeight * 0.001, 2);
+        $weight = $this->getWeightConverter($labelWeight, 'g')->ceilDec($labelWeight * 0.001, 2);
         $this->saveLabelWeight($labelWeight);
         return [
             "units" => $this->getPackageWeightUnits(),
