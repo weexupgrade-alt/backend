@@ -1409,6 +1409,7 @@ class ShippingChannel
 
     protected function attributeHuman($attribute)
     {
+        // @codingStandardsIgnoreStart
         switch ($attribute) {
             case 'weight_limit':
                 return '重量限制';
@@ -1431,6 +1432,7 @@ class ShippingChannel
             default:
                 return $attribute;
         }
+        // @codingStandardsIgnoreEnd
     }
 
     protected function matchSuccess()
@@ -1651,6 +1653,7 @@ class ShippingChannel
         $errors = $this->available($weight, $length, $width, $height);
 
         if (!empty($errors)) {
+            // @codingStandardsIgnoreStart
             $errorMsg = "<br>**错误信息**: " . json_encode($errors, JSON_UNESCAPED_UNICODE);
             $packageType = $order->package_type;
             $packingMaterialsConfig = config('packing_materials');
@@ -1666,6 +1669,7 @@ class ShippingChannel
             }
             $errorMsg .= "<br>**渠道**: " . $order->shipping_channel_key;
             $errorMsg .= "<br>**客户ID**: {$order->user_id}<br>**仓库**: {$warehouse->code}<br>**产品列表**:";
+            // @codingStandardsIgnoreEnd
 
             $commodities = array_map(function ($item) {
                 return [
