@@ -405,6 +405,9 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     default => false,
                 };
             case "develop": // staging 环境
+                if ($erpName == 'Other') {
+                    return true;
+                }
                 return match ($userId) {
                     80000 => in_array($erpName, [
                         'Other',
