@@ -23,6 +23,9 @@ return [
                     'admin.admin-users.create',
                     'admin.admin-users.store'
                 ],
+                'depend_permissions' => [
+                    'admin-roles-index',
+                ],
             ],
             [
                 'key' => 'admin-users-edit',
@@ -33,6 +36,10 @@ return [
                     'admin.admin-users.update',
                     'admin.admin-users.assign-user',
                     'admin.admin-users.assigned-users'
+                ],
+                'depend_permissions' => [
+                    'admin-roles-index',
+                    'users-index',
                 ],
             ],
             [
@@ -324,6 +331,10 @@ return [
                 'values' => [
                     'admin.scattered-put-away.shelves'
                 ],
+                'depend_permissions' => [
+                    'warehouse-entries-recommend',
+                    'scattered-put-away-index',
+                ],
             ],
             [
                 'key' => 'storage-task-create-scatterd-deduce',
@@ -332,11 +343,15 @@ return [
                 'values' => [
                     'admin.storage-task.create-scatterd-deduce'
                 ],
+                'depend_permissions' => [
+                    'scattered-put-away-index',
+                    'storage-task-finish',
+                ],
             ],
             [
                 'key' => 'scattered-put-away-index',
-                'name' => '零星上下架',
-                'name_en' => 'Scattered Shelving/Removal',
+                'name' => '零星上下架查询产品',
+                'name_en' => 'Scattered Shelving/Removal Query Commodity',
                 'values' => [
                     'admin.scattered-put-away.index',
                     'admin.scattered-put-away.update'
@@ -437,6 +452,9 @@ return [
                 'values' => [
                     'admin.storage-task.create-transfer'
                 ],
+                'depend_permissions' => [
+                    'storage-task-can-transfer-list'
+                ],
             ],
             [
                 'key' => 'storage-task-commodity-transfer-search',
@@ -445,19 +463,25 @@ return [
                 'values' => [
                     'admin.storage-task.commodity-transfer-search'
                 ],
-            ],[
+            ],
+            [
                 'key' => 'storage-task-commodity-transfer-create',
                 'name' => '商品转移创建',
                 'name_en' => 'Create Commodity Transfer',
                 'values' => [
                     'admin.storage-task.commodity-transfer-create'
                 ],
-            ],[
+            ],
+            [
                 'key' => 'storage-task-commodity-transfer-finish',
                 'name' => '商品转移完成',
                 'name_en' => 'Complete Commodity Transfer',
                 'values' => [
                     'admin.storage-task.commodity-transfer-finish'
+                ],
+                'depend_permissions' => [
+                    'storage-task-commodity-transfer-search',
+                    'storage-task-commodity-transfer-create',
                 ],
             ],
 
@@ -493,6 +517,9 @@ return [
                     'admin.robot.robot-transfer-stocktake',
                     'admin.robot.robot-transfer-do-put-away-job',
                     'admin.robot.robot-transfer-cancel-put-away-job',
+                ],
+                'depend_permissions' => [
+                    'storage-task-can-transfer-list'
                 ],
             ],
         ],
@@ -576,6 +603,9 @@ return [
                     'admin.reservations.update',
                     'admin.warehouse-entries.change-state',
                 ],
+                'depend_permissions' => [
+                    'warehouse-entries-index',
+                ],
             ],
             [
                 'key' => 'warehouse-entries.put-away',
@@ -586,6 +616,12 @@ return [
                     'admin.warehouse-entries.do-put-away',
                     'admin.warehouse-entries.change-state',
                     'admin.warehouse-entries.search'
+                ],
+                'depend_permissions' => [
+                    'warehouse-storage-get-stock-take',
+                    'warehouse-entries-recommend',
+                    'warehouse-storage-stock-take-print',
+                    'warehouse-storage-stock-take',
                 ],
             ],
             [
@@ -627,6 +663,9 @@ return [
                 'values' => [
                     'admin.robot.robot-warehouse-entry-stocktake',
                     'admin.robot.robot-warehouse-entry-get-stock-take',
+                ],
+                'depend_permissions' => [
+                    'robot-robot-totes-index',
                 ],
             ],
             [
@@ -746,6 +785,9 @@ return [
                 'values' => [
                     'admin.outbound-orders.change-shipping-channel',
                     'admin.outbound-orders.change-order-shipping-channel'
+                ],
+                'depend_permissions' => [
+                    'outbound-orders-show',
                 ],
             ],
             [
@@ -934,6 +976,9 @@ return [
                     'admin.scan-order.shipping-channel-transform',
                     'admin.scan-order.updateGeometryScan',
                 ],
+                'depend_permissions' => [
+                    'packing-materials-index',
+                ],
             ],
             [
                 'key' => 'batch-outbound-orders-batch-sort-with-robot',
@@ -1008,6 +1053,10 @@ return [
                 'values' => [
                     'admin.robot.robot-scan-order'
                 ],
+                'depend_permissions' => [
+                    'packing-materials-index',
+                    'outbound-orders-search',
+                ],
             ],
             [
                 'key' => 'batch-outbound-orders-cancel-hybrid-picking',
@@ -1039,6 +1088,10 @@ return [
                 'name_en' => 'Scan Hybrid Picking Outbound Order',
                 'values' => [
                     'admin.hybrid-picking.scan-order'
+                ],
+                'depend_permissions' => [
+                    'packing-materials-index',
+                    'outbound-orders-search',
                 ],
             ],
             [
@@ -1101,6 +1154,11 @@ return [
                 'values' => [
                     'admin.order-items.put-away-shelves',
                     'admin.return-orders.put-away',
+                ],
+                'depend_permissions' => [
+                    'warehouse-storage-stock-take',
+                    'warehouse-storage-stock-take-print',
+                    'warehouse-entries-recommend',
                 ],
             ],
             [
@@ -1241,6 +1299,13 @@ return [
                     'admin.return-plan-entries.search',
                     'admin.return-plan-entries.warehouse',
                 ],
+                'depend_permissions' => [
+                    'warehouse-storage-get-stock-take',
+                    'commodities-index',
+                    'warehouse-storage-stock-take',
+                    'warehouse-entries-recommend',
+                    'warehouse-storage-stock-take-print',
+                ],
             ],
             [
                 'key' => 'return-plan-entries-print-label',
@@ -1292,6 +1357,9 @@ return [
                 'name_en' => 'Delivery Order Update',
                 'values' => [
                     'admin.truck.deliveries.update'
+                ],
+                'depend_permissions' => [
+                    'truck.queries-index',
                 ],
             ],
             [
