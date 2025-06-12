@@ -297,6 +297,20 @@ class ToteService
     }
 
     /**
+     * 计算剩余空间的总体积
+     * @param array $spaces
+     * @return float
+     */
+    private function calculateTotalVolume(array $spaces): float
+    {
+        $totalVolume = 0;
+        foreach ($spaces as $space) {
+            $totalVolume += $space['length'] * $space['width'] * $space['height'];
+        }
+        return $totalVolume;
+    }
+
+    /**
      * 计算拣货任务是否能放入指定的空间
      * @param $remainingSpaces
      * @param HybridPickingOrderJob $orderJob
@@ -307,7 +321,11 @@ class ToteService
 
 
         $tasks = $orderJob->tasks;
-        Helper::writeLog('hybrid-picking-tote-service', json_encode(['id' => $orderJob->id, 'remainingSpaces' => $remainingSpaces,'tasks' => $tasks], JSON_UNESCAPED_UNICODE));
+        Helper::writeLog('hybrid-picking-tote-service', json_encode([
+            'job_id' => $orderJob->id,
+            'remainingSpaces' => $remainingSpaces,
+            'remainingVolume' => $this->calculateTotalVolume($remainingSpaces)
+        ], JSON_UNESCAPED_UNICODE));
         // // 按体积从大到小排序任务
         // usort($tasks, function ($a, $b) {
         //     $volumeA = $a->item_length * $a->item_width * $a->item_height;
@@ -316,6 +334,11 @@ class ToteService
         // });
 
         foreach ($tasks as $task) {
+            Helper::writeLog('hybrid-picking-tote-service', json_encode([
+                'job_id' => $orderJob->id,
+                'task' => $task,
+                'remainingVolume' => $this->calculateTotalVolume($remainingSpaces)
+            ], JSON_UNESCAPED_UNICODE));
             for ($i = 0; $i < $task->task_qty; $i++) {
                 // 生成所有可能的旋转方向（6种）
                 $orientations = [
@@ -385,19 +408,34 @@ class ToteService
                             unset($remainingSpaces[$spaceIndex]);
                             $remainingSpaces = array_merge($remainingSpaces, $newSpaces);
                             $itemPacked = true;
-                            Helper::writeLog('hybrid-picking-tote-service', json_encode(['id' => $orderJob->id, 'task' => $task, 'space' => $space, 'orientation' => $orientation, 'remainingSpaces' => $remainingSpaces], JSON_UNESCAPED_UNICODE));
+                            Helper::writeLog('hybrid-picking-tote-service', json_encode([
+                                'job_id' => $orderJob->id,
+                                'item_upc' => $task->item_upc,
+                                'item_seq' => $i + 1, //产品顺序
+                                'orientation' => $orientation,
+                                'remainingVolume' => $this->calculateTotalVolume($remainingSpaces)
+                            ], JSON_UNESCAPED_UNICODE));
                             break 2; // 跳出方向和空间循环
                         }
                     }
                 }
 
                 if (!$itemPacked) {
-                    Helper::writeLog('hybrid-picking-tote-service', json_encode(['id' => $orderJob->id, 'task' => $task, 'itemPacked' => $itemPacked], JSON_UNESCAPED_UNICODE));
+                    Helper::writeLog('hybrid-picking-tote-service', json_encode([
+                        'id' => $orderJob->id,
+                        'itemPacked' => $itemPacked,
+                        'remainingSpaces' => $remainingSpaces,
+                        'remainingVolume' => $this->calculateTotalVolume($remainingSpaces)
+                    ], JSON_UNESCAPED_UNICODE));
                     return false; // 有一个物品无法放入，直接返回失败
                 }
             }
         }
-
+        Helper::writeLog('hybrid-picking-tote-service', json_encode([
+            'id' => $orderJob->id,
+            'remainingSpaces' => $remainingSpaces,
+            'remainingVolume' => $this->calculateTotalVolume($remainingSpaces)
+        ], JSON_UNESCAPED_UNICODE));
         return $remainingSpaces; // 所有物品都能放入
     }
 }
