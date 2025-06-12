@@ -123,6 +123,7 @@ use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 use App\Console\Commands\Sys\Tiktok\DispatchOrders;
 use App\Console\Commands\Sys\Tiktok\PullOrders;
 use App\Console\Commands\UpdateItemCountCommand;
+use App\Console\Commands\Sys\Hybrid\HybridOrderJobCheck;
 
 class Kernel extends ConsoleKernel
 {
@@ -133,6 +134,8 @@ class Kernel extends ConsoleKernel
      */
     protected $commands = [
 
+        // 混合拣货任务检查
+        HybridOrderJobCheck::class,
         // --- sys 系统命令 开始 ---
         TimingTask::class,
 
@@ -485,6 +488,9 @@ class Kernel extends ConsoleKernel
             ->between('20:00', '06:00')
             ->runInBackground()
             ->withoutOverlapping(20)->onOneServer();
+
+        // 定期检查混合拣货队列的任务数
+        $schedule->command(HybridOrderJobCheck::class)->hourly();
     }
 
     /**
