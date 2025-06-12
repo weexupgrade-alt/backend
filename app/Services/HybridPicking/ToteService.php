@@ -10,6 +10,7 @@ use App\Exceptions\LogicException;
 use App\Models\HybridPickingOrderJobEventLog;
 use Illuminate\Support\Str;
 use Carbon\Carbon;
+use App\Helper;
 
 class ToteService
 {
@@ -279,16 +280,20 @@ class ToteService
     public function getInnerSpaceByType($type)
     {
         $tote = $this->config['tote_types'][$type];
-        return [
+        // 添加等比例缩放逻辑 (80%空间利用率)
+        $scale_factor = pow(0.8, 1 / 3); // 缩放因子为 0.8 的立方根
+        $innerSpace = [
             [
                 'x' => 0,
                 'y' => 0,
                 'z' => 0,
-                'length' => $tote['inner_length'],
-                'width' => $tote['inner_width'],
-                'height' => $tote['inner_height']
+                'length' => round($tote['inner_length'] * $scale_factor, 2),
+                'width' =>  round($tote['inner_width'] * $scale_factor, 2),
+                'height' =>  round($tote['inner_height'] * $scale_factor, 2)
             ]
         ];
+        Helper::writeLog('hybrid-picking-tote-service', json_encode(['type' => $type, 'innerSpace' => $innerSpace, 'tote' => $tote], JSON_UNESCAPED_UNICODE));
+        return $innerSpace;
     }
 
     /**
@@ -299,8 +304,10 @@ class ToteService
      */
     public function canFitJob($remainingSpaces, HybridPickingOrderJob $orderJob)
     {
-        $tasks = $orderJob->tasks;
 
+
+        $tasks = $orderJob->tasks;
+        Helper::writeLog('hybrid-picking-tote-service', json_encode(['id' => $orderJob->id, 'remainingSpaces' => $remainingSpaces,'tasks' => $tasks], JSON_UNESCAPED_UNICODE));
         // // 按体积从大到小排序任务
         // usort($tasks, function ($a, $b) {
         //     $volumeA = $a->item_length * $a->item_width * $a->item_height;
@@ -378,12 +385,14 @@ class ToteService
                             unset($remainingSpaces[$spaceIndex]);
                             $remainingSpaces = array_merge($remainingSpaces, $newSpaces);
                             $itemPacked = true;
+                            Helper::writeLog('hybrid-picking-tote-service', json_encode(['id' => $orderJob->id, 'task' => $task, 'space' => $space, 'orientation' => $orientation, 'remainingSpaces' => $remainingSpaces], JSON_UNESCAPED_UNICODE));
                             break 2; // 跳出方向和空间循环
                         }
                     }
                 }
 
                 if (!$itemPacked) {
+                    Helper::writeLog('hybrid-picking-tote-service', json_encode(['id' => $orderJob->id, 'task' => $task, 'itemPacked' => $itemPacked], JSON_UNESCAPED_UNICODE));
                     return false; // 有一个物品无法放入，直接返回失败
                 }
             }
