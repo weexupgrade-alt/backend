@@ -2781,5 +2781,14 @@
   "async-task.timeout-message": "任务超时",
   "user-reward-message": "感谢使用至美通海外仓的服务，同时为了感谢您的支持，已向您的账户中发送$50的奖励，谢谢",
   "user-email-verify-message": "zipto邮箱校验",
+  "shipping-channel-parameter.weight_limit": "重量限制",
+  "shipping-channel-parameter.volume_limit": "体积限制",
+  "shipping-channel-parameter.longest_side": "最长边限制",
+  "shipping-channel-parameter.second_long_side": "第二长边限制",
+  "shipping-channel-parameter.third_long_side": "第三长边限制",
+  "shipping-channel-parameter.length_limit": "长度限制",
+  "shipping-channel-parameter.width_limit": "宽度限制",
+  "shipping-channel-parameter.height_limit": "高度限制",
+  "shipping-channel-parameter.dimension_limit": "尺寸限制",
   "the.end.line":"结束行，翻译内容加在这一行的上面，避免合并冲突"
 }
