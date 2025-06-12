@@ -770,13 +770,12 @@ class OutboundOrderPickingBatch extends Model implements Auditable
                         $orderJob->job_method = HybridPickingOrderJob::JOB_METHOD_STANDARD;
                         $orderJob->save();
                     }
-                    // 计算拣货任务的料箱类型
-                    $orderJob->tote_type = $toteService->getToteTypeByOrderJob($orderJob);
-                    // 推送拣货任务到 redis 列表
-                    $orderJobService->addJob($orderJob);
-                    $orderJob->save();
                 }
-
+                // 计算拣货任务的料箱类型
+                $orderJob->tote_type = $toteService->getToteTypeByOrderJob($orderJob);
+                // 推送拣货任务到 redis 列表
+                $orderJobService->addJob($orderJob);
+                $orderJob->save();
                 $orderJob->tasks()->createMany($tasks);
             }
 
@@ -810,6 +809,8 @@ class OutboundOrderPickingBatch extends Model implements Auditable
      */
     public static function cancelHybridPicking(EloquentCollection $hybridPickingOrderJobs)
     {
+        /** @var OutboundOrderPickingBatch $batchOutboundOrder */
+        $batchOutboundOrder = OutboundOrderPickingBatch::query()->find($hybridPickingOrderJobs->first()->batch_id);
         DB::transaction(function () use ($hybridPickingOrderJobs) {
             /** @var HybridPickingOrderJob $hybridPickingOrderJob */
             foreach ($hybridPickingOrderJobs as $hybridPickingOrderJob) {
@@ -819,7 +820,23 @@ class OutboundOrderPickingBatch extends Model implements Auditable
 
                 // 释放料箱
                 $hybridPickingOrderJob->releaseToteBin();
+
+                // 取消子任务
+                foreach ($hybridPickingOrderJob->tasks as $task) {
+                    $task->state = HybridPickingOrderJobTask::STATE_CANCELED;
+                    $task->save();
+
+                    // 订单退回到「等待分拣」状态
+                    /** @var OutboundOrder $outboundOrder */
+                    $outboundOrder = $task->orderable;
+                    if (OutboundOrder::STATE_SORTING == $outboundOrder->state) {
+                        $outboundOrder->runEvent('cancel_sort');
+                    }
+                }
             }
         });
+
+        // 检查作业所属批次的拣货作业是否全部完成
+        $batchOutboundOrder->checkIsHybridCompleted();
     }
 }

@@ -114,7 +114,7 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
                 ];
             }
             $this->adminSignIn()->get(
-                route("admin.hybrid-picking.order-jobs.task", $queryData),
+                route("admin.hybrid-picking.order-job-tasks", $queryData),
             )->assertStatus(200)
             ->assertSee($task->id);
         }
@@ -122,7 +122,7 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
         $dateStart = Carbon::now()->subDays(1)->format('Y-m-d');
         $dateEnd = Carbon::now()->addDays(1)->format('Y-m-d');
         $this->adminSignIn()->get(
-            route("admin.hybrid-picking.order-jobs.task", ['created_at' => $dateStart . ' - ' . $dateEnd]),
+            route("admin.hybrid-picking.order-job-tasks", ['created_at' => $dateStart . ' - ' . $dateEnd]),
         )->assertStatus(200)
         ->assertSee($task->id);
     }
