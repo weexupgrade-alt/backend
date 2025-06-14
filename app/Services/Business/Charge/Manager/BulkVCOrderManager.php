@@ -2,20 +2,27 @@
 
 namespace App\Services\Business\Charge\Manager;
 
+use App\Exceptions\LogicException;
+use App\Helper;
 use App\Services\Business\Charge\ChargeItem;
 
+/**
+ * @deprecated
+ */
 class BulkVCOrderManager extends BulkOutboundOrderManager
 {
     public function chargeItemsAtOnce()
     {
-        return collect([
-            $this->getHandleCharge(),
-            $this->getPackingCharge(),
-            $this->getChangeBarcodeCharge(),
-            $this->getCategoryCharge(),
-        ])->filter(function ($item, $key) {
-            return $item && $item->base() > 0;
-        })->toArray();
+        Helper::deprecatedLog("BulkVCOrderManager");
+        throw new LogicException("VC order is not supported yet");
+//        return collect([
+//            $this->getHandleCharge(),
+//            $this->getPackingCharge(),
+//            $this->getChangeBarcodeCharge(),
+//            $this->getCategoryCharge(),
+//        ])->filter(function ($item, $key) {
+//            return $item && $item->base() > 0;
+//        })->toArray();
     }
 
     public function getHandleCharge()

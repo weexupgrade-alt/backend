@@ -235,15 +235,18 @@ class InventoryCheck3 extends Command
         $orderCount = $entry->items->filter(function ($item) use ($commodityId) {
             return $item->commodity_id == $commodityId;
         })->sum("real_count");
-        $inventoryCount = WarehouseInventoryLog::where('commodity_id', $commodityId)
+
+        $logs = WarehouseInventoryLog::where('commodity_id', $commodityId)
             ->where('warehouse_id', $entry->warehouse_id)
-            ->where(function ($query) use ($remark, $entryId) {
-                $query->where('remark', $remark)
+            ->where(function ($query) use ($entryId) {
+                $query->where('remark', "头程号：$entryId")
                     ->orWhere('remark', $entryId);
             })
-            ->get()->reduce(function ($count, $item) {
+            ->get();
+
+        $inventoryCount = $logs->reduce(function ($count, $item) {
                 return $count + $item->add_quantity - $item->deduce_quantity;
-            }, 0);
+        }, 0);
         return $orderCount == $inventoryCount;
     }
 

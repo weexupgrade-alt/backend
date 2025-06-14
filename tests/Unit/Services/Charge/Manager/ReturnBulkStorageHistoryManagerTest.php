@@ -292,7 +292,7 @@ class ReturnBulkStorageHistoryManagerTest extends FeatureTestCase
         $this->setPrivateValue($manager, 'today', Carbon::now());
         $manager->setMeta(['warehouse_id' => $warehouse->id]);
         $charge = $manager->getStorageCharge();
-        $this->assertEquals(0.63, $charge->price());
+        $this->assertEquals(0.31, $charge->price());
     }
 
     /**

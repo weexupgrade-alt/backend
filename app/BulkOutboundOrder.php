@@ -3,6 +3,7 @@
 namespace App;
 
 use App\Exceptions\LogicException;
+use App\Models\HybridPickingOrderJobTask;
 use App\Jobs\Kafka\OutboundOrderLabelWatermark;
 use App\Jobs\Kafka\OutboundOrderLabelWatermarkTimeout;
 use App\Models\RobotOrderJobTask;
@@ -432,6 +433,9 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
                 'after' => function () {
                     // 标记关联的机器人任务已出库
                     $this->markRobotOrderJobTasks();
+
+                    // 标记关联的混合拣货任务已出库
+                    $this->markHybridPickingOrderJobTasks();
                 }
             ],
             [
@@ -761,6 +765,14 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
     public function markRobotOrderJobTasks()
     {
         RobotOrderJobTask::orderComplete($this->id, self::class);
+    }
+
+    /**
+     * 标记关联的混合拣货任务为已完成
+     */
+    public function markHybridPickingOrderJobTasks()
+    {
+        HybridPickingOrderJobTask::orderComplete($this->id, self::class);
     }
 
     public function hasFullDataAccess($currentWarehouse = null)

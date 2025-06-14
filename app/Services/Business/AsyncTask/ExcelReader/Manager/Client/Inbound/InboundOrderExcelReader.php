@@ -22,6 +22,7 @@ class InboundOrderExcelReader extends BackendTaskService
 
     public static $concurrency = 1; //并发任务数
 
+    // @codingStandardsIgnoreLine
     public static string $name = '导入入库单';
     public static function getName(): string
     {

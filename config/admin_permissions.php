@@ -1018,6 +1018,46 @@ return [
                     'admin.robot.robot-scan-order'
                 ],
             ],
+            [
+                'key' => 'batch-outbound-orders-cancel-hybrid-picking',
+                'name' => '取消混合拣货作业（终止拣货） ',
+                'name_en' => 'Cancel Hybrid Picking Job (Terminate Picking)',
+                'values' => [
+                    'admin.batch-outbound-orders.cancel-hybrid-picking'
+                ],
+            ],
+            [
+                'key' => 'hybrid-picking-order-job-status',
+                'name' => '混合拣货-拣货作业统计',
+                'name_en' => 'Hybrid Picking - Job Status',
+                'values' => [
+                    'admin.hybrid-picking.order-job-status'
+                ],
+            ],
+            [
+                'key' => 'hybrid-picking-get-order-job',
+                'name' => '混合拣货-查询料箱拣货作业',
+                'name_en' => 'Hybrid Picking - Query Tote Picking Job',
+                'values' => [
+                    'admin.hybrid-picking.get-order-job'
+                ],
+            ],
+            [
+                'key' => 'hybrid-picking-scan-order',
+                'name' => '扫描混合拣货出库单',
+                'name_en' => 'Scan Hybrid Picking Outbound Order',
+                'values' => [
+                    'admin.hybrid-picking.scan-order'
+                ],
+            ],
+            [
+                'key' => 'hybrid-picking-order-job-result',
+                'name' => '混合拣货-作业拣货结果提交',
+                'name_en' => 'Hybrid Picking - Job Picking Result Submission',
+                'values' => [
+                    'admin.hybrid-picking.order-job-result'
+                ],
+            ],
         ]
     ],
     [
@@ -1348,6 +1388,29 @@ return [
                 'name_en' => 'Query Robot Job Logs',
                 'values' => [
                     'admin.robot.event-logs.index'
+                ],
+            ],
+        ]
+    ],
+    [
+        'key' => 'hybrid-picking',
+        'name' => '混合拣货服务',
+        'children' => [
+            [
+                'key' => 'hybrid-picking-order-jobs-index',
+                'name' => '查看拣货作业',
+                'name_en' => 'View Picking Jobs',
+                'values' => [
+                    'admin.hybrid-picking.order-jobs.index',
+                    'admin.hybrid-picking.order-job-tasks',
+                ],
+            ],
+            [
+                'key' => 'hybrid-picking-event-logs-index',
+                'name' => '查询混合拣货作业日志',
+                'name_en' => 'Query Hybrid Picking Job Logs',
+                'values' => [
+                    'admin.hybrid-picking.event-logs.index'
                 ],
             ],
         ]

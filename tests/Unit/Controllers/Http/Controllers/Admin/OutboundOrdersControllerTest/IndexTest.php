@@ -26,8 +26,13 @@ class IndexTest extends UnitTestCase
         $response = $this->get($url);
         $response->assertStatus(400);
         $content = json_decode($response->content(), true);
-        $this->assertEquals('选定的 export excel 是无效的', $content['message']);
+        $this->assertEquals('选定的 export excel 是无效的', $content['message']); // @codingStandardsIgnoreLine
 
+        $url = route($baseUrl, ['isTransport' => 'abc']);
+        $response = $this->get($url);
+        $response->assertStatus(400);
+        $content = json_decode($response->content(), true);
+        $this->assertEquals('is transport 必须是数字', $content['message']); // @codingStandardsIgnoreLine
 
         // 验证一下时间范围
         foreach (GeneralParameterValidationParamsTest::validateRangeDateErrorCondition() as $key => $message) {

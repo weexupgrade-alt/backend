@@ -16,6 +16,7 @@ use App\Http\Requests\Admin\ScanOrderController\RevertRequest;
 use App\Http\Requests\Admin\ScanOrderController\TransformRequest;
 use App\Http\Requests\Admin\ScanOrderController\UnchargedOrdersRequest;
 use App\Http\Requests\Admin\ScanOrderController\UpdateRequest;
+use App\Models\HybridPickingOrderJobTask;
 use App\Models\RobotOrderJobTask;
 use App\OutboundOrder;
 use App\PackingMaterial;
@@ -243,6 +244,9 @@ class ScanOrderController extends BaseController
 
             // 标记对应机器人作业已出库
             RobotOrderJobTask::orderOutbound($order->id, $order->isThird() ? BulkOutboundOrder::class : OutboundOrder::class);
+
+            // 标记混合拣货作业已出库
+            HybridPickingOrderJobTask::orderOutbound($order->id, $order->isThird() ? BulkOutboundOrder::class : OutboundOrder::class);
 
             // 恢复已删除的订单
             if (!is_null($order->deleted_at)) {

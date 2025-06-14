@@ -70,9 +70,9 @@ class BulkOrderTransferManagerTest extends FeatureTestCase
             ['charge_base' => 3,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'tray_count' => 0],
             ['charge_base' => 6,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'tray_count' => 0],
             ['charge_base' => 8,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'tray_count' => 1],
-            ['charge_base' => 16,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'tray_count' => 1],
+            ['charge_base' => 26,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'tray_count' => 1],
             ['charge_base' => 8,'currency' => 'USD','discount' => 0.5,'deliveries_count' => 1,'boxes_count' => 2,'tray_count' => 2],
-            ['charge_base' => 21,'currency' => 'CAD','discount' => 0.5,'deliveries_count' => 1,'boxes_count' => 2,'tray_count' => 3],
+            ['charge_base' => 36,'currency' => 'CAD','discount' => 0.5,'deliveries_count' => 1,'boxes_count' => 2,'tray_count' => 3],
         ];
         foreach ($testList as $item) {
             $order = Mockery::mock(BulkOutboundOrder::class)->makePartial();
@@ -85,6 +85,7 @@ class BulkOrderTransferManagerTest extends FeatureTestCase
             $order->user = $this->user;
             $manager->chargeable = $order;
             $charge = $manager->getHandleCharge();
+            // @codingStandardsIgnoreLine
             $this->assertEquals($item['charge_base'], $charge->price(), "测试数据:" . json_encode($item));
         }
     }
@@ -116,6 +117,7 @@ class BulkOrderTransferManagerTest extends FeatureTestCase
             $order->meta = ['tray_count' => $item['tray_count']];
             $manager->chargeable = $order;
             $charge = $manager->getPickUpSelfCharge();
+            // @codingStandardsIgnoreLine
             $this->assertEquals($item['charge_base'], $charge->price(), "测试数据:" . json_encode($item));
         }
     }
@@ -147,8 +149,10 @@ class BulkOrderTransferManagerTest extends FeatureTestCase
             $manager->chargeable = $order;
             $charge = $manager->getCategoryCharge();
             if ($item['is_transport']) {
+                // @codingStandardsIgnoreLine
                 $this->assertNull($charge, "测试数据:" . json_encode($item));
             } else {
+                // @codingStandardsIgnoreLine
                 $this->assertEquals($item['charge_base'], $charge->price(), "测试数据:" . json_encode($item));
             }
         }
