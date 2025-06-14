@@ -347,11 +347,13 @@ class SupportTicketsControllerTest extends FeatureTestCase
         $response->assertStatus(200);
         // @codingStandardsIgnoreLine
         $response->assertSee('产品操作');
+        $response->assertSee('Commodity Operation');
 
         app()->setLocale('en_US');
         $response = $this->json('GET', route('home.support-tickets.choose-category'));
         $response->assertStatus(200);
         // @codingStandardsIgnoreLine
+        $response->assertSee('产品操作');
         $response->assertSee('Commodity Operation');
     }
     // @codingStandardsIgnoreEnd

@@ -269,42 +269,55 @@ class SupportTicket extends AppModel implements Auditable
      */
     public static function categories()
     {
+        // @codingStandardsIgnoreStart
         return [
-            [
-                'name' => Helper::trans('support-ticket.categories.commodity-operation'),
+            'commodity-operation' => [
+                'name' => '产品操作',
+                'name_en' => 'Commodity Operation',
                 'subCategories' => [
-                    [
-                        'name' => Helper::trans('support-ticket.categories.commodity-operation-photograph')
+                    'commodity-operation-photograp' => [
+                        'name' => '产品拍照',
+                        'name_en' => 'Commodity Photograph',
                     ],
-                    [
-                        'name' => Helper::trans('support-ticket.categories.commodity-operation-packaging replacement')
+                    'commodity-operation-packaging-replacement' => [
+                        'name' => '更换外包装',
+                        'name_en' => 'Packaging Replacement',
                     ],
-                    [
-                        'name' => Helper::trans('support-ticket.categories.commodity-operation-commodity-inspection')
+                    'commodity-operation-commodity-inspection' => [
+                        'name' => '产品检测',
+                        'name_en' => 'Commodity Inspection',
                     ],
-                    [
-                        'name' => Helper::trans('support-ticket.categories.commodity-operation-commodity-repair')
-                    ]
+                    'commodity-operation-commodity-repair' => [
+                        'name' => '产品维修',
+                        'name_en' => 'Commodity Repair',
+                    ],
                 ]
             ],
-            [
-                'name' => Helper::trans('support-ticket.categories.expedited-shipping'),
+            'expedited-shipping' => [
+                'name' => '加急发货',
+                'name_en' => 'Expedited Shipping',
             ],
-            [
-                'name' => Helper::trans('support-ticket.categories.inventory-check'),
+            'inventory-check' => [
+                'name' => '库存检查',
+                'name_en' => 'Inventory Check',
             ],
-            [
-                'name' => Helper::trans('support-ticket.categories.feedback'),
+            'feedback' => [
+                'name' => '意见建议',
+                'name_en' => 'Feedback & Suggestions',
             ],
-            [
-                'name' => Helper::trans('support-ticket.categories.logistics-exception'),
+            'logistics-exception' => [
+                'name' => '物流异常',
+                'name_en' => 'Logistics Exception',
             ],
-            [
-                'name' => Helper::trans('support-ticket.categories.financial-issue'),
+            'financial-issue' => [
+                'name' => '财务问题',
+                'name_en' => 'Financial Issue',
             ],
-            [
-                'name' => Helper::trans('support-ticket.categories.wrong-or-damaged-shipment'),
-            ]
+            'wrong-or-damaged-shipment' => [
+                'name' => '错发、破损',
+                'name_en' => 'Wrong or Damaged Shipment',
+            ],
         ];
+        // @codingStandardsIgnoreEnd
     }
 }
