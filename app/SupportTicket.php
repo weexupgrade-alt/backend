@@ -264,7 +264,6 @@ class SupportTicket extends AppModel implements Auditable
 
     /**
      * 返回工单分类
-     * @return (array{name: mixed, subCategories: array{name: mixed}[]}|array{name: mixed})[]
      * @throws BindingResolutionException
      */
     public static function categories()
@@ -272,52 +271,71 @@ class SupportTicket extends AppModel implements Auditable
         // @codingStandardsIgnoreStart
         return [
             'commodity-operation' => [
-                'name' => '产品操作',
-                'name_en' => 'Commodity Operation',
+                'name' => Helper::trans('support-ticket.categories.commodity-operation', [], 'zh_CN'),
+                'name_en' => Helper::trans('support-ticket.categories.commodity-operation', [], 'en_US'),
                 'subCategories' => [
-                    'commodity-operation-photograp' => [
-                        'name' => '产品拍照',
-                        'name_en' => 'Commodity Photograph',
+                    'commodity-operation-photograph' => [
+                        'name' => Helper::trans('support-ticket.categories.commodity-operation-photograph', [], 'zh_CN'),
+                        'name_en' => Helper::trans('support-ticket.categories.commodity-operation-photograph', [], 'en_US'),
                     ],
                     'commodity-operation-packaging-replacement' => [
-                        'name' => '更换外包装',
-                        'name_en' => 'Packaging Replacement',
+                        'name' => Helper::trans('support-ticket.categories.commodity-operation-packaging-replacement', [], 'zh_CN'),
+                        'name_en' => Helper::trans('support-ticket.categories.commodity-operation-packaging-replacement', [], 'en_US'),
                     ],
                     'commodity-operation-commodity-inspection' => [
-                        'name' => '产品检测',
-                        'name_en' => 'Commodity Inspection',
+                        'name' => Helper::trans('support-ticket.categories.commodity-operation-commodity-inspection', [], 'zh_CN'),
+                        'name_en' => Helper::trans('support-ticket.categories.commodity-operation-commodity-inspection', [], 'en_US'),
                     ],
                     'commodity-operation-commodity-repair' => [
-                        'name' => '产品维修',
-                        'name_en' => 'Commodity Repair',
+                        'name' => Helper::trans('support-ticket.categories.commodity-operation-commodity-repair', [], 'zh_CN'),
+                        'name_en' => Helper::trans('support-ticket.categories.commodity-operation-commodity-repair', [], 'en_US'),
                     ],
                 ]
             ],
             'expedited-shipping' => [
-                'name' => '加急发货',
-                'name_en' => 'Expedited Shipping',
+                'name' => Helper::trans('support-ticket.categories.expedited-shipping', [], 'zh_CN'),
+                'name_en' => Helper::trans('support-ticket.categories.expedited-shipping', [], 'en_US'),
             ],
             'inventory-check' => [
-                'name' => '库存检查',
-                'name_en' => 'Inventory Check',
+                'name' => Helper::trans('support-ticket.categories.inventory-check', [], 'zh_CN'),
+                'name_en' => Helper::trans('support-ticket.categories.inventory-check', [], 'en_US'),
             ],
             'feedback' => [
-                'name' => '意见建议',
-                'name_en' => 'Feedback & Suggestions',
+                'name' => Helper::trans('support-ticket.categories.feedback', [], 'zh_CN'),
+                'name_en' => Helper::trans('support-ticket.categories.feedback', [], 'en_US'),
             ],
             'logistics-exception' => [
-                'name' => '物流异常',
-                'name_en' => 'Logistics Exception',
+                'name' => Helper::trans('support-ticket.categories.logistics-exception', [], 'zh_CN'),
+                'name_en' => Helper::trans('support-ticket.categories.logistics-exception', [], 'en_US'),
             ],
             'financial-issue' => [
-                'name' => '财务问题',
-                'name_en' => 'Financial Issue',
+                'name' => Helper::trans('support-ticket.categories.financial-issue', [], 'zh_CN'),
+                'name_en' => Helper::trans('support-ticket.categories.financial-issue', [], 'en_US'),
             ],
             'wrong-or-damaged-shipment' => [
-                'name' => '错发、破损',
-                'name_en' => 'Wrong or Damaged Shipment',
+                'name' => Helper::trans('support-ticket.categories.wrong-or-damaged-shipment', [], 'zh_CN'),
+                'name_en' => Helper::trans('support-ticket.categories.wrong-or-damaged-shipment', [], 'en_US'),
             ],
         ];
         // @codingStandardsIgnoreEnd
+    }
+
+    public function getCatgoryAttribute()
+    {
+        $catgory = $this->getRawOriginal('catgory');
+        if ($catgory) {
+            $catgory = Helper::trans('support-ticket.categories.' . $catgory);
+        }
+
+        return $catgory;
+    }
+
+    public function getSubcatgoryAttribute()
+    {
+        $subCatgory = $this->getRawOriginal('subcatgory');
+        if ($subCatgory) {
+            $subCatgory =  Helper::trans('support-ticket.categories.' . $subCatgory);
+        }
+        return $subCatgory;
     }
 }

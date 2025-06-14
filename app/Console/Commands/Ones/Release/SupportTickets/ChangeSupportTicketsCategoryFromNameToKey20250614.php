@@ -107,7 +107,7 @@ class ChangeSupportTicketsCategoryFromNameToKey20250614 extends Command
         foreach (SupportTicket::categories() as $key => $category) {
             // 匹配主分类
             /** @psalm-suppress InvalidArrayOffset */
-            if ($category['name'] === $name || $category['name_en'] === $name) { /** @phpstan-ignore-line */
+            if ($category['name'] === $name || $category['name_en'] === $name) {
                 return $key;
             }
 
@@ -115,7 +115,7 @@ class ChangeSupportTicketsCategoryFromNameToKey20250614 extends Command
             if (isset($category['subCategories'])) {
                 foreach ($category['subCategories'] as $subKey => $subCategory) {
                     /** @psalm-suppress InvalidArrayOffset */
-                    if ($subCategory['name'] === $name || $subCategory['name_en'] === $name) { /** @phpstan-ignore-line */
+                    if ($subCategory['name'] === $name || $subCategory['name_en'] === $name) {
                         return $subKey;
                     }
                 }

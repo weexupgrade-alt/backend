@@ -6,7 +6,6 @@ use Faker\Generator as Faker;
 /** @var \Illuminate\Database\Eloquent\Factory $factory */
 $factory->define(SupportTicket::class, function (Faker $faker) {
     return [
-        'id' => $faker->randomNumber(),
         'sender_id' => $faker->word(),
         'receiver_id' => $faker->word(),
         'title' => $faker->word(),
