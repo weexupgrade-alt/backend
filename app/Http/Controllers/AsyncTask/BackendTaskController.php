@@ -103,7 +103,7 @@ class BackendTaskController extends BaseController
         if ($params['identifying'] != config('backend_task.asyncTaskIdentifying')) {
             // @codingStandardsIgnoreLine
             Helper::writeLog('asyncExcelReaderTask', '异步导入任务异常请求');
-            return false;
+            throw new LogicException(Helper::trans('home.online-charge.search.invalid-params'));
         }
         return $this->asyncTaskService->asyncWriterCheckData($params);
     }

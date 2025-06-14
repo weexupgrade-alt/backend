@@ -11,6 +11,7 @@ use App\Services\Business\AsyncTask\ExcelReader\Manager\Client\Inbound\InboundOr
 use App\Services\Business\AsyncTask\ExcelReader\Manager\Client\Outbound\OutboundOrderBillToThirdExcelReader;
 use App\Services\Business\AsyncTask\ExcelReader\Manager\Client\Outbound\OutboundOrderCustomerLabelExcelReader;
 use App\Services\Business\AsyncTask\ExcelReader\Manager\Client\Outbound\OutboundOrdersExcelReader;
+use App\Services\Business\AsyncTask\ExcelReader\Manager\Client\Outbound\OutboundOrderTransferExcelReader;
 use App\Services\Business\AsyncTask\ExcelReader\Manager\Client\Return\ReturnOrderExcelReader;
 use App\Services\Business\AsyncTask\ExcelReader\Manager\Client\Return\ReturnPlanEntryExcelReader;
 use App\Services\Business\AsyncTask\ExcelReader\Service\Client\Commodity\CommodityReader;
@@ -18,6 +19,7 @@ use App\Services\Business\AsyncTask\ExcelReader\Service\Client\Inbound\InboundOr
 use App\Services\Business\AsyncTask\ExcelReader\Service\Client\Outbound\OutboundOrderBillToThirdReader;
 use App\Services\Business\AsyncTask\ExcelReader\Service\Client\Outbound\OutboundOrderCustomerLabelReader;
 use App\Services\Business\AsyncTask\ExcelReader\Service\Client\Outbound\OutboundOrderReader;
+use App\Services\Business\AsyncTask\ExcelReader\Service\Client\Outbound\OutboundOrderTransferReader;
 use App\Services\Business\AsyncTask\ExcelReader\Service\Client\Return\ReturnOrderReader;
 use App\Services\Business\AsyncTask\ExcelReader\Service\Client\Return\ReturnPlanEntryReader;
 use App\User;
@@ -116,7 +118,7 @@ class AsyncWriterCheckData extends FeatureTestCase
                 'type' => InboundOrderExcelReader::TYPE,
                 'identifying' => 'AsyncTask',
                 'data' => [
-                    'SKUs' => [$commodity->SKU, $commodity2->SKU],
+                    'skus' => [$commodity->SKU, $commodity2->SKU],
                     'warehouses' => [$warehouse->code],
                 ],
             ]
@@ -279,10 +281,10 @@ class AsyncWriterCheckData extends FeatureTestCase
     public function testAsyncWriterCheckData6()
     {
 
-        $reader = new OutboundOrderBillToThirdReader();
+        $reader = new OutboundOrderTransferReader();
         // 创建异步任务
         $createBackendTask = $reader->pushProcess(
-            OutboundOrderBillToThirdExcelReader::class,
+            OutboundOrderTransferExcelReader::class,
             '',
             ['2']
         );
@@ -300,7 +302,7 @@ class AsyncWriterCheckData extends FeatureTestCase
             [
                 'id' => $createBackendTask['id'],
                 'user_id' => 80000,
-                'type' => OutboundOrderBillToThirdExcelReader::TYPE,
+                'type' => OutboundOrderTransferExcelReader::TYPE,
                 'identifying' => 'AsyncTask',
                 'data' => [
                     'barCodes' => [$commodity->barCode, $commodity2->barCode],
@@ -402,6 +404,48 @@ class AsyncWriterCheckData extends FeatureTestCase
         $this->assertArrayHasKey('warehouseList', $responseData);
         $this->assertArrayHasKey('canUseCheckRepair', $responseData);
         $this->assertFalse($responseData['canUseCheckRepair']);
+    }
+
+    /**
+     * 测试获取数据校验集合接口-异步导入任务异常请求
+     * @group v3213
+     */
+    public function testAsyncWriterCheckData9()
+    {
+
+        $reader = new ReturnPlanEntryReader();
+        // 创建异步任务
+        $createBackendTask = $reader->pushProcess(
+            ReturnPlanEntryExcelReader::class,
+            '',
+            ['2']
+        );
+        // 生成产品
+        $commodity = factory(Commodity::class)->create(['user_id' => $this->userId]);
+        $commodity2 = factory(Commodity::class)->create(['user_id' => $this->userId]);
+        // 生成仓库
+        $warehouse = factory(Warehouse::class)->create([
+            'id' => 12,
+            'currency' => Warehouse::CURRENCY_CAD,
+        ]);
+
+        $response = $this->post(
+            '/async-check-data',
+            [
+                'id' => $createBackendTask['id'],
+                'user_id' => 80000,
+                'type' => ReturnPlanEntryExcelReader::TYPE,
+                'identifying' => 'AsyncTask1',
+                'data' => [
+                    'barCodes' => [$commodity->barCode, $commodity2->barCode],
+                    'warehouses' => [$warehouse->code],
+                ],
+            ]
+        );
+        $response->assertStatus(422);
+        $responseData = $response->json();
+        $this->assertArrayHasKey('message', $responseData);
+        $this->assertEquals('参数异常，请检查参数', $responseData['message']);
     }
 }
 // @codingStandardsIgnoreEnd
