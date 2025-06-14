@@ -102,6 +102,12 @@ return [
             'accessKey' => '8f5f5048-ef73-1e9d',
             'mid' => 902337849,
             'osmdestination' => 3,
+        ],
+        11 => [
+            'clientId' => 1108,
+            'accessKey' => '8f5f5048-ef73-1e9d',
+            'mid' => 902407897,
+            'osmdestination' => 1,
         ]
     ],
 
