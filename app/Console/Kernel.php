@@ -73,6 +73,7 @@ use App\Console\Commands\Ones\UniUniAndUniUniPlusMerge;
 use App\Console\Commands\Ones\Warehouse3\AddStackStorage1;
 use App\Console\Commands\Ones\Warehouse3\CheckContainerBackLog;
 use App\Console\Commands\Ones\ConvertLangToJson;
+use App\Console\Commands\Ones\Release\SupportTickets\ChangeSupportTicketsCategoryFromNameToKey20250614;
 use App\Console\Commands\Sys\CalculateUserUncharged;
 use App\Console\Commands\Sys\Charge\AutoOutboundEveryday;
 use App\Console\Commands\Sys\Charge\AutoOutboundForUsers;
@@ -258,6 +259,7 @@ class Kernel extends ConsoleKernel
 
         AddLoadTypeToInboundOrder20250214::class,
         AddMainTicketToSupportTickets20250512::class,
+        ChangeSupportTicketsCategoryFromNameToKey20250614::class,
 
         // 几何相关接口权限
         AddGeometryScanPermissionsToAdminRole20250419::class,
