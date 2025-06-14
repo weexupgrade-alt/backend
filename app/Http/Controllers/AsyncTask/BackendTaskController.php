@@ -47,6 +47,7 @@ class BackendTaskController extends BaseController
             'id.required'          => 'The id field is required.',
         ]);
         if ($params['identifying'] != config('backend_task.asyncTaskIdentifying')) {
+            // @codingStandardsIgnoreLine
             Helper::writeLog('asyncExcelWriterCallback', '异步任务回调异常请求');
             return false;
         }
@@ -76,6 +77,7 @@ class BackendTaskController extends BaseController
             'id.required'          => 'The id field is required.',
         ]);
         if ($params['identifying'] != config('backend_task.asyncTaskIdentifying')) {
+            // @codingStandardsIgnoreLine
             Helper::writeLog('asyncExcelReaderTask', '异步导入任务异常请求');
             return false;
         }
@@ -99,6 +101,7 @@ class BackendTaskController extends BaseController
             'identifying.string'   => 'The identifying field must be a string.',
         ]);
         if ($params['identifying'] != config('backend_task.asyncTaskIdentifying')) {
+            // @codingStandardsIgnoreLine
             Helper::writeLog('asyncExcelReaderTask', '异步导入任务异常请求');
             return false;
         }

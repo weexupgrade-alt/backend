@@ -2491,7 +2491,7 @@
   "v3.inbound-order.validate.unsupported-entry-type": "不支持的发货类型，请核对",
   "v3.outbound-orders.store.unsupported-order-type": "不支持的出库单类型",
   "v3.outbound-orders.get-track-status.exceed-tracking-number-limit": "运单号不能超过50个",
-  "v3.outbound-orders.get-track-status.channel-unavailable": "渠道不可用，请选择其他渠道",
+  "v3.outbound-orders.get-track-status.channel-unavailable": "暂未查询到物流信息，请稍后再试",
   "v3.warehouses.set-default.not-exist": "仓库不存在",
   "v3.outbound-orders-service.update-tracking.unsupported-file-type": "不支持的文件类型",
   "v3.outbound-orders-service.sub-batch-confirm.task-split-success": "任务提交成功！系统已为您分配了两个后台任务以进行批量操作。",

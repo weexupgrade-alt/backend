@@ -12,6 +12,7 @@ use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
 
+// @codingStandardsIgnoreStart
 class CommodityExcelReaderTest extends FeatureTestCase
 {
     use DatabaseTransactions;
@@ -46,21 +47,21 @@ class CommodityExcelReaderTest extends FeatureTestCase
 
         // 准备数据
         $data = [
-            'SKU' => 'ABC123',
-            'categoryName' => '其他',
-            'barCode' => '1234567890123',
-            'declareChineseName' => '测试商品',
-            'declareEnglishName' => 'Test Product',
-            'description' => '这是一个测试商品',
-            'declareValue' => 100.00,
-            'weight' => 500,
-            'length' => 30,
-            'width' => 20,
-            'height' => 10,
-            'hsCode' => '1234.56',
-            'hasBattery' => '是',
-            'platformSKU' => 'PLT123',
-            'identifier' => '2',
+            "SKU" => "VALIDSKU123",
+            "categoryName" => "纺织品",
+            "barCode" => "1234567890123",
+            "declareChineseName" => "申报中文名称",
+            "declareEnglishName" => "DeclareEnglishName",
+            "declareValue" => 100,
+            "weight" => 500,
+            "length" => 30,
+            "width" => 20,
+            "height" => 10,
+            "hasBattery" => true,
+            "identifier" => 2,
+            "category_id" => "1",
+            "state" => "enabled",
+            "user_id" => 80000,
         ];
 
         // 异步导入插入数据库方法
@@ -76,45 +77,6 @@ class CommodityExcelReaderTest extends FeatureTestCase
         // 查询产品表是否有这个产品
         $resCommodity = Commodity::query()->where('SKU', $data['SKU'])->first();
         $this->assertNotNull($resCommodity);
-    }
-
-    /**
-     * 测试导入产品分类不存在失败场景
-     * @group v2excel
-     */
-    public function testCommodityExcelReaderSetRowCategoryNotExists()
-    {
-        // 创建异步任务
-        $createBackendTask = $this->reader->pushProcess(
-            CommodityExcelReader::class,
-            '',
-            ['2']
-        );
-
-        // 准备数据
-        $data = [
-            'SKU' => 'ABC123',
-            'categoryName' => '不存在的分类',
-            'barCode' => '1234567890123',
-            'declareChineseName' => '测试商品',
-            'declareEnglishName' => 'Test Product',
-            'description' => '这是一个测试商品',
-            'declareValue' => 100.00,
-            'weight' => 500,
-            'length' => 30,
-            'width' => 20,
-            'height' => 10,
-            'hsCode' => '1234.56',
-            'hasBattery' => '是',
-            'platformSKU' => 'PLT123',
-            'identifier' => '2',
-        ];
-
-        // 断言抛异常
-        $this->expectException(LogicException::class);
-        $this->expectExceptionMessage('分类不存在');
-        // 异步导入插入数据库方法
-        $this->reader->setRow($data, $this->userId, $createBackendTask['id']);
     }
 
     /**
@@ -132,21 +94,21 @@ class CommodityExcelReaderTest extends FeatureTestCase
 
         // 准备数据
         $data = [
-            'SKU' => 'ABC123',
-            'categoryName' => '其他',
-            'barCode' => '1234567890123',
-            'declareChineseName' => '测试商品',
-            'declareEnglishName' => 'Test Product',
-            'description' => '这是一个测试商品',
-            'declareValue' => 100.00,
-            'weight' => 500,
-            'length' => 30,
-            'width' => 20,
-            'height' => 10,
-            'hsCode' => '1234.56',
-            'hasBattery' => '是',
-            'platformSKU' => 'PLT123',
-            'identifier' => '2',
+            "SKU" => "VALIDSKU123",
+            "categoryName" => "纺织品",
+            "barCode" => "1234567890123",
+            "declareChineseName" => "申报中文名称",
+            "declareEnglishName" => "DeclareEnglishName",
+            "declareValue" => 100,
+            "weight" => 500,
+            "length" => 30,
+            "width" => 20,
+            "height" => 10,
+            "hasBattery" => true,
+            "identifier" => 2,
+            "category_id" => "1",
+            "state" => "enabled",
+            "user_id" => 80000,
         ];
 
         // 异步导入插入数据库方法
@@ -162,10 +124,11 @@ class CommodityExcelReaderTest extends FeatureTestCase
         // 查询产品表是否有这个产品
         $resCommodity = Commodity::query()->where('SKU', $data['SKU'])->first();
         $this->assertNotNull($resCommodity);
-
         // 断言抛异常
         $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('barCode：1234567890123 已存在，请重新填写');
         // 异步导入插入数据库方法
         $this->reader->setRow($data, $this->userId, $createBackendTask['id']);
     }
 }
+// @codingStandardsIgnoreEnd

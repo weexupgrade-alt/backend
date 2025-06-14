@@ -98,6 +98,7 @@ class CommodityReader extends ExcelReader
     {
         $service = BackendTaskService::makeFromExisted($id);
         try {
+            $data['user_id'] = $userId;
             $this->commodity = new Commodity($data);
             $this->commodity->save();
             # 更新backendTask任务
