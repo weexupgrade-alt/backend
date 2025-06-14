@@ -29,6 +29,7 @@ use Mockery;
 use Mockery\MockInterface;
 use Tests\FeatureTestCase;
 
+// @codingStandardsIgnoreStart
 class OutboundOrdersV3ControllerTest extends FeatureTestCase
 {
     use \phpmock\phpunit\PHPMock;
@@ -698,8 +699,14 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         // 断言 packing slip url 被正确写入
         $order = BulkOutboundOrder::query()->latest('id')->first();
         $this->assertNotEmpty($order->packing_slip_url);
-        // 检验已经确认订单状态为 waiting_for_sort
+        // 检验有一个异步确认的任务
+        // 并且确认订单状态为 waiting_for_sort ,  因为测试环境会同步执行 job 
         $this->assertEquals(BulkOutboundOrder::STATE_WAITING_FOR_SORT, $order->state);
+        $this->assertNotNull(
+            BackendTask::where('user_id', $this->user->id)
+                ->where('type', 'outbound_orders_confirm')
+                ->first()
+        );
         //不传erp
         $orderData['erpName'] = '';
         $response = $this->withHeaders([
@@ -1329,3 +1336,5 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         $responseTask->assertStatus(200);
     }
 }
+
+// @codingStandardsIgnoreEnd

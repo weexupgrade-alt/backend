@@ -313,17 +313,6 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         ];
     }
 
-    public const CONFIRM_IN_HTTP = 'http';
-    public const CONFIRM_IN_BTASK = 'btask';
-
-    // 这个变量记录在哪里确认的订单，以便决定何种方式执行 accounting_inventory 事件
-    public $confirmIn = self::CONFIRM_IN_HTTP;
-
-    public function setConfirmIn($value)
-    {
-        $this->confirmIn = $value;
-    }
-
     /**
      * 在一些情况下会提前查出来了渠道配置，那么在这里进行更换
      * @param $shippingChannel

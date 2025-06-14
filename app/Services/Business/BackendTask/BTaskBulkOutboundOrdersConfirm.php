@@ -7,6 +7,9 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use Illuminate\Database\Eloquent\Builder;
 
+/**
+ * @deprecated 都走 BTaskOutboundOrdersConfirm.php 了
+ */
 class BTaskBulkOutboundOrdersConfirm extends BackendTaskService
 {
     public const TYPE = 'bulk_outbound_orders_confirm';
@@ -48,6 +51,8 @@ class BTaskBulkOutboundOrdersConfirm extends BackendTaskService
 
     protected function doJob($targetId, &$target): int
     {
+        Helper::deprecatedLog("BTaskBulkOutboundOrdersConfirm");
+
         $orderId = $targetId;
 
         //必须限定当前用户

@@ -380,7 +380,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 'from' => [static::STATE_CHARGING, static::STATE_SORTED],
                 'to' => static::STATE_UNCHARGED,
             ],
-            [ // 等待分箱
+            [  // 等待确认分箱
                 'name' => 'waiting_for_sub_box',
                 'from' => [static::STATE_DRAFT, static::STATE_CONFIRMING],
                 'to' => static::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
@@ -392,7 +392,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     $this->checkSubBox();
                 }
             ],
-            [
+            [  // 等待分箱
                 'name' => 'no_sub_box_confirm',
                 'from' => [static::STATE_DRAFT, static::STATE_CONFIRMING],
                 'to' => static::STATE_WAITING_FOR_SUB_BOX,
@@ -424,12 +424,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 'from' => static::STATE_WAITING_FOR_SUB_BOX,
                 'to' => static::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
                 'before' => function () {
-                    // 检查订单是否缺货，「如果 item 库存不足，那订单肯定库存不足，所以不需要再对订单的 isStockSufficiency 进行判断」 暂时注释掉 @wanger 2025-05-24
-                    // if (true !== $this->isStockSufficiency()) {
-                    //     // 订单锁库失败
-                    //     throw new LogicException('库存不足，订单锁定库存失败');
-                    // }
-
                     // 检查订单 item 是否库充足
                     $this->isAllItemsHasBackLog();
                 },
@@ -450,12 +444,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 'from' => static::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
                 'to' => static::STATE_WAITING_FOR_PACKING_SLIP,
                 'before' => function () {
-                    // 检查订单是否缺货，「如果 item 库存不足，那订单肯定库存不足，所以不需要再对订单的 isStockSufficiency 进行判断」 暂时注释掉 @wanger 2025-05-24
-                    // if (true !== $this->isStockSufficiency()) {
-                    //     // 订单锁库失败
-                    //     throw new LogicException('库存不足，订单锁定库存失败');
-                    // }
-
                     // 检查订单 item 是否库充足
                     $this->isAllItemsHasBackLog();
                 },
@@ -792,7 +780,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public function beforeConfirm()
     {
         SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_SMALL_ORDER_CHANGE_STATE);
-        foreach ($this->items as $item) {
+        foreach ($this->hasManyItems as $item) {
             Commodity::banByTransfer($item->commodity_id, $this->warehouse_id);
         }
 
@@ -3952,7 +3940,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     {
         if ($this->isThird() && $this->state == static::STATE_SORTING) {
             $this->last_printed_at = Carbon::now()->format('Y-m-d H:i:s');
-            ;
             $this->save();
         }
     }

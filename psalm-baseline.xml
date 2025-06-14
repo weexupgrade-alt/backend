@@ -1760,14 +1760,6 @@
       <code>public function handle()</code>
     </MissingDocblockType>
   </file>
-  <file src="app/Jobs/Inventory/CheckingOrderInventoryJob.php">
-    <MissingDocblockType occurrences="1">
-      <code>public function handle()</code>
-    </MissingDocblockType>
-    <UndefinedClass occurrences="1">
-      <code>\DB</code>
-    </UndefinedClass>
-  </file>
   <file src="app/Jobs/Kafka/AdminBulkOutboundOrderMarkBarcodes.php">
     <UndefinedClass occurrences="1">
       <code>\DB</code>

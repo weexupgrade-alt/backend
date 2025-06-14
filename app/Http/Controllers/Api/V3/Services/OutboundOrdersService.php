@@ -356,7 +356,7 @@ class OutboundOrdersService
                 'shop_name' => $requestParams['shopName'] ?? '',
                 'package_type' => !empty($requestParams['packageType']) ? $requestParams['packageType'] : null,
                 'shipping_channel_key' => $requestParams['shippingChannelKey'],
-                'is_sigcon' => $requestParams['isSigcon'] ?? false , // 是否要求签收 dhl: service -> 'DELCON', 'SIGCON'
+                'is_sigcon' => $requestParams['isSigcon'] ?? false, // 是否要求签收 dhl: service -> 'DELCON', 'SIGCON'
                 'remark' => $requestParams['remark'] ?? '',
                 'postal_code' => $addressData['postalCode'],
                 'warehouseId' => $requestParams['warehouseId'] ?? Commodity::currentWarehouse(),
@@ -404,10 +404,10 @@ class OutboundOrdersService
                 }
 
                 $orderData = array_merge($orderData, [
-                    'warehouse_id'          => $warehouseId,
-                    'shipping_channel_meta' => $shippingChannelMeta,  /** @phpstan-ignore-line */
-                    'order_type'            => $orderType,
-                    'is_package'            =>
+                    'warehouse_id' => $warehouseId,
+                    'shipping_channel_meta' => $shippingChannelMeta, /** @phpstan-ignore-line */
+                    'order_type' => $orderType,
+                    'is_package' =>
                         isset($orderData['package_type']) && $orderData['package_type'] != null
                 ]);
 
@@ -489,7 +489,7 @@ class OutboundOrdersService
                         'erp_name' => $requestParams['erp_name'] ?? null,
                         'erp_order_id' => $requestParams['erp_order_id'] ?? null,
                     ]);
-                    $order->confirm();// 确认订单
+                    $this->backendTaskConfirm($order);
                 } elseif ($order->order_type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
                     $order->createBillToThirdOrderFromData([
                         'items' => $box['items'],
@@ -503,7 +503,7 @@ class OutboundOrdersService
                         'erp_name' => $requestParams['erp_name'] ?? null,
                         'erp_order_id' => $requestParams['erp_order_id'] ?? null,
                     ]);
-                    $order->confirm();// 确认订单
+                    $this->backendTaskConfirm($order);
                 }
                 return ['orderId' => $order->orderId];
             });
@@ -652,10 +652,10 @@ class OutboundOrdersService
                     throw new ApiV3Exception(Helper::trans('outbound-orders.spread-batch-confirm.targets-exceeded', ['total' => $totalTargetNum]));
                 }
                 return [
-                    'totalTargetNum'      => $totalTargetNum,
+                    'totalTargetNum' => $totalTargetNum,
                     'totalTargetNumError' => 0,
-                    'specificMsg'         => Helper::trans('v3.outbound-orders.batch-confirm.too-many-orders', ['count' => $totalTargetNum]),
-                    'taskIds'             => [],
+                    'specificMsg' => Helper::trans('v3.outbound-orders.batch-confirm.too-many-orders', ['count' => $totalTargetNum]),
+                    'taskIds' => [],
                 ];
             } else { //放入后台异步任务执行
                 $orders = $query->get();
@@ -686,7 +686,7 @@ class OutboundOrdersService
                 }
             }
             return $serviceClass::makeNew($confirmedOrderIds, Auth::user(), [
-                'search'      => $search,
+                'search' => $search,
                 'concurrency' => $serviceClass::$concurrency,
             ]);
         });
@@ -706,15 +706,15 @@ class OutboundOrdersService
         $ordersCount = $orders->count();
         $totalTargetNumError = $ordersCount - $totalTargetNum;
         return [
-            'totalTargetNum'      => $ordersCount,
+            'totalTargetNum' => $ordersCount,
             'totalTargetNumError' => $totalTargetNumError,
             // 多语言
-            'specificMsg'         => Helper::trans('v3.outbound-orders-service.sub-batch-confirm.specific-msg', [
+            'specificMsg' => Helper::trans('v3.outbound-orders-service.sub-batch-confirm.specific-msg', [
                 'ordersCount' => $ordersCount,
                 'totalTargetNum' => $totalTargetNum,
                 'totalTargetNumError' => $totalTargetNumError
             ]),
-            'taskIds'             => [$backendTaskId],
+            'taskIds' => [$backendTaskId],
         ];
     }
 
@@ -757,5 +757,25 @@ class OutboundOrdersService
         $taskInfo = $taskInfo->toArray();
         $taskInfo['created_at'] = Carbon::parse($taskInfo['created_at'])->format('Y-m-d H:i:s');
         return $taskInfo;
+    }
+
+    private function backendTaskConfirm($order)
+    {
+        $serviceClass = BTaskOutboundOrdersConfirm::class;
+        $service = $serviceClass::makeNew([$order->id], Auth::user(), [
+            'search' => [],
+            'concurrency' => $serviceClass::$concurrency,
+        ]);
+        try {
+            $service->dispatch();
+            $backendTaskId = $service->getModelId();
+            BackendTaskService::markRunning((string)$backendTaskId);
+        } catch (\Throwable $exception) {
+            Helper::writeLog(BackendTaskService::$logFile, $exception->getMessage());
+            if (isset($backendTaskId)) {
+                BackendTaskService::unmarkRunning((string)$backendTaskId);
+            }
+            throw new LogicException($exception->getMessage());
+        }
     }
 }
