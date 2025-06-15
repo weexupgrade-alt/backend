@@ -122,6 +122,9 @@ class LogisticsServiceTest extends FeatureTestCase
         $result = $reflectionMethod->invoke($api);
 
         $labelWeight = $commodity->weight * 0.9;
+        if ($order->order_type == OutboundOrder::TYPE_BILL_TO_THIRD) {
+            $labelWeight = $commodity->weight;
+        }
         $this->assertEquals((new App\WeightConverter($labelWeight, 'g'))
             ->getWeightInUnit($result['units']), $result['value']);
         $this->assertEquals($order->refresh()->meta['label_weight'], $labelWeight);

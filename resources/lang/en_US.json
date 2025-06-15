@@ -2891,5 +2891,14 @@
   "support-tickets.compensate.remark.order-number": "Order",
   "support-tickets.compensate.remark.serial-number": "Serial Number",
   "support-tickets.compensate.remark.compensate": "compensate",
-  "the.end.line": "结束行，翻译内容加在这一行的上面，避免合并冲突"
+  "shipping-channel-parameter.weight_limit": "weight limit",
+  "shipping-channel-parameter.volume_limit": "volume limit",
+  "shipping-channel-parameter.longest_side": "longest side limit",
+  "shipping-channel-parameter.second_long_side": "second longest side limit",
+  "shipping-channel-parameter.third_long_side": "third longest side limit",
+  "shipping-channel-parameter.length_limit": "length limit",
+  "shipping-channel-parameter.width_limit": "width limit",
+  "shipping-channel-parameter.height_limit": "height limit",
+  "shipping-channel-parameter.dimension_limit": "dimension limit",
+  "the.end.line":"结束行，翻译内容加在这一行的上面，避免合并冲突"
 }

@@ -5,6 +5,8 @@ namespace Tests\Unit\Controllers\Http\Controllers\Admin\BatchOutboundOrdersContr
 use App\Models\HybridPickingOrderJob;
 use App\Models\HybridPickingOrderJobEventLog;
 use App\Models\HybridPickingOrderJobPicking;
+use App\Models\HybridPickingOrderJobTask;
+use App\OutboundOrder;
 use App\OutboundOrderPickingBatch;
 
 class CancelHybridPickingTest extends HybridPickingTestCase
@@ -43,6 +45,15 @@ class CancelHybridPickingTest extends HybridPickingTestCase
                 ->where('jobable_type', HybridPickingOrderJob::class)
                 ->where('event_name', 'CANCEL')
                 ->exists());
+
+            // 断言子任务是否取消
+            foreach ($orderJob->tasks as $orderJobTask) {
+                $this->assertEquals(HybridPickingOrderJobTask::STATE_CANCELED, $orderJobTask->state);
+            }
+
+            $outboundOrder = $orderJobTask->orderable;
+            // 断言订单是否退回到「等待分拣」
+            $this->assertEquals(OutboundOrder::STATE_WAITING_FOR_SORT, $outboundOrder->refresh()->state);
         }
     }
 
