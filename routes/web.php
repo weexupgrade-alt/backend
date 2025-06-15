@@ -125,11 +125,11 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
         Route::resource('user-employee-roles', 'UserEmployeeRolesController', ['as' => 'home']);
         Route::resource('user-employees', 'UserEmployeesController', ['as' => 'home']);
 
+        Route::get('support-tickets/categories', 'SupportTicketsController@categories')->name('home.support-tickets.choose-category');
         Route::resource('support-tickets', 'SupportTicketsController', ['as' => 'home']);
         Route::post('support-tickets/reply', 'SupportTicketsController@reply')->name('home.support-tickets.reply');
         Route::post('support-tickets/close', 'SupportTicketsController@close')->name('home.support-tickets.close');
         Route::post('support-tickets/reopen', 'SupportTicketsController@reopen')->name('home.support-tickets.reopen');
-        Route::get('support-tickets/choose-category/{category}', 'SupportTicketsController@chooseCategory')->name('home.support-tickets.choose-category');
 
         Route::resource('settings', 'SettingsController', ['as' => 'home']);
 
@@ -403,6 +403,7 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::get('warehousestorage', 'ReturnPlanEntryStoragesController@warehouseStorage')->name('admin.return-plan-entry.tracking');
     Route::get('warehousestorage/retun-plan-delete', 'ReturnPlanEntryStoragesController@deletePlan')->name('admin.return-plan-entry-tracking.delete');
 
+    Route::get('support-tickets/categories', 'SupportTicketsController@categories')->name('admin.support-tickets.categories');
     Route::resource('support-tickets', 'SupportTicketsController', ['as' => 'admin']);
     Route::post('support-tickets/reply', 'SupportTicketsController@reply')->name('admin.support-tickets.reply');
     Route::post('support-tickets/close', 'SupportTicketsController@close')->name('admin.support-tickets.close');
