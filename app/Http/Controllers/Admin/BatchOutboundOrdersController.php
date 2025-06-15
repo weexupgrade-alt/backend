@@ -59,6 +59,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
+use Milon\Barcode\Facades\DNS1DFacade;
 
 class BatchOutboundOrdersController extends BaseController
 {
@@ -807,7 +808,7 @@ class BatchOutboundOrdersController extends BaseController
         /** @var OutboundOrderPickingBatch $batchOutboundOrder */
         $batchOutboundOrder = $request->input('order');
 
-        if (!\in_array($batchOutboundOrder->state, [OutboundOrderPickingBatch::STATE_SORTED, OutboundOrderPickingBatch::STATE_SORTING])) {
+        if (!in_array($batchOutboundOrder->state, [OutboundOrderPickingBatch::STATE_SORTED, OutboundOrderPickingBatch::STATE_SORTING])) {
             throw new LogicException(Helper::trans('batch-outbound-orders.print-pick-list.invalid-state', ['state' => $batchOutboundOrder->state]));
         }
         if ($batchOutboundOrder->batchable_type == BulkOutboundOrder::class) {
@@ -850,7 +851,7 @@ class BatchOutboundOrdersController extends BaseController
             $pickList->total_mounted_count = $pickList->container->total_mounted_count;
         });
 
-        return $this->response(['data' => $pickLists, 'meta' => ['id' => $id]]);
+        return $this->response(['data' => ['list' => $pickLists, 'batch_id_dns1' => DNS1DFacade::getBarcodePNG($id, "C128B", 1, 50)], 'meta' => ['id' => $id]]);
     }
 
     /**
