@@ -54,7 +54,8 @@ class FedexTest extends FeatureTestCase
         $packageWeight = $this->invokePrivateMethod($api, 'getPackageWeight');
 
         $this->assertEquals('kg', $packageWeight['units']);
-        $weightInKg = (new WeightConverter($commodity->weight * 0.9, 'g'))->getWeightInUnit('kg');
+        $channel = $order->getShippingChannel();
+        $weightInKg = $channel->setFromWeightAndUnit($commodity->weight * 0.9, 'g')->getWeightInUnit('kg');
         $this->assertEquals($weightInKg, $packageWeight['value']);
 
 

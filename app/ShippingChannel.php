@@ -15,6 +15,8 @@ use App\Helper;
 
 class ShippingChannel
 {
+    use \App\Traits\WeightConverterTrait;
+
     public const SERVICE_DELCON = 'DELCON';
     public const SERVICE_SIGCON = 'SIGCON';
     public const COMMON_PARAMETERS = [
@@ -676,17 +678,17 @@ class ShippingChannel
      */
     protected function gToLb($weight)
     {
-        return (new WeightConverter($weight, 'g'))->getWeightInUnit('lb');
+        return $this->setFromWeightAndUnit($weight, 'g')->getWeightInUnit('lb');
     }
 
     protected function gToOz($weight)
     {
-        return (new WeightConverter($weight, 'g'))->getWeightInUnit('oz');
+        return $this->setFromWeightAndUnit($weight, 'g')->getWeightInUnit('oz');
     }
 
     protected function gToKg($weight)
     {
-        return (new WeightConverter($weight, 'g'))->getWeightInUnit('kg');
+        return $this->setFromWeightAndUnit($weight, 'g')->getWeightInUnit('kg');
     }
 
     /**
@@ -987,7 +989,7 @@ class ShippingChannel
         }
 
         $apiClass = config('shipping.api.' . $apiName)['class'];
-        $api = new $apiClass($order, $apiParams);
+        $api = new $apiClass($this, $order, $apiParams);
 
         return $api;
     }
@@ -1022,7 +1024,7 @@ class ShippingChannel
 
     public function weightConvert($weight, $unit = 'g')
     {
-        return (new WeightConverter($weight, $unit))->getWeightInUnit('g');
+        return $this->setFromWeightAndUnit($weight, $unit)->getWeightInUnit('g');
     }
 
     public function labelImageParams()
@@ -1407,6 +1409,7 @@ class ShippingChannel
 
     protected function attributeHuman($attribute)
     {
+        // @codingStandardsIgnoreStart
         switch ($attribute) {
             case 'weight_limit':
                 return '重量限制';
@@ -1429,6 +1432,7 @@ class ShippingChannel
             default:
                 return $attribute;
         }
+        // @codingStandardsIgnoreEnd
     }
 
     protected function matchSuccess()
@@ -1649,6 +1653,7 @@ class ShippingChannel
         $errors = $this->available($weight, $length, $width, $height);
 
         if (!empty($errors)) {
+            // @codingStandardsIgnoreStart
             $errorMsg = "<br>**错误信息**: " . json_encode($errors, JSON_UNESCAPED_UNICODE);
             $packageType = $order->package_type;
             $packingMaterialsConfig = config('packing_materials');
@@ -1664,6 +1669,7 @@ class ShippingChannel
             }
             $errorMsg .= "<br>**渠道**: " . $order->shipping_channel_key;
             $errorMsg .= "<br>**客户ID**: {$order->user_id}<br>**仓库**: {$warehouse->code}<br>**产品列表**:";
+            // @codingStandardsIgnoreEnd
 
             $commodities = array_map(function ($item) {
                 return [
