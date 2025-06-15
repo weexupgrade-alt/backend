@@ -101,7 +101,8 @@ class BulkOutboundOrderTest extends FeatureTestCase
         $order = factory(BulkOutboundOrder::class)->create();
         $robotTask = factory(RobotOrderJobTask::class)->create([
             'orderable_id' => $order->id,
-            'orderable_type' => BulkOutboundOrder::class
+            'orderable_type' => BulkOutboundOrder::class,
+            'state' => RobotOrderJobTask::STATE_OUTBOUND
         ]);
         $this->assertEquals(BulkOutboundOrder::class, get_class($robotTask->orderable));
         $this->assertFalse($robotTask->refresh()->order_completed);
