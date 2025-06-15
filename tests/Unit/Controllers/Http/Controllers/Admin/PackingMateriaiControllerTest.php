@@ -36,7 +36,7 @@ class PackingMateriaiControllerTest extends \Tests\TestCase
         factory(PackingMaterial::class)->create([
             'currency' => Warehouse::CURRENCY_USD,
         ]);
-        factory(PackingMaterial::class)->create([
+        $packingMaterialCAD = factory(PackingMaterial::class)->create([
            'currency' => Warehouse::CURRENCY_CAD,
         ]);
         $response = $this->adminSignIn()->get('/admin/packing-materials');
@@ -53,6 +53,7 @@ class PackingMateriaiControllerTest extends \Tests\TestCase
         $response->assertOk();
         $content = json_decode($response->content(), true);
         $this->assertEquals(1, $content['data']['total']);
+        $this->assertEquals($packingMaterialCAD->name, $content['data']['data'][0]['name']);
     }
 
     /**

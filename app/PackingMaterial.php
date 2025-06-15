@@ -47,7 +47,10 @@ class PackingMaterial extends AppModel implements Auditable
         'currency'
     ];
 
-    protected $appends = ['full_barcode'];
+    protected $appends = [
+        'full_barcode',
+        'name'
+    ];
 
     public function getFullBarcodeAttribute()
     {
@@ -71,5 +74,10 @@ class PackingMaterial extends AppModel implements Auditable
             return $this->english_name;
         }
         return $this->chinese_name;
+    }
+
+    public function getNameAttribute()
+    {
+        return $this->getNameByLanguage();
     }
 }
