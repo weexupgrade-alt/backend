@@ -176,6 +176,7 @@ class ValidateSourceMiddleware
                 $forbidden = true;
             }
         } else {
+            // @codingStandardsIgnoreLine
             $msg = '路由未传签名：' . \PHP_EOL . \json_encode([
                 'method' => $request->getMethod(),
                 'uri' => $request->path(),
@@ -209,7 +210,7 @@ class ValidateSourceMiddleware
         return json_encode(compact('iv', 'encrypted'), JSON_UNESCAPED_SLASHES);
     }
 
-    public function decryptString($value)
+    public static function decryptString($value)
     {
         $payload = json_decode($value, true);
         $iv = hex2bin($payload['iv']);

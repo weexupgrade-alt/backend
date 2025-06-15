@@ -12,7 +12,9 @@ Route::get('/set-lang/{lang}', function ($lang) {
     return redirect()->back()->withCookie(\Cookie::forever('language', $lang));
 });
 
-Route::post('sms/send-sms', 'SmsController@sendSms')->name('sms.send-sms');
+Route::post('sms/send-sms', 'SmsController@sendSms')
+    ->middleware('common.api.validate.source')
+    ->name('sms.send-sms');
 //Route::get('sms/checkcode/{mobileCountryCode}/{phone}/{code}', 'SmsController@checkCode');
 
 Auth::routes();
