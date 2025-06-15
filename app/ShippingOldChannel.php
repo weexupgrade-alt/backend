@@ -1401,23 +1401,23 @@ class ShippingOldChannel
         // @codingStandardsIgnoreStart
         switch ($attribute) {
             case 'weight_limit':
-                return Helper::trans('weight_limit');
+                return Helper::trans('shipping-channel.attribute-human.weight-limit');
             case 'volume_limit':
-                return Helper::trans('volume_limit');
+                return Helper::trans('shipping-channel.attribute-human.volume-limit');
             case 'longest_side':
-                return Helper::trans('longest_side');
+                return Helper::trans('shipping-channel.attribute-human.longest-side');
             case 'second_long_side':
-                return Helper::trans('second_long_side');
+                return Helper::trans('shipping-channel.attribute-human.second-long-side');
             case 'third_long_side':
-                return Helper::trans('third_long_side');
+                return Helper::trans('shipping-channel.attribute-human.third-long-side');
             case 'length_limit':
-                return Helper::trans('length_limit');
+                return Helper::trans('shipping-channel.attribute-human.length-limit');
             case 'width_limit':
-                return Helper::trans('width_limit');
+                return Helper::trans('shipping-channel.attribute-human.width-limit');
             case 'height_limit':
-                return Helper::trans('height_limit');
+                return Helper::trans('shipping-channel.attribute-human.height-limit');
             case 'dimension_limit':
-                return Helper::trans('dimension_limit');
+                return Helper::trans('shipping-channel.attribute-human.dimension-limit');
             default:
                 return $attribute;
         }
