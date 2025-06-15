@@ -113,7 +113,7 @@ class PostCad extends LogisticsService
         if ($this->order->order_type == \App\OutboundOrder::TYPE_BILL_TO_THIRD) {
             $labelWeight = $this->order->weight;
         }
-        $weight = (new WeightConverter($labelWeight, 'g'))->getWeightInUnit($this->getPackageWeightUnits());
+        $weight = $this->getWeightConverter($labelWeight, 'g')->getWeightInUnit($this->getPackageWeightUnits());
         $this->saveLabelWeight($labelWeight);
         return [
             "units" => $this->getPackageWeightUnits(),

@@ -73,6 +73,7 @@ use App\Console\Commands\Ones\UniUniAndUniUniPlusMerge;
 use App\Console\Commands\Ones\Warehouse3\AddStackStorage1;
 use App\Console\Commands\Ones\Warehouse3\CheckContainerBackLog;
 use App\Console\Commands\Ones\ConvertLangToJson;
+use App\Console\Commands\Ones\Release\SupportTickets\ChangeSupportTicketsCategoryFromNameToKey20250614;
 use App\Console\Commands\Sys\CalculateUserUncharged;
 use App\Console\Commands\Sys\Charge\AutoOutboundEveryday;
 use App\Console\Commands\Sys\Charge\AutoOutboundForUsers;
@@ -123,6 +124,7 @@ use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 use App\Console\Commands\Sys\Tiktok\DispatchOrders;
 use App\Console\Commands\Sys\Tiktok\PullOrders;
 use App\Console\Commands\UpdateItemCountCommand;
+use App\Console\Commands\Sys\Hybrid\HybridOrderJobCheck;
 
 class Kernel extends ConsoleKernel
 {
@@ -133,6 +135,8 @@ class Kernel extends ConsoleKernel
      */
     protected $commands = [
 
+        // 混合拣货任务检查
+        HybridOrderJobCheck::class,
         // --- sys 系统命令 开始 ---
         TimingTask::class,
 
@@ -258,6 +262,7 @@ class Kernel extends ConsoleKernel
 
         AddLoadTypeToInboundOrder20250214::class,
         AddMainTicketToSupportTickets20250512::class,
+        ChangeSupportTicketsCategoryFromNameToKey20250614::class,
 
         // 几何相关接口权限
         AddGeometryScanPermissionsToAdminRole20250419::class,
@@ -485,6 +490,9 @@ class Kernel extends ConsoleKernel
             ->between('20:00', '06:00')
             ->runInBackground()
             ->withoutOverlapping(20)->onOneServer();
+
+        // 定期检查混合拣货队列的任务数
+        $schedule->command(HybridOrderJobCheck::class)->hourly();
     }
 
     /**

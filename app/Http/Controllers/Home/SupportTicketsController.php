@@ -9,6 +9,7 @@
 
 namespace App\Http\Controllers\Home;
 
+use App\Http\Controllers\Traits\SupportTicketsController as TraitsSupportTicketsController;
 use App\Http\Requests\Home\SupportTicketsController\IndexRequest;
 use App\Http\Requests\Home\SupportTicketsController\ShowRequest;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
@@ -18,8 +19,11 @@ use Illuminate\Http\Request;
 
 class SupportTicketsController extends BaseController
 {
+    use TraitsSupportTicketsController;
+
     public function index(IndexRequest $request)
     {
+        /** @var \App\User $user */
         $user = \Auth::user();
 
         if (!$user->support_tickets) {
@@ -72,7 +76,10 @@ class SupportTicketsController extends BaseController
 
     public function show($id, ShowRequest $request)
     {
-        $last_ticket = SupportTicket::where('user_id', \Auth::user()->id)->find($id);
+        /** @var \App\User $user */
+        $user = \Auth::user();
+        /** @var SupportTicket $last_ticket */
+        $last_ticket = SupportTicket::query()->where('user_id', $user->id)->find($id);
         $ticket = SupportTicket::where('ticket_id', $last_ticket->ticket_id)
             ->orderBy('created_at', 'DESC')
             ->get();
@@ -82,6 +89,7 @@ class SupportTicketsController extends BaseController
 
     public function create()
     {
+        /** @var \App\User $user */
         $user = \Auth::user();
 
         if (!$user->support_tickets) {
@@ -93,17 +101,19 @@ class SupportTicketsController extends BaseController
 
     public function store(Request $request)
     {
+        /** @var \App\User $user */
+        $user = \Auth::user();
         // 验证下追踪号的准确性
         $request->validate(
             GeneralParameterValidationParams::validateTrackingNumber()['rule'],
             GeneralParameterValidationParams::validateTrackingNumber()['message']
         );
         $data = $request->all();
-        $ticketId = SupportTicket::calcTicketId(\Auth::user()->id);
+        $ticketId = SupportTicket::calcTicketId($user->id);
 
         $data = array_merge($data, [
-            'user_id' => \Auth::user()->id,
-            'sender_id' => \Auth::user()->id,
+            'user_id' => $user->id,
+            'sender_id' => $user->id,
             'receiver_id' => 'system',
             'ticket_id' => $ticketId,
             'main_ticket' => true
@@ -116,10 +126,12 @@ class SupportTicketsController extends BaseController
 
     public function reply(Request $request)
     {
+        /** @var \App\User $user */
+        $user = \Auth::user();
         $data = $request->only(['content', 'images', 'ticket_id']);
 
         $ticket = SupportTicket::ticketGroup($data['ticket_id'])
-            ->where('user_id', \Auth::user()->id)
+            ->where('user_id', $user->id)
             ->firstOrFail();
 
         $data = array_merge($data, [
@@ -143,7 +155,10 @@ class SupportTicketsController extends BaseController
 
     public function close(Request $request)
     {
-        $last_ticket = SupportTicket::where('user_id', \Auth::user()->id)->find($request->input('id'));
+        /** @var \App\User $user */
+        $user = \Auth::user();
+        /** @var SupportTicket $last_ticket */
+        $last_ticket = SupportTicket::query()->where('user_id', $user->id)->find($request->input('id'));
 
         SupportTicket::ticketGroup($last_ticket->ticket_id)->each(function ($item) {
             $item->status = SupportTicket::TICKET_CLOSED;
@@ -155,7 +170,10 @@ class SupportTicketsController extends BaseController
 
     public function reopen(Request $request)
     {
-        $last_ticket = SupportTicket::where('user_id', \Auth::user()->id)->find($request->input('id'));
+        /** @var \App\User $user */
+        $user =  \Auth::user();
+        /** @var SupportTicket $last_ticket */
+        $last_ticket = SupportTicket::query()->where('user_id', $user->id)->find($request->input('id'));
         SupportTicket::ticketGroup($last_ticket->ticket_id)->update([
             'status' => SupportTicket::TICKET_CREATED
         ]);

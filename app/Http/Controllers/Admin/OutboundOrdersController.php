@@ -39,6 +39,7 @@ use App\Jobs\Temu\OrderDeleteStatus;
 use App\Jobs\Tiktok\BulkOrderRequestCancel;
 use App\Jobs\Tiktok\OrderRequestCancel;
 use App\MessageHelper;
+use App\Models\HybridPickingOrderJob;
 use App\Models\RobotOrderJob;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\OutboundOrder;
@@ -370,7 +371,7 @@ class OutboundOrdersController extends BaseController
             $queryOrderIds = explode(',', $queryMultiOrderId);
 
             // 先提前找出订单，避免复杂的查询；
-            $idIn = array_merge(OutboundOrder::withTrashed()->whereIn('orderId', $queryOrderIds)
+            $idIn = array_merge(OutboundOrder::query()->withTrashed()->whereIn('orderId', $queryOrderIds)
                 ->orWhereIn('tracking_no', $queryOrderIds)
                 ->orWhereIn('erp_order_id', $queryOrderIds)
                 ->pluck('id')->toArray(), $idIn);
@@ -414,7 +415,7 @@ class OutboundOrdersController extends BaseController
         if ($queryRefNo) {
             $queryRefNos = explode(",", $queryRefNo);
             $idIn = array_merge(
-                OutboundOrder::withTrashed()->whereIn('ref_no', $queryRefNos)
+                OutboundOrder::query()->withTrashed()->whereIn('ref_no', $queryRefNos)
                     ->orWhereIn('reference_1', $queryRefNos)
                     ->orWhereIn('reference_2', $queryRefNos)
                     ->pluck('id')->toArray(),
@@ -775,7 +776,7 @@ class OutboundOrdersController extends BaseController
         DB::transaction(function () use ($order) {
             $order->runEvent('finish_sort');
 
-            // 有对应的作业，则把作业更新为已分拣
+            // 有对应的机器人拣货作业，则把作业更新为已分拣
             if (
                 $robotOrderJob = RobotOrderJob::query()
                     ->whereHas('tasks', function (Builder $query) use ($order) {
@@ -790,6 +791,23 @@ class OutboundOrdersController extends BaseController
 
                 // 检查对应机器人拣货批次的完成情况
                 $robotOrderJob->batchOutboundOrder->checkIsRobotCompleted();
+            }
+
+            // 有对应的混合拣货作业，则把作业更新为已分拣
+            if (
+                $hybridOrderJob = HybridPickingOrderJob::query()
+                    ->whereHas('tasks', function (Builder $query) use ($order) {
+                        $query->where('orderable_id', $order->id)
+                            ->where('orderable_type', OutboundOrder::class);
+                    })
+                    ->orderByDesc('created_at')
+                    ->first()
+            ) {
+                $hybridOrderJob->state = HybridPickingOrderJob::STATE_MANUAL_SORTED;
+                $hybridOrderJob->save();
+
+                // 检查对应混合拣货批次的完成情况
+                $hybridOrderJob->batchOutboundOrder->checkIsHybridCompleted();
             }
         });
 
@@ -957,6 +975,7 @@ class OutboundOrdersController extends BaseController
                 $count = '';
                 $storage = '';
                 foreach ($order->items()->get() as $item) {
+                    /** @var Commodity $commodity */
                     $commodity = Commodity::find($item->commodity_id);
                     $product .= $commodity->declareChineseName . ",";
                     $count .= $item->count . ",";
@@ -1371,6 +1390,7 @@ class OutboundOrdersController extends BaseController
      */
     public function printPickList($id, PrintPickListRequest $request)
     {
+        /** @var BulkOutboundOrder $order */
         $order = BulkOutboundOrder::find($id);
 
         if (!$order->canPrintBatch()) {
@@ -1391,7 +1411,7 @@ class OutboundOrdersController extends BaseController
         } else {
             // 非转运订单
             $pickLists = [];
-            foreach ($order->items as $orderItem) { /** @phpstan-ignore-line */
+            foreach ($order->items as $orderItem) {
                 // 读出下架方案，并按照储位合并
                 $backLogs = WarehouseStorageCommodityBacklog::with('commodity')->where([
                     'source_id' => $order->id,

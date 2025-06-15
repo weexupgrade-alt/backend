@@ -731,16 +731,6 @@ parameters:
 			path: app/Http/Controllers/Home/ShippingOrdersController.php
 
 		-
-			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
-			count: 8
-			path: app/Http/Controllers/Home/SupportTicketsController.php
-
-		-
-			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$support_tickets\\.$#"
-			count: 2
-			path: app/Http/Controllers/Home/SupportTicketsController.php
-
-		-
 			message: "#^Method App\\\\Http\\\\Controllers\\\\Home\\\\SupportTicketsController\\:\\:chooseCategory\\(\\) should return Illuminate\\\\Http\\\\JsonResponse but return statement is missing\\.$#"
 			count: 1
 			path: app/Http/Controllers/Home/SupportTicketsController.php

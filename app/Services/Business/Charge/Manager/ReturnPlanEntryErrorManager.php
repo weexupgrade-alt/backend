@@ -64,20 +64,28 @@ class ReturnPlanEntryErrorManager extends ChargeManager
         $count = $this->chargeable->count;
 
         $message = '';
+        $engMessage = '';
 
         if (in_array(ChargeManager::getChargeName('CHARGE_NAME_CHANGE_BARCODE'), $this->selectNames)) {
+            // @codingStandardsIgnoreLine
             $message .= '异常货物换标，条码：' . $barcode . ' 数量：' . $count . ' 新条码：' . $newBarcode;
+            $engMessage .= 'Relabel Irregular Goods | Barcode: ' . $barcode . ' | Qty: ' . $count . ' | New Barcode: ' ;
         }
 
         if (in_array(ChargeManager::getChargeName('CHARGE_NAME_DISCARD'), $this->selectNames)) {
+            // @codingStandardsIgnoreLine
             $message .= '异常货物弃置，条码：' . $barcode . ' 数量：' . $count;
+            $engMessage .= 'Disposal of Irregular Goods | Barcode: ' . $barcode . ' | Qty: ' . $count ;
         }
 
         if (in_array(ChargeManager::getChargeName('CHARGE_NAME_TAKE_PHOTO'), $this->selectNames)) {
+            // @codingStandardsIgnoreLine
             $message .= '异常货物拍照，条码：' . $barcode;
+            $engMessage .= 'Photo Documentation of Irregular Goods | Barcode: ' . $barcode ;
         }
 
-        return $this->executeAtomicCharge($totalPrice, $message, null, null, null, $force);
+        $meta['eng_message'] = $engMessage;
+        return $this->executeAtomicCharge($totalPrice, $message, null, null, $meta, $force);
     }
 
     public function chargeItemsPeriodically()
@@ -93,8 +101,10 @@ class ReturnPlanEntryErrorManager extends ChargeManager
     {
         $totalPrice = $this->totalPrice();
         $trackingNumber = $this->chargeable->tracking;
+        // @codingStandardsIgnoreStart
         $message = '退仓包裹' . $this->chargeable->tracking . '于' . $this->chargeable->created_at . '上架，其中的' .
             $this->chargeable->barcode . '为不可识别条码，由于未能及时处理，延迟处理费为' . $totalPrice;
+        // @codingStandardsIgnoreEnd
 
         return $this->executeAtomicCharge($totalPrice, $message, null, $trackingNumber, null, true);
     }

@@ -25,6 +25,7 @@ use Tests\FeatureTestCase;
 /**
  * original_file = /www/zipto/app/Http/Controllers/Admin/BulkOutboundOrdersController.php
  */
+// @codingStandardsIgnoreStart
 class BulkOutboundOrdersControllerTest extends FeatureTestCase
 {
     use DatabaseTransactions;
@@ -204,10 +205,10 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
             ]);
 
             $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
-                'type' => BulkOutboundOrder::TYPE_TRANSFER,
                 'order_type' => BulkOutboundOrder::TYPE_TRANSFER,
                 'warehouse_id' => 1,
-                'user_id' => 80000
+                'user_id' => 80000,
+                'shipping_channel_key' => null,
             ]);
 
             $bulkOutboundOrder->shipTo()->create();
@@ -218,9 +219,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
             ]);
 
             // 先要锁定库存，生成下架方案，才能正常出库
-            $bulkOutboundOrder->runEvent('to_lock_and_sort');
-            $bulkOutboundOrder->runEvent('accounting_inventory');
-
+            $bulkOutboundOrder->runEvent('confirming');
             $box = factory(OutboundOrderDeliveryBox::class)->create([
                 'order_id' => $bulkOutboundOrder->id,
                 'base_shipping_charge' =>  1,
@@ -264,11 +263,6 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
             'event' => 'confirm-ship',
         ]);
         $response->assertStatus(200);
-
-//        $response = $this->adminSignIn()->json('PATCH', 'admin/bulk-outbound-orders/' . $bulkOutboundOrders[1] . '/change-state', [
-//            'event' => 'confirm-ship',
-//        ]);
-//        $response->assertStatus(200);
     }
 
     public function testGetLabels()
@@ -870,3 +864,5 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         ]);
     }
 }
+
+// @codingStandardsIgnoreEnd

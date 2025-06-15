@@ -88,7 +88,8 @@ class LogisticsServiceTest extends FeatureTestCase
         $result = $reflectionMethod->invoke($api);
 
         $labelWeight = $commodity->weight * 0.9;
-        $this->assertEquals((new App\WeightConverter($labelWeight, 'g'))
+        $channel = $order->getShippingChannel();
+        $this->assertEquals($channel->setFromWeightAndUnit($labelWeight, 'g')
             ->getWeightInUnit($result['units']), $result['value']);
         $this->assertEquals($order->refresh()->extend_info['label_weight'], $labelWeight);
     }
@@ -125,7 +126,8 @@ class LogisticsServiceTest extends FeatureTestCase
         if ($order->order_type == OutboundOrder::TYPE_BILL_TO_THIRD) {
             $labelWeight = $commodity->weight;
         }
-        $this->assertEquals((new App\WeightConverter($labelWeight, 'g'))
+        $channel = $order->getShippingChannel();
+        $this->assertEquals($channel->setFromWeightAndUnit($labelWeight, 'g')
             ->getWeightInUnit($result['units']), $result['value']);
         $this->assertEquals($order->refresh()->meta['label_weight'], $labelWeight);
     }
@@ -166,7 +168,7 @@ class LogisticsServiceTest extends FeatureTestCase
         $result = $reflectionMethod->invoke($api);
 
         $labelWeight = $bulkCommodity->weight * 0.9;
-        $this->assertEquals((new App\WeightConverter($labelWeight, 'g'))
+        $this->assertEquals($channel->setFromWeightAndUnit($labelWeight, 'g')
             ->getWeightInUnit($result['units']), $result['value']);
         $this->assertEquals($box->refresh()->meta['label_weight'], $labelWeight);
     }

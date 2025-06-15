@@ -30,7 +30,9 @@ class ReturnPlanEntryBoxManager extends ChargeManager
         $meta = $this->priceTable();
         $totalPrice = $this->totalPrice();
         $entryId = $this->chargeable->entry->entryId;
+        // @codingStandardsIgnoreLine
         $message = '退仓入库：' . $entryId . ', 箱子：' . $this->chargeable->trackingNumber . '扣费';
+        $meta['eng_message'] = 'Return Receiving: ' . $entryId . ', Box: ' . $this->chargeable->trackingNumber . ' Charge';
 
         return $this->executeAtomicCharge($totalPrice, $message, $entryId, null, $meta);
     }

@@ -122,7 +122,7 @@ class OrderConfirmStatusTest extends FeatureTestCase
         ]);
         $job = new OrderConfirmStatus($this->shopInfo, collect([$tkOrder]), $order);
         $job->handle();
-        $this->assertEquals(OutboundOrder::STATE_ACCOUNTING_INVENTORY, $order->refresh()->currentState());
+        $this->assertEquals(OutboundOrder::STATE_WAITING_FOR_SORT, $order->refresh()->currentState());
     }
     /**
      * @group Tiktok

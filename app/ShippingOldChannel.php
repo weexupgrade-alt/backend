@@ -14,6 +14,8 @@ use Webit\Util\EvalMath\EvalMath;
 
 class ShippingOldChannel
 {
+    use \App\Traits\WeightConverterTrait;
+
     public const SERVICE_DELCON = 'DELCON';
     public const SERVICE_SIGCON = 'SIGCON';
     public const COMMON_PARAMETERS = [
@@ -677,17 +679,17 @@ class ShippingOldChannel
      */
     protected function gToLb($weight)
     {
-        return (new WeightConverter($weight, 'g'))->getWeightInUnit('lb');
+        return $this->setFromWeightAndUnit($weight, 'g')->getWeightInUnit('lb');
     }
 
     protected function gToOz($weight)
     {
-        return (new WeightConverter($weight, 'g'))->getWeightInUnit('oz');
+        return $this->setFromWeightAndUnit($weight, 'g')->getWeightInUnit('oz');
     }
 
     protected function gToKg($weight)
     {
-        return (new WeightConverter($weight, 'g'))->getWeightInUnit('kg');
+        return $this->setFromWeightAndUnit($weight, 'g')->getWeightInUnit('kg');
     }
 
     /**
@@ -977,7 +979,7 @@ class ShippingOldChannel
         }
 
         $apiClass = config('shipping.api.' . $apiName)['class'];
-        $api = new $apiClass($order, $apiParams);
+        $api = new $apiClass($this, $order, $apiParams);
 
         return $api;
     }
@@ -1001,7 +1003,7 @@ class ShippingOldChannel
 
     public function weightConvert($weight, $unit = 'g')
     {
-        return (new WeightConverter($weight, $unit))->getWeightInUnit('g');
+        return $this->setFromWeightAndUnit($weight, $unit)->getWeightInUnit('g');
     }
 
     public function labelImageParams()

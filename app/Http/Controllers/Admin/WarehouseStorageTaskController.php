@@ -67,7 +67,9 @@ class WarehouseStorageTaskController extends BaseController
             }
         }
         if ($queryUserIds) {
-            $query->whereIn('user_id', explode(',', $queryUserIds));
+            $query->whereHas('commodity', function ($query) use ($queryUserIds) {
+                $query->whereIn('user_id', explode(',', $queryUserIds));
+            });
         }
         if ($status) {
             $query->where('status', $status);

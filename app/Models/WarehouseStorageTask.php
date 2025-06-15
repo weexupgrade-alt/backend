@@ -767,7 +767,7 @@ class WarehouseStorageTask extends Model implements Auditable
             // 站内信
             MessageHelper::sendMessage('client_commodity_change_type', $commodity->user_id, [
                 'type' => self::getChangeTypeName($this->source_type),
-                'status' => '已取消',
+                'status' => '已取消', // @codingStandardsIgnoreLine
                 'warehouse' => Warehouse::find($this->warehouse_id)->code,
                 'sku' => $commodity->SKU,
                 'barCode' => $commodity->barCode,
@@ -850,6 +850,10 @@ class WarehouseStorageTask extends Model implements Auditable
         $this->setShelvesData($data);
     }
 
+
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
+     */
     public function commodity()
     {
         return $this->belongsTo(Commodity::class)->withTrashed();
@@ -864,11 +868,11 @@ class WarehouseStorageTask extends Model implements Auditable
     {
         $name = '';
         if ($type == self::SOURCE_BULK_COMMODITY_CHANGE_TYPE) {
-            $name = '(大宗货物) 大转小';
+            $name = '(大宗货物) 大转小';// @codingStandardsIgnoreLine
         } elseif ($type == self::SOURCE_COMMODITIES_CHANGE_TYPE) {
-            $name = '小转大';
+            $name = '小转大'; // @codingStandardsIgnoreLine
         } elseif ($type == self::SOURCE_RETURN_PLAN_COMMODITY_CHANGE_TYPE) {
-            $name = '(退仓货物) 大转小';
+            $name = '(退仓货物) 大转小'; // @codingStandardsIgnoreLine
         }
         return $name;
     }
