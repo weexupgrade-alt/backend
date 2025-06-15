@@ -67,7 +67,42 @@ class OutboundOrderBillToThirdReader extends ExcelReader
     {
         return Commodity::query();
     }
-
+    /**
+     * 1. warehouse_id 存在
+     * 2. barCode 有效
+     * @param int $userId 当前用户ID（用于数据隔离）
+     * @param array $data 包含 SKUs 和 barCodes 的数据
+     * @return array
+     */
+    public function checkData(int $userId, array $data): array
+    {
+        $barCodes = [];
+        $warehouseList = [];
+        if (!empty($data['warehouses'])) {
+            $warehouseList = Warehouse::query()
+                ->whereIn('code', $data['warehouses'])
+                ->select(['id', 'code'])
+                ->get();
+            $warehouseList = collect($warehouseList)->pluck('id', 'code')->toArray();
+        }
+        if (!empty($data['barCodes'])) {
+            $barCodes = Commodity::query()
+                ->withoutDisabled()
+                ->whereIn('barCode', $data['barCodes'])
+                ->where('user_id', $userId)
+                ->select(['id', 'barCode'])
+                ->get();
+            $barCodes = collect($barCodes)->pluck('id', 'barCode')->toArray();
+        }
+        $result = [
+            'barCodes' => $barCodes,
+            'warehouseList' => $warehouseList,
+        ];
+        $hashInput = array_merge($barCodes, $warehouseList);
+        sort($hashInput); // 保证顺序一致
+        $result['hash'] = md5(json_encode($hashInput));
+        return $result;
+    }
     /**
      * @throws Exception
      * @throws LogicException
@@ -79,48 +114,25 @@ class OutboundOrderBillToThirdReader extends ExcelReader
         $service = BackendTaskService::makeFromExisted($id);
         try {
             DB::beginTransaction();
-            $row = [];
-            array_walk($data, function ($value, $key) use (&$row) {
-                $indexes = array_values($this->map);
-                if (in_array($key, $indexes)) {
-                    $row[$key] = $value;
-                }
-            });
-            if (empty($row['shipping_channel_key'])) {
-                throw new LogicException(Helper::trans("exceptions.shipping-channel-required"));
-            } else {
-                if (!in_array($row['shipping_channel_key'], OutboundOrder::supportShippingChannels())) {
-                    throw new LogicException(Helper::trans('outbound-order-bill-to-third-reader.set-row.unknown-shipping-channel'));
-                }
-            }
             $modelName = $this->newOrder();
-            $this->order = new $modelName();
-            if (!Warehouse::byCode($row['warehouse_id'])) {
-                throw new LogicException(Helper::trans('outbound-order-bill-to-third-reader.set-row.warehouse-not-exist', [
-                    'warehouse_id' => $row['warehouse_id']
-                ]));
-            }
-            $this->order->warehouse_id = Warehouse::byCode($row['warehouse_id'])->id;
-            $this->order->is_transport = false;
-            $this->order->user_id = $userId;
-            $this->order->order_type = BulkoutboundOrder::TYPE_BILL_TO_THIRD;
-            $this->order->shipping_channel_key = $row['shipping_channel_key'];
-            $this->order->reference_1 = $row['reference_1'];
-            $this->order->reference_2 = $row['reference_2'];
+            $data['user_id'] = $userId;
+            $data['order_type'] = BulkOutboundOrder::TYPE_BILL_TO_THIRD;
+            $this->order = new $modelName($data);
 
             $this->order->setBillThirdPartyInOrder([
-                'bill_third_party_account'     => $row['bill_third_party_account'],
-                'bill_third_party_postal_code' => $row['bill_third_party_postal_code'],
+                'bill_third_party_account'     => $data['bill_third_party_account'],
+                'bill_third_party_postal_code' => $data['bill_third_party_postal_code'],
             ]);
-            $this->order->package_type = $this->setPackageType($row);
-
             $this->order->save();
-
-            $this->createAddress($row);
+            $this->createAddress($data);
 
             // 每次创建新订单， 清空订单商品数据
             foreach ($data['commodities'] as $commodity) {
-                $this->addCommodity($this->order, $commodity, $data['identifier'], $userId);
+                $orderItem = new OrderItem([
+                    'commodity_id' => $commodity['commodity_id'],
+                    'count' => $commodity['count']
+                ]);
+                $this->order->items()->save($orderItem);
             }
             $proJob = $service->processJob($data['identifier']);
             if (!$proJob) {
@@ -160,58 +172,5 @@ class OutboundOrderBillToThirdReader extends ExcelReader
         ];
         $address = new OrderAddress($addressData);
         $this->order->shipTo()->save($address);
-    }
-
-    /**
-     * User: Yan
-     * DateTime: 2024/12/16
-     * @param $order
-     * @param $row
-     * @param $rowIndex
-     * @param $userId
-     * @return void
-     * @throws LogicException
-     * 添加商品
-     */
-    private function addCommodity($order, $row, $rowIndex, $userId)
-    {
-        $commodity = $this->commodityQuery()
-            ->withoutDisabled()
-            ->where('barCode', $row['barCode'])
-            ->where('user_id', $userId)
-            ->first();
-        if (!$commodity) {
-            throw new LogicException(Helper::trans('outbound-order-bill-to-third-reader.add-commodity.commodity-not-exist', [
-                'row_index' => $rowIndex,
-                'bar_code' => $row['barCode']
-            ]));
-        }
-        $orderItem = new OrderItem([
-            'commodity_id' => $commodity->id,
-            'count' => $row['count']
-        ]);
-        $order->items()->save($orderItem);
-    }
-
-
-    /**
-     * @param array $row
-     * @return string|null
-     * 包材设置
-     */
-    public function setPackageType(array $row)
-    {
-        if ($row['package_type'] == Helper::trans('outbound-orders.warehouse-self-selected-packaging-material')) {
-            return OutboundOrder::PACKAGE_TYPE_CUSTOM;
-        } elseif ($row['package_type'] == Helper::trans('outbound-orders.add-plastic-bag')) {
-            return OutboundOrder::PACKAGE_TYPE_PLASTIC;
-        } elseif ($row['package_type'] == Helper::trans('outbound-orders.add-bubble-bag')) {
-            return OutboundOrder::PACKAGE_TYPE_BUBBLE;
-        } elseif ($row['package_type'] == Helper::trans('outbound-orders.add-carton')) {
-            return OutboundOrder::PACKAGE_TYPE_BOX;
-        } elseif ($row['package_type'] == Helper::trans('outbound-orders.not-add-packaging-material')) {
-            return null;
-        }
-        return null;
     }
 }

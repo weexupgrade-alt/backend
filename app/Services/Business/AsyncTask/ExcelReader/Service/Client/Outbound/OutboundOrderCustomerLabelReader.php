@@ -6,11 +6,13 @@ use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\Models\WarehouseShippingChannel;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\Services\Business\AsyncTask\ExcelReader\Manager\Client\Outbound\OutboundOrderCustomerLabelExcelReader;
 use App\Services\Business\AsyncTask\ExcelReader\Service\ExcelReader;
 use App\Services\Business\BackendTask\BackendTaskService;
+use App\ShippingChannel;
 use App\Warehouse;
 use Exception;
 use Illuminate\Support\Facades\DB;
@@ -65,34 +67,53 @@ class OutboundOrderCustomerLabelReader extends ExcelReader
     {
         return Commodity::query();
     }
-
     /**
-     * @param array $row
-     * @param int $rowIndex
-     * @return string|null
-     * @throws LogicException 校验和设置包材
+     *  1. warehouse_id 存在
+     *  2. 设定 order_type
+     *  3. tracking 重复校验，tracking_no格式化
+     *  4. 处理 package_type
+     *  5. barCode 有效
+     *
+     * @param int $userId 当前用户ID（用于数据隔离）
+     * @param array $data 包含 SKUs 和 barCodes 的数据
+     * @return array ['warehouseList' => [], 'skus' => [], 'hash' => '']
      */
-    public function setPackageType(array $row, int $rowIndex)
+    public function checkData(int $userId, array $data): array
     {
-        if (!isset($row['package_type'])) {
-            throw new LogicException(Helper::trans('outbound-order-customer-label-reader.set-package-type.package-type-required', ['line' => $rowIndex]));
+        $barCodes = [];
+        $warehouseList = [];
+        $trackingList = [];
+        if (!empty($data['warehouses'])) {
+            $warehouseList = Warehouse::query()
+                ->whereIn('code', $data['warehouses'])
+                ->select(['id', 'code'])
+                ->get();
+            $warehouseList = collect($warehouseList)->pluck('id', 'code')->toArray();
         }
-        if (!in_array($row['package_type'], $this->inPackageType)) {
-            throw new LogicException(Helper::trans('outbound-order-customer-label-reader.set-package-type.package-type-invalid', ['line' => $rowIndex]));
+        if (!empty($data['barCodes'])) {
+            $barCodes = Commodity::query()
+                ->where('state', 'enabled')
+                ->whereIn('barCode', $data['barCodes'])
+                ->where('user_id', $userId)
+                ->select(['id', 'barCode'])
+                ->get();
+            $barCodes = collect($barCodes)->pluck('id', 'barCode')->toArray();
         }
-
-        if ($row['package_type'] == Helper::trans('outbound-orders.warehouse-self-selected-packaging-material')) {
-            return OutboundOrder::PACKAGE_TYPE_CUSTOM;
-        } elseif ($row['package_type'] == Helper::trans('outbound-orders.add-plastic-bag')) {
-            return OutboundOrder::PACKAGE_TYPE_PLASTIC;
-        } elseif ($row['package_type'] == Helper::trans('outbound-orders.add-bubble-bag')) {
-            return OutboundOrder::PACKAGE_TYPE_BUBBLE;
-        } elseif ($row['package_type'] == Helper::trans('outbound-orders.add-carton')) {
-            return OutboundOrder::PACKAGE_TYPE_BOX;
-        } elseif ($row['package_type'] == Helper::trans('outbound-orders.not-add-packaging-material')) {
-            return null;
+        if (!empty($data['trackingNos'])) {
+            $trackingList = OutboundOrder::query()
+                ->whereIn('tracking_no', $data['trackingNos'])
+                ->where('created_at', '>', \now()->startOfDay()->addMonths(-6))
+                ->pluck('tracking_no')->toArray();
         }
-        return null;
+        $result = [
+            'barCodes' => $barCodes,
+            'warehouseList' => $warehouseList,
+            'trackingList' => $trackingList,
+        ];
+        $hashInput = array_merge($barCodes, $warehouseList);
+        sort($hashInput); // 保证顺序一致
+        $result['hash'] = md5(json_encode($hashInput));
+        return $result;
     }
 
     /**
@@ -108,52 +129,18 @@ class OutboundOrderCustomerLabelReader extends ExcelReader
         $service = BackendTaskService::makeFromExisted($id);
         try {
             DB::beginTransaction();
-            $row = [];
-            array_walk($data, function ($value, $key) use (&$row) {
-                $indexes = array_values($this->map);
-                if (in_array($key, $indexes)) {
-                    $row[$key] = $value;
-                }
-            });
+            $data['user_id'] = $userId;
+            $data['order_type'] = BulkOutboundOrder::TYPE_CUSTOMER_LABEL;
             // 如果运单号存在，则新创建订单
-            if (!empty($row['tracking_no'])) {
+            if (!empty($data['tracking_no'])) {
                 $modelName = $this->newOrder();
-                $this->order = new $modelName();
-                $warehouse = Warehouse::byCode($row['warehouse_id']);
-                if (!$warehouse) {
-                    throw new LogicException(Helper::trans('outbound-order-customer-label-reader.set-row.warehouse-not-exist', ['code' => $row['warehouse_id']]));
-                }
-
-                // tracking 重复校验
-                $existsTracking = OutboundOrder::query()
-                    ->where('tracking_no', $row['tracking_no'])
-                    ->where('created_at', '>', \now()->startOfDay()->addMonths(-6))
-                    ->exists();
-                if ($existsTracking) {
-                    throw new LogicException(Helper::trans('outbound-orders.tracking-no-exists', ['tracking_no' => $row['tracking_no']]));
-                }
-
-                $warehouse = Warehouse::byCode($row['warehouse_id']);
-                $this->order->warehouse_id = $warehouse->id;
-                $this->order->user_id = $userId;
-                $this->order->package_type = $this->setPackageType($row, $data['identifier']);
-                $this->order->order_type = BulkOutboundOrder::TYPE_CUSTOMER_LABEL;
-                $this->order->reference_1 = $row['reference_1'];
-                $this->order->tracking_no = Helper::removeBlank($row['tracking_no']);
+                $this->order = new $modelName($data);
                 $this->order->save();
             }
 
             foreach ($data['commodities'] as $subordinate) {
-                $commodity = $this->commodityQuery()
-                    ->where('barCode', $subordinate['barCode'])
-                    ->where('state', 'enabled')
-                    ->where('user_id', $userId)
-                    ->first();
-                if (!$commodity) {
-                    throw new LogicException(Helper::trans('outbound-order-customer-label-reader.set-row.commodity-not-exist', ['barcode' => $subordinate['barCode']]));
-                }
                 $orderItem = new OrderItem([
-                    'commodity_id' => $commodity->id,
+                    'commodity_id' => $subordinate['commodity_id'],
                     'count'        => $subordinate['count']
                 ]);
                 /** @psalm-suppress InvalidArgument */

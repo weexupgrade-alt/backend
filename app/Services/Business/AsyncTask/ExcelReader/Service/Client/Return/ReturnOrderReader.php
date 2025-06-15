@@ -26,6 +26,7 @@ class ReturnOrderReader extends ExcelReader
         $this->map = [
             (string)Helper::trans('outbound-orders.warehouse_id') => 'warehouse_id',//仓库代码
             (string)Helper::trans('outbound-orders.SKU') => 'SKU',//产品SKU
+            (string)Helper::trans('outbound-orders.reference_id') => 'ref_no',//参考号
             (string)Helper::trans('outbound-orders.count') => 'count',//数量
             (string)Helper::trans('return-orders.street1') => 'street1',//发货地址1
             (string)Helper::trans('return-orders.street2') => 'street2',//发货地址2
@@ -37,37 +38,48 @@ class ReturnOrderReader extends ExcelReader
             (string)Helper::trans('return-orders.city_t') => 'city',//发货城市
             (string)Helper::trans('return-orders.phone_t') => 'phone',//联系电话
             (string)Helper::trans('return-orders.shipping-method_t') => 'shippingChannelKey',//物流渠道
+            (string)Helper::trans('outbound-orders.tracking') => 'tracking_no',//运单号
         ];
     }
     public function header(): array
     {
         return $this->map;
     }
-
     /**
-     * User: Yan
-     * @return array
-     * 字段验证
+     * 获取产品 SKU 校验集合
+     *
+     * @param int $userId 当前用户ID（用于数据隔离）
+     * @param array $data 包含 SKUs 和 barCodes 的数据
+     * @return array ['warehouseList' => [], 'skus' => [], 'hash' => '']
      */
-    public function rules(int $userId): array
+    public function checkData(int $userId, array $data): array
     {
-        $rules['SKU'] = Rule::exists('commodities', 'SKU')->where('user_id', $userId);
-        $rules['shippingChannelKey'] = Rule::in(['UPS_GRD', 'PAC_SS']);
-        $rules['count'] = 'required|integer|min:1';
-        $rules['warehouse_id'] = Rule::exists('warehouses', 'code');
-        return $rules;
-    }
-
-    public function rulesMessages(): array
-    {
-        return [
-            'SKU.exists'            => Helper::trans('return-order-reader.rules-messages.sku-not-exist'),
-            'shippingChannelKey.in' => Helper::trans('return-order-reader.rules-messages.invalid-shipping-channel'),
-            'count.required'        => Helper::trans('return-order-reader.rules-messages.count-required'),
-            'count.integer'         => Helper::trans('return-order-reader.rules-messages.invalid-count'),
-            'count.min'             => Helper::trans('return-order-reader.rules-messages.min-count'),
-            'warehouse_id.exists'   => Helper::trans('return-order-reader.rules-messages.warehouse-not-exist'),
+        $skus = [];
+        $warehouseList = [];
+        if (!empty($data['warehouses'])) {
+            $warehouseList = Warehouse::query()
+                ->whereIn('code', $data['warehouses'])
+                ->select(['id', 'code'])
+                ->get();
+            $warehouseList = collect($warehouseList)->pluck('id', 'code')->toArray();
+        }
+        if (!empty($data['skus'])) {
+            $skus = Commodity::query()
+                ->withoutDisabled()
+                ->whereIn('SKU', $data['skus'])
+                ->where('user_id', $userId)
+                ->select(['id', 'SKU'])
+                ->get();
+            $skus = collect($skus)->pluck('id', 'SKU')->toArray();
+        }
+        $result = [
+            'skus' => $skus,
+            'warehouseList' => $warehouseList,
         ];
+        $hashInput = array_merge($skus, $warehouseList);
+        sort($hashInput); // 保证顺序一致
+        $result['hash'] = md5(json_encode($hashInput));
+        return $result;
     }
 
     public function newOrder()
@@ -95,61 +107,29 @@ class ReturnOrderReader extends ExcelReader
         $service = BackendTaskService::makeFromExisted($id);
         try {
             DB::beginTransaction();
-            $row = [];
-            array_walk($data, function ($value, $key) use (&$row) {
-                $indexes = array_values($this->map);
-                if (in_array($key, $indexes)) {
-                    $row[$key] = $value;
-                }
-            });
-            $validator = Validator::make($row, $this->rules($userId), $this->rulesMessages());
-
-            if ($validator->fails()) {# 验证失败 回调异步服务 异步服务处理失败信息
-                $error = '';
-                foreach ($validator->errors()->all() as $e) {
-                    $error .= $e . "; \n";
-                }
-                Helper::writeLog('async_excel_reader_log', $error);
-                DB::rollBack();
-                throw new LogicException(Helper::trans("exceptions.common.message", [
-                    'message' => $error
-                ]));
-            }
-
             $modelName = $this->newOrder();
             $this->order = new $modelName();
             $this->order->user_id = $userId;
-            //检查仓库是否存在
-            if (!Warehouse::byCode($row['warehouse_id'])) {
-                throw new LogicException(Helper::trans('return-order-reader.set-row.warehouse-not-exist', [
-                    'code' => $row['warehouse_id']
-                ]));
-            }
-            $this->order->warehouse_id = Warehouse::byCode($row['warehouse_id'])->id;
-            $this->order->shipping_channel_key = $row['shippingChannelKey'];
+            $this->order->warehouse_id = $data['warehouse_id'];
+            $this->order->shipping_channel_key = $data['shippingChannelKey'];
+            $this->order->ref_no = $data['ref_no'] ?? null;
+            $this->order->tracking_no = $data['tracking_no'] ??  null;
             $this->order->save();
 
             $this->order->shipFrom()->create([
-                'street1'      => $row['street1'],
-                'street2'      => $row['street2'] ?? null,
-                'street3'      => $row['street3'] ?? null,
-                'country'      => $row['country'],
-                'postal_code'  => $row['postal_code'],
-                'state'        => $row['state'],
-                'city'         => $row['city'],
-                'phone'        => $row['phone'] ?? null,
-                'contact_name' => $row['contact_name'],
+                'street1'      => $data['street1'],
+                'street2'      => $data['street2'] ?? null,
+                'street3'      => $data['street3'] ?? null,
+                'country'      => $data['country'],
+                'postal_code'  => $data['postal_code'],
+                'state'        => $data['state'],
+                'city'         => $data['city'],
+                'phone'        => $data['phone'] ?? null,
+                'contact_name' => $data['contact_name'],
             ]);
-
-            $commodity = $this->commodityQuery()
-                ->withoutDisabled()
-                ->where('SKU', $row['SKU'])
-                ->where('user_id', $userId)
-                ->first();
-            $itemCount = intval($row['count']);
-
+            $itemCount = intval($data['count']);
             $this->order->items()->create([
-                'commodity_id' => $commodity->id,
+                'commodity_id' => $data['commodity_id'],
                 'count'        => $itemCount
             ]);
             if (isset($data['identifier'])) {

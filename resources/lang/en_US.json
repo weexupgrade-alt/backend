@@ -2596,7 +2596,7 @@
   "v3.inbound-order.validate.unsupported-entry-type": "Unsupported shipping type, please check",
   "v3.outbound-orders.store.unsupported-order-type": "Unsupported outbound order type",
   "v3.outbound-orders.get-track-status.exceed-tracking-number-limit": "Tracking numbers cannot exceed 50",
-  "v3.outbound-orders.get-track-status.channel-unavailable": "Channel unavailable, please choose another channel",
+  "v3.outbound-orders.get-track-status.channel-unavailable": "Tracking data not found. Please try again later.",
   "v3.warehouses.set-default.not-exist": "Warehouse does not exist",
   "v3.outbound-orders-service.update-tracking.unsupported-file-type": "Unsupported file type",
   "v3.outbound-orders-service.sub-batch-confirm.task-split-success": "Task submitted successfully! The system has assigned two background tasks for batch processing.",

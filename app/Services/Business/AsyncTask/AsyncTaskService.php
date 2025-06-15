@@ -125,4 +125,14 @@ class AsyncTaskService
         );
         return $reflectionClass->setRow($params['data'], $params['user_id'], $params['id']);
     }
+
+    public function asyncWriterCheckData(array $params)
+    {
+        $backendTaskTypes = config('backend_task.types');
+        $reflectionClass = new $backendTaskTypes[$params['type']]['reader'](
+            $params['user_id'],
+            $backendTaskTypes[$params['type']]['reader']
+        );
+        return $reflectionClass->checkData($params['user_id'], $params['data']);
+    }
 }
