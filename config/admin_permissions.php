@@ -462,6 +462,13 @@ return [
                 'values' => [
                     'admin.storage-task.commodity-transfer-finish'
                 ],
+            ],[
+                'key' => 'warehouse-storage-transfer-logs-index',
+                'name' => '查看商品转移日志',
+                'name_en' => 'View Commodity Transfer Log',
+                'values' => [
+                    'admin.warehouse-storage-transfer-logs.index',
+                ],
             ],
 
             // [
