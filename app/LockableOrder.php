@@ -305,13 +305,6 @@ class LockableOrder extends AppModel
         $this->batch_id = null;
     }
 
-
-    // 完成分拣
-    public function finishSort()
-    {
-    }
-
-
     // 取消确认
     public function cancelConfirm()
     {

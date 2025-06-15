@@ -1192,8 +1192,12 @@ class OutboundOrdersController extends BaseController
         }
     }
 
+    /**
+     * @deprecated
+     */
     protected function findById($id, $withTashed = false)
     {
+        Helper::deprecatedLog("OutboundOrderController::findById");
         $query = clone $this->baseQuery;
 
         if ($withTashed) {

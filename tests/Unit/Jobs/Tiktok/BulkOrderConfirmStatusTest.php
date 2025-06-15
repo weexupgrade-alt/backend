@@ -111,7 +111,7 @@ class BulkOrderConfirmStatusTest extends FeatureTestCase
         ]);
         $job = new BulkOrderConfirmStatus($this->shopInfo, collect([$tkOrder]), $bulkOrder);
         $job->handle();
-        $this->assertEquals(OutboundOrder::STATE_ACCOUNTING_INVENTORY, $bulkOrder->refresh()->currentState());
+        $this->assertEquals(OutboundOrder::STATE_WAITING_FOR_SORT, $bulkOrder->refresh()->currentState());
     }
     /**
      * @group Tiktok

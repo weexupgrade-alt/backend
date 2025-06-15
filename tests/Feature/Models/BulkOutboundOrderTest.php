@@ -222,8 +222,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
         $bulkCommodityWarehouse->save();
 
 
-        $bulkOrder->runEvent('to_lock_and_sort');
-        $bulkOrder->runEvent('accounting_inventory');
+        $bulkOrder->runEvent('confirming');
         $bulkOrder->changeState(BulkOutboundOrder::STATE_SORTED);
         $bulkOrder->deduceInventory();
 

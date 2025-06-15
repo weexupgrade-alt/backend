@@ -119,12 +119,9 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         $orderId = $response->json('orderId');
         $order = BulkOutboundOrder::where('orderId', $orderId)->first();
 
-        // 订单会进行锁库存，状态应当会到： STATE_ACCOUNTING_INVENTORY ，然后交由 CheckingOrderInventoryJob 处理
-        // 先断言订单状态为 STATE_ACCOUNTING_INVENTORY
-        $this->assertEquals(BulkOutboundOrder::STATE_ACCOUNTING_INVENTORY, $order->state);
-
-        // 手动触发一下 CheckingOrderInventoryJob
-        $order->runEvent('accounting_inventory');
+        // 订单会进行锁库存，状态应当会到： 等待分拣
+        // 先断言订单状态为 等待分拣
+        $this->assertEquals(BulkOutboundOrder::STATE_WAITING_FOR_SORT, $order->state);
 
         // 此时库存是不足的
         $this->assertEquals(false, $order->isStockSufficiency());
