@@ -31,7 +31,7 @@ use Tests\Feature\Service\Async\CommodityExcelReaderTest;
 use Tests\FeatureTestCase;
 
 // @codingStandardsIgnoreStart
-class AsyncWriterCheckData extends FeatureTestCase
+class AsyncWriterCheckDataTest extends FeatureTestCase
 {
     use DatabaseTransactions;
 

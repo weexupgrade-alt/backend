@@ -96,11 +96,12 @@ class OutboundOrderReader extends ExcelReader
         if (!empty($data['shippingChannelKeys'])) {
             // 获取物流渠道
             foreach ($data['shippingChannelKeys'] as $shippingChannelValue) {
-                $shippingChannelKey = Warehouse::byCode($shippingChannelValue['warehouse_id'])->id;
+                $shippingChannelKey = Warehouse::byCode($shippingChannelValue['warehouse_id']);
                 if (!$shippingChannelKey) {
                     $shippingChannelList[$shippingChannelValue['warehouse_id'] . $shippingChannelValue['shipping_channel_key']] = [];
                     continue;
                 }
+                $shippingChannelKey = $shippingChannelKey->id;
                 $shippingChannel = ShippingChannel::get(
                     $shippingChannelValue['shipping_channel_key'],
                     $userId,

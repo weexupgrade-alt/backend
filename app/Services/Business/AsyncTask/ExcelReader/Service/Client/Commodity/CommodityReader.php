@@ -121,6 +121,7 @@ class CommodityReader extends ExcelReader
     // msg: 怀疑是否没有用了
     public function registerEvents(): array
     {
+        Helper::deprecatedLog("CommodityReader::registerEvents");
         return [
             AfterImport::class => function (AfterImport $event) {
                 // 异常货物认领
