@@ -65,6 +65,7 @@ use App\Console\Commands\Ones\Release\InboundOrder\AddLoadTypeToInboundOrder2025
 use App\Console\Commands\Ones\Release\Message\HandleMessageNamespaceHistoryData;
 use App\Console\Commands\Ones\Release\Message\HandleMessageOrderOnHistoryData;
 use App\Console\Commands\Ones\Release\SupportTickets\AddMainTicketToSupportTickets20250512;
+use App\Console\Commands\Ones\ReprintOutboundOrderWatermark;
 use App\Console\Commands\Ones\ResetTimestampWithoutTimeZone;
 use App\Console\Commands\Ones\Robot\InitRobotToteAndBin;
 use App\Console\Commands\Ones\StatisticRepeatLockStockCommoditiesCommand;
@@ -255,6 +256,8 @@ class Kernel extends ConsoleKernel
         AlterCommodityNeedMeasure::class,
         // 批量修改错误签名费订单
         BatchUpdateWrongSignatureFeeOrders::class,
+        // 指定订单重新获取水印
+        ReprintOutboundOrderWatermark::class,
 
         // 把「预约入库」权限从「系统工具」移动到「头程单」下面
         AddPermissionsToRoleNewMoveReservationsToWarehouseEntry20241031::class,
