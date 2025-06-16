@@ -61,6 +61,7 @@ class ReprintOutboundOrderWatermark extends Command
                 ->chunkById(1000, function ($orders) use ($confirm, &$count) {
                     foreach ($orders as $order) {
                         $order->beforeConfirm();
+                        $order->labelImageWatermarkByKafka();
                         $count++;
                         $this->line('修改成功' . $order->orderId);
                         if ($confirm) {
