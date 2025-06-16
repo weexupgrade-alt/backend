@@ -106,9 +106,10 @@ class BatchUpdateWrongSignatureFeeOrders extends Command
                 'O8334025061600005',
                 'O8358925061600074',
             ])
+                // 只处理草稿状态的订单
                 ->whereIn('state', [
                     OutboundOrder::STATE_DRAFT,
-                    OutboundOrder::STATE_WAITING_FOR_SORT
+//                    OutboundOrder::STATE_WAITING_FOR_SORT
                 ])
                 ->where('shipping_channel_meta', '=', self::WRONG_SIGNATURE)
                 ->where('created_at', '>', '2025-06-15 19:35:00')
@@ -124,7 +125,6 @@ class BatchUpdateWrongSignatureFeeOrders extends Command
                     }
                 });
         });
-        $s = [82570,83591,83140,83065,82914,83589,84278,83340,83132,83227,83346];
         $this->line('修改签名完成，共修改' . $count . '个出库单');
         return 0;
     }
