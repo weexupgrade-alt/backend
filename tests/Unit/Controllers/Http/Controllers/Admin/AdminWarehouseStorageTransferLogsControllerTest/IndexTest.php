@@ -78,11 +78,13 @@ class IndexTest extends UnitTestCase
         $response = $this->adminSignIn()->get(route($url, ['source' => 'transfer']));
         $response->assertOk();
         $this->assertCount(1, $response->json()['data']['data']);
+        // @codingStandardsIgnoreLine
         $this->assertEquals('库内转移', $response->json()['data']['data'][0]['source_name']);
 
         $response = $this->adminSignIn()->get(route($url, ['source' => 'replenish']));
         $response->assertOk();
         $this->assertCount(1, $response->json()['data']['data']);
+        // @codingStandardsIgnoreLine
         $this->assertEquals('储位补货', $response->json()['data']['data'][0]['source_name']);
     }
 }
