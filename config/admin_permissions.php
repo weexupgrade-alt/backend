@@ -1,5 +1,6 @@
 <?php
 
+// @codingStandardsIgnoreStart
 return [
     [
         'key' => 'accounts',
@@ -1961,3 +1962,4 @@ return [
         ],
     ],
 ];
+// @codingStandardsIgnoreEnd
