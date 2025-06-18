@@ -521,7 +521,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     82121 => [User::ERP_DIANXIAOMI],
                     83365 => [User::ERP_DIANXIAOMI],
                     83370 => [User::ERP_DIANXIAOMI],
-                    82285 => [User::ERP_DIANXIAOMI],
+                    82285 => [User::ERP_DIANXIAOMI, User::ERP_ODOO],
                     83235 => [User::ERP_DIANXIAOMI],
                     82945 => [User::ERP_DIANXIAOMI],
                     83269 => [User::ERP_DIANXIAOMI],
@@ -545,6 +545,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     83733 => [User::ERP_DIANXIAOMI],
                     84358 => [User::ERP_DIANXIAOMI],
                     83276 => [User::ERP_DIANXIAOMI],
+                    84404 => [User::ERP_DIANXIAOMI],
                     // ERP_LINGXING
                     82607 => [User::ERP_LINGXING],
                     // ERP_SELLFOX
