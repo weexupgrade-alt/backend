@@ -11,6 +11,7 @@ use App\Services\Business\AsyncTask\ExcelReader\Manager\Client\Outbound\Outbound
 use App\Services\Business\AsyncTask\ExcelReader\Service\ExcelReader;
 use App\Services\Business\BackendTask\BackendTaskService;
 use App\ShippingChannel;
+use App\User;
 use App\Warehouse;
 use Exception;
 use Illuminate\Support\Facades\DB;
@@ -18,13 +19,11 @@ use Illuminate\Support\Facades\DB;
 class OutboundOrderReader extends ExcelReader
 {
     private $order = null;
-    private string $orderType;
 
     public array $map;
 
     public function __construct()
     {
-        $this->orderType = 'outbound_order';
         $this->map = [
             (string)__('outbound-orders.ref_no') => 'ref_no',
             (string)__('outbound-orders.warehouse_id') => 'warehouse_id',
@@ -67,6 +66,74 @@ class OutboundOrderReader extends ExcelReader
     }
 
     /**
+     * 获取产品 SKU / barCode 校验集合
+     *
+     * @param int $userId 当前用户ID（用于数据隔离）
+     * @param array $data 包含 SKUs 和 barCodes 的数据
+     * @return array ['warehouseList' => [], 'skus' => [], 'hash' => '']
+     */
+    public function checkData(int $userId, array $data): array
+    {
+        $skus = [];
+        $warehouseList = [];
+        if (!empty($data['warehouses'])) {
+            $warehouseList = Warehouse::query()
+                ->whereIn('code', $data['warehouses'])
+                ->select(['id', 'code'])
+                ->get();
+            $warehouseList = collect($warehouseList)->pluck('id', 'code')->toArray();
+        }
+        if (!empty($data['skus'])) {
+            $skus = Commodity::query()
+                ->withoutDisabled()
+                ->whereIn('SKU', $data['skus'])
+                ->where('user_id', $userId)
+                ->select(['id', 'SKU'])
+                ->get();
+            $skus = collect($skus)->pluck('id', 'SKU')->toArray();
+        }
+        $shippingChannelList = [];
+        if (!empty($data['shippingChannelKeys'])) {
+            // 获取物流渠道
+            foreach ($data['shippingChannelKeys'] as $shippingChannelValue) {
+                $shippingChannelKey = Warehouse::byCode($shippingChannelValue['warehouse_id']);
+                if (!$shippingChannelKey) {
+                    $shippingChannelList[$shippingChannelValue['warehouse_id'] . $shippingChannelValue['shipping_channel_key']] = [];
+                    continue;
+                }
+                $shippingChannelKey = $shippingChannelKey->id;
+                $shippingChannel = ShippingChannel::get(
+                    $shippingChannelValue['shipping_channel_key'],
+                    $userId,
+                    $shippingChannelKey,
+                    true
+                );
+                $warehouseShippingChannel = WarehouseShippingChannel::checkWarehouseBindChannelValid(
+                    $shippingChannelKey,
+                    $shippingChannel->getAttribute('key'),
+                    true
+                );
+                $getSigconPrice = $shippingChannel->getSigconPrice();
+
+                $shippingChannelList[$shippingChannelKey . $shippingChannelValue['shipping_channel_key']] = [
+                    'sigconPrice' => $getSigconPrice,
+                    'warehouseShippingChannel' => $warehouseShippingChannel,
+                    'shippingChannel' => $shippingChannel->toArray(),
+                ];
+            }
+        }
+        $result = [
+            'skus' => $skus,
+            'warehouseList' => $warehouseList,
+            'shippingChannelList' => $shippingChannelList,
+        ];
+        $hashInput = array_merge($skus, $warehouseList);
+        sort($hashInput); // 保证顺序一致
+        $result['hash'] = md5(json_encode($hashInput));
+        return $result;
+    }
+
+    /**
      * User: Yan
      * DateTime: 2024/9/29
      * @param array $data
@@ -80,91 +147,47 @@ class OutboundOrderReader extends ExcelReader
         $service = BackendTaskService::makeFromExisted($id);
         try {
             DB::beginTransaction();
-            $row = [];
-            array_walk($data, function ($value, $key) use (&$row) {
-                $indexes = array_values($this->map);
-                if (in_array($key, $indexes)) {
-                    $row[$key] = $value;
-                }
-            });
-            $warehouse = Warehouse::byCode($row['warehouse_id']);
-            if (!$warehouse) {
-                //'warehouse-not-found' => '仓库代码为「:warehouse_id」的仓库不存在, 请检查后重新上传',
-                throw new LogicException(__('outbound-orders.warehouse-not-found', ['warehouse_id' => $row['warehouse_id']]));
-            }
-            $row['warehouse_id'] = Warehouse::byCode($row['warehouse_id'])->id;
-            $row['user_id'] = $userId;
-            $row['order_type'] = $this->orderType;
-            $row['is_package'] = $data['is_package'];
-            if (!empty($row['shipping_channel_key'])) {
-                $shippingChannel = ShippingChannel::get(
-                    $row['shipping_channel_key'],
-                    $userId,
-                    $row['warehouse_id'],
-                    true
-                );
-                if (
-                    !$shippingChannel ||
-                    !WarehouseShippingChannel::checkWarehouseBindChannelValid(
-                        $row['warehouse_id'],
-                        $shippingChannel->getAttribute('key'),
-                        true
-                    )
-                ) {
-                    throw new LogicException(Helper::trans("exceptions.invalid-shipping-channel", ['key' => $data['identifier']]));
-                }
-                // 如果渠道没有配置签收费，是否签收填了是也会被忽略
-                if ($shippingChannel->getSigconPrice() == null) {
-                    unset($row['is_sigcon']);
-                } else {
-                    if (isset($row['is_sigcon']) && $row['is_sigcon'] == __('async.Yes')) {
-                        $row['is_sigcon'] = true;
-                        $row['shipping_channel_meta'] = ['service' => ShippingChannel::SERVICE_SIGCON];
-                    } else {
-                        $row['is_sigcon'] = false;
-                        $row['shipping_channel_meta'] = ['service' => ShippingChannel::SERVICE_DELCON];
-                    }
-                }
-            }
             $modelName = $this->newOrder();
-            $this->order = new $modelName($row);
+            $data['user_id'] = $userId;
+            $data['order_type'] = OutboundOrder::TYPE_OUTBOUND_ORDER;
+            $this->order = new $modelName($data);
             $this->order->save();
-
             $res = $this->order->shipTo()->create([
-                'street1'      => $row['street1'],
-                'street2'      => $row['street2'] ?: null,
-                'street3'      => $row['street3'] ?: null,
-                'country'      => $row['country'],
-                'postal_code'  => $row['postal_code'],
-                'state'        => $row['state'],
-                'city'         => $row['city'],
-                'phone'        => $row['phone'] ?: null,
-                'contact_name' => $row['contact_name'],
+                'street1'      => $data['street1'],
+                'street2'      => $data['street2'] ?: null,
+                'street3'      => $data['street3'] ?: null,
+                'country'      => $data['country'],
+                'postal_code'  => $data['postal_code'],
+                'state'        => $data['state'],
+                'city'         => $data['city'],
+                'phone'        => $data['phone'] ?: null,
+                'contact_name' => $data['contact_name'],
             ]);
             if (!$res) {
                 DB::rollBack();
-                //'order-save-failed' => '订单保存失败, 请检查后重新上传',
                 throw new Exception(__('outbound-orders.order-save-failed'));
             }
             foreach ($data['commodities'] as $row) {
-                $commodity = $this->commodityQuery()
-                    ->withoutDisabled()
-                    ->where('SKU', $row['SKU'])
-                    ->where('user_id', $userId)
-                    ->first();
-                if (!$commodity) {
-                    ////'sku-not-found' => 'SKU为「:sku」的产品不存在, 请检查后重新上传',
-                    throw new LogicException(__('outbound-orders.sku-not-found', ['sku' => $row['SKU']]));
-                }
-
                 $this->order->items()->create([
-                    'commodity_id' => $commodity->id,
+                    'commodity_id' => $row['commodity_id'],
                     'count'        => $row['count']
                 ]);
             }
-
+            $shippingChannel = ShippingChannel::get(
+                $data['shipping_channel_key'],
+                $userId,
+                $data['warehouse_id'],
+                true
+            );
             if (isset($shippingChannel)) {
                 $shippingChannel->verifyOrderShippingLimits($this->order);
+            } else {
+                throw new LogicException(
+                    Helper::trans(
+                        "exceptions.invalid-shipping-channel",
+                        ['key' => $data['shipping_channel_key']]
+                    )
+                );
             }
             $proJob = $service->processJob($data['identifier']);
             if (!$proJob) {

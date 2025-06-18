@@ -5,12 +5,14 @@ namespace App;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
+use phpmock\functions\FixedDateFunction;
 
 /**
  * App\PackingMaterial
  *
  * @property int $id
- * @property string $name
+ * @property string $chinese_name 中文名称
+ * @property string $english_name 英文名称
  * @property string|float $charge
  * @property string|float $length
  * @property string|float $width
@@ -34,7 +36,8 @@ class PackingMaterial extends AppModel implements Auditable
     public const BARCODE_PREFIX = '[PKG]';
 
     protected $fillable = [
-        'name',
+        'chinese_name',
+        'english_name',
         'charge',
         'length',
         'width',
@@ -44,7 +47,10 @@ class PackingMaterial extends AppModel implements Auditable
         'currency'
     ];
 
-    protected $appends = ['full_barcode'];
+    protected $appends = [
+        'full_barcode',
+        'name'
+    ];
 
     public function getFullBarcodeAttribute()
     {
@@ -55,5 +61,23 @@ class PackingMaterial extends AppModel implements Auditable
         }
 
         return null;
+    }
+
+
+    /**
+     * @return string
+     */
+    public function getNameByLanguage()
+    {
+        $language = app()->getLocale();
+        if ($language === 'en_US' && $this->english_name) {
+            return $this->english_name;
+        }
+        return $this->chinese_name;
+    }
+
+    public function getNameAttribute()
+    {
+        return $this->getNameByLanguage();
     }
 }

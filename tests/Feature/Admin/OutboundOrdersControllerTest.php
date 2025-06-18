@@ -10,6 +10,8 @@ use App\Jobs\Temu\BulkOrderDeleteStatus;
 use App\Jobs\Temu\OrderDeleteStatus;
 use App\Jobs\Tiktok\BulkOrderRequestCancel;
 use App\Jobs\Tiktok\OrderRequestCancel;
+use App\Models\HybridPickingOrderJob;
+use App\Models\HybridPickingOrderJobTask;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
 use App\Models\Temu\TemuQueryBatchOrderList;
@@ -108,6 +110,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             ])
         );
         $response->assertStatus(422);
+        // @codingStandardsIgnoreLine
         $response->assertSee('未找到订单记录');
 
         // 订单所属仓库与当前登录用户仓库不一致
@@ -149,6 +152,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                 'query3' => $order->orderId,
             ])
         )->assertStatus(422)
+        // @codingStandardsIgnoreLine
         ->assertSeeText('订单状态不正确，该订单状态为');
     }
     /**
@@ -230,6 +234,32 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $batchOutboundOrder->refresh();
         $this->assertEquals(RobotOrderJob::STATE_MANUAL_SORTED, $robotOrderJobTask->job->state);
         $this->assertEquals(true, $batchOutboundOrder->robot_completed);
+
+        // 混合拣货
+        $order = factory(OutboundOrder::class)->create();
+        $order->state = OutboundOrder::STATE_SORTING;
+        $order->save();
+
+        $hybridPickingOrderJobTask = \factory(HybridPickingOrderJobTask::class)->create([
+            'orderable_id' => $order->id
+        ]);
+        $batchOutboundOrder = $hybridPickingOrderJobTask->job->batchOutboundOrder;
+        $batchOutboundOrder->sort_with = OutboundOrderPickingBatch::SORT_WITH_HYBRID;
+        $batchOutboundOrder->save();
+
+        $response = $this->adminSignIn()->patch(
+            route('admin.outbound-orders.finishSort', ['id' => $order->id])
+        );
+
+        $response->assertStatus(200);
+
+        $order->refresh();
+        $this->assertEquals(OutboundOrder::STATE_SORTED, $order->state);
+
+        $hybridPickingOrderJobTask->refresh();
+        $batchOutboundOrder->refresh();
+        $this->assertEquals(HybridPickingOrderJob::STATE_MANUAL_SORTED, $hybridPickingOrderJobTask->job->state);
+        $this->assertEquals(true, $batchOutboundOrder->hybrid_completed);
     }
 
     /**
@@ -247,6 +277,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
 
         $response->assertStatus(422);
         $response->assertExactJson([
+            // @codingStandardsIgnoreLine
             'message' => '该订单已完成分拣，请勿重复操作',
             'code' => 0
         ]);
@@ -268,6 +299,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
 
         $response->assertStatus(422);
         $response->assertExactJson([
+            // @codingStandardsIgnoreLine
             'message' => '未找到订单记录',
             'code' => 0
         ]);

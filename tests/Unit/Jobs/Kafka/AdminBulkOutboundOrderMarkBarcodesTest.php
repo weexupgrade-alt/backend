@@ -72,7 +72,7 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
 
 
         $outboundOrder->refresh();
-        $outboundOrder->runEvent('to_lock_and_sort');
+        $outboundOrder->runEvent('confirming');
 
         $data = [
             'result' => [
@@ -118,10 +118,10 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
         ]);
 
         $outboundOrder->refresh();
-        $outboundOrder->runEvent('to_lock_and_sort');
+        $outboundOrder->runEvent('confirming');
 
         $data = [
-            'error' => '出错',
+            'error' => '出错', // @codingStandardsIgnoreLine
             'result' => [
                 'files' => [
                     [
@@ -156,7 +156,7 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
         ]);
 
         $data = [
-            'error' => '出错',
+            'error' => '出错', // @codingStandardsIgnoreLine
             'result' => [
                 'files' => [
                     [
@@ -262,7 +262,7 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
         $backendTaskDetails = $service->getDetails();
 
         $data = [
-            'error' => '出错',
+            'error' => '出错', // @codingStandardsIgnoreLine
             'result' => [
                 'files' => [
                     [
@@ -280,7 +280,7 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
         $service = BackendTaskService::makeFromExisted($backendTaskDetails['id']);
         $backendTaskDetails = $service->getDetails();
         // 异步任务结果为打水印失败
-        $this->assertEquals('订单 Label 打水印失败', $backendTaskDetails['failedDetails'][0]['error']);
+        $this->assertEquals('订单 Label 打水印失败', $backendTaskDetails['failedDetails'][0]['error']);  // @codingStandardsIgnoreLine
         $this->assertEquals(1, $backendTaskDetails['failed_num']);
     }
 }

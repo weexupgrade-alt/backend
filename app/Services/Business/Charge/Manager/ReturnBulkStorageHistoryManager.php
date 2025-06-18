@@ -26,6 +26,7 @@ class ReturnBulkStorageHistoryManager extends PutCommodityBatchManager
     private $costTerm = 1;
 
     public $newMessage = [];
+    public $engMessage = [];
 
     protected $chargeableBoxItems = null;
 
@@ -72,6 +73,7 @@ class ReturnBulkStorageHistoryManager extends PutCommodityBatchManager
                     ->first();
                 if (!$commodityBatch) {
                     try {
+                        // @codingStandardsIgnoreLine
                         NotifyServer::sendError('该WarehouseStorageBoxCommodity找不到所属 commodity_batch 记录, 无法扣费：id=' . $v->id, [Feishu::TAG_CHARGE], Feishu::LEVEL_ERROR);
                     } catch (\Exception $e) {
                     }
@@ -324,7 +326,9 @@ class ReturnBulkStorageHistoryManager extends PutCommodityBatchManager
 
         //扣费的流水备注 - XX产品条码，在XX仓库，X日-X日，数量X，仓租X
         $batchStartPaidAtText = $batchStartPaidAt ? $batchStartPaidAt->format('Y-m-d') : '?';
+        // @codingStandardsIgnoreLine
         $this->newMessage[] = "{$this->commodity->barCode}, 在{$this->getWarehouseCode()}, {$batchStartPaidAtText}~{$this->today->toDateString()}, 数量:{$totalCommodityCount}, 退仓仓租:{$totalChargeMoney}";
+        $this->engMessage[] = "{$this->commodity->barCode}, At {$this->getWarehouseCode()}, {$batchStartPaidAtText}~{$this->today->toDateString()}, Count: {$totalCommodityCount}, Return Storage Charge: {$totalChargeMoney}";
 
         return new ChargeItem(static::getChargeName('CHARGE_NAME_STORAGE'), $totalChargeMoney, [], [], $logMetaList);
     }
@@ -353,6 +357,7 @@ class ReturnBulkStorageHistoryManager extends PutCommodityBatchManager
         $discount = $boxItem->getStorageBusySeasonAddtionChargeDiscount();
         $finalCharge = ChargeManager::countMoneyByDiscount($charge, $discount, 6);
 
+        // @codingStandardsIgnoreLine
         Helper::writeLog("return-plan-charge", "大宗：ID:{$boxItem->id}, 商品:{$commodity->barCode}, 体积：{$totalVolume}, 数量:{$count}, 折前{$charge}, 折扣{$discount}, 旺季附加费: {$finalCharge}");
 
         return [$finalCharge];

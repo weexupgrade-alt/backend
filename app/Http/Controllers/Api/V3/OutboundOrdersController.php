@@ -251,7 +251,7 @@ class OutboundOrdersController extends ApiController
      */
     public function getTrackStatus(GetTrackStatusRequest $request): JsonResponse
     {
-        $multiTrackingNumbers = $request->json('multiTrackingNumbers');
+        $multiTrackingNumbers = $request->input('multiTrackingNumbers');
         if (isset($multiTrackingNumbers)) {
             $multiTrackingNumbers = explode(',', $multiTrackingNumbers);
             if (count($multiTrackingNumbers) > 50) {

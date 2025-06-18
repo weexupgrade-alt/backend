@@ -42,6 +42,7 @@ class ChargeManager
     protected $meta = [];
 
     public $newMessage = [];
+    public $engMessage = [];
 
     public const CHARGE_TERM_PERIODICALLY = 'periodically';
     public const CHARGE_TERM_MUTIPLE = 'mutiple';
@@ -86,8 +87,10 @@ class ChargeManager
         });
 
         if (!isset($chargeName[$type])) {
+            // @codingStandardsIgnoreStart
             Helper::writeLog('charge_manager', '费用:' . $name . $type . '-未定义');
             throw new ChargeException('费用:' . $name . '-未定义');
+            // @codingStandardsIgnoreEnd
         }
 
         return $chargeName[$type];
@@ -120,6 +123,7 @@ class ChargeManager
         $schedule = $this->scheduleService->getSchedule();
         $this->schedule = $schedule;
         $this->newMessage = $this->schedule->supplementNewMessages();
+        $this->engMessage = $this->schedule->supplementEngMessages();
         return $this;
     }
 
@@ -136,6 +140,7 @@ class ChargeManager
     public function setChargeTerm($chargeTerm)
     {
         if (!$this->isSupportTerm($chargeTerm)) {
+            // @codingStandardsIgnoreLine
             throw new ChargeException(get_class($this->chargeable) . " 不支持扣费周期 " . $chargeTerm);
         }
         $this->chargeTerm = $chargeTerm;
@@ -151,6 +156,7 @@ class ChargeManager
         if (isset($this->meta[$key]) && !is_null($this->meta[$key])) {
             return $this->meta[$key];
         }
+        // @codingStandardsIgnoreLine
         throw new ChargeException(get_class($this) . '在Meta中没有找到key：' . $key);
     }
 
@@ -301,6 +307,7 @@ class ChargeManager
                 return null;
             }
 
+            // @codingStandardsIgnoreStart
             $className = class_basename($this);
             $chargeable = $this->chargeable;
             $chargeableName = class_basename($chargeable);
@@ -329,6 +336,7 @@ class ChargeManager
         } catch (\Throwable $e) {
             $errorMessage = sprintf("计费金额监控出错：%s", $e->getMessage());
             Feishu::sendNotifyText($errorMessage, Feishu::LEVEL_ERROR, [Feishu::TAG_CHARGE]);
+            // @codingStandardsIgnoreEnd
             return null;
         }
     }
@@ -390,6 +398,7 @@ class ChargeManager
     public function getChargeOwner()
     {
         if (!isset($this->chargeable->user_id)) {
+            // @codingStandardsIgnoreLine
             throw new ChargeException(get_class($this->chargeable) . " 没有找到user_id属性");
         }
 
@@ -421,6 +430,7 @@ class ChargeManager
         $chargeItems = $this->chargeItemsSelected();
 
         if (!method_exists($this->chargeable, 'chargeDetails')) {
+            // @codingStandardsIgnoreLine
             throw new ChargeException(get_class($this->chargeable) . " 没有找到chargeDetails方法");
         }
 
@@ -430,6 +440,7 @@ class ChargeManager
         foreach ($chargeItems as $chargeItem) {
             $chargeDetail = ChargeDetail::transformByChargeItem($chargeItem, $userId);
             if (!$this->chargeable->currency) {  /** @phpstan-ignore-line */
+                // @codingStandardsIgnoreLine
                 throw new ChargeException(get_class($this->chargeable) . " id:" . $this->chargeable->id . "，currency属性为空"); /** @phpstan-ignore-line */
             }
             $chargeDetail['currency'] = $this->chargeable->currency; /** @phpstan-ignore-line */
@@ -636,6 +647,7 @@ class ChargeManager
             $arrayMutiple[] = $item->toArray();
         }
 
+        // @codingStandardsIgnoreStart
         if ($echo) {
             echo '单次扣费:' . json_encode($arrayAtOnce, JSON_UNESCAPED_UNICODE) . PHP_EOL;
             echo '周期扣费:' . json_encode($arrayPeriodically, JSON_UNESCAPED_UNICODE) . PHP_EOL;
@@ -646,6 +658,7 @@ class ChargeManager
             Log::info('周期扣费:' . json_encode($arrayPeriodically));
             Log::info('多次扣费:' . json_encode($arrayMutiple));
         }
+        // @codingStandardsIgnoreEnd
     }
 
     // 运费
@@ -854,6 +867,7 @@ class ChargeManager
         $channel = $this->chargeable->getShippingChannel();
 
         if (!$channel) {
+            // @codingStandardsIgnoreLine
             throw new ChargeException("getBusySeasonPrice {$type} 渠道不存在");
         }
 
@@ -926,6 +940,7 @@ class ChargeManager
                     $obj->height
                 )
             ) {
+                // @codingStandardsIgnoreLine
                 throw new ChargeException("类名:{$className},ID:{$id},计费失败，长：{$obj->length}，宽：{$obj->width}，高：{$obj->height}，未对应最长边，次长边，最短边");
             }
         }
@@ -1028,6 +1043,7 @@ class ChargeManager
         $threshold = 0;
         $message = "【{$managerClass}】「{$chargeableClass}」{$this->chargeable->id}" . PHP_EOL;
 
+        // @codingStandardsIgnoreStart
         try {
             if ($this->isAtOnce()) {
                 $userPanel = $this->chargeItemsAtOnceUserPanel();
@@ -1086,6 +1102,7 @@ class ChargeManager
             }
         }
         Helper::writeLog('compare_charge', $message);
+        // @codingStandardsIgnoreEnd
         return $message;
     }
 }

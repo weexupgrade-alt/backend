@@ -86,4 +86,12 @@ class ChargeSchedules extends Model implements Auditable
         }
         return [];
     }
+
+    public function supplementEngMessages()
+    {
+        if (isset($this->supplement['engMessages'])) {
+            return $this->supplement['engMessages'];
+        }
+        return [];
+    }
 }

@@ -10,12 +10,14 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
 use Tests\FeatureTestCase;
 
+// @codingStandardsIgnoreStart
 class ExcelReaderTest extends FeatureTestCase
 {
     use DatabaseTransactions;
 
     protected array $returnMap = [
         '仓库代码',
+        '参考号',
         '产品SKU',
         '数量',
         '发货地址1',
@@ -28,6 +30,7 @@ class ExcelReaderTest extends FeatureTestCase
         '发货城市',
         '联系电话',
         '物流渠道',
+        '运单号',
     ];
 
     protected int $userId;
@@ -327,6 +330,7 @@ class ExcelReaderTest extends FeatureTestCase
             $header,
             [
                 'WH001',
+                '',
                 $this->faker->numerify('####'),
                 1,
                 'street1',
@@ -339,6 +343,7 @@ class ExcelReaderTest extends FeatureTestCase
                 'city',
                 'phone',
                 'UPS_GRD',
+                ''
             ],
         ];
         $excel = $this->makeExcel($header, $data);
@@ -365,3 +370,4 @@ class ExcelReaderTest extends FeatureTestCase
         $this->assertTrue($res);
     }
 }
+// @codingStandardsIgnoreEnd
