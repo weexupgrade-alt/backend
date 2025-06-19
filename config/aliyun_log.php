@@ -149,5 +149,6 @@ return [
         'hybrid_picking_scan_order',
         'robot_putaway_job',
         'temu_zipto_confirm_warn',
+        'dispatch_check_order_logs',
     ],
 ];
