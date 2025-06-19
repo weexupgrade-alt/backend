@@ -323,6 +323,8 @@ class WarehouseManager
         Helper::writeLog('backlog', $backLogs->map(function ($b) {
             return $b->getAttributes();
         }));
+        /** @var OutboundOrder|null $order **/
+        $order = null;
         if ($backLogs->isEmpty()) {
             $message = Helper::trans('warehouse-manager.outbound.no-picking-plan-for-task', ['source-id' => $sourceId, 'source-type' => $sourceType]);
             if ($sourceType == WarehouseStorageCommodityBacklog::SOURCE_ORDER) {
@@ -337,7 +339,7 @@ class WarehouseManager
 
         $sortingCount = $commodity->sortingCountByWarehouse($warehouseId);
 
-        \DB::transaction(function () use ($meta, $needCount, $sortingCount, $warehouseId, $commodity, $backLogs, $changeMethod, $remark, $storages) {
+        \DB::transaction(function () use ($order, $meta, $needCount, $sortingCount, $warehouseId, $commodity, $backLogs, $changeMethod, $remark, $storages) {
 
             $commodityWarehouse = $commodity->commodityWarehouse($warehouseId, true);
             $beforeQuantity = $commodityWarehouse->total_mounted_count;
@@ -399,6 +401,9 @@ class WarehouseManager
                 $log->setRemark($remark);
                 $log->setBeforeMaxCount($batch->container->maxcount);
                 $log->setAfterMaxCount($batch->container->maxcount);
+                $log->setOrderId(is_null($order) ? null : $order->id);
+                $log->setOrderNo(is_null($order) ? null : $order->orderId);
+                $log->setOrderType(is_null($order) ? null : $order->order_type);
                 $log->setMeta($meta);
                 $log->saveLog();
 

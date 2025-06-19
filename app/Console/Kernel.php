@@ -125,6 +125,7 @@ use App\Console\Commands\Sys\Tiktok\DispatchOrders;
 use App\Console\Commands\Sys\Tiktok\PullOrders;
 use App\Console\Commands\UpdateItemCountCommand;
 use App\Console\Commands\Sys\Hybrid\HybridOrderJobCheck;
+use App\Console\Commands\Ones\AddOrderInfoForInventoryLogCommand;
 
 class Kernel extends ConsoleKernel
 {
@@ -368,6 +369,7 @@ class Kernel extends ConsoleKernel
 
         UniUniAndUniUniPlusMerge::class,
         AliyunLogCheck::class,
+        AddOrderInfoForInventoryLogCommand::class,
     ];
 
     /**
