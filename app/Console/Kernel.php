@@ -76,6 +76,7 @@ use App\Console\Commands\Ones\Warehouse3\AddStackStorage1;
 use App\Console\Commands\Ones\Warehouse3\CheckContainerBackLog;
 use App\Console\Commands\Ones\ConvertLangToJson;
 use App\Console\Commands\Ones\Release\SupportTickets\ChangeSupportTicketsCategoryFromNameToKey20250614;
+use App\Console\Commands\Ones\AddPrefixToRedisKey;
 use App\Console\Commands\Sys\CalculateUserUncharged;
 use App\Console\Commands\Sys\Charge\AutoOutboundEveryday;
 use App\Console\Commands\Sys\Charge\AutoOutboundForUsers;
@@ -141,6 +142,8 @@ class Kernel extends ConsoleKernel
         HybridOrderJobCheck::class,
         // --- sys 系统命令 开始 ---
         TimingTask::class,
+        // 给 Redis 的 key 增加前缀
+        AddPrefixToRedisKey::class,
 
         // 异步任务相关
         PollAndUpdateTasks::class,

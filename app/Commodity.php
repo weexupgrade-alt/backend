@@ -114,7 +114,8 @@ class Commodity extends AppModel implements PrintAble, Auditable
 
     public $transferCount = 0;
     public $currency = null;
-    public const PROPERTY_WATCH_LOCK_KEY = 'PROPERTY_CHANGE_LOCK_%s_%s_%d_%d'; // 产品ID，产品属性，原值，变动值
+    public const CONTAINER_SUPPLY_KEY = Helper::REDIS_KEY_PREFIX . 'container_supply';
+    public const PROPERTY_WATCH_LOCK_KEY = Helper::REDIS_KEY_PREFIX . 'PROPERTY_CHANGE_LOCK_%s_%s_%d_%d'; // 产品ID，产品属性，原值，变动值
 
     public static $shouldListenToUpdated = true;
 

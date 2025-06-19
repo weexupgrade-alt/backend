@@ -161,11 +161,6 @@ parameters:
 			path: app/Console/Commands/Manuals/Inventory/ReLockStockOutboundOrder.php
 
 		-
-			message: "#^Static call to instance method Redis\\:\\:set\\(\\)\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Sync/SyncExchangeRate.php
-
-		-
 			message: "#^Access to an undefined property App\\\\User\\:\\:\\$user_id\\.$#"
 			count: 2
 			path: app/Console/Commands/Manuals/User/ChangeContactInfo.php

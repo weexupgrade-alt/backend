@@ -46,13 +46,13 @@ class ScheduleDealer
                     $jobCount++;
                 } catch (\Exception $ex) {
                     Helper::WriteLog('charge_schedule', $logHead . ' JOB ERROR: ' . $record->id . '|' . $scheduleSymbol . '|' . Helper::exceptionMsg($ex));
-                    ChargeScheduleNotify::sendError($type . ' | 单个计划job分发失败：' . Helper::exceptionMsg($ex), [Feishu::TAG_CHARGE], Feishu::LEVEL_ERROR);
+                    ChargeScheduleNotify::sendError($type . ' | 单个计划job分发失败：' . Helper::exceptionMsg($ex), [Feishu::TAG_CHARGE], Feishu::LEVEL_ERROR);// @codingStandardsIgnoreLine
                 }
             }
             ChargeScheduleNotify::jobsDone($type, $recordsCount, $jobCount, $existedScheCount);
         } catch (\Exception $ex) {
             Helper::WriteLog('charge_schedule', $logHead . ' FAILED' . '|' . $type . '|' . $scheduleSymbol . '|' . Helper::exceptionMsg($ex));
-            ChargeScheduleNotify::sendError($type . ' | 整个计划Queue生成失败：' . Helper::exceptionMsg($ex), [Feishu::TAG_CHARGE], Feishu::LEVEL_ERROR);
+            ChargeScheduleNotify::sendError($type . ' | 整个计划Queue生成失败：' . Helper::exceptionMsg($ex), [Feishu::TAG_CHARGE], Feishu::LEVEL_ERROR);// @codingStandardsIgnoreLine
             return;
         }
         try {
@@ -85,12 +85,12 @@ class ScheduleDealer
 
     public static function setNeedForCheckId($checkType, $id)
     {
-        return Redis::sadd('CHARGE_SCHEDULE_NEED_CHECK|' . $checkType, $id);
+        return Redis::sadd(Helper::REDIS_KEY_PREFIX . 'CHARGE_SCHEDULE_NEED_CHECK|' . $checkType, $id);
     }
 
     public static function getNeedForCheckId($checkType)
     {
-        return Redis::smembers('CHARGE_SCHEDULE_NEED_CHECK|' . $checkType);
+        return Redis::smembers(Helper::REDIS_KEY_PREFIX . 'CHARGE_SCHEDULE_NEED_CHECK|' . $checkType);
     }
 
     public static function setAllChargeablesCount($type, $symbol, $count)

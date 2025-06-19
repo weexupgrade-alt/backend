@@ -27,7 +27,7 @@ abstract class BackendTaskService
     {
         return static::getName();
     }
-    public static string $redisRunNngKey = 'BackendTask:running';
+    public static string $redisRunNngKey = Helper::REDIS_KEY_PREFIX . 'BackendTask:running';
 
     public static $maxTargetsNum = 1000;
 
