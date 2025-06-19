@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V3\Strategy\Strategies;
 
 use App\Exceptions\ApiV3Exception;
 use App\Helper;
+use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Route;
 
 class V3ApiERPjherpStrategy implements ModifyStrategy
@@ -30,7 +31,10 @@ class V3ApiERPjherpStrategy implements ModifyStrategy
         $routeName = Route::currentRouteName();
 
         // 检查当前路由是否在可用接口列表中，不在则抛出异常
-        if (!in_array($routeName, $this->disabledRoutesWithField)) {
+        if (
+            !in_array($routeName, $this->disabledRoutesWithField) &&
+            App::environment() != 'develop'
+        ) {
             throw new ApiV3Exception(Helper::trans('v3.not-open'), 403);
         }
         return $request; // 默认不修改
