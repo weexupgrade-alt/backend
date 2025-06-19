@@ -2909,5 +2909,14 @@
   "shipping-channel-parameter.width_limit": "width limit",
   "shipping-channel-parameter.height_limit": "height limit",
   "shipping-channel-parameter.dimension_limit": "dimension limit",
+  "admin-bulk-outbound-order.mark-barcodes.label-watermark-failed-message": "Failed to add watermark, please retry. Error message: :message",
+  "admin-bulk-outbound-order.mark-barcodes.label-watermark-failed-message-error": "Failed to add watermark, please retry. Error orders: :ids",
+  "admin-bulk-outbound-order.mark-barcodes.label-watermark-failed-message-not-confirming": "Failed to add watermark, order status not confirmed, operation canceled. Error orders: :ids",
+  "admin-bulk-outbound-order.mark-barcodes.label-watermark-failed-message-lock-not-found": "Failed to add watermark, lock not acquired, operation canceled. Error orders: :ids",
+  "admin-bulk-outbound-order.mark-barcodes.label-watermark-failed-message-draft": "Failed to add watermark, order is in draft status, operation canceled. Error orders: :ids",
+  "admin-bulk-outbound-order.mark-barcodes.label-watermark-failed-message-retry-limit": "Failed to add watermark, retry limit reached, rolled back to draft. Error orders: :ids",
+  "admin-bulk-outbound-order.mark-barcodes.label-watermark-failed-message-already-watermarked": "Failed to add watermark, label already watermarked, operation stopped. Error orders: :ids",
+  "admin-bulk-outbound-order.mark-barcodes.label-watermark-failed-message-already-watermarked-error": "Timeout error when checking outbound order watermark, error orders: :ids",
+  "admin-bulk-outbound-order.mark-barcodes.label-watermark-failed-message-already-error": "Timeout error when checking outbound order watermark",
   "the.end.line":"结束行，翻译内容加在这一行的上面，避免合并冲突"
 }

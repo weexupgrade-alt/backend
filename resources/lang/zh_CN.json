@@ -2814,5 +2814,14 @@
   "shipping-channel-parameter.width_limit": "宽度限制",
   "shipping-channel-parameter.height_limit": "高度限制",
   "shipping-channel-parameter.dimension_limit": "尺寸限制",
+  "admin-bulk-outbound-order.mark-barcodes.label-watermark-failed-message": "打水印失败，请重试 错误信息：:message",
+  "admin-bulk-outbound-order.mark-barcodes.label-watermark-failed-message-error": "打水印失败，请重试，错误订单：:ids",
+  "admin-bulk-outbound-order.mark-barcodes.label-watermark-failed-message-not-confirming": "打水印失败，订单状态未确认，取消处理，错误订单：:ids",
+  "admin-bulk-outbound-order.mark-barcodes.label-watermark-failed-message-lock-not-found": "打水印失败，未获取到锁，取消处理，错误订单：:ids",
+  "admin-bulk-outbound-order.mark-barcodes.label-watermark-failed-message-draft": "打水印失败，订单状态为草稿，取消处理，错误订单：:ids",
+  "admin-bulk-outbound-order.mark-barcodes.label-watermark-failed-message-retry-limit": "打水印失败，重试上限，回滚为草稿，错误订单：:ids",
+  "admin-bulk-outbound-order.mark-barcodes.label-watermark-failed-message-already-watermarked": "打水印失败，标签已加水印，中止处理，错误订单：:ids",
+  "admin-bulk-outbound-order.mark-barcodes.label-watermark-failed-message-already-watermarked-error": "出库订单打水印超时检查出错，错误订单：:ids",
+  "admin-bulk-outbound-order.mark-barcodes.label-watermark-failed-message-already-error": "出库订单打水印超时检查出错",
   "the.end.line":"结束行，翻译内容加在这一行的上面，避免合并冲突"
 }

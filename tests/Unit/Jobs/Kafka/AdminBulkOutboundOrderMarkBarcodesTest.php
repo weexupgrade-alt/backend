@@ -14,6 +14,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Cache;
 use Tests\FeatureTestCase;
 
+// @codingStandardsIgnoreStart
 class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
 {
     use DatabaseTransactions;
@@ -133,14 +134,54 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
             'orderId' => $outboundOrder->orderId,
             'boxCount' => 1,
         ];
+        $this->expectExceptionMessage('订单 Label 打水印失败');
         $job = new OutboundOrderLabelWatermark(json_decode(json_encode($data)));
-        $code = $job->handle();
-        // 打水印出错状态码
-        $this->assertEquals(-6, $code);
+        $job->handle();
+    }
+    /**
+     * 测试正常
+     */
+    public function testFileServiceError2()
+    {
+        $outboundOrder = factory(\App\BulkOutboundOrder::class)->create([
+            'id' => 1,
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'state' => 'draft',
+            'order_type' => \App\BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'label_image_url' => 'http://www.baidu.com',
+        ]);
+
+        $orderAddress = factory(\App\OrderAddress::class)->create([
+            'id' => 1,
+            'orderable_id' => $outboundOrder->id,
+            'orderable_type' => OutboundOrder::class,
+        ]);
+
+        $outboundOrder->refresh();
+        $outboundOrder->runEvent('confirming');
+
+        $data = [
+            'error' => '出错', // @codingStandardsIgnoreLine
+            'result' => [
+                'files' => [
+                    [
+                        'oss' => 'http://www.baidu.com',
+                    ]
+                ],
+            ],
+            'ids' => $outboundOrder->id,
+            'orderId' => $outboundOrder->orderId,
+            'boxCount' => 1,
+        ];
+        try {
+            $job = new OutboundOrderLabelWatermark(json_decode(json_encode($data)));
+            $job->handle();
+        } catch (\Throwable) {
+        }
         // 订单回滚为草稿
         $this->assertEquals(\App\BulkOutboundOrder::STATE_DRAFT, $outboundOrder->refresh()->currentState());
     }
-
     /**
      * 测试状态错误
      */
@@ -168,11 +209,9 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
             'orderId' => $outboundOrder->orderId,
             'boxCount' => 1,
         ];
+        $this->expectExceptionMessage('打水印失败，订单状态未确认，取消处理，错误订单：1');
         $job = new OutboundOrderLabelWatermark(json_decode(json_encode($data)));
-        $code = $job->handle();
-        // 打水印出错状态码
-        $this->assertEquals(-4, $code);
-        // 订单回滚为草稿
+        $job->handle();
     }
 
 
@@ -186,9 +225,9 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
             'orderId' => '2',
             'boxCount' => 1,
         ];
+        $this->expectExceptionMessage('未找到订单:"2"');
         $job = new OutboundOrderLabelWatermark(json_decode(json_encode($data)));
-        $return = $job->handle();
-        $this->assertEquals(-3, $return);
+        $job->handle();
     }
 
     private function assertStringContains($needle, $haystack)
@@ -206,9 +245,9 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
             'orderId' => '',
             'boxCount' => 0,
         ];
+        $this->expectExceptionMessage('订单 Label 打水印失败');
         $job = new OutboundOrderLabelWatermark(json_decode(json_encode($data)));
-        $code = $job->handle();
-        $this->assertEquals($code, -6);
+        $job->handle();
     }
 
     /**
@@ -239,12 +278,11 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
             'label_image_url' => 'http://www.baidu.com',
         ]);
 
-
+        $this->expectExceptionMessage('打水印失败，未获取到锁，取消处理，错误订单："1"');
         Cache::lock('OutboundOrderLabelWatermarkLock' . $outboundOrder->id, 20)->get();
 
         $job = new OutboundOrderLabelWatermark(json_decode(json_encode($data)));
-        $code = $job->handle();
-        $this->assertEquals(-5, $code);
+        $job->handle();
     }
 
     /** 测试打水印异步任务失败 */
@@ -275,8 +313,44 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
             'backendTaskId' => $backendTaskDetails['id'],
             'boxCount' => 1,
         ];
+        $this->expectExceptionMessage('订单 Label 打水印失败');
         $job = new OutboundOrderLabelWatermark(json_decode(json_encode($data)));
         $job->handle();
+    }
+
+    /** 测试打水印异步任务失败 */
+    public function testAsyncDealFailedJobs2()
+    {
+        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create();
+        $bulkOutboundOrder->state = BulkOutboundOrder::STATE_WAITING_FOR_SORT;
+        $bulkOutboundOrder->save();
+        $box = factory(OutboundOrderDeliveryBox::class)->create([
+            'order_id' => $bulkOutboundOrder->id,
+        ]);
+        $originParams = [];
+        $targets = [$bulkOutboundOrder->id];
+        $service = BTaskBulkOutboundOrdersConfirm::makeNew($targets, factory(User::class)->make(), $originParams);
+        $backendTaskDetails = $service->getDetails();
+
+        $data = [
+            'error' => '出错', // @codingStandardsIgnoreLine
+            'result' => [
+                'files' => [
+                    [
+                        'oss' => 'http://www.baidu.com',
+                    ]
+                ],
+            ],
+            'ids' => $bulkOutboundOrder->id,
+            'orderId' => $bulkOutboundOrder->orderId,
+            'backendTaskId' => $backendTaskDetails['id'],
+            'boxCount' => 1,
+        ];
+        try {
+            $job = new OutboundOrderLabelWatermark(json_decode(json_encode($data)));
+            $job->handle();
+        } catch (\Throwable) {
+        }
         $service = BackendTaskService::makeFromExisted($backendTaskDetails['id']);
         $backendTaskDetails = $service->getDetails();
         // 异步任务结果为打水印失败
@@ -284,3 +358,4 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
         $this->assertEquals(1, $backendTaskDetails['failed_num']);
     }
 }
+// @codingStandardsIgnoreEnd

@@ -14,6 +14,7 @@ use Mockery\MockInterface;
 use Tests\TestCase;
 use Tests\Traits\MockData;
 
+// @codingStandardsIgnoreStart
 class BulkOutboundOrderTest extends TestCase
 {
     use DatabaseTransactions;
@@ -158,12 +159,11 @@ class BulkOutboundOrderTest extends TestCase
             $mock->shouldReceive('getVendorConfig')->withAnyArgs();
         });
 
-        // 没有箱子是的正常的， 断言没有异常
-        $this->expectNotToPerformAssertions(); // 表示此测试不执行任何断言，如果没有异常抛出则测试通过
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->make([
             'type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD,
             'user_id' => 80000,
         ]);
+        $this->expectExceptionMessage('未找到订单:' . $bulkOutboundOrder->id);
         $bulkOutboundOrder->markBarcodesToPDFByKafka();
     }
 
@@ -291,3 +291,4 @@ class BulkOutboundOrderTest extends TestCase
         $this->assertStringContainsString('\u5904\u7406\u8d39', $bulkOutboundOrder->getRawOriginal('price_table')); // 处理费
     }
 }
+// @codingStandardsIgnoreEnd

@@ -13,6 +13,7 @@ use Mockery;
 use Mockery\MockInterface;
 use Tests\TestCase;
 
+// @codingStandardsIgnoreStart
 class OutboundOrderLabelWatermarkTest extends TestCase
 {
     use DatabaseTransactions;
@@ -201,9 +202,9 @@ class OutboundOrderLabelWatermarkTest extends TestCase
                 ],
             ]
         ];
+        $this->expectExceptionMessage('打水印失败，请重试 错误信息：修改渠道打水印出错');
         $job = new OutboundOrderLabelWatermark(json_decode(json_encode($data)));
-        $code = $job->handle();
-        $this->assertEquals(-6, $code);
+        $job->handle();
         // 订单状态不会变化
         $this->assertEquals(OutboundOrder::STATE_WAITING_FOR_SORT, $order->refresh()->currentState());
 
@@ -221,10 +222,88 @@ class OutboundOrderLabelWatermarkTest extends TestCase
                 ],
             ]
         ];
-
+        $this->expectExceptionMessage('打水印失败，错误信息：确认订单打水印出错');
         $job = new OutboundOrderLabelWatermark(json_decode(json_encode($data)));
-        $code = $job->handle();
-        $this->assertEquals(-6, $code);
+        $job->handle();
+        // 订单回滚为草稿
+        $this->assertEquals(OutboundOrder::STATE_DRAFT, $order->refresh()->currentState());
+    }
+
+    /**
+     * 测试文件服务出错
+     */
+    public function testFileServiceError2()
+    {
+        $this->mock("user_panel", function ($mock) {
+            $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+            $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
+                [
+                    'key' => 'CHARGE_NAME_SHIPPING',
+                    'chinese_name' => 'CHARGE_NAME_SHIPPING',
+                    'name' => 'CHARGE_NAME_SHIPPING',
+                ]
+            ]);
+        });
+
+        $order = factory(OutboundOrder::class)->create([
+            'shipping_channel_key' => 'UPS_GRD',
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+
+
+        $shippingChannel = Mockery::mock(ShippingChannel::class, function (MockInterface $mock) {
+            $mock->shouldReceive('getLabel')->once()->andReturn([
+                'labelUrl' => $this->faker->word(),
+                'trackingNumber' => $this->faker->word(),
+            ]);
+        });
+        $this->setPrivateValue($order, 'api', $shippingChannel);
+        $order->runEvent('confirming');
+
+        // 测试修改渠道时打水印失败
+        $data = [
+            'error' => '修改渠道打水印出错',
+            'ids' => $order->id,
+            'orderId' => $order->orderId,
+            'scene' => 'change-channel',
+            'result' => [
+                'files' => [
+                    [
+                        'oss' => 'http://www.baidu.com',
+                    ]
+                ],
+            ]
+        ];
+        try {
+            $job = new OutboundOrderLabelWatermark(json_decode(json_encode($data)));
+            $job->handle();
+        }catch (\Throwable){
+        }
+        // 订单状态不会变化
+        $this->assertEquals(OutboundOrder::STATE_WAITING_FOR_SORT, $order->refresh()->currentState());
+
+        // 测试订单由草稿进行确认时打水印失败
+        $data = [
+            'error' => '确认订单打水印出错',
+            'ids' => $order->id,
+            'orderId' => $order->orderId,
+            'scene' => 'confirm',
+            'result' => [
+                'files' => [
+                    [
+                        'oss' => 'http://www.baidu.com',
+                    ]
+                ],
+            ]
+        ];
+        try {
+            $job = new OutboundOrderLabelWatermark(json_decode(json_encode($data)));
+            $job->handle();
+        }catch (\Throwable){
+        }
         // 订单回滚为草稿
         $this->assertEquals(OutboundOrder::STATE_DRAFT, $order->refresh()->currentState());
     }
@@ -244,9 +323,9 @@ class OutboundOrderLabelWatermarkTest extends TestCase
             'orderId' => 1,
             'scene' => 'confirm',
         ];
+        $this->expectExceptionMessage('未找到订单:2');
         $job = new OutboundOrderLabelWatermark(json_decode(json_encode($data)));
-        $return = $job->handle();
-        $this->assertEquals(-3, $return);
+        $job->handle();
     }
 
     /**
@@ -270,9 +349,9 @@ class OutboundOrderLabelWatermarkTest extends TestCase
             'orderId' => $order->orderId,
             'scene' => 'confirm'
         ];
+        $this->expectExceptionMessage('打水印失败，订单状态未确认，取消处理，错误订单："' . $order->id . '"');
         $job = new OutboundOrderLabelWatermark(json_decode(json_encode($data)));
-        $return = $job->handle();
-        $this->assertEquals(-4, $return);
+        $job->handle();
     }
 
     private function assertStringContains($needle, $haystack)
@@ -295,10 +374,9 @@ class OutboundOrderLabelWatermarkTest extends TestCase
             'scene' => 'confirm'
         ];
         Cache::lock('OutboundOrderLabelWatermarkLock' . $data['ids'], 20)->get();
-
+        $this->expectExceptionMessage('打水印失败，未获取到锁，取消处理，错误订单：2');
         $job = new OutboundOrderLabelWatermark(json_decode(json_encode($data)));
-        $return = $job->handle();
-        $this->assertEquals(-5, $return);
+        $job->handle();
     }
 
     /**
@@ -310,8 +388,9 @@ class OutboundOrderLabelWatermarkTest extends TestCase
             'ids' => 'exception',
             'orderId' => 'exception'
         ];
+        $this->expectExceptionMessage('订单 Label 打水印失败');
         $job = new OutboundOrderLabelWatermark(json_decode(json_encode($data)));
-        $code = $job->handle();
-        $this->assertEquals($code, -6);
+        $job->handle();
     }
 }
+// @codingStandardsIgnoreEnd
