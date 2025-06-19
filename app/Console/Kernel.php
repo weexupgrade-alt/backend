@@ -47,6 +47,7 @@ use App\Console\Commands\Ones\Acl\AddPermissionsToAdminUserMoveReservationsToWar
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewMoveReservationsToWarehouseEntry20241031;
 use App\Console\Commands\Ones\Acl\AddReturnOrderDestroyPermissionsToAdminRole20250112;
 use App\Console\Commands\Ones\Acl\AddShippingChannelTransformPermissionsToAdminRole20250320;
+use App\Console\Commands\Ones\Acl\PermissionsAssignmentCheck;
 use App\Console\Commands\Ones\Acl\RemoveDepartedPermissionsFromAdminRoleAndAdminUser20250612;
 use App\Console\Commands\Ones\Acl\UpdateUserEmployeePermission20250306;
 use App\Console\Commands\Ones\AddOriginTrackingNumberToTemuQueryBulkBatchOrders;
@@ -268,6 +269,9 @@ class Kernel extends ConsoleKernel
         UpdateUserEmployeePermission20250306::class,
         AddHybridPickingPermissionsToAdminRole20250608::class,
         RemoveDepartedPermissionsFromAdminRoleAndAdminUser20250612::class,
+
+        // 检查权限分配情况
+        PermissionsAssignmentCheck::class,
 
         AddLoadTypeToInboundOrder20250214::class,
         AddMainTicketToSupportTickets20250512::class,
