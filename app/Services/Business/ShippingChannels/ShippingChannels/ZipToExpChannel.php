@@ -24,6 +24,10 @@ class ZipToExpChannel extends ShippingChannel
     protected string $zone_table = 'osm_zone';
     protected $tracking_url = 'http://osmart.osmworldwide.us/tracking/results?trackingNumbers=';
 
+    protected $OVER_LONG_PRICE = 0; // 超长附加费
+    protected $OVER_WEIGHT_PRICE = 0; // 超重附加费
+    protected $OVER_LARGE_PRICE = 0; // 超大件附加费
+
     /**
      * @param $trackingNo
      * @return string 获取跟踪链接
@@ -110,9 +114,7 @@ class ZipToExpChannel extends ShippingChannel
         ];
 
         // TODO: 此处仅添加超大附加费逻辑，其他逻辑参考其他渠道，如遇修改，需检查其他逻辑是否符合（如所有附加费只取最大的）
-        $OVER_LONG_PRICE = 0; // 超长附加费
-        $OVER_WEIGHT_PRICE = 0; // 超重附加费
-        $OVER_LARGE_PRICE = 0; // 超大件附加费
+
 
         $priceList = [
             'over_long_price' => 0,
@@ -292,5 +294,22 @@ class ZipToExpChannel extends ShippingChannel
     public function getVolumeLimit(): string
     {
         return '<55000';
+    }
+
+    /**
+     * 将超长、超重、超大附加费的数据以 Array 格式返回
+     * @return array
+     */
+    public function getOverExtraPriceJson()
+    {
+        return [
+            'over_long_price'   => $this->OVER_LONG_PRICE,
+            'over_weight_price' => $this->OVER_WEIGHT_PRICE,
+            'over_large_price'  => $this->OVER_LARGE_PRICE,
+            'over_long_rule'    => [],
+            'over_weight_rule'  => [],
+            'over_large_rule'   => [],
+            'price_group_rule'  => 'max',
+        ];
     }
 }

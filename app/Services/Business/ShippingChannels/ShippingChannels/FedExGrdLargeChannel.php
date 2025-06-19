@@ -24,6 +24,24 @@ class FedExGrdLargeChannel extends ShippingChannel
     protected string $zone_table = 'fedex_zone';
     protected string $price_table = 'fedex_ground_large';
     protected $tracking_url = 'https://www.fedex.com/apps/fedextrack/index.html?tracknumbers=';
+    // 超长附加费
+    protected $OVER_LONG_PRICE = [
+        '2-4' => 6,
+        '5-6' => 6.5,
+        '7-8' => 7
+    ];
+    // 超重附加费
+    protected $OVER_WEIGHT_PRICE = [
+        '2-4' => 8.5,
+        '5-6' => 9,
+        '7-8' => 9.5
+    ];
+    // 超大件附加费
+    protected $OVER_LARGE_PRICE = [
+        '2-4' => 75,
+        '5-6' => 85,
+        '7-8' => 90
+    ];
 
     /**
      * @param $trackingNo
@@ -135,24 +153,6 @@ class FedExGrdLargeChannel extends ShippingChannel
             throw new LogicException(Helper::trans('fed-ex-grd-large-channel.get-extra-price.missing-postal-zone-param'));
         }
 
-        // 超长附加费
-        $OVER_LONG_PRICE = [
-            '2-4' => 6,
-            '5-6' => 6.5,
-            '7-8' => 7
-        ];
-        // 超重附加费
-        $OVER_WEIGHT_PRICE = [
-            '2-4' => 8.5,
-            '5-6' => 9,
-            '7-8' => 9.5
-        ];
-        // 超大件附加费
-        $OVER_LARGE_PRICE = [
-            '2-4' => 75,
-            '5-6' => 85,
-            '7-8' => 90
-        ];
 
         if ($shippingZone < 2 || $shippingZone > 8) {
             throw new LogicException(Helper::trans('fed-ex-grd-large-channel.get-extra-price.postal-zone-not-recognized'));
@@ -182,7 +182,7 @@ class FedExGrdLargeChannel extends ShippingChannel
 
         // 超长附加费
         if (($lengthArr[0] >= 121 && $lengthArr[0] <= 243) || $lengthArr[1] > 76 || $overlength2) {
-            foreach ($OVER_LONG_PRICE as $range => $overLongPrice) {
+            foreach ($this->OVER_LONG_PRICE as $range => $overLongPrice) {
                 $mather = new RangeMatcher($range);
                 if ($mather->matching($shippingZone)) {
                     $priceList['over_long_price'] = $overLongPrice;
@@ -199,7 +199,7 @@ class FedExGrdLargeChannel extends ShippingChannel
 
         // 超重附加费
         if ($overWeight) {
-            foreach ($OVER_WEIGHT_PRICE as $range => $overWeightPrice) {
+            foreach ($this->OVER_WEIGHT_PRICE as $range => $overWeightPrice) {
                 $mather = new RangeMatcher($range);
                 if ($mather->matching($shippingZone)) {
                     $priceList['over_weight_price'] = $overWeightPrice;
@@ -210,7 +210,7 @@ class FedExGrdLargeChannel extends ShippingChannel
 
         // 超大件附加费；
         if ($overlength || $lengthArr[0] > 243) {
-            foreach ($OVER_LARGE_PRICE as $range => $overLargePrice) {
+            foreach ($this->OVER_LARGE_PRICE as $range => $overLargePrice) {
                 $mather = new RangeMatcher($range);
                 if ($mather->matching($shippingZone)) {
                     $priceList['over_large_price'] = $overLargePrice;
@@ -318,6 +318,23 @@ class FedExGrdLargeChannel extends ShippingChannel
             'g' => 'sw',
             'x' => '5',
             'y' => '190'
+        ];
+    }
+
+    /**
+     * 将超长、超重、超大附加费的数据以 Array 格式返回
+     * @return array
+     */
+    public function getOverExtraPriceJson()
+    {
+        return [
+            'over_long_price'   => ['range' => $this->OVER_LONG_PRICE, 'param' => 'shipping_zone'],
+            'over_weight_price' => ['range' => $this->OVER_WEIGHT_PRICE, 'param' => 'shipping_zone'],
+            'over_large_price'  => ['range' => $this->OVER_LARGE_PRICE, 'param' => 'shipping_zone'],
+            'over_long_rule'    => ['or' => [['and' => ['Length >= 121','Length <= 243']], 'Width > 76',['and' => ['Length+(Width+Height)*2 >= 266','Length+(Width+Height)*2 <= 330']]]],
+            'over_weight_rule'  => ['or' => ['Length > 243', 'Weight > 22500',['and' => ['Length+(Width+Height)*2 > 330','Length+(Width+Height)*2 <= 407']]]],
+            'over_large_rule'   => ['or' => ['Length > 243', ['and' => ['Length+(Width+Height)*2 > 330','Length+(Width+Height)*2 <= 407']]]],
+            'price_group_rule'  => 'max',
         ];
     }
 }

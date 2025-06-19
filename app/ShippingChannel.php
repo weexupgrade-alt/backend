@@ -2221,4 +2221,130 @@ class ShippingChannel
             $this->attributes['enabled_parameters']
         )));
     }
+
+    /**
+     * 将区域表的数据以原始格式返回
+     * @return string
+     */
+    public function getZoneTableJson()
+    {
+        // 无分区表
+        if (!isset($this->attributes['zone_table'])) {
+            return [];
+        }
+
+        // 分区表数组
+        if (is_array($this->attributes['zone_table'])) {
+            return $this->attributes['zone_table'];
+        }
+
+        $warehouseId = "";
+        // 分仓文件
+        if ($this->getAttribute('use_warehouse_zone', 'false') == 'true') {
+            // 有分仓但没有指定仓库ID 默认用1号仓库
+            $warehouseId = $this->getAttribute('warehouse_id') ?? 1;
+        }
+
+        $zoneTableName = $this->attributes['zone_table'] . $warehouseId;
+        $zoneTableFilePath = config_path() . '/shipping/zone_tables/' . $zoneTableName . '.csv';
+
+        if (!file_exists($zoneTableFilePath)) {
+            return [];
+        }
+        return file_get_contents($zoneTableFilePath);
+    }
+
+    /**
+     * 将价格表的数据以原始格式返回
+     * @return string
+     */
+    public function getPriceTableJson()
+    {
+        $priceTableFilePath = config_path() . '/shipping/price_tables/' . $this->price_table . '.csv';
+        if (!file_exists($priceTableFilePath)) {
+            return [];
+        }
+        return file_get_contents($priceTableFilePath);
+    }
+
+    /**
+     * 将偏远地区表的数据以原始格式返回
+     * @return string
+     */
+    public function getRemoteExtraZoneTableJson()
+    {
+        $zoneTableName = $this->getRemoteExtraZoneTableName();
+        $zoneTableFilePath = config_path() . '/shipping/zone_tables/remote_extra/' . $zoneTableName . '.csv';
+        if (!file_exists($zoneTableFilePath)) {
+            return [];
+        }
+        return file_get_contents($zoneTableFilePath);
+    }
+
+    /**
+     * 将附加参数的数据以 Array 格式返回
+     * @return array
+     */
+    public function getExtraParamsJson()
+    {
+        return [];
+    }
+
+    /**
+     * 将超长、超重、超大附加费的数据以 Array 格式返回
+     * @return array
+     */
+    public function getOverExtraPriceJson()
+    {
+        return [
+            'over_long_rule'    => [],
+            'over_long_price'   => [],
+            'over_weight_rule'  => [],
+            'over_weight_price' => [],
+            'over_large_rule'   => [],
+            'over_large_price'  => [],
+            'price_group_rule'  => 'max',
+        ];
+    }
+
+    /**
+     * 获取 Array 格式的数据
+     * @return array
+     */
+    public function getDataJson()
+    {
+        $attributeData = [
+            'key'                => $this->getAttribute('key'),
+            'price'              => $this->getAttribute('price') ?? 0,
+            'use_remote_zone'    => $this->getAttribute('use_remote_zone') ?? false,
+            'outbound_channel'   => $this->getAttribute('outbound_channel') ?? false,
+            'return_channel'     => $this->getAttribute('return_channel') ?? false,
+        ];
+        $defaultData = [
+            'price_table_weight_unit' => $this->getPriceTableWeightUnit(),
+            'remote_extra_price'      => $this->getRemoteExtraPriceValue(),
+            'remote_extra_price_type' => $this->getRemoteExtraPriceType(),
+            'busy_season_time'        => $this->getBusySeasonTimeSlot(),
+            'busy_season_price'       => $this->getBusySeasonPrice(),
+            'sigcon_price'            => $this->getSigconPrice(),
+            'fule_rate'               => $this->getFuleRate(),
+            'province_extra_price'    => $this->getProvinceExtraPriceValue(),
+            'service_price'           => $this->getChargeService(),
+            'residential_extra_time'  => $this->getResidentialExtraTime(),
+            'zone_table'              => $this->getZoneTableJson(),
+            'price_table'             => $this->getPriceTableJson(),
+            'remote_extra_table'      => $this->getRemoteExtraZoneTableJson(),
+        ];
+
+        try {
+            // 有些渠道此处会抛出异常
+            $defaultData['residential_extra_price'] = $this->getResidentialExtraPrice();
+        } catch (\Throwable $th) {
+            $defaultData['residential_extra_price'] = [];
+        }
+        $overPriceData = $this->getOverExtraPriceJson();
+        $extraData = $this->getExtraParamsJson();
+
+        return array_merge($attributeData, $defaultData, $overPriceData, $extraData);
+    }
 }
