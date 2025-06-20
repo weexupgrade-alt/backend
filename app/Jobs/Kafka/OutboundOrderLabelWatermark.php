@@ -50,7 +50,8 @@ class OutboundOrderLabelWatermark extends KafkaJob implements ShouldQueue
         $orderId = $this->data->orderId;
         $scene = $this->data->scene ?? '';
         $backendTaskId = $this->data->backendTaskId ?? null;
-
+        /** @var \App\OutboundOrder|\App\BulkOutboundOrder|null $outboundOrder */
+        $outboundOrder = null;
         try {
             $logText = "scene: {$scene} , order id: {$orderId} , model id: {$dataId} , job data: ";
             $logText .= json_encode($this->data);
@@ -67,10 +68,10 @@ class OutboundOrderLabelWatermark extends KafkaJob implements ShouldQueue
                     $logText .= "error : order not found , id {$dataId} ";
                     Helper::writeLog("kafka_outbound_order_watermark_handle", $logText);
                     $lock->release();
-                    // return -3;
                     throw new LogicException(
                         Helper::trans("batch-outbound-orders.batch-print-labels-by-kafka.no-orders-found")
-                        . ":" . json_encode($dataId)
+                        . ":" . json_encode($dataId),
+                        -3
                     );
                 }
                 // 这里还是要做下区分，大宗小包出库单模型还是有差异的
@@ -92,7 +93,7 @@ class OutboundOrderLabelWatermark extends KafkaJob implements ShouldQueue
                         return 0;
                     } else {
                         $lock->release();
-                        throw new LogicException(
+                        throw new \Exception(
                             Helper::trans("admin-bulk-outbound-order.mark-barcodes.label-watermark-failed-message", [
                                 'message' => $this->data->error
                             ])
@@ -118,11 +119,11 @@ class OutboundOrderLabelWatermark extends KafkaJob implements ShouldQueue
                     $logText .= "error : order state not confirming , cancel processing, id {$dataId} ";
                     Helper::writeLog("kafka_outbound_order_watermark_handle", $logText);
                     $lock->release();
-                    // return -4;
                     throw new LogicException(
                         Helper::trans("admin-bulk-outbound-order.mark-barcodes.label-watermark-failed-message-not-confirming", [
                             'ids' => json_encode($dataId)
-                        ])
+                        ]),
+                        -4
                     );
                 }
 
@@ -160,11 +161,18 @@ class OutboundOrderLabelWatermark extends KafkaJob implements ShouldQueue
                 throw new LogicException(
                     Helper::trans("admin-bulk-outbound-order.mark-barcodes.label-watermark-failed-message-lock-not-found", [
                         'ids' => json_encode($dataId)
-                    ])
+                    ]),
+                    -5
                 );
             }
-        } catch (LogicException $e) {// 返回显性提示提示给用户
-            throw new LogicException($e->getMessage());
+        } catch (LogicException $e) {
+            $outboundOrder = OutboundOrder::find($dataId);
+            // 失败了记录失败信息，记录到订单中
+            if ($outboundOrder !== null) {
+                $outboundOrder->async_error = $e->getMessage();
+                $outboundOrder->save();
+            }
+            return $e->getCode();
         } catch (\Exception $e) {
             $message = $e->getMessage();
             $traceText = $e->getTraceAsString();
@@ -178,7 +186,12 @@ class OutboundOrderLabelWatermark extends KafkaJob implements ShouldQueue
             // @codingStandardsIgnoreEnd
             $logText .= "exception : " . $message . " trace : " . $traceText;
             Helper::writeLog("kafka_outbound_order_watermark_handle", $logText);
-            throw new LogicException(Helper::trans('admin-bulk-outbound-order.mark-barcodes.label-watermark-failed'));
+            if ($outboundOrder !== null) {
+                $outboundOrder->async_error =
+                    Helper::trans('admin-bulk-outbound-order.mark-barcodes.label-watermark-failed');
+                $outboundOrder->save();
+            }
+            return -6;
         }
         return 0;
     }

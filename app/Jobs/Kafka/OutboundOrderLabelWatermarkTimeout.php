@@ -53,7 +53,8 @@ class OutboundOrderLabelWatermarkTimeout implements ShouldQueue
     public function handle()
     {
         $dataId = $this->data['ids'];
-
+        /** @var \App\OutboundOrder|\App\BulkOutboundOrder|null $order */
+        $order = null;
         Helper::writeLog(
             "kafka_outbound_order_watermark_timeout",
             "id:{$dataId}, job data :" . json_encode($this->data)
@@ -69,10 +70,10 @@ class OutboundOrderLabelWatermarkTimeout implements ShouldQueue
                     $log .= ", error : can not find order, id:{$dataId}";
                     Helper::writeLog("kafka_outbound_order_watermark_timeout", $log);
                     $lock->release();
-                    // -1
                     throw new LogicException(
                         Helper::trans("batch-outbound-orders.batch-print-labels-by-kafka.no-orders-found")
-                        . ":" . json_encode($dataId)
+                        . ":" . json_encode($dataId),
+                        -1
                     );
                 }
                 // 这里还是要做下区分，大宗小包出库单模型还是有差异的
@@ -85,22 +86,22 @@ class OutboundOrderLabelWatermarkTimeout implements ShouldQueue
                     $log .= ", error : order is draft, id:{$dataId}";
                     Helper::writeLog("kafka_outbound_order_watermark_timeout", $log);
                     $lock->release();
-//                    return -1;
                     throw new LogicException(
                         Helper::trans("admin-bulk-outbound-order.mark-barcodes.label-watermark-failed-message-draft", [
                                 'ids' => $order->orderId,
-                            ])
+                            ]),
+                        -1
                     );
                 }
 
                 if (!$order->isWatermarked()) {
                     /** @psalm-suppress UndefinedMagicPropertyFetch */
                     if ($order->fresh()->state == OutboundOrder::STATE_DRAFT) {
-//                        return -2;
                         throw new LogicException(
                             Helper::trans("admin-bulk-outbound-order.mark-barcodes.label-watermark-failed-message-draft", [
                                 'ids' => $order->orderId,
-                            ])
+                            ]),
+                            -2
                         );
                     }
                     /** @psalm-suppress UndefinedMagicPropertyFetch */
@@ -152,7 +153,8 @@ class OutboundOrderLabelWatermarkTimeout implements ShouldQueue
                     throw new LogicException(
                         Helper::trans("admin-bulk-outbound-order.mark-barcodes.label-watermark-failed-message-retry-limit", [
                             'ids' => $order->orderId,
-                        ])
+                        ]),
+                        -2
                     );
                 } else {
                     $log .= ", label already watermarked , abort";
@@ -161,7 +163,8 @@ class OutboundOrderLabelWatermarkTimeout implements ShouldQueue
                     throw new LogicException(
                         Helper::trans("admin-bulk-outbound-order.mark-barcodes.label-watermark-failed-message-already-watermarked", [
                             'ids' => json_encode($dataId),
-                        ])
+                        ]),
+                        -3
                     );
                 }
             } else {
@@ -170,11 +173,18 @@ class OutboundOrderLabelWatermarkTimeout implements ShouldQueue
                 throw new LogicException(
                     Helper::trans("admin-bulk-outbound-order.mark-barcodes.label-watermark-failed-message-lock-not-found", [
                         'ids' => json_encode($dataId)
-                    ])
+                    ]),
+                    -5
                 );
             }
         } catch (LogicException $e) {// 返回显性提示提示给用户
-            throw new LogicException($e->getMessage());
+            // 失败了记录失败信息，记录到订单中
+            $order = OutboundOrder::find($dataId);
+            if ($order !== null) {
+                $order->async_error = $e->getMessage();
+                $order->save();
+            }
+            return $e->getCode();
         } catch (\Exception $e) {
             $message = $e->getMessage();
             $traceText = $e->getTraceAsString();
@@ -190,7 +200,12 @@ class OutboundOrderLabelWatermarkTimeout implements ShouldQueue
             // @codingStandardsIgnoreEnd
             $log .= "exception : " . $message . " trace : " . $traceText;
             Helper::writeLog("kafka_outbound_order_watermark_timeout", $log);
-            throw new LogicException(Helper::trans('admin-bulk-outbound-order.mark-barcodes.label-watermark-failed-message-already-error'));
+            if ($order !== null) {
+                $order->async_error =
+                    Helper::trans('admin-bulk-outbound-order.mark-barcodes.label-watermark-failed-message-already-error');
+                $order->save();
+            }
+            return -6;
         }
     }
 }

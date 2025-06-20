@@ -124,6 +124,7 @@ use App\Helper;
  * @property bool $osm_packing_is_closeout
  * @property array|null $charged_meta
  * @property string|null $charged_error
+ * @property string|null $async_error
  * @property string|null $charged_failed_at
  * @property array|null $shipping_channel_meta
  * @property string|null $shopify_order_id shopify order id
