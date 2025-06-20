@@ -340,36 +340,45 @@ abstract class BackendTaskService
      * @param string $type 任务类型
      * @param int $userId 用户ID
      * // param int $targetsCount 标的数量 废弃
-     * @return string|false
      */
-    public function queueSelectionByRules($type, $userId)
+    public function queueSelectionByRules(string $type, int $userId): ?string
     {
         $queueSelectionConfig = config('backend_task.queueSelection');
-        if (in_array($type, $queueSelectionConfig['taskTypes'])) {
-            // 1.用户专属队列优先级最高
-            $rules = $queueSelectionConfig['rules'];
-            $rulesByUserId = $rules['byUserId'];
-            if (isset($rulesByUserId[$userId])) {
-                return $rulesByUserId[$userId]['queueName'];
-            }
-//            $rulesByTargetsCount = $rules['byTargetsCount'];
-//            foreach ($rulesByTargetsCount as $count => $queue) {
-//                if ($targetsCount >= $count) {
-//                    return $queue['queueName'];
-//                }
-//            } msg: 废弃队列数量大于 100的时候使用backend_task_massive_confirm队列
-            // 2. 第二优先级队列池分配队列排队数量低的
-            // 根据查询每个队列的负载情况，选择负载最小的队列
-            $queueNames = $rules['queuePool']; // 所有待选择的队列名
-            $queueLoad = [];
-            foreach ($queueNames as $queueName) {
-                $queueLoad[$queueName] = Redis::llen('queues:' . $queueName); // 获取每个队列当前排队任务数
-            }
-            // 按照任务数升序排序
-            asort($queueLoad);
-            return array_key_first($queueLoad) ?? false; // 获取第一个队列名
+        if (!in_array($type, $queueSelectionConfig['taskTypes'] ?? [])) {
+            return null;
         }
-        return false;
+        $rules = $queueSelectionConfig['rules'] ?? [];
+        $queueNames = $rules['queuePool'] ?? [];
+        $rulesByUserId = $rules['byUserId'] ?? [];
+
+        if (isset($rulesByUserId[$userId])) {
+            // 专属队列优先，加入池中
+            $queueNames[] = $rulesByUserId[$userId]['queueName'];
+        }
+
+        $queueNames = array_unique($queueNames);
+
+        $queueLoad = [];
+        foreach ($queueNames as $queueName) {
+            try {
+                $queueLoad[$queueName] = Redis::llen('queues:' . $queueName);
+            } catch (\Throwable $e) {
+                // 出错的队列直接移除
+                Helper::writeLog(static::$logFile, 'Queue Selection Error: ' . $e->getMessage() . ' | queueName=' . $queueName);
+                unset($queueNames[$queueName]);
+            }
+        }
+
+        // 如果用户有专属队列且队列为空，直接返回
+        if (isset($rulesByUserId[$userId])) {
+            $exclusiveQueue = $rulesByUserId[$userId]['queueName'];
+            if (($queueLoad[$exclusiveQueue]) === 0) {
+                return $exclusiveQueue;
+            }
+        }
+
+        asort($queueLoad);
+        return array_key_first($queueLoad);
     }
 
     /**
