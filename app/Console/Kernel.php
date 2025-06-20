@@ -127,6 +127,7 @@ use App\Console\Commands\Sys\Tiktok\DispatchOrders;
 use App\Console\Commands\Sys\Tiktok\PullOrders;
 use App\Console\Commands\UpdateItemCountCommand;
 use App\Console\Commands\Sys\Hybrid\HybridOrderJobCheck;
+use App\Console\Commands\Sys\Hybrid\AutoCancelHybridJobs;
 
 class Kernel extends ConsoleKernel
 {
@@ -137,6 +138,8 @@ class Kernel extends ConsoleKernel
      */
     protected $commands = [
 
+        // 自动取消未完成的混合拣货作业
+        AutoCancelHybridJobs::class,
         // 混合拣货任务检查
         HybridOrderJobCheck::class,
         // --- sys 系统命令 开始 ---
@@ -497,6 +500,8 @@ class Kernel extends ConsoleKernel
             ->runInBackground()
             ->withoutOverlapping(20)->onOneServer();
 
+        // 自动取消超过9个小时未完成的混合拣货作业
+        $schedule->command(AutoCancelHybridJobs::class)->hourly();
         // 定期检查混合拣货队列的任务数
         $schedule->command(HybridOrderJobCheck::class)->hourly();
     }
