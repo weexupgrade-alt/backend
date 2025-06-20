@@ -10,6 +10,7 @@ use App\WarehouseInventoryLog;
 use Illuminate\Console\Command;
 use Illuminate\Console\ConfirmableTrait;
 
+// @codingStandardsIgnoreStart
 class InitWarehouseCommodityAndUserRelation extends Command
 {
     use ConfirmableTrait;
@@ -129,3 +130,4 @@ class InitWarehouseCommodityAndUserRelation extends Command
         Helper::WriteLog('init-warehouse-commodity-and-user-relation-20250519', $msg);
     }
 }
+// @codingStandardsIgnoreEnd

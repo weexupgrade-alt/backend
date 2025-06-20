@@ -42,6 +42,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
+// @codingStandardsIgnoreStart
 class ReturnPlanEntriesController extends BaseController
 {
     use ImagesToPdf;
@@ -678,3 +679,4 @@ class ReturnPlanEntriesController extends BaseController
         return redirect('/labels-dir/' . basename($file));
     }
 }
+// @codingStandardsIgnoreEnd

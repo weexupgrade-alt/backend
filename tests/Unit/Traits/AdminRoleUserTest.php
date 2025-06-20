@@ -214,7 +214,7 @@ class AdminRoleUserTest extends FeatureTestCase
         foreach (DB::getQueryLog() as $log) {
             if (
                 isset($log['query'])
-                && 'select count(*) as aggregate from "users" where "username" = ? and "state" = ? and "created_at" between ? and ? and "users"."deleted_at" is null' == $log['query']
+                && 'select count(*) as aggregate from "users" where exists (select * from "warehouse_users" where "users"."id" = "warehouse_users"."user_id" and "warehouse_id" = ? and "warehouse_users"."deleted_at" is null) and "username" = ? and "state" = ? and "created_at" between ? and ? and "users"."deleted_at" is null' == $log['query']
             ) {
                 $found = true;
                 break;

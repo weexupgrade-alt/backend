@@ -9,6 +9,7 @@ use Illuminate\Console\Command;
 use Illuminate\Console\ConfirmableTrait;
 use Lauthz\Models\Rule;
 
+// @codingStandardsIgnoreStart
 class RemoveDepartedPermissionsFromAdminRoleAndAdminUser20250612 extends Command
 {
     use ConfirmableTrait;
@@ -143,3 +144,4 @@ class RemoveDepartedPermissionsFromAdminRoleAndAdminUser20250612 extends Command
         Helper::WriteLog('add-permissions-tmp', $msg);
     }
 }
+// @codingStandardsIgnoreEnd

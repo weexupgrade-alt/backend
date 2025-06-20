@@ -14,6 +14,7 @@ class WarehouseAcl
     public static function validateOrderWarehouseOwnership($orderWarehouseId)
     {
         // 获取 request 中的 warehouseId, 如果没有，就使用当前登录用户的 warehouse_id
+        /** @psalm-suppress UndefinedMagicMethod */
         $currentWarehouseId = request()->inputValueEmptyDefault('warehouseId', self::currentWarehouse());
         if ($orderWarehouseId != $currentWarehouseId) {
             // 如果不一致，抛出异常

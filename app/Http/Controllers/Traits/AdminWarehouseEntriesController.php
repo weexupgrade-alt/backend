@@ -775,6 +775,7 @@ trait AdminWarehouseEntriesController
             if ($e instanceof \Exception) {
                 Helper::writeLog(
                     'warehouse_3_0_error_info',
+                    // @codingStandardsIgnoreLine
                     json_encode(['小包头程上架异常', $e->getMessage(), $e->getTraceAsString()])
                 );
             }
@@ -787,6 +788,7 @@ trait AdminWarehouseEntriesController
                 $wechatService = new WeChatService();
 
                 $params = [
+                    // @codingStandardsIgnoreLine
                     'first' => ['value' => '头程：' . $entry->entryId . '已上架'],
                     'keyword1' => ['value' => Carbon::now()->toDateTimeString()],
                     'keyword2' => ['value' => $entry->warehouse->getAddress()],

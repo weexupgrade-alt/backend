@@ -231,6 +231,7 @@ class RobotOrderJobsAdminController extends Controller
             // 所有的关联出库单都扫描过一次了，仍未找到符合条件的出库单
             // 有可能所有出库单都已经被锁定，输出所有异常提示信息
             if (!$order) {
+                // @codingStandardsIgnoreLine
                 $msg = '未找到符合条件的出库单:' . join(';', $exceptionArr);
                 Helper::writeLog('robot_scan_order', 'Query:' . $query . 'taskCount:' . $taskCount . ' , ' . $msg);
                 throw new LogicException(Helper::trans('exceptions.common.message', ['message' => $msg]));

@@ -40,6 +40,7 @@ use App\Console\Commands\Manuals\User\CreateEmailTokenForNull;
 use App\Console\Commands\Manuals\User\EmailForStrongPw;
 use App\Console\Commands\Manuals\User\ScanStrongPw;
 use App\Console\Commands\Manuals\User\SendVerifyEmail;
+use App\Console\Commands\Ones\Acl\AddAdminRolePermissionWhichMissing;
 use App\Console\Commands\Ones\Acl\AddGeometryScanPermissionsToAdminRole20250419;
 use App\Console\Commands\Ones\Acl\AddHybridPickingPermissionsToAdminRole20250608;
 use App\Console\Commands\Ones\Acl\AddInventoryLockDetailsPermissionsToAdminRole20250213;
@@ -274,6 +275,7 @@ class Kernel extends ConsoleKernel
         // 检查权限分配情况
         PermissionsAssignmentCheck::class,
         RemoveAdminRolePermissionWhichExcess::class,
+        AddAdminRolePermissionWhichMissing::class,
 
         AddLoadTypeToInboundOrder20250214::class,
         AddMainTicketToSupportTickets20250512::class,

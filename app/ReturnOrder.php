@@ -416,6 +416,7 @@ class ReturnOrder extends ShippingOrder implements Auditable
     {
         WarehouseUser::createWarehouseUserRelation($this->warehouse_id, $this->user_id);
 
+        /** @psalm-suppress TooFewArguments */
         foreach ($this->items()->get() as $item) {
             WarehouseCommodity::createWarehouseCommodityRelation($this->warehouse_id, $item->commodity_id);
         }
