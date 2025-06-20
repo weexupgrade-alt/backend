@@ -63,7 +63,7 @@ class AddOrderInfoForInventoryLogCommand extends Command
             // 3. 批量查订单表
             $orders = DB::table('outbound_orders')
                 ->whereIn('orderId', array_keys($orderIdMap))
-                ->select('id', 'orderId', 'order_type') /** @psalm-suppress TooManyArguments */
+                ->select(['id', 'orderId', 'order_type'])
                 ->get();
             foreach ($orders as $order) {
                 $orderIdMap[$order->orderId] = [
