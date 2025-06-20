@@ -12,16 +12,22 @@ class V3ApiERPjherpStrategy implements ModifyStrategy
     /**
      * 指定接口 限制 白名单 可访问名单
      * 出库单(三方直连)
-     * 出库单列表 /api/v3/outbound-orders api.v3.outboundOrders.index
      * 仓库列表 /api/v3/warehouses api.v3.warehouses.index
+     * 物流渠道列表 /api/v3/shipping-channels
      * 产品列表 /api/v3/commodities api.v3.commodities.index
-     * 库存列表 api.v3.warehouse-storages.stocks
+     * 库存列表 /api.v3.warehouse-storages.stocks
+     * 出库单创建 /api/v3/outbound-orders
+     * 出库单列表 /api/v3/outbound-orders api.v3.outboundOrders.index
+     * 出库单详情 /api/v3/outbound-orders/{id}
      */
     protected array $disabledRoutesWithField = [
         'api.v3.outboundOrders.index',
         'api.v3.warehouses.index',
         'api.v3.commodities.index',
         'api.v3.warehouse-storages.stocks',
+        'api.v3.outboundOrders.show',
+        'api.v3.outboundOrders.store',
+        'api.v3.shipping-channels',
     ];
     /**
      * @throws \Exception
