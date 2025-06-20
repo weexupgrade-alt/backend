@@ -185,8 +185,8 @@ class HybridPickingOrderJobsController extends Controller
                         }
                     }
                     if (!$order->isState(OutboundOrder::STATE_SORTED)) {
-                        // 匹配类型不是商品条码，直接结束
-                        if ($searchType != 'item_upc') {
+                        // 匹配类型不是商品条码或者订单不是分拣中状态，直接结束
+                        if ($searchType != 'item_upc' || OutboundOrder::STATE_SORTING != $order->state) {
                             $humanState = $order->humanState();
                             throw new LogicException("订单：{$order->orderId} 状态不正确，该订单状态为：" . $humanState);
                         }

@@ -331,6 +331,11 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
         $job = HybridPickingOrderJob::find($task->job_id);
         $job->single_unit = true;
         $job->save();
+
+        $order = $task->orderable;
+        $order->state = OutboundOrder::STATE_DRAFT;
+        $order->save();
+
         $this->adminSignIn()->get(
             route("admin.hybrid-picking.scan-order", ['query' => $task->item_upc]),
         )->assertStatus(422)
@@ -379,6 +384,12 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
         $task2->state = HybridPickingOrderJobTask::STATE_SORTED;
         $task2->save();
 
+        $task->orderable_id = $task->orderable_id + 100;
+        $task->save();
+        $task2->orderable_id = $task2->orderable_id + 100;
+        $task2->save();
+
+
         $this->adminSignIn()->get(
             route("admin.hybrid-picking.scan-order", ['query' => $task->item_upc]),
         )->assertStatus(422)
@@ -419,6 +430,7 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
             'event_name'       => 'TOTEINDUCT',
             'event_info'       => 'TOTEINDUCT haha',
             'originator'       => 'WAREHOUSE',
+            'event_result'     => null,
         ]);
 
         $this->adminSignIn($admin1)->get(

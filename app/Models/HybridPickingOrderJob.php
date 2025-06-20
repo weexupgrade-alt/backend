@@ -235,7 +235,7 @@ class HybridPickingOrderJob extends Model implements Auditable
             ->orderByDesc('id')
             ->first();
 
-        return $hybridPickingOrderJobEventLog->event_name ?? '';
+        return $hybridPickingOrderJobEventLog->event_result ?? $hybridPickingOrderJobEventLog->event_name ?? '';
     }
 
     /**
@@ -254,7 +254,7 @@ class HybridPickingOrderJob extends Model implements Auditable
             ->orderByDesc('id')
             ->first();
 
-        return $hybridPickingOrderJobEventLog->event_name ?? '';
+        return $hybridPickingOrderJobEventLog->event_result ?? $hybridPickingOrderJobEventLog->event_name ?? '';
     }
 
     /**
