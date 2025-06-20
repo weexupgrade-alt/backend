@@ -649,5 +649,46 @@ class StrategyManagerTest extends FeatureTestCase
         ])->json('POST', 'api/v3/inbound-orders', ['erpName' => $erpName]);
         $response->assertStatus(422);
     }
+
+    /**
+     *  JACKYUN - 指定接口 限制
+     * 1.查询产品
+     * 2.查询库存
+     * 3.仓库列表
+     * 4.出库单创建
+     * 5.作废出库单
+     * 6.出库单详情
+     * 7.批量确认订单
+     * 8.物流渠道列表查询
+     * @group v3212
+     */
+    public function testGetStrategiesBlocksDisabledRoutesWithField10()
+    {
+        $erpName = 'JACKYUN';
+
+        // 常规白名单
+        $endpoints = [
+            ['method' => 'GET', 'uri' => 'api/v3/commodities'],// 查询产品
+            ['method' => 'GET', 'uri' => 'api/v3/commodities/1'],// 查询产品详情
+            ['method' => 'GET', 'uri' => 'api/v3/warehouse-storages/stocks'],//查询库存
+            ['method' => 'POST', 'uri' => 'api/v3/outbound-orders'],// 出库单创建
+            ['method' => 'DELETE', 'uri' => 'api/v3/outbound-orders/1'],//作废出库单
+            ['method' => 'GET', 'uri' => 'api/v3/outbound-orders/1'],//出库单详情
+            ['method' => 'POST', 'uri' => 'api/v3/outbound-orders/batch-confirm'],//批量确认订单
+            ['method' => 'GET', 'uri' => 'api/v3/shipping-channels'],//物流渠道列表
+        ];
+        foreach ($endpoints as $endpoint) {
+            $response = $this->withHeaders([
+                'Authorization' => 'Bearer ' . $this->user->api_token
+            ])->json($endpoint['method'], $endpoint['uri'], ['erpName' => $erpName]);
+            $response->assertStatus(400);
+        }
+
+        // 来一个不在白名单的接口
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('POST', 'api/v3/inbound-orders', ['erpName' => $erpName]);
+        $response->assertStatus(422);
+    }
 }
 // @codingStandardsIgnoreEnd

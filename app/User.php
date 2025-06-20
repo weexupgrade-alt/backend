@@ -126,7 +126,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     public const ERP_IOTEASY = 'IOTEASY';
     public const ERP_NETSUITE = 'Netsuite';
     public const ERP_SELLERBOOT = 'SellerBoot';
-    public const ERP_JSTERP = 'JSTERP';
+    public const ERP_JSTERP = 'JSTERP';// 聚水潭
     public const ERP_YAYI = 'YAYI';
     public const ERP_JH = 'JH';
     public const ERP_HLT = 'HLT';
@@ -146,7 +146,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     public const ERP_LINGXING_WMS = 'LINGXING_WMS';//node LINGXING_WMS 这个和 LINGXING 视为两个独立的ERP 没有关系
     public const ERP_SELLFOX = 'SELLFOX';// 赛狐
     public const ERP_MIAOSHOW = 'Miaoshou';// 妙手
-    public const ERP_JACKYUN = 'JACKYUN';// 妙手
+    public const ERP_JACKYUN = 'JACKYUN';// 吉客云
 
 
     public const REVIEW_STATE_IN_REVIEW = 'in_review';
