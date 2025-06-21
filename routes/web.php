@@ -40,6 +40,9 @@ Route::post('/async-excel-writer-callback', [BackendTaskController::class, 'asyn
 Route::post('/async-excel-reader-task', [BackendTaskController::class, 'asyncExcelReaderTask']);
 Route::post('/async-check-data', [BackendTaskController::class, 'asyncCheckData']);
 
+// 用户面板查询
+Route::post('/shipping-channel-query', 'UserPanel\ShippingChannelsController@query')->name('shipping-channels.query');
+
 Route::get('verify-email/{token}', 'HomeController@verifyEmail')->name('home.verify-email');
 Route::get('warehouses', 'HomeController@warehouses')->name('warehouses');
 Route::get('/amazon-warehouses', [HomeController::class, 'amazonWarehouses'])->name('amazon-warehouses');
