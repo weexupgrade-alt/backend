@@ -143,7 +143,7 @@ class BulkOutboundOrdersController extends ApiController
 
                 // 将 box 数据和表单数据合并传递
                 $boxData = $deliveries[0]['boxes'][0];
-                $formData = $deliveries[0];
+                $formData = $deliveries[0]['formData'];
                 $order->createBillToThirdOrderFromData([
                     'items' => $boxData['items'],
                     'package_type' => $boxData['package_type'] ?? null,
