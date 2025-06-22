@@ -32,7 +32,9 @@ class ReturnOrderClaimManager extends ChargeManager
         $totalPrice = $this->totalPrice();
         $orderId = $this->chargeable->orderId;
         $trackingNumber = $this->chargeable->tracking_no;
+        // @codingStandardsIgnoreLine
         $message = '出库单' .  $orderId . '认领退件';
+        $meta['eng_message'] = 'Claim Return Against ' . $orderId ;
 
         return $this->executeAtomicCharge($totalPrice, $message, $orderId, $trackingNumber, $meta, $force);
     }

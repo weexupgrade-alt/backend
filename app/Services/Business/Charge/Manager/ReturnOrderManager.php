@@ -88,6 +88,7 @@ class ReturnOrderManager extends ChargeManager
         $trackingNumber = $this->chargeable->tracking_no;
         // @codingStandardsIgnoreLine
         $message = '退件订单' . $orderId . '扣费';
+        $meta['eng_message'] = 'ReturnOrder ' . $orderId . ' Charge';
 
         return $this->executeAtomicCharge($totalPrice, $message, $orderId, $trackingNumber, $meta, $force);
     }

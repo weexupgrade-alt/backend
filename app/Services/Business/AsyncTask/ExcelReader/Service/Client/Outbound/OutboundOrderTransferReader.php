@@ -60,7 +60,41 @@ class OutboundOrderTransferReader extends ExcelReader
     {
         return Commodity::query();
     }
-
+    /**
+     * 1. warehouse_id 存在
+     * 2. barCode 有效
+     * @param int $userId 当前用户ID（用于数据隔离）
+     * @param array $data 包含 SKUs 和 barCodes 的数据
+     * @return array
+     */
+    public function checkData(int $userId, array $data): array
+    {
+        $barCodes = [];
+        $warehouseList = [];
+        if (!empty($data['warehouses'])) {
+            $warehouseList = Warehouse::query()
+                ->whereIn('code', $data['warehouses'])
+                ->select(['id', 'code'])
+                ->get();
+            $warehouseList = collect($warehouseList)->pluck('id', 'code')->toArray();
+        }
+        if (!empty($data['barCodes'])) {
+            $barCodes = Commodity::query()
+                ->whereIn('barCode', $data['barCodes'])
+                ->where('user_id', $userId)
+                ->select(['id', 'barCode'])
+                ->get();
+            $barCodes = collect($barCodes)->pluck('id', 'barCode')->toArray();
+        }
+        $result = [
+            'barCodes' => $barCodes,
+            'warehouseList' => $warehouseList,
+        ];
+        $hashInput = array_merge($barCodes, $warehouseList);
+        sort($hashInput); // 保证顺序一致
+        $result['hash'] = md5(json_encode($hashInput));
+        return $result;
+    }
     /**
      * User: Yan
      * @param array $orderData
@@ -79,16 +113,10 @@ class OutboundOrderTransferReader extends ExcelReader
 
             $modelName = $this->newOrder();
             $order = new $modelName();
-            $warehouse = Warehouse::byCode($orderData['warehouse_id']);
-            if (!$warehouse) {
-                //'warehouse-not-found' => '仓库代码为「:warehouse_id」的仓库不存在, 请检查后重新上传',
-                throw new LogicException(__('outbound-orders.warehouse-not-found', ['warehouse_id' => $orderData['warehouse_id']]));
-            }
-            $order->warehouse_id = $warehouse->id;
+            $order->warehouse_id = $orderData['warehouse_id'];
             $order->user_id = $userId;
             $order->order_type = BulkOutboundOrder::TYPE_TRANSFER;
             $order->save();
-
             $order->update([
                 'warehouse_code'        => $orderData['warehouse_code'],
                 'third_part_order_id'   => $orderData['third_part_order_id'],
@@ -110,36 +138,15 @@ class OutboundOrderTransferReader extends ExcelReader
             ];
             $shipTo = new OrderAddress($addressData);
             $order->shipTo()->save($shipTo);
-
             foreach ($orderData['commodities'] as $row) {
-                $commodity = $this->commodityQuery()
-                    ->where('barCode', $row['barCode'])
-                    ->where('user_id', $userId)
-                    ->first();
-                if (!$commodity) {
-                    //    'barCode-not-found' => '条码为「:barCode」的产品不存在, 请检查后重新上传',
-                    throw new LogicException(__('outbound-orders.barCode-not-found', ['barCode' => $row['barCode']]));
-                }
                 // 校验多条码是按照 条码*数量，多条码之前按照逗号来区分的
-                $newBarCodeDataArr = [];
-                if (isset($row['newBarCodes'])) {
-                    $newBarCodes = explode(',', $row['newBarCodes']);
-                    foreach ($newBarCodes as $newBarCode) {
-                        $newBarCode = trim($newBarCode);
-                        $newBarCodeData = explode('*', $newBarCode);
-                        $newBarCodeDataArr [] = [
-                            'new_barcode' => $newBarCodeData[0],
-                            'count' => $newBarCodeData[1],
-                        ];
-                    }
-                }
+                $newBarCodeDataArr = $row['newBarCodeDataArr'];
                 $orderItem = new OrderItem([
-                    'commodity_id' => $commodity->id,
+                    'commodity_id' => $row['commodity_id'],
                     'count' => $row['count'],
                 ]);
                 /** @psalm-suppress InvalidArgument */
                 $order->items()->save($orderItem);
-
                 // 保存新条码
                 foreach ($newBarCodeDataArr as $newBarcode) {
                     $orderItem->newBarcodes()->save(new OutboundOrderDeliveryItemNewBarcode([

@@ -21,6 +21,7 @@ class BulkOrderTransferManager extends BulkOutboundOrderManager
 
         // 运费与自提费必有一个
         if ($shippingCharge->base() <= 0 && $pickupSelfCharge->base() <= 0) {
+            // @codingStandardsIgnoreLine
             $message = "大宗订单 " . $this->chargeable->getOrderId() . " 运费与自提费不可同时为0";
             Feishu::sendNotifyText($message, Feishu::LEVEL_INFO, [
                 Feishu::TAG_EXCEPTION

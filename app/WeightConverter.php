@@ -2,49 +2,18 @@
 
 namespace App;
 
+/**
+ * 2025-06-12 暂时保留此类。注意：后续不能直接使用此类。确认无使用的地方后，会清理掉此类
+ * WeightConvert类已改成trait 重量转换变成渠道抽象类的内置函数
+ */
 class WeightConverter
 {
-    protected $originWeight;
-    protected $originUnit;
-
-    protected $conversionTable = [
-        'g' => [
-            'kg' => 0.001,
-            'oz' => 0.0353,
-            'lb' => 0.0022,
-        ],
-        'lb' => [
-            'g' => 453.59237,
-        ],
-    ];
+    use \App\Traits\WeightConverterTrait;
 
     public function __construct($weight, $unit)
     {
+        Helper::deprecatedLog("app/WeightConverter");
         $this->originWeight = $weight;
         $this->originUnit = $unit;
-    }
-
-    public function getWeightInUnit($unit, $miss = false)
-    {
-        if ($unit == $this->originUnit) {
-            return $this->originWeight;
-        }
-
-        $factor = $this->conversionTable[$this->originUnit][$unit];
-        if (!$factor) {
-            throw new \Exception("Unsupported unit conversion {$this->originUnit} to {$unit}");
-        }
-
-        if ($miss) {
-            return $this->originWeight * $factor;
-        }
-
-        return $this->ceilDec($this->originWeight * $factor, 1);
-    }
-
-    public function ceilDec($v, $precision)
-    {
-        $c = pow(10, $precision);
-        return ceil($v * $c) / $c;
     }
 }

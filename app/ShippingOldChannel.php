@@ -14,6 +14,8 @@ use Webit\Util\EvalMath\EvalMath;
 
 class ShippingOldChannel
 {
+    use \App\Traits\WeightConverterTrait;
+
     public const SERVICE_DELCON = 'DELCON';
     public const SERVICE_SIGCON = 'SIGCON';
     public const COMMON_PARAMETERS = [
@@ -401,7 +403,7 @@ class ShippingOldChannel
         // 偏远地区
         $fireRemoteZone = $this->isRemoteZone($customPostalCode);
         if ($fireRemoteZone) {
-            throw new LogicException('邮编' . $customPostalCode . '不在服务区域内');
+            throw new LogicException(Helper::trans('exceptions.invalid-zipcode', ['zipcode' => $customPostalCode]));
         }
 
         // 价格表
@@ -561,7 +563,7 @@ class ShippingOldChannel
         // 偏远地区
         $fireRemoteZone = $this->isRemoteZone($customPostalCode);
         if ($fireRemoteZone) {
-            throw new LogicException('邮编' . $customPostalCode . '不在服务区域内');
+            throw new LogicException(Helper::trans('exceptions.invalid-zipcode', ['zipcode' => $customPostalCode]));
         }
         // 区域
         return $this->getShippingZone($customPostalCode, $customCountryCode, $warehouseId);
@@ -677,17 +679,17 @@ class ShippingOldChannel
      */
     protected function gToLb($weight)
     {
-        return (new WeightConverter($weight, 'g'))->getWeightInUnit('lb');
+        return $this->setFromWeightAndUnit($weight, 'g')->getWeightInUnit('lb');
     }
 
     protected function gToOz($weight)
     {
-        return (new WeightConverter($weight, 'g'))->getWeightInUnit('oz');
+        return $this->setFromWeightAndUnit($weight, 'g')->getWeightInUnit('oz');
     }
 
     protected function gToKg($weight)
     {
-        return (new WeightConverter($weight, 'g'))->getWeightInUnit('kg');
+        return $this->setFromWeightAndUnit($weight, 'g')->getWeightInUnit('kg');
     }
 
     /**
@@ -977,7 +979,7 @@ class ShippingOldChannel
         }
 
         $apiClass = config('shipping.api.' . $apiName)['class'];
-        $api = new $apiClass($order, $apiParams);
+        $api = new $apiClass($this, $order, $apiParams);
 
         return $api;
     }
@@ -1001,7 +1003,7 @@ class ShippingOldChannel
 
     public function weightConvert($weight, $unit = 'g')
     {
-        return (new WeightConverter($weight, $unit))->getWeightInUnit('g');
+        return $this->setFromWeightAndUnit($weight, $unit)->getWeightInUnit('g');
     }
 
     public function labelImageParams()
@@ -1169,7 +1171,10 @@ class ShippingOldChannel
      */
     public function getResidentialExtraPrice()
     {
-        throw new LogicException("住宅地址附加费：该渠道不支持 - " . $this->getAttribute('key'));
+        throw new LogicException(Helper::trans(
+            'shipping-channel.get-residential-extra-price.not-supported',
+            ['key' => $this->getAttribute('key')]
+        ));
     }
 
     public function getSigconPrice()
@@ -1393,28 +1398,30 @@ class ShippingOldChannel
 
     protected function attributeHuman($attribute)
     {
+        // @codingStandardsIgnoreStart
         switch ($attribute) {
             case 'weight_limit':
-                return '重量限制';
+                return Helper::trans('weight_limit');
             case 'volume_limit':
-                return '体积限制';
+                return Helper::trans('volume_limit');
             case 'longest_side':
-                return '最长边限制';
+                return Helper::trans('longest_side');
             case 'second_long_side':
-                return '第二长边限制';
+                return Helper::trans('second_long_side');
             case 'third_long_side':
-                return '第三长边限制';
+                return Helper::trans('third_long_side');
             case 'length_limit':
-                return '长度限制';
+                return Helper::trans('length_limit');
             case 'width_limit':
-                return '宽度限制';
+                return Helper::trans('width_limit');
             case 'height_limit':
-                return '高度限制';
+                return Helper::trans('height_limit');
             case 'dimension_limit':
-                return '尺寸限制';
+                return Helper::trans('dimension_limit');
             default:
                 return $attribute;
         }
+        // @codingStandardsIgnoreEnd
     }
 
     protected function matchSuccess()
@@ -1505,18 +1512,6 @@ class ShippingOldChannel
         $dbConfig = Setting::get(Setting::SHPPING_CHANNEL_CONFIG_PREFIX . $key);
         $dbConfig = $dbConfig ?: [];
 
-        // 获取面板配置
-        $panelConfig = [];
-        if ($userId && $warehouseId) {
-            $service = app('user_panel');
-            $panelConfig = $service->getVendorConfig($userId, $warehouseId, $key) ?: [];
-            $panelConfig = collect($panelConfig)->filter()->all();
-        }
-
-        // 合并配置
-        $finalConfig = collect($channelConfig);
-        $attributes = $finalConfig->replaceRecursive($dbConfig)->replaceRecursive($panelConfig)->toArray();
-
         try {
             // 根据 key 找到正确的渠道子类
             $channel = ShippingChannelFactory::create($key);
@@ -1531,16 +1526,33 @@ class ShippingOldChannel
             }
             $channelConfigNew = $channelConfigNew[$key];
             $channel->applyConfig($channelConfigNew);
-            $oldConfig = $attributes;
+            $finalConfig2 = collect($channelConfig);
+            // 不能包含用户面板配置做对比，有方法对比器对比，比这边更准确
+            $attributes2 = $finalConfig2->replaceRecursive($dbConfig)->toArray();
+            $oldConfig = $attributes2;
             unset($oldConfig['key'], $oldConfig['warehouse_id']);
             (new ShippingOldChannel())->verificationGet($channel, $key, $oldConfig);
         } catch (\Throwable $e) {
+            // @codingStandardsIgnoreStart
             Helper::writeLog(
                 'channel_abstraction_verification',
                 "验证渠道抽象子类的数据从 key 获取 shipping channel 对象出现异常: {$e->getMessage()}, error stack: {$e->getTraceAsString()}"
             );
             Feishu::sendNotifyText("验证渠道抽象子类的数据从 key 获取 shipping channel 对象出现异常，请排查，异常信息：{$e->getMessage()} ；调用栈：{$e->getTraceAsString()} ", Feishu::LEVEL_ERROR);
+            // @codingStandardsIgnoreEnd
         }
+
+        // 获取面板配置
+        $panelConfig = [];
+        if ($userId && $warehouseId) {
+            $service = app('user_panel');
+            $panelConfig = $service->getVendorConfig($userId, $warehouseId, $key) ?: [];
+            $panelConfig = collect($panelConfig)->filter()->all();
+        }
+
+        // 合并配置
+        $finalConfig = collect($channelConfig);
+        $attributes = $finalConfig->replaceRecursive($dbConfig)->replaceRecursive($panelConfig)->toArray();
 
         // 如果数据库配置有 enabled_parameters 字段，则强制使用数据库的配置，避免被文件配置覆盖
         if (isset($dbConfig['enabled_parameters'])) {
@@ -1657,6 +1669,7 @@ class ShippingOldChannel
         $errors = $this->available($weight, $length, $width, $height);
 
         if (!empty($errors)) {
+            // @codingStandardsIgnoreStart
             $errorMsg = "<br>**错误信息**: " . json_encode($errors, JSON_UNESCAPED_UNICODE);
             $packageType = $order->package_type;
             $packingMaterialsConfig = config('packing_materials');
@@ -1673,7 +1686,7 @@ class ShippingOldChannel
             $errorMsg .= "<br>**渠道**: " . $order->shipping_channel_key;
             /** @psalm-suppress NoInterfaceProperties */
             $errorMsg .= "<br>**客户ID**: {$order->user_id}<br>**仓库**: {$warehouse->code}<br>**产品列表**:";
-
+            // @codingStandardsIgnoreEnd
             $commodities = array_map(function ($item) {
                 return [
                     'count' => $item['count'],
@@ -1691,7 +1704,7 @@ class ShippingOldChannel
             \App\Helper::writeLog('outbound-order-shipping-channel-verify-erros', $errorMsg);
             // 观察一周无异常，关闭飞书推送，仅保留日志
             // Feishu::sendNotifyText('一件代发订单保存失败，产品与包材的尺寸重量超过渠道限制。' . $errorMsg);
-            throw new LogicException('产品与包材的尺寸重量超过渠道限制');
+            throw new LogicException(Helper::trans('shipping-channel.verify-order-shipping-limits.over-limit'));
         }
 
         return 'passed';
@@ -2200,6 +2213,7 @@ class ShippingOldChannel
      */
     public function verificationGet($channel, $channelKey, $config): bool
     {
+        // @codingStandardsIgnoreStart
         $methods = [];
         // 1. 遍历配置中属性
         $keysToCheck = ['name', 'zone_table', 'tracking_url', 'price_table', 'chinese_name', 'english_name', 'api'];
@@ -2211,9 +2225,11 @@ class ShippingOldChannel
             $reflection = new \ReflectionClass($channel);
             $nameProperty = $reflection->getProperty($keyCheck);
             $nameProperty->setAccessible(true);
-            if ($nameProperty->getValue($channel) != $valueCheck) {
+            // 防止反射后 属性不存在
+            $namePropertyValue = $nameProperty->getValue($channel);
+            if ($namePropertyValue != $valueCheck) {
                 throw new LogicException(
-                    "{$channelKey} 子类（{$channel->$keyCheck}）中 {$keyCheck} 属性({$valueCheck})返回值不正确"
+                    "{$channelKey} 子类（{$namePropertyValue}）中 {$keyCheck} 属性({$valueCheck})返回值不正确"
                 );
             }
         }
@@ -2283,6 +2299,7 @@ class ShippingOldChannel
             }
         }
         return true;
+        // @codingStandardsIgnoreEnd
     }
 
     public function deepKSort(array &$array): void

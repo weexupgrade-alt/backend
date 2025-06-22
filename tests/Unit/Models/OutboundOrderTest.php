@@ -1073,7 +1073,10 @@ class OutboundOrderTest extends FeatureTestCase
      */
     public function testMarkRobotOrderJobTaskWhenSortedOutboundOrderSuccess()
     {
-        $robotTask = factory(RobotOrderJobTask::class)->create();
+        $robotTask = factory(RobotOrderJobTask::class)->create([
+            'orderable_type' => OutboundOrder::class,
+            'state' => RobotOrderJobTask::STATE_OUTBOUND
+        ]);
         $outboundOrder = OutboundOrder::find($robotTask->orderable_id);
         $this->assertFalse($robotTask->refresh()->order_completed);
         $outboundOrder->markRobotOrderJobTasks();
@@ -1088,7 +1091,10 @@ class OutboundOrderTest extends FeatureTestCase
      */
     public function testMarkHybridPickingOrderJobTaskWhenSortedOutboundOrderSuccess()
     {
-        $robotTask = factory(HybridPickingOrderJobTask::class)->create();
+        $robotTask = factory(HybridPickingOrderJobTask::class)->create([
+            'orderable_type' => OutboundOrder::class,
+            'state' => HybridPickingOrderJobTask::STATE_OUTBOUND
+        ]);
         $outboundOrder = OutboundOrder::find($robotTask->orderable_id);
         $this->assertFalse($robotTask->refresh()->order_completed);
         $outboundOrder->markHybridPickingOrderJobTasks();
@@ -1433,5 +1439,4 @@ class OutboundOrderTest extends FeatureTestCase
         }
     }
 }
-
 // @codingStandardsIgnoreEnd

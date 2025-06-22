@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V3\Strategy\Strategies\V3ApiDefaultStrategy;
 use App\Http\Controllers\Api\V3\Strategy\Strategies\V3ApiERPDXMStrategy;
 use App\Http\Controllers\Api\V3\Strategy\Strategies\V3ApiUser80000Strategy;
 use App\Http\Controllers\Api\V3\Strategy\StrategyManager;
+use App\ShippingChannel;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -526,6 +527,68 @@ class StrategyManagerTest extends FeatureTestCase
             $response->assertStatus(422);
             $response->assertJson(['message' => '该接口暂未开放']);
         }
+    }
+
+    /**
+     *  SOGOODSELLER - 指定接口 限制
+     *  出库单(三方直连)
+     * // 入库单
+     * 'api.v3.inbound-order.store',
+     * 'api.v3.inbound-order.show',
+     * 'api.v3.inbound-order.index',
+     * 'api.v3.inbound-order.update',
+     * 'api.v3.inbound-order.destroy',
+     * // 产品
+     * 'api.v3.commodities.index',
+     * 'api.v3.commodities.show',
+     * // 运费计算
+     * 'api.v3.shipping-channels.charge-calculate'
+     * @group v32
+     */
+    public function testGetStrategiesBlocksDisabledRoutesWithField8()
+    {
+        $erpName = 'SOGOODSELLER';
+
+        $endpoints = [
+            ['method' => 'POST', 'uri' => 'api/v3/outbound-orders', 'data' => ['orderType' => 'bill_to_third']],
+            ['method' => 'POST', 'uri' => 'api/v3/outbound-orders', 'data' => ['orderType' => 'customer_label']],
+        ];
+
+        foreach ($endpoints as $endpoint) {
+            $response = $this->withHeaders([
+                'Authorization' => 'Bearer ' . $this->user->api_token
+            ])->json($endpoint['method'], $endpoint['uri'], array_merge(['erpName' => $erpName], $endpoint['data']));
+
+            if ($endpoint['data']['orderType'] === 'bill_to_third') {
+                $response->assertStatus(422);
+                $response->assertJson(['message' => '该接口暂未开放']);
+            } else {
+                // 不传其他参数 这里会显性错误某某字段没有传，不会是 422 肯定是 400
+                $response->assertStatus(400);
+            }
+        }
+
+        // 常规黑名单
+        $endpoints = [
+            ['method' => 'POST', 'uri' => 'api/v3/inbound-orders'],
+            ['method' => 'GET', 'uri' => 'api/v3/inbound-orders/1'],
+            ['method' => 'GET', 'uri' => 'api/v3/inbound-orders'],
+            ['method' => 'PUT', 'uri' => 'api/v3/inbound-orders/1'],
+            ['method' => 'DELETE', 'uri' => 'api/v3/inbound-orders/1'],
+        ];
+        foreach ($endpoints as $endpoint) {
+            $response = $this->withHeaders([
+                'Authorization' => 'Bearer ' . $this->user->api_token
+            ])->json($endpoint['method'], $endpoint['uri'], ['erpName' => $erpName]);
+            $response->assertStatus(422);
+            $response->assertJson(['message' => '该接口暂未开放']);
+        }
+
+        // 测试一个正常没有封禁的接口
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('GET', 'api/v3/warehouses', ['erpName' => $erpName]);
+        $response->assertStatus(200);
     }
 }
 // @codingStandardsIgnoreEnd

@@ -12,7 +12,9 @@ Route::get('/set-lang/{lang}', function ($lang) {
     return redirect()->back()->withCookie(\Cookie::forever('language', $lang));
 });
 
-Route::post('sms/send-sms', 'SmsController@sendSms')->name('sms.send-sms');
+Route::post('sms/send-sms', 'SmsController@sendSms')
+    ->middleware('common.api.validate.source')
+    ->name('sms.send-sms');
 //Route::get('sms/checkcode/{mobileCountryCode}/{phone}/{code}', 'SmsController@checkCode');
 
 Auth::routes();
@@ -36,6 +38,7 @@ Route::get('/support-tickets-notice', 'SupportTicketController@index');
 // 异步导出回调方法
 Route::post('/async-excel-writer-callback', [BackendTaskController::class, 'asyncExcelWriterCallback']);
 Route::post('/async-excel-reader-task', [BackendTaskController::class, 'asyncExcelReaderTask']);
+Route::post('/async-check-data', [BackendTaskController::class, 'asyncCheckData']);
 
 Route::get('verify-email/{token}', 'HomeController@verifyEmail')->name('home.verify-email');
 Route::get('warehouses', 'HomeController@warehouses')->name('warehouses');
@@ -125,11 +128,11 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
         Route::resource('user-employee-roles', 'UserEmployeeRolesController', ['as' => 'home']);
         Route::resource('user-employees', 'UserEmployeesController', ['as' => 'home']);
 
+        Route::get('support-tickets/categories', 'SupportTicketsController@categories')->name('home.support-tickets.choose-category');
         Route::resource('support-tickets', 'SupportTicketsController', ['as' => 'home']);
         Route::post('support-tickets/reply', 'SupportTicketsController@reply')->name('home.support-tickets.reply');
         Route::post('support-tickets/close', 'SupportTicketsController@close')->name('home.support-tickets.close');
         Route::post('support-tickets/reopen', 'SupportTicketsController@reopen')->name('home.support-tickets.reopen');
-        Route::get('support-tickets/choose-category/{category}', 'SupportTicketsController@chooseCategory')->name('home.support-tickets.choose-category');
 
         Route::resource('settings', 'SettingsController', ['as' => 'home']);
 
@@ -403,6 +406,7 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::get('warehousestorage', 'ReturnPlanEntryStoragesController@warehouseStorage')->name('admin.return-plan-entry.tracking');
     Route::get('warehousestorage/retun-plan-delete', 'ReturnPlanEntryStoragesController@deletePlan')->name('admin.return-plan-entry-tracking.delete');
 
+    Route::get('support-tickets/categories', 'SupportTicketsController@categories')->name('admin.support-tickets.categories');
     Route::resource('support-tickets', 'SupportTicketsController', ['as' => 'admin']);
     Route::post('support-tickets/reply', 'SupportTicketsController@reply')->name('admin.support-tickets.reply');
     Route::post('support-tickets/close', 'SupportTicketsController@close')->name('admin.support-tickets.close');

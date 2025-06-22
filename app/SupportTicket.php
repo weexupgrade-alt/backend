@@ -6,6 +6,7 @@ use App\Helper;
 use App\Observers\UserDisableObserver;
 use App\Services\Charge\Manager\SupportTicketManager;
 use App\Traits\HasSnowflakePrimary;
+use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
@@ -259,5 +260,82 @@ class SupportTicket extends AppModel implements Auditable
         parent::boot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
         self::observe(UserDisableObserver::class);
+    }
+
+    /**
+     * 返回工单分类
+     * @throws BindingResolutionException
+     */
+    public static function categories()
+    {
+        // @codingStandardsIgnoreStart
+        return [
+            'commodity-operation' => [
+                'name' => Helper::trans('support-ticket.categories.commodity-operation', [], 'zh_CN'),
+                'name_en' => Helper::trans('support-ticket.categories.commodity-operation', [], 'en_US'),
+                'subCategories' => [
+                    'commodity-operation-photograph' => [
+                        'name' => Helper::trans('support-ticket.categories.commodity-operation-photograph', [], 'zh_CN'),
+                        'name_en' => Helper::trans('support-ticket.categories.commodity-operation-photograph', [], 'en_US'),
+                    ],
+                    'commodity-operation-packaging-replacement' => [
+                        'name' => Helper::trans('support-ticket.categories.commodity-operation-packaging-replacement', [], 'zh_CN'),
+                        'name_en' => Helper::trans('support-ticket.categories.commodity-operation-packaging-replacement', [], 'en_US'),
+                    ],
+                    'commodity-operation-commodity-inspection' => [
+                        'name' => Helper::trans('support-ticket.categories.commodity-operation-commodity-inspection', [], 'zh_CN'),
+                        'name_en' => Helper::trans('support-ticket.categories.commodity-operation-commodity-inspection', [], 'en_US'),
+                    ],
+                    'commodity-operation-commodity-repair' => [
+                        'name' => Helper::trans('support-ticket.categories.commodity-operation-commodity-repair', [], 'zh_CN'),
+                        'name_en' => Helper::trans('support-ticket.categories.commodity-operation-commodity-repair', [], 'en_US'),
+                    ],
+                ]
+            ],
+            'expedited-shipping' => [
+                'name' => Helper::trans('support-ticket.categories.expedited-shipping', [], 'zh_CN'),
+                'name_en' => Helper::trans('support-ticket.categories.expedited-shipping', [], 'en_US'),
+            ],
+            'inventory-check' => [
+                'name' => Helper::trans('support-ticket.categories.inventory-check', [], 'zh_CN'),
+                'name_en' => Helper::trans('support-ticket.categories.inventory-check', [], 'en_US'),
+            ],
+            'feedback' => [
+                'name' => Helper::trans('support-ticket.categories.feedback', [], 'zh_CN'),
+                'name_en' => Helper::trans('support-ticket.categories.feedback', [], 'en_US'),
+            ],
+            'logistics-exception' => [
+                'name' => Helper::trans('support-ticket.categories.logistics-exception', [], 'zh_CN'),
+                'name_en' => Helper::trans('support-ticket.categories.logistics-exception', [], 'en_US'),
+            ],
+            'financial-issue' => [
+                'name' => Helper::trans('support-ticket.categories.financial-issue', [], 'zh_CN'),
+                'name_en' => Helper::trans('support-ticket.categories.financial-issue', [], 'en_US'),
+            ],
+            'wrong-or-damaged-shipment' => [
+                'name' => Helper::trans('support-ticket.categories.wrong-or-damaged-shipment', [], 'zh_CN'),
+                'name_en' => Helper::trans('support-ticket.categories.wrong-or-damaged-shipment', [], 'en_US'),
+            ],
+        ];
+        // @codingStandardsIgnoreEnd
+    }
+
+    public function getCatgoryAttribute()
+    {
+        $catgory = $this->getRawOriginal('catgory');
+        if ($catgory) {
+            $catgory = Helper::trans('support-ticket.categories.' . $catgory);
+        }
+
+        return $catgory;
+    }
+
+    public function getSubcatgoryAttribute()
+    {
+        $subCatgory = $this->getRawOriginal('subcatgory');
+        if ($subCatgory) {
+            $subCatgory =  Helper::trans('support-ticket.categories.' . $subCatgory);
+        }
+        return $subCatgory;
     }
 }

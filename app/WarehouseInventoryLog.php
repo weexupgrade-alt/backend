@@ -69,6 +69,12 @@ class WarehouseInventoryLog extends InventoryLog
         'request_id',
         'container_type',
         'event',
+        'meta',
+        'before_maxcount',
+        'after_maxcount',
+        'order_id',
+        'order_no',
+        'order_type',
     ];
 
     protected $casts = [
@@ -121,6 +127,7 @@ class WarehouseInventoryLog extends InventoryLog
                     ],
                     [
                         'label' => Helper::trans('warehouse-inventory-log.get-filters.out'),
+                        // @codingStandardsIgnoreLine
                         'value' => '出库',
                     ]
                 ],

@@ -31,7 +31,9 @@ class BulkOutboundOrderManager extends ChargeManager
         $orderId = $this->chargeable->orderId;
         // $trackingNumber = $this->chargeable->trackings();
         $trackingNumber = null;
+        // @codingStandardsIgnoreLine
         $message = '大宗订单' . $orderId . '扣费';
+        $meta['eng_message'] = 'OutboundOrder ' . $orderId . ' Charge';
 
         return $this->executeAtomicCharge($totalPrice, $message, $orderId, $trackingNumber, $meta, $force);
     }

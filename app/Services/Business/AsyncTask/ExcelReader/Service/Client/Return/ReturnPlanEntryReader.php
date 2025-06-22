@@ -18,7 +18,6 @@ use Illuminate\Support\Facades\DB;
 class ReturnPlanEntryReader extends ExcelReader
 {
     private $returnPlanEntry = null;
-    private $isCheckRepair = false;
     public array $map;
 
     public function __construct()
@@ -59,7 +58,50 @@ class ReturnPlanEntryReader extends ExcelReader
     {
         return Commodity::query();
     }
-
+    /**
+     * 获取产品 SKU / barCode 校验集合
+     *
+     * @param int $userId 当前用户ID（用于数据隔离）
+     * @param array $data 包含 SKUs 和 barCodes 的数据
+     * @return array ['warehouseList' => [], 'skus' => [], 'hash' => '']
+     */
+    public function checkData(int $userId, array $data): array
+    {
+        $barCodes = [];
+        $warehouseList = [];
+        if (!empty($data['warehouses'])) {
+            $warehouseList = Warehouse::query()
+                ->whereIn('code', $data['warehouses'])
+                ->select(['id', 'code'])
+                ->get();
+            $warehouseList = collect($warehouseList)->pluck('id', 'code')->toArray();
+        }
+        if (!empty($data['barCodes'])) {
+            $barCodes = Commodity::query()
+                ->withoutDisabled()
+                ->whereIn('barCode', $data['barCodes'])
+                ->where('user_id', $userId)
+                ->select(['id', 'barCode', 'image'])
+                ->get();
+            // key 为 barCode，value 为 ['id', 'image']
+            $barCodes   = collect($barCodes)->keyBy('barCode')->map(function ($item) {
+                return ['id' => $item['id'], 'image' => $item['image']];
+            })->toArray();
+        }
+        // 获取用户can_use_check_repair
+        $canUseCheckRepair =
+            User::query()->where('id', $userId)
+                ->value('can_use_check_repair');
+        $result = [
+            'barCodes' => $barCodes,
+            'warehouseList' => $warehouseList,
+            'canUseCheckRepair' => $canUseCheckRepair
+        ];
+        $hashInput = array_merge($barCodes, $warehouseList, (array)$canUseCheckRepair);
+        sort($hashInput); // 保证顺序一致
+        $result['hash'] = md5(json_encode($hashInput));
+        return $result;
+    }
     /**
      * User: Yan
      * DateTime: 2024/9/6
@@ -75,67 +117,19 @@ class ReturnPlanEntryReader extends ExcelReader
         $service = BackendTaskService::makeFromExisted($id);
         try {
             DB::beginTransaction();
-
-            if (!empty($orderData['is_truck']) && !empty($orderData['is_check_repair'])) {
-                $modelName = $this->newEntry();
-                array_walk($orderData, function ($value, $key) use (&$returnPlanEntryAdd) {
-                    $indexes = array_values($this->map);
-                    if (in_array($key, $indexes)) {
-                        $returnPlanEntryAdd[$key] = $value;
-                    }
-                });
-                $this->isCheckRepair = $orderData['is_check_repair'] == Helper::trans('async.Yes');
-                $returnPlanEntryAdd['user_id'] = $userId;
-                //检查$returnPlanEntryAdd['warehouse_id']是否存在
-                if (!Warehouse::byCode($returnPlanEntryAdd['warehouse_id'])) {
-                    throw new LogicException(
-                        Helper::trans('return-plan-entry-reader.set-row.warehouse-not-exist', [
-                            'line' => $orderData['identifier'],
-                            'warehouse' => $orderData['warehouse_id']
-                        ])
-                    );
-                }
-                $returnPlanEntryAdd['warehouse_id'] = Warehouse::byCode($returnPlanEntryAdd['warehouse_id'])->id;
-                $returnPlanEntryAdd['is_truck'] = $returnPlanEntryAdd['is_truck'] == Helper::trans('async.Yes');
-                if (!empty($returnPlanEntryAdd['is_truck']) && !empty($returnPlanEntryAdd['is_check_repair'])) {
-                    $row['is_truck'] = $returnPlanEntryAdd['is_truck'] == Helper::trans('async.Yes');
-                    $this->isCheckRepair = $returnPlanEntryAdd['is_check_repair'] == Helper::trans('async.Yes');
-                    $user = User::query()->where('id', $userId)->first();
-                    /** @var User $user */
-                    if ($this->isCheckRepair && !$user->can_use_check_repair) {
-                        throw new LogicException(Helper::trans('return-plan-entry-reader.set-row.no-check-repair-permission'));
-                    }
-                }
-                $this->isCheckRepair = $returnPlanEntryAdd['is_check_repair'] =
-                    $returnPlanEntryAdd['is_check_repair'] == Helper::trans('async.Yes');
-                $this->returnPlanEntry = new $modelName($returnPlanEntryAdd);
-                $this->returnPlanEntry->save();
-            }
+            $orderData['user_id'] = $userId;
+            $modelName = $this->newEntry();
+            $this->returnPlanEntry = new $modelName($orderData);
+            $this->returnPlanEntry->save();
 
             foreach ($orderData['commodities'] as $row) {
-                $commodity = $this->commodityQuery()
-                    ->withoutDisabled()
-                    ->where('barCode', $row['barCode'])
-                    ->where('user_id', $userId)
-                    ->first();
-                if (!$commodity) {
-                    throw new LogicException(Helper::trans('return-plan-entry-reader.set-row.commodity-not-exist', [
-                        'barcode' => $row['barCode']
-                    ]));
-                }
-                if ($this->isCheckRepair && !$commodity->image) {
-                    throw new LogicException(Helper::trans('return-plan-entry-reader.set-row.commodity-image-required', [
-                        'barcode' => $row['barCode']
-                    ]));
-                }
                 $boxData = [
                     'boxId' => $orderData['identifier'],
-                    'trackingNumber' => Helper::removeBlank($row['trackingNumber']),
+                    'trackingNumber' => $row['trackingNumber'],
                 ];
-
                 $box = $this->returnPlanEntry->boxes()->create($boxData);
                 $box->items()->create([
-                    'commodity_id' => $commodity->id,
+                    'commodity_id' => $row['commodity_id'],
                     'count' => $row['count']
                 ]);
             }
