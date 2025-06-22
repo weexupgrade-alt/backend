@@ -5,10 +5,13 @@ namespace App\Services\Business\Charge\Manager;
 use App\Commodity;
 use App\Helper;
 use App\Services\Business\Charge\ChargeItem;
+use App\Services\Internal\UserPanel\UserPanelService;
 use App\Warehouse;
 
 class BulkCommodityManager extends ChargeManager
 {
+    public const PACKAGE_NAME_DISCARD_COMMODITY = 'discard_commodity';
+
     public function __construct(Commodity $bulkCommodity)
     {
         $this->chargeable = $bulkCommodity;
@@ -21,6 +24,36 @@ class BulkCommodityManager extends ChargeManager
         ])->filter(function ($item, $key) {
             return $item && $item->base() > 0;
         })->toArray();
+    }
+
+    public function chargeItemsAtOnceUserPanel()
+    {
+        $service = app('user_panel');
+
+        // 计费需要计算的额外参数
+        $extraParam = [
+            'length' => $this->chargeable->length,
+            'width' => $this->chargeable->width,
+            'height' => $this->chargeable->height,
+            'weight' => $this->chargeable->weight,
+            'has_battery' => $this->chargeable->hasBattery,
+            'chargeable_id' => (string)$this->chargeable->id,
+            'chargeable_class' => get_class($this->chargeable),
+        ];
+        return $service->getChargePackages(
+            self::PACKAGE_NAME_DISCARD_COMMODITY,
+            UserPanelService::PACKAGE_TYPE_DISCARD_COMMODITY,
+            UserPanelService::CHARGE_TYPE_AT_ONCE,
+            $this->chargeable->currency,
+            $this->chargeable->user_id,
+            $this->chargeable->warehouse_id,
+            $extraParam
+        );
+    }
+
+    public function doChargeSuccess()
+    {
+        $this->comparePriceTables();
     }
 
     public function executeChargeAtOnce($force = false)

@@ -77,6 +77,7 @@ class UserPanelService
     public const PACKAGE_TYPE_RETURN_PLAN = 'return_plan';
     public const PACKAGE_TYPE_RETURN_ORDER = 'return_order';
     public const PACKAGE_TYPE_STORAGE = 'storage';
+    public const PACKAGE_TYPE_DISCARD_COMMODITY = 'discard_commodity';
 
     public const KEY_PRODUCT_ACTIVE_MAX = "active_max";
     public const KEY_PRODUCT_HAS_BATTERY = "has_battery";
