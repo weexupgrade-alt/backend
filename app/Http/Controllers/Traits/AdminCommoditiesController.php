@@ -304,7 +304,7 @@ trait AdminCommoditiesController
             $commodity->update($data);
             // temu商品信息变更推送-管理端
             if (TemuSkuMap::where('user_id', $commodity->user_id)->exists()) {
-                SkuInfoChangePush::dispatch($commodity->id, $commodity->user_id, $data, $commodity->toArray())->onQueue('temu:sku-info-change');
+                SkuInfoChangePush::dispatch($commodity->id, $commodity->user_id, $data, $commodity->toArray(), Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('temu:sku-info-change');
             }
         } catch (LogicException $ex) {
             $errorMessage = $ex->getMessage();

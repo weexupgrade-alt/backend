@@ -33,6 +33,8 @@ class OrderCancelStatus implements ShouldQueue
     private string $fromState;             // 转换前的状态
     private string $toState;               // 转换到的状态
 
+    protected array|null $batchUuidAndUsers;
+
     /*
     10 => '接单成功',
     20 => '组波成功',
@@ -54,11 +56,12 @@ class OrderCancelStatus implements ShouldQueue
      * 4.4 合作仓订单状态变更接口
      * bg.certified.warehouse.order.status.change
      */
-    public function __construct(OutboundOrder $outboundOrder, string $fromState, string $toState)
+    public function __construct(OutboundOrder $outboundOrder, string $fromState, string $toState, array|null $batchUuidAndUsers = null)
     {
         $this->outboundOrder = $outboundOrder;
         $this->fromState = $fromState;
         $this->toState = $toState;
+        $this->batchUuidAndUsers = $batchUuidAndUsers;
     }
 
     /**
@@ -69,6 +72,10 @@ class OrderCancelStatus implements ShouldQueue
      */
     public function handle(): void
     {
+        // 重新设置请求当时的uuid和用户，方便串联异步队列脚本
+        if ($this->batchUuidAndUsers) {
+            Helper::setCurrentRequestUUidAndUserAndRoleName($this->batchUuidAndUsers, true);
+        }
         $pushType = 'outbound.order.rollback.status.change.push';
         try {
             DB::beginTransaction();

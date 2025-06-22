@@ -193,7 +193,7 @@ class InventoryLog extends AppModel
         self::created(function ($model) {
             if (TemuSkuMap::where('user_id', $model->user_id)->exists() && in_array($model->warehouse_id, TemuTools::getConfigWarehouseIds())) {
                 // 分发库存变动队列
-                WarehouseInventoryChangePush::dispatch($model)->onQueue('temu:warehouse-inventory-change')->afterCommit();
+                WarehouseInventoryChangePush::dispatch($model, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('temu:warehouse-inventory-change')->afterCommit();
             }
         });
     }
