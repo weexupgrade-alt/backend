@@ -1010,7 +1010,6 @@
   "batch-outbound-orders.print-state.invalid-batch-type": "This type of picking batch does not require print progress checking",
   "batch-outbound-orders.print-state.task-not-exists": "Batch print task does not exist",
   "batch-outbound-orders.print-pick-list.invalid-state": "Cannot view pick list in :state status",
-  "batch-outbound-orders.print-pick-list.invalid-batch-type": "This type of picking batch cannot view pick list",
   "batch-outbound-orders.bulk-print-labels.no-batches-selected": "Please select picking batches",
   "batch-outbound-orders.bulk-print-labels.label-not-merged": "Batch :id bulk labels not merged, cannot print labels, status is :state",
   "batch-outbound-orders.batch-print-labels-by-kafka.no-ids-found": "No IDs found",

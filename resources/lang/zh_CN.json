@@ -912,7 +912,6 @@
   "batch-outbound-orders.print-state.invalid-batch-type": "该类型的分拣批次，无需查看打印进度",
   "batch-outbound-orders.print-state.task-not-exists": "批量打印任务不存在",
   "batch-outbound-orders.print-pick-list.invalid-state": "状态为 :state，不能查看拣货单",
-  "batch-outbound-orders.print-pick-list.invalid-batch-type": "该类型的分拣批次，不能查看拣货单",
   "batch-outbound-orders.bulk-print-labels.no-batches-selected": "请选择分拣批次",
   "batch-outbound-orders.bulk-print-labels.label-not-merged": ":id大宗label未合成，不能打印标签，状态为：:state",
   "batch-outbound-orders.batch-print-labels-by-kafka.no-ids-found": "未找到ID",
