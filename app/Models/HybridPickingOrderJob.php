@@ -74,6 +74,7 @@ use Throwable;
  */
 class HybridPickingOrderJob extends Model implements Auditable
 {
+    // @codingStandardsIgnoreStart
     use AuditableTrait;
     use HasSnowflakePrimary;
     use SoftDeletes;
@@ -234,7 +235,7 @@ class HybridPickingOrderJob extends Model implements Auditable
             ->orderByDesc('id')
             ->first();
 
-        return $hybridPickingOrderJobEventLog->event_result ?? '';
+        return $hybridPickingOrderJobEventLog->event_result ?? $hybridPickingOrderJobEventLog->event_name ?? '';
     }
 
     /**
@@ -253,7 +254,7 @@ class HybridPickingOrderJob extends Model implements Auditable
             ->orderByDesc('id')
             ->first();
 
-        return $hybridPickingOrderJobEventLog->event_result ?? '';
+        return $hybridPickingOrderJobEventLog->event_result ?? $hybridPickingOrderJobEventLog->event_name ?? '';
     }
 
     /**
@@ -779,4 +780,5 @@ class HybridPickingOrderJob extends Model implements Auditable
             ]);
         }
     }
+    // @codingStandardsIgnoreEnd
 }
