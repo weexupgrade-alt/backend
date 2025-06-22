@@ -846,11 +846,6 @@ parameters:
 			path: app/Jobs/ChargeScheduleDoChargeJob.php
 
 		-
-			message: "#^PHPDoc tag @throws has invalid value \\(\\)\\: Unexpected token \"\\\\n     \\* \", expected type at offset 42$#"
-			count: 1
-			path: app/Jobs/Inventory/CheckingOrderInventoryJob.php
-
-		-
 			message: "#^Access to an undefined property object\\:\\:\\$result\\.$#"
 			count: 1
 			path: app/Jobs/Kafka/AdminBatchOutboundOrderBulkPrintLabels.php

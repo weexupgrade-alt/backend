@@ -6,9 +6,12 @@ use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Requests\Api\V2\BulkOutboundOrdersController\StoreCustomerLabelRequest;
+use App\Services\Business\BackendTask\BackendTaskService;
+use App\Services\Business\BackendTask\BTaskOutboundOrdersConfirm;
 use App\User;
 use App\Warehouse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 class BulkOutboundOrdersController extends ApiController
@@ -89,7 +92,7 @@ class BulkOutboundOrdersController extends ApiController
                     'reference_1' => $formData ? $formData['reference_1'] : null,
                     'packing_slip_url' => null
                 ]);
-                $order->confirm();
+                $this->backendTaskConfirm($order);
                 $res = ["orderId" => $order->orderId];
             } catch (\Exception $ex) {
                 throw new LogicException(Helper::trans('bulk-outbound-orders.store-customer-label.create-failed', ['error' => $ex->getMessage()]));
@@ -140,7 +143,7 @@ class BulkOutboundOrdersController extends ApiController
 
                 // 将 box 数据和表单数据合并传递
                 $boxData = $deliveries[0]['boxes'][0];
-                $formData = $deliveries[0];
+                $formData = $deliveries[0]['formData'];
                 $order->createBillToThirdOrderFromData([
                     'items' => $boxData['items'],
                     'package_type' => $boxData['package_type'] ?? null,
@@ -151,8 +154,7 @@ class BulkOutboundOrdersController extends ApiController
                     'reference_2' => $formData['reference_2'],
                     'shipping_channel_key' => $formData['shipping_channel_key'],
                 ]);
-                $order->confirm();
-
+                $this->backendTaskConfirm($order);
                 $res = ["orderId" => $order->orderId];
             } catch (\Exception $ex) {
                 throw new LogicException(Helper::trans('bulk-outbound-orders.store-bill-to-third.create-failed', ['error' => $ex->getMessage()]));
@@ -165,7 +167,7 @@ class BulkOutboundOrdersController extends ApiController
     public function destroy($id)
     {
         /** @var BulkOutboundOrder $order */
-        $order =  $this->baseQuery->where('orderId', $id)->first();
+        $order = $this->baseQuery->where('orderId', $id)->first();
         if ($order) {
             if ($order->canDelete() && !$order->isPlatformOrder()) {
                 $order->delete();
@@ -177,57 +179,24 @@ class BulkOutboundOrdersController extends ApiController
         return $this->response();
     }
 
-
-    /**
-     * 由于现在大宗订单去掉了 delivery 这一层
-     * 但是对外接口，响应又需要保持一致， 所以这里做一层中转
-     */
-    public function reverseDelivery(BulkOutboundOrder $order)
+    // 异步确认
+    private function backendTaskConfirm($order)
     {
-        $items = $order->items->map(function ($item) use ($order) {
-            $item->delivery_id = $order->id; /** @phpstan-ignore-line */
-            $item->load('commodity');
-            return $item;
-        });
-        $box = [
-            'id' => $order->id,
-            'delivery_id' => $order->id,
-            'state' => null,
-            'meta' => null,
-            'packing_material_id' => $order->package_id,
-            'weight' => $order->weight,
-            'weight_unit' => 'g',
-            'type' => 'box',
-            'base_shipping_charge' => null,
-            'tracking_no' => $order->tracking_no,
-            'label_image_url' => $order->label_image_url,
-            'created_at' => $order->created_at,
-            'updated_at' => $order->updated_at,
-            'deleted_at' => $order->deleted_at,
-            'base_shipping_additional_charge' => null,
-            'package_type' => $order->package_type,
-            'dimension_info' => null,
-            'order_id' => $order->id,
-            'items' => $items
-        ];
-        $deliveries = [
-            [
-                'id' => $order->id,
-                'warehouse_code' => $order->warehouse_code,
-                'reference_1' => $order->reference_1,
-                'reference_2' => $order->reference_2,
-                'third_part_order_id' => $order->third_part_order_id,
-                'packing_slip_url' => $order->packing_slip_url,
-                'bill_of_landing' => $order->bill_of_landing,
-                'sub_box_type' => $order->sub_box_type,
-                'ship_from' => $order->ship_from,
-                'ship_to' => $order->shipTo,
-                'custom_channel' => $order->custom_channel == 1,
-                'boxes' => [$box],
-                'items' => $items,
-            ]
-        ];
-        $order->deliveries = $deliveries;  /** @phpstan-ignore-line */
-        return $order;
+        $serviceClass = BTaskOutboundOrdersConfirm::class;
+        $service = $serviceClass::makeNew([$order->id], Auth::user(), [
+            'search' => [],
+            'concurrency' => $serviceClass::$concurrency,
+        ]);
+        try {
+            $service->dispatch();
+            $backendTaskId = $service->getModelId();
+            BackendTaskService::markRunning((string)$backendTaskId);
+        } catch (\Throwable $exception) {
+            Helper::writeLog(BackendTaskService::$logFile, $exception->getMessage());
+            if (isset($backendTaskId)) {
+                BackendTaskService::unmarkRunning((string)$backendTaskId);
+            }
+            throw new LogicException($exception->getMessage());
+        }
     }
 }

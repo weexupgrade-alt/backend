@@ -3,7 +3,6 @@
 namespace App;
 
 use App\Exceptions\LogicException;
-use App\Jobs\Inventory\CheckingOrderInventoryJob;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
 use App\Services\Business\BusinessEvents\BusinessEventsInventory;
@@ -13,7 +12,6 @@ use Cache;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Redis;
-use App\Helper;
 
 /**
  * LockableOrder: 可锁定订单，把订单锁定的相关逻辑抽象到这个类中
@@ -263,29 +261,6 @@ class LockableOrder extends AppModel
                 ]));
             }
         }
-    }
-
-    /**
-     * 库存核算中的订单，变更为确认状态
-     */
-    public function fireConfirmedEvent()
-    {
-        $queue = 'inventory_';
-        $i = (int)substr($this->user_id, -1);
-        if ($i == 0 || ($i % 2) === 0) {
-            $queue .= '2';
-        } else {
-            $queue .= '1';
-        }
-        Helper::writeLog('inventory', 'CheckingOrderInventoryJob queue:' . $queue);
-
-        $order = $this->getOrder($this->id);
-        Helper::writeLog('inventory', 'CheckingOrderInventoryJob queue:' . json_encode($order->getAttributes()));
-
-
-        CheckingOrderInventoryJob::dispatch($order, Helper::getCurrentRequestUUidAndUserAndRoleName())
-            ->onQueue($queue)
-            ->afterCommit();
     }
 
     //开始分拣
