@@ -544,7 +544,7 @@ abstract class BackendTaskService
                 }
             } else {
                 if ($order->state == OutboundOrder::STATE_CONFIRMING) {
-                    $order->runEvent('cancel_confirming');
+                    $order->runEvent('cancel_confirm');
                 }
             }
             $order->deleteBanLock();

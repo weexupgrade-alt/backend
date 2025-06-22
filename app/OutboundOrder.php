@@ -243,20 +243,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 },
             ],
             [
-                'name' => 'cancel_confirming',
-                'from' => static::STATE_CONFIRMING,
-                'to' => static::STATE_DRAFT,
-                'before' => function () {
-                    $this->cancelConfirm();
-                    $this->cancelBackLog();
-                },
-                'after' => function () {
-                    $this->clearDhlCn22();
-                    $this->voidLabel();
-                    $this->deleteBanLock();// 结束并发锁
-                },
-            ],
-            [
                 'name' => 'accounting_inventory',
                 'from' => static::STATE_ACCOUNTING_INVENTORY,
                 'to' => static::STATE_WAITING_FOR_SORT,

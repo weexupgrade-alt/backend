@@ -160,10 +160,8 @@ class PollAndUpdateTasks extends Command
                         if ($order && $order->state == OutboundOrder::STATE_CONFIRMING) {
                             if ($order->isBulkOrder()) {
                                 $order = BulkOutboundOrder::find($targets);
-                                $order->runEvent('cancel_confirm');
-                            } else {
-                                $order->runEvent('cancel_confirming');
                             }
+                            $order->runEvent('cancel_confirm');
                         }
                     }
                     // 清理完成后，删除该任务的 Redis 记录

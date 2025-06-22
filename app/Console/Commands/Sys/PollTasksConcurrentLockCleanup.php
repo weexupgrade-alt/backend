@@ -69,11 +69,9 @@ class PollTasksConcurrentLockCleanup extends Command
                 $order = OutboundOrder::query()->decideTrashed()->find($id);
                 if ($order && $order->state == OutboundOrder::STATE_CONFIRMING) {
                     if ($order->isBulkOrder()) {
-                        $bulkOrder = BulkOutboundOrder::find($id);
-                        $bulkOrder->runEvent('cancel_confirm');
-                    } else {
-                        $order->runEvent('cancel_confirming');
+                        $order = BulkOutboundOrder::find($id);
                     }
+                    $order->runEvent('cancel_confirm');
                 }
             }
             if (isset($task->id)) {
