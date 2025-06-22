@@ -108,6 +108,10 @@ class OutboundOrderReader extends ExcelReader
                     $shippingChannelKey,
                     true
                 );
+                if (!$shippingChannel) {
+                    $shippingChannelList[$shippingChannelValue['warehouse_id'] . $shippingChannelValue['shipping_channel_key']] = [];
+                    continue;
+                }
                 $warehouseShippingChannel = WarehouseShippingChannel::checkWarehouseBindChannelValid(
                     $shippingChannelKey,
                     $shippingChannel->getAttribute('key'),
