@@ -230,6 +230,7 @@ class StorageManager
         foreach ($storageNumberList as $lockData) {
             foreach ($lockData as $containerId => $storageArea) {
                 if (empty($containerId)) {
+                    // @codingStandardsIgnoreLine
                     Helper::writeLog('put-away-lock-error', '准备锁定头程，但是储位id为空:' . json_encode($storageNumberList));
                     continue;
                 }
@@ -406,11 +407,19 @@ class StorageManager
      * @param int $userId
      * @param array $withoutGlobalScopes 取消部分全局作用域
      * @param bool $containerIsNullException 储位数据为空时是否抛异常，否则返回NULL
+     * @param null|integer $layer 去对应的层拿取储位
      * @return Builder|Model|object
      * @throws LogicException
      */
-    public function getNewStorage(int $warehouseId, string $warehouseArea, array $excludeIds, $userId, array $withoutGlobalScopes = [], bool $containerIsNullException = true)
-    {
+    public function getNewStorage(
+        int $warehouseId,
+        string $warehouseArea,
+        array $excludeIds,
+        $userId,
+        array $withoutGlobalScopes = [],
+        bool $containerIsNullException = true,
+        $layer = null
+    ) {
         // 近期推荐过的储位不在进行重复推荐，
         $sortSetTimeService = new SortedSetTimeService(vsprintf(ShelvesManager::RECENT_SHELVES_STORAGE_FOR_AREA_AND_WAREHOUSE_ID, [
             $warehouseArea,
@@ -431,6 +440,10 @@ class StorageManager
             ->where('storage_area', $warehouseArea)
             ->whereNotIn('id', $excludeIds)
             ->whereIn('allow_type', ['all', 'putaway']);
+        // 如果指定了储位的层级，那么就去对应的层级去拿取数据
+        $query->when($layer, function ($query) use ($layer) {
+            return $query->where('layer', $layer);
+        });
         if ($warehouseArea == Warehouse::AREA_STACK) {
             $query = $this->setStackContainerArea($userId, $warehouseId, $query);
         }
@@ -438,8 +451,21 @@ class StorageManager
             ->orderByRaw("CAST(container_id AS BIGINT) ASC")
             ->first();
         if (is_null($container)) {
-            if ($containerIsNullException) {
-                throw new LogicException(Helper::trans('storage-manager.get-new-storage.no-available-storage'));
+            // 如果储位不存在，由于加入了层级的概念，如果当前层级没有数据，那么就按照默认的推荐规则来获取
+            if ($layer !== null) {
+                $container = $this->getNewStorage(
+                    $warehouseId,
+                    $warehouseArea,
+                    $excludeIds,
+                    $userId,
+                    $withoutGlobalScopes,
+                    $containerIsNullException
+                );
+            }
+            if (is_null($container)) {
+                if ($containerIsNullException) {
+                    throw new LogicException(Helper::trans('storage-manager.get-new-storage.no-available-storage'));
+                }
             }
         }
         return $container;

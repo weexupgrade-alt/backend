@@ -7,12 +7,14 @@ use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Models\WarehouseStorageTask;
+use App\PutawayWarehouseStorageBatch;
 use App\Services\Business\Notify\NotifyServer;
 use App\Services\Global\SortedSetTimeService;
 use App\Services\Internal\Notify\Feishu;
 use App\Warehouse;
 use App\WarehouseStocktakeRecommendStorageLog;
 use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Redis;
 
@@ -351,6 +353,7 @@ class ShelvesManager
     /**
      * 后续上架
      * 非首次上架，拿取之前未存满的储位，展示出来，一直够填满，否则在给出新的储位
+     * 在给出新的储位的时候，要根据之前储位的楼层，来推荐同一楼层的储位
      * @return array
      */
     public function followPutAway(): array
@@ -364,6 +367,25 @@ class ShelvesManager
         $storageMaxCount = 0;
         // 返回数据
         $returnData = [];
+        // 需要拿取的储位层级
+        $layer = null;
+
+        // 在这里整理一下已占有储位的信息，拿取到最近一次上架的储位信息。
+        $storageInfo = collect($this->commodityStorageInfo['storageInfo']);
+        // 首先拿取现有储位id
+        $nowContainerId = $storageInfo->pluck('container_id')->unique()->toArray();
+        // 找到最近上架的储位
+        $warehouseStorageBoxCommodity = WarehouseStorageBoxCommodity::query()
+            ->whereIn('container_id', $nowContainerId)
+            ->where('warehouse_id', $this->warehouseId)
+            ->where('mounted_count', '>', 0)
+            ->orderByDesc('created_at')
+            ->first();
+        if (!empty($warehouseStorageBoxCommodity)) {
+            // 如果没有找到最近上架的储位，那么默认不走层级来拿取储位
+            $earliestContainerId = $warehouseStorageBoxCommodity->container_id;
+            $layer = $storageInfo->where('container_id', $earliestContainerId)->first()->layer;
+        }
 
         /** @var WarehouseStorage $container */
         foreach ($this->commodityStorageInfo['storageInfo'] as $container) {
@@ -384,11 +406,13 @@ class ShelvesManager
                 // 查看机器人是否锁定了该储位，若已被机器人锁定，则抛出异常
                 /** @var AdminUser|null $user */
                 $user = \Auth::user();
+                // @codingStandardsIgnoreStart
                 $message = "产品SKU：{$this->commodity->SKU}" . PHP_EOL .
                     "储位:{$container->storage_area}-{$container->container_id}" . PHP_EOL .
                     "请求来源:{$this->sourceType}" . PHP_EOL .
                     "管理员:" . (is_null($user) ? 'Console' : $user->id . "({$user->name})") . PHP_EOL .
                     "推荐时已被机器人锁定，提醒管理员稍后再试";
+                // @codingStandardsIgnoreEnd
                 Helper::writeLog('robot_putaway_job', $message);
                 NotifyServer::sendInfo($message, [Feishu::TAG_ROBOT], Feishu::LEVEL_INFO);
                 throw new LogicException(Helper::trans('shelves-manager.shelves-storage-info.storage-locked'));
@@ -417,7 +441,7 @@ class ShelvesManager
             // 如果现有储位都占据完了， 那么根据储位最大数量，在分配几个储位过来存放，
             // 如果 之前没有记录到密集区储位最大存放数量，那么说明此商品之前没进入过密集区，那么返回一个密集区的储位给用户自由发挥
             if ($storageMaxCount == 0) {
-                $tempContainer = $this->getNewStorage($this->warehouseId, Warehouse::AREA_STACK, []);
+                $tempContainer = $this->getNewStorage($this->warehouseId, Warehouse::AREA_STACK, [], true, $layer);
                 $returnData[] = $this->handleContainerData($tempContainer);
                 return $returnData;
             }
@@ -429,7 +453,7 @@ class ShelvesManager
                 if (count($returnData) >= 100) {
                     break;
                 }
-                $tempContainer = $this->getNewStorage($this->warehouseId, Warehouse::AREA_STACK, []);
+                $tempContainer = $this->getNewStorage($this->warehouseId, Warehouse::AREA_STACK, [], true, $layer);
                 if ($surplusCount >= $storageMaxCount) {
                     $returnData[] = $this->handleContainerData($tempContainer, $storageMaxCount, $storageMaxCount);
                 } else {
@@ -439,7 +463,7 @@ class ShelvesManager
             }
         } elseif ($this->isTransport) {
             //转运推荐每次推荐都返回一个新储位
-            $tempContainer = $this->getNewStorage($this->warehouseId, Warehouse::AREA_STACK, []);
+            $tempContainer = $this->getNewStorage($this->warehouseId, Warehouse::AREA_STACK, [], true, $layer);
             $returnData[] = $this->handleContainerData($tempContainer);
             return $returnData;
         }
@@ -449,7 +473,7 @@ class ShelvesManager
     /**
      * 拿取一个新的储位，并且记录新储位的id，不重复推荐
      */
-    public function getNewStorage($warehouseId, $warehouseArea, $withoutGlobalScopes = [], $containerIsNullException = true)
+    public function getNewStorage($warehouseId, $warehouseArea, $withoutGlobalScopes = [], $containerIsNullException = true, $layer = null)
     {
         if (!$this->isTransport) {
             /** @var Commodity|null $commodity */
@@ -465,7 +489,15 @@ class ShelvesManager
             $userId = $this->sourceUserId;
         }
         /** @var Builder|Model|object|null $newStorage */
-        $newStorage = $this->storageManage->getNewStorage($warehouseId, $warehouseArea, ShelvesManager::$exitesStorageIds, $userId, $withoutGlobalScopes, $containerIsNullException);
+        $newStorage = $this->storageManage->getNewStorage(
+            $warehouseId,
+            $warehouseArea,
+            ShelvesManager::$exitesStorageIds,
+            $userId,
+            $withoutGlobalScopes,
+            $containerIsNullException,
+            $layer
+        );
         if (!is_null($newStorage)) {
             // 推荐过的储位，不重复推荐
             $exitesStorageIds = ShelvesManager::$exitesStorageIds;
