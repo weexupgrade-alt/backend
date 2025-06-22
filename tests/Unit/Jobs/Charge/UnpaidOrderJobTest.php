@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Redis;
 use Tests\TestCase;
 
+// @codingStandardsIgnoreStart
 class UnpaidOrderJobTest extends TestCase
 {
     use DatabaseTransactions;
@@ -270,12 +271,17 @@ class UnpaidOrderJobTest extends TestCase
         $userKey = UnpaidOrderSchedules::$redisKey . '_' . $order->user_id . '_remain_chunks';
         Redis::set($userKey, 1);
 
-        // 直接执行是无法扣费成功的，有异常
+        // 直接执行是无法扣费成功的，有异常： 费用:CHARGE_NAME_CHANGE_BARCODE-未定义
         $obj = new UnpaidOrderJob($order->user_id, collect($ordersList), 1, 1, 1, 1);
         $code = $obj->handle();
         $this->assertEquals(0, $code);
 
         // 无法扣费成功下， 订单保持在 uncharged 状态
         $this->assertEquals(OutboundOrder::STATE_UNCHARGED, $order->refresh()->state);
+        // 断言有记录扣费错误的信息
+        $this->assertNotNull($order->charged_error);
+        $this->assertNotNull($order->charged_failed_at);
     }
 }
+
+// @codingStandardsIgnoreEnd
