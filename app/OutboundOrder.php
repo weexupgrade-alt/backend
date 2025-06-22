@@ -20,7 +20,6 @@ use App\Models\Temu\TemuQueryBatchOrderList;
 use App\Models\Temu\TemuQueryBulkBatchOrderList;
 use App\Models\Tiktok\TkOrderOutboundOrderMap;
 use App\Models\Tiktok\TkOriginalOrder;
-use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
 use App\Observers\UserDisableObserver;
 use App\Observers\ValidationTrackingObserver;
@@ -49,7 +48,6 @@ use Mockery\Exception;
 use OwenIt\Auditing\Contracts\Auditable;
 use Psr\Container\ContainerExceptionInterface;
 use Psr\Container\NotFoundExceptionInterface;
-use App\Helper;
 
 /**
  * App\OutboundOrder
@@ -2500,10 +2498,14 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     }
 
 
-    /** 三方订单 + 批量中转订单的 label 检查 */
+    /**
+     * 三方上传的订单需要验证 label 是否上传
+     * @return void
+     * @throws LogicException
+     */
     public function validateLable()
     {
-        if ($this->order_type == self::TYPE_BILL_TO_THIRD && strlen($this->label_image_url) < 1) {
+        if ($this->order_type == self::TYPE_CUSTOMER_LABEL && strlen($this->label_image_url) < 1) {
             throw new LogicException(Helper::trans('outbound-order.label.upload-required', ['trackingNo' => $this->tracking_no]));
         }
     }
