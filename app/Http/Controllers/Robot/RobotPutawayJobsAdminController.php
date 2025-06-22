@@ -34,6 +34,7 @@ use App\Services\Business\Inventory\StockTakeManager\RobotTransferStockTakeManag
 use App\Services\Business\Inventory\StockTakeManager\RobotWarehouseEntriesStockTakeManager;
 use App\Services\Business\Inventory\StockTakeManager\StockTakeManager;
 use App\Services\Business\Inventory\StorageManager\ShelvesManager;
+use App\Services\Global\Validation\WarehouseAcl;
 use App\Warehouse;
 use App\WarehouseStorage;
 use Illuminate\Support\Facades\DB;
@@ -165,6 +166,10 @@ class RobotPutawayJobsAdminController extends Controller
         if (!$entry) { /** @phpstan-ignore-line */
             throw new LogicException(Helper::trans('robot-putaway-jobs.warehouse-entry-search.not-found'));
         }
+
+        // 检查订单所在仓库与当前登录仓库是否一致
+        WarehouseAcl::validateOrderWarehouseOwnership($entry->warehouse_id);
+
         if (!$entry->canPutAway()) {
             throw new LogicException(Helper::trans('robot-putaway-jobs.warehouse-entry-search.invalid-state', ['state' => $entry->state]));
         }

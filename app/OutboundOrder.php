@@ -233,7 +233,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 'after' => function () {
                     // 结束并发锁
                     $this->deleteBanLock();
-                    $this->performWarehouseHandleItems();
                     Cache::lock(LockDefine::invOrderChecking($this->id), 50)->get(function () {
                         \DB::transaction(function () {
                             $this->runEvent('accounting_inventory');
@@ -387,7 +386,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     $this->subBoxes();
                 },
                 'after' => function () {
-                    $this->performWarehouseHandleItems();
                     $this->checkSubBox();
                 }
             ],
@@ -396,7 +394,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 'from' => [static::STATE_DRAFT, static::STATE_CONFIRMING],
                 'to' => static::STATE_WAITING_FOR_SUB_BOX,
                 'after' => function () {
-                    $this->performWarehouseHandleItems();
                     $this->deleteBanLock(); // 删除并发锁
                 }
             ],
@@ -405,7 +402,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 'from' => [static::STATE_DRAFT, static::STATE_CONFIRMING],
                 'to' => static::STATE_WAITING_FOR_PACKING_SLIP,
                 'after' => function () {
-                    $this->performWarehouseHandleItems();
                     $this->deleteBanLock(); // 删除并发锁
                 }
             ],
@@ -414,7 +410,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 'from' => static::STATE_SORTED,
                 'to' => static::STATE_WAITING_FOR_SHIP,
                 'after' => function () {
-                    $this->performWarehouseHandleItems();
                     $this->deleteBanLock(); // 删除并发锁
                 }
             ],
@@ -1801,29 +1796,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             'admin.outbound-orders.full-access',
             $currentWarehouse
         );
-    }
-
-    /**
-     * @return void
-     * @throws LogicException
-     */
-    public function performWarehouseHandleItems()
-    {
-        DataScopePermission::createWarehouseHandleItem(
-            $this->user_id,
-            User::class,
-            $this->warehouse_id,
-            'outbound-orders'
-        );
-
-        foreach ($this->items as $item) {
-            DataScopePermission::createWarehouseHandleItem(
-                $item->commodity_id,
-                Commodity::class,
-                $this->warehouse_id,
-                'outbound-orders'
-            );
-        }
     }
 
     public static function getDHLOrdersWithoutManifests()

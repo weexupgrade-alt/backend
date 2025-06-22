@@ -57,6 +57,13 @@ trait AdminCommoditiesController
             ->orderBy('created_at')
             ->orderBy('id');
 
+        $commodityModle = new Commodity();
+        if (!$commodityModle->hasFullDataAccess($warehouseId)) {
+            $commoditiesQuery =  $commoditiesQuery->whereHas('handleWarehouses', function (Builder $query) use ($warehouseId) {
+                $query->where('warehouse_id', $warehouseId);
+            });
+        }
+
         $commoditiesQuery = $commoditiesQuery->select(DB::raw("*,
         (select COALESCE(SUM(total_mounted_count), 0) from {$commodityWarehouseTable}
         where {$commodityWarehouseTable}.commodity_id = {$commodityTable}.id

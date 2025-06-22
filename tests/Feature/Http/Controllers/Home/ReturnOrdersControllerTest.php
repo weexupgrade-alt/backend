@@ -3,7 +3,10 @@
 namespace Tests\Feature\Http\Controllers\Home;
 
 use App\Commodity;
+use App\Models\Acl\WarehouseCommodity;
+use App\Models\Acl\WarehouseUser;
 use App\OrderAddress;
+use App\OrderItem;
 use App\ReturnOrder;
 use App\User;
 use Database\Seeders\TestingSeeder;
@@ -32,26 +35,54 @@ class ReturnOrdersControllerTest extends FeatureTestCase
      */
     public function testConfirm()
     {
+        $userId = 80000;
+        $warehouseId = User::query()
+            ->where('id', $userId)
+            ->value('default_warehouse');
+
         $address = factory(OrderAddress::class)->make();
         $returnOrder = factory(ReturnOrder::class)->create([
-            'user_id' => 80000,
+            'user_id' => $userId,
             'price_table' => ['sum' => 1, 'items' => []],
-            'shipping_channel_key' => 'PAC_SS'
+            'shipping_channel_key' => 'PAC_SS',
+            'warehouse_id' => $warehouseId,
         ]);
         $returnOrder->shipFrom()->save($address);
-        $bodyList = array(
-            0 =>
-                array(),
+
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $returnOrder->user_id,
+        ]);
+
+        factory(OrderItem::class)->create([
+            'orderable_id' => $returnOrder->id,
+            'orderable_type' => 'App\ReturnOrder',
+            'commodity_id' => $commodity->id,
+            'count' => 1,
+        ]);
+
+        $response = $this->json('PATCH', 'home/return-orders/' . $returnOrder->id . '/confirm');
+        $response->assertStatus(200);
+
+        $this->assertEquals(ReturnOrder::STATE_CONFIRMED, $returnOrder->refresh()->state);
+
+        // 仓库-产品关系，仓库客户关系是否建立
+        $this->assertTrue(
+            WarehouseCommodity::query()
+                ->where([
+                    'warehouse_id' => $warehouseId,
+                    'commodity_id' => $commodity->id,
+                ])
+                ->exists()
         );
-        foreach ($bodyList as $body) {
-            /**
-             * url = /home/return-orders/483528302754140160/confirm
-             * method = PATCH
-             * body = [[]]
-             */
-            $response = $this->json('PATCH', 'home/return-orders/' . $returnOrder->id . '/confirm', $body);
-            $response->assertStatus(200);
-        }
+
+        $this->assertTrue(
+            WarehouseUser::query()
+                ->where([
+                    'warehouse_id' => $warehouseId,
+                    'user_id' => $userId,
+                ])
+                ->exists()
+        );
     }
 
     /**

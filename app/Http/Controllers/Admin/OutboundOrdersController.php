@@ -55,6 +55,7 @@ use App\Services\Business\BackendTask\BTaskAdminOutboundOrdersDelete;
 use App\Services\External\WeChatService;
 use App\Services\Global\SnowflakeService;
 use App\Services\Global\SysLock\SimpleRoughLock;
+use App\Services\Global\Validation\WarehouseAcl;
 use App\Services\Internal\Notify\Feishu;
 use App\ShippingChannel;
 use App\Warehouse;
@@ -117,6 +118,9 @@ class OutboundOrdersController extends BaseController
         if (is_null($order)) {
             return $this->response([], Helper::trans("outbound-orders.search.order-not-found"), 422);
         }
+
+        // 检查订单所在仓库与当前登录仓库是否一致
+        WarehouseAcl::validateOrderWarehouseOwnership($order->warehouse_id);
 
         // 小包订单
         $newItems = [];
@@ -656,6 +660,9 @@ class OutboundOrdersController extends BaseController
             if (!$order) {
                 return $this->response([], Helper::trans("outbound-orders.change-shipping-channel.order-not-found"), 404);
             }
+
+            // 订单所属仓库与当前登录仓库不一致
+            WarehouseAcl::validateOrderWarehouseOwnership($order->warehouse_id);
 
             if ($order->isBulkOrder()) {
                 return $this->response([], Helper::trans("outbound-orders.change-shipping-channel.unsupported-type", ['type' => $order->order_type]), 400);
