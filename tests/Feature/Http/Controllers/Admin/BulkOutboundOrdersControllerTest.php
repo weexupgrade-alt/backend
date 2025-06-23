@@ -145,7 +145,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         $commodityWarehouse->total_mounted_count = 100;
         $commodityWarehouse->save();
 
-        $bulkOutboundOrder->confirm();
+        $bulkOutboundOrder->runEvent('confirming');
 
         foreach ($bodyList as $body) {
             /**
@@ -231,7 +231,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
             ]);
             $bulkOutboundOrder->state = BulkOutboundOrder::STATE_DRAFT;
             $bulkOutboundOrder->save();
-            $bulkOutboundOrder->confirm();
+            $bulkOutboundOrder->runEvent('confirming');
 
             $bulkOutboundOrder->state = BulkOutboundOrder::STATE_WAITING_FOR_SHIP;
             $bulkOutboundOrder->save();

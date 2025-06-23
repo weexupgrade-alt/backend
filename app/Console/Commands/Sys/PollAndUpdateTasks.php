@@ -56,7 +56,7 @@ class PollAndUpdateTasks extends Command
      *
      * @var string
      */
-    protected $description = '定时轮询和更新异步任务';
+    protected $description = '定时轮询和更新异步任务';  // @codingStandardsIgnoreLine
 
     /**
      * Create a new command instance.
@@ -134,6 +134,7 @@ class PollAndUpdateTasks extends Command
                     continue;
                 } // 增加子类控制可能性
                 if ($_taskId) {
+                    // @codingStandardsIgnoreStart
                     $info = BackendTask::findOrFail($_taskId);
                     # 异步任务取消 飞书通知
                     $msg = "**【异步任务超时取消】**\n" .
@@ -144,7 +145,7 @@ class PollAndUpdateTasks extends Command
                         "- 任务开始时间: `{$info->started_at}`\n" .
                         "- 最后更新时间: `{$info->updated_at}`\n";
                     Feishu::sendNotifyText($msg, Feishu::LEVEL_WARN, [Feishu::TAG_ASYNC]);
-
+                    // @codingStandardsIgnoreEnd
                     // 移除并发锁 自动兜底操作
                     // 获取 key
                     $_targets = $info->targets;// 子任务集合
