@@ -764,7 +764,8 @@ class OutboundOrdersService
         $serviceClass = BTaskOutboundOrdersConfirm::class;
         $service = $serviceClass::makeNew([$order->id], Auth::user(), [
             'search' => [],
-            'concurrency' => $serviceClass::$concurrency,
+            // 局部修改为上限 => 30 // 这个方法仅用于 v3 的批量订单确认-创建异步确认订单，订单数量只会出现 1 个
+            'concurrency' => 30,
         ]);
         try {
             $service->dispatch();
