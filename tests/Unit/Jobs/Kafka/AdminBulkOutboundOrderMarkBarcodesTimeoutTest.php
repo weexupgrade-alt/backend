@@ -5,7 +5,7 @@ namespace Tests\Unit\Jobs\Kafka;
 use App\BulkOutboundOrder;
 use App\Jobs\Kafka\OutboundOrderLabelWatermarkTimeout;
 use App\Services\Business\BackendTask\BackendTaskService;
-use App\Services\Business\BackendTask\BTaskBulkOutboundOrdersConfirm;
+use App\Services\Business\BackendTask\BTaskOutboundOrdersConfirm;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -284,7 +284,7 @@ class AdminBulkOutboundOrderMarkBarcodesTimeoutTest extends FeatureTestCase
         $this->assertEquals(BulkOutboundOrder::STATE_WAITING_FOR_SORT, $bulkOutboundOrder->currentState());
         $originParams = [];
         $targets = [$bulkOutboundOrder->id];
-        $service = BTaskBulkOutboundOrdersConfirm::makeNew($targets, factory(User::class)->make(), $originParams);
+        $service = BTaskOutboundOrdersConfirm::makeNew($targets, factory(User::class)->make(), $originParams);
         $backendTaskDetails = $service->getDetails();
         $data = [
             'ids' => $bulkOutboundOrder->id,

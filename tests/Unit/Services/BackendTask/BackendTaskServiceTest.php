@@ -8,7 +8,6 @@ use App\Jobs\BackendTaskProcessJob;
 use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
 use App\Services\Business\BackendTask\BackendTaskService;
-use App\Services\Business\BackendTask\BTaskBulkOutboundOrdersConfirm;
 use App\Services\Business\BackendTask\BTaskCreateManifests;
 use App\Services\Business\BackendTask\BTaskOutboundOrdersConfirm;
 use App\Services\Business\BackendTask\BTaskOutboundOrdersDelete;
@@ -20,6 +19,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Redis;
 use Tests\FeatureTestCase;
 
+// @codingStandardsIgnoreStart
 class BackendTaskServiceTest extends FeatureTestCase
 {
     use DatabaseTransactions;
@@ -122,7 +122,7 @@ class BackendTaskServiceTest extends FeatureTestCase
         ]);
         $originParams = [];
         $targets = [$bulkOutboundOrder->id];
-        $service = BTaskBulkOutboundOrdersConfirm::makeNew($targets, $this->user, $originParams);
+        $service = BTaskOutboundOrdersConfirm::makeNew($targets, $this->user, $originParams);
         $service->asyncDealSuccessJobs($bulkOutboundOrder->id);
         $detail = $service->getDetails();
         $this->assertEquals(1, $detail['succeed_num']);
@@ -142,7 +142,7 @@ class BackendTaskServiceTest extends FeatureTestCase
         ]);
         $originParams = [];
         $targets = [$bulkOutboundOrder->id];
-        $service = BTaskBulkOutboundOrdersConfirm::makeNew($targets, $this->user, $originParams);
+        $service = BTaskOutboundOrdersConfirm::makeNew($targets, $this->user, $originParams);
         $service->asyncDealFailedJobs($bulkOutboundOrder->id, new LogicException('测试'));
         $detail = $service->getDetails();
         $this->assertEquals(1, $detail['failed_num']);
@@ -201,7 +201,7 @@ class BackendTaskServiceTest extends FeatureTestCase
         ]);
         $originParams = [];
         $targets = [$bulkOutboundOrder->id];
-        $service = BTaskBulkOutboundOrdersConfirm::makeNew($targets, $this->user, $originParams);
+        $service = BTaskOutboundOrdersConfirm::makeNew($targets, $this->user, $originParams);
         $service->asyncDealFailedJobs($bulkOutboundOrder->id, new LogicException('测试'));
         $detail = $service->getDetails();
         $this->assertEquals(1, $detail['failed_num']);
@@ -298,3 +298,4 @@ class BackendTaskServiceTest extends FeatureTestCase
         $lock->delete(SimpleRoughLock::TYPE_OUTBOUND_ORDERS_CONFIRM . ':1');
     }
 }
+// @codingStandardsIgnoreEnd
