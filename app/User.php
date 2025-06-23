@@ -575,6 +575,15 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     82612 => [User::ERP_JHERP],
                     // 领星 WMS
                     81672 => [User::ERP_LINGXING_WMS],
+                    // 聚水潭 JSTERP
+                    82922 => [User::ERP_JSTERP],
+                    83156 => [User::ERP_JSTERP],
+                    83279 => [User::ERP_JSTERP],
+                    83742 => [User::ERP_JSTERP],
+                    // 吉客云 ERP_JACKYUN
+                    83689 => [User::ERP_JACKYUN],
+                    84278 => [User::ERP_JACKYUN],
+                    83589 => [User::ERP_JACKYUN],
                 ];
 
                 return isset($userErpMap[$userId]) && in_array($erpName, $userErpMap[$userId], true);
