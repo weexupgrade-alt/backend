@@ -14,6 +14,7 @@ use App\Console\Commands\Manuals\Charge\MakeSchedule;
 use App\Console\Commands\Manuals\Charge\ScheduleDoCharge;
 use App\Console\Commands\Manuals\CommodityMerge\CheckBuCommodityStateCommand;
 use App\Console\Commands\Manuals\CommodityTransferCommand;
+use App\Console\Commands\Manuals\Data\ImportFirstLegShipmentBoxes;
 use App\Console\Commands\Manuals\Data\MoveUserCommodityToStackCommand;
 use App\Console\Commands\Manuals\Empty\EmptyCommodityStorage;
 use App\Console\Commands\Manuals\Empty\RemoveLabelsCommand;
@@ -390,6 +391,8 @@ class Kernel extends ConsoleKernel
 
         UniUniAndUniUniPlusMerge::class,
         AliyunLogCheck::class,
+        // 导入头程箱子信息（大批量数据专用）
+        ImportFirstLegShipmentBoxes::class,
     ];
 
     /**
