@@ -690,5 +690,59 @@ class StrategyManagerTest extends FeatureTestCase
         ])->json('POST', 'api/v3/inbound-orders', ['erpName' => $erpName]);
         $response->assertStatus(422);
     }
+
+    /**
+     *  WDT - 指定接口 限制
+     * 1.物流渠道列表
+     * 2.库存列表
+     * 3.创建出库单（一件代发、平台自提（上传））
+     * 4.出库单详情
+     * 5.作废出库单
+     * @group v3test
+     */
+    public function testGetStrategiesBlocksDisabledRoutesWithField11()
+    {
+        $erpName = 'WDT';
+
+        $endpoints = [
+            ['method' => 'POST', 'uri' => 'api/v3/outbound-orders', 'data' => ['orderType' => 'bill_to_third']],
+            ['method' => 'POST', 'uri' => 'api/v3/outbound-orders', 'data' => ['orderType' => 'customer_label']],
+            ['method' => 'POST', 'uri' => 'api/v3/outbound-orders', 'data' => ['orderType' => 'outbound_order']],
+        ];
+
+        foreach ($endpoints as $endpoint) {
+            $response = $this->withHeaders([
+                'Authorization' => 'Bearer ' . $this->user->api_token
+            ])->json($endpoint['method'], $endpoint['uri'], array_merge(['erpName' => $erpName], $endpoint['data']));
+
+            if ($endpoint['data']['orderType'] === 'bill_to_third') {
+                $response->assertStatus(422);
+                $response->assertJson(['message' => '该接口暂未开放']);
+            } else {
+                // 不传其他参数 这里会显性错误某某字段没有传，不会是 422 肯定是 400
+                $response->assertStatus(400);
+            }
+        }
+
+        // 常规白名单
+        $endpoints = [
+            ['method' => 'GET', 'uri' => 'api/v3/shipping-channels'],//物流渠道列表
+            ['method' => 'GET', 'uri' => 'api/v3/warehouse-storages/stocks'],//查询库存
+            ['method' => 'GET', 'uri' => 'api/v3/outbound-orders/1'],//出库单详情
+            ['method' => 'DELETE', 'uri' => 'api/v3/outbound-orders/1'],//作废出库单
+        ];
+        foreach ($endpoints as $endpoint) {
+            $response = $this->withHeaders([
+                'Authorization' => 'Bearer ' . $this->user->api_token
+            ])->json($endpoint['method'], $endpoint['uri'], ['erpName' => $erpName]);
+            $response->assertStatus(400);
+        }
+
+        // 来一个不在白名单的接口
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('POST', 'api/v3/inbound-orders', ['erpName' => $erpName]);
+        $response->assertStatus(422);
+    }
 }
 // @codingStandardsIgnoreEnd

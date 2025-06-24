@@ -140,7 +140,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     public const ERP_SISHUN = 'sishun';
     public const ERP_ODOO = 'ODOO';// 字母「欧」不是「零」
     public const ERP_YARBO = 'yarbo';
-    public const ERP_WDT = 'WDT';
+    public const ERP_WDT = 'WDT';//旺店通
     public const ERP_NATUREHIKE = 'NATUREHIKE';
     public const ERP_JIJIA = 'jijiaERP';
     public const ERP_LINGXING_WMS = 'LINGXING_WMS';//node LINGXING_WMS 这个和 LINGXING 视为两个独立的ERP 没有关系
@@ -481,7 +481,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     83147 => [User::ERP_DIANXIAOMI],
                     81505 => [User::ERP_DIANXIAOMI],
                     83177 => [User::ERP_DIANXIAOMI],
-                    83191 => [User::ERP_DIANXIAOMI],
+                    83191 => [User::ERP_DIANXIAOMI, User::ERP_WDT],
                     83461 => [User::ERP_DIANXIAOMI],
                     83304 => [User::ERP_DIANXIAOMI],
                     82368 => [User::ERP_DIANXIAOMI],
@@ -554,6 +554,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     83593 => [User::ERP_SELLFOX],
                     83483 => [User::ERP_SELLFOX],
                     83143 => [User::ERP_SELLFOX],
+                    83340 => [User::ERP_SELLFOX],
                     // ShopElf 网店精灵
                     82299 => [User::ERP_SHOPELF],
                     // ERP_ODOO
@@ -584,6 +585,10 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     83689 => [User::ERP_JACKYUN],
                     84278 => [User::ERP_JACKYUN],
                     83589 => [User::ERP_JACKYUN],
+                    // 旺店通 ERP_WDT
+                    83116 => [User::ERP_WDT],
+                    83236 => [User::ERP_WDT],
+                    83196 => [User::ERP_WDT],
                 ];
 
                 return isset($userErpMap[$userId]) && in_array($erpName, $userErpMap[$userId], true);
