@@ -57,6 +57,7 @@ class ImportFirstLegShipmentBoxes extends Command
     {
         set_time_limit(0);
         gc_enable(); // 开启垃圾回收
+        /** @psalm-suppress UndefinedInterfaceMethod */
         DB::connection()->disableQueryLog(); // 禁用
         // excel oss 文件地址
         $confirm = $this->option('confirm') === '1';
