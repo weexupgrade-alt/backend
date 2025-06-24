@@ -56,6 +56,8 @@ class ImportFirstLegShipmentBoxes extends Command
     public function handle()
     {
         set_time_limit(0);
+        gc_enable(); // 开启垃圾回收
+        DB::connection()->disableQueryLog(); // 禁用
         // excel oss 文件地址
         $confirm = $this->option('confirm') === '1';
         $excelUrl = "https://zipto-stage.oss-cn-hongkong.aliyuncs.com/asyncExcel/2025/06/7a724407-6944-431b-a878-9012b64bd81d.xlsx";
@@ -156,6 +158,7 @@ class ImportFirstLegShipmentBoxes extends Command
                             $this->warehouseEntry->save();
                         }
                         $count = 0;
+                        $item_count = 0;
                         foreach ($readerData['commodities'] as $row) {
                             $boxId = $row['box_id'];
                             $box = $this->warehouseEntry->boxes()->updateOrCreate(['boxId' => $boxId], ['boxId' => $boxId]);
@@ -163,12 +166,14 @@ class ImportFirstLegShipmentBoxes extends Command
                                 'commodity_id' => $row['commodity_id'],
                                 'count'        => $row['count']
                             ]);
-                            //每次更新入库单商品的总数量
-                            $this->warehouseEntry->item_count += $row['count'];
-                            $this->warehouseEntry->save();
+                            //更新入库单商品的总数量
+                            $item_count += $row['count'];
                             $count++;
                             $this->info("第 " . ($countOrder + 1) . " 个订单导入第" . $count . "个箱子完成");
                         }
+                        // 更新入库单商品的总数量
+                        $this->warehouseEntry->item_count += $item_count;
+                        $this->warehouseEntry->save();
                     } catch (LogicException $e) {
                         throw new LogicException(Helper::trans("exceptions.common.message", [
                             'message' => $e->getMessage()
