@@ -28,6 +28,7 @@ use App\Console\Commands\Manuals\Init\InitWarehouse;
 use App\Console\Commands\Manuals\Inventory\ReLockStockOutboundOrder;
 use App\Console\Commands\Manuals\Permissions\AddPermissionsToAdminUserNew;
 use App\Console\Commands\Manuals\Permissions\AddPermissionsToRoleNew;
+use App\Console\Commands\Manuals\Permissions\CheckRoleWarehousePermissionsWhichMissingRule;
 use App\Console\Commands\Manuals\Permissions\ExportRoleWarehousePermissions;
 use App\Console\Commands\Manuals\Permissions\CopyAllRolesOneWarehousePermissionsToAnotherOne;
 use App\Console\Commands\Manuals\Permissions\UpdateRolePermissions;
@@ -279,6 +280,7 @@ class Kernel extends ConsoleKernel
         PermissionsAssignmentCheck::class,
         RemoveAdminRolePermissionWhichExcess::class,
         AddAdminRolePermissionWhichMissing::class,
+        CheckRoleWarehousePermissionsWhichMissingRule::class,
 
         AddLoadTypeToInboundOrder20250214::class,
         AddMainTicketToSupportTickets20250512::class,
