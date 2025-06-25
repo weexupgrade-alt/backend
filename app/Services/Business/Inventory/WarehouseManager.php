@@ -324,12 +324,10 @@ class WarehouseManager
             return $b->getAttributes();
         }));
         /** @var OutboundOrder|null $order **/
-        $order = null;
+        $order = OutboundOrder::find($sourceId);
         if ($backLogs->isEmpty()) {
             $message = Helper::trans('warehouse-manager.outbound.no-picking-plan-for-task', ['source-id' => $sourceId, 'source-type' => $sourceType]);
             if ($sourceType == WarehouseStorageCommodityBacklog::SOURCE_ORDER) {
-                /** @var OutboundOrder $order */
-                $order = OutboundOrder::find($sourceId);
                 $message = Helper::trans('warehouse-manager.outbound.no-picking-plan-for-order', ['source-id' => $sourceId, 'order-id' => $order->orderId]);
             }
             Helper::writeLog('backlog', $message);
