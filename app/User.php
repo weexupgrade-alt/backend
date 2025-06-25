@@ -4,6 +4,7 @@ namespace App;
 
 use App\Helper;
 use App\Interfaces\RoleUserContract;
+use App\Models\Acl\WarehouseUser;
 use App\Observers\UserDisableObserver;
 use App\Services\External\WeChatService;
 use App\Services\Global\RequestCache;
@@ -92,7 +93,6 @@ use Tymon\JWTAuth\Contracts\JWTSubject;
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\Commodity[] $commodities
  * @property-read int|null $commodities_count
  * @property-read mixed $name_to_string
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\DataScopePermission[] $handleItems
  * @property-read int|null $handle_items_count
  * @property-read \Illuminate\Notifications\DatabaseNotificationCollection|\Illuminate\Notifications\DatabaseNotification[] $notifications
  * @property-read int|null $notifications_count
@@ -126,7 +126,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     public const ERP_IOTEASY = 'IOTEASY';
     public const ERP_NETSUITE = 'Netsuite';
     public const ERP_SELLERBOOT = 'SellerBoot';
-    public const ERP_JSTERP = 'JSTERP';
+    public const ERP_JSTERP = 'JSTERP';// 聚水潭
     public const ERP_YAYI = 'YAYI';
     public const ERP_JH = 'JH';
     public const ERP_HLT = 'HLT';
@@ -146,7 +146,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     public const ERP_LINGXING_WMS = 'LINGXING_WMS';//node LINGXING_WMS 这个和 LINGXING 视为两个独立的ERP 没有关系
     public const ERP_SELLFOX = 'SELLFOX';// 赛狐
     public const ERP_MIAOSHOW = 'Miaoshou';// 妙手
-    public const ERP_JACKYUN = 'JACKYUN';// 妙手
+    public const ERP_JACKYUN = 'JACKYUN';// 吉客云
 
 
     public const REVIEW_STATE_IN_REVIEW = 'in_review';
@@ -240,11 +240,6 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
             'warehouse_id',
             $this->default_warehouse
         );
-    }
-
-    public function handleItems()
-    {
-        return $this->morphMany(DataScopePermission::class, 'handleable');
     }
 
     public function profits()
@@ -521,7 +516,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     82121 => [User::ERP_DIANXIAOMI],
                     83365 => [User::ERP_DIANXIAOMI],
                     83370 => [User::ERP_DIANXIAOMI],
-                    82285 => [User::ERP_DIANXIAOMI],
+                    82285 => [User::ERP_DIANXIAOMI, User::ERP_ODOO],
                     83235 => [User::ERP_DIANXIAOMI],
                     82945 => [User::ERP_DIANXIAOMI],
                     83269 => [User::ERP_DIANXIAOMI],
@@ -545,6 +540,8 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     83733 => [User::ERP_DIANXIAOMI],
                     84358 => [User::ERP_DIANXIAOMI],
                     83276 => [User::ERP_DIANXIAOMI],
+                    84404 => [User::ERP_DIANXIAOMI],
+                    83782 => [User::ERP_DIANXIAOMI],
                     // ERP_LINGXING
                     82607 => [User::ERP_LINGXING],
                     // ERP_SELLFOX
@@ -917,5 +914,17 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     public function setCertificateImageAttribute($certificateImage): void
     {
         $this->attributes['certificate_image'] = Helper::ossPath($certificateImage);
+    }
+
+    /**
+     * 客户现过的仓库
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     */
+    public function handleWarehouses()
+    {
+        return $this->hasMany(
+            WarehouseUser::class,
+            'user_id',
+        );
     }
 }

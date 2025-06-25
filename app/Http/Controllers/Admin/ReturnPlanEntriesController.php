@@ -29,6 +29,7 @@ use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Return\ReturnPlanEn
 use App\Services\Business\AsyncTask\ExcelWriter\Service\Return\ReturnPlanEntryWriter;
 use App\Services\Business\Inventory\StorageManager\StorageManager;
 use App\Services\Global\SnowflakeService;
+use App\Services\Global\Validation\WarehouseAcl;
 use App\Services\Internal\Notify\Feishu;
 use App\Traits\ImagesToPdf;
 use App\Warehouse;
@@ -41,6 +42,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
+// @codingStandardsIgnoreStart
 class ReturnPlanEntriesController extends BaseController
 {
     use ImagesToPdf;
@@ -206,6 +208,7 @@ class ReturnPlanEntriesController extends BaseController
         }
 
         // box所属退仓入库单是否属于当前仓库
+        WarehouseAcl::validateOrderWarehouseOwnership($box->entry->warehouse_id);
         $warehouseId = Commodity::currentWarehouse();
         if ($warehouseId != $box->entry->warehouse_id) {
             return $this->response([], Helper::trans('return-plan-entries.search.warehouse-mismatch', [
@@ -676,3 +679,4 @@ class ReturnPlanEntriesController extends BaseController
         return redirect('/labels-dir/' . basename($file));
     }
 }
+// @codingStandardsIgnoreEnd

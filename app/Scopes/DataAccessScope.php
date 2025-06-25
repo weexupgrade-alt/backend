@@ -5,6 +5,8 @@ namespace App\Scopes;
 use App\AdminUser;
 use App\Commodity;
 use App\DataSchema;
+use App\Models\Acl\WarehouseCommodity;
+use App\Models\Acl\WarehouseUser;
 use App\User;
 use App\Warehouse;
 use Illuminate\Database\Eloquent\Builder;
@@ -32,24 +34,28 @@ class DataAccessScope implements Scope
         $userIDs = AdminUser::ownUsersFromPool();
         $currentWarehouse = $this->currentWarehouse($builder);
         $isUserClass = get_class($model) == User::class;
-        $isUserOrCommodityClass = in_array(get_class($model), [User::class, Commodity::class,]);
+        // $isUserOrCommodityClass = in_array(get_class($model), [User::class, Commodity::class,]);
         $key = $isUserClass ? "id" : "user_id";
         $key = $model->getTable() . '.' . $key;
 
         $hasUserID = DataSchema::hasColumn($model, "user_id", true);
 
-        // 非客户表，且不关联客户id，无筛选，直接返回
-        if (!$isUserClass && !$hasUserID) {
+        // 非客户表，且不关联客户id，或者「仓库-产品关联」，「仓库-客户关联」表无筛选，直接返回
+        if (
+            (!$isUserClass && !$hasUserID)
+            || in_array(get_class($model), [WarehouseCommodity::class, WarehouseUser::class])
+        ) {
             return;
         }
 
         //生产环境跑Cypress，指定测试管理员专用账号。通过配置归属账号来限制此管理员的更多的数据访问
         //https://github.com/zipto/backend-app/issues/3481
+        /** @var \App\AdminUser $user */
         $user = \Auth::guard('admin')->user();
         $cypressTestUserID = env('CYPRESS_TEST_USER_IDS');
         if ($cypressTestUserID) {
             $cypressTestUserIDs = explode(',', $cypressTestUserID);
-            if ($user && in_array($user->id, $cypressTestUserIDs)) {
+            if ($user && in_array($user->id, $cypressTestUserIDs)) { /** @phpstan-ignore-line */
                 $builder->whereIn($key, $userIDs);
                 return;
             }
@@ -64,21 +70,21 @@ class DataAccessScope implements Scope
         // User、Commodity
         // true: 限制按仓库访问，筛选仓库可看的客户或产品数据返回
         // false: 不限制按仓库访问，「向下」按客户归属筛选数据返回
-        $permissions = $this->warehouseDataFilters($currentWarehouse);
+        // $permissions = $this->warehouseDataFilters($currentWarehouse);
 
-        if ($isUserOrCommodityClass) {
-            $builder->where(function ($query) use ($key, $currentWarehouse, $permissions, $userIDs) {
-                $query->whereHas("handleItems", function ($query) use ($currentWarehouse, $permissions) {
-                    $query->where("warehouse_id", $currentWarehouse->id)
-                        ->whereIn("permission", $permissions);
-                })->orWhereIn($key, $userIDs);
-            });
-            return;
-        }
+        // if ($isUserOrCommodityClass) {
+        //     $builder->where(function ($query) use ($key, $currentWarehouse, $permissions, $userIDs) {
+        //         $query->whereHas("handleItems", function ($query) use ($currentWarehouse, $permissions) {
+        //             $query->where("warehouse_id", $currentWarehouse->id)
+        //                 ->whereIn("permission", $permissions);
+        //         })->orWhereIn($key, $userIDs);
+        //     });
+        //     return;
+        // }
 
         $builder->whereIn($key, $userIDs);
         //归属账号导致的索引命中问题，所以此处增加user_id>=min($userIDs)条件来命中索引
-        if (in_array(get_class($model), [\App\OutboundOrder::class])) {
+        if (in_array(get_class($model), [\App\OutboundOrder::class]) && !empty($userIDs)) {
             $builder->where($key, '>=', min($userIDs));
         }
     }
@@ -105,11 +111,11 @@ class DataAccessScope implements Scope
         return Warehouse::singleton($current);
     }
 
-    private function warehouseDataFilters($warehouse)
-    {
-        $permissions = AdminUser::ownPermissions($warehouse);
-        return collect($permissions)->filter(function ($value, $key) {
-            return ends_with($value, '.users-access') || ends_with($value, '.commodities-access') || ends_with($value, '.bulk-commodities-access');
-        })->all();
-    }
+    // private function warehouseDataFilters($warehouse)
+    // {
+    //     $permissions = AdminUser::ownPermissions($warehouse);
+    //     return collect($permissions)->filter(function ($value, $key) {
+    //         return ends_with($value, '.users-access') || ends_with($value, '.commodities-access') || ends_with($value, '.bulk-commodities-access');
+    //     })->all();
+    // }
 }

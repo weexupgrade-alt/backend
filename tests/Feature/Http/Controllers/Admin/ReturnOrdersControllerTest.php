@@ -55,6 +55,7 @@ class ReturnOrdersControllerTest extends FeatureTestCase
         //构造一条存在清点的退件，验证是否存在返回 stocktake
         $returnOrder = factory(ReturnOrder::class)->create([
             'user_id' => 80000,
+            'warehouse_id' => 1,
         ]);
         $address = factory(OrderAddress::class)->create([
             'orderable_id' => $returnOrder->id,
@@ -83,6 +84,17 @@ class ReturnOrdersControllerTest extends FeatureTestCase
         $this->assertNotNull($stockTakeItemData);
         $this->assertEquals($stockTake->id, $stockTakeData['id']);
         $this->assertEquals($stockTake->id, $stockTakeItemData['id']);
+
+        // 订单所属仓库与当前登录仓库不一致
+        $returnOrder->warehouse_id = $returnOrder->warehouse_id + 1;
+        $returnOrder->save();
+
+        $response = $this->adminSignIn()->json('GET', 'admin/return-orders/put-away', $body);
+        $response->assertStatus(422)
+            ->assertExactJson([
+                'message' => '订单所属仓库与当前登录管理员的仓库不一致，禁止操作',
+                'code' => 422,
+            ]);
     }
 
     /**

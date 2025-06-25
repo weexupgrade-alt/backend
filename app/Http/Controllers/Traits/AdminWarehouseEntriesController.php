@@ -25,6 +25,7 @@ use App\Services\Business\Inventory\StorageManager\StorageManager;
 use App\Services\External\WeChatService;
 use App\Services\Global\ImageService;
 use App\Services\Global\SnowflakeService;
+use App\Services\Global\Validation\WarehouseAcl;
 use App\Services\Internal\Notify\Feishu;
 use App\Warehouse;
 use App\WarehouseStorage;
@@ -432,6 +433,9 @@ trait AdminWarehouseEntriesController
             throw new LogicException(Helper::trans('admin-warehouse-entries.search.not-found'));
         }
 
+        // 检查订单所在仓库与当前登录仓库是否一致
+        WarehouseAcl::validateOrderWarehouseOwnership($entry->warehouse_id);
+
         if (!$entry->canPutAway()) {
             throw new LogicException(Helper::trans('admin-warehouse-entries.search.cannot-putaway', [
                 'state' => $entry->state
@@ -771,6 +775,7 @@ trait AdminWarehouseEntriesController
             if ($e instanceof \Exception) {
                 Helper::writeLog(
                     'warehouse_3_0_error_info',
+                    // @codingStandardsIgnoreLine
                     json_encode(['小包头程上架异常', $e->getMessage(), $e->getTraceAsString()])
                 );
             }
@@ -783,6 +788,7 @@ trait AdminWarehouseEntriesController
                 $wechatService = new WeChatService();
 
                 $params = [
+                    // @codingStandardsIgnoreLine
                     'first' => ['value' => '头程：' . $entry->entryId . '已上架'],
                     'keyword1' => ['value' => Carbon::now()->toDateTimeString()],
                     'keyword2' => ['value' => $entry->warehouse->getAddress()],

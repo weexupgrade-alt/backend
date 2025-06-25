@@ -2,6 +2,7 @@
 
 namespace App\Jobs\Temu;
 
+use App\Helper;
 use App\InboundOrder;
 use App\Jobs\Temu\Http\TemuHttp;
 use App\Jobs\Temu\Log\LogService;
@@ -38,6 +39,8 @@ class WarehouseStockApplyChangeStatus implements ShouldQueue
     private string $fromState;                  // 转换前的状态
     private string $toState;                  // 转换到的状态
 
+    protected array|null $batchUuidAndUsers;
+
 
     /**
      * @desc 备货入库委托单状态回传
@@ -48,11 +51,12 @@ class WarehouseStockApplyChangeStatus implements ShouldQueue
      *  11.2 备货入库委托单状态回传接口
      *  bg.certified.warehouse.stock.apply.change.status
      */
-    public function __construct(array $data, string $fromState, string $toState)
+    public function __construct(array $data, string $fromState, string $toState, array|null $batchUuidAndUsers = null)
     {
         $this->data = $data;
         $this->fromState = $fromState;
         $this->toState = $toState;
+        $this->batchUuidAndUsers = $batchUuidAndUsers;
     }
 
 
@@ -63,6 +67,10 @@ class WarehouseStockApplyChangeStatus implements ShouldQueue
      */
     public function handle(): void
     {
+        // 重新设置请求当时的uuid和用户，方便串联异步队列脚本
+        if ($this->batchUuidAndUsers) {
+            Helper::setCurrentRequestUUidAndUserAndRoleName($this->batchUuidAndUsers, true);
+        }
         // 多次提交只会触发一次 finished 的 状态切换
         // 如果不存在 备货单号 或者 备货来源不是 temu
         $temuEntry = TemuQueryEntries::where([

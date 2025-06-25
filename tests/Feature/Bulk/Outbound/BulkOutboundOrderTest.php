@@ -9,7 +9,6 @@ use App\InboundOrderBox;
 use App\InboundOrderBoxItem;
 use App\InboundOrderWarehouseStorageBoxMap;
 use App\InventoryLog;
-use App\Jobs\Inventory\CheckingOrderInventoryJob;
 use App\Jobs\Kafka\OutboundOrderLabelWatermark;
 use App\Jobs\Kafka\OutboundOrderLabelWatermarkTimeout;
 use App\Models\WarehouseStorageCommodityBacklog;
@@ -186,7 +185,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
         ]));
         $order->confirm();
 
-        // confirm 会触发到 confirming 事件，状态为： STATE_ACCOUNTING_INVENTORY
+        // confirm 会触发到 confirming 事件，状态为： waiting_for_sort
         $this->assertEquals($order->state, BulkOutboundOrder::STATE_WAITING_FOR_SORT);
 
         // 库存充足，生成了下架方案

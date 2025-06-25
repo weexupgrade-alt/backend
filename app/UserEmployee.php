@@ -105,18 +105,43 @@ class UserEmployee extends AuthenticatableUser implements
 
     public function getPermissionListAttribute()
     {
-        $permissionList = config('employee_permissions');
+        return static::getPermissionList();
+    }
 
-        $permissions = [];
-        foreach ($permissionList as $k => $v) {
-            $permissions[$v['key']][] = 'home.checked.all';
+    /**
+     * 获取权限列表（支持多语言）
+     *
+     * @return array
+     */
+    public static function getPermissionList()
+    {
+        $permissions = config('employee_permissions');
+        if (\App::getLocale() != 'zh_CN') {
+            $permissions = static::replaceNameWithNameEn($permissions);
+        }
+        return $permissions;
+    }
 
-            foreach ($v['children'] as $k1 => $v1) {
-                $permissions[$v['key']][] = \implode(',', $v1['values']);
+    /**
+     * 替换权限列表中的 'name' 为 'name_en'
+     *
+     * @param array $array
+     * @return array
+     */
+    public static function replaceNameWithNameEn(array $array): array
+    {
+        foreach ($array as $key => &$value) {
+            if (is_array($value)) {
+                $value = static::replaceNameWithNameEn($value); // 递归处理子数组
             }
         }
 
-        return config('employee_permissions');
+        // 如果存在 'name_en'，则替换 'name'
+        if (isset($array['name_en'])) {
+            $array['name'] = $array['name_en'];
+        }
+
+        return $array;
     }
 
     public function getPermissions()

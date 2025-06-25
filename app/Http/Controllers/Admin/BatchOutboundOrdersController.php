@@ -811,16 +811,15 @@ class BatchOutboundOrdersController extends BaseController
         if (!in_array($batchOutboundOrder->state, [OutboundOrderPickingBatch::STATE_SORTED, OutboundOrderPickingBatch::STATE_SORTING])) {
             throw new LogicException(Helper::trans('batch-outbound-orders.print-pick-list.invalid-state', ['state' => $batchOutboundOrder->state]));
         }
-        if ($batchOutboundOrder->batchable_type == BulkOutboundOrder::class) {
-            throw new LogicException(Helper::trans('batch-outbound-orders.print-pick-list.invalid-batch-type'));
-        }
 
         $orderItems = OrderItem::query()
             ->with([
                 'orderable',
                 'commodity'
             ])
-            ->whereHasMorph('orderable', [OutboundOrder::class], function (Builder $query) use ($id) {
+            ->whereHasMorph('orderable', [
+                OutboundOrder::class, BulkOutboundOrder::class
+            ], function (Builder $query) use ($id) {
                 $query->where('batch_id', $id);
             })
             ->orderBy('commodity_id', 'desc')
@@ -832,6 +831,7 @@ class BatchOutboundOrdersController extends BaseController
             $backLogs = WarehouseStorageCommodityBacklog::with('commodity')->where([
                 'source_id' => $orderItem->orderable_id,
                 'commodity_id' => $orderItem->commodity_id,
+                'status' => [WarehouseStorageCommodityBacklog::STATUS_DRAFT, WarehouseStorageCommodityBacklog::STATUS_CONFIRM],
             ])->get();
             foreach ($backLogs as $backLog) {
                 if (!isset($pickLists[$backLog->warehouses_storages_id])) {

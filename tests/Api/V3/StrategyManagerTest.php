@@ -530,28 +530,88 @@ class StrategyManagerTest extends FeatureTestCase
     }
 
     /**
-     *  SOGOODSELLER - 指定接口 限制
-     *  出库单(三方直连)
-     * // 入库单
-     * 'api.v3.inbound-order.store',
-     * 'api.v3.inbound-order.show',
-     * 'api.v3.inbound-order.index',
-     * 'api.v3.inbound-order.update',
-     * 'api.v3.inbound-order.destroy',
-     * // 产品
-     * 'api.v3.commodities.index',
+     *  ODOO - 指定接口 限制
+     * // 物流渠道列表
+     * 'api.v3.shipping-channels',
+     * // 产品详情
      * 'api.v3.commodities.show',
-     * // 运费计算
-     * 'api.v3.shipping-channels.charge-calculate'
-     * @group v32
+     * // 创建出库单(一件代发）
+     * 'api.v3.outboundOrders.store',
+     * // 出库单详情
+     * 'api.v3.outboundOrders.show',
+     * // 创建入库单
+     * 'api.v3.inbound-order.store',
+     * // 入库单详情
+     * 'api.v3.inbound-order.show',
+     * // 物流信息
+     * 'api.v3.shipping-channels.tracking-info'
+     * @group v3212
      */
     public function testGetStrategiesBlocksDisabledRoutesWithField8()
     {
-        $erpName = 'SOGOODSELLER';
+        $erpName = 'ODOO';
 
         $endpoints = [
             ['method' => 'POST', 'uri' => 'api/v3/outbound-orders', 'data' => ['orderType' => 'bill_to_third']],
             ['method' => 'POST', 'uri' => 'api/v3/outbound-orders', 'data' => ['orderType' => 'customer_label']],
+            ['method' => 'POST', 'uri' => 'api/v3/outbound-orders', 'data' => ['orderType' => 'outbound_order']],
+        ];
+
+        foreach ($endpoints as $endpoint) {
+            $response = $this->withHeaders([
+                'Authorization' => 'Bearer ' . $this->user->api_token
+            ])->json($endpoint['method'], $endpoint['uri'], array_merge(['erpName' => $erpName], $endpoint['data']));
+
+            if ($endpoint['data']['orderType'] === 'bill_to_third' || $endpoint['data']['orderType'] === 'customer_label') {
+                $response->assertStatus(422);
+                $response->assertJson(['message' => '该接口暂未开放']);
+            } else {
+                // 不传其他参数 这里会显性错误某某字段没有传，不会是 422 肯定是 400
+                $response->assertStatus(400);
+            }
+        }
+
+        // 常规白名单
+        $endpoints = [
+            ['method' => 'GET', 'uri' => 'api/v3/shipping-channels'],//物流渠道列表
+            ['method' => 'GET', 'uri' => 'api/v3/commodities/1'],//产品详情
+            ['method' => 'GET', 'uri' => 'api/v3/outbound-orders/1'],//出库单详情
+            ['method' => 'GET', 'uri' => 'api/v3/shipping-channels/tracking-info'],//物流信息详情
+            ['method' => 'POST', 'uri' => 'api/v3/inbound-orders'],//创建入库单
+            ['method' => 'GET', 'uri' => 'api/v3/inbound-orders/1'],//入库单详情
+        ];
+        foreach ($endpoints as $endpoint) {
+            $response = $this->withHeaders([
+                'Authorization' => 'Bearer ' . $this->user->api_token
+            ])->json($endpoint['method'], $endpoint['uri'], ['erpName' => $erpName]);
+            $response->assertStatus(400);
+        }
+
+        // 来一个不在白名单的接口
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('GET', 'api/v3/warehouses', ['erpName' => $erpName]);
+        $response->assertStatus(422);
+    }
+
+    /**
+     *  JSTERP - 指定接口 限制
+     * 1.仓库列表
+     * 2.物流渠道列表
+     * 3.创建出库单 （一件代发、平台自提（上传））
+     * 4.出库单详情
+     * 5.作废出库单
+     * 6.库存列表
+     * @group v3212
+     */
+    public function testGetStrategiesBlocksDisabledRoutesWithField9()
+    {
+        $erpName = 'JSTERP';
+
+        $endpoints = [
+            ['method' => 'POST', 'uri' => 'api/v3/outbound-orders', 'data' => ['orderType' => 'bill_to_third']],
+            ['method' => 'POST', 'uri' => 'api/v3/outbound-orders', 'data' => ['orderType' => 'customer_label']],
+            ['method' => 'POST', 'uri' => 'api/v3/outbound-orders', 'data' => ['orderType' => 'outbound_order']],
         ];
 
         foreach ($endpoints as $endpoint) {
@@ -568,27 +628,67 @@ class StrategyManagerTest extends FeatureTestCase
             }
         }
 
-        // 常规黑名单
+        // 常规白名单
         $endpoints = [
-            ['method' => 'POST', 'uri' => 'api/v3/inbound-orders'],
-            ['method' => 'GET', 'uri' => 'api/v3/inbound-orders/1'],
-            ['method' => 'GET', 'uri' => 'api/v3/inbound-orders'],
-            ['method' => 'PUT', 'uri' => 'api/v3/inbound-orders/1'],
-            ['method' => 'DELETE', 'uri' => 'api/v3/inbound-orders/1'],
+            ['method' => 'GET', 'uri' => 'api/v3/warehouses'],// 仓库列表
+            ['method' => 'GET', 'uri' => 'api/v3/shipping-channels'],//物流渠道列表
+            ['method' => 'GET', 'uri' => 'api/v3/outbound-orders/1'],//出库单详情
+            ['method' => 'DELETE', 'uri' => 'api/v3/outbound-orders/1'],//作废出库单
+            ['method' => 'GET', 'uri' => 'api/v3/warehouse-storages/stocks'],
         ];
         foreach ($endpoints as $endpoint) {
             $response = $this->withHeaders([
                 'Authorization' => 'Bearer ' . $this->user->api_token
             ])->json($endpoint['method'], $endpoint['uri'], ['erpName' => $erpName]);
-            $response->assertStatus(422);
-            $response->assertJson(['message' => '该接口暂未开放']);
+            $response->assertStatus(400);
         }
 
-        // 测试一个正常没有封禁的接口
+        // 来一个不在白名单的接口
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->json('GET', 'api/v3/warehouses', ['erpName' => $erpName]);
-        $response->assertStatus(200);
+        ])->json('POST', 'api/v3/inbound-orders', ['erpName' => $erpName]);
+        $response->assertStatus(422);
+    }
+
+    /**
+     *  JACKYUN - 指定接口 限制
+     * 1.查询产品
+     * 2.查询库存
+     * 3.仓库列表
+     * 4.出库单创建
+     * 5.作废出库单
+     * 6.出库单详情
+     * 7.批量确认订单
+     * 8.物流渠道列表查询
+     * @group v3212
+     */
+    public function testGetStrategiesBlocksDisabledRoutesWithField10()
+    {
+        $erpName = 'JACKYUN';
+
+        // 常规白名单
+        $endpoints = [
+            ['method' => 'GET', 'uri' => 'api/v3/commodities'],// 查询产品
+            ['method' => 'GET', 'uri' => 'api/v3/commodities/1'],// 查询产品详情
+            ['method' => 'GET', 'uri' => 'api/v3/warehouse-storages/stocks'],//查询库存
+            ['method' => 'POST', 'uri' => 'api/v3/outbound-orders'],// 出库单创建
+            ['method' => 'DELETE', 'uri' => 'api/v3/outbound-orders/1'],//作废出库单
+            ['method' => 'GET', 'uri' => 'api/v3/outbound-orders/1'],//出库单详情
+            ['method' => 'POST', 'uri' => 'api/v3/outbound-orders/batch-confirm'],//批量确认订单
+            ['method' => 'GET', 'uri' => 'api/v3/shipping-channels'],//物流渠道列表
+        ];
+        foreach ($endpoints as $endpoint) {
+            $response = $this->withHeaders([
+                'Authorization' => 'Bearer ' . $this->user->api_token
+            ])->json($endpoint['method'], $endpoint['uri'], ['erpName' => $erpName]);
+            $response->assertStatus(400);
+        }
+
+        // 来一个不在白名单的接口
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('POST', 'api/v3/inbound-orders', ['erpName' => $erpName]);
+        $response->assertStatus(422);
     }
 }
 // @codingStandardsIgnoreEnd

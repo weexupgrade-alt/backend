@@ -8,6 +8,8 @@ use App\InboundOrder;
 use App\InboundOrderBox;
 use App\InboundOrderBoxItem;
 use App\InventoryLog;
+use App\Models\Acl\WarehouseCommodity;
+use App\Models\Acl\WarehouseUser;
 use App\PutawayWarehouseStorageBatch;
 use App\Warehouse;
 use App\WarehouseInventoryLog;
@@ -171,6 +173,25 @@ class ShelvesTest extends TestCase
             throw new \Exception('生成发货区域失败');
         }
         $this->assertEquals(Warehouse::AREA_RACK, $warehouseCommodityArea->storage_area);
+
+        // 仓库-产品关系，仓库客户关系是否建立
+        $this->assertTrue(
+            WarehouseCommodity::query()
+                ->where([
+                    'warehouse_id' => $warehouseId,
+                    'commodity_id' => $commodity1->id,
+                ])
+                ->exists()
+        );
+
+        $this->assertTrue(
+            WarehouseUser::query()
+                ->where([
+                    'warehouse_id' => $warehouseId,
+                    'user_id' => $commodity1->user_id,
+                ])
+                ->exists()
+        );
 
         /**
          * 首次上架成功，继续测试后续上架

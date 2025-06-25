@@ -2,6 +2,7 @@
 
 namespace Tests\Api\V1;
 
+use App\BackendTask;
 use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Jobs\Kafka\OutboundOrderLabelWatermark;
@@ -119,10 +120,17 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         $orderId = $response->json('orderId');
         $order = BulkOutboundOrder::where('orderId', $orderId)->first();
 
-        // 订单会进行锁库存，状态应当会到： 等待分拣
-        // 先断言订单状态为 等待分拣
-        $this->assertEquals(BulkOutboundOrder::STATE_WAITING_FOR_SORT, $order->state);
+        // 订单为草稿状态，并且有一个异步确认的任务
+        $this->assertEquals(BulkOutboundOrder::STATE_DRAFT, $order->state);
+        $backendTask = BackendTask::where('user_id', $this->user->id)
+            ->where('type', 'outbound_orders_confirm')
+            ->first();
+        $this->assertNotNull(
+            $backendTask
+        );
 
+        // 这里手动触发一下确认任务
+        $order->confirm();
         // 此时库存是不足的
         $this->assertEquals(false, $order->isStockSufficiency());
         // 未有锁到库存，不会触发打水印任务
