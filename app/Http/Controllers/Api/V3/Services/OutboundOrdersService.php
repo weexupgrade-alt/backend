@@ -407,8 +407,6 @@ class OutboundOrdersService
                     'warehouse_id' => $warehouseId,
                     'shipping_channel_meta' => $shippingChannelMeta, /** @phpstan-ignore-line */
                     'order_type' => $orderType,
-                    'is_package' =>
-                        isset($orderData['package_type']) && $orderData['package_type'] != null
                 ]);
 
                 $order = new OutboundOrder($orderData);

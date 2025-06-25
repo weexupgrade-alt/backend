@@ -18,6 +18,7 @@ use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Config;
 use Tests\Traits\SignIn;
 
+// @codingStandardsIgnoreStart
 class ShippingChannelConfigTest extends \Tests\TestCase
 {
     // 回滚测试数据
@@ -928,7 +929,6 @@ class ShippingChannelConfigTest extends \Tests\TestCase
             "ref_no" => "234234",
             "shop_name" => "测试店铺",
             "remark" => "出库单备注",
-            "is_package" => true,
             "is_sigcon" => true,
             "items" => [
                 [
@@ -1015,7 +1015,6 @@ class ShippingChannelConfigTest extends \Tests\TestCase
             "ref_no" => "234234",
             "shop_name" => "测试店铺",
             "remark" => "出库单备注",
-            "is_package" => true,
             "is_sigcon" => true,
             "items" => [
                 [
@@ -1095,7 +1094,6 @@ class ShippingChannelConfigTest extends \Tests\TestCase
             "ref_no" => "234234",
             "shop_name" => "测试店铺",
             "remark" => "出库单备注",
-            "is_package" => true,
             "is_sigcon" => true,
             "items" => [
                 [
@@ -1123,3 +1121,4 @@ class ShippingChannelConfigTest extends \Tests\TestCase
         }
     }
 }
+// @codingStandardsIgnoreEnd

@@ -99,7 +99,6 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property int|null $entry_id
  * @property string|null $sku_info
  * @property string $dimension_unit
- * @property bool $is_package
  * @property int $package_id
  * @property string|null $delivery_info
  * @property string|null $delivered_time

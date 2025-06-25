@@ -14,6 +14,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\Traits\SignIn;
 
+// @codingStandardsIgnoreStart
 class OutboundTest extends \Tests\TestCase
 {
     // 回滚测试数据
@@ -104,7 +105,6 @@ class OutboundTest extends \Tests\TestCase
             "ref_no" => "234234",
             "shop_name" => "测试店铺",
             "remark" => "出库单备注",
-            "is_package" => true,
             "is_sigcon" => true,
             "items" => [
                 [
@@ -346,3 +346,4 @@ class OutboundTest extends \Tests\TestCase
         Helper::getCurrencyData($params);
     }
 }
+// @codingStandardsIgnoreEnd

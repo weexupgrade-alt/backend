@@ -607,7 +607,6 @@ class OutboundOrderTest extends FeatureTestCase
             'shipping_channel_key' => 'ZIPTO_EXP',
             'warehouse_id' => 1,
             'label_image_url' => '',
-            'is_package' => true,
             'stock_sufficiency' => true,
         ]);
         $container = factory(WarehouseStorage::class)->create([
@@ -695,7 +694,6 @@ class OutboundOrderTest extends FeatureTestCase
             'shipping_channel_key' => 'ZIPTO_EXP',
             'warehouse_id' => 1,
             'label_image_url' => '',
-            'is_package' => true,
             'stock_sufficiency' => false,
         ]);
         factory(OrderItem::class)->create([
@@ -763,7 +761,6 @@ class OutboundOrderTest extends FeatureTestCase
             'shipping_channel_key' => 'ZIPTO_EXP',
             'warehouse_id' => 1,
             'label_image_url' => '',
-            'is_package' => true,
             'stock_sufficiency' => false,
         ]);
         $order->tryLockItems();
@@ -789,7 +786,6 @@ class OutboundOrderTest extends FeatureTestCase
             'shipping_channel_key' => 'ZIPTO_EXP',
             'warehouse_id' => 1,
             'label_image_url' => '',
-            'is_package' => true,
             'stock_sufficiency' => true,
         ]);
         $item = factory(OrderItem::class)->create([
@@ -858,7 +854,6 @@ class OutboundOrderTest extends FeatureTestCase
             'shipping_channel_key' => 'ZIPTO_EXP',
             'warehouse_id' => 1,
             'label_image_url' => '',
-            'is_package' => true,
             'stock_sufficiency' => true,
         ]);
         $item = factory(OrderItem::class)->create([
@@ -986,31 +981,26 @@ class OutboundOrderTest extends FeatureTestCase
     {
         $outboundOrder = factory(OutboundOrder::class)->create([
             'package_type' => OutboundOrder::PACKAGE_TYPE_BOX,
-            'is_package' => true,
         ]);
         $this->assertStringContainsString("BOX", $outboundOrder->itemsToDescription());
 
         $outboundOrder = factory(OutboundOrder::class)->create([
             'package_type' => OutboundOrder::PACKAGE_TYPE_BUBBLE,
-            'is_package' => true,
         ]);
         $this->assertStringContainsString("PAK-PAD", $outboundOrder->itemsToDescription());
 
         $outboundOrder = factory(OutboundOrder::class)->create([
             'package_type' => OutboundOrder::PACKAGE_TYPE_PLASTIC,
-            'is_package' => true,
         ]);
         $this->assertStringContainsString("PAK", $outboundOrder->itemsToDescription());
 
         $outboundOrder = factory(OutboundOrder::class)->create([
             'package_type' => OutboundOrder::PACKAGE_TYPE_CUSTOM,
-            'is_package' => true,
         ]);
         $this->assertStringContainsString("PKG", $outboundOrder->itemsToDescription());
 
         $outboundOrder = factory(OutboundOrder::class)->create([
             'package_type' => 'package',
-            'is_package' => true,
         ]);
         $this->assertStringContainsString("PKG", $outboundOrder->itemsToDescription());
     }
@@ -1111,7 +1101,6 @@ class OutboundOrderTest extends FeatureTestCase
             'shipping_channel_key' => 'PAC_SS',
             'warehouse_id' => 1,
             'label_image_url' => '',
-            'is_package' => true,
             'stock_sufficiency' => false,
         ]);
         factory(OrderAddress::class)->create([

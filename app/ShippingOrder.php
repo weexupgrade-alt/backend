@@ -157,7 +157,6 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         'remark',
         'shop_name',
         'scan_order_at',
-        'is_package',
         'is_imported',
         'erp_order_id',
         'erp_name',

@@ -362,7 +362,7 @@ class BatchOutboundOrdersController extends BaseController
         }
 
         if ($queryHasPackage != null) {
-            $query->where('is_package', $queryHasPackage == 'true' ? true : false);
+            $query->where('package_type', '!=', null);
         }
 
         $query->orderBy('stock_sufficiency', 'desc')->orderBy('id', 'desc');
