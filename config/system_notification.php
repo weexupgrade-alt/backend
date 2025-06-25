@@ -2,6 +2,32 @@
 
 return [
     [
+        'uuid' => '83a7083e-d338-4c36-91bf-a569a2f69ff9',
+        'title' => [
+            'cn' => '至美通V3接口服务切换通知',
+            'en' => 'Zipto V3 Interface Service Migration Notice',
+        ],
+        'content' => [
+            'cn' => '尊敬的至美通客户：<br>
+感谢您一直以来对至美通的支持与信任！<br><br>
+
+为了给您提供更优质、高效的服务，系统将于北京时间2025年7月1日上午9：00切换至最新的V3接口服务，原有的V1、V2接口停止对接服务。若您使用的ERP平台已完成了与我司的最新接口更新，则在系统切换接口过程中，通常不会对您的业务产生影响。若您使用的ERP还未与我司完成最新接口更新，请联系ERP尽快与我司完成对接。若不清楚您所使用的ERP平台是否已完成与我司的最新接口更新情况，可联系我们的客服团队或销售经理了解，至美通团队将竭诚为您服务。<br><br>
+
+顺颂商祺<br>
+至美通供应链<br>
+2025年06月25日',
+            'en' => 'Dear Zipto Customer:<br>
+Thank you for your continued support and trust in Zipto!<br><br>
+
+In order to provide you with better and more efficient service, the system will switch to the latest V3 interface service at 9:00 AM Beijing Time on July 1, 2025. The original V1 and V2 interfaces will cease to provide service. If the ERP platform you are using has already completed the latest interface update with our company, the system switch process will generally not affect your business. If the ERP you are using has not yet completed the latest interface update with our company, please contact the ERP to complete the integration with us as soon as possible. If you are unsure whether the ERP platform you are using has completed the latest interface update with our company, you can contact our customer service team or sales manager for more information. The Zipto team is dedicated to serving you.<br><br>
+Best regards,<br>
+
+Zipto Supply Chain<br>
+June 25, 2025',
+        ],
+        'end_at' => '2025-07-03',
+    ],
+    [
         'uuid' => 'ab6069ea-4db4-439a-887e-37ebbba444f9',
         'title' => [
             'cn' => '至美通端午节放假通知',
@@ -35,106 +61,9 @@ Please schedule your shipments accordingly. Should you have any questions, kindl
 We sincerely appreciate your understanding and support.<br/><br/>
 Best Regards,<br/>
 Zipto Supply Chain<br/>
-May 13, 2025<br/><br/>',
+May 13, 2025',
         ],
         'end_at' => '2025-06-04',
-    ],
-    [
-        'uuid' => '083a14b6-7745-433c-80e8-22b38b7724ea',
-        'title' => '美国阵亡将士纪念日海外仓放假通知',
-        'content' => '尊敬的至美通客户：<br><br>
-
-美国阵亡将士纪念日（Memorial Day）至美通美国海外仓放假安排为：当地时间5月26日周一（北京时间5月27日周二）放假一天，与周末连休。<br><br>
-
-放假期间：<br>
-至美通美国海外仓暂停收发货。<br>
-至美通国内办公室照常办公，其他地区海外仓正常收发货。<br><br>
-
-请您根据放假时间提前做好发货安排。<br>
-若贵司对此有任何疑问，请联系您的至美通销售经理。<br>
-衷心感谢您的理解与支持！<br><br>
- 
-顺颂商祺<br>
-至美通供应链<br>
-2025年05月06日',
-        'end_at' => '2025-05-28',
-    ],
-    [
-        'uuid' => '03db7d03-9b17-4612-ad72-53301085a7f0',
-        'title' => '至美通劳动节放假通知',
-        'content' => '尊敬的至美通客户：<br><br>
-
-至美通中国公司劳动节放假安排为：5月1日（周四）至5日（周一）放假五天，4月27日（周日）调休上班。<br><br>
-
-放假期间：<br>
-· 至美通深圳、长沙、宁波、上海、郑州仓库暂停收货；至美通各海外仓库将正常发货（当地时间周一至周五）。<br>
-· 客服周日放假，其他时间正常值班（北京时间9:00-17:00），晚班客服暂停。<br><br>
-
-请您根据放假时间提前做好发货安排。<br>
-若贵司对此有任何疑问，请联系您的至美通销售经理。<br>
-衷心感谢您的理解与支持！<br><br>
- 
-顺颂商祺<br>
-至美通供应链<br>
-2025年04月14日',
-        'end_at' => '2025-05-07',
-    ],
-    [
-        'uuid' => '7c39d891-4841-4980-be61-a3f3f2653aa6',
-        'title' => '至美通清明节放假通知',
-        'content' => '尊敬的至美通客户：<br><br>
- 
-至美通中国公司清明节放假安排为：2025年4月4日（周五）至4月6日（周日）放假，共3天。4月7日（周一）上班。 <br><br>
- 
-放假期间： <br>
-至美通深圳、长沙、宁波、上海、郑州仓库暂停收货；各海外仓正常发货（当地时间周一至周五）。<br>  
- 客服周天放假，其他时间正常值班（北京时间早9点至晚5点），晚班客服暂停。<br><br>
-
-请您根据放假时间提前做好发货安排。<br>
-若贵司对此有任何疑问，请联系您的至美通销售经理。<br>
-衷心感谢您的理解与支持！<br><br>
- 
-顺颂商祺<br>
-至美通供应链<br>
-2025年03月18日',
-        'end_at' => '2025-04-08',
-    ],
-    [
-        'uuid' => '69d38610-8b5f-4461-b431-cfd80db4bfc8',
-        'title' => '至美通春节放假通知',
-        'content' => '尊敬的至美通客户：<br><br>
-
-春节即将来临，至美通全体同仁提前向各位新老客户致以诚挚的祝福和问候。祝您在新的一年里万事如意、幸福安康！<br><br>
-
-2025年春节期间，至美通美国海外仓不放假（当地周末正常休息）！订单正常发货！<br>
-至美通中国公司将于2025年1月25日至2月4日放假11天，2月5日（周三）正式开始上班，2月8日（周六）调休上班。<br>
-放假期间：至美通深圳、长沙、宁波、上海、郑州等地的仓库暂停收货；客服团队白天正常值班（北京时间9:00-17:00） 、晚班暂停。注：1月25日、1月26日、2月2日不值班。<br><br>
-
-请您根据放假时间提前做好发货安排。<br>
-若贵司对此有任何疑问，请联系您的至美通销售经理。<br>
-衷心感谢您的理解与支持！<br><br>
- 
-顺颂商祺<br>
-至美通供应链<br>
-2025年01月10日',
-        'end_at' => '2025-02-10',
-    ],
-    [
-        'uuid' => '029757ed-c467-4d87-b6f8-dc999d757879',
-        'title' => '至美通马丁·路德·金纪念日放假通知',
-        'content' => '尊敬的至美通客户：<br><br>
-
-至美通美国海外仓马丁·路德·金纪念日放假安排：当地时间1月20日周一（北京时间1月21日周二）放假一天，与周末连休。<br>
-放假期间，至美通美国海外仓暂停收发货。至美通国内办公室照常办公，其他地区海外仓正常收发货。<br><br>
-
-请您根据放假时间提前做好发货安排。<br>
-若贵司对此有任何疑问，请联系您的至美通销售经理。<br>
-衷心感谢您的理解与支持！<br><br>
- 
-顺颂商祺<br>
-至美通供应链<br>
-2025年01月07日',
-        'end_at' => '2025-01-23',
     ],
     [
         'uuid' => '5cfc09ef-35a7-45d1-a2a9-e4107b803e9c',
@@ -150,7 +79,7 @@ May 13, 2025<br/><br/>',
             'en' => 'Dear Valued Customer,<br/><br/>  
 UPS and FedEx peak season surcharges will be updated on <b>November 24, 2024</b> and <b>December 29, 2024</b> (replacing the previous surcharge schedule), and will end on <b>January 19, 2025</b>. Please stay informed about these rate changes. For detailed pricing information, please consult your Zipto Logistics sales manager.<br/><br/>  
 <i>Off-peak season surcharge rates will be announced at a later date.</i><br/><br/>  
-Best wishes from Zipto Supply Chain for your work and life!<br/><br/> '
+Best wishes from Zipto Supply Chain for your work and life!'
         ],
     ],
     [
@@ -167,7 +96,7 @@ Best wishes from Zipto Supply Chain for your work and life!<br/><br/> '
             'en' => 'Dear Valued Customer,<br/><br/>
 UPS and FedEx channels have begun implementing peak season surcharges (replacing previous surcharges). Please be aware of these rate changes. For detailed pricing information, please consult your Zipto Logistics sales manager.<br/><br/>
 Updated peak season surcharge rates will be announced in subsequent notices.<br/><br/>
-Best wishes from Zipto Supply Chain for your work and life!<br/><br/>',
+Best wishes from Zipto Supply Chain for your work and life!',
         ],
     ],
     [
@@ -213,7 +142,7 @@ Please note: Please use the updated recipient and address for all shipments effe
 For more detailed information, please consult your Zipto Supply Chain sales manager.<br><br>
 Best regards,<br><br>
 Zipto Supply Chain<br>
-March 27, 2024<br><br>",
+March 27, 2024",
         ],
     ],
     [
@@ -232,7 +161,7 @@ Please be informed that UPS and FedEx have begun retroactively applying non-stan
 To minimize non-standard package surcharges, we recommend:<br>
 1. Optimizing packaging methods before domestic origin shipment - please avoid cylindrical or irregularly shaped packages<br>
 2. When shipping multiple packages under single tracking number, consider adding carton packaging services<br><br>
-Best wishes from Zipto Supply Chain for your work and life!<br><br>',
+Best wishes from Zipto Supply Chain for your work and life!',
         ],
     ],
     [
@@ -260,7 +189,7 @@ If you have urgent CEVA shipping requirements, please contact your designated Zi
 We sincerely apologize for any inconvenience caused and greatly appreciate your understanding and continued support.<br><br>
 Best regards,<br><br>
 Zipto Supply Chain<br>
-October 27, 2023<br><br>",
+October 27, 2023",
         ],
     ],
     [
@@ -289,7 +218,7 @@ Important Notice: Battery products shipped with Zipto return labels may be rejec
 Thank you for your understanding and cooperation.<br><br>
 Best regards,<br><br>
 Zipto Supply Chain<br>
-October 26, 2023<br><br>',
+October 26, 2023',
         ],
     ],
     [
@@ -315,7 +244,7 @@ We sincerely appreciate your continued support! We're pleased to announce our Ca
 Thank you for your attention to these updates.<br><br>
 Best regards,<br><br>
 Zipto Supply Chain<br>
-September 12, 2023<br><br>",
+September 12, 2023",
         ],
     ],
     [
@@ -343,7 +272,7 @@ We sincerely appreciate your continued partnership! Due to rising labor costs in
 For detailed information, please contact your account manager.<br><br>
 Best regards,<br><br>
 Zipto Supply Chain<br>
-September 5, 2023<br><br>',
+September 5, 2023',
         ],
     ],
     [
@@ -364,7 +293,7 @@ System updates:<br><br>
 Please select the correct service name when creating orders or checking rate sheets.<br><br>
 Best regards,<br><br>
 Zipto Supply Chain<br><br>
-July 12, 2023<br><br>',
+July 12, 2023',
         ],
     ],
     [
@@ -383,7 +312,7 @@ Please contact your dedicated account manager for the updated rate sheet<br><br>
 New pricing will take effect on January 5, 2023 (Beijing Time)<br><br>
 Best regards,<br><br>
 Zipto Supply Chain<br><br>
-January 1, 2023<br><br>",
+January 1, 2023",
         ],
     ],
     [
