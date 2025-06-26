@@ -10,6 +10,7 @@ use Lauthz\Facades\Enforcer;
 use Tests\FeatureTestCase;
 use Tests\Unit\Services\GeneralParameterValidationParamsTest;
 
+// @codingStandardsIgnoreStart
 class IndexTest extends FeatureTestCase
 {
     public function setUp(): void
@@ -104,5 +105,24 @@ class IndexTest extends FeatureTestCase
 
         $response->assertSee($user1->id);
         $response->assertDontSee($user2->id);
+
+        // 给管理员分配「完整数据访问」权限，可以看到所有仓库的客户
+        Enforcer::addPermissionForUser(
+            'r_' . $adminUser->role_id,
+            (string)$warehouseId,
+            'admin.users.full-access',
+            'allow'
+        );
+
+        $this->adminSignIn($adminUser);
+        $baseUrl = 'admin.users.index';
+
+        $url = route($baseUrl);
+        $response = $this->get($url);
+        $response->assertStatus(200);
+
+        $response->assertSee($user1->id);
+        $response->assertSee($user2->id);
     }
 }
+// @codingStandardsIgnoreEnd

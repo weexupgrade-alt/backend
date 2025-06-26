@@ -441,11 +441,6 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
         RobotOrderJobTask::orderComplete($this->id, self::class);
     }
 
-    public function hasFullDataAccess($currentWarehouse = null)
-    {
-        return app('admin_permission_guard')->can("admin.outbound-orders.full-access", $currentWarehouse);
-    }
-
     public static function boot()
     {
         parent::boot();
