@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AdminLogin;
 use App\User;
 use App\Helper;
+use App\Http\Requests\Admin\Auth\LoginController\LoginAsOtherAdminRequest;
 use Auth;
 use Illuminate\Http\Request;
 
@@ -21,6 +22,7 @@ class LoginController extends Controller
             /** @psalm-suppress UndefinedInterfaceMethod  */
             $token = auth('admin')->claims(['exp' => now()->addMinutes(30)])->attempt($credentials);// @phpstan-ignore-line
         } else {
+            /** @psalm-suppress UndefinedInterfaceMethod */
             $token = auth('admin')->attempt($credentials);
         }
 
@@ -59,6 +61,18 @@ class LoginController extends Controller
         return $this->respondWithToken($token, $user);
     }
 
+    public function loginAsOtherAdmin(LoginAsOtherAdminRequest $request)
+    {
+        $adminUser = $request->input('adminUser');
+
+        /** @psalm-suppress UndefinedInterfaceMethod */
+        if (!$token = auth('admin')->login($adminUser)) { /** @phpstan-ignore-line */
+            return response()->json(['errors' => 'Unauthorized'], 401);
+        }
+
+        return $this->respondWithToken($token, $adminUser); /** @phpstan-ignore-line */
+    }
+
     public function me()
     {
         return response()->json(auth('admin')->user());
@@ -66,6 +80,7 @@ class LoginController extends Controller
 
     public function logout()
     {
+        /** @psalm-suppress UndefinedInterfaceMethod */
         auth('admin')->logout();
         return response()->json(['message' => Helper::trans('admin.logout.success')]);
     }
@@ -79,6 +94,7 @@ class LoginController extends Controller
     {
         $user = $user ?: Auth::guard('admin')->user();
 
+        /** @psalm-suppress UndefinedInterfaceMethod */
         return response()->json([
             'access_token' => $token,
             'user' => $user,

@@ -2917,5 +2917,6 @@
   "admin-bulk-outbound-order.mark-barcodes.label-watermark-failed-message-already-watermarked": "Failed to add watermark, label already watermarked, operation stopped. Error orders: :ids",
   "admin-bulk-outbound-order.mark-barcodes.label-watermark-failed-message-already-watermarked-error": "Timeout error when checking outbound order watermark, error orders: :ids",
   "admin-bulk-outbound-order.mark-barcodes.label-watermark-failed-message-already-error": "Timeout error when checking outbound order watermark",
-  "the.end.line":"结束行，翻译内容加在这一行的上面，避免合并冲突"
+  "the.end.line": "结束行，翻译内容加在这一行的上面，避免合并冲突",
+  "admin.auth.login-as-other-admin.admin-user-not-found": "Admin User Not Found"
 }

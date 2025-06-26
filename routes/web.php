@@ -370,6 +370,7 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::resource('packing-materials', 'PackingMaterialsController', ['as' => 'admin']);
 
     // 管理员管理
+    Route::get('admin-users/{id}/login', 'Auth\LoginController@loginAsOtherAdmin')->name('admin.admin-users.login');
     Route::get('admin-users/user-manager', 'AdminUsersController@userManager')->name('admin.admin-users.user-manager');
     Route::get('admin-users/assigned-users/{id}', 'AdminUsersController@assignedUsers')->name('admin.admin-users.assigned-users');
     Route::match(['get', 'put'], 'admin-users/assign-user/{id}', 'AdminUsersController@assignUser')->name('admin.admin-users.assign-user');
