@@ -169,13 +169,12 @@ class UpsMailInnovationsReturnChannel extends ShippingChannel
     public function getOverExtraPriceJson()
     {
         return [
-            'over_long_price'   => ['range' => ['(50-70' => 5,'(70-INF' => 15], 'param' => ['Length','Width','Height']],
+            'over_long_price'   => ['range' => ['(50-70' => 5,'(70-INF' => 15], 'params' => ['or' => ['Length','Width','Height']]],
             'over_weight_price' => 0,
             'over_large_price'  => 0,
             'over_long_rule'    => ['or' => ['Length > 50','Width > 50','Height >50']],
             'over_weight_rule'  => [],
             'over_large_rule'   => [],
-            'price_group_rule'  => 'max',
         ];
     }
 }

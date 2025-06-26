@@ -2224,18 +2224,13 @@ class ShippingChannel
 
     /**
      * 将区域表的数据以原始格式返回
-     * @return string
+     * @return string|array
      */
     public function getZoneTableJson()
     {
-        // 无分区表
-        if (!isset($this->attributes['zone_table'])) {
+        // 无分区表 或 分区表是数组
+        if (!isset($this->attributes['zone_table']) || is_array($this->attributes['zone_table'])) {
             return [];
-        }
-
-        // 分区表数组
-        if (is_array($this->attributes['zone_table'])) {
-            return $this->attributes['zone_table'];
         }
 
         $warehouseId = "";
@@ -2256,7 +2251,7 @@ class ShippingChannel
 
     /**
      * 将价格表的数据以原始格式返回
-     * @return string
+     * @return string|array
      */
     public function getPriceTableJson()
     {
@@ -2269,7 +2264,7 @@ class ShippingChannel
 
     /**
      * 将偏远地区表的数据以原始格式返回
-     * @return string
+     * @return string|array
      */
     public function getRemoteExtraZoneTableJson()
     {
@@ -2303,7 +2298,6 @@ class ShippingChannel
             'over_weight_price' => [],
             'over_large_rule'   => [],
             'over_large_price'  => [],
-            'price_group_rule'  => 'max',
         ];
     }
 
@@ -2314,26 +2308,30 @@ class ShippingChannel
     public function getDataJson()
     {
         $attributeData = [
-            'key'                => $this->getAttribute('key'),
+            'name'               => $this->getAttribute('key'),
             'price'              => $this->getAttribute('price') ?? 0,
             'use_remote_zone'    => $this->getAttribute('use_remote_zone') ?? false,
             'outbound_channel'   => $this->getAttribute('outbound_channel') ?? false,
             'return_channel'     => $this->getAttribute('return_channel') ?? false,
         ];
         $defaultData = [
-            'price_table_weight_unit' => $this->getPriceTableWeightUnit(),
-            'remote_extra_price'      => $this->getRemoteExtraPriceValue(),
-            'remote_extra_price_type' => $this->getRemoteExtraPriceType(),
-            'busy_season_time'        => $this->getBusySeasonTimeSlot(),
-            'busy_season_price'       => $this->getBusySeasonPrice(),
-            'sigcon_price'            => $this->getSigconPrice(),
-            'fule_rate'               => $this->getFuleRate(),
-            'province_extra_price'    => $this->getProvinceExtraPriceValue(),
-            'service_price'           => $this->getChargeService(),
-            'residential_extra_time'  => $this->getResidentialExtraTime(),
-            'zone_table'              => $this->getZoneTableJson(),
-            'price_table'             => $this->getPriceTableJson(),
-            'remote_extra_table'      => $this->getRemoteExtraZoneTableJson(),
+            'use_price_unit'               => $this->isUsePriceUnit(),
+            'lowest_price'                 => $this->getLowestPrice(),
+            'calc_fuel_surcharge_separate' => $this->calcFuelSurchargeSeparate(),
+            'price_table_weight_unit'      => $this->getPriceTableWeightUnit(),
+            'remote_extra_price'           => $this->getRemoteExtraPriceValue(),
+            'remote_extra_price_type'      => $this->getRemoteExtraPriceType(),
+            'busy_season_time'             => $this->getBusySeasonTimeSlot(),
+            'busy_season_price'            => $this->getBusySeasonPrice(),
+            'sigcon_price'                 => $this->getSigconPrice(),
+            'fuel_rate'                    => $this->getFuleRate(),
+            'charge_service'               => $this->getChargeService(),
+            'charge_packing'               => $this->getChargePacking(),
+            'province_extra_price'         => $this->getProvinceExtraPriceValue(),
+            'residential_extra_time'       => $this->getResidentialExtraTime(),
+            'zone_table'                   => $this->getZoneTableJson(),
+            'price_table'                  => $this->getPriceTableJson(),
+            'remote_extra_table'           => $this->getRemoteExtraZoneTableJson(),
         ];
 
         try {

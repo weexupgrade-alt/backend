@@ -328,13 +328,12 @@ class FedExGrdLargeChannel extends ShippingChannel
     public function getOverExtraPriceJson()
     {
         return [
-            'over_long_price'   => ['range' => $this->OVER_LONG_PRICE, 'param' => 'shipping_zone'],
-            'over_weight_price' => ['range' => $this->OVER_WEIGHT_PRICE, 'param' => 'shipping_zone'],
-            'over_large_price'  => ['range' => $this->OVER_LARGE_PRICE, 'param' => 'shipping_zone'],
+            'over_long_price'   => ['range' => $this->OVER_LONG_PRICE, 'params' => 'shipping_zone'],
+            'over_weight_price' => ['range' => $this->OVER_WEIGHT_PRICE, 'params' => 'shipping_zone'],
+            'over_large_price'  => ['range' => $this->OVER_LARGE_PRICE, 'params' => 'shipping_zone'],
             'over_long_rule'    => ['or' => [['and' => ['Length >= 121','Length <= 243']], 'Width > 76',['and' => ['Length+(Width+Height)*2 >= 266','Length+(Width+Height)*2 <= 330']]]],
             'over_weight_rule'  => ['or' => ['Length > 243', 'Weight > 22500',['and' => ['Length+(Width+Height)*2 > 330','Length+(Width+Height)*2 <= 407']]]],
             'over_large_rule'   => ['or' => ['Length > 243', ['and' => ['Length+(Width+Height)*2 > 330','Length+(Width+Height)*2 <= 407']]]],
-            'price_group_rule'  => 'max',
         ];
     }
 }

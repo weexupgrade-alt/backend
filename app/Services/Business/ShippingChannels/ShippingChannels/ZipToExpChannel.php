@@ -133,13 +133,13 @@ class ZipToExpChannel extends ShippingChannel
             throw new LogicException(Helper::trans('zip-to-exp.get-extra-price.missing-volume-param'));
         }
         if ($extraParams['totalVolume'] > 6500) {
-            $priceList['over_large_price'] = $OVER_LARGE_PRICE;
+            $priceList['over_large_price'] = $this->OVER_LARGE_PRICE;
         }
         // 取得 $priceList 里的最大值，同时把不是最大值的置为 0
         $price = max($priceList);
         foreach ($priceList as $key => $value) {
             /** @psalm-suppress TypeDoesNotContainType */
-            if ($value != $price) { /** @phpstan-ignore-line */
+            if ($value != $price) {
                 $priceList[$key] = 0;
             }
         }
@@ -309,7 +309,6 @@ class ZipToExpChannel extends ShippingChannel
             'over_long_rule'    => [],
             'over_weight_rule'  => [],
             'over_large_rule'   => [],
-            'price_group_rule'  => 'max',
         ];
     }
 }

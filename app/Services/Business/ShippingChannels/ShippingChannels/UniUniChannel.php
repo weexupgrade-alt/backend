@@ -198,13 +198,14 @@ class UniUniChannel extends ShippingChannel
     public function getOverExtraPriceJson()
     {
         return [
-            'over_long_price'   => $this->OVER_LONG_PRICE,
-            'over_weight_price' => $this->OVER_WEIGHT_PRICE,
-            'over_large_price'  => $this->OVER_LARGE_PRICE,
-            'over_long_rule'    => ['Length > 50'],
-            'over_weight_rule'  => [],
-            'over_large_rule'   => ['Length * Width * Height > 27000'],
-            'price_group_rule'  => 'sum',
+            'over_long_price'           => $this->OVER_LONG_PRICE,
+            'over_weight_price'         => $this->OVER_WEIGHT_PRICE,
+            'over_large_price'          => $this->OVER_LARGE_PRICE,
+            'over_long_rule'            => ['Length > 50'],
+            'over_long_overlay_charge'  => true,
+            'over_weight_rule'          => [],
+            'over_large_rule'           => ['Length * Width * Height > 27000'],
+            'over_large_overlay_charge' => true,
         ];
     }
 }

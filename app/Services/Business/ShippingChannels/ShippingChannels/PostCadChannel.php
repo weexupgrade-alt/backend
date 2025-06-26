@@ -178,7 +178,6 @@ class PostCadChannel extends ShippingChannel
             'over_long_rule'    => ['or' => ['Length > 100','Width > 100','Height > 100']],
             'over_weight_rule'  => [],
             'over_large_rule'   => [],
-            'price_group_rule'  => 'max',
         ];
     }
 }

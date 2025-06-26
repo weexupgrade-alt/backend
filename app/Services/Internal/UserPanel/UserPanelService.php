@@ -1189,6 +1189,7 @@ class UserPanelService
      */
     public function recordRequestAction(): void
     {
+        // @codingStandardsIgnoreStart
         $trace = debug_backtrace(DEBUG_BACKTRACE_PROVIDE_OBJECT, 4);
 
         $message = '';
@@ -1214,6 +1215,7 @@ class UserPanelService
             }
 
             Helper::writeLog('user-panel-request', $message);
+            // @codingStandardsIgnoreEnd
         }
     }
 
