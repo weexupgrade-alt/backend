@@ -464,6 +464,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
 //                    82949 => [User::ERP_MABANG],
                     83013 => [User::ERP_MABANG],
                     83622 => [User::ERP_MABANG],
+                    83692 => [User::ERP_MABANG],
                     81197 => [User::ERP_YICANG],
                     83424 => [User::ERP_YICANG],
                     83422 => [User::ERP_YICANG],
