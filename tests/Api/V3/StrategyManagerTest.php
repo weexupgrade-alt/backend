@@ -11,6 +11,7 @@ use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
+use Illuminate\Support\Facades\App;
 use Tests\FeatureTestCase;
 use Tests\TestCase;
 
@@ -743,6 +744,195 @@ class StrategyManagerTest extends FeatureTestCase
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json('POST', 'api/v3/inbound-orders', ['erpName' => $erpName]);
         $response->assertStatus(422);
+    }
+
+    /**
+     * 验证 ERP 映射 UserId 是否正确
+     * @group v231
+     */
+    public function testERPUserMapping()
+    {
+        // 把环境设置为非测试环境
+        $this->app['env'] = 'production';
+        $user = new User();
+        // 验证店小秘
+        $dxmList = [
+            80000, 82705, 83514, 83147, 81505,
+            83177, 83191, 83461, 83304, 82368,
+            81028, 83523, 81476, 82946, 83192,
+            83085, 83356, 83163, 83384, 83084,
+            83296, 82924, 83442, 83246, 82967,
+            82870, 83350, 82601, 82911, 83153,
+            83047, 83375, 83525, 83183, 82872,
+            82236, 83140, 82227, 81716, 83200,
+            83158, 82968, 83298, 82121, 83365,
+            83370, 82285, 83235, 82945, 83269,
+            83219, 82914, 83146, 83232, 83033,
+            83215, 83165, 81615, 83174, 83441,
+            83237, 84152, 83618, 83740, 83773,
+            83587, 83717, 83733, 84358, 83276,
+            83782, 84404, 84166, 83633, 84414,
+            84353, 83754, 83712
+        ];
+        foreach ($dxmList as $value){
+            $is = $user->isUserERP($value, User::ERP_DIANXIAOMI);
+            if (!$is) {
+                $this->fail("User ID {$value} is not mapped to " . User::ERP_DIANXIAOMI);
+            }
+        }
+        // 验证易仓
+        $ewmList = [
+            80000, 81197, 83424, 83422, 83406,
+            83621, 83566, 83682, 83369, 83229,
+            82428, 82866
+        ];
+        foreach ($ewmList as $value){
+            $is = $user->isUserERP($value, User::ERP_YICANG);
+            if (!$is) {
+                $this->fail("User ID {$value} is not mapped to " . User::ERP_YICANG);
+            }
+        }
+        // 验证 Mabang
+        $mbList = [
+            82670, 83193, 82490, 80050, 82818,
+            82247, 82978, 83058, 83228, 83284,
+            83444, 82405, 83076, 82981, 83013,
+            83622, 83692
+        ];
+        foreach ($mbList as $value) {
+            $is = $user->isUserERP($value, User::ERP_MABANG);
+            if (!$is) {
+                $this->fail("User ID {$value} is not mapped to " . User::ERP_MABANG);
+            }
+        }
+        // 验证领星
+        $lbList = [
+            82607, 82612, 82597, 82601, 83388,
+            83227, 83154, 83034, 83995, 83596,
+            83668, 83782, 81716, 83658, 82978,
+            81672, 82780, 83549, 83228, 83693,
+            83557, 83740, 84310, 82967, 84232,
+            83622, 83689, 83478, 83652, 82982,
+            83573, 83681, 83461, 83564, 83226,
+            83635, 83431, 82735, 82277, 83269,
+            83470, 83375, 82705, 83514, 83147,
+            81505, 83191, 83304, 82368, 81028,
+            83523, 81476, 82946, 83192, 83085,
+            83356, 83163, 83384, 83084, 83296,
+            82924, 83442, 83246, 82870, 83350,
+            82911, 83153, 83047, 83525, 83183,
+            82872, 82236, 83140, 82227, 83200,
+            83158, 82968, 83298, 82121, 83365,
+            83370, 82285, 83235, 82945, 83219,
+            82914, 83146, 83232, 83033, 83215,
+            83165, 81615, 83174, 83441, 83237,
+            84152, 83618, 83773, 83587, 83717,
+            83733, 84358, 83276, 84404
+        ];
+        foreach ($lbList as $value) {
+            $is = $user->isUserERP($value, User::ERP_LINGXING);
+            if (!$is) {
+                $this->fail("User ID {$value} is not mapped to " . User::ERP_LINGXING);
+            }
+        }
+        // 赛狐（ERP_SELLFOX）
+        $sfList = [
+            83648, 83593, 83483, 83143, 83340
+        ];
+        foreach ($sfList as $value) {
+            $is = $user->isUserERP($value, User::ERP_SELLFOX);
+            if (!$is) {
+                $this->fail("User ID {$value} is not mapped to " . User::ERP_SELLFOX);
+            }
+        }
+        // 网店精灵（ERP_SHOPELF）
+        $wseList = [
+            82299
+        ];
+        foreach ($wseList as $value) {
+            $is = $user->isUserERP($value, User::ERP_SHOPELF);
+            if (!$is) {
+                $this->fail("User ID {$value} is not mapped to " . User::ERP_SHOPELF);
+            }
+        }
+        // 通途（ERP_TONGTU）
+        $ttList = [
+            83346, 82199, 82436
+        ];
+        foreach ($ttList as $value) {
+            $is = $user->isUserERP($value, User::ERP_TONGTU);
+            if (!$is) {
+                $this->fail("User ID {$value} is not mapped to " . User::ERP_TONGTU);
+            }
+        }
+        // 鲸荟（ERP_JHERP）
+        $jhList = [
+            83538, 83410, 81904, 82848, 82124,
+            82229, 83109, 83434, 83199, 82612
+        ];
+        foreach ($jhList as $value) {
+            $is = $user->isUserERP($value, User::ERP_JHERP);
+            if (!$is) {
+                $this->fail("User ID {$value} is not mapped to " . User::ERP_JHERP);
+            }
+        }
+        //领星 WMS （ERP_LINGXING_WMS）
+        $lxList = [81672];
+        foreach ($lxList as $value) {
+            $is = $user->isUserERP($value, User::ERP_LINGXING_WMS);
+            if (!$is) {
+                $this->fail("User ID {$value} is not mapped to " . User::ERP_LINGXING_WMS);
+            }
+        }
+        //Sogoodseller（ERP_SOGOODSELLER)
+        $sgList = [81904];
+        foreach ($sgList as $value) {
+            $is = $user->isUserERP($value, User::ERP_SOGOODSELLER);
+            if (!$is) {
+                $this->fail("User ID {$value} is not mapped to " . User::ERP_SOGOODSELLER);
+            }
+        }
+        // ODOO（ERP_ODOO）
+        $odooList = [82285];
+        foreach ($odooList as $value) {
+            $is = $user->isUserERP($value, User::ERP_ODOO);
+            if (!$is) {
+                $this->fail("User ID {$value} is not mapped to " . User::ERP_ODOO);
+            }
+        }
+        //聚水潭（ERP_JSTERP）
+        $jstList = [82922, 83156, 83279, 83742];
+        foreach ($jstList as $value) {
+            $is = $user->isUserERP($value, User::ERP_JSTERP);
+            if (!$is) {
+                $this->fail("User ID {$value} is not mapped to " . User::ERP_JSTERP);
+            }
+        }
+        //吉客云（ERP_JACKYUN）
+        $jkyList = [83689, 84278, 83589];
+        foreach ($jkyList as $value) {
+            $is = $user->isUserERP($value, User::ERP_JACKYUN);
+            if (!$is) {
+                $this->fail("User ID {$value} is not mapped to " . User::ERP_JACKYUN);
+            }
+        }
+        //旺店通（ERP_WDT）
+        $wdtList = [83116, 83236, 83196, 83191, 83360];
+        foreach ($wdtList as $value) {
+            $is = $user->isUserERP($value, User::ERP_WDT);
+            if (!$is) {
+                $this->fail("User ID {$value} is not mapped to " . User::ERP_WDT);
+            }
+        }
+        //yarbo (ERP_YARBO)
+        $yarboList = [82949];
+        foreach ($yarboList as $value) {
+            $is = $user->isUserERP($value, User::ERP_YARBO);
+            if (!$is) {
+                $this->fail("User ID {$value} is not mapped to " . User::ERP_YARBO);
+            }
+        }
+        $this->assertTrue(true);
     }
 }
 // @codingStandardsIgnoreEnd
