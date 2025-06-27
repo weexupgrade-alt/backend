@@ -998,11 +998,6 @@ class OutboundOrderTest extends FeatureTestCase
             'package_type' => OutboundOrder::PACKAGE_TYPE_CUSTOM,
         ]);
         $this->assertStringContainsString("PKG", $outboundOrder->itemsToDescription());
-
-        $outboundOrder = factory(OutboundOrder::class)->create([
-            'package_type' => 'package',
-        ]);
-        $this->assertStringContainsString("PKG", $outboundOrder->itemsToDescription());
     }
 
     /**

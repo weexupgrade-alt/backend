@@ -740,6 +740,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             'warehouse_id' => 1,
             'label_image_url' => '',
             'stock_sufficiency' => true,
+            'package_type' => OutboundOrder::PACKAGE_TYPE_BUBBLE,
         ]);
         $order->changeState(OutboundOrder::STATE_WAITING_FOR_SORT);
         factory(OrderItem::class)->create([
