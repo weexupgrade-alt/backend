@@ -1,5 +1,6 @@
 <?php
 
+// @codingStandardsIgnoreStart
 $trackingUrl = 'https://wwwapps.ups.com/tracking/tracking.cgi?tracknum=';
 
 $watermarkParams = [
@@ -570,3 +571,4 @@ return [
     //     'tracking_url' => $trackingUrl,
     // ]
 ];
+// @codingStandardsIgnoreEnd

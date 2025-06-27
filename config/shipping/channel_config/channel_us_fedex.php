@@ -1,5 +1,6 @@
 <?php
 
+// @codingStandardsIgnoreStart
 // $watermarkParams = [
 //     'g' => 'nw',
 //     'x' => '46',
@@ -227,3 +228,4 @@ return [
         ]
     ]
 ];
+// @codingStandardsIgnoreEnd
