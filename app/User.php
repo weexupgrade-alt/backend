@@ -593,6 +593,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     83116 => [User::ERP_WDT],
                     83236 => [User::ERP_WDT],
                     83196 => [User::ERP_WDT],
+                    83360 => [User::ERP_WDT],
                 ];
 
                 return isset($userErpMap[$userId]) && in_array($erpName, $userErpMap[$userId], true);

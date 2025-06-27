@@ -516,7 +516,7 @@ return [
                 'backend_task_osm',
                 'backend_task_massive_confirm',
                 'backend_task_v3_api',
-                'backend_task_osm_v3_api_2',
+                'backend_task_osm_v3_api',
                 'backend_task_1',
                 'backend_task_2',
                 'backend_task_3',
