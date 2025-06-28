@@ -29,6 +29,7 @@ class V3ApiERPJACKYUNStrategy implements ModifyStrategy
         'api.v3.outboundOrders.store',//出库单创建
         'api.v3.outboundDirectOrders.destroy',//作废出库单
         'api.v3.outboundOrders.show',//出库单详情
+        'api.v3.outboundOrders.erpShow',
         'api.v3.outboundOrders.batchConfirm',//批量确认订单
         'api.v3.shipping-channels',//物流渠道列表查询
     ];

@@ -400,7 +400,9 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                         User::ERP_TONGTU,
                         User::ERP_JHERP,
                         User::ERP_LINGXING_WMS,
-                        User::ERP_SOGOODSELLER
+                        User::ERP_SOGOODSELLER,
+                        User::ERP_YARBO,
+                        User::ERP_LINGXING,
                     ], true),
                     default => false,
                 };
