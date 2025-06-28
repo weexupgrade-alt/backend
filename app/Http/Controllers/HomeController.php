@@ -62,10 +62,14 @@ class HomeController extends BaseController
                 /** @psalm-suppress InvalidArrayAccess */
                 if (!isset($notification['content'][$currentLocale]) || !isset($notification['title'][$currentLocale])) {
                     Feishu::sendNotifyText(
+                        "```json" . PHP_EOL .
+                        json_encode($notification, JSON_PRETTY_PRINT) . PHP_EOL .
+                        '```' . PHP_EOL .
                         // @codingStandardsIgnoreLine
-                        json_encode($notification) . PHP_EOL . "通知没有对应的{$currentLocale}语言，现已在该语境下跳过该通知，请进行检查",
+                         PHP_EOL . "👀 通知没有对应的{$currentLocale}语言，现已在该语境下跳过该通知，请进行检查",
                         Feishu::LEVEL_WARN
                     );
+                    unset($notifications[$key]);
                     continue;
                 }
 
@@ -75,6 +79,8 @@ class HomeController extends BaseController
                 /** @psalm-suppress InvalidArrayAccess */
                 $notifications[$key]['title'] = $notification['title'][$currentLocale];
             }
+
+            $notifications = array_values($notifications);
 
             // 查询已读情况，返回给前端
             $systemNotificationRecord = SystemNotificationRecord::query()
