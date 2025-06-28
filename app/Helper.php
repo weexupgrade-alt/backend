@@ -1062,13 +1062,6 @@ LUA;
             'result' => $result,
         ];
 
-        // DHL: PAGM开头
-        if (str_starts_with($query, 'PAGM')) {
-            $returnArr['formatedTrackingNo'] = $query;
-            $returnArr['result'] = true;
-            return $returnArr;
-        }
-
         // UPS: 1Z开头，18位
         if (str_starts_with($query, '1Z') && strlen($query) === 18) {
             $returnArr['formatedTrackingNo'] = $query;
@@ -1126,6 +1119,64 @@ LUA;
         // TBC开头且长度15位
         if (str_starts_with($query, 'TBC') && strlen($query) === 15) {
             $result = true;
+        }
+
+        // POST_CAD: 16位长纯数字
+        if (preg_match('/^\d+$/', $query) && strlen($query) === 16) {
+            $returnArr['formatedTrackingNo'] = $query;
+            $returnArr['result'] = true;
+            return $returnArr;
+        }
+
+        // UNIUNI: UUS55K2350256004755
+        if (str_starts_with($query, 'UUS') && strlen($query) === 19) {
+            $result = true;
+        }
+
+        // 用户自定义前缀列表（保留原有注释）
+        $customPrefixes = [
+            'PAGM', // DHL PAGM: PAGM202504300477R489
+            'O',    // O 开头的出库单号: O8430225062000001
+
+            // ITL
+            'CA', // ITL: CA25042402
+            'AZ', // ITL: AZN2290482
+            'CS', // ITL: CS575185317
+            'PU', // ITL: PU918241111358
+            '00', // ITL: 00001953210080033458
+            '11', // ITL: 11132289141768229
+            '13', // ITL: 139237V255655759
+            '20', // ITL: 208325V245161299
+            '26', // ITL: 266188918
+            '29', // ITL: 2958683414
+            '31', // ITL: 310765569
+            '34', // ITL: 34258592
+            '36', // ITL: 36558152
+            '37', // ITL: 379080671
+            '52', // ITL: 52588045
+            '57', // ITL: 57563075
+            '83', // ITL: 83566410
+
+            // 其他
+            'NC', // NC24112201
+            'TX', // TX25041401
+            'MX', // MX25041401
+
+            // 其他
+            'OV', // OV90714188
+            'GF', // GOFO EXPRESS Standard: GF6039042256308
+            'YW', // YANWEN Express Standard: YWIND010008579577
+            'CB', // USPS: CB167749805US
+            'LM', // USPS: LM326698123US
+            'CR', // CRXL25486298
+            'JY', // UNIUNI: JY25CA00U002114711
+        ];
+
+        foreach ($customPrefixes as $prefix) {
+            if (str_starts_with($query, $prefix)) {
+                $result = true;
+                break;
+            }
         }
 
         $returnArr['result'] = $result;

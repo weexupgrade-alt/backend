@@ -105,37 +105,11 @@ class GeometryExternallyController extends ApiController
                         'string',
                         function ($attribute, $value, $fail) {
                             // 定义符合要求的规则
-                            $valid = false;
-                            // 1. 以 "PAGM" 开头
-                            if (str_starts_with($value, 'PAGM')) {
-                                $valid = true;
-                            }
-                            // 2. 以 "1Z" 开头 且长度18位
-                            if (str_starts_with($value, '1Z') && strlen($value) === 18) {
-                                $valid = true;
-                            }
-                            // 3. 以 "420" 开头 且长度30位 | 34位 z
-                            if (str_starts_with($value, '420') && (strlen($value) === 30 || strlen($value) === 34)) {
-                                $valid = true;
-                            }
-                            // 4. 仅包含数字 且长度34位
-                            if (ctype_digit($value) && strlen($value) === 34) {
-                                $valid = true;
-                            }
-                            // 5. 仅包含数字 且长度22位
-                            if (ctype_digit($value) && strlen($value) === 22) {
-                                $valid = true;
-                            }
-                            // 6. 仅包含数字 且长度12位
-                            if (ctype_digit($value) && strlen($value) === 12) {
-                                $valid = true;
-                            }
-                            // 7. 支持O 开头的订单号
-                            if (str_starts_with($value, 'O')) {
-                                $valid = true;
-                            }
+                            $result = false;
+                            $result = Helper::formatTracking($value)['result'];
+
                             // 若所有条件都不匹配，则验证失败
-                            if (!$valid) {
+                            if (!$result) {
                                 throw new LogicException(Helper::trans('geometry-externally.upload-post.tracking-invalid'));
                             }
                         },

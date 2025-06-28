@@ -126,7 +126,6 @@ class FormatTrackingTest extends TestCase
                    'result' => true
                 ]
             ],
-
             // TBC开头且长度15位
             [
                 'TBC123456789012',
@@ -134,6 +133,251 @@ class FormatTrackingTest extends TestCase
                     'originalTrackingNo' => 'TBC123456789012',
                     'formatedTrackingNo' => 'TBC123456789012',
                   'result' => true
+                ]
+            ],
+            [
+                '9876543210012345',
+                [
+                    'originalTrackingNo' => '9876543210012345',
+                    'formatedTrackingNo' => '9876543210012345',
+                    'result' => true
+                ]
+            ],
+            [
+                'UUS55K2350256004755',
+                [
+                    'originalTrackingNo' => 'UUS55K2350256004755',
+                    'formatedTrackingNo' => 'UUS55K2350256004755',
+                    'result' => true
+                ]
+            ],
+            [
+                'O8430225062000001',
+                [
+                    'originalTrackingNo' => 'O8430225062000001',
+                    'formatedTrackingNo' => 'O8430225062000001',
+                    'result' => true,
+                ]
+            ],
+            // ITL
+            [
+                'CA25042402',
+                [
+                    'originalTrackingNo' => 'CA25042402',
+                    'formatedTrackingNo' => 'CA25042402',
+                    'result' => true,
+                ]
+            ],
+            [
+                'AZN2290482',
+                [
+                    'originalTrackingNo' => 'AZN2290482',
+                    'formatedTrackingNo' => 'AZN2290482',
+                    'result' => true,
+                ]
+            ],
+            [
+                'CS575185317',
+                [
+                    'originalTrackingNo' => 'CS575185317',
+                    'formatedTrackingNo' => 'CS575185317',
+                    'result' => true,
+                ]
+            ],
+            [
+                'PU918241111358',
+                [
+                    'originalTrackingNo' => 'PU918241111358',
+                    'formatedTrackingNo' => 'PU918241111358',
+                    'result' => true,
+                ]
+            ],
+            [
+                '00001953210080033458',
+                [
+                    'originalTrackingNo' => '00001953210080033458',
+                    'formatedTrackingNo' => '00001953210080033458',
+                    'result' => true,
+                ]
+            ],
+            [
+                '11132289141768229',
+                [
+                    'originalTrackingNo' => '11132289141768229',
+                    'formatedTrackingNo' => '11132289141768229',
+                    'result' => true,
+                ]
+            ],
+            [
+                '139237V255655759',
+                [
+                    'originalTrackingNo' => '139237V255655759',
+                    'formatedTrackingNo' => '139237V255655759',
+                    'result' => true,
+                ]
+            ],
+            [
+                '208325V245161299',
+                [
+                    'originalTrackingNo' => '208325V245161299',
+                    'formatedTrackingNo' => '208325V245161299',
+                    'result' => true,
+                ]
+            ],
+            [
+                '266188918',
+                [
+                    'originalTrackingNo' => '266188918',
+                    'formatedTrackingNo' => '266188918',
+                    'result' => true,
+                ]
+            ],
+            [
+                '2958683414',
+                [
+                    'originalTrackingNo' => '2958683414',
+                    'formatedTrackingNo' => '2958683414',
+                    'result' => true,
+                ]
+            ],
+            [
+                '310765569',
+                [
+                    'originalTrackingNo' => '310765569',
+                    'formatedTrackingNo' => '310765569',
+                    'result' => true,
+                ]
+            ],
+            [
+                '34258592',
+                [
+                    'originalTrackingNo' => '34258592',
+                    'formatedTrackingNo' => '34258592',
+                    'result' => true,
+                ]
+            ],
+            [
+                '36558152',
+                [
+                    'originalTrackingNo' => '36558152',
+                    'formatedTrackingNo' => '36558152',
+                    'result' => true,
+                ]
+            ],
+            [
+                '379080671',
+                [
+                    'originalTrackingNo' => '379080671',
+                    'formatedTrackingNo' => '379080671',
+                    'result' => true,
+                ]
+            ],
+            [
+                '52588045',
+                [
+                    'originalTrackingNo' => '52588045',
+                    'formatedTrackingNo' => '52588045',
+                    'result' => true,
+                ]
+            ],
+            [
+                '57563075',
+                [
+                    'originalTrackingNo' => '57563075',
+                    'formatedTrackingNo' => '57563075',
+                    'result' => true,
+                ]
+            ],
+            [
+                '83566410',
+                [
+                    'originalTrackingNo' => '83566410',
+                    'formatedTrackingNo' => '83566410',
+                    'result' => true,
+                ]
+            ],
+
+            // 其他
+            [
+                'NC24112201',
+                [
+                    'originalTrackingNo' => 'NC24112201',
+                    'formatedTrackingNo' => 'NC24112201',
+                    'result' => true,
+                ]
+            ],
+            [
+                'TX25041401',
+                [
+                    'originalTrackingNo' => 'TX25041401',
+                    'formatedTrackingNo' => 'TX25041401',
+                    'result' => true,
+                ]
+            ],
+            [
+                'MX25041401',
+                [
+                    'originalTrackingNo' => 'MX25041401',
+                    'formatedTrackingNo' => 'MX25041401',
+                    'result' => true,
+                ]
+            ],
+
+            // 其他
+            [
+                'OV90714188',
+                [
+                    'originalTrackingNo' => 'OV90714188',
+                    'formatedTrackingNo' => 'OV90714188',
+                    'result' => true,
+                ]
+            ],
+            [
+                'GF6039042256308',
+                [
+                    'originalTrackingNo' => 'GF6039042256308',
+                    'formatedTrackingNo' => 'GF6039042256308',
+                    'result' => true,
+                ]
+            ],
+            [
+                'YWIND010008579577',
+                [
+                    'originalTrackingNo' => 'YWIND010008579577',
+                    'formatedTrackingNo' => 'YWIND010008579577',
+                    'result' => true,
+                ]
+            ],
+            [
+                'CB167749805US',
+                [
+                    'originalTrackingNo' => 'CB167749805US',
+                    'formatedTrackingNo' => 'CB167749805US',
+                    'result' => true,
+                ]
+            ],
+            [
+                'LM326698123US',
+                [
+                    'originalTrackingNo' => 'LM326698123US',
+                    'formatedTrackingNo' => 'LM326698123US',
+                    'result' => true,
+                ]
+            ],
+            [
+                'CRXL25486298',
+                [
+                    'originalTrackingNo' => 'CRXL25486298',
+                    'formatedTrackingNo' => 'CRXL25486298',
+                    'result' => true,
+                ]
+            ],
+            [
+                'JY25CA00U002114711',
+                [
+                    'originalTrackingNo' => 'JY25CA00U002114711',
+                    'formatedTrackingNo' => 'JY25CA00U002114711',
+                    'result' => true,
                 ]
             ],
 
