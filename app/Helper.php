@@ -628,7 +628,7 @@ class Helper
      * @param bool $returnNewDbInfo 是否返回切换后的DB链接信息
      * @return mixed
      */
-    public static function switchReadDatabase($isConfigSwitch = false, $returnNewDbInfo = true): mixed
+    public static function switchReadDatabase($isConfigSwitch = false, $returnNewDbInfo = false): mixed
     {
         $switchStatus = false;
         $msg = "";
