@@ -11,10 +11,12 @@ use Illuminate\Support\Facades\Redis;
 
 class OrderJobService
 {
-    public const REDIS_KEY_PREFIX = 'hybrid_picking_order_job_';
+    public const REDIS_KEY_PREFIX = Helper::REDIS_KEY_PREFIX . 'hybrid_picking_order_job_';
     private ?Warehouse $warehouse;
 
-    public function __construct() {}
+    public function __construct()
+    {
+    }
 
     public function setWarehouse(Warehouse $warehouse): void
     {
@@ -24,7 +26,7 @@ class OrderJobService
     public function getWarehouse(): Warehouse
     {
         if ($this->warehouse == null) {
-            throw new LogicException("请先设置仓库");
+            throw new LogicException("请先设置仓库");// @codingStandardsIgnoreLine
         }
         return $this->warehouse;
     }

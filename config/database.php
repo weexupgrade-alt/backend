@@ -31,8 +31,8 @@ return [
 
             //服务器，host暂只支持read和write，代表读切换到read（从库）和write（主库）
             'servers' => [
-                ['host' => 'read', 'weight' => 8],
-                ['host' => 'write', 'weight' => 2],
+                ['host' => 'read', 'weight' => 10],
+                ['host' => 'write', 'weight' => 0],
             ],
         ],
     ],

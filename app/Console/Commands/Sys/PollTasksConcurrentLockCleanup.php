@@ -31,7 +31,7 @@ class PollTasksConcurrentLockCleanup extends Command
      *
      * @var string
      */
-    protected $description = '定时轮询检查完成批量确认出库单的锁定状态，清除锁定状态';
+    protected $description = '定时轮询检查完成批量确认出库单的锁定状态，清除锁定状态';  // @codingStandardsIgnoreLine
 
     /**
      * Create a new command instance.
@@ -86,11 +86,9 @@ class PollTasksConcurrentLockCleanup extends Command
                             ]
                         );
                         if ($order->isBulkOrder()) {
-                            $bulkOrder = BulkOutboundOrder::find($id);
-                            $bulkOrder->runEvent('cancel_confirm');
-                        } else {
-                            $order->runEvent('cancel_confirming');
+                            $order = BulkOutboundOrder::find($id);
                         }
+                        $order->runEvent('cancel_confirm');
                     }
                 }
                 if (isset($task->id)) {

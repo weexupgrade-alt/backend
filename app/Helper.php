@@ -17,6 +17,8 @@ use OSS\OssClient;
 
 class Helper
 {
+    public const REDIS_KEY_PREFIX = 'backend_app:';
+
     public static function frontendUrl()
     {
         return trim(env('FRONTEND_URL', config('app.url')), '\\');
@@ -626,7 +628,7 @@ class Helper
      * @param bool $returnNewDbInfo 是否返回切换后的DB链接信息
      * @return mixed
      */
-    public static function switchReadDatabase($isConfigSwitch = false, $returnNewDbInfo = true): mixed
+    public static function switchReadDatabase($isConfigSwitch = false, $returnNewDbInfo = false): mixed
     {
         $switchStatus = false;
         $msg = "";
@@ -866,11 +868,11 @@ class Helper
             }
             $executionTime = microtime(true) - $startTime;
             // 每次记录命令时，同时递增全局计数器
-            $globalCountKey = 'artisan_stats_global_count';
+            $globalCountKey = Helper::REDIS_KEY_PREFIX . 'artisan_stats_global_count';
             // 检查有没有
             $globalCount = Redis::connection()->client()->incr($globalCountKey);
             // 使用 Redis 哈希存储统计数据，键名为 artisan_stats:{command}
-            $statsKey = "artisan_stats:{$command}";
+            $statsKey = Helper::REDIS_KEY_PREFIX . "artisan_stats:{$command}";
             // 原子性设置批次开始时间（只在首次写入）
             Redis::connection()->client()->hsetnx($statsKey, 'batch_start_time', microtime(true));
             Redis::connection()->client()->hincrby($statsKey, 'count', 1);
@@ -906,7 +908,7 @@ LUA;
                 $cursor = 0;
                 $statsKeys = [];
                 do {
-                    $result = Redis::connection()->client()->scan($cursor, ['MATCH' => 'artisan_stats:*', 'COUNT' => $threshold]);
+                    $result = Redis::connection()->client()->scan($cursor, ['MATCH' => Helper::REDIS_KEY_PREFIX . 'artisan_stats:*', 'COUNT' => $threshold]);
                     if (!is_array($result) || count($result) !== 2 || !is_array($result[1])) {
                         break;
                     }
@@ -927,7 +929,7 @@ LUA;
                 $currentTime = microtime(true); // 飞书推送时刻
 
                 foreach ($statsKeys as $key) {
-                    $cmdName = str_replace("artisan_stats:", "", $key);
+                    $cmdName = str_replace(Helper::REDIS_KEY_PREFIX . "artisan_stats:", "", $key);
                     $stats = Redis::connection()->client()->hgetall($key);
 
                     $cmdCount = (int)($stats['count'] ?? 0);

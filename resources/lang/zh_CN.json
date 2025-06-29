@@ -2822,5 +2822,7 @@
   "admin-bulk-outbound-order.mark-barcodes.label-watermark-failed-message-already-watermarked": "打水印失败，标签已加水印，中止处理，错误订单：:ids",
   "admin-bulk-outbound-order.mark-barcodes.label-watermark-failed-message-already-watermarked-error": "出库订单打水印超时检查出错，错误订单：:ids",
   "admin-bulk-outbound-order.mark-barcodes.label-watermark-failed-message-already-error": "出库订单打水印超时检查出错",
+  "warehouse-storage-transfer.soure_name.transfer": "库内转移",
+  "warehouse-storage-transfer.soure_name.other": "储位补货",
   "the.end.line":"结束行，翻译内容加在这一行的上面，避免合并冲突"
 }

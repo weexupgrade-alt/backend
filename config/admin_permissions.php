@@ -485,6 +485,14 @@ return [
                     'storage-task-commodity-transfer-create',
                 ],
             ],
+            [
+                'key' => 'warehouse-storage-transfer-logs-index',
+                'name' => '查看商品转移日志',
+                'name_en' => 'View Commodity Transfer Log',
+                'values' => [
+                    'admin.warehouse-storage-transfer-logs.index',
+                ],
+            ],
 
             // [
             //     'key' => 'inventory-checks-index',

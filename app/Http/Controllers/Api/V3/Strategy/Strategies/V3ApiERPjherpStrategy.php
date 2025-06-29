@@ -26,6 +26,7 @@ class V3ApiERPjherpStrategy implements ModifyStrategy
         'api.v3.commodities.index',
         'api.v3.warehouse-storages.stocks',
         'api.v3.outboundOrders.show',
+        'api.v3.outboundOrders.erpShow',
         'api.v3.outboundOrders.store',
         'api.v3.shipping-channels',
     ];

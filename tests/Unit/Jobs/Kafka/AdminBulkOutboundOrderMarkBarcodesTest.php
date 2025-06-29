@@ -7,7 +7,7 @@ use App\Jobs\Kafka\OutboundOrderLabelWatermark;
 use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
 use App\Services\Business\BackendTask\BackendTaskService;
-use App\Services\Business\BackendTask\BTaskBulkOutboundOrdersConfirm;
+use App\Services\Business\BackendTask\BTaskOutboundOrdersConfirm;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -262,7 +262,7 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
         ]);
         $originParams = [];
         $targets = [$bulkOutboundOrder->id];
-        $service = BTaskBulkOutboundOrdersConfirm::makeNew($targets, factory(User::class)->make(), $originParams);
+        $service = BTaskOutboundOrdersConfirm::makeNew($targets, factory(User::class)->make(), $originParams);
         $backendTaskDetails = $service->getDetails();
 
         $data = [
