@@ -2,6 +2,7 @@
 
 namespace App\Services\Global\SequinModelGlobalCaching;
 
+use App\Helper;
 use App\Services\Internal\Notify\Feishu;
 
 trait CheckCacheValueCompare
@@ -50,6 +51,8 @@ trait CheckCacheValueCompare
             $retWaringMessage .= "cache id：{$cacheIdValue}" . PHP_EOL;
             $retWaringMessage .= "db id：{$dbIdValue}" . PHP_EOL;
             $this->sendWarningNotify($retWaringMessage);
+            $message = "{$retWaringMessage} cache:" . json_encode($cacheValue) . ',db:' . json_encode($dbValue);
+            Helper::writeLog('sequin_model_global_cache', $message, "error", -1);
             return $retWaringMessage;
         }
         $cacheUpdateVale = $cacheValue['updated_at'] ?? null;
@@ -61,6 +64,8 @@ trait CheckCacheValueCompare
             $retWaringMessage .= "id：{$dbIdValue}" . PHP_EOL;
             $retWaringMessage .= "cache updated_at：{$cacheUpdateVale}" . PHP_EOL;
             $retWaringMessage .= "db updated_at：{$dbUpdateVale}" . PHP_EOL;
+            $message = "{$retWaringMessage} cache:" . json_encode($cacheValue) . ',db:' . json_encode($dbValue);
+            Helper::writeLog('sequin_model_global_cache', $message, "error", -1);
             $this->sendWarningNotify($retWaringMessage);
             return $retWaringMessage;
         }

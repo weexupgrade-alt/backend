@@ -1,4 +1,5 @@
 <?php
+
 /**
  * 全局缓存中心配置
  */
@@ -15,9 +16,9 @@ return [
     'cache_driver' => env('SEQUIN_GLOBAL_CACHE_DRIVER', null),
 
     /**
-     * 缓存前缀
+     * 缓存前缀，现有格式：前缀:表名:字段:字段值 如：backend_app:commodities:id:123
      */
-    'cache_prefix' => env('SEQUIN_GLOBAL_CACHE_PREFIX', 'sequin'),
+    'cache_prefix' => env('SEQUIN_GLOBAL_CACHE_PREFIX', 'backend_app'),
 
     /**
      * 是否记录缓存查询日志，方便调试是否命中缓存

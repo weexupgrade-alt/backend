@@ -46,7 +46,7 @@ trait CacheableConfig
         }
     }
 
-    public function getCacheableConfig(): array| null
+    public function getCacheableConfig(): array|null
     {
         return $this->cacheableGlobalConfig;
     }

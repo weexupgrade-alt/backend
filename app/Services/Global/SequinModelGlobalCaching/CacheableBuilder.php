@@ -2,6 +2,7 @@
 
 namespace App\Services\Global\SequinModelGlobalCaching;
 
+use App\Helper;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Arr;
@@ -95,6 +96,9 @@ class CacheableBuilder extends Builder
         try {
             $cacheResult = $this->findGlobalCache($id, $columns);
             $dbResult = parent::find($id, $columns);
+            if (is_null($dbResult)) {
+                return $dbResult;
+            }
             //对比结果一致性
             if ($cacheResult) {
                 // @phpstan-ignore-next-line
@@ -109,6 +113,8 @@ class CacheableBuilder extends Builder
                 $dbResult->setIsQueryGlobalCacheable(false);
             }
         } catch (\Throwable $e) {
+            $message = "Error in find cacheable builder message:" . $e->getMessage() . ',trace:' . $e->getTraceAsString();
+            Helper::writeLog('sequin_model_global_cache', $message, "error", -1);
             return parent::find($id, $columns);
         }
         return $dbResult;
@@ -128,14 +134,16 @@ class CacheableBuilder extends Builder
                 $dbResults->map(function ($item, $key) use ($cacheResultsGroupIds) {
                     $keyVal = $item->getKey();
                     // @phpstan-ignore-next-line
-                    $item->setNewGlobalCacheQueryLog($cacheResultsGroupIds[$keyVal]->getGlobalCacheQueryLog());
+                    $item->setNewGlobalCacheQueryLog($cacheResultsGroupIds[$keyVal]?->getGlobalCacheQueryLog());
                     // @phpstan-ignore-next-line
-                    $item->setIsQueryGlobalCacheable($cacheResultsGroupIds[$keyVal]->getIsQueryGlobalCacheable());
+                    $item->setIsQueryGlobalCacheable($cacheResultsGroupIds[$keyVal]?->getIsQueryGlobalCacheable());
                     return $item;
                 });
                 $this->compareMoreCacheValue($cacheResults->toArray(), $dbResults->toArray());
             }
         } catch (\Throwable $e) {
+            $message = "Error in findMany cacheable builder message:" . $e->getMessage() . ',trace:' . $e->getTraceAsString();
+            Helper::writeLog('sequin_model_global_cache', $message, "error", -1);
             return parent::findMany($ids, $columns);
         }
         return $dbResults;
@@ -149,6 +157,9 @@ class CacheableBuilder extends Builder
         try {
             $cacheResult = $this->firstGlobalCache($columns);
             $dbResult = parent::first($columns);
+            if (is_null($dbResult)) {
+                return $dbResult;
+            }
             if ($cacheResult) {
                 // @phpstan-ignore-next-line
                 $dbResult->setNewGlobalCacheQueryLog($cacheResult->getGlobalCacheQueryLog());
@@ -162,6 +173,8 @@ class CacheableBuilder extends Builder
                 $dbResult->setIsQueryGlobalCacheable(false);
             }
         } catch (\Throwable $e) {
+            $message = "Error in first cacheable builder message:" . $e->getMessage() . ',trace:' . $e->getTraceAsString();
+            Helper::writeLog('sequin_model_global_cache', $message, "error", -1);
             return parent::first($columns);
         }
         return $dbResult;
@@ -181,14 +194,16 @@ class CacheableBuilder extends Builder
                 $dbResults->map(function ($item, $key) use ($cacheResultsGroupIds) {
                     $keyVal = $item->getKey();
                     // @phpstan-ignore-next-line
-                    $item->setNewGlobalCacheQueryLog($cacheResultsGroupIds[$keyVal]->getGlobalCacheQueryLog());
+                    $item->setNewGlobalCacheQueryLog($cacheResultsGroupIds[$keyVal]?->getGlobalCacheQueryLog());
                     // @phpstan-ignore-next-line
-                    $item->setIsQueryGlobalCacheable($cacheResultsGroupIds[$keyVal]->getIsQueryGlobalCacheable());
+                    $item->setIsQueryGlobalCacheable($cacheResultsGroupIds[$keyVal]?->getIsQueryGlobalCacheable());
                     return $item;
                 });
                 $this->compareMoreCacheValue($cacheResults->toArray(), $dbResults->toArray());
             }
         } catch (\Throwable $e) {
+            $message = "Error in get cacheable builder message:" . $e->getMessage() . ',trace:' . $e->getTraceAsString();
+            Helper::writeLog('sequin_model_global_cache', $message, "error", -1);
             return parent::get($columns);
         }
         return $dbResults;

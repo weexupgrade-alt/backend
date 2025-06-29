@@ -55,7 +55,9 @@ trait SequinModelGlobalCacheable
 
     public function setIsQueryGlobalCacheable($isHaveCache = true): void
     {
-        $this->isQueryGlobalCacheable = $isHaveCache;
+        if (is_bool($isHaveCache)) {
+            $this->isQueryGlobalCacheable = $isHaveCache;
+        }
     }
 
     public function getIsQueryGlobalCacheable(): bool
@@ -74,7 +76,7 @@ trait SequinModelGlobalCacheable
         $this->globalCacheQueryLogs = $log;
     }
 
-    public function getGlobalCacheQueryLog(): array
+    public function getGlobalCacheQueryLog(): array|null
     {
         return $this->globalCacheQueryLogs;
     }
