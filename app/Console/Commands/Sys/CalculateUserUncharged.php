@@ -33,10 +33,10 @@ class CalculateUserUncharged extends Command
 
     public const TYPE_OUTBOUND = 'outbound_uncharged';
     public const TYPE_OUTBOUND_CAD = 'outbound_uncharged_cad';
-    public const CACHE_KEY = 'USER_UNCHARGED_TOTAL';
-    public const CACHE_NOTIFY_KEY = 'USER_UNCHARGED_NOTIFY' ;
-    public const CACHE_NOTIFY_TXT_KEY = 'USER_UNCHARGED_NOTIFY_TXT' ;
-    public const CACHE_RUNNING_LOCK = 'USER_UNCHARGED_RUNNING_LOCK' ;
+    public const CACHE_KEY = Helper::REDIS_KEY_PREFIX . 'USER_UNCHARGED_TOTAL';
+    public const CACHE_NOTIFY_KEY = Helper::REDIS_KEY_PREFIX . 'USER_UNCHARGED_NOTIFY' ;
+    public const CACHE_NOTIFY_TXT_KEY = Helper::REDIS_KEY_PREFIX . 'USER_UNCHARGED_NOTIFY_TXT' ;
+    public const CACHE_RUNNING_LOCK = Helper::REDIS_KEY_PREFIX . 'USER_UNCHARGED_RUNNING_LOCK' ;
 
     /**
      * Create a new command instance.

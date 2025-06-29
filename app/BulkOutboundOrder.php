@@ -294,43 +294,6 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
         return $actions;
     }
 
-
-    public function confirm()
-    {
-        if ($this->isThird()) { //第三方订单走分拣流程
-            // 之前是调用 mark_label 打水印，然后进入等待分拣状态
-            // 现在打水印放在锁定库存之后，所以这里流程变更，触发 confirming 事件
-            $this->runEvent('confirming');
-        } else {
-            $this->decideAndDoConfirm(); //其他订单不变
-        }
-    }
-
-    /**
-     * @throws
-     */
-    public function decideAndDoConfirm()
-    {
-        if ($this->isThird()) {
-            // $this->runEvent('waiting_for_ship_confirm');
-        } elseif ($this->canTransport()) {
-            //「waiting_for_packing_slip_confirm」这个状态机 直接转换状态 会到下一个订单状态所以直接可以删除并发锁
-            $this->runEvent('waiting_for_packing_slip_confirm');
-        } else {// 批量中转&&非转运
-            // 触发锁库
-            $this->tryLockStockSufficiency();
-
-            // 生成下架方案
-            $this->tryLockItems();
-
-            if ($this->noAutoSubBox()) {
-                $this->runEvent('no_sub_box_confirm');
-            } else {
-                $this->runEvent('waiting_for_sub_box');
-            }
-        }
-    }
-
     public function markBarcodesToPDFByKafka()
     {
         if ($this->order_type == self::TYPE_TRANSFER) { //防御编程
@@ -441,11 +404,6 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
         RobotOrderJobTask::orderComplete($this->id, self::class);
     }
 
-    public function hasFullDataAccess($currentWarehouse = null)
-    {
-        return app('admin_permission_guard')->can("admin.outbound-orders.full-access", $currentWarehouse);
-    }
-
     public static function boot()
     {
         parent::boot();
@@ -466,17 +424,6 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
 
         self::deleting(
             function (BulkOutboundOrder $model) {
-
-                // whj-note: 因为 voidShipping 函数没有实质的逻辑，所以这里注释掉，后面经确认可以删掉代码
-                //                $channel = $model->getShippingChannel();
-                //                foreach ($model->boxes as $box) {
-                //                    if ($box->meta['ups_label'] ?? false) {
-                //                        $adapter = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $channel);
-                //                        $api = $channel->getApiClassInstance($adapter);
-                //                        $api->voidShipping();
-                //                    }
-                //                }
-
                 SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_BULK_ORDER_CHANGE_STATE);
             }
         );

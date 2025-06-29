@@ -31,7 +31,7 @@ class UnpaidOrderSchedules extends Command
      *
      * @var string
      */
-    protected $description = '对扣费失败的小包和大宗出库订单定时执行扣费';
+    protected $description = '对扣费失败的小包和大宗出库订单定时执行扣费';//@codingStandardsIgnoreLine
 
     public $scheduleId = null;
 
@@ -45,7 +45,7 @@ class UnpaidOrderSchedules extends Command
 
     public $jobTotal = 0; //任务总数
 
-    public static $redisKey = 'unpaid-orders-charge-schedule'; //redis key
+    public static $redisKey = Helper::REDIS_KEY_PREFIX . 'unpaid-orders-charge-schedule'; //redis key
 
 
     /**
@@ -67,7 +67,7 @@ class UnpaidOrderSchedules extends Command
     {
         $scheduleKey = self::$redisKey . '_outbound';
         if (Redis::exists($scheduleKey)) {
-            $this->error('计划已经创建，请勿重复创建');
+            $this->error('计划已经创建，请勿重复创建');//@codingStandardsIgnoreLine
             return 0;
         }
 
@@ -188,11 +188,13 @@ class UnpaidOrderSchedules extends Command
      */
     private function notify()
     {
+        //@codingStandardsIgnoreStart
         $msg = "【未扣费订单-任务分发】\n";
         $msg .= "未扣费订单总数：" . $this->orderTotal . ";\n";
         $msg .= "用户总数：" . $this->userTotal . ";\n";
         $msg .= "非正常状态用户数（跳过）：" . $this->userInactiveTotal . ";\n";
         $msg .= "已分发的任务总数：" . $this->jobTotal . ";\n";
+        //@codingStandardsIgnoreEnd
         $this->writeLog("feishu notify", ['notify_msg' => $msg]);
         $notify = new NotifyServer();
         $notify->sendInfo($msg, [

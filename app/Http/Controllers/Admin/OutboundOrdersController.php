@@ -740,7 +740,7 @@ class OutboundOrdersController extends BaseController
             } else {
                 $order->delete();
             }
-            // 有对应的作业，则把作业更新为已作废
+            // 有对应的机器人拣货作业，则把作业更新为已作废
             if (
                 $robotOrderJob = RobotOrderJob::query()
                     ->whereHas('tasks', function (Builder $query) use ($order) {
@@ -754,6 +754,22 @@ class OutboundOrdersController extends BaseController
 
                 // 检查对应机器人拣货批次的完成情况
                 $robotOrderJob->batchOutboundOrder->checkIsRobotCompleted();
+            }
+
+            // 有对应的混合拣货作业，则把作业更新为已作废
+            if (
+                $hybridOrderJob = HybridPickingOrderJob::query()
+                    ->whereHas('tasks', function (Builder $query) use ($order) {
+                        $query->where('orderable_id', $order->id);
+                    })
+                    ->orderByDesc('created_at')
+                    ->first()
+            ) {
+                $hybridOrderJob->state = HybridPickingOrderJob::STATE_DESTROYED;
+                $hybridOrderJob->save();
+
+                // 检查对应混合拣货批次的完成情况
+                $hybridOrderJob->batchOutboundOrder->checkIsHybridCompleted();
             }
         });
 

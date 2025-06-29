@@ -177,14 +177,6 @@ class InventoryLog extends AppModel
         }
     }
 
-    public function hasFullDataAccess($currentWarehouse = null)
-    {
-        return app('admin_permission_guard')->can(
-            "admin.warehouse-storages.full-access",
-            $currentWarehouse
-        );
-    }
-
     public static function boot()
     {
         parent::boot();

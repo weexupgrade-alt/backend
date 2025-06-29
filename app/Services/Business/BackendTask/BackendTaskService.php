@@ -28,7 +28,7 @@ abstract class BackendTaskService
     {
         return static::getName();
     }
-    public static string $redisRunNngKey = 'BackendTask:running';
+    public static string $redisRunNngKey = Helper::REDIS_KEY_PREFIX . 'BackendTask:running';
 
     public static $maxTargetsNum = 1000;
 
@@ -546,7 +546,7 @@ abstract class BackendTaskService
                 }
             } else {
                 if ($order->state == OutboundOrder::STATE_CONFIRMING) {
-                    $order->runEvent('cancel_confirming');
+                    $order->runEvent('cancel_confirm');
                 }
             }
             $order->deleteBanLock();

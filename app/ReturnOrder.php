@@ -406,12 +406,6 @@ class ReturnOrder extends ShippingOrder implements Auditable
         return 'R';
     }
 
-    public function hasFullDataAccess($currentWarehouse = null)
-    {
-        return app('admin_permission_guard')->can("admin.return-orders.full-access", $currentWarehouse);
-    }
-
-
     public function performWarehouseCommodityAndUserRelation()
     {
         WarehouseUser::createWarehouseUserRelation($this->warehouse_id, $this->user_id);

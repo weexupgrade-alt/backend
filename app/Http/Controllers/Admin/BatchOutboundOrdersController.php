@@ -811,17 +811,14 @@ class BatchOutboundOrdersController extends BaseController
         if (!in_array($batchOutboundOrder->state, [OutboundOrderPickingBatch::STATE_SORTED, OutboundOrderPickingBatch::STATE_SORTING])) {
             throw new LogicException(Helper::trans('batch-outbound-orders.print-pick-list.invalid-state', ['state' => $batchOutboundOrder->state]));
         }
+        $orderIds = OutboundOrder::where('batch_id', $id)->pluck('id')->toArray();
 
         $orderItems = OrderItem::query()
             ->with([
                 'orderable',
                 'commodity'
             ])
-            ->whereHasMorph('orderable', [
-                OutboundOrder::class, BulkOutboundOrder::class
-            ], function (Builder $query) use ($id) {
-                $query->where('batch_id', $id);
-            })
+            ->whereIn('orderable_id', $orderIds)
             ->orderBy('commodity_id', 'desc')
             ->get();
 

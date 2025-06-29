@@ -8,6 +8,7 @@ use App\Helper;
 use App\Http\Requests\Admin\WarehouseBindChannel\IndexRequest;
 use App\Http\Requests\Admin\WarehouseBindChannel\SaveRequest;
 use App\Models\WarehouseShippingChannel;
+use App\ShippingChannel;
 use App\Warehouse;
 use Illuminate\Support\Facades\DB;
 
@@ -35,25 +36,28 @@ class WarehouseBindChannelController extends BaseController
             )
             ->values()
             ->toArray();
-
-        // 拿取所有渠道文件
-        $channelsConfigFile = config('shipping.channels_config_file');
+        // 获取所有渠道
+        $channelList = ShippingChannel::all();
+        // 获取所有渠道分类
+        $channelListClass = collect($channelList)
+            ->groupBy('class')
+            ->map(function ($item) {
+                return $item->pluck('key');
+            })
+            ->toArray();
         // 初始化出来 支持的渠道，和不支持的渠道
         $channels = [
             'support' => [],
             'not_support' => [],
         ];
 
-        foreach ($channelsConfigFile as $name => $config) {
+        foreach ($channelListClass as $name => $channelsName) {
             /**
              * 这里要找出来当前仓库支持的渠道
              * 切割一下渠道名称，拿取渠道国家代码
              */
             list($channelCountry, $_) = explode('_', $name);
             // 拿取渠道配置文件
-            $configContent = config('shipping.' . $config);
-            $channelsName = array_keys($configContent);
-
             if ($channelCountry === 'USER') {
                 $channels['support'][$name] = $channelsName;
                 continue;
