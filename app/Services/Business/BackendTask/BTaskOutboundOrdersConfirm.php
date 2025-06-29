@@ -69,10 +69,8 @@ class BTaskOutboundOrdersConfirm extends BackendTaskService
             }
             if ($order->isBulkOrder()) {
                 $order = BulkOutboundOrder::find($orderId);
-                $order->confirm();
-            } else {
-                $order->runEvent('confirming');
             }
+            $order->runEvent('confirming');
         }
 
         return 1;

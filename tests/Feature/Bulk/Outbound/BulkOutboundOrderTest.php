@@ -183,7 +183,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
             'commodity_id' => $bulk->id,
             'count' => 1,
         ]));
-        $order->confirm();
+        $order->runEvent('confirming');
 
         // confirm 会触发到 confirming 事件，状态为： waiting_for_sort
         $this->assertEquals($order->state, BulkOutboundOrder::STATE_WAITING_FOR_SORT);
@@ -312,7 +312,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
         $commodityWarehouse->total_mounted_count = 100;
         $commodityWarehouse->save();
 
-        $order->confirm();
+        $order->runEvent('confirming');
 
         // confirm 转运单确认，状态为： STATE_WAITING_FOR_PACKING_SLIP
         $this->assertEquals($order->state, BulkOutboundOrder::STATE_WAITING_FOR_PACKING_SLIP);
@@ -463,7 +463,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
         ];
         $order->save();
 
-        $order->confirm();
+        $order->runEvent('confirming');
 
         // confirm 转运单确认，状态为： STATE_WAITING_FOR_PACKING_SLIP
         $this->assertEquals($order->state, BulkOutboundOrder::STATE_WAITING_FOR_PACKING_SLIP);
@@ -634,7 +634,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
         $commodityWarehouse->total_mounted_count = $testCount;
         $commodityWarehouse->sorting_count = 0;
         $commodityWarehouse->save();
-        $order->confirm();
+        $order->runEvent('confirming');
 
         // confirm 非转运单确认，商品数量 > 3, 自动分箱，状态为： STATE_WAITING_FOR_CONFIRM_SUB_BOX
         $this->assertEquals(BulkOutboundOrder::STATE_WAITING_FOR_CONFIRM_SUB_BOX, $order->state);
