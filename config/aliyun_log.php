@@ -153,5 +153,6 @@ return [
         'hybrid-order-job-check', // 混合拣货作业队列检查
         'hybrid-picking-order-job-service', // 混合拣货作业服务日志
         'hybrid-picking-tote-service', // 混合拣货料箱服务日志
+        'dispatch_check_order_logs',
     ],
 ];
