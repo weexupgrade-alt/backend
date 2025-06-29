@@ -553,11 +553,6 @@ class ReturnPlanEntry extends InboundOrder implements Auditable
         });
     }
 
-    public function hasFullDataAccess($currentWarehouse = null)
-    {
-        return app('admin_permission_guard')->can('admin.return-plan-entries.full-access', $currentWarehouse);
-    }
-
     public function performWarehouseCommodityAndUserRelation()
     {
         WarehouseUser::createWarehouseUserRelation($this->warehouse_id, $this->user_id);

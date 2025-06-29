@@ -1778,14 +1778,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return '';
     }
 
-    public function hasFullDataAccess($currentWarehouse = null)
-    {
-        return app('admin_permission_guard')->can(
-            'admin.outbound-orders.full-access',
-            $currentWarehouse
-        );
-    }
-
     public static function getDHLOrdersWithoutManifests()
     {
         $shippingList = ShippingChannel::all();

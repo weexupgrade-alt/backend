@@ -12,6 +12,8 @@ use App\Warehouse;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Scope;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Route;
 
 class DataAccessScope implements Scope
 {
@@ -27,14 +29,13 @@ class DataAccessScope implements Scope
      */
     public function apply(Builder $builder, Model $model)
     {
-        if (\App::runningInConsole() || !starts_with(\Route::currentRouteName(), 'admin')) {
+        if (\App::runningInConsole() || !starts_with(Route::currentRouteName(), 'admin')) {
             return;
         }
 
         $userIDs = AdminUser::ownUsersFromPool();
         $currentWarehouse = $this->currentWarehouse($builder);
         $isUserClass = get_class($model) == User::class;
-        // $isUserOrCommodityClass = in_array(get_class($model), [User::class, Commodity::class,]);
         $key = $isUserClass ? "id" : "user_id";
         $key = $model->getTable() . '.' . $key;
 
@@ -51,7 +52,7 @@ class DataAccessScope implements Scope
         //生产环境跑Cypress，指定测试管理员专用账号。通过配置归属账号来限制此管理员的更多的数据访问
         //https://github.com/zipto/backend-app/issues/3481
         /** @var \App\AdminUser $user */
-        $user = \Auth::guard('admin')->user();
+        $user = Auth::guard('admin')->user();
         $cypressTestUserID = env('CYPRESS_TEST_USER_IDS');
         if ($cypressTestUserID) {
             $cypressTestUserIDs = explode(',', $cypressTestUserID);
@@ -61,41 +62,19 @@ class DataAccessScope implements Scope
             }
         }
 
-        // true: 不限制数据访问，全数据返回
-        // false: 「向下」判断是否限制按仓库访问
-        if ($this->hasFullDataAccess($model, $currentWarehouse)) {
-            return;
+        // 拥有「启用客户归属」权限，并且「不是超级管理员」时按客户归属过滤数据
+        if (
+            app('admin_permission_guard')->can(
+                'admin.data-scope.filter-by-user',
+                $currentWarehouse
+            ) && !$user->isSuperAdmin()
+        ) {
+            $builder->whereIn($key, $userIDs);
+            //归属账号导致的索引命中问题，所以此处增加user_id>=min($userIDs)条件来命中索引
+            if (in_array(get_class($model), [\App\OutboundOrder::class]) && !empty($userIDs)) {
+                $builder->where($key, '>=', min($userIDs));
+            }
         }
-
-        // User、Commodity
-        // true: 限制按仓库访问，筛选仓库可看的客户或产品数据返回
-        // false: 不限制按仓库访问，「向下」按客户归属筛选数据返回
-        // $permissions = $this->warehouseDataFilters($currentWarehouse);
-
-        // if ($isUserOrCommodityClass) {
-        //     $builder->where(function ($query) use ($key, $currentWarehouse, $permissions, $userIDs) {
-        //         $query->whereHas("handleItems", function ($query) use ($currentWarehouse, $permissions) {
-        //             $query->where("warehouse_id", $currentWarehouse->id)
-        //                 ->whereIn("permission", $permissions);
-        //         })->orWhereIn($key, $userIDs);
-        //     });
-        //     return;
-        // }
-
-        $builder->whereIn($key, $userIDs);
-        //归属账号导致的索引命中问题，所以此处增加user_id>=min($userIDs)条件来命中索引
-        if (in_array(get_class($model), [\App\OutboundOrder::class]) && !empty($userIDs)) {
-            $builder->where($key, '>=', min($userIDs));
-        }
-    }
-
-    private function hasFullDataAccess($model, $warehouse)
-    {
-        if (!method_exists($model, "hasFullDataAccess")) {
-            return true;
-        }
-
-        return $model->hasFullDataAccess($warehouse);
     }
 
     private function currentWarehouse(Builder $builder)
@@ -110,12 +89,4 @@ class DataAccessScope implements Scope
         }
         return Warehouse::singleton($current);
     }
-
-    // private function warehouseDataFilters($warehouse)
-    // {
-    //     $permissions = AdminUser::ownPermissions($warehouse);
-    //     return collect($permissions)->filter(function ($value, $key) {
-    //         return ends_with($value, '.users-access') || ends_with($value, '.commodities-access') || ends_with($value, '.bulk-commodities-access');
-    //     })->all();
-    // }
 }

@@ -924,14 +924,6 @@ class InboundOrder extends AppModel implements Auditable
         return $this->entryId;
     }
 
-    public function hasFullDataAccess($currentWarehouse = null)
-    {
-        return app('admin_permission_guard')->can(
-            'admin.warehouse-entries.full-access',
-            $currentWarehouse
-        );
-    }
-
     public function performWarehouseCommodityAndUserRelation()
     {
         WarehouseUser::createWarehouseUserRelation($this->warehouse_id, $this->user_id);

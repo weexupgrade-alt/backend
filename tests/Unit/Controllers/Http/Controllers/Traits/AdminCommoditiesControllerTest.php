@@ -10,6 +10,7 @@ use App\User;
 use Lauthz\Facades\Enforcer;
 use Tests\Unit\UnitTestCase;
 
+// @codingStandardsIgnoreStart
 class AdminCommoditiesControllerTest extends UnitTestCase
 {
     /**
@@ -238,5 +239,24 @@ class AdminCommoditiesControllerTest extends UnitTestCase
 
         $response->assertSee($commodity1->id);
         $response->assertDontSee($commodity2->id);
+
+        // 给管理员分配「完整数据访问」权限，可以看到所有仓库的产品
+        Enforcer::addPermissionForUser(
+            'r_' . $adminUser->role_id,
+            (string)$warehouseId,
+            'admin.commodities.full-access',
+            'allow'
+        );
+
+        $this->adminSignIn($adminUser);
+        $baseUrl = 'admin.commodities.index';
+
+        $url = route($baseUrl);
+        $response = $this->get($url);
+        $response->assertStatus(200);
+
+        $response->assertSee($commodity1->id);
+        $response->assertSee($commodity2->id);
     }
 }
+// @codingStandardsIgnoreEnd

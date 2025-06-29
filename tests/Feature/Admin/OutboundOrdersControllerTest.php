@@ -22,10 +22,13 @@ use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\OutboundOrderPickingBatch;
+use App\User;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
+use Illuminate\Support\Env;
 use Illuminate\Support\Facades\Queue;
+use Lauthz\Facades\Enforcer;
 use Tests\FeatureTestCase;
 use Tests\Traits\SignIn;
 
@@ -556,5 +559,96 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             route('admin.outbound-orders.destroy', ['outbound_order' => $outboundOrder->id])
         )->assertOk();
         Queue::assertPushedOn('tiktok:order-request-cancel', OrderRequestCancel::class);
+    }
+
+    /**
+     * 小包出库查看列表 - 成功 - 按用户筛选
+     * @group OutboundOrders
+     */
+    public function testOutboundOrdersListFilterByUserSuccess()
+    {
+        // 使用反射修改运行状态
+        $app = app();
+        $reflection = new \ReflectionProperty($app, 'isRunningInConsole');
+        $reflection->setAccessible(true);
+        $originalValue = $reflection->getValue($app);
+        $reflection->setValue($app, false);
+
+        // 使用普通管理员
+        $adminUser = AdminUser::query()->find(2);
+        $warehouseId = $adminUser->default_warehouse;
+        $user = User::query()->find(80000);
+        $userId = $user->id;
+
+        $order = factory(OutboundOrder::class)->create([
+            'warehouse_id' => $warehouseId,
+            'user_id' => $userId,
+        ]);
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $userId,
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 1,
+        ]);
+
+        // 给管理员分配角色
+        Enforcer::addRoleForUser((string)$adminUser->id, 'r_' . $adminUser->role_id);
+
+        // 给管理员分配出库单列表权限
+        Enforcer::addPermissionForUser(
+            'r_' . $adminUser->role_id,
+            (string)$warehouseId,
+            'admin.outbound-orders.index',
+            'r.admin_rule.password_verify == 1',
+            'allow'
+        );
+
+        $response = $this->adminSignIn($adminUser)->get(
+            route('admin.outbound-orders.index')
+        );
+        $response->assertStatus(200);
+        $data = $response->json('data.data.0');
+        // 应当有 ship_to 和 items
+        $this->assertArrayHasKey('ship_to', $data);
+        $this->assertArrayHasKey('items', $data);
+        $this->assertArrayHasKey('commodity', $data['items'][0]);
+
+        // 给管理员分配「启用客户归属」的权限
+        Enforcer::addPermissionForUser(
+            'r_' . $adminUser->role_id,
+            (string)$warehouseId,
+            'admin.data-scope.filter-by-user',
+            'r.admin_rule.password_verify == 1',
+            'allow'
+        );
+
+        $response = $this->adminSignIn($adminUser)->get(
+            route('admin.outbound-orders.index')
+        );
+        $response->assertStatus(200);
+        $this->assertEquals(0, $response->json('data.total'));
+
+        // 分配客户到管理员，预期能查到订单
+        $user->admin_user_id = $adminUser->id;
+        $user->save();
+
+        $response = $this->adminSignIn($adminUser)->get(
+            route('admin.outbound-orders.index')
+        );
+        $response->assertStatus(200);
+        $data = $response->json('data.data.0');
+        // 应当有 ship_to 和 items
+        $this->assertArrayHasKey('ship_to', $data);
+        $this->assertArrayHasKey('items', $data);
+        $this->assertArrayHasKey('commodity', $data['items'][0]);
+
+        // 恢复原始值
+        $reflection->setValue($app, $originalValue);
     }
 }
