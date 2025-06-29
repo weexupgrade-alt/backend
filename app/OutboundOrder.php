@@ -548,6 +548,20 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return $this->hasMany(OutboundOrderDeliveryBox::class, 'order_id')->orderBy('id');
     }
 
+    /**
+     * 关联下架方案表
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     */
+    public function backlogs()
+    {
+        return $this->hasMany(WarehouseStorageCommodityBacklog::class, 'source_id')
+            // 所有的状态的下架方案都查询出来，在使用的时候，根据情况来筛选
+            ->whereIn('source', [
+                WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,
+                WarehouseStorageCommodityBacklog::SOURCE_ORDER,
+            ]);
+    }
+
 
     /**
      * @return HasOne

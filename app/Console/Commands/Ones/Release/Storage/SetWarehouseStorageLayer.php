@@ -65,48 +65,58 @@ class SetWarehouseStorageLayer extends Command
 
         $uncoveredStorages = [];
 
-        WarehouseStorage::query()
-            ->where('warehouse_id', $this->warehouseId)
-            // 只出库的储位不纳入统计
-            // ->where('allow_type', '!=', WarehouseStorage::ALLOW_TYPE_OUTBOUND)
-            ->chunkById(1500, function ($storages) use (&$uncoveredStorages, $save) {
-                foreach ($storages as $storage) {
-                    $containerId = $storage->container_id;
-                    $areaType = $storage->storage_area;
+        // 加一个进度条
+        $query = WarehouseStorage::query()
+                ->where('warehouse_id', $this->warehouseId);
 
-                    $found = false;
+        $bar = $this->output->createProgressBar(
+            $query->count()
+        );
 
-                    foreach ($this->layers as $layerId => $layer) {
-                        if (isset($layer[$areaType])) {
-                            foreach ($layer[$areaType] as $range) {
-                                $parsedRange = $this->parseRanges([$range]);
+        // 只出库的储位不纳入统计
+        // ->where('allow_type', '!=', WarehouseStorage::ALLOW_TYPE_OUTBOUND)
+        $query->chunkById(1500, function ($storages) use (&$uncoveredStorages, $save, &$bar) {
+            foreach ($storages as $storage) {
+                $bar->advance();
+                $containerId = $storage->container_id;
+                $areaType = $storage->storage_area;
 
-                                foreach ($parsedRange as $r) {
-                                    if ($this->isInRange($containerId, $r)) {
-                                        $found = true;
-                                        if ($save) {
-                                            $storage->layer_id = $layerId;
-                                            if ($storage->isDirty()) {
-                                                $storage->save();
-                                                // 保存完毕 记录日志
-                                                Helper::writeLog(
-                                                    'temp',
-                                                    "setWarehouseStorageLayer " . $storage->id . "：set layer: {$storage->layer_id}"
-                                                );
-                                            }
+                $found = false;
+
+                foreach ($this->layers as $layerId => $layer) {
+                    if (isset($layer[$areaType])) {
+                        foreach ($layer[$areaType] as $range) {
+                            $parsedRange = $this->parseRanges([$range]);
+
+                            foreach ($parsedRange as $r) {
+                                if ($this->isInRange($containerId, $r)) {
+                                    $found = true;
+                                    if ($save) {
+                                        $storage->layer_id = $layerId;
+                                        if ($storage->isDirty()) {
+                                            $storage->save();
+                                            // 保存完毕 记录日志
+                                            Helper::writeLog(
+                                                'temp',
+                                                "setWarehouseStorageLayer " . $storage->id . "：set layer: {$storage->layer_id}"
+                                            );
                                         }
-                                        continue 2;
                                     }
+                                    continue 2;
                                 }
                             }
                         }
                     }
-
-                    if (!$found) {
-                        $uncoveredStorages[] = "{$storage->storage_area} - {$storage->container_id}";
-                    }
                 }
-            });
+
+                if (!$found) {
+                    $uncoveredStorages[] = "{$storage->storage_area} - {$storage->container_id}";
+                }
+            }
+        });
+
+        $bar->finish();
+        echo PHP_EOL;
 
         if (!empty($uncoveredStorages)) {
             $this->warn('以下储位未被配置覆盖:');

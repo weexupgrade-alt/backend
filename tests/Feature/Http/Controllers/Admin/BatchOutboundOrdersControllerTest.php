@@ -407,6 +407,11 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         $response = $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/wait_sort', [
             'orderType' => OutboundOrder::TYPE_OUTBOUND_ORDER
         ]);
+        $content = $response->json();
+        print_r(
+            $content
+        );
+        die;
         $response->assertOk();
         $response->assertSee($order->id);
         $this->assertArrayHasKey('status', $response->json('data.data.0.items.0'));
@@ -747,6 +752,24 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             'orderable_type' => OutboundOrder::class,
             'commodity_id' => $commodity['id'],
             'count' => 2,
+        ]);
+        // 创建订单得下架方案，订单走到分拣这一步，那么必定是有下架方案的
+        // 一个下架方案涉及的数据都创建出来
+        $container = factory(WarehouseStorage::class)->create([
+            'warehouse_id' => 1,
+            'layer' => 2,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
+
+        $backlog = factory(WarehouseStorageCommodityBacklog::class)->create([
+            'source_id' => $order['id'],
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_ORDER,
+            'status' => WarehouseStorageCommodityBacklog::STATUS_DRAFT,
+            'container_id' => $container->container_id,
+            'commodity_id' => $commodity->id,
+            'warehouses_storages_id' => $container->id,
+            'count' => 2,
+            'storage_area' => $container->storage_area,
         ]);
         return array($commodity, $order);
     }

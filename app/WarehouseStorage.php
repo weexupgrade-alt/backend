@@ -149,6 +149,7 @@ class WarehouseStorage extends Storage implements Auditable
         'container_type',
         'allow_type',
         'is_transport',
+        'layer',
     ];
 
     protected $appends = [
