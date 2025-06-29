@@ -24,6 +24,7 @@ class V3ApiERPJSTERPStrategy implements ModifyStrategy
         'api.v3.shipping-channels',
         'api.v3.outboundOrders.store',
         'api.v3.outboundOrders.show',
+        'api.v3.outboundOrders.erpShow',
         'api.v3.outboundDirectOrders.destroy',
         'api.v3.warehouse-storages.stocks',
     ];
