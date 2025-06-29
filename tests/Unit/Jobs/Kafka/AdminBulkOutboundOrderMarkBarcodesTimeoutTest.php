@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Queue;
 use Tests\FeatureTestCase;
 
+// @codingStandardsIgnoreStart
 class AdminBulkOutboundOrderMarkBarcodesTimeoutTest extends FeatureTestCase
 {
     use DatabaseTransactions;
@@ -111,6 +112,7 @@ class AdminBulkOutboundOrderMarkBarcodesTimeoutTest extends FeatureTestCase
         $code = $job->handle();
 
         $this->assertEquals($code, -2);
+        $this->assertEquals('打水印失败，重试上限，回滚为草稿，错误订单：' . $bulkOutboundOrder->orderId, $bulkOutboundOrder->refresh()->async_error);
         $bulkOutboundOrder->refresh();
         $this->assertEquals(BulkOutboundOrder::STATE_WAITING_FOR_SORT, $bulkOutboundOrder->currentState());
     }
@@ -155,6 +157,7 @@ class AdminBulkOutboundOrderMarkBarcodesTimeoutTest extends FeatureTestCase
         $retryTimes = Cache::get('outbound_order_watermark_timeout_retry_times_' . $bulkOutboundOrder->orderId);
         $this->assertEquals(1, $retryTimes);
         $this->assertEquals($code, -2);
+        $this->assertEquals('打水印失败，重试上限，回滚为草稿，错误订单：' . $bulkOutboundOrder->orderId, $bulkOutboundOrder->refresh()->async_error);
         $bulkOutboundOrder->refresh();
         $this->assertEquals(BulkOutboundOrder::STATE_WAITING_FOR_SORT, $bulkOutboundOrder->currentState());
     }
@@ -198,6 +201,7 @@ class AdminBulkOutboundOrderMarkBarcodesTimeoutTest extends FeatureTestCase
             file_get_contents(storage_path('logs/kafka_outbound_order_watermark_timeout.log'))
         );
         $this->assertEquals($code, -2);
+        $this->assertEquals('打水印失败，重试上限，回滚为草稿，错误订单：' . $bulkOutboundOrder->orderId, $bulkOutboundOrder->refresh()->async_error);
         $bulkOutboundOrder->refresh();
         $this->assertEquals(BulkOutboundOrder::STATE_DRAFT, $bulkOutboundOrder->currentState());
     }
@@ -205,6 +209,7 @@ class AdminBulkOutboundOrderMarkBarcodesTimeoutTest extends FeatureTestCase
 
     /**
      * 测试订单不存在
+     * @group 223
      */
     public function testOrderNotExists()
     {
@@ -306,6 +311,7 @@ class AdminBulkOutboundOrderMarkBarcodesTimeoutTest extends FeatureTestCase
             file_get_contents(storage_path('logs/kafka_outbound_order_watermark_timeout.log'))
         );
         $this->assertEquals($code, -2);
+        $this->assertEquals('打水印失败，重试上限，回滚为草稿，错误订单：' . $bulkOutboundOrder->orderId, $bulkOutboundOrder->refresh()->async_error);
         $bulkOutboundOrder->refresh();
         $this->assertEquals(BulkOutboundOrder::STATE_DRAFT, $bulkOutboundOrder->currentState());
         $service = BackendTaskService::makeFromExisted($backendTaskDetails['id']);
@@ -336,9 +342,10 @@ class AdminBulkOutboundOrderMarkBarcodesTimeoutTest extends FeatureTestCase
                 'files' => [],
             ],
         ];
-
         $job = new OutboundOrderLabelWatermarkTimeout($data);
         $code = $job->handle();
         $this->assertEquals($code, -1);
+        $this->assertEquals("打水印失败，订单状态为草稿，取消处理，错误订单：" . $bulkOutboundOrder->orderId, $bulkOutboundOrder->refresh()->async_error);
     }
 }
+// @codingStandardsIgnoreEnd

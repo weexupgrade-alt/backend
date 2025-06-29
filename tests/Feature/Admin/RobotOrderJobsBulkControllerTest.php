@@ -37,6 +37,7 @@ class RobotOrderJobsBulkControllerTest extends FeatureTestCase
             'user_id' => 80000,
             'order_type' => OutboundOrder::TYPE_BILL_TO_THIRD,
             'label_image_url' => "label-image-url",
+            'warehouse_id' => 1,
         ]);
 
         $task = factory(RobotOrderJobTask::class)->create([
@@ -92,6 +93,7 @@ class RobotOrderJobsBulkControllerTest extends FeatureTestCase
             'user_id' => 80000,
             'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
             'label_image_url' => "label-image-url",
+            'warehouse_id' => 1,
         ]);
 
         $task = factory(RobotOrderJobTask::class)->create([
@@ -152,6 +154,7 @@ class RobotOrderJobsBulkControllerTest extends FeatureTestCase
             'user_id' => 80000,
             'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
             'label_image_url' => "label-image-url",
+            'warehouse_id' => 1,
         ]);
         $task = factory(RobotOrderJobTask::class)->create([
             'orderable_id' => $order->id,

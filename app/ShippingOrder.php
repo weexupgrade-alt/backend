@@ -31,6 +31,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property      string $type
  * @property      string|null $order_type
  * @property      string|null $charged_error
+ * @property      string|null $async_error_json
  * @property      string|\Carbon\Carbon|null $charged_failed_at
  * @property      \Illuminate\Support\Carbon|null $deleted_at
  * @property      string $package_type

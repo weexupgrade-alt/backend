@@ -3,6 +3,7 @@
 namespace App\Jobs\Temu;
 
 use App\Commodity;
+use App\Helper;
 use App\Jobs\Temu\Http\TemuHttp;
 use App\Jobs\Temu\Log\LogService;
 use App\Models\TemuSkuMap;
@@ -28,6 +29,9 @@ class WarehouseInventoryChangePush implements ShouldQueue
     private WarehouseInventoryLog $data;        // inbound_orders 表的数据
 
 
+    protected array|null $batchUuidAndUsers;
+
+
     /**
      * @desc 仓库库存变动推送
      * @param WarehouseInventoryLog $data
@@ -35,9 +39,10 @@ class WarehouseInventoryChangePush implements ShouldQueue
      * 3.3 对接仓推送库存变动流水接口
      * bg.certified.warehouse.inventory.change.push
      */
-    public function __construct(WarehouseInventoryLog $data)
+    public function __construct(WarehouseInventoryLog $data, array|null $batchUuidAndUsers = null)
     {
         $this->data = $data;
+        $this->batchUuidAndUsers = $batchUuidAndUsers;
     }
 
 
@@ -48,6 +53,10 @@ class WarehouseInventoryChangePush implements ShouldQueue
      */
     public function handle(): void
     {
+        // 重新设置请求当时的uuid和用户，方便串联异步队列脚本
+        if ($this->batchUuidAndUsers) {
+            Helper::setCurrentRequestUUidAndUserAndRoleName($this->batchUuidAndUsers, true);
+        }
         $commodityId = $this->data->commodity_id;
         $commodity = Commodity::find($commodityId);
         $temuSkuMap = TemuSkuMap::where('user_id', $commodity->user_id)->first();

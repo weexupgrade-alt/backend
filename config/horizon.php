@@ -434,7 +434,7 @@ return [
             ],
             'supervisor-28' => [
                 'connection' => 'redis',
-                'queue' => ['backend_task_2'],
+                'queue' => ['backend_task_vip_1'],
                 'balance' => 'false',
                 'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
                 'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
@@ -445,7 +445,7 @@ return [
             ],
             'supervisor-29' => [
                 'connection' => 'redis',
-                'queue' => ['backend_task_3'],
+                'queue' => ['backend_task_vip_2'],
                 'balance' => 'false',
                 'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
                 'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
@@ -456,7 +456,7 @@ return [
             ],
             'supervisor-30' => [
                 'connection' => 'redis',
-                'queue' => ['backend_task_4'],
+                'queue' => ['backend_task_vip_3'],
                 'balance' => 'false',
                 'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
                 'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
@@ -467,7 +467,7 @@ return [
             ],
             'supervisor-31' => [
                 'connection' => 'redis',
-                'queue' => ['backend_task_5'],
+                'queue' => ['backend_task_vip_4'],
                 'balance' => 'false',
                 'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
                 'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
@@ -772,7 +772,7 @@ return [
             ],
             'supervisor-28' => [
                 'connection' => 'redis',
-                'queue' => ['backend_task_2'],
+                'queue' => ['backend_task_vip_1'],
                 'balance' => 'false',
                 'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
                 'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
@@ -783,7 +783,7 @@ return [
             ],
             'supervisor-29' => [
                 'connection' => 'redis',
-                'queue' => ['backend_task_3'],
+                'queue' => ['backend_task_vip_2'],
                 'balance' => 'false',
                 'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
                 'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
@@ -794,7 +794,7 @@ return [
             ],
             'supervisor-30' => [
                 'connection' => 'redis',
-                'queue' => ['backend_task_4'],
+                'queue' => ['backend_task_vip_3'],
                 'balance' => 'false',
                 'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
                 'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
@@ -805,7 +805,7 @@ return [
             ],
             'supervisor-31' => [
                 'connection' => 'redis',
-                'queue' => ['backend_task_5'],
+                'queue' => ['backend_task_vip_4'],
                 'balance' => 'false',
                 'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
                 'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
@@ -1110,7 +1110,7 @@ return [
             ],
             'supervisor-28' => [
                 'connection' => 'redis',
-                'queue' => ['backend_task_2'],
+                'queue' => ['backend_task_vip_1'],
                 'balance' => 'false',
                 'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
                 'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
@@ -1121,7 +1121,7 @@ return [
             ],
             'supervisor-29' => [
                 'connection' => 'redis',
-                'queue' => ['backend_task_3'],
+                'queue' => ['backend_task_vip_2'],
                 'balance' => 'false',
                 'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
                 'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
@@ -1132,7 +1132,7 @@ return [
             ],
             'supervisor-30' => [
                 'connection' => 'redis',
-                'queue' => ['backend_task_4'],
+                'queue' => ['backend_task_vip_3'],
                 'balance' => 'false',
                 'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
                 'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
@@ -1143,7 +1143,7 @@ return [
             ],
             'supervisor-31' => [
                 'connection' => 'redis',
-                'queue' => ['backend_task_5'],
+                'queue' => ['backend_task_vip_4'],
                 'balance' => 'false',
                 'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
                 'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
@@ -1449,7 +1449,7 @@ return [
             ],
             'supervisor-28' => [
                 'connection' => 'redis',
-                'queue' => ['backend_task_2'],
+                'queue' => ['backend_task_vip_1'],
                 'balance' => 'false',
                 'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
                 'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
@@ -1460,7 +1460,7 @@ return [
             ],
             'supervisor-29' => [
                 'connection' => 'redis',
-                'queue' => ['backend_task_3'],
+                'queue' => ['backend_task_vip_2'],
                 'balance' => 'false',
                 'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
                 'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
@@ -1471,7 +1471,7 @@ return [
             ],
             'supervisor-30' => [
                 'connection' => 'redis',
-                'queue' => ['backend_task_4'],
+                'queue' => ['backend_task_vip_3'],
                 'balance' => 'false',
                 'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
                 'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
@@ -1482,7 +1482,7 @@ return [
             ],
             'supervisor-31' => [
                 'connection' => 'redis',
-                'queue' => ['backend_task_5'],
+                'queue' => ['backend_task_vip_4'],
                 'balance' => 'false',
                 'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
                 'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。

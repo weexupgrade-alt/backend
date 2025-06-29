@@ -35,9 +35,16 @@ trait TikTokHttp
         ];
 
         try {
+            $uuid = Helper::getCurrentRequestUUidAndUserAndRoleName()['uuid'] ?? '';
+            if (is_object($uuid)) {
+                $uuid = $uuid->toString();
+            }
             $client = Http::timeout(4)
                 ->retry(3, 1000)
-                ->withHeaders(['x-tts-access-token' => $shopInfo->shop_access_token])
+                ->withHeaders([
+                    'x-tts-access-token' => $shopInfo->shop_access_token,
+                    'z-request-id' => $uuid,
+                ])
                 ->contentType($contentType);
 
             if ($contentType === 'application/json') {

@@ -10,9 +10,10 @@ use App\Http\Requests\Admin\UsersController\ShowChangeStateRequest;
 use App\Http\Requests\Admin\UsersController\ShowDiscountsRequest;
 use App\Rules\IntegerArray;
 use App\User;
-use Auth;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 /**
  * @deprecated
@@ -29,11 +30,23 @@ class UsersController extends BaseController
         $username = $request->input('username');
         $queryUserIds = $request->input('userIds');
 
+        /** @var AdminUser $adminUser */
+        $adminUser = Auth::guard('admin')->user();
+        $warehouseId = $adminUser->default_warehouse;
+
         $phone = $request->input('phone');
         $state = $request->input('state');
         $currency = $request->input('currency');
         $queryDateRange = $request->input('queryDateRange');
-        $usersQuery = User::orderBy('id', 'desc');
+        $usersQuery = User::query()
+            ->orderBy('id', 'desc');
+
+        $userModle = new User();
+        if (!$userModle->hasFullDataAccess($warehouseId)) {
+            $usersQuery =  $usersQuery->whereHas('handleWarehouses', function (Builder $query) use ($warehouseId) {
+                $query->where('warehouse_id', $warehouseId);
+            });
+        }
 
         if ($username) {
             $usersQuery = $usersQuery->where('username', $username);
@@ -58,14 +71,16 @@ class UsersController extends BaseController
             $usersQuery->whereBetween('created_at', [$from, $to]);
         }
 
-
+        /** @psalm-suppress InvalidArgument */
         $users = $usersQuery->paginate(request('perPage', 20));
 
+        /** @psalm-suppress UndefinedInterfaceMethod */
         $userIds = $users->getCollection()->pluck('id')->all();
         $panel = app('user_panel');
         // 如果手动选择的有币种参数，那么则按照选择的来
         $panelUsers = $panel->getUsers($userIds, null, $currency);
 
+        /** @psalm-suppress UndefinedInterfaceMethod */
         $collect = $users->getCollection()->transform(function ($value) use ($panelUsers) {
             $currentKey = array_search($value->id, array_column($panelUsers, 'id'));
             if ($currentKey !== false) {
@@ -83,6 +98,7 @@ class UsersController extends BaseController
             }
             return $value;
         });
+        /** @psalm-suppress UndefinedInterfaceMethod */
         $users->setCollection($collect);
 
         return $this->response($users);
@@ -99,6 +115,7 @@ class UsersController extends BaseController
     public function changeState(Request $request, $id)
     {
         \App\Helper::deprecatedLog('UsersController::changeState');
+        /** @var User $user */
         $user = User::find($id);
         $stateComment = $request->input('state_comment');
         $state = $request->input('state');
@@ -115,6 +132,7 @@ class UsersController extends BaseController
     public function showDiscounts($id, ShowDiscountsRequest $request)
     {
         \App\Helper::deprecatedLog('UsersController::showDiscounts');
+        /** @var User $user */
         $user = User::find($id);
         $discount = [];
         if ($user->discounts_review_state == 'in_review') {
@@ -131,6 +149,7 @@ class UsersController extends BaseController
     public function reviewDiscounts($id, ReviewDiscountsRequest $request)
     {
         \App\Helper::deprecatedLog('UsersController::reviewDiscounts');
+        /** @var User $user */
         $user = User::find($id);
         $discount = $user->in_review_discounts;
         $weightZone = Helper::readCsv(config_path('shipping/zipto_weight.csv'));
@@ -141,8 +160,10 @@ class UsersController extends BaseController
     public function submitReviewDiscounts(Request $request, $id)
     {
         \App\Helper::deprecatedLog('UsersController::submitReviewDiscounts');
+        /** @var AdminUser $adminUser */
+        $adminUser = Auth::guard('admin')->user();
         $user = User::find($id);
-        $user->reviewDiscount(Auth::guard('admin')->user()->id);
+        $user->reviewDiscount($adminUser->id);
 
         return $this->response();
     }
@@ -152,7 +173,9 @@ class UsersController extends BaseController
         \App\Helper::deprecatedLog('UsersController::saveDiscounts');
         $user = User::find($id);
 
-        $user->updateDiscount(Auth::guard('admin')->user()->id);
+        /** @var AdminUser $adminUser */
+        $adminUser = Auth::guard('admin')->user();
+        $user->updateDiscount($adminUser->id);
 
         return $this->response();
     }

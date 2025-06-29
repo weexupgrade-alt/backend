@@ -1,5 +1,6 @@
 <?php
 
+// @codingStandardsIgnoreStart
 return [
     [
         'key' => 'accounts',
@@ -23,6 +24,9 @@ return [
                     'admin.admin-users.create',
                     'admin.admin-users.store'
                 ],
+                'depend_permissions' => [
+                    'admin-roles-index',
+                ],
             ],
             [
                 'key' => 'admin-users-edit',
@@ -33,6 +37,10 @@ return [
                     'admin.admin-users.update',
                     'admin.admin-users.assign-user',
                     'admin.admin-users.assigned-users'
+                ],
+                'depend_permissions' => [
+                    'admin-roles-index',
+                    'users-index',
                 ],
             ],
             [
@@ -95,7 +103,6 @@ return [
             [
                 'key' => 'users-full-access',
                 'name' => '完整数据访问',
-                'name_en' => 'Full Data Access',
                 'values' => [
                     'admin.users.full-access'
                 ],
@@ -162,7 +169,6 @@ return [
             [
                 'key' => 'commodities-full-access',
                 'name' => '完整数据访问',
-                'name_en' => 'Full Data Access',
                 'values' => [
                     'admin.commodities.full-access'
                 ],
@@ -251,7 +257,6 @@ return [
             [
                 'key' => 'warehouse-storages-full-access',
                 'name' => '完整数据访问',
-                'name_en' => 'Full Data Access',
                 'values' => [
                     'admin.warehouse-storages.full-access'
                 ],
@@ -327,6 +332,10 @@ return [
                 'values' => [
                     'admin.scattered-put-away.shelves'
                 ],
+                'depend_permissions' => [
+                    'warehouse-entries-recommend',
+                    'scattered-put-away-index',
+                ],
             ],
             [
                 'key' => 'storage-task-create-scatterd-deduce',
@@ -335,11 +344,15 @@ return [
                 'values' => [
                     'admin.storage-task.create-scatterd-deduce'
                 ],
+                'depend_permissions' => [
+                    'scattered-put-away-index',
+                    'storage-task-finish',
+                ],
             ],
             [
                 'key' => 'scattered-put-away-index',
-                'name' => '零星上下架',
-                'name_en' => 'Scattered Shelving/Removal',
+                'name' => '零星上下架查询产品',
+                'name_en' => 'Scattered Shelving/Removal Query Commodity',
                 'values' => [
                     'admin.scattered-put-away.index',
                     'admin.scattered-put-away.update'
@@ -440,6 +453,9 @@ return [
                 'values' => [
                     'admin.storage-task.create-transfer'
                 ],
+                'depend_permissions' => [
+                    'storage-task-can-transfer-list'
+                ],
             ],
             [
                 'key' => 'storage-task-commodity-transfer-search',
@@ -448,19 +464,25 @@ return [
                 'values' => [
                     'admin.storage-task.commodity-transfer-search'
                 ],
-            ],[
+            ],
+            [
                 'key' => 'storage-task-commodity-transfer-create',
                 'name' => '商品转移创建',
                 'name_en' => 'Create Commodity Transfer',
                 'values' => [
                     'admin.storage-task.commodity-transfer-create'
                 ],
-            ],[
+            ],
+            [
                 'key' => 'storage-task-commodity-transfer-finish',
                 'name' => '商品转移完成',
                 'name_en' => 'Complete Commodity Transfer',
                 'values' => [
                     'admin.storage-task.commodity-transfer-finish'
+                ],
+                'depend_permissions' => [
+                    'storage-task-commodity-transfer-search',
+                    'storage-task-commodity-transfer-create',
                 ],
             ],
 
@@ -497,6 +519,9 @@ return [
                     'admin.robot.robot-transfer-do-put-away-job',
                     'admin.robot.robot-transfer-cancel-put-away-job',
                 ],
+                'depend_permissions' => [
+                    'storage-task-can-transfer-list'
+                ],
             ],
         ],
     ],
@@ -508,27 +533,24 @@ return [
             [
                 'key' => 'warehouse-entries-full-access',
                 'name' => '完整数据访问',
-                'name_en' => 'Full Data Access',
                 'values' => [
                     'admin.warehouse-entries.full-access'
                 ],
             ],
-            [
-                'key' => 'warehouse-entries-users-access',
-                'name' => '仓库客户数据访问',
-                'name_en' => 'Warehouse Customer Data Access',
-                'values' => [
-                    'admin.warehouse-entries.users-access'
-                ],
-            ],
-            [
-                'key' => 'warehouse-entries-commodities-access',
-                'name' => '仓库产品数据访问',
-                'name_en' => 'Warehouse Product Data Access',
-                'values' => [
-                    'admin.warehouse-entries.commodities-access'
-                ],
-            ],
+            // [
+            //     'key' => 'warehouse-entries-users-access',
+            //     'name' => '仓库客户数据访问',
+            //     'values' => [
+            //         'admin.warehouse-entries.users-access'
+            //     ],
+            // ],
+            // [
+            //     'key' => 'warehouse-entries-commodities-access',
+            //     'name' => '仓库产品数据访问',
+            //     'values' => [
+            //         'admin.warehouse-entries.commodities-access'
+            //     ],
+            // ],
             [
                 'key' => 'warehouse-entries-index',
                 'name' => '头程单列表',
@@ -582,6 +604,9 @@ return [
                     'admin.reservations.update',
                     'admin.warehouse-entries.change-state',
                 ],
+                'depend_permissions' => [
+                    'warehouse-entries-index',
+                ],
             ],
             [
                 'key' => 'warehouse-entries.put-away',
@@ -592,6 +617,12 @@ return [
                     'admin.warehouse-entries.do-put-away',
                     'admin.warehouse-entries.change-state',
                     'admin.warehouse-entries.search'
+                ],
+                'depend_permissions' => [
+                    'warehouse-storage-get-stock-take',
+                    'warehouse-entries-recommend',
+                    'warehouse-storage-stock-take-print',
+                    'warehouse-storage-stock-take',
                 ],
             ],
             [
@@ -634,6 +665,9 @@ return [
                     'admin.robot.robot-warehouse-entry-stocktake',
                     'admin.robot.robot-warehouse-entry-get-stock-take',
                 ],
+                'depend_permissions' => [
+                    'robot-robot-totes-index',
+                ],
             ],
             [
                 'key' => 'robot-robot-warehouse-entry-do-put-away-job',
@@ -669,27 +703,24 @@ return [
             [
                 'key' => 'outbound-orders.full-access',
                 'name' => '完整数据访问',
-                'name_en' => 'Full Data Access',
                 'values' => [
                     'admin.outbound-orders.full-access'
                 ],
             ],
-            [
-                'key' => 'outbound-orders-users-access',
-                'name' => '仓库客户数据访问',
-                'name_en' => 'Warehouse Customer Data Access',
-                'values' => [
-                    'admin.outbound-orders.users-access'
-                ],
-            ],
-            [
-                'key' => 'outbound-orders-commodities-access',
-                'name' => '仓库产品数据访问',
-                'name_en' => 'Warehouse Product Data Access',
-                'values' => [
-                    'admin.outbound-orders.commodities-access'
-                ],
-            ],
+            // [
+            //     'key' => 'outbound-orders-users-access',
+            //     'name' => '仓库客户数据访问', //
+            //     'values' => [
+            //         'admin.outbound-orders.users-access'
+            //     ],
+            // ],
+            // [
+            //     'key' => 'outbound-orders-commodities-access',
+            //     'name' => '仓库产品数据访问',
+            //     'values' => [
+            //         'admin.outbound-orders.commodities-access'
+            //     ],
+            // ],
             [
                 'key' => 'outbound-orders-index',
                 'name' => '出库订单列表',
@@ -755,6 +786,9 @@ return [
                 'values' => [
                     'admin.outbound-orders.change-shipping-channel',
                     'admin.outbound-orders.change-order-shipping-channel'
+                ],
+                'depend_permissions' => [
+                    'outbound-orders-show',
                 ],
             ],
             [
@@ -943,6 +977,9 @@ return [
                     'admin.scan-order.shipping-channel-transform',
                     'admin.scan-order.updateGeometryScan',
                 ],
+                'depend_permissions' => [
+                    'packing-materials-index',
+                ],
             ],
             [
                 'key' => 'batch-outbound-orders-batch-sort-with-robot',
@@ -1017,6 +1054,10 @@ return [
                 'values' => [
                     'admin.robot.robot-scan-order'
                 ],
+                'depend_permissions' => [
+                    'packing-materials-index',
+                    'outbound-orders-search',
+                ],
             ],
             [
                 'key' => 'batch-outbound-orders-cancel-hybrid-picking',
@@ -1049,6 +1090,10 @@ return [
                 'values' => [
                     'admin.hybrid-picking.scan-order'
                 ],
+                'depend_permissions' => [
+                    'packing-materials-index',
+                    'outbound-orders-search',
+                ],
             ],
             [
                 'key' => 'hybrid-picking-order-job-result',
@@ -1068,27 +1113,24 @@ return [
             [
                 'key' => 'return-orders.full-access',
                 'name' => '完整数据访问',
-                'name_en' => 'Full Data Access',
                 'values' => [
                     'admin.return-orders.full-access'
                 ],
             ],
-            [
-                'key' => 'return-orders-users-access',
-                'name' => '仓库客户数据访问',
-                'name_en' => 'Warehouse Customer Data Access',
-                'values' => [
-                    'admin.return-orders.users-access'
-                ],
-            ],
-            [
-                'key' => 'return-orders-commodities-access',
-                'name' => '仓库小包产品数据访问',
-                'name_en' => 'Warehouse Small Package Data Access',
-                'values' => [
-                    'admin.return-orders.commodities-access'
-                ],
-            ],
+            // [
+            //     'key' => 'return-orders-users-access',
+            //     'name' => '仓库客户数据访问', //
+            //     'values' => [
+            //         'admin.return-orders.users-access'
+            //     ],
+            // ],
+            // [
+            //     'key' => 'return-orders-commodities-access',
+            //     'name' => '仓库小包产品数据访问',
+            //     'values' => [
+            //         'admin.return-orders.commodities-access'
+            //     ],
+            // ],
             [
                 'key' => 'return-orders-index',
                 'name' => '退件订单列表',
@@ -1113,6 +1155,11 @@ return [
                 'values' => [
                     'admin.order-items.put-away-shelves',
                     'admin.return-orders.put-away',
+                ],
+                'depend_permissions' => [
+                    'warehouse-storage-stock-take',
+                    'warehouse-storage-stock-take-print',
+                    'warehouse-entries-recommend',
                 ],
             ],
             [
@@ -1142,27 +1189,24 @@ return [
             [
                 'key' => 'return-plan-entries-full-access',
                 'name' => '完整数据访问',
-                'name_en' => 'Full Data Access',
                 'values' => [
                     'admin.return-plan-entries.full-access'
                 ],
             ],
-            [
-                'key' => 'return-plan-entries-users-access',
-                'name' => '仓库客户数据访问',
-                'name_en' => 'Warehouse Customer Data Access',
-                'values' => [
-                    'admin.return-plan-entries.users-access'
-                ],
-            ],
-            [
-                'key' => 'return-plan-entries-commodities-access',
-                'name' => '仓库产品数据访问',
-                'name_en' => 'Warehouse Product Data Access',
-                'values' => [
-                    'admin.return-plan-entries.commodities-access'
-                ],
-            ],
+            // [
+            //     'key' => 'return-plan-entries-users-access',
+            //     'name' => '仓库客户数据访问', //
+            //     'values' => [
+            //         'admin.return-plan-entries.users-access'
+            //     ],
+            // ],
+            // [
+            //     'key' => 'return-plan-entries-commodities-access',
+            //     'name' => '仓库产品数据访问',
+            //     'values' => [
+            //         'admin.return-plan-entries.commodities-access'
+            //     ],
+            // ],
             [
                 'key' => 'return-plan-entries-list',
                 'name' => '退仓订单列表',
@@ -1256,6 +1300,13 @@ return [
                     'admin.return-plan-entries.search',
                     'admin.return-plan-entries.warehouse',
                 ],
+                'depend_permissions' => [
+                    'warehouse-storage-get-stock-take',
+                    'commodities-index',
+                    'warehouse-storage-stock-take',
+                    'warehouse-entries-recommend',
+                    'warehouse-storage-stock-take-print',
+                ],
             ],
             [
                 'key' => 'return-plan-entries-print-label',
@@ -1307,6 +1358,9 @@ return [
                 'name_en' => 'Delivery Order Update',
                 'values' => [
                     'admin.truck.deliveries.update'
+                ],
+                'depend_permissions' => [
+                    'truck.queries-index',
                 ],
             ],
             [
@@ -1450,7 +1504,6 @@ return [
             [
                 'key' => 'support-tickets-full-access',
                 'name' => '完整数据访问',
-                'name_en' => 'Full Data Access',
                 'values' => [
                     'admin.support-tickets.full-access'
                 ],
@@ -1501,7 +1554,6 @@ return [
             [
                 'key' => 'user-panel-full-access',
                 'name' => '完整数据访问',
-                'name_en' => 'Full Data Access',
                 'values' => [
                     'admin.user-panel.full-access',
                 ],
@@ -1676,7 +1728,6 @@ return [
             [
                 'key' => 'user-statements-full-access',
                 'name' => '完整数据访问',
-                'name_en' => 'Full Data Access',
                 'values' => [
                     'admin.user-statements.full-access'
                 ],
@@ -1724,7 +1775,6 @@ return [
             [
                 'key' => 'statistical-data-full-access',
                 'name' => '完整数据访问',
-                'name_en' => 'Full Data Access',
                 'values' => [
                     'admin.statistical-data.full-access'
                 ],
@@ -1954,3 +2004,4 @@ return [
         ],
     ],
 ];
+// @codingStandardsIgnoreEnd

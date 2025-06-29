@@ -173,9 +173,9 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
     {
         // @codingStandardsIgnoreStart 未查到这里的中文会被用到
         return [
-            ['type' => static::TYPE_TRANSFER, 'name' => '中转'],
-            ['type' => static::TYPE_CUSTOMER_LABEL, 'name' => '客户自传'],
-            ['type' => static::TYPE_BILL_TO_THIRD, 'name' => '第三方打单'],
+            ['type' => static::TYPE_TRANSFER, 'name' => Helper::trans('bulk-outbound-order.type.transfer')],
+            ['type' => static::TYPE_CUSTOMER_LABEL, 'name' => Helper::trans('bulk-outbound-order.type.customer-label')],
+            ['type' => static::TYPE_BILL_TO_THIRD, 'name' => Helper::trans('bulk-outbound-order.type.bill-to-third')],
             ['type' => static::TYPE_VC, 'name' => 'VC'],
         ];
         // @codingStandardsIgnoreEnd

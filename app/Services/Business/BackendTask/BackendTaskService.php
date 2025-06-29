@@ -11,6 +11,7 @@ use App\Jobs\BackendTaskProcessJob;
 use App\OutboundOrder;
 use App\Services\Global\SysLock\LockDefine;
 use App\Services\Global\SysLock\SimpleRoughLock;
+use App\Services\Internal\Notify\Feishu;
 use App\User;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -337,48 +338,49 @@ abstract class BackendTaskService
      * 3. 后台队列池（原有） backend_task、backend_task_second、backend_task_osm、backend_task_massive_confirm
      * 用户专属队列优先级最高，其次在新增队列池（新增）+ 后台队列池（原有）分配队列排队数量低的
      * https://github.com/zipto/backend-app/issues/4166#issuecomment-2858892397
+     *
+     * https://github.com/zipto/backend-app/issues/4477 // 大客户专属队列队列调度优化（动态分发策略）
      * @param string $type 任务类型
-     * @param int $userId 用户ID
+     * @param $userId
      * // param int $targetsCount 标的数量 废弃
      */
-    public function queueSelectionByRules(string $type, int $userId): ?string
+    public static function queueSelectionByRules(string $type, $userId)
     {
         $queueSelectionConfig = config('backend_task.queueSelection');
-        if (!in_array($type, $queueSelectionConfig['taskTypes'] ?? [])) {
-            return null;
-        }
-        $rules = $queueSelectionConfig['rules'] ?? [];
-        $queueNames = $rules['queuePool'] ?? [];
-        $rulesByUserId = $rules['byUserId'] ?? [];
-
-        if (isset($rulesByUserId[$userId])) {
-            // 专属队列优先，加入池中
-            $queueNames[] = $rulesByUserId[$userId]['queueName'];
-        }
-
-        $queueNames = array_unique($queueNames);
-
-        $queueLoad = [];
-        foreach ($queueNames as $queueName) {
-            try {
-                $queueLoad[$queueName] = Redis::llen('queues:' . $queueName);
-            } catch (\Throwable $e) {
-                // 出错的队列直接移除
-                Helper::writeLog(static::$logFile, 'Queue Selection Error: ' . $e->getMessage() . ' | queueName=' . $queueName);
-                unset($queueNames[$queueName]);
+        if (in_array($type, $queueSelectionConfig['taskTypes'])) {
+            // 判断是否是VIP 大客户
+            $rules = $queueSelectionConfig['rules'];
+            $rulesByUserId = $rules['byUserId'];
+            if (isset($rulesByUserId[$userId])) {
+                $queueLoad = [];
+                $vipQueueNames = $rules['vipQueuePool'];
+                $userQueueName = $rulesByUserId[$userId]['queueName'];
+                // 1. 先检查$userQueueNames是否被占用
+                if (Redis::llen('queues:' . $userQueueName) > 0) {
+                    // 2. 如果被占用 则从$vipQueueNames中选择一个队列 队列数大小排序
+                    foreach ($vipQueueNames as $queueName) {
+                        $queueLoad[$queueName] = Redis::llen('queues:' . $queueName); // 获取每个队列当前排队任务数
+                    }
+                    // 按照任务数升序排序
+                    asort($queueLoad);
+                    return array_key_first($queueLoad) ?? $userQueueName; // 获取第一个队列名
+                } else {
+                    // 3. 如果没有被占用 则使用$userQueueName
+                    return $userQueueName;
+                }
+            } else {
+                // 如果不是VIP用户，则使用公共优先级队列池分配队列
+                $queueNames = $rules['queuePool']; // 所有待选择的队列名
+                $queueLoad = [];
+                foreach ($queueNames as $queueName) {
+                    $queueLoad[$queueName] = Redis::llen('queues:' . $queueName); // 获取每个队列当前排队任务数
+                }
+                // 按照任务数升序排序
+                asort($queueLoad);
+                return array_key_first($queueLoad) ?? 'backend_task'; // 获取第一个队列名
             }
         }
-
-        // 如果用户有专属队列且队列为空，直接返回
-        if (isset($rulesByUserId[$userId])) {
-            $exclusiveQueue = $rulesByUserId[$userId]['queueName'];
-            if (($queueLoad[$exclusiveQueue]) === 0) {
-                return $exclusiveQueue;
-            }
-        }
-
-        asort($queueLoad);
-        return array_key_first($queueLoad);
+        return null;
     }
 
     /**

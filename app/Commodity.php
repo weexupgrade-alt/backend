@@ -7,6 +7,7 @@ use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
 use App\Exceptions\TransferException;
 use App\Interfaces\PrintAble;
+use App\Models\Acl\WarehouseCommodity;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
 use App\Observers\UserDisableObserver;
@@ -85,7 +86,6 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property-read mixed $category_name
  * @property-read mixed $declare_name
  * @property-read mixed $image_url
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\DataScopePermission[] $handleItems
  * @property-read int|null $handle_items_count
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\ReturnPlanEntryBoxItem[] $returnBoxItem
  * @property-read int|null $return_box_item_count
@@ -307,12 +307,6 @@ class Commodity extends AppModel implements PrintAble, Auditable
     public function storageItems()
     {
         return $this->hasMany(WarehouseStorageBoxCommodity::class, 'commodity_id');
-    }
-
-
-    public function handleItems()
-    {
-        return $this->morphMany(DataScopePermission::class, 'handleable');
     }
 
     public function entryBoxItems()
@@ -1324,5 +1318,17 @@ class Commodity extends AppModel implements PrintAble, Auditable
             ->where('commodity_id', $this->id)
             ->where('mounted_count', '>', 0)
             ->sum('mounted_count');
+    }
+
+    /**
+     * 产品出现过的仓库
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     */
+    public function handleWarehouses()
+    {
+        return $this->hasMany(
+            WarehouseCommodity::class,
+            'commodity_id',
+        );
     }
 }

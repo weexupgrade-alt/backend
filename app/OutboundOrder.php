@@ -20,7 +20,6 @@ use App\Models\Temu\TemuQueryBatchOrderList;
 use App\Models\Temu\TemuQueryBulkBatchOrderList;
 use App\Models\Tiktok\TkOrderOutboundOrderMap;
 use App\Models\Tiktok\TkOriginalOrder;
-use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
 use App\Observers\UserDisableObserver;
 use App\Observers\ValidationTrackingObserver;
@@ -49,7 +48,6 @@ use Mockery\Exception;
 use OwenIt\Auditing\Contracts\Auditable;
 use Psr\Container\ContainerExceptionInterface;
 use Psr\Container\NotFoundExceptionInterface;
-use App\Helper;
 
 /**
  * App\OutboundOrder
@@ -124,6 +122,7 @@ use App\Helper;
  * @property bool $osm_packing_is_closeout
  * @property array|null $charged_meta
  * @property string|null $charged_error
+ * @property string|null $async_error
  * @property string|null $charged_failed_at
  * @property array|null $shipping_channel_meta
  * @property string|null $shopify_order_id shopify order id
@@ -234,7 +233,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 'after' => function () {
                     // 结束并发锁
                     $this->deleteBanLock();
-                    $this->performWarehouseHandleItems();
                     Cache::lock(LockDefine::invOrderChecking($this->id), 50)->get(function () {
                         \DB::transaction(function () {
                             if ($this->canTransport()) { // 转运订单， 无需核算库存
@@ -384,7 +382,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     $this->subBoxes();
                 },
                 'after' => function () {
-                    $this->performWarehouseHandleItems();
                     $this->checkSubBox();
                 }
             ],
@@ -393,7 +390,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 'from' => [static::STATE_DRAFT, static::STATE_CONFIRMING, static::STATE_ACCOUNTING_INVENTORY, static::STATE_WAITING_FOR_SORT],
                 'to' => static::STATE_WAITING_FOR_SUB_BOX,
                 'after' => function () {
-                    $this->performWarehouseHandleItems();
                     $this->deleteBanLock(); // 删除并发锁
                 }
             ],
@@ -402,7 +398,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 'from' => [static::STATE_DRAFT, static::STATE_CONFIRMING, static::STATE_ACCOUNTING_INVENTORY],
                 'to' => static::STATE_WAITING_FOR_PACKING_SLIP,
                 'after' => function () {
-                    $this->performWarehouseHandleItems();
                     $this->deleteBanLock(); // 删除并发锁
                 }
             ],
@@ -411,7 +406,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 'from' => static::STATE_SORTED,
                 'to' => static::STATE_WAITING_FOR_SHIP,
                 'after' => function () {
-                    $this->performWarehouseHandleItems();
                     $this->deleteBanLock(); // 删除并发锁
                 }
             ],
@@ -1792,29 +1786,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         );
     }
 
-    /**
-     * @return void
-     * @throws LogicException
-     */
-    public function performWarehouseHandleItems()
-    {
-        DataScopePermission::createWarehouseHandleItem(
-            $this->user_id,
-            User::class,
-            $this->warehouse_id,
-            'outbound-orders'
-        );
-
-        foreach ($this->items as $item) {
-            DataScopePermission::createWarehouseHandleItem(
-                $item->commodity_id,
-                Commodity::class,
-                $this->warehouse_id,
-                'outbound-orders'
-            );
-        }
-    }
-
     public static function getDHLOrdersWithoutManifests()
     {
         $dhlChannels = array_keys(config('shipping.channel_us_dhl'));
@@ -2476,10 +2447,14 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     }
 
 
-    /** 三方订单 + 批量中转订单的 label 检查 */
+    /**
+     * 三方上传的订单需要验证 label 是否上传
+     * @return void
+     * @throws LogicException
+     */
     public function validateLable()
     {
-        if ($this->order_type == self::TYPE_BILL_TO_THIRD && strlen($this->label_image_url) < 1) {
+        if ($this->order_type == self::TYPE_CUSTOMER_LABEL && strlen($this->label_image_url) < 1) {
             throw new LogicException(Helper::trans('outbound-order.label.upload-required', ['trackingNo' => $this->tracking_no]));
         }
     }

@@ -2,6 +2,7 @@
 
 namespace App\Jobs\Tiktok;
 
+use App\Helper;
 use App\Models\Tiktok\ThirdPartyShopInfo;
 use App\Models\Tiktok\TkOriginalOrder;
 use App\Services\Business\Notify\TikTokNotify;
@@ -27,17 +28,20 @@ class BulkOrderCancelStatus implements ShouldQueue
     private TkOriginalOrder $tkOrder;
     private string $tag;
 
+    protected array|null $batchUuidAndUsers;
+
 
     /**
      * Create a new job instance.
      *
      * @return void
      */
-    public function __construct(ThirdPartyShopInfo $shopInfo, TkOriginalOrder $tkOriginalOrder)
+    public function __construct(ThirdPartyShopInfo $shopInfo, TkOriginalOrder $tkOriginalOrder, array|null $batchUuidAndUsers = null)
     {
         $this->shopInfo = $shopInfo;
         $this->tkOrder = $tkOriginalOrder;
         $this->tag = strtolower($tkOriginalOrder->split_or_combine_tag);
+        $this->batchUuidAndUsers = $batchUuidAndUsers;
     }
 
 
@@ -48,6 +52,10 @@ class BulkOrderCancelStatus implements ShouldQueue
      */
     public function handle(): void
     {
+        // 重新设置请求当时的uuid和用户，方便串联异步队列脚本
+        if ($this->batchUuidAndUsers) {
+            Helper::setCurrentRequestUUidAndUserAndRoleName($this->batchUuidAndUsers, true);
+        }
         $bulkOutboundOrders = $this->tkOrder->bulkOutboundOrders()->get();
         if ($this->tag == strtolower(TkOriginalOrder::COMBINE_TAG) && $bulkOutboundOrders->isEmpty() && ($this->tkOrder->state == TkOriginalOrder::STATE_PACKAGE_CHANGE || $this->tkOrder->state == TkOriginalOrder::STATE_ADMIN_DELETE)) {
             // 表明是合并订单里的另外一个订单也被取消了

@@ -14,6 +14,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Cache;
 use Tests\FeatureTestCase;
 
+// @codingStandardsIgnoreStart
 class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
 {
     use DatabaseTransactions;
@@ -139,8 +140,8 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
         $this->assertEquals(-6, $code);
         // 订单回滚为草稿
         $this->assertEquals(\App\BulkOutboundOrder::STATE_DRAFT, $outboundOrder->refresh()->currentState());
+        $this->assertEquals('订单 Label 打水印失败', $outboundOrder->refresh()->async_error);
     }
-
     /**
      * 测试状态错误
      */
@@ -172,7 +173,7 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
         $code = $job->handle();
         // 打水印出错状态码
         $this->assertEquals(-4, $code);
-        // 订单回滚为草稿
+        $this->assertEquals('打水印失败，订单状态未确认，取消处理，错误订单：1', $outboundOrder->refresh()->async_error);
     }
 
 
@@ -213,6 +214,7 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
 
     /**
      * 测试正常
+     * @group test3
      */
     public function testNotGetLock()
     {
@@ -247,7 +249,9 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
         $this->assertEquals(-5, $code);
     }
 
-    /** 测试打水印异步任务失败 */
+    /** 测试打水印异步任务失败
+     * @group test3
+     */
     public function testAsyncDealFailedJobs()
     {
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create();
@@ -280,7 +284,10 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
         $service = BackendTaskService::makeFromExisted($backendTaskDetails['id']);
         $backendTaskDetails = $service->getDetails();
         // 异步任务结果为打水印失败
-        $this->assertEquals('订单 Label 打水印失败', $backendTaskDetails['failedDetails'][0]['error']);  // @codingStandardsIgnoreLine
+        $this->assertEquals('订单 Label 打水印失败', $backendTaskDetails['failedDetails'][0]['error']);
         $this->assertEquals(1, $backendTaskDetails['failed_num']);
+        // 检查订单 async_error
+        $this->assertEquals('订单 Label 打水印失败', $bulkOutboundOrder->refresh()->async_error);
     }
 }
+// @codingStandardsIgnoreEnd

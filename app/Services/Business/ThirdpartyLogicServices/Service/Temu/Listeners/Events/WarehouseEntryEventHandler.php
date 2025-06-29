@@ -3,6 +3,7 @@
 namespace App\Services\Business\ThirdpartyLogicServices\Service\Temu\Listeners\Events;
 
 use App\Events\StateMachineAfterEvent;
+use App\Helper;
 use App\InboundOrder;
 use App\Jobs\Temu\WarehouseStockApplyChangeStatus;
 use App\Models\Temu\TemuQueryEntries;
@@ -33,15 +34,15 @@ class WarehouseEntryEventHandler
 
         switch ($toState) {
             case InboundOrder::STATE_CONFIRMED:
-                WarehouseStockApplyChangeStatus::dispatch($temuEntry->toArray(), $fromState, $toState)->onQueue('temu:warehouseStockApplyChangeStatus');
+                WarehouseStockApplyChangeStatus::dispatch($temuEntry->toArray(), $fromState, $toState, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('temu:warehouseStockApplyChangeStatus');
                 break;
             case InboundOrder::STATE_SHIPPING:
                 $temuEntry->runEvent('confirm_shipping');
-                WarehouseStockApplyChangeStatus::dispatch($temuEntry->toArray(), $fromState, $toState)->onQueue('temu:warehouseStockApplyChangeStatus');
+                WarehouseStockApplyChangeStatus::dispatch($temuEntry->toArray(), $fromState, $toState, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('temu:warehouseStockApplyChangeStatus');
                 break;
             case InboundOrder::STATE_ON_SHELVES:
                 $temuEntry->runEvent('finish');
-                WarehouseStockApplyChangeStatus::dispatch($temuEntry->toArray(), $fromState, $toState)->onQueue('temu:warehouseStockApplyChangeStatus');
+                WarehouseStockApplyChangeStatus::dispatch($temuEntry->toArray(), $fromState, $toState, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('temu:warehouseStockApplyChangeStatus');
                 break;
             default:
                 break;

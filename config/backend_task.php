@@ -511,10 +511,12 @@ return [
                 'backend_task_v3_api',
                 'backend_task_osm_v3_api_2',
                 'backend_task_1',
-                'backend_task_2',
-                'backend_task_3',
-                'backend_task_4',
-                'backend_task_5',
+            ],
+            'vipQueuePool' => [
+                'backend_task_vip_1',
+                'backend_task_vip_2',
+                'backend_task_vip_3',
+                'backend_task_vip_4',
             ]
         ],
     ],
