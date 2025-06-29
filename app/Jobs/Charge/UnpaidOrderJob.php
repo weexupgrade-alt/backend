@@ -123,11 +123,11 @@ class UnpaidOrderJob implements ShouldQueue
             } catch (\Exception $e) {
                 $order->refresh();
                 if ($order->canRunEvent('revert_charge')) {
-                    $order->runEvent('revert_charge'); // 如果有抛出异常，因为前面已经置为 charging 状态，需要回滚状态为 uncharged ，
+                    $order->revertCharge($e->getMessage());  // 如果有抛出异常，因为前面已经置为 charging 状态，需要回滚状态为 uncharged ，
                 }
                 $errMsg = $e->getMessage();
                 $this->writeLog('order charge failed', ['error' => $errMsg, 'order_info' => $orderInfo]);
-                if (starts_with($errMsg, '余额或信用额度不足')) {
+                if (starts_with($errMsg, '余额或信用额度不足')) {  // @codingStandardsIgnoreLine
                     $panel = app('user_panel');
                     $panel->changeUserStatus($this->userId, 'limited');
                     $this->updateJobState(true);
@@ -175,7 +175,7 @@ class UnpaidOrderJob implements ShouldQueue
 
         $this->writeLog('job failed', ['error' => $errMsg]);
 
-        if (starts_with($errMsg, '余额或信用额度不足')) {
+        if (starts_with($errMsg, '余额或信用额度不足')) {  // @codingStandardsIgnoreLine
             $panel = app('user_panel');
             $panel->changeUserStatus($this->userId, 'limited');
             $this->updateJobState(true);
@@ -241,6 +241,7 @@ class UnpaidOrderJob implements ShouldQueue
         $finishedTotal = count($finished);
         $limitedTotal = count($limited);
 
+        // @codingStandardsIgnoreStart
         $msg = "【未扣费订单-执行结果】\n\n";
         $msg .= "共创建：{$usersTotal}个；\n已完成：{$finishedTotal}个；\n已受限：{$limitedTotal}个；\n\n";
         $msg .= "执行受限的用户ID：\n";
@@ -269,7 +270,7 @@ class UnpaidOrderJob implements ShouldQueue
         $this->writeLog("feishu notify", ['msg' => $msg]);
         $notify = new NotifyServer();
         $notify->sendInfo($msg, [Feishu::TAG_CHARGE, Feishu::TAG_OUTBOUND_ORDER], $level, true);
-
+        // @codingStandardsIgnoreEnd
         Redis::expire(UnpaidOrderSchedules::$redisKey . '_outbound', 60);
 
         return $msg;

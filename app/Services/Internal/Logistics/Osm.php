@@ -44,6 +44,7 @@ class Osm extends LogisticsService
             'default' => [
                 "mid" => $account['mid'],
                 "OSMDestination" => $account['osmdestination'],
+                'costCenter' => $account['costcenter'],
                 "serviceLevel" => 1,
                 "mailClass" => $mailClass,
                 "labelSize" => "4X6",

@@ -2,6 +2,7 @@
 
 namespace App\Jobs\Temu\Http;
 
+use App\Helper;
 use App\Exceptions\LogicException;
 use App\Jobs\Temu\TimeOutRetry;
 use App\Services\Business\Notify\TemuNotify;
@@ -32,9 +33,16 @@ trait TemuHttp
         $temuHost = $hostArr['temu_host'];
 
         try {
+            $uuid = Helper::getCurrentRequestUUidAndUserAndRoleName()['uuid'] ?? '';
+            if (is_object($uuid)) {
+                $uuid = $uuid->toString();
+            }
             $response = Http::timeout(20)
                 ->retry(3, 1000)
-                ->withHeaders(['Content-Type' => 'application/json'])
+                ->withHeaders([
+                    'Content-Type' => 'application/json',
+                    'z-request-id' => $uuid,
+                ])
                 ->post($host, $request);
 
             $res = $response->json();

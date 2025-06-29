@@ -5,6 +5,7 @@ namespace App\Services\Business\ThirdpartyLogicServices\Service\Temu\Listeners\E
 use App\BulkOutboundOrder;
 use App\Events\StateMachineAfterEvent;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Jobs\Temu\BulkOrderCancelStatus;
 use App\Jobs\Temu\BulkOrderStatusChange;
 use App\LockableOrder;
@@ -39,17 +40,17 @@ class BulkOutboundOrderEventHandler
         switch ($toState) {
             case BulkOutboundOrder::STATE_DRAFT:
                 // 某些极端情况会出系统回滚出库单到草稿状态(如库存核算失败)
-                BulkOrderCancelStatus::dispatch($model, $fromState, $toState)->onQueue('temu:bulk-order-cancel-status')->afterCommit()->delay(now()->addSeconds(LockableOrder::LOCK_ORDER_TIME));
+                BulkOrderCancelStatus::dispatch($model, $fromState, $toState, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('temu:bulk-order-cancel-status')->afterCommit()->delay(now()->addSeconds(LockableOrder::LOCK_ORDER_TIME));
                 break;
             case BulkOutboundOrder::STATE_SORTED:
                 if ($fromState == BulkOutboundOrder::STATE_SORTING) {
                     $temuOrder->runEvent('sort');
-                    BulkOrderStatusChange::dispatch($model, $fromState, $toState)->onQueue('temu:bulk-order-status-change')->afterCommit();
+                    BulkOrderStatusChange::dispatch($model, $fromState, $toState, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('temu:bulk-order-status-change')->afterCommit();
                 }
                 break;
             case BulkOutboundOrder::STATE_FINISHED:
                 $temuOrder->runEvent('ship');
-                BulkOrderStatusChange::dispatch($model, $fromState, $toState)->onQueue('temu:bulk-order-status-change')->afterCommit();
+                BulkOrderStatusChange::dispatch($model, $fromState, $toState, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('temu:bulk-order-status-change')->afterCommit();
                 break;
             default:
                 break;

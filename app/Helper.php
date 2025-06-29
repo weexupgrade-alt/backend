@@ -91,6 +91,7 @@ class Helper
                 // 解析url，去除域名部分
                 $originUrl = ltrim(str_replace($domain, '', $originUrl), '/');
             } else {
+                // @codingStandardsIgnoreLine
                 Feishu::sendNotifyText('非法的oss域名: ' . $originUrl . ' /n ' . json_encode(debug_backtrace()), Feishu::LEVEL_WARN, [Feishu::TAG_OSS_PATH]);
                 return $originUrl;
             }
@@ -533,6 +534,7 @@ class Helper
         }
 
         if (!in_array($currency, Warehouse::getCurrencyList())) {
+            // @codingStandardsIgnoreLine
             Helper::writeLog('get-currency-data-error', '未查找到币种信息：currency：' . $currency . ' | warehouseId：' . $warehouseId . ' | params：' . json_encode($params));
             throw new LogicException(Helper::trans('helper.get-currency-data.currency-not-found'));
         }
@@ -603,8 +605,10 @@ class Helper
      */
     public static function sendNorm($model, string $content)
     {
+        // @codingStandardsIgnoreStart
         $user = '命令行运行';
         $route = '没有路由信息';
+        // @codingStandardsIgnoreEnd
         if (!app()->runningInConsole()) {
             $user = auth()->user()->id;
             /** @var Route $route */
@@ -612,6 +616,7 @@ class Helper
             $route = $route->getName();
         }
         $className = get_class($model);
+        // @codingStandardsIgnoreLine
         return sprintf("用户：{$user} \n路由：{$route} \n模型： {$className} \n%s", $content);
     }
 
@@ -772,8 +777,12 @@ class Helper
         }
         $tagsRequests = config($uuidRequestUuidKey);
         if (!$tagsRequests) {
+            $uuid = request()->header('z-request-id');
+            if (!$uuid) {
+                $uuid = \Illuminate\Support\Str::uuid();
+            }
             config([$uuidRequestUuidKey => [
-                'uuid' => \Illuminate\Support\Str::uuid(),
+                'uuid' => $uuid,
             ]]);
             $tagsRequests = config($uuidRequestUuidKey);
         }
@@ -796,7 +805,7 @@ class Helper
      * @param $isForce
      * @return array
      */
-    public static function setCurrentRequestUUidAndUserAndRoleName(array $data, bool $isForce = false): array|null
+    public static function setCurrentRequestUUidAndUserAndRoleName(array|null $data, bool $isForce = false): array|null
     {
         $uuidRequestUuidKey = 'app.audit_tags_requests';
         if (app()->runningInConsole()) {
@@ -964,6 +973,7 @@ LUA;
                     );
                 }, $rows);
 
+                // @codingStandardsIgnoreLine
                 $message = "自 「{$startStr}」 开始，至 「{$endStr}」 结束，共统计 **{$overallCount}** 次 artisan 命令执行，统计信息如下：\n\n";
                 $message .= "| CMD | COUNT | TOTAL(s) | MIN(s) | MAX(s) | AVG(s) |\n";
                 $message .= "| -------------------------------------------------- | ---- | -------- | ------ | ------ | ------ |\n";

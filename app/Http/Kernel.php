@@ -73,12 +73,14 @@ class Kernel extends HttpKernel
             'api.token',
             'throttle:1000,1',
             'bindings',
+            SwitchGetReadDatabaseMiddleware::class,
         ],
 
         'temu' => [
             'temu.token',
             'temu.sign',
-            'temu.save.origin'
+            'temu.save.origin',
+            SwitchGetReadDatabaseMiddleware::class,
         ],
 
     ];

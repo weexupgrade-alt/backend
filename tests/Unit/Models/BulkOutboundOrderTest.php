@@ -14,6 +14,7 @@ use Mockery\MockInterface;
 use Tests\TestCase;
 use Tests\Traits\MockData;
 
+// @codingStandardsIgnoreStart
 class BulkOutboundOrderTest extends TestCase
 {
     use DatabaseTransactions;
@@ -291,3 +292,4 @@ class BulkOutboundOrderTest extends TestCase
         $this->assertStringContainsString('\u5904\u7406\u8d39', $bulkOutboundOrder->getRawOriginal('price_table')); // 处理费
     }
 }
+// @codingStandardsIgnoreEnd

@@ -13,6 +13,7 @@ use Mockery;
 use Mockery\MockInterface;
 use Tests\TestCase;
 
+// @codingStandardsIgnoreStart
 class OutboundOrderLabelWatermarkTest extends TestCase
 {
     use DatabaseTransactions;
@@ -273,6 +274,7 @@ class OutboundOrderLabelWatermarkTest extends TestCase
         $job = new OutboundOrderLabelWatermark(json_decode(json_encode($data)));
         $return = $job->handle();
         $this->assertEquals(-4, $return);
+        $this->assertEquals('打水印失败，订单状态未确认，取消处理，错误订单："' . $order->id . '"', $order->refresh()->async_error);
     }
 
     private function assertStringContains($needle, $haystack)
@@ -315,3 +317,4 @@ class OutboundOrderLabelWatermarkTest extends TestCase
         $this->assertEquals($code, -6);
     }
 }
+// @codingStandardsIgnoreEnd

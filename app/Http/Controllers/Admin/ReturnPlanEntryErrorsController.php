@@ -24,9 +24,6 @@ class ReturnPlanEntryErrorsController extends BaseController
 {
     public function index(IndexRequest $request)
     {
-        $this->validate($request, [
-            'queryUserId' => 'integer',
-        ]);
         $queryUserId = $request->input('queryUserId');
         $queryTrackingNo = $request->input('queryTrackingNo');
         $queryDateRange = $request->input('queryDateRange');
@@ -193,6 +190,7 @@ class ReturnPlanEntryErrorsController extends BaseController
                 $storageManager->batchStorageDeleteLock($storageNumberList, $warehouseId, StorageManager::CHANGE_METHOD_RETURN_PLAN_ERROR);
                 // 记录下系统级异常错误信息
                 if ($e instanceof \Exception) {
+                    // @codingStandardsIgnoreLine
                     Helper::writeLog('warehouse_3_0_error_info', json_encode(['大宗退仓异常货物换标入库上架异常', $e->getMessage(), $e->getTraceAsString()]));
                 }
                 throw $e;
@@ -311,6 +309,7 @@ class ReturnPlanEntryErrorsController extends BaseController
                 $storageManager->batchStorageDeleteLock($storageNumberList, $warehouseId, StorageManager::CHANGE_METHOD_RETURN_PLAN_ERROR);
                 // 记录下系统级异常错误信息
                 if ($e instanceof \Exception) {
+                    // @codingStandardsIgnoreLine
                     Helper::writeLog('warehouse_3_0_error_info', json_encode(['大宗退仓异常货物认领入库上架异常', $e->getMessage(), $e->getTraceAsString()]));
                 }
                 throw $e;

@@ -383,4 +383,33 @@ class RobotOrderJobsControllerTest extends FeatureTestCase
         $this->assertNull($task->refresh()->scan_user_id);
         $this->assertNull($task2->refresh()->scan_user_id);
     }
+
+    /**
+     * 通过商品条码获取对应出库单 - 订单不属于当前登录仓库
+     * @group Robots
+     */
+    public function testRobotSearchOutboundOrderNotBelongCurrentWarehouseFailed()
+    {
+        $task = factory(RobotOrderJobTask::class)->create();
+        $job = RobotOrderJob::find($task->job_id);
+        $job->single_unit = true;
+        $job->save();
+        $task->state = RobotOrderJobTask::STATE_SORTED;
+        $task->save();
+        $order = OutboundOrder::find($task->orderable_id);
+        $order->state = OutboundOrder::STATE_SORTED;
+        $order->warehouse_id = $order->warehouse_id + 1;
+        $order->save();
+
+        // 订单已被扫描
+        $response = $this->adminSignIn()->get(
+            route("admin.robot.robot-scan-order", ['query' => $task->item_upc]),
+        );
+
+        $response->assertStatus(422);
+        $response->assertExactJson([
+            'message' => '订单所属仓库与当前登录管理员的仓库不一致，禁止操作',
+            'code' => 422,
+        ]);
+    }
 }

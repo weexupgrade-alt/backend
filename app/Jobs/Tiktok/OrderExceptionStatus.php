@@ -2,6 +2,7 @@
 
 namespace App\Jobs\Tiktok;
 
+use App\Helper;
 use App\Jobs\Temu\Http\TemuHttp;
 use App\Jobs\Temu\Log\LogService;
 use App\Models\Tiktok\ThirdPartyShopInfo;
@@ -33,6 +34,8 @@ class OrderExceptionStatus implements ShouldQueue
     private string $tag;                    // 订单标签
     private ThirdPartyShopInfo $shopInfo;
 
+    protected array|null $batchUuidAndUsers;
+
     /**
      * @desc 小包订单状态变更信息推送
      *
@@ -44,12 +47,13 @@ class OrderExceptionStatus implements ShouldQueue
      * 4.4 合作仓订单状态变更接口
      * bg.certified.warehouse.order.status.change
      */
-    public function __construct(OutboundOrder $outboundOrder, string $fromState, string $toState)
+    public function __construct(OutboundOrder $outboundOrder, string $fromState, string $toState, array|null $batchUuidAndUsers = null)
     {
         $this->outboundOrder = $outboundOrder;
         $this->fromState = $fromState;
         $this->toState = $toState;
         $this->tag = $this->getTag($outboundOrder);
+        $this->batchUuidAndUsers = $batchUuidAndUsers;
     }
 
 
@@ -84,6 +88,10 @@ class OrderExceptionStatus implements ShouldQueue
      */
     public function handle(): void
     {
+        // 重新设置请求当时的uuid和用户，方便串联异步队列脚本
+        if ($this->batchUuidAndUsers) {
+            Helper::setCurrentRequestUUidAndUserAndRoleName($this->batchUuidAndUsers, true);
+        }
         // 针对于拆单的情况，被拆的单有一个失败则全部失败
         if (OutboundOrder::onlyTrashed()->find($this->outboundOrder->id)) {
             return;
