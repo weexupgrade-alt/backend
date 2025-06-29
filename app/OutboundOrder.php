@@ -790,7 +790,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 throw new LogicException(Helper::trans('outbound-order.validate-shipping-channel.tracking-failed'));
             }
         }
-        $this->confirm_at = Carbon::now();
+        $this->confirm_at = Carbon::now()->toDateTimeString();
         // 创建确认开始时间热 key 只保留 5 分钟，飞书群确定 202506241800
         // 遵循：业务实体:实体标识:实体属性 这种格式，比如 outbound_order:{id}:confirming
         $key = "outbound_order:{$this->id}:confirm_at";
