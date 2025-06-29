@@ -128,6 +128,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
 
         $response->assertStatus(422);
         $response->assertExactJson([
+            // @codingStandardsIgnoreLine
             'message' => '订单所属仓库与当前登录管理员的仓库不一致，禁止操作',
             'code' => 422,
         ]);
@@ -337,6 +338,34 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $this->assertEquals(RobotOrderJob::STATE_DESTROYED, $robotOrderJobTask->job->state);
         $batchOutboundOrder->refresh();
         $this->assertEquals(true, $batchOutboundOrder->robot_completed);
+
+        // 有混合拣货作业的订单作废
+        $order = factory(OutboundOrder::class)->create();
+        $order->state = OutboundOrder::STATE_SORTING;
+        $order->save();
+
+        $hybridPickingOrderJobTask = \factory(HybridPickingOrderJobTask::class)->create([
+            'orderable_id' => $order->id
+        ]);
+        $hybridPickingOrderJobTask->job->state = HybridPickingOrderJob::STATE_FAILED;
+        $hybridPickingOrderJobTask->job->save();
+        $batchOutboundOrder = $hybridPickingOrderJobTask->job->batchOutboundOrder;
+        $batchOutboundOrder->sort_with = OutboundOrderPickingBatch::SORT_WITH_HYBRID;
+        $batchOutboundOrder->save();
+
+        $response = $this->adminSignIn()->delete(
+            route('admin.outbound-orders.destroy', ['outbound_order' => $order->id])
+        );
+
+        $response->assertStatus(200);
+
+        $order->refresh();
+        $this->assertNotNull($order->deleted_at);
+
+        $hybridPickingOrderJobTask->refresh();
+        $this->assertEquals(HybridPickingOrderJob::STATE_DESTROYED, $hybridPickingOrderJobTask->job->state);
+        $batchOutboundOrder->refresh();
+        $this->assertEquals(true, $batchOutboundOrder->hybrid_completed);
     }
 
 
