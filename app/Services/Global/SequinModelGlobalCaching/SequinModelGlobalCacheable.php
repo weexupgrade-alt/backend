@@ -23,7 +23,6 @@ trait SequinModelGlobalCacheable
      */
     public static function bootSequinModelGlobalCacheable()
     {
-        /** @var \Illuminate\Database\Eloquent\Model $this */
         static::observe(
             static::getFlushQueryCacheObserver()
         );

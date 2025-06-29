@@ -10,7 +10,6 @@ use Tests\TestCase;
 
 class CommodityGlobalCachingTest extends FeatureTestCase
 {
-
     public function setUp(): void
     {
         parent::setUp();
@@ -61,8 +60,8 @@ class CommodityGlobalCachingTest extends FeatureTestCase
         $this->assertNotNull($findCommodity);
         $this->assertFalse($findCommodity->getIsQueryGlobalCacheable());
         $this->assertEmpty($findCommodity->getGlobalCacheQueryLog());
-
     }
+
 
     public function testFindMany()
     {
@@ -129,6 +128,7 @@ class CommodityGlobalCachingTest extends FeatureTestCase
             $this->assertEmpty($info->getGlobalCacheQueryLog());
         }
     }
+
 
     public function testFirst()
     {
@@ -199,7 +199,6 @@ class CommodityGlobalCachingTest extends FeatureTestCase
         $this->assertTrue(isset($queryLog[$cacheSkuKey]));
         $this->assertEquals($commodity->id, $queryLog[$cacheSkuKey]['record']['id']);
         $this->assertEquals($commodity->SKU, $queryLog[$cacheSkuKey]['record']['SKU']);
-
     }
 
     public function testGet()
@@ -321,6 +320,7 @@ class CommodityGlobalCachingTest extends FeatureTestCase
         $this->assertFalse($findCommodityInfo->getIsQueryGlobalCacheable());
         $this->assertEmpty($findCommodityInfo->getGlobalCacheQueryLog());
     }
+
 
     public function testGetOtherWhere()
     {
