@@ -2917,5 +2917,7 @@
   "admin-bulk-outbound-order.mark-barcodes.label-watermark-failed-message-already-watermarked": "Failed to add watermark, label already watermarked, operation stopped. Error orders: :ids",
   "admin-bulk-outbound-order.mark-barcodes.label-watermark-failed-message-already-watermarked-error": "Timeout error when checking outbound order watermark, error orders: :ids",
   "admin-bulk-outbound-order.mark-barcodes.label-watermark-failed-message-already-error": "Timeout error when checking outbound order watermark",
+  "warehouse-storage-transfer.soure_name.transfer": "Intra-Warehouse Move",
+  "warehouse-storage-transfer.soure_name.other": "Replenishment",
   "the.end.line":"结束行，翻译内容加在这一行的上面，避免合并冲突"
 }
