@@ -2,6 +2,46 @@
 
 return [
     [
+        'uuid' => 'cc0fd17c-c2f4-4ea7-a669-ebe8f50a914e',
+        'title' => [
+            'cn' => '美国独立日海外仓放假通知',
+            'en' => 'Notice of Overseas Warehouse Closure for Independence Day',
+        ],
+        'content' => [
+            'cn' => '尊敬的至美通客户：<br><br>
+
+美国独立日（Independence Day）至美通美国海外仓放假安排为：当地时间7月4日周五（北京时间7月5日周六）放假一天，与周末连休。<br><br>
+
+放假期间：<br>
+至美通美国海外仓暂停收发货。<br>
+至美通国内办公室照常办公，其他地区海外仓正常收发货。<br><br>
+
+请您根据放假时间提前做好发货安排。<br>
+若贵司对此有任何疑问，请联系您的至美通销售经理。<br>
+衷心感谢您的理解与支持！<br><br>
+ 
+顺颂商祺<br>
+至美通供应链<br>
+2025年06月25日',
+            'en' => 'Dear Zipto Customer:<br><br>
+
+The holiday arrangement for Zipto US overseas warehouse on Independence Day is as follows: the warehouse will be closed for one day on Friday, July 4th local time (Saturday, July 5th Beijing time), and will be closed in conjunction with the weekend.<br><br>
+
+During the holiday:<br>
+Zipto US overseas warehouse will suspend receiving and shipping.<br>
+Zipto domestic office will operate as usual, and overseas warehouses in other regions will continue to receive and ship normally.<br><br>
+
+Please make your shipping arrangements in advance according to the holiday schedule.<br>
+If your company has any questions about this, please contact your Zipto sales manager.<br>
+We sincerely thank you for your understanding and support!<br><br>
+
+Best regards,<br>
+Zipto Supply Chain<br>
+June 25, 2025',
+        ],
+        'end_at' => '2025-07-07',
+    ],
+    [
         'uuid' => '83a7083e-d338-4c36-91bf-a569a2f69ff9',
         'title' => [
             'cn' => '至美通V3接口服务切换通知',
