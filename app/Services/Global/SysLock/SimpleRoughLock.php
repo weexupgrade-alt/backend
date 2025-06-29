@@ -20,7 +20,7 @@ class SimpleRoughLock
 
     private static function key($type)
     {
-        return 'LOCKS:SimpleRoughLock:' . $type;
+        return Helper::REDIS_KEY_PREFIX . 'LOCKS:SimpleRoughLock:' . $type;
     }
 
     /**
@@ -52,7 +52,7 @@ class SimpleRoughLock
         $key = self::key($type);
         if ($r = Redis::get($key)) {
             if (!$errMsg) {
-                $errMsg = '系统正在对该功能进行锁定中，请稍后再试。';
+                $errMsg = '系统正在对该功能进行锁定中，请稍后再试。';// @codingStandardsIgnoreLine
             }
             throw new LogicException(
                 Helper::trans("exceptions.common.message", [
@@ -94,7 +94,7 @@ class SimpleRoughLock
         $acquired = Redis::command('set', [$key, $token, 'EX', $ttl, 'NX']);
         if (!$acquired) {
             if (!$errMsg) {
-                $errMsg = '系统正在对该子任务进行锁定中，请稍后再试。';
+                $errMsg = '系统正在对该子任务进行锁定中，请稍后再试。';// @codingStandardsIgnoreLine
             }
             throw new LogicException($errMsg);
         }

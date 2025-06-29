@@ -5,6 +5,7 @@ namespace App\Services\Business\Inventory\Logger;
 use App\Services\Global\SnowflakeService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Redis;
+use App\Helper;
 
 abstract class Logger
 {
@@ -38,7 +39,7 @@ abstract class Logger
         $this->cache = Redis::connection()->client();
         $this->requestId = SnowflakeService::getInstance()->getRequestId();
         $model = self::class;
-        $this->logCacheKey = "logCache:{$model}:$this->requestId" . uniqid();
+        $this->logCacheKey = Helper::REDIS_KEY_PREFIX . "logCache:{$model}:$this->requestId" . uniqid();
         $this->setLogData(['request_id' => $this->requestId]);
     }
 

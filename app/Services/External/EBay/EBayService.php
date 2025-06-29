@@ -37,7 +37,7 @@ class EBayService
 
     protected $clinet;
 
-    public const EBAY_ACCESS_TOKEN_KEY = 'ebay_access_token';
+    public const EBAY_ACCESS_TOKEN_KEY = Helper::REDIS_KEY_PREFIX . 'ebay_access_token';
 
     public function __construct()
     {

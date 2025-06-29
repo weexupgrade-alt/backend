@@ -5,6 +5,7 @@ namespace App\Console\Commands\Manuals\Sync;
 use App\Helper;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Redis;
 
 class SyncExchangeRate extends Command
 {
@@ -20,7 +21,7 @@ class SyncExchangeRate extends Command
      *
      * @var string
      */
-    protected $description = '从juhe.cn同步汇率';
+    protected $description = '从juhe.cn同步汇率';// @codingStandardsIgnoreLine
 
     /**
      * Create a new command instance.
@@ -44,7 +45,7 @@ class SyncExchangeRate extends Command
         $res = json_decode($res);
         if ($res->error_code == 0) {
             $exchange = $res->result[0]->exchange;
-            \Redis::set('exchange', $exchange);
+            Redis::set(Helper::REDIS_KEY_PREFIX . 'exchange', $exchange);
         }
         Helper::WriteLog('get_exchange_rate', 'time:' . Carbon::now());
     }
