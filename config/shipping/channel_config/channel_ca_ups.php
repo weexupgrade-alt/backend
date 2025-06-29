@@ -1,5 +1,6 @@
 <?php
 
+// @codingStandardsIgnoreStart
 return [
     'UPS_CAD_GRD' => [
         'name' => 'UPS Ground CAD',
@@ -161,3 +162,4 @@ return [
         ]
     ],
 ];
+// @codingStandardsIgnoreEnd

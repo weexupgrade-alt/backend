@@ -1,5 +1,6 @@
 <?php
 
+// @codingStandardsIgnoreStart
 return [
     'PAC_SS' => [
         'name' => 'PAC Special Service',
@@ -39,3 +40,4 @@ return [
         ]
     ]
 ];
+// @codingStandardsIgnoreEnd

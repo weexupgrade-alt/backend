@@ -1,5 +1,6 @@
 <?php
 
+// @codingStandardsIgnoreStart
 $trackingUrl = 'https://a1.asendiausa.com/tracking/?trackingnumber=';
 
 // $watermarkParams = [
@@ -181,3 +182,4 @@ return [
         ]
     ],
 ];
+// @codingStandardsIgnoreEnd

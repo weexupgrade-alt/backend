@@ -4,9 +4,9 @@ namespace Http\Controllers\Admin\ShippingChannelsControllerTest;
 
 use App\Setting;
 use App\ShippingChannel;
-use App\ShippingOldChannel;
 use Tests\Unit\UnitTestCase;
 
+// @codingStandardsIgnoreStart
 class UpdateTest extends UnitTestCase
 {
     /**
@@ -72,8 +72,8 @@ class UpdateTest extends UnitTestCase
 
         // 业务中获取的渠道参数
         $channelFromBusiness = ShippingChannel::get($channelKey)->toArray();
-        ShippingOldChannel::get($channelKey)->toArray();
-        ShippingOldChannel::all()->toArray();
+        ShippingChannel::get($channelKey)->toArray();
+        ShippingChannel::all()->toArray();
 
         // 所有字段返回的从参数是否正确
         foreach ($channelDatas as $key => $channelData) {
@@ -206,3 +206,4 @@ class UpdateTest extends UnitTestCase
         $this->assertEquals('已启用参数未全部提交: dimension_limit_unit,price_table', $content['message']);
     }
 }
+// @codingStandardsIgnoreEnd

@@ -1,5 +1,6 @@
 <?php
 
+// @codingStandardsIgnoreStart
 // $uspsWatermarkParams = [
 //     'g' => 'ne',
 //     'x' => '46',
@@ -209,3 +210,4 @@ return [
         ],
     ]
 ];
+// @codingStandardsIgnoreEnd

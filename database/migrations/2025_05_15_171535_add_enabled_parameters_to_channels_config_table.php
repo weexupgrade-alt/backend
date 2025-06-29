@@ -24,7 +24,7 @@ class AddEnabledParametersToChannelsConfigTable extends Migration
 
 
         // 2. 初始化 enabled_parameters
-        $channelsConfig = config('shipping.channels');
+        $channelsConfig = config('shipping.channel_config.channels');
 
         foreach ($channelsConfig as $key => $config) {
             DB::table('channels_config')->where('key', $key)->update([

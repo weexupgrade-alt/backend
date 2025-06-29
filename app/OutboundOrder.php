@@ -1788,8 +1788,11 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     public static function getDHLOrdersWithoutManifests()
     {
-        $dhlChannels = array_keys(config('shipping.channel_us_dhl'));
-
+        $shippingList = ShippingChannel::all();
+        $dhlChannels = $shippingList->filter(function ($item) {
+            $in = ['us_dhl'];
+            return in_array(strtolower($item->class), $in);
+        })->pluck('key')->toArray();
         $orders = OutboundOrder::with('shipTo', 'shipOrderAddress')
             // ->where(function ($query) {
             //     return $query->where('order_type', static::TYPE_DIRECT_ORDER)
