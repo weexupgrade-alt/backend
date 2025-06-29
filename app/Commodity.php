@@ -16,6 +16,7 @@ use App\Services\Business\Inventory\CurrentWarehouse;
 use App\Services\Business\Inventory\Manager\ScatteredShelvesManager;
 use App\Services\Business\Inventory\WarehouseManager;
 use App\Services\Business\Notify\NotifyServer;
+use App\Services\Global\SequinModelGlobalCaching\SequinModelGlobalCacheable;
 use App\Services\Internal\Notify\Feishu;
 use App\Services\Internal\UserPanel\UserPanelService;
 use App\Traits\HasSnowflakePrimary;
@@ -104,6 +105,14 @@ class Commodity extends AppModel implements PrintAble, Auditable
     use SoftDeletes;
     use CurrentWarehouse;
     use HasSnowflakePrimary;
+
+    use SequinModelGlobalCacheable;
+
+    /**
+     * 配置全局缓存查询支持的字段。默认已有主键
+     * @var array|string[]|null
+     */
+    protected array|null $globalCacheKeyColumns = ['barCode', 'SKU'];
 
 //    protected $table = 'v2_commodities';
 //    protected $table = 'unique_commodities';
