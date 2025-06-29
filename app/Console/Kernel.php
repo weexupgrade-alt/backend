@@ -137,6 +137,7 @@ use App\Console\Commands\Sys\Tiktok\PullOrders;
 use App\Console\Commands\UpdateItemCountCommand;
 use App\Console\Commands\Sys\Hybrid\HybridOrderJobCheck;
 use App\Console\Commands\Sys\Hybrid\AutoCancelHybridJobs;
+use App\Console\Commands\Ones\AddOrderInfoForInventoryLogCommand;
 
 class Kernel extends ConsoleKernel
 {
@@ -400,6 +401,7 @@ class Kernel extends ConsoleKernel
         // 导入头程箱子信息（大批量数据专用）
         ImportFirstLegShipmentBoxes::class,
         AddWarehouseStorageTransferLogsRole::class,
+        AddOrderInfoForInventoryLogCommand::class,
     ];
 
     /**
