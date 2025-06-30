@@ -111,5 +111,6 @@ class Kernel extends HttpKernel
         'temu.sign' => \App\Http\Middleware\TemuSignMiddleware::class,
         'temu.save.origin' => \App\Http\Middleware\TemuSaveOriginMiddleWare::class,
         'common.api.validate.source' => \App\Http\Middleware\CommonApiValidateSource::class,
+        'userpanel.api' => \App\Http\Middleware\UserPanelMiddleware::class,
     ];
 }

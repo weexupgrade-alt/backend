@@ -41,7 +41,9 @@ Route::post('/async-excel-reader-task', [BackendTaskController::class, 'asyncExc
 Route::post('/async-check-data', [BackendTaskController::class, 'asyncCheckData']);
 
 // 用户面板查询
-Route::post('/shipping-channel-query', 'UserPanel\ShippingChannelsController@query')->name('shipping-channels.query');
+Route::post('/shipping-channel-query', 'UserPanel\ShippingChannelsController@query')
+    ->middleware('userpanel.api')
+    ->name('shipping-channels.query');
 
 Route::get('verify-email/{token}', 'HomeController@verifyEmail')->name('home.verify-email');
 Route::get('warehouses', 'HomeController@warehouses')->name('warehouses');

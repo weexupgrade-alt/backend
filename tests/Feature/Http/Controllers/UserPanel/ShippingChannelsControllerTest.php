@@ -25,11 +25,12 @@ class ShippingChannelsControllerTest extends FeatureTestCase
      */
     public function testShippingChannelsController()
     {
-        $this->postJson(route('shipping-channels.query'), ['shipping_channel_key' => 'UPS_GRD','warehouse_id' => 1,'user_id' => 80000])
+        $header = ['Authorization' => 'Bearer ' . config('user_panel_api.api_token')];
+        $this->postJson(route('shipping-channels.query'), ['shipping_channel_key' => 'UPS_GRD','warehouse_id' => 1,'user_id' => 80000], $header)
         ->assertOk()
         ->assertJsonFragment(['name' => 'UPS_GRD']);
 
-        $this->postJson(route('shipping-channels.query'), ['shipping_channel_key' => 'NOT_EXIST','warehouse_id' => 1,'user_id' => 80000])
+        $this->postJson(route('shipping-channels.query'), ['shipping_channel_key' => 'NOT_EXIST','warehouse_id' => 1,'user_id' => 80000], $header)
         ->assertStatus(422);
     }
 }
