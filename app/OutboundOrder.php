@@ -1582,6 +1582,13 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             return join(';', $thirdLine);
         }
 
+        Helper::writeLog('debug', 'forstline');
+        Helper::writeLog('debug', $firstLine);
+        Helper::writeLog('debug', 'secondline');
+        Helper::writeLog('debug', $secondLine);
+        Helper::writeLog('debug', 'thirdline');
+        Helper::writeLog('debug', $thirdLine);
+
         return join('', $firstLine) .
             "\r\n" .
             join('', $secondLine) .

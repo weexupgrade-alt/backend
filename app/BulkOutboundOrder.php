@@ -343,7 +343,11 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
 
         $boxLabels = [];
 
+        $warehouse = Warehouse::find($this->warehouse_id);
+        $warehouseCode = $warehouse ? $warehouse->state : 'IL';
+        $hasPackage = $this->package_type ? ' ' . $this->getPackageTypeWatermark() : '';
         $text = [];
+        $text[] = $warehouseCode . $hasPackage . "\n";
         foreach ($this->hasManyItems as $item) {
             $text[] = $item->commodity->barCode . " * " . $item->count;
             $text[] = $item->commodity->SKU . " * " . $item->count;
