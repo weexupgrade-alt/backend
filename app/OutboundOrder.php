@@ -1792,13 +1792,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             return in_array(strtolower($item->class), $in);
         })->pluck('key')->toArray();
         $orders = OutboundOrder::with('shipTo', 'shipOrderAddress')
-            // ->where(function ($query) {
-            //     return $query->where('order_type', static::TYPE_DIRECT_ORDER)
-            //         ->orWhere(function ($q) {
-            //             $q->where('order_type', static::TYPE_OUTBOUND_ORDER)
-            //                 ->where('state', static::STATE_FINISHED);
-            //         });
-            // })
             ->whereNotNull('tracking_no')
             ->whereNotNull('dhl_packing_id')
             ->where('is_imported', false)
@@ -2147,26 +2140,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         }
         return implode('', $ret);
     }
-
-    /**
-     * @deprecated
-     */
-    public function makeCachedCommodities($forceRefresh = false)
-    {
-        Helper::writeLog('debug', "makeCachedCommodities");
-        $field = static::CACHE_FIELD_COMMODITIES;
-        list($dataCache, $flag) = DataCaches::getRefreshFlag(static::class, $this->id, $field);
-        if (false !== $flag || $forceRefresh) {
-            $data = [];
-            foreach ($this->items as $item) {
-                $data[] = [$item->commodity_id, $item->count];
-            }
-            $dataCache->updateCache($field, $data, false);
-        }
-
-        $this->cached_commodities = $dataCache->getCache($field);
-    }
-
 
     public function chargeItemsMap()
     {
@@ -3670,18 +3643,33 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return $this->shipping_channel_key == static::TYPE_SHIPPING_CHANNEL_TRUCK;
     }
 
+    /***
+     * @deprecated
+     * @return bool
+     */
     public function isUPSChannel()
     {
+        Helper::deprecatedLog("isUPSChannel");
         return $this->shipping_channel_key == static::TYPE_SHIPPING_CHANNEL_UPS;
     }
 
+    /**
+     * @deprecated
+     * @return bool
+     */
     public function isFedExChannel()
     {
+        Helper::deprecatedLog("isFedExChannel");
         return $this->shipping_channel_key == static::TYPE_SHIPPING_CHANNEL_FEDEX || $this->shipping_channel_key == static::TYPE_SHIPPING_CHANNEL_FEDEX_LARGE;
     }
 
+    /**
+     * @deprecated
+     * @return string[]
+     */
     public static function supportShippingChannels()
     {
+        Helper::deprecatedLog("supportShippingChannels");
         $channels = [
             static::TYPE_SHIPPING_CHANNEL_FEDEX,
             static::TYPE_SHIPPING_CHANNEL_UPS,
