@@ -910,7 +910,8 @@ class StrategyManagerTest extends FeatureTestCase
             83237, 84152, 83618, 83740, 83773,
             83587, 83717, 83733, 84358, 83276,
             83782, 84404, 84166, 83633, 84414,
-            84353, 83754, 83712, 83658, 83534
+            84353, 83754, 83712, 83658, 83534,
+            83518, 83614
         ];
         foreach ($dxmList as $value){
             $is = $user->isUserERP($value, User::ERP_DIANXIAOMI);
@@ -966,7 +967,7 @@ class StrategyManagerTest extends FeatureTestCase
             83165, 81615, 83174, 83441, 83237,
             84152, 83618, 83773, 83587, 83717,
             83733, 84358, 83276, 84404, 83766,
-            83247, 82294
+            83247, 82294, 83642
         ];
         foreach ($lbList as $value) {
             $is = $user->isUserERP($value, User::ERP_LINGXING);
@@ -1008,7 +1009,7 @@ class StrategyManagerTest extends FeatureTestCase
         $jhList = [
             83538, 83410, 81904, 82848, 82124,
             82229, 83109, 83434, 83199, 82612,
-            83248
+            83248, 83056
         ];
         foreach ($jhList as $value) {
             $is = $user->isUserERP($value, User::ERP_JHERP);
@@ -1059,7 +1060,7 @@ class StrategyManagerTest extends FeatureTestCase
         //旺店通（ERP_WDT）
         $wdtList = [
             83116, 83236, 83196, 83191, 83360,
-            81764
+            81764, 83215
         ];
         foreach ($wdtList as $value) {
             $is = $user->isUserERP($value, User::ERP_WDT);
