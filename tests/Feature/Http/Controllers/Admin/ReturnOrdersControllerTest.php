@@ -92,7 +92,17 @@ class ReturnOrdersControllerTest extends FeatureTestCase
         $response = $this->adminSignIn()->json('GET', 'admin/return-orders/put-away', $body);
         $response->assertStatus(422)
             ->assertExactJson([
+                // @codingStandardsIgnoreLine
                 'message' => '订单所属仓库与当前登录管理员的仓库不一致，禁止操作',
+                'code' => 422,
+            ]);
+
+        // tracking 无效
+        $response = $this->adminSignIn()->json('GET', 'admin/return-orders/put-away', ['queryOrderId1' => 'xxxw432432lkjlksjdfsd']);
+        $response->assertStatus(422)
+            ->assertExactJson([
+                // @codingStandardsIgnoreLine
+                'message' => "Tracking 格式无效，仅支持: 'PAGM' 开头, 'GF' 开头, 'UUS' 开头, '1Z' 开头(18位), '420' 开头(30位), 或长度为 34, 22, 12 的纯数字。",
                 'code' => 422,
             ]);
     }

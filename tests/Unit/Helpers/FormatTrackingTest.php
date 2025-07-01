@@ -159,6 +159,16 @@ class FormatTrackingTest extends TestCase
                     'result' => true,
                 ]
             ],
+
+            // 退件单 R810002505200002
+            [
+                'R810002505200002',
+                [
+                    'originalTrackingNo' => 'R810002505200002',
+                    'formatedTrackingNo' => 'R810002505200002',
+                    'result' => true,
+                ]
+            ],
             // ITL
             [
                 'CA25042402',

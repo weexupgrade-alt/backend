@@ -10,7 +10,7 @@ class SearchRequest extends FormRequest
     {
         $rules = [
             'query1' => [
-                'nullable',
+                'required',
                 'string',
             ],
             'query2' => [
