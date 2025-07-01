@@ -27,22 +27,40 @@ trait CacheableConfig
      */
     protected bool $cacheableGlobalConfigCacheQueryLog = true;
 
+    /**
+     * 是否使用缓存查询结果
+     * @var bool
+     */
+    protected bool $cacheableGlobalConfigUseCacheResult = false;
+
+    /**
+     * 是否对比缓存和数据库的数据，如id或更新时间不一致则告警通知
+     * @var bool
+     */
+    protected bool $cacheableGlobalConfigCheckCacheValueCompare = true;
+
     public function loadCacheableConfig()
     {
         if (!$this->cacheableGlobalConfig) {
             $this->cacheableGlobalConfig = config('sequin_global_cache');
-            if (isset($this->cacheableGlobalConfig['enabled'])) {
-                $this->cacheableGlobalConfigEnabled = $this->cacheableGlobalConfig['enabled'];
-            }
-            if (isset($this->cacheableGlobalConfig['cache_driver'])) {
-                $this->cacheableGlobalConfigCacheDriver = $this->cacheableGlobalConfig['cache_driver'];
-            }
-            if (isset($this->cacheableGlobalConfig['cache_prefix'])) {
-                $this->cacheableGlobalConfigCachePrefix = $this->cacheableGlobalConfig['cache_prefix'];
-            }
-            if (isset($this->cacheableGlobalConfig['cache_query_log'])) {
-                $this->cacheableGlobalConfigCacheQueryLog = $this->cacheableGlobalConfig['cache_query_log'];
-            }
+        }
+        if (isset($this->cacheableGlobalConfig['enabled'])) {
+            $this->cacheableGlobalConfigEnabled = $this->cacheableGlobalConfig['enabled'];
+        }
+        if (isset($this->cacheableGlobalConfig['cache_driver'])) {
+            $this->cacheableGlobalConfigCacheDriver = $this->cacheableGlobalConfig['cache_driver'];
+        }
+        if (isset($this->cacheableGlobalConfig['cache_prefix'])) {
+            $this->cacheableGlobalConfigCachePrefix = $this->cacheableGlobalConfig['cache_prefix'];
+        }
+        if (isset($this->cacheableGlobalConfig['cache_query_log'])) {
+            $this->cacheableGlobalConfigCacheQueryLog = $this->cacheableGlobalConfig['cache_query_log'];
+        }
+        if (isset($this->cacheableGlobalConfig['use_cache_result'])) {
+            $this->cacheableGlobalConfigUseCacheResult = $this->cacheableGlobalConfig['use_cache_result'];
+        }
+        if (isset($this->cacheableGlobalConfig['check_cache_value_compare'])) {
+            $this->cacheableGlobalConfigCheckCacheValueCompare = $this->cacheableGlobalConfig['check_cache_value_compare'];
         }
     }
 

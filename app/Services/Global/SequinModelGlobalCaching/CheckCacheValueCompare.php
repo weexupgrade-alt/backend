@@ -35,7 +35,7 @@ trait CheckCacheValueCompare
      * @param array $dbValue
      * @return mixed
      */
-    protected function compareOneCacheValue(array $cacheValue, array $dbValue): mixed
+    protected function compareOneCacheValue(array $cacheValue, array|null $dbValue): mixed
     {
         // @codingStandardsIgnoreStart
         $title = "【检测到缓存数据与数据库数据不一致，请检查】" . PHP_EOL;

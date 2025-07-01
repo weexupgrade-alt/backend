@@ -54,6 +54,9 @@ trait ParseQueryBuilder
      */
     protected function isFindNoMoreWhereAndUseCache(): bool
     {
+        if (!$this->checkBuildQueryOtherWhere()) {
+            return false;
+        }
         $wheres = $this->getQuery()->wheres;
         if (count($wheres) != 0) {
             return false;
@@ -64,16 +67,16 @@ trait ParseQueryBuilder
     /**
      * 解析 first查询 是否为有且只有支持缓存查询的 where条件
      *     如：where('id',1)
-     * @return array|string[]
+     * @return array|string[]|bool
      */
-    protected function isFirstNoMoreWhereAndUseCache(): array
+    protected function isFirstNoMoreWhereAndUseCache(): array|bool
     {
         if (!$this->checkBuildQueryOtherWhere()) {
-            return [];
+            return false;
         }
         $wheres = $this->getQuery()->wheres;
         if (count($wheres) != 1) {
-            return [];
+            return false;
         }
 
         $where = $wheres[0] ?? [];
@@ -88,23 +91,23 @@ trait ParseQueryBuilder
                 return is_array($whereValue) ? $whereValue : [$whereValue];
             }
         }
-        return [];
+        return false;
     }
 
     /**
      * 解析 get查询 是否为有且只有支持缓存查询的 where条件
      *      如：where('id',22222)   whereIn('id',[111,222,333])
-     * @return array|string[]
+     * @return array|string[]|bool
      */
-    protected function isGetNoMoreWhereAndUseCache(): array
+    protected function isGetNoMoreWhereAndUseCache(): array|bool
     {
         if (!$this->checkBuildQueryOtherWhere()) {
-            return [];
+            return false;
         }
         $query = $this->getQuery();
         $wheres = $query->wheres;
         if (count($wheres) != 1) {
-            return [];
+            return false;
         }
         $where = $wheres[0];
         $firstCacheWhereColumn = $this->getFirstCacheWhereColumn();
@@ -123,9 +126,9 @@ trait ParseQueryBuilder
                 return $whereValues;
             }
         } else {
-            return [];
+            return false;
         }
-        return [];
+        return false;
     }
 
     /**

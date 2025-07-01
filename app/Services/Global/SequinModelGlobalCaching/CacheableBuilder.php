@@ -4,6 +4,7 @@ namespace App\Services\Global\SequinModelGlobalCaching;
 
 use App\Helper;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Arr;
 
@@ -53,6 +54,21 @@ class CacheableBuilder extends Builder
     }
 
     /**
+     * Indicate that the query results should be cached.
+     * @param bool $cacheValueCompare 是否对比缓存结果
+     * @param bool $useCacheResult 是否返回缓存结果
+     * @return $this
+     */
+    public function useGlobalCacheFor(bool $cacheValueCompare = true, bool $useCacheResult = false): static
+    {
+        $this->avoidCache = false;
+        $this->cacheableGlobalConfigEnabled = true;
+        $this->cacheableGlobalConfigCheckCacheValueCompare = $cacheValueCompare;
+        $this->cacheableGlobalConfigUseCacheResult = $useCacheResult;
+        return $this;
+    }
+
+    /**
      * Indicate that the query should not be cached.
      *
      * @param bool $avoidCache
@@ -73,7 +89,7 @@ class CacheableBuilder extends Builder
         return $this->dontGlobalCache($avoidCache);
     }
 
-    private function useGlobalCache(): bool
+    private function useHaveGlobalCache(): bool
     {
         if (!$this->cacheableGlobalConfigEnabled) {
             return false;
@@ -84,29 +100,51 @@ class CacheableBuilder extends Builder
         return true;
     }
 
+    private function useHaveGlobalCacheResult(): bool
+    {
+        if ($this->cacheableGlobalConfigUseCacheResult) {
+            return true;
+        }
+        return false;
+    }
+
+    private function checkCacheValueCompare(): bool
+    {
+        if ($this->cacheableGlobalConfigCheckCacheValueCompare) {
+            return true;
+        }
+        return false;
+    }
+
 
     /**
      * @psalm-suppress InvalidReturnType
      */
     public function find($id, $columns = ['*'])
     {
-        if (!$this->useGlobalCache()) {
+        if (!$this->useHaveGlobalCache()) {
             return parent::find($id, $columns);
         }
         try {
             $cacheResult = $this->findGlobalCache($id, $columns);
-            $dbResult = parent::find($id, $columns);
-            if (is_null($dbResult)) {
-                return $dbResult;
+            // 使用缓存结果&&不对比结果&&缓存结果存在值
+            if ($this->useHaveGlobalCacheResult() && !$this->checkCacheValueCompare() && !is_bool($cacheResult)) {
+                /**
+                 * @psalm-suppress InvalidReturnStatement
+                 */
+                return $cacheResult;
             }
+            $dbResult = parent::find($id, $columns);
             //对比结果一致性
             if ($cacheResult) {
-                // @phpstan-ignore-next-line
-                $dbResult->setNewGlobalCacheQueryLog($cacheResult->getGlobalCacheQueryLog());
-                // @phpstan-ignore-next-line
-                $dbResult->setIsQueryGlobalCacheable($cacheResult->getIsQueryGlobalCacheable());
-                $this->compareOneCacheValue($cacheResult->toArray(), $dbResult->toArray());
-            } else {
+                if ($dbResult) {
+                    // @phpstan-ignore-next-line
+                    $dbResult->setNewGlobalCacheQueryLog($cacheResult->getGlobalCacheQueryLog());
+                    // @phpstan-ignore-next-line
+                    $dbResult->setIsQueryGlobalCacheable($cacheResult->getIsQueryGlobalCacheable());
+                }
+                $this->compareOneCacheValue($cacheResult->toArray(), !$dbResult ? null : $dbResult->toArray());
+            } else if ($dbResult) {
                 // @phpstan-ignore-next-line
                 $dbResult->setNewGlobalCacheQueryLog([]);
                 // @phpstan-ignore-next-line
@@ -117,19 +155,36 @@ class CacheableBuilder extends Builder
             Helper::writeLog('sequin_model_global_cache', $message, "error", -1);
             return parent::find($id, $columns);
         }
+        //缓存存在值&&配置了返回使用缓存的结果
+        if ($this->useHaveGlobalCacheResult() && !is_bool($cacheResult)) {
+            /**
+             * @psalm-suppress InvalidReturnStatement
+             */
+            return $cacheResult;
+        }
         return $dbResult;
     }
 
 
+    /**
+     * @psalm-suppress InvalidNullableReturnType
+     */
     public function findMany($ids, $columns = ['*'])
     {
-        if (!$this->useGlobalCache()) {
+        if (!$this->useHaveGlobalCache()) {
             return parent::findMany($ids, $columns);
         }
         try {
             $cacheResults = $this->findManyGlobalCache($ids, $columns);
+            // 使用缓存结果&&不对比结果&&缓存结果存在值
+            if ($this->useHaveGlobalCacheResult() && !$this->checkCacheValueCompare() && !is_bool($cacheResults)) {
+                /**
+                 * @psalm-suppress NullableReturnStatement
+                 */
+                return $cacheResults;
+            }
             $dbResults = parent::findMany($ids, $columns);
-            if (!$cacheResults->isEmpty()) {
+            if ($cacheResults && !$cacheResults->isEmpty()) {
                 $cacheResultsGroupIds = $cacheResults->keyBy($this->model->getKeyName());
                 $dbResults->map(function ($item, $key) use ($cacheResultsGroupIds) {
                     $keyVal = $item->getKey();
@@ -146,27 +201,37 @@ class CacheableBuilder extends Builder
             Helper::writeLog('sequin_model_global_cache', $message, "error", -1);
             return parent::findMany($ids, $columns);
         }
+        //缓存存在值&&配置了返回使用缓存的结果
+        if ($this->useHaveGlobalCacheResult() && !is_bool($cacheResults)) {
+            /**
+             * @psalm-suppress NullableReturnStatement
+             */
+            return $cacheResults;
+        }
         return $dbResults;
     }
 
     public function first($columns = ['*'])
     {
-        if (!$this->useGlobalCache()) {
+        if (!$this->useHaveGlobalCache()) {
             return parent::first($columns);
         }
         try {
             $cacheResult = $this->firstGlobalCache($columns);
-            $dbResult = parent::first($columns);
-            if (is_null($dbResult)) {
-                return $dbResult;
+            // 使用缓存结果&&不对比结果&&缓存结果存在值
+            if ($this->useHaveGlobalCacheResult() && !$this->checkCacheValueCompare() && !is_bool($cacheResult)) {
+                return $cacheResult;
             }
+            $dbResult = parent::first($columns);
             if ($cacheResult) {
-                // @phpstan-ignore-next-line
-                $dbResult->setNewGlobalCacheQueryLog($cacheResult->getGlobalCacheQueryLog());
-                // @phpstan-ignore-next-line
-                $dbResult->setIsQueryGlobalCacheable($cacheResult->getIsQueryGlobalCacheable());
-                $this->compareOneCacheValue($cacheResult->toArray(), $dbResult->toArray());
-            } else {
+                if ($dbResult) {
+                    // @phpstan-ignore-next-line
+                    $dbResult->setNewGlobalCacheQueryLog($cacheResult->getGlobalCacheQueryLog());
+                    // @phpstan-ignore-next-line
+                    $dbResult->setIsQueryGlobalCacheable($cacheResult->getIsQueryGlobalCacheable());
+                }
+                $this->compareOneCacheValue($cacheResult->toArray(), !$dbResult ? null : $dbResult->toArray());
+            } else if ($dbResult) {
                 // @phpstan-ignore-next-line
                 $dbResult->setNewGlobalCacheQueryLog([]);
                 // @phpstan-ignore-next-line
@@ -177,19 +242,27 @@ class CacheableBuilder extends Builder
             Helper::writeLog('sequin_model_global_cache', $message, "error", -1);
             return parent::first($columns);
         }
+        //缓存存在值&&配置了返回使用缓存的结果
+        if ($this->useHaveGlobalCacheResult() && !is_bool($cacheResult)) {
+            return $cacheResult;
+        }
         return $dbResult;
     }
 
 
     public function get($columns = ['*'])
     {
-        if (!$this->useGlobalCache()) {
+        if (!$this->useHaveGlobalCache()) {
             return parent::get($columns);
         }
         try {
             $cacheResults = $this->getGlobalCache($columns);
+            // 使用缓存结果&&不对比结果&&缓存结果存在值
+            if ($this->useHaveGlobalCacheResult() && !$this->checkCacheValueCompare() && !is_bool($cacheResults)) {
+                return $cacheResults;
+            }
             $dbResults = parent::get($columns);
-            if (!$cacheResults->isEmpty()) {
+            if ($cacheResults && !$cacheResults->isEmpty()) {
                 $cacheResultsGroupIds = $cacheResults->keyBy($this->model->getKeyName());
                 $dbResults->map(function ($item, $key) use ($cacheResultsGroupIds) {
                     $keyVal = $item->getKey();
@@ -206,6 +279,10 @@ class CacheableBuilder extends Builder
             Helper::writeLog('sequin_model_global_cache', $message, "error", -1);
             return parent::get($columns);
         }
+        //缓存存在值&&配置了返回使用缓存的结果
+        if ($this->useHaveGlobalCacheResult() && !is_bool($cacheResults)) {
+            return $cacheResults;
+        }
         return $dbResults;
     }
 
@@ -214,12 +291,12 @@ class CacheableBuilder extends Builder
      *
      * @param mixed $id
      * @param array $columns
-     * @return \Illuminate\Database\Eloquent\Model|\Illuminate\Database\Eloquent\Collection|static[]|static|null
+     * @return \Illuminate\Database\Eloquent\Model|\Illuminate\Database\Eloquent\Collection|static[]|static|null|bool
      */
     public function findGlobalCache($id, $columns = ['*'])
     {
         if (!$this->isFindNoMoreWhereAndUseCache()) {
-            return null;
+            return false;
         }
         $table = $this->model->getTable();
         $cache = $this->getGlobalCacheDriver();
@@ -247,7 +324,7 @@ class CacheableBuilder extends Builder
                 return $this->softDeleteStatusToModel($model);
             }
         }
-        return null;
+        return false;
     }
 
     /**
@@ -255,12 +332,12 @@ class CacheableBuilder extends Builder
      *
      * @param \Illuminate\Contracts\Support\Arrayable|array $ids
      * @param array $columns
-     * @return \Illuminate\Support\Collection|null
+     * @return \Illuminate\Support\Collection|null|bool
      */
     public function findManyGlobalCache($ids, $columns = ['*'])
     {
         if (!$this->isFindNoMoreWhereAndUseCache()) {
-            return null;
+            return false;
         }
         $results = $this->getModel()->newCollection([]);
         $cache = $this->getGlobalCacheDriver();
@@ -273,7 +350,7 @@ class CacheableBuilder extends Builder
         $cacheMGetsValues = $cache->mget($cacheKeys);
         foreach ($cacheMGetsValues as $mGetKey => $cacheVal) {
             if (!$cacheVal) {
-                return null;
+                return false;
             }
             $data = json_decode($cacheVal, true);
             if (isset($data['record'])) {
@@ -291,9 +368,14 @@ class CacheableBuilder extends Builder
                 // @phpstan-ignore-next-line
                 $model->setIsQueryGlobalCacheable();
                 $results->push($this->softDeleteStatusToModel($model));
+            } else {
+                return false;
             }
         }
-        return $results;
+        if ($results->isNotEmpty()) {
+            return $results;
+        }
+        return false;
     }
 
 
@@ -301,12 +383,12 @@ class CacheableBuilder extends Builder
      * Execute the query and get the first result.
      *
      * @param array|string $columns
-     * @return \Illuminate\Database\Eloquent\Model|object|static|null
+     * @return \Illuminate\Database\Eloquent\Model|object|static|null|bool
      */
     public function firstGlobalCache($columns = ['*'])
     {
         if (!$this->isFirstNoMoreWhereAndUseCache()) {
-            return null;
+            return false;
         }
         $wheres = $this->getQuery()->wheres;
         $where = $wheres[0] ?? [];
@@ -345,14 +427,14 @@ class CacheableBuilder extends Builder
                 }
             }
         }
-        return null;
+        return false;
     }
 
     public function getGlobalCache($columns = ['*'])
     {
         $whereValues = $this->isGetNoMoreWhereAndUseCache();
         if (!$whereValues) {
-            return null;
+            return false;
         }
         $query = $this->getQuery();
         $wheres = $query->wheres;
@@ -369,7 +451,7 @@ class CacheableBuilder extends Builder
         $cacheMGetsValues = $cache->mget($cacheKeys);
         foreach ($cacheMGetsValues as $mGetKey => $mGetVal) {
             if (!$mGetVal) {
-                return null;
+                return false;
             }
             $data = json_decode($mGetVal, true);
             if (isset($data['record'])) {
@@ -388,9 +470,14 @@ class CacheableBuilder extends Builder
                 $model->setIsQueryGlobalCacheable();
                 //检查是否已被软删除
                 $result->push($this->softDeleteStatusToModel($model));
+            } else {
+                return false;
             }
         }
-        return $result;
+        if ($result->isNotEmpty()) {
+            return $result;
+        }
+        return false;
     }
 
     /**

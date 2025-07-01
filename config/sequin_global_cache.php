@@ -24,4 +24,14 @@ return [
      * 是否记录缓存查询日志，方便调试是否命中缓存
      */
     'cache_query_log' => env('SEQUIN_GLOBAL_CACHE_QUERY_LOG', true),
+
+    /**
+     * 是否对比缓存和数据库的数据，如id或更新时间不一致则告警通知。配置为 true 则会同时查询缓存和数据库数据出来对比
+     */
+    'check_cache_value_compare' => env('SEQUIN_GLOBAL_CACHE_CHECK_VALUE_COMPARE', true),
+
+    /**
+     * 是否使用缓存查询结果
+     */
+    'use_cache_result' => env('SEQUIN_GLOBAL_CACHE_USE_RESULT', false)
 ];
