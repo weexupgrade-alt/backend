@@ -403,6 +403,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                         User::ERP_SOGOODSELLER,
                         User::ERP_YARBO,
                         User::ERP_LINGXING,
+                        User::ERP_NETSUITE,
                     ], true),
                     default => false,
                 };
@@ -466,6 +467,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     83013 => [User::ERP_MABANG],
                     83622 => [User::ERP_MABANG, User::ERP_LINGXING],
                     83692 => [User::ERP_MABANG],
+                    83575 => [User::ERP_MABANG],
                     81197 => [User::ERP_YICANG],
                     83424 => [User::ERP_YICANG],
                     83422 => [User::ERP_YICANG],
@@ -477,6 +479,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     83229 => [User::ERP_YICANG],
                     82428 => [User::ERP_YICANG],
                     82866 => [User::ERP_YICANG],
+                    83578 => [User::ERP_YICANG],
                     // 店小秘 （2025-05-12）
                     82705 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
                     83514 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
@@ -636,8 +639,11 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     83196 => [User::ERP_WDT],
                     83360 => [User::ERP_WDT],
                     81764 => [User::ERP_WDT],
+                    83537 => [User::ERP_WDT],
                     // yarbo
                     82949 => [User::ERP_YARBO],
+                    // ERP_NETSUITE
+                    84418 => [User::ERP_NETSUITE],
                 ];
 
                 return isset($userErpMap[$userId]) && in_array($erpName, $userErpMap[$userId], true);
