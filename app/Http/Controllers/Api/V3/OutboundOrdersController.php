@@ -18,6 +18,7 @@ use App\ShippingOrder;
 use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Validation\ValidationException;
 
 class OutboundOrdersController extends ApiController
@@ -147,8 +148,16 @@ class OutboundOrdersController extends ApiController
                     'shipping_channel_key' => $requestData['formData']['shippingChannelKey'] ?? '',
                     'warehouseId'          => $requestData['warehouseId'],
                     'ship_from'      => [
-                        'contact_name' => $requestData['formData']['shipFrom']['contactName'] ?? '',
-                        'phone'        => $requestData['formData']['shipFrom']['phone'] ?? '',
+                        'bill_third_party_account'     => Arr::get(
+                            $requestData,
+                            'formData.billThirdParty.billThirdPartyAccount',
+                            ''
+                        ),
+                        'bill_third_party_postal_code' => Arr::get(
+                            $requestData,
+                            'formData.billThirdParty.billThirdPartyPostalCode',
+                            ''
+                        ),
                     ],
                     'ship_to'        => [
                         'city'                 => $requestData['formData']['shipTo']['city'] ?? '',
@@ -251,7 +260,7 @@ class OutboundOrdersController extends ApiController
      */
     public function getTrackStatus(GetTrackStatusRequest $request): JsonResponse
     {
-        $multiTrackingNumbers = $request->json('multiTrackingNumbers');
+        $multiTrackingNumbers = $request->input('multiTrackingNumbers');
         if (isset($multiTrackingNumbers)) {
             $multiTrackingNumbers = explode(',', $multiTrackingNumbers);
             if (count($multiTrackingNumbers) > 50) {

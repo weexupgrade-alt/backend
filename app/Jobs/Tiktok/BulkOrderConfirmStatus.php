@@ -4,6 +4,7 @@ namespace App\Jobs\Tiktok;
 
 use App\BulkOutboundOrder;
 use App\Commodity;
+use App\Helper;
 use App\Models\Tiktok\ThirdPartyShopInfo;
 use App\Models\Tiktok\TkOriginalOrder;
 use App\Services\Business\Notify\TikTokNotify;
@@ -29,16 +30,19 @@ class BulkOrderConfirmStatus implements ShouldQueue
     private Collection $tkOrders;
     private BulkOutboundOrder $bulkOutboundOrder;
 
+    protected array|null $batchUuidAndUsers;
+
     /**
      * Create a new job instance.
      *
      * @return void
      */
-    public function __construct(ThirdPartyShopInfo $shopInfo, Collection $tkOrders, BulkOutboundOrder $bulkOutboundOrder)
+    public function __construct(ThirdPartyShopInfo $shopInfo, Collection $tkOrders, BulkOutboundOrder $bulkOutboundOrder, array|null $batchUuidAndUsers = null)
     {
         $this->shopInfo = $shopInfo;
         $this->tkOrders = $tkOrders;                        # 如果是合单有多个订单，如果是拆单只有一个订单
         $this->bulkOutboundOrder = $bulkOutboundOrder;
+        $this->batchUuidAndUsers = $batchUuidAndUsers;
     }
 
 
@@ -49,6 +53,10 @@ class BulkOrderConfirmStatus implements ShouldQueue
      */
     public function handle(): void
     {
+        // 重新设置请求当时的uuid和用户，方便串联异步队列脚本
+        if ($this->batchUuidAndUsers) {
+            Helper::setCurrentRequestUUidAndUserAndRoleName($this->batchUuidAndUsers, true);
+        }
         /** @var TkOriginalOrder $firstTkOriginalOrder */
         $firstTkOriginalOrder = $this->tkOrders->first();                                           # tk订单
         $tag = strtolower($firstTkOriginalOrder->split_or_combine_tag);                             # 拆单或合单标记
@@ -78,10 +86,11 @@ class BulkOrderConfirmStatus implements ShouldQueue
                 if (!empty($inSufficientCommodities)) {
                     throw new TiktokException(TiktokException::OUT_OF_STOCK['msg'] . ':' . implode(';', $inSufficientCommodities), TiktokException::OUT_OF_STOCK['code']);
                 }
-                $bulkOutboundOrder->runEvent('to_lock_and_sort');
+                $bulkOutboundOrder->runEvent('confirming');
             });
         } catch (Throwable $th) {
             // tk三方单确认失败
+            // @codingStandardsIgnoreStart 下面的中文只是推送到飞书 和 记录到表格，不会给到客户， 先忽略
             $errorMessage = $th->getMessage();
             $tkOrderIdsStr = $bulkOutboundOrder->id . '，tk订单id：' . $this->tkOrders->pluck('tk_order_id')->implode(',');
             $reasonSuffix = '-bulk_outbound_order_id：' . $tkOrderIdsStr;
@@ -92,6 +101,8 @@ class BulkOrderConfirmStatus implements ShouldQueue
                 strtolower(TkOriginalOrder::COMBINE_TAG) => '合单',
                 default => '普通单',
             };
+
+            // @codingStandardsIgnoreEnd
             $reason = $reasonPrefix . $reasonType . $reasonSuffix;
 
             $appendData = [
@@ -137,7 +148,7 @@ class BulkOrderConfirmStatus implements ShouldQueue
             $this->tkOrders->each(function (TkOriginalOrder $tkOriginalOrder) use ($reason, $errorMessage, $th) {
                 $tkOriginalOrder->update([
                     'state'           => TkOriginalOrder::STATE_BULK_ORDER_CONFIRM_FAIL,
-                    'abnormal_reason' => $reason . ':' . $errorMessage . '调用大宗单确认接口失败：' . $th->getTraceAsString(),
+                    'abnormal_reason' => $reason . ':' . $errorMessage . '调用大宗单确认接口失败：' . $th->getTraceAsString(), // @codingStandardsIgnoreLine
                     'abnormal_code'   => $th->getCode() ?? null, /** @phpstan-ignore-line */
                 ]);
             });

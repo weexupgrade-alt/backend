@@ -375,6 +375,28 @@ class GeometryControllerTest extends FeatureTestCase
                 "message" => "未找到订单记录",
                 "code" => 0
         ]);
+
+        // 订单所属仓库与当前登录用户仓库不一致
+        $order->created_at = Carbon::now();
+        $order->warehouse_id = $order->warehouse_id + 1;
+        $order->save();
+
+        $response = $this->withHeaders([
+            'token' => $token
+        ])->postJson("/api/v3/measure-upload-post", [
+            'type'     => 'scanOutboundOrder',
+            'tracking' => '1234567890123456789012345678901234',
+            'weight'  => 1.001,
+            'length'  => 1.1,
+            'width'   => 1.2,
+            'height'  => 1.3,
+        ]);
+        $response->assertStatus(422);
+
+        $response->assertExactJson([
+                "message" => "订单所属仓库与当前登录管理员的仓库不一致，禁止操作",
+                "code" => 0
+        ]);
     }
 
     /**

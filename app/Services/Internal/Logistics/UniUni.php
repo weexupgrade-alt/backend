@@ -94,7 +94,13 @@ class UniUni extends LogisticsService
     protected function getPackageWeight()
     {
         $labelWeight = $this->order->weight * self::LABEL_WEIGHT_COEFFICIENT;
-        $weight = (new WeightConverter($labelWeight, 'g'))->getWeightInUnit($this->getPackageWeightUnits());
+        //三方直连的订单 0.9那个系数变成1 也就是没系数 所有渠道都生效
+        /** @psalm-suppress NoInterfaceProperties */
+        if ($this->order->order_type == \App\OutboundOrder::TYPE_BILL_TO_THIRD) {
+            $labelWeight = $this->order->weight;
+        }
+        //$weight = (new WeightConverter($labelWeight, 'g'))->getWeightInUnit($this->getPackageWeightUnits());
+        $weight = $this->getWeightConverter($labelWeight, 'g')->ceilDec($labelWeight * 0.001, 2);
         $this->saveLabelWeight($labelWeight);
         return [
             "units" => $this->getPackageWeightUnits(),

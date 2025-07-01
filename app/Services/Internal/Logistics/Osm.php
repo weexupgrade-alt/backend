@@ -44,6 +44,7 @@ class Osm extends LogisticsService
             'default' => [
                 "mid" => $account['mid'],
                 "OSMDestination" => $account['osmdestination'],
+                'costCenter' => $account['costcenter'],
                 "serviceLevel" => 1,
                 "mailClass" => $mailClass,
                 "labelSize" => "4X6",
@@ -118,7 +119,12 @@ class Osm extends LogisticsService
     protected function getPackageWeight()
     {
         $labelWeight = $this->order->weight * self::LABEL_WEIGHT_COEFFICIENT;
-        $weight = (new WeightConverter($labelWeight, 'g'))->getWeightInUnit($this->getPackageWeightUnits());
+        //三方直连的订单 0.9那个系数变成1 也就是没系数 所有渠道都生效
+        /** @psalm-suppress NoInterfaceProperties */
+        if ($this->order->order_type == \App\OutboundOrder::TYPE_BILL_TO_THIRD) {
+            $labelWeight = $this->order->weight;
+        }
+        $weight = $this->getWeightConverter($labelWeight, 'g')->getWeightInUnit($this->getPackageWeightUnits());
         $this->saveLabelWeight($labelWeight);
         return [
             "units" => $this->getPackageWeightUnits(),

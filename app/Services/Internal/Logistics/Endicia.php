@@ -242,7 +242,7 @@ class Endicia extends Carrier
     protected function setRequestWeight($xml)
     {
         $orderWeight = $this->order->weight;
-        $weightOz = (new WeightConverter($orderWeight, 'g'))->getWeightInUnit('oz');
+        $weightOz = $this->getWeightConverter($orderWeight, 'g')->getWeightInUnit('oz');
         if ($weightOz < 1) {
             $weightOz = 1;
         }

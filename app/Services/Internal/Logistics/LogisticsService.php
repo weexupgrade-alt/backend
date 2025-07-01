@@ -19,9 +19,9 @@ class LogisticsService extends Carrier
 
     protected $endpoints = [];
 
-    public function __construct(ShippingOrderInterface $order, $params = [])
+    public function __construct($shippingChannel, ShippingOrderInterface $order, $params = [])
     {
-        parent::__construct($order, $params);
+        parent::__construct($shippingChannel, $order, $params);
 
         $this->endpoints = [
             'get_label' => config('services.logistics.server_uri') . '/v1/label/' . static::CHANNEL_NAME,
@@ -59,6 +59,7 @@ class LogisticsService extends Carrier
     public static function resolveResponse($response)
     {
         $responseArray = json_decode($response, true);
+        // @codingStandardsIgnoreLine
         Helper::writeLog('get-label', '获取label结果' . $response);
 
         if (empty($responseArray)) {
@@ -83,6 +84,7 @@ class LogisticsService extends Carrier
             $url = $this->endpoints['get_international_label'];
         }
 
+        // @codingStandardsIgnoreLine
         Helper::writeLog('get-label', $this->order->getOrderId() . '；获取label请求参数：' . $requestJson . '；url:' . $url);
 
         $result = $this->sendPostRequest(
@@ -204,6 +206,11 @@ class LogisticsService extends Carrier
     protected function getPackageWeight()
     {
         $labelWeight = $this->order->weight * self::LABEL_WEIGHT_COEFFICIENT;
+        //三方直连的订单 0.9那个系数变成1 也就是没系数 所有渠道都生效
+        /** @psalm-suppress NoInterfaceProperties */
+        if ($this->order->order_type == \App\OutboundOrder::TYPE_BILL_TO_THIRD) { /** @phpstan-ignore-line */
+            $labelWeight = $this->order->weight; /** @phpstan-ignore-line */
+        }
         $this->saveLabelWeight($labelWeight);
         return [
             "units" => $this->getPackageWeightUnits(),
@@ -228,8 +235,10 @@ class LogisticsService extends Carrier
             $this->order->meta = $this->order->meta ? array_merge($this->order->meta, $data) : $data;
             $this->order->save();
         } else {
+            // @codingStandardsIgnoreStart
             Feishu::sendNotifyText("发现新增或未知订单类型尝试获取Label,请处理如何保存 label_weight", 'warn');
             Helper::writeLog('get-label', '发现新增或未知订单尝试获取label' . json_encode($this->order));
+            // @codingStandardsIgnoreEnd
         }
     }
 

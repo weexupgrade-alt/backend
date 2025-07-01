@@ -15,6 +15,8 @@ use App\Helper;
 
 class ShippingChannel
 {
+    use \App\Traits\WeightConverterTrait;
+
     public const SERVICE_DELCON = 'DELCON';
     public const SERVICE_SIGCON = 'SIGCON';
     public const COMMON_PARAMETERS = [
@@ -36,6 +38,24 @@ class ShippingChannel
      * 渠道名称
      */
     protected string $name;
+
+    /**
+     * @var string
+     * 渠道标识
+     */
+    public string $key;
+
+    /**
+     * @var string
+     * 渠道分类
+     */
+    public string $class;
+
+    /**
+     * @var string
+     * 渠道国家
+     */
+    public string $country;
 
     /**
      * @var string
@@ -676,17 +696,17 @@ class ShippingChannel
      */
     protected function gToLb($weight)
     {
-        return (new WeightConverter($weight, 'g'))->getWeightInUnit('lb');
+        return $this->setFromWeightAndUnit($weight, 'g')->getWeightInUnit('lb');
     }
 
     protected function gToOz($weight)
     {
-        return (new WeightConverter($weight, 'g'))->getWeightInUnit('oz');
+        return $this->setFromWeightAndUnit($weight, 'g')->getWeightInUnit('oz');
     }
 
     protected function gToKg($weight)
     {
-        return (new WeightConverter($weight, 'g'))->getWeightInUnit('kg');
+        return $this->setFromWeightAndUnit($weight, 'g')->getWeightInUnit('kg');
     }
 
     /**
@@ -987,7 +1007,7 @@ class ShippingChannel
         }
 
         $apiClass = config('shipping.api.' . $apiName)['class'];
-        $api = new $apiClass($order, $apiParams);
+        $api = new $apiClass($this, $order, $apiParams);
 
         return $api;
     }
@@ -1022,7 +1042,7 @@ class ShippingChannel
 
     public function weightConvert($weight, $unit = 'g')
     {
-        return (new WeightConverter($weight, $unit))->getWeightInUnit('g');
+        return $this->setFromWeightAndUnit($weight, $unit)->getWeightInUnit('g');
     }
 
     public function labelImageParams()
@@ -1407,28 +1427,30 @@ class ShippingChannel
 
     protected function attributeHuman($attribute)
     {
+        // @codingStandardsIgnoreStart
         switch ($attribute) {
             case 'weight_limit':
-                return '重量限制';
+                return Helper::trans('shipping-channel.attribute-human.weight-limit');
             case 'volume_limit':
-                return '体积限制';
+                return Helper::trans('shipping-channel.attribute-human.volume-limit');
             case 'longest_side':
-                return '最长边限制';
+                return Helper::trans('shipping-channel.attribute-human.longest-side');
             case 'second_long_side':
-                return '第二长边限制';
+                return Helper::trans('shipping-channel.attribute-human.second-long-side');
             case 'third_long_side':
-                return '第三长边限制';
+                return Helper::trans('shipping-channel.attribute-human.third-long-side');
             case 'length_limit':
-                return '长度限制';
+                return Helper::trans('shipping-channel.attribute-human.length-limit');
             case 'width_limit':
-                return '宽度限制';
+                return Helper::trans('shipping-channel.attribute-human.width-limit');
             case 'height_limit':
-                return '高度限制';
+                return Helper::trans('shipping-channel.attribute-human.height-limit');
             case 'dimension_limit':
-                return '尺寸限制';
+                return Helper::trans('shipping-channel.attribute-human.dimension-limit');
             default:
                 return $attribute;
         }
+        // @codingStandardsIgnoreEnd
     }
 
     protected function matchSuccess()
@@ -1517,23 +1539,6 @@ class ShippingChannel
         $channelConfig = $channelsConfig[$key];
         $channelConfig['key'] = $key;
 
-        // 验证渠道抽象子类的数据是否正确
-        try {
-            (new ShippingOldChannel())->get($key, $userId, $warehouseId, $noException);
-        } catch (\Throwable $e) {
-            Helper::writeLog(
-                'channel_abstraction_verification',
-                "验证渠道抽象子类的数据从 key 获取 shipping channel 对象出现异常: {$e->getMessage()}, error stack: {$e->getTraceAsString()}"
-            );
-            Feishu::sendNotifyText(
-                "验证渠道抽象子类的数据从 key 获取 shipping channel 对象出现异常，请排查，异常信息：{$e->getMessage()} ",
-                Feishu::LEVEL_WARN,
-                [
-                    Feishu::TAG_ASYNC
-                ]
-            );
-        }
-
         // 获取面板配置
         $panelConfig = [];
         if ($userId && $warehouseId) {
@@ -1617,7 +1622,6 @@ class ShippingChannel
 
             $channels[] = $channel;
         }
-
         return collect($channels);
     }
 
@@ -1648,7 +1652,9 @@ class ShippingChannel
 
         $errors = $this->available($weight, $length, $width, $height);
 
+        // @codingStandardsIgnoreStart
         if (!empty($errors)) {
+            // @codingStandardsIgnoreStart
             $errorMsg = "<br>**错误信息**: " . json_encode($errors, JSON_UNESCAPED_UNICODE);
             $packageType = $order->package_type;
             $packingMaterialsConfig = config('packing_materials');
@@ -1658,12 +1664,13 @@ class ShippingChannel
                     return PackingMaterial::all(); // 从数据库中获取所有包材
                 });
                 $packingMaterial = $allPackingMaterials->firstWhere('barcode', $packingMaterialBarcode);
-                $errorMsg .= "<br>**包材**：" . $packingMaterial->name . "<br>**包材重量**: " . $packingMaterial->weight;
+                $errorMsg .= "<br>**包材**：" . $packingMaterial->chinese_name . "<br>**包材重量**: " . $packingMaterial->weight;
             } else {
                 $errorMsg .= "<br>**包材**：无";
             }
             $errorMsg .= "<br>**渠道**: " . $order->shipping_channel_key;
             $errorMsg .= "<br>**客户ID**: {$order->user_id}<br>**仓库**: {$warehouse->code}<br>**产品列表**:";
+            // @codingStandardsIgnoreEnd
 
             $commodities = array_map(function ($item) {
                 return [
@@ -1684,6 +1691,7 @@ class ShippingChannel
             // Feishu::sendNotifyText('一件代发订单保存失败，产品与包材的尺寸重量超过渠道限制。' . $errorMsg);
             throw new LogicException(Helper::trans('shipping-channel.verify-order-shipping-limits.over-limit'));
         }
+        // @codingStandardsIgnoreEnd
 
         return 'passed';
     }

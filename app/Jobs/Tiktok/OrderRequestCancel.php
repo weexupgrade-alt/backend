@@ -3,6 +3,7 @@
 namespace App\Jobs\Tiktok;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Models\Tiktok\ThirdPartyShopInfo;
 use App\Models\Tiktok\TkOriginalOrder;
 use App\OutboundOrder;
@@ -29,19 +30,22 @@ class OrderRequestCancel implements ShouldQueue
     private string $tag;
     private ThirdPartyShopInfo $shopInfo;
 
+    protected array|null $batchUuidAndUsers;
+
 
     /**
      * Create a new job instance.
      *
      * @return void
      */
-    public function __construct(OutboundOrder $outboundOrder)
+    public function __construct(OutboundOrder $outboundOrder, array|null $batchUuidAndUsers = null)
     {
         $this->outboundOrder = $outboundOrder;
         // 合并单找到多个tk订单 拆分单找到一个tk订单
         $this->tkOrders = $outboundOrder->tkOriginalOrder()->get();
         $this->tag = $this->getTag($outboundOrder);
         $this->shopInfo = $this->tkOrders->first()->thirdPartyShopInfo;
+        $this->batchUuidAndUsers = $batchUuidAndUsers;
     }
 
 
@@ -72,6 +76,10 @@ class OrderRequestCancel implements ShouldQueue
      */
     public function handle(): void
     {
+        // 重新设置请求当时的uuid和用户，方便串联异步队列脚本
+        if ($this->batchUuidAndUsers) {
+            Helper::setCurrentRequestUUidAndUserAndRoleName($this->batchUuidAndUsers, true);
+        }
         $needMark = false;
         foreach ($this->tkOrders as $tkOrder) {
             try {

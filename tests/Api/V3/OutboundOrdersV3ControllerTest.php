@@ -5,7 +5,6 @@ namespace Tests\Api\V3;
 use App\BackendTask;
 use App\BulkOutboundOrder;
 use App\Commodity;
-use App\LockableOrder;
 use App\Models\OutboundOrderLogistics;
 use App\Models\WarehouseShippingChannel;
 use App\OrderAddress;
@@ -14,21 +13,13 @@ use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
 use App\PackingMaterial;
 use App\Services\Business\BackendTask\BTaskOutboundOrdersConfirm;
-use App\Services\Internal\Logistics\Carrier;
-use App\Services\Internal\Logistics\LogisticsService;
-use App\Services\Internal\Sender\SenderService;
-use App\ShippingChannel;
-use App\ShippingOrder;
 use App\User;
 use Database\Seeders\TestingSeeder;
-use GuzzleHttp\Psr7\Response;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
-use Illuminate\Support\Facades\Queue;
-use Mockery;
-use Mockery\MockInterface;
 use Tests\FeatureTestCase;
 
+// @codingStandardsIgnoreStart
 class OutboundOrdersV3ControllerTest extends FeatureTestCase
 {
     use \phpmock\phpunit\PHPMock;
@@ -47,7 +38,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
     }
 
     /**
-     * @group v3
+     * @group v322
      * @group outbound
      * @group osm
      * 查询物流
@@ -57,11 +48,11 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         //不支持不支持的ERP, 请联系客服
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->json('GET', 'api/v3/shipping-channels/tracking-info', [
+        ])->json('GET', 'api/v3/shipping-channels/tracking-info?' . http_build_query([
             'shippingChannelKey' => 'ZIPTO_EXP',
             'multiTrackingNumbers' => '123456789',
             'erpName' => 'test'
-        ]);
+            ]));
         $response->assertStatus(400);
         $resMessage = $response->json('message');
         $this->assertStringContainsString('不支持的ERP, 请联系客服', $resMessage);
@@ -95,12 +86,11 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
                 'Authorization' => 'Bearer ' . $this->user->api_token
             ])->json(
                 'GET',
-                "api/v3/shipping-channels/tracking-info",
-                [
+                "api/v3/shipping-channels/tracking-info?" . http_build_query([
                     'shippingChannelKey' => $val,
                     'multiTrackingNumbers' => $trackId,
                     'erpName' => 'Other'
-                ]
+                ])
             );
             $response->assertStatus(200);
         }
@@ -698,8 +688,14 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         // 断言 packing slip url 被正确写入
         $order = BulkOutboundOrder::query()->latest('id')->first();
         $this->assertNotEmpty($order->packing_slip_url);
-        // 检验已经确认订单状态为 waiting_for_sort
+        // 检验有一个异步确认的任务
+        // 并且确认订单状态为 waiting_for_sort ,  因为测试环境会同步执行 job
         $this->assertEquals(BulkOutboundOrder::STATE_WAITING_FOR_SORT, $order->state);
+        $this->assertNotNull(
+            BackendTask::where('user_id', $this->user->id)
+                ->where('type', 'outbound_orders_confirm')
+                ->first()
+        );
         //不传erp
         $orderData['erpName'] = '';
         $response = $this->withHeaders([
@@ -1329,3 +1325,4 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         $responseTask->assertStatus(200);
     }
 }
+// @codingStandardsIgnoreEnd

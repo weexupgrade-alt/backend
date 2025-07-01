@@ -6,12 +6,16 @@ use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\OutboundOrder;
+use App\Services\Business\BackendTask\BackendTaskService;
+use App\Services\Business\BackendTask\BTaskOutboundOrdersConfirm;
+use App\Services\Global\SysLock\SimpleRoughLock;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\User;
 use App\Warehouse;
 use Auth;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
 class BulkOutboundOrdersController extends ApiController
@@ -261,8 +265,23 @@ class BulkOutboundOrdersController extends ApiController
                     'reference_1' => null,
                     'packing_slip_url' => null
                 ]);
-                $order->confirm();
-
+                // 异步确认
+                $serviceClass = BTaskOutboundOrdersConfirm::class;
+                $service = $serviceClass::makeNew([$order->id], \Illuminate\Support\Facades\Auth::user(), [
+                    'search' => [],
+                    'concurrency' => $serviceClass::$concurrency,
+                ]);
+                try {
+                    $service->dispatch();
+                    $backendTaskId = $service->getModelId();
+                    BackendTaskService::markRunning((string)$backendTaskId);
+                } catch (\Throwable $exception) {
+                    Helper::writeLog(BackendTaskService::$logFile, $exception->getMessage());
+                    if (isset($backendTaskId)) {
+                        BackendTaskService::unmarkRunning((string)$backendTaskId);
+                    }
+                    throw new LogicException($exception->getMessage());
+                }
                 $res = ["orderId" => $order->orderId];
             } catch (\Exception $ex) {
                 throw new LogicException(Helper::trans('bulk-outbound-orders.store.creation-failed', ['error' => $ex->getMessage()]));
@@ -321,7 +340,7 @@ class BulkOutboundOrdersController extends ApiController
                 'items' => $items,
             ]
         ];
-        $order->deliveries = $deliveries;  /** @phpstan-ignore-line */
+        $order->deliveries = $deliveries; /** @phpstan-ignore-line */
         return $order;
     }
 }

@@ -9,7 +9,6 @@ use App\InboundOrderBox;
 use App\InboundOrderBoxItem;
 use App\InboundOrderWarehouseStorageBoxMap;
 use App\InventoryLog;
-use App\Jobs\Inventory\CheckingOrderInventoryJob;
 use App\Jobs\Kafka\OutboundOrderLabelWatermark;
 use App\Jobs\Kafka\OutboundOrderLabelWatermarkTimeout;
 use App\Models\WarehouseStorageCommodityBacklog;
@@ -184,14 +183,9 @@ class BulkOutboundOrderTest extends FeatureTestCase
             'commodity_id' => $bulk->id,
             'count' => 1,
         ]));
-        $order->confirm();
+        $order->runEvent('confirming');
 
-        // confirm 会触发到 to_lock_and_sort 方法，状态为： STATE_ACCOUNTING_INVENTORY
-        $this->assertEquals($order->state, BulkOutboundOrder::STATE_ACCOUNTING_INVENTORY);
-        \Queue::assertPushed(CheckingOrderInventoryJob::class);
-
-        // 模拟 CheckingOrderInventoryJob 的执行, 进行库存锁定
-        $order->runEvent('accounting_inventory');
+        // confirm 会触发到 confirming 事件，状态为： waiting_for_sort
         $this->assertEquals($order->state, BulkOutboundOrder::STATE_WAITING_FOR_SORT);
 
         // 库存充足，生成了下架方案
@@ -318,7 +312,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
         $commodityWarehouse->total_mounted_count = 100;
         $commodityWarehouse->save();
 
-        $order->confirm();
+        $order->runEvent('confirming');
 
         // confirm 转运单确认，状态为： STATE_WAITING_FOR_PACKING_SLIP
         $this->assertEquals($order->state, BulkOutboundOrder::STATE_WAITING_FOR_PACKING_SLIP);
@@ -469,7 +463,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
         ];
         $order->save();
 
-        $order->confirm();
+        $order->runEvent('confirming');
 
         // confirm 转运单确认，状态为： STATE_WAITING_FOR_PACKING_SLIP
         $this->assertEquals($order->state, BulkOutboundOrder::STATE_WAITING_FOR_PACKING_SLIP);
@@ -640,7 +634,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
         $commodityWarehouse->total_mounted_count = $testCount;
         $commodityWarehouse->sorting_count = 0;
         $commodityWarehouse->save();
-        $order->confirm();
+        $order->runEvent('confirming');
 
         // confirm 非转运单确认，商品数量 > 3, 自动分箱，状态为： STATE_WAITING_FOR_CONFIRM_SUB_BOX
         $this->assertEquals(BulkOutboundOrder::STATE_WAITING_FOR_CONFIRM_SUB_BOX, $order->state);
@@ -691,7 +685,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
                 'is_transport' => false
             ],
             'meta' => [],
-            'message' => '操作成功',
+            'message' => '操作成功', // @codingStandardsIgnoreLine
             'code' => 200
         ]);
 

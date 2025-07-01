@@ -26,8 +26,10 @@ class BulkCommodityManager extends ChargeManager
     public function executeChargeAtOnce($force = false)
     {
         $totalPrice = $this->totalPrice();
+        // @codingStandardsIgnoreLine
         $message = '销毁' . $this->chargeable->transferCount . '个' . $this->chargeable->barCode . '，处理费用' . $totalPrice;
-        return $this->executeAtomicCharge($totalPrice, $message, null, null, null, $force);
+        $meta['eng_message'] = 'Disposal of ' . $this->chargeable->transferCount . ' Unit SKU ' . $this->chargeable->barCode . ', Disposal Fee ' . $totalPrice;
+        return $this->executeAtomicCharge($totalPrice, $message, null, null, $meta, $force);
     }
 
     public function chargeItemsMutiple()

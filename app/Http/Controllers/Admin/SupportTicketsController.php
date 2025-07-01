@@ -10,6 +10,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Helper;
+use App\Http\Controllers\Traits\SupportTicketsController as TraitsSupportTicketsController;
 use App\MessageHelper;
 use App\SupportTicket;
 use App\User;
@@ -19,6 +20,8 @@ use Illuminate\Http\Request;
 
 class SupportTicketsController extends BaseController
 {
+    use TraitsSupportTicketsController;
+
     public function index(Request $request)
     {
         $this->validate($request, [
@@ -70,9 +73,10 @@ class SupportTicketsController extends BaseController
 
     public function show($id)
     {
-        $last_ticket = SupportTicket::find($id);
+        /** @var SupportTicket $last_ticket */
+        $last_ticket = SupportTicket::query()->find($id);
 
-        $ticket = SupportTicket::ticketGroup($last_ticket->ticket_id)
+        $ticket = SupportTicket::query()->ticketGroup($last_ticket->ticket_id)
             ->orderBy('created_at', 'DESC')
             ->get();
 
@@ -87,9 +91,9 @@ class SupportTicketsController extends BaseController
             return $this->response([], Helper::trans('support-tickets.reply.content-required'), 422);
         }
 
-        $ticket = SupportTicket::ticketGroup($data['ticket_id'])->firstOrFail();
+        $ticket = SupportTicket::query()->ticketGroup($data['ticket_id'])->firstOrFail();
 
-        if ($ticket->subcatgory && $ticket->subcatgory == '产品拍照') {
+        if ($ticket->subcatgory && $ticket->subcatgory == Helper::trans('support-ticket.categories.commodity-operation-photograph')) {
             $ticket->imageCount = count($data['images']);
         }
 
@@ -105,7 +109,7 @@ class SupportTicketsController extends BaseController
         ]);
 
         SupportTicket::create($data);
-        SupportTicket::ticketGroup($data['ticket_id'])->update([
+        SupportTicket::query()->ticketGroup($data['ticket_id'])->update([
             'status' => SupportTicket::TICKET_SYSTEM_REPLY
         ]);
 
@@ -116,8 +120,9 @@ class SupportTicketsController extends BaseController
 
     public function close(Request $request)
     {
+        /** @var SupportTicket $last_ticket */
         $last_ticket = SupportTicket::find($request->input('id'));
-        SupportTicket::ticketGroup($last_ticket->ticket_id)->each(function ($item) {
+        SupportTicket::query()->ticketGroup($last_ticket->ticket_id)->each(function ($item) {
             $item->status = SupportTicket::TICKET_CLOSED;
             $item->save();
         });
@@ -127,10 +132,11 @@ class SupportTicketsController extends BaseController
 
     public function changeStatus(Request $request)
     {
-        $last_ticket = SupportTicket::find($request->input('id'));
+        /** @var SupportTicket $last_ticket */
+        $last_ticket = SupportTicket::query()->find($request->input('id'));
         $status = $request->status;
 
-        SupportTicket::ticketGroup($last_ticket->ticket_id)
+        SupportTicket::query()->ticketGroup($last_ticket->ticket_id)
             ->update([
                 'status' => $status
             ]);
@@ -139,6 +145,7 @@ class SupportTicketsController extends BaseController
 
     public function compensate(Request $request, $id)
     {
+        /** @var SupportTicket $ticket */
         $ticket = SupportTicket::query()->find($id);
 
         if ($request->isMethod('post')) {
@@ -156,16 +163,16 @@ class SupportTicketsController extends BaseController
                 return $this->response([], Helper::trans('support-tickets.compensate.currency-invalid'), 422);
             }
 
-            $remark = "工单：" . $ticket->ticket_id . ", ";
+            $remark = Helper::trans('support-tickets.compensate.remark.support-ticket') . "：" . $ticket->ticket_id . ", ";
             if ($ticket->order_number) {
-                $remark .= "订单：" . $ticket->order_number;
+                $remark .= Helper::trans('support-tickets.compensate.remark.order-number') . "：" . $ticket->order_number;
             }
 
             if ($ticket->serial_number) {
-                $remark .= "流水单：" . $ticket->serial_number;
+                $remark .= Helper::trans('support-tickets.compensate.remark.serial-number') . "：" . $ticket->serial_number;
             }
 
-            $remark .= "赔付";
+            $remark .= Helper::trans('support-tickets.compensate.remark.compensate');
 
             $user->addBalance($amount, $remark, $currency, false, null);
 

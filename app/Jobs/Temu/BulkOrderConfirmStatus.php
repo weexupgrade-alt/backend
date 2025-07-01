@@ -31,6 +31,9 @@ class BulkOrderConfirmStatus implements ShouldQueue
 
     private TemuQueryBulkBatchOrderList $orderList;
 
+
+    protected array|null $batchUuidAndUsers;
+
     /**
      * @desc 大宗出库订单状态确认及错误信息推送
      * @param TemuQueryBulkBatchOrderList $orderList
@@ -38,9 +41,10 @@ class BulkOrderConfirmStatus implements ShouldQueue
      * 4.4 合作仓订单状态变更接口
      * bg.certified.warehouse.order.status.change
      */
-    public function __construct(TemuQueryBulkBatchOrderList $orderList)
+    public function __construct(TemuQueryBulkBatchOrderList $orderList, array|null $batchUuidAndUsers = null)
     {
         $this->orderList = $orderList;
+        $this->batchUuidAndUsers = $batchUuidAndUsers;
     }
 
     /**
@@ -51,6 +55,10 @@ class BulkOrderConfirmStatus implements ShouldQueue
      */
     public function handle(): void
     {
+        // 重新设置请求当时的uuid和用户，方便串联异步队列脚本
+        if ($this->batchUuidAndUsers) {
+            Helper::setCurrentRequestUUidAndUserAndRoleName($this->batchUuidAndUsers, true);
+        }
         $temuBulkOrderList = $this->orderList;
         /** @var BulkOutboundOrder $bulkOutboundOrder */
         $bulkOutboundOrder = $temuBulkOrderList->bulkOutboundOrder;
@@ -72,7 +80,7 @@ class BulkOrderConfirmStatus implements ShouldQueue
                 if (!empty($inSufficientCommodities)) {
                     throw new LogicException(Helper::trans("exceptions.common.message", ['message' => implode(';', $inSufficientCommodities)]));
                 }
-                $bulkOutboundOrder->runEvent('to_lock_and_sort');
+                $bulkOutboundOrder->runEvent('confirming');
             });
         } catch (Throwable $th) {
             // 小包出库单确认失败

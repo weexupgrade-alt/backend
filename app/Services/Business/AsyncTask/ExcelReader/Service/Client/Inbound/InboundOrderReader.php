@@ -55,24 +55,41 @@ class InboundOrderReader extends ExcelReader
         return Commodity::query();
     }
 
-    public function getEntryType($type)
+    /**
+     * 获取产品 SKU / barCode 校验集合
+     *
+     * @param int $userId 当前用户ID（用于数据隔离）
+     * @param array $data 包含 SKUs 和 barCodes 的数据
+     * @return array ['warehouseList' => [], 'skus' => [], 'hash' => '']
+     */
+    public function checkData(int $userId, array $data): array
     {
-        $type = trim($type);
-
-        if ($type ==  (string)__('warehouse-commodities.full-container')) {
-            return InboundOrder::TYPE_FULL;
-        } elseif ($type == (string)__('warehouse-commodities.loose-card')) {
-            return InboundOrder::TYPE_PARTLY;
-        } elseif ($type == (string)__('warehouse-commodities.express')) {
-            return InboundOrder::TYPE_EXPRESS;
-        } else {
-            return null;
+        $skus = [];
+        $warehouseList = [];
+        if (!empty($data['warehouses'])) {
+            $warehouseList = Warehouse::query()
+                ->whereIn('code', $data['warehouses'])
+                ->select(['id', 'code'])
+                ->get();
+            $warehouseList = collect($warehouseList)->pluck('id', 'code')->toArray();
         }
-    }
-
-    public function getIsOfficial($isOfficial): bool
-    {
-        return (trim($isOfficial) == (string)__('warehouse-commodities.Yes')) ? true : false;
+        if (!empty($data['skus'])) {
+            $skus = Commodity::query()
+                ->withoutDisabled()
+                ->whereIn('SKU', $data['skus'])
+                ->where('user_id', $userId)
+                ->select(['id', 'SKU'])
+                ->get();
+            $skus = collect($skus)->pluck('id', 'SKU')->toArray();
+        }
+        $result = [
+            'skus' => $skus,
+            'warehouseList' => $warehouseList,
+        ];
+        $hashInput = array_merge($skus, $warehouseList);
+        sort($hashInput); // 保证顺序一致
+        $result['hash'] = md5(json_encode($hashInput));
+        return $result;
     }
 
     /**
@@ -90,55 +107,21 @@ class InboundOrderReader extends ExcelReader
         try {
             DB::beginTransaction();
             if (!empty($data['trackingNumber'])) {
-                $isOfficial = $this->getIsOfficial($data['is_official_shipper']);
-                $entryType = $this->getEntryType($data['entry_type']);
-
                 $data['user_id'] = $userId;
-                $data['is_official_shipper'] = $isOfficial;
-                $data['entry_type'] = $entryType;
-
-                if (InboundOrder::TYPE_FULL == $entryType && !$data['load_type']) {
-                    throw new LogicException(__('warehouse-commodities.full-container-type-required'));
-                }
-
-                if (!Warehouse::byCode($data['warehouse_id'])) {
-                    throw new LogicException(__('warehouse-commodities.warehouse-not-found', ['warehouse_id' => $data['warehouse_id']]));
-                }
-                $data['warehouse_id'] = Warehouse::byCode($data['warehouse_id'])->id;
-
                 $modelName = $this->newEntry();
                 $this->warehouseEntry = new $modelName($data);
-
-                $isTransport = isset($data['is_transport']) && !!$data['is_transport'];
+                $isTransport = $data['is_transport'] ?? false;
                 $this->warehouseEntry->is_transport = $isTransport;
-
                 $this->warehouseEntry->save();
             }
 
             foreach ($data['commodities'] as $row) {
                 $boxId = $row['box_id'];
-                // 验证一下箱子ID 是否符合规范
-                throw_if(
-                    !preg_match(GeneralParameterValidationParams::validateInboundBoxIdRequired()['rule'], $boxId),
-                    LogicException::class,
-                    GeneralParameterValidationParams::validateInboundBoxIdRequired()['message']
-                );
-
                 $box = $this->warehouseEntry->boxes()->updateOrCreate(['boxId' => $boxId], ['boxId' => $boxId]);
-                $commodity = $this->commodityQuery()
-                    ->withoutDisabled()
-                    ->where('SKU', $row['SKU'])
-                    ->where('user_id', $data['user_id'])
-                    ->orderBy('id', 'asc')
-                    ->first();
-                if (!$commodity) {
-                    throw new LogicException(__('warehouse-commodities.sku-not-found', ['sku' => $row['SKU']]));
-                }
                 $box->items()->create([
-                    'commodity_id' => $commodity->id,
+                    'commodity_id' => $row['commodity_id'],
                     'count' => $row['count']
                 ]);
-
                 //每次更新入库单商品的总数量
                 $this->warehouseEntry->item_count += $row['count'];
                 $this->warehouseEntry->save();

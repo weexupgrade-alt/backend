@@ -82,7 +82,7 @@ class ShippingOrdersController extends BaseController
 
         // 编辑Tracking后更新TEMU订单
         if ($temuPushOrderInfo) {
-            OrderShippingInfoPush::dispatch($order, $order->currentState(), $order->currentState())->onQueue('temu:order-shipping-info-push');
+            OrderShippingInfoPush::dispatch($order, $order->currentState(), $order->currentState(), Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('temu:order-shipping-info-push');
         }
 
         return $this->response($order);

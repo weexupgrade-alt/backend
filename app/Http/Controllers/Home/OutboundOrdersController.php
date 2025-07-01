@@ -1192,8 +1192,12 @@ class OutboundOrdersController extends BaseController
         }
     }
 
+    /**
+     * @deprecated
+     */
     protected function findById($id, $withTashed = false)
     {
+        Helper::deprecatedLog("OutboundOrderController::findById");
         $query = clone $this->baseQuery;
 
         if ($withTashed) {
@@ -1248,16 +1252,10 @@ class OutboundOrdersController extends BaseController
                 if ($order->isPlatformOrder()) {
                     throw new LogicException(Helper::trans('outbound-orders.change-state.order-sent-to-third-platform'));
                 }
-                // 小包为异步确认
-                if ($order->isSmallOrder()) {
-                    $serviceClass = BTaskOutboundOrdersConfirm::class;
-                    $this->subSpreadBatchConfirm($request, $serviceClass, [$id]);
-                    return $this->response();
-                } else {
-                    $order = BulkOutboundOrder::find($id);
-                    $order->confirm();
-                    $message = Helper::trans('outbound-orders.change-state.confirm-success');
-                }
+                // 异步确认
+                $serviceClass = BTaskOutboundOrdersConfirm::class;
+                $this->subSpreadBatchConfirm($request, $serviceClass, [$id]);
+                return $this->response();
             }
 
             // 退回草稿

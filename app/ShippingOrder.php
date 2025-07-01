@@ -31,6 +31,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property      string $type
  * @property      string|null $order_type
  * @property      string|null $charged_error
+ * @property      string|null $async_error_json
  * @property      string|\Carbon\Carbon|null $charged_failed_at
  * @property      \Illuminate\Support\Carbon|null $deleted_at
  * @property      string $package_type
@@ -133,6 +134,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
      * @var string[]
      */
     public static $validationAttributes = [
+        // @codingStandardsIgnoreStart 只在 app/Http/Requests/Admin/OutboundOrders/ParcelImgArchiveRequest.php 有用到，而后者已经未查到有调用
         'id' => '出库单',
         'trackingNo' => 'trackingNo',
         'length' => '长',
@@ -141,6 +143,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         'unit' => '尺寸单位',
         'dimensionImageSrc' => '尺寸照片',
         'parcelImageSrc' => '包裹照片',
+        // @codingStandardsIgnoreEnd
     ];
     // 批量确认时，临时记录BackendTask的模型ID
     public $backendTaskId = null;
@@ -260,27 +263,27 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
                 'options' => [
                     [
                         'label' => Helper::trans('shipping-order.get-filters.picked-up'),
-                        'value' => '已取件',
+                        'value' => '已取件', // @codingStandardsIgnoreLine
                     ],
                     [
                         'label' => Helper::trans('shipping-order.get-filters.in-transit'),
-                        'value' => '转运中',
+                        'value' => '转运中', // @codingStandardsIgnoreLine
                     ],
                     [
                         'label' => Helper::trans('shipping-order.get-filters.received'),
-                        'value' => '已接收',
+                        'value' => '已接收', // @codingStandardsIgnoreLine
                     ],
                     [
                         'label' => Helper::trans('shipping-order.get-filters.on-the-way'),
-                        'value' => '在途',
+                        'value' => '在途', // @codingStandardsIgnoreLine
                     ],
                     [
                         'label' => Helper::trans('shipping-order.get-filters.out-for-delivery'),
-                        'value' => '外出投递',
+                        'value' => '外出投递', // @codingStandardsIgnoreLine
                     ],
                     [
                         'label' => Helper::trans('shipping-order.get-filters.delivered'),
-                        'value' => '送达',
+                        'value' => '送达', // @codingStandardsIgnoreLine
                     ],
                 ],
             ],
@@ -309,17 +312,6 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
                 'options' => 'enums.bool'
             ]
         ];
-    }
-
-    public const CONFIRM_IN_HTTP = 'http';
-    public const CONFIRM_IN_BTASK = 'btask';
-
-    // 这个变量记录在哪里确认的订单，以便决定何种方式执行 accounting_inventory 事件
-    public $confirmIn = self::CONFIRM_IN_HTTP;
-
-    public function setConfirmIn($value)
-    {
-        $this->confirmIn = $value;
     }
 
     /**
@@ -788,7 +780,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
                 case 'confirm':
                     $showState = 'confirming';
                     break;
-                case 'to_lock_and_sort':
+                case 'confirming':
                     $showState = 'confirming';
                     break;
                 case 'delete':
@@ -991,6 +983,9 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
     public function isShippingLabelRequired()
     {
         $shippingChannel = $this->getShippingChannel();
+        if (!$shippingChannel) {
+            return false;
+        }
         // 渠道返回label必填 == 非自定义渠道 && 渠道接口不是void
         return !$this->isUserDefinedChannelOrder()
             && $shippingChannel->getAttribute('api') != 'void';
@@ -1004,11 +999,6 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         return $shippingChannel && $shippingChannel->isUserDefined(); /** @phpstan-ignore-line */
     }
 
-    // 弃用
-    // public function isUPSGrdChannelOrder()
-    // {
-    //     return $this->shipping_channel_key == 'UPS_GRD';
-    // }
 
     public function canEditOrderManually()
     {
@@ -1096,9 +1086,9 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         // TODO 费用名称不标准，执行转换，如已存在订单全部统一费用名称，可删除本段代码
         $name1 = $name;
         if ($name == ChargeManager::getChargeName('CHARGE_NAME_SHIPPING')) {
-            $name1 = '基础运费';
+            $name1 = '基础运费';// @codingStandardsIgnoreLine 疑似废弃
         } elseif ($name == ChargeManager::getChargeName('CHARGE_NAME_PACKING')) {
-            $name1 = '包装费';
+            $name1 = '包装费'; // @codingStandardsIgnoreLine 疑似废弃
         }
 
         foreach ($priceTable['items'] as $item) {
@@ -1241,10 +1231,9 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
     {
         if (!isset($model->items)) {
             $class = $model::class;
-            $msg = '尺寸校正失败';
-            $msg .= '，模型：' . $class;
+            $msg = 'Dimensions correction failed, Model: ' . $class;
             if (isset($model->id)) {
-                $msg .= '，ID：' . $model->id;
+                $msg .= ', ID: ' . $model->id;
             }
             throw new LogicException(Helper::trans("exceptions.common.message", ['message' => $msg]));
         }

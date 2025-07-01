@@ -67,13 +67,10 @@ class BTaskOutboundOrdersConfirm extends BackendTaskService
             if ($order->isPlatformOrder()) {
                 throw new LogicException(Helper::trans('outbound-orders.change-state.order-sent-to-platform'));
             }
-            $order->setConfirmIn(OutboundOrder::CONFIRM_IN_BTASK);
             if ($order->isBulkOrder()) {
                 $order = BulkOutboundOrder::find($orderId);
-                $order->confirm();
-            } else {
-                $order->runEvent('confirming');
             }
+            $order->runEvent('confirming');
         }
 
         return 1;

@@ -13,6 +13,7 @@ use Tests\FeatureTestCase;
  */
 class SupportTicketsControllerTest extends FeatureTestCase
 {
+    // @codingStandardsIgnoreStart
     use DatabaseTransactions;
 
 
@@ -62,15 +63,19 @@ class SupportTicketsControllerTest extends FeatureTestCase
     public function testIndexWithTicketIdFilter()
     {
         $supportTicket1 = factory(SupportTicket::class)->create([
+            'catgory' => 'financial-issue',
             'user_id' => 80000,
             'main_ticket' => true,
         ]);
         $supportTicket2 = factory(SupportTicket::class)->create([
+            'catgory' => 'commodity-operation',
+            'subcatgory' => 'commodity-operation-packaging-replacement',
             'user_id' => 80000,
-           'main_ticket' => true,
+            'main_ticket' => true,
         ]);
         $supportTicket3 = factory(SupportTicket::class)->create([
             'user_id' => 80000,
+            'main_ticket' => false,
         ]);
         $body = [
             'queryTicketIds' => implode(',', [
@@ -83,6 +88,15 @@ class SupportTicketsControllerTest extends FeatureTestCase
         $response->assertSee($supportTicket1->ticket_id);
         $response->assertSee($supportTicket2->ticket_id);
         $response->assertDontSee($supportTicket3->ticket_id);
+        $response->assertSee('财务问题');
+        $response->assertSee('产品操作');
+        $response->assertSee('更换外包装');
+
+        app()->setLocale('en_US');
+        $response = $this->json('GET', 'home/support-tickets', $body);
+        $response->assertSee('Financial Issue');
+        $response->assertSee('Commodity Operation');
+        $response->assertSee('Packaging Replacement');
     }
 
     /**
@@ -336,4 +350,24 @@ class SupportTicketsControllerTest extends FeatureTestCase
             $response->assertStatus(200);
         }
     }
+
+    /**
+     * @return void
+     */
+    public function testCategoriesSuccess()
+    {
+        $response = $this->json('GET', route('home.support-tickets.choose-category'));
+        $response->assertStatus(200);
+        // @codingStandardsIgnoreLine
+        $response->assertSee('产品操作');
+        $response->assertSee('Commodity Operation');
+
+        app()->setLocale('en_US');
+        $response = $this->json('GET', route('home.support-tickets.choose-category'));
+        $response->assertStatus(200);
+        // @codingStandardsIgnoreLine
+        $response->assertSee('产品操作');
+        $response->assertSee('Commodity Operation');
+    }
+    // @codingStandardsIgnoreEnd
 }

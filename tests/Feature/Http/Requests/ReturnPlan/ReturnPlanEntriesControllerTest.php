@@ -2,12 +2,21 @@
 
 namespace Feature\Http\Requests\ReturnPlan;
 
+use App\Commodity;
+use App\Models\Acl\WarehouseCommodity;
+use App\Models\Acl\WarehouseUser;
+use App\ReturnPlanEntry;
+use App\ReturnPlanEntryBox;
+use App\ReturnPlanEntryBoxItem;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Tests\FeatureTestCase;
 
 class ReturnPlanEntriesControllerTest extends FeatureTestCase
 {
+    private $userId;
+    private $warehouseId;
+
     public function setUp(): void
     {
         parent::setUp();
@@ -16,6 +25,7 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
         $userInfo = User::where(['id' => 80000])->first();
         $this->userId = $userInfo->id;
         $this->signIn($userInfo);
+        $this->warehouseId = $userInfo->default_warehouse;
     }
 
     /**
@@ -361,5 +371,57 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
         $response->assertStatus(400);
         // 断言返回的json中message
         $response->assertJsonPath('message', 'id 必须是个整数');
+    }
+
+    /**
+     * 测试 Confirm 请求  - 成功
+     */
+    public function testConfirmSuccess()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->userId
+        ]);
+
+        $entry = factory(ReturnPlanEntry::class)->create([
+            'user_id' => $this->userId,
+            'warehouse_id' => $this->warehouseId,
+            'state' => ReturnPlanEntry::STATE_DRAFT,
+        ]);
+
+        $box = factory(ReturnPlanEntryBox::class)->create([
+            'entry_id' => $entry->id,
+            'boxId' => 1,
+        ]);
+
+        factory(ReturnPlanEntryBoxItem::class)->create([
+            'box_id' => $box->id,
+            'commodity_id' => $commodity->id,
+            'count' => 1,
+            'mounted_count' => 1,
+        ]);
+
+        $response = $this->patchJson(route('return-plan.return-plan-entries.confirm', ['id' => $entry->id]));
+        $response->assertStatus(200);
+
+        $this->assertEquals(ReturnPlanEntry::STATE_CONFIRMED, $entry->refresh()->state);
+
+        // 仓库-产品关系，仓库客户关系是否建立
+        $this->assertTrue(
+            WarehouseCommodity::query()
+                ->where([
+                    'warehouse_id' => $this->warehouseId,
+                    'commodity_id' => $commodity->id,
+                ])
+                ->exists()
+        );
+
+        $this->assertTrue(
+            WarehouseUser::query()
+                ->where([
+                    'warehouse_id' => $this->warehouseId,
+                    'user_id' => $this->userId,
+                ])
+                ->exists()
+        );
     }
 }

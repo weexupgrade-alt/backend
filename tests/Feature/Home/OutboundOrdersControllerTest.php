@@ -23,11 +23,13 @@ use App\WarehouseStorageBoxCommodity;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
+use Illuminate\Support\Facades\Redis;
 use Mockery;
 use Mockery\MockInterface;
 use Tests\FeatureTestCase;
 use Tests\Traits\SignIn;
 
+// @codingStandardsIgnoreStart
 class OutboundOrdersControllerTest extends FeatureTestCase
 {
     use SignIn;
@@ -364,63 +366,63 @@ class OutboundOrdersControllerTest extends FeatureTestCase
      * 小包更新出库单失败 - 请求参数错误
      * @group OutboundOrders
      */
-//    public function testOutboundOrdersUpdateFail()
-//    {
-//        $order = factory(OutboundOrder::class)->create();
-//        factory(OrderAddress::class)->create([
-//            'orderable_id' => $order->id
-//        ]);
-//        $user = $order->user;
-//        $commodity = factory(Commodity::class)->create(['user_id' => $user->id]);
-//        // 绑定仓库对应渠道
-//        factory(WarehouseBindChannel::class)->create(['warehouse_id' => $order->warehouse_id, 'channel_key' => 'FedEx_GRD']);
-//        $updateData = [
-//            'ref_no' => $this->faker->word(),
-//            'shop_name' => $this->faker->word(),
-//            'shipping_channel_key' => 'FedEx_GRD',
-//            'package_type' => null,
-//            'is_sigcon' => false,
-//            'sku_info' => $this->faker->word(),
-//            'remark' => $this->faker->sentence(),
-//            'is_package' => false,
-//            'orderType' => 'outbound_order',
-//            'consigneeAddress' => [
-//                'country' => 'US',
-//                'contact_name' => 'TEST NAME',
-//                'street1' => '4101 W 42nd Pl, Chicago',
-//                'city' => 'Chicago',
-//                'state' => 'IL',
-//                'postal_code' => '60632',
-//            ],
-//            'items' => [
-//                [
-//                    'key' => $commodity->id,
-//                    'count' => $this->faker->numberBetween(1, 100)
-//                ],
-//            ],
-//        ];
-//        $unsetList = [
-//            'shipping_channel_key',
-//            'consigneeAddress.postal_code',
-//            'consigneeAddress.country',
-//            'consigneeAddress.city',
-//            'consigneeAddress.state',
-//            'consigneeAddress.street1',
-//            'consigneeAddress.contact_name',
-//            'items.0.key',
-//            'items.0.count'
-//        ];
-//        // @whj-notice 因为更新接口包含了大宗出库单的更新，校验需要重写，放到后面去做
-////        foreach ($unsetList as $key) {
-////            $data = $updateData;
-////            array_set($data, $key, null);
-////            $testResponse = $this->signIn($user)->patchJson(
-////                route('home.outbound-orders.update', ['outbound_order' => $order->id]),
-////                $data
-////            );
-////            $testResponse->assertStatus(422);
-////        }
-//    }
+    //    public function testOutboundOrdersUpdateFail()
+    //    {
+    //        $order = factory(OutboundOrder::class)->create();
+    //        factory(OrderAddress::class)->create([
+    //            'orderable_id' => $order->id
+    //        ]);
+    //        $user = $order->user;
+    //        $commodity = factory(Commodity::class)->create(['user_id' => $user->id]);
+    //        // 绑定仓库对应渠道
+    //        factory(WarehouseBindChannel::class)->create(['warehouse_id' => $order->warehouse_id, 'channel_key' => 'FedEx_GRD']);
+    //        $updateData = [
+    //            'ref_no' => $this->faker->word(),
+    //            'shop_name' => $this->faker->word(),
+    //            'shipping_channel_key' => 'FedEx_GRD',
+    //            'package_type' => null,
+    //            'is_sigcon' => false,
+    //            'sku_info' => $this->faker->word(),
+    //            'remark' => $this->faker->sentence(),
+    //            'is_package' => false,
+    //            'orderType' => 'outbound_order',
+    //            'consigneeAddress' => [
+    //                'country' => 'US',
+    //                'contact_name' => 'TEST NAME',
+    //                'street1' => '4101 W 42nd Pl, Chicago',
+    //                'city' => 'Chicago',
+    //                'state' => 'IL',
+    //                'postal_code' => '60632',
+    //            ],
+    //            'items' => [
+    //                [
+    //                    'key' => $commodity->id,
+    //                    'count' => $this->faker->numberBetween(1, 100)
+    //                ],
+    //            ],
+    //        ];
+    //        $unsetList = [
+    //            'shipping_channel_key',
+    //            'consigneeAddress.postal_code',
+    //            'consigneeAddress.country',
+    //            'consigneeAddress.city',
+    //            'consigneeAddress.state',
+    //            'consigneeAddress.street1',
+    //            'consigneeAddress.contact_name',
+    //            'items.0.key',
+    //            'items.0.count'
+    //        ];
+    //        // @whj-notice 因为更新接口包含了大宗出库单的更新，校验需要重写，放到后面去做
+    ////        foreach ($unsetList as $key) {
+    ////            $data = $updateData;
+    ////            array_set($data, $key, null);
+    ////            $testResponse = $this->signIn($user)->patchJson(
+    ////                route('home.outbound-orders.update', ['outbound_order' => $order->id]),
+    ////                $data
+    ////            );
+    ////            $testResponse->assertStatus(422);
+    ////        }
+    //    }
 
     /**
      * 小包更新出库单
@@ -776,7 +778,12 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         });
         $this->setPrivateValue($order, 'api', $shippingChannel);
         $order->runEvent('confirming');
-        $this->assertEquals(OutboundOrder::STATE_ACCOUNTING_INVENTORY, $order->currentState());
+        $this->assertEquals(OutboundOrder::STATE_WAITING_FOR_SORT, $order->currentState());
+        // 应该也创建了热 key 记录确认开始 一共有 5 分钟
+        $key = "outbound_order:{$order->id}:confirm_at";
+        if (!Redis::exists($key)){
+            $this->fail("Redis key {$key} does not exist.");
+        }
     }
 
     /**
@@ -1440,3 +1447,5 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $this->assertEquals('无法匹配到您的订单', $data['fails'][1]['error']);
     }
 }
+
+// @codingStandardsIgnoreEnd

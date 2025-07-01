@@ -40,7 +40,12 @@ class Asendia extends LogisticsService
     protected function getPackageWeight()
     {
         $labelWeight = $this->order->weight * static::LABEL_WEIGHT_COEFFICIENT;
-        $weight = (new WeightConverter($labelWeight, 'g'))->getWeightInUnit($this->getPackageWeightUnits());
+        //三方直连的订单 0.9那个系数变成1 也就是没系数 所有渠道都生效
+        /** @psalm-suppress NoInterfaceProperties */
+        if ($this->order->order_type == \App\OutboundOrder::TYPE_BILL_TO_THIRD) { /** @phpstan-ignore-line */
+            $labelWeight = $this->order->weight; /** @phpstan-ignore-line */
+        }
+        $weight = $this->getWeightConverter($labelWeight, 'g')->getWeightInUnit($this->getPackageWeightUnits());
         $this->saveLabelWeight($labelWeight);
         return [
             "units" => $this->getPackageWeightUnits(),

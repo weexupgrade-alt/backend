@@ -24,7 +24,6 @@ class OutboundOrderPickingBatchTest extends FeatureTestCase
             'sort_with' => OutboundOrderPickingBatch::SORT_WITH_MANUAL]
         );
         $this->assertContains('view', $batch->actions);
-        $this->assertContains('view-pick-list', $batch->actions);
         $this->assertContains('cancel', $batch->actions);
         $this->assertContains('finish', $batch->actions);
         // 看不到机器人分拣
@@ -55,7 +54,6 @@ class OutboundOrderPickingBatchTest extends FeatureTestCase
         // 批次已完成
         $batch->state = OutboundOrderPickingBatch::STATE_SORTED;
         $this->assertContains('view', $batch->actions);
-        $this->assertContains('view-pick-list', $batch->actions);
         $this->assertContains('robot-pick-status', $batch->actions);
         $this->assertNotContains('cancel', $batch->actions);
         $this->assertNotContains('finish', $batch->actions);

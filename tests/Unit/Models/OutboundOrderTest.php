@@ -35,6 +35,7 @@ use Mockery\MockInterface;
 use Tests\FeatureTestCase;
 use App\Helper;
 
+// @codingStandardsIgnoreStart
 class OutboundOrderTest extends FeatureTestCase
 {
     use DatabaseTransactions;
@@ -1072,7 +1073,10 @@ class OutboundOrderTest extends FeatureTestCase
      */
     public function testMarkRobotOrderJobTaskWhenSortedOutboundOrderSuccess()
     {
-        $robotTask = factory(RobotOrderJobTask::class)->create();
+        $robotTask = factory(RobotOrderJobTask::class)->create([
+            'orderable_type' => OutboundOrder::class,
+            'state' => RobotOrderJobTask::STATE_OUTBOUND
+        ]);
         $outboundOrder = OutboundOrder::find($robotTask->orderable_id);
         $this->assertFalse($robotTask->refresh()->order_completed);
         $outboundOrder->markRobotOrderJobTasks();
@@ -1087,7 +1091,10 @@ class OutboundOrderTest extends FeatureTestCase
      */
     public function testMarkHybridPickingOrderJobTaskWhenSortedOutboundOrderSuccess()
     {
-        $robotTask = factory(HybridPickingOrderJobTask::class)->create();
+        $robotTask = factory(HybridPickingOrderJobTask::class)->create([
+            'orderable_type' => OutboundOrder::class,
+            'state' => HybridPickingOrderJobTask::STATE_OUTBOUND
+        ]);
         $outboundOrder = OutboundOrder::find($robotTask->orderable_id);
         $this->assertFalse($robotTask->refresh()->order_completed);
         $outboundOrder->markHybridPickingOrderJobTasks();
@@ -1110,8 +1117,6 @@ class OutboundOrderTest extends FeatureTestCase
         factory(OrderAddress::class)->create([
             'orderable_id' => $order->id
         ]);
-        // 当设置 confirmIn 为btask 时，执行 runEvent('confirm')事件 能一路同步执行，直到订单变成等待分拣
-        $order->setConfirmIn(OutboundOrder::CONFIRM_IN_BTASK);
         $order->runEvent('confirming');
         $this->assertEquals($order->state, OutboundOrder::STATE_WAITING_FOR_SORT);
     }
@@ -1434,3 +1439,4 @@ class OutboundOrderTest extends FeatureTestCase
         }
     }
 }
+// @codingStandardsIgnoreEnd

@@ -4,6 +4,7 @@ namespace App;
 
 use App\Helper;
 use App\Interfaces\RoleUserContract;
+use App\Models\Acl\WarehouseUser;
 use App\Observers\UserDisableObserver;
 use App\Services\External\WeChatService;
 use App\Services\Global\RequestCache;
@@ -92,7 +93,6 @@ use Tymon\JWTAuth\Contracts\JWTSubject;
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\Commodity[] $commodities
  * @property-read int|null $commodities_count
  * @property-read mixed $name_to_string
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\DataScopePermission[] $handleItems
  * @property-read int|null $handle_items_count
  * @property-read \Illuminate\Notifications\DatabaseNotificationCollection|\Illuminate\Notifications\DatabaseNotification[] $notifications
  * @property-read int|null $notifications_count
@@ -126,7 +126,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     public const ERP_IOTEASY = 'IOTEASY';
     public const ERP_NETSUITE = 'Netsuite';
     public const ERP_SELLERBOOT = 'SellerBoot';
-    public const ERP_JSTERP = 'JSTERP';
+    public const ERP_JSTERP = 'JSTERP';// 聚水潭
     public const ERP_YAYI = 'YAYI';
     public const ERP_JH = 'JH';
     public const ERP_HLT = 'HLT';
@@ -140,12 +140,13 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     public const ERP_SISHUN = 'sishun';
     public const ERP_ODOO = 'ODOO';// 字母「欧」不是「零」
     public const ERP_YARBO = 'yarbo';
-    public const ERP_WDT = 'WDT';
+    public const ERP_WDT = 'WDT';//旺店通
     public const ERP_NATUREHIKE = 'NATUREHIKE';
     public const ERP_JIJIA = 'jijiaERP';
     public const ERP_LINGXING_WMS = 'LINGXING_WMS';//node LINGXING_WMS 这个和 LINGXING 视为两个独立的ERP 没有关系
     public const ERP_SELLFOX = 'SELLFOX';// 赛狐
     public const ERP_MIAOSHOW = 'Miaoshou';// 妙手
+    public const ERP_JACKYUN = 'JACKYUN';// 吉客云
 
 
     public const REVIEW_STATE_IN_REVIEW = 'in_review';
@@ -239,11 +240,6 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
             'warehouse_id',
             $this->default_warehouse
         );
-    }
-
-    public function handleItems()
-    {
-        return $this->morphMany(DataScopePermission::class, 'handleable');
     }
 
     public function profits()
@@ -398,11 +394,17 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                         User::ERP_SELLFOX,
                         User::ERP_TONGTU,
                         User::ERP_JHERP,
-                        User::ERP_LINGXING_WMS
+                        User::ERP_LINGXING_WMS,
+                        User::ERP_SOGOODSELLER,
+                        User::ERP_YARBO,
+                        User::ERP_LINGXING,
                     ], true),
                     default => false,
                 };
             case "develop": // staging 环境
+                if ($erpName == 'Other') {
+                    return true;
+                }
                 return match ($userId) {
                     80000 => in_array($erpName, [
                         'Other',
@@ -412,6 +414,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                         User::ERP_MABANG,
                         User::ERP_SHOPELF,
                         User::ERP_SELLFOX,
+                        User::ERP_JACKYUN,
                     ], true),// 用于单元测试
                     81130 => $erpName === User::ERP_JHERP,
                     81200 => $erpName === User::ERP_MABANG,
@@ -424,6 +427,9 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     81209 => $erpName === User::ERP_MIAOSHOW,
                     81208 => $erpName === User::ERP_JSTERP,
                     81148 => $erpName === User::ERP_SOGOODSELLER,
+                    81212 => $erpName === User::ERP_ODOO,
+                    81172 => $erpName === User::ERP_WDT,
+                    81215 => $erpName === User::ERP_JACKYUN,
                     default => false,
                 };
             case "grey":
@@ -444,17 +450,17 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     80050 => [User::ERP_MABANG],
                     82818 => [User::ERP_MABANG],
                     82247 => [User::ERP_MABANG],
-                    82978 => [User::ERP_MABANG],
+                    82978 => [User::ERP_MABANG, User::ERP_LINGXING],
                     83058 => [User::ERP_MABANG],
-                    83228 => [User::ERP_MABANG],
+                    83228 => [User::ERP_MABANG, User::ERP_LINGXING],
                     83284 => [User::ERP_MABANG],
                     83444 => [User::ERP_MABANG],
                     82405 => [User::ERP_MABANG],
                     83076 => [User::ERP_MABANG],
                     82981 => [User::ERP_MABANG],
-//                    82949 => [User::ERP_MABANG],
                     83013 => [User::ERP_MABANG],
-                    83622 => [User::ERP_MABANG],
+                    83622 => [User::ERP_MABANG, User::ERP_LINGXING],
+                    83692 => [User::ERP_MABANG],
                     81197 => [User::ERP_YICANG],
                     83424 => [User::ERP_YICANG],
                     83422 => [User::ERP_YICANG],
@@ -467,81 +473,118 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     82428 => [User::ERP_YICANG],
                     82866 => [User::ERP_YICANG],
                     // 店小秘 （2025-05-12）
-                    82705 => [User::ERP_DIANXIAOMI],
-                    83514 => [User::ERP_DIANXIAOMI],
-                    83147 => [User::ERP_DIANXIAOMI],
-                    81505 => [User::ERP_DIANXIAOMI],
-                    83177 => [User::ERP_DIANXIAOMI],
-                    83191 => [User::ERP_DIANXIAOMI],
-                    83461 => [User::ERP_DIANXIAOMI],
-                    83304 => [User::ERP_DIANXIAOMI],
-                    82368 => [User::ERP_DIANXIAOMI],
-                    81028 => [User::ERP_DIANXIAOMI],
-                    83523 => [User::ERP_DIANXIAOMI],
-                    81476 => [User::ERP_DIANXIAOMI],
-                    82946 => [User::ERP_DIANXIAOMI],
-                    83192 => [User::ERP_DIANXIAOMI],
-                    83085 => [User::ERP_DIANXIAOMI],
-                    83356 => [User::ERP_DIANXIAOMI],
-                    83163 => [User::ERP_DIANXIAOMI],
-                    83384 => [User::ERP_DIANXIAOMI],
-                    83084 => [User::ERP_DIANXIAOMI],
-                    83296 => [User::ERP_DIANXIAOMI],
-                    82924 => [User::ERP_DIANXIAOMI],
-                    83442 => [User::ERP_DIANXIAOMI],
-                    83246 => [User::ERP_DIANXIAOMI],
-                    82967 => [User::ERP_DIANXIAOMI],
-                    82870 => [User::ERP_DIANXIAOMI],
-                    83350 => [User::ERP_DIANXIAOMI],
-                    82601 => [User::ERP_DIANXIAOMI],
-                    82911 => [User::ERP_DIANXIAOMI],
-                    83153 => [User::ERP_DIANXIAOMI],
-                    83047 => [User::ERP_DIANXIAOMI],
-                    83375 => [User::ERP_DIANXIAOMI],
-                    83525 => [User::ERP_DIANXIAOMI],
-                    83183 => [User::ERP_DIANXIAOMI],
-                    82872 => [User::ERP_DIANXIAOMI],
-                    82236 => [User::ERP_DIANXIAOMI],
-                    83140 => [User::ERP_DIANXIAOMI],
-                    82227 => [User::ERP_DIANXIAOMI],
-                    81716 => [User::ERP_DIANXIAOMI],
-                    83200 => [User::ERP_DIANXIAOMI],
-                    83158 => [User::ERP_DIANXIAOMI],
-                    82968 => [User::ERP_DIANXIAOMI],
-                    83298 => [User::ERP_DIANXIAOMI],
-                    82121 => [User::ERP_DIANXIAOMI],
-                    83365 => [User::ERP_DIANXIAOMI],
-                    83370 => [User::ERP_DIANXIAOMI],
-                    82285 => [User::ERP_DIANXIAOMI],
-                    83235 => [User::ERP_DIANXIAOMI],
-                    82945 => [User::ERP_DIANXIAOMI],
-                    83269 => [User::ERP_DIANXIAOMI],
-                    83219 => [User::ERP_DIANXIAOMI],
-                    82914 => [User::ERP_DIANXIAOMI],
-                    83146 => [User::ERP_DIANXIAOMI],
-                    83232 => [User::ERP_DIANXIAOMI],
-                    83033 => [User::ERP_DIANXIAOMI],
-                    83215 => [User::ERP_DIANXIAOMI],
-                    83165 => [User::ERP_DIANXIAOMI],
-                    81615 => [User::ERP_DIANXIAOMI],
-                    83174 => [User::ERP_DIANXIAOMI],
-                    83441 => [User::ERP_DIANXIAOMI],
-                    83237 => [User::ERP_DIANXIAOMI],
-                    84152 => [User::ERP_DIANXIAOMI],
-                    83618 => [User::ERP_DIANXIAOMI],
-                    83740 => [User::ERP_DIANXIAOMI],
-                    83773 => [User::ERP_DIANXIAOMI],
-                    83587 => [User::ERP_DIANXIAOMI],
-                    83717 => [User::ERP_DIANXIAOMI],
-                    83733 => [User::ERP_DIANXIAOMI],
-                    84358 => [User::ERP_DIANXIAOMI],
+                    82705 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    83514 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    83147 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    81505 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    83177 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    83191 => [User::ERP_DIANXIAOMI, User::ERP_WDT, User::ERP_LINGXING],
+                    83461 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    83304 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    82368 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    81028 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    83523 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    81476 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    82946 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    83192 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    83085 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    83356 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    83163 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    83384 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    83084 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    83296 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    82924 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    83442 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    83246 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    82967 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    82870 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    83350 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    82601 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    82911 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    83153 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    83047 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    83375 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    83525 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    83183 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    82872 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    82236 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    83140 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    82227 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    81716 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    83200 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    83158 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    82968 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    83298 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    82121 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    83365 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    83370 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    82285 => [User::ERP_DIANXIAOMI, User::ERP_ODOO, User::ERP_LINGXING],
+                    83235 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    82945 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    83269 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    83219 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    82914 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    83146 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    83232 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    83033 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    83215 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    83165 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    81615 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    83174 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    83441 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    83237 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    84152 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    83618 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    83740 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    83773 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    83587 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    83717 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    83733 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    84358 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    83276 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    84404 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    83782 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    84166 => [User::ERP_DIANXIAOMI],
+                    83633 => [User::ERP_DIANXIAOMI],
+                    84414 => [User::ERP_DIANXIAOMI],
+                    84353 => [User::ERP_DIANXIAOMI],
+                    83754 => [User::ERP_DIANXIAOMI],
+                    83712 => [User::ERP_DIANXIAOMI],
                     // ERP_LINGXING
                     82607 => [User::ERP_LINGXING],
+                    82597 => [User::ERP_LINGXING],
+                    83388 => [User::ERP_LINGXING],
+                    83227 => [User::ERP_LINGXING],
+                    83154 => [User::ERP_LINGXING],
+                    83034 => [User::ERP_LINGXING],
+                    83995 => [User::ERP_LINGXING],
+                    83596 => [User::ERP_LINGXING],
+                    83668 => [User::ERP_LINGXING],
+                    83658 => [User::ERP_LINGXING],
+                    82780 => [User::ERP_LINGXING],
+                    83549 => [User::ERP_LINGXING],
+                    83693 => [User::ERP_LINGXING],
+                    83557 => [User::ERP_LINGXING],
+                    84310 => [User::ERP_LINGXING],
+                    84232 => [User::ERP_LINGXING],
+                    83478 => [User::ERP_LINGXING],
+                    83652 => [User::ERP_LINGXING],
+                    82982 => [User::ERP_LINGXING],
+                    83573 => [User::ERP_LINGXING],
+                    83681 => [User::ERP_LINGXING],
+                    83564 => [User::ERP_LINGXING],
+                    83226 => [User::ERP_LINGXING],
+                    83635 => [User::ERP_LINGXING],
+                    83431 => [User::ERP_LINGXING],
+                    82735 => [User::ERP_LINGXING],
+                    82277 => [User::ERP_LINGXING],
+                    83470 => [User::ERP_LINGXING],
                     // ERP_SELLFOX
                     83648 => [User::ERP_SELLFOX],
                     83593 => [User::ERP_SELLFOX],
                     83483 => [User::ERP_SELLFOX],
                     83143 => [User::ERP_SELLFOX],
+                    83340 => [User::ERP_SELLFOX],
                     // ShopElf 网店精灵
                     82299 => [User::ERP_SHOPELF],
                     // ERP_ODOO
@@ -553,16 +596,32 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     // 鲸荟 ERP_JHERP
                     83538 => [User::ERP_JHERP],
                     83410 => [User::ERP_JHERP],
-                    81904 => [User::ERP_JHERP],
+                    81904 => [User::ERP_JHERP, User::ERP_SOGOODSELLER],//Sogoodseller ERP_SOGOODSELLER
                     82848 => [User::ERP_JHERP],
                     82124 => [User::ERP_JHERP],
                     82229 => [User::ERP_JHERP],
                     83109 => [User::ERP_JHERP],
                     83434 => [User::ERP_JHERP],
                     83199 => [User::ERP_JHERP],
-                    82612 => [User::ERP_JHERP],
+                    82612 => [User::ERP_JHERP, User::ERP_LINGXING],
                     // 领星 WMS
-                    81672 => [User::ERP_LINGXING_WMS],
+                    81672 => [User::ERP_LINGXING_WMS, User::ERP_LINGXING],
+                    // 聚水潭 JSTERP
+                    82922 => [User::ERP_JSTERP],
+                    83156 => [User::ERP_JSTERP],
+                    83279 => [User::ERP_JSTERP],
+                    83742 => [User::ERP_JSTERP],
+                    // 吉客云 ERP_JACKYUN
+                    83689 => [User::ERP_JACKYUN, User::ERP_LINGXING],
+                    84278 => [User::ERP_JACKYUN],
+                    83589 => [User::ERP_JACKYUN],
+                    // 旺店通 ERP_WDT
+                    83116 => [User::ERP_WDT],
+                    83236 => [User::ERP_WDT],
+                    83196 => [User::ERP_WDT],
+                    83360 => [User::ERP_WDT],
+                    // yarbo
+                    82949 => [User::ERP_YARBO],
                 ];
 
                 return isset($userErpMap[$userId]) && in_array($erpName, $userErpMap[$userId], true);
@@ -907,5 +966,17 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     public function setCertificateImageAttribute($certificateImage): void
     {
         $this->attributes['certificate_image'] = Helper::ossPath($certificateImage);
+    }
+
+    /**
+     * 客户现过的仓库
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     */
+    public function handleWarehouses()
+    {
+        return $this->hasMany(
+            WarehouseUser::class,
+            'user_id',
+        );
     }
 }

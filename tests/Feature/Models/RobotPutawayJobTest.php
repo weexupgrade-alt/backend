@@ -36,6 +36,7 @@ class RobotPutawayJobTest extends FeatureTestCase
     public function testCreatingWithNotSupportWarehouse()
     {
         $warehouse = factory(Warehouse::class)->create();
+        // @codingStandardsIgnoreLine
         $this->expectExceptionMessage('该仓库不支持机器人服务');
         RobotPutawayJob::create([
             'warehouse_id' => $warehouse->id,
@@ -51,6 +52,7 @@ class RobotPutawayJobTest extends FeatureTestCase
      */
     public function testCreatingWithNullTote()
     {
+        // @codingStandardsIgnoreLine
         $this->expectExceptionMessage('没有找到料箱');
         RobotPutawayJob::create([
             'warehouse_id' => 1,
@@ -82,6 +84,7 @@ class RobotPutawayJobTest extends FeatureTestCase
         $job->state = RobotPutawayJob::STATE_ACCEPT;
         $job->save();
         $this->expectException(LogicException::class);
+        // @codingStandardsIgnoreLine
         $this->expectExceptionMessage('当前任务状态不允许确认');
         $job->confirmJob();
     }
@@ -94,6 +97,7 @@ class RobotPutawayJobTest extends FeatureTestCase
     {
         $job = factory(RobotPutawayJob::class)->create();
         $this->expectException(LogicException::class);
+        // @codingStandardsIgnoreLine
         $this->expectExceptionMessage('没有找到关联的子任务');
         $job->confirmJob();
     }
@@ -134,6 +138,7 @@ class RobotPutawayJobTest extends FeatureTestCase
     {
         $task = factory(RobotPutawayJobTask::class)->create();
         $job = $task->job;
+        // @codingStandardsIgnoreLine
         $this->expectExceptionMessage('当前任务状态不能取消');
         $job->tryCancelJob();
     }
@@ -171,6 +176,7 @@ class RobotPutawayJobTest extends FeatureTestCase
         ]);
         $task->orderable_id = 0;
         $task->save();
+        // @codingStandardsIgnoreLine
         $this->expectExceptionMessage('订单不存在');
         $job->completeJob();
     }
@@ -184,6 +190,7 @@ class RobotPutawayJobTest extends FeatureTestCase
         $task = factory(RobotPutawayJobTask::class)->create();
         $task->runEvent('fail');
         $this->assertEquals(RobotPutawayJobTask::STATE_FAILED, $task->refresh()->currentState());
+        // @codingStandardsIgnoreLine
         $this->expectExceptionMessage('没有需要上架的数据');
         $task->job->warehouseEntryDoPutaway();
     }
@@ -205,6 +212,7 @@ class RobotPutawayJobTest extends FeatureTestCase
             'container_id' => $task->container_id,
             'storage_area' => $task->storage_area,
         ]);
+        // @codingStandardsIgnoreLine
         $this->expectExceptionMessage('清点数据不存在');
         $job->completeJob();
     }
@@ -284,6 +292,7 @@ class RobotPutawayJobTest extends FeatureTestCase
         ]);
         $task->state = RobotPutawayJobTask::STATE_COMPLETED;
         $task->save();
+        // @codingStandardsIgnoreLine
         $this->expectExceptionMessage('订单没有实际上架的商品');
         $job->warehouseEntryDoPutaway();
     }
@@ -332,7 +341,7 @@ class RobotPutawayJobTest extends FeatureTestCase
             'warehouse_id' => $entry->warehouse_id,
             'storage_area' => Warehouse::AREA_RACK,
             'release_at' => null,
-            'container_id' => $this->faker->numerify('#####'),
+            'container_id' => mt_rand(81000, 91000),
         ]);
         $storageCommodity = factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => 10,
@@ -366,6 +375,7 @@ class RobotPutawayJobTest extends FeatureTestCase
         $job->save();
         $task->state = RobotPutawayJobTask::STATE_COMPLETED;
         $task->save();
+        // @codingStandardsIgnoreLine
         $this->expectExceptionMessage('储位：' . $storage->container_id . ' 正在执行上架操作，请稍后重试');
         $lockStr = sprintf(StorageManager::PUT_AWAY_LOCK, $entry->warehouse_id, $storage->container_id, $storage->storage_area);
         Cache::put($lockStr, 1, 300);
@@ -394,6 +404,7 @@ class RobotPutawayJobTest extends FeatureTestCase
         ]);
         $task->orderable_id = 0;
         $task->save();
+        // @codingStandardsIgnoreLine
         $this->expectExceptionMessage('补货任务不存在');
         $job->completeJob();
     }

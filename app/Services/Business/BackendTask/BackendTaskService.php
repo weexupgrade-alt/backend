@@ -11,6 +11,7 @@ use App\Jobs\BackendTaskProcessJob;
 use App\OutboundOrder;
 use App\Services\Global\SysLock\LockDefine;
 use App\Services\Global\SysLock\SimpleRoughLock;
+use App\Services\Internal\Notify\Feishu;
 use App\User;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -27,7 +28,7 @@ abstract class BackendTaskService
     {
         return static::getName();
     }
-    public static string $redisRunNngKey = 'BackendTask:running';
+    public static string $redisRunNngKey = Helper::REDIS_KEY_PREFIX . 'BackendTask:running';
 
     public static $maxTargetsNum = 1000;
 
@@ -337,39 +338,49 @@ abstract class BackendTaskService
      * 3. 后台队列池（原有） backend_task、backend_task_second、backend_task_osm、backend_task_massive_confirm
      * 用户专属队列优先级最高，其次在新增队列池（新增）+ 后台队列池（原有）分配队列排队数量低的
      * https://github.com/zipto/backend-app/issues/4166#issuecomment-2858892397
+     *
+     * https://github.com/zipto/backend-app/issues/4477 // 大客户专属队列队列调度优化（动态分发策略）
      * @param string $type 任务类型
-     * @param int $userId 用户ID
+     * @param $userId
      * // param int $targetsCount 标的数量 废弃
-     * @return string|false
      */
-    public function queueSelectionByRules($type, $userId)
+    public static function queueSelectionByRules(string $type, $userId)
     {
         $queueSelectionConfig = config('backend_task.queueSelection');
         if (in_array($type, $queueSelectionConfig['taskTypes'])) {
-            // 1.用户专属队列优先级最高
+            // 判断是否是VIP 大客户
             $rules = $queueSelectionConfig['rules'];
             $rulesByUserId = $rules['byUserId'];
             if (isset($rulesByUserId[$userId])) {
-                return $rulesByUserId[$userId]['queueName'];
+                $queueLoad = [];
+                $vipQueueNames = $rules['vipQueuePool'];
+                $userQueueName = $rulesByUserId[$userId]['queueName'];
+                // 1. 先检查$userQueueNames是否被占用
+                if (Redis::llen('queues:' . $userQueueName) > 0) {
+                    // 2. 如果被占用 则从$vipQueueNames中选择一个队列 队列数大小排序
+                    foreach ($vipQueueNames as $queueName) {
+                        $queueLoad[$queueName] = Redis::llen('queues:' . $queueName); // 获取每个队列当前排队任务数
+                    }
+                    // 按照任务数升序排序
+                    asort($queueLoad);
+                    return array_key_first($queueLoad) ?? $userQueueName; // 获取第一个队列名
+                } else {
+                    // 3. 如果没有被占用 则使用$userQueueName
+                    return $userQueueName;
+                }
+            } else {
+                // 如果不是VIP用户，则使用公共优先级队列池分配队列
+                $queueNames = $rules['queuePool']; // 所有待选择的队列名
+                $queueLoad = [];
+                foreach ($queueNames as $queueName) {
+                    $queueLoad[$queueName] = Redis::llen('queues:' . $queueName); // 获取每个队列当前排队任务数
+                }
+                // 按照任务数升序排序
+                asort($queueLoad);
+                return array_key_first($queueLoad) ?? 'backend_task'; // 获取第一个队列名
             }
-//            $rulesByTargetsCount = $rules['byTargetsCount'];
-//            foreach ($rulesByTargetsCount as $count => $queue) {
-//                if ($targetsCount >= $count) {
-//                    return $queue['queueName'];
-//                }
-//            } msg: 废弃队列数量大于 100的时候使用backend_task_massive_confirm队列
-            // 2. 第二优先级队列池分配队列排队数量低的
-            // 根据查询每个队列的负载情况，选择负载最小的队列
-            $queueNames = $rules['queuePool']; // 所有待选择的队列名
-            $queueLoad = [];
-            foreach ($queueNames as $queueName) {
-                $queueLoad[$queueName] = Redis::llen('queues:' . $queueName); // 获取每个队列当前排队任务数
-            }
-            // 按照任务数升序排序
-            asort($queueLoad);
-            return array_key_first($queueLoad) ?? false; // 获取第一个队列名
         }
-        return false;
+        return null;
     }
 
     /**
@@ -535,7 +546,7 @@ abstract class BackendTaskService
                 }
             } else {
                 if ($order->state == OutboundOrder::STATE_CONFIRMING) {
-                    $order->runEvent('cancel_confirming');
+                    $order->runEvent('cancel_confirm');
                 }
             }
             $order->deleteBanLock();
