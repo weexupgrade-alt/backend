@@ -491,7 +491,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             static::TYPE_TRANSFER,
             static::TYPE_CUSTOMER_LABEL,
             static::TYPE_BILL_TO_THIRD,
-            static::TYPE_VC,
         ];
     }
 
@@ -647,9 +646,38 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     public function canDelete()
     {
-        return in_array($this->state, static::canDeleteStates())
+        if ($this->isSmallOrder()){
+            return in_array($this->state, static::canDeleteStates())
             && is_null($this->deleted_at);
+        }
+        return !in_array($this->state, static::canNotDeleteStates()) ||
+                    $this->canDeleteNoPrint();
     }
+
+    /**
+     * 删除未打印的大宗订单
+     * 状态为 草稿｜等待发货
+     * 目前仅 三方面单 直连/上传
+     *
+     * @return bool
+     */
+    public function canDeleteNoPrint()
+    {
+        return $this->isThird() && empty($this->last_printed_at) && in_array(
+                $this->state,
+                [
+                    static::STATE_DRAFT,
+                    static::STATE_SORTED,
+                ]
+            );
+    }
+
+
+    public function canAdminDelete()
+    {
+        return !in_array($this->state, static::adminCanNotDeleteStates());
+    }
+
 
     protected function getBackendTaskMark($reload = false)
     {
@@ -709,6 +737,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         if ($this->state == static::STATE_DRAFT) {
             if ($backendTaskMark['action'] !== 'confirming') {
+                // 经查：没有 btaskmask confirming 的情况， 观察后可删掉
+                Helper::deprecatedLog("OutboundOrder::getUserActions() btaskmask confirming ");
                 $actions = array_merge($actions, ['edit', 'confirm']);
             }
         }
@@ -1202,6 +1232,10 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
             // 推荐奖励
             $this->user->sendRecommendRewardIfNeeded();
+
+            if ($this->isBulkOrder()){
+                MessageHelper::createBulkOutboundOrderShippedMessage($this->user_id, $this->getOrderId(), $this->warehouse_id);
+            }
         });
     }
 
@@ -1232,6 +1266,10 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     public function chargeItems()
     {
+        if ($this->isTransfer()){ // 之所以先判断 transfer，是因为 transfer + pac_ss 也需要保存费用 #4209
+            return $this->getChargeManager()->chargeItemsSelected();
+        }
+
         // 去掉渠道显性判断 PAC_SS 1. 费用项目是否为空
         /** @var ShippingChannel $shippingChannel */
         $shippingChannel = $this->getShippingChannel();
@@ -1250,7 +1288,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             static::TYPE_TRANSFER,
             static::TYPE_CUSTOMER_LABEL,
             static::TYPE_BILL_TO_THIRD,
-            static::TYPE_VC,
         ]);
     }
 
@@ -1429,8 +1466,12 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return $images;
     }
 
+    /**
+     * @deprecated
+     */
     public function addBarCodeToImage($imageUrl)
     {
+        Helper::deprecatedLog("addBarCodeToImage");
         $sign = md5($imageUrl);
         $fileKey = 'sort-image-of' . $sign . $this->orderId;
         $filePath = public_path($fileKey . '.png');
@@ -1921,7 +1962,14 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     $model->order_type
                 );
             }
+            $model->holdEntryBox(true);
         });
+
+        self::updating(
+            function (BulkOutboundOrder $model) {
+                $model->holdEntryBox(true);
+            }
+        );
 
         self::deleting(function (OutboundOrder $model) {
 
@@ -1952,7 +2000,20 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         self::deleted(function (OutboundOrder $model) {
             $model->requestRefund();
+            $model->releaseEntryBox();
         });
+
+        self::created(
+            function (BulkOutboundOrder $model) {
+                $model->holdEntryBox();
+            }
+        );
+
+        self::updated(
+            function (BulkOutboundOrder $model) {
+                $model->holdEntryBox();
+            }
+        );
 
         self::observe(UserDisableObserver::class);
     }
@@ -3894,5 +3955,92 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             $this->last_printed_at = Carbon::now()->format('Y-m-d H:i:s');
             $this->save();
         }
+    }
+
+    public function markBarcodesToPDFByKafka()
+    {
+        if ($this->order_type == self::TYPE_TRANSFER) { //防御编程
+            Feishu::sendNotifyText("订单{$this->orderId} 尝试打水印，不符合预期", Feishu::LEVEL_WARN);
+            return;
+        }
+
+        $dataId = $this->id;
+        $orderId = $this->orderId;
+        \App\Helper::writeLog("kafka_bulk_box_add_watermark", "dataid : {$dataId} , order id : {$orderId} start");
+
+        $boxLabels = [];
+
+        $text = [];
+        foreach ($this->hasManyItems as $item) {
+            $text[] = $item->commodity->barCode . " * " . $item->count;
+            $text[] = $item->commodity->SKU . " * " . $item->count;
+            $text[] = $item->getLabelContainers();
+        }
+        $watermarkText = trim(implode("\n", $text), "\n");
+
+        $pdfUrl = $this->getOriginLabelForMark();
+        $boxLabels[] = ['pdf' => $pdfUrl, 'watermarkText' => $watermarkText];
+
+        foreach ($boxLabels as $label) {
+            list($pdfUrl, $watermarkText) = array_values($label);
+
+            $taskHash = hash('sha256', $pdfUrl);
+
+            //生产消息提交给Kafka
+            $message = array();
+            $message['taskHash'] = $taskHash;
+            $message['taskType'] = 'OutboundOrderLabelWatermark';
+            $message['apiType'] = 'pdf-watermark';
+            $message['ids'] = $dataId;
+            $message['orderId'] = $orderId;
+            $message['backendTaskId'] = $this->backendTaskId;
+            $message['fileUrls'] = [$pdfUrl];
+            $message['watermark'] = [
+                'type' => 'text',
+                'text' => $watermarkText,
+                'x' => 0,
+                'y' => 0,
+                'pos' => ['ne', 'sw'],
+                "size" => 6,
+                "color" => "black",
+                "lineHeight" => 6,
+                "opacity" => 1 //透明度
+            ];
+
+            OutboundOrderLabelWatermark::dispatch($message);
+            OutboundOrderLabelWatermarkTimeout::dispatch($message);
+            \App\Helper::writeLog(
+                "kafka_bulk_box_add_watermark",
+                "orderId : {$orderId} , pdfUrl : {$pdfUrl} , watermarkText : {$watermarkText} dipatched"
+            );
+        }
+    }
+
+    public function calculateTotalVolume()
+    {
+        $volume = 0;
+
+        if ($this->isNotTransfer()) { //非批量中转订单
+            foreach ($this->hasManyItems as $item) {
+                $volume += $item->commodity->width * $item->commodity->height * $item->commodity->length * $item->count;
+            }
+        } else {
+            foreach ($this->boxes as $box) {
+                $volume += $box->calculateTotalVolume();
+            }
+        }
+
+        return $volume;
+    }
+
+    /**
+     * @deprecated
+     * 查到只在 v1/v2 中有用到： order_price_table
+     * 但是 v1/v2 已经废弃了， 本函数应当也可废弃
+     */
+    public function getOrderPriceTableAttribute()
+    {
+        Helper::deprecatedLog("getOrderPriceTableAttribute");
+        return $this->userViewPriceTable();
     }
 }

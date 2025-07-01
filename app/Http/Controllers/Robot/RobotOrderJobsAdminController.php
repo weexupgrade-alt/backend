@@ -308,18 +308,11 @@ class RobotOrderJobsAdminController extends Controller
     {
         /** @var OutboundOrder|BulkOutboundOrder|null $order */
         $order = OutboundOrder::query()
-            ->withoutGlobalScope(OutboundOrderTypeScope::class)
             ->with('items.commodity')
             ->find($id);
 
         if (!$order) {
             throw new LogicException(Helper::trans('robot.order-jobs-admin.scan-order.no-order-found'));
-        }
-
-        if (in_array($order->order_type, BulkOutboundOrder::supportOrderTypes())) {
-            $order = BulkOutboundOrder::query()->find($id);
-        } else {
-            $order = OutboundOrder::query()->find($id);
         }
 
         return $order;

@@ -28,7 +28,6 @@ use App\Http\Requests\Admin\BatchOutboundOrders\StoreRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\UpdateRobotSortRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\WaitSortRequest;
 use App\Jobs\HybridPicking\HybridPickingCreateOrderJob;
-use App\Jobs\Kafka\AdminBatchOutboundOrderBulkPrintLabels;
 use App\Jobs\Kafka\AdminBatchOutboundOrderPrintLabels;
 use App\Jobs\Kafka\AdminBulkBatchOutboundOrderPrintLabels;
 use App\Jobs\Robot\OrderJob\BatchOutboundOrderCreateRobotOrderJob;
@@ -37,7 +36,6 @@ use App\Models\WarehouseStorageCommodityBacklog;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\OutboundOrderPickingBatch;
-use App\Scopes\BulkOrderTypeScope;
 use App\Scopes\OutboundOrderTypeScope;
 use App\Services\Business\BackendTask\BTaskAdminBatchOutboundOrderBulkPrintLabels;
 use App\Services\Business\BackendTask\BTaskAdminBatchOutboundOrderPrintLabels;
@@ -52,7 +50,6 @@ use App\Warehouse;
 use Exception;
 use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Contracts\Container\BindingResolutionException;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\InvalidCastException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -304,13 +301,7 @@ class BatchOutboundOrdersController extends BaseController
         $orderType = $request->input('orderType'); // 订单类型，必填
         $isRobotPickable = $request->input('isRobotPickable'); // 是否可机器人拣货
 
-        if (in_array($orderType, BulkOutboundOrder::supportOrderTypes())) {
-            // 大宗订单
-            $query = BulkOutboundOrder::query()->withoutGlobalScope(BulkOrderTypeScope::class);
-        } else {
-            // 小包订单
-            $query = OutboundOrder::query();
-        }
+        $query = OutboundOrder::query();
 
         $query = $query->withoutGlobalScope(OutboundOrderTypeScope::class)
             ->with(['items', 'hasManyItems', 'boxes.items'])
@@ -368,7 +359,7 @@ class BatchOutboundOrdersController extends BaseController
         $query->orderBy('stock_sufficiency', 'desc')->orderBy('id', 'desc');
 
         // 大宗订单
-        if (in_array($orderType, BulkOutboundOrder::supportOrderTypes())) {
+        if ($orderType != OutboundOrder::TYPE_OUTBOUND_ORDER) {
             $pagination = $this->paginate(
                 $query->with(['hasManyItems.commodity', 'items.commodity', 'items.stockTake', 'shipTo', 'shipOrderAddress', 'packingMaterial', 'warehouse', 'user']),
                 request('page', 20),

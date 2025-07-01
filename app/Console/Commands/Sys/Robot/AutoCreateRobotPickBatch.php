@@ -9,7 +9,6 @@ use App\Jobs\Robot\OrderJob\BatchOutboundOrderCreateRobotOrderJob;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\OutboundOrderPickingBatch;
-use App\Scopes\BulkOrderTypeScope;
 use App\Services\Internal\Notify\Feishu;
 use App\Warehouse;
 use Barryvdh\Reflection\DocBlock\Type\Collection;
@@ -71,7 +70,6 @@ class AutoCreateRobotPickBatch extends Command
 
             if (in_array($orderType, [OutboundOrder::TYPE_CUSTOMER_LABEL, OutboundOrder::TYPE_BILL_TO_THIRD])) {
                 $query = BulkOutboundOrder::query()
-                    ->withoutGlobalScope(BulkOrderTypeScope::class)
                     ->where('order_type', $orderType);
 
                 $batchAbleType = BulkOutboundOrder::class;

@@ -232,7 +232,7 @@ class OutboundOrdersController extends BaseController
             throw new LogicException(Helper::trans("outbound-orders.common.order-not-found"));
         }
 
-        if (in_array($order->order_type, BulkOutboundOrder::supportOrderTypes())) {
+        if ($order->isBulkOrder()) {
             /** @var OutboundOrder $order */
             $order = BulkOutboundOrder::query()
                 ->withTrashed()
@@ -1197,17 +1197,10 @@ class OutboundOrdersController extends BaseController
     private function getOneOrder($id)
     {
         $order = OutboundOrder::query()
-            ->withoutGlobalScope(OutboundOrderTypeScope::class)
             ->find($id);
 
         if (!$order) {
             throw new LogicException(Helper::trans("outbound-orders.common.order-not-found"));
-        }
-
-        if (in_array($order->order_type, BulkOutboundOrder::supportOrderTypes())) {
-            $order = BulkOutboundOrder::query()->find($id);
-        } else {
-            $order = OutboundOrder::query()->find($id);
         }
 
         return $order;

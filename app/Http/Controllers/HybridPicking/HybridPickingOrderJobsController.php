@@ -340,21 +340,14 @@ class HybridPickingOrderJobsController extends Controller
      */
     private function getOneOrder($id)
     {
-        /** @var OutboundOrder|BulkOutboundOrder|null $order */
+        /** @var OutboundOrder|null $order */
         $order = OutboundOrder::query()
-            ->withoutGlobalScope(OutboundOrderTypeScope::class)
             ->with('items.commodity')
             ->find($id);
 
         if (!$order) {
             // @codingStandardsIgnoreLine
             throw new LogicException("未找到订单记录");
-        }
-
-        if (in_array($order->order_type, BulkOutboundOrder::supportOrderTypes())) {
-            $order = BulkOutboundOrder::query()->find($id);
-        } else {
-            $order = OutboundOrder::query()->find($id);
         }
 
         return $order;
