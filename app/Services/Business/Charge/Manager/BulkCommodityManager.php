@@ -37,6 +37,7 @@ class BulkCommodityManager extends ChargeManager
             'height' => $this->chargeable->height,
             'weight' => $this->chargeable->weight,
             'has_battery' => $this->chargeable->hasBattery,
+            'transfer_count' => $this->chargeable->transferCount,
             'chargeable_id' => (string)$this->chargeable->id,
             'chargeable_class' => get_class($this->chargeable),
         ];
@@ -46,7 +47,7 @@ class BulkCommodityManager extends ChargeManager
             UserPanelService::CHARGE_TYPE_AT_ONCE,
             $this->chargeable->currency,
             $this->chargeable->user_id,
-            $this->chargeable->warehouse_id,
+            $this->getMetaWithKey('warehouse_id'),
             $extraParam
         );
     }

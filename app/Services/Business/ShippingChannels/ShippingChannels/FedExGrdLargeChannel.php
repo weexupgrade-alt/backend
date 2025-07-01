@@ -43,6 +43,9 @@ class FedExGrdLargeChannel extends ShippingChannel
         '7-8' => 90
     ];
 
+    protected $OVER_LARGE_WEIGHT = 40500;
+    protected $OVER_LONG_WEIGHT = 18450;
+
     /**
      * @param $trackingNo
      * @return string 获取跟踪链接
@@ -174,7 +177,7 @@ class FedExGrdLargeChannel extends ShippingChannel
         $overlength2 = $calcLength >= 266 && $calcLength <= 330;
         // 90lb = 40500g
         // 加收超大件附加费的包裹，计费重不足 40500G，按照 40500G 计算
-        $overlengthWeight = ($overlength || $lengthArr[0] > 243) ? 40500 : 0;
+        $overlengthWeight = ($overlength || $lengthArr[0] > 243) ? $this->OVER_LARGE_WEIGHT : 0;
 
         $calcWeight = max($weight, $overlengthWeight);
         // 50lb = 22500g
@@ -190,7 +193,7 @@ class FedExGrdLargeChannel extends ShippingChannel
                 }
             }
             // 触发超长附加费的包裹，计费重不足18450G,按照18450G计算
-            $minimumWeight = 18450;
+            $minimumWeight = $this->OVER_LONG_WEIGHT;
             if ($calcWeight < $minimumWeight) {
                 $calcWeight         = $minimumWeight;
                 $overlengthWeight   = $minimumWeight;
@@ -334,6 +337,8 @@ class FedExGrdLargeChannel extends ShippingChannel
             'over_long_rule'    => ['or' => [['and' => ['Length >= 121','Length <= 243']], 'Width > 76',['and' => ['Length+(Width+Height)*2 >= 266','Length+(Width+Height)*2 <= 330']]]],
             'over_weight_rule'  => ['or' => ['Length > 243', 'Weight > 22500',['and' => ['Length+(Width+Height)*2 > 330','Length+(Width+Height)*2 <= 407']]]],
             'over_large_rule'   => ['or' => ['Length > 243', ['and' => ['Length+(Width+Height)*2 > 330','Length+(Width+Height)*2 <= 407']]]],
+            'over_large_weight' => $this->OVER_LARGE_WEIGHT,
+            'over_long_weight' => $this->OVER_LONG_WEIGHT,
         ];
     }
 }

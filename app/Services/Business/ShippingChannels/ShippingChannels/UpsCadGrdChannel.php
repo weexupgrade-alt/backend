@@ -14,6 +14,7 @@ class UpsCadGrdChannel extends ShippingChannel
     protected $OVER_LONG_PRICE = 20; // 超长附加费
     protected $OVER_WEIGHT_PRICE = 22; // 超重附加费
     protected $OVER_LARGE_PRICE = 125; // 超大件附加费
+    protected $OVER_LARGE_WEIGHT = 41000;
 
     public function applyConfig(array $attributes): void
     {
@@ -114,7 +115,7 @@ class UpsCadGrdChannel extends ShippingChannel
         $overlength2 = $calcLength >= 266 && $calcLength <= 330;
 
         // 90lb = 40500g
-        $overlengthWeight = ($overlength || $lengthArr[0] > 243) ? 41000 : 0;
+        $overlengthWeight = ($overlength || $lengthArr[0] > 243) ? $this->OVER_LARGE_WEIGHT : 0;
 
         $calcWeight = max($actualWeight, $overlengthWeight);
         // 50.71lb = 23000g
@@ -218,6 +219,7 @@ class UpsCadGrdChannel extends ShippingChannel
             'over_long_rule'    => ['or' => [['and' => ['Length >= 121','Length <= 243']], 'Width > 76',['and' => ['Length+(Width+Height)*2 >= 266','Length+(Width+Height)*2 <= 330']]]],
             'over_weight_rule'  => ['or' => ['Length > 243', 'Weight > 22500',['and' => ['Length+(Width+Height)*2 > 330','Length+(Width+Height)*2 <= 419']]]],
             'over_large_rule'   => ['or' => ['Length > 243', ['and' => ['Length+(Width+Height)*2 > 330','Length+(Width+Height)*2 <= 419']]]],
+            'over_large_weight' => $this->OVER_LARGE_WEIGHT,
         ];
     }
 }

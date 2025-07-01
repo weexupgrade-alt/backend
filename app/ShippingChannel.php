@@ -31,6 +31,7 @@ class ShippingChannel
         'residential_extra_time',
         'enabled_parameters',
         'disabled',
+        'warehouse_id',
     ];
 
     /**
@@ -2275,7 +2276,17 @@ class ShippingChannel
         }
         return file_get_contents($zoneTableFilePath);
     }
-
+    /**
+     * 将偏远地区表的数据以原始格式返回
+     * @return string|array
+     */
+    public function getDefaultRemoteZoneTableJson()
+    {
+        if (!$this->isUseRemoteZone()) {
+            return [];
+        }
+        return config('shipping.remote_area_zone');
+    }
     /**
      * 将附加参数的数据以 Array 格式返回
      * @return array
@@ -2318,10 +2329,11 @@ class ShippingChannel
             'use_price_unit'               => $this->isUsePriceUnit(),
             'lowest_price'                 => $this->getLowestPrice(),
             'calc_fuel_surcharge_separate' => $this->calcFuelSurchargeSeparate(),
+            'vol_weight_parameter'         => $this->getVolWeightParameter(),
             'price_table_weight_unit'      => $this->getPriceTableWeightUnit(),
             'remote_extra_price'           => $this->getRemoteExtraPriceValue(),
             'remote_extra_price_type'      => $this->getRemoteExtraPriceType(),
-            'busy_season_time'             => $this->getBusySeasonTimeSlot(),
+            'busy_season_time_slot'        => $this->getBusySeasonTimeSlot(),
             'busy_season_price'            => $this->getBusySeasonPrice(),
             'sigcon_price'                 => $this->getSigconPrice(),
             'fuel_rate'                    => $this->getFuleRate(),
@@ -2332,6 +2344,7 @@ class ShippingChannel
             'zone_table'                   => $this->getZoneTableJson(),
             'price_table'                  => $this->getPriceTableJson(),
             'remote_extra_table'           => $this->getRemoteExtraZoneTableJson(),
+            'default_remote_zone'          => $this->getDefaultRemoteZoneTableJson(),
         ];
 
         try {

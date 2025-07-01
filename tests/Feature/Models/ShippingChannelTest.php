@@ -113,10 +113,11 @@ class ShippingChannelTest extends FeatureTestCase
             $this->assertArrayHasKey('use_price_unit', $data);
             $this->assertArrayHasKey('lowest_price', $data);
             $this->assertArrayHasKey('calc_fuel_surcharge_separate', $data);
+            $this->assertArrayHasKey('vol_weight_parameter', $data);
             $this->assertArrayHasKey('price_table_weight_unit', $data);
             $this->assertArrayHasKey('remote_extra_price', $data);
             $this->assertArrayHasKey('remote_extra_price_type', $data);
-            $this->assertArrayHasKey('busy_season_time', $data);
+            $this->assertArrayHasKey('busy_season_time_slot', $data);
             $this->assertArrayHasKey('busy_season_price', $data);
             $this->assertArrayHasKey('sigcon_price', $data);
             $this->assertArrayHasKey('fuel_rate', $data);
@@ -127,6 +128,7 @@ class ShippingChannelTest extends FeatureTestCase
             $this->assertArrayHasKey('zone_table', $data);
             $this->assertArrayHasKey('price_table', $data);
             $this->assertArrayHasKey('remote_extra_table', $data);
+            $this->assertArrayHasKey('default_remote_zone', $data);
             $this->assertArrayHasKey('residential_extra_price', $data);
             $this->assertArrayHasKey('over_long_rule', $data);
             $this->assertArrayHasKey('over_long_price', $data);
