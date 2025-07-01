@@ -1061,7 +1061,7 @@ LUA;
     /**
      * 格式化 tracking
      * @param string $tracking 原始 tracking
-     * @return array [originalTrackingNo => 原始 tracking, formatedTrackingNo => 格式化后 tracking, result => 是否进行了格式化, extra => 格式化后的附加 tracking]
+     * @return array [originalTrackingNo => 原始 tracking, formatedTrackingNo => 格式化后 tracking, result => 是否通过校验, extra => 格式化后的附加 tracking]
      */
     public static function formatTracking(string $tracking): array
     {

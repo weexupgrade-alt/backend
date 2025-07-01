@@ -1132,7 +1132,7 @@
   "geometry-externally.construct.token-required": "Token 必须填写",
   "geometry-externally.construct.token-invalid": "Token 无效",
   "geometry-externally.upload-post.type-invalid": "type 无效",
-  "geometry-externally.upload-post.tracking-invalid": "Tracking 格式无效，仅支持: 'PAGM' 开头, '1Z' 开头(18位), '420' 开头(30位), 或长度为 34, 22, 12 的纯数字。",
+  "geometry-externally.upload-post.tracking-invalid": "Tracking 格式无效，仅支持: 'PAGM' 开头, 'GF' 开头, 'UUS' 开头, '1Z' 开头(18位), '420' 开头(30位), 或长度为 34, 22, 12 的纯数字。",
   "geometry-externally.upload-post.tracking-format-error": "tracking格式错误",
   "geometry-externally.upload-post.upload-failed": "上传失败",
   "bulk-outbound-orders.store-customer-label.only-one-box-allowed": "只支持一个箱子",

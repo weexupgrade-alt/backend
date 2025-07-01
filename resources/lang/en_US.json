@@ -1226,7 +1226,7 @@
   "geometry-externally.construct.token-required": "Token is required",
   "geometry-externally.construct.token-invalid": "Token is invalid",
   "geometry-externally.upload-post.type-invalid": "Type is invalid",
-  "geometry-externally.upload-post.tracking-invalid": "Invalid tracking format, only supports: starting with 'PAGM', '1Z'(18 digits), '420'(30 digits), or pure numbers with length 34, 22, 12",
+  "geometry-externally.upload-post.tracking-invalid": "Invalid tracking format, only supports: starting with 'PAGM', 'GF', 'UUS', '1Z'(18 digits), '420'(30 digits), or pure numbers with length 34, 22, 12",
   "geometry-externally.upload-post.tracking-format-error": "Tracking format error",
   "geometry-externally.upload-post.upload-failed": "Upload failed",
   "bulk-outbound-orders.store-customer-label.only-one-box-allowed": "Only one box is allowed",

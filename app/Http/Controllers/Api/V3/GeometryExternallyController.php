@@ -99,14 +99,16 @@ class GeometryExternallyController extends ApiController
                     'barcode' => 'required|string',
                 ]);
             } elseif ($params['type'] == 'scanOutboundOrder') {
+                $formatedTrackings = [];
                 $request->validate([
                     'tracking' => [
                         'required',
                         'string',
-                        function ($attribute, $value, $fail) {
+                        function ($attribute, $value, $fail) use (&$formatedTrackings) {
                             // 定义符合要求的规则
                             $result = false;
-                            $result = Helper::formatTracking($value)['result'];
+                            $formatedTrackings = Helper::formatTracking($value);
+                            $result = $formatedTrackings['result'];
 
                             // 若所有条件都不匹配，则验证失败
                             if (!$result) {
@@ -115,7 +117,13 @@ class GeometryExternallyController extends ApiController
                         },
                     ],
                 ]);
-                $params = array_merge($params, $this->processTracking($params['tracking']));
+
+                $params = array_merge($params, [
+                    'query1' => $formatedTrackings['originalTrackingNo'],
+                    'query2' => $formatedTrackings['formatedTrackingNo'],
+                    'query3' => $formatedTrackings['extra'] ?? '',
+                ]);
+
                 //$query1长度大于34的时候$query3必填
                 if (strlen($params['query1']) >= 34 && strlen($params['query3']) < 1) {
                     throw new LogicException(Helper::trans('geometry-externally.upload-post.tracking-format-error'));
@@ -162,43 +170,4 @@ class GeometryExternallyController extends ApiController
 //            'success' => true,
 //        ]);
 //    }
-
-
-    /**
-     * @param $tracking
-     * @return array
-     * 处理截断 tracking 字符串
-     */
-    public function processTracking($tracking)
-    {
-        // query1: 原文输出
-        $query1 = $tracking;
-
-        // query2: 处理 USPS、FedEx 规则
-        $query2 = $tracking;
-        if (str_starts_with($tracking, '420') && strlen($tracking) === 30) {
-            $query2 = substr($tracking, -22);  // 截取后 22 位
-        } elseif (str_starts_with($tracking, '420') && strlen($tracking) === 34) {
-            $query2 = substr($tracking, -26);  // 截取后 26 位
-        } elseif (ctype_digit($tracking) && strlen($tracking) === 34) {
-            $query2 = substr($tracking, -12);  // 截取后 12 位
-        } elseif (ctype_digit($tracking) && strlen($tracking) === 22) {
-            $query2 = substr($tracking, -15);  // 截取后 15 位
-        }
-
-        // query3: 处理 34 位 Tracking 规则
-        $query3 = $tracking;
-        if (str_starts_with($tracking, '420') && strlen($tracking) === 34) {
-            $query3 = substr($tracking, -22);
-        } elseif (ctype_digit($tracking) && strlen($tracking) === 34) {
-            // 从第 12 位到第 24 位（不包含 24 位）
-            $query3 = substr($tracking, 11, 12);
-        }
-
-        return [
-            'query1' => $query1,
-            'query2' => $query2,
-            'query3' => $query3,
-        ];
-    }
 }
