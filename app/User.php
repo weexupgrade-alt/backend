@@ -555,6 +555,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     84353 => [User::ERP_DIANXIAOMI],
                     83754 => [User::ERP_DIANXIAOMI],
                     83712 => [User::ERP_DIANXIAOMI],
+                    83534 => [User::ERP_DIANXIAOMI],
                     // ERP_LINGXING
                     82607 => [User::ERP_LINGXING],
                     82597 => [User::ERP_LINGXING],
@@ -565,7 +566,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     83995 => [User::ERP_LINGXING],
                     83596 => [User::ERP_LINGXING],
                     83668 => [User::ERP_LINGXING],
-                    83658 => [User::ERP_LINGXING],
+                    83658 => [User::ERP_LINGXING, User::ERP_DIANXIAOMI],
                     82780 => [User::ERP_LINGXING],
                     83549 => [User::ERP_LINGXING],
                     83693 => [User::ERP_LINGXING],
@@ -584,6 +585,9 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     82735 => [User::ERP_LINGXING],
                     82277 => [User::ERP_LINGXING],
                     83470 => [User::ERP_LINGXING],
+                    83766 => [User::ERP_LINGXING],
+                    83247 => [User::ERP_LINGXING],
+                    82294 => [User::ERP_LINGXING],
                     // ERP_SELLFOX
                     83648 => [User::ERP_SELLFOX],
                     83593 => [User::ERP_SELLFOX],
@@ -609,8 +613,10 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     83434 => [User::ERP_JHERP],
                     83199 => [User::ERP_JHERP],
                     82612 => [User::ERP_JHERP, User::ERP_LINGXING],
+                    83248 => [User::ERP_JHERP],
                     // 领星 WMS
                     81672 => [User::ERP_LINGXING_WMS, User::ERP_LINGXING],
+                    83533 => [User::ERP_LINGXING_WMS],
                     // 聚水潭 JSTERP
                     82922 => [User::ERP_JSTERP],
                     83156 => [User::ERP_JSTERP],
@@ -625,6 +631,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     83236 => [User::ERP_WDT],
                     83196 => [User::ERP_WDT],
                     83360 => [User::ERP_WDT],
+                    81764 => [User::ERP_WDT],
                     // yarbo
                     82949 => [User::ERP_YARBO],
                 ];
