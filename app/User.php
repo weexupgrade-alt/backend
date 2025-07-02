@@ -487,7 +487,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     81505 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
                     83177 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
                     83191 => [User::ERP_DIANXIAOMI, User::ERP_WDT, User::ERP_LINGXING],
-                    83461 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    83461 => [User::ERP_LINGXING],
                     83304 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
                     82368 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
                     81028 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
@@ -562,6 +562,8 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     83518 => [User::ERP_DIANXIAOMI],
                     83614 => [User::ERP_DIANXIAOMI],
                     83732 => [User::ERP_DIANXIAOMI],
+                    82922 => [User::ERP_DIANXIAOMI],
+                    83636 => [User::ERP_DIANXIAOMI],
                     // ERP_LINGXING
                     82607 => [User::ERP_LINGXING],
                     82597 => [User::ERP_LINGXING],
@@ -595,6 +597,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     83247 => [User::ERP_LINGXING],
                     82294 => [User::ERP_LINGXING],
                     83642 => [User::ERP_LINGXING],
+                    83281 => [User::ERP_LINGXING],
                     // ERP_SELLFOX
                     83648 => [User::ERP_SELLFOX],
                     83593 => [User::ERP_SELLFOX],
@@ -622,11 +625,11 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     82612 => [User::ERP_JHERP, User::ERP_LINGXING],
                     83248 => [User::ERP_JHERP],
                     83056 => [User::ERP_JHERP],
+                    83471 => [User::ERP_JHERP],
                     // 领星 WMS
                     81672 => [User::ERP_LINGXING_WMS, User::ERP_LINGXING],
                     83533 => [User::ERP_LINGXING_WMS],
                     // 聚水潭 JSTERP
-                    82922 => [User::ERP_JSTERP, User::ERP_DIANXIAOMI],
                     83156 => [User::ERP_JSTERP],
                     83279 => [User::ERP_JSTERP],
                     83742 => [User::ERP_JSTERP],
