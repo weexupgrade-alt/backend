@@ -40,7 +40,7 @@ class V3ApiERPNetsuiteStrategy implements ModifyStrategy
         // 8. 出库单详情
         'api.v3.outboundOrders.show',
         // 9. 作废出库单
-        'api.v3.outboundDirectOrders.destroy',
+        'api.v3.outboundOrders.destroy',
     ];
 
     /**

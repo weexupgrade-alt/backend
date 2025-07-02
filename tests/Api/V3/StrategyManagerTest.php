@@ -458,7 +458,7 @@ class StrategyManagerTest extends FeatureTestCase
      * // 创建出库单(一件代发、平台自提（上传））
      * 'api.v3.outboundOrders.store',
      * // 作废出库单
-     * 'api.v3.outboundDirectOrders.destroy',
+     * 'api.v3.outboundOrders.destroy',
      * // 出库单详情
      * 'api.v3.outboundOrders.show',
      * 'api.v3.outboundOrders.erpShow',
@@ -987,7 +987,7 @@ class StrategyManagerTest extends FeatureTestCase
             83587, 83717, 83733, 84358, 83276,
             83782, 84404, 84166, 83633, 84414,
             84353, 83754, 83712, 83658, 83534,
-            83518, 83614
+            83518, 83614, 83732, 82922
         ];
         foreach ($dxmList as $value){
             $is = $user->isUserERP($value, User::ERP_DIANXIAOMI);

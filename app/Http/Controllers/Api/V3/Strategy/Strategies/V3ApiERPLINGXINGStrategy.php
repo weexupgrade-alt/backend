@@ -35,7 +35,7 @@ class V3ApiERPLINGXINGStrategy implements ModifyStrategy
         // 物流渠道列表
         'api.v3.shipping-channels',
         // 作废出库单
-        'api.v3.outboundDirectOrders.destroy',
+        'api.v3.outboundOrders.destroy',
     ];
 
     /**
