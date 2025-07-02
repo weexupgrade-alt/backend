@@ -52,6 +52,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property bool $is_transport 是否转运储位
  * @property string $allow_type 允许的操作类型:all/全部,putaway/上架,outbound/下架
  * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property int $layer 储位对应层级
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
  * @property-read int|null $audits_count
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\ReturnPlanEntryBox[] $boxes
@@ -211,6 +212,7 @@ class WarehouseStorage extends Storage implements Auditable
         ];
     }
 
+    // @codingStandardsIgnoreStart
     public function getAvailableStatusName()
     {
         return [
@@ -228,6 +230,7 @@ class WarehouseStorage extends Storage implements Auditable
             self::CAPACITY_STATUS_OVERSHOOT => '储位超放',
         ];
     }
+    // @codingStandardsIgnoreEnd
 
     public function generateTags(): array
     {
@@ -249,6 +252,7 @@ class WarehouseStorage extends Storage implements Auditable
         $histories = $this->histories()->whereNull('released_at')->get();
 
         if (count($histories) == 0) {
+            // @codingStandardsIgnoreLine
             $content = '【小包储位】' . $this->id . '；操作储位时找不到该储位历史记录';
             Feishu::sendNotifyText(Helper::sendNorm($this, $content), Feishu::LEVEL_ERROR, [
                 Feishu::TAG_STORAGE,
@@ -257,6 +261,7 @@ class WarehouseStorage extends Storage implements Auditable
         }
 
         if (count($histories) > 1) {
+            // @codingStandardsIgnoreLine
             $content = '【小包储位】' . $this->id . '；操作储位时发现储位未释放的历史记录不止1条';
             Feishu::sendNotifyText(Helper::sendNorm($this, $content), Feishu::LEVEL_ERROR, [
                 Feishu::TAG_STORAGE,
@@ -516,6 +521,7 @@ class WarehouseStorage extends Storage implements Auditable
         // 在这里释放储位对应箱子
         if (empty($this->storageBoxes)) {
             // 没拿到箱子说明是意外情况，记录！调查！查！
+            // @codingStandardsIgnoreLine
             $content = '释放储位箱子不存在，储位信息：' . json_encode($this->getAttributes());
             Feishu::sendNotifyText(Helper::sendNorm($this, $content), Feishu::LEVEL_ERROR, [
                 Feishu::TAG_STORAGE,
@@ -583,6 +589,7 @@ class WarehouseStorage extends Storage implements Auditable
             // 查找对应箱子
             $model = WarehouseStorageBox::query()->where('container_id', $this->id)->orderBy('id', 'desc')->first();
             if (empty($model)) {
+                // @codingStandardsIgnoreLine
                 $content = '小包上架获取储位箱子出错！没找到箱子，储位数据为：' . json_encode($this->getAttributes());
                 Feishu::sendNotifyText(Helper::sendNorm($this, $content), Feishu::LEVEL_ERROR, [
                     Feishu::TAG_STORAGE

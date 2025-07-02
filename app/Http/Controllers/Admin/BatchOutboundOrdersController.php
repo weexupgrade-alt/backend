@@ -347,6 +347,12 @@ class BatchOutboundOrdersController extends BaseController
             });
         }
 
+        if ($layer) {
+            $query = $query->whereHas('backlogs.container', function ($q) use ($layer) {
+                $q->where('layer', $layer);
+            });
+        }
+
         if ($sortArea) {
             $query->where('sort_area', $sortArea);
         }
@@ -380,7 +386,7 @@ class BatchOutboundOrdersController extends BaseController
                     'packingMaterial',
                     'warehouse',
                     'user',
-                    'backlogs.container'
+                    'backlogs.container',
                 ]),
                 request('page', 20),
                 request('perPage', 20),
@@ -396,7 +402,17 @@ class BatchOutboundOrdersController extends BaseController
         } else {
             // 小包订单
             $pagination = $this->paginate(
-                $query->with(['hasManyItems.commodity', 'items.commodity', 'items.stockTake', 'shipTo', 'shipOrderAddress', 'packingMaterial', 'warehouse', 'user']),
+                $query->with([
+                    'hasManyItems.commodity',
+                    'items.commodity',
+                    'items.stockTake',
+                    'shipTo',
+                    'shipOrderAddress',
+                    'packingMaterial',
+                    'warehouse',
+                    'user',
+                    'backlogs.container',
+                ]),
                 request('page', 20),
                 request('perPage', 20),
                 [
@@ -497,6 +513,8 @@ class BatchOutboundOrdersController extends BaseController
         $sortWith = $request->input('sortWith', OutboundOrderPickingBatch::SORT_WITH_MANUAL);
         $query = $orderType == OutboundOrder::TYPE_OUTBOUND_ORDER ? OutboundOrder::query() : BulkOutboundOrder::query();
         $ordersQuery = $query->whereIn('id', $ids);
+        // 后面要用到下架方案，提前关联出来提升性能
+        $ordersQuery->with(['backlogs.container']);
         // 机器人分拣默认跳过机器人拣货失败的订单
         if ($sortWith == OutboundOrderPickingBatch::SORT_WITH_ROBOT) {
             $ordersQuery->whereNull('robot_pick_failed_at');
@@ -507,12 +525,24 @@ class BatchOutboundOrdersController extends BaseController
         /** @var OutboundOrder[]|BulkOutboundOrder[] $orders */
         $orders = $ordersQuery->get();
 
+        // 查询本批次的订单，对应的储位层级
+        $layer = [];
+        foreach ($orders as $order) {
+            /** @psalm-suppress UndefinedMagicPropertyFetch */
+            foreach ($order->backlogs as $backlog) {
+                $layer[] = $backlog->container->layer;
+            }
+            // 每个订单都去重一次，防止超大订单量的批次内存溢出。
+            $layer = array_unique($layer);
+        }
+
         /** @var OutboundOrderPickingBatch $batch */
         $batch = null;
-        DB::transaction(function () use ($orderType, $orders, $sortWith, &$batch) {
+        DB::transaction(function () use ($orderType, $orders, $sortWith, &$batch, $layer) {
             $batch = new OutboundOrderPickingBatch();
             $batch->batchable_type = $orderType == OutboundOrder::TYPE_OUTBOUND_ORDER ? OutboundOrder::class : BulkOutboundOrder::class;
             $batch->sort_with = $sortWith;
+            $batch->layer = $layer;
             $batch->save();
 
             /** @psalm-suppress InvalidArgument */
