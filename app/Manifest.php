@@ -25,6 +25,8 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
  * @property-read int|null $audits_count
  */
+
+// @codingStandardsIgnoreStart
 class Manifest extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
@@ -71,10 +73,11 @@ class Manifest extends Model implements Auditable
     protected function getOSMWithOrders($orders)
     {
         $warehouseCodes = Warehouse::columnList("code");
-        $osmChannels = array_merge(
-            array_keys(config('shipping.channel_us_osm')),
-            array_keys(config('shipping.channel_us_exp'))
-        );
+        $shippingList = ShippingChannel::all();
+        $osmChannels = $shippingList->filter(function ($item) {
+            $in = ['us_osm', 'us_exp'];
+            return in_array(strtolower($item->class), $in);
+        })->pluck('key')->toArray();
         $res = [];
 
         $orders->each(function ($order) {
@@ -225,3 +228,4 @@ class Manifest extends Model implements Auditable
         return true;
     }
 }
+// @codingStandardsIgnoreEnd

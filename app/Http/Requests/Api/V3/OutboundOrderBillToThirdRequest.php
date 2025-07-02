@@ -42,11 +42,11 @@ class OutboundOrderBillToThirdRequest extends FormRequest
             'formData.shipTo.email'       => 'nullable|string',
             'formData.shipTo.street2'     => 'nullable|string',
 
-            'formData.shipFrom'             => 'array',
+            'formData.shipFrom'             => 'nullable|array',
             'formData.shipFrom.phone'       => 'nullable|string',
             'formData.shipFrom.contactName' => 'nullable|string',
 
-            'formData.billThirdParty'                          => 'array',
+            'formData.billThirdParty'                          => 'nullable|array',
             'formData.billThirdParty.billThirdPartyAccount'    => 'nullable|string',
             'formData.billThirdParty.billThirdPartyPostalCode' => 'nullable|string',
 

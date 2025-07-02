@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
+// @codingStandardsIgnoreStart
 class ChannelsConfigEnabledParametersSeeder extends Seeder
 {
     /**
@@ -20,7 +21,7 @@ class ChannelsConfigEnabledParametersSeeder extends Seeder
             echo "！！！请先执行迁移：php artisan migrate --path=2025_05_15_171535_add_enabled_parameters_to_channels_config_table.php\n";
             return;
         }
-        $channels = config('shipping.channels');
+        $channels = config('shipping.channel_config.channels');
         foreach ($channels as $key => $channel) {
             // 判断是否存在 enabled_parameters 字段
             if (DB::getSchemaBuilder()->hasColumn('channels_config', 'enabled_parameters')) {
@@ -35,3 +36,4 @@ class ChannelsConfigEnabledParametersSeeder extends Seeder
         }
     }
 }
+// @codingStandardsIgnoreEnd

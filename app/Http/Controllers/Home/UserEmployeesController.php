@@ -60,7 +60,9 @@ class UserEmployeesController extends BaseController
 
     public function create()
     {
-        return $this->response(['permission_list' => config('employee_permissions')]);
+        $permissions = UserEmployee::getPermissionList();
+
+        return $this->response(['permission_list' => $permissions]);
     }
 
     public function store(Request $request)

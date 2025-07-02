@@ -424,8 +424,8 @@ class WarehouseStorageTask extends Model implements Auditable
                 if (in_array($this->source_type, self::transferSource())) {
                     // 已经补货，删除需要补货标记
                     $field = "{$this->commodity_id}-{$this->warehouse_id}";
-                    if (Redis::hexists("container_supply", $field)) {
-                        Redis::hdel("container_supply", [$field]);
+                    if (Redis::hexists(Commodity::CONTAINER_SUPPLY_KEY, $field)) {
+                        Redis::hdel(Commodity::CONTAINER_SUPPLY_KEY, [$field]);
                     }
 
                     BusinessEventsInventory::availableIncreaseEvent(

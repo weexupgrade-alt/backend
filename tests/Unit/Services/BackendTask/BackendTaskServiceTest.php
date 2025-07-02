@@ -8,7 +8,6 @@ use App\Jobs\BackendTaskProcessJob;
 use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
 use App\Services\Business\BackendTask\BackendTaskService;
-use App\Services\Business\BackendTask\BTaskBulkOutboundOrdersConfirm;
 use App\Services\Business\BackendTask\BTaskCreateManifests;
 use App\Services\Business\BackendTask\BTaskOutboundOrdersConfirm;
 use App\Services\Business\BackendTask\BTaskOutboundOrdersDelete;
@@ -19,7 +18,9 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Redis;
 use Tests\FeatureTestCase;
+use Illuminate\Support\Facades\Config;
 
+// @codingStandardsIgnoreStart
 class BackendTaskServiceTest extends FeatureTestCase
 {
     use DatabaseTransactions;
@@ -122,7 +123,7 @@ class BackendTaskServiceTest extends FeatureTestCase
         ]);
         $originParams = [];
         $targets = [$bulkOutboundOrder->id];
-        $service = BTaskBulkOutboundOrdersConfirm::makeNew($targets, $this->user, $originParams);
+        $service = BTaskOutboundOrdersConfirm::makeNew($targets, $this->user, $originParams);
         $service->asyncDealSuccessJobs($bulkOutboundOrder->id);
         $detail = $service->getDetails();
         $this->assertEquals(1, $detail['succeed_num']);
@@ -142,7 +143,7 @@ class BackendTaskServiceTest extends FeatureTestCase
         ]);
         $originParams = [];
         $targets = [$bulkOutboundOrder->id];
-        $service = BTaskBulkOutboundOrdersConfirm::makeNew($targets, $this->user, $originParams);
+        $service = BTaskOutboundOrdersConfirm::makeNew($targets, $this->user, $originParams);
         $service->asyncDealFailedJobs($bulkOutboundOrder->id, new LogicException('测试'));
         $detail = $service->getDetails();
         $this->assertEquals(1, $detail['failed_num']);
@@ -201,7 +202,7 @@ class BackendTaskServiceTest extends FeatureTestCase
         ]);
         $originParams = [];
         $targets = [$bulkOutboundOrder->id];
-        $service = BTaskBulkOutboundOrdersConfirm::makeNew($targets, $this->user, $originParams);
+        $service = BTaskOutboundOrdersConfirm::makeNew($targets, $this->user, $originParams);
         $service->asyncDealFailedJobs($bulkOutboundOrder->id, new LogicException('测试'));
         $detail = $service->getDetails();
         $this->assertEquals(1, $detail['failed_num']);
@@ -297,4 +298,70 @@ class BackendTaskServiceTest extends FeatureTestCase
         // 删除锁
         $lock->delete(SimpleRoughLock::TYPE_OUTBOUND_ORDERS_CONFIRM . ':1');
     }
+
+    /**
+     * VIP 用户队列空闲 → 返回用户专属队列
+     * @group testPool
+     */
+    public function testVipUserWithIdleQueue()
+    {
+        Redis::shouldReceive('llen')
+            ->once()
+            ->with('queues:backend_task_user_83177')
+            ->andReturn(0);
+
+        $result = BTaskOutboundOrdersConfirm::queueSelectionByRules('outbound_orders_confirm', 83177);
+
+        $this->assertEquals('backend_task_user_83177', $result);
+    }
+
+    /**
+     * VIP 用户队列占用 → 返回 VIP 池中负载最小的队列
+     * @group testPool
+     */
+    public function testVipUserWithBusyQueue()
+    {
+        Redis::shouldReceive('llen')
+            ->with('queues:backend_task_user_83177')->andReturn(10);
+
+        Redis::shouldReceive('llen')
+            ->with('queues:backend_task_vip_1')->andReturn(5);
+        Redis::shouldReceive('llen')
+            ->with('queues:backend_task_vip_2')->andReturn(2);
+        Redis::shouldReceive('llen')
+            ->with('queues:backend_task_vip_3')->andReturn(6);
+        Redis::shouldReceive('llen')
+            ->with('queues:backend_task_vip_4')->andReturn(4);
+
+        $result = BTaskOutboundOrdersConfirm::queueSelectionByRules('outbound_orders_confirm', 83177);
+
+        $this->assertEquals('backend_task_vip_2', $result);
+    }
+
+    /**
+     * 非 VIP 用户 → 返回公共池中负载最小的队列
+     * @group testPool
+     */
+    public function testCommonUserQueueSelection()
+    {
+        Config::set('backend_task.queueSelection', [
+            'taskTypes' => ['outbound_orders_confirm'],
+            'defaultQueue' => 'backend_task',
+            'rules' => [
+                'byUserId' => [],
+                'vipQueuePool' => ['backend_task_vip_1'],
+                'queuePool' => ['backend_task', 'backend_task_second'],
+            ],
+        ]);
+        Redis::shouldReceive('llen')
+            ->with('queues:backend_task')->andReturn(3);
+        Redis::shouldReceive('llen')
+            ->with('queues:backend_task_second')->andReturn(0);
+
+        $result = BTaskOutboundOrdersConfirm::queueSelectionByRules('outbound_orders_confirm', 80000);
+
+        $this->assertEquals('backend_task_second', $result);
+    }
 }
+// @codingStandardsIgnoreEnd
+

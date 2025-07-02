@@ -73,13 +73,13 @@ class ShelvesManager
 
     // 记录一个仓库下的推荐过的储位
     // 有序集合KEY
-    public const RECENT_SHELVES_STORAGE_FOR_AREA_AND_WAREHOUSE_ID = 'recent_shelves_storage_for_area_%s_and_warehouse_id_%s';
+    public const RECENT_SHELVES_STORAGE_FOR_AREA_AND_WAREHOUSE_ID = Helper::REDIS_KEY_PREFIX . 'recent_shelves_storage_for_area_%s_and_warehouse_id_%s';
     // 集合内容过期时间
     public const RECENT_SHELVES_STORAGE_EXPIRE = 300;
     // 新的储位推荐记录到缓存里面，
     // 同一储位 在5分钟之内，应该返回同一种商品。
     //暂时设置过期时间还是300秒 5分钟。
-    public const RECENT_SHELVES_REDIS_KEY_FOR_COMMODITY_ID_AND_WAREHOUSE_ID = 'recent_shelves_redis_key_for_commodity_id_%s_and_warehouse_id_%s';
+    public const RECENT_SHELVES_REDIS_KEY_FOR_COMMODITY_ID_AND_WAREHOUSE_ID = Helper::REDIS_KEY_PREFIX . 'recent_shelves_redis_key_for_commodity_id_%s_and_warehouse_id_%s';
 
     public function __construct(string $dataType, int $commodityId, int $warehouseId, int $count, $sourceType, $sourceId, $isTransport = false)
     {

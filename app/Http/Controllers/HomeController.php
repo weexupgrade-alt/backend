@@ -8,6 +8,7 @@ use App\Message;
 use App\Models\SystemNotificationRecord;
 use App\Models\TemuSkuMap;
 use App\Services\Business\Statistics\UserIndexLogic;
+use App\Services\Internal\Notify\Feishu;
 use App\User;
 use App\Helper;
 use App\Warehouse;
@@ -36,40 +37,71 @@ class HomeController extends BaseController
             ->count();
         $unreadMessageCount = min($unreadMessageCount, 99);
 
-        $notifications = config('system_notification');
+        try {
+            $notifications = config('system_notification');
 
-        // 先剔除掉过期的通知
-        foreach ($notifications as $key => $notification) {
-            // 过期的通知不显示
-            /** @psalm-suppress InvalidArrayOffset */
-            if (isset($notification['end_at'])) {
-                if (strtotime($notification['end_at']) < time()) {
-                    unset($notifications[$key]);
+            // 先剔除掉过期的通知
+            foreach ($notifications as $key => $notification) {
+                // 过期的通知不显示
+                /** @psalm-suppress InvalidArrayOffset */
+                if (isset($notification['end_at'])) {
+                    if (strtotime($notification['end_at']) < time()) {
+                        unset($notifications[$key]);
+                    }
                 }
             }
-        }
-        $notifications = array_values($notifications);
-        foreach ($notifications as $key => $notification) {
-            // 新增英语通知
-            if (App::getLocale() == 'zh_CN') {
-                /** @psalm-suppress InvalidArrayAccess */
-                $notifications[$key]['content'] = $notification['content']['cn'];
-                /** @psalm-suppress InvalidArrayAccess */
-                $notifications[$key]['title'] = $notification['title']['cn'];
-            } else {
-                /** @psalm-suppress InvalidArrayAccess */
-                $notifications[$key]['content'] = $notification['content']['en'];
-                /** @psalm-suppress InvalidArrayAccess */
-                $notifications[$key]['title'] = $notification['title']['en'];
-            }
-        }
 
-        // 查询已读情况，返回给前端
-        $systemNotificationRecord = SystemNotificationRecord::query()->where('user_id', Auth::user()->id)->get()->pluck('uuid')->toArray();
-        // 查询未读情况，返回给前端
-        $unreadSystemNotificationRecord = array_values(
-            collect($notifications)->pluck('uuid')->diff(collect($systemNotificationRecord))->toArray()
-        );
+            $notifications = array_values($notifications);
+
+            foreach ($notifications as $key => $notification) {
+                // 新增英语通知
+                // 首先获取当前语言环境
+                $currentLocale = App::getLocale() === 'zh_CN' ? 'cn' : 'en';
+
+                // 查看当前语言环境下是否有可用的通知文本内容
+                /** @psalm-suppress InvalidArrayAccess */
+                if (!isset($notification['content'][$currentLocale]) || !isset($notification['title'][$currentLocale])) {
+                    Feishu::sendNotifyText(
+                        "```json" . PHP_EOL .
+                        json_encode($notification, JSON_PRETTY_PRINT) . PHP_EOL .
+                        '```' . PHP_EOL .
+                        // @codingStandardsIgnoreLine
+                         PHP_EOL . "👀 通知没有对应的{$currentLocale}语言，现已在该语境下跳过该通知，请进行检查",
+                        Feishu::LEVEL_WARN
+                    );
+                    unset($notifications[$key]);
+                    continue;
+                }
+
+                // 进行正常的通知整理
+                /** @psalm-suppress InvalidArrayAccess */
+                $notifications[$key]['content'] = $notification['content'][$currentLocale];
+                /** @psalm-suppress InvalidArrayAccess */
+                $notifications[$key]['title'] = $notification['title'][$currentLocale];
+            }
+
+            $notifications = array_values($notifications);
+
+            // 查询已读情况，返回给前端
+            $systemNotificationRecord = SystemNotificationRecord::query()
+                ->where('user_id', Auth::user()->id)
+                ->get()
+                ->pluck('uuid')
+                ->toArray();
+            // 查询未读情况，返回给前端
+            $unreadSystemNotificationRecord = array_values(
+                collect($notifications)->pluck('uuid')->diff(collect($systemNotificationRecord))->toArray()
+            );
+        } catch (\Throwable $e) {
+            // 在极端情况下， 忽略通知，保证能够正常进入系统内
+            $unreadSystemNotificationRecord = [];
+            $systemNotificationRecord = [];
+            $notifications = [];
+
+            // @codingStandardsIgnoreLine
+            $msg = '系统首页通知初始化失败，请检查通知配置文件， 错误信息：' . $e->getMessage();
+            Feishu::sendNotifyText($msg, Feishu::LEVEL_ERROR);
+        }
         $compact = compact(
             'unreadMessageCount',
             'balance',

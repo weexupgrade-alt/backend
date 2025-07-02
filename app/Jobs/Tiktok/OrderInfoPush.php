@@ -2,6 +2,7 @@
 
 namespace App\Jobs\Tiktok;
 
+use App\Helper;
 use App\Models\Tiktok\TkOrderOutboundOrderMap;
 use App\Models\Tiktok\TkOriginalOrder;
 use App\OutboundOrder;
@@ -27,6 +28,8 @@ class OrderInfoPush implements ShouldQueue
     private string $toState;                // 转换到的状态
     private string $tag;                    // 拆分或合并标签
 
+    protected array|null $batchUuidAndUsers;
+
 
     /**
      * 一件代发出库单信息推送
@@ -37,12 +40,13 @@ class OrderInfoPush implements ShouldQueue
      *
      * @return void
      */
-    public function __construct(OutboundOrder $outboundOrder, string $fromState, string $toState)
+    public function __construct(OutboundOrder $outboundOrder, string $fromState, string $toState, array|null $batchUuidAndUsers = null)
     {
         $this->outboundOrder = $outboundOrder;
         $this->fromState = $fromState;
         $this->toState = $toState;
         $this->tag = $this->getTag($outboundOrder);
+        $this->batchUuidAndUsers = $batchUuidAndUsers;
     }
 
     /**
@@ -71,6 +75,10 @@ class OrderInfoPush implements ShouldQueue
      */
     public function handle(): void
     {
+        // 重新设置请求当时的uuid和用户，方便串联异步队列脚本
+        if ($this->batchUuidAndUsers) {
+            Helper::setCurrentRequestUUidAndUserAndRoleName($this->batchUuidAndUsers, true);
+        }
         // 加强校验：大宗订单不推送
         if ($this->outboundOrder->isBulkOrder()) {
             return;

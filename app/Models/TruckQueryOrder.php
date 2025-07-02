@@ -75,7 +75,7 @@ class TruckQueryOrder extends Model implements Auditable
     public const QUERY_ORDER_PREFIX = 'TQ';
     public const QUERY_DIFF_BETWEEN_DATES = 28; // 4周
     public const QUERY_TICKET_COUNT = 5;
-    public const CACHE_OUTEDATED_KEY = 'TRUCK_QUERY_OUTDATED';
+    public const CACHE_OUTEDATED_KEY = Helper::REDIS_KEY_PREFIX . 'TRUCK_QUERY_OUTDATED';
 
     public const OVERWEIGHT_KG_VALUE = 21772; // 48000lbs = 21772.43kg
 

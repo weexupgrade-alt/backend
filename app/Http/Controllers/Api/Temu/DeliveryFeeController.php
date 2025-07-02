@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\Temu;
 
+use App\Helper;
 use App\Http\Requests\Temu\DeliveryFeeController\FeeCalcRequest;
 use App\Jobs\Temu\DeliveryFeeCalcPush;
 use App\Models\Temu\TemuQueryDeliveryFeeCalc;
@@ -52,7 +53,7 @@ class DeliveryFeeController extends TemuController
             /** @var TemuQueryDeliveryFeeCalcService $service */
             $service = TemuService::getService(TemuQueryDeliveryFeeCalc::class);
             $feeCalc = $service->store($requestData);
-            DeliveryFeeCalcPush::dispatch($feeCalc)->onQueue('temu:delivery-fee-calc')->afterCommit();
+            DeliveryFeeCalcPush::dispatch($feeCalc, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('temu:delivery-fee-calc')->afterCommit();
             DB::commit();
             return [
                 'success' => true,

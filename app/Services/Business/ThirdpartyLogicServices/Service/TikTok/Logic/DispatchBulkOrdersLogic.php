@@ -3,6 +3,7 @@
 namespace App\Services\Business\ThirdpartyLogicServices\Service\TikTok\Logic;
 
 use App\BulkOutboundOrder;
+use App\Helper;
 use App\Jobs\Tiktok\BulkOrderConfirmStatus;
 use App\Models\Tiktok\ThirdPartyShopCommodityMap;
 use App\Models\Tiktok\TkOriginalOrder;
@@ -130,7 +131,7 @@ class DispatchBulkOrdersLogic
 
             // 确认大宗出库单状态
             $bulkOrders->each(function (BulkOutboundOrder $bulkOutboundOrder) use ($order, $shopInfo) {
-                BulkOrderConfirmStatus::dispatch($shopInfo, collect([$order]), $bulkOutboundOrder)->onQueue('tiktok:bulk-order-confirm-status')->afterCommit();
+                BulkOrderConfirmStatus::dispatch($shopInfo, collect([$order]), $bulkOutboundOrder, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('tiktok:bulk-order-confirm-status')->afterCommit();
             });
         } catch (Throwable $e) {
             DB::rollBack();
@@ -250,7 +251,7 @@ class DispatchBulkOrdersLogic
             DB::commit();
 
             // 确认大宗出库单状态
-            BulkOrderConfirmStatus::dispatch($shopInfo, $orders, $bulkOrder)->onQueue('tiktok:bulk-order-confirm-status')->afterCommit();
+            BulkOrderConfirmStatus::dispatch($shopInfo, $orders, $bulkOrder, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('tiktok:bulk-order-confirm-status')->afterCommit();
         } catch (Throwable $e) {
             DB::rollBack();
             // 标记订单为异常
@@ -365,7 +366,7 @@ class DispatchBulkOrdersLogic
             DB::commit();
 
             // 确认大宗出库单状态
-            BulkOrderConfirmStatus::dispatch($shopInfo, collect([$order]), $bulkOrder)->onQueue('tiktok:bulk-order-confirm-status')->afterCommit();
+            BulkOrderConfirmStatus::dispatch($shopInfo, collect([$order]), $bulkOrder, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('tiktok:bulk-order-confirm-status')->afterCommit();
         } catch (Throwable $e) {
             DB::rollBack();
             // 标记订单为异常

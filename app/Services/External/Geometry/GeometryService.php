@@ -7,6 +7,7 @@ use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\OutboundOrder;
+use App\Services\Global\Validation\WarehouseAcl;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -78,6 +79,9 @@ class GeometryService
         if (is_null($orderInfo)) {
             throw new LogicException(Helper::trans('geometry.scan-outbound-order.order-not-found'));
         }
+
+        // 检查订单所在仓库与当前登录仓库是否一致
+        WarehouseAcl::validateOrderWarehouseOwnership($orderInfo->warehouse_id);
 
         // 非待测量的状态不允许扫描
         if ($orderInfo->state != OutboundOrder::STATE_WAITING_FOR_MEASUREMENT) {

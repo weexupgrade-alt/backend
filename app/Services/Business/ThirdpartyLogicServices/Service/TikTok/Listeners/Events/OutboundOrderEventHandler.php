@@ -3,6 +3,7 @@
 namespace App\Services\Business\ThirdpartyLogicServices\Service\TikTok\Listeners\Events;
 
 use App\Events\StateMachineAfterEvent;
+use App\Helper;
 use App\Jobs\Tiktok\OrderCheckStatus;
 use App\Jobs\Tiktok\OrderExceptionStatus;
 use App\Jobs\Tiktok\OrderInfoPush;
@@ -43,21 +44,21 @@ class OutboundOrderEventHandler
         switch ($toState) {
             case OutboundOrder::STATE_DRAFT:
                 // 某些极端情况会出系统回滚出库单到草稿状态(如打水印失败)
-                OrderExceptionStatus::dispatch($model, $fromState, $toState)->onQueue('tiktok:order-exception-status')->afterCommit()->delay(now()->addSeconds(LockableOrder::LOCK_ORDER_TIME));
+                OrderExceptionStatus::dispatch($model, $fromState, $toState, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('tiktok:order-exception-status')->afterCommit()->delay(now()->addSeconds(LockableOrder::LOCK_ORDER_TIME));
                 break;
             case OutboundOrder::STATE_WAITING_FOR_SORT:
                 // 仅在从库存核算状态切换到等待拣货状态时触发
                 if ($fromState == OutboundOrder::STATE_ACCOUNTING_INVENTORY) {
-                    OrderShippingInfoPush::dispatch($model, $fromState, $toState)->onQueue('tiktok:order-shipping-info-push')->afterCommit();
+                    OrderShippingInfoPush::dispatch($model, $fromState, $toState, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('tiktok:order-shipping-info-push')->afterCommit();
                 }
                 break;
             case OutboundOrder::STATE_FINISHED:
-                OrderInfoPush::dispatch($model, $fromState, $toState)->onQueue('tiktok:order-info-push')->afterCommit();
+                OrderInfoPush::dispatch($model, $fromState, $toState, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('tiktok:order-info-push')->afterCommit();
                 break;
             case OutboundOrder::STATE_SORTING:
                 if ($fromState == OutboundOrder::STATE_WAITING_FOR_SORT) {
                     // 仅在从等待拣货状态切换到拣货中状态时触发
-                    OrderCheckStatus::dispatch($model, $fromState, $toState)->onQueue('tiktok:order-check-status')->afterCommit();
+                    OrderCheckStatus::dispatch($model, $fromState, $toState, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('tiktok:order-check-status')->afterCommit();
                 }
                 break;
             default:

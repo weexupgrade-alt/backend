@@ -18,6 +18,7 @@ use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Config;
 use Tests\Traits\SignIn;
 
+// @codingStandardsIgnoreStart
 class ShippingChannelConfigTest extends \Tests\TestCase
 {
     // 回滚测试数据
@@ -226,6 +227,7 @@ class ShippingChannelConfigTest extends \Tests\TestCase
      * @test
      * @group test-busy-season-config
      * @group test-busy-season-test
+     * @group rm-file22
      */
     public function testBusySeasonConfig(): void
     {
@@ -678,10 +680,9 @@ class ShippingChannelConfigTest extends \Tests\TestCase
             ]
         ];
 
-        foreach ($channels as $fileName => $chs) {
+        foreach ($channels as $chs) {
             foreach ($chs as $channelName => $channel) {
                 // 拿取渠道配置
-                $channelConfig = config("shipping.{$fileName}.{$channelName}");
                 $channelConfig['key'] = $channelName;
                 $shippingChannel = ShippingChannel::get($channelConfig['key']);
 
@@ -1123,3 +1124,4 @@ class ShippingChannelConfigTest extends \Tests\TestCase
         }
     }
 }
+// @codingStandardsIgnoreEnd

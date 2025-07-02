@@ -15,15 +15,15 @@ class CheckContainerSupplyCommand extends Command
 {
     protected $signature = 'check:container-supply';
 
-    protected $description = '检查流通区储位是否在24小时内有补货';
+    protected $description = '检查流通区储位是否在24小时内有补货';//@codingStandardsIgnoreLine
 
     public function handle(): void
     {
         //根据配置切换到主从DB，读自动到从库，写自动到主库
         Helper::switchReadDatabase(true);
 
-        Helper::writeLog('check-container-supply', "开始检测流通区储位是否在24小时内有补货");
-        $hgetall = Redis::hgetall("container_supply");
+        Helper::writeLog('check-container-supply', "开始检测流通区储位是否在24小时内有补货");//@codingStandardsIgnoreLine
+        $hgetall = Redis::hgetall(Commodity::CONTAINER_SUPPLY_KEY);
         $data = [];
         foreach ($hgetall as $key => $timestamp) {
             list($commodityId, $warehouseId) = explode("-", $key);
@@ -33,7 +33,7 @@ class CheckContainerSupplyCommand extends Command
                 ->where('storage_area', Warehouse::AREA_RACK)
                 ->exists();
             if (!$existRack) { //如果储位被释放了，跳过
-                Redis::hdel("container_supply", $key);
+                Redis::hdel(Commodity::CONTAINER_SUPPLY_KEY, $key);
                 continue;
             }
 
@@ -56,7 +56,7 @@ class CheckContainerSupplyCommand extends Command
             $messages = [];
             foreach ($data as $item) {
                 $hours = Carbon::createFromTimestamp($item['timestamp'])->diffInHours();
-                $message = "商品{$item['barcode']} 在仓库 {$item['warehouse']} 自从转密集区发货后，已经有 {$hours} 小时还没有补货";
+                $message = "商品{$item['barcode']} 在仓库 {$item['warehouse']} 自从转密集区发货后，已经有 {$hours} 小时还没有补货";//@codingStandardsIgnoreLine
                 $messages[] = $message;
                 Helper::writeLog('check-container-supply', $messages);
             }

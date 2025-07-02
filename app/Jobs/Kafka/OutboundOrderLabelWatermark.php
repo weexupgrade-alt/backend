@@ -50,7 +50,8 @@ class OutboundOrderLabelWatermark extends KafkaJob implements ShouldQueue
         $orderId = $this->data->orderId;
         $scene = $this->data->scene ?? '';
         $backendTaskId = $this->data->backendTaskId ?? null;
-
+        /** @var \App\OutboundOrder|\App\BulkOutboundOrder|null $outboundOrder */
+        $outboundOrder = null;
         try {
             $logText = "scene: {$scene} , order id: {$orderId} , model id: {$dataId} , job data: ";
             $logText .= json_encode($this->data);
@@ -67,7 +68,11 @@ class OutboundOrderLabelWatermark extends KafkaJob implements ShouldQueue
                     $logText .= "error : order not found , id {$dataId} ";
                     Helper::writeLog("kafka_outbound_order_watermark_handle", $logText);
                     $lock->release();
-                    return -3;
+                    throw new LogicException(
+                        Helper::trans("batch-outbound-orders.batch-print-labels-by-kafka.no-orders-found")
+                        . ":" . json_encode($dataId),
+                        -3
+                    );
                 }
                 // 这里还是要做下区分，大宗小包出库单模型还是有差异的
                 if ($outboundOrder->isBulkOrder()) {
@@ -88,9 +93,11 @@ class OutboundOrderLabelWatermark extends KafkaJob implements ShouldQueue
                         return 0;
                     } else {
                         $lock->release();
-                        throw new LogicException(Helper::trans("exceptions.common.message", [
-                            'message' => $this->data->error
-                        ]));
+                        throw new \Exception(
+                            Helper::trans("admin-bulk-outbound-order.mark-barcodes.label-watermark-failed-message", [
+                                'message' => $this->data->error
+                            ])
+                        );
                     }
                 }
 
@@ -112,7 +119,12 @@ class OutboundOrderLabelWatermark extends KafkaJob implements ShouldQueue
                     $logText .= "error : order state not confirming , cancel processing, id {$dataId} ";
                     Helper::writeLog("kafka_outbound_order_watermark_handle", $logText);
                     $lock->release();
-                    return -4;
+                    throw new LogicException(
+                        Helper::trans("admin-bulk-outbound-order.mark-barcodes.label-watermark-failed-message-not-confirming", [
+                            'ids' => json_encode($dataId)
+                        ]),
+                        -4
+                    );
                 }
 
                 //打水印失败
@@ -126,12 +138,12 @@ class OutboundOrderLabelWatermark extends KafkaJob implements ShouldQueue
                             $logText .= "，backendTask {$backendTaskId} AsyncDealFailedJobs .";
                             $backendTask = BackendTaskService::makeFromExisted($backendTaskId);
                             /** @psalm-suppress UndefinedMagicPropertyFetch */
-                            $backendTask->asyncDealFailedJobs($outboundOrder->id, new LogicException("订单 Label 打水印失败"));
+                            $backendTask->asyncDealFailedJobs($outboundOrder->id, new LogicException(Helper::trans('admin-bulk-outbound-order.mark-barcodes.label-watermark-failed')));
                         }
                     });
                     Helper::writeLog("kafka_outbound_order_watermark_handle", $logText);
                     $lock->release();
-                    throw new LogicException(Helper::trans("exceptions.common.message", [
+                    throw new \Exception(Helper::trans("exceptions.common.message", [
                         'message' => $this->data->error
                     ]));
                 }
@@ -146,19 +158,39 @@ class OutboundOrderLabelWatermark extends KafkaJob implements ShouldQueue
             } else {
                 $logText .= 'error : can not get lock ';
                 Helper::writeLog("kafka_outbound_order_watermark_handle", $logText);
-                return -5;
+                throw new LogicException(
+                    Helper::trans("admin-bulk-outbound-order.mark-barcodes.label-watermark-failed-message-lock-not-found", [
+                        'ids' => json_encode($dataId)
+                    ]),
+                    -5
+                );
             }
+        } catch (LogicException $e) {
+            $outboundOrder = OutboundOrder::find($dataId);
+            // 失败了记录失败信息，记录到订单中
+            if ($outboundOrder !== null) {
+                $outboundOrder->async_error = $e->getMessage();
+                $outboundOrder->save();
+            }
+            return $e->getCode();
         } catch (\Exception $e) {
             $message = $e->getMessage();
             $traceText = $e->getTraceAsString();
+            // @codingStandardsIgnoreStart
             $feishuText = "场景: {$scene}, 订单ID: {$orderId}, 异常信息 {$message}，数据: " . json_encode($this->data);
             Feishu::sendNotifyText(
                 $feishuText,
                 Feishu::LEVEL_ERROR,
                 [Feishu::TAG_OUTBOUND_ORDER]
             );
+            // @codingStandardsIgnoreEnd
             $logText .= "exception : " . $message . " trace : " . $traceText;
             Helper::writeLog("kafka_outbound_order_watermark_handle", $logText);
+            if ($outboundOrder !== null) {
+                $outboundOrder->async_error =
+                    Helper::trans('admin-bulk-outbound-order.mark-barcodes.label-watermark-failed');
+                $outboundOrder->save();
+            }
             return -6;
         }
         return 0;

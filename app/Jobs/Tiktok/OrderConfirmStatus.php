@@ -3,6 +3,7 @@
 namespace App\Jobs\Tiktok;
 
 use App\Commodity;
+use App\Helper;
 use App\Models\Tiktok\ThirdPartyShopInfo;
 use App\Models\Tiktok\TkOriginalOrder;
 use App\OutboundOrder;
@@ -29,17 +30,20 @@ class OrderConfirmStatus implements ShouldQueue
     private Collection $tkOrders;                 # tk订单集合
     private OutboundOrder $outboundOrder;
 
+    protected array|null $batchUuidAndUsers;
+
 
     /**
      * Create a new job instance.
      *
      * @return void
      */
-    public function __construct(ThirdPartyShopInfo $shopInfo, Collection $tkOrders, OutboundOrder $outboundOrder)
+    public function __construct(ThirdPartyShopInfo $shopInfo, Collection $tkOrders, OutboundOrder $outboundOrder, array|null $batchUuidAndUsers = null)
     {
         $this->shopInfo = $shopInfo;
         $this->tkOrders = $tkOrders;
         $this->outboundOrder = $outboundOrder;
+        $this->batchUuidAndUsers = $batchUuidAndUsers;
     }
 
 
@@ -50,6 +54,10 @@ class OrderConfirmStatus implements ShouldQueue
      */
     public function handle(): void
     {
+        // 重新设置请求当时的uuid和用户，方便串联异步队列脚本
+        if ($this->batchUuidAndUsers) {
+            Helper::setCurrentRequestUUidAndUserAndRoleName($this->batchUuidAndUsers, true);
+        }
         /** @var TkOriginalOrder $firstTkOriginalOrder */
         $firstTkOriginalOrder = $this->tkOrders->first();                                       # tk订单
         $tag = strtolower($firstTkOriginalOrder->split_or_combine_tag);                         # 拆单或合单标记

@@ -57,6 +57,7 @@ class BulkScanOrderControllerTest extends FeatureTestCase
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
             'shipping_channel_key' => 'UPS_GRD',
             'tracking_no' => $query2,
+            'warehouse_id' => $this->user->default_warehouse,
         ]);
 
         $bulkCommodity = factory(Commodity::class)->create([
@@ -268,6 +269,7 @@ class BulkScanOrderControllerTest extends FeatureTestCase
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
             'shipping_channel_key' => 'UPS_GRD',
             'tracking_no' => $query2,
+            'warehouse_id' => $this->user->default_warehouse,
         ]);
 
         $bulkCommodity = factory(Commodity::class)->create([

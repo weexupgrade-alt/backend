@@ -21,11 +21,13 @@ use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
+use Illuminate\Support\Facades\Redis;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\ConsoleOutput;
 use Tests\FeatureTestCase;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 
+// @codingStandardsIgnoreStart
 class PollTasksConcurrentLockCleanupTest extends FeatureTestCase
 {
     use MockeryPHPUnitIntegration;
@@ -36,7 +38,6 @@ class PollTasksConcurrentLockCleanupTest extends FeatureTestCase
     {
         parent::setUp();
         $this->seed(TestingSeeder::class);
-
         // 初始化命令
         $this->command = new PollTasksConcurrentLockCleanup();
         $reflector = new \ReflectionClass($this->command);
@@ -65,6 +66,10 @@ class PollTasksConcurrentLockCleanupTest extends FeatureTestCase
 
     public function testHandle()
     {
+        // 无数据情况
+        // 清空 redis BackendTask:running
+        Redis::del('BackendTask:running');
+        $this->command->handle();
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
@@ -113,8 +118,22 @@ class PollTasksConcurrentLockCleanupTest extends FeatureTestCase
             'user_id' => $this->user->id,
             'warehouse_id' => 1,
         ]);
+        // 创建一个存在 key 的出库单
+        $order2 = factory(OutboundOrder::class)->create([
+            'state' => LockableOrder::STATE_CONFIRMING,
+            'order_type' => $this->faker->randomElement([
+                OutboundOrder::TYPE_OUTBOUND_ORDER,
+                OutboundOrder::TYPE_CUSTOMER_LABEL,
+                OutboundOrder::TYPE_BILL_TO_THIRD,
+            ]),
+            'user_id' => $this->user->id,
+            'warehouse_id' => 1,
+        ]);
+        $key = "outbound_order:{$order2->id}:confirm_at";
+        Redis::setex($key, 300, now()->toDateTimeString());
         // 对这个订单加锁
         SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_OUTBOUND_ORDERS_CONFIRM . ':' . $order->id);
+        SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_OUTBOUND_ORDERS_CONFIRM . ':' . $order2->id);
         // 加入任务集合
         factory(OrderItem::class)->create([
             'orderable_id' => $order['id'],
@@ -131,6 +150,10 @@ class PollTasksConcurrentLockCleanupTest extends FeatureTestCase
                 $order->id => [
                     'id' => $order->id,
                     'type' => $order->isBulkOrder() ? BulkOutboundOrder::class : OutboundOrder::class,
+                ],
+                $order2->id => [
+                    'id' => $order2->id,
+                    'type' => $order2->isBulkOrder() ? BulkOutboundOrder::class : OutboundOrder::class,
                 ],
             ],
         ]);
@@ -149,3 +172,4 @@ class PollTasksConcurrentLockCleanupTest extends FeatureTestCase
         );
     }
 }
+// @codingStandardsIgnoreEnd

@@ -3,17 +3,16 @@
 namespace App;
 
 use App\Exceptions\LogicException;
-use App\Jobs\Inventory\CheckingOrderInventoryJob;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
 use App\Services\Business\BusinessEvents\BusinessEventsInventory;
 use App\Services\Global\SysLock\SimpleRoughLock;
 use App\Services\Internal\Notify\Feishu;
 use Cache;
+use App\Commodity;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Redis;
-use App\Helper;
 
 /**
  * LockableOrder: 可锁定订单，把订单锁定的相关逻辑抽象到这个类中
@@ -265,29 +264,6 @@ class LockableOrder extends AppModel
         }
     }
 
-    /**
-     * 库存核算中的订单，变更为确认状态
-     */
-    public function fireConfirmedEvent()
-    {
-        $queue = 'inventory_';
-        $i = (int)substr($this->user_id, -1);
-        if ($i == 0 || ($i % 2) === 0) {
-            $queue .= '2';
-        } else {
-            $queue .= '1';
-        }
-        Helper::writeLog('inventory', 'CheckingOrderInventoryJob queue:' . $queue);
-
-        $order = $this->getOrder($this->id);
-        Helper::writeLog('inventory', 'CheckingOrderInventoryJob queue:' . json_encode($order->getAttributes()));
-
-
-        CheckingOrderInventoryJob::dispatch($order, Helper::getCurrentRequestUUidAndUserAndRoleName())
-            ->onQueue($queue)
-            ->afterCommit();
-    }
-
     //开始分拣
     public function startSort()
     {
@@ -493,8 +469,8 @@ class LockableOrder extends AppModel
             Helper::writeLog('item_lock', "订单{$this->orderId} 的商品：{$item->commodity_id}，订单需要库存:{$item['count']} 流通区可用库存为：{$countRackFree}，密集区可用库存为：{$containerStacksFree}，转由密集区发货");
 
             $field = "{$item->commodity_id}-{$this->warehouse_id}";
-            if (!Redis::hexists("container_supply", $field)) {
-                Redis::hset("container_supply", $field, now()->timestamp); // 记录第一次转密集区补货的时间
+            if (!Redis::hexists(Commodity::CONTAINER_SUPPLY_KEY, $field)) {
+                Redis::hset(Commodity::CONTAINER_SUPPLY_KEY, $field, now()->timestamp); // 记录第一次转密集区补货的时间
             }
             $this->backlogByStack($item);
         } elseif ($containerRack->maxcount < $item['count']) { // 超过储位上线

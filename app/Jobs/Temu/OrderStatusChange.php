@@ -2,6 +2,7 @@
 
 namespace App\Jobs\Temu;
 
+use App\Helper;
 use App\Jobs\Temu\Http\TemuHttp;
 use App\Jobs\Temu\Log\LogService;
 use App\LockableOrder;
@@ -26,6 +27,8 @@ class OrderStatusChange implements ShouldQueue
     private OutboundOrder $outboundOrder;  // 出库单
     private string $fromState;             // 转换前的状态
     private string $toState;               // 转换到的状态
+
+    protected array|null $batchUuidAndUsers;
 
     /*
     10 => '接单成功',
@@ -53,11 +56,12 @@ class OrderStatusChange implements ShouldQueue
      * 4.4 合作仓订单状态变更接口
      * bg.certified.warehouse.order.status.change
      */
-    public function __construct(OutboundOrder $outboundOrder, string $fromState, string $toState)
+    public function __construct(OutboundOrder $outboundOrder, string $fromState, string $toState, array|null $batchUuidAndUsers = null)
     {
         $this->outboundOrder = $outboundOrder;
         $this->fromState = $fromState;
         $this->toState = $toState;
+        $this->batchUuidAndUsers = $batchUuidAndUsers;
     }
 
     /**
@@ -67,6 +71,10 @@ class OrderStatusChange implements ShouldQueue
      */
     public function handle(): void
     {
+        // 重新设置请求当时的uuid和用户，方便串联异步队列脚本
+        if ($this->batchUuidAndUsers) {
+            Helper::setCurrentRequestUUidAndUserAndRoleName($this->batchUuidAndUsers, true);
+        }
         $temuOrderList = TemuQueryBatchOrderList::where('outbound_order_id', $this->outboundOrder->id)->first();
         $batchOrderNo = $temuOrderList->batch_order_no;
 

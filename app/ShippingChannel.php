@@ -41,6 +41,24 @@ class ShippingChannel
 
     /**
      * @var string
+     * 渠道标识
+     */
+    public string $key;
+
+    /**
+     * @var string
+     * 渠道分类
+     */
+    public string $class;
+
+    /**
+     * @var string
+     * 渠道国家
+     */
+    public string $country;
+
+    /**
+     * @var string
      * 渠道中文名称
      */
     protected string $chinese_name;
@@ -1521,23 +1539,6 @@ class ShippingChannel
         $channelConfig = $channelsConfig[$key];
         $channelConfig['key'] = $key;
 
-        // 验证渠道抽象子类的数据是否正确
-        try {
-            (new ShippingOldChannel())->get($key, $userId, $warehouseId, $noException);
-        } catch (\Throwable $e) {
-            Helper::writeLog(
-                'channel_abstraction_verification',
-                "验证渠道抽象子类的数据从 key 获取 shipping channel 对象出现异常: {$e->getMessage()}, error stack: {$e->getTraceAsString()}"
-            );
-            Feishu::sendNotifyText(
-                "验证渠道抽象子类的数据从 key 获取 shipping channel 对象出现异常，请排查，异常信息：{$e->getMessage()} ",
-                Feishu::LEVEL_WARN,
-                [
-                    Feishu::TAG_ASYNC
-                ]
-            );
-        }
-
         // 获取面板配置
         $panelConfig = [];
         if ($userId && $warehouseId) {
@@ -1621,7 +1622,6 @@ class ShippingChannel
 
             $channels[] = $channel;
         }
-
         return collect($channels);
     }
 

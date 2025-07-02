@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V3\Strategy\Strategies;
 
 use App\Exceptions\ApiV3Exception;
+use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Route;
 use App\Helper;
 
@@ -45,12 +46,20 @@ class V3ApiERPECangStrategy implements ModifyStrategy
         // 易仓 关闭 头程 相关接口 ，请求的如下接口则返回 该接口未开放
         $routeName = Route::currentRouteName();
 
-        if (in_array($routeName, $this->disabledRoutes, true)) {
+        if (
+            in_array($routeName, $this->disabledRoutes, true)
+            &&
+            App::environment() != 'develop'
+        ) {
             throw new ApiV3Exception(Helper::trans('api.v3.strategy.e-cang.modify-request.not-open'));
         }
 
         // 如果是出库单接口 并且 orderType = bill_to_third 则不允许访问
-        if (isset($this->disabledRoutesWithField[$routeName])) {
+        if (
+            isset($this->disabledRoutesWithField[$routeName])
+            &&
+            App::environment() != 'develop'
+        ) {
             foreach ($this->disabledRoutesWithField[$routeName] as $key => $value) {
                 if (isset($request[$key]) && $request[$key] === $value) {
                     throw new ApiV3Exception(Helper::trans('api.v3.strategy.e-cang.modify-request.not-open'));

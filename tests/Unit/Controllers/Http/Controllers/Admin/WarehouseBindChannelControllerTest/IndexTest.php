@@ -2,12 +2,15 @@
 
 namespace Http\Controllers\Admin\WarehouseBindChannelControllerTest;
 
+use App\ChannelsConfig;
 use App\Models\WarehouseShippingChannel;
+use App\ShippingChannel;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
 use Tests\Traits\SignIn;
 
+// @codingStandardsIgnoreStart
 class IndexTest extends TestCase
 {
     // 重置数据
@@ -41,7 +44,7 @@ class IndexTest extends TestCase
     /**
      * 测试后端渠道绑定仓库列表接口
      * @test
-     * @group warehouse-bind-channel-api
+     * @group warehouse-bind-channel-api2
      * @return void
      */
     public function testIndex()
@@ -149,4 +152,39 @@ class IndexTest extends TestCase
             $this->assertFalse($item->status);
         });
     }
+
+    /**
+     * @return void
+     * 单元测试 所有渠道的所属国家正确
+     * @group test223
+     */
+    public function testAllChannelCountryCorrect()
+    {
+        // 只有POST_CAD、UPS_CAD_GRD是 CA
+        // PAC_SS是 USER
+        // 取出渠道配置文件的
+        // 其他都是 US
+        $channelsConfigFile = config('shipping.channel_config.channels_config_file');
+        ChannelsConfig::query()->each(function ($item) use ($channelsConfigFile) {
+            // 获取渠道子类的渠道国家
+            $shipping = ShippingChannel::get($item->key);
+            $channelCountry = $shipping->country;
+            if ($item->key === 'POST_CAD' || $item->key === 'UPS_CAD_GRD') {
+                $this->assertEquals('CA', $channelCountry, "渠道 {$item->key} 的国家应该是 CA");
+            } elseif ($item->key === 'PAC_SS') {
+                $this->assertEquals('USER', $channelCountry, "渠道 {$item->key} 的国家应该是 USER");
+            } else {
+                $this->assertEquals('US', $channelCountry, "渠道 {$item->key} 的国家应该是 US");
+            }
+            // 判断 key 等于 $shipping->key
+            $this->assertEquals($item->key, $shipping->key, "渠道 {$item->key} 的 key 应该是 {$item->key}");
+
+            $configContent = config('shipping.channel_config.' . $channelsConfigFile[$shipping->class]);
+            // $configContent 只保留 key
+            $configContent = array_keys($configContent);
+            // 断言存在 in_array
+            $this->assertTrue(in_array($item->key, $configContent), "渠道 {$item->key} 不在渠道配置文件中");
+        });
+    }
 }
+// @codingStandardsIgnoreEnd

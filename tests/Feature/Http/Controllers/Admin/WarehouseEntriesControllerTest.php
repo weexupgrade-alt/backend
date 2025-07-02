@@ -29,7 +29,9 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
      */
     public function testSearch()
     {
-        $warehouseEntry = factory(InboundOrder::class)->create();
+        $warehouseEntry = factory(InboundOrder::class)->create([
+            'warehouse_id' => 1,
+        ]);
         $warehouseEntry->state = InboundOrder::STATE_ON_SHELVES;
         $warehouseEntry->save();
         $bodyList = array(

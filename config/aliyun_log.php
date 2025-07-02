@@ -149,5 +149,10 @@ return [
         'hybrid_picking_scan_order',
         'robot_putaway_job',
         'temu_zipto_confirm_warn',
+        'lang_debug', //多语言缺失日志
+        'hybrid-order-job-check', // 混合拣货作业队列检查
+        'hybrid-picking-order-job-service', // 混合拣货作业服务日志
+        'hybrid-picking-tote-service', // 混合拣货料箱服务日志
+        'dispatch_check_order_logs',
     ],
 ];
