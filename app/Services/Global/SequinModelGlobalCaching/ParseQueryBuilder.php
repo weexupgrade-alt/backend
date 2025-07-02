@@ -88,7 +88,12 @@ trait ParseQueryBuilder
             $whereValue = $where['value'] ?? '';
             //且通过 where('指定缓存字段','值') 来查询时，才需要尝试从缓存中获取数据
             if ($whereType == 'Basic' && $whereOperator == '=' && $whereBoolean == 'and') {
-                return is_array($whereValue) ? $whereValue : [$whereValue];
+                $whereValues = is_array($whereValue) ? $whereValue : [$whereValue];
+                //最大只支持100个值，防止缓存数据过大
+                if (count($whereValues) > 100) {
+                    return false;
+                }
+                return $whereValues;
             }
         }
         return false;
@@ -119,9 +124,14 @@ trait ParseQueryBuilder
             $whereValues = $where['values'] ?? [];
             $checkAnd = ($whereType == 'Basic' && $whereOperator == '=' && $whereBoolean == 'and');
             $checkIn = ($whereType == 'In' && $whereBoolean == 'and' && is_array($whereValues));
-            if ($checkAnd || $checkIn) {
+            $checkInRaw = ($whereType == 'InRaw' && $whereBoolean == 'and' && is_array($whereValues));
+            if ($checkAnd || $checkIn || $checkInRaw) {
                 if ($checkAnd) {
-                    return [$whereValue];
+                    $whereValues = [$whereValue];
+                }
+                //最大只支持100个值，防止缓存数据过大
+                if (count($whereValues) > 100) {
+                    return false;
                 }
                 return $whereValues;
             }
