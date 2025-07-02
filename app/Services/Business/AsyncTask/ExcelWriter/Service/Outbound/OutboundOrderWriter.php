@@ -152,7 +152,7 @@ class OutboundOrderWriter extends DefaultWriter
     {
         $skus = [];
         $barCodes = [];
-        foreach ($item->hasManyItems as $_orderItem) {
+        foreach ($item->items as $_orderItem) {
             $commodity = $_orderItem->commodity;
             if (!$commodity) {
                 continue;
@@ -195,7 +195,7 @@ class OutboundOrderWriter extends DefaultWriter
     {
         $res = [];
 
-        $this->data->load(['items.commodity', 'shipTo', 'shipOrderAddress', 'boxes.items.commodity', 'boxes.packingMaterial', 'hasManyItems.commodity']);
+        $this->data->load(['items.commodity', 'shipTo', 'shipOrderAddress', 'boxes.items.commodity', 'boxes.packingMaterial']);
 
         foreach ($this->data as $item) {
             if ($item->deleted_at && !$this->hasDeleted) {

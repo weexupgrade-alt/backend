@@ -121,7 +121,6 @@ use Illuminate\Support\Collection;
  * @property-read mixed $sort_index
  * @property-read mixed $total_volume
  * @property-read mixed $width
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\OrderItem[] $hasManyItems
  * @property-read int|null $has_many_items_count
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\OrderItem[] $items
  * @property-read int|null $items_count

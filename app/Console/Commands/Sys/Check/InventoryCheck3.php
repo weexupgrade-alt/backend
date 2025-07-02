@@ -204,7 +204,7 @@ class InventoryCheck3 extends Command
         if (!$order) {
             return false;
         }
-        $orderCount = $order->hasManyItems->filter(function ($item) use ($commodityId) {
+        $orderCount = $order->items->filter(function ($item) use ($commodityId) {
             return $item->commodity_id == $commodityId;
         })->sum('count');
 

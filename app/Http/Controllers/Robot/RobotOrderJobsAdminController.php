@@ -265,7 +265,7 @@ class RobotOrderJobsAdminController extends Controller
                     return $this->response([], Helper::trans('robot.order-jobs-admin.scan-order.invalid-order-type', ['type' => $order->order_type]), 422);
                 }
 
-                foreach ($order->hasManyItems as $item) {
+                foreach ($order->items as $item) {
                     $exists = false;
                     foreach ($newItems as $key => $newItem) {
                         // 存在一样的商品 需要合并

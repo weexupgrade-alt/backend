@@ -98,7 +98,7 @@ class OutboundOrdersService
             if ($commodities->isNotEmpty()) {
                 $idIn = array_merge(OutboundOrder::withTrashed()->whereIn('user_id', $commodities->pluck('user_id'))
                     ->where('warehouse_id', $warehouseId)
-                    ->whereHas('hasManyItems', function ($query) use ($commodities) {
+                    ->whereHas('items', function ($query) use ($commodities) {
                         $query->whereIn('commodity_id', $commodities->pluck('id'));
                     })->pluck('id')->toArray(), $idIn);
             }

@@ -182,7 +182,7 @@ class OutboundOrdersController extends BaseController
             $data = $order->toArray();
             $newItems = [];
 
-            foreach ($order->hasManyItems as $item) {
+            foreach ($order->items as $item) {
                 $exists = false;
                 foreach ($newItems as $key => $newItem) {
                     // 存在一样的商品 需要合并
@@ -494,7 +494,7 @@ class OutboundOrdersController extends BaseController
             }
         }
 
-        $ordersQuery->with(['items.commodity', 'shipTo', 'shipOrderAddress', 'boxes', 'boxes.packingMaterial', 'boxes.items.commodity', 'hasManyItems.commodity']);
+        $ordersQuery->with(['items.commodity', 'shipTo', 'shipOrderAddress', 'boxes', 'boxes.packingMaterial', 'boxes.items.commodity']);
 
         if ($exportExcel) {
             $startTime = date('Y-m-d H:i:s', time());

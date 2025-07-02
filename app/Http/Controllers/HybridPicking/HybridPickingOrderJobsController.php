@@ -297,7 +297,7 @@ class HybridPickingOrderJobsController extends Controller
                     return $this->response([], '订单类型不正确，该订单类型为：' . $order->order_type, 422);
                 }
 
-                foreach ($order->hasManyItems as $item) {
+                foreach ($order->items as $item) {
                     $exists = false;
                     foreach ($newItems as $key => $newItem) {
                         // 存在一样的商品 需要合并

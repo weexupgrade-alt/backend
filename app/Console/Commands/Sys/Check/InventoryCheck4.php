@@ -82,14 +82,14 @@ class InventoryCheck4 extends Command
     private function checkOneOrder(OutboundOrder $order, $backlogsByOrderId)
     {
         // 订单不包含商品，属于异常情况
-        if ($order->hasManyItems->isEmpty()) {
+        if ($order->items->isEmpty()) {
             Helper::writeLog('inventory-check-4', "订单{$order->orderId}不包含商品");
             return false;
         }
         if ($order->is_transport) {
             return $this->checkOneTransportOrder(BulkOutboundOrder::find($order->id));
         }
-        $items = $order->hasManyItems ;
+        $items = $order->items ;
 
         foreach ($items as $item) {
             $backlogs = $backlogsByOrderId->get($order->id) ?? collect([]);
@@ -138,7 +138,7 @@ class InventoryCheck4 extends Command
      */
     private function checkOneTransportOrder(BulkOutboundOrder $order)
     {
-        $orderByCommodity = $order->hasManyItems->groupBy('commodity_id');
+        $orderByCommodity = $order->items->groupBy('commodity_id');
         if ($orderByCommodity->isEmpty()) {
             Helper::writeLog('inventory-check-4', "大宗订单{$order->orderId}不包含商品");
             return false;

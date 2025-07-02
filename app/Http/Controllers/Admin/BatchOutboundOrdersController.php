@@ -303,8 +303,7 @@ class BatchOutboundOrdersController extends BaseController
 
         $query = OutboundOrder::query();
 
-        $query = $query->withoutGlobalScope(OutboundOrderTypeScope::class)
-            ->with(['items', 'hasManyItems', 'boxes.items'])
+        $query = $query->with(['items', 'boxes.items'])
             ->where('warehouse_id', $warehouseId)
             ->where('state', OutboundOrder::STATE_WAITING_FOR_SORT)
             ->where('order_type', $orderType);
@@ -361,7 +360,7 @@ class BatchOutboundOrdersController extends BaseController
         // 大宗订单
         if ($orderType != OutboundOrder::TYPE_OUTBOUND_ORDER) {
             $pagination = $this->paginate(
-                $query->with(['hasManyItems.commodity', 'items.commodity', 'items.stockTake', 'shipTo', 'shipOrderAddress', 'packingMaterial', 'warehouse', 'user']),
+                $query->with(['items.commodity', 'items.stockTake', 'shipTo', 'shipOrderAddress', 'packingMaterial', 'warehouse', 'user']),
                 request('page', 20),
                 request('perPage', 20),
                 [
@@ -376,7 +375,7 @@ class BatchOutboundOrdersController extends BaseController
         } else {
             // 小包订单
             $pagination = $this->paginate(
-                $query->with(['hasManyItems.commodity', 'items.commodity', 'items.stockTake', 'shipTo', 'shipOrderAddress', 'packingMaterial', 'warehouse', 'user']),
+                $query->with(['items.commodity', 'items.stockTake', 'shipTo', 'shipOrderAddress', 'packingMaterial', 'warehouse', 'user']),
                 request('page', 20),
                 request('perPage', 20),
                 [
@@ -533,7 +532,7 @@ class BatchOutboundOrdersController extends BaseController
                         }
                     }
                 } else {
-                    foreach ($order->hasManyItems as $item) {
+                    foreach ($order->items as $item) {
                         // 判断每个 sku 是否都库存充足，如果不充足，不能创建
                         if ($item->lock_status != OrderItem::SKU_SUFFINCIENCY) {
                             throw new LogicException(Helper::trans('batch-outbound-orders.store.insufficient-stock', ['order_id' => $order->orderId, 'sku' => $item->commodity->SKU]));

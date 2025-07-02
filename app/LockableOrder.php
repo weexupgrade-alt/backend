@@ -32,7 +32,6 @@ use Illuminate\Support\Facades\Redis;
  * @method bool isThird()
  * @method void markBarcodesToPDFByKafka()
  * @method bool labelImageWatermarkByKafka()
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\OrderItem[] $hasManyItems
  */
 class LockableOrder extends AppModel
 {
@@ -407,7 +406,7 @@ class LockableOrder extends AppModel
     public function cancelBackLog()
     {
         \DB::transaction(function () {
-            foreach ($this->hasManyItems as $item) {
+            foreach ($this->items as $item) {
                 WarehouseStorageCommodityBacklog::cancelByCondition([
                     'commodity_id' => $item->commodity->id,
                     'warehouse_id' => $this->warehouse_id,
