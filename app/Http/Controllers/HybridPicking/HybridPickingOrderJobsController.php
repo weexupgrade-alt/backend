@@ -17,7 +17,6 @@ use App\Models\HybridPickingOrderJob;
 use App\Models\HybridPickingOrderJobTask;
 use App\Models\RobotToteBin;
 use App\OutboundOrder;
-use App\OutboundOrderPickingBatch;
 use App\Scopes\OutboundOrderTypeScope;
 use App\Services\Internal\Notify\Feishu;
 use App\Services\Business\Notify\NotifyServer;
@@ -120,10 +119,8 @@ class HybridPickingOrderJobsController extends Controller
         $adminId = auth()->user()->id;
         $data = null;
         DB::transaction(function () use ($query, $searchLabelSn, $adminId, &$data) {
-            $taskQuery = HybridPickingOrderJobTask::where('order_completed', false);
-
-            // 匹配类型
-            $searchType = '';
+            $taskQuery = HybridPickingOrderJobTask::where('order_completed', false)
+                ->whereIn('state', [HybridPickingOrderJobTask::STATE_SORTED, HybridPickingOrderJobTask::STATE_SCANNED]);
 
             // 优先匹配 料箱编号
             if ($searchLabelSn) {
@@ -131,22 +128,13 @@ class HybridPickingOrderJobsController extends Controller
                     // @codingStandardsIgnoreLine
                     throw new LogicException("不允许搜索输入的料箱编号");
                 }
-                $taskQuery = $taskQuery
-                    ->whereIn('state', [HybridPickingOrderJobTask::STATE_SORTED, HybridPickingOrderJobTask::STATE_SCANNED])
-                    ->whereHas('picks', function ($sub) use ($query) {
-                        return $sub->where('label_sn', $query);
-                    });
-
-                $searchType = 'label_sn';
+                $taskQuery = $taskQuery->whereHas('picks', function ($sub) use ($query) {
+                    return $sub->where('label_sn', $query);
+                });
             } else {
-                $taskQuery = $taskQuery
-                    ->whereIn('state', [HybridPickingOrderJobTask::STATE_SORTED, HybridPickingOrderJobTask::STATE_SCANNED, HybridPickingOrderJobTask::STATE_PROCESSING])
-                    ->whereHas('job', function ($sub) {
-                        return $sub->where('single_unit', true);
-                    })
-                    ->where('item_upc', $query);
-
-                $searchType = 'item_upc';
+                $taskQuery = $taskQuery->whereHas('job', function ($sub) {
+                    return $sub->where('single_unit', true);
+                })->where('item_upc', $query);
             }
             $taskCount = $taskQuery->count();
             if ($taskCount == 0) {
@@ -185,39 +173,8 @@ class HybridPickingOrderJobsController extends Controller
                         }
                     }
                     if (!$order->isState(OutboundOrder::STATE_SORTED)) {
-                        // 匹配类型不是商品条码或者订单不是分拣中状态，直接结束
-                        if ($searchType != 'item_upc' || OutboundOrder::STATE_SORTING != $order->state) {
-                            $humanState = $order->humanState();
-                            throw new LogicException("订单：{$order->orderId} 状态不正确，该订单状态为：" . $humanState);
-                        }
-
-                        // 匹配类型是商品条码，完成对应的拣货作业及子任务，订单变为已分拣，返回订单
-                        /** @var OutboundOrder $order */
-                        $order = $task->orderable;
-                        $job = $task->job;
-
-                        // 最后一次操作是放置料箱
-                        if ('TOTEINDUCT' == $task->job->last_callback_event && OutboundOrder::STATE_SORTING == $order->state) {
-                            // 作业下属子任务全部更新为已分拣
-                            foreach ($job->tasks as $hybridPickingOrderJobTask) {
-                                $hybridPickingOrderJobTask->state = HybridPickingOrderJobTask::STATE_SORTED;
-                                $hybridPickingOrderJobTask->save();
-                            }
-
-                            // 作业标记为已分拣
-                            $job->state = HybridPickingOrderJob::STATE_SORTED;
-                            $job->save();
-
-                            // 订单标记为已分拣
-                            if (!$order->hasSorted()) {
-                                $order->runEvent('finish_sort');
-                            }
-
-                            // 检查作业所属批次的拣货作业是否全部完成
-                            /** @var OutboundOrderPickingBatch $batchOutboundOrder */
-                            $batchOutboundOrder = OutboundOrderPickingBatch::query()->find($job->batch_id);
-                            $batchOutboundOrder->checkIsHybridCompleted();
-                        }
+                        $humanState = $order->humanState();
+                        throw new LogicException("订单：{$order->orderId} 状态不正确，该订单状态为：" . $humanState);
                     }
                     if ($order->scan_order_at) {
                         // https://github.com/zipto/backend-app/issues/2280#issuecomment-2201508198
