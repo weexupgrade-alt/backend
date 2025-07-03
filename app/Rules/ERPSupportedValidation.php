@@ -18,6 +18,6 @@ class ERPSupportedValidation implements Rule
 
     public function message(): string
     {
-        return Helper::trans('erp-supported-validation.message.unsupported-erp');
+        return Helper::trans('erp-supported-validation.message.unsupported-erp', ['userId' => auth()->id()]);
     }
 }

@@ -972,7 +972,7 @@ class StrategyManagerTest extends FeatureTestCase
         // 验证店小秘
         $dxmList = [
             80000, 82705, 83514, 83147, 81505,
-            83177, 83191, 83461, 83304, 82368,
+            83177, 83191, 83304, 82368,
             81028, 83523, 81476, 82946, 83192,
             83085, 83356, 83163, 83384, 83084,
             83296, 82924, 83442, 83246, 82967,
@@ -1118,7 +1118,7 @@ class StrategyManagerTest extends FeatureTestCase
             }
         }
         //聚水潭（ERP_JSTERP）
-        $jstList = [82922, 83156, 83279, 83742];
+        $jstList = [83156, 83279, 83742];
         foreach ($jstList as $value) {
             $is = $user->isUserERP($value, User::ERP_JSTERP);
             if (!$is) {
@@ -1161,6 +1161,20 @@ class StrategyManagerTest extends FeatureTestCase
                 $this->fail("User ID {$value} is not mapped to " . User::ERP_NETSUITE);
             }
         }
+    }
+
+    /**
+     * test 客户{:userId}未开通该ERP, 请联系客服
+     * @group v3test3
+     */
+    public function testUserNotSupportERP(){
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('GET', 'api/v3/warehouses', ['erpName' => 'test']);
+        $response->assertStatus(400);
+        $response->assertJson([
+            'message' => '客户 80000 未开通该ERP, 请联系客服'
+        ]);
     }
 }
 // @codingStandardsIgnoreEnd

@@ -9,6 +9,7 @@ use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
 
+// @codingStandardsIgnoreStart
 class InboundOrderControllerTest extends FeatureTestCase
 {
     use WithFaker;
@@ -277,7 +278,7 @@ class InboundOrderControllerTest extends FeatureTestCase
         ])->json('POST', 'api/v3/inbound-orders', $responseData);
         $response->assertStatus(400);
         $resMessage = $response->json('message');
-        $this->assertStringContainsString('不支持的ERP, 请联系客服', $resMessage);
+        $this->assertStringContainsString('客户 80000 未开通该ERP, 请联系客服', $resMessage);
         //订单不存在，请核对
         $responseData['erpName'] = 'Other';
         $response = $this->withHeaders([
@@ -347,10 +348,10 @@ class InboundOrderControllerTest extends FeatureTestCase
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json('GET', 'api/v3/inbound-orders/' . $inboundOrder->entryId, ['erpName' => 't']);
-        //不支持的ERP, 请联系客服
+        //客户 80000 未开通该ERP, 请联系客服
         $response->assertStatus(400);
         $message = $response->json('message');
-        $this->assertStringContainsString('不支持的ERP, 请联系客服', $message);
+        $this->assertStringContainsString('客户 80000 未开通该ERP, 请联系客服', $message);
         //不传
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
@@ -486,7 +487,7 @@ class InboundOrderControllerTest extends FeatureTestCase
         ]);
         $response->assertStatus(400);
         $responseData = json_decode($response->content(), true);
-        $this->assertEquals('不支持的ERP, 请联系客服', $responseData['message']);
+        $this->assertEquals('客户 80000 未开通该ERP, 请联系客服', $responseData['message']);
     }
 
     /**
@@ -701,3 +702,4 @@ class InboundOrderControllerTest extends FeatureTestCase
         $response->assertStatus(200);
     }
 }
+// @codingStandardsIgnoreEnd

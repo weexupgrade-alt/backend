@@ -45,7 +45,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
      */
     public function testGetTrackStatus()
     {
-        //不支持不支持的ERP, 请联系客服
+        //不支持客户 80000 未开通该ERP, 请联系客服
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json('GET', 'api/v3/shipping-channels/tracking-info?' . http_build_query([
@@ -55,7 +55,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             ]));
         $response->assertStatus(400);
         $resMessage = $response->json('message');
-        $this->assertStringContainsString('不支持的ERP, 请联系客服', $resMessage);
+        $this->assertStringContainsString('客户 80000 未开通该ERP, 请联系客服', $resMessage);
         $channelKeys = ['DHL_EC_EXP', 'DHL_EC_MAX', 'ZIPTO_EXP', 'ZIPTO_EXP_PLUS'];
         $trackId = "9274890240789715724706";
         $outbound = factory(OutboundOrder::class)->create([
@@ -238,7 +238,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         $response->assertStatus(400);
         //\u4e0d\u652f\u6301\u7684ERP,\u8bf7\u8054\u7cfb\u5ba2\u670d
         $message = $response->json('message');
-        $this->assertStringContainsString('不支持的ERP, 请联系客服', $message);
+        $this->assertStringContainsString('客户 80000 未开通该ERP, 请联系客服', $message);
 
         //创建一个大宗订单
         $bulkOrder = factory(BulkOutboundOrder::class)->create([
@@ -337,7 +337,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         ]);
         $response->assertStatus(400);
         $message = $response->json('message');
-        $this->assertStringContainsString('不支持的ERP, 请联系客服', $message);
+        $this->assertStringContainsString('客户 80000 未开通该ERP, 请联系客服', $message);
         $order = factory(BulkOutboundOrder::class)->create([
             'user_id'      => $this->user->id,
             'warehouse_id' => 1,
@@ -608,7 +608,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         );
         $response->assertStatus(400);
         $message = $response->json('message');
-        $this->assertStringContainsString('不支持的ERP, 请联系客服', $message);
+        $this->assertStringContainsString('客户 80000 未开通该ERP, 请联系客服', $message);
         //错误的渠道shippingChannelKey
         $orderData['erpName'] = 'Other';
         $orderData['shippingChannelKey'] = 'TEXT';
@@ -709,7 +709,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         );
         $response->assertStatus(400);
         $message = $response->json('message');
-        $this->assertStringContainsString('不支持的ERP, 请联系客服', $message);
+        $this->assertStringContainsString('客户 80000 未开通该ERP, 请联系客服', $message);
     }
 
     /**
@@ -773,7 +773,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         );
         $response->assertStatus(400);
         $message = $response->json('message');
-        $this->assertStringContainsString('不支持的ERP, 请联系客服', $message);
+        $this->assertStringContainsString('客户 80000 未开通该ERP, 请联系客服', $message);
     }
 
     /**
@@ -843,7 +843,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             'erpName' => 'Other',
         ]);
         $response->assertStatus(200);
-        //不支持的ERP, 请联系客服
+        //客户 80000 未开通该ERP, 请联系客服
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json('POST', 'api/v3/shipping-channels/charge-calculate', [
@@ -859,7 +859,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         ]);
         $response->assertStatus(400);
         $responseData = json_decode($response->content(), true);
-        $this->assertEquals('不支持的ERP, 请联系客服', $responseData['message']);
+        $this->assertEquals('客户 80000 未开通该ERP, 请联系客服', $responseData['message']);
     }
 
     /**
@@ -918,7 +918,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         ]);
         $response->assertStatus(400);
         $message = $response->json('message');
-        $this->assertStringContainsString('不支持的ERP, 请联系客服', $message);
+        $this->assertStringContainsString('客户 80000 未开通该ERP, 请联系客服', $message);
     }
 
 

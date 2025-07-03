@@ -2853,7 +2853,7 @@
   "rules.integer-array.message.validation-error": "All elements in :attribute must be integers between :min and :max.",
   "array-or-empty.message.must-be-array-or-empty": ":attribute must be an array or empty array.",
   "home.personal-tokens.zipto": "Zipto",
-  "erp-supported-validation.message.unsupported-erp": "Unsupported ERP, please contact customer service",
+  "erp-supported-validation.message.unsupported-erp": "Customer :userId does not support this ERP, please contact customer service",
   "integer-array-snowflake-id.message.invalid-parameter": "Parameter :attribute is invalid.",
   "snowflake-id.message.invalid-parameter": ":attribute is invalid.",
   "valid-base64.message.invalid-base64-format": "The :attribute must be a valid Base64 format (allowed characters: [A-Z], [a-z], [0-9], +, /, with optional maximum two = at the end, and the total length must be a multiple of 4)",
