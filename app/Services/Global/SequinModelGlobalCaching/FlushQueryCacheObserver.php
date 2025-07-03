@@ -9,34 +9,34 @@ use Illuminate\Support\Facades\Redis;
 class FlushQueryCacheObserver
 {
     /**
-     * Handle the Model "created" event.
+     * Handle the Model "creating" event.
      *
      * @param \Illuminate\Database\Eloquent\Model $model
      * @return void
      */
-    public function created(Model $model)
+    public function creating(Model $model)
     {
         $this->invalidateCache($model);
     }
 
     /**
-     * Handle the Model "updated" event.
+     * Handle the Model "updating" event.
      *
      * @param \Illuminate\Database\Eloquent\Model $model
      * @return void
      */
-    public function updated(Model $model)
+    public function updating(Model $model)
     {
         $this->invalidateCache($model);
     }
 
     /**
-     * Handle the Model "deleted" event.
+     * Handle the Model "deleting" event.
      *
      * @param \Illuminate\Database\Eloquent\Model $model
      * @return void
      */
-    public function deleted(Model $model)
+    public function deleting(Model $model)
     {
         $this->invalidateCache($model);
     }
@@ -61,7 +61,9 @@ class FlushQueryCacheObserver
             $cacheKeys[] = $model->getModelCacheKey($table, $val, $column);
         }
         // @phpstan-ignore-next-line
-        $driver = $model->getGlobalCacheDriver();
-        $driver->del($cacheKeys);
+        if (!empty($cacheKeys)) {
+            $driver = $model->getGlobalCacheDriver();
+            $driver->del($cacheKeys);
+        }
     }
 }
