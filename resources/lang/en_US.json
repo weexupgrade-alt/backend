@@ -2919,5 +2919,17 @@
   "admin-bulk-outbound-order.mark-barcodes.label-watermark-failed-message-already-error": "Timeout error when checking outbound order watermark",
   "warehouse-storage-transfer.soure_name.transfer": "Intra-Warehouse Move",
   "warehouse-storage-transfer.soure_name.other": "Replenishment",
-  "the.end.line":"结束行，翻译内容加在这一行的上面，避免合并冲突"
+  "hybrid-picking-job.get-lock-failed": "The system is busy, please try again later",
+  "hybrid-picking-job.tote-service.unsupported-tote-type": "Unsupported tote types",
+  "hybrid-picking-job.warehouse-required": "Warehouse required",
+  "hybrid-picking-job.tote-service.unsupported-job-method": "Unsupported picking task method",
+  "hybrid-picking-job.tote-service.unsupported-tote-sn": "Unrecognized tote number :tote_sn",
+  "hybrid-picking-job.tote-service.tote-sn-format-error": "The format of the tote number is incorrect",
+  "hybrid-picking-job.tote-service.tote-not-exists": "The tote number is not exists",
+  "hybrid-picking-job.tote-service.tote-scan-required": "Please scan the tote first",
+  "hybrid-picking-job.tote-service.no-more-order-job": "There are no pick jobs available for assignment",
+  "hybrid-picking-job.picking-batch-not-found": "The batch does not exist or has been completed",
+  "hybrid-picking-job.warehouse-not-found": "The warehouse does not exist",
+  "hybrid-picking-job.get-new-jobs-failed": "Picking job assignment failed, please try again later",
+  "the.end.line": "结束行，翻译内容加在这一行的上面，避免合并冲突"
 }
