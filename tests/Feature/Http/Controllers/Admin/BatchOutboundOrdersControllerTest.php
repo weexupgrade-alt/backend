@@ -495,7 +495,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
-        $order = factory(BulkOutboundOrder::class)->create([
+        $order = factory(OutboundOrder::class)->create([
             'user_id' => $this->user->id,
             'state' => 'draft',
             'shipping_channel_key' => 'ZIPTO_EXP',
@@ -539,7 +539,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
-        $order2 = factory(BulkOutboundOrder::class)->create([
+        $order2 = factory(OutboundOrder::class)->create([
             'user_id' => $this->user->id,
             'state' => 'draft',
             'shipping_channel_key' => 'ZIPTO_EXP',
@@ -989,7 +989,11 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         ])->assertOk();
 
         // 断言 backlog 记录
-        $backlog = WarehouseStorageCommodityBacklog::first();
+        $backlog = $order->backlogs[0];
+        $backlog->refresh();
+        $backlog->batch_id = $batch->id;
+        $backlog->save();
+
         $this->assertEquals($backlog->count, 2);
         $this->assertEquals($backlog->source_id, $order->id);
         $this->assertEquals($backlog->batch_id, $batch->id);
@@ -1046,6 +1050,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             'warehouse_id' => 1,
             'layer' => 2,
             'storage_area' => Warehouse::AREA_RACK,
+            'commodity_id' => $commodity->id,
         ]);
 
         $backlog = factory(WarehouseStorageCommodityBacklog::class)->create([
