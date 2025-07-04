@@ -1882,6 +1882,7 @@
   "outbound-order.messages.order-type-string": "订单类型必须是字符串",
   "outbound-order.messages.order-type-invalid": "订单类型不合法",
   "outbound-order.messages.erp-order-id-string": "ERP订单号必须是字符串",
+  "outbound-order.messages.erp-order-id-required": "ERP订单号必填",
   "outbound-order.outbound-order-message.package-type-invalid": "包材类型不合法",
   "outbound-order.outbound-order-message.contact-name-required": "联系人姓名必填",
   "outbound-order.outbound-order-message.country-string": "国家必须是字符串",

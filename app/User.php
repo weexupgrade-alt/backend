@@ -613,6 +613,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     83346 => [User::ERP_TONGTU],
                     82199 => [User::ERP_TONGTU],
                     82436 => [User::ERP_TONGTU],
+                    83645 => [User::ERP_TONGTU],
                     // 鲸荟 ERP_JHERP
                     83538 => [User::ERP_JHERP],
                     83410 => [User::ERP_JHERP],
@@ -638,6 +639,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     83689 => [User::ERP_JACKYUN, User::ERP_LINGXING],
                     84278 => [User::ERP_JACKYUN],
                     83589 => [User::ERP_JACKYUN],
+                    83779 => [User::ERP_JACKYUN],
                     // 旺店通 ERP_WDT
                     83116 => [User::ERP_WDT],
                     83236 => [User::ERP_WDT],

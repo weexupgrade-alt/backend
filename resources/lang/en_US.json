@@ -2909,5 +2909,6 @@
   "shipping-channel-parameter.width_limit": "width limit",
   "shipping-channel-parameter.height_limit": "height limit",
   "shipping-channel-parameter.dimension_limit": "dimension limit",
+  "outbound-order.messages.erp-order-id-required" : "ERP Order ID is required",
   "the.end.line":"结束行，翻译内容加在这一行的上面，避免合并冲突"
 }
