@@ -78,13 +78,13 @@ class PollTasksConcurrentLockCleanup extends Command
                     }
                     $order = OutboundOrder::query()->decideTrashed()->find($id);
                     if ($order && $order->state == OutboundOrder::STATE_CONFIRMING) {
-                        Feishu::sendNotifyText(
-                            "订单 {$order->id} 确认中状态异常，触发【定时轮询检查完成批量确认出库单的锁定状态】兜底脚本，已自动回滚为草稿，请检查",
-                            Feishu::LEVEL_WARN,
-                            [
-                                Feishu::TAG_ASYNC//飞书艾特 gzy
-                            ]
-                        );
+//                        Feishu::sendNotifyText(
+//                            "订单 {$order->id} 确认中状态异常，触发【定时轮询检查完成批量确认出库单的锁定状态】兜底脚本，已自动回滚为草稿，请检查",
+//                            Feishu::LEVEL_WARN,
+//                            [
+//                                Feishu::TAG_ASYNC//飞书艾特 gzy
+//                            ]
+//                        );
                         if ($order->isBulkOrder()) {
                             $order = BulkOutboundOrder::find($id);
                         }

@@ -127,6 +127,7 @@ class OutboundOrderCustomerLabelReader extends ExcelReader
     public function setRow(array $data, int $userId, int $id): bool
     {
         $service = BackendTaskService::makeFromExisted($id);
+        $service->trySaveTaskStarted();// 任务开始
         try {
             DB::beginTransaction();
             $data['user_id'] = $userId;
