@@ -10,7 +10,6 @@ use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\OutboundOrderDeliveryBox;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
@@ -46,7 +45,7 @@ class BulkScanOrdersControllerTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create();
         factory(OrderItem::class, 1)->create([
             'orderable_id' => $order->id,
-            'orderable_type' => BulkOutboundOrder::class,
+            'orderable_type' => OutboundOrder::class,
             'commodity_id' => $commodity->id,
             'count' => 2,
         ]);
@@ -61,7 +60,7 @@ class BulkScanOrdersControllerTest extends FeatureTestCase
         // 切换作业状态为已扫描
         $robotTask->job->checkTaskScaned();
 
-        $this->adminSignIn()->patchJson(
+        $response = $this->adminSignIn()->patchJson(
             route('admin.scan-order.update', ['id' => $order->id]),
             [
                 'actual_weight' => $this->faker->numberBetween(10, 50),
@@ -75,7 +74,9 @@ class BulkScanOrdersControllerTest extends FeatureTestCase
                     ],
                 ],
             ]
-        )->assertStatus(200);
+        );
+        $response->assertStatus(200);
+
         // 拣货作业状态更新
         $this->assertEquals(RobotOrderJob::STATE_OUTBOUND, $robotTask->job->refresh()->state);
         $this->assertEquals(RobotOrderJobTask::STATE_OUTBOUND, $robotTask->refresh()->state);
@@ -95,7 +96,7 @@ class BulkScanOrdersControllerTest extends FeatureTestCase
         ]);
         factory(OrderItem::class, 1)->create([
             'orderable_id' => $order->id,
-            'orderable_type' => BulkOutboundOrder::class,
+            'orderable_type' => OutboundOrder::class,
             'commodity_id' => $commodity->id,
             'count' => 2,
         ]);

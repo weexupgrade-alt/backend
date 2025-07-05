@@ -26,7 +26,6 @@ use App\User;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
-use Illuminate\Support\Env;
 use Illuminate\Support\Facades\Queue;
 use Lauthz\Facades\Enforcer;
 use Tests\FeatureTestCase;

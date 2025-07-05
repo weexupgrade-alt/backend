@@ -65,7 +65,7 @@ class BulkOrderConfirmStatusTest extends FeatureTestCase
         ]);
         factory(OrderItem::class)->create([
             'orderable_id' => $bulkOrder->id,
-            'orderable_type' => BulkOutboundOrder::class,
+            'orderable_type' => OutboundOrder::class,
             'commodity_id' => $commodity->id,
             'count' => 1,
         ]);
@@ -131,7 +131,7 @@ class BulkOrderConfirmStatusTest extends FeatureTestCase
         ]);
         factory(OrderItem::class)->create([
             'orderable_id' => $bulkOrder->id,
-            'orderable_type' => BulkOutboundOrder::class,
+            'orderable_type' => OutboundOrder::class,
             'commodity_id' => $commodity->id,
             'count' => 1,
         ]);

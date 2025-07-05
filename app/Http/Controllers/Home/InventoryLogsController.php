@@ -133,7 +133,7 @@ class InventoryLogsController extends BaseController
                     'res' => $res,
                     'taskName' => $data['exportName'],
                     'id' => $makeData->getModelId()]);
-            } catch (LogicException|Exception $e) {
+            } catch (LogicException | Exception $e) {
                 $message = $e->getMessage();
                 $traceText = $e->getTraceAsString();
                 Feishu::sendNotifyText(

@@ -298,7 +298,7 @@ class BulkOutboundOrdersController extends ApiController
     public function reverseDelivery(BulkOutboundOrder $order)
     {
         $items = $order->items->map(function ($item) use ($order) {
-            $item->delivery_id = $order->id; /** @phpstan-ignore-line */
+            $item->delivery_id = $order->id;
             $item->load('commodity');
             return $item;
         });

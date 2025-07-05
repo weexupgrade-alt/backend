@@ -135,7 +135,7 @@ class UnpaidOrderJobTest extends TestCase
         ]);
         factory(OrderAddress::class)->create([
             'orderable_id' => $order->id,
-            'orderable_type' => $order->isBulkOrder() ? BulkOutboundOrder::class : OutboundOrder::class
+            'orderable_type' => OutboundOrder::class
         ]);
         $order->changeState(OutboundOrder::STATE_UNCHARGED);
         $order->refresh();
@@ -180,7 +180,7 @@ class UnpaidOrderJobTest extends TestCase
         ]);
         factory(OrderAddress::class)->create([
             'orderable_id' => $order->id,
-            'orderable_type' => $order->isBulkOrder() ? BulkOutboundOrder::class : OutboundOrder::class
+            'orderable_type' => OutboundOrder::class
         ]);
         $order->changeState(OutboundOrder::STATE_UNCHARGED);
         $order->refresh();

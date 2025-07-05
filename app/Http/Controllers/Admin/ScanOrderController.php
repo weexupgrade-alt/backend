@@ -384,7 +384,7 @@ class ScanOrderController extends BaseController
         $order = $this->getOneOrder($id);
 
         // 大宗出库单
-        if (BulkOutboundOrder::class == get_class($order)) {
+        if (!$order->isSmallOrder()) {
             $this->bulkDoCharge($order);
         } else {
             // 小包出库单

@@ -85,7 +85,7 @@ class OutboundOrderDeliveriesController extends Controller
 
         if ($order->shipTo) {
             $order->shipTo->update($addressData);
-        }  else {
+        } else {
             $deliveryAddress = new OrderAddress($addressData);
             $order->shipTo()->save($deliveryAddress);
         }

@@ -31,7 +31,7 @@ class GetLabelTest extends UnitTestCase
 
         factory(OrderAddress::class)->create([
             'orderable_id' =>  $order->id,
-            'orderable_type' => BulkOutboundOrder::class
+            'orderable_type' => OutboundOrder::class
         ]);
 
         $response = $this->adminSignIn()->post(route($url, [

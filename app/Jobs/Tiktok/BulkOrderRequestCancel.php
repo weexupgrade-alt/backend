@@ -2,7 +2,7 @@
 
 namespace App\Jobs\Tiktok;
 
-use App\BulkOutboundOrder;
+use App\OutboundOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Models\Tiktok\ThirdPartyShopInfo;
@@ -25,7 +25,7 @@ class BulkOrderRequestCancel implements ShouldQueue
     use Queueable;
     use SerializesModels;
 
-    private BulkOutboundOrder $bulkOutboundOrder;
+    private OutboundOrder $bulkOutboundOrder;
     private Collection $tkOrders;
     private string $tag;
     private ThirdPartyShopInfo $shopInfo;
@@ -38,7 +38,7 @@ class BulkOrderRequestCancel implements ShouldQueue
      *
      * @return void
      */
-    public function __construct(BulkOutboundOrder $bulkOutboundOrder, array|null $batchUuidAndUsers = null)
+    public function __construct($bulkOutboundOrder, array|null $batchUuidAndUsers = null)
     {
         $this->bulkOutboundOrder = $bulkOutboundOrder;
         // 合并单找到多个tk订单 拆分单找到一个tk订单
@@ -52,11 +52,11 @@ class BulkOrderRequestCancel implements ShouldQueue
     /**
      * 获取订单标签
      *
-     * @param  BulkOutboundOrder  $bulkOutboundOrder
+     * @param  OutboundOrder  $bulkOutboundOrder
      *
      * @return string
      */
-    private function getTag(BulkOutboundOrder $bulkOutboundOrder): string
+    private function getTag(OutboundOrder $bulkOutboundOrder): string
     {
         $tag = strtolower($bulkOutboundOrder->tkOriginalOrder()->first()->split_or_combine_tag);
         if ($tag == strtolower(TkOriginalOrder::SPLIT_TAG)) {

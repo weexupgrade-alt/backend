@@ -263,9 +263,14 @@ class CalculateUserUnchargedTest extends \Tests\TestCase
             'commodity_id' => $bulkCommodity->id,
             'count' => 1,
         ]);
-        factory(OrderAddress::class)->create([
-            'orderable_id' => $order->id,
-            'orderable_type' => BulkOutboundOrder::class,
+
+        $order->shipTo()->create([
+            'name' => 'test',
+            'address' => 'test',
+            'city' => 'test',
+            'state' => 'test',
+            'zip' => 'test',
+            'country' => 'test',
         ]);
 
         $order->state = OutboundOrder::STATE_UNCHARGED;

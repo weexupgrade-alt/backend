@@ -127,7 +127,7 @@ class OutboundOrderLabelWatermarkTimeout implements ShouldQueue
                     if ($retry) {
                         DB::transaction(function () use ($order) {
                             if ($order->isBulkOrder()) {
-                                $order->markBarcodesToPDFByKafka(); /** @phpstan-ignore-line */
+                                $order->markBarcodesToPDFByKafka();
                             } else {
                                 $order->labelImageWatermarkByKafka();
                             }

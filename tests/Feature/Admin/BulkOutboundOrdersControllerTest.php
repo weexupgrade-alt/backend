@@ -4,6 +4,7 @@ namespace Tests\Feature\Admin;
 
 use App\BackendTask;
 use App\BulkOutboundOrder;
+use App\OutboundOrder;
 use App\Jobs\Kafka\AdminBulkOutboundOrderGetLabels;
 use App\Jobs\Kafka\AdminBulkOutboundOrderPrintLabels;
 use App\Services\Business\BackendTask\BTaskAdminBulkOutboundOrderGetLabels;
@@ -142,11 +143,14 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
 
         $this->mockUserPanel([]);
 
-        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create();
+        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
+            'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
+        ]);
 
-        $this->adminSignIn()->get(
+        $response = $this->adminSignIn()->get(
             route("admin.outbound-orders.get-labels", ['id' => $bulkOutboundOrder->id])
-        )->assertStatus(422)->assertSeeText('no labels found');
+        );
+        $response->assertStatus(422)->assertSeeText('no labels found');
     }
 
     /**

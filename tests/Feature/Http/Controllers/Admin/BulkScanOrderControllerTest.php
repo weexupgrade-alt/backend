@@ -6,8 +6,6 @@ use App\BulkOutboundOrder;
 use App\Commodity;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\OutboundOrderDeliveryBox;
-use App\OutboundOrderDeliveryBoxItem;
 use App\PackingMaterial;
 use App\User;
 use Database\Seeders\TestingSeeder;
@@ -148,11 +146,11 @@ class BulkScanOrderControllerTest extends FeatureTestCase
             'credit' => 0,
         ]);
         $order = factory(BulkOutboundOrder::class)->create([
-            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
         factory(OrderItem::class)->create([
             'orderable_id' => $order['id'],
-            'orderable_type' => BulkOutboundOrder::class,
+            'orderable_type' => OutboundOrder::class,
             'commodity_id' => $commodity['id'],
             'count' => 2,
         ]);
@@ -197,6 +195,7 @@ class BulkScanOrderControllerTest extends FeatureTestCase
     public function testUpdateWithMaterial()
     {
         $commodity = factory(Commodity::class)->create();
+
         $order = factory(BulkOutboundOrder::class)->create([
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
             'package_type' => OutboundOrder::PACKAGE_TYPE_BUBBLE,
@@ -206,7 +205,7 @@ class BulkScanOrderControllerTest extends FeatureTestCase
         $order->save();
         factory(OrderItem::class)->create([
             'orderable_id' => $order['id'],
-            'orderable_type' => BulkOutboundOrder::class,
+            'orderable_type' => OutboundOrder::class,
             'commodity_id' => $commodity['id'],
             'count' => 2,
         ]);

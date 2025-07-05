@@ -574,12 +574,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
      */
     public function temuBatchOrder(): HasOne
     {
-        // 必要校验：如果是大宗订单，应当查不到对应的 TemuQueryBatchOrderList。
-        // 而且也应当不会调用到这个方法，所以抛出异常
-        if ($this->isBulkOrder()) {
-            Feishu::sendNotifyText("订单 {$this->orderId} 是大宗订单, 但是调用了 temuBatchOrder() 方法");
-            throw new LogicException(Helper::trans('outbound-order.temu-batch-order.bulk-order-not-found', ['order-id' => $this->orderId]));
-        }
         return $this->hasOne(TemuQueryBatchOrderList::class, 'outbound_order_id');
     }
 
@@ -588,12 +582,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
      */
     public function temuBulkBatchOrder(): HasOne
     {
-        // 必要校验：如果是小包订单，应当查不到对应的 TemuQueryBulkBatchOrderList
-        // 而且也应当不会调用到这个方法，所以抛出异常
-        if ($this->isSmallOrder()) {
-            Feishu::sendNotifyText("订单 {$this->orderId} 是小包订单, 但是调用了 temuBulkBatchOrder 方法");
-            throw new LogicException(Helper::trans('outbound-order.temu-bulk-batch-order.small-order-not-found', ['order-id' => $this->orderId]));
-        }
         return $this->hasOne(TemuQueryBulkBatchOrderList::class, 'bulk_outbound_order_id');
     }
 
@@ -632,7 +620,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     public function canDelete()
     {
-        if ($this->isSmallOrder()){
+        if ($this->isSmallOrder()) {
             return in_array($this->state, static::canDeleteStates())
             && is_null($this->deleted_at);
         }
@@ -650,12 +638,12 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public function canDeleteNoPrint()
     {
         return $this->isThird() && empty($this->last_printed_at) && in_array(
-                $this->state,
-                [
+            $this->state,
+            [
                     static::STATE_DRAFT,
                     static::STATE_SORTED,
                 ]
-            );
+        );
     }
 
 
@@ -1219,7 +1207,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             // 推荐奖励
             $this->user->sendRecommendRewardIfNeeded();
 
-            if ($this->isBulkOrder()){
+            if ($this->isBulkOrder()) {
                 MessageHelper::createBulkOutboundOrderShippedMessage($this->user_id, $this->getOrderId(), $this->warehouse_id);
             }
         });
@@ -1252,7 +1240,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     public function chargeItems()
     {
-        if ($this->isTransfer()){ // 之所以先判断 transfer，是因为 transfer + pac_ss 也需要保存费用 #4209
+        if ($this->isTransfer()) { // 之所以先判断 transfer，是因为 transfer + pac_ss 也需要保存费用 #4209
             return $this->getChargeManager()->chargeItemsSelected();
         }
 
@@ -2175,7 +2163,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $ret = [];
         for ($i = 0; $i < count($items); $i++) {
             $bulk = $items[$i]->commodity;
-            /** @phpstan-ignore-next-line */
             $sku = $bulk ? $bulk->SKU : "";
             $ret = Helper::appendStr($ret, $i, $sku, $insertBr, $brCount);
         }

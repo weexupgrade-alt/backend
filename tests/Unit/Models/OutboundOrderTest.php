@@ -119,7 +119,7 @@ class OutboundOrderTest extends FeatureTestCase
 
         factory(OrderAddress::class)->create([
             'orderable_id' => $outboundOrder->id,
-            'orderable_type' => BulkOutboundOrder::class,
+            'orderable_type' => OutboundOrder::class,
         ]);
 
         $this->expectException(LogicException::class);
