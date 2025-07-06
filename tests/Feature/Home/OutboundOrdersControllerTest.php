@@ -227,7 +227,6 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                 'package_type' => null,
                 'is_sigcon' => false,
                 'remark' => $this->faker->sentence(),
-                'is_package' => false,
                 'orderType' => 'outbound_order',
                 'consigneeAddress' => [
                     'country' => 'US',
@@ -268,7 +267,6 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'shipping_channel_key' => 'FedEx_GRD',
             'is_sigcon' => false,
             'remark' => $this->faker->sentence(),
-            'is_package' => false,
             'orderType' => 'outbound_order',
             'consigneeAddress' => [
                 'country' => 'US',
@@ -299,7 +297,6 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             $orderData
         )->assertStatus(200);
         $order = OutboundOrder::latest()->first();
-        $this->assertEquals($order->is_package, false);
         $this->assertEquals($order->package_type, null);
 
         // post right package type
@@ -309,7 +306,6 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             $orderData
         )->assertStatus(200);
         $order = OutboundOrder::latest('id')->first();
-        $this->assertEquals($order->is_package, true);
         $this->assertEquals($order->package_type, OutboundOrder::PACKAGE_TYPE_BUBBLE);
     }
 
@@ -342,7 +338,6 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                 'package_type' => null,
                 'is_sigcon' => false,
                 'remark' => $this->faker->sentence(),
-                'is_package' => false,
                 'orderType' => 'outbound_order',
                 'consigneeAddress' => [
                     'country' => 'US',
@@ -361,68 +356,6 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             ]
         )->assertStatus(200);
     }
-
-    /**
-     * 小包更新出库单失败 - 请求参数错误
-     * @group OutboundOrders
-     */
-    //    public function testOutboundOrdersUpdateFail()
-    //    {
-    //        $order = factory(OutboundOrder::class)->create();
-    //        factory(OrderAddress::class)->create([
-    //            'orderable_id' => $order->id
-    //        ]);
-    //        $user = $order->user;
-    //        $commodity = factory(Commodity::class)->create(['user_id' => $user->id]);
-    //        // 绑定仓库对应渠道
-    //        factory(WarehouseBindChannel::class)->create(['warehouse_id' => $order->warehouse_id, 'channel_key' => 'FedEx_GRD']);
-    //        $updateData = [
-    //            'ref_no' => $this->faker->word(),
-    //            'shop_name' => $this->faker->word(),
-    //            'shipping_channel_key' => 'FedEx_GRD',
-    //            'package_type' => null,
-    //            'is_sigcon' => false,
-    //            'sku_info' => $this->faker->word(),
-    //            'remark' => $this->faker->sentence(),
-    //            'is_package' => false,
-    //            'orderType' => 'outbound_order',
-    //            'consigneeAddress' => [
-    //                'country' => 'US',
-    //                'contact_name' => 'TEST NAME',
-    //                'street1' => '4101 W 42nd Pl, Chicago',
-    //                'city' => 'Chicago',
-    //                'state' => 'IL',
-    //                'postal_code' => '60632',
-    //            ],
-    //            'items' => [
-    //                [
-    //                    'key' => $commodity->id,
-    //                    'count' => $this->faker->numberBetween(1, 100)
-    //                ],
-    //            ],
-    //        ];
-    //        $unsetList = [
-    //            'shipping_channel_key',
-    //            'consigneeAddress.postal_code',
-    //            'consigneeAddress.country',
-    //            'consigneeAddress.city',
-    //            'consigneeAddress.state',
-    //            'consigneeAddress.street1',
-    //            'consigneeAddress.contact_name',
-    //            'items.0.key',
-    //            'items.0.count'
-    //        ];
-    //        // @whj-notice 因为更新接口包含了大宗出库单的更新，校验需要重写，放到后面去做
-    ////        foreach ($unsetList as $key) {
-    ////            $data = $updateData;
-    ////            array_set($data, $key, null);
-    ////            $testResponse = $this->signIn($user)->patchJson(
-    ////                route('home.outbound-orders.update', ['outbound_order' => $order->id]),
-    ////                $data
-    ////            );
-    ////            $testResponse->assertStatus(422);
-    ////        }
-    //    }
 
     /**
      * 小包更新出库单
@@ -450,7 +383,6 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'shipping_channel_key' => 'FedEx_GRD',
             'is_sigcon' => false,
             'remark' => $this->faker->sentence(),
-            'is_package' => false,
             'orderType' => 'outbound_order',
             'consigneeAddress' => [
                 'country' => 'US',
@@ -482,7 +414,6 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             $orderData
         )->assertStatus(200);
         $order = OutboundOrder::latest('id')->first();
-        $this->assertEquals($order->is_package, false);
         $this->assertEquals($order->package_type, null);
 
         // post right package type
@@ -492,7 +423,6 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             $orderData
         )->assertStatus(200);
         $order = OutboundOrder::latest('id')->first();
-        $this->assertEquals($order->is_package, true);
         $this->assertEquals($order->package_type, OutboundOrder::PACKAGE_TYPE_BUBBLE);
     }
 
@@ -1328,7 +1258,6 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                 'package_type' => null,
                 'is_sigcon' => false,
                 'remark' => $this->faker->sentence(),
-                'is_package' => false,
                 'orderType' => 'outbound_order',
                 'consigneeAddress' => [
                     'country' => 'US',
@@ -1357,7 +1286,6 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                 'package_type' => null,
                 'is_sigcon' => false,
                 'remark' => $this->faker->sentence(),
-                'is_package' => false,
                 'orderType' => 'outbound_order',
                 'consigneeAddress' => [
                     'country' => 'US',

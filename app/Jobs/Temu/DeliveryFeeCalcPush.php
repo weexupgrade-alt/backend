@@ -208,7 +208,6 @@ class DeliveryFeeCalcPush implements ShouldQueue
             'warehouse_id' => $warehouseId,
             'shipping_channel_meta' => null,
             'order_type' => OutboundOrder::TYPE_OUTBOUND_ORDER,
-            'is_package' => false,
             'is_sigcon' => false,
             'user_id' => $userId,
         ];

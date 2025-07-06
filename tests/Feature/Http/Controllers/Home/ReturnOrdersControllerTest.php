@@ -225,7 +225,6 @@ class ReturnOrdersControllerTest extends FeatureTestCase
                     'shipping_channel_key' => 'UPS_GRD',
                     'ref_no' => 'indiegogo-113-return',
                     'shop_name' => 'indiegogo',
-                    'is_package' => false,
                     'is_sigcon' => false,
                     'items' =>
                         array(
@@ -252,7 +251,6 @@ class ReturnOrdersControllerTest extends FeatureTestCase
                     'shipping_channel_key' => 'PAC_SS',
                     'is_sigcon' => false,
                     'shop_name' => null,
-                    'is_package' => false,
                     'items' =>
                         array(
                             0 =>
@@ -351,7 +349,6 @@ class ReturnOrdersControllerTest extends FeatureTestCase
                 array(
                     'ref_no' => '1Z585F520329299515',
                     'remark' => null,
-                    'is_package' => false,
                     'shipping_channel_key' => 'PAC_SS',
                     'is_sigcon' => false,
                     'consigneeAddress' =>

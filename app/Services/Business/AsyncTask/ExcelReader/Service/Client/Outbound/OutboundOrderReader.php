@@ -243,7 +243,6 @@ class OutboundOrderReader extends ExcelReader
             throw new LogicException(__('outbound-orders.package_type-in', ['rowIndex' => $rowIndex]));
         }
 
-        $row['is_package'] = true;
         if ($row['package_type'] == __('outbound-orders.warehouse-self-selected-packaging-material')) {
             $row['package_type'] = OutboundOrder::PACKAGE_TYPE_CUSTOM;
         } elseif ($row['package_type'] == __('outbound-orders.add-plastic-bag')) {//添加塑料袋
@@ -254,7 +253,6 @@ class OutboundOrderReader extends ExcelReader
             $row['package_type'] = OutboundOrder::PACKAGE_TYPE_BOX;
         } elseif ($row['package_type'] == __('outbound-orders.not-add-packaging-material')) {//不添加包材
             $row['package_type'] = null;
-            $row['is_package'] = false;
         }
         return $row;
     }

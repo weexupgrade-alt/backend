@@ -99,7 +99,6 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property int|null $entry_id
  * @property string|null $sku_info
  * @property string $dimension_unit
- * @property bool $is_package
  * @property int $package_id
  * @property string|null $delivery_info
  * @property string|null $delivered_time
@@ -307,7 +306,11 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
 
         $boxLabels = [];
 
+        $warehouse = Warehouse::find($this->warehouse_id);
+        $warehouseCode = $warehouse ? $warehouse->state : 'IL';
+        $hasPackage = $this->package_type ? ' ' . $this->getPackageTypeWatermark() : '';
         $text = [];
+        $text[] = $warehouseCode . $hasPackage . "\n";
         foreach ($this->hasManyItems as $item) {
             $text[] = $item->commodity->barCode . " * " . $item->count;
             $text[] = $item->commodity->SKU . " * " . $item->count;

@@ -14,6 +14,7 @@ use Tests\FeatureTestCase;
 /**
  * original_file = /www/zipto/app/Http/Controllers/Admin/OutboundOrdersController.php
  */
+// @codingStandardsIgnoreStart
 class OutboundOrdersControllerTest extends FeatureTestCase
 {
     use DatabaseTransactions;
@@ -312,7 +313,6 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'shipping_channel_key' => 'ZIPTO_EXP',
             'warehouse_id' => 1,
             'label_image_url' => '',
-            'is_package' => true,
         ]);
         factory(OrderItem::class)->create([
             'orderable_id' => $order['id'],
@@ -322,11 +322,12 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         ]);
 
         // whj-notice: 正常更新了 item_count 后再打开
-//        $this->adminSignIn()->json('GET', '/admin/outbound-orders', [
-//            'queryIsMultiOrder' => 'true'
-//        ])->assertOk()->assertSee($order->id);
-//        $this->adminSignIn()->json('GET', '/admin/outbound-orders', [
-//            'queryIsMultiOrder' => 'false'
-//        ])->assertOk()->assertDontSee($order->id);
+        //        $this->adminSignIn()->json('GET', '/admin/outbound-orders', [
+        //            'queryIsMultiOrder' => 'true'
+        //        ])->assertOk()->assertSee($order->id);
+        //        $this->adminSignIn()->json('GET', '/admin/outbound-orders', [
+        //            'queryIsMultiOrder' => 'false'
+        //        ])->assertOk()->assertDontSee($order->id);
     }
 }
+// @codingStandardsIgnoreEnd

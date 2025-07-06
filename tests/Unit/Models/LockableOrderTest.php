@@ -110,7 +110,6 @@ class LockableOrderTest extends FeatureTestCase
             'shipping_channel_key' => 'PAC_SS',
             'warehouse_id' => 1,
             'label_image_url' => '',
-            'is_package' => true,
             'stock_sufficiency' => true,
         ]);
 
