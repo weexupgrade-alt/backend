@@ -11,6 +11,7 @@ use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
 use App\OutboundOrderDeliveryBoxItem;
 use App\ReturnOrder;
+use App\ShippingChannel;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -23,15 +24,15 @@ class LogisticsServiceTest extends FeatureTestCase
     use WithFaker;
 
     private $config_files = [
-        'channel_ca_post',
-        'channel_ca_ups',
-        'channel_us_asendia',
-        'channel_us_dhl',
-        'channel_us_exp',
-        'channel_us_fedex',
-        'channel_us_osm',
-        'channel_us_ups',
-        'channel_us_usps',
+        'ca_post',
+        'ca_ups',
+        'us_asendia',
+        'us_dhl',
+        'us_exp',
+        'us_fedex',
+        'us_osm',
+        'us_ups',
+        'us_usps',
     ];
 
     private $channelKeys = [];
@@ -44,18 +45,19 @@ class LogisticsServiceTest extends FeatureTestCase
 
         $user = User::query()->first();
         $this->user = $user;
-
-        foreach ($this->config_files as $config) {
-            foreach (config("shipping." . $config) as $channelKey => $channel) {
-                if (isset($channel['disabled']) && $channel['disabled']) {
-                    continue; // 被禁用的渠道跳过
-                }
-                //如果配置为void则跳出
-                if ($channel['api'] == 'void') {
-                    continue;
-                }
-                $this->channelKeys[] = $channelKey;
+        $shippingList = ShippingChannel::all();
+        $channels = $shippingList->filter(function ($item) {
+            return in_array(strtolower($item->class), $this->config_files);
+        });
+        foreach ($channels as $channel) {
+            if ($channel->getAttribute('disabled') !== null && $channel->getAttribute('disabled')) {
+                continue; // 被禁用的渠道跳过
             }
+            //如果配置为void则跳出
+            if ($channel->getAttribute('api') == 'void') {
+                continue;
+            }
+            $this->channelKeys[] = $channel->key;
         }
     }
 

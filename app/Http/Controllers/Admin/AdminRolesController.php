@@ -11,7 +11,7 @@ class AdminRolesController extends BaseController
 {
     public function index()
     {
-        $roles = AdminRole::orderBy('id')->paginate(request('perPage', 20));
+        $roles = AdminRole::orderBy('id')->paginate(request('perPage', 50));
         return $this->response($roles);
     }
 

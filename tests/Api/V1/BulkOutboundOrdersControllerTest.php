@@ -130,7 +130,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         );
 
         // 这里手动触发一下确认任务
-        $order->confirm();
+        $order->runEvent('confirming');
         // 此时库存是不足的
         $this->assertEquals(false, $order->isStockSufficiency());
         // 未有锁到库存，不会触发打水印任务

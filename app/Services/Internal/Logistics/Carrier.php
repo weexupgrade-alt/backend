@@ -5,7 +5,6 @@ namespace App\Services\Internal\Logistics;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\ShippingChannel;
-use App\ShippingOldChannel;
 use App\ShippingOrderInterface;
 use GuzzleHttp\Client;
 use Illuminate\Support\Facades\Log;
@@ -24,7 +23,7 @@ abstract class Carrier
     protected $params;
 
     /**
-     * @var ShippingChannel|ShippingOldChannel 渠道类
+     * @var ShippingChannel 渠道类
      */
     protected $shippingChannel;
 
@@ -218,7 +217,7 @@ abstract class Carrier
         })->implode(',');
     }
 
-    protected function getWeightConverter($weight, $unit): ShippingChannel|ShippingOldChannel
+    protected function getWeightConverter($weight, $unit): ShippingChannel
     {
         return $this->shippingChannel->setFromWeightAndUnit($weight, $unit);
     }

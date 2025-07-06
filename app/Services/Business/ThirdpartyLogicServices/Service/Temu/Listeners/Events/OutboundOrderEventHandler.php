@@ -4,6 +4,7 @@ namespace App\Services\Business\ThirdpartyLogicServices\Service\Temu\Listeners\E
 
 use App\Events\StateMachineAfterEvent;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Jobs\Temu\OrderCancelStatus;
 use App\Jobs\Temu\OrderShippingInfoPush;
 use App\Jobs\Temu\OrderStatusChange;
@@ -41,25 +42,25 @@ class OutboundOrderEventHandler
         switch ($toState) {
             case OutboundOrder::STATE_DRAFT:
                 // 某些极端情况会出系统回滚出库单到草稿状态(如打水印失败)
-                OrderCancelStatus::dispatch($model, $fromState, $toState)->onQueue('temu:order-cancel-status')->afterCommit()->delay(now()->addSeconds(LockableOrder::LOCK_ORDER_TIME));
+                OrderCancelStatus::dispatch($model, $fromState, $toState, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('temu:order-cancel-status')->afterCommit()->delay(now()->addSeconds(LockableOrder::LOCK_ORDER_TIME));
                 break;
             case OutboundOrder::STATE_WAITING_FOR_SORT:
                 // 仅在从库存核算状态切换到等待拣货状态时触发
                 if ($fromState == OutboundOrder::STATE_ACCOUNTING_INVENTORY) {
-                    OrderShippingInfoPush::dispatch($model, $fromState, $toState)->onQueue('temu:order-shipping-info-push')->afterCommit();
+                    OrderShippingInfoPush::dispatch($model, $fromState, $toState, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('temu:order-shipping-info-push')->afterCommit();
                 }
                 break;
             case OutboundOrder::STATE_SORTED:
                 // 仅在从拣货完成状态切换到打包完成状态时触发
                 if ($fromState == OutboundOrder::STATE_SORTING) {
                     $temuOrder->runEvent('sort');
-                    OrderStatusChange::dispatch($model, $fromState, $toState)->onQueue('temu:order-status-change')->afterCommit();
+                    OrderStatusChange::dispatch($model, $fromState, $toState, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('temu:order-status-change')->afterCommit();
                 }
                 break;
             case OutboundOrder::STATE_FINISHED:
                 $temuOrder->runEvent('ship');
-                OrderStatusChange::dispatch($model, $fromState, $toState)->onQueue('temu:order-status-change')->afterCommit();
-                OutboundOrderInfoPush::dispatch($model, $fromState, $toState)->onQueue('temu:outbound-order-info-push')->afterCommit();
+                OrderStatusChange::dispatch($model, $fromState, $toState, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('temu:order-status-change')->afterCommit();
+                OutboundOrderInfoPush::dispatch($model, $fromState, $toState, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('temu:outbound-order-info-push')->afterCommit();
                 break;
             default:
                 break;

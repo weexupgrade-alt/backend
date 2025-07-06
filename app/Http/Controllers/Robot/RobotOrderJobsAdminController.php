@@ -19,6 +19,7 @@ use App\Models\RobotToteBin;
 use App\OutboundOrder;
 use App\Scopes\OutboundOrderTypeScope;
 use App\Services\Business\Notify\NotifyServer;
+use App\Services\Global\Validation\WarehouseAcl;
 use App\Services\Internal\Notify\Feishu;
 use App\ShippingChannel;
 use Illuminate\Database\Eloquent\Builder;
@@ -230,10 +231,14 @@ class RobotOrderJobsAdminController extends Controller
             // 所有的关联出库单都扫描过一次了，仍未找到符合条件的出库单
             // 有可能所有出库单都已经被锁定，输出所有异常提示信息
             if (!$order) {
+                // @codingStandardsIgnoreLine
                 $msg = '未找到符合条件的出库单:' . join(';', $exceptionArr);
                 Helper::writeLog('robot_scan_order', 'Query:' . $query . 'taskCount:' . $taskCount . ' , ' . $msg);
                 throw new LogicException(Helper::trans('exceptions.common.message', ['message' => $msg]));
             }
+
+            // 检查订单所在仓库与当前登录仓库是否一致
+            WarehouseAcl::validateOrderWarehouseOwnership($order->warehouse_id);
 
             $data = $order->toArray();
             $newItems = [];

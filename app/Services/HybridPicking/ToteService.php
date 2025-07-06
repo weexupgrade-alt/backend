@@ -11,6 +11,9 @@ use App\Models\HybridPickingOrderJobEventLog;
 use Illuminate\Support\Str;
 use Carbon\Carbon;
 use App\Helper;
+use Illuminate\Support\Facades\DB;
+use App\Models\HybridPickingOrderJobTask;
+use Throwable;
 
 class ToteService
 {
@@ -18,6 +21,8 @@ class ToteService
     private ?Warehouse $warehouse;
     private ?RobotTote $tote;
     private ?string $toteType = null;
+
+    public const FIXED_JOB_NUM = 200; // 固定获取200个任务
 
     public function __construct(private OrderJobService $orderJobService)
     {
@@ -28,7 +33,7 @@ class ToteService
     {
         $toteType = $this->getToteType();
         if (!isset($this->config['tote_types'][$toteType])) {
-            throw new LogicException("不支持的料箱类型");
+            throw new LogicException(Helper::trans('hybrid-picking-job.tote-service.unsupported-tote-type'));
         }
         return $this->config['tote_types'][$toteType];
     }
@@ -47,7 +52,7 @@ class ToteService
     public function getWarehouse(): Warehouse
     {
         if ($this->warehouse == null) {
-            throw new LogicException("请先设置仓库");
+            throw new LogicException(Helper::trans("hybrid-picking-job.warehouse-required"));
         }
         return $this->warehouse;
     }
@@ -61,7 +66,7 @@ class ToteService
     public function getToteTypesByJobMethod(string $jobMethod): array
     {
         if (!isset($this->config['job_method_tote_types'][$jobMethod])) {
-            throw new LogicException("不支持的拣货任务方式");
+            throw new LogicException(Helper::trans('hybrid-picking-job.tote-service.unsupported-job-method'));
         }
         return $this->config['job_method_tote_types'][$jobMethod];
     }
@@ -117,7 +122,7 @@ class ToteService
                 }
             }
             if ($toteType == null) {
-                throw new LogicException("无法识别的料箱类型，编号: {$toteSn}");
+                throw new LogicException(Helper::trans('hybrid-picking-job.tote-service.unsupported-tote-sn', ['tote_sn' => $toteSn]));
             } else {
                 $this->toteType = $toteType;
             }
@@ -136,14 +141,14 @@ class ToteService
     {
 
         if (!$this->labelScanable($toteSn, 'tote')) {
-            throw new LogicException("料箱编号格式错误");
+            throw new LogicException(Helper::trans('hybrid-picking-job.tote-service.tote-sn-format-error'));
         }
 
         $warehouseId = $this->getWarehouse()->id;
 
         $tote = RobotTote::where('warehouse_id', $warehouseId)->where('tote_sn', $toteSn)->first();
         if (!$tote) {
-            throw new LogicException("料箱不存在");
+            throw new LogicException(Helper::trans('hybrid-picking-job.tote-service.tote-not-exists'));
         }
         $this->tote = $tote;
     }
@@ -156,7 +161,7 @@ class ToteService
     public function getTote(): RobotTote
     {
         if ($this->tote == null) {
-            throw new LogicException("请先扫描料箱");
+            throw new LogicException(Helper::trans('hybrid-picking-job.tote-service.tote-scan-required'));
         }
         return $this->tote;
     }
@@ -179,47 +184,89 @@ class ToteService
             ->get();
     }
 
+    public function getOrderJobsByType($toteType)
+    {
+        // SINGLE 类型获得固定数量的作业
+        $warehouseId = $this->getTote()->warehouse_id;
+        // 获取当前仓库的所有拣货任务
+        $tasks =  HybridPickingOrderJobTask::where('warehouse_id', $warehouseId)
+            ->where('state', HybridPickingOrderJobTask::STATE_CREATED)
+            ->whereHas('job', function ($query) use ($toteType) {
+                $query->where('tote_type', $toteType); // 可选的过滤条件
+            })
+            ->orderBy('storage_area')
+            ->orderBy('container_id')
+            ->limit(self::FIXED_JOB_NUM)
+            ->lockForUpdate() // 悲观锁
+            ->get();
+        return HybridPickingOrderJob::whereIn('id', $tasks->pluck('job_id')->toArray())->get();
+    }
+
     /**
      * 根据料箱类型和格子分配拣货任务
      * @return HybridPickingOrderJob[]
      * @throws LogicException
      */
-    public function newOrderJobs()
+    public function newOrderJobs($pickingBatchId)
     {
         $orderJobs = [];
 
         $toteType = $this->getToteType();
         $toteConfig = $this->getToteConfig();
-        // 动态任务数量，如果是动态任务数量，则需要检查任务是否可以放入
+        // 动态任务数量，如果是动态任务数量，则返回固定 200 个作业
         $dynamicJobs = $toteConfig['dynamic_jobs'];
 
-        $toteRemainSpace = $this->getInnerSpaceByType($toteType);
         $toteBins = $this->getTote()->bins;
         // 给料箱格子分配任务
-        foreach ($toteBins as $toteBin) {
-            do {
-                $orderJob =  $this->getOrderJobService()->getJob($toteType);
+        try {
+            DB::transaction(function () use ($toteBins, $toteType, $dynamicJobs, &$orderJobs, $pickingBatchId) {
+                foreach ($toteBins as $toteBin) {
+                    if ($dynamicJobs) {
+                        $orderJobs = $this->getOrderJobsByType($toteType);
+                        foreach ($orderJobs as $orderJob) {
+                            $this->toteInduct($toteBin, $orderJob);
+                            $orderJob->picking_batch_id = $pickingBatchId;
+                            $orderJob->save();
+                        }
+                        // 数据库操作成功后，再操作 Redis
+                        DB::afterCommit(function () use ($orderJobs) {
+                            foreach ($orderJobs as $orderJob) {
+                                $this->getOrderJobService()->deleteJob($orderJob);
+                            }
+                        });
+                    } else {
+                        $orderJob =  $this->getOrderJobService()->getJob($toteType);
 
-                if ($orderJob == null) {
-                    break;
-                }
-                // 动态作业数量
-                if ($dynamicJobs) { // X1 料箱需要检查任务中的产品是否可以放入
-                    $toteRemainSpace = $this->canFitJob($toteRemainSpace, $orderJob);
-                    if ($toteRemainSpace === false) {
-                        // 料箱已放满，放不下新的任务，丢回队列中
-                        $this->getOrderJobService()->returnJob($orderJob);
-                        $dynamicJobs = false;
-                        break;
+                        if ($orderJob == null) {
+                            break;
+                        }
+                        $orderJobs[] = $orderJob;
+                        $this->toteInduct($toteBin, $orderJob);
+                        $orderJob->picking_batch_id = $pickingBatchId;
+                        $orderJob->save();
                     }
                 }
-                // 放置料箱
-                $this->toteInduct($toteBin, $orderJob);
-                $orderJobs[] = $orderJob;
-            } while ($dynamicJobs);
+            });
+        } catch (\Throwable $e) {
+            if (!$dynamicJobs) {
+                // 如果事务回滚，把已经拿出的任务都送回队列
+                foreach ($orderJobs as $orderJob) {/** @phpstan-ignore-line */
+                    $this->getOrderJobService()->returnJob($orderJob);
+                }
+            }
+            Helper::writeLog('hybrid-picking-tote-service', json_encode([
+                'method' => 'newOrderJobs',
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString(),
+                'tote_type' => $toteType,
+                'tote_sn' => $this->getTote()->tote_sn,
+                'picking_batch_id' => $pickingBatchId
+            ], JSON_UNESCAPED_UNICODE));
+            throw new LogicException(Helper::trans('hybrid-picking-job.get-new-jobs-failed'));
         }
+
         if (count($orderJobs) == 0) {
-            throw new LogicException("没有可分配的拣货任务");
+            throw new LogicException(Helper::trans('hybrid-picking-job.tote-service.no-more-order-job'));
         }
         return $orderJobs;
     }

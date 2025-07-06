@@ -94,7 +94,6 @@ class CommoditiesControllerTest extends TestCase
             'tracking' => '81224',
             'barCode' => 'test-barcode',
         ]);
-        $commodityDsicardRecord->hasFullDataAccess(1);
 
         $response = $this->adminSignIn()->json('GET', route('admin.commodities.discard-records'), [
             'user_id' => $commodityDsicardRecord->user_id,

@@ -4,6 +4,8 @@ namespace App\Services\Business\Inventory\Manager;
 
 use App\Commodity;
 use App\InventoryLog;
+use App\Models\Acl\WarehouseCommodity;
+use App\Models\Acl\WarehouseUser;
 use App\PutawayWarehouseStorageBatch;
 use App\Services\Business\Inventory\WarehouseManager;
 use App\Warehouse;
@@ -56,9 +58,12 @@ class ScatteredShelvesManager extends InventoryManager
     public static function putAway($shelvesData, $warehouseId)
     {
         $res = [];
+        $userId = 0;
+        $commodityId = 0;
+
         /** @var string $now */
         $now = Carbon::now();
-        DB::transaction(function () use ($shelvesData, $warehouseId, &$res, $now) {
+        DB::transaction(function () use ($shelvesData, $warehouseId, &$res, $now, &$userId, &$commodityId) {
 
             // 零星上下架 每次都是上架一个商品，这里从传入数据中拿到商品信息
             $commodityId = collect($shelvesData)->pluck('commodity_id')->unique()->toArray()[0];
@@ -71,6 +76,8 @@ class ScatteredShelvesManager extends InventoryManager
                     'commodityId' => $commodityId
                 ]));
             }
+
+            $userId = $commodity->user_id;
 
             // 大宗小包合并tag，在这里创建批次记录
             $storageBatch = new PutawayWarehouseStorageBatch();
@@ -119,6 +126,11 @@ class ScatteredShelvesManager extends InventoryManager
                 $res[$commodityId] = $manager->result;
             }
         });
+
+        // 关联仓库-客户、仓库-商品
+        WarehouseUser::createWarehouseUserRelation($warehouseId, $userId);
+        WarehouseCommodity::createWarehouseCommodityRelation($warehouseId, $commodityId);
+
         return $res;
     }
 }

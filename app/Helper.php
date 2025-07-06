@@ -17,6 +17,8 @@ use OSS\OssClient;
 
 class Helper
 {
+    public const REDIS_KEY_PREFIX = 'backend_app:';
+
     public static function frontendUrl()
     {
         return trim(env('FRONTEND_URL', config('app.url')), '\\');
@@ -91,6 +93,7 @@ class Helper
                 // 解析url，去除域名部分
                 $originUrl = ltrim(str_replace($domain, '', $originUrl), '/');
             } else {
+                // @codingStandardsIgnoreLine
                 Feishu::sendNotifyText('非法的oss域名: ' . $originUrl . ' /n ' . json_encode(debug_backtrace()), Feishu::LEVEL_WARN, [Feishu::TAG_OSS_PATH]);
                 return $originUrl;
             }
@@ -533,6 +536,7 @@ class Helper
         }
 
         if (!in_array($currency, Warehouse::getCurrencyList())) {
+            // @codingStandardsIgnoreLine
             Helper::writeLog('get-currency-data-error', '未查找到币种信息：currency：' . $currency . ' | warehouseId：' . $warehouseId . ' | params：' . json_encode($params));
             throw new LogicException(Helper::trans('helper.get-currency-data.currency-not-found'));
         }
@@ -603,8 +607,10 @@ class Helper
      */
     public static function sendNorm($model, string $content)
     {
+        // @codingStandardsIgnoreStart
         $user = '命令行运行';
         $route = '没有路由信息';
+        // @codingStandardsIgnoreEnd
         if (!app()->runningInConsole()) {
             $user = auth()->user()->id;
             /** @var Route $route */
@@ -612,6 +618,7 @@ class Helper
             $route = $route->getName();
         }
         $className = get_class($model);
+        // @codingStandardsIgnoreLine
         return sprintf("用户：{$user} \n路由：{$route} \n模型： {$className} \n%s", $content);
     }
 
@@ -621,7 +628,7 @@ class Helper
      * @param bool $returnNewDbInfo 是否返回切换后的DB链接信息
      * @return mixed
      */
-    public static function switchReadDatabase($isConfigSwitch = false, $returnNewDbInfo = true): mixed
+    public static function switchReadDatabase($isConfigSwitch = false, $returnNewDbInfo = false): mixed
     {
         $switchStatus = false;
         $msg = "";
@@ -772,8 +779,12 @@ class Helper
         }
         $tagsRequests = config($uuidRequestUuidKey);
         if (!$tagsRequests) {
+            $uuid = request()->header('z-request-id');
+            if (!$uuid) {
+                $uuid = \Illuminate\Support\Str::uuid();
+            }
             config([$uuidRequestUuidKey => [
-                'uuid' => \Illuminate\Support\Str::uuid(),
+                'uuid' => $uuid,
             ]]);
             $tagsRequests = config($uuidRequestUuidKey);
         }
@@ -796,7 +807,7 @@ class Helper
      * @param $isForce
      * @return array
      */
-    public static function setCurrentRequestUUidAndUserAndRoleName(array $data, bool $isForce = false): array|null
+    public static function setCurrentRequestUUidAndUserAndRoleName(array|null $data, bool $isForce = false): array|null
     {
         $uuidRequestUuidKey = 'app.audit_tags_requests';
         if (app()->runningInConsole()) {
@@ -857,11 +868,11 @@ class Helper
             }
             $executionTime = microtime(true) - $startTime;
             // 每次记录命令时，同时递增全局计数器
-            $globalCountKey = 'artisan_stats_global_count';
+            $globalCountKey = Helper::REDIS_KEY_PREFIX . 'artisan_stats_global_count';
             // 检查有没有
             $globalCount = Redis::connection()->client()->incr($globalCountKey);
             // 使用 Redis 哈希存储统计数据，键名为 artisan_stats:{command}
-            $statsKey = "artisan_stats:{$command}";
+            $statsKey = Helper::REDIS_KEY_PREFIX . "artisan_stats:{$command}";
             // 原子性设置批次开始时间（只在首次写入）
             Redis::connection()->client()->hsetnx($statsKey, 'batch_start_time', microtime(true));
             Redis::connection()->client()->hincrby($statsKey, 'count', 1);
@@ -897,7 +908,7 @@ LUA;
                 $cursor = 0;
                 $statsKeys = [];
                 do {
-                    $result = Redis::connection()->client()->scan($cursor, ['MATCH' => 'artisan_stats:*', 'COUNT' => $threshold]);
+                    $result = Redis::connection()->client()->scan($cursor, ['MATCH' => Helper::REDIS_KEY_PREFIX . 'artisan_stats:*', 'COUNT' => $threshold]);
                     if (!is_array($result) || count($result) !== 2 || !is_array($result[1])) {
                         break;
                     }
@@ -918,7 +929,7 @@ LUA;
                 $currentTime = microtime(true); // 飞书推送时刻
 
                 foreach ($statsKeys as $key) {
-                    $cmdName = str_replace("artisan_stats:", "", $key);
+                    $cmdName = str_replace(Helper::REDIS_KEY_PREFIX . "artisan_stats:", "", $key);
                     $stats = Redis::connection()->client()->hgetall($key);
 
                     $cmdCount = (int)($stats['count'] ?? 0);
@@ -964,6 +975,7 @@ LUA;
                     );
                 }, $rows);
 
+                // @codingStandardsIgnoreLine
                 $message = "自 「{$startStr}」 开始，至 「{$endStr}」 结束，共统计 **{$overallCount}** 次 artisan 命令执行，统计信息如下：\n\n";
                 $message .= "| CMD | COUNT | TOTAL(s) | MIN(s) | MAX(s) | AVG(s) |\n";
                 $message .= "| -------------------------------------------------- | ---- | -------- | ------ | ------ | ------ |\n";

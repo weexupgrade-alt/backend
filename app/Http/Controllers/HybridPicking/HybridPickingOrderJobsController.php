@@ -125,6 +125,7 @@ class HybridPickingOrderJobsController extends Controller
             // 优先匹配 料箱编号
             if ($searchLabelSn) {
                 if (!$this->labelScanable($query)) {
+                    // @codingStandardsIgnoreLine
                     throw new LogicException("不允许搜索输入的料箱编号");
                 }
                 $taskQuery = $taskQuery->whereHas('picks', function ($sub) use ($query) {
@@ -137,6 +138,7 @@ class HybridPickingOrderJobsController extends Controller
             }
             $taskCount = $taskQuery->count();
             if ($taskCount == 0) {
+                // @codingStandardsIgnoreLine
                 throw new LogicException('未找到混合拣货任务记录');
             }
             /**
@@ -151,6 +153,7 @@ class HybridPickingOrderJobsController extends Controller
             $hitLock = false; // 重复扫描到被锁的订单
             $allLabelSn = [];
             $exceptionArr = [];
+            /** @var HybridPickingOrderJobTask  $task */
             foreach ($taskQuery->orderBy('id')->cursor() as $task) {
                 try {
                     /** @var OutboundOrder|BulkOutboundOrder $order */
@@ -202,7 +205,7 @@ class HybridPickingOrderJobsController extends Controller
                     // 此订单只能被一个管理员扫描，不能被其他管理员扫描
                     $task->scan_user_id = $adminId;
                 }
-                $task->state = HybridPickingOrderJob::STATE_SCANNED;
+                $task->state = HybridPickingOrderJobTask::STATE_SCANNED;
                 $task->save();
                 // 检查对应拣货作业是否都已扫描
                 $task->job->checkTaskScaned();
@@ -219,6 +222,7 @@ class HybridPickingOrderJobsController extends Controller
             // 所有的关联出库单都扫描过一次了，仍未找到符合条件的出库单
             // 有可能所有出库单都已经被锁定，输出所有异常提示信息
             if (!$order) {
+                // @codingStandardsIgnoreLine
                 $msg = '未找到符合条件的出库单:' . join(';', $exceptionArr);
                 Helper::writeLog('hybrid_picking_scan_order', 'Query:' . $query . 'taskCount:' . $taskCount . ' , ' . $msg);
                 throw new LogicException($msg);
@@ -246,6 +250,7 @@ class HybridPickingOrderJobsController extends Controller
 
                 // 平台自提
                 if (!in_array($order->order_type, OutboundOrder::typesForScan())) {
+                    // @codingStandardsIgnoreLine
                     return $this->response([], '订单类型不正确，该订单类型为：' . $order->order_type, 422);
                 }
 
@@ -299,6 +304,7 @@ class HybridPickingOrderJobsController extends Controller
             ->find($id);
 
         if (!$order) {
+            // @codingStandardsIgnoreLine
             throw new LogicException("未找到订单记录");
         }
 

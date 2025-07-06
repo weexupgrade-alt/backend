@@ -79,6 +79,7 @@ class CalculateUserUnchargedTest extends \Tests\TestCase
      */
     public function testCalculateUserUncharged()
     {
+        // @codingStandardsIgnoreStart
         // 加元整理仓库
         $warehouse = Warehouse::query()->find(9);
         if (!$warehouse) {
@@ -229,6 +230,7 @@ class CalculateUserUnchargedTest extends \Tests\TestCase
         $this->assertGreaterThan(0, $outboundUncharged);
         $outboundCADUncharged = CalculateUserUncharged::getUserOutBoundCADUncharged($user->id);
         $this->assertGreaterThan(0, $outboundCADUncharged);
+        // @codingStandardsIgnoreEnd
     }
     /**
      * 测试计算转运订单获取未扣费价格表
@@ -319,7 +321,7 @@ class CalculateUserUnchargedTest extends \Tests\TestCase
 
         $this->artisan('sys:calculate-user_uncharged');
         // 设置订单错误通知
-        $this->assertEquals(1, Redis::get(CalculateUserUncharged::CACHE_NOTIFY_KEY));
+        $this->assertNotEmpty(Redis::get(CalculateUserUncharged::CACHE_NOTIFY_TXT_KEY));
     }
     /**
      * 测试计算未扣费订单，没有未付账单
@@ -374,17 +376,24 @@ class CalculateUserUnchargedTest extends \Tests\TestCase
     {
         Queue::fake();
         Redis::del(CalculateUserUncharged::CACHE_RUNNING_LOCK);
+        Redis::del(CalculateUserUncharged::CACHE_NOTIFY_KEY);
+        Redis::set(CalculateUserUncharged::CACHE_NOTIFY_TXT_KEY, 'NOTIFY_TEXT');
         $this->assertNull(Redis::get(CalculateUserUncharged::CACHE_RUNNING_LOCK));
+        $this->assertEmpty(Queue::size());
         // 执行未扣费计算
         $this->artisan('sys:calculate-user_uncharged');
+        $this->assertEquals(1, Redis::get(CalculateUserUncharged::CACHE_NOTIFY_KEY));
         $this->assertEquals(1, Redis::get(CalculateUserUncharged::CACHE_RUNNING_LOCK));
         Queue::assertPushed(CalculateUnchargedJob::class);
+        // 飞书推送错误也有一个队列
+        $this->assertEquals(2, Queue::size());
+        // 已删除旧的缓存文本
+        $this->assertNull(Redis::get(CalculateUserUncharged::CACHE_NOTIFY_TXT_KEY));
 
-        $this->assertEquals(1, Queue::size());
         // 执行未扣费计算
         $this->artisan('sys:calculate-user_uncharged');
         // 未推送新的队列
-        $this->assertEquals(1, Queue::size());
+        $this->assertEquals(2, Queue::size());
     }
     /**
      * 测试计算未扣费订单跳过未找到订单

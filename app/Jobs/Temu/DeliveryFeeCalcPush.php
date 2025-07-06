@@ -32,6 +32,9 @@ class DeliveryFeeCalcPush implements ShouldQueue
 
     private TemuQueryDeliveryFeeCalc $feeCalc;  // 处理后的接口请求数据
 
+
+    protected array|null $batchUuidAndUsers;
+
     /**
      * 预估派送费用推送接口
      * @param  TemuQueryDeliveryFeeCalc  $feeCalc
@@ -39,9 +42,10 @@ class DeliveryFeeCalcPush implements ShouldQueue
      *  6.2 预估派送费用推送接口
      *  bg.certified.warehouse.delivery.fee.calc.push
      */
-    public function __construct(TemuQueryDeliveryFeeCalc $feeCalc)
+    public function __construct(TemuQueryDeliveryFeeCalc $feeCalc, array|null $batchUuidAndUsers = null)
     {
         $this->feeCalc = $feeCalc;
+        $this->batchUuidAndUsers = $batchUuidAndUsers;
     }
 
     /**
@@ -62,6 +66,10 @@ class DeliveryFeeCalcPush implements ShouldQueue
      */
     public function handle(): void
     {
+        // 重新设置请求当时的uuid和用户，方便串联异步队列脚本
+        if ($this->batchUuidAndUsers) {
+            Helper::setCurrentRequestUUidAndUserAndRoleName($this->batchUuidAndUsers, true);
+        }
         $businessData = $this->feeCalc();
 
         $uri = config('temu.common_uri.delivery-fee-calc-push');

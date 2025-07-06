@@ -13,6 +13,7 @@ use Mockery;
 use Mockery\MockInterface;
 use Tests\TestCase;
 
+// @codingStandardsIgnoreStart
 class OutboundOrderLabelWatermarkTimeoutTest extends TestCase
 {
     use DatabaseTransactions;
@@ -99,6 +100,7 @@ class OutboundOrderLabelWatermarkTimeoutTest extends TestCase
         $this->assertEquals($code, -2);
         $order->refresh();
         $this->assertEquals(OutboundOrder::STATE_WAITING_FOR_SORT, $order->currentState());
+        $this->assertEquals('打水印失败，重试上限，回滚为草稿，错误订单：' . $order->orderId, $order->refresh()->async_error);
     }
 
     /**
@@ -159,7 +161,7 @@ class OutboundOrderLabelWatermarkTimeoutTest extends TestCase
 
         $this->assertEquals($code, -2);
         $this->assertStringContainsString(
-            '重新发送打水印请求', // @codingStandardsIgnoreLine
+            '重新发送打水印请求',
             file_get_contents(storage_path('logs/kafka_outbound_order_watermark_timeout.log'))
         );
         $retryTimes = Cache::get('outbound_order_watermark_timeout_retry_times_' . $order->orderId);
@@ -168,6 +170,7 @@ class OutboundOrderLabelWatermarkTimeoutTest extends TestCase
         $order->refresh();
         //重试打水印时，订单状态不变
         $this->assertEquals(OutboundOrder::STATE_WAITING_FOR_SORT, $order->currentState());
+        $this->assertEquals('打水印失败，重试上限，回滚为草稿，错误订单：' . $order->orderId, $order->refresh()->async_error);
     }
 
     /**
@@ -231,13 +234,14 @@ class OutboundOrderLabelWatermarkTimeoutTest extends TestCase
 
         $this->assertEquals($code, -2);
         $this->assertStringContainsString(
-            '回滚为草稿',  // @codingStandardsIgnoreLine
+            '回滚为草稿',
             file_get_contents(storage_path('logs/kafka_outbound_order_watermark_timeout.log'))
         );
 
         $order->refresh();
         // 检查订单回滚为草稿
         $this->assertEquals(OutboundOrder::STATE_DRAFT, $order->currentState());
+        $this->assertEquals('打水印失败，重试上限，回滚为草稿，错误订单：' . $order->orderId, $order->refresh()->async_error);
     }
 
     /**
@@ -364,5 +368,7 @@ class OutboundOrderLabelWatermarkTimeoutTest extends TestCase
         $job = new OutboundOrderLabelWatermarkTimeout($data);
         $code = $job->handle();
         $this->assertEquals($code, -1);
+                $this->assertEquals("打水印失败，订单状态为草稿，取消处理，错误订单：" . $order->orderId, $order->refresh()->async_error);
     }
 }
+// @codingStandardsIgnoreEnd

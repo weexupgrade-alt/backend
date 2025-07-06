@@ -23,6 +23,7 @@ use App\WarehouseStorageBoxCommodity;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
+use Illuminate\Support\Facades\Redis;
 use Mockery;
 use Mockery\MockInterface;
 use Tests\FeatureTestCase;
@@ -708,6 +709,11 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $this->setPrivateValue($order, 'api', $shippingChannel);
         $order->runEvent('confirming');
         $this->assertEquals(OutboundOrder::STATE_WAITING_FOR_SORT, $order->currentState());
+        // 应该也创建了热 key 记录确认开始 一共有 5 分钟
+        $key = "outbound_order:{$order->id}:confirm_at";
+        if (!Redis::exists($key)){
+            $this->fail("Redis key {$key} does not exist.");
+        }
     }
 
     /**

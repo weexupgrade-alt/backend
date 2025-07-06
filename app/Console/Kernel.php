@@ -14,6 +14,7 @@ use App\Console\Commands\Manuals\Charge\MakeSchedule;
 use App\Console\Commands\Manuals\Charge\ScheduleDoCharge;
 use App\Console\Commands\Manuals\CommodityMerge\CheckBuCommodityStateCommand;
 use App\Console\Commands\Manuals\CommodityTransferCommand;
+use App\Console\Commands\Manuals\Data\ImportFirstLegShipmentBoxes;
 use App\Console\Commands\Manuals\Data\MoveUserCommodityToStackCommand;
 use App\Console\Commands\Manuals\Empty\EmptyCommodityStorage;
 use App\Console\Commands\Manuals\Empty\RemoveLabelsCommand;
@@ -28,6 +29,7 @@ use App\Console\Commands\Manuals\Init\InitWarehouse;
 use App\Console\Commands\Manuals\Inventory\ReLockStockOutboundOrder;
 use App\Console\Commands\Manuals\Permissions\AddPermissionsToAdminUserNew;
 use App\Console\Commands\Manuals\Permissions\AddPermissionsToRoleNew;
+use App\Console\Commands\Manuals\Permissions\CheckRoleWarehousePermissionsWhichMissingRule;
 use App\Console\Commands\Manuals\Permissions\ExportRoleWarehousePermissions;
 use App\Console\Commands\Manuals\Permissions\CopyAllRolesOneWarehousePermissionsToAnotherOne;
 use App\Console\Commands\Manuals\Permissions\UpdateRolePermissions;
@@ -40,6 +42,7 @@ use App\Console\Commands\Manuals\User\CreateEmailTokenForNull;
 use App\Console\Commands\Manuals\User\EmailForStrongPw;
 use App\Console\Commands\Manuals\User\ScanStrongPw;
 use App\Console\Commands\Manuals\User\SendVerifyEmail;
+use App\Console\Commands\Ones\Acl\AddAdminRolePermissionWhichMissing;
 use App\Console\Commands\Ones\Acl\AddGeometryScanPermissionsToAdminRole20250419;
 use App\Console\Commands\Ones\Acl\AddHybridPickingPermissionsToAdminRole20250608;
 use App\Console\Commands\Ones\Acl\AddInventoryLockDetailsPermissionsToAdminRole20250213;
@@ -47,6 +50,10 @@ use App\Console\Commands\Ones\Acl\AddPermissionsToAdminUserMoveReservationsToWar
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewMoveReservationsToWarehouseEntry20241031;
 use App\Console\Commands\Ones\Acl\AddReturnOrderDestroyPermissionsToAdminRole20250112;
 use App\Console\Commands\Ones\Acl\AddShippingChannelTransformPermissionsToAdminRole20250320;
+use App\Console\Commands\Ones\Acl\AddWarehouseStorageTransferLogsRole;
+use App\Console\Commands\Ones\Acl\PermissionsAssignmentCheck;
+use App\Console\Commands\Ones\Acl\RemoveAdminRolePermissionWhichExcess;
+use App\Console\Commands\Ones\Acl\RemoveDepartedPermissionsFromAdminRoleAndAdminUser20250612;
 use App\Console\Commands\Ones\Acl\UpdateUserEmployeePermission20250306;
 use App\Console\Commands\Ones\AddOriginTrackingNumberToTemuQueryBulkBatchOrders;
 use App\Console\Commands\Ones\AlterCommodityNeedMeasure;
@@ -61,6 +68,7 @@ use App\Console\Commands\Ones\Fixtures\FixOldInventoryLogCommodityId;
 use App\Console\Commands\Ones\HybridPicking\EnableHybridPickingForWarehouse;
 use App\Console\Commands\Ones\Incrementer\SyncCacheSequenceToRedisAndTableCommand;
 use App\Console\Commands\Ones\Incrementer\SyncSequenceToRedisAndTableCommand;
+use App\Console\Commands\Ones\Release\Acl\InitWarehouseCommodityAndUserRelation;
 use App\Console\Commands\Ones\Release\InboundOrder\AddLoadTypeToInboundOrder20250214;
 use App\Console\Commands\Ones\Release\Message\HandleMessageNamespaceHistoryData;
 use App\Console\Commands\Ones\Release\Message\HandleMessageOrderOnHistoryData;
@@ -76,6 +84,7 @@ use App\Console\Commands\Ones\Warehouse3\AddStackStorage1;
 use App\Console\Commands\Ones\Warehouse3\CheckContainerBackLog;
 use App\Console\Commands\Ones\ConvertLangToJson;
 use App\Console\Commands\Ones\Release\SupportTickets\ChangeSupportTicketsCategoryFromNameToKey20250614;
+use App\Console\Commands\Ones\AddPrefixToRedisKey;
 use App\Console\Commands\Sys\CalculateUserUncharged;
 use App\Console\Commands\Sys\Charge\AutoOutboundEveryday;
 use App\Console\Commands\Sys\Charge\AutoOutboundForUsers;
@@ -127,6 +136,8 @@ use App\Console\Commands\Sys\Tiktok\DispatchOrders;
 use App\Console\Commands\Sys\Tiktok\PullOrders;
 use App\Console\Commands\UpdateItemCountCommand;
 use App\Console\Commands\Sys\Hybrid\HybridOrderJobCheck;
+use App\Console\Commands\Sys\Hybrid\AutoCancelHybridJobs;
+use App\Console\Commands\Ones\AddOrderInfoForInventoryLogCommand;
 
 class Kernel extends ConsoleKernel
 {
@@ -137,10 +148,14 @@ class Kernel extends ConsoleKernel
      */
     protected $commands = [
 
+        // 自动取消未完成的混合拣货作业
+        AutoCancelHybridJobs::class,
         // 混合拣货任务检查
         HybridOrderJobCheck::class,
         // --- sys 系统命令 开始 ---
         TimingTask::class,
+        // 给 Redis 的 key 增加前缀
+        AddPrefixToRedisKey::class,
 
         // 异步任务相关
         PollAndUpdateTasks::class,
@@ -265,6 +280,13 @@ class Kernel extends ConsoleKernel
         AddInventoryLockDetailsPermissionsToAdminRole20250213::class,
         UpdateUserEmployeePermission20250306::class,
         AddHybridPickingPermissionsToAdminRole20250608::class,
+        RemoveDepartedPermissionsFromAdminRoleAndAdminUser20250612::class,
+
+        // 检查权限分配情况
+        PermissionsAssignmentCheck::class,
+        RemoveAdminRolePermissionWhichExcess::class,
+        AddAdminRolePermissionWhichMissing::class,
+        CheckRoleWarehousePermissionsWhichMissingRule::class,
 
         AddLoadTypeToInboundOrder20250214::class,
         AddMainTicketToSupportTickets20250512::class,
@@ -273,6 +295,8 @@ class Kernel extends ConsoleKernel
         // 几何相关接口权限
         AddGeometryScanPermissionsToAdminRole20250419::class,
 
+        // 初始化仓库-产品、客户关联数据
+        InitWarehouseCommodityAndUserRelation::class,
         // 混合拣货
         EnableHybridPickingForWarehouse::class,
 
@@ -374,6 +398,10 @@ class Kernel extends ConsoleKernel
 
         UniUniAndUniUniPlusMerge::class,
         AliyunLogCheck::class,
+        // 导入头程箱子信息（大批量数据专用）
+        ImportFirstLegShipmentBoxes::class,
+        AddWarehouseStorageTransferLogsRole::class,
+        AddOrderInfoForInventoryLogCommand::class,
     ];
 
     /**
@@ -497,6 +525,8 @@ class Kernel extends ConsoleKernel
             ->runInBackground()
             ->withoutOverlapping(20)->onOneServer();
 
+        // 自动取消超过9个小时未完成的混合拣货作业
+        $schedule->command(AutoCancelHybridJobs::class)->hourly();
         // 定期检查混合拣货队列的任务数
         $schedule->command(HybridOrderJobCheck::class)->hourly();
     }
