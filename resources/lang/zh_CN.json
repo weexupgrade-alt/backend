@@ -2756,7 +2756,7 @@
   "rules.integer-array.message.validation-error": ":attribute里所有的元素必须是整数。且须在:min和:max之间。",
   "array-or-empty.message.must-be-array-or-empty": ":attribute必须是数组或者空数组。",
   "home.personal-tokens.zipto": "至美通",
-  "erp-supported-validation.message.unsupported-erp": "不支持的ERP, 请联系客服",
+  "erp-supported-validation.message.unsupported-erp": "客户 :userId 未开通该ERP, 请联系客服",
   "integer-array-snowflake-id.message.invalid-parameter": ":attribute 参数不合法。",
   "snowflake-id.message.invalid-parameter": ":attribute 参数不合法。",
   "valid-base64.message.invalid-base64-format": "字段 :attribute 必须是合法的 Base64 文件格式，允许合法范围（ [A–Z], [a–z], [0–9], +, /、可选末尾最多两个 =、字符串总长度必须是 4 的倍数）",
@@ -2824,5 +2824,17 @@
   "admin-bulk-outbound-order.mark-barcodes.label-watermark-failed-message-already-error": "出库订单打水印超时检查出错",
   "warehouse-storage-transfer.soure_name.transfer": "库内转移",
   "warehouse-storage-transfer.soure_name.other": "储位补货",
-  "the.end.line":"结束行，翻译内容加在这一行的上面，避免合并冲突"
+  "hybrid-picking-job.get-lock-failed": "系统繁忙，请稍后再试",
+  "hybrid-picking-job.tote-service.unsupported-tote-type": "不支持的料箱类型",
+  "hybrid-picking-job.warehouse-required": "请先设置仓库",
+  "hybrid-picking-job.tote-service.unsupported-job-method": "不支持的拣货任务方式",
+  "hybrid-picking-job.tote-service.unsupported-tote-sn": "无法识别的料箱类型，编号: :tote_sn",
+  "hybrid-picking-job.tote-service.tote-sn-format-error": "料箱编号格式错误",
+  "hybrid-picking-job.tote-service.tote-not-exists": "料箱不存在",
+  "hybrid-picking-job.tote-service.tote-scan-required": "请先扫描料箱",
+  "hybrid-picking-job.tote-service.no-more-order-job": "没有可分配的拣货任务",
+  "hybrid-picking-job.picking-batch-not-found": "批次不存在或已完成",
+  "hybrid-picking-job.warehouse-not-found": "仓库不存在",
+  "hybrid-picking-job.get-new-jobs-failed": "拣货作业领取失败，请稍后再试",
+  "the.end.line": "结束行，翻译内容加在这一行的上面，避免合并冲突"
 }

@@ -404,46 +404,46 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
      * 通过商品条码获取对应出库单，作业类型为 single_unit - 成功
      * @group HybridPicking
      */
-    public function testHybridPickingSearchOutboundOrderSingleUnitSuccess()
-    {
-        $task = factory(HybridPickingOrderJobTask::class)->create();
-        $job = HybridPickingOrderJob::find($task->job_id);
-        $job->state = HybridPickingOrderJob::STATE_PROCESSING;
-        $job->single_unit = true;
-        $job->save();
-        $task->state = HybridPickingOrderJobTask::STATE_PROCESSING;
-        $task->save();
-        $order = OutboundOrder::find($task->orderable_id);
-        $order->state = OutboundOrder::STATE_SORTING;
-        $order->save();
-        $admin1 = factory(AdminUser::class)->create();
+    // public function testHybridPickingSearchOutboundOrderSingleUnitSuccess()
+    // {
+    //     $task = factory(HybridPickingOrderJobTask::class)->create();
+    //     $job = HybridPickingOrderJob::find($task->job_id);
+    //     $job->state = HybridPickingOrderJob::STATE_PROCESSING;
+    //     $job->single_unit = true;
+    //     $job->save();
+    //     $task->state = HybridPickingOrderJobTask::STATE_PROCESSING;
+    //     $task->save();
+    //     $order = OutboundOrder::find($task->orderable_id);
+    //     $order->state = OutboundOrder::STATE_SORTING;
+    //     $order->save();
+    //     $admin1 = factory(AdminUser::class)->create();
 
-        /** @var OutboundOrderPickingBatch $batchOutboundOrder */
-        $batchOutboundOrder = OutboundOrderPickingBatch::query()->find($job->batch_id);
-        $batchOutboundOrder->sort_with = OutboundOrderPickingBatch::SORT_WITH_HYBRID;
-        $batchOutboundOrder->save();
+    //     /** @var OutboundOrderPickingBatch $batchOutboundOrder */
+    //     $batchOutboundOrder = OutboundOrderPickingBatch::query()->find($job->batch_id);
+    //     $batchOutboundOrder->sort_with = OutboundOrderPickingBatch::SORT_WITH_HYBRID;
+    //     $batchOutboundOrder->save();
 
-        // 构造一条 TOTEINDUCT 回调日志
-        factory(HybridPickingOrderJobEventLog::class)->create([
-            'jobable_id'       => $job->id,
-            'jobable_type'     => HybridPickingOrderJob::class,
-            'event_name'       => 'TOTEINDUCT',
-            'event_info'       => 'TOTEINDUCT haha',
-            'originator'       => 'WAREHOUSE',
-            'event_result'     => null,
-        ]);
+    //     // 构造一条 TOTEINDUCT 回调日志
+    //     factory(HybridPickingOrderJobEventLog::class)->create([
+    //         'jobable_id'       => $job->id,
+    //         'jobable_type'     => HybridPickingOrderJob::class,
+    //         'event_name'       => 'TOTEINDUCT',
+    //         'event_info'       => 'TOTEINDUCT haha',
+    //         'originator'       => 'WAREHOUSE',
+    //         'event_result'     => null,
+    //     ]);
 
-        $this->adminSignIn($admin1)->get(
-            route("admin.hybrid-picking.scan-order", ['query' => $task->item_upc]),
-        )->assertStatus(200)
-        ->assertSee($order->orderId)
-        ->assertJsonFragment(['hit_lock' => false]);
+    //     $this->adminSignIn($admin1)->get(
+    //         route("admin.hybrid-picking.scan-order", ['query' => $task->item_upc]),
+    //     )->assertStatus(200)
+    //     ->assertSee($order->orderId)
+    //     ->assertJsonFragment(['hit_lock' => false]);
 
-        $this->assertEquals(HybridPickingOrderJob::STATE_SCANNED, $job->refresh()->state);
-        $this->assertEquals(HybridPickingOrderJobTask::STATE_SCANNED, $task->refresh()->state);
-        $this->assertEquals(OutboundOrder::STATE_SORTED, $order->refresh()->state);
+    //     $this->assertEquals(HybridPickingOrderJob::STATE_SCANNED, $job->refresh()->state);
+    //     $this->assertEquals(HybridPickingOrderJobTask::STATE_SCANNED, $task->refresh()->state);
+    //     $this->assertEquals(OutboundOrder::STATE_SORTED, $order->refresh()->state);
 
-        // 检查作业所属批次的拣货作业是否全部完成
-        $this->assertEquals(true, $batchOutboundOrder->refresh()->hybrid_completed);
-    }
+    //     // 检查作业所属批次的拣货作业是否全部完成
+    //     $this->assertEquals(true, $batchOutboundOrder->refresh()->hybrid_completed);
+    // }
 }

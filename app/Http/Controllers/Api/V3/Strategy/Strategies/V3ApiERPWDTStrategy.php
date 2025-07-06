@@ -24,7 +24,7 @@ class V3ApiERPWDTStrategy implements ModifyStrategy
         'api.v3.outboundOrders.store',//出库单创建 3
         'api.v3.outboundOrders.show',//出库单详情 4
         'api.v3.outboundOrders.erpShow',
-        'api.v3.outboundDirectOrders.destroy',//作废出库单 5
+        'api.v3.outboundOrders.destroy',//作废出库单 5
     ];
 
     /**
