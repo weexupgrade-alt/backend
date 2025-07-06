@@ -71,13 +71,13 @@ class ShelvesManager
 
     // 记录一个仓库下的推荐过的储位
     // 有序集合KEY
-    public const RECENT_SHELVES_STORAGE_FOR_AREA_AND_WAREHOUSE_ID = 'recent_shelves_storage_for_area_%s_and_warehouse_id_%s';
+    public const RECENT_SHELVES_STORAGE_FOR_AREA_AND_WAREHOUSE_ID = Helper::REDIS_KEY_PREFIX . 'recent_shelves_storage_for_area_%s_and_warehouse_id_%s';
     // 集合内容过期时间
     public const RECENT_SHELVES_STORAGE_EXPIRE = 300;
     // 新的储位推荐记录到缓存里面，
     // 同一储位 在5分钟之内，应该返回同一种商品。
     //暂时设置过期时间还是300秒 5分钟。
-    public const RECENT_SHELVES_REDIS_KEY_FOR_COMMODITY_ID_AND_WAREHOUSE_ID = 'recent_shelves_redis_key_for_commodity_id_%s_and_warehouse_id_%s';
+    public const RECENT_SHELVES_REDIS_KEY_FOR_COMMODITY_ID_AND_WAREHOUSE_ID = Helper::REDIS_KEY_PREFIX . 'recent_shelves_redis_key_for_commodity_id_%s_and_warehouse_id_%s';
 
     public function __construct(string $dataType, int $commodityId, int $warehouseId, int $count, $sourceType, $sourceId, $isTransport = false)
     {
@@ -384,11 +384,13 @@ class ShelvesManager
                 // 查看机器人是否锁定了该储位，若已被机器人锁定，则抛出异常
                 /** @var AdminUser|null $user */
                 $user = \Auth::user();
+                //@codingStandardsIgnoreStart
                 $message = "产品SKU：{$this->commodity->SKU}" . PHP_EOL .
                     "储位:{$container->storage_area}-{$container->container_id}" . PHP_EOL .
                     "请求来源:{$this->sourceType}" . PHP_EOL .
                     "管理员:" . (is_null($user) ? 'Console' : $user->id . "({$user->name})") . PHP_EOL .
                     "推荐时已被机器人锁定，提醒管理员稍后再试";
+                //@codingStandardsIgnoreEnd
                 Helper::writeLog('robot_putaway_job', $message);
                 NotifyServer::sendInfo($message, [Feishu::TAG_ROBOT], Feishu::LEVEL_INFO);
                 throw new LogicException(Helper::trans('shelves-manager.shelves-storage-info.storage-locked'));

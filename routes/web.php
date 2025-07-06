@@ -328,7 +328,8 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::post('task/commodity-transfer-create', 'WarehouseStorageTaskController@createCommodityTransfer')->name('admin.storage-task.commodity-transfer-create');
     Route::post('task/commodity-transfer-finish', 'WarehouseStorageTaskController@finishTransfer')->name('admin.storage-task.commodity-transfer-finish');
     //    Route::post('task/change-order-area', 'WarehouseStorageTaskController@updateOutboundArea')->name('admin.storage-task.change-order-area');
-
+    // 查看储位转移记录
+    Route::get('warehouse-storage-transfer-logs', 'AdminWarehouseStorageTransferLogsController@index')->name('admin.warehouse-storage-transfer-logs.index');
 
     // 上架
     // Route::patch('warehouse-entry-box-items/{id}', 'WarehouseEntryBoxItemsController@putAway')->name('admin.warehouse-entry-box-items.put-away');

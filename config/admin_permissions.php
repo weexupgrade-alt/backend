@@ -254,13 +254,13 @@ return [
         'name' => '储位',
         'name_en' => 'Storage Locations',
         'children' => [
-            [
-                'key' => 'warehouse-storages-full-access',
-                'name' => '完整数据访问',
-                'values' => [
-                    'admin.warehouse-storages.full-access'
-                ],
-            ],
+            // [
+            //     'key' => 'warehouse-storages-full-access',
+            //     'name' => '完整数据访问',
+            //     'values' => [
+            //         'admin.warehouse-storages.full-access'
+            //     ],
+            // ],
             [
                 'key' => 'warehouse-entries-recommend',
                 'name' => '获取推荐储位',
@@ -485,6 +485,14 @@ return [
                     'storage-task-commodity-transfer-create',
                 ],
             ],
+            [
+                'key' => 'warehouse-storage-transfer-logs-index',
+                'name' => '查看商品转移日志',
+                'name_en' => 'View Commodity Transfer Log',
+                'values' => [
+                    'admin.warehouse-storage-transfer-logs.index',
+                ],
+            ],
 
             // [
             //     'key' => 'inventory-checks-index',
@@ -530,13 +538,13 @@ return [
         'name' => '头程单',
         'name_en' => 'Inbound Orders',
         'children' => [
-            [
-                'key' => 'warehouse-entries-full-access',
-                'name' => '完整数据访问',
-                'values' => [
-                    'admin.warehouse-entries.full-access'
-                ],
-            ],
+            // [
+            //     'key' => 'warehouse-entries-full-access',
+            //     'name' => '完整数据访问',
+            //     'values' => [
+            //         'admin.warehouse-entries.full-access'
+            //     ],
+            // ],
             // [
             //     'key' => 'warehouse-entries-users-access',
             //     'name' => '仓库客户数据访问',
@@ -700,13 +708,13 @@ return [
         'name' => '出库单',
         'name_en' => 'Outbound Orders',
         'children' => [
-            [
-                'key' => 'outbound-orders.full-access',
-                'name' => '完整数据访问',
-                'values' => [
-                    'admin.outbound-orders.full-access'
-                ],
-            ],
+            // [
+            //     'key' => 'outbound-orders.full-access',
+            //     'name' => '完整数据访问',
+            //     'values' => [
+            //         'admin.outbound-orders.full-access'
+            //     ],
+            // ],
             // [
             //     'key' => 'outbound-orders-users-access',
             //     'name' => '仓库客户数据访问', //
@@ -1110,13 +1118,13 @@ return [
         'name' => '退件订单',
         'name_en' => 'Return Orders',
         'children' => [
-            [
-                'key' => 'return-orders.full-access',
-                'name' => '完整数据访问',
-                'values' => [
-                    'admin.return-orders.full-access'
-                ],
-            ],
+            // [
+            //     'key' => 'return-orders.full-access',
+            //     'name' => '完整数据访问',
+            //     'values' => [
+            //         'admin.return-orders.full-access'
+            //     ],
+            // ],
             // [
             //     'key' => 'return-orders-users-access',
             //     'name' => '仓库客户数据访问', //
@@ -1186,13 +1194,13 @@ return [
         'name' => '退仓订单',
         'name_en' => 'Return Warehouse Orders',
         'children' => [
-            [
-                'key' => 'return-plan-entries-full-access',
-                'name' => '完整数据访问',
-                'values' => [
-                    'admin.return-plan-entries.full-access'
-                ],
-            ],
+            // [
+            //     'key' => 'return-plan-entries-full-access',
+            //     'name' => '完整数据访问',
+            //     'values' => [
+            //         'admin.return-plan-entries.full-access'
+            //     ],
+            // ],
             // [
             //     'key' => 'return-plan-entries-users-access',
             //     'name' => '仓库客户数据访问', //
@@ -1501,13 +1509,13 @@ return [
         'name' => '工单',
         'name_en' => 'Support Tickets',
         'children' => [
-            [
-                'key' => 'support-tickets-full-access',
-                'name' => '完整数据访问',
-                'values' => [
-                    'admin.support-tickets.full-access'
-                ],
-            ],
+            // [
+            //     'key' => 'support-tickets-full-access',
+            //     'name' => '完整数据访问',
+            //     'values' => [
+            //         'admin.support-tickets.full-access'
+            //     ],
+            // ],
             [
                 'key' => 'support-tickets-index',
                 'name' => '工单列表',
@@ -1551,13 +1559,13 @@ return [
         'name' => '转发前端对应用户面板的请求',
         'name_en' => 'Forward User Panel Requests',
         'children' => [
-            [
-                'key' => 'user-panel-full-access',
-                'name' => '完整数据访问',
-                'values' => [
-                    'admin.user-panel.full-access',
-                ],
-            ],
+            // [
+            //     'key' => 'user-panel-full-access',
+            //     'name' => '完整数据访问',
+            //     'values' => [
+            //         'admin.user-panel.full-access',
+            //     ],
+            // ],
             [
                 'key' => 'user-panel-reset-discounts-transfer',
                 'name' => '删除/重置用户折扣数据',
@@ -1725,13 +1733,13 @@ return [
         'name' => '账单与金额流水',
         'name_en' => 'Billing & Transactions',
         'children' => [
-            [
-                'key' => 'user-statements-full-access',
-                'name' => '完整数据访问',
-                'values' => [
-                    'admin.user-statements.full-access'
-                ],
-            ],
+            // [
+            //     'key' => 'user-statements-full-access',
+            //     'name' => '完整数据访问',
+            //     'values' => [
+            //         'admin.user-statements.full-access'
+            //     ],
+            // ],
             [
                 'key' => 'user-statements-index',
                 'name' => '金额流水列表',
@@ -1772,13 +1780,13 @@ return [
         'name' => '数据统计',
         'name_en' => 'Statistics',
         'children' => [
-            [
-                'key' => 'statistical-data-full-access',
-                'name' => '完整数据访问',
-                'values' => [
-                    'admin.statistical-data.full-access'
-                ],
-            ],
+            // [
+            //     'key' => 'statistical-data-full-access',
+            //     'name' => '完整数据访问',
+            //     'values' => [
+            //         'admin.statistical-data.full-access'
+            //     ],
+            // ],
             [
                 'key' => 'statistical-data-outbound-orders',
                 'name' => '出库订单统计',
@@ -1999,6 +2007,21 @@ return [
                 'name_en' => 'Set Warehouse Bound Channels',
                 'values' => [
                     'admin.warehouse-bind-channels.save'
+                ],
+            ]
+        ],
+    ],
+    [
+        'key' => 'data-scope',
+        'name' => '数据范围',
+        'name_en' => 'Data Scope',
+        'children' => [
+            [
+                'key' => 'filter-by-user',
+                'name' => '启用客户归属',
+                'name_en' => 'Filter By User',
+                'values' => [
+                    'admin.data-scope.filter-by-user'
                 ],
             ]
         ],

@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Commodity;
+use App\Helper;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -37,4 +39,22 @@ class WarehouseStorageTransferLogs extends Model implements Auditable
     use SoftDeletes;
 
     protected $guarded = [];
+
+    protected $appends = ['source_name'];
+
+    // 在这里新增一个和 Commodity 的关联，本模型的 commodity_id 是 Commodity 的id
+    public function commodity()
+    {
+        return $this->belongsTo(Commodity::class);
+    }
+
+    public function getSourceNameAttribute()
+    {
+        switch ($this->source) {
+            case WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER:
+                return Helper::trans('warehouse-storage-transfer.soure_name.transfer');
+            default:
+                return Helper::trans('warehouse-storage-transfer.soure_name.other');
+        }
+    }
 }

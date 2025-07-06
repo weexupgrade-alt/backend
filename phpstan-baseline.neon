@@ -1,11 +1,6 @@
 parameters:
 	ignoreErrors:
 		-
-			message: "#^PHPDoc tag @throws has invalid value \\(\\)\\: Unexpected token \"\\\\n     \", expected type at offset 18$#"
-			count: 1
-			path: app/BulkOutboundOrder.php
-
-		-
 			message: "#^Access to an undefined property App\\\\BulkOutboundOrderDeliveryBoxShippingAdapter\\:\\:\\$tracking_no\\.$#"
 			count: 1
 			path: app/BulkOutboundOrderDeliveryBoxShippingAdapter.php
@@ -159,11 +154,6 @@ parameters:
 			message: "#^Method App\\\\Console\\\\Commands\\\\Manuals\\\\Inventory\\\\ReLockStockOutboundOrder\\:\\:handle\\(\\) should return int but return statement is missing\\.$#"
 			count: 1
 			path: app/Console/Commands/Manuals/Inventory/ReLockStockOutboundOrder.php
-
-		-
-			message: "#^Static call to instance method Redis\\:\\:set\\(\\)\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Sync/SyncExchangeRate.php
 
 		-
 			message: "#^Access to an undefined property App\\\\User\\:\\:\\$user_id\\.$#"

@@ -89,7 +89,6 @@ class OutboundOrderRequest extends FormRequest
             'consigneeAddress.city.required'         => Helper::trans('outbound-order.outbound-order-message.city-required'),
             'consigneeAddress.street1.required'      => Helper::trans('outbound-order.outbound-order-message.street1-required'),
             'consigneeAddress.postal_code.required'  => Helper::trans('outbound-order.outbound-order-message.postal-code-required'),
-            'consigneeAddress.phone.required'        => Helper::trans('outbound-order.outbound-order-message.phone-required'),
             'shippingChannelKey.required'            => Helper::trans('outbound-order.outbound-order-message.shipping-channel-required'),
             'items.required'                         => Helper::trans('outbound-order.outbound-order-message.items-required'),
             'items.*.commodityId.required'           => Helper::trans('outbound-order.outbound-order-message.commodity-id-required'),

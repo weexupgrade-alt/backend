@@ -107,6 +107,7 @@ class Kernel extends HttpKernel
         'feature_filter' => \App\Http\Middleware\FeatureFilterMiddleware::class,
         'auth.basic' => \App\Http\Middleware\BasicAuthMiddleware::class,
         'temu.token' => \App\Http\Middleware\TemuTokenMiddleware::class,
+        'check.token' => \App\Http\Middleware\CheckTokenMiddleware::class,
         'temu.sign' => \App\Http\Middleware\TemuSignMiddleware::class,
         'temu.save.origin' => \App\Http\Middleware\TemuSaveOriginMiddleWare::class,
         'common.api.validate.source' => \App\Http\Middleware\CommonApiValidateSource::class,

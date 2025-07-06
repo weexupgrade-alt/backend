@@ -9,6 +9,7 @@ use App\Services\Business\BusinessEvents\BusinessEventsInventory;
 use App\Services\Global\SysLock\SimpleRoughLock;
 use App\Services\Internal\Notify\Feishu;
 use Cache;
+use App\Commodity;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Redis;
@@ -468,8 +469,8 @@ class LockableOrder extends AppModel
             Helper::writeLog('item_lock', "订单{$this->orderId} 的商品：{$item->commodity_id}，订单需要库存:{$item['count']} 流通区可用库存为：{$countRackFree}，密集区可用库存为：{$containerStacksFree}，转由密集区发货");
 
             $field = "{$item->commodity_id}-{$this->warehouse_id}";
-            if (!Redis::hexists("container_supply", $field)) {
-                Redis::hset("container_supply", $field, now()->timestamp); // 记录第一次转密集区补货的时间
+            if (!Redis::hexists(Commodity::CONTAINER_SUPPLY_KEY, $field)) {
+                Redis::hset(Commodity::CONTAINER_SUPPLY_KEY, $field, now()->timestamp); // 记录第一次转密集区补货的时间
             }
             $this->backlogByStack($item);
         } elseif ($containerRack->maxcount < $item['count']) { // 超过储位上线

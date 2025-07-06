@@ -14,6 +14,7 @@ use App\Console\Commands\Manuals\Charge\MakeSchedule;
 use App\Console\Commands\Manuals\Charge\ScheduleDoCharge;
 use App\Console\Commands\Manuals\CommodityMerge\CheckBuCommodityStateCommand;
 use App\Console\Commands\Manuals\CommodityTransferCommand;
+use App\Console\Commands\Manuals\Data\ImportFirstLegShipmentBoxes;
 use App\Console\Commands\Manuals\Data\MoveUserCommodityToStackCommand;
 use App\Console\Commands\Manuals\Empty\EmptyCommodityStorage;
 use App\Console\Commands\Manuals\Empty\RemoveLabelsCommand;
@@ -49,6 +50,7 @@ use App\Console\Commands\Ones\Acl\AddPermissionsToAdminUserMoveReservationsToWar
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewMoveReservationsToWarehouseEntry20241031;
 use App\Console\Commands\Ones\Acl\AddReturnOrderDestroyPermissionsToAdminRole20250112;
 use App\Console\Commands\Ones\Acl\AddShippingChannelTransformPermissionsToAdminRole20250320;
+use App\Console\Commands\Ones\Acl\AddWarehouseStorageTransferLogsRole;
 use App\Console\Commands\Ones\Acl\PermissionsAssignmentCheck;
 use App\Console\Commands\Ones\Acl\RemoveAdminRolePermissionWhichExcess;
 use App\Console\Commands\Ones\Acl\RemoveDepartedPermissionsFromAdminRoleAndAdminUser20250612;
@@ -82,6 +84,7 @@ use App\Console\Commands\Ones\Warehouse3\AddStackStorage1;
 use App\Console\Commands\Ones\Warehouse3\CheckContainerBackLog;
 use App\Console\Commands\Ones\ConvertLangToJson;
 use App\Console\Commands\Ones\Release\SupportTickets\ChangeSupportTicketsCategoryFromNameToKey20250614;
+use App\Console\Commands\Ones\AddPrefixToRedisKey;
 use App\Console\Commands\Sys\CalculateUserUncharged;
 use App\Console\Commands\Sys\Charge\AutoOutboundEveryday;
 use App\Console\Commands\Sys\Charge\AutoOutboundForUsers;
@@ -134,6 +137,7 @@ use App\Console\Commands\Sys\Tiktok\PullOrders;
 use App\Console\Commands\UpdateItemCountCommand;
 use App\Console\Commands\Sys\Hybrid\HybridOrderJobCheck;
 use App\Console\Commands\Sys\Hybrid\AutoCancelHybridJobs;
+use App\Console\Commands\Ones\AddOrderInfoForInventoryLogCommand;
 
 class Kernel extends ConsoleKernel
 {
@@ -150,6 +154,8 @@ class Kernel extends ConsoleKernel
         HybridOrderJobCheck::class,
         // --- sys 系统命令 开始 ---
         TimingTask::class,
+        // 给 Redis 的 key 增加前缀
+        AddPrefixToRedisKey::class,
 
         // 异步任务相关
         PollAndUpdateTasks::class,
@@ -392,6 +398,10 @@ class Kernel extends ConsoleKernel
 
         UniUniAndUniUniPlusMerge::class,
         AliyunLogCheck::class,
+        // 导入头程箱子信息（大批量数据专用）
+        ImportFirstLegShipmentBoxes::class,
+        AddWarehouseStorageTransferLogsRole::class,
+        AddOrderInfoForInventoryLogCommand::class,
     ];
 
     /**

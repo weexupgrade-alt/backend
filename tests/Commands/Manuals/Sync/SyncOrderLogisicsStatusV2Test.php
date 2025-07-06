@@ -12,6 +12,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
 
+// @codingStandardsIgnoreStart
 class SyncOrderLogisicsStatusV2Test extends FeatureTestCase
 {
     use DatabaseTransactions;
@@ -34,6 +35,7 @@ class SyncOrderLogisicsStatusV2Test extends FeatureTestCase
      * @group orders-logistics-status-v2
      * @return void
      * @throws \ReflectionException
+     * @group rm-file
      */
     public function testGetChannelKeys()
     {
@@ -269,3 +271,4 @@ class SyncOrderLogisicsStatusV2Test extends FeatureTestCase
         $this->assertNotNull($outboundOrder->delivered_time);
     }
 }
+// @codingStandardsIgnoreEnd

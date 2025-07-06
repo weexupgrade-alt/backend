@@ -160,7 +160,7 @@ class AppServiceProvider extends ServiceProvider
                     }
                     // 先检查 Redis 是否可用
                     Redis::connection()->ping();
-                    Redis::rpush("artisan:{$command}:start_times", microtime(true));
+                    Redis::rpush(Helper::REDIS_KEY_PREFIX . "artisan:{$command}:start_times", microtime(true));
                 } catch (\Exception $e) {
                     Helper::writeLog('artisan_stats', $e->getMessage());
                 }
@@ -177,7 +177,7 @@ class AppServiceProvider extends ServiceProvider
                     }
                     Redis::connection()->ping();
                 // 从对应列表中取出开始时间，计算本次执行时长
-                    $startTime = Redis::lpop("artisan:{$command}:start_times");
+                    $startTime = Redis::lpop(Helper::REDIS_KEY_PREFIX . "artisan:{$command}:start_times");
                     Helper::artisanCommandLog($command, $startTime);
                 } catch (\Exception $e) {
                     Helper::WriteLog('artisan_command', 'Error: ' . $e->getMessage());

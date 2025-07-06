@@ -27,6 +27,7 @@ class V3ApiERPODOOStrategy implements ModifyStrategy
         'api.v3.outboundOrders.store',
         // 出库单详情
         'api.v3.outboundOrders.show',
+        'api.v3.outboundOrders.erpShow',
         // 创建入库单
         'api.v3.inbound-order.store',
         // 入库单详情
