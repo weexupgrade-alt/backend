@@ -57,6 +57,13 @@ trait AdminCommoditiesController
             ->orderBy('created_at')
             ->orderBy('id');
 
+        $commodityModle = new Commodity();
+        if (!$commodityModle->hasFullDataAccess($warehouseId)) {
+            $commoditiesQuery =  $commoditiesQuery->whereHas('handleWarehouses', function (Builder $query) use ($warehouseId) {
+                $query->where('warehouse_id', $warehouseId);
+            });
+        }
+
         $commoditiesQuery = $commoditiesQuery->select(DB::raw("*,
         (select COALESCE(SUM(total_mounted_count), 0) from {$commodityWarehouseTable}
         where {$commodityWarehouseTable}.commodity_id = {$commodityTable}.id
@@ -304,7 +311,7 @@ trait AdminCommoditiesController
             $commodity->update($data);
             // temu商品信息变更推送-管理端
             if (TemuSkuMap::where('user_id', $commodity->user_id)->exists()) {
-                SkuInfoChangePush::dispatch($commodity->id, $commodity->user_id, $data, $commodity->toArray())->onQueue('temu:sku-info-change');
+                SkuInfoChangePush::dispatch($commodity->id, $commodity->user_id, $data, $commodity->toArray(), Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('temu:sku-info-change');
             }
         } catch (LogicException $ex) {
             $errorMessage = $ex->getMessage();

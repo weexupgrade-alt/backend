@@ -3,6 +3,7 @@
 namespace App\Jobs\Temu;
 
 use App\BulkOutboundOrder;
+use App\Helper;
 use App\Jobs\Temu\Http\TemuHttp;
 use App\Jobs\Temu\Log\LogService;
 use App\Models\Temu\TemuQueryBulkBatchOrder;
@@ -27,6 +28,9 @@ class BulkOrderStatusChange implements ShouldQueue
     private BulkOutboundOrder $bulkOutboundOrder;       // 大宗出库单
     private string $fromState;                          // 转换前的状态
     private string $toState;                            // 转换到的状态
+
+
+    protected array|null $batchUuidAndUsers;
 
 
     /*
@@ -58,11 +62,12 @@ class BulkOrderStatusChange implements ShouldQueue
      * 4.4 合作仓订单状态变更接口
      * bg.certified.warehouse.order.status.change
      */
-    public function __construct(BulkOutboundOrder $outboundOrder, string $fromState, string $toState)
+    public function __construct(BulkOutboundOrder $outboundOrder, string $fromState, string $toState, array|null $batchUuidAndUsers = null)
     {
         $this->bulkOutboundOrder = $outboundOrder;
         $this->fromState = $fromState;
         $this->toState = $toState;
+        $this->batchUuidAndUsers = $batchUuidAndUsers;
     }
 
     /**
@@ -72,6 +77,10 @@ class BulkOrderStatusChange implements ShouldQueue
      */
     public function handle(): void
     {
+        // 重新设置请求当时的uuid和用户，方便串联异步队列脚本
+        if ($this->batchUuidAndUsers) {
+            Helper::setCurrentRequestUUidAndUserAndRoleName($this->batchUuidAndUsers, true);
+        }
         $temuBulkOrderList = TemuQueryBulkBatchOrderList::where('bulk_outbound_order_id', $this->bulkOutboundOrder->id)->first();
         $temuQueryBulkBatchOrder = TemuQueryBulkBatchOrder::where('id', $temuBulkOrderList->bulk_batch_id)->first();
         $batchOrderNo = $temuQueryBulkBatchOrder->batch_order_no;

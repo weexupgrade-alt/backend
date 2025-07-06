@@ -52,14 +52,6 @@ class CommodityDiscardRecord extends AppModel implements Auditable
         return 'DES' . $userId . $today . $id;
     }
 
-    public function hasFullDataAccess($currentWarehouse = null)
-    {
-        return app('admin_permission_guard')->can(
-            "admin.ommodities.full-access",
-            $currentWarehouse
-        );
-    }
-
     public function storageContainer()
     {
         return $this->belongsTo(WarehouseStorage::class, 'container_id');

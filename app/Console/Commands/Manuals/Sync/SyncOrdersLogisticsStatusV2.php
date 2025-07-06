@@ -7,10 +7,12 @@ use App\Models\OutboundOrderLogistics;
 use App\OrderAddress;
 use App\OutboundOrder;
 use App\Services\Internal\Logistics\LogisticsService;
+use App\ShippingChannel;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
+// @codingStandardsIgnoreStart
 class SyncOrdersLogisticsStatusV2 extends Command
 {
     protected $signature = 'manuals:sync:orders-logistics-status-v2 {--shipping_channel=} ';
@@ -29,19 +31,22 @@ class SyncOrdersLogisticsStatusV2 extends Command
     private function getChannelKeys()
     {
         $channel_keys = [];
+        $shippingList = ShippingChannel::all();
         foreach ($this->config_files as $config) {
-            $config_file = "channel_" . $config;
-            $shipping_config = config("shipping." . $config_file);
-            foreach ($shipping_config as $channel_key => $channel) {
-                if (isset($channel['disabled']) && $channel['disabled']) {
+            // 从$shippingList取出 class 为 $config 的渠道配置
+            $shipping_config = $shippingList->filter(function ($item) use ($config) {
+                return strtolower($item->class) == strtolower($config);
+            });
+            foreach ($shipping_config as $channel) {
+                if ($channel->getAttribute('disabled') !== null && $channel->getAttribute('disabled')) {
                     continue; // 被禁用的渠道不查询
                 }
                 //如果配置为void则跳出
-                if ($channel['api'] == 'void') {
+                if ($channel->getAttribute('api') == 'void') {
                     continue;
                 }
-                $apiClass = config('shipping.api.' . $channel['api'])['class'];
-                $channel_keys[$channel_key] = $apiClass::CHANNEL_NAME;
+                $apiClass = config('shipping.api.' . $channel->getAttribute('api'))['class'];
+                $channel_keys[$channel->key] = $apiClass::CHANNEL_NAME;
             }
         }
         return $channel_keys;
@@ -237,3 +242,4 @@ class SyncOrdersLogisticsStatusV2 extends Command
         $order->save();
     }
 }
+// @codingStandardsIgnoreEnd

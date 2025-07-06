@@ -163,6 +163,10 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
             'query1' => $box->trackingNumber,
             'query2' => $box->trackingNumber,
         ]);
-        $response->assertStatus(422);
+        $response->assertStatus(422)
+            ->assertExactJson([
+                'message' => '订单所属仓库与当前登录管理员的仓库不一致，禁止操作',
+                'code' => 422,
+            ]);
     }
 }

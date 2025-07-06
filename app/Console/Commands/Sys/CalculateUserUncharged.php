@@ -28,14 +28,15 @@ class CalculateUserUncharged extends Command
      *
      * @var string
      */
+    // @codingStandardsIgnoreLine
     protected $description = '每间隔一段时间计算用户待扣费状态的订单总额';
 
     public const TYPE_OUTBOUND = 'outbound_uncharged';
     public const TYPE_OUTBOUND_CAD = 'outbound_uncharged_cad';
-    public const CACHE_KEY = 'USER_UNCHARGED_TOTAL';
-    public const CACHE_NOTIFY_KEY = 'USER_UNCHARGED_NOTIFY' ;
-    public const CACHE_NOTIFY_TXT_KEY = 'USER_UNCHARGED_NOTIFY_TXT' ;
-    public const CACHE_RUNNING_LOCK = 'USER_UNCHARGED_RUNNING_LOCK' ;
+    public const CACHE_KEY = Helper::REDIS_KEY_PREFIX . 'USER_UNCHARGED_TOTAL';
+    public const CACHE_NOTIFY_KEY = Helper::REDIS_KEY_PREFIX . 'USER_UNCHARGED_NOTIFY' ;
+    public const CACHE_NOTIFY_TXT_KEY = Helper::REDIS_KEY_PREFIX . 'USER_UNCHARGED_NOTIFY_TXT' ;
+    public const CACHE_RUNNING_LOCK = Helper::REDIS_KEY_PREFIX . 'USER_UNCHARGED_RUNNING_LOCK' ;
 
     /**
      * Create a new command instance.
@@ -61,6 +62,17 @@ class CalculateUserUncharged extends Command
             // 执行前检查是否在[扣费计划中]或是[上一次的还未执行完]，如果是则不执行
             return ;
         }
+        // 若有异常情况，通知飞书，通常在扣费完的第一个整点推送
+        $notified = Redis::get(CalculateUserUncharged::CACHE_NOTIFY_KEY);
+        $error_txt = Redis::get(CalculateUserUncharged::CACHE_NOTIFY_TXT_KEY);
+        if (!empty($error_txt) && empty($notified)) {
+            Redis::set(CalculateUserUncharged::CACHE_NOTIFY_KEY, 1);
+            Redis::expire(CalculateUserUncharged::CACHE_NOTIFY_KEY, Carbon::parse("17:00")->addDay(1)->diffInSeconds()); /** @phpstan-ignore-line */
+            Helper::writeLog('calc_uncharged', $error_txt);
+            NotifyServer::sendError($error_txt, [Feishu::TAG_CHARGE], Feishu::LEVEL_ERROR);
+        }
+        // 删除缓存的TXT，避免重复或已扣费的订单号被推送出来
+        Redis::del(CalculateUserUncharged::CACHE_NOTIFY_TXT_KEY);
         $jobId = Str::uuid();
         Helper::writeLog('calc_uncharged', "Job " . $jobId . " started at :" . date('Y-m-d H:i:s'));
         //根据配置切换到主从DB，读自动到从库，写自动到主库
@@ -84,17 +96,6 @@ class CalculateUserUncharged extends Command
         Redis::expire(CalculateUserUncharged::CACHE_RUNNING_LOCK, 86400);
         // 分发计算 job
         CalculateUnchargedJob::dispatch($orderIds, $userGroup, $jobId);
-
-        // 若有异常情况，通知飞书
-        $notified = Redis::get(CalculateUserUncharged::CACHE_NOTIFY_KEY);
-        $error_txt = Redis::get(CalculateUserUncharged::CACHE_NOTIFY_TXT_KEY);
-        if (!empty($error_txt) && empty($notified)) {
-            Redis::set(CalculateUserUncharged::CACHE_NOTIFY_KEY, 1);
-            Redis::expire(CalculateUserUncharged::CACHE_NOTIFY_KEY, Carbon::parse("17:00")->addDay(1)->diffInSeconds()); /** @phpstan-ignore-line */
-            Redis::del(CalculateUserUncharged::CACHE_NOTIFY_TXT_KEY);
-            Helper::writeLog('calc_uncharged', $error_txt);
-            NotifyServer::sendError($error_txt, [Feishu::TAG_CHARGE], Feishu::LEVEL_ERROR);
-        }
     }
 
     /**

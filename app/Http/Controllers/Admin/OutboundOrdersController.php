@@ -55,6 +55,7 @@ use App\Services\Business\BackendTask\BTaskAdminOutboundOrdersDelete;
 use App\Services\External\WeChatService;
 use App\Services\Global\SnowflakeService;
 use App\Services\Global\SysLock\SimpleRoughLock;
+use App\Services\Global\Validation\WarehouseAcl;
 use App\Services\Internal\Notify\Feishu;
 use App\ShippingChannel;
 use App\Warehouse;
@@ -117,6 +118,9 @@ class OutboundOrdersController extends BaseController
         if (is_null($order)) {
             return $this->response([], Helper::trans("outbound-orders.search.order-not-found"), 422);
         }
+
+        // 检查订单所在仓库与当前登录仓库是否一致
+        WarehouseAcl::validateOrderWarehouseOwnership($order->warehouse_id);
 
         // 小包订单
         $newItems = [];
@@ -657,6 +661,9 @@ class OutboundOrdersController extends BaseController
                 return $this->response([], Helper::trans("outbound-orders.change-shipping-channel.order-not-found"), 404);
             }
 
+            // 订单所属仓库与当前登录仓库不一致
+            WarehouseAcl::validateOrderWarehouseOwnership($order->warehouse_id);
+
             if ($order->isBulkOrder()) {
                 return $this->response([], Helper::trans("outbound-orders.change-shipping-channel.unsupported-type", ['type' => $order->order_type]), 400);
             }
@@ -716,24 +723,24 @@ class OutboundOrdersController extends BaseController
         DB::transaction(function () use ($order) {
             if ($order->isTemuOrder()) {
                 if (BulkOutboundOrder::class == get_class($order)) {
-                    BulkOrderDeleteStatus::dispatch($order, $order->state, $order->state)
+                    BulkOrderDeleteStatus::dispatch($order, $order->state, $order->state, Helper::getCurrentRequestUUidAndUserAndRoleName())
                         ->onQueue('temu:bulk-order-admin-delete-status')->afterCommit();
                 } else {
-                    OrderDeleteStatus::dispatch($order, $order->state, $order->state)
+                    OrderDeleteStatus::dispatch($order, $order->state, $order->state, Helper::getCurrentRequestUUidAndUserAndRoleName())
                         ->onQueue('temu:order-admin-delete-status')->afterCommit();
                 }
             } elseif ($order->isTiktokOrder()) {
                 if (BulkOutboundOrder::class == get_class($order)) {
-                    BulkOrderRequestCancel::dispatch($order)
+                    BulkOrderRequestCancel::dispatch($order, Helper::getCurrentRequestUUidAndUserAndRoleName())
                         ->onQueue('tiktok:bulk-order-request-cancel')->afterCommit();
                 } else {
-                    OrderRequestCancel::dispatch($order)
+                    OrderRequestCancel::dispatch($order, Helper::getCurrentRequestUUidAndUserAndRoleName())
                         ->onQueue('tiktok:order-request-cancel')->afterCommit();
                 }
             } else {
                 $order->delete();
             }
-            // 有对应的作业，则把作业更新为已作废
+            // 有对应的机器人拣货作业，则把作业更新为已作废
             if (
                 $robotOrderJob = RobotOrderJob::query()
                     ->whereHas('tasks', function (Builder $query) use ($order) {
@@ -747,6 +754,22 @@ class OutboundOrdersController extends BaseController
 
                 // 检查对应机器人拣货批次的完成情况
                 $robotOrderJob->batchOutboundOrder->checkIsRobotCompleted();
+            }
+
+            // 有对应的混合拣货作业，则把作业更新为已作废
+            if (
+                $hybridOrderJob = HybridPickingOrderJob::query()
+                    ->whereHas('tasks', function (Builder $query) use ($order) {
+                        $query->where('orderable_id', $order->id);
+                    })
+                    ->orderByDesc('created_at')
+                    ->first()
+            ) {
+                $hybridOrderJob->state = HybridPickingOrderJob::STATE_DESTROYED;
+                $hybridOrderJob->save();
+
+                // 检查对应混合拣货批次的完成情况
+                $hybridOrderJob->batchOutboundOrder->checkIsHybridCompleted();
             }
         });
 

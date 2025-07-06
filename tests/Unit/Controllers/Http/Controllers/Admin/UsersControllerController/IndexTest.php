@@ -2,11 +2,24 @@
 
 namespace Http\Controllers\Admin\UsersControllerController;
 
+use App\AdminUser;
+use App\Models\Acl\WarehouseUser;
+use App\User;
+use Database\Seeders\TestingSeeder;
+use Lauthz\Facades\Enforcer;
+use Tests\FeatureTestCase;
 use Tests\Unit\Services\GeneralParameterValidationParamsTest;
-use Tests\Unit\UnitTestCase;
 
-class IndexTest extends UnitTestCase
+// @codingStandardsIgnoreStart
+class IndexTest extends FeatureTestCase
 {
+    public function setUp(): void
+    {
+        parent::setUp();
+        $this->mockUserPanel([]);
+        $this->seed(TestingSeeder::class);
+    }
+
     /**
      * @test
      * @group api-params-validate-query
@@ -53,4 +66,63 @@ class IndexTest extends UnitTestCase
             $this->assertEquals($message, $content['message']);
         }
     }
+
+    /**
+     * 客户列表按仓库区分数据
+     * @test
+     * @return void
+     */
+    public function testIndexSuccess()
+    {
+        // 使用普通管理员
+        $adminUser = AdminUser::query()->find(2);
+        $warehouseId = $adminUser->default_warehouse;
+
+        $user1 = factory(User::class)->create();
+
+        $user2 = factory(User::class)->create();
+
+        WarehouseUser::createWarehouseUserRelation($warehouseId, $user1->id);
+
+        // 给管理员分配角色
+        Enforcer::addRoleForUser((string)$adminUser->id, 'r_' . $adminUser->role_id);
+
+        // 给管理员分配客户列表权限
+        Enforcer::addPermissionForUser(
+            'r_' . $adminUser->role_id,
+            (string)$warehouseId,
+            'admin.users.index',
+            'r.admin_rule.password_verify == 1',
+            'allow'
+        );
+
+        $this->adminSignIn($adminUser);
+        $baseUrl = 'admin.users.index';
+
+        $url = route($baseUrl);
+        $response = $this->get($url);
+        $response->assertStatus(200);
+
+        $response->assertSee($user1->id);
+        $response->assertDontSee($user2->id);
+
+        // 给管理员分配「完整数据访问」权限，可以看到所有仓库的客户
+        Enforcer::addPermissionForUser(
+            'r_' . $adminUser->role_id,
+            (string)$warehouseId,
+            'admin.users.full-access',
+            'allow'
+        );
+
+        $this->adminSignIn($adminUser);
+        $baseUrl = 'admin.users.index';
+
+        $url = route($baseUrl);
+        $response = $this->get($url);
+        $response->assertStatus(200);
+
+        $response->assertSee($user1->id);
+        $response->assertSee($user2->id);
+    }
 }
+// @codingStandardsIgnoreEnd

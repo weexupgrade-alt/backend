@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Validator;
 
 class ScanStrongPw extends Command
 {
-    public const KEY_SCAN_STRONG_CLIENTS = 'SCAN_STRONG_PW:CLIENTS';
+    public const KEY_SCAN_STRONG_CLIENTS = Helper::REDIS_KEY_PREFIX . 'SCAN_STRONG_PW:CLIENTS';
 
     /**
      * The name and signature of the console command.
@@ -27,7 +27,7 @@ class ScanStrongPw extends Command
      *
      * @var string
      */
-    protected $description = '扫描用户 password_verify';
+    protected $description = '扫描用户 password_verify';// @codingStandardsIgnoreLine
 
     /**
      * Create a new command instance.

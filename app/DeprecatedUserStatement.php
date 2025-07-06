@@ -148,14 +148,6 @@ class DeprecatedUserStatement extends AppModel implements Auditable
         return 0;
     }
 
-    public function hasFullDataAccess($currentWarehouse = null)
-    {
-        return app('admin_permission_guard')->can(
-            'admin.user-statements.full-access',
-            $currentWarehouse
-        );
-    }
-
     public static function boot()
     {
         parent::boot();

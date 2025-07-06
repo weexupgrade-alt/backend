@@ -197,7 +197,7 @@ class TemuQueryBulkBatchOrderList extends Model implements Auditable
     public function confirmBulkOutboundOrder(): void
     {
         if ($this->bulkOutboundOrder) {
-            BulkOrderConfirmStatus::dispatch($this)->onQueue('temu:bulk-order-confirm-status')->afterCommit();
+            BulkOrderConfirmStatus::dispatch($this, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('temu:bulk-order-confirm-status')->afterCommit();
         } else {
             throw new LogicException(Helper::trans('temu-query-bulk-batch-order-list.confirm-bulk-outbound-order.order-not-exist'));
         }

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Admin;
 
+use App\AdminUser;
 use App\BackendTask;
 use App\BulkOutboundOrder;
 use App\Commodity;
@@ -21,10 +22,13 @@ use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\OutboundOrderPickingBatch;
+use App\User;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
+use Illuminate\Support\Env;
 use Illuminate\Support\Facades\Queue;
+use Lauthz\Facades\Enforcer;
 use Tests\FeatureTestCase;
 use Tests\Traits\SignIn;
 
@@ -33,11 +37,14 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     use WithFaker;
     use SignIn;
 
+    private $adminUser;
+
     public function setUp(): void
     {
         parent::setUp();
         $this->seed(TestingSeeder::class);
         $this->mockUserPanel([]);
+        $this->adminUser = AdminUser::query()->find(1);
     }
     /**
      * 小包出库搜索 - 成功
@@ -45,7 +52,9 @@ class OutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testOutboundOrdersSearchSuccess()
     {
-        $order = factory(OutboundOrder::class)->create();
+        $order = factory(OutboundOrder::class)->create([
+            'warehouse_id' => $this->adminUser->default_warehouse,
+        ]);
         // 发货地址
         factory(OrderAddress::class)->create([
             'orderable_id' => $order->id
@@ -106,6 +115,26 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $response->assertStatus(422);
         // @codingStandardsIgnoreLine
         $response->assertSee('未找到订单记录');
+
+        // 订单所属仓库与当前登录用户仓库不一致
+        $order->created_at = Carbon::now();
+        $order->warehouse_id = $order->warehouse_id + 1;
+        $order->save();
+
+        $response = $this->adminSignIn()->get(
+            route('admin.outbound-orders.search', [
+                'query1' => $order->tracking_no,
+                'query2' => $order->tracking_no,
+                'query3' => $order->tracking_no,
+            ])
+        );
+
+        $response->assertStatus(422);
+        $response->assertExactJson([
+            // @codingStandardsIgnoreLine
+            'message' => '订单所属仓库与当前登录管理员的仓库不一致，禁止操作',
+            'code' => 422,
+        ]);
     }
     /**
      * 小包出库搜索失败 - 出库单状态不正确
@@ -113,7 +142,9 @@ class OutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testOutboundOrdersSearchWithWrongStateFail()
     {
-        $order = factory(OutboundOrder::class)->create();
+        $order = factory(OutboundOrder::class)->create([
+            'warehouse_id' => $this->adminUser->default_warehouse,
+        ]);
         // 发货地址
         factory(OrderAddress::class)->create([
             'orderable_id' => $order->id
@@ -310,6 +341,34 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $this->assertEquals(RobotOrderJob::STATE_DESTROYED, $robotOrderJobTask->job->state);
         $batchOutboundOrder->refresh();
         $this->assertEquals(true, $batchOutboundOrder->robot_completed);
+
+        // 有混合拣货作业的订单作废
+        $order = factory(OutboundOrder::class)->create();
+        $order->state = OutboundOrder::STATE_SORTING;
+        $order->save();
+
+        $hybridPickingOrderJobTask = \factory(HybridPickingOrderJobTask::class)->create([
+            'orderable_id' => $order->id
+        ]);
+        $hybridPickingOrderJobTask->job->state = HybridPickingOrderJob::STATE_FAILED;
+        $hybridPickingOrderJobTask->job->save();
+        $batchOutboundOrder = $hybridPickingOrderJobTask->job->batchOutboundOrder;
+        $batchOutboundOrder->sort_with = OutboundOrderPickingBatch::SORT_WITH_HYBRID;
+        $batchOutboundOrder->save();
+
+        $response = $this->adminSignIn()->delete(
+            route('admin.outbound-orders.destroy', ['outbound_order' => $order->id])
+        );
+
+        $response->assertStatus(200);
+
+        $order->refresh();
+        $this->assertNotNull($order->deleted_at);
+
+        $hybridPickingOrderJobTask->refresh();
+        $this->assertEquals(HybridPickingOrderJob::STATE_DESTROYED, $hybridPickingOrderJobTask->job->state);
+        $batchOutboundOrder->refresh();
+        $this->assertEquals(true, $batchOutboundOrder->hybrid_completed);
     }
 
 
@@ -383,7 +442,9 @@ class OutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testOutboundOrdersSearchBarCodeChangedSuccess()
     {
-        $order = factory(OutboundOrder::class)->create();
+        $order = factory(OutboundOrder::class)->create([
+            'warehouse_id' => $this->adminUser->default_warehouse,
+        ]);
         // 发货地址
         factory(OrderAddress::class)->create([
             'orderable_id' => $order->id
@@ -498,5 +559,96 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             route('admin.outbound-orders.destroy', ['outbound_order' => $outboundOrder->id])
         )->assertOk();
         Queue::assertPushedOn('tiktok:order-request-cancel', OrderRequestCancel::class);
+    }
+
+    /**
+     * 小包出库查看列表 - 成功 - 按用户筛选
+     * @group OutboundOrders
+     */
+    public function testOutboundOrdersListFilterByUserSuccess()
+    {
+        // 使用反射修改运行状态
+        $app = app();
+        $reflection = new \ReflectionProperty($app, 'isRunningInConsole');
+        $reflection->setAccessible(true);
+        $originalValue = $reflection->getValue($app);
+        $reflection->setValue($app, false);
+
+        // 使用普通管理员
+        $adminUser = AdminUser::query()->find(2);
+        $warehouseId = $adminUser->default_warehouse;
+        $user = User::query()->find(80000);
+        $userId = $user->id;
+
+        $order = factory(OutboundOrder::class)->create([
+            'warehouse_id' => $warehouseId,
+            'user_id' => $userId,
+        ]);
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $userId,
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 1,
+        ]);
+
+        // 给管理员分配角色
+        Enforcer::addRoleForUser((string)$adminUser->id, 'r_' . $adminUser->role_id);
+
+        // 给管理员分配出库单列表权限
+        Enforcer::addPermissionForUser(
+            'r_' . $adminUser->role_id,
+            (string)$warehouseId,
+            'admin.outbound-orders.index',
+            'r.admin_rule.password_verify == 1',
+            'allow'
+        );
+
+        $response = $this->adminSignIn($adminUser)->get(
+            route('admin.outbound-orders.index')
+        );
+        $response->assertStatus(200);
+        $data = $response->json('data.data.0');
+        // 应当有 ship_to 和 items
+        $this->assertArrayHasKey('ship_to', $data);
+        $this->assertArrayHasKey('items', $data);
+        $this->assertArrayHasKey('commodity', $data['items'][0]);
+
+        // 给管理员分配「启用客户归属」的权限
+        Enforcer::addPermissionForUser(
+            'r_' . $adminUser->role_id,
+            (string)$warehouseId,
+            'admin.data-scope.filter-by-user',
+            'r.admin_rule.password_verify == 1',
+            'allow'
+        );
+
+        $response = $this->adminSignIn($adminUser)->get(
+            route('admin.outbound-orders.index')
+        );
+        $response->assertStatus(200);
+        $this->assertEquals(0, $response->json('data.total'));
+
+        // 分配客户到管理员，预期能查到订单
+        $user->admin_user_id = $adminUser->id;
+        $user->save();
+
+        $response = $this->adminSignIn($adminUser)->get(
+            route('admin.outbound-orders.index')
+        );
+        $response->assertStatus(200);
+        $data = $response->json('data.data.0');
+        // 应当有 ship_to 和 items
+        $this->assertArrayHasKey('ship_to', $data);
+        $this->assertArrayHasKey('items', $data);
+        $this->assertArrayHasKey('commodity', $data['items'][0]);
+
+        // 恢复原始值
+        $reflection->setValue($app, $originalValue);
     }
 }

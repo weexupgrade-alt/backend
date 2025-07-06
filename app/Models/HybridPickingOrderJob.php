@@ -71,9 +71,11 @@ use Throwable;
  * @property-read int|null $picks_count
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\Models\HybridPickingOrderJobTask[] $tasks
  * @property-read int|null $tasks_count
+ * @property int|null $picking_batch_id 拣货批次ID
  */
 class HybridPickingOrderJob extends Model implements Auditable
 {
+    // @codingStandardsIgnoreStart
     use AuditableTrait;
     use HasSnowflakePrimary;
     use SoftDeletes;
@@ -234,7 +236,7 @@ class HybridPickingOrderJob extends Model implements Auditable
             ->orderByDesc('id')
             ->first();
 
-        return $hybridPickingOrderJobEventLog->event_result ?? '';
+        return $hybridPickingOrderJobEventLog->event_result ?? $hybridPickingOrderJobEventLog->event_name ?? '';
     }
 
     /**
@@ -253,7 +255,7 @@ class HybridPickingOrderJob extends Model implements Auditable
             ->orderByDesc('id')
             ->first();
 
-        return $hybridPickingOrderJobEventLog->event_result ?? '';
+        return $hybridPickingOrderJobEventLog->event_result ?? $hybridPickingOrderJobEventLog->event_name ?? '';
     }
 
     /**
@@ -779,4 +781,5 @@ class HybridPickingOrderJob extends Model implements Auditable
             ]);
         }
     }
+    // @codingStandardsIgnoreEnd
 }

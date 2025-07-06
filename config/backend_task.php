@@ -48,7 +48,6 @@ use App\Services\Business\BackendTask\BTaskAdminCommodityStorageCharge;
 use App\Services\Business\BackendTask\BTaskAdminOutboundOrdersDelete;
 use App\Services\Business\BackendTask\BTaskAdminReturnBulkStorageHistoryCharge;
 use App\Services\Business\BackendTask\BTaskAdminWarehouseEntriesDelete;
-use App\Services\Business\BackendTask\BTaskBulkOutboundOrdersConfirm;
 use App\Services\Business\BackendTask\BTaskBulkOutboundOrdersDelete;
 use App\Services\Business\BackendTask\BTaskBulkWarehouseEntriesDelete;
 use App\Services\Business\BackendTask\BTaskCommodityDiscardCancel;
@@ -104,12 +103,6 @@ return [
             },
         ],
 
-        BTaskBulkOutboundOrdersConfirm::TYPE => [
-            'class' => BTaskBulkOutboundOrdersConfirm::class,
-            'name' => function () {
-                return Helper::trans('backend-task.bulk-outbound-orders-confirm.name');
-            },
-        ],
         BTaskBulkOutboundOrdersDelete::TYPE => [
             'class' => BTaskBulkOutboundOrdersDelete::class,
             'name' => function () {
@@ -482,7 +475,7 @@ return [
     //类型间的排他配置
     'exclusiveTypeGroups' => [
         [BTaskOutboundOrdersConfirm::TYPE, BTaskOutboundOrdersDelete::TYPE],
-        [BTaskBulkOutboundOrdersConfirm::TYPE, BTaskBulkOutboundOrdersDelete::TYPE],
+        [BTaskBulkOutboundOrdersDelete::TYPE],
     ],
     // 特殊队列分配 https://github.com/zipto/backend-app/issues/3412
     // 2025-05-10 使用动态分配 https://github.com/zipto/backend-app/issues/4166#issuecomment-2858892397
@@ -518,10 +511,12 @@ return [
                 'backend_task_v3_api',
                 'backend_task_osm_v3_api',
                 'backend_task_1',
-                'backend_task_2',
-                'backend_task_3',
-                'backend_task_4',
-                'backend_task_5',
+            ],
+            'vipQueuePool' => [
+                'backend_task_vip_1',
+                'backend_task_vip_2',
+                'backend_task_vip_3',
+                'backend_task_vip_4',
             ]
         ],
     ],
