@@ -50,7 +50,7 @@ class OutboundOrderCustomerLabelRequest extends FormRequest
             'reference1'           => 'string',
             'warehouseId'          =>
                 GeneralParameterValidationParams::validateWarehouseIdBig()['rule']['warehouseId'],
-            'erpOrderId' => 'nullable|string',
+            'erpOrderId' => 'required|string',
         ], GeneralParameterValidationParams::validateErpName());
     }
 
@@ -74,6 +74,8 @@ class OutboundOrderCustomerLabelRequest extends FormRequest
             'reference1.string'             => Helper::trans('outbound-order-customer-label.reference1-string'),
             'warehouseId.required'          =>
                 GeneralParameterValidationParams::validateWarehouseIdBig()['message'],
+            'erpOrderId.required' => Helper::trans('outbound-order.messages.erp-order-id-required'),
+            'erpOrderId.string'  => Helper::trans('outbound-order.messages.erp-order-id-string'),
         ], GeneralParameterValidationParams::validateErpNameMessage());
     }
 }

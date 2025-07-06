@@ -562,6 +562,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             'packageType' => 'custom',
             'erpName' => 'Other',
             'orderType' => 'outbound_order',
+            'erpOrderId' => 'O' . $this->faker->randomNumber(8),
         ];
 
         $this->withHeaders([
@@ -645,6 +646,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             'warehouseId'          => 1,
             'erpName'              => 'DXM',
             'orderType'            => 'customer_label',
+            'erpOrderId' => 'O' . $this->faker->randomNumber(8),
             'packingSlipFileBase64' => 'https://cdn-assets.iannil.net/images/VyBfFbzjgccU4bXFpWjxqjnCnDaP3qSDCkBO8gGo.jpeg'
         ];
         $response = $this->withHeaders([
@@ -679,6 +681,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             'warehouseId'          => 1,
             'erpName'              => 'Other',
             'orderType'            => 'customer_label',
+            'erpOrderId' => 'O' . $this->faker->randomNumber(8),
             'packingSlipFileBase64' => base64_encode(file_get_contents(base_path('tests/files/test.png')))
         ];
         $response = $this->withHeaders([
@@ -763,6 +766,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             'erpName' => 'Other',
             'orderType' => 'bill_to_third',
             'isTransport' => true,
+            'erpOrderId' => 'O' . $this->faker->randomNumber(8),
             'packingSlipFileBase64' => base64_encode(file_get_contents(base_path('tests/files/test.png')))
         ];
         $response = $this->withHeaders([
@@ -931,7 +935,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
     /**
      * 查询出库单列表一件代发 - 已删除的订单 state=deleted
      * User: Yan
-     * @group v3
+     * @group v301
      */
     public function testIndexDeleted()
     {
@@ -968,6 +972,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             'packageType' => 'custom',
             'erpName' => 'Other',
             'orderType' => 'outbound_order',
+            'erpOrderId' => 'O' . $this->faker->randomNumber(8),
         ];
         factory(PackingMaterial::class)->create(['barcode' => 'PAK_PAD']);
         factory(WarehouseShippingChannel::class)->create([
@@ -1042,6 +1047,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             'warehouseId'          => 1,
             'erpName'              => 'Other',
             'orderType'            => 'customer_label',
+            'erpOrderId' => 'O' . $this->faker->randomNumber(8),
         ];
         factory(PackingMaterial::class)->create(['barcode' => 'PAK_PAD']);
         $responseOrder = $this->withHeaders([
@@ -1110,6 +1116,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             'warehouseId'          => 1,
             'erpName'              => 'Other',
             'orderType'            => 'customer_label',
+            'erpOrderId' => 'O' . $this->faker->randomNumber(8),
         ];
         factory(PackingMaterial::class)->create(['barcode' => 'PAK_PAD']);
         $responseOrder = $this->withHeaders([
