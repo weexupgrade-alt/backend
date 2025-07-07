@@ -74,6 +74,8 @@ class OutboundOrdersService
 
         if ($isTransport) {
             $ordersQuery->where('is_transport', true);
+        } elseif ($isOutOfStock) {
+            $ordersQuery->where('is_transport', false);
         }
 
         if (!is_null($customChannel)) {
@@ -139,8 +141,10 @@ class OutboundOrdersService
         if (!empty($multiBarCodeOrSKU)) {
             $commodities = Commodity::query()
                 ->where('user_id', Auth::id())
-                ->whereIn('SKU', $multiBarCodeOrSKU)
-                ->orWhereIn('barCode', $multiBarCodeOrSKU)
+                ->where(function ($query) use ($multiBarCodeOrSKU) {
+                    $query->whereIn('SKU', $multiBarCodeOrSKU)
+                        ->orWhereIn('barCode', $multiBarCodeOrSKU);
+                })
                 ->pluck('id');
 
             if ($commodities->isNotEmpty()) {
@@ -243,10 +247,13 @@ class OutboundOrdersService
             if ($erpName) {
                 $order = $order->where('erp_name', $erpName);
             }
+            // erp_order_id 查询详情：不包含软删数据
+            $order = $order->first();
         } else {
             $order = $order->where('orderId', $orderId);
+            // orderId查询详情：包含软删数据
+            $order = $order->withTrashed()->first();
         }
-        $order = $order->first();
         if (!$order) {
             throw new ApiV3Exception(Helper::trans('v3.outbound-orders.show.order-not-found', ['orderId' => $orderId ?? $erpOrderId]));
         }
@@ -255,8 +262,8 @@ class OutboundOrdersService
             // 小包需要的数据
             $order->load(['items.commodity', 'shipTo']);
             $order->getSortDetail();
-            if ($order['deleted_at']) {
-                $order['state'] = 'deleted';
+            if ($order->deleted_at) {
+                $order->state = 'deleted';
             }
             return ['data' => ['order' => $order]];
         } else {
@@ -289,8 +296,8 @@ class OutboundOrdersService
             // 去除delivery 里面的boxes 的数据量，boxes 相关的所有数据通过另外接口分页返回给前端
             unset($order['boxes']);
             // deleted_at not is null 则 state = deleted
-            if ($order['deleted_at']) {
-                $order['state'] = 'deleted';
+            if ($order->deleted_at) {
+                $order->state = 'deleted';
             }
             return ['data' => ['order' => $order], 'meta' => compact('packingMaterials')];
         }
