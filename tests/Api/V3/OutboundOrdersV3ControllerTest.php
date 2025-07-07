@@ -116,6 +116,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             'order_type' => OutboundOrder::TYPE_OUTBOUND_ORDER,
             'shipping_channel_key' => 'FedEx_GRD',
             'item_count' => 3,
+            'reference_1' => '123456789',
             'delivery_info' => '在途',
         ]);
         //订单改为在途
@@ -143,14 +144,12 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             'createdAtDateRange' => $order->created_at->toDateString() . ' - ' . $order->created_at->toDateString(),
             'multiOrderIds' => $order->orderId,
             'multiErpOrderIds' => $order->erp_order_id,
-            'isOutOfStock' => true,
-            'isTransport' => true,
             'isCustomChannel' => true,
             'orderType' => OutboundOrder::TYPE_OUTBOUND_ORDER,
             'multiBarCodeOrSKU' => $commodity->SKU,
             'shippingChannelKey' => $order->shipping_channel_key,
             // @whj-notice item_count 正常更新后，这里再打开
-            // 'isMultiOrder' => false,
+//            'isMultiOrder' => false,
             'trackingStatus' => '在途',
             'refNo' => '123456789',
             'contactName' => 'NAME',
@@ -563,6 +562,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             'erpName' => 'Other',
             'orderType' => 'outbound_order',
             'erpOrderId' => 'O' . $this->faker->randomNumber(8),
+            'warehouseId' => 1,
         ];
 
         $this->withHeaders([
@@ -973,6 +973,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             'erpName' => 'Other',
             'orderType' => 'outbound_order',
             'erpOrderId' => 'O' . $this->faker->randomNumber(8),
+            'warehouseId' => 1,
         ];
         factory(PackingMaterial::class)->create(['barcode' => 'PAK_PAD']);
         factory(WarehouseShippingChannel::class)->create([
