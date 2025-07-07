@@ -70,7 +70,24 @@ class LoginController extends Controller
             return response()->json(['errors' => 'Unauthorized'], 401);
         }
 
-        return $this->respondWithToken($token, $adminUser); /** @phpstan-ignore-line */
+        /** @var AdminUser $admin */
+        $admin = auth('admin')->user(); // @phpstan-ignore-line
+        /** @psalm-suppress UndefinedInterfaceMethod  */
+        $payload = auth('admin')->payload();
+        $jti = $payload->get('jti');
+
+        AdminLogin::query()->updateOrCreate(
+            [
+                'admin_id' => $admin['id'],
+                'source' => 'Web'
+            ],
+            [
+                'last_login' => now(), // IssuedAt JWT签发时间
+                'jwt_id' => $jti, // JWT唯一标识
+            ]
+        );
+
+        return $this->respondWithToken($token, $adminUser);
     }
 
     public function me()
