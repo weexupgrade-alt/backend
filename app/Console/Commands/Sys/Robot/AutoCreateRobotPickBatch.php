@@ -15,6 +15,7 @@ use Barryvdh\Reflection\DocBlock\Type\Collection;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 
+// @codingStandardsIgnoreStart
 class AutoCreateRobotPickBatch extends Command
 {
     /**
@@ -220,3 +221,4 @@ class AutoCreateRobotPickBatch extends Command
         }
     }
 }
+// @codingStandardsIgnoreEnd

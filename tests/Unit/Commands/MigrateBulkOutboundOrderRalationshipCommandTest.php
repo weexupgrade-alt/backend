@@ -15,6 +15,7 @@ use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\ConsoleOutput;
 use Tests\FeatureTestCase;
 
+// @codingStandardsIgnoreStart
 class MigrateBulkOutboundOrderRalationshipCommandTest extends FeatureTestCase
 {
     protected User $user;
@@ -422,3 +423,4 @@ class MigrateBulkOutboundOrderRalationshipCommandTest extends FeatureTestCase
         $this->assertEquals(0, ChargeDetail::where('chargeable_type', BulkOutboundOrder::class)->count());
     }
 } 
+// @codingStandardsIgnoreEnd

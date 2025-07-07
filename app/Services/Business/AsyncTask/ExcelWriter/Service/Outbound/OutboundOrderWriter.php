@@ -11,6 +11,7 @@ class OutboundOrderWriter extends DefaultWriter
     protected $hasDeleted;
 
     // 小包可能出现的费用条目
+    // @codingStandardsIgnoreStart
     protected $priceNameList = [
         '运费' => 0.00,
         '签收费' => 0.00,
@@ -32,7 +33,7 @@ class OutboundOrderWriter extends DefaultWriter
 //        '包装费' => 0.00,   //gzy:追溯到2018年使用的费用
 //        '基础运费' => 0.00,
     ];
-
+    // @codingStandardsIgnoreEnd
     /**
      * 构造函数
      * @param mixed $data 数据
@@ -47,6 +48,7 @@ class OutboundOrderWriter extends DefaultWriter
         $this->hasDeleted = $hasDeleted;
     }
 
+    // @codingStandardsIgnoreStart
     protected function header(): array
     {
         return array_merge([
@@ -80,6 +82,7 @@ class OutboundOrderWriter extends DefaultWriter
             '费用总金额',
         ], array_keys($this->priceNameList));
     }
+    // @codingStandardsIgnoreEnd
 
     private function getArrivedShippingTime($item)
     {

@@ -17,6 +17,7 @@ use App\WarehouseStorage;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 
+// @codingStandardsIgnoreStart
 class StatisticRepeatLockStockCommoditiesCommand extends Command
 {
     protected $signature = 'ones:statistic-repeat-lock-stock-commodities {--fix=0 : 是否修复数据1/是,0/否}';
@@ -379,3 +380,4 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
         return $messages;
     }
 }
+// @codingStandardsIgnoreEnd

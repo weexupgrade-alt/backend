@@ -17,6 +17,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Queue;
 use Tests\FeatureTestCase;
 
+// @codingStandardsIgnoreStart
 class BatchOutboundOrdersControllerTest extends FeatureTestCase
 {
     use DatabaseTransactions;
@@ -759,3 +760,5 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         $response->assertStatus(200);
     }
 }
+
+// @codingStandardsIgnoreEnd

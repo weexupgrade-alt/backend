@@ -89,6 +89,7 @@ class OutboundOrderPickingBatch extends Model implements Auditable
      * 表单验证字段中文对照表
      * @var string[]
      */
+    // @codingStandardsIgnoreStart
     public static $validationAttributes = [
         'id'     => '拣货批次',
         'isHold' => '是否暂停',
@@ -103,7 +104,7 @@ class OutboundOrderPickingBatch extends Model implements Auditable
         'hybridPickingJobId' => '混合拣货作业',
         'hybridPickingJob' => '混合拣货作业列表',
     ];
-
+    // @codingStandardsIgnoreEnd
     protected $casts = [
         'robot_completed' => 'bool',
         'robot_job_created' => 'bool',

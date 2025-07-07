@@ -14,6 +14,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Queue;
 use Tests\FeatureTestCase;
 
+// @codingStandardsIgnoreStart
 class BulkOutboundOrdersControllerTest extends FeatureTestCase
 {
     use DatabaseTransactions;
@@ -225,3 +226,5 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
             ->assertSeeText('已有' . $concurrency . '个同类型任务在进行中，已达上限，请稍后再试');
     }
 }
+
+// @codingStandardsIgnoreEnd

@@ -2,7 +2,6 @@
 
 namespace Tests\Unit\Jobs\Charge;
 
-use App\BulkOutboundOrder;
 use App\Console\Commands\Sys\Charge\UnpaidOrderSchedules;
 use App\Exceptions\LogicException;
 use App\Jobs\Charge\UnpaidOrderJob;

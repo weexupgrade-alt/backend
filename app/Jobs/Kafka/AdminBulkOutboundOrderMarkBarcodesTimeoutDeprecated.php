@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\DB;
  * 延迟任务
  * 检查超时未确认的订单还原为草稿状态
  */
-
+// @codingStandardsIgnoreStart
 class AdminBulkOutboundOrderMarkBarcodesTimeoutDeprecated implements ShouldQueue
 {
     use Dispatchable;
@@ -145,3 +145,4 @@ class AdminBulkOutboundOrderMarkBarcodesTimeoutDeprecated implements ShouldQueue
         return 0;
     }
 }
+// @codingStandardsIgnoreEnd

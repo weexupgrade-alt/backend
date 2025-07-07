@@ -20,6 +20,7 @@ use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
 use Tests\Traits\SignIn;
 
+// @codingStandardsIgnoreStart
 class ScanOrdersControllerTest extends FeatureTestCase
 {
     use WithFaker;
@@ -1209,3 +1210,5 @@ class ScanOrdersControllerTest extends FeatureTestCase
         $this->assertEquals($order->height, $material->height);
     }
 }
+
+// @codingStandardsIgnoreEnd

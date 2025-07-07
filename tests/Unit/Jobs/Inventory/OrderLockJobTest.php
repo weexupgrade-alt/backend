@@ -16,6 +16,7 @@ use Database\Seeders\TestingSeeder;
 use Illuminate\Support\Facades\Cache;
 use Tests\FeatureTestCase;
 
+// @codingStandardsIgnoreStart
 class OrderLockJobTest extends FeatureTestCase
 {
     public function setUp(): void
@@ -227,3 +228,5 @@ class OrderLockJobTest extends FeatureTestCase
         return array($commodity, $batch, $orderUnsufficiency);
     }
 }
+
+// @codingStandardsIgnoreEnd

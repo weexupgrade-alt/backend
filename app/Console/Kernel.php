@@ -403,9 +403,9 @@ class Kernel extends ConsoleKernel
         ImportFirstLegShipmentBoxes::class,
         AddWarehouseStorageTransferLogsRole::class,
         AddOrderInfoForInventoryLogCommand::class,
-        
+
         // BulkOutboundOrder 关联迁移
-        MigrateBulkOutboundOrderRalationshipCommand::class,
+        MigrateBulkOutboundOrderRalationshipCommand::class
     ];
 
     /**

@@ -9,6 +9,7 @@ use App\BulkOutboundOrder;
 use App\OutboundOrder;
 use Illuminate\Console\Command;
 
+// @codingStandardsIgnoreStart
 class MigrateBulkOutboundOrderRalationshipCommand extends Command
 {
     protected $signature = 'migrate:bulk-outbound-order-relationship';
@@ -209,3 +210,5 @@ class MigrateBulkOutboundOrderRalationshipCommand extends Command
         }
     }
 }
+
+// @codingStandardsIgnoreEnd

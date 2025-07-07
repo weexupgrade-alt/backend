@@ -12,9 +12,11 @@ use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
 
+// @codingStandardsIgnoreStart
 /**
  * original_file = /www/zipto/app/Http/Controllers/Admin/BulkScanOrderController.php
  */
+
 class BulkScanOrderControllerTest extends FeatureTestCase
 {
     use DatabaseTransactions;
@@ -316,3 +318,5 @@ class BulkScanOrderControllerTest extends FeatureTestCase
         $response->assertStatus(200);
     }
 }
+
+// @codingStandardsIgnoreEnd

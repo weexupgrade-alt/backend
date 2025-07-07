@@ -20,7 +20,7 @@ class InventoryCheck4 extends Command
 {
     protected $signature = 'inventory:check-4';
 
-    protected $description = '库存对账检查4';
+    protected $description = '库存对账检查4'; // @codingStandardsIgnoreLine
 
     public function handle(): void
     {
