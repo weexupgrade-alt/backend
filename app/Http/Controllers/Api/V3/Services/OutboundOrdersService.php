@@ -72,11 +72,9 @@ class OutboundOrdersService
             ->where('user_id', Auth::id())
             ->where('warehouse_id', $warehouseId);
 
-        if ($isTransport) {
-            $ordersQuery->where('is_transport', true);
-        } elseif ($isOutOfStock) {
-            $ordersQuery->where('is_transport', false);
-        }
+        $ordersQuery->when($isTransport, function ($query) use ($isTransport) {
+            return $query->where('is_transport', $isTransport);
+        });
 
         if (!is_null($customChannel)) {
             $ordersQuery->where('custom_channel', $customChannel == 0 ? 0 : 1);
@@ -103,17 +101,17 @@ class OutboundOrdersService
 
         // 多条件组合查询
         if (!empty($queryOrderIds)) {
-            $ordersQuery->where(function ($query) use ($queryOrderIds) {
-                $query->whereIn('orderId', $queryOrderIds)
-                    ->orWhereIn('tracking_no', $queryOrderIds)
-                    ->orWhereIn('erp_order_id', $queryOrderIds);
-            });
             $ids = OutboundOrderDeliveryBox::query()->whereIn('tracking_no', $queryOrderIds)
                 ->pluck('order_id')
                 ->toArray();
-            if ($ids) {
-                $ordersQuery->whereIn('id', $ids);
-            }
+            $ordersQuery->where(function ($query) use ($queryOrderIds, $ids) {
+                $query->whereIn('orderId', $queryOrderIds)
+                    ->orWhereIn('tracking_no', $queryOrderIds)
+                    ->orWhereIn('erp_order_id', $queryOrderIds);
+                if ($ids) {
+                    $query->orWhereIn('id', $ids);
+                }
+            });
             $removeTime = true;
         }
 
