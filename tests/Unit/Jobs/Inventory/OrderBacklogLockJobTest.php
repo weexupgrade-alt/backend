@@ -86,7 +86,7 @@ class OrderBacklogLockJobTest extends FeatureTestCase
         $orderSufficiency->changeState(OutboundOrder::STATE_WAITING_FOR_SORT);
         factory(OrderItem::class)->create([
             'orderable_id' => $orderSufficiency['id'],
-            'orderable_type' => $orderSufficiency->isBulkOrder() ? BulkOutboundOrder::class : OutboundOrder::class,
+            'orderable_type' => OutboundOrder::class,
             'commodity_id' => $commodity['id'],
             'count' => 1,
         ]);
