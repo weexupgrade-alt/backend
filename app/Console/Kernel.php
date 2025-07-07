@@ -138,6 +138,7 @@ use App\Console\Commands\UpdateItemCountCommand;
 use App\Console\Commands\Sys\Hybrid\HybridOrderJobCheck;
 use App\Console\Commands\Sys\Hybrid\AutoCancelHybridJobs;
 use App\Console\Commands\Ones\AddOrderInfoForInventoryLogCommand;
+use App\Console\Commands\MigrateBulkOutboundOrderRalationshipCommand;
 
 class Kernel extends ConsoleKernel
 {
@@ -402,6 +403,9 @@ class Kernel extends ConsoleKernel
         ImportFirstLegShipmentBoxes::class,
         AddWarehouseStorageTransferLogsRole::class,
         AddOrderInfoForInventoryLogCommand::class,
+        
+        // BulkOutboundOrder 关联迁移
+        MigrateBulkOutboundOrderRalationshipCommand::class,
     ];
 
     /**
