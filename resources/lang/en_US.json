@@ -1226,7 +1226,7 @@
   "geometry-externally.construct.token-required": "Token is required",
   "geometry-externally.construct.token-invalid": "Token is invalid",
   "geometry-externally.upload-post.type-invalid": "Type is invalid",
-  "geometry-externally.upload-post.tracking-invalid": "Invalid tracking format, only supports: starting with 'PAGM', '1Z'(18 digits), '420'(30 digits), or pure numbers with length 34, 22, 12",
+  "geometry-externally.upload-post.tracking-invalid": "Invalid tracking format, only supports: starting with 'PAGM', 'GF', 'UUS', '1Z'(18 digits), '420'(30 digits), or pure numbers with length 34, 22, 12",
   "geometry-externally.upload-post.tracking-format-error": "Tracking format error",
   "geometry-externally.upload-post.upload-failed": "Upload failed",
   "bulk-outbound-orders.store-customer-label.only-one-box-allowed": "Only one box is allowed",
@@ -2932,5 +2932,6 @@
   "hybrid-picking-job.warehouse-not-found": "The warehouse does not exist",
   "hybrid-picking-job.get-new-jobs-failed": "Picking job assignment failed, please try again later",
   "admin.auth.login-as-other-admin.admin-user-not-found": "Admin User Not Found",
-  "the.end.line": "结束行，翻译内容加在这一行的上面，避免合并冲突"
+  "outbound-order.messages.erp-order-id-required" : "ERP Order ID is required",
+  "the.end.line":"结束行，翻译内容加在这一行的上面，避免合并冲突"
 }

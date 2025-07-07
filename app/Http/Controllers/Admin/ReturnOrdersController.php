@@ -26,10 +26,19 @@ class ReturnOrdersController extends BaseController
 {
     public function putAway(PutAwayRequest $request)
     {
+        // 原始 tracking
+        $tracking = $request->input('queryOrderId1');
+        $formatedTrackings = Helper::formatTracking($tracking);
+
+        // 若所有条件都不匹配，则验证失败
+        if (!$formatedTrackings['result']) {
+            throw new LogicException(Helper::trans('geometry-externally.upload-post.tracking-invalid'), 422);
+        }
+
         // 扫描进来的原始orderID或Tracking
-        $queryOrderId1 = $request->input('queryOrderId1');
+        $queryOrderId1 = $formatedTrackings['originalTrackingNo'];
         // 使用tracking规范自动调整的Tracking
-        $queryOrderId2 = $request->input('queryOrderId2');
+        $queryOrderId2 = $formatedTrackings['formatedTrackingNo'];
         $commit = $request->input('commit');
 
         $items = [];

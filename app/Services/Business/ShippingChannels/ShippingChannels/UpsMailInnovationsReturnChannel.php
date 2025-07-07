@@ -161,4 +161,20 @@ class UpsMailInnovationsReturnChannel extends ShippingChannel
             'y' => '25'
         ];
     }
+
+    /**
+     * 将超长、超重、超大附加费的数据以 Array 格式返回
+     * @return array
+     */
+    public function getOverExtraPriceJson()
+    {
+        return [
+            'over_long_price'   => ['range' => ['(50-70' => 5,'(70-INF' => 15], 'params' => ['or' => ['Length','Width','Height']]],
+            'over_weight_price' => 0,
+            'over_large_price'  => 0,
+            'over_long_rule'    => ['or' => ['Length > 50','Width > 50','Height >50']],
+            'over_weight_rule'  => [],
+            'over_large_rule'   => [],
+        ];
+    }
 }

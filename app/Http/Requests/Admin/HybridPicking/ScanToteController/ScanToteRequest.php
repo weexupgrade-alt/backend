@@ -16,7 +16,10 @@ class ScanToteRequest extends FormRequest
     {
         $rules = [
             'tote_sn' => 'alpha_dash|nullable',
-            'picking_batch_id' => 'numeric|nullable'
+            'picking_batch_id' => [
+                'integer',
+                'min:1'
+            ]
         ];
         return array_merge(
             $rules,

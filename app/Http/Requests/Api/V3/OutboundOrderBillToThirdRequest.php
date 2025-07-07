@@ -66,7 +66,7 @@ class OutboundOrderBillToThirdRequest extends FormRequest
 
             'warehouseId' =>
                 GeneralParameterValidationParams::validateWarehouseIdBig()['rule']['warehouseId'],
-            'erpOrderId' => 'nullable|string',
+            'erpOrderId' => 'required|string',
         ], GeneralParameterValidationParams::validateErpName());
     }
 
@@ -111,6 +111,8 @@ class OutboundOrderBillToThirdRequest extends FormRequest
             'warehouseId.integer'                                     => Helper::trans('outbound-order-bill-to-third.messages.warehouse-id-integer'),
             'warehouseId.min'                                         => Helper::trans('outbound-order-bill-to-third.messages.warehouse-id-min'),
             'packingSlipFileBase64.string'                            => Helper::trans('outbound-order-bill-to-third.messages.packing-slip-file-base64-string'),
+            'erpOrderId.required' => Helper::trans('outbound-order.messages.erp-order-id-required'),
+            'erpOrderId.string'  => Helper::trans('outbound-order.messages.erp-order-id-string'),
         ], GeneralParameterValidationParams::validateErpNameMessage());
     }
 }

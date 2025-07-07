@@ -13,6 +13,7 @@ use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterVa
 use App\Warehouse;
 use Exception;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Redis;
 use Throwable;
 
 class InboundOrderReader extends ExcelReader
@@ -104,37 +105,65 @@ class InboundOrderReader extends ExcelReader
     public function setRow(array $data, int $userId, int $id): bool
     {
         $service = BackendTaskService::makeFromExisted($id);
+        $service->trySaveTaskStarted();// 任务开始
+        $redisKey = Helper::REDIS_KEY_PREFIX . "import:inbound:{$id}:" . $data['trackingNumber'];
+        $entry = Redis::get($redisKey);
+        if (isset($data['delete']) && $data['delete'] === true) {
+            $this->errorDelOrder($entry, $redisKey);
+            return true;
+        }
         try {
             DB::beginTransaction();
-            if (!empty($data['trackingNumber'])) {
+            // 创建入库单主表成功时，写入 Redis 状态记录，如果 Redis 中有 entry，则表示该主单已存在
+            if (!empty($data['trackingNumber']) && !$entry) {
                 $data['user_id'] = $userId;
                 $modelName = $this->newEntry();
                 $this->warehouseEntry = new $modelName($data);
                 $isTransport = $data['is_transport'] ?? false;
                 $this->warehouseEntry->is_transport = $isTransport;
+                // 把该订单改为软删状态 - 订单导入成功之后再删除软删状态
+                $this->warehouseEntry->deleted_at = now();
                 $this->warehouseEntry->save();
+                // 仅在新建主单时记录 Redis 状态
+                Redis::set($redisKey, $this->warehouseEntry->id);
+            } else {
+                $this->warehouseEntry = InboundOrder::query()
+                    // 查询包括软删的记录
+                    ->withTrashed()
+                    ->where('id', $entry)
+                    ->first();
             }
 
+            $item_count = 0;
             foreach ($data['commodities'] as $row) {
                 $boxId = $row['box_id'];
                 $box = $this->warehouseEntry->boxes()->updateOrCreate(['boxId' => $boxId], ['boxId' => $boxId]);
                 $box->items()->create([
                     'commodity_id' => $row['commodity_id'],
-                    'count' => $row['count']
+                    'count'        => $row['count']
                 ]);
-                //每次更新入库单商品的总数量
-                $this->warehouseEntry->item_count += $row['count'];
-                $this->warehouseEntry->save();
+                //更新入库单商品的总数量
+                $item_count += $row['count'];
             }
-            $proJob = $service->processJob($data['identifier']);
-            if (!$proJob) {
-                DB::rollBack();
-                return false;
+            // 更新入库单商品的总数量
+            $this->warehouseEntry->item_count += $item_count;
+            $this->warehouseEntry->save();
+            // 如果end为true，则表示这一个入库单结束
+            if (isset($data['end']) && $data['end'] === true) {
+                $proJob = $service->processJob($data['identifier']);
+                if (!$proJob) {
+                    DB::rollBack();
+                    return false;
+                }
+                // 订单导出成功 解除软删状态
+                $this->warehouseEntry->deleted_at = null;
+                $this->warehouseEntry->save();
             }
             DB::commit();
             return true;
         } catch (LogicException $e) {
             DB::rollBack();
+            $this->errorDelOrder($entry, $redisKey);
             $service->dealFailedJobs($data['identifier'], $e);
             throw new LogicException(Helper::trans("exceptions.common.message", [
                 'message' => $e->getMessage()
@@ -148,5 +177,34 @@ class InboundOrderReader extends ExcelReader
                 'message' => $e->getMessage()
             ]));
         }
+    }
+
+    /**
+     * @param $entry
+     * @param $redisKey
+     * @return bool
+     * 正常异常情况，清理脏数据方法
+     */
+    public function errorDelOrder($entry, $redisKey): bool
+    {
+        if (!$entry) {
+            // @codingStandardsIgnoreLine
+            Helper::writeLog('async_excel_writer_log', ['msg' => '回滚失败：Redis 无记录' . $redisKey]);
+            return false;
+        }
+        // 回滚数据
+        $this->warehouseEntry = InboundOrder::query()
+            ->withTrashed()
+            ->where('id', $entry)
+            ->first();
+        if ($this->warehouseEntry) {
+            $this->warehouseEntry->boxes()->each(function ($box) {
+                $box->items()->delete();
+                $box->delete();
+            });
+            $this->warehouseEntry->delete();
+        }
+        Redis::del($redisKey);
+        return true;
     }
 }

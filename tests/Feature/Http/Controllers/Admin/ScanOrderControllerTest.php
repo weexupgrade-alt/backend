@@ -14,6 +14,7 @@ use Tests\FeatureTestCase;
 /**
  * original_file = /www/zipto/app/Http/Controllers/Admin/ScanOrderController.php
  */
+// @codingStandardsIgnoreStart
 class ScanOrderControllerTest extends FeatureTestCase
 {
     use DatabaseTransactions;
@@ -174,7 +175,6 @@ class ScanOrderControllerTest extends FeatureTestCase
             'user_id' => 80000,
             'warehouse_id' => 1,
             'package_type' => OutboundOrder::PACKAGE_TYPE_BOX,
-            'is_package' => $this->faker->boolean, // 随机生成 true 或 false , 因为包材校验不依赖这个字段， 而是依赖 package_type 字段
         ]);
         factory(OrderItem::class)->create([
             'orderable_id' => $order['id'],
@@ -222,7 +222,6 @@ class ScanOrderControllerTest extends FeatureTestCase
             'user_id' => 80000,
             'warehouse_id' => 1,
             'package_type' => null,
-            'is_package' => false,
         ]);
         factory(OrderItem::class)->create([
             'orderable_id' => $order['id'],
@@ -243,7 +242,6 @@ class ScanOrderControllerTest extends FeatureTestCase
             'user_id' => 80000,
             'warehouse_id' => 1,
             'package_type' => 'package',
-            'is_package' => true,
         ]);
         factory(OrderItem::class)->create([
             'orderable_id' => $order['id'],
@@ -320,3 +318,4 @@ class ScanOrderControllerTest extends FeatureTestCase
         }
     }
 }
+// @codingStandardsIgnoreEnd

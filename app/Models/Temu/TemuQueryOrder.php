@@ -56,7 +56,6 @@ use Illuminate\Support\Collection;
  * @property int|null $entry_id
  * @property string|null $sku_info
  * @property string $dimension_unit
- * @property bool $is_package
  * @property int $package_id
  * @property string|null $erp_name
  * @property string|null $erp_order_id

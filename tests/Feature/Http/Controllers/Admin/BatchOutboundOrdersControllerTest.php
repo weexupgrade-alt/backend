@@ -30,6 +30,7 @@ use Tests\FeatureTestCase;
 /**
  * original_file = /www/zipto/app/Http/Controllers/Admin/BatchOutboundOrdersController.php
  */
+// @codingStandardsIgnoreStart
 class BatchOutboundOrdersControllerTest extends FeatureTestCase
 {
     use DatabaseTransactions;
@@ -615,14 +616,14 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
 
         // 按照是否多单筛选
         // whj-notice: 正常更新了 item_count 之后再打开，先注释
-//        $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/wait_sort', [
-//            'orderType' => OutboundOrder::TYPE_OUTBOUND_ORDER,
-//            'queryIsMultiOrder' => 'true'
-//        ])->assertOk()->assertSee($order->id);
-//        $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/wait_sort', [
-//            'orderType' => OutboundOrder::TYPE_OUTBOUND_ORDER,
-//            'queryIsMultiOrder' => 'false'
-//        ])->assertOk()->assertDontSee($order->id);
+        //        $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/wait_sort', [
+        //            'orderType' => OutboundOrder::TYPE_OUTBOUND_ORDER,
+        //            'queryIsMultiOrder' => 'true'
+        //        ])->assertOk()->assertSee($order->id);
+        //        $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/wait_sort', [
+        //            'orderType' => OutboundOrder::TYPE_OUTBOUND_ORDER,
+        //            'queryIsMultiOrder' => 'false'
+        //        ])->assertOk()->assertDontSee($order->id);
 
         // 按照是否有包材筛选
         $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/wait_sort', [
@@ -739,8 +740,8 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             'shipping_channel_key' => 'ZIPTO_EXP',
             'warehouse_id' => 1,
             'label_image_url' => '',
-            'is_package' => true,
             'stock_sufficiency' => true,
+            'package_type' => OutboundOrder::PACKAGE_TYPE_BUBBLE,
         ]);
         $order->changeState(OutboundOrder::STATE_WAITING_FOR_SORT);
         factory(OrderItem::class)->create([

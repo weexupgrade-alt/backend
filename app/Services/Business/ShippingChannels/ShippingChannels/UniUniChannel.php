@@ -19,6 +19,10 @@ class UniUniChannel extends ShippingChannel
     protected string $price_table = 'uniuni';
     protected string $zone_table = 'uniuni_zone';
 
+    protected $OVER_LONG_PRICE = 15; // 超长附加费
+    protected $OVER_WEIGHT_PRICE = 0; // 超重附加费
+    protected $OVER_LARGE_PRICE = 30; // 超大件附加费
+
     public function applyConfig(array $attributes): void
     {
         // 自定义特殊配置
@@ -110,8 +114,6 @@ class UniUniChannel extends ShippingChannel
         $width = $order->getWidth();
         $height = $order->getHeight();
 
-        $OVER_LONG_PRICE = 15; // 超长附加费
-        $OVER_LARGE_PRICE = 30; // 超大件附加费
 
         // 几个附加费，初始化为0
         $priceList = [
@@ -129,11 +131,11 @@ class UniUniChannel extends ShippingChannel
 
         // 超长附加费
         if ($lengthArr[0] > 50) {
-            $priceList['over_long_price'] = $OVER_LONG_PRICE;
+            $priceList['over_long_price'] = $this->OVER_LONG_PRICE;
         }
         // 超大件附加费；
         if ($overlength) {
-            $priceList['over_large_price'] = $OVER_LARGE_PRICE;
+            $priceList['over_large_price'] = $this->OVER_LARGE_PRICE;
         }
 
         // 附加费叠加收取
@@ -187,5 +189,23 @@ class UniUniChannel extends ShippingChannel
         }
         // 调用父类getZoneOfPostalCode
         return parent::getZoneOfPostalCode($shipToPostalCode, $warehouseId);
+    }
+
+    /**
+     * 将超长、超重、超大附加费的数据以 Array 格式返回
+     * @return array
+     */
+    public function getOverExtraPriceJson()
+    {
+        return [
+            'over_long_price'           => $this->OVER_LONG_PRICE,
+            'over_weight_price'         => $this->OVER_WEIGHT_PRICE,
+            'over_large_price'          => $this->OVER_LARGE_PRICE,
+            'over_long_rule'            => ['Length > 50'],
+            'over_long_overlay_charge'  => true,
+            'over_weight_rule'          => [],
+            'over_large_rule'           => ['Length * Width * Height > 27000'],
+            'over_large_overlay_charge' => true,
+        ];
     }
 }

@@ -367,8 +367,10 @@ class BatchOutboundOrdersController extends BaseController
             $query->where('shipping_channel_key', $queryShippingChannel);
         }
 
-        if ($queryHasPackage != null) {
-            $query->where('is_package', $queryHasPackage == 'true' ? true : false);
+        if ($queryHasPackage == 'true') {
+            $query->where('package_type', '!=', null);
+        } elseif ($queryHasPackage == 'false') {
+            $query->where('package_type', null);
         }
 
         $query->orderBy('stock_sufficiency', 'desc')->orderBy('id', 'desc');

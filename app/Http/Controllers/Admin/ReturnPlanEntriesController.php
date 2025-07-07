@@ -184,11 +184,25 @@ class ReturnPlanEntriesController extends BaseController
 
     public function search(SearchBoxRequest $request)
     {
+        // 原始 tracking
+        $tracking = $request->input('query1');
+        $formatedTrackings = Helper::formatTracking($tracking);
+
+        // 若所有条件都不匹配，则验证失败
+        if (!$formatedTrackings['result']) {
+            throw new LogicException(Helper::trans('geometry-externally.upload-post.tracking-invalid'), 422);
+        }
+
         // 扫描进来的原始Tracking
-        $query1 = $request->input('query1');
+        $query1 = $formatedTrackings['originalTrackingNo'];
         // 使用tracking规范自动调整的Tracking
-        $query2 = $request->input('query2');
-        $query3 = $request->input('query3');
+        $query2 = $formatedTrackings['formatedTrackingNo'];
+        $query3 = $formatedTrackings['extra'] ?? '';
+
+        if (strlen($query1) >= 34 && strlen($query3) < 1) {
+            return $this->response([], Helper::trans("return-plan-entry.search-box.query3-required"), 422);
+        }
+
         $box = ReturnPlanEntryBox::with([
             'entry',
             'items.commodity'
@@ -664,6 +678,7 @@ class ReturnPlanEntriesController extends BaseController
     {
         $imageUrls = [];
         if ($type == 1) {
+            /** @var ReturnPlanEntry $order */
             $order = ReturnPlanEntry::find($id);
             $boxes = $order->boxes;
             foreach ($boxes as $box) {

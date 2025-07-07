@@ -17,6 +17,7 @@ use Tests\Traits\MockData;
 use Tests\Traits\SignIn;
 use Vtiful\Kernel\Excel;
 
+// @codingStandardsIgnoreStart
 class OutboundOrderReaderTest extends FeatureTestCase
 {
     use SignIn;
@@ -233,31 +234,26 @@ class OutboundOrderReaderTest extends FeatureTestCase
             'package_type' => '仓库自选包材'
         ], 1);
         $this->assertEquals($result['package_type'], OutboundOrder::PACKAGE_TYPE_CUSTOM);
-        $this->assertEquals($result['is_package'], true);
 
         $result = $reader->setPackageType([
             'package_type' => '添加塑料袋'
         ], 1);
         $this->assertEquals($result['package_type'], OutboundOrder::PACKAGE_TYPE_PLASTIC);
-        $this->assertEquals($result['is_package'], true);
 
         $result = $reader->setPackageType([
             'package_type' => '添加气泡袋'
         ], 1);
         $this->assertEquals($result['package_type'], OutboundOrder::PACKAGE_TYPE_BUBBLE);
-        $this->assertEquals($result['is_package'], true);
 
         $result = $reader->setPackageType([
             'package_type' => '添加纸箱'
         ], 1);
         $this->assertEquals($result['package_type'], OutboundOrder::PACKAGE_TYPE_BOX);
-        $this->assertEquals($result['is_package'], true);
 
         $result = $reader->setPackageType([
             'package_type' => '不添加包材'
         ], 1);
         $this->assertEquals($result['package_type'], null);
-        $this->assertEquals($result['is_package'], false);
     }
 
     /**
@@ -345,3 +341,4 @@ class OutboundOrderReaderTest extends FeatureTestCase
         )->assertStatus(200);
     }
 }
+// @codingStandardsIgnoreEnd

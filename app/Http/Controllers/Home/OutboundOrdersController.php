@@ -669,7 +669,6 @@ class OutboundOrdersController extends BaseController
                 'shipping_channel_key',
                 'is_sigcon', // 是否要求签收 dhl: service -> 'DELCON', 'SIGCON'
                 'remark',
-                'is_package'
             ]);
             $packageType = $request->json('package_type');
             if ($packageType && !OutboundOrder::isValidPackageTypes($packageType)) {
@@ -693,7 +692,6 @@ class OutboundOrdersController extends BaseController
 
                 $orderData = array_merge($orderData, [
                     'shipping_channel_meta' => $shippingChannelMeta,
-                    'is_package' => isset($orderData['package_type']) && $orderData['package_type'] != null ? true : false
                 ]);
 
                 $order->update($orderData);
@@ -855,7 +853,6 @@ class OutboundOrdersController extends BaseController
                 'package_type' => $originOrder->package_type,
                 'shipping_channel_key' => $originOrder->shipping_channel_key,
                 'remark' => $originOrder->remark,
-                'is_package' => $originOrder->is_package,
             ];
 
             $order = new OutboundOrder($orderData);
@@ -1059,7 +1056,6 @@ class OutboundOrdersController extends BaseController
                     'warehouse_id' => $warehouseId,
                     'shipping_channel_meta' => $shippingChannelMeta,
                     'order_type' => $orderType,
-                    'is_package' => isset($orderData['package_type']) && $orderData['package_type'] != null ? true : false
                 ]);
 
                 $order = new OutboundOrder($orderData);
