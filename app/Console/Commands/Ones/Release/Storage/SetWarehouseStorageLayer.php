@@ -105,7 +105,7 @@ class SetWarehouseStorageLayer extends Command
                                 if ($this->isInRange($containerId, $r)) {
                                     $found = true;
                                     if ($save) {
-                                        $storage->layer_id = $layerId;
+                                        $storage->layer = $layerId;
                                         if ($storage->isDirty()) {
                                             $storage->save();
                                             // 保存完毕 记录日志

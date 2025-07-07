@@ -21,7 +21,8 @@ class InitPickingBatchLayer extends Command
         // 只处理对应仓库的拣货批次
         $query = OutboundOrderPickingBatch::query()
             ->where('warehouse_id', $warehouseId)
-            ->where('state', OutboundOrderPickingBatch::STATE_SORTING);
+            ->where('state', OutboundOrderPickingBatch::STATE_SORTING)
+            ->with(['orders.backlogs.container']);
 
         $count = $query->count();
         $this->info("共有{$count}条数据");
@@ -32,15 +33,12 @@ class InitPickingBatchLayer extends Command
                 $bar->advance();
 
                 $layer = [];
-                $item->orders->each(function ($orders) use (&$layer) {
-                    $orders->each(function ($order) use (&$layer) {
-                        $order->backlogs->each(function ($backlog) use (&$layer) {
-                            $layer[] = $backlog->container->layer;
-                        });
-                    });
-
+                foreach ($item->orders as $order) {
+                    foreach ($order->backlogs as $backlog) {
+                        $layer[] = $backlog->container->layer;
+                    }
                     $layer = array_unique($layer);
-                });
+                }
 
                 $item->layer = $layer;
                 if ($save && $item->isDirty()) {
