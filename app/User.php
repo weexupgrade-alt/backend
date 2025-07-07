@@ -398,6 +398,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                         User::ERP_SOGOODSELLER,
                         User::ERP_YARBO,
                         User::ERP_LINGXING,
+                        User::ERP_NETSUITE,
                     ], true),
                     default => false,
                 };
@@ -461,6 +462,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     83013 => [User::ERP_MABANG],
                     83622 => [User::ERP_MABANG, User::ERP_LINGXING],
                     83692 => [User::ERP_MABANG],
+                    83575 => [User::ERP_MABANG],
                     81197 => [User::ERP_YICANG],
                     83424 => [User::ERP_YICANG],
                     83422 => [User::ERP_YICANG],
@@ -472,6 +474,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     83229 => [User::ERP_YICANG],
                     82428 => [User::ERP_YICANG],
                     82866 => [User::ERP_YICANG],
+                    83578 => [User::ERP_YICANG],
                     // 店小秘 （2025-05-12）
                     82705 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
                     83514 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
@@ -479,7 +482,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     81505 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
                     83177 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
                     83191 => [User::ERP_DIANXIAOMI, User::ERP_WDT, User::ERP_LINGXING],
-                    83461 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    83461 => [User::ERP_LINGXING],
                     83304 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
                     82368 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
                     81028 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
@@ -527,7 +530,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     83146 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
                     83232 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
                     83033 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
-                    83215 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
+                    83215 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING, User::ERP_WDT],
                     83165 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
                     81615 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
                     83174 => [User::ERP_DIANXIAOMI, User::ERP_LINGXING],
@@ -550,6 +553,13 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     84353 => [User::ERP_DIANXIAOMI],
                     83754 => [User::ERP_DIANXIAOMI],
                     83712 => [User::ERP_DIANXIAOMI],
+                    83534 => [User::ERP_DIANXIAOMI],
+                    83518 => [User::ERP_DIANXIAOMI],
+                    83614 => [User::ERP_DIANXIAOMI],
+                    83732 => [User::ERP_DIANXIAOMI],
+                    82922 => [User::ERP_DIANXIAOMI],
+                    83636 => [User::ERP_DIANXIAOMI],
+                    83673 => [User::ERP_DIANXIAOMI],
                     // ERP_LINGXING
                     82607 => [User::ERP_LINGXING],
                     82597 => [User::ERP_LINGXING],
@@ -560,7 +570,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     83995 => [User::ERP_LINGXING],
                     83596 => [User::ERP_LINGXING],
                     83668 => [User::ERP_LINGXING],
-                    83658 => [User::ERP_LINGXING],
+                    83658 => [User::ERP_LINGXING, User::ERP_DIANXIAOMI],
                     82780 => [User::ERP_LINGXING],
                     83549 => [User::ERP_LINGXING],
                     83693 => [User::ERP_LINGXING],
@@ -579,6 +589,12 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     82735 => [User::ERP_LINGXING],
                     82277 => [User::ERP_LINGXING],
                     83470 => [User::ERP_LINGXING],
+                    83766 => [User::ERP_LINGXING],
+                    83247 => [User::ERP_LINGXING],
+                    82294 => [User::ERP_LINGXING],
+                    83642 => [User::ERP_LINGXING],
+                    83281 => [User::ERP_LINGXING],
+                    83508 => [User::ERP_LINGXING],
                     // ERP_SELLFOX
                     83648 => [User::ERP_SELLFOX],
                     83593 => [User::ERP_SELLFOX],
@@ -593,6 +609,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     83346 => [User::ERP_TONGTU],
                     82199 => [User::ERP_TONGTU],
                     82436 => [User::ERP_TONGTU],
+                    83645 => [User::ERP_TONGTU],
                     // 鲸荟 ERP_JHERP
                     83538 => [User::ERP_JHERP],
                     83410 => [User::ERP_JHERP],
@@ -604,10 +621,13 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     83434 => [User::ERP_JHERP],
                     83199 => [User::ERP_JHERP],
                     82612 => [User::ERP_JHERP, User::ERP_LINGXING],
+                    83248 => [User::ERP_JHERP],
+                    83056 => [User::ERP_JHERP],
+                    83471 => [User::ERP_JHERP],
                     // 领星 WMS
                     81672 => [User::ERP_LINGXING_WMS, User::ERP_LINGXING],
+                    83533 => [User::ERP_LINGXING_WMS],
                     // 聚水潭 JSTERP
-                    82922 => [User::ERP_JSTERP],
                     83156 => [User::ERP_JSTERP],
                     83279 => [User::ERP_JSTERP],
                     83742 => [User::ERP_JSTERP],
@@ -615,13 +635,18 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     83689 => [User::ERP_JACKYUN, User::ERP_LINGXING],
                     84278 => [User::ERP_JACKYUN],
                     83589 => [User::ERP_JACKYUN],
+                    83779 => [User::ERP_JACKYUN],
                     // 旺店通 ERP_WDT
                     83116 => [User::ERP_WDT],
                     83236 => [User::ERP_WDT],
                     83196 => [User::ERP_WDT],
                     83360 => [User::ERP_WDT],
+                    81764 => [User::ERP_WDT],
+                    83537 => [User::ERP_WDT],
                     // yarbo
                     82949 => [User::ERP_YARBO],
+                    // ERP_NETSUITE
+                    84418 => [User::ERP_NETSUITE],
                 ];
 
                 return isset($userErpMap[$userId]) && in_array($erpName, $userErpMap[$userId], true);

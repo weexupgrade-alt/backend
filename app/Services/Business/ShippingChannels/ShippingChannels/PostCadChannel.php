@@ -11,6 +11,10 @@ class PostCadChannel extends ShippingChannel
     public string $country = 'CA';
     public string $key = 'POST_CAD';
 
+    protected $OVER_LONG_PRICE = 28; // 超长附加费
+    protected $OVER_WEIGHT_PRICE = 0; // 超重附加费
+    protected $OVER_LARGE_PRICE = 0; // 超大件附加费
+
     public function applyConfig(array $attributes): void
     {
         // 自定义特殊配置
@@ -49,7 +53,6 @@ class PostCadChannel extends ShippingChannel
         $width = $order->getWidth();
         $height = $order->getHeight();
 
-        $OVER_LONG_PRICE = 28; // 超长附加费
 
         // 几个附加费，初始化为0
         $priceList = [
@@ -73,7 +76,7 @@ class PostCadChannel extends ShippingChannel
 
         // 超长附加费
         if ($lengthArr[0] > 100 || $lengthArr[1] > 100 || $lengthArr[2] > 100) {
-            $priceList['over_long_price'] = $OVER_LONG_PRICE;
+            $priceList['over_long_price'] = $this->OVER_LONG_PRICE;
         }
 
         // 取得 $priceList 里的最大值，同时把不是最大值的置为 0
@@ -159,6 +162,22 @@ class PostCadChannel extends ShippingChannel
             'g' => 'sw',
             'x' => '5',
             'y' => '165'
+        ];
+    }
+
+    /**
+     * 将超长、超重、超大附加费的数据以 Array 格式返回
+     * @return array
+     */
+    public function getOverExtraPriceJson()
+    {
+        return [
+            'over_long_price'   => $this->OVER_LONG_PRICE,
+            'over_weight_price' => $this->OVER_WEIGHT_PRICE,
+            'over_large_price'  => $this->OVER_LARGE_PRICE,
+            'over_long_rule'    => ['or' => ['Length > 100','Width > 100','Height > 100']],
+            'over_weight_rule'  => [],
+            'over_large_rule'   => [],
         ];
     }
 }

@@ -458,7 +458,7 @@ class StrategyManagerTest extends FeatureTestCase
      * // 创建出库单(一件代发、平台自提（上传））
      * 'api.v3.outboundOrders.store',
      * // 作废出库单
-     * 'api.v3.outboundDirectOrders.destroy',
+     * 'api.v3.outboundOrders.destroy',
      * // 出库单详情
      * 'api.v3.outboundOrders.show',
      * 'api.v3.outboundOrders.erpShow',
@@ -885,6 +885,82 @@ class StrategyManagerTest extends FeatureTestCase
     }
 
     /**
+     * 限制 白名单 可访问名单
+     * Netsuite
+     * 1.仓库列表
+     * 2.物流渠道列表
+     * 3.产品列表
+     * 4.库存列表
+     * 5.创建入库单
+     * 6.入库单详情
+     * 7.创建出库单
+     * 8.出库单详情
+     * 9.废作出库单
+     * @group v3test2
+     */
+    public function testGetStrategiesBlocksDisabledRoutesWithField14()
+    {
+        $erpName = User::ERP_NETSUITE;
+        $endpoints = [
+            ['method' => 'GET', 'uri' => 'api/v3/warehouses'],// 仓库列表
+            ['method' => 'GET', 'uri' => 'api/v3/commodities'], // 产品列表
+            ['method' => 'GET', 'uri' => 'api/v3/warehouse-storages/stocks'],
+            ['method' => 'GET', 'uri' => 'api/v3/shipping-channels'],// 物流渠道列表
+        ];
+        foreach ($endpoints as $endpoint) {
+            $response = $this->withHeaders([
+                'Authorization' => 'Bearer ' . $this->user->api_token
+            ])->json($endpoint['method'], $endpoint['uri'], ['erpName' => $erpName]);
+            $response->assertStatus(200);
+        }
+        $endpoints = [
+            ['method' => 'DELETE', 'uri' => 'api/v3/outbound-orders/1', 'message' => '订单不存在: 1'],
+            ['method' => 'GET', 'uri' => 'api/v3/outbound-orders/1', 'message' => '找不到订单1'],
+            ['method' => 'POST', 'uri' => 'api/v3/inbound-orders', 'message' => '是否至美通承运必需填写'],//创建入库单
+            ['method' => 'GET', 'uri' => 'api/v3/inbound-orders/1', 'message' => '入库单不存在'],//入库单详情
+        ];
+        foreach ($endpoints as $endpoint) {
+            $response = $this->withHeaders([
+                'Authorization' => 'Bearer ' . $this->user->api_token
+            ])->json($endpoint['method'], $endpoint['uri'], ['erpName' => $erpName]);
+            $response->assertJson(['message' => $endpoint['message']]);
+        }
+
+
+        $endpoints = [
+            ['method' => 'POST', 'uri' => 'api/v3/outbound-orders', 'data' => ['orderType' => 'bill_to_third']],
+            ['method' => 'POST', 'uri' => 'api/v3/outbound-orders', 'data' => ['orderType' => 'customer_label']],
+            ['method' => 'POST', 'uri' => 'api/v3/outbound-orders', 'data' => ['orderType' => 'outbound_order']],
+        ];
+
+        foreach ($endpoints as $endpoint) {
+            $response = $this->withHeaders([
+                'Authorization' => 'Bearer ' . $this->user->api_token
+            ])->json($endpoint['method'], $endpoint['uri'], array_merge(['erpName' => $erpName], $endpoint['data']));
+
+            if ($endpoint['data']['orderType'] === 'bill_to_third' || $endpoint['data']['orderType'] === 'customer_label') {
+                $response->assertStatus(422);
+                $response->assertJson(['message' => '该接口暂未开放']);
+            } else {
+                // 不传其他参数 这里会显性错误某某字段没有传，不会是 422 肯定是 400
+                $response->assertStatus(400);
+            }
+        }
+
+        // 验证没有在白名单中的接口会被拒绝访问
+        $endpoints = [
+            ['method' => 'DELETE', 'uri' => 'api/v3/inbound-orders/1'],
+        ];
+        foreach ($endpoints as $endpoint) {
+            $response = $this->withHeaders([
+                'Authorization' => 'Bearer ' . $this->user->api_token
+            ])->json($endpoint['method'], $endpoint['uri'], ['erpName' => $erpName]);
+            $response->assertStatus(422);
+            $response->assertJson(['message' => '该接口暂未开放']);
+        }
+    }
+
+    /**
      * 验证 ERP 映射 UserId 是否正确
      * @group v231
      */
@@ -896,7 +972,7 @@ class StrategyManagerTest extends FeatureTestCase
         // 验证店小秘
         $dxmList = [
             80000, 82705, 83514, 83147, 81505,
-            83177, 83191, 83461, 83304, 82368,
+            83177, 83191, 83304, 82368,
             81028, 83523, 81476, 82946, 83192,
             83085, 83356, 83163, 83384, 83084,
             83296, 82924, 83442, 83246, 82967,
@@ -910,7 +986,8 @@ class StrategyManagerTest extends FeatureTestCase
             83237, 84152, 83618, 83740, 83773,
             83587, 83717, 83733, 84358, 83276,
             83782, 84404, 84166, 83633, 84414,
-            84353, 83754, 83712
+            84353, 83754, 83712, 83658, 83534,
+            83518, 83614, 83732, 82922
         ];
         foreach ($dxmList as $value){
             $is = $user->isUserERP($value, User::ERP_DIANXIAOMI);
@@ -922,7 +999,7 @@ class StrategyManagerTest extends FeatureTestCase
         $ewmList = [
             80000, 81197, 83424, 83422, 83406,
             83621, 83566, 83682, 83369, 83229,
-            82428, 82866
+            82428, 82866, 83578
         ];
         foreach ($ewmList as $value){
             $is = $user->isUserERP($value, User::ERP_YICANG);
@@ -935,7 +1012,7 @@ class StrategyManagerTest extends FeatureTestCase
             82670, 83193, 82490, 80050, 82818,
             82247, 82978, 83058, 83228, 83284,
             83444, 82405, 83076, 82981, 83013,
-            83622, 83692
+            83622, 83692, 83575
         ];
         foreach ($mbList as $value) {
             $is = $user->isUserERP($value, User::ERP_MABANG);
@@ -965,7 +1042,8 @@ class StrategyManagerTest extends FeatureTestCase
             82914, 83146, 83232, 83033, 83215,
             83165, 81615, 83174, 83441, 83237,
             84152, 83618, 83773, 83587, 83717,
-            83733, 84358, 83276, 84404
+            83733, 84358, 83276, 84404, 83766,
+            83247, 82294, 83642
         ];
         foreach ($lbList as $value) {
             $is = $user->isUserERP($value, User::ERP_LINGXING);
@@ -1006,7 +1084,8 @@ class StrategyManagerTest extends FeatureTestCase
         // 鲸荟（ERP_JHERP）
         $jhList = [
             83538, 83410, 81904, 82848, 82124,
-            82229, 83109, 83434, 83199, 82612
+            82229, 83109, 83434, 83199, 82612,
+            83248, 83056
         ];
         foreach ($jhList as $value) {
             $is = $user->isUserERP($value, User::ERP_JHERP);
@@ -1015,7 +1094,7 @@ class StrategyManagerTest extends FeatureTestCase
             }
         }
         //领星 WMS （ERP_LINGXING_WMS）
-        $lxList = [81672];
+        $lxList = [81672, 83533];
         foreach ($lxList as $value) {
             $is = $user->isUserERP($value, User::ERP_LINGXING_WMS);
             if (!$is) {
@@ -1039,7 +1118,7 @@ class StrategyManagerTest extends FeatureTestCase
             }
         }
         //聚水潭（ERP_JSTERP）
-        $jstList = [82922, 83156, 83279, 83742];
+        $jstList = [83156, 83279, 83742];
         foreach ($jstList as $value) {
             $is = $user->isUserERP($value, User::ERP_JSTERP);
             if (!$is) {
@@ -1055,7 +1134,10 @@ class StrategyManagerTest extends FeatureTestCase
             }
         }
         //旺店通（ERP_WDT）
-        $wdtList = [83116, 83236, 83196, 83191, 83360];
+        $wdtList = [
+            83116, 83236, 83196, 83191, 83360,
+            81764, 83215, 83537
+        ];
         foreach ($wdtList as $value) {
             $is = $user->isUserERP($value, User::ERP_WDT);
             if (!$is) {
@@ -1071,6 +1153,28 @@ class StrategyManagerTest extends FeatureTestCase
             }
         }
         $this->assertTrue(true);
+        // Netsuite
+        $nsList = [84418];
+        foreach ($nsList as $value) {
+            $is = $user->isUserERP($value, User::ERP_NETSUITE);
+            if (!$is) {
+                $this->fail("User ID {$value} is not mapped to " . User::ERP_NETSUITE);
+            }
+        }
+    }
+
+    /**
+     * test 客户{:userId}未开通该ERP, 请联系客服
+     * @group v3test3
+     */
+    public function testUserNotSupportERP(){
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('GET', 'api/v3/warehouses', ['erpName' => 'test']);
+        $response->assertStatus(400);
+        $response->assertJson([
+            'message' => '客户 80000 未开通该ERP, 请联系客服'
+        ]);
     }
 }
 // @codingStandardsIgnoreEnd

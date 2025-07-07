@@ -111,7 +111,6 @@ use Psr\Container\NotFoundExceptionInterface;
  * @property int|null $entry_id
  * @property string|null $sku_info
  * @property string $dimension_unit
- * @property bool $is_package
  * @property int $package_id
  * @property string|null $erp_name
  * @property string|null $erp_order_id
@@ -1553,9 +1552,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     /**
      * Label上写字函数.
-     *
      * @param string $itemTarget
-     *
      * @return string
      */
     public function itemsToDescription($itemTarget = '')
@@ -1566,7 +1563,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         $warehouse = Warehouse::find($this->warehouse_id);
         $warehouseCode = $warehouse ? $warehouse->state : 'IL';
-        $hasPackage = $this->is_package ? ' ' . $this->getPackageTypeWatermark() : '';
+        $hasPackage = $this->package_type ? ' ' . $this->getPackageTypeWatermark() : '';
         $firstLine[] = $warehouseCode . $hasPackage . "\r\n";
 
         foreach ($this->items as $item) {
@@ -1587,6 +1584,13 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         } elseif ($itemTarget === 'inventory') {
             return join(';', $thirdLine);
         }
+
+        Helper::writeLog('debug', 'forstline');
+        Helper::writeLog('debug', $firstLine);
+        Helper::writeLog('debug', 'secondline');
+        Helper::writeLog('debug', $secondLine);
+        Helper::writeLog('debug', 'thirdline');
+        Helper::writeLog('debug', $thirdLine);
 
         return join('', $firstLine) .
             "\r\n" .
@@ -2093,10 +2097,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         }
         if ($this->package_type == static::PACKAGE_TYPE_BOX) {
             return 'BOX';
-        }
-        // 下面这个判断是为了兼容历史数据，在is_package = true 但 package_type 未设置的情况下，返回 PKG
-        if ($this->is_package) {
-            return 'PKG';
         }
         return "";
     }

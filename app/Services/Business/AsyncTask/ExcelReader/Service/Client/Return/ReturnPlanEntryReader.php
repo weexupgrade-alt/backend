@@ -115,6 +115,7 @@ class ReturnPlanEntryReader extends ExcelReader
     public function setRow(array $orderData, int $userId, int $id): bool
     {
         $service = BackendTaskService::makeFromExisted($id);
+        $service->trySaveTaskStarted();// 任务开始
         try {
             DB::beginTransaction();
             $orderData['user_id'] = $userId;

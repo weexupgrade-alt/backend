@@ -20,7 +20,7 @@ use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
 use Tests\Traits\SignIn;
 
-// @codingStandardsIgnoreStart
+ // @codingStandardsIgnoreStart
 class ScanOrdersControllerTest extends FeatureTestCase
 {
     use WithFaker;

@@ -298,6 +298,7 @@ class BatchOutboundOrdersController extends BaseController
         $barCode = $request->input('barCode'); // barCode 或者 SKU 筛选
         $sortArea = $request->input('sortArea');
         $excludePickFailed = $request->input('excludePickFailed', false); // 排除拣货失败的出库单
+        $excludeHybridPickFailed = $request->input('excludeHybridPickFailed', false); // 排除混合拣货失败的出库单
         $orderType = $request->input('orderType'); // 订单类型，必填
         $isRobotPickable = $request->input('isRobotPickable'); // 是否可机器人拣货
 
@@ -319,6 +320,11 @@ class BatchOutboundOrdersController extends BaseController
         if ($excludePickFailed === 'true') {
             $query = $query->whereNull('robot_pick_failed_at');
         }
+
+        if ($excludeHybridPickFailed === 'true') {
+            $query = $query->whereNull('hybrid_pick_failed_at');
+        }
+
         if ($queryIsMultiOrder != null) {
             $query->where('item_count', $queryIsMultiOrder == 'true' ? '>' : '=', 1);
         }
@@ -351,8 +357,10 @@ class BatchOutboundOrdersController extends BaseController
             $query->where('shipping_channel_key', $queryShippingChannel);
         }
 
-        if ($queryHasPackage != null) {
-            $query->where('is_package', $queryHasPackage == 'true' ? true : false);
+        if ($queryHasPackage == 'true') {
+            $query->where('package_type', '!=', null);
+        } elseif ($queryHasPackage == 'false') {
+            $query->where('package_type', null);
         }
 
         $query->orderBy('stock_sufficiency', 'desc')->orderBy('id', 'desc');

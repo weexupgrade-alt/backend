@@ -22,6 +22,7 @@ use Illuminate\Support\Facades\Redis;
 use Tests\Traits\MockData;
 use Tests\Traits\SignIn;
 
+// @codingStandardsIgnoreStart
 class CalculateUserUnchargedTest extends \Tests\TestCase
 {
     // 回滚测试数据
@@ -138,7 +139,6 @@ class CalculateUserUnchargedTest extends \Tests\TestCase
             "ref_no" => "234234",
             "shop_name" => "测试店铺",
             "remark" => "出库单备注",
-            "is_package" => true,
             "is_sigcon" => true,
             "items" => [
                 [
@@ -205,7 +205,6 @@ class CalculateUserUnchargedTest extends \Tests\TestCase
             "ref_no" => "234234",
             "shop_name" => "测试店铺",
             "remark" => "出库单备注",
-            "is_package" => true,
             "is_sigcon" => true,
             "items" => [
                 [
@@ -415,3 +414,4 @@ class CalculateUserUnchargedTest extends \Tests\TestCase
         $this->assertNull(Redis::get(CalculateUserUncharged::CACHE_RUNNING_LOCK));
     }
 }
+// @codingStandardsIgnoreEnd

@@ -97,6 +97,7 @@ class CommodityReader extends ExcelReader
     public function setRow(array $data, int $userId, int $id): bool
     {
         $service = BackendTaskService::makeFromExisted($id);
+        $service->trySaveTaskStarted();// 任务开始
         try {
             $data['user_id'] = $userId;
             $this->commodity = new Commodity($data);

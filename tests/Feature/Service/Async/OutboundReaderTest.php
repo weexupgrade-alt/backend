@@ -87,7 +87,6 @@ class OutboundReaderTest extends FeatureTestCase
             'package_type'        => 'plastic',
             'is_sigcon'           => false,
             'identifier'          => 2,
-            'is_package'          => true,
             'commodities'         => [
                 [
                     'SKU'   => $commodity->SKU,
@@ -172,7 +171,6 @@ class OutboundReaderTest extends FeatureTestCase
             'package_type'        => 'plastic',
             'is_sigcon'           => false,
             'identifier'          => 2,
-            'is_package'          => true,
             'commodities'         => [
                 [
                     'SKU'   => $commodity->SKU,
@@ -241,7 +239,6 @@ class OutboundReaderTest extends FeatureTestCase
             'package_type'        => 'plastic',
             'is_sigcon'           => false,
             'identifier'          => 2,
-            'is_package'          => true,
             'commodities'         => [
                 [
                     'SKU'   => $commodity->SKU,

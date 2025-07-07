@@ -31,6 +31,7 @@ class ShippingChannel
         'residential_extra_time',
         'enabled_parameters',
         'disabled',
+        'warehouse_id',
     ];
 
     /**
@@ -2215,5 +2216,141 @@ class ShippingChannel
             ShippingChannel::COMMON_PARAMETERS,
             $this->attributes['enabled_parameters']
         )));
+    }
+
+    /**
+     * 将区域表的数据以原始格式返回
+     * @return string|array
+     */
+    public function getZoneTableJson()
+    {
+        // 无分区表 或 分区表是数组
+        if (!isset($this->attributes['zone_table']) || is_array($this->attributes['zone_table'])) {
+            return [];
+        }
+
+        $warehouseId = "";
+        // 分仓文件
+        if ($this->getAttribute('use_warehouse_zone', 'false') == 'true') {
+            // 有分仓但没有指定仓库ID 默认用1号仓库
+            $warehouseId = $this->getAttribute('warehouse_id') ?? 1;
+        }
+
+        $zoneTableName = $this->attributes['zone_table'] . $warehouseId;
+        $zoneTableFilePath = config_path() . '/shipping/zone_tables/' . $zoneTableName . '.csv';
+
+        if (!file_exists($zoneTableFilePath)) {
+            return [];
+        }
+        return file_get_contents($zoneTableFilePath);
+    }
+
+    /**
+     * 将价格表的数据以原始格式返回
+     * @return string|array
+     */
+    public function getPriceTableJson()
+    {
+        $priceTableFilePath = config_path() . '/shipping/price_tables/' . $this->price_table . '.csv';
+        if (!file_exists($priceTableFilePath)) {
+            return [];
+        }
+        return file_get_contents($priceTableFilePath);
+    }
+
+    /**
+     * 将偏远地区表的数据以原始格式返回
+     * @return string|array
+     */
+    public function getRemoteExtraZoneTableJson()
+    {
+        $zoneTableName = $this->getRemoteExtraZoneTableName();
+        $zoneTableFilePath = config_path() . '/shipping/zone_tables/remote_extra/' . $zoneTableName . '.csv';
+        if (!file_exists($zoneTableFilePath)) {
+            return [];
+        }
+        return file_get_contents($zoneTableFilePath);
+    }
+    /**
+     * 将偏远地区表的数据以原始格式返回
+     * @return string|array
+     */
+    public function getDefaultRemoteZoneTableJson()
+    {
+        if (!$this->isUseRemoteZone()) {
+            return [];
+        }
+        return config('shipping.remote_area_zone');
+    }
+    /**
+     * 将附加参数的数据以 Array 格式返回
+     * @return array
+     */
+    public function getExtraParamsJson()
+    {
+        return [];
+    }
+
+    /**
+     * 将超长、超重、超大附加费的数据以 Array 格式返回
+     * @return array
+     */
+    public function getOverExtraPriceJson()
+    {
+        return [
+            'over_long_rule'    => [],
+            'over_long_price'   => [],
+            'over_weight_rule'  => [],
+            'over_weight_price' => [],
+            'over_large_rule'   => [],
+            'over_large_price'  => [],
+        ];
+    }
+
+    /**
+     * 获取 Array 格式的数据
+     * @return array
+     */
+    public function getDataJson()
+    {
+        $attributeData = [
+            'name'               => $this->getAttribute('key'),
+            'price'              => $this->getAttribute('price') ?? 0,
+            'use_remote_zone'    => $this->getAttribute('use_remote_zone') ?? false,
+            'outbound_channel'   => $this->getAttribute('outbound_channel') ?? false,
+            'return_channel'     => $this->getAttribute('return_channel') ?? false,
+        ];
+        $defaultData = [
+            'use_price_unit'               => $this->isUsePriceUnit(),
+            'lowest_price'                 => $this->getLowestPrice(),
+            'calc_fuel_surcharge_separate' => $this->calcFuelSurchargeSeparate(),
+            'vol_weight_parameter'         => $this->getVolWeightParameter(),
+            'price_table_weight_unit'      => $this->getPriceTableWeightUnit(),
+            'remote_extra_price'           => $this->getRemoteExtraPriceValue(),
+            'remote_extra_price_type'      => $this->getRemoteExtraPriceType(),
+            'busy_season_time_slot'        => $this->getBusySeasonTimeSlot(),
+            'busy_season_price'            => $this->getBusySeasonPrice(),
+            'sigcon_price'                 => $this->getSigconPrice(),
+            'fuel_rate'                    => $this->getFuleRate(),
+            'charge_service'               => $this->getChargeService(),
+            'charge_packing'               => $this->getChargePacking(),
+            'province_extra_price'         => $this->getProvinceExtraPriceValue(),
+            'residential_extra_time'       => $this->getResidentialExtraTime(),
+            'zone_table'                   => $this->getZoneTableJson(),
+            'price_table'                  => $this->getPriceTableJson(),
+            'remote_extra_table'           => $this->getRemoteExtraZoneTableJson(),
+            'default_remote_zone'          => $this->getDefaultRemoteZoneTableJson(),
+        ];
+
+        try {
+            // 有些渠道此处会抛出异常
+            $defaultData['residential_extra_price'] = $this->getResidentialExtraPrice();
+        } catch (\Throwable $th) {
+            $defaultData['residential_extra_price'] = [];
+        }
+        $overPriceData = $this->getOverExtraPriceJson();
+        $extraData = $this->getExtraParamsJson();
+
+        return array_merge($attributeData, $defaultData, $overPriceData, $extraData);
     }
 }

@@ -10,7 +10,7 @@ class PutAwayRequest extends FormRequest
     {
         $rules = [
             'queryOrderId1' => [
-                'nullable',
+                'required',
                 'string'
             ],
             'queryOrderId2' => [

@@ -73,7 +73,6 @@ class OutboundOrderService
             $shippingChannel->validateMeta($shippingChannelMeta);
         }
         $data['shipping_channel_meta'] = $shippingChannelMeta;
-        $data['is_package'] = isset($data['package_type']) && $data['package_type'] != null ? true : false;
 
         $order = new OutboundOrder($data);
 

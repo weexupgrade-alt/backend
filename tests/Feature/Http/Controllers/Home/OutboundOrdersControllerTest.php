@@ -22,6 +22,7 @@ use Tests\FeatureTestCase;
 /**
  * original_file = /www/zipto/app/Http/Controllers/Home/OutboundOrdersController.php
  */
+// @codingStandardsIgnoreStart
 class OutboundOrdersControllerTest extends FeatureTestCase
 {
     use DatabaseTransactions;
@@ -432,7 +433,6 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                         ),
                     'shipping_channel_key' => 'FedEx_GRD',
                     'ref_no' => '108809168608931',
-                    'is_package' => true,
                     'items' =>
                         array(
                             0 =>
@@ -480,7 +480,6 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                         ),
                     'shipping_channel_key' => 'UPS_GRD',
                     'ref_no' => '112-4225299-1468201',
-                    'is_package' => false,
                     'is_sigcon' => false,
                     'items' =>
                         array(
@@ -508,7 +507,6 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                     'is_sigcon' => false,
                     'ref_no' => 'Crystiles + Krystal Strong-Holtz',
                     'shop_name' => 'Crystiles',
-                    'is_package' => true,
                     'items' =>
                         array(
                             0 =>
@@ -559,7 +557,6 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                     'shop_name' => 'MWE',
                     'ref_no' => 'MWE-EBAY-07-09862-91645',
                     'remark' => 'XM10SWT013477',
-                    'is_package' => true,
                     'items' =>
                         array(
                             0 =>
@@ -646,7 +643,6 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                     'ref_no' => null,
                     'shop_name' => null,
                     'remark' => null,
-                    'is_package' => true,
                     'shipping_channel_key' => 'ZIPTO_EXP',
                     'is_sigcon' => false,
                     'consigneeAddress' =>
@@ -881,3 +877,4 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         ]);
     }
 }
+// @codingStandardsIgnoreEnd

@@ -82,7 +82,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $this->assertArrayHasKey('ship_to', $data['data']);
 
         // tracking 搜索 34 位
-        $order->tracking_no = str_pad($order->tracking_no, 34, '0', STR_PAD_LEFT);
+        $order->tracking_no = str_pad(random_int(1, 999), 34, '0', STR_PAD_LEFT);
         $order->save();
         $response = $this->adminSignIn()->get(
             route('admin.outbound-orders.search', [
@@ -158,6 +158,34 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         // @codingStandardsIgnoreLine
         ->assertSeeText('订单状态不正确，该订单状态为');
     }
+
+    /**
+     * 小包出库搜索失败 - tracking 校验失败
+     * @group OutboundOrders4
+     */
+    public function testOutboundOrdersSearchWithWrongTrackingFail()
+    {
+        $order = factory(OutboundOrder::class)->create([
+            'warehouse_id' => $this->adminUser->default_warehouse,
+        ]);
+        $order->changeState(OutboundOrder::STATE_SORTED);
+
+        // 发货地址
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+        $this->adminSignIn()->get(
+            route('admin.outbound-orders.search', [
+                'query1' => 'xxbbdsfsdfdsfsd32423',
+            ])
+        )->assertStatus(422)
+        ->assertExactJson([
+            // @codingStandardsIgnoreLine
+            'message' => "Tracking 格式无效，仅支持: 'PAGM' 开头, 'GF' 开头, 'UUS' 开头, '1Z' 开头(18位), '420' 开头(30位), 或长度为 34, 22, 12 的纯数字。",
+            'code' => 422,
+        ]);
+    }
+
     /**
      * 小包出库分批作废订单 - 成功
      * @group OutboundOrders

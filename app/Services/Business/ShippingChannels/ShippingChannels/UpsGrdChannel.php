@@ -25,6 +25,11 @@ class UpsGrdChannel extends ShippingChannel
     protected string $zone_table = 'ups_ground';
     protected $tracking_url = 'https://wwwapps.ups.com/tracking/tracking.cgi?tracknum=';
 
+    protected $OVER_LONG_PRICE = 14; // 超长附加费
+    protected $OVER_WEIGHT_PRICE = 19; // 超重附加费
+    protected $OVER_LARGE_PRICE = 91; // 超大件附加费
+    protected $OVER_LARGE_WEIGHT = 40500;
+
     /**
      * @param $trackingNo
      * @return string 获取跟踪链接
@@ -147,10 +152,6 @@ class UpsGrdChannel extends ShippingChannel
         $width = $order->getWidth();
         $height = $order->getHeight();
 
-        $OVER_LONG_PRICE = 14; // 超长附加费
-        $OVER_WEIGHT_PRICE = 19; // 超重附加费
-        $OVER_LARGE_PRICE = 91; // 超大件附加费
-
         // 几个附加费，初始化为0
         $priceList = [
             'over_long_price' => 0,
@@ -166,7 +167,7 @@ class UpsGrdChannel extends ShippingChannel
         $overlength = $calcLength > 330 && $calcLength <= 419;
         $overlength2 = $calcLength >= 266 && $calcLength <= 330;
         // 90lb = 40500g
-        $overlengthWeight = ($overlength || $lengthArr[0] > 243) ? 40500 : 0;
+        $overlengthWeight = ($overlength || $lengthArr[0] > 243) ? $this->OVER_LARGE_WEIGHT : 0;
 
         $calcWeight = max($actualWeight, $overlengthWeight);
         // 50lb = 22500g
@@ -174,17 +175,17 @@ class UpsGrdChannel extends ShippingChannel
 
         // 超长附加费
         if (($lengthArr[0] >= 121 && $lengthArr[0] <= 243) || $lengthArr[1] > 76 || $overlength2) {
-            $priceList['over_long_price'] = $OVER_LONG_PRICE;
+            $priceList['over_long_price'] = $this->OVER_LONG_PRICE;
         }
 
         // 超重附加费
         if ($overWeight) {
-            $priceList['over_weight_price'] = $OVER_WEIGHT_PRICE;
+            $priceList['over_weight_price'] = $this->OVER_WEIGHT_PRICE;
         }
 
         // 超大件附加费；
         if ($overlength || $lengthArr[0] > 243) {
-            $priceList['over_large_price'] = $OVER_LARGE_PRICE;
+            $priceList['over_large_price'] = $this->OVER_LARGE_PRICE;
         }
 
         // 取得 $priceList 里的最大值，同时把不是最大值的置为 0
@@ -298,6 +299,34 @@ class UpsGrdChannel extends ShippingChannel
     {
         return [
             'rotate' => '90'
+        ];
+    }
+
+    /**
+     * 将超长、超重、超大附加费的数据以 Array 格式返回
+     * @return array
+     */
+    public function getOverExtraPriceJson()
+    {
+        return [
+            'over_long_price'   => $this->OVER_LONG_PRICE,
+            'over_weight_price' => $this->OVER_WEIGHT_PRICE,
+            'over_large_price'  => $this->OVER_LARGE_PRICE,
+            'over_long_rule'    => ['or' => [['and' => ['Length >= 121','Length <= 243']], 'Width > 76',['and' => ['Length+(Width+Height)*2 >= 266','Length+(Width+Height)*2 <= 330']]]],
+            'over_weight_rule'  => ['or' => ['Length > 243', 'Weight > 22500',['and' => ['Length+(Width+Height)*2 > 330','Length+(Width+Height)*2 <= 419']]]],
+            'over_large_rule'   => ['or' => ['Length > 243', ['and' => ['Length+(Width+Height)*2 > 330','Length+(Width+Height)*2 <= 419']]]],
+            'over_large_weight' => $this->OVER_LARGE_WEIGHT,
+        ];
+    }
+
+    /**
+     * 将附加参数的数据以 Array 格式返回
+     * @return array
+     */
+    public function getExtraParamsJson()
+    {
+        return [
+            'return_addition_price' => 1.5
         ];
     }
 }

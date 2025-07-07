@@ -16,7 +16,7 @@ use Tests\FeatureTestCase;
 /**
  * original_file = /www/zipto/app/Http/Controllers/Admin/BulkScanOrderController.php
  */
-
+// @codingStandardsIgnoreStart
 class BulkScanOrderControllerTest extends FeatureTestCase
 {
     use DatabaseTransactions;
@@ -201,7 +201,6 @@ class BulkScanOrderControllerTest extends FeatureTestCase
         $order = factory(BulkOutboundOrder::class)->create([
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
             'package_type' => OutboundOrder::PACKAGE_TYPE_BUBBLE,
-            'is_package' => true,
         ]);
         $order->state = BulkOutboundOrder::STATE_WAITING_FOR_SHIP;
         $order->save();
@@ -318,5 +317,4 @@ class BulkScanOrderControllerTest extends FeatureTestCase
         $response->assertStatus(200);
     }
 }
-
 // @codingStandardsIgnoreEnd
