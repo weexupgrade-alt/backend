@@ -144,6 +144,7 @@ class RobotOrderJob extends Model implements Auditable
         'actions', // 可执行的操作
     ];
 
+    // @codingStandardsIgnoreStart
     public static $callbackEventsMap = [
         'ACCEPT'                => '作业已接受',
         'REJECT'                => '作业被拒绝',
@@ -890,7 +891,7 @@ class RobotOrderJob extends Model implements Auditable
                             if (RobotOrderJobTask::EXCEPTION_CODE_SHORT == $task['ExceptionCode']) {
                                 /** @var OutboundOrder|BulkOutboundOrder $outboundOrder */
                                 $outboundOrder = $robotOrderJobTask->orderable;
-                                $outboundOrder->robot_pick_failed_at = Carbon::now();
+                                $outboundOrder->pick_failed_at = Carbon::now();
                                 $outboundOrder->save();
                             }
                         }

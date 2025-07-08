@@ -144,7 +144,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
             'user_id' => $bulkCommodity->user_id,
             'shipping_channel_key' => 'ZIPTO_EXP',
             'warehouse_id' => 1,
-            'robot_pick_failed_at' => Carbon::now(),
+            'pick_failed_at' => Carbon::now(),
             'batch_id' => $batchOutboundOrder->id,
         ]);
         $bulkOutbound->changeState(BulkOutboundOrder::STATE_SORTING);
