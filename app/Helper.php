@@ -1145,11 +1145,17 @@ LUA;
             $result = true;
         }
 
+        // Purolator： KRO005329941, FZX003837796
+        if (preg_match('/^[A-Z]{3}\d+$/', $query)) {
+            $result = true;
+        }
+
         // 用户自定义前缀列表（保留原有注释）
         $customPrefixes = [
             'PAGM', // DHL PAGM: PAGM202504300477R489
             'O',    // O 开头的出库单号: O8430225062000001
             'R',    // R 开头的退件单单号: R810002505200002
+            'D',    // D OnTrac： D10016364651010
 
             // ITL
             'CA', // ITL: CA25042402
