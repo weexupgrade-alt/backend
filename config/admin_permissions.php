@@ -114,7 +114,17 @@ return [
                 'values' => [
                     'admin.users.index',
                     'admin.users.show',
-                    'admin.v3.erp-list',// 获可支持的ERP列表
+                ],
+                'depend_permissions' => [
+                    'v3-erp-list',
+                ],
+            ],
+            [
+                'key' => 'v3-erp-list',
+                'name' => 'v3 Erp 列表',
+                'name_en' => 'v3 Erp List',
+                'values' => [
+                    'admin.v3.erp-list',
                 ],
             ],
             [
