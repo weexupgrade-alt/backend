@@ -123,6 +123,9 @@ class AddV3ERPListPermissionsToAdminRole20250709 extends Command
             $updatePermissions = [];
             // 按仓库添加
             foreach ($wareHouses as $wareHouse) {
+                /**
+                 * @psalm-suppress UndefinedMagicPropertyFetch
+                 */
                 $this->handelMsg("仓库：" . $wareHouse->id);
                 // 当前角色权限没有该仓库则直接添加
                 if (!isset($currentPermissions[$wareHouse->id])) {
