@@ -113,7 +113,8 @@ return [
                 'name_en' => 'Customer List',
                 'values' => [
                     'admin.users.index',
-                    'admin.users.show'
+                    'admin.users.show',
+                    'admin.v3.erp-list',// 获可支持的ERP列表
                 ],
             ],
             [

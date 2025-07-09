@@ -11,6 +11,7 @@ use Tests\FeatureTestCase;
 /**
  * original_file = /www/zipto/app/Http/Controllers/Admin/UsersController.php
  */
+// @codingStandardsIgnoreStart
 class UsersControllerTest extends FeatureTestCase
 {
     use DatabaseTransactions;
@@ -239,6 +240,7 @@ class UsersControllerTest extends FeatureTestCase
                     'erp_name' => null,
                     'last_logged_at' => '2023-04-06 11:36:36',
                     'name_to_string' => 'YSSY',
+                    'erp_names' => [User::ERP_DIANXIAOMI], // 可以是 null，也可以是 array
                 ),
         );
         foreach ($bodyList as $body) {
@@ -249,6 +251,129 @@ class UsersControllerTest extends FeatureTestCase
              */
             $response = $this->adminSignIn()->json('PATCH', 'admin/users/80000', $body);
             $response->assertStatus(200);
+            // 检查erp_names
+            $this->assertDatabaseHas('users', [
+                'id' => 80000,
+                'erp_names' => json_encode([User::ERP_DIANXIAOMI]) // 确保是数组格式
+            ]);
         }
     }
+
+    /**
+     * test 修改客户信息ERPNames 不符合要求
+     *
+     * @return void
+     */
+    public function testUpdateErrorERPNames()
+    {
+        $this->mockUserPanel([
+            'balance' => 100,
+            'credit' => 0,
+        ]);
+        $bodyList = array(
+            0 =>
+                array(
+                    'id' => 80000,
+                    'username' => 'YASN',
+                    'phone' => '0086 574 8925 9433',
+                    'email' => '3253436720@qq.com',
+                    'name' => '雅杉实业',
+                    'certificate_no' => null,
+                    'certificate_image' => null,
+                    'can_use_bulk_service' => true,
+                    'can_use_direct_order' => false,
+                    'can_use_return_plan' => true,
+                    'can_use_check_repair' => false,
+                    'can_claim' => true,
+                    'shipping_insurance' => false,
+                    'can_use_truck_service' => false,
+                    'support_tickets' => true,
+                    'credit' => '0.00',
+                    'company' => null,
+                    'state' => 'active',
+                    'balance' => '996.24',
+                    'address' => '浙江省宁波市鄞州区福明街道宁穿路1811号 金融硅谷产业园11号楼2502-2503室',
+                    'mobile' => '13989344734',
+                    'created_at' => '2023-03-21T08:08:34.000000Z',
+                    'updated_at' => '2023-04-06T03:36:36.000000Z',
+                    'user_type' => null,
+                    'certified' => false,
+                    'confirmed_clause' => true,
+                    'discounts' => null,
+                    'in_review_discounts' => null,
+                    'discounts_review_state' => 'unsubmit',
+                    'discounts_submitter_id' => null,
+                    'discounts_submit_at' => null,
+                    'discounts_reviewer_id' => null,
+                    'discounts_review_at' => null,
+                    'api_token' => null,
+                    'confirmed_bulk_clause' => false,
+                    'admin_user_id' => null,
+                    'second_level_admin_id' => null,
+                    'balance_lower_than' => null,
+                    'aws_access_key_id' => null,
+                    'aws_secret_access_key' => null,
+                    'merchant_id' => null,
+                    'email_verify' => 1,
+                    'email_verify_token' => '221a790f396d4ee07af0988443b00a11',
+                    'recommend_user_id' => 0,
+                    'recommend_reward_status' => 0,
+                    'erp_access_token' => null,
+                    'erp_account_id' => null,
+                    'default_warehouse' => 2,
+                    'mobile_country_code' => 86,
+                    'state_comment' => null,
+                    'erp_name' => null,
+                    'last_logged_at' => '2023-04-06 11:36:36',
+                    'name_to_string' => 'YSSY',
+                    'erp_names' => ["123123"], // 可以是 null，也可以是 array
+                ),
+        );
+        foreach ($bodyList as $body) {
+            /**
+             * url = /admin/users/82882
+             * method = PATCH
+             * body = [{"id":82882,"username":"YASN","phone":"0086 574 8925 9433","email":"3253436720@qq.com","name":"\u96c5\u6749\u5b9e\u4e1a","certificate_no":null,"certificate_image":null,"can_use_bulk_service":true,"can_use_direct_order":false,"can_use_return_plan":true,"can_use_check_repair":false,"can_claim":true,"shipping_insurance":false,"can_use_truck_service":false,"support_tickets":true,"credit":"0.00","company":null,"state":"active","balance":"996.24","address":"\u6d59\u6c5f\u7701\u5b81\u6ce2\u5e02\u911e\u5dde\u533a\u798f\u660e\u8857\u9053\u5b81\u7a7f\u8def1811\u53f7 \u91d1\u878d\u7845\u8c37\u4ea7\u4e1a\u56ed11\u53f7\u697c2502-2503\u5ba4","mobile":"13989344734","created_at":"2023-03-21T08:08:34.000000Z","updated_at":"2023-04-06T03:36:36.000000Z","user_type":null,"certified":false,"confirmed_clause":true,"discounts":null,"in_review_discounts":null,"discounts_review_state":"unsubmit","discounts_submitter_id":null,"discounts_submit_at":null,"discounts_reviewer_id":null,"discounts_review_at":null,"api_token":null,"confirmed_bulk_clause":false,"admin_user_id":null,"second_level_admin_id":null,"balance_lower_than":null,"aws_access_key_id":null,"aws_secret_access_key":null,"merchant_id":null,"email_verify":1,"email_verify_token":"221a790f396d4ee07af0988443b00a11","recommend_user_id":0,"recommend_reward_status":0,"erp_access_token":null,"erp_account_id":null,"default_warehouse":2,"mobile_country_code":86,"state_comment":null,"erp_name":null,"last_logged_at":"2023-04-06 11:36:36","name_to_string":"YSSY"}]
+             */
+            $response = $this->adminSignIn()->json('PATCH', 'admin/users/80000', $body);
+            $response->assertStatus(400);
+            $response->assertJson(['message' => '不支持的ERP名称: 123123']);
+        }
+    }
+
+
+    /**
+     * 验证用支持ERP 列表是否符合预期
+     *
+     * @return void
+     */
+    public function testUserV3SupportERP()
+    {
+        // 预期应该支持的 ERP
+        $expectSupportERP = [
+            User::ERP_DIANXIAOMI,
+            User::ERP_YICANG,
+            User::ERP_MABANG,
+            User::ERP_LINGXING,
+            User::ERP_SELLFOX,
+            User::ERP_SHOPELF,
+            User::ERP_TONGTU,
+            User::ERP_JHERP,
+            User::ERP_LINGXING_WMS,
+            User::ERP_SOGOODSELLER,
+            User::ERP_ODOO,
+            User::ERP_JSTERP,
+            User::ERP_JACKYUN,
+            User::ERP_WDT,
+            User::ERP_YARBO,
+            User::ERP_NETSUITE
+        ];
+        // 获取当前用户支持的 ERP 列表
+        $response = $this->adminSignIn()->json('get', 'admin/erpList');
+        $response->assertStatus(200);
+        $supportERP = $response->json('data');
+        $this->assertEquals($expectSupportERP, $supportERP);
+        $this->assertSameSize($expectSupportERP, $supportERP);
+    }
 }
+// @codingStandardsIgnoreEnd

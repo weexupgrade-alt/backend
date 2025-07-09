@@ -100,6 +100,7 @@ use App\Console\Commands\Sys\Charge\ReturnBulkStorageHistoryMakeSchedules;
 use App\Console\Commands\Sys\Charge\UnpaidOrderSchedules;
 use App\Console\Commands\Sys\Check\AliyunLogCheck;
 use App\Console\Commands\Sys\Check\CheckContainerSupplyCommand;
+use App\Console\Commands\Sys\Check\CheckUsersERPNames;
 use App\Console\Commands\Sys\Check\CheckWeightSizeNegative;
 use App\Console\Commands\Sys\Check\CommodityTotalMountedCountCheck;
 use App\Console\Commands\Sys\Check\InventoryCheck;
@@ -404,7 +405,9 @@ class Kernel extends ConsoleKernel
         AddWarehouseStorageTransferLogsRole::class,
         AddOrderInfoForInventoryLogCommand::class,
         // 定时查询异步导入任务异常结束并且脏数据未被清理兜底脚本
-        BackendTaskInboundImportDel::class
+        BackendTaskInboundImportDel::class,
+        // 检查用户的 erp_names 字段是符合预期，并且检查映射是否符合预期
+        CheckUsersERPNames::class,
     ];
 
     /**

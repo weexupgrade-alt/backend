@@ -2932,5 +2932,6 @@
   "hybrid-picking-job.warehouse-not-found": "The warehouse does not exist",
   "hybrid-picking-job.get-new-jobs-failed": "Picking job assignment failed, please try again later",
   "outbound-order.messages.erp-order-id-required" : "ERP Order ID is required",
+  "admin.users.erp_name_not_supported": "The ERP name :erpName is not supported.",
   "the.end.line":"结束行，翻译内容加在这一行的上面，避免合并冲突"
 }
