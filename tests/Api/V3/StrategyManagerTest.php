@@ -1034,7 +1034,8 @@ class StrategyManagerTest extends FeatureTestCase
                     83165, 81615, 83174, 83441, 83237,
                     84152, 83618, 83773, 83587, 83717,
                     83733, 84358, 83276, 84404, 83766,
-                    83247, 82294, 83642, 83281, 84386
+                    83247, 82294, 83642, 83281, 84386,
+                    82667, 83185
                 ],
                 User::ERP_SELLFOX =>
                 [
@@ -1183,9 +1184,8 @@ class StrategyManagerTest extends FeatureTestCase
         // 至少应该包含一个用户 ID
         $this->assertNotEmpty($result);
 
-        foreach ($result as $userId => $erp) {
-            // develop 中的值是字符串，不是数组
-            $this->assertIsString($erp);
+        foreach ($result as $erp) {
+            $this->assertIsArray($erp);
         }
     }
 

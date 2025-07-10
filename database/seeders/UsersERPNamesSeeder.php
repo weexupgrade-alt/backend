@@ -217,6 +217,8 @@ class UsersERPNamesSeeder extends Seeder
                 83281 => [User::ERP_LINGXING],
                 83508 => [User::ERP_LINGXING],
                 84386 => [User::ERP_LINGXING],
+                82667 => [User::ERP_LINGXING],
+                83185 => [User::ERP_LINGXING],
                 // ERP_SELLFOX
                 83648 => [User::ERP_SELLFOX],
                 83593 => [User::ERP_SELLFOX],
