@@ -2,6 +2,7 @@
 
 namespace Tests\Api\V3;
 
+use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Http\Controllers\Api\V3\Strategy\Strategies\V3ApiERPDXMStrategy;
 use App\Http\Controllers\Api\V3\Strategy\Strategies\V3ApiUser80000Strategy;
@@ -469,10 +470,15 @@ class StrategyManagerTest extends FeatureTestCase
     public function testGetStrategiesBlocksDisabledRoutesWithField7()
     {
         $erpName = User::ERP_LINGXING_WMS;
+        // 创建一个产品
+        $commodity =  factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
         $endpoints = [
             ['method' => 'GET', 'uri' => 'api/v3/warehouses'],// 仓库列表
             ['method' => 'GET', 'uri' => 'api/v3/shipping-channels'],// 物流渠道列表
             ['method' => 'POST', 'uri' => 'api/v3/outbound-orders/batch-confirm'],
+            ['method' => 'GET', 'uri' => 'api/v3/commodities/' . $commodity->id],
         ];
         foreach ($endpoints as $endpoint) {
             $response = $this->withHeaders([
