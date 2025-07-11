@@ -31,7 +31,6 @@ use Throwable;
  * App\OutboundOrderPickingBatch
  *
  * @property string|null $bulk_print_state
- * @property string|null $batchable_type
  * @property string|null $label_url
  * @property string|null $bulk_print_error
  * @property string|null $sort_with
@@ -151,11 +150,8 @@ class OutboundOrderPickingBatch extends Model implements Auditable
      */
     public function orders()
     {
-        if ($this->batchable_type == OutboundOrder::class) {
-            return $this->hasMany(OutboundOrder::class, 'batch_id')->withTrashed();
-        } else {
-            return $this->hasMany(BulkOutboundOrder::class, 'batch_id')->withTrashed();
-        }
+        return $this->hasMany(OutboundOrder::class, 'batch_id')
+            ->withTrashed();
     }
 
     public function getActionsAttribute()
@@ -298,11 +294,7 @@ class OutboundOrderPickingBatch extends Model implements Auditable
         // 如果小包分拣批次中包含 PAC_SS「用户自定义渠道」 订单，则该批次隐藏打印标签按钮
         // https://github.com/zipto/backend-app/issues/1933
         $userDefinedChannelOrderCount = 0;
-        if ($this->batchable_type == OutboundOrder::class) {
-            $query = OutboundOrder::query();
-        } else {
-            $query = BulkOutboundOrder::query();
-        }
+        $query = OutboundOrder::query();
         $orders = $query
             ->withoutGlobalScope(\App\Scopes\DataAccessScope::class)
             ->setEagerLoads([])
