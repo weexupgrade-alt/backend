@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Helper;
 use App\OrderItem;
 use App\OrderAddress;
 use App\ChargeDetail;
@@ -23,6 +24,7 @@ class MigrateBulkOutboundOrderRalationshipCommand extends Command
      */
     public function handle(): void
     {
+        Helper::closePostgresTimeout();
         $this->info('开始执行 BulkOutboundOrder 关联迁移...');
 
         // 统计更新前的数据

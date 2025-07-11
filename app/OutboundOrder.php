@@ -619,12 +619,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     public function canDelete()
     {
-        if ($this->isSmallOrder()) {
-            return in_array($this->state, static::canDeleteStates())
+        return in_array($this->state, static::canDeleteStates())
             && is_null($this->deleted_at);
-        }
-        return !in_array($this->state, static::canNotDeleteStates()) ||
-                    $this->canDeleteNoPrint();
     }
 
     /**
