@@ -12,10 +12,10 @@ use App\Http\Requests\Traits\AdminCommoditiesController\IndexRequest;
 use App\Http\Requests\Traits\AdminCommoditiesController\ShowRequest;
 use App\Jobs\Temu\SkuInfoChangePush;
 use App\Models\TemuSkuMap;
-use App\Services\AsyncTask\AsyncTaskService;
-use App\Services\AsyncTask\ExcelWriter\Manager\Host\Commodity\CommoditiesHostExcelWriter;
+use App\Services\Business\AsyncTask\AsyncTaskService;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Commodity\CommoditiesHostExcelWriter;
 use App\Services\Global\SnowflakeService;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use App\Warehouse;
 use Auth;
 use DB;
@@ -56,6 +56,13 @@ trait AdminCommoditiesController
         $commoditiesQuery = Commodity::query()
             ->orderBy('created_at')
             ->orderBy('id');
+
+        $commodityModle = new Commodity();
+        if (!$commodityModle->hasFullDataAccess($warehouseId)) {
+            $commoditiesQuery =  $commoditiesQuery->whereHas('handleWarehouses', function (Builder $query) use ($warehouseId) {
+                $query->where('warehouse_id', $warehouseId);
+            });
+        }
 
         $commoditiesQuery = $commoditiesQuery->select(DB::raw("*,
         (select COALESCE(SUM(total_mounted_count), 0) from {$commodityWarehouseTable}
@@ -239,10 +246,16 @@ trait AdminCommoditiesController
                 $message = $e->getMessage();
                 $traceText = $e->getTraceAsString();
                 Feishu::sendNotifyText(
-                    CommoditiesHostExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
-                    Feishu::LEVEL_WARN
+                    CommoditiesHostExcelWriter::$name . "异常信息 {$message}",
+                    Feishu::LEVEL_WARN,
+                    [
+                        Feishu::TAG_ASYNC,
+                    ]
                 );
-                Helper::writeLog('async_excel_writer_log', $message);
+                Helper::writeLog(
+                    'async_excel_writer_log',
+                    CommoditiesHostExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000)
+                );
                 throw new LogicException($e->getMessage());
             }
         }
@@ -298,7 +311,7 @@ trait AdminCommoditiesController
             $commodity->update($data);
             // temu商品信息变更推送-管理端
             if (TemuSkuMap::where('user_id', $commodity->user_id)->exists()) {
-                SkuInfoChangePush::dispatch($commodity->id, $commodity->user_id, $data, $commodity->toArray())->onQueue('temu:sku-info-change');
+                SkuInfoChangePush::dispatch($commodity->id, $commodity->user_id, $data, $commodity->toArray(), Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('temu:sku-info-change');
             }
         } catch (LogicException $ex) {
             $errorMessage = $ex->getMessage();

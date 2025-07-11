@@ -2,7 +2,10 @@
 
 namespace Tests\Feature\Http\Controllers\Admin;
 
+use App\Commodity;
+use App\InboundOrderStocktake;
 use App\OrderAddress;
+use App\OrderItem;
 use App\ReturnOrder;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -24,6 +27,7 @@ class ReturnOrdersControllerTest extends FeatureTestCase
     }
 
     /**
+     * @group ReturnOrdersControllerTest-testPutAway
      * @return void
      */
     public function testPutAway()
@@ -45,6 +49,62 @@ class ReturnOrdersControllerTest extends FeatureTestCase
             $response = $this->adminSignIn()->json('GET', 'admin/return-orders/put-away', $body);
             $response->assertStatus(200);
         }
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+        //构造一条存在清点的退件，验证是否存在返回 stocktake
+        $returnOrder = factory(ReturnOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+        ]);
+        $address = factory(OrderAddress::class)->create([
+            'orderable_id' => $returnOrder->id,
+            'orderable_type' => ReturnOrder::class
+        ]);
+        $orderItem = factory(OrderItem::class)->create([
+            'orderable_id' => $returnOrder->id,
+            'orderable_type' => ReturnOrder::class,
+            'commodity_id' => $commodity->id,
+            'count' => 10,
+        ]);
+        $stockTake = factory(InboundOrderStocktake::class)->create([
+            'source' => InboundOrderStocktake::SOURCE_TYPE_RETURN_ORDER,
+            'source_id' => $orderItem->id,
+        ]);
+        $body = [
+            'queryOrderId1' => $returnOrder->orderId,
+            'commit' => 'commit',
+        ];
+        $response = $this->adminSignIn()->json('GET', 'admin/return-orders/put-away', $body);
+        $response->assertStatus(200);
+        $resData = json_decode($response->getContent(), true);
+        $stockTakeData = $resData['data'][0]['stocktake'] ?? null;
+        $stockTakeItemData = $resData['data'][0]['orderable']['items'][0]['stocktake'] ?? null;
+        $this->assertNotNull($stockTakeData);
+        $this->assertNotNull($stockTakeItemData);
+        $this->assertEquals($stockTake->id, $stockTakeData['id']);
+        $this->assertEquals($stockTake->id, $stockTakeItemData['id']);
+
+        // 订单所属仓库与当前登录仓库不一致
+        $returnOrder->warehouse_id = $returnOrder->warehouse_id + 1;
+        $returnOrder->save();
+
+        $response = $this->adminSignIn()->json('GET', 'admin/return-orders/put-away', $body);
+        $response->assertStatus(422)
+            ->assertExactJson([
+                // @codingStandardsIgnoreLine
+                'message' => '订单所属仓库与当前登录管理员的仓库不一致，禁止操作',
+                'code' => 422,
+            ]);
+
+        // tracking 无效
+        $response = $this->adminSignIn()->json('GET', 'admin/return-orders/put-away', ['queryOrderId1' => 'xxxw432432lkjlksjdfsd']);
+        $response->assertStatus(422)
+            ->assertExactJson([
+                // @codingStandardsIgnoreLine
+                'message' => "Tracking 格式无效，仅支持: 'PAGM' 开头, 'GF' 开头, 'UUS' 开头, '1Z' 开头(18位), '420' 开头(30位), 或长度为 34, 22, 12 的纯数字。",
+                'code' => 422,
+            ]);
     }
 
     /**

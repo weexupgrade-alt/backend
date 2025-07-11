@@ -8,15 +8,19 @@ use App\Exceptions\LogicException;
 use App\Jobs\Charge\UnpaidOrderJob;
 use App\OrderAddress;
 use App\OutboundOrder;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\WithFaker;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Redis;
 use Tests\TestCase;
 
+// @codingStandardsIgnoreStart
 class UnpaidOrderJobTest extends TestCase
 {
     use DatabaseTransactions;
+    use WithFaker;
 
     public function setUp(): void
     {
@@ -122,10 +126,16 @@ class UnpaidOrderJobTest extends TestCase
         $order = factory(OutboundOrder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
+            'order_type' => $this->faker->randomElement([
+                OutboundOrder::TYPE_CUSTOMER_LABEL,
+                OutboundOrder::TYPE_BILL_TO_THIRD,
+                OutboundOrder::TYPE_OUTBOUND_ORDER,
+                OutboundOrder::TYPE_TRANSFER,
+            ])
         ]);
         factory(OrderAddress::class)->create([
             'orderable_id' => $order->id,
-            'orderable_type' => OutboundOrder::class
+            'orderable_type' => $order->isBulkOrder() ? BulkOutboundOrder::class : OutboundOrder::class
         ]);
         $order->changeState(OutboundOrder::STATE_UNCHARGED);
         $order->refresh();
@@ -161,10 +171,16 @@ class UnpaidOrderJobTest extends TestCase
         $order = factory(OutboundOrder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
+            'order_type' => $this->faker->randomElement([
+                OutboundOrder::TYPE_CUSTOMER_LABEL,
+                OutboundOrder::TYPE_BILL_TO_THIRD,
+                OutboundOrder::TYPE_OUTBOUND_ORDER,
+                OutboundOrder::TYPE_TRANSFER,
+            ])
         ]);
         factory(OrderAddress::class)->create([
             'orderable_id' => $order->id,
-            'orderable_type' => OutboundOrder::class
+            'orderable_type' => $order->isBulkOrder() ? BulkOutboundOrder::class : OutboundOrder::class
         ]);
         $order->changeState(OutboundOrder::STATE_UNCHARGED);
         $order->refresh();
@@ -182,32 +198,90 @@ class UnpaidOrderJobTest extends TestCase
 
 
     /**
-     * 测试正常情况
-     * @test
-     * @return void
-     * @whj-notice 大宗小包合起来测试
+     * 测试 当其他进程正在处理时；
+     * 当前任务则会抛出异常，不会继续执行
      */
-    public function testBulkJob(): void
+    public function testUnpaidOrderJobWhileLock()
     {
+        $this->withoutExceptionHandling();
+        $ordersList = [];
         //创建未扣费订单1
-        $order = factory(BulkOutboundOrder::class)->create([
-            'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
-            'state' => BulkOutboundOrder::STATE_UNCHARGED,
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
             'warehouse_id' => 1,
-            'shipping_channel_key' => 'UPS_GRD',
-            'label_image_url' => 'http://baidu.com'
+            'order_type' => $this->faker->randomElement([
+                OutboundOrder::TYPE_CUSTOMER_LABEL,
+                OutboundOrder::TYPE_BILL_TO_THIRD,
+                OutboundOrder::TYPE_OUTBOUND_ORDER,
+                OutboundOrder::TYPE_TRANSFER,
+            ])
         ]);
-        $order->state = BulkOutboundOrder::STATE_UNCHARGED;
+        $order->changeState(OutboundOrder::STATE_UNCHARGED);
         $order->refresh();
-
-        $redisKey = UnpaidOrderSchedules::$redisKey . '_bulk';
+        $ordersList[] = $order;
+        $redisKey = UnpaidOrderSchedules::$redisKey . '_outbound';
         Redis::set(
             $redisKey,
             json_encode(['created' => [$order->user_id], 'finished' => [], 'limited' => []])
         );
 
-        $obj = new UnpaidOrderJob($order->user_id, collect([$order]), 1, 1, 1, 1);
+        $userKey = UnpaidOrderSchedules::$redisKey . '_' . $order->user_id . '_remain_chunks';
+        Redis::set($userKey, 1);
+
+        // 这里先获得锁，这样让 job 无法获得锁
+        $lock = Cache::lock($order->orderId . "_charging");
+        $lock->get();
+
+        $obj = new UnpaidOrderJob($order->user_id, collect($ordersList), 1, 1, 1, 1);
         $code = $obj->handle();
         $this->assertEquals(0, $code);
+
+        // 拿不到锁，订单保持在 uncharged 状态
+        $this->assertEquals(OutboundOrder::STATE_UNCHARGED, $order->refresh()->state);
+    }
+
+
+    /**
+     * 在扣费过程中，如果抛出异常，则订单保持在 uncharged 状态（而不是卡在 charging 状态）
+     */
+    public function testUnpaidOrderJobWhileException()
+    {
+        $this->withoutExceptionHandling();
+        $ordersList = [];
+        //创建未扣费订单1
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'order_type' => $this->faker->randomElement([
+                OutboundOrder::TYPE_CUSTOMER_LABEL,
+                OutboundOrder::TYPE_BILL_TO_THIRD,
+                OutboundOrder::TYPE_OUTBOUND_ORDER,
+                OutboundOrder::TYPE_TRANSFER,
+            ])
+        ]);
+        $order->changeState(OutboundOrder::STATE_UNCHARGED);
+        $order->refresh();
+        $ordersList[] = $order;
+        $redisKey = UnpaidOrderSchedules::$redisKey . '_outbound';
+        Redis::set(
+            $redisKey,
+            json_encode(['created' => [$order->user_id], 'finished' => [], 'limited' => []])
+        );
+
+        $userKey = UnpaidOrderSchedules::$redisKey . '_' . $order->user_id . '_remain_chunks';
+        Redis::set($userKey, 1);
+
+        // 直接执行是无法扣费成功的，有异常： 费用:CHARGE_NAME_CHANGE_BARCODE-未定义
+        $obj = new UnpaidOrderJob($order->user_id, collect($ordersList), 1, 1, 1, 1);
+        $code = $obj->handle();
+        $this->assertEquals(0, $code);
+
+        // 无法扣费成功下， 订单保持在 uncharged 状态
+        $this->assertEquals(OutboundOrder::STATE_UNCHARGED, $order->refresh()->state);
+        // 断言有记录扣费错误的信息
+        $this->assertNotNull($order->charged_error);
+        $this->assertNotNull($order->charged_failed_at);
     }
 }
+
+// @codingStandardsIgnoreEnd

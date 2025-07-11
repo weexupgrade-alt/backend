@@ -5,7 +5,7 @@ namespace Tests\Unit\Services\BackendTask;
 use App\AdminUser;
 use App\BackendTask;
 use App\Exceptions\LogicException;
-use App\Services\BackendTask\BTaskAdminBulkOutboundOrderPrintLabels;
+use App\Services\Business\BackendTask\BTaskAdminBulkOutboundOrderPrintLabels;
 use Database\Seeders\AdminUserSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
@@ -27,7 +27,7 @@ class BTaskAdminBulkOutboundOrderPrintLabelsTest extends TestCase
         $this->assertNotNull($task);
 
         $this->expectException(LogicException::class);
-        $this->expectExceptionMessage("当前在各管理员中已经有一个同类型的批量操作在进行中，请稍后再试。");
+        $this->expectExceptionMessage("当前在各管理员中已经有一个同类型的批量操作在进行中，请稍后再试");
         BTaskAdminBulkOutboundOrderPrintLabels::makeNew($ids, $loginUser, ['taskHash' => $taskHash]);
     }
 

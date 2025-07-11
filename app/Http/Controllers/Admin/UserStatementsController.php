@@ -15,12 +15,12 @@ use App\InboundOrder;
 use App\OutboundOrder;
 use App\ReturnOrder;
 use App\ReturnPlanEntry;
-use App\Services\AsyncTask\AsyncTaskService;
-use App\Services\AsyncTask\ExcelWriter\Manager\Host\User\HostUserStatementsExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\Service\User\UserStatementWriter;
+use App\Services\Business\AsyncTask\AsyncTaskService;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\User\HostUserStatementsExcelWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Service\User\UserStatementWriter;
 use App\Services\Global\SnowflakeService;
-use App\Services\Notify\Feishu;
-use App\Services\UserPanel\UserPanelService;
+use App\Services\Internal\Notify\Feishu;
+use App\Services\Internal\UserPanel\UserPanelService;
 use App\User;
 use App\UserBill;
 use App\Warehouse;
@@ -148,7 +148,7 @@ class UserStatementsController extends BaseController
                     Feishu::LEVEL_WARN
                 );
                 Helper::writeLog('async_excel_writer_log', $message);
-                throw new LogicException($e->getMessage());
+                throw new LogicException(Helper::trans('exceptions.common.message', ['message' => $e->getMessage()]));
             }
         }
 
@@ -161,7 +161,7 @@ class UserStatementsController extends BaseController
     {
         $order = $this->getOrderFromOrderId($id);
         if (!$order) {
-            throw new LogicException('订单查找失败');
+            throw new LogicException(Helper::trans('outbound-orders.common.order-not-found'));
         }
         return $this->response(['user_id' => $order->user_id,'currency' => $order->currency]);
     }
@@ -176,10 +176,10 @@ class UserStatementsController extends BaseController
         // 新增传入货币参数
         $currency = $request->get('currency');
         if (empty($currency)) {
-            return $this->response([], '请选择赔付货币币种', 422);
+            return $this->response([], Helper::trans('user-statements.store.select-currency'), 422);
         }
         if (!in_array($currency, Warehouse::getCurrencyList())) {
-            return $this->response([], '选择的币种不合法', 422);
+            return $this->response([], Helper::trans('user-statements.store.invalid-currency'), 422);
         }
 
         if (empty($orderId)) {
@@ -189,24 +189,24 @@ class UserStatementsController extends BaseController
         if ($orderId) {
             $order = $this->getOrderFromOrderId($orderId);
             if (is_null($order)) {
-                throw new LogicException('无效的订单号 请核对');
+                throw new LogicException(Helper::trans('user-statements.store.invalid-order-number'));
             }
             if ($order->user_id != $userId) {
-                throw new LogicException('订单号与客户ID不匹配 请核对');
+                throw new LogicException(Helper::trans('user-statements.store.order-user-mismatch'));
             }
             if ($order->currency != $currency) {
-                throw new LogicException('订单号币种与选择的币种不匹配 请核对');
+                throw new LogicException(Helper::trans('user-statements.store.currency-mismatch'));
             }
         }
 
         $user = User::find($userId);
 
         if (is_null($user)) {
-            throw new LogicException(__("exceptions.invalid-user-id"));
+            throw new LogicException(Helper::trans("exceptions.invalid-user-id"));
         }
 
         if ($amount == 0) {
-            throw new LogicException('请输入调整金额');
+            throw new LogicException(Helper::trans('user-statements.store.amount-required'));
         }
 
         try {
@@ -226,7 +226,7 @@ class UserStatementsController extends BaseController
                 $user->deduceBalance(0, $mode, $invoices, $planAmount, $remark, $currency, $orderId, null, null, true);
             }
         } catch (UserStatementException $exception) {
-            throw new LogicException($exception->getMessage());
+            throw new LogicException(Helper::trans('exceptions.common.message', ['message' => $exception->getMessage()]));
         }
 
         return $this->response();

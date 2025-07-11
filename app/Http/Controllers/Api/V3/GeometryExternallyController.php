@@ -5,11 +5,10 @@ namespace App\Http\Controllers\Api\V3;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Controllers\Api\V2\ApiController;
-use App\Services\GeometryExternally\GeometryService;
+use App\Services\External\Geometry\GeometryService;
 use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\ValidationException;
 
 class GeometryExternallyController extends ApiController
 {
@@ -23,12 +22,12 @@ class GeometryExternallyController extends ApiController
         $authHeader = request()->header('token') ?? $token;
         $token = $authHeader ?? '';
         if (!$token) {
-            throw new LogicException('Token 必须填写');
+            throw new LogicException(Helper::trans('geometry-externally.construct.token-required'));
         }
         //看是否和config.services geometry['api_for_token']的arr重叠
         if (!in_array($token, config('services.geometry.api_for_token'))) {
             //抛异常
-            throw new LogicException('Token 无效');
+            throw new LogicException(Helper::trans('geometry-externally.construct.token-invalid'));
         }
         $this->geometryService = new GeometryService();
     }
@@ -92,7 +91,7 @@ class GeometryExternallyController extends ApiController
         ]);
         try {
             if (!in_array($params['type'], config('services.geometry.api_for_type'))) {
-                throw new LogicException('type 无效');
+                throw new LogicException(Helper::trans('geometry-externally.upload-post.type-invalid'));
             }
             // 根据type判断所需字段
             if ($params['type'] == 'updateCommodities') {
@@ -100,52 +99,34 @@ class GeometryExternallyController extends ApiController
                     'barcode' => 'required|string',
                 ]);
             } elseif ($params['type'] == 'scanOutboundOrder') {
+                $formatedTrackings = [];
                 $request->validate([
                     'tracking' => [
                         'required',
                         'string',
-                        function ($attribute, $value, $fail) {
+                        function ($attribute, $value, $fail) use (&$formatedTrackings) {
                             // 定义符合要求的规则
-                            $valid = false;
-                            // 1. 以 "PAGM" 开头
-                            if (str_starts_with($value, 'PAGM')) {
-                                $valid = true;
-                            }
-                            // 2. 以 "1Z" 开头 且长度18位
-                            if (str_starts_with($value, '1Z') && strlen($value) === 18) {
-                                $valid = true;
-                            }
-                            // 3. 以 "420" 开头 且长度30位 | 34位 z
-                            if (str_starts_with($value, '420') && (strlen($value) === 30 || strlen($value) === 34)) {
-                                $valid = true;
-                            }
-                            // 4. 仅包含数字 且长度34位
-                            if (ctype_digit($value) && strlen($value) === 34) {
-                                $valid = true;
-                            }
-                            // 5. 仅包含数字 且长度22位
-                            if (ctype_digit($value) && strlen($value) === 22) {
-                                $valid = true;
-                            }
-                            // 6. 仅包含数字 且长度12位
-                            if (ctype_digit($value) && strlen($value) === 12) {
-                                $valid = true;
-                            }
-                            // 7. 支持O 开头的订单号
-                            if (str_starts_with($value, 'O')) {
-                                $valid = true;
-                            }
+                            $result = false;
+                            $formatedTrackings = Helper::formatTracking($value);
+                            $result = $formatedTrackings['result'];
+
                             // 若所有条件都不匹配，则验证失败
-                            if (!$valid) {
-                                throw new LogicException("Tracking 格式无效，仅支持: 'PAGM' 开头, '1Z' 开头(18位), '420' 开头(30位), 或长度为 34, 22, 12 的纯数字。");
+                            if (!$result) {
+                                throw new LogicException(Helper::trans('geometry-externally.upload-post.tracking-invalid'));
                             }
                         },
                     ],
                 ]);
-                $params = array_merge($params, $this->processTracking($params['tracking']));
+
+                $params = array_merge($params, [
+                    'query1' => $formatedTrackings['originalTrackingNo'],
+                    'query2' => $formatedTrackings['formatedTrackingNo'],
+                    'query3' => $formatedTrackings['extra'] ?? '',
+                ]);
+
                 //$query1长度大于34的时候$query3必填
                 if (strlen($params['query1']) >= 34 && strlen($params['query3']) < 1) {
-                    throw new LogicException('tracking格式错误');
+                    throw new LogicException(Helper::trans('geometry-externally.upload-post.tracking-format-error'));
                 }
             }
             //日志记录请求体
@@ -160,10 +141,10 @@ class GeometryExternallyController extends ApiController
                     'type'     => $params['type'],
                 ]);
             } else {
-                throw new LogicException('上传失败');
+                throw new LogicException(Helper::trans('geometry-externally.upload-post.upload-failed'));
             }
         } catch (LogicException | Exception $e) {
-            throw new LogicException($e->getMessage());
+            throw new LogicException(Helper::trans('exceptions.common.message', ['message' => $e->getMessage()]));
         }
     }
 
@@ -189,43 +170,4 @@ class GeometryExternallyController extends ApiController
 //            'success' => true,
 //        ]);
 //    }
-
-
-    /**
-     * @param $tracking
-     * @return array
-     * 处理截断 tracking 字符串
-     */
-    public function processTracking($tracking)
-    {
-        // query1: 原文输出
-        $query1 = $tracking;
-
-        // query2: 处理 USPS、FedEx 规则
-        $query2 = $tracking;
-        if (str_starts_with($tracking, '420') && strlen($tracking) === 30) {
-            $query2 = substr($tracking, -22);  // 截取后 22 位
-        } elseif (str_starts_with($tracking, '420') && strlen($tracking) === 34) {
-            $query2 = substr($tracking, -26);  // 截取后 26 位
-        } elseif (ctype_digit($tracking) && strlen($tracking) === 34) {
-            $query2 = substr($tracking, -12);  // 截取后 12 位
-        } elseif (ctype_digit($tracking) && strlen($tracking) === 22) {
-            $query2 = substr($tracking, -15);  // 截取后 15 位
-        }
-
-        // query3: 处理 34 位 Tracking 规则
-        $query3 = $tracking;
-        if (str_starts_with($tracking, '420') && strlen($tracking) === 34) {
-            $query3 = substr($tracking, -22);
-        } elseif (ctype_digit($tracking) && strlen($tracking) === 34) {
-            // 从第 12 位到第 24 位（不包含 24 位）
-            $query3 = substr($tracking, 11, 12);
-        }
-
-        return [
-            'query1' => $query1,
-            'query2' => $query2,
-            'query3' => $query3,
-        ];
-    }
 }

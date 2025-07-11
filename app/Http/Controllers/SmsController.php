@@ -18,10 +18,12 @@ use AlibabaCloud\Tea\Utils\Utils\RuntimeOptions;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Controllers\Traits\ResponseJSON;
+use App\Services\Internal\Notify\Feishu;
 use App\SmsCode;
 use Darabonba\OpenApi\Models\Config;
 use Exception;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
@@ -63,8 +65,8 @@ class SmsController
             $key = $countryCode . $phone;
 
             // 是否过了60s
-            if (Cache::get($key) && \config('app.env') != 'testing') {
-                throw new LogicException('请求过于频繁请稍后再试');
+            if (Cache::get($key) && !App::environment('testing')) {
+                throw new LogicException(Helper::trans('sms.request.too-many-times'));
             }
 
             // 当天次数是否已用完
@@ -74,7 +76,7 @@ class SmsController
                 ->whereBetween('created_at', [\now()->startOfDay(), \now()])
                 ->count();
             if ($todayCount >= 15) {
-                throw new LogicException('您当天发送短信的次数已用完！');
+                throw new LogicException(Helper::trans('sms.request.reach-daily-limit'));
             }
 
             $code = rand(100000, 999999);
@@ -104,15 +106,33 @@ class SmsController
 
             return $this->response(['status' => 1]);
         } catch (ClientException $e) {
-            Helper::WriteLog('send_sms', $e->getErrorMessage());
-            return $this->response(['status' => 0], $e->getErrorMessage());
+            $this->errorSendFeiShu($phone, $e->getErrorMessage(), $e);
+            throw new LogicException(Helper::trans('sms.send.error-retry-later'));
         } catch (ServerException $e) {
-            Helper::WriteLog('send_sms', $e->getErrorMessage());
-            return $this->response(['status' => 0], $e->getErrorMessage());
+            $this->errorSendFeiShu($phone, $e->getErrorMessage(), $e);
+            throw new LogicException(Helper::trans('sms.send.error-retry-later'));
         } catch (Exception $e) {
-            Helper::WriteLog('send_sms', $e->getMessage());
-            return $this->response(['status' => 0], $e->getMessage());
+            $this->errorSendFeiShu($phone, $e->getMessage(), $e);
+            throw new LogicException(Helper::trans('sms.send.error-retry-later'));
         }
+    }
+
+    /**
+     * 短信错误 记录日志 发送飞书
+     * @param $phone
+     * @param $message
+     * @param $exception
+     * @return void
+     */
+    public function errorSendFeiShu($phone, $message, $exception): void
+    {
+        // @codingStandardsIgnoreLine
+        $message = $phone . ' 短信发送异常，错误原因：' . PHP_EOL . $message;
+        Feishu::sendNotifyText($message, Feishu::LEVEL_WARN);
+
+        // 日志加上堆栈信息
+        $message = PHP_EOL . $exception->getTraceAsString();
+        Helper::WriteLog('send_sms', $message);
     }
 
     public function sendToCn(string $templateType, int $code, $phone)
@@ -124,7 +144,7 @@ class SmsController
             ->asDefaultClient();
 
         $templatesConf = config('sms.templates');
-        $templateParam = ['code' => $code, 'product' => '至美通'];
+        $templateParam = ['code' => $code];
         $templateCode = $templatesConf[$templateType]['template_code'];
 
         $result = AlibabaCloud::rpc()
@@ -143,7 +163,7 @@ class SmsController
                 ],
             ]);
 
-        if (\config('app.env') != 'testing') {
+        if (!App::environment('testing')) {
             $result = $result->request();
             if ('OK' != $result->all()['Code']) {
                 throw new Exception($result->all()['Message']);
@@ -176,7 +196,7 @@ class SmsController
         $runtime = new RuntimeOptions([]);
 
         $result = [];
-        if (\config('app.env') != 'testing') {
+        if (!App::environment('testing')) {
             $result = $client->sendMessageToGlobeWithOptions($sendMessageToGlobeRequest, $runtime);
             if ('OK' != $result->body->responseCode) {
                 throw new Exception($result->body->responseDescription);

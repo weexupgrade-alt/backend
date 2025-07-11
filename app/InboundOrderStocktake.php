@@ -3,13 +3,13 @@
 namespace App;
 
 use App\Models\InboundOrderStocktakeBox;
-use App\Services\Inventory\StockTakeManager\BulkWarehouseEntriesTransportStockTakeManager;
-use App\Services\Inventory\StockTakeManager\ReturnOrderStockTakeManager;
-use App\Services\Inventory\StockTakeManager\ReturnPlanStockTakeManager;
-use App\Services\Inventory\StockTakeManager\RobotBulkWarehouseEntriesNonTransportStockTakeManager;
-use App\Services\Inventory\StockTakeManager\RobotTransferStockTakeManager;
-use App\Services\Inventory\StockTakeManager\RobotWarehouseEntriesStockTakeManager;
-use App\Services\Inventory\StockTakeManager\WarehouseEntriesStockTakeManager;
+use App\Services\Business\Inventory\StockTakeManager\BulkWarehouseEntriesTransportStockTakeManager;
+use App\Services\Business\Inventory\StockTakeManager\ReturnOrderStockTakeManager;
+use App\Services\Business\Inventory\StockTakeManager\ReturnPlanStockTakeManager;
+use App\Services\Business\Inventory\StockTakeManager\RobotBulkWarehouseEntriesNonTransportStockTakeManager;
+use App\Services\Business\Inventory\StockTakeManager\RobotTransferStockTakeManager;
+use App\Services\Business\Inventory\StockTakeManager\RobotWarehouseEntriesStockTakeManager;
+use App\Services\Business\Inventory\StockTakeManager\WarehouseEntriesStockTakeManager;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\StateMachine;
 use Illuminate\Database\Eloquent\Model;

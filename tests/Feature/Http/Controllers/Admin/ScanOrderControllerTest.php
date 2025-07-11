@@ -2,7 +2,9 @@
 
 namespace Tests\Feature\Http\Controllers\Admin;
 
+use App\Commodity;
 use App\OrderAddress;
+use App\OrderItem;
 use App\OutboundOrder;
 use App\PackingMaterial;
 use Database\Seeders\TestingSeeder;
@@ -12,6 +14,7 @@ use Tests\FeatureTestCase;
 /**
  * original_file = /www/zipto/app/Http/Controllers/Admin/ScanOrderController.php
  */
+// @codingStandardsIgnoreStart
 class ScanOrderControllerTest extends FeatureTestCase
 {
     use DatabaseTransactions;
@@ -115,6 +118,7 @@ class ScanOrderControllerTest extends FeatureTestCase
      */
     public function testUpdate()
     {
+        $commodity = factory(Commodity::class)->create();
         $this->mockUserPanel([
             'credit' => 1000,
             'balance' => 1000,
@@ -122,6 +126,12 @@ class ScanOrderControllerTest extends FeatureTestCase
         $order = factory(OutboundOrder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
+        ]);
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 2,
         ]);
         // 发货地址
         factory(OrderAddress::class)->create([
@@ -132,18 +142,19 @@ class ScanOrderControllerTest extends FeatureTestCase
             0 =>
                 array(
                     'actual_weight' => 1,
-                    'actual_height' => null,
-                    'actual_length' => null,
-                    'actual_width' => null,
+                    'actual_height' => 1,
+                    'actual_length' => 1,
+                    'actual_width' => 1,
                     'material_id' => null,
+                    'order_items' => [
+                        [
+                            'barcode' => $commodity->barCode,
+                            'count' => 2,
+                        ],
+                    ],
                 ),
         );
         foreach ($bodyList as $body) {
-            /**
-             * url = /admin/scan-order/482381770629713920
-             * method = PATCH
-             * body = [{"actual_weight":null,"actual_height":null,"actual_length":null,"actual_width":null,"material_id":null}]
-             */
             $response = $this->adminSignIn()->json('PATCH', 'admin/scan-order/' . $order->id, $body);
             $response->assertStatus(200);
         }
@@ -154,6 +165,7 @@ class ScanOrderControllerTest extends FeatureTestCase
      */
     public function testUpdateWithPackageType()
     {
+        $commodity = factory(Commodity::class)->create();
         $this->withoutExceptionHandling();
         $this->mockUserPanel([
             'credit' => 1000,
@@ -163,7 +175,12 @@ class ScanOrderControllerTest extends FeatureTestCase
             'user_id' => 80000,
             'warehouse_id' => 1,
             'package_type' => OutboundOrder::PACKAGE_TYPE_BOX,
-            'is_package' => true,
+        ]);
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 2,
         ]);
         factory(OrderAddress::class)->create([
             'orderable_id' => $order->id
@@ -174,6 +191,12 @@ class ScanOrderControllerTest extends FeatureTestCase
             'actual_height' => 1,
             'actual_length' => 1,
             'actual_width' => 1,
+            'order_items' => [
+                [
+                    'barcode' => $commodity->barCode,
+                    'count' => 2,
+                ],
+            ],
         ];
 
         // 用户需要包材，但扫描时不提交
@@ -199,7 +222,12 @@ class ScanOrderControllerTest extends FeatureTestCase
             'user_id' => 80000,
             'warehouse_id' => 1,
             'package_type' => null,
-            'is_package' => false,
+        ]);
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 2,
         ]);
         factory(OrderAddress::class)->create([
             'orderable_id' => $order->id
@@ -214,7 +242,12 @@ class ScanOrderControllerTest extends FeatureTestCase
             'user_id' => 80000,
             'warehouse_id' => 1,
             'package_type' => 'package',
-            'is_package' => true,
+        ]);
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 2,
         ]);
         factory(OrderAddress::class)->create([
             'orderable_id' => $order->id
@@ -285,3 +318,4 @@ class ScanOrderControllerTest extends FeatureTestCase
         }
     }
 }
+// @codingStandardsIgnoreEnd

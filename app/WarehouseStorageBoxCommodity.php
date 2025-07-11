@@ -2,12 +2,13 @@
 
 namespace App;
 
+use App\Helper;
 use App\Exceptions\InventoryException;
 use App\Observers\UserDisableObserver;
-use App\Services\Charge\Manager\CommodityStorageManager;
-use App\Services\Charge\Manager\ReturnBulkStorageHistoryManager;
-use App\Services\Notify\Feishu;
-use App\Services\UserPanel\UserPanelService;
+use App\Services\Business\Charge\Manager\CommodityStorageManager;
+use App\Services\Business\Charge\Manager\ReturnBulkStorageHistoryManager;
+use App\Services\Internal\Notify\Feishu;
+use App\Services\Internal\UserPanel\UserPanelService;
 use App\Traits\CurrencyStorage;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -104,7 +105,7 @@ class WarehouseStorageBoxCommodity extends BoxItem implements Auditable
             ],
             [
                 'type' => 'text',
-                'label' => '储位',
+                'label' => Helper::trans('warehouse-storage-box-commodity.get-filters.container'),
                 'name' => 'containerId',
                 'validations' => [
                     'isAlphanumeric' => true
@@ -112,7 +113,7 @@ class WarehouseStorageBoxCommodity extends BoxItem implements Auditable
             ],
             [
                 'type' => 'select',
-                'label' => '状态',
+                'label' => Helper::trans('warehouse-storage-box-commodity.get-filters.status'),
                 'name' => 'isEnabled',
                 'options' => 'enums.commodity-enable'
             ]
@@ -332,7 +333,9 @@ class WarehouseStorageBoxCommodity extends BoxItem implements Auditable
                 已阻止入库";
                         Helper::writeLog('container', $message);
                         Feishu::sendNotifyText($message, Feishu::LEVEL_WARN, [Feishu::TAG_STORAGE]);
-                        throw new InventoryException("储位：{$container->container_id} 当前容量已超最大容量 ");
+                        throw new InventoryException(Helper::trans('warehouse-storage-box-commodity.saved.exceed-max-capacity', [
+                            'container_id' => $container->container_id
+                        ]));
                     }
 
                     if ($container->total_mounted_count >= $container->maxcount) {

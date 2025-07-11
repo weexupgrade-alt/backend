@@ -35,7 +35,7 @@ class ShippingChannelsController extends ApiController
         $warehouseId = request('warehouseId', Commodity::currentWarehouse());
         $request->validate(
             GeneralParameterValidationParams::validateErpName(),
-            GeneralParameterValidationParams::$validateErpNameMessage
+            GeneralParameterValidationParams::validateErpNameMessage()
         );
         $channels = $this->shippingChannelsService->channelsList($warehouseId, $shippingChannelKey);
 

@@ -4,7 +4,7 @@ namespace Tests\Unit\Models;
 
 use App\Commodity;
 use App\Exceptions\LogicException;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -119,5 +119,20 @@ class CommodityTest extends FeatureTestCase
         } catch (LogicException $e) {
             $this->assertEquals("SKU：{$commodity->SKU} 已存在，请重新填写", $e->getMessage());
         }
+    }
+
+    /**
+     * 测试获得并发锁
+     * @return void
+     */
+    public function testCommodityBanByCommodityId()
+    {
+        $commodity = factory(Commodity::class)->create();
+        // 应当没有异常
+        $time = time();
+        Commodity::banByCommodityId($commodity->id);
+        Commodity::banByCommodityId($commodity->id);
+        // 第二次尝试获得锁，应当会等待 20秒, 而不会抛出异常 ; 所以这里断言会比 20 秒大
+        $this->assertTrue(time() - $time >= 20);
     }
 }

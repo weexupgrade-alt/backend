@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin\OutboundOrderDeliveriesController;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\OutboundOrder;
 use App\Rules\SnowflakeId;
 use Illuminate\Foundation\Http\FormRequest;
@@ -21,11 +22,13 @@ class BatchUploadTrackingRequest extends FormRequest
                     /** @var OutboundOrder|null $order */
                     $order = OutboundOrder::query()->find($value);
                     if (empty($order)) {
-                        return $fail("找不到订单");
+                        return $fail(Helper::trans("outbound-order-deliveries.batch-upload-tracking.order-not-found"));
                     }
                     // 如果不是批量中转订单，直接抛出异常
                     if ($order->isNotTransfer()) {
-                        throw new LogicException("当前订单为 {$order->order_type}， 不支持该操作");
+                        throw new LogicException(Helper::trans("outbound-order-deliveries.batch-upload-tracking.operation-not-supported", [
+                            'type' => $order->order_type
+                        ]));
                     }
                     $this->offsetSet('order', $order);
                 },
@@ -40,8 +43,8 @@ class BatchUploadTrackingRequest extends FormRequest
     public function messages()
     {
         return [
-            'tracking_numbers.required' => 'Trackings不可留空',
-            'tracking_numbers.regex' => '跟踪号只能是数字或字母的组合',
+            'tracking_numbers.required' => Helper::trans('outbound-order-deliveries.batch-upload-tracking.trackings-required'),
+            'tracking_numbers.regex' => Helper::trans('outbound-order-deliveries.batch-upload-tracking.tracking-numbers-regex'),
         ];
     }
 

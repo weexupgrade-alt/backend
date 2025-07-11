@@ -2,10 +2,11 @@
 
 namespace App\Jobs\Temu;
 
+use App\Helper;
 use App\Jobs\Temu\Http\TemuHttp;
 use App\Jobs\Temu\Log\LogService;
 use App\Models\TemuSkuMap;
-use App\Services\Temu\Tools\TemuTools;
+use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -27,6 +28,8 @@ class SkuInfoChangePush implements ShouldQueue
     private array $updateData;  // 更新数据
     private array $newData;     // 更新后model v2_commodities
 
+    protected array|null $batchUuidAndUsers;
+
 
     /**
      * @desc 商品信息变更推送
@@ -38,12 +41,13 @@ class SkuInfoChangePush implements ShouldQueue
      * 2.2 商品信息变更推送接口
      * bg.certified.warehouse.sku.change.info.push
      */
-    public function __construct(int $commodity_id, int $user_id, array $updateData, array $newData)
+    public function __construct(int $commodity_id, int $user_id, array $updateData, array $newData, array|null $batchUuidAndUsers = null)
     {
         $this->commodity_id = $commodity_id;
         $this->user_id = $user_id;
         $this->updateData = $updateData;
         $this->newData = $newData;
+        $this->batchUuidAndUsers = $batchUuidAndUsers;
     }
 
 
@@ -54,6 +58,10 @@ class SkuInfoChangePush implements ShouldQueue
      */
     public function handle(): void
     {
+        // 重新设置请求当时的uuid和用户，方便串联异步队列脚本
+        if ($this->batchUuidAndUsers) {
+            Helper::setCurrentRequestUUidAndUserAndRoleName($this->batchUuidAndUsers, true);
+        }
         $temuSkuMap = TemuSkuMap::where('user_id', $this->user_id)->first();
 
         // 如果该商品不在temu映射表中，不推送

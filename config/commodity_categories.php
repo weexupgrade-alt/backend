@@ -30,12 +30,12 @@ return [
     [
         'id' => 6,
         'chinese_name' => '餐厨用品',
-        'english_name' => 'Kitchen Ware'
+        'english_name' => 'Household Appliances'
     ],
     [
         'id' => 7,
         'chinese_name' => '家用电器',
-        'english_name' => 'Household Appliances'
+        'english_name' => 'Maternal and Child Commodity'
     ],
     [
         'id' => 8,

@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests\Admin\UserPanel;
 
-use App\Services\UserPanel\UserPanelService;
+use App\Services\Internal\UserPanel\UserPanelService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 

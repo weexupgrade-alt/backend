@@ -5,7 +5,7 @@ namespace Tests\Unit\Services\Charge\Manager;
 use App\InboundOrder;
 use App\InboundOrderBox;
 use App\ReturnPlanEntryError;
-use App\Services\Charge\Manager\ReturnPlanEntryErrorManager;
+use App\Services\Business\Charge\Manager\ReturnPlanEntryErrorManager;
 use Mockery;
 use Tests\FeatureTestCase;
 

@@ -33,12 +33,13 @@ class InboundOrderController extends ApiController
      * 创建入库单
      * @throws ApiV3Exception
      * @throws LogicException
+     * @throws ValidationException
      */
     public function store(InboundOrderRequest $request): JsonResponse
     {
         $requestData = $this->validateRequest($request);
-        $this->inboundOrderService->store($requestData);
-        return $this->response();
+        $res = $this->inboundOrderService->store($requestData);
+        return $this->response($res);
     }
 
     /**
@@ -47,27 +48,26 @@ class InboundOrderController extends ApiController
      * @param InboundOrderIndexRequest $request
      * @return JsonResponse 头程入库单列表
      * 入库单列表
-     * @throws ValidationException
      * @throws ApiV3Exception
      */
     public function index(InboundOrderIndexRequest $request): JsonResponse
     {
         $request->validate(
             GeneralParameterValidationParams::validateErpName(),
-            GeneralParameterValidationParams::$validateErpNameMessage
+            GeneralParameterValidationParams::validateErpNameMessage()
         );
         $multiEntryId = $request->input('entryId');
         if (isset($multiEntryId)) {
             $multiEntryId = explode(',', $multiEntryId);
             if (count($multiEntryId) > 50) {
-                throw new ApiV3Exception('入库单ID不能超过50个');
+                throw new ApiV3Exception(Helper::trans('v3.inbound-order.index.entry-id-exceed-limit'));
             }
         }
         $multiTrackingNumbers = $request->input('multiTrackingNumbers');
         if (isset($multiTrackingNumbers)) {
             $multiTrackingNumbers = explode(',', $multiTrackingNumbers);
             if (count($multiTrackingNumbers) > 50) {
-                throw new ApiV3Exception('运单号或柜号不能超过50个');
+                throw new ApiV3Exception(Helper::trans('v3.inbound-order.index.tracking-number-exceed-limit'));
             }
         }
         $inboundOrderList = $this->inboundOrderService->index($request);
@@ -84,6 +84,7 @@ class InboundOrderController extends ApiController
         $params = $request->all();
         $isOfficial = $request->input('isOfficialShipper', null);
         $entryType = $request->input('entryType');
+        $loadType = $request->input('loadType');
         $trackingNumber = Helper::removeBlank($request->input('trackingNumber'));
         $commercialInvoiceFile = $request->input('commercialInvoiceFileBase64');
         $packingListFile = $request->input('customsFileBase64');
@@ -96,7 +97,7 @@ class InboundOrderController extends ApiController
         //处理$isOfficial为字符串
         $isOfficial = $isOfficial == 'true';
         if (!InboundOrder::supportEntryType($isOfficial, $entryType)) {
-            throw new ApiV3Exception('不支持的发货类型，请核对');
+            throw new ApiV3Exception(Helper::trans('v3.inbound-order.validate.unsupported-entry-type'));
         }
         $boxes = collect($boxes)->filter(function ($value) {
             if (!isset($value['items']) || count($value['items']) < 1) {
@@ -110,7 +111,7 @@ class InboundOrderController extends ApiController
         })->all();
 
         if (count($boxes) < 1) {
-            throw new ApiV3Exception(__("exceptions.box-required"));
+            throw new ApiV3Exception(Helper::trans("exceptions.box-required"));
         }
         //每个箱子中有相同的产品id 则合并
         $boxes = collect($boxes)->map(function ($value) {
@@ -139,6 +140,7 @@ class InboundOrderController extends ApiController
         return [
             'is_official_shipper'    => $isOfficial,
             'entry_type'             => $entryType,
+            'load_type'              => $loadType,
             'trackingNumber'         => $trackingNumber,
             'commercial_invoice_url' => $commercialInvoiceFile,
             'packing_list_url'       => $packingListFile,
@@ -180,7 +182,7 @@ class InboundOrderController extends ApiController
     {
         $request->validate(
             GeneralParameterValidationParams::validateErpName(),
-            GeneralParameterValidationParams::$validateErpNameMessage
+            GeneralParameterValidationParams::validateErpNameMessage()
         );
         $inboundOrderInfo = $this->inboundOrderService->show($entryId);
         return $this->response($inboundOrderInfo);
@@ -199,7 +201,7 @@ class InboundOrderController extends ApiController
     {
         $request->validate(
             GeneralParameterValidationParams::validateErpName(),
-            GeneralParameterValidationParams::$validateErpNameMessage
+            GeneralParameterValidationParams::validateErpNameMessage()
         );
         $this->inboundOrderService->destroy($entryId);
         return $this->response();

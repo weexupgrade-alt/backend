@@ -15,7 +15,9 @@ use Illuminate\Http\UploadedFile;
 use Tests\FeatureTestCase;
 use Tests\Traits\MockData;
 use Tests\Traits\SignIn;
+use Vtiful\Kernel\Excel;
 
+// @codingStandardsIgnoreStart
 class OutboundOrderReaderTest extends FeatureTestCase
 {
     use SignIn;
@@ -49,6 +51,49 @@ class OutboundOrderReaderTest extends FeatureTestCase
 
         factory(WarehouseShippingChannel::class)->create(['warehouse_id' => 1, 'channel_key' => 'ZIPTO_EXP']);
         factory(WarehouseShippingChannel::class)->create(['warehouse_id' => 1, 'channel_key' => 'POST_CAD']);
+    }
+
+    /**
+     * @test
+     * @group Unit/Services
+     * @group task-import
+     * @group v2excel2
+     * 检查 Vtiful\Kernel\Excel 是否可用
+     */
+    public function testOutboundOrdersImport()
+    {
+        if (!extension_loaded('xlswriter')) {
+            // xlswriter 扩展未加载 不正确 报错
+            $this->fail("xlswriter 扩展未加载");
+        }
+
+        try {
+            // 测试 Excel 创建功能
+            $excel = new Excel([
+                'path' => __DIR__,
+            ]);
+            $excelFile = $excel->fileName('test.xlsx');
+            $testExcel = $excelFile->header(['ID', 'Name'])
+                ->data([[1, 'Test']])
+                ->output();
+            // 功能没问题
+            $this->assertTrue(file_exists($testExcel));
+
+            // 测试读取
+            $config   = ['path' => './tests'];
+            $excel    = new Excel($config);
+            $filePath = $excel->fileName('tutorial.xlsx')
+                ->header(['Item', 'Cost'])
+                ->output();
+
+            $data = $excel->openFile('tutorial.xlsx')
+                ->openSheet()
+                ->getSheetData();
+
+            $this->assertNotEmpty($data);
+        } catch (\Exception $e) {
+            $this->fail("Excel 创建失败: " . $e->getMessage());
+        }
     }
 
     /**
@@ -173,7 +218,7 @@ class OutboundOrderReaderTest extends FeatureTestCase
      */
     public function testSetPackageType()
     {
-        $reader = new \App\Services\AsyncTask\ExcelReader\Service\Client\Outbound\OutboundOrderReader();
+        $reader = new \App\Services\Business\AsyncTask\ExcelReader\Service\Client\Outbound\OutboundOrderReader();
         // 断言会抛出异常
         $this->expectException(LogicException::class);
         $this->expectExceptionMessage("Line: 1 是否添加包材必填");
@@ -189,31 +234,26 @@ class OutboundOrderReaderTest extends FeatureTestCase
             'package_type' => '仓库自选包材'
         ], 1);
         $this->assertEquals($result['package_type'], OutboundOrder::PACKAGE_TYPE_CUSTOM);
-        $this->assertEquals($result['is_package'], true);
 
         $result = $reader->setPackageType([
             'package_type' => '添加塑料袋'
         ], 1);
         $this->assertEquals($result['package_type'], OutboundOrder::PACKAGE_TYPE_PLASTIC);
-        $this->assertEquals($result['is_package'], true);
 
         $result = $reader->setPackageType([
             'package_type' => '添加气泡袋'
         ], 1);
         $this->assertEquals($result['package_type'], OutboundOrder::PACKAGE_TYPE_BUBBLE);
-        $this->assertEquals($result['is_package'], true);
 
         $result = $reader->setPackageType([
             'package_type' => '添加纸箱'
         ], 1);
         $this->assertEquals($result['package_type'], OutboundOrder::PACKAGE_TYPE_BOX);
-        $this->assertEquals($result['is_package'], true);
 
         $result = $reader->setPackageType([
             'package_type' => '不添加包材'
         ], 1);
         $this->assertEquals($result['package_type'], null);
-        $this->assertEquals($result['is_package'], false);
     }
 
     /**
@@ -265,7 +305,6 @@ class OutboundOrderReaderTest extends FeatureTestCase
             '联系电话',
             '是否添加包材',
             '物流渠道',
-            'SKU信息',
             '是否需要签名',
         ];
         $commodity = factory(Commodity::class)->create(['user_id' => $this->user->id]);
@@ -302,3 +341,4 @@ class OutboundOrderReaderTest extends FeatureTestCase
         )->assertStatus(200);
     }
 }
+// @codingStandardsIgnoreEnd

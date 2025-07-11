@@ -2,15 +2,15 @@
 
 namespace App\Jobs;
 
+use App\Helper;
+use App\Models\OutboundOrderLogistics;
+use App\OutboundOrder;
+use App\Services\Internal\Logistics\LogisticsService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use App\OutboundOrder;
-use App\Helper;
-use App\Models\OutboundOrderLogistics;
-use App\Services\Logistics\LogisticsService;
 
 class SyncOrderLogisticsStatusJob implements ShouldQueue
 {

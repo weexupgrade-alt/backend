@@ -3,7 +3,7 @@
 namespace App\Console\Commands\Sys\Check;
 
 use App\Helper;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use App\WarehouseStorage;
 use Illuminate\Console\Command;
 

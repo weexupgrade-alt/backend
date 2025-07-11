@@ -4,14 +4,14 @@ namespace App\Console\Commands\Sys\Charge;
 
 use App\BackendTask;
 use App\Helper;
-use App\Services\BackendTask\BTaskAdminBulkTransportStorageHistoryCharge;
-use App\Services\BackendTask\BTaskAdminCommodityStorageCharge;
-use App\Services\BackendTask\BTaskAdminReturnBulkStorageHistoryCharge;
-use App\Services\Charge\Schedule\ScheduleDealer;
-use App\Services\Charge\Schedule\ScheduleServer;
+use App\Services\Business\BackendTask\BTaskAdminBulkTransportStorageHistoryCharge;
+use App\Services\Business\BackendTask\BTaskAdminCommodityStorageCharge;
+use App\Services\Business\BackendTask\BTaskAdminReturnBulkStorageHistoryCharge;
+use App\Services\Business\Charge\Schedule\ScheduleDealer;
+use App\Services\Business\Charge\Schedule\ScheduleServer;
+use App\Services\Business\Notify\ChargeScheduleNotify;
 use App\Services\Global\SysLock\SimpleRoughLock;
-use App\Services\Notify\ChargeScheduleNotify;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Redis;
@@ -32,14 +32,14 @@ class CheckSchedulesMakingSituation extends Command
      *
      * @var string
      */
-    protected $description = '检查扣费计划队列情况、解锁等。';
+    protected $description = '检查扣费计划队列情况、解锁等。';// @codingStandardsIgnoreLine
 
     protected $scheduleSymbol;
 
 
     public static function unLockNotifiedKey($lockType)
     {
-        return 'LOCK_CHECK:' . $lockType . ':unLockNotified';
+        return Helper::REDIS_KEY_PREFIX . 'LOCK_CHECK:' . $lockType . ':unLockNotified';
     }
 
     public static function lockCheckTypes()
@@ -138,7 +138,7 @@ class CheckSchedulesMakingSituation extends Command
                 SimpleRoughLock::delete($_lockType);
 
                 Helper::WriteLog('charge_schedule', __CLASS__ . ' good delete lock:' . $_lockType);
-                $notifyMsg = $_lockType . " 该类大锁成功解锁。\n" . $this->makeSituationMsg($_scheTypes, $mapChargeables, $mapSchedulesMaked);
+                $notifyMsg = $_lockType . " 该类大锁成功解锁。\n" . $this->makeSituationMsg($_scheTypes, $mapChargeables, $mapSchedulesMaked);//@codingStandardsIgnoreLine
                 ChargeScheduleNotify::sendInfo($notifyMsg, [Feishu::TAG_CHARGE], Feishu::LEVEL_INFO);
 
                 $this->setUnlockNotified($_lockType, $lockCheckTypes);
@@ -152,7 +152,7 @@ class CheckSchedulesMakingSituation extends Command
                 SimpleRoughLock::delete($_dlcType);
 
                 Helper::WriteLog('charge_schedule', __CLASS__ . ' deadline delete lock:' . $_dlcType);
-                $notifyMsg = $_dlcType . " 该类大锁直到最后才解锁。\n" . $this->makeSituationMsg($_scheTypes, $mapChargeables, $mapSchedulesMaked);
+                $notifyMsg = $_dlcType . " 该类大锁直到最后才解锁。\n" . $this->makeSituationMsg($_scheTypes, $mapChargeables, $mapSchedulesMaked);//@codingStandardsIgnoreLine
                 ChargeScheduleNotify::sendError($notifyMsg, [Feishu::TAG_CHARGE], Feishu::LEVEL_ERROR);
 
                 $this->setUnlockNotified($_dlcType, $lockCheckTypes);
@@ -186,8 +186,8 @@ class CheckSchedulesMakingSituation extends Command
     {
         $msg = '';
         foreach ($scheTypes as $sType) {
-            $msg .= "\n " . $sType . ' 的可扣费对象数为:' . $mapChargeables[$sType]['count'];
-            $msg .= '；已生成计划数为:' . $mapSchedulesMaked[$sType]['count'];
+            $msg .= "\n " . $sType . ' 的可扣费对象数为:' . $mapChargeables[$sType]['count'];//@codingStandardsIgnoreLine
+            $msg .= '；已生成计划数为:' . $mapSchedulesMaked[$sType]['count'];//@codingStandardsIgnoreLine
 
             /*$planTotal = ChargeSchedules::allPlanPriceTotal($sType, $this->scheduleSymbol);
             $msg .= "\n ".' 计划扣费总额为:'.$planTotal;

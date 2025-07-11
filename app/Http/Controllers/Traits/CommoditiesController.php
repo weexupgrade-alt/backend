@@ -15,11 +15,11 @@ use App\Http\Requests\Traits\CommoditiesController\IndexRequest;
 use App\Http\Requests\Traits\CommoditiesController\ShowRequest;
 use App\Jobs\Temu\SkuInfoChangePush;
 use App\Models\TemuSkuMap;
-use App\Services\AsyncTask\AsyncTaskService;
-use App\Services\AsyncTask\ExcelReader\Service\Client\Commodity\CommodityReader;
-use App\Services\AsyncTask\ExcelWriter\Manager\Client\Commodity\CommoditiesExcelWriter;
+use App\Services\Business\AsyncTask\AsyncTaskService;
+use App\Services\Business\AsyncTask\ExcelReader\Service\Client\Commodity\CommodityReader;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\Commodity\CommoditiesExcelWriter;
 use App\Services\Global\SnowflakeService;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use App\Warehouse;
 use App\WarehouseStorage;
 use Exception;
@@ -154,10 +154,16 @@ trait CommoditiesController
                 $message = $e->getMessage();
                 $traceText = $e->getTraceAsString();
                 Feishu::sendNotifyText(
-                    CommoditiesExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
-                    Feishu::LEVEL_WARN
+                    CommoditiesExcelWriter::$name . "异常信息 {$message}",
+                    Feishu::LEVEL_WARN,
+                    [
+                        Feishu::TAG_ASYNC,
+                    ]
                 );
-                Helper::writeLog('async_excel_writer_log', $message);
+                Helper::writeLog(
+                    'async_excel_writer_log',
+                    CommoditiesExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000)
+                );
                 throw new \App\Exceptions\LogicException($e->getMessage());
             }
         }
@@ -175,10 +181,18 @@ trait CommoditiesController
             }
         }
 
-        // 小包查询库数量
-        foreach ($commodities as $commodity) {
-            $commodity->total_mounted_count = $commodity->totalCountByWarehouse($warehouseId);
-        }
+        //按500一批来批量查询库数量
+        $commodities->chunk(500)->map(function ($chunkCommodities) use ($warehouseId) {
+            $ids = $chunkCommodities->pluck('id');
+            $commodityTotalMountedCount = CommodityWarehouse::query()
+                ->where(['warehouse_id' => $warehouseId])
+                ->whereIn('commodity_id', $ids)->get()
+                ->pluck('total_mounted_count', 'commodity_id');
+            foreach ($chunkCommodities as $commodity) {  /** @phpstan-ignore-line */
+                $commodity->total_mounted_count = $commodityTotalMountedCount[$commodity->id] ?? 0;
+            }
+            return $chunkCommodities;
+        });
 
         return $this->response($commodities);
     }
@@ -194,11 +208,11 @@ trait CommoditiesController
             return $this->response($response);
         } catch (LogicException $e) {
             $message = $e->getMessage();
-            throw new LogicException($message);
+            throw new LogicException(Helper::trans('exceptions.common.message', ['message' => $e->getMessage()]));
         } catch (Exception $e) {
             $message = $e->getMessage();
             Helper::writeLog('async_excel_writer_log', $message);
-            throw new LogicException($message);
+            throw new LogicException(Helper::trans('exceptions.common.message', ['message' => $e->getMessage()]));
         }
     }
 
@@ -266,7 +280,7 @@ trait CommoditiesController
         $commodity->update($data);
         // temu商品信息变更推送-用户端
         if (TemuSkuMap::where('user_id', $commodity->user_id)->exists()) {
-            SkuInfoChangePush::dispatch($commodity->id, $commodity->user_id, $data, $commodity->toArray())->onQueue('temu:sku-info-change');
+            SkuInfoChangePush::dispatch($commodity->id, $commodity->user_id, $data, $commodity->toArray(), Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('temu:sku-info-change');
         }
 
         return $this->response(['redirect' => $this->routeNameSpace() . '.index']);

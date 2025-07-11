@@ -5,7 +5,7 @@ namespace App\Http\Controllers\AsyncTask;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Controllers\Admin\BaseController;
-use App\Services\AsyncTask\AsyncTaskService;
+use App\Services\Business\AsyncTask\AsyncTaskService;
 use Exception;
 use Illuminate\Http\Request;
 
@@ -47,6 +47,7 @@ class BackendTaskController extends BaseController
             'id.required'          => 'The id field is required.',
         ]);
         if ($params['identifying'] != config('backend_task.asyncTaskIdentifying')) {
+            // @codingStandardsIgnoreLine
             Helper::writeLog('asyncExcelWriterCallback', '异步任务回调异常请求');
             return false;
         }
@@ -76,9 +77,34 @@ class BackendTaskController extends BaseController
             'id.required'          => 'The id field is required.',
         ]);
         if ($params['identifying'] != config('backend_task.asyncTaskIdentifying')) {
+            // @codingStandardsIgnoreLine
             Helper::writeLog('asyncExcelReaderTask', '异步导入任务异常请求');
             return false;
         }
         return $this->asyncTaskService->asyncExcelReaderTask($params);
+    }
+
+    /**
+     * 异步导入任务校验数据,一次性获取
+     *
+     * @param Request $request
+     * @throws Exception
+     */
+    public function asyncCheckData(Request $request)
+    {
+        $params = $request->all();
+
+        $request->validate([
+            'identifying' => 'required|string',
+        ], [
+            'identifying.required' => 'The identifying field is required.',
+            'identifying.string'   => 'The identifying field must be a string.',
+        ]);
+        if ($params['identifying'] != config('backend_task.asyncTaskIdentifying')) {
+            // @codingStandardsIgnoreLine
+            Helper::writeLog('asyncExcelReaderTask', '异步导入任务异常请求');
+            throw new LogicException(Helper::trans('home.online-charge.search.invalid-params'));
+        }
+        return $this->asyncTaskService->asyncWriterCheckData($params);
     }
 }

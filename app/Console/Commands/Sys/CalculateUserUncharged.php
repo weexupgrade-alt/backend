@@ -2,15 +2,17 @@
 
 namespace App\Console\Commands\Sys;
 
-use App\BulkOutboundOrder;
 use App\Helper;
+use App\Jobs\Charge\CalculateUnchargedJob;
 use App\OutboundOrder;
-use App\Services\Notify\Feishu;
-use App\Services\Notify\NotifyServer;
-use App\Warehouse;
+use App\Services\Global\SysLock\SimpleRoughLock;
+use App\Services\Internal\Notify\Feishu;
+use App\Services\Business\Notify\NotifyServer;
+use App\User;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Redis;
+use Illuminate\Support\Str;
 
 class CalculateUserUncharged extends Command
 {
@@ -26,24 +28,15 @@ class CalculateUserUncharged extends Command
      *
      * @var string
      */
+    // @codingStandardsIgnoreLine
     protected $description = '每间隔一段时间计算用户待扣费状态的订单总额';
-
-    protected $outbound_uncharged_state = [
-        OutboundOrder::STATE_UNCHARGED,
-    ];
-
-    protected $bulk_outbound_uncharged_state = [
-        BulkOutboundOrder::STATE_UNCHARGED,
-    ];
-
-    protected $user_group = [];
 
     public const TYPE_OUTBOUND = 'outbound_uncharged';
     public const TYPE_OUTBOUND_CAD = 'outbound_uncharged_cad';
-    public const TYPE_BULK_OUTBOUND = 'bulk_outbound_uncharged';
-    public const TYPE_BULK_OUTBOUND_CAD = 'bulk_outbound_uncharged_cad';
-    public const CACHE_KEY = 'USER_UNCHARGED_TOTAL';
-    public const CACHE_NOTIFY_KEY = 'USER_UNCHARGED_NOTIFY' ;
+    public const CACHE_KEY = Helper::REDIS_KEY_PREFIX . 'USER_UNCHARGED_TOTAL';
+    public const CACHE_NOTIFY_KEY = Helper::REDIS_KEY_PREFIX . 'USER_UNCHARGED_NOTIFY' ;
+    public const CACHE_NOTIFY_TXT_KEY = Helper::REDIS_KEY_PREFIX . 'USER_UNCHARGED_NOTIFY_TXT' ;
+    public const CACHE_RUNNING_LOCK = Helper::REDIS_KEY_PREFIX . 'USER_UNCHARGED_RUNNING_LOCK' ;
 
     /**
      * Create a new command instance.
@@ -58,109 +51,51 @@ class CalculateUserUncharged extends Command
     /**
      * Execute the console command.
      *
-     * @return int
+     * @return void
      */
     public function handle()
     {
+        if (
+            SimpleRoughLock::isLockExists(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING) ||
+            Redis::get(self::CACHE_RUNNING_LOCK)
+        ) {
+            // 执行前检查是否在[扣费计划中]或是[上一次的还未执行完]，如果是则不执行
+            return ;
+        }
+        // 若有异常情况，通知飞书，通常在扣费完的第一个整点推送
+        $notified = Redis::get(CalculateUserUncharged::CACHE_NOTIFY_KEY);
+        $error_txt = Redis::get(CalculateUserUncharged::CACHE_NOTIFY_TXT_KEY);
+        if (!empty($error_txt) && empty($notified)) {
+            Redis::set(CalculateUserUncharged::CACHE_NOTIFY_KEY, 1);
+            Redis::expire(CalculateUserUncharged::CACHE_NOTIFY_KEY, Carbon::parse("17:00")->addDay(1)->diffInSeconds()); /** @phpstan-ignore-line */
+            Helper::writeLog('calc_uncharged', $error_txt);
+            NotifyServer::sendError($error_txt, [Feishu::TAG_CHARGE], Feishu::LEVEL_ERROR);
+        }
+        // 删除缓存的TXT，避免重复或已扣费的订单号被推送出来
+        Redis::del(CalculateUserUncharged::CACHE_NOTIFY_TXT_KEY);
+        $jobId = Str::uuid();
+        Helper::writeLog('calc_uncharged', "Job " . $jobId . " started at :" . date('Y-m-d H:i:s'));
         //根据配置切换到主从DB，读自动到从库，写自动到主库
         Helper::switchReadDatabase(true);
-
-        $this->info("[" . date('Y-m-d H:i:s') . "] " . "start script time : " . date('Y-m-d H:i:s'));
-        $notify = false;
-        $error_txt = '--------------- Outbound Order ---------------';
-        $error_txt .= PHP_EOL;
-
-        // 初始化user_group
-        $user_ids = \App\User::whereNotIn('state', ['disabled'])->get()->pluck('id');
+        // 所有未扣费订单，包含原小包 和 大宗
+        $orderIds = OutboundOrder::where('state', OutboundOrder::STATE_UNCHARGED)->get()->pluck('id');
+        Helper::writeLog('calc_uncharged', "Job " . $jobId . " Total:" . $orderIds->count());
+        $userGroup = [];
+        // 初始化用户未扣费订单余额，若用户已经没有未扣费订单，这里会把之前的缓存清零
+        $user_ids = User::whereNotIn('state', ['disabled'])->get()->pluck('id');
         foreach ($user_ids as $userId) {
-            if (!isset($this->user_group[$userId])) {
-                $this->user_group[$userId] = [
+            if (!isset($userGroup[$userId])) {
+                $userGroup[$userId] = [
                     static::TYPE_OUTBOUND => 0,
                     static::TYPE_OUTBOUND_CAD => 0,
-                    static::TYPE_BULK_OUTBOUND => 0,
-                    static::TYPE_BULK_OUTBOUND_CAD => 0,
                 ];
             }
         }
-
-        // 所有未扣费订单，包含原小包 和 大宗
-        $outBoundOrders = OutboundOrder::whereIn('state', $this->outbound_uncharged_state)
-            ->get();
-        foreach ($outBoundOrders as $order) {
-            if ($order->isBulkOrder()) { // 大宗订单重新获取模型
-                $order = BulkOutboundOrder::find($order->id);
-            }
-            $table = $order->getPriceTable();
-            if (isset($table['error'])) {
-                $notify = true;
-                $msg =  "OrderId:" . $order->orderId . "，计算失败：" . $table['error'] . "。Id:" . $order->id;
-                Helper::writeLog('calc_uncharged', $msg);
-                $error_txt .= $msg . PHP_EOL;
-                continue;
-            }
-            switch ($order->currency) {
-                case Warehouse::CURRENCY_USD:
-                    $this->addToUserGroup($order->user_id, static::TYPE_OUTBOUND, $table['sum']);
-                    break;
-                case Warehouse::CURRENCY_CAD:
-                    $this->addToUserGroup($order->user_id, static::TYPE_OUTBOUND_CAD, $table['sum']);
-                    break;
-            }
-        }
-
-        // 已经无需统计大宗的了
-//        $error_txt .= '-------------- BulkOutboundOrder --------------';
-//        $error_txt .= PHP_EOL;
-//        // 大宗 订单
-//        $bulkOutBoundOrders = BulkOutboundOrder::whereIn('state', $this->bulk_outbound_uncharged_state)->get();
-//        foreach ($bulkOutBoundOrders as $bulkOrder) {
-//            $table = $bulkOrder->getPriceTable();
-//            if (isset($table['error'])) {
-//                $notify = true;
-//                $msg =  "OrderId:" . $bulkOrder->orderId . "，计算失败：" . $table['error'] . "。Id:" . $bulkOrder->id;
-//                Helper::writeLog('calc_uncharged', $msg);
-//                $error_txt .= $msg . PHP_EOL;
-//                continue;
-//            }
-//            switch ($bulkOrder->currency) {
-//                case Warehouse::CURRENCY_USD:
-//                    $this->addToUserGroup($bulkOrder->user_id, static::TYPE_BULK_OUTBOUND, $table['sum']);
-//                    break;
-//                case Warehouse::CURRENCY_CAD:
-//                    $this->addToUserGroup($bulkOrder->user_id, static::TYPE_BULK_OUTBOUND_CAD, $table['sum']);
-//                    break;
-//            }
-//        }
-
-        $notified = Redis::get(static::CACHE_NOTIFY_KEY);
-        if ($notify && empty($notified)) {
-            Redis::set(static::CACHE_NOTIFY_KEY, 1);
-            Redis::expire(static::CACHE_NOTIFY_KEY, Carbon::parse("17:00")->addDay(1)->diffInSeconds());
-            NotifyServer::sendError($error_txt, [Feishu::TAG_CHARGE], Feishu::LEVEL_ERROR);
-        }
-
-        foreach ($this->user_group as $userId => $group) {
-            Redis::set(join('|', [static::CACHE_KEY,static::TYPE_OUTBOUND,$userId]), $group[static::TYPE_OUTBOUND]);
-            Redis::set(join('|', [static::CACHE_KEY,static::TYPE_OUTBOUND_CAD,$userId]), $group[static::TYPE_OUTBOUND_CAD]);
-            Redis::set(join('|', [static::CACHE_KEY,static::TYPE_BULK_OUTBOUND,$userId]), $group[static::TYPE_BULK_OUTBOUND]);
-            Redis::set(join('|', [static::CACHE_KEY,static::TYPE_BULK_OUTBOUND_CAD,$userId]), $group[static::TYPE_BULK_OUTBOUND_CAD]);
-        }
-    }
-
-    public function addToUserGroup($userId, $type, $amount)
-    {
-        if (!isset($this->user_group[$userId])) {
-            $this->user_group[$userId] = [
-                static::TYPE_OUTBOUND => 0,
-                static::TYPE_OUTBOUND_CAD => 0,
-                static::TYPE_BULK_OUTBOUND => 0,
-                static::TYPE_BULK_OUTBOUND_CAD => 0,
-            ];
-        }
-        $amount = round($amount, 2);
-        if ($amount > 0) {
-            $this->user_group[$userId][$type] = round($this->user_group[$userId][$type] + $amount, 2);
-        }
+        // 设置运行锁，若未扣费账单太多，一天内不重复执行
+        Redis::set(self::CACHE_RUNNING_LOCK, 1);
+        Redis::expire(CalculateUserUncharged::CACHE_RUNNING_LOCK, 86400);
+        // 分发计算 job
+        CalculateUnchargedJob::dispatch($orderIds, $userGroup, $jobId);
     }
 
     /**

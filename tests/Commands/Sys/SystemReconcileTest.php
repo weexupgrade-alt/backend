@@ -7,7 +7,7 @@ use App\Console\Commands\Sys\SystemReconcile;
 use App\OutboundOrder;
 use App\ReconcileLog;
 use App\ReturnOrder;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use App\Warehouse;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;

@@ -5,7 +5,7 @@ namespace Tests\Unit\Services\Inventory\StorageManager;
 use App\AdminUser;
 use App\Commodity;
 use App\InboundOrder;
-use App\Services\Inventory\StorageManager\ShelvesManager;
+use App\Services\Business\Inventory\StorageManager\ShelvesManager;
 use App\WarehouseStorage;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;

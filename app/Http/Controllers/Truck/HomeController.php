@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Truck;
 
 use App\Http\Controllers\Controller;
 use App\Models\TruckQueryOrder;
-use App\Services\GoogleGeoService;
+use App\Services\External\GoogleGeoService;
 use App\User;
 use Illuminate\Http\Request;
 

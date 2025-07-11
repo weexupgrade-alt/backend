@@ -4,7 +4,7 @@ namespace Payment;
 
 use App\ChargeOrder;
 use App\Http\Controllers\Home\OnlineChargeController;
-use App\Services\ExchangeRate;
+use App\Services\External\ExchangeRate;
 use App\User;
 use App\Warehouse;
 use Database\Seeders\AdminUserSeeder;
@@ -256,9 +256,9 @@ class PaymentTest extends \Tests\TestCase
 //
 //        var_dump(JoinPayBankService::joinpayCallBackSignVerify([]));die();
 
-        $publickey = $this->getFunctionMock('App\Services\Payment\JoinPaySDK\utils', 'openssl_get_publickey');
+        $publickey = $this->getFunctionMock('App\Services\External\Payment\JoinPaySDK\utils', 'openssl_get_publickey');
         $publickey->expects($this->any())->willReturn("eyJiaXpfY29kZSI6IkpTMDAwMDAwIg==");
-        $verify = $this->getFunctionMock('App\Services\Payment\JoinPaySDK\utils', 'openssl_verify');
+        $verify = $this->getFunctionMock('App\Services\External\Payment\JoinPaySDK\utils', 'openssl_verify');
         $verify->expects($this->any())->willReturn(1);
 
         $response = $this->post(route('home.online-charge.joinpay-callback-bank'), $params);
@@ -309,9 +309,9 @@ class PaymentTest extends \Tests\TestCase
             "sign_type" => "2"
         ];
 
-        $publickey = $this->getFunctionMock('App\Services\Payment\JoinPaySDK\utils', 'openssl_get_publickey');
+        $publickey = $this->getFunctionMock('App\Services\External\Payment\JoinPaySDK\utils', 'openssl_get_publickey');
         $publickey->expects($this->any())->willReturn("eyJiaXpfY29kZSI6IkpTMDAwMDAwIg==");
-        $verify = $this->getFunctionMock('App\Services\Payment\JoinPaySDK\utils', 'openssl_verify');
+        $verify = $this->getFunctionMock('App\Services\External\Payment\JoinPaySDK\utils', 'openssl_verify');
         $verify->expects($this->any())->willReturn(1);
 
         $response = $this->post(route('home.online-charge.joinpay-callback-bank'), $params);

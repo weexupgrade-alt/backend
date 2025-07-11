@@ -3,6 +3,7 @@
 namespace App\Models\Temu;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\OutboundOrder;
 use App\ShippingChannel;
 use Illuminate\Support\Collection;
@@ -55,7 +56,6 @@ use Illuminate\Support\Collection;
  * @property int|null $entry_id
  * @property string|null $sku_info
  * @property string $dimension_unit
- * @property bool $is_package
  * @property int $package_id
  * @property string|null $erp_name
  * @property string|null $erp_order_id
@@ -182,7 +182,7 @@ class TemuQueryOrder extends OutboundOrder
             $orderType = $this->getChargeOrderType();
 
             if (!$this->supportOrderType($orderType)) {
-                throw new LogicException('不支持扣费的订单类型');
+                throw new LogicException(Helper::trans('temu-query-order.get-charge-manager.unsupported-order-type'));
             }
 
             $this->chargeManager = $this->chargeItemsMap()[$orderType];
@@ -214,7 +214,7 @@ class TemuQueryOrder extends OutboundOrder
     {
         return [
 //            static::TYPE_DIRECT_ORDER => new App\services\Charge\Manager\OutboundOrderManager($this),
-            static::TYPE_OUTBOUND_ORDER => new \App\Services\Charge\Manager\Temu\TemuQueryOrderManager($this),
+            static::TYPE_OUTBOUND_ORDER => new \App\Services\Business\Charge\Manager\Temu\TemuQueryOrderManager($this),
 //            static::TYPE_RETURN_ORDER => new Services\Charge\Manager\ReturnOrderClaimManager($this),
         ];
     }

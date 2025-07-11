@@ -3,13 +3,13 @@
 namespace App;
 
 use App\Exceptions\LogicException;
-use App\Jobs\Inventory\CheckingOrderInventoryJob;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
-use App\Services\BusinessEvents\BusinessEventsInventory;
+use App\Services\Business\BusinessEvents\BusinessEventsInventory;
 use App\Services\Global\SysLock\SimpleRoughLock;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use Cache;
+use App\Commodity;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Redis;
@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Redis;
  * @property int|string $warehouse_id
  * @property bool|null $stock_sufficiency
  * @property Collection|null $items
+ * @property int $id
  * @property int $user_id
  * @property string|null $orderId
  * @property int|null $batch_id
@@ -41,6 +42,9 @@ class LockableOrder extends AppModel
     const STATE_WAITING_FOR_SORT = 'waiting_for_sort';
     const STATE_SORTING = 'sorting';
     const STATE_SORTED = 'sorted';
+
+    // 锁定时间
+    const LOCK_ORDER_TIME = 20;
 
     private $areaRack = 0; // 流通区发货 SKU 数
     private $areaStack = 0; // 密集区发货 SKU 数
@@ -229,39 +233,44 @@ class LockableOrder extends AppModel
         foreach ($this->items as $item) {
             // 有不充足的就停止
             if ($item->refresh()->lock_status != OrderItem::SKU_SUFFINCIENCY) {
-                throw new LogicException('订单 item BarCode: ' . $item->commodity->barCode . ' 锁定库存失败');
+                // 查询商品被哪些业务锁定
+                $lockedBackLogs = WarehouseStorageCommodityBacklog::query()
+                    ->where('commodity_id', $item->commodity_id)
+                    ->where('warehouse_id', $this->warehouse_id)
+                    ->where('source_id', '<>', $this->id)
+                    ->where('status', WarehouseStorageCommodityBacklog::STATUS_DRAFT)
+                    ->get();
+
+                $lockedBackLogsStr = '';
+                if ($lockedBackLogs->count() > 0) {
+                    // 拼接锁定的业务类型、业务单号、锁定数量
+                    $lockedBackLogsStr = '';
+                    /** @var WarehouseStorageCommodityBacklog $lockedBackLog */
+                    foreach ($lockedBackLogs as $lockedBackLog) {
+                        $lockedBackLogsStr .= Helper::trans('lockable-order.locked-backlog.info', [
+                            'source' => $lockedBackLog->source,
+                            'source_id' => $lockedBackLog->source_id,
+                            'count' => $lockedBackLog->count
+                        ]);
+                    }
+                }
+
+                throw new LogicException(Helper::trans("lockable-order.is-all-items-has-back-log.lock-failed", [
+                    'barcode' => $item->commodity->barCode,
+                    'count' => $item->count,
+                    'lockedInfo' => $lockedBackLogsStr
+                ]));
             }
         }
-    }
-
-    /**
-     * 库存核算中的订单，变更为确认状态
-     */
-    public function fireConfirmedEvent()
-    {
-        $queue = 'inventory_';
-        $i = (int)substr($this->user_id, -1);
-        if ($i == 0 || ($i % 2) === 0) {
-            $queue .= '2';
-        } else {
-            $queue .= '1';
-        }
-        Helper::writeLog('inventory', 'CheckingOrderInventoryJob queue:' . $queue);
-
-        $order = $this->getOrder($this->id);
-        Helper::writeLog('inventory', 'CheckingOrderInventoryJob queue:' . json_encode($order->getAttributes()));
-
-
-        CheckingOrderInventoryJob::dispatch($order, Helper::getCurrentRequestUUidAndUserAndRoleName())
-            ->onQueue($queue)
-            ->afterCommit();
     }
 
     //开始分拣
     public function startSort()
     {
         if (true !== $this->isStockSufficiency()) {
-            throw new LogicException(__("exceptions.not-enough-inventory-for", ['key' => $this->orderId]));
+            throw new LogicException(
+                Helper::trans("exceptions.not-enough-inventory-for", ['key' => $this->orderId])
+            );
         }
     }
 
@@ -271,13 +280,6 @@ class LockableOrder extends AppModel
         SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_SMALL_ORDER_CHANGE_STATE);
         $this->batch_id = null;
     }
-
-
-    // 完成分拣
-    public function finishSort()
-    {
-    }
-
 
     // 取消确认
     public function cancelConfirm()
@@ -312,11 +314,12 @@ class LockableOrder extends AppModel
             return;
         }
 
-        $lock = Cache::lock($this->getDeleteLock(), 10);
+        $lock = Cache::lock($this->getDeleteLock(), self::LOCK_ORDER_TIME);
         try {
             $lock->block(10);  // 如果这里拿不到锁，则说明订单可能正被删除，等待10秒
         } catch (LockTimeoutException $e) {
             Helper::writeLog('item_lock', "订单：{$this->orderId}, {$this->id} 无法拿到删除锁");
+            // @codingStandardsIgnoreLine
             Feishu::sendNotifyText('订单：' . $this->orderId . ' 无法拿到删除锁');
             return;
         }
@@ -388,7 +391,9 @@ class LockableOrder extends AppModel
                     $this->labelImageWatermarkByKafka();
                 } else {
                     $this->checkRobotPickable(); /** @phpstan-ignore-line */
-                    $this->markBarcodesToPDFByKafka();
+                    if ($this->isThird()) {
+                        $this->markBarcodesToPDFByKafka();
+                    }
                 }
             }
         } catch (LogicException $e) {
@@ -437,13 +442,17 @@ class LockableOrder extends AppModel
      */
     public function backlogByRack(mixed $item)
     {
+        // @codingStandardsIgnoreLine
         Helper::writeLog('item_lock', 'sku 为流通区发货的情况');
         $containerRack = $this->getContainerRack($item->commodity_id);
         Helper::writeLog('item_lock', $containerRack);
         if (empty($containerRack)) {
+            // @codingStandardsIgnoreLine
             $message = "订单：{$this->orderId}, {$this->id} sku: {$item->commodity->barCode} 为流通区发货，未找到流通区储位";
             Helper::writeLog('item_lock', $message);
-            throw new LogicException($message);
+            throw new LogicException(Helper::trans("exceptions.common.message", [
+                'message' => $message
+            ]));
         }
         $countRackFree = $containerRack->countFree(); // 流通区未锁定数量
         Helper::writeLog('item_lock', $countRackFree);
@@ -456,11 +465,12 @@ class LockableOrder extends AppModel
 
         // 如果流通区不够，密集区够，转由密集区发货：https://github.com/zipto/backend-app/issues/2826
         if ($countRackFree < $item['count'] && $containerStacksFree >= $item['count']) {
+            // @codingStandardsIgnoreLine
             Helper::writeLog('item_lock', "订单{$this->orderId} 的商品：{$item->commodity_id}，订单需要库存:{$item['count']} 流通区可用库存为：{$countRackFree}，密集区可用库存为：{$containerStacksFree}，转由密集区发货");
 
             $field = "{$item->commodity_id}-{$this->warehouse_id}";
-            if (!Redis::hexists("container_supply", $field)) {
-                Redis::hset("container_supply", $field, now()->timestamp); // 记录第一次转密集区补货的时间
+            if (!Redis::hexists(Commodity::CONTAINER_SUPPLY_KEY, $field)) {
+                Redis::hset(Commodity::CONTAINER_SUPPLY_KEY, $field, now()->timestamp); // 记录第一次转密集区补货的时间
             }
             $this->backlogByStack($item);
         } elseif ($containerRack->maxcount < $item['count']) { // 超过储位上线

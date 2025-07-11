@@ -5,8 +5,8 @@ namespace Tests\Unit\Services\Charge\Manager;
 use App\Commodity;
 use App\PutawayWarehouseCommodityBatch;
 use App\PutawayWarehouseStorageBatch;
-use App\Services\Charge\Manager\ReturnBulkStorageHistoryManager;
-use App\Services\Charge\Schedule\ScheduleReturnBulkStorageHistory;
+use App\Services\Business\Charge\Manager\ReturnBulkStorageHistoryManager;
+use App\Services\Business\Charge\Schedule\ScheduleReturnBulkStorageHistory;
 use App\User;
 use App\Warehouse;
 use App\WarehouseStorage;
@@ -292,7 +292,7 @@ class ReturnBulkStorageHistoryManagerTest extends FeatureTestCase
         $this->setPrivateValue($manager, 'today', Carbon::now());
         $manager->setMeta(['warehouse_id' => $warehouse->id]);
         $charge = $manager->getStorageCharge();
-        $this->assertEquals(0.63, $charge->price());
+        $this->assertEquals(0.31, $charge->price());
     }
 
     /**

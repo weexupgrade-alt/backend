@@ -7,7 +7,8 @@ use Illuminate\Support\Carbon;
 /** @var \Illuminate\Database\Eloquent\Factory $factory */
 $factory->define(PackingMaterial::class, function (Faker $faker) {
     return [
-        'name' => $faker->name(),
+        'chinese_name' => $faker->name(),
+        'english_name' => $faker->name(),
         'charge' => $faker->numberBetween(1, 100),
         'length' => $faker->numberBetween(1, 100),
         'width' => $faker->numberBetween(1, 100),

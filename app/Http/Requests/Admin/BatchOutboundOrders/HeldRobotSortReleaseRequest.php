@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin\BatchOutboundOrders;
 
+use App\Helper;
 use App\BulkOutboundOrder;
 use App\Http\Requests\Request;
 use App\Models\RobotOrderJob;
@@ -35,15 +36,21 @@ class HeldRobotSortReleaseRequest extends Request
                             ->whereIn('batchable_type', [OutboundOrder::class,BulkOutboundOrder::class])
                             ->first()
                     ) {
-                        return $fail($this->attributes()[$attribute] . '不存在');
+                        return $fail(Helper::trans('batch-outbound-orders.held-robot-sort-release.not-exist', [
+                            'attribute' => $this->attributes()[$attribute]
+                        ]));
                     }
 
                     if (OutboundOrderPickingBatch::SORT_WITH_ROBOT != $batchOutboundOrder->sort_with) {
-                        return $fail($this->attributes()[$attribute] . '不是「机器人拣货」不支持释放暂停');
+                        return $fail(Helper::trans('batch-outbound-orders.held-robot-sort-release.not-robot-picking', [
+                            'attribute' => $this->attributes()[$attribute]
+                        ]));
                     }
 
                     if (OutboundOrderPickingBatch::STATE_SORTING != $batchOutboundOrder->state) {
-                        return $fail($this->attributes()[$attribute] . '不是「分拣中状态」不支持释放暂停');
+                        return $fail(Helper::trans('batch-outbound-orders.held-robot-sort-release.not-sorting-state', [
+                            'attribute' => $this->attributes()[$attribute]
+                        ]));
                     }
                     $this->offsetSet('batchOutboundOrder', $batchOutboundOrder);
                 },
@@ -67,7 +74,9 @@ class HeldRobotSortReleaseRequest extends Request
                     }
                     foreach ($robotOrderJobs as $orderJob) {
                         if (RobotOrderJob::STATE_HOLD != $orderJob->state) {
-                            return $fail($this->attributes()['robotJobId'] . '-' . $orderJob->id . '-不是「暂停」状态不支持释放');
+                            return $fail(Helper::trans('batch-outbound-orders.held-robot-sort-release.not-hold-state', [
+                                'job-id' => $orderJob->id
+                            ]));
                         }
                     }
                     $this->offsetSet('robotOrderJobs', $robotOrderJobs);

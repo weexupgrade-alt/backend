@@ -10,6 +10,8 @@ use App\InventoryLog;
 use App\Jobs\Inventory\AvaiInventoryIncreaseJob;
 use App\Jobs\Kafka\OutboundOrderLabelImageToPdf;
 use App\Jobs\Kafka\OutboundOrderLabelWatermark;
+use App\Models\HybridPickingOrderJob;
+use App\Models\HybridPickingOrderJobTask;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
 use App\Models\WarehouseStorageCommodityBacklog;
@@ -31,7 +33,9 @@ use Illuminate\Support\Facades\Queue;
 use Mockery;
 use Mockery\MockInterface;
 use Tests\FeatureTestCase;
+use App\Helper;
 
+// @codingStandardsIgnoreStart
 class OutboundOrderTest extends FeatureTestCase
 {
     use DatabaseTransactions;
@@ -296,7 +300,7 @@ class OutboundOrderTest extends FeatureTestCase
             ]);
         });
         $this->setPrivateValue($order, 'api', $shippingChannel);
-        $order->runEvent('confirm');
+        $order->runEvent('confirming');
 
         \Queue::fake();
 
@@ -603,7 +607,6 @@ class OutboundOrderTest extends FeatureTestCase
             'shipping_channel_key' => 'ZIPTO_EXP',
             'warehouse_id' => 1,
             'label_image_url' => '',
-            'is_package' => true,
             'stock_sufficiency' => true,
         ]);
         $container = factory(WarehouseStorage::class)->create([
@@ -691,7 +694,6 @@ class OutboundOrderTest extends FeatureTestCase
             'shipping_channel_key' => 'ZIPTO_EXP',
             'warehouse_id' => 1,
             'label_image_url' => '',
-            'is_package' => true,
             'stock_sufficiency' => false,
         ]);
         factory(OrderItem::class)->create([
@@ -759,7 +761,6 @@ class OutboundOrderTest extends FeatureTestCase
             'shipping_channel_key' => 'ZIPTO_EXP',
             'warehouse_id' => 1,
             'label_image_url' => '',
-            'is_package' => true,
             'stock_sufficiency' => false,
         ]);
         $order->tryLockItems();
@@ -785,7 +786,6 @@ class OutboundOrderTest extends FeatureTestCase
             'shipping_channel_key' => 'ZIPTO_EXP',
             'warehouse_id' => 1,
             'label_image_url' => '',
-            'is_package' => true,
             'stock_sufficiency' => true,
         ]);
         $item = factory(OrderItem::class)->create([
@@ -854,7 +854,6 @@ class OutboundOrderTest extends FeatureTestCase
             'shipping_channel_key' => 'ZIPTO_EXP',
             'warehouse_id' => 1,
             'label_image_url' => '',
-            'is_package' => true,
             'stock_sufficiency' => true,
         ]);
         $item = factory(OrderItem::class)->create([
@@ -982,31 +981,21 @@ class OutboundOrderTest extends FeatureTestCase
     {
         $outboundOrder = factory(OutboundOrder::class)->create([
             'package_type' => OutboundOrder::PACKAGE_TYPE_BOX,
-            'is_package' => true,
         ]);
         $this->assertStringContainsString("BOX", $outboundOrder->itemsToDescription());
 
         $outboundOrder = factory(OutboundOrder::class)->create([
             'package_type' => OutboundOrder::PACKAGE_TYPE_BUBBLE,
-            'is_package' => true,
         ]);
         $this->assertStringContainsString("PAK-PAD", $outboundOrder->itemsToDescription());
 
         $outboundOrder = factory(OutboundOrder::class)->create([
             'package_type' => OutboundOrder::PACKAGE_TYPE_PLASTIC,
-            'is_package' => true,
         ]);
         $this->assertStringContainsString("PAK", $outboundOrder->itemsToDescription());
 
         $outboundOrder = factory(OutboundOrder::class)->create([
             'package_type' => OutboundOrder::PACKAGE_TYPE_CUSTOM,
-            'is_package' => true,
-        ]);
-        $this->assertStringContainsString("PKG", $outboundOrder->itemsToDescription());
-
-        $outboundOrder = factory(OutboundOrder::class)->create([
-            'package_type' => 'package',
-            'is_package' => true,
         ]);
         $this->assertStringContainsString("PKG", $outboundOrder->itemsToDescription());
     }
@@ -1069,12 +1058,33 @@ class OutboundOrderTest extends FeatureTestCase
      */
     public function testMarkRobotOrderJobTaskWhenSortedOutboundOrderSuccess()
     {
-        $robotTask = factory(RobotOrderJobTask::class)->create();
+        $robotTask = factory(RobotOrderJobTask::class)->create([
+            'orderable_type' => OutboundOrder::class,
+            'state' => RobotOrderJobTask::STATE_OUTBOUND
+        ]);
         $outboundOrder = OutboundOrder::find($robotTask->orderable_id);
         $this->assertFalse($robotTask->refresh()->order_completed);
         $outboundOrder->markRobotOrderJobTasks();
         $this->assertEquals(RobotOrderJobTask::STATE_COMPLETED, $robotTask->refresh()->state);
         $this->assertEquals(RobotOrderJob::STATE_COMPLETED, $robotTask->job->refresh()->state);
+        $this->assertTrue($robotTask->refresh()->order_completed);
+    }
+
+    /**
+     * 完成分拣时，标记对应混合拣货任务已分拣 - 成功
+     * @group Unit/Models
+     */
+    public function testMarkHybridPickingOrderJobTaskWhenSortedOutboundOrderSuccess()
+    {
+        $robotTask = factory(HybridPickingOrderJobTask::class)->create([
+            'orderable_type' => OutboundOrder::class,
+            'state' => HybridPickingOrderJobTask::STATE_OUTBOUND
+        ]);
+        $outboundOrder = OutboundOrder::find($robotTask->orderable_id);
+        $this->assertFalse($robotTask->refresh()->order_completed);
+        $outboundOrder->markHybridPickingOrderJobTasks();
+        $this->assertEquals(HybridPickingOrderJobTask::STATE_COMPLETED, $robotTask->refresh()->state);
+        $this->assertEquals(HybridPickingOrderJob::STATE_COMPLETED, $robotTask->job->refresh()->state);
         $this->assertTrue($robotTask->refresh()->order_completed);
     }
 
@@ -1086,15 +1096,12 @@ class OutboundOrderTest extends FeatureTestCase
             'shipping_channel_key' => 'PAC_SS',
             'warehouse_id' => 1,
             'label_image_url' => '',
-            'is_package' => true,
             'stock_sufficiency' => false,
         ]);
         factory(OrderAddress::class)->create([
             'orderable_id' => $order->id
         ]);
-        // 当设置 confirmIn 为btask 时，执行 runEvent('confirm')事件 能一路同步执行，直到订单变成等待分拣
-        $order->setConfirmIn(OutboundOrder::CONFIRM_IN_BTASK);
-        $order->runEvent('confirm');
+        $order->runEvent('confirming');
         $this->assertEquals($order->state, OutboundOrder::STATE_WAITING_FOR_SORT);
     }
 
@@ -1231,6 +1238,7 @@ class OutboundOrderTest extends FeatureTestCase
         $this->assertTrue($item->backlogs()->isEmpty());
 
         // 恢复订单， 库存充足状态应该为 true，且下架方案应该被重新生成
+        sleep(21); // 等待 21s ， 因为前面删除订单会有20秒的锁
         $order->restore();
         $this->assertEquals(true, $order->stock_sufficiency);
         $this->assertTrue($item->backlogs()->isNotEmpty());
@@ -1299,4 +1307,120 @@ class OutboundOrderTest extends FeatureTestCase
         ]);
         $this->assertEquals(null, $order->calcBaseShippingCharge());
     }
+
+    /**
+     * 删除小包订单时，取消对应的机器人拣货作业
+     */
+    public function cancelHybridPickingOrderJobWhenDeleteOutboundOrder($testState)
+    {
+        $hybridPickingOrderJobTask = \factory(HybridPickingOrderJobTask::class)->create();
+        $outboundOrder = OutboundOrder::query()
+            ->where('id', $hybridPickingOrderJobTask->orderable_id)
+            ->first();
+        $outboundOrder->state = OutboundOrder::STATE_SORTING;
+        $outboundOrder->save();
+
+        $hybridPickingOrderJob = HybridPickingOrderJob::query()
+            ->where('id', $hybridPickingOrderJobTask->job_id)
+            ->first();
+
+        $hybridPickingOrderJob->deleted_at = null;
+        $hybridPickingOrderJob->state = $testState;
+        $hybridPickingOrderJob->save();
+
+        $outboundOrder->delete();
+        $hybridPickingOrderJob->refresh();
+
+        $this->assertEquals('CANCELED', $hybridPickingOrderJob->state);
+    }
+
+    /**
+     * 删除小包订单时，取消对应的机器人拣货作业 - 成功
+     * @test
+     * @group Unit/Models
+     */
+    public function cancelHybridPickingOrderJobWhenDeleteOutboundOrderSuccess()
+    {
+        $testStates = [
+            HybridPickingOrderJob::STATE_CREATED,
+            HybridPickingOrderJob::STATE_PROCESSING,
+        ];
+
+        foreach ($testStates as $testState) {
+            $this->cancelHybridPickingOrderJobWhenDeleteOutboundOrder($testState);
+        }
+    }
+
+    public function testGetOriginLabelForMark()
+    {
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+
+        // 1. 当 label_image_url 未打水印时，获得的 getOriginLabelForMark 应当返回 label_image_url
+        $order->label_image_url = 'label-of-O8100012345.';
+        $order->save();
+        $this->assertEquals($order->label_image_url, $order->getOriginLabelForMark());
+
+        // 2. 当 label_image_url 打水印时，在没有 meta.origin_label 的情况下，还是返回 label_image_url
+        $order->label_image_url = 'label-of-O8100012345.pdf';
+        $order->meta = [];
+        $order->save();
+        $this->assertEquals($order->label_image_url, $order->getOriginLabelForMark());
+
+        // 3. 当 label_image_url 打水印时，在有 meta.origin_label 的情况下，返回 meta.origin_label
+        $order->meta = [
+            'origin_label' => 'label-of-O8100012345'
+        ];
+        $order->save();
+        $this->assertEquals(Helper::ossUrl($order->meta['origin_label']), $order->getOriginLabelForMark());
+    }
+
+    /**
+     * 测试 delivery_info 属性返回翻译后的文本
+     */
+    public function testGetDeliveryInfoAttributeReturnsTranslated()
+    {
+        // 定义一下数据库实际的值
+        $actualDeliveryInfo = [
+            'USPS已接受',
+            '在途',
+            '外出投递',
+            '已取件',
+            '已接受',
+            '异常',
+            '转运中',
+            '送达',
+            '',
+            null,
+        ];
+        // 定义翻译后的值
+        $translatedDeliveryInfo = [
+            'USPS已接受',
+            'on the way',
+            'out for delivery',
+            'picked up',
+            'accepted',
+            'exception',
+            'in transit',
+            'delivered',
+            '',
+            null,
+        ];
+        // 循环验证
+        foreach ($actualDeliveryInfo as $index => $info) {
+            app()->setLocale('en_US');
+            $order = factory(OutboundOrder::class)->create([
+                'user_id'              => $this->user->id,
+                'state'                => 'draft',
+                'shipping_channel_key' => 'PAC_SS',
+                'warehouse_id'         => 1,
+                'label_image_url'      => '',
+                'delivery_info'        => $info
+            ]);
+            // 断言 delivery_info 属性返回翻译后的文本
+            $this->assertEquals($translatedDeliveryInfo[$index], $order->delivery_info);
+        }
+    }
 }
+// @codingStandardsIgnoreEnd

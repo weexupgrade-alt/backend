@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Traits\ImportTasksController;
 
+use App\Helper;
 use Illuminate\Foundation\Http\FormRequest;
 
 class ShowRequest extends FormRequest
@@ -19,7 +20,7 @@ class ShowRequest extends FormRequest
     public function messages()
     {
         return [
-            'uuid' => 'import_task 参数不合法',
+            'uuid' => Helper::trans('import-tasks.show.invalid-parameter'),
         ];
     }
 

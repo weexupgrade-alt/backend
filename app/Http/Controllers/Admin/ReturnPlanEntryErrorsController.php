@@ -12,23 +12,18 @@ use App\InventoryLog;
 use App\PutawayWarehouseStorageBatch;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryError;
-use App\Services\Charge\Manager\ChargeManager;
-use App\Services\Inventory\Manager\BulkReturnErrorMatchedManager;
-use App\Services\Inventory\StorageManager\StorageManager;
+use App\Services\Business\Charge\Manager\ChargeManager;
+use App\Services\Business\Inventory\Manager\BulkReturnErrorMatchedManager;
+use App\Services\Business\Inventory\StorageManager\StorageManager;
 use App\Warehouse;
 use App\WarehouseStorage;
 use Carbon\Carbon;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Validator;
 
 class ReturnPlanEntryErrorsController extends BaseController
 {
     public function index(IndexRequest $request)
     {
-        $this->validate($request, [
-            'queryUserId' => 'integer',
-        ]);
         $queryUserId = $request->input('queryUserId');
         $queryTrackingNo = $request->input('queryTrackingNo');
         $queryDateRange = $request->input('queryDateRange');
@@ -86,14 +81,14 @@ class ReturnPlanEntryErrorsController extends BaseController
         /** @var ReturnPlanEntryError|null $entryError */
         $entryError = ReturnPlanEntryError::query()->find($id);
         if (!$entryError) {
-            return $this->response([], '未找到对应的数据，请核对', 404);
+            return $this->response([], Helper::trans('return-plan-entry-errors.change-barcode-put-away.not-found'), 404);
         }
         if ($entryError->state != ReturnPlanEntryError::STATE_WAITING_FOR_BARCODE_CHANGE) {
-            return $this->response([], '异常货物处理状态异常，请核对', 422);
+            return $this->response([], Helper::trans('return-plan-entry-errors.change-barcode-put-away.invalid-state'), 422);
         }
         $sumCount = collect($shelvesData)->pluck('count')->sum();
         if ($entryError->count != $sumCount) {
-            return $this->response([], '上架数量和异常货物总数不相等，请核对', 422);
+            return $this->response([], Helper::trans('return-plan-entry-errors.change-barcode-put-away.count-mismatch'), 422);
         }
         // 旧条码必须不存在于产品列表
         $commodity = Commodity::query()
@@ -101,7 +96,7 @@ class ReturnPlanEntryErrorsController extends BaseController
             ->where('user_id', $entryError->user_id)
             ->first();
         if (!is_null($commodity)) {
-            return $this->response([], $entryError->barcode . ' 正常产品，无法换标', 422);
+            return $this->response([], Helper::trans('return-plan-entry-errors.change-barcode-put-away.normal-product', ['barcode' => $entryError->barcode]), 422);
         }
 
         // 新条码必须存在于产品列表
@@ -110,7 +105,7 @@ class ReturnPlanEntryErrorsController extends BaseController
             ->where('user_id', $entryError->user_id)
             ->first();
         if (is_null($newCommodity)) {
-            return $this->response([], $entryError->new_barcode . ' 产品不存在，请确认', 422);
+            return $this->response([], Helper::trans('return-plan-entry-errors.change-barcode-put-away.product-not-exist', ['barcode' => $entryError->new_barcode]), 422);
         }
         if ($entryError->entry) {
             $returnPlan = $entryError->entry;
@@ -195,6 +190,7 @@ class ReturnPlanEntryErrorsController extends BaseController
                 $storageManager->batchStorageDeleteLock($storageNumberList, $warehouseId, StorageManager::CHANGE_METHOD_RETURN_PLAN_ERROR);
                 // 记录下系统级异常错误信息
                 if ($e instanceof \Exception) {
+                    // @codingStandardsIgnoreLine
                     Helper::writeLog('warehouse_3_0_error_info', json_encode(['大宗退仓异常货物换标入库上架异常', $e->getMessage(), $e->getTraceAsString()]));
                 }
                 throw $e;
@@ -213,11 +209,11 @@ class ReturnPlanEntryErrorsController extends BaseController
         /** @var ReturnPlanEntryError|null $entryError */
         $entryError = ReturnPlanEntryError::query()->find($id);
         if (!$entryError) {
-            return $this->response([], '未找到对应的数据，请核对', 404);
+            return $this->response([], Helper::trans('return-plan-entry-errors.claim-barcode-put-away.not-found'), 404);
         }
         $sumCount = collect($shelvesData)->pluck('count')->sum();
         if ($entryError->count != $sumCount) {
-            return $this->response([], '上架数量和异常货物总数不相等，请核对', 422);
+            return $this->response([], Helper::trans('return-plan-entry-errors.claim-barcode-put-away.count-mismatch'), 422);
         }
         // 旧条码必须存在于产品列表
         $commodity = Commodity::query()
@@ -225,7 +221,7 @@ class ReturnPlanEntryErrorsController extends BaseController
             ->where('user_id', $entryError->user_id)
             ->first();
         if (is_null($commodity)) {
-            return $this->response([], $entryError->barcode . ' 产品不存在，无法认领', 422);
+            return $this->response([], Helper::trans('return-plan-entry-errors.claim-barcode-put-away.product-not-exist', ['barcode' => $entryError->barcode]), 422);
         }
         if ($entryError->entry) {
             $returnPlan = $entryError->entry;
@@ -313,6 +309,7 @@ class ReturnPlanEntryErrorsController extends BaseController
                 $storageManager->batchStorageDeleteLock($storageNumberList, $warehouseId, StorageManager::CHANGE_METHOD_RETURN_PLAN_ERROR);
                 // 记录下系统级异常错误信息
                 if ($e instanceof \Exception) {
+                    // @codingStandardsIgnoreLine
                     Helper::writeLog('warehouse_3_0_error_info', json_encode(['大宗退仓异常货物认领入库上架异常', $e->getMessage(), $e->getTraceAsString()]));
                 }
                 throw $e;
@@ -354,10 +351,10 @@ class ReturnPlanEntryErrorsController extends BaseController
     {
         $error = ReturnPlanEntryError::query()->find($id);
         if (!$error) {
-            return $this->response([], '记录不存在', 400);
+            return $this->response([], Helper::trans('return-plan-entry-errors.destroy.not-found'), 400);
         }
 
         $error->delete();
-        return $this->response([], '删除成功');
+        return $this->response([], Helper::trans('return-plan-entry-errors.destroy.success'));
     }
 }

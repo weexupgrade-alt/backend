@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -54,7 +55,7 @@ class RobotToteBin extends Model implements Auditable
     {
         $bin = self::find($bin_id);
         if (!$bin) {
-            throw new LogicException('未找到料箱格');
+            throw new LogicException(Helper::trans('robot-tote-bin.occupy.not-found'));
         }
         $bin->checkAvailable();
         $bin->occupied = true;
@@ -65,10 +66,10 @@ class RobotToteBin extends Model implements Auditable
     public function checkAvailable()
     {
         if (!$this->tote->active) {
-            throw new LogicException('料箱已被禁用');
+            throw new LogicException(Helper::trans('robot-tote-bin.check-available.tote-disabled'));
         }
         if ($this->occupied) {
-            throw new LogicException('料箱格已被占用');
+            throw new LogicException(Helper::trans('robot-tote-bin.check-available.already-occupied'));
         }
         return $this;
     }

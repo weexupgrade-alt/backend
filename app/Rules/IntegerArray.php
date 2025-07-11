@@ -2,6 +2,7 @@
 
 namespace App\Rules;
 
+use App\Helper;
 use Illuminate\Contracts\Validation\Rule;
 
 /**
@@ -53,6 +54,10 @@ class IntegerArray implements Rule
      */
     public function message()
     {
-        return $this->attribute . '里所有的元素必须是整数。且须在' . $this->min . '和' . $this->max . '之间。';
+        return Helper::trans('rules.integer-array.message.validation-error', [
+            'attribute' => $this->attribute,
+            'min' => $this->min,
+            'max' => $this->max
+        ]);
     }
 }

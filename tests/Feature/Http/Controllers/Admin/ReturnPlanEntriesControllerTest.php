@@ -59,7 +59,7 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
         $bodyList = array(
             0 =>
                 array(
-                    'query1' => '2440060286',
+                    'query1' => '244006028600',
                     'query2' => '2440060286',
                 ),
         );
@@ -137,9 +137,11 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
             'entry_id' => $entry->id
         ]);
 
+        $box->trackingNumber = 'RP811762501230006';
+        $box->save();
+
         $response = $this->adminSignIn()->json('GET', 'admin/return-plan-entries/search', [
             'query1' => $box->trackingNumber,
-            'query2' => $box->trackingNumber,
         ]);
         $response->assertStatus(200);
         $response->assertSee($box->trackingNumber);
@@ -159,10 +161,18 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
             'entry_id' => $entry->id
         ]);
 
+        $box->trackingNumber = 'RP811762501230006';
+        $box->save();
+
         $response = $this->adminSignIn()->json('GET', 'admin/return-plan-entries/search', [
             'query1' => $box->trackingNumber,
             'query2' => $box->trackingNumber,
         ]);
-        $response->assertStatus(422);
+        $response->assertStatus(422)
+            ->assertExactJson([
+                // @codingStandardsIgnoreLine
+                'message' => '订单所属仓库与当前登录管理员的仓库不一致，禁止操作',
+                'code' => 422,
+            ]);
     }
 }

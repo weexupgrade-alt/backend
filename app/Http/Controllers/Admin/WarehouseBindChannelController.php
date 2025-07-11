@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\ChannelsConfig;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Http\Requests\Admin\WarehouseBindChannel\IndexRequest;
 use App\Http\Requests\Admin\WarehouseBindChannel\SaveRequest;
 use App\Models\WarehouseShippingChannel;
+use App\ShippingChannel;
 use App\Warehouse;
 use Illuminate\Support\Facades\DB;
 
@@ -17,42 +20,44 @@ class WarehouseBindChannelController extends BaseController
         $warehouseId = $request->input('warehouse_id');
         $warehouse = Warehouse::query()->find($warehouseId);
         if (is_null($warehouse)) {
-            throw new LogicException('仓库不存在');
+            throw new LogicException(Helper::trans('warehouse-bind-channel.index.warehouse-not-exist'));
         }
         // 将国家代码大写
         /**
          * @psalm-suppress UndefinedMagicPropertyFetch
          */
         $warehouseCountry = strtoupper($warehouse->country);
-
         // 拿取现在已经绑定的渠道
         $bindChannel = WarehouseShippingChannel::getWarehouseBindChannelList($warehouseId);
         // 拿取一下所有的渠道，已绑定渠道拿取一下交集
         $bindChannel = collect($bindChannel)
             ->intersect(
-                collect(config('shipping.channels'))->keys()
+                collect(ChannelsConfig::query()->pluck('key'))
             )
             ->values()
             ->toArray();
-
-        // 拿取所有渠道文件
-        $channelsConfigFile = config('shipping.channels_config_file');
+        // 获取所有渠道
+        $channelList = ShippingChannel::all();
+        // 获取所有渠道分类
+        $channelListClass = collect($channelList)
+            ->groupBy('class')
+            ->map(function ($item) {
+                return $item->pluck('key');
+            })
+            ->toArray();
         // 初始化出来 支持的渠道，和不支持的渠道
         $channels = [
             'support' => [],
             'not_support' => [],
         ];
 
-        foreach ($channelsConfigFile as $name => $config) {
+        foreach ($channelListClass as $name => $channelsName) {
             /**
              * 这里要找出来当前仓库支持的渠道
              * 切割一下渠道名称，拿取渠道国家代码
              */
             list($channelCountry, $_) = explode('_', $name);
             // 拿取渠道配置文件
-            $configContent = config('shipping.' . $config);
-            $channelsName = array_keys($configContent);
-
             if ($channelCountry === 'USER') {
                 $channels['support'][$name] = $channelsName;
                 continue;
@@ -75,14 +80,13 @@ class WarehouseBindChannelController extends BaseController
 
         $warehouse = Warehouse::query()->find($warehouseId);
         if (is_null($warehouse)) {
-            throw new LogicException('仓库不存在');
+            throw new LogicException(Helper::trans('warehouse-bind-channel.save.warehouse-not-exist'));
         }
         // 验证下 提交过来的渠道是否是合法渠道
-        $configChannel = config('shipping.channels');
-        $allChannels = array_keys($configChannel);
+        $allChannels = ChannelsConfig::query()->pluck('key')->toArray();
         foreach ($channels as $channel) {
             if (!in_array($channel, $allChannels)) {
-                throw new LogicException("{$channel} 渠道不存在");
+                throw new LogicException(Helper::trans('warehouse-bind-channel.save.channel-not-exist', ['channel' => $channel]));
             }
         }
 
@@ -109,6 +113,6 @@ class WarehouseBindChannelController extends BaseController
                 });
         });
 
-        return $this->response('修改成功');
+        return $this->response(Helper::trans('warehouse-bind-channel.save.update-success'));
     }
 }

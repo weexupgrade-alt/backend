@@ -2,10 +2,11 @@
 
 namespace Tests\Api\V1;
 
+use App\BackendTask;
 use App\BulkOutboundOrder;
 use App\Commodity;
-use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodes;
-use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodesTimeout;
+use App\Jobs\Kafka\OutboundOrderLabelWatermark;
+use App\Jobs\Kafka\OutboundOrderLabelWatermarkTimeout;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
@@ -119,18 +120,22 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         $orderId = $response->json('orderId');
         $order = BulkOutboundOrder::where('orderId', $orderId)->first();
 
-        // 订单会进行锁库存，状态应当会到： STATE_ACCOUNTING_INVENTORY ，然后交由 CheckingOrderInventoryJob 处理
-        // 先断言订单状态为 STATE_ACCOUNTING_INVENTORY
-        $this->assertEquals(BulkOutboundOrder::STATE_ACCOUNTING_INVENTORY, $order->state);
+        // 订单为草稿状态，并且有一个异步确认的任务
+        $this->assertEquals(BulkOutboundOrder::STATE_DRAFT, $order->state);
+        $backendTask = BackendTask::where('user_id', $this->user->id)
+            ->where('type', 'outbound_orders_confirm')
+            ->first();
+        $this->assertNotNull(
+            $backendTask
+        );
 
-        // 手动触发一下 CheckingOrderInventoryJob
-        $order->runEvent('accounting_inventory');
-
+        // 这里手动触发一下确认任务
+        $order->runEvent('confirming');
         // 此时库存是不足的
         $this->assertEquals(false, $order->isStockSufficiency());
         // 未有锁到库存，不会触发打水印任务
-        Queue::assertNotPushed(AdminBulkOutboundOrderMarkBarcodes::class);
-        Queue::assertNotPushed(AdminBulkOutboundOrderMarkBarcodesTimeout::class);
+        Queue::assertNotPushed(OutboundOrderLabelWatermark::class);
+        Queue::assertNotPushed(OutboundOrderLabelWatermarkTimeout::class);
     }
 
     public function testStoreWithMaterial()

@@ -7,12 +7,13 @@ use App\Exceptions\ChargeException;
 use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
 use App\Observers\UserDisableObserver;
-use App\Services\Charge\Manager\ChargeManager;
-use App\Services\Charge\Manager\ReturnPlanEntryErrorManager;
+use App\Services\Business\Charge\Manager\ChargeManager;
+use App\Services\Business\Charge\Manager\ReturnPlanEntryErrorManager;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
+use App\Helper;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
@@ -177,7 +178,7 @@ class ReturnPlanEntryError extends Model implements Auditable
                 return $entry->warehouse_id;
             }
         }
-        throw new LogicException('未查找到关联头程');
+        throw new LogicException(Helper::trans('return-plan-entry-error.get-warehouse-id.not-found'));
     }
     public function getCurrencyAttribute()
     {
@@ -254,9 +255,9 @@ class ReturnPlanEntryError extends Model implements Auditable
                     ->where('user_id', $this->user_id)
                     ->first();
                 if (!is_null($commodity)) {
-                    throw new LogicException(
-                        $this->barcode . ' 正常产品，无法换标'
-                    );
+                    throw new LogicException(Helper::trans('return-plan-entry-error.change-barcode.normal-product', [
+                        'barcode' => $this->barcode
+                    ]));
                 }
 
                 // 新条码必须存在于产品列表
@@ -265,16 +266,18 @@ class ReturnPlanEntryError extends Model implements Auditable
                     ->where('user_id', $this->user_id)
                     ->first();
                 if (is_null($newCommodity)) {
-                    throw new LogicException(
-                        $newBarcode . ' 产品不存在，请确认'
-                    );
+                    throw new LogicException(Helper::trans('return-plan-entry-error.change-barcode.product-not-exist', [
+                        'barcode' => $newBarcode
+                    ]));
                 }
 
                 $this->state = static::STATE_WAITING_FOR_BARCODE_CHANGE;
                 $this->new_barcode = $newBarcode;
                 $this->save();
             } catch (LogicException | UserStatementException | ChargeException $exception) {
-                throw new LogicException($exception->getMessage());
+                throw new LogicException(Helper::trans("exceptions.common.message", [
+                    'message' => $exception->getMessage()
+                ]));
             }
         });
     }
@@ -287,7 +290,9 @@ class ReturnPlanEntryError extends Model implements Auditable
                 $commodity = Commodity::where('barCode', $this->barcode)->where('user_id', $this->user_id)->first();
 
                 if (!is_null($commodity)) {
-                    throw new LogicException($this->barcode . " 正常产品，无法弃置");
+                    throw new LogicException(Helper::trans('return-plan-entry-error.discard.normal-product', [
+                        'barcode' => $this->barcode
+                    ]));
                 }
 
                 $this->state = static::STATE_DISCARDED;
@@ -296,7 +301,9 @@ class ReturnPlanEntryError extends Model implements Auditable
                 // 计费以及扣费
                 $this->doCharge([ChargeManager::getChargeName('CHARGE_NAME_DISCARD')]);
             } catch (UserStatementException $exception) {
-                throw new LogicException($exception->getMessage());
+                throw new LogicException(Helper::trans("exceptions.common.message", [
+                    'message' => $exception->getMessage()
+                ]));
             }
         });
     }
@@ -313,7 +320,9 @@ class ReturnPlanEntryError extends Model implements Auditable
                 // 计费以及扣费
                 $this->doCharge([ChargeManager::getChargeName('CHARGE_NAME_TAKE_PHOTO')]);
             } catch (UserStatementException $exception) {
-                throw new LogicException($exception->getMessage());
+                throw new LogicException(Helper::trans("exceptions.common.message", [
+                    'message' => $exception->getMessage()
+                ]));
             }
         });
     }

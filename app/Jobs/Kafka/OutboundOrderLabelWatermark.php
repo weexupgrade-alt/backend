@@ -2,20 +2,23 @@
 
 namespace App\Jobs\Kafka;
 
+use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\OutboundOrder;
-use App\Services\Notify\Feishu;
+use App\Services\Business\BackendTask\BackendTaskService;
+use App\Services\Internal\Notify\Feishu;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Kafka异步任务-小包图片打水印
  */
-
 class OutboundOrderLabelWatermark extends KafkaJob implements ShouldQueue
 {
     use Dispatchable;
@@ -46,86 +49,150 @@ class OutboundOrderLabelWatermark extends KafkaJob implements ShouldQueue
         $dataId = $this->data->ids;
         $orderId = $this->data->orderId;
         $scene = $this->data->scene ?? '';
+        $backendTaskId = $this->data->backendTaskId ?? null;
+        /** @var \App\OutboundOrder|\App\BulkOutboundOrder|null $outboundOrder */
+        $outboundOrder = null;
         try {
-            $logText = "scene: {$scene} , order id: {$orderId} , model id: {$dataId} , ";
-            \App\Helper::writeLog("kafka_outbound_order_watermark_handle", $logText . "job data :" . json_encode($this->data));
+            $logText = "scene: {$scene} , order id: {$orderId} , model id: {$dataId} , job data: ";
+            $logText .= json_encode($this->data);
+            Helper::writeLog(
+                "kafka_outbound_order_watermark_handle",
+                $logText . "job data :" . json_encode($this->data)
+            );
 
             $lock = Cache::lock('OutboundOrderLabelWatermarkLock' . $dataId, 20);
 
             if ($lock->get()) {
-                /** @var OutboundOrder $outboundOrder  */
-                $outboundOrder = OutboundOrder::find($dataId);
+                $outboundOrder = OutboundOrder::query()->find($dataId);
                 if ($outboundOrder == null) {
                     $logText .= "error : order not found , id {$dataId} ";
-                    \App\Helper::writeLog("kafka_outbound_order_watermark_handle", $logText);
+                    Helper::writeLog("kafka_outbound_order_watermark_handle", $logText);
                     $lock->release();
-                    return -3;
+                    throw new LogicException(
+                        Helper::trans("batch-outbound-orders.batch-print-labels-by-kafka.no-orders-found")
+                        . ":" . json_encode($dataId),
+                        -3
+                    );
+                }
+                // 这里还是要做下区分，大宗小包出库单模型还是有差异的
+                if ($outboundOrder->isBulkOrder()) {
+                    $outboundOrder = BulkOutboundOrder::query()->find($dataId);
                 }
 
                 //非订单确认场景，无需判断状态
-                if ($scene != 'confirm') {
+                if ($scene == 'change-channel') {
                     if (!isset($this->data->error)) {
-                        \DB::transaction(function () use ($outboundOrder) {
+                        DB::transaction(function () use ($outboundOrder) {
+                            /** @psalm-suppress UndefinedPropertyAssignment */
                             $outboundOrder->label_image_url = $this->data->result->files[0]->oss;
                             $outboundOrder->save();
                         });
                         $logText .= "updated";
-                        \App\Helper::writeLog("kafka_outbound_order_watermark_handle", $logText);
+                        Helper::writeLog("kafka_outbound_order_watermark_handle", $logText);
                         $lock->release();
                         return 0;
                     } else {
                         $lock->release();
-                        throw new LogicException($this->data->error);
+                        throw new \Exception(
+                            Helper::trans("admin-bulk-outbound-order.mark-barcodes.label-watermark-failed-message", [
+                                'message' => $this->data->error
+                            ])
+                        );
                     }
                 }
 
                 // 当订单状态异常时，停止继续处理
-                if (!in_array($outboundOrder->state, [OutboundOrder::STATE_CONFIRMING, OutboundOrder::STATE_WAITING_FOR_SORT])) {
+                /** @psalm-suppress UndefinedMagicPropertyFetch */
+                /** @var OutboundOrder $outboundOrder  */
+                $orderState = $outboundOrder->state;
+                if (
+                    !in_array(
+                        $orderState,
+                        [
+                            OutboundOrder::STATE_CONFIRMING,
+                            OutboundOrder::STATE_WAITING_FOR_SORT,
+                            OutboundOrder::STATE_SORTING,
+                            OutboundOrder::STATE_ACCOUNTING_INVENTORY,
+                        ]
+                    )
+                ) {
                     $logText .= "error : order state not confirming , cancel processing, id {$dataId} ";
-                    \App\Helper::writeLog("kafka_outbound_order_watermark_handle", $logText);
+                    Helper::writeLog("kafka_outbound_order_watermark_handle", $logText);
                     $lock->release();
-                    return -4;
+                    throw new LogicException(
+                        Helper::trans("admin-bulk-outbound-order.mark-barcodes.label-watermark-failed-message-not-confirming", [
+                            'ids' => json_encode($dataId)
+                        ]),
+                        -4
+                    );
                 }
 
                 //打水印失败
                 if (isset($this->data->error)) {
                     $logText .= 'file service error :' . json_encode($this->data->error);
-                    //重置订单为草稿状态
-                    \DB::transaction(function () use ($outboundOrder) {
-                        $outboundOrder->runEvent('cancel_confirm');
-                    });
                     $logText .= " , reset order state to draft";
-                    \App\Helper::writeLog("kafka_outbound_order_watermark_handle", $logText);
+                    //重置订单为草稿状态
+                    DB::transaction(function () use ($outboundOrder, &$logText, $backendTaskId) {
+                        $outboundOrder->runEvent('cancel_confirm');
+                        if ($backendTaskId != null) {
+                            $logText .= "，backendTask {$backendTaskId} AsyncDealFailedJobs .";
+                            $backendTask = BackendTaskService::makeFromExisted($backendTaskId);
+                            /** @psalm-suppress UndefinedMagicPropertyFetch */
+                            $backendTask->asyncDealFailedJobs($outboundOrder->id, new LogicException(Helper::trans('admin-bulk-outbound-order.mark-barcodes.label-watermark-failed')));
+                        }
+                    });
+                    Helper::writeLog("kafka_outbound_order_watermark_handle", $logText);
                     $lock->release();
-                    throw new LogicException($this->data->error);
+                    throw new \Exception(Helper::trans("exceptions.common.message", [
+                        'message' => $this->data->error
+                    ]));
                 }
-                \DB::transaction(function () use ($outboundOrder) {
+                DB::transaction(function () use ($outboundOrder) {
+                    /** @psalm-suppress UndefinedPropertyAssignment */
                     $outboundOrder->label_image_url = $this->data->result->files[0]->oss;
                     $outboundOrder->save();
-                    // 打好了水印就可以了，无需再触发 confirming 事件
-                    // $outboundOrder->runEvent('confirming');
                 });
                 $logText .= '，handled';
-                \App\Helper::writeLog("kafka_outbound_order_watermark_handle", $logText);
+                Helper::writeLog("kafka_outbound_order_watermark_handle", $logText);
                 $lock->release();
             } else {
                 $logText .= 'error : can not get lock ';
-                \App\Helper::writeLog("kafka_outbound_order_watermark_handle", $logText);
-                return -5;
+                Helper::writeLog("kafka_outbound_order_watermark_handle", $logText);
+                throw new LogicException(
+                    Helper::trans("admin-bulk-outbound-order.mark-barcodes.label-watermark-failed-message-lock-not-found", [
+                        'ids' => json_encode($dataId)
+                    ]),
+                    -5
+                );
             }
+        } catch (LogicException $e) {
+            $outboundOrder = OutboundOrder::find($dataId);
+            // 失败了记录失败信息，记录到订单中
+            if ($outboundOrder !== null) {
+                $outboundOrder->async_error = $e->getMessage();
+                $outboundOrder->save();
+            }
+            return $e->getCode();
         } catch (\Exception $e) {
             $message = $e->getMessage();
             $traceText = $e->getTraceAsString();
-            \App\Services\Notify\Feishu::sendNotifyText(
-                "小包订单打水印出错，场景: {$scene} , 订单ID: {$orderId}, 异常信息 {$message}，数据: " . json_encode($this->data) . "，trace：" . str_limit($traceText, 1000),
+            // @codingStandardsIgnoreStart
+            $feishuText = "场景: {$scene}, 订单ID: {$orderId}, 异常信息 {$message}，数据: " . json_encode($this->data);
+            Feishu::sendNotifyText(
+                $feishuText,
                 Feishu::LEVEL_ERROR,
                 [Feishu::TAG_OUTBOUND_ORDER]
             );
+            // @codingStandardsIgnoreEnd
             $logText .= "exception : " . $message . " trace : " . $traceText;
-            \App\Helper::writeLog("kafka_outbound_order_watermark_handle", $logText);
+            Helper::writeLog("kafka_outbound_order_watermark_handle", $logText);
+            if ($outboundOrder !== null) {
+                $outboundOrder->async_error =
+                    Helper::trans('admin-bulk-outbound-order.mark-barcodes.label-watermark-failed');
+                $outboundOrder->save();
+            }
             return -6;
         }
-
         return 0;
     }
 }

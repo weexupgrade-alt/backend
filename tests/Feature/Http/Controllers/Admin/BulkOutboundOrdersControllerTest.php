@@ -4,6 +4,7 @@ namespace Tests\Feature\Http\Controllers\Admin;
 
 use App\BulkOutboundOrder;
 use App\Commodity;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\OrderAddress;
 use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
@@ -24,6 +25,7 @@ use Tests\FeatureTestCase;
 /**
  * original_file = /www/zipto/app/Http/Controllers/Admin/BulkOutboundOrdersController.php
  */
+// @codingStandardsIgnoreStart
 class BulkOutboundOrdersControllerTest extends FeatureTestCase
 {
     use DatabaseTransactions;
@@ -143,7 +145,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         $commodityWarehouse->total_mounted_count = 100;
         $commodityWarehouse->save();
 
-        $bulkOutboundOrder->confirm();
+        $bulkOutboundOrder->runEvent('confirming');
 
         foreach ($bodyList as $body) {
             /**
@@ -203,10 +205,10 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
             ]);
 
             $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
-                'type' => BulkOutboundOrder::TYPE_TRANSFER,
                 'order_type' => BulkOutboundOrder::TYPE_TRANSFER,
                 'warehouse_id' => 1,
-                'user_id' => 80000
+                'user_id' => 80000,
+                'shipping_channel_key' => null,
             ]);
 
             $bulkOutboundOrder->shipTo()->create();
@@ -217,9 +219,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
             ]);
 
             // 先要锁定库存，生成下架方案，才能正常出库
-            $bulkOutboundOrder->runEvent('to_lock_and_sort');
-            $bulkOutboundOrder->runEvent('accounting_inventory');
-
+            $bulkOutboundOrder->runEvent('confirming');
             $box = factory(OutboundOrderDeliveryBox::class)->create([
                 'order_id' => $bulkOutboundOrder->id,
                 'base_shipping_charge' =>  1,
@@ -231,7 +231,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
             ]);
             $bulkOutboundOrder->state = BulkOutboundOrder::STATE_DRAFT;
             $bulkOutboundOrder->save();
-            $bulkOutboundOrder->confirm();
+            $bulkOutboundOrder->runEvent('confirming');
 
             $bulkOutboundOrder->state = BulkOutboundOrder::STATE_WAITING_FOR_SHIP;
             $bulkOutboundOrder->save();
@@ -263,11 +263,6 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
             'event' => 'confirm-ship',
         ]);
         $response->assertStatus(200);
-
-//        $response = $this->adminSignIn()->json('PATCH', 'admin/bulk-outbound-orders/' . $bulkOutboundOrders[1] . '/change-state', [
-//            'event' => 'confirm-ship',
-//        ]);
-//        $response->assertStatus(200);
     }
 
     public function testGetLabels()
@@ -755,6 +750,27 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
             'count' => 1,
         ]);
 
+        // 模拟几个业务类型的下架方案
+        factory(WarehouseStorageCommodityBacklog::class)->create([
+            'commodity_id' => $commodity->id,
+            'count' => 1,
+            'warehouse_id' => $bulkOutboundOrder->warehouse_id,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_COMMODITY_DISCARD,
+            'source_id' => 123456789012345,
+            'status' => WarehouseStorageCommodityBacklog::STATUS_DRAFT,
+            'warehouses_storages_id' => factory(WarehouseStorage::class)->create(),
+        ]);
+
+        factory(WarehouseStorageCommodityBacklog::class)->create([
+            'commodity_id' => $commodity->id,
+            'count' => 1,
+            'warehouse_id' => $bulkOutboundOrder->warehouse_id,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_ORDER,
+            'source_id' => 543210987654321,
+            'status' => WarehouseStorageCommodityBacklog::STATUS_DRAFT,
+            'warehouses_storages_id' => factory(WarehouseStorage::class)->create(),
+        ]);
+
         foreach ($bodyList as $body) {
             /**
              * url = /admin/bulk-outbound-orders/483523607931260928/sub-box
@@ -764,7 +780,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
             $response = $this->adminSignIn()->json('POST', 'admin/outbound-orders/' . $bulkOutboundOrder->id . '/sub-box', $body);
             $response->assertStatus(422);
             $response->assertExactJson([
-                'message' => '库存不足，订单锁定库存失败',
+                'message' => '订单 item BarCode ： ' . $commodity->barcode . ' 锁定库存失败，需要数量 1 ， 其他业务锁定情况：commodity_discard: 123456789012345，锁定数量：1;outbound: 543210987654321，锁定数量：1;',
                 'code' => 0
             ]);
         }
@@ -848,3 +864,5 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         ]);
     }
 }
+
+// @codingStandardsIgnoreEnd

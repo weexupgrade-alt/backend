@@ -3,7 +3,7 @@
 namespace App\Exceptions;
 
 use App\Helper;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
 use Illuminate\Session\TokenMismatchException;
@@ -44,7 +44,7 @@ class Handler extends ExceptionHandler
         parent::report($exception);
 
         if (!app()->environment('local') && $this->shouldReport($exception)) {
-            \App\Services\Notify\Feishu::sendNotifyText(str_limit($exception, 3000), Feishu::LEVEL_ERROR, [
+            \App\Services\Internal\Notify\Feishu::sendNotifyText(str_limit($exception, 3000), Feishu::LEVEL_ERROR, [
                 Feishu::TAG_EXCEPTION
             ]);
         }
@@ -87,6 +87,11 @@ class Handler extends ExceptionHandler
                 'message' => $exception->getMessage(),
                 'code'    => $exception->getCode(),
             ], 422);
+        } elseif ($exception instanceof TransferException) {
+            return response()->json([
+                'message' => $exception->getMessage(),
+                'code'    => $exception->getCode(),
+            ], 422);
         }
 
         if ($exception instanceof TokenMismatchException) {
@@ -111,15 +116,6 @@ class Handler extends ExceptionHandler
      */
     protected function unauthenticated($request, AuthenticationException $exception)
     {
-        return response()->json(['errors' => 'Unauthenticated.'], 401);
-    }
-
-    public function register()
-    {
-        $this->reportable(function (Throwable $e) {
-            if (app()->bound('sentry')) {
-                app('sentry')->captureException($e);
-            }
-        });
+        return response()->json(['errors' => Helper::trans('auth.common.unauthenticated')], 401);
     }
 }

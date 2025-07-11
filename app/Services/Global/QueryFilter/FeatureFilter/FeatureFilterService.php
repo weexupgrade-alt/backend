@@ -4,7 +4,7 @@ namespace App\Services\Global\QueryFilter\FeatureFilter;
 
 use App\Helper;
 use App\Http\Controllers\Traits\ResponseJSON;
-use App\Services\Inventory\CurrentWarehouse;
+use App\Services\Business\Inventory\CurrentWarehouse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;

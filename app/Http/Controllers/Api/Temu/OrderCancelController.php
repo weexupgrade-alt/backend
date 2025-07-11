@@ -4,14 +4,15 @@ namespace App\Http\Controllers\Api\Temu;
 
 use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Http\Requests\Temu\OrderCancelController\OrderCancelRequest;
 use App\Models\Temu\TemuQueryBatchOrder;
 use App\Models\Temu\TemuQueryBatchOrderList;
 use App\Models\Temu\TemuQueryBulkBatchOrder;
 use App\Models\Temu\TemuQueryBulkBatchOrderList;
 use App\OutboundOrder;
-use Exception;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 class OrderCancelController extends TemuController
 {
@@ -24,8 +25,11 @@ class OrderCancelController extends TemuController
     /**
      * @desc 4.2 合作仓订单取消操作接口
      * 包含小包单和大宗单
-     * @param OrderCancelRequest $request
+     *
+     * @param  OrderCancelRequest  $request
+     *
      * @return array
+     * @throws Throwable
      */
     public function orderCancel(OrderCancelRequest $request)
     {
@@ -58,7 +62,7 @@ class OrderCancelController extends TemuController
                 ],
                 'serverTime' => time()
             ];
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             DB::rollBack();
             return [
                 'success' => false,
@@ -88,7 +92,7 @@ class OrderCancelController extends TemuController
         $userId = auth()->id();
 
         if (!$temuQueryBatchOrder && !$temuQueryBulkBatchOrder) {
-            throw new LogicException('Order cancel failed. Please double check your order number or status.', self::CANCEL_FAIL);
+            throw new LogicException(Helper::trans('temu.order-cancel.failed-check-order'), self::CANCEL_FAIL);
         }
 
         if ($temuQueryBatchOrder) {
@@ -99,7 +103,7 @@ class OrderCancelController extends TemuController
                 ->canDeleted()->whereIn('id', $outboundOrderIds)->get();
             // 检查是否可以全部删除
             if ($orders->count() != count($outboundOrderIds)) {
-                throw new LogicException('Order cancel failed. Please double check your order number or status.', self::CANCEL_FAIL);
+                throw new LogicException(Helper::trans('temu.order-cancel.failed-check-order'), self::CANCEL_FAIL);
             }
             $temuQueryBatchOrder->setDeleteReason(TemuQueryBatchOrderList::DELETE_REASON_TEMU_OPERATION);
             $temuQueryBatchOrder->runEvent('cancel');
@@ -113,7 +117,7 @@ class OrderCancelController extends TemuController
             });
             // 检查是否可以全部删除
             if ($canDeleteCount != count($outboundOrderIds)) {
-                throw new LogicException('Order cancel failed. Please double check your order number or status.', self::CANCEL_FAIL);
+                throw new LogicException(Helper::trans('temu.order-cancel.failed-check-order'), self::CANCEL_FAIL);
             }
             $temuQueryBulkBatchOrder->setDeleteReason(TemuQueryBulkBatchOrderList::DELETE_REASON_TEMU_OPERATION);
             $temuQueryBulkBatchOrder->runEvent('cancel');

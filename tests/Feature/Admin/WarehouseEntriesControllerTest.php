@@ -75,7 +75,23 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
                 'id' => $warehouseEntry->entryId,
             ])
         )->assertStatus(200)
-            ->assertJsonFragment(['isFirstEntry' => true]);
+        ->assertJsonFragment(['isFirstEntry' => true]);
+
+        // 订单所属仓库与当前登录用户仓库不一致
+        $warehouseEntry->warehouse_id = $warehouseEntry->warehouse_id + 1;
+        $warehouseEntry->save();
+
+        $response = $this->adminSignIn()->get(
+            route('admin.warehouse-entries.search', [
+                'id' => $warehouseEntry->entryId,
+            ])
+        );
+
+        $response->assertStatus(422)
+            ->assertExactJson([
+                    'message' => '订单所属仓库与当前登录管理员的仓库不一致，禁止操作',
+                'code' => 422,
+            ]);
     }
 
     /**

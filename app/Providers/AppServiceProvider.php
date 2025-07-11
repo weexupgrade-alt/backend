@@ -6,11 +6,10 @@ use App;
 use App\DataCaches;
 use App\Helper;
 use App\Message;
-use App\Services\Notify\Feishu;
-use App\Services\Robot\RobotService;
+use App\Services\External\Robot\RobotService;
 use App\Services\Global\SingletonPool\SingletonPoolService;
 use App\Services\Global\SnowflakeService;
-use App\Services\UserPanel\UserPanelService;
+use App\Services\Internal\UserPanel\UserPanelService;
 use Hashids\Hashids;
 use Illuminate\Http\Request;
 use Illuminate\Queue\Events\JobFailed;
@@ -20,6 +19,7 @@ use Illuminate\Support\ServiceProvider;
 use PayPal\Api\Payment;
 use PayPal\Auth\OAuthTokenCredential;
 use PayPal\Rest\ApiContext;
+use Imagick;
 use URL;
 
 class AppServiceProvider extends ServiceProvider
@@ -35,13 +35,13 @@ class AppServiceProvider extends ServiceProvider
         try {
             DataCaches::doubleMarkAndClear();
         } catch (\Exception $e) {
-            App\Services\Notify\NotifyServer::sendError(Helper::exceptionMsg($e), [App\Services\Notify\Feishu::TAG_SYSTEM], App\Services\Notify\Feishu::LEVEL_ERROR, false);
+            App\Services\Business\Notify\NotifyServer::sendError(Helper::exceptionMsg($e), [App\Services\Internal\Notify\Feishu::TAG_SYSTEM], App\Services\Internal\Notify\Feishu::LEVEL_ERROR, false);
         }
 
         try {
             app(SingletonPoolService::class)->clear();
         } catch (\Exception $e) {
-            App\Services\Notify\NotifyServer::sendError(Helper::exceptionMsg($e), [App\Services\Notify\Feishu::TAG_SYSTEM], App\Services\Notify\Feishu::LEVEL_ERROR, false);
+            App\Services\Business\Notify\NotifyServer::sendError(Helper::exceptionMsg($e), [App\Services\Internal\Notify\Feishu::TAG_SYSTEM], App\Services\Internal\Notify\Feishu::LEVEL_ERROR, false);
         }
     }
 
@@ -135,6 +135,10 @@ class AppServiceProvider extends ServiceProvider
             return new RobotService();
         });
 
+        $this->app->singleton(Imagick::class, function () {
+            return new Imagick();
+        });
+
         $this->app->singleton(SnowflakeService::class, function () {
             return new SnowflakeService();
         });
@@ -151,9 +155,12 @@ class AppServiceProvider extends ServiceProvider
             if (!\Illuminate\Support\Facades\App::environment("testing")) {
                 try {
                     $command = $event->command;
+                    if (is_null($command)) {
+                        return;
+                    }
                     // 先检查 Redis 是否可用
                     Redis::connection()->ping();
-                    Redis::rpush("artisan:{$command}:start_times", microtime(true));
+                    Redis::rpush(Helper::REDIS_KEY_PREFIX . "artisan:{$command}:start_times", microtime(true));
                 } catch (\Exception $e) {
                     Helper::writeLog('artisan_stats', $e->getMessage());
                 }
@@ -165,9 +172,12 @@ class AppServiceProvider extends ServiceProvider
             if (!\Illuminate\Support\Facades\App::environment("testing")) {
                 try {
                     $command = $event->command;
+                    if (is_null($command)) {
+                        return;
+                    }
                     Redis::connection()->ping();
                 // 从对应列表中取出开始时间，计算本次执行时长
-                    $startTime = Redis::lpop("artisan:{$command}:start_times");
+                    $startTime = Redis::lpop(Helper::REDIS_KEY_PREFIX . "artisan:{$command}:start_times");
                     Helper::artisanCommandLog($command, $startTime);
                 } catch (\Exception $e) {
                     Helper::WriteLog('artisan_command', 'Error: ' . $e->getMessage());
@@ -180,7 +190,7 @@ class AppServiceProvider extends ServiceProvider
         });
 
         $this->app->singleton('AliLog', function () {
-            return new App\Services\AliLog();
+            return new App\Services\External\Ali\AliLog();
         });
 
         $this->app->singleton(App\Services\Global\RequestCache::class, function () {
@@ -204,12 +214,12 @@ class AppServiceProvider extends ServiceProvider
             return new App\Observers\UserDisableObserver();
         });
 
-        $this->app->singleton(App\Services\Sender\SenderService::class, function () {
-            return new App\Services\Sender\SenderService();
+        $this->app->singleton(App\Services\Internal\Sender\SenderService::class, function () {
+            return new App\Services\Internal\Sender\SenderService();
         });
 
-        $this->app->singleton(App\Services\DataCompass\DataCompassService::class, function () {
-            return new App\Services\DataCompass\DataCompassService();
+        $this->app->singleton(App\Services\Internal\DataCompass\DataCompassService::class, function () {
+            return new App\Services\Internal\DataCompass\DataCompassService();
         });
     }
 }

@@ -3,20 +3,24 @@
 namespace App\Http\Controllers\Api\Temu;
 
 use App\Models\Temu\TemuQueryEntries;
-use App\Services\Notify\TemuNotify;
-use App\Services\Temu\Business\TemuQueryEntryService;
+use App\Services\Business\Notify\TemuNotify;
+use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Business\TemuQueryEntryService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class WarehouseEntriesController extends TemuController
 {
     /**
      * @desc  11.1 备货入库委托单创建接口
      * bg.certified.warehouse.stockapply.create
-     * @param Request $request
+     *
+     * @param  Request  $request
+     *
      * @return array
+     * @throws Throwable
      */
     public function store(Request $request)
     {
@@ -31,7 +35,7 @@ class WarehouseEntriesController extends TemuController
                     $temuEntry = TemuQueryEntryService::store($data);
                     $temuEntry->runEvent('accept');
                 });
-            } catch (\Exception $e) {
+            } catch (Throwable $e) {
                 $message = $e->getMessage();
                 if ($e instanceof ValidationException) {
                     $message = join(',', $e->validator->errors()->all());

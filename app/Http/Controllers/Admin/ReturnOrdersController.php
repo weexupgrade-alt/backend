@@ -10,31 +10,35 @@ use App\Http\Requests\Admin\ReturnOrdersController\IndexRequest;
 use App\Http\Requests\Admin\ReturnOrdersController\PutAwayRequest;
 use App\Http\Requests\Admin\ReturnOrdersController\ShowRequest;
 use App\InboundOrderStocktake;
-use App\InventoryLog;
-use App\OutboundOrder;
 use App\ReturnOrder;
-use App\Services\AsyncTask\AsyncTaskService;
-use App\Services\AsyncTask\ExcelWriter\Manager\Host\Return\ReturnOrderExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\Service\Return\ReturnOrderWriter;
+use App\Services\Business\AsyncTask\AsyncTaskService;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Return\ReturnOrderExcelWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Service\Return\ReturnOrderWriter;
 use App\Services\Global\SnowflakeService;
-use App\Services\Inventory\StorageManager\StorageManager;
-use App\Services\Notify\Feishu;
+use App\Services\Global\Validation\WarehouseAcl;
+use App\Services\Internal\Notify\Feishu;
 use App\Warehouse;
-use App\WarehouseStorage;
 use Carbon\Carbon;
 use Exception;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Validator;
 
 class ReturnOrdersController extends BaseController
 {
     public function putAway(PutAwayRequest $request)
     {
+        // 原始 tracking
+        $tracking = $request->input('queryOrderId1');
+        $formatedTrackings = Helper::formatTracking($tracking);
+
+        // 若所有条件都不匹配，则验证失败
+        if (!$formatedTrackings['result']) {
+            throw new LogicException(Helper::trans('geometry-externally.upload-post.tracking-invalid'), 422);
+        }
+
         // 扫描进来的原始orderID或Tracking
-        $queryOrderId1 = $request->input('queryOrderId1');
+        $queryOrderId1 = $formatedTrackings['originalTrackingNo'];
         // 使用tracking规范自动调整的Tracking
-        $queryOrderId2 = $request->input('queryOrderId2');
+        $queryOrderId2 = $formatedTrackings['formatedTrackingNo'];
         $commit = $request->input('commit');
 
         $items = [];
@@ -47,7 +51,17 @@ class ReturnOrdersController extends BaseController
                 ->orWhere('tracking_no', $queryOrderId2)
                 ->first();
             if ($order) {
+                // 检查订单所在仓库与当前登录仓库是否一致
+                WarehouseAcl::validateOrderWarehouseOwnership($order->warehouse_id);
+
                 $items = $order->items;
+                //显性显示出stocktake
+                $items->append('stocktake');
+                $items->each(function ($item) {
+                    $item->orderable->items->each(function ($item) {
+                        $item->append('stocktake');
+                    });
+                });
             }
             return $this->response($items);
         }
@@ -75,6 +89,8 @@ class ReturnOrdersController extends BaseController
             ->where('warehouse_id', $warehouseId)
             ->orderBy('deleted_at', 'desc')
             ->orderBy('id', 'desc');
+
+        $orders_query->with(['items.commodity', 'shipFrom']);
 
         if ($queryOrderId) {
             $queryOrderIds = explode(',', $queryOrderId);
@@ -195,7 +211,7 @@ class ReturnOrdersController extends BaseController
                     Feishu::LEVEL_WARN,
                 );
                 Helper::writeLog('async_excel_writer_log', $message);
-                throw new LogicException($e->getMessage());
+                throw new LogicException(Helper::trans('exceptions.common.message', ['message' => $e->getMessage()]));
             }
         }
         $orders = $orders_query->paginate(request('perPage', 20));

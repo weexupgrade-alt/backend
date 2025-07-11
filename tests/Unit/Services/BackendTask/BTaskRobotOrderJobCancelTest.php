@@ -4,7 +4,7 @@ namespace Tests\Unit\Services\BackendTask;
 
 use App\AdminUser;
 use App\Models\RobotOrderJob;
-use App\Services\BackendTask\BTaskRobotOrderJobCancel;
+use App\Services\Business\BackendTask\BTaskRobotOrderJobCancel;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Config;
@@ -24,7 +24,7 @@ class BTaskRobotOrderJobCancelTest extends FeatureTestCase
         $targetId = 0;
         $target = null;
         $btask = new FakeRobotOrderJobCancel();
-        $this->expectExceptionMessage('未找到拣货作业：' . $targetId);
+        $this->expectExceptionMessage('未找到拣货作业: ' . $targetId);
         $btask->doJobTest($targetId, $target);
     }
 
@@ -47,7 +47,7 @@ class BTaskRobotOrderJobCancelTest extends FeatureTestCase
         $btask = BTaskRobotOrderJobCancel::makeNew([$job->id], $user, [
             'robotJobs' => [$job->id => 2304898230498230]
         ]);
-        $this->expectExceptionMessage('未找到 robotEventLog：2304898230498230');
+        $this->expectExceptionMessage('未找到 robotEventLog: 2304898230498230');
         $this->invokePrivateMethod($btask, 'doJob', [$job->id, &$target]);
     }
 

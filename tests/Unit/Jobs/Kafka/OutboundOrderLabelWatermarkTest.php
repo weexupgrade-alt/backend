@@ -13,6 +13,7 @@ use Mockery;
 use Mockery\MockInterface;
 use Tests\TestCase;
 
+// @codingStandardsIgnoreStart
 class OutboundOrderLabelWatermarkTest extends TestCase
 {
     use DatabaseTransactions;
@@ -74,7 +75,7 @@ class OutboundOrderLabelWatermarkTest extends TestCase
             ]);
         });
         $this->setPrivateValue($order, 'api', $shippingChannel);
-        $order->runEvent('confirm');
+        $order->runEvent('confirming');
 
         // 测试渠道修改后重新打水印
         $data = [
@@ -144,7 +145,7 @@ class OutboundOrderLabelWatermarkTest extends TestCase
         // 无需打水印
         $this->assertEquals(false, $order->labelImageWatermarkByKafka('confirm'));
         // 运行确认后不会获取label
-        $order->runEvent('confirm');
+        $order->runEvent('confirming');
         // 没有label
         $this->assertEquals(null, $order->label_image_url);
         // 当前渠道无需label
@@ -185,7 +186,7 @@ class OutboundOrderLabelWatermarkTest extends TestCase
             ]);
         });
         $this->setPrivateValue($order, 'api', $shippingChannel);
-        $order->runEvent('confirm');
+        $order->runEvent('confirming');
 
         // 测试修改渠道时打水印失败
         $data = [
@@ -273,6 +274,7 @@ class OutboundOrderLabelWatermarkTest extends TestCase
         $job = new OutboundOrderLabelWatermark(json_decode(json_encode($data)));
         $return = $job->handle();
         $this->assertEquals(-4, $return);
+        $this->assertEquals('打水印失败，订单状态未确认，取消处理，错误订单："' . $order->id . '"', $order->refresh()->async_error);
     }
 
     private function assertStringContains($needle, $haystack)
@@ -315,3 +317,4 @@ class OutboundOrderLabelWatermarkTest extends TestCase
         $this->assertEquals($code, -6);
     }
 }
+// @codingStandardsIgnoreEnd

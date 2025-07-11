@@ -4,7 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Helper;
 use App\Http\Controllers\Traits\ResponseJSON;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use App\User;
 use Auth;
 use Carbon\Carbon;
@@ -176,6 +176,7 @@ class ValidateSourceMiddleware
                 $forbidden = true;
             }
         } else {
+            // @codingStandardsIgnoreLine
             $msg = '路由未传签名：' . \PHP_EOL . \json_encode([
                 'method' => $request->getMethod(),
                 'uri' => $request->path(),
@@ -184,7 +185,7 @@ class ValidateSourceMiddleware
                 'userAgent' => $request->header('User-Agent'),
             ], JSON_UNESCAPED_SLASHES | \JSON_PRETTY_PRINT);
             Helper::writeLog('validate_source', $msg);
-            \App\Services\Notify\Feishu::sendNotifyText($msg, Feishu::LEVEL_WARN, [
+            \App\Services\Internal\Notify\Feishu::sendNotifyText($msg, Feishu::LEVEL_WARN, [
                 Feishu::TAG_SIGN,
                 Feishu::TAG_AUTH,
                 Feishu::TAG_ROUTE,
@@ -193,7 +194,7 @@ class ValidateSourceMiddleware
             Cache::put('validateSourceRouteTempList', $this->tempList);
             $forbidden = true;
         }
-        return $forbidden ? $this->response([], 'Unauthenticated', 401) : $next($request);
+        return $forbidden ? $this->response([], Helper::trans('auth.common.unauthenticated'), 401) : $next($request);
     }
 
     public function encryptString($value)
@@ -209,7 +210,7 @@ class ValidateSourceMiddleware
         return json_encode(compact('iv', 'encrypted'), JSON_UNESCAPED_SLASHES);
     }
 
-    public function decryptString($value)
+    public static function decryptString($value)
     {
         $payload = json_decode($value, true);
         $iv = hex2bin($payload['iv']);

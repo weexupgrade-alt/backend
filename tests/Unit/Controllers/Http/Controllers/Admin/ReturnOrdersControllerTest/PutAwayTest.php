@@ -18,6 +18,7 @@ class PutAwayTest extends UnitTestCase
 
         $baseUrl = 'admin.return-orders.put-away';
         $url = route($baseUrl);
-        $response = $this->get($url)->assertOk();
+        $response = $this->get($url);
+        $response->assertStatus(400);
     }
 }

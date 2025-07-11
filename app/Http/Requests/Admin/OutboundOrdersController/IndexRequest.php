@@ -67,11 +67,15 @@ class IndexRequest extends FormRequest
             'is_printed' => [
                 Rule::in(GeneralParameterValidationParams::$validateBoolean)
             ],
+            'isTransport' => [
+                'numeric',
+                'nullable'
+            ]
         ];
         return array_merge(
             $rules,
-            GeneralParameterValidationParams::$validateQueryUserIdBig['rule'],
-            GeneralParameterValidationParams::$validateWarehouseIdBig['rule']
+            GeneralParameterValidationParams::validateQueryUserIdBig()['rule'],
+            GeneralParameterValidationParams::validateWarehouseIdBig()['rule']
         );
     }
 }

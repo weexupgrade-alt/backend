@@ -1,0 +1,78 @@
+<?php
+
+namespace App\Services\Business\BackendTask;
+
+use App\BulkOutboundOrder;
+use App\Exceptions\LogicException;
+use App\Helper;
+use App\OutboundOrder;
+use App\Services\Global\SysLock\SimpleRoughLock;
+use Illuminate\Database\Eloquent\Builder;
+
+class BTaskOutboundOrdersConfirm extends BackendTaskService
+{
+    public const TYPE = 'outbound_orders_confirm';
+
+    protected static $type = self::TYPE;
+
+    protected static $targetType = OutboundOrder::class;
+
+    protected static $detailsSelects = ['orderId as target_name'];
+
+    protected static $action = 'confirm';
+
+    public static $concurrency = 5; //并发任务数 调整至 5 可并发 https://github.com/zipto/backend-app/issues/4166
+
+    public static function validTargetsQuery(Builder $query)
+    {
+        $validatedState = false;
+        $validatedWarehouse = false;
+
+        $wheres = $query->getQuery()->wheres;
+        foreach ($wheres as $where) {
+            if (isset($where["column"]) && in_array($where["column"], ['state', 'outbound_orders.state']) && !empty($where["value"])) {
+                if (OutboundOrder::STATE_DRAFT === $where["value"]) {
+                    $validatedState = true;
+                }
+            } elseif (isset($where["column"]) && $where["column"] == "warehouse_id" && !empty($where["value"])) {
+                $validatedWarehouse = true;
+            }
+        }
+
+        if (true !== $validatedState || true !== $validatedWarehouse) {
+            Helper::writeLog(static::$logFile, 'validTargetsQuery Query failed:' . $query->toSql());
+            throw new \Exception('The Query is not validated to make a task.');
+        }
+    }
+
+    protected function validAndInitData(array $originTargets, $user, array $originParams): array
+    {
+        return $this->_defaultValidAndInitData($originTargets, $user, $originParams);
+    }
+
+    protected function doJob($targetId, &$target): int
+    {
+        $orderId = $targetId;
+        // 查询该子任务是否已经被锁定
+        SimpleRoughLock::banByLockEX(SimpleRoughLock::TYPE_OUTBOUND_ORDERS_CONFIRM . ':' . $orderId);
+        //必须限定当前用户
+        /**
+         * @var OutboundOrder $order
+         */
+        $order = OutboundOrder::query()->where('user_id', $this->model->user_id)->find($orderId);
+
+        if (!$order) {
+            throw new LogicException(Helper::trans('btask-outbound-orders-confirm.do-job.order-deleted'));
+        } else {
+            if ($order->isPlatformOrder()) {
+                throw new LogicException(Helper::trans('outbound-orders.change-state.order-sent-to-platform'));
+            }
+            if ($order->isBulkOrder()) {
+                $order = BulkOutboundOrder::find($orderId);
+            }
+            $order->runEvent('confirming');
+        }
+
+        return 1;
+    }
+}

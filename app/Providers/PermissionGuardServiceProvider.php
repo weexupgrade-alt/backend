@@ -2,7 +2,7 @@
 
 namespace App\Providers;
 
-use App\Services\HomePermissionGuard;
+use App\Services\Business\HomePermissionGuard;
 use Illuminate\Support\ServiceProvider;
 
 class PermissionGuardServiceProvider extends ServiceProvider

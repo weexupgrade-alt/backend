@@ -2,6 +2,7 @@
 
 namespace App;
 
+use App\Helper;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -10,7 +11,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * App\CommodityWarehouse
  *
  * @property int $total_mounted_count
- * @property string $storage_area
+ * @property string $storage_area  发货区域
  * @property int $warehouse_id
  * @property int $commodity_id
  * @property Commodity $commodity
@@ -66,7 +67,7 @@ class CommodityWarehouse extends AppModel implements Auditable
             ],
             [
                 'type' => 'select',
-                'label' => '是否启用',
+                'label' => Helper::trans('commodity-warehouse.get-filters.is-enabled'),
                 'name' => 'isEnabled',
                 'options' => 'enums.bool'
             ]

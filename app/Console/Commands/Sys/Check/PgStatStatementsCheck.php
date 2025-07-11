@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands\Sys\Check;
 
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;

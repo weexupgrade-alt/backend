@@ -3,11 +3,12 @@
 namespace App\Jobs\Temu;
 
 use App\Commodity;
+use App\Helper;
 use App\InboundOrder;
 use App\Jobs\Temu\Http\TemuHttp;
 use App\Jobs\Temu\Log\LogService;
 use App\Models\Temu\TemuQueryEntries;
-use App\Services\Temu\Tools\TemuTools;
+use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use App\Warehouse;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -27,6 +28,8 @@ class WarehouseStockApplyReceived implements ShouldQueue
 
     private array $data;   // inbound_orders
 
+    protected array|null $batchUuidAndUsers;
+
     /**
      * @desc 备货入库委托单收货数量回传
      * @param array $data
@@ -34,9 +37,10 @@ class WarehouseStockApplyReceived implements ShouldQueue
      * 11.3 备货入库委托单收货数量回传接口
      * bg.certified.warehouse.stock.apply.received
      */
-    public function __construct(array $data)
+    public function __construct(array $data, array|null $batchUuidAndUsers = null)
     {
         $this->data = $data;
+        $this->batchUuidAndUsers = $batchUuidAndUsers;
     }
 
 
@@ -47,6 +51,10 @@ class WarehouseStockApplyReceived implements ShouldQueue
      */
     public function handle(): void
     {
+        // 重新设置请求当时的uuid和用户，方便串联异步队列脚本
+        if ($this->batchUuidAndUsers) {
+            Helper::setCurrentRequestUUidAndUserAndRoleName($this->batchUuidAndUsers, true);
+        }
         // 如果不存在 备货单号 或者 备货来源不是 temu 不推送
         $temuEntry = TemuQueryEntries::where([
             'entryable_id' => $this->data['id'],

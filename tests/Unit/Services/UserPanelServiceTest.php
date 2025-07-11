@@ -10,7 +10,7 @@ use App\OutboundOrder;
 use App\PutawayWarehouseCommodityBatch;
 use App\PutawayWarehouseStorageBatch;
 use App\ReturnOrder;
-use App\Services\UserPanel\UserPanelService;
+use App\Services\Internal\UserPanel\UserPanelService;
 use App\User;
 use App\Warehouse;
 use App\WarehouseStorage;
@@ -702,6 +702,7 @@ class UserPanelServiceTest extends TestCase
         ]);
         $result = $userService->getChargeNames();
 
+        $this->assertEquals($this->getPrivateValue($userService, 'chargeNames'), $result);
         $this->assertEquals($this->getChargeNamesMockData(), $result);
     }
 

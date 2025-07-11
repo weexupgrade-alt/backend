@@ -5,7 +5,7 @@ namespace App\Console\Commands\Sys\Temu\Statistics;
 use App\Models\Temu\TemuQueryBatchOrderList;
 use App\Models\Temu\TemuQueryBulkBatchOrderList;
 use App\Models\TemuSkuMap;
-use App\Services\Notify\TemuNotify;
+use App\Services\Business\Notify\TemuNotify;
 use Illuminate\Console\Command;
 
 class RoughStatistics extends Command

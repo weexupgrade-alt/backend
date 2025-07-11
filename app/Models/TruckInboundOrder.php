@@ -6,7 +6,7 @@ use App\ChargeDetail;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Incrementer;
-use App\Services\Charge\Manager\TruckInboundOrderManager;
+use App\Services\Business\Charge\Manager\TruckInboundOrderManager;
 use App\Traits\CurrencyStorage;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\StateMachine;
@@ -151,19 +151,19 @@ class TruckInboundOrder extends Model implements Auditable
                 $model->inbound_sn = self::generateSN($model->user_id);
                 $warehouse = Warehouse::find($model->warehouse_id);
                 if (!$warehouse || $warehouse->has_truck_service === false) {
-                    throw new LogicException("选择的仓库不支持卡车业务");
+                    throw new LogicException(Helper::trans('truck-inbound-order.booted.warehouse-not-support-truck'));
                 }
                 if (
                     $model->inbound_type === self::TYPE_FULL
                     && !preg_match("/^[a-zA-Z]{4}\d{7}$/", $model->container_number)
                 ) {
-                    throw new LogicException("填写的柜号不正确");
+                    throw new LogicException(Helper::trans('truck-inbound-order.booted.invalid-container-number'));
                 }
                 if (
                     !empty($model->container_number)
                     && self::where('container_number', $model->container_number)->count() > 0
                 ) {
-                    throw new LogicException("填写的柜号/运单号在系统中重复");
+                    throw new LogicException(Helper::trans('truck-inbound-order.booted.duplicate-container-number'));
                 }
             }
         );
@@ -210,16 +210,16 @@ class TruckInboundOrder extends Model implements Auditable
             && self::where('container_number', $this->container_number)->count() > 1
         ) {
             // 包含自己在内，如果重复应大于 1
-            throw new LogicException("填写的柜号/运单号在系统中重复");
+            throw new LogicException(Helper::trans('truck-inbound-order.booted.duplicate-container-number'));
         }
         if (
             $this->inbound_type === self::TYPE_FULL
             && !preg_match("/^[a-zA-Z]{4}\d{7}$/", $this->container_number)
         ) {
-            throw new LogicException("填写的柜号不正确");
+            throw new LogicException(Helper::trans('truck-inbound-order.booted.invalid-container-number'));
         }
         if (count($this->outboundOrders) < 1) {
-            throw new LogicException("不能提交空的库内操作单");
+            throw new LogicException(Helper::trans('truck-inbound-order.can-run-submit-event.empty-order'));
         }
     }
     public function submitSubOrders()
@@ -249,7 +249,7 @@ class TruckInboundOrder extends Model implements Auditable
         if (is_null($this->currentState()) || $this->isState(self::STATE_DRAFT)) {
             $config = config('truck_outbound_charge');
             if (!isset($config[$this->warehouse_id])) {
-                throw new LogicException("仓库ID：{$this->warehouse_id}尚未配置收费项目");
+                throw new LogicException(Helper::trans('truck-inbound-order.get-default-charge-items.warehouse-not-configured', ['warehouse_id' => $this->warehouse_id]));
             }
             $defaultItems = $config[$this->warehouse_id];
             $userService = app('user_panel');
@@ -257,7 +257,7 @@ class TruckInboundOrder extends Model implements Auditable
             return empty($configItems) ? $defaultItems : $configItems;
         }
         if (empty($this->saved_charges)) {
-            throw new LogicException("库内操作单价格表出错");
+            throw new LogicException(Helper::trans('truck-inbound-order.get-default-charge-items.charge-table-error'));
         }
         return $this->saved_charges;
     }
@@ -275,7 +275,7 @@ class TruckInboundOrder extends Model implements Auditable
                 return $ret;
             }
         }
-        throw new LogicException("获取卸柜费项目失败");
+            throw new LogicException(Helper::trans('truck-inbound-order.get-unloading-charge-item.failed'));
     }
     public function getChargeTable()
     {
@@ -287,7 +287,7 @@ class TruckInboundOrder extends Model implements Auditable
             }
             $details = $outbound->charge_table;
             if (empty($details)) {
-                throw new LogicException("{$outbound->outbound_sn}:收费项目不能为空");
+                throw new LogicException(Helper::trans('truck-inbound-order.get-charge-table.empty-charge-items', ['outbound_sn' => $outbound->outbound_sn]));
             }
             $chargeTable = array_merge($chargeTable, $details);
         }
@@ -300,7 +300,8 @@ class TruckInboundOrder extends Model implements Auditable
     {
         $today = date('ymd');
         $namespace = 'truck_inbound_order' . $userId . $today;
-        $id = str_pad(Incrementer::nextVal($namespace), 3, '0', STR_PAD_LEFT);
+        $padLength = Incrementer::padLength(3);
+        $id = str_pad(Incrementer::nextVal($namespace), $padLength, '0', STR_PAD_LEFT);
 
         return self::INBOUND_ORDER_PREFIX . $userId . $today . $id;
     }

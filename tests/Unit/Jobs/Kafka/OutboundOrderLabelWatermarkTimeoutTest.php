@@ -13,6 +13,7 @@ use Mockery;
 use Mockery\MockInterface;
 use Tests\TestCase;
 
+// @codingStandardsIgnoreStart
 class OutboundOrderLabelWatermarkTimeoutTest extends TestCase
 {
     use DatabaseTransactions;
@@ -72,9 +73,9 @@ class OutboundOrderLabelWatermarkTimeoutTest extends TestCase
         $this->setPrivateValue($order, 'api', $shippingChannel);
 
 
-        $order->runEvent('confirm');
+        $order->runEvent('confirming');
 
-        $this->assertEquals(OutboundOrder::STATE_ACCOUNTING_INVENTORY, $order->currentState());
+        $this->assertEquals(OutboundOrder::STATE_WAITING_FOR_SORT, $order->currentState());
 
 
         $data = [
@@ -99,6 +100,7 @@ class OutboundOrderLabelWatermarkTimeoutTest extends TestCase
         $this->assertEquals($code, -2);
         $order->refresh();
         $this->assertEquals(OutboundOrder::STATE_WAITING_FOR_SORT, $order->currentState());
+        $this->assertEquals('打水印失败，重试上限，回滚为草稿，错误订单：' . $order->orderId, $order->refresh()->async_error);
     }
 
     /**
@@ -134,9 +136,9 @@ class OutboundOrderLabelWatermarkTimeoutTest extends TestCase
         $this->setPrivateValue($order, 'api', $shippingChannel);
 
 
-        $order->runEvent('confirm');
+        $order->runEvent('confirming');
 
-        $this->assertEquals(OutboundOrder::STATE_ACCOUNTING_INVENTORY, $order->currentState());
+        $this->assertEquals(OutboundOrder::STATE_WAITING_FOR_SORT, $order->currentState());
 
 
         $data = [
@@ -168,6 +170,7 @@ class OutboundOrderLabelWatermarkTimeoutTest extends TestCase
         $order->refresh();
         //重试打水印时，订单状态不变
         $this->assertEquals(OutboundOrder::STATE_WAITING_FOR_SORT, $order->currentState());
+        $this->assertEquals('打水印失败，重试上限，回滚为草稿，错误订单：' . $order->orderId, $order->refresh()->async_error);
     }
 
     /**
@@ -203,9 +206,9 @@ class OutboundOrderLabelWatermarkTimeoutTest extends TestCase
         $this->setPrivateValue($order, 'api', $shippingChannel);
 
 
-        $order->runEvent('confirm');
+        $order->runEvent('confirming');
 
-        $this->assertEquals(OutboundOrder::STATE_ACCOUNTING_INVENTORY, $order->currentState());
+        $this->assertEquals(OutboundOrder::STATE_WAITING_FOR_SORT, $order->currentState());
 
 
         $data = [
@@ -238,6 +241,7 @@ class OutboundOrderLabelWatermarkTimeoutTest extends TestCase
         $order->refresh();
         // 检查订单回滚为草稿
         $this->assertEquals(OutboundOrder::STATE_DRAFT, $order->currentState());
+        $this->assertEquals('打水印失败，重试上限，回滚为草稿，错误订单：' . $order->orderId, $order->refresh()->async_error);
     }
 
     /**
@@ -265,7 +269,6 @@ class OutboundOrderLabelWatermarkTimeoutTest extends TestCase
             'orderable_id' => $order->id
         ]);
 
-
         $data = [
             'ids' => $order->id,
             'result' => [
@@ -277,9 +280,8 @@ class OutboundOrderLabelWatermarkTimeoutTest extends TestCase
             ]
         ];
 
-        $order->meta = [
-            'origin_label' => 'already_watermarked'
-        ];
+        $order->label_image_url = 'label-of-O8100012345.pdf';
+        $order->changeState(OutboundOrder::STATE_WAITING_FOR_SORT);
         $order->save();
 
         $job = new OutboundOrderLabelWatermarkTimeout($data);
@@ -333,4 +335,40 @@ class OutboundOrderLabelWatermarkTimeoutTest extends TestCase
         $code = $job->handle();
         $this->assertEquals($code, -6);
     }
+
+    /**
+     * 测试订单已经是草稿状态时，无需重试
+     */
+    public function testOrderIsDraft()
+    {
+        $this->mock("user_panel", function ($mock) {
+            $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+            $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
+                [
+                    'key' => 'CHARGE_NAME_SHIPPING',
+                    'chinese_name' => 'CHARGE_NAME_SHIPPING',
+                    'name' => 'CHARGE_NAME_SHIPPING',
+                ]
+            ]);
+        });
+
+        $order = factory(OutboundOrder::class)->create([
+            'shipping_channel_key' => 'UPS_GRD',
+
+        ]);
+
+        $data = [
+            'ids' => $order->id,
+            'result' => [
+                'files' => [],
+            ],
+        ];
+
+        $job = new OutboundOrderLabelWatermarkTimeout($data);
+        $code = $job->handle();
+        $this->assertEquals($code, -1);
+                $this->assertEquals("打水印失败，订单状态为草稿，取消处理，错误订单：" . $order->orderId, $order->refresh()->async_error);
+    }
 }
+// @codingStandardsIgnoreEnd

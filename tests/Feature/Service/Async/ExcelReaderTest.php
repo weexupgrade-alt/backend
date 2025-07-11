@@ -3,28 +3,21 @@
 namespace Tests\Feature\Service\Async;
 
 use App\BackendTask;
-use App\Commodity;
-use App\Services\AsyncTask\ExcelReader\Manager\Client\Commodity\CommodityExcelReader;
-use App\Services\AsyncTask\ExcelReader\Service\Client\Commodity\CommodityReader;
+use App\Services\Business\AsyncTask\ExcelReader\Service\Client\Commodity\CommodityReader;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
 use Tests\FeatureTestCase;
-use App\Exceptions\LogicException;
-use App\Helper;
-use App\Services\BackendTask\BackendTaskService;
-use Exception;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Validator;
-use Mockery;
 
+// @codingStandardsIgnoreStart
 class ExcelReaderTest extends FeatureTestCase
 {
     use DatabaseTransactions;
 
     protected array $returnMap = [
         '仓库代码',
+        '参考号',
         '产品SKU',
         '数量',
         '发货地址1',
@@ -37,6 +30,7 @@ class ExcelReaderTest extends FeatureTestCase
         '发货城市',
         '联系电话',
         '物流渠道',
+        '运单号',
     ];
 
     protected int $userId;
@@ -336,6 +330,7 @@ class ExcelReaderTest extends FeatureTestCase
             $header,
             [
                 'WH001',
+                '',
                 $this->faker->numerify('####'),
                 1,
                 'street1',
@@ -348,6 +343,7 @@ class ExcelReaderTest extends FeatureTestCase
                 'city',
                 'phone',
                 'UPS_GRD',
+                ''
             ],
         ];
         $excel = $this->makeExcel($header, $data);
@@ -374,3 +370,4 @@ class ExcelReaderTest extends FeatureTestCase
         $this->assertTrue($res);
     }
 }
+// @codingStandardsIgnoreEnd

@@ -6,7 +6,7 @@ use App\Commodity;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\Services\Logistics\Carrier;
+use App\Services\Internal\Logistics\Carrier;
 use App\ShippingChannel;
 use App\User;
 use Database\Seeders\TestingSeeder;

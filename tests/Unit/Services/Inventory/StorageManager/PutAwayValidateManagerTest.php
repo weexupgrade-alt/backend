@@ -3,7 +3,7 @@
 namespace Tests\Unit\Services\Inventory\StorageManager;
 
 use App\AdminUser;
-use App\Services\Inventory\StorageManager\PutAwayValidateManager;
+use App\Services\Business\Inventory\StorageManager\PutAwayValidateManager;
 use App\Warehouse;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;

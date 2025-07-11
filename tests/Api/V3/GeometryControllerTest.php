@@ -4,6 +4,7 @@ namespace Tests\Api\V3;
 
 use App\BulkOutboundOrder;
 use App\Commodity;
+use App\Helper;
 use App\Http\Controllers\Api\V3\GeometryExternallyController;
 use App\OrderAddress;
 use App\OutboundOrder;
@@ -14,6 +15,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
 
+// @codingStandardsIgnoreStart
 class GeometryControllerTest extends FeatureTestCase
 {
     use \phpmock\phpunit\PHPMock;
@@ -35,7 +37,7 @@ class GeometryControllerTest extends FeatureTestCase
      * User: Yan
      * DateTime: 2024/11/6
      * @return void
-     * @group testMeasureUploadPost
+     * @group testMeasureUploadPost2
      * 几何回调接口-修改产品信息
      */
     public function testMeasureUploadPost()
@@ -183,7 +185,7 @@ class GeometryControllerTest extends FeatureTestCase
             'height'  => 1.3,
         ]);
         $response->assertStatus(422);
-        $response->assertJson(['message' => "Tracking 格式无效，仅支持: 'PAGM' 开头, '1Z' 开头(18位), '420' 开头(30位), 或长度为 34, 22, 12 的纯数字。"]);
+        $response->assertJson(['message' => "Tracking 格式无效，仅支持: 'PAGM' 开头, 'GF' 开头, 'UUS' 开头, '1Z' 开头(18位), '420' 开头(30位), 或长度为 34, 22, 12 的纯数字。"]);
     }
 
     /**
@@ -235,7 +237,7 @@ class GeometryControllerTest extends FeatureTestCase
             'height'  => 1.3,
         ]);
         $response->assertStatus(422);
-        $response->assertJson(['message' => "Tracking 格式无效，仅支持: 'PAGM' 开头, '1Z' 开头(18位), '420' 开头(30位), 或长度为 34, 22, 12 的纯数字。"]);
+        $response->assertJson(['message' => "Tracking 格式无效，仅支持: 'PAGM' 开头, 'GF' 开头, 'UUS' 开头, '1Z' 开头(18位), '420' 开头(30位), 或长度为 34, 22, 12 的纯数字。"]);
     }
 
     /**
@@ -287,7 +289,7 @@ class GeometryControllerTest extends FeatureTestCase
             'height'  => 1.3,
         ]);
         $response->assertStatus(422);
-        $response->assertJson(['message' => "Tracking 格式无效，仅支持: 'PAGM' 开头, '1Z' 开头(18位), '420' 开头(30位), 或长度为 34, 22, 12 的纯数字。"]);
+        $response->assertJson(['message' => "Tracking 格式无效，仅支持: 'PAGM' 开头, 'GF' 开头, 'UUS' 开头, '1Z' 开头(18位), '420' 开头(30位), 或长度为 34, 22, 12 的纯数字。"]);
     }
 
     /**
@@ -354,6 +356,49 @@ class GeometryControllerTest extends FeatureTestCase
         ]);
         $response->assertStatus(200);
         $response->assertJson(['success' => true, 'tracking' => '1234567890123456789012345678901234', 'type' => 'scanOutboundOrder']);
+
+        // tracking 搜索，半年之前的订单
+        $order->created_at = Carbon::now()->subMonths(7);
+        $order->save();
+
+        $response = $this->withHeaders([
+            'token' => $token
+        ])->postJson("/api/v3/measure-upload-post", [
+            'type'     => 'scanOutboundOrder',
+            'tracking' => '1234567890123456789012345678901234',
+            'weight'  => 1.001,
+            'length'  => 1.1,
+            'width'   => 1.2,
+            'height'  => 1.3,
+        ]);
+
+        $response->assertStatus(422);
+        $response->assertExactJson([
+                "message" => "未找到订单记录",
+                "code" => 0
+        ]);
+
+        // 订单所属仓库与当前登录用户仓库不一致
+        $order->created_at = Carbon::now();
+        $order->warehouse_id = $order->warehouse_id + 1;
+        $order->save();
+
+        $response = $this->withHeaders([
+            'token' => $token
+        ])->postJson("/api/v3/measure-upload-post", [
+            'type'     => 'scanOutboundOrder',
+            'tracking' => '1234567890123456789012345678901234',
+            'weight'  => 1.001,
+            'length'  => 1.1,
+            'width'   => 1.2,
+            'height'  => 1.3,
+        ]);
+        $response->assertStatus(422);
+
+        $response->assertExactJson([
+                "message" => "订单所属仓库与当前登录管理员的仓库不一致，禁止操作",
+                "code" => 0
+        ]);
     }
 
     /**
@@ -369,39 +414,36 @@ class GeometryControllerTest extends FeatureTestCase
      */
     public function testProcessTracking()
     {
-        $token = collect(config('services.geometry.api_for_token'))->random();
-        // 模拟
-//        request()->header('token');
-        $funcNew = (new GeometryExternallyController($token));
         // string =420922364433923469037392220676
         // query1 = 420922364433923469037392220676
         // query2 = 4433923469037392220676
-        $test1 = $funcNew->processTracking('420922364433923469037392220676');
-        $this->assertEquals('420922364433923469037392220676', $test1['query1']);
-        $this->assertEquals('4433923469037392220676', $test1['query2']);
+        $test1 = Helper::formatTracking('420922364433923469037392220676');
+        $this->assertEquals('420922364433923469037392220676', $test1['originalTrackingNo']);
+        $this->assertEquals('4433923469037392220676', $test1['formatedTrackingNo']);
         // string = 4209223644339234690373922206761234
         // query1 = 4209223644339234690373922206761234
         // query2 = 44339234690373922206761234
         // query3 = 9234690373922206761234
-        $test2 = $funcNew->processTracking('4209223644339234690373922206761234');
-        $this->assertEquals('4209223644339234690373922206761234', $test2['query1']);
-        $this->assertEquals('44339234690373922206761234', $test2['query2']);
-        $this->assertEquals('9234690373922206761234', $test2['query3']);
+        $test2 = Helper::formatTracking('4209223644339234690373922206761234');
+        $this->assertEquals('4209223644339234690373922206761234', $test2['originalTrackingNo']);
+        $this->assertEquals('44339234690373922206761234', $test2['formatedTrackingNo']);
+        $this->assertEquals('9234690373922206761234', $test2['extra']);
         // 1234567890123456789012345678901234
         // query2 = 345678901234
         // query3 = 234567890123
-        $test3 = $funcNew->processTracking('1234567890123456789012345678901234');
-        $this->assertEquals('345678901234', $test3['query2']);
-        $this->assertEquals('234567890123', $test3['query3']);
+        $test3 = Helper::formatTracking('1234567890123456789012345678901234');
+        $this->assertEquals('345678901234', $test3['formatedTrackingNo']);
+        $this->assertEquals('234567890123', $test3['extra']);
         // 1234567890123456789012
         // query2 = 890123456789012
-        $test4 = $funcNew->processTracking('1234567890123456789012');
-        $this->assertEquals('890123456789012', $test4['query2']);
+        $test4 = Helper::formatTracking('1234567890123456789012');
+        $this->assertEquals('890123456789012', $test4['formatedTrackingNo']);
         // 4209223644339234690373922206761308
         // query2 = 44339234690373922206761308
         // query3 = 9234690373922206761308
-        $test5 = $funcNew->processTracking('4209223644339234690373922206761308');
-        $this->assertEquals('44339234690373922206761308', $test5['query2']);
-        $this->assertEquals('9234690373922206761308', $test5['query3']);
+        $test5 = Helper::formatTracking('4209223644339234690373922206761308');
+        $this->assertEquals('44339234690373922206761308', $test5['formatedTrackingNo']);
+        $this->assertEquals('9234690373922206761308', $test5['extra']);
     }
 }
+// @codingStandardsIgnoreEnd

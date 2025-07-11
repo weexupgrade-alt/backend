@@ -5,8 +5,9 @@ namespace App\Http\Controllers\Api\Temu;
 use App\Helper;
 use App\Http\Requests\Temu\CooperationController\CooperationCreateRequest;
 use App\Models\Temu\TemuCooperationTrace;
-use App\Services\Notify\TemuNotify;
-use App\Services\Temu\Tools\TemuTools;
+use App\Services\Business\Notify\TemuNotify;
+use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
+use Throwable;
 
 class CooperationController extends TemuController
 {
@@ -48,7 +49,7 @@ class CooperationController extends TemuController
                 'result' => ['intentionTraceSn' => $temuIntentionTrace->intention_trace_sn],
                 'serverTime' => time()
             ];
-        } catch (\Exception $e) {
+        } catch (Throwable $e) {
             TemuNotify::responseError(self::COOPERATION_CREATE_ERROR['msg'] . ':' . $e->getMessage(), $e);
             return [
                 'success' => false,

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Api\V3;
 
+use App\Helper;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -10,7 +11,7 @@ class CommodityStockInfoIndexRequest extends FormRequest
     public function rules(): array
     {
         return array_merge([
-            'warehouseId'  => GeneralParameterValidationParams::$validateWarehouseIdBig['rule']['warehouseId'],
+            'warehouseId'  => GeneralParameterValidationParams::validateWarehouseIdBig()['rule']['warehouseId'],
             'barCodeOrSKU' => 'nullable|string',
             'name'         => 'nullable|string',
             'isEnabled'    => 'nullable|string|in:enabled,disabled',
@@ -21,15 +22,15 @@ class CommodityStockInfoIndexRequest extends FormRequest
     {
         return array_merge(
             [
-            'warehouseId.integer'  => '仓库ID必须是整数',
-            'warehouseId.min'      => '仓库ID必须大于0',
-            'barCodeOrSKU.string'  => 'SKU或条形码必须是字符串',
-            'name.string'          => '名称必须是字符串',
-            'isEnabled.string'     => '状态必须是字符串',
-            'isEnabled.in'         => '状态必须是enabled或disabled',
+            'warehouseId.integer'  => Helper::trans('commodity-stock-info-index.messages.warehouse-id-must-be-integer'),
+            'warehouseId.min'      => Helper::trans('commodity-stock-info-index.messages.warehouse-id-must-greater-than-zero'),
+            'barCodeOrSKU.string'  => Helper::trans('commodity-stock-info-index.messages.barcode-or-sku-must-be-string'),
+            'name.string'          => Helper::trans('commodity-stock-info-index.messages.name-must-be-string'),
+            'isEnabled.string'     => Helper::trans('commodity-stock-info-index.messages.status-must-be-string'),
+            'isEnabled.in'         => Helper::trans('commodity-stock-info-index.messages.status-must-be-enabled-or-disabled'),
             ],
-            GeneralParameterValidationParams::$validateErpNameMessage,
-            GeneralParameterValidationParams::$validateLimitMessage
+            GeneralParameterValidationParams::validateErpNameMessage(),
+            GeneralParameterValidationParams::validateLimitMessage()
         );
     }
 }

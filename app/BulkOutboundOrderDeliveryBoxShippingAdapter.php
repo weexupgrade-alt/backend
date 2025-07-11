@@ -10,6 +10,7 @@
 namespace App;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 
 class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterface
 {
@@ -23,6 +24,7 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
     public $weight;
     public $user_id;
     public $is_transport;
+    public $order_type;
 
     // TODO 2021-04-14 有包材时用包材的长宽高，没包材时固定传1in*1in*1in
     public $length = null;
@@ -37,7 +39,9 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
         $this->order = $box->order()->withTrashed()->first();
 
         if ($this->order->isNotTransfer()) {
-            throw new \LogicException("订单类型为：{$this->order->order_type}，不支持此操作");
+            throw new \LogicException(Helper::trans('bulk-outbound-order-delivery-box-shipping-adapter.construct.not-supported-operation', [
+                'order_type' => $this->order->order_type
+            ]));
         }
         $this->channel = $channel;
 
@@ -48,6 +52,7 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
         $this->warehouse_id = $this->order->warehouse_id;
         $this->user_id = $this->order->user_id;
         $this->is_transport = $this->order->is_transport;
+        $this->order_type = $this->order->order_type;
 
         // PackingMaterial数据表取出的包材长宽高的单位都是cm
         // 大宗箱子尺寸单位都是cm
@@ -136,7 +141,7 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
 
         if (!$order->bill_third_party_account || !$order->bill_third_party_postal_code) {
             if ($order->order_type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
-                throw new LogicException('bill third party account required.');
+                throw new LogicException(Helper::trans('shipping-channel.common.bill-third-party-account-required'));
             }
             return [];
         }

@@ -7,7 +7,7 @@ use App\Commodity;
 use App\InboundOrder;
 use App\InboundOrderBox;
 use App\InboundOrderBoxItem;
-use App\Services\Inventory\StorageManager\ShelvesManager;
+use App\Services\Business\Inventory\StorageManager\ShelvesManager;
 use App\Warehouse;
 use App\WarehouseStorage;
 use App\WarehouseStorageBox;

@@ -56,6 +56,14 @@ class RouteServiceProvider extends ServiceProvider
         $this->mapTemuRoute();
 
         $this->mapTemuInnerRoute();
+
+        $this->mapHybridPickingRoute();
+
+        $this->mapTiktokRoute();
+
+        $this->mapTiktokInnerRoute();
+
+        $this->mapCheckRoute();
     }
 
     protected function mapBulkRoute()
@@ -151,5 +159,33 @@ class RouteServiceProvider extends ServiceProvider
         Route::prefix('temu/')
             ->namespace($this->namespace)
             ->group(base_path('routes/temuInner.php'));
+    }
+
+    protected function mapHybridPickingRoute()
+    {
+        Route::middleware('web')
+            ->namespace($this->namespace)
+            ->group(base_path('routes/hybridPicking.php'));
+    }
+
+    protected function mapTiktokRoute()
+    {
+        Route::prefix('api/tiktok/')
+            ->namespace($this->namespace)
+            ->group(base_path('routes/tiktok.php'));
+    }
+
+    protected function mapTiktokInnerRoute()
+    {
+        Route::prefix('tiktok/')
+            ->namespace($this->namespace)
+            ->group(base_path('routes/tiktokInner.php'));
+    }
+
+    protected function mapCheckRoute()
+    {
+        Route::prefix('api/check')
+            ->namespace($this->namespace)
+            ->group(base_path('routes/check.php'));
     }
 }

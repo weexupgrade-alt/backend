@@ -3,10 +3,11 @@
 namespace App\Models\Temu;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Jobs\Temu\OrderConfirmStatus;
 use App\OutboundOrder;
-use App\Services\Temu\Abstract\TemuService;
-use App\Services\Temu\Business\TemuQueryBatchOrderListService;
+use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Abstract\TemuService;
+use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Business\TemuQueryBatchOrderListService;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\StateMachine;
 use Illuminate\Database\Eloquent\Model;
@@ -198,10 +199,15 @@ class TemuQueryBatchOrderList extends Model implements Auditable
     /**
      * @desc 确认出库单
      * @return void
+     * @throws LogicException
      */
     public function confirmOutboundOrder(): void
     {
-        OrderConfirmStatus::dispatch($this)->onQueue('temu:order-confirm-status')->afterCommit();
+        if ($this->outboundOrder) {
+            OrderConfirmStatus::dispatch($this, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('temu:order-confirm-status')->afterCommit();
+        } else {
+            throw new LogicException('一件代发订单不存在');
+        }
     }
 
     /**

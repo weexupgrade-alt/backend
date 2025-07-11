@@ -2,7 +2,6 @@
 
 namespace App\Console;
 
-use AddLoadTypeToInboundOrders;
 use App\Console\Commands\BulkScatterImportCommand;
 use App\Console\Commands\Manuals\Caches\RefreshBatchOrderCaches;
 use App\Console\Commands\Manuals\Charge\CheckChargeResults;
@@ -15,16 +14,24 @@ use App\Console\Commands\Manuals\Charge\MakeSchedule;
 use App\Console\Commands\Manuals\Charge\ScheduleDoCharge;
 use App\Console\Commands\Manuals\CommodityMerge\CheckBuCommodityStateCommand;
 use App\Console\Commands\Manuals\CommodityTransferCommand;
+use App\Console\Commands\Manuals\Data\ImportFirstLegShipmentBoxes;
 use App\Console\Commands\Manuals\Data\MoveUserCommodityToStackCommand;
 use App\Console\Commands\Manuals\Empty\EmptyCommodityStorage;
 use App\Console\Commands\Manuals\Empty\RemoveLabelsCommand;
 use App\Console\Commands\Manuals\Export\ExportCommodityStorage;
 use App\Console\Commands\Manuals\Export\NewExportCommodityStorage;
+use App\Console\Commands\Manuals\HybridPicking\CancelHybridPickingOrderJobs;
 use App\Console\Commands\Manuals\Import\ImportOSMOrder;
+use App\Console\Commands\Manuals\Inbound\InboundOrderPutAwayCommand;
+use App\Console\Commands\Manuals\Inbound\InboundOrderStockTakeCommand;
+use App\Console\Commands\Manuals\Incrementer\RestoreSequenceRecordsCommand;
 use App\Console\Commands\Manuals\Init\InitWarehouse;
 use App\Console\Commands\Manuals\Inventory\ReLockStockOutboundOrder;
 use App\Console\Commands\Manuals\Permissions\AddPermissionsToAdminUserNew;
 use App\Console\Commands\Manuals\Permissions\AddPermissionsToRoleNew;
+use App\Console\Commands\Manuals\Permissions\CheckRoleWarehousePermissionsWhichMissingRule;
+use App\Console\Commands\Manuals\Permissions\ExportRoleWarehousePermissions;
+use App\Console\Commands\Manuals\Permissions\CopyAllRolesOneWarehousePermissionsToAnotherOne;
 use App\Console\Commands\Manuals\Permissions\UpdateRolePermissions;
 use App\Console\Commands\Manuals\Sync\SyncEbayOrderByExcel;
 use App\Console\Commands\Manuals\Sync\SyncOrdersLogisticsStatusV2;
@@ -35,18 +42,23 @@ use App\Console\Commands\Manuals\User\CreateEmailTokenForNull;
 use App\Console\Commands\Manuals\User\EmailForStrongPw;
 use App\Console\Commands\Manuals\User\ScanStrongPw;
 use App\Console\Commands\Manuals\User\SendVerifyEmail;
-use App\Console\Commands\Manuals\Incrementer\RestoreSequenceRecordsCommand;
-use App\Console\Commands\Manuals\Inbound\InboundOrderStockTakeCommand;
-use App\Console\Commands\Manuals\Inbound\InboundOrderPutAwayCommand;
 use App\Console\Commands\Ones\Acl\AddInboundBoxPropressPermissionsToAdminRole20250320;
+use App\Console\Commands\Ones\Acl\AddAdminRolePermissionWhichMissing;
+use App\Console\Commands\Ones\Acl\AddGeometryScanPermissionsToAdminRole20250419;
+use App\Console\Commands\Ones\Acl\AddHybridPickingPermissionsToAdminRole20250608;
 use App\Console\Commands\Ones\Acl\AddInventoryLockDetailsPermissionsToAdminRole20250213;
 use App\Console\Commands\Ones\Acl\AddPermissionsToAdminUserMoveReservationsToWarehouseEntry20241031;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewMoveReservationsToWarehouseEntry20241031;
 use App\Console\Commands\Ones\Acl\AddReturnOrderDestroyPermissionsToAdminRole20250112;
-use App\Console\Commands\Ones\Acl\UpdateUserEmployeePermission20250306;
 use App\Console\Commands\Ones\Acl\AddShippingChannelTransformPermissionsToAdminRole20250320;
+use App\Console\Commands\Ones\Acl\AddWarehouseStorageTransferLogsRole;
+use App\Console\Commands\Ones\Acl\PermissionsAssignmentCheck;
+use App\Console\Commands\Ones\Acl\RemoveAdminRolePermissionWhichExcess;
+use App\Console\Commands\Ones\Acl\RemoveDepartedPermissionsFromAdminRoleAndAdminUser20250612;
+use App\Console\Commands\Ones\Acl\UpdateUserEmployeePermission20250306;
 use App\Console\Commands\Ones\AddOriginTrackingNumberToTemuQueryBulkBatchOrders;
 use App\Console\Commands\Ones\AlterCommodityNeedMeasure;
+use App\Console\Commands\Ones\BatchUpdateWrongSignatureFeeOrders;
 use App\Console\Commands\Ones\BigSmallMergeTwoStage\AddStorageTray\AddTrayStorage;
 use App\Console\Commands\Ones\ClearDataCommand\ClearBulkCommodityData;
 use App\Console\Commands\Ones\ClearDataCommand\UpdateCommodityWarehousesStorageArea;
@@ -54,20 +66,30 @@ use App\Console\Commands\Ones\ClearDataCommand\UpdateWarehouseStorageData;
 use App\Console\Commands\Ones\Commodity\MigrateCommodityToCommodity;
 use App\Console\Commands\Ones\Commodity\UpdateUserCommodityBarcodeAndSku;
 use App\Console\Commands\Ones\Fixtures\FixOldInventoryLogCommodityId;
+use App\Console\Commands\Ones\HybridPicking\EnableHybridPickingForWarehouse;
+use App\Console\Commands\Ones\Incrementer\SyncCacheSequenceToRedisAndTableCommand;
 use App\Console\Commands\Ones\Incrementer\SyncSequenceToRedisAndTableCommand;
 use App\Console\Commands\Ones\Release\InboundOrder\HandleInboundBoxState;
+use App\Console\Commands\Ones\Release\Acl\InitWarehouseCommodityAndUserRelation;
+use App\Console\Commands\Ones\Release\InboundOrder\AddLoadTypeToInboundOrder20250214;
 use App\Console\Commands\Ones\Release\Message\HandleMessageNamespaceHistoryData;
 use App\Console\Commands\Ones\Release\Message\HandleMessageOrderOnHistoryData;
-use App\Console\Commands\Ones\Incrementer\SyncCacheSequenceToRedisAndTableCommand;
-use App\Console\Commands\Ones\Release\InboundOrder\AddLoadTypeToInboundOrder20250214;
+use App\Console\Commands\Ones\Release\SupportTickets\AddMainTicketToSupportTickets20250512;
+use App\Console\Commands\Ones\ReprintOutboundOrderWatermark;
 use App\Console\Commands\Ones\ResetTimestampWithoutTimeZone;
 use App\Console\Commands\Ones\Robot\InitRobotToteAndBin;
 use App\Console\Commands\Ones\StatisticRepeatLockStockCommoditiesCommand;
 use App\Console\Commands\Ones\Temp\OpenAllUserSupportTicketsCommand;
 use App\Console\Commands\Ones\TranslateDataAbsolutePathToRelativePath;
+use App\Console\Commands\Ones\UniUniAndUniUniPlusMerge;
 use App\Console\Commands\Ones\Warehouse3\AddStackStorage1;
 use App\Console\Commands\Ones\Warehouse3\CheckContainerBackLog;
+use App\Console\Commands\Ones\ConvertLangToJson;
+use App\Console\Commands\Ones\Release\SupportTickets\ChangeSupportTicketsCategoryFromNameToKey20250614;
+use App\Console\Commands\Ones\AddPrefixToRedisKey;
+use App\Console\Commands\Sys\BackendTaskInboundImportDel;
 use App\Console\Commands\Sys\CalculateUserUncharged;
+use App\Console\Commands\Sys\Charge\AutoOutboundEveryday;
 use App\Console\Commands\Sys\Charge\AutoOutboundForUsers;
 use App\Console\Commands\Sys\Charge\BulkPutCommodityBatchMakeSchedules;
 use App\Console\Commands\Sys\Charge\BulkTransportStorageHistoryMakeSchedules;
@@ -78,6 +100,7 @@ use App\Console\Commands\Sys\Charge\CommodityStoragesMakeSchedules;
 use App\Console\Commands\Sys\Charge\LockForSchedulesMaking;
 use App\Console\Commands\Sys\Charge\ReturnBulkStorageHistoryMakeSchedules;
 use App\Console\Commands\Sys\Charge\UnpaidOrderSchedules;
+use App\Console\Commands\Sys\Check\AliyunLogCheck;
 use App\Console\Commands\Sys\Check\CheckContainerSupplyCommand;
 use App\Console\Commands\Sys\Check\CheckWeightSizeNegative;
 use App\Console\Commands\Sys\Check\CommodityTotalMountedCountCheck;
@@ -89,13 +112,16 @@ use App\Console\Commands\Sys\Check\PgStatStatementsCheck;
 use App\Console\Commands\Sys\Check\StorageRelationCheck;
 use App\Console\Commands\Sys\Currency\CheckCurrencyConsistenceCommand;
 use App\Console\Commands\Sys\PollAndCheckOrderInventory;
+use App\Console\Commands\Sys\PollAndEarlyWarningTasks;
 use App\Console\Commands\Sys\PollAndUpdateTasks;
+use App\Console\Commands\Sys\PollTasksConcurrentLockCleanup;
 use App\Console\Commands\Sys\Robot\AutoCancelRobotJobs;
 use App\Console\Commands\Sys\Robot\AutoCreateRobotPickBatch;
 use App\Console\Commands\Sys\Robot\CheckTimeoutJobs;
 use App\Console\Commands\Sys\Robot\RetryFailedRobotPutawayJobs;
 use App\Console\Commands\Sys\Robot\RetryRobotCallback;
 use App\Console\Commands\Sys\Scan\VerifyOssFileUrl;
+use App\Console\Commands\Sys\SequenceSyncCheckCommand;
 use App\Console\Commands\Sys\Sync\SyncUserState;
 use App\Console\Commands\Sys\SystemReconcile;
 use App\Console\Commands\Sys\Temu\Check\OrderPushCheck;
@@ -105,11 +131,16 @@ use App\Console\Commands\Sys\TimingTask;
 use App\Console\Commands\Sys\Warehouse3\CheckWarehouseStorageCommodity;
 use App\Console\Commands\Sys\Warehouse3\CheckWarehouseStorageOccupyRelease;
 use App\Console\Commands\Sys\Warehouse3\CheckWarehouseStorageRack;
-use App\Console\Commands\Sys\SequenceSyncCheckCommand;
-use App\Services\Charge\Schedule\ScheduleServer;
+use App\Services\Business\Charge\Schedule\ScheduleServer;
 use Carbon\Carbon;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
+use App\Console\Commands\Sys\Tiktok\DispatchOrders;
+use App\Console\Commands\Sys\Tiktok\PullOrders;
+use App\Console\Commands\UpdateItemCountCommand;
+use App\Console\Commands\Sys\Hybrid\HybridOrderJobCheck;
+use App\Console\Commands\Sys\Hybrid\AutoCancelHybridJobs;
+use App\Console\Commands\Ones\AddOrderInfoForInventoryLogCommand;
 
 class Kernel extends ConsoleKernel
 {
@@ -120,11 +151,20 @@ class Kernel extends ConsoleKernel
      */
     protected $commands = [
 
+        // 自动取消未完成的混合拣货作业
+        AutoCancelHybridJobs::class,
+        // 混合拣货任务检查
+        HybridOrderJobCheck::class,
         // --- sys 系统命令 开始 ---
         TimingTask::class,
+        // 给 Redis 的 key 增加前缀
+        AddPrefixToRedisKey::class,
 
         // 异步任务相关
         PollAndUpdateTasks::class,
+        PollTasksConcurrentLockCleanup::class,
+        // 异步任务轮训预警
+        PollAndEarlyWarningTasks::class,
 
         // 对账
         SystemReconcile::class,
@@ -215,6 +255,14 @@ class Kernel extends ConsoleKernel
         UpdateRolePermissions::class,
         AddPermissionsToRoleNew::class,
         AddPermissionsToAdminUserNew::class,
+
+        // 导出角色权限
+        ExportRoleWarehousePermissions::class,
+        CopyAllRolesOneWarehousePermissionsToAnotherOne::class,
+
+        // 混合拣货
+        CancelHybridPickingOrderJobs::class,
+
         // --- manual 手动命令 结束 ---
 
         // --- ones 一次性命令 开始 ---
@@ -224,14 +272,36 @@ class Kernel extends ConsoleKernel
 
         // 修改产品表need_measure字段，判断是否为全仓库首次上架
         AlterCommodityNeedMeasure::class,
+        // 批量修改错误签名费订单
+        BatchUpdateWrongSignatureFeeOrders::class,
+        // 指定订单重新获取水印
+        ReprintOutboundOrderWatermark::class,
 
         // 把「预约入库」权限从「系统工具」移动到「头程单」下面
         AddPermissionsToRoleNewMoveReservationsToWarehouseEntry20241031::class,
         AddPermissionsToAdminUserMoveReservationsToWarehouseEntry20241031::class,
         AddInventoryLockDetailsPermissionsToAdminRole20250213::class,
         UpdateUserEmployeePermission20250306::class,
+        AddHybridPickingPermissionsToAdminRole20250608::class,
+        RemoveDepartedPermissionsFromAdminRoleAndAdminUser20250612::class,
+
+        // 检查权限分配情况
+        PermissionsAssignmentCheck::class,
+        RemoveAdminRolePermissionWhichExcess::class,
+        AddAdminRolePermissionWhichMissing::class,
+        CheckRoleWarehousePermissionsWhichMissingRule::class,
 
         AddLoadTypeToInboundOrder20250214::class,
+        AddMainTicketToSupportTickets20250512::class,
+        ChangeSupportTicketsCategoryFromNameToKey20250614::class,
+
+        // 几何相关接口权限
+        AddGeometryScanPermissionsToAdminRole20250419::class,
+
+        // 初始化仓库-产品、客户关联数据
+        InitWarehouseCommodityAndUserRelation::class,
+        // 混合拣货
+        EnableHybridPickingForWarehouse::class,
 
         // --- ones 一次性命令 结束 ---
         CheckCurrencyConsistenceCommand::class, // 定时脚本检验扣费时候的币种和原始订单是否一致
@@ -287,6 +357,7 @@ class Kernel extends ConsoleKernel
         SyncCacheSequenceToRedisAndTableCommand::class,
         SequenceSyncCheckCommand::class,
         AutoOutboundForUsers::class,
+        AutoOutboundEveryday::class,
         AutoCreateRobotPickBatch::class, // 自动创建机器人拣选批次x
         // temu检查
         OrderStatusCheck::class, // 检查订单状态
@@ -323,6 +394,21 @@ class Kernel extends ConsoleKernel
         AddShippingChannelTransformPermissionsToAdminRole20250320::class,
         HandleInboundBoxState::class,
         AddInboundBoxPropressPermissionsToAdminRole20250320::class,
+        // 把语言包转换为JSON格式
+        ConvertLangToJson::class,
+        // TikTok相关
+        PullOrders::class,
+        DispatchOrders::class,
+        UpdateItemCountCommand::class,
+
+        UniUniAndUniUniPlusMerge::class,
+        AliyunLogCheck::class,
+        // 导入头程箱子信息（大批量数据专用）
+        ImportFirstLegShipmentBoxes::class,
+        AddWarehouseStorageTransferLogsRole::class,
+        AddOrderInfoForInventoryLogCommand::class,
+        // 定时查询异步导入任务异常结束并且脏数据未被清理兜底脚本
+        BackendTaskInboundImportDel::class
     ];
 
     /**
@@ -373,17 +459,16 @@ class Kernel extends ConsoleKernel
 
         $schedule->command('horizon:snapshot')->everyFiveMinutes();
         $schedule->command(SystemReconcile::class)->dailyAt('00:05');
+        $schedule->command(AliyunLogCheck::class)->dailyAt('23:05');
 
         // 轮询 锁库存中 的订单
-        $schedule->command('sys:poll-and-check-order-inventory')->everyMinute()->runInBackground()->withoutOverlapping(20)->onOneServer();
+        $schedule->command('sys:poll-and-check-order-inventory')->everyThirtyMinutes()->runInBackground()->withoutOverlapping(20)->onOneServer();
 
         // 修复重复锁定库存商品的 sorting_count
-        $schedule->command('ones:statistic-repeat-lock-stock-commodities --fix=1')->everyThirtyMinutes()->runInBackground()->withoutOverlapping(20)->onOneServer();
+        $schedule->command('ones:statistic-repeat-lock-stock-commodities --fix=1')->hourlyAt(43)->runInBackground()->withoutOverlapping(20)->onOneServer();
 
-        // 计算用户未扣费的总额 , 跳过每日执行扣费计划的时间段
-        $scheduleSkipStart = Carbon::parse($scheduleRunTime)->ceilHour()->subSeconds(360)->format('H:i'); // 16:54
-        $scheduleSkipEnd = Carbon::parse($scheduleRunTime)->ceilHour()->addSeconds(3900)->format('H:i'); // 18:05
-        $schedule->command(CalculateUserUncharged::class)->hourly()->unlessBetween($scheduleSkipStart, $scheduleSkipEnd);
+        // 计算用户未扣费的总额, 跳过每日执行扣费计划的时间段
+        $schedule->command(CalculateUserUncharged::class)->hourly();
         // 检查OSS文件地址是否有效
         $ossVerifyTime = Carbon::parse($scheduleRunTime)->ceilHour()->addHours(2)->format('H:i');
         $schedule->command(VerifyOssFileUrl::class)->weeklyOn(1, $ossVerifyTime)->onOneServer();
@@ -393,7 +478,12 @@ class Kernel extends ConsoleKernel
 
         // 异步任务轮询更新
         $schedule->command('sys:backend-task-poll-and-update-tasks')->everyFiveMinutes()->withoutOverlapping(30);
-
+        // 异步任务轮询预警
+        $schedule->command('sys:backend-task-poll-early-warning-tasks')->everyMinute()->withoutOverlapping(30);
+        // backend-task 并发任务锁 自动解锁 兜底
+        $schedule->command('sys:backend-task-poll-tasks-concurrent-lock-cleanup')->everyMinute()->withoutOverlapping(30);
+        // 定时查询异步导入任务异常结束并且脏数据未被清理兜底脚本
+        $schedule->command('sys:backend-task-inbound-import-del')->everyFiveMinutes()->withoutOverlapping(30);
         // 未扣费订单定期扣费 北京时间 9点, 11点，13点，15点各执行一次，防止用户面板出账后给用户解禁
         $schedule->command(UnpaidOrderSchedules::class)->cron('0 9,11,13,15 * * *')->withoutOverlapping()->onOneServer();
 
@@ -403,7 +493,7 @@ class Kernel extends ConsoleKernel
         $schedule->command(InventoryCheck4::class)->dailyAt('08:40');
         $schedule->command(AutoOutboundForUsers::class)->dailyAt('09:30');
 
-        $schedule->command(CheckContainerBackLog::class)->everyTenMinutes();
+        $schedule->command(CheckContainerBackLog::class)->everyThreeHours();
 
         // 储位3.0 的几个检查项
 //        $schedule->command('manuals:warehouse3:check-storage-commodity-batch-info --sendType=feiShu')->everyTwoHours();
@@ -431,6 +521,22 @@ class Kernel extends ConsoleKernel
         $schedule->command(RoughStatistics::class)->dailyAt('11:00')->runInBackground();
 
         $schedule->command(SequenceSyncCheckCommand::class)->hourly();
+        // tiktok 拉取订单 每个小时执行一次 如果任务还在执行则不执行 24小时内互斥
+        // $schedule->command(PullOrders::class)->hourly()->runInBackground()->onOneServer()->withoutOverlapping();
+        // tiktok 分发订单 每个小时执行一次 如果任务还在执行则不执行 24小时内互斥
+        // $schedule->command(DispatchOrders::class)->hourly()->runInBackground()->onOneServer()->withoutOverlapping();
+
+        // 北京时间 每天晚上八点 到 第二天早上6点 ，每小时的23分执行一次
+        $schedule->command(UpdateItemCountCommand::class)
+            ->hourlyAt(23)
+            ->between('20:00', '06:00')
+            ->runInBackground()
+            ->withoutOverlapping(20)->onOneServer();
+
+        // 自动取消超过9个小时未完成的混合拣货作业
+        $schedule->command(AutoCancelHybridJobs::class)->hourly();
+        // 定期检查混合拣货队列的任务数
+        $schedule->command(HybridOrderJobCheck::class)->hourly();
     }
 
     /**

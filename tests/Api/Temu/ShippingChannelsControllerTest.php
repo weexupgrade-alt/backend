@@ -4,7 +4,7 @@ namespace Tests\Api\Temu;
 
 use App\Models\TemuSkuMap;
 use App\Models\WarehouseShippingChannel;
-use App\Services\Temu\Tools\TemuTools;
+use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use App\Warehouse;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -35,9 +35,9 @@ class ShippingChannelsControllerTest extends FeatureTestCase
      */
     public function testGetWarehousesListSuccess()
     {
-        $warehouse = Warehouse::first();
+        $warehouse = Warehouse::find(1);
         // TEMU 支持的渠道
-        $channelKey = $this->faker->randomElement(config('temu.supported_shipping_channels.IL1'));
+        $channelKey = 'UPS_GRD';
         // TEMU 不支持的渠道
         $unSupportChannelKey = 'PAC_SS';
         factory(WarehouseShippingChannel::class)->create(['warehouse_id' => $warehouse->id, 'channel_key' => $channelKey]);
@@ -57,9 +57,9 @@ class ShippingChannelsControllerTest extends FeatureTestCase
         $queryData['sign'] = TemuTools::makeSign($queryData);
         $this->postJson(route('temu.logistics.product.list.batch.get'), $queryData)
             ->assertStatus(200)
-            ->assertJsonFragment(['success' => true])
-            ->assertJsonFragment(['cwWarehouseCode' => $warehouse->code])
             ->assertJsonFragment(['logisticsProductCode' => $channelKey])
+            ->assertJsonFragment(['cwWarehouseCode' => $warehouse->code])
+            ->assertJsonFragment(['success' => true])
             ->assertDontSee($unSupportChannelKey);
     }
 }

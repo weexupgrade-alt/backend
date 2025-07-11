@@ -271,7 +271,7 @@ class RobotOrderJobTask extends Model implements Auditable
      */
     public static function orderOutbound(int $orderId, string $orderType)
     {
-        $tasks = self::where('orderable_id', $orderId)->where('orderable_type', $orderType)->get();
+        $tasks = self::where('orderable_id', $orderId)->where('orderable_type', $orderType)->where('state', self::STATE_SCANNED)->get();
         foreach ($tasks as $task) {
             $task->state = self::STATE_OUTBOUND;
             $task->save();
@@ -287,7 +287,7 @@ class RobotOrderJobTask extends Model implements Auditable
      */
     public static function orderComplete(int $orderId, string $orderType)
     {
-        $tasks = self::where('orderable_id', $orderId)->where('orderable_type', $orderType)->get();
+        $tasks = self::where('orderable_id', $orderId)->where('orderable_type', $orderType)->where('state', self::STATE_OUTBOUND)->get();
         foreach ($tasks as $task) {
             $task->state = self::STATE_COMPLETED;
             $task->order_completed = true;

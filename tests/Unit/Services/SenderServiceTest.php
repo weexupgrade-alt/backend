@@ -3,7 +3,7 @@
 namespace Tests\Unit\Services;
 
 use App\Exceptions\LogicException;
-use App\Services\Sender\SenderService;
+use App\Services\Internal\Sender\SenderService;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Handler\MockHandler;

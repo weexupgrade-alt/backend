@@ -6,7 +6,7 @@ use App\Commodity;
 use App\InboundOrder;
 use App\InboundOrderBox;
 use App\InboundOrderBoxItem;
-use App\Services\AsyncTask\ExcelWriter\Service\Inbound\InboundOrderWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Service\Inbound\InboundOrderWriter;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;

@@ -3,8 +3,8 @@
 namespace App\Models\Temu;
 
 use App\Exceptions\LogicException;
-use App\Services\Temu\Abstract\TemuService;
-use App\Services\Temu\Business\TemuQueryReturnOrderService;
+use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Abstract\TemuService;
+use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Business\TemuQueryReturnOrderService;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\StateMachine;
 use Illuminate\Database\Eloquent\Model;

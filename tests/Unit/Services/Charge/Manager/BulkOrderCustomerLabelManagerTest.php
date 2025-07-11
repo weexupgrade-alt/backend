@@ -5,7 +5,7 @@ namespace Tests\Unit\Services\Charge\Manager;
 use App\BulkOutboundOrder;
 use App\Helper;
 use App\PackingMaterial;
-use App\Services\Charge\Manager\BulkOrderCustomerLabelManager;
+use App\Services\Business\Charge\Manager\BulkOrderCustomerLabelManager;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;

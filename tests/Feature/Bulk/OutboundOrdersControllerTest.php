@@ -26,6 +26,7 @@ use App\InboundOrderBoxItem;
 
 class OutboundOrdersControllerTest extends FeatureTestCase
 {
+    // @codingStandardsIgnoreStart
     use SignIn;
     use WithFaker;
 
@@ -47,25 +48,26 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $this->user = $user;
 
         $this->warehouse = factory(Warehouse::class)->create();
-        $packingMaterialSmall = new PackingMaterial([
-            'name' => '小箱子',
+
+        $packingMaterialSmall = factory(PackingMaterial::class)->create([
+            'chinese_name' => '小箱子', // @codingStandardsIgnoreLine
+            'english_name' => 'Small Box',
             'charge' => 5,
             'length' => 8,
             'width' => 6,
             'height' => 5,
             'weight' => 20,
         ]);
-        $packingMaterialSmall->save();
 
-        $packingMaterialMiddle = new PackingMaterial([
-            'name' => '中等箱子',
+        $packingMaterialMiddle = factory(PackingMaterial::class)->create([
+            'chinese_name' => '中等箱子',
+            'english_name' => 'Medium Box',
             'charge' => 7,
             'length' => 9,
             'width' => 8,
             'height' => 6,
             'weight' => 25,
         ]);
-        $packingMaterialMiddle->save();
 
 
         $this->bulkCommodity = factory(Commodity::class)->create([
@@ -408,7 +410,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         // 先校验下数量不一致，应当不能创建成功
         $response = $this->signIn($this->user)->postJson(route('home.outbound-orders.store'), $formData);
         $message = $response->json('message');
-        $this->assertStringContainsString('新条码数量与商品数量不一致', $message);
+        $this->assertStringContainsString('新条码数量101与商品数量2不一致', $message);
 
         // 数量一致，应当能创建成功，且应当写入到了新的表里面
         $formData['commodities'][0]['newBarcodes'][1]['count'] = 1;
@@ -708,7 +710,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         );
         $testResponse->assertStatus(400);
         $message = $testResponse->json('message');
-        $this->assertEquals('bill third party account required.', $message);
+        $this->assertEquals('缺少第三方物流账号信息', $message);
     }
 
     /**
@@ -850,3 +852,4 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $this->assertEquals($boxAndItemCount, $order->boxes()->count(), "应该创建{$boxAndItemCount}个出库箱子");
     }
 }
+// @codingStandardsIgnoreEnd    

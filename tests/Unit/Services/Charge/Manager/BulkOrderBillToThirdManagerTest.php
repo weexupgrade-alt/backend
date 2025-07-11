@@ -4,9 +4,8 @@ namespace Tests\Unit\Services\Charge\Manager;
 
 use App\BulkOutboundOrder;
 use App\Helper;
-use App\OutboundOrderDeliveryBox;
 use App\PackingMaterial;
-use App\Services\Charge\Manager\BulkOrderBillToThirdManager;
+use App\Services\Business\Charge\Manager\BulkOrderBillToThirdManager;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;

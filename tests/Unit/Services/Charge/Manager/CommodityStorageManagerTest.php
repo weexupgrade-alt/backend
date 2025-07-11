@@ -4,7 +4,7 @@ namespace Tests\Unit\Services\Charge\Manager;
 
 use App\Commodity;
 use App\Helper;
-use App\Services\Charge\Manager\CommodityStorageManager;
+use App\Services\Business\Charge\Manager\CommodityStorageManager;
 use App\User;
 use App\WarehouseStorageBoxCommodity;
 use Carbon\Carbon;

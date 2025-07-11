@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V3;
 
 use App\Exceptions\ApiV3Exception;
+use App\Helper;
 use App\Exceptions\LogicException;
 use App\Http\Controllers\Traits\TruckInboundOrderTrait;
 use App\Models\TruckInboundOrder;
@@ -24,7 +25,7 @@ class TruckInboundOrderController extends ApiController
     {
         $user = Auth::user();
         if (empty($user) || !$user->can_use_truck_service) {
-            throw new ApiV3Exception('尚未开通卡车服务');
+            throw new ApiV3Exception(Helper::trans('v3.truck-inbound-order.get-user-id.not-enabled'));
         }
         $validator = validator(
             request()->all(),
@@ -33,8 +34,8 @@ class TruckInboundOrderController extends ApiController
                 GeneralParameterValidationParams::validateLimit()
             ),
             array_merge(
-                GeneralParameterValidationParams::$validateErpNameMessage,
-                GeneralParameterValidationParams::$validateLimitMessage
+                GeneralParameterValidationParams::validateErpNameMessage(),
+                GeneralParameterValidationParams::validateLimitMessage()
             )
         );
         if ($validator->fails()) {
@@ -52,10 +53,10 @@ class TruckInboundOrderController extends ApiController
         $order = TruckInboundOrder::query()->where('inbound_sn', $inboundSnOrOrderId)
                     ->orWhere('id', $inboundSnOrOrderId)->first();
         if (empty($order)) {
-            throw new ApiV3Exception("未找到该订单");
+            throw new ApiV3Exception(Helper::trans('v3.truck-inbound-order.get-post-order.not-found'));
         }
         if ($order->user_id !== $userId) {
-            throw new ApiV3Exception("您不能操作这个订单");
+            throw new ApiV3Exception(Helper::trans('v3.truck-inbound-order.get-post-order.no-permission'));
         }
         return $order;
     }
@@ -397,7 +398,7 @@ class TruckInboundOrderController extends ApiController
             $this->getUserId();
             $order = $this->getPostOrder($inboundSnOrOrderId);
             if ($order->currentState() !== TruckInboundOrder::STATE_DRAFT) {
-                throw new ApiV3Exception("该库内操作单已经提交过");
+                throw new ApiV3Exception(Helper::trans('v3.truck-inbound-order.submit.already-submitted'));
             }
             $order->runEvent('submit');
             return $this->response($order);
@@ -427,7 +428,7 @@ class TruckInboundOrderController extends ApiController
             $order = $this->getPostOrder($inboundSnOrOrderId);
             $this->deleteOrder($order);
             $order->address;  /** @phpstan-ignore-line */
-            return $this->response('操作成功');
+            return $this->response(Helper::trans('truck-inbound-order.delete.success'));
         } catch (LogicException $e) {
             throw new ApiV3Exception($e->getMessage());
         }

@@ -5,6 +5,8 @@ namespace Tests\Feature\Models;
 use App\BulkOutboundOrder;
 use App\Commodity;
 use App\InventoryLog;
+use App\Models\HybridPickingOrderJob;
+use App\Models\HybridPickingOrderJobTask;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
 use App\OutboundOrderDeliveryBox;
@@ -99,7 +101,8 @@ class BulkOutboundOrderTest extends FeatureTestCase
         $order = factory(BulkOutboundOrder::class)->create();
         $robotTask = factory(RobotOrderJobTask::class)->create([
             'orderable_id' => $order->id,
-            'orderable_type' => BulkOutboundOrder::class
+            'orderable_type' => BulkOutboundOrder::class,
+            'state' => RobotOrderJobTask::STATE_OUTBOUND
         ]);
         $this->assertEquals(BulkOutboundOrder::class, get_class($robotTask->orderable));
         $this->assertFalse($robotTask->refresh()->order_completed);
@@ -108,6 +111,26 @@ class BulkOutboundOrderTest extends FeatureTestCase
         $this->assertEquals(RobotOrderJob::STATE_COMPLETED, $robotTask->job->refresh()->state);
         $this->assertTrue($robotTask->refresh()->order_completed);
     }
+
+    /**
+     * 测试标记对应混合拣货任务完成
+     */
+    public function testMarkHybridPickingTaskSuccess()
+    {
+        $order = factory(BulkOutboundOrder::class)->create();
+        $robotTask = factory(HybridPickingOrderJobTask::class)->create([
+            'orderable_id' => $order->id,
+            'orderable_type' => BulkOutboundOrder::class,
+            'state' => HybridPickingOrderJobTask::STATE_OUTBOUND
+        ]);
+        $this->assertEquals(BulkOutboundOrder::class, get_class($robotTask->orderable));
+        $this->assertFalse($robotTask->refresh()->order_completed);
+        $order->markHybridPickingOrderJobTasks();
+        $this->assertEquals(HybridPickingOrderJobTask::STATE_COMPLETED, $robotTask->refresh()->state);
+        $this->assertEquals(HybridPickingOrderJob::STATE_COMPLETED, $robotTask->job->refresh()->state);
+        $this->assertTrue($robotTask->refresh()->order_completed);
+    }
+
     /**
      * 测试大宗作废取消机器人拣货作业
      */
@@ -199,8 +222,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
         $bulkCommodityWarehouse->save();
 
 
-        $bulkOrder->runEvent('to_lock_and_sort');
-        $bulkOrder->runEvent('accounting_inventory');
+        $bulkOrder->runEvent('confirming');
         $bulkOrder->changeState(BulkOutboundOrder::STATE_SORTED);
         $bulkOrder->deduceInventory();
 

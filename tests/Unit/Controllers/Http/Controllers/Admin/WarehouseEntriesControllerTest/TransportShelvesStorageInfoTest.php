@@ -11,7 +11,7 @@ use App\InboundOrderStocktake;
 use App\InboundOrderStocktakeItem;
 use App\InboundOrderWarehouseStorageBoxMap;
 use App\Models\InboundOrderStocktakeBox;
-use App\Services\Inventory\StorageManager\ShelvesManager;
+use App\Services\Business\Inventory\StorageManager\ShelvesManager;
 use App\Warehouse;
 use App\WarehouseStocktakeRecommendStorageLog;
 use App\WarehouseStorage;

@@ -5,12 +5,13 @@ namespace App\Console\Commands\Sys;
 use App\BulkOutboundOrder;
 use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
+use App\Exceptions\TransferException;
 use App\Helper;
 use App\LockableOrder;
 use App\OutboundOrder;
+use App\Services\Business\Notify\NotifyServer;
 use App\Services\Global\SysLock\LockDefine;
-use App\Services\Notify\Feishu;
-use App\Services\Notify\NotifyServer;
+use App\Services\Internal\Notify\Feishu;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Database\QueryException;
@@ -66,7 +67,7 @@ class PollAndCheckOrderInventory extends Command
             }
 
             //如果是DB上锁或Cache上锁失败，或提示性错误，就跳过；否则就发飞书通知
-            if (!$e instanceof QueryException && !$e instanceof LogicException && !$e instanceof InventoryException) {
+            if (!$e instanceof QueryException && !$e instanceof LogicException && !$e instanceof InventoryException && !$e instanceof TransferException) {
                 NotifyServer::sendError($e, [
                     Feishu::TAG_STORAGE
                 ]);
@@ -74,15 +75,16 @@ class PollAndCheckOrderInventory extends Command
 
             $_error = $e;
         }
+
+        $order->refresh();
+
         //如果超过确认后5分钟还不能锁定库存的，要发飞书
         if (is_null($order->stock_sufficiency) && $now > Carbon::parse($order->confirm_at)->addSeconds(300)) {
             $msg = '订单 [' . $order->orderId . '] 超过5分钟仍未能完成“核算库存”。';
             if ($_error) {
                 $msg .= '最后错误信息为：' . Helper::exceptionSimpleMsg($_error);
             }
-            NotifyServer::sendError($msg, [
-                Feishu::TAG_STORAGE
-            ]);
+            Feishu::sendNotifyText($msg, Feishu::LEVEL_WARN);
         }
     }
 
@@ -95,6 +97,7 @@ class PollAndCheckOrderInventory extends Command
     public function handle()
     {
         $orders = OutboundOrder::where('state', LockableOrder::STATE_ACCOUNTING_INVENTORY)
+            ->where('confirm_at', '<=', Carbon::now()->subMinutes(5))
             ->orderBy('confirm_at', 'asc')
             ->limit(100)
             ->cursor();

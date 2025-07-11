@@ -7,8 +7,8 @@ use App\InventoryLog;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
 use App\OutboundOrder;
+use App\Services\Business\Inventory\WarehouseManager;
 use App\Services\Global\SysLock\SimpleRoughLock;
-use App\Services\Inventory\WarehouseManager;
 use App\User;
 use App\Warehouse;
 use App\WarehouseStorage;
@@ -190,6 +190,7 @@ class MoveUserCommodityToStackCommandTest extends FeatureTestCase
      * @return void
      * @throws \Exception
      * 测试在有锁定的情况下，应当无法：确认订单、出库扣费、作废(删除)、撤回草稿
+     * @group testLock
      */
     public function testLock()
     {
@@ -206,7 +207,7 @@ class MoveUserCommodityToStackCommandTest extends FeatureTestCase
         ]);
         // 确认订单， 应当抛出异常
         $this->expectExceptionMessage("系统正在对该功能进行锁定中，请稍后再试");
-        $order->runEvent('confirm');
+        $order->runEvent('confirming');
 
         // 撤回草稿，应当抛出异常
         $this->expectExceptionMessage("系统正在对该功能进行锁定中，请稍后再试");

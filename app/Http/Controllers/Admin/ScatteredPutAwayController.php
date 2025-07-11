@@ -7,14 +7,12 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Requests\Admin\ScatteredPutAwayController\IndexRequest;
 use App\Http\Requests\Admin\ScatteredPutAwayController\ShelvesRequest;
+use App\Services\Business\Inventory\Manager\ScatteredShelvesManager;
+use App\Services\Business\Inventory\StorageManager\StorageManager;
 use App\InboundOrder;
 use App\InboundOrderBox;
-use App\Services\Inventory\Manager\ScatteredShelvesManager;
-use App\Services\Inventory\StorageManager\StorageManager;
 use App\WarehouseStorage;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Validator;
 
 class ScatteredPutAwayController extends BaseController
 {
@@ -40,7 +38,7 @@ class ScatteredPutAwayController extends BaseController
                 ->first();
 
             if (!$commodity) {
-                return $this->response([], '条码对应商品不存在', 422);
+                return $this->response([], Helper::trans('scattered-put-away.index.commodity-not-exist'), 422);
             }
 
             $commodity['sum_mounted_count'] = $commodity->warehouseMountedCountRealTime($warehouseId);

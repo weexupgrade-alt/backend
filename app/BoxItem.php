@@ -3,8 +3,9 @@
 namespace App;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Models\WarehouseStorageCommodityBacklog;
-use App\Services\BusinessEvents\BusinessEventsInventory;
+use App\Services\Business\BusinessEvents\BusinessEventsInventory;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 
@@ -68,7 +69,7 @@ class BoxItem extends Model
     public function putOnDays($current_time = null)
     {
         if ($this->put_on_at == null) {
-            throw  new LogicException("没有上架时间");
+            throw  new LogicException(Helper::trans('box-item.put-on-days.no-put-on-time'));
         }
         if (!$current_time) {
             $current_time = Carbon::now();

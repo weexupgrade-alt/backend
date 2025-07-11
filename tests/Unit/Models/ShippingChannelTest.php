@@ -105,6 +105,20 @@ class ShippingChannelTest extends FeatureTestCase
         $zone = $channel->getZoneOfPostalCode('A0AA0A', $this->warehouse_id);
         $this->assertEquals('h5', $zone);
     }
+
+    /**
+     * 测试 UNIUNI 渠道 1号仓库通过邮编获取对应区域
+     * @group  testGetZoneOfPostalCodeUniUni
+     * @return void
+     * @throws LogicException
+     */
+    public function testGetZoneOfPostalCodeUniUni()
+    {
+        // 文件地址: config/shipping/zone_tables/uniuni_zone1.csv
+        $channel = ShippingChannel::get('UNIUNI', $this->user_id, $this->warehouse_id, true);
+        $zone = $channel->getZoneOfPostalCode('02864', $this->warehouse_id);
+        $this->assertEquals('5', $zone);
+    }
     /**
      * 测试 ZIPTO_EXP 渠道 获取总体积错误
      * 方法已重构暂时模拟不到没有体积参数的情况
@@ -209,13 +223,13 @@ class ShippingChannelTest extends FeatureTestCase
             $channel->getShippingZoneFromOrder($order);
             throw new Exception('should not be here');
         } catch (\Throwable $e) {
-            $this->assertEquals('Cant find order address...', $e->getMessage());
+            $this->assertEquals('找不到订单地址...', $e->getMessage());
         }
         try {
             $channel->getShippingPrice($order);
             throw new Exception('should not be here');
         } catch (\Throwable $th) {
-            $this->assertEquals('Cant find order address...', $e->getMessage());
+            $this->assertEquals('找不到订单地址...', $e->getMessage());
         }
     }
     /**
@@ -238,13 +252,13 @@ class ShippingChannelTest extends FeatureTestCase
             $channel->getShippingZoneFromOrder($order);
             throw new Exception('should not be here');
         } catch (\Throwable $e) {
-            $this->assertEquals('邮编999999不在服务区域内', $e->getMessage());
+            $this->assertEquals('邮编999999 不在服务区域内', $e->getMessage());
         }
         try {
             $channel->getShippingPrice($order);
             throw new Exception('should not be here');
         } catch (\Throwable $th) {
-            $this->assertEquals('邮编999999不在服务区域内', $e->getMessage());
+            $this->assertEquals('邮编999999 不在服务区域内', $e->getMessage());
         }
     }
     /**

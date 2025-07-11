@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin\OutboundOrderDeliveriesController;
 
 use App\BulkOutboundOrder;
+use App\Helper;
 use App\Rules\SnowflakeId;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -19,7 +20,7 @@ class AddressSaveRequest extends FormRequest
                 function ($attribute, $value, $fail) {
                     $order = BulkOutboundOrder::query()->find($value);
                     if (empty($order)) {
-                        return $fail("订单不存在");
+                        return $fail(Helper::trans('outbound-order-deliveries.address-save.order-not-exist'));
                     }
                     $this->offsetSet('order', $order);
                 },
@@ -62,7 +63,7 @@ class AddressSaveRequest extends FormRequest
     public function messages()
     {
         return [
-            'state.required' => 'state 字段必须填写'
+            'state.required' => Helper::trans('outbound-order-deliveries.address-save.state-required')
         ];
     }
 

@@ -3,7 +3,7 @@
 namespace Tests\Unit\Services\Charge\Manager;
 
 use App\Commodity;
-use App\Services\Charge\Manager\CommodityManager;
+use App\Services\Business\Charge\Manager\CommodityManager;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Mockery;

@@ -3,6 +3,7 @@
 namespace App;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Services\Global\SingletonPool\PoolWarehouse;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
@@ -33,6 +34,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property-read int|null $audits_count
  * @property string $currency  仓库对应货币参数
  * @property bool $has_robot_service 是否有机器人服务
+ * @property bool $has_hybrid_picking 是否有混合拣货服务
  * @property \Illuminate\Support\Carbon|null $deleted_at
  */
 class Warehouse extends Model implements Auditable
@@ -81,6 +83,7 @@ class Warehouse extends Model implements Auditable
         'active',
         'has_truck_service',
         'has_robot_service',
+        'has_hybrid_picking',
         'currency',
     ];
 
@@ -116,7 +119,7 @@ class Warehouse extends Model implements Auditable
     public function getCurrencyAttribute($value)
     {
         if (empty($value)) {
-            throw new LogicException('仓库还没有设置币种');
+            throw new LogicException(Helper::trans('warehouse.get-currency-attribute.currency-not-set'));
         }
         return $value;
     }

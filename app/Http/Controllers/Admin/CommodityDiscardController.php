@@ -3,14 +3,15 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Commodity;
+use App\Helper;
 use App\CommodityDiscard;
 use App\Exceptions\LogicException;
 use App\Http\Requests\Admin\CommodityDiscardController\BatchCancelRequest;
 use App\Http\Requests\Admin\CommodityDiscardController\BatchFinishRequest;
 use App\Http\Requests\Admin\CommodityDiscardController\FinishRequest;
 use App\Http\Requests\Admin\CommodityDiscardController\IndexRequest;
-use App\Services\BackendTask\BTaskAdminCommodityDiscardCancel;
-use App\Services\BackendTask\BTaskAdminCommodityDiscardFinish;
+use App\Services\Business\BackendTask\BTaskAdminCommodityDiscardCancel;
+use App\Services\Business\BackendTask\BTaskAdminCommodityDiscardFinish;
 use Illuminate\Http\Request;
 
 class CommodityDiscardController extends BaseController
@@ -21,14 +22,14 @@ class CommodityDiscardController extends BaseController
         if ($request->has('ids')) {
             $ids = $request->json('ids');
             if (!is_array($ids)) {
-                throw new LogicException('ids 参数格式不正确');
+                throw new LogicException(Helper::trans('commodity-discard.deal-batch-querys.invalid-ids-format'));
             }
             $query->whereIn('id', $ids);
         } else {
             $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
             $state = $request->input('state');
             if ($state != CommodityDiscard::STATE_CONFIRM) {
-                throw new LogicException('只有确认状态的弃置订单才能执行批量操作');
+                throw new LogicException(Helper::trans('commodity-discard.deal-batch-querys.only-confirmed-can-batch'));
             }
             $query->where('warehouse_id', $warehouseId)->where('state', $state);
             $userId = $request->input('userId', null);
@@ -38,7 +39,7 @@ class CommodityDiscardController extends BaseController
         }
         $totalTargetNum = $query->count();
         if ($totalTargetNum > $serviceClass::$maxTargetsNum) {
-            throw new LogicException('当前可执行的该类订单数目为' . $totalTargetNum . '，数目过大，请缩小筛选范围。');
+            throw new LogicException(Helper::trans('commodity-discard.deal-batch-querys.too-many-orders', ['count' => $totalTargetNum]));
         }
         $targetIds = $query->pluck('id')->all();
         $service = $serviceClass::makeNew($targetIds, \Auth::user());
@@ -98,7 +99,7 @@ class CommodityDiscardController extends BaseController
         /** @var CommodityDiscard $commodityDiscard */
         $commodityDiscard = CommodityDiscard::query()->find($id);
         if (!$commodityDiscard || $commodityDiscard->state == CommodityDiscard::STATE_FINISHED) { /** @phpstan-ignore-line */
-            return $this->response([], '当前状态不能作废', 400);
+            return $this->response([], Helper::trans('commodity-discard.cancel.state-cannot-cancel'), 400);
         }
         $commodityDiscard->cancel();
 
@@ -124,7 +125,7 @@ class CommodityDiscardController extends BaseController
         /** @var CommodityDiscard $commodityDiscard */
         $commodityDiscard = CommodityDiscard::query()->find($id);
         if (!$commodityDiscard) { /** @phpstan-ignore-line */
-            return $this->response([], '未找到弃置订单', 400);
+            return $this->response([], Helper::trans('commodity-discard.finish.order-not-found'), 400);
         }
 
         try {

@@ -4,9 +4,10 @@ namespace App\Observers;
 
 use App\Exceptions\LogicException;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\Validator;
+use App\Helper;
 
 /**
  * 观察修改的模型，如果有 tracking_no 字段，就验证其格式
@@ -17,8 +18,8 @@ class ValidationTrackingObserver
     {
         $validator = Validator::make(
             $model->getAttributes(),
-            GeneralParameterValidationParams::$validateTrackingNo['rule'], // tracking_no 通用验证
-            GeneralParameterValidationParams::$validateTrackingNo['message'],
+            GeneralParameterValidationParams::validateTrackingNo()['rule'], // tracking_no 通用验证
+            GeneralParameterValidationParams::validateTrackingNo()['message'],
         );
 
         // 参数验证错误
@@ -37,7 +38,9 @@ class ValidationTrackingObserver
             $sendMsg = "用户：{$user} \n路由：{$route} \n模型： {$className} \n创建数据 tracking_no 参数验证错误，传递的值为：[{$model->tracking_no}]，验证后的错误信息为：{$validator->errors()->first()}";
             Feishu::sendNotifyText($sendMsg);
             // 友好返回错误信息
-            throw new LogicException($validator->errors()->first());
+            throw new LogicException(Helper::trans("exceptions.common.message", [
+                'message' => $validator->errors()->first()
+            ]));
         }
     }
 }

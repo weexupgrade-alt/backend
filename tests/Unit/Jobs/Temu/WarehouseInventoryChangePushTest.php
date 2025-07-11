@@ -6,7 +6,7 @@ use App\Commodity;
 use App\InventoryLog;
 use App\Jobs\Temu\WarehouseInventoryChangePush;
 use App\Models\TemuSkuMap;
-use App\Services\Temu\Tools\TemuTools;
+use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use App\User;
 use App\Warehouse;
 use App\WarehouseInventoryLog;

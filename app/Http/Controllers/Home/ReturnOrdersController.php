@@ -12,12 +12,12 @@ use App\InboundOrderStocktake;
 use App\OrderAddress;
 use App\OrderItem;
 use App\ReturnOrder;
-use App\Services\AsyncTask\AsyncTaskService;
-use App\Services\AsyncTask\ExcelReader\Service\Client\Return\ReturnOrderReader;
-use App\Services\AsyncTask\ExcelWriter\Manager\Client\Return\ReturnOrderClientExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\Service\Return\ReturnOrderWriter;
+use App\Services\Business\AsyncTask\AsyncTaskService;
+use App\Services\Business\AsyncTask\ExcelReader\Service\Client\Return\ReturnOrderReader;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\Return\ReturnOrderClientExcelWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Service\Return\ReturnOrderWriter;
 use App\Services\Global\SnowflakeService;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use App\User;
 use App\Warehouse;
 use Carbon\Carbon;
@@ -173,10 +173,16 @@ class ReturnOrdersController extends BaseController
                 $message = $e->getMessage();
                 $traceText = $e->getTraceAsString();
                 Feishu::sendNotifyText(
-                    ReturnOrderClientExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
-                    Feishu::LEVEL_WARN
+                    ReturnOrderClientExcelWriter::$name . "异常信息 {$message}",
+                    Feishu::LEVEL_WARN,
+                    [
+                        Feishu::TAG_ASYNC,
+                    ]
                 );
-                Helper::writeLog('async_excel_writer_log', $message);
+                Helper::writeLog(
+                    'async_excel_writer_log',
+                    ReturnOrderClientExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000)
+                );
                 throw new \App\Exceptions\LogicException($e->getMessage());
             }
         }
@@ -257,12 +263,12 @@ class ReturnOrdersController extends BaseController
             return $this->response($response);
         } catch (LogicException $e) {
             $message = $e->getMessage();
-            throw new LogicException($message);
+            throw new LogicException(Helper::trans('exceptions.common.message', ['message' => $e->getMessage()]));
         } catch (Exception $e) {
             $message = $e->getMessage();
             $traceText = $e->getTraceAsString();
             Helper::writeLog('async_excel_reader_log', [$message, $traceText]);
-            throw new LogicException($message);
+            throw new LogicException(Helper::trans('exceptions.common.message', ['message' => $e->getMessage()]));
         }
     }
 

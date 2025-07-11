@@ -3,8 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Helper;
 use App\Manifest;
-use App\Services\BackendTask\BTaskCreateManifests;
+use App\Services\Business\BackendTask\BTaskCreateManifests;
 use Illuminate\Support\Facades\Auth;
 
 class ManifestsController extends Controller
@@ -22,6 +23,6 @@ class ManifestsController extends Controller
         $createManifestsService->dispatch();
 
         // 生成任务提交成功，正常返回
-        return $this->response(['redirect' => 'admin.manifests.index'], '生成任务已提交');
+        return $this->response(['redirect' => 'admin.manifests.index'], Helper::trans('manifests.store.task-submitted'));
     }
 }

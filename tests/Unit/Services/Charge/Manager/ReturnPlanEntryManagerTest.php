@@ -5,7 +5,7 @@ namespace Tests\Unit\Services\Charge\Manager;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
 use App\ReturnPlanEntryBoxItem;
-use App\Services\Charge\Manager\ReturnPlanEntryManager;
+use App\Services\Business\Charge\Manager\ReturnPlanEntryManager;
 use Mockery;
 use Tests\FeatureTestCase;
 

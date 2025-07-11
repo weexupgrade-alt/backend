@@ -5,20 +5,24 @@ namespace Sys;
 use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Console\Commands\Sys\CalculateUserUncharged;
+use App\Jobs\Charge\CalculateUnchargedJob;
 use App\Models\WarehouseShippingChannel;
 use App\OrderAddress;
 use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
 use App\OutboundOrderDeliveryBoxItem;
+use App\Services\Global\SysLock\SimpleRoughLock;
 use App\User;
 use App\Warehouse;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Redis;
 use Tests\Traits\MockData;
 use Tests\Traits\SignIn;
 
+// @codingStandardsIgnoreStart
 class CalculateUserUnchargedTest extends \Tests\TestCase
 {
     // 回滚测试数据
@@ -50,12 +54,32 @@ class CalculateUserUnchargedTest extends \Tests\TestCase
     }
 
     /**
+     * 测试计算未扣费跳过仓储计费阶段
+     * @group test-calculate-user-uncharged
+     * @return void
+     */
+    public function testCalculateUserUnchargedSkip()
+    {
+        Queue::fake();
+        // 扣费锁
+        SimpleRoughLock::forceLock(
+            SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING,
+            10
+        );
+        $this->artisan('sys:calculate-user_uncharged');
+        // 解除扣费锁
+        SimpleRoughLock::delete(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
+        Queue::assertNothingPushed();
+    }
+
+    /**
      * 测试计算普通一件代发订单获取未扣费价格表
      * @group test-calculate-user-uncharged
      * @return void
      */
     public function testCalculateUserUncharged()
     {
+        // @codingStandardsIgnoreStart
         // 加元整理仓库
         $warehouse = Warehouse::query()->find(9);
         if (!$warehouse) {
@@ -115,7 +139,6 @@ class CalculateUserUnchargedTest extends \Tests\TestCase
             "ref_no" => "234234",
             "shop_name" => "测试店铺",
             "remark" => "出库单备注",
-            "is_package" => true,
             "is_sigcon" => true,
             "items" => [
                 [
@@ -182,7 +205,6 @@ class CalculateUserUnchargedTest extends \Tests\TestCase
             "ref_no" => "234234",
             "shop_name" => "测试店铺",
             "remark" => "出库单备注",
-            "is_package" => true,
             "is_sigcon" => true,
             "items" => [
                 [
@@ -200,6 +222,7 @@ class CalculateUserUnchargedTest extends \Tests\TestCase
         $outbound->state = 'uncharged';
         $outbound->save();
 
+        Redis::del(CalculateUserUncharged::CACHE_RUNNING_LOCK);
         $this->artisan('sys:calculate-user_uncharged');
 
         // 从缓存中验证结果
@@ -207,6 +230,7 @@ class CalculateUserUnchargedTest extends \Tests\TestCase
         $this->assertGreaterThan(0, $outboundUncharged);
         $outboundCADUncharged = CalculateUserUncharged::getUserOutBoundCADUncharged($user->id);
         $this->assertGreaterThan(0, $outboundCADUncharged);
+        // @codingStandardsIgnoreEnd
     }
     /**
      * 测试计算转运订单获取未扣费价格表
@@ -251,10 +275,138 @@ class CalculateUserUnchargedTest extends \Tests\TestCase
 
         // 清除原本的缓存
         Redis::del(join('|', [CalculateUserUncharged::CACHE_KEY,CalculateUserUncharged::TYPE_OUTBOUND,$user->id]));
+        Redis::del(CalculateUserUncharged::CACHE_RUNNING_LOCK);
+
         $this->artisan('sys:calculate-user_uncharged');
 
         // 从缓存中验证结果,比原本的值大
         $outboundUncharged = CalculateUserUncharged::getUserOutBoundUncharged($user->id);
         $this->assertGreaterThan(0, $outboundUncharged);
     }
+    /**
+     * 测试未扣费订单计算价格表有误
+     * @group test-calculate-user-uncharged
+     * @return void
+     */
+    public function testCalculateOrderUnchargedError()
+    {
+        $user = User::first();
+
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $user->id,
+            'order_type' => OutboundOrder::TYPE_OUTBOUND_ORDER,
+        ]);
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $user->id,
+        ]);
+        $order->items()->create([
+            'commodity_id' => $commodity->id,
+            'count' => 1,
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id,
+            'orderable_type' => OutboundOrder::class,
+        ]);
+
+        $order->state = OutboundOrder::STATE_UNCHARGED;
+        $order->save();
+
+        // 订单计算有误
+        $this->assertArrayHasKey('error', $order->refresh()->price_table);
+        // 清除原本的缓存
+        Redis::del(CalculateUserUncharged::CACHE_NOTIFY_KEY);
+        Redis::del(CalculateUserUncharged::CACHE_NOTIFY_TXT_KEY);
+        Redis::del(join('|', [CalculateUserUncharged::CACHE_KEY,CalculateUserUncharged::TYPE_OUTBOUND,$user->id]));
+        Redis::del(CalculateUserUncharged::CACHE_RUNNING_LOCK);
+
+        $this->artisan('sys:calculate-user_uncharged');
+        // 设置订单错误通知
+        $this->assertNotEmpty(Redis::get(CalculateUserUncharged::CACHE_NOTIFY_TXT_KEY));
+    }
+    /**
+     * 测试计算未扣费订单，没有未付账单
+     * @group test-calculate-user-uncharged
+     * @return void
+     */
+    public function testCalculateUserUnchargedWithNoOrder()
+    {
+        // 整理美元仓库
+        $warehouse = Warehouse::query()->find(1);
+        if (!$warehouse) {
+            $warehouse = factory(Warehouse::class)->create([
+                'id' => 1,
+                'currency' => Warehouse::CURRENCY_USD,
+            ]);
+        }
+        // 整理用户
+        $user = factory(User::class)->create([
+            'email_verify' => 1,
+            'confirmed_clause' => true,
+            'can_use_bulk_service' => true,
+            'can_use_direct_order' => true,
+            'can_use_return_plan' => true,
+            'can_use_check_repair' => true,
+            'can_use_truck_service' => true,
+            'default_warehouse' => $warehouse->id,
+        ]);
+
+        // 预设置有未付账单
+        Redis::set(join('|', [CalculateUserUncharged::CACHE_KEY,CalculateUserUncharged::TYPE_OUTBOUND,$user->id]), 100);
+        $outboundUncharged = CalculateUserUncharged::getUserOutBoundUncharged($user->id);
+        $this->assertEquals(100, $outboundUncharged);
+
+        Redis::del(CalculateUserUncharged::CACHE_RUNNING_LOCK);
+        // 执行未扣费计算
+        $this->artisan('sys:calculate-user_uncharged');
+
+        // 从缓存中验证结果
+        $outboundUncharged = CalculateUserUncharged::getUserOutBoundUncharged($user->id);
+        $this->assertEquals(0, $outboundUncharged);
+        $outboundCADUncharged = CalculateUserUncharged::getUserOutBoundCADUncharged($user->id);
+        $this->assertEquals(0, $outboundCADUncharged);
+        // 已删除执行锁
+        $this->assertNull(Redis::get(CalculateUserUncharged::CACHE_RUNNING_LOCK));
+    }
+    /**
+     * 测试计算未扣费订单是否重复执行
+     * @group test-calculate-user-uncharged
+     * @return void
+     */
+    public function testCalculateUserUnchargedWithDuplicateRunning()
+    {
+        Queue::fake();
+        Redis::del(CalculateUserUncharged::CACHE_RUNNING_LOCK);
+        Redis::del(CalculateUserUncharged::CACHE_NOTIFY_KEY);
+        Redis::set(CalculateUserUncharged::CACHE_NOTIFY_TXT_KEY, 'NOTIFY_TEXT');
+        $this->assertNull(Redis::get(CalculateUserUncharged::CACHE_RUNNING_LOCK));
+        $this->assertEmpty(Queue::size());
+        // 执行未扣费计算
+        $this->artisan('sys:calculate-user_uncharged');
+        $this->assertEquals(1, Redis::get(CalculateUserUncharged::CACHE_NOTIFY_KEY));
+        $this->assertEquals(1, Redis::get(CalculateUserUncharged::CACHE_RUNNING_LOCK));
+        Queue::assertPushed(CalculateUnchargedJob::class);
+        // 飞书推送错误也有一个队列
+        $this->assertEquals(2, Queue::size());
+        // 已删除旧的缓存文本
+        $this->assertNull(Redis::get(CalculateUserUncharged::CACHE_NOTIFY_TXT_KEY));
+
+        // 执行未扣费计算
+        $this->artisan('sys:calculate-user_uncharged');
+        // 未推送新的队列
+        $this->assertEquals(2, Queue::size());
+    }
+    /**
+     * 测试计算未扣费订单跳过未找到订单
+     * @group test-calculate-user-uncharged
+     * @return void
+     */
+    public function testCalculateUserUnchargedSkipUnfindedOrder()
+    {
+        Redis::set(CalculateUserUncharged::CACHE_RUNNING_LOCK, 1);
+        $job = new CalculateUnchargedJob(collect(['760100907751968800']), [], 'JOBID');
+        $job->handle();
+        // 已删除执行锁
+        $this->assertNull(Redis::get(CalculateUserUncharged::CACHE_RUNNING_LOCK));
+    }
 }
+// @codingStandardsIgnoreEnd

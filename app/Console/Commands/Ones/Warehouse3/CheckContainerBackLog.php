@@ -4,7 +4,7 @@ namespace App\Console\Commands\Ones\Warehouse3;
 
 use App\Helper;
 use App\Models\WarehouseStorageCommodityBacklog;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use App\WarehouseStorage;
 use Illuminate\Console\Command;
 
@@ -25,7 +25,7 @@ class CheckContainerBackLog extends Command
         $log = 'check-container-backlog';
         Helper::writeLog($log, '开始检测储位锁定和储位最老批次时间字段');
         $containers = WarehouseStorage::whereNotNull('commodity_id')
-            ->where('updated_at', '>', now()->subDays(60)) // 只检测近期内有变动的储位就可以，全面检测耗费较多资源
+            ->where('updated_at', '>', now()->subDays(5)) // 只检测近期内有变动的储位就可以，全面检测耗费较多资源
             ->where('is_transport', false) // 不用检测转运储位
             ->cursor();
         foreach ($containers as $container) {

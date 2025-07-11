@@ -12,10 +12,15 @@ Route::get('/set-lang/{lang}', function ($lang) {
     return redirect()->back()->withCookie(\Cookie::forever('language', $lang));
 });
 
-Route::post('sms/send-sms', 'SmsController@sendSms')->name('sms.send-sms');
+Route::post('sms/send-sms', 'SmsController@sendSms')
+    ->middleware('common.api.validate.source')
+    ->name('sms.send-sms');
 //Route::get('sms/checkcode/{mobileCountryCode}/{phone}/{code}', 'SmsController@checkCode');
 
 Auth::routes();
+Route::match(['get'], 'register', function () {
+    abort(404);
+});
 //用手机重置密码
 Route::post('/password/reset-by-mobile', 'Auth\ResetPasswordController@resetByMobile')->name('password.reset-by-mobile');
 Route::post('images-to-pdf', 'ImagesController@toPdf')->name('images-to-pdf');
@@ -33,6 +38,12 @@ Route::get('/support-tickets-notice', 'SupportTicketController@index');
 // 异步导出回调方法
 Route::post('/async-excel-writer-callback', [BackendTaskController::class, 'asyncExcelWriterCallback']);
 Route::post('/async-excel-reader-task', [BackendTaskController::class, 'asyncExcelReaderTask']);
+Route::post('/async-check-data', [BackendTaskController::class, 'asyncCheckData']);
+
+// 用户面板查询
+Route::post('/shipping-channel-query', 'UserPanel\ShippingChannelsController@query')
+    ->middleware('userpanel.api')
+    ->name('shipping-channels.query');
 
 Route::get('verify-email/{token}', 'HomeController@verifyEmail')->name('home.verify-email');
 Route::get('warehouses', 'HomeController@warehouses')->name('warehouses');
@@ -122,11 +133,11 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
         Route::resource('user-employee-roles', 'UserEmployeeRolesController', ['as' => 'home']);
         Route::resource('user-employees', 'UserEmployeesController', ['as' => 'home']);
 
+        Route::get('support-tickets/categories', 'SupportTicketsController@categories')->name('home.support-tickets.choose-category');
         Route::resource('support-tickets', 'SupportTicketsController', ['as' => 'home']);
         Route::post('support-tickets/reply', 'SupportTicketsController@reply')->name('home.support-tickets.reply');
         Route::post('support-tickets/close', 'SupportTicketsController@close')->name('home.support-tickets.close');
         Route::post('support-tickets/reopen', 'SupportTicketsController@reopen')->name('home.support-tickets.reopen');
-        Route::get('support-tickets/choose-category/{category}', 'SupportTicketsController@chooseCategory')->name('home.support-tickets.choose-category');
 
         Route::resource('settings', 'SettingsController', ['as' => 'home']);
 
@@ -202,6 +213,8 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     // 用户面板-获取渠道配置相关
     Route::get('user-panel/vendors/u/{id}', 'UserPanelController@takeVendorsTransfer')->name('admin.user-panel.take-vendors-transfer');
     Route::post('user-panel/vendors/u/{id}/save', 'UserPanelController@saveVendorsTransfer')->name('admin.user-panel.save-vendors-transfer');
+    Route::post('user-panel/vendors/confirm', 'UserPanelController@confirmVendorsTransfer')->name('admin.user-panel.confirm-vendors-transfer');
+    Route::delete('user-panel/vendors/reset', 'UserPanelController@resetVendorsTransfer')->name('admin.user-panel.reset-vendors-transfer');
 
     // 用户面板-产品配置相关
     Route::get('user-panel/products/u/{id}', 'UserPanelController@takeProductsTransfer')->name('admin.user-panel.take-products-transfer');
@@ -310,6 +323,9 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::patch('batch-outbound-orders/{id}/resend-robot-sort', 'BatchOutboundOrdersController@resendRobotSort')->name('admin.batch-outbound-orders.resend-robot-sort');
     Route::patch('batch-outbound-orders/{id}/remove-order-from-robot-sort', 'BatchOutboundOrdersController@removeOrderFromRobotSort')->name('admin.batch-outbound-orders.remove-order-from-robot-sort');
 
+    // 混合拣货
+    Route::patch('batch-outbound-orders/{id}/cancel-hybrid-picking', 'BatchOutboundOrdersController@cancelHybridPicking')->name('admin.batch-outbound-orders.cancel-hybrid-picking');
+
     // 下架任务相关
     Route::get('task/list', 'WarehouseStorageTaskController@index')->name('admin.storage-task.list');
     Route::post('task/create-order-transfer', 'WarehouseStorageTaskController@createOutboundTransfer')->name('admin.storage-task.create-outbound-transfer');
@@ -327,7 +343,8 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::post('task/commodity-transfer-create', 'WarehouseStorageTaskController@createCommodityTransfer')->name('admin.storage-task.commodity-transfer-create');
     Route::post('task/commodity-transfer-finish', 'WarehouseStorageTaskController@finishTransfer')->name('admin.storage-task.commodity-transfer-finish');
     //    Route::post('task/change-order-area', 'WarehouseStorageTaskController@updateOutboundArea')->name('admin.storage-task.change-order-area');
-
+    // 查看储位转移记录
+    Route::get('warehouse-storage-transfer-logs', 'AdminWarehouseStorageTransferLogsController@index')->name('admin.warehouse-storage-transfer-logs.index');
 
     // 上架
     // Route::patch('warehouse-entry-box-items/{id}', 'WarehouseEntryBoxItemsController@putAway')->name('admin.warehouse-entry-box-items.put-away');
@@ -405,6 +422,7 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::get('warehousestorage', 'ReturnPlanEntryStoragesController@warehouseStorage')->name('admin.return-plan-entry.tracking');
     Route::get('warehousestorage/retun-plan-delete', 'ReturnPlanEntryStoragesController@deletePlan')->name('admin.return-plan-entry-tracking.delete');
 
+    Route::get('support-tickets/categories', 'SupportTicketsController@categories')->name('admin.support-tickets.categories');
     Route::resource('support-tickets', 'SupportTicketsController', ['as' => 'admin']);
     Route::post('support-tickets/reply', 'SupportTicketsController@reply')->name('admin.support-tickets.reply');
     Route::post('support-tickets/close', 'SupportTicketsController@close')->name('admin.support-tickets.close');
@@ -435,4 +453,6 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
 
     //数据罗盘用户操作记录接口
     Route::get('activity-logs/list', [\App\Http\Controllers\Admin\ActivityLogController::class, 'list'])->name('admin.data-compass.activity-logs-list');
+
+    Route::get('helper/format-tracking', 'HelperController@formatTracking')->name('admin.helper.format-tracking');
 });

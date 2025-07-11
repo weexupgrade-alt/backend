@@ -2,9 +2,13 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\ChannelsConfig;
+use App\Exceptions\LogicException;
+use App\Helper;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ShippingChannelsController\BatchQueryWarehouseChannelsRequest;
 use App\Http\Requests\Admin\ShippingChannelsController\IndexRequest;
+use App\Http\Requests\Admin\ShippingChannelsController\UpdateRequest;
 use App\Models\WarehouseShippingChannel;
 use App\Setting;
 use App\ShippingChannel;
@@ -23,7 +27,8 @@ class ShippingChannelsController extends Controller
             $channelKeys = WarehouseShippingChannel::getWarehouseBindChannelList($warehouseId);
         }
 
-        $channelsConfig = config('shipping.channels');
+        $channelsConfig = ChannelsConfig::query()->get();
+        $channelsConfig = collect($channelsConfig)->keyBy('key');
         foreach ($channelsConfig as $key => $config) {
             if ($warehouseId && !in_array($key, $channelKeys)) {
                 continue;
@@ -38,7 +43,16 @@ class ShippingChannelsController extends Controller
     // 不走权限的渠道列表页
     public function all(IndexRequest $request)
     {
-        return $this->index($request);
+        $channelAll = ShippingChannel::all(null, null, false);
+
+        $channels = [];
+        foreach ($channelAll as $config) {
+            $config = $config->toArray();
+            $config['id'] = $config['key'];
+            $channels[] = (object)$config;
+        }
+
+        return $this->response($channels);
     }
 
     /**
@@ -49,7 +63,8 @@ class ShippingChannelsController extends Controller
     public function batchQueryWarehouseChannels(BatchQueryWarehouseChannelsRequest $request)
     {
         $channels = [];
-        $channelsConfig = config('shipping.channels');
+        $channelsConfig = ChannelsConfig::query()->get();
+        $channelsConfig = collect($channelsConfig)->keyBy('key');
 
         $warehouseId = $request->input('warehouse_id');
         // 如果没传入参数，那么拿取所有仓库id
@@ -80,41 +95,41 @@ class ShippingChannelsController extends Controller
     public function edit($key)
     {
         $channel_file = ShippingChannel::get($key)->toArray(); #文件里的配置
+        $channel_file['common_parameters'] = ShippingChannel::COMMON_PARAMETERS;
         $db_config = Setting::get(Setting::SHPPING_CHANNEL_CONFIG_PREFIX . $key); #数据库里的配置
         $db_config = $db_config ?: [];
         $channel_current = collect($channel_file)->replaceRecursive($db_config)->toArray();
+        $channel_current['common_parameters'] = ShippingChannel::COMMON_PARAMETERS;
         unset($channel_current['api_params']['extra_price_func']);
         return $this->response(compact('channel_file', 'channel_current', 'key'));
     }
 
-    public function update($key, Request $request)
+    public function update($key, UpdateRequest $request)
     {
-        // 只更新指定的字段「前端页面表单允许修改的字段」
-        $data = $request->only([
-            'name',                 // 渠道名称
-            'chinese_name',         // 渠道中文名称
-            'english_name',         // 渠道英文名称
-            'disabled',             // 禁用渠道
-            'weight_limit',         // 重量限制
-            'weight_limit_unit',    // 重量单位
-            'length_limit',         // 长度限制
-            'width_limit',          // 宽度限制
-            'height_limit',         // 高度限制
-            'dimension_equation',   // 尺寸方程
-            'dimension_limit',      // 尺寸限制
-            'dimension_limit_unit', // 尺寸单位
-            'price',                // 价格
-            'service_charge_rate',  // 服务费比例
-            'fule_rate',            // 燃油费比例
-            'vol_weight_parameter', // 体积重参数
+        $data = $request->except([
+            // 排除通用参数字段
+            'common_parameters'
         ]);
+        // 通用参数是否全部提交
+        // 判断 common_parameters 中的字段是否全部在 $data 中
+        $dataKeys = array_keys($data);
+        $commonDiff = array_diff(ShippingChannel::COMMON_PARAMETERS, $dataKeys);
+        if (!empty($commonDiff)) {
+            throw new LogicException(Helper::trans('shipping-channels.update.common-parameters-not-submitted', ['parameters' => implode(',', $commonDiff)]));
+        }
 
-        $data = array_filter($data, function ($value) {
-            return $value !== null && $value !== '';
-        });
+        // 已启用参数是否全部提交
+        $enableDiff = array_diff($data['enabled_parameters'], $dataKeys);
+        if (!empty($enableDiff)) {
+            throw new LogicException(Helper::trans('shipping-channels.update.enabled-parameters-not-submitted', ['parameters' => implode(',', $enableDiff)]));
+        }
 
         $prefix = "shipping-channel-config-";
         Setting::set($prefix . $key, $data);
+        // 更新 channels_config 表
+        foreach ($data as $channelKey => $channelValue) {
+            ChannelsConfig::set($key, $channelKey, $channelValue);
+        }
         return $this->response();
     }
 }

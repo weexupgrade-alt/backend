@@ -15,6 +15,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
 
+// @codingStandardsIgnoreStart
 class OutboundOrdersControllerTest extends FeatureTestCase
 {
     use \phpmock\phpunit\PHPMock;
@@ -57,7 +58,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                 'event_cn_description'  => '送达',
             ],
         ];
-        $curl = $this->getFunctionMock('App\Services\Logistics', 'curl_exec');
+        $curl = $this->getFunctionMock('App\Services\Internal\Logistics', 'curl_exec');
         $curl->expects($this->any())->willReturn(json_encode($curlReturn));
 
         foreach ($channelKeys as $val) {
@@ -95,7 +96,6 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'shipping_channel_key' => 'FedEx_GRD_LARGE',
             'is_sigcon' => false,
             'remark' => $this->faker->sentence(),
-            'is_package' => false,
             'orderType' => 'outbound_order',
             'consigneeAddress' => [
                 'country' => 'US',
@@ -132,7 +132,6 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         );
         $response->assertStatus(200);
         $order = OutboundOrder::latest()->first();
-        $this->assertEquals($order->is_package, false);
         $this->assertEquals($order->package_type, null);
 
         // post right package type
@@ -146,7 +145,6 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         );
         $response->assertStatus(200);
         $order = OutboundOrder::latest('id')->first();
-        $this->assertEquals($order->is_package, true);
         $this->assertEquals($order->package_type, OutboundOrder::PACKAGE_TYPE_BUBBLE);
     }
 
@@ -220,7 +218,6 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'shipping_channel_key' => 'FedEx_GRD',
             'is_sigcon' => false,
             'remark' => $this->faker->sentence(),
-            'is_package' => false,
             'orderType' => 'outbound_order',
             'consigneeAddress' => [
                 'country' => 'US',
@@ -284,3 +281,4 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             ->assertSee('\u53d6\u6d88\u5931\u8d25');
     }
 }
+// @codingStandardsIgnoreEnd

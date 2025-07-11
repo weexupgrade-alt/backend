@@ -7,6 +7,7 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use App\InboundOrder;
 use App\Models\Temu\TemuQueryOrder;
+use App\Models\Tiktok\TiktokQueryOrder;
 use App\Models\TruckDeliveryOrder;
 use App\Models\TruckInboundOrder;
 use App\Models\TruckOutboundOrder;
@@ -33,6 +34,7 @@ trait CurrencyStorage
             case BulkOutboundOrder::class:    // 大宗出库单
             case OutboundOrder::class:        // 小包出库单
             case TemuQueryOrder::class:       // 临时模拟订单
+            case TiktokQueryOrder::class:     // Tiktok订单
             case WarehouseStorageBoxCommodity::class:  // 小宗储位
                 $currency = Warehouse::getCurrencyForWarehouseId($model->warehouse_id);
                 break;
@@ -58,7 +60,7 @@ trait CurrencyStorage
             json_encode($model->getAttributes()));
         // 必须查找到，查找不到直接报错
         if (empty($currency)) {
-            throw new LogicException('没有找到对应的货币单位');
+            throw new LogicException(Helper::trans('currency-storage.get-currency-for-condition.no-currency-found'));
         }
         return $currency;
     }

@@ -4,7 +4,7 @@ namespace Tests\Unit\Models;
 
 use App\Exceptions\LogicException;
 use App\Models\TruckDeliveryOrder;
-use App\Services\Sender\SenderService;
+use App\Services\Internal\Sender\SenderService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\WithFaker;
 use Mockery\MockInterface;

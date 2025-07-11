@@ -2,7 +2,7 @@
 
 namespace App;
 
-use App\Services\Charge\Manager\ReturnPlanEntryBoxManager;
+use App\Services\Business\Charge\Manager\ReturnPlanEntryBoxManager;
 use App\Traits\CurrencyStorage;
 use App\Traits\HasPriceTable;
 use App\Traits\HasSnowflakePrimary;

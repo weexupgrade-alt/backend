@@ -2,10 +2,11 @@
 
 namespace App;
 
+use App\Helper;
 use App\Jobs\Temu\WarehouseInventoryChangePush;
 use App\Models\TemuSkuMap;
 use App\Observers\UserDisableObserver;
-use App\Services\Temu\Tools\TemuTools;
+use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -136,27 +137,27 @@ class InventoryLog extends AppModel
     {
         switch ($this->change_method) {
             case static::CHANGE_METHOD_SCATTERED_PUT_AWAY:
-                return '零星上下架';
+                return Helper::trans('inventory-log.human-change-method.scattered-put-away');
             case static::CHANGE_METHOD_WARE_HOUSE_ENTRY:
             case static::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY:
-                return '入库单入库';
+                return Helper::trans('inventory-log.human-change-method.warehouse-entry');
             case static::CHANGE_METHOD_INVENTORY_CHECK:
-                return '库存盘点';
+                return Helper::trans('inventory-log.human-change-method.inventory-check');
             case static::CHANGE_METHOD_RETURN_ORDER:
-                return '退件订单入库';
+                return Helper::trans('inventory-log.human-change-method.return-order');
             case static::CHANGE_METHOD_RETURN_CLAIM:
-                return '退件认领入库';
+                return Helper::trans('inventory-log.human-change-method.return-claim');
             case static::CHANGE_METHOD_OUTBOUND_ORDER:
-                return '订单出库';
+                return Helper::trans('inventory-log.human-change-method.outbound-order');
             case static::MIGRATION:
-                return '数据迁移';
+                return Helper::trans('inventory-log.human-change-method.migration');
             case static::CHANGE_METHOD_TO_COMMON_COMMODITY:
-                return '大宗货物转移';
+                return Helper::trans('inventory-log.human-change-method.to-common-commodity');
             case static::CHANGE_METHOD_TO_BULK_COMMODITY:
-                return '小转大';
+                return Helper::trans('inventory-log.human-change-method.to-bulk-commodity');
             case static::CHANGE_METHOD_COMMODITY_DISCARD:
             case static::CHANGE_METHOD_BULK_COMMODITY_DISCARD:
-                return '弃置';
+                return Helper::trans('inventory-log.human-change-method.commodity-discard');
             default:
                 return $this->change_method;
         }
@@ -176,14 +177,6 @@ class InventoryLog extends AppModel
         }
     }
 
-    public function hasFullDataAccess($currentWarehouse = null)
-    {
-        return app('admin_permission_guard')->can(
-            "admin.warehouse-storages.full-access",
-            $currentWarehouse
-        );
-    }
-
     public static function boot()
     {
         parent::boot();
@@ -192,7 +185,7 @@ class InventoryLog extends AppModel
         self::created(function ($model) {
             if (TemuSkuMap::where('user_id', $model->user_id)->exists() && in_array($model->warehouse_id, TemuTools::getConfigWarehouseIds())) {
                 // 分发库存变动队列
-                WarehouseInventoryChangePush::dispatch($model)->onQueue('temu:warehouse-inventory-change');
+                WarehouseInventoryChangePush::dispatch($model, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('temu:warehouse-inventory-change')->afterCommit();
             }
         });
     }

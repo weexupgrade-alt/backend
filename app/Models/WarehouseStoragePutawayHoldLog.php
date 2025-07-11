@@ -3,7 +3,8 @@
 namespace App\Models;
 
 use App\Exceptions\LogicException;
-use App\Services\Inventory\StorageManager\StorageManager;
+use App\Helper;
+use App\Services\Business\Inventory\StorageManager\StorageManager;
 use App\Traits\HasSnowflakePrimary;
 use App\WarehouseStorage;
 use Carbon\Carbon;
@@ -88,13 +89,15 @@ class WarehouseStoragePutawayHoldLog extends Model implements Auditable
         }
         $vali = validator($data, $rules);
         if ($vali->fails()) {
-            throw new LogicException($vali->errors()->first());
+            throw new LogicException(Helper::trans("exceptions.common.message", [
+                'message' => $vali->errors()->first()
+            ]));
         }
         $lock = self::getLockQuery($data['warehouse_id'], $data['container_id'], $data['storage_area'])->first();
         if ($lock) {
             // 除了机器人上架之外，其他上架都是短时一次性的，不能同时进行
             if ($lock->source_type != StorageManager::SOURCE_TYPE_ROBOT_PUTAWAY || $data['source_type'] != StorageManager::SOURCE_TYPE_ROBOT_PUTAWAY) {
-                throw new LogicException('已有其他操作正在进行上架，请稍后再试');
+                throw new LogicException(Helper::trans('warehouse-storage-putaway-hold-log.hold-exclusive-lock.operation-in-progress'));
             }
             // 检查储位剩余空间是否足够
             $storage = WarehouseStorage::query()
@@ -106,7 +109,7 @@ class WarehouseStoragePutawayHoldLog extends Model implements Auditable
                 $lock->count += $data['count'];
                 $lock->save();
             } else {
-                throw new LogicException('储位剩余空间不足');
+                throw new LogicException(Helper::trans('warehouse-storage-putaway-hold-log.hold-exclusive-lock.insufficient-space'));
             }
         } else {
             $data['held_at'] = Carbon::now();

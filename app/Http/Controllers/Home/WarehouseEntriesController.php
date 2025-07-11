@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Home;
 
 use App\Http\Requests\Home\WarehouseEntriesController\SpreadBatchDeleteRequest;
-use App\Services\BackendTask\BTaskWarehouseEntriesDelete;
+use App\Services\Business\BackendTask\BTaskWarehouseEntriesDelete;
 
 class WarehouseEntriesController extends BaseController
 {

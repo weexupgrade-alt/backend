@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands\Manuals\CommodityMerge;
 
-use App\Services\CommodityMerge\CheckBuCommodityStatus;
+use App\Services\Business\CommodityMerge\CheckBuCommodityStatus;
 use Illuminate\Console\Command;
 
 class CheckBuCommodityStateCommand extends Command

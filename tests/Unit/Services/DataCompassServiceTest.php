@@ -3,10 +3,10 @@
 namespace Tests\Unit\Services;
 
 use App\Exceptions\LogicException;
+use App\Services\Internal\DataCompass\DataCompassService;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Handler\MockHandler;
-use App\Services\DataCompass\DataCompassService;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Psr7\Response;
 use Illuminate\Foundation\Testing\RefreshDatabase;

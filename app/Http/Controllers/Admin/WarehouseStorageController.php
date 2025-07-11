@@ -12,9 +12,9 @@ use App\Http\Requests\Admin\WarehousesStorage\StockTakePrintRequest;
 use App\Http\Requests\Admin\WarehousesStorage\StockTakeRequest;
 use App\InboundOrderStocktake;
 use App\ReturnPlanEntryBox;
-use App\Services\Inventory\StockTakeManager\StockTakeManager;
-use App\Services\Inventory\StockTakeManager\WarehouseEntriesStockTakeManager;
-use App\Services\Inventory\StorageManager\StorageManager;
+use App\Services\Business\Inventory\StockTakeManager\StockTakeManager;
+use App\Services\Business\Inventory\StockTakeManager\WarehouseEntriesStockTakeManager;
+use App\Services\Business\Inventory\StorageManager\StorageManager;
 use Illuminate\Http\JsonResponse;
 
 class WarehouseStorageController extends BaseController
@@ -33,7 +33,7 @@ class WarehouseStorageController extends BaseController
         $storageManager = new StorageManager();
         $container = $storageManager->getStorageInfo($containerId, $storageArea, $warehouseId);
         if (empty($container)) {
-            return $this->response([], '没有找到对应储位！', 400);
+            return $this->response([], Helper::trans('warehouse-storage.container.storage-not-found'), 400);
         }
         return $this->response($container);
     }
@@ -175,7 +175,7 @@ class WarehouseStorageController extends BaseController
         /** @var InboundOrderStocktake $stockTake */
         $stockTake = InboundOrderStocktake::query()->find($stockTakeId);
         if ($stockTake == null) {
-            throw new LogicException('未查找到清点数据');
+            throw new LogicException(Helper::trans('warehouse-storage.stock-take-print.not-found'));
         }
 
         $stockTake->runEvent('print');
@@ -190,9 +190,9 @@ class WarehouseStorageController extends BaseController
         /** @var InboundOrderStocktake $stockTake */
         $stockTake = InboundOrderStocktake::query()->findOrFail($id);
         if (!in_array($stockTake->status, InboundOrderStocktake::canDeleteState())) {
-            throw new LogicException('当前清点单的状态不允许删除');
+            throw new LogicException(Helper::trans('warehouse-storage.delete-stock-take.cannot-delete'));
         }
         $stockTake->delete();
-        return $this->response([], '删除成功');
+        return $this->response([], Helper::trans('warehouse-storage.delete-stock-take.deleted'));
     }
 }

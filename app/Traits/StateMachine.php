@@ -2,6 +2,7 @@
 
 namespace App\Traits;
 
+use App\Helper;
 use App\Events\StateMachineAfterEvent;
 use App\Events\StateMachineBeforeEvent;
 use App\Exceptions\LogicException;
@@ -76,7 +77,10 @@ trait StateMachine
     public function runEvent($name, $runCallBack = true)
     {
         if (!$this->canRunEvent($name)) {
-            throw new LogicException("Cant run event {$name}, Current State {$this->currentState()}");
+            throw new LogicException(Helper::trans('state-machine.run-event.cant-run-event', [
+                'name' => $name,
+                'state' => $this->currentState()
+            ]));
         }
 
         $event = $this->findEvent($name);

@@ -3,20 +3,19 @@
 namespace App;
 
 use App\Exceptions\LogicException;
-use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodes;
-use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodesTimeout;
-use App\Models\RobotOrderJob;
+use App\Jobs\Kafka\OutboundOrderLabelWatermark;
+use App\Jobs\Kafka\OutboundOrderLabelWatermarkTimeout;
 use App\Models\RobotOrderJobTask;
 use App\Observers\UserDisableObserver;
-use App\Services\BackendTask\BackendTaskService;
-use App\Services\Charge\IChargeable;
-use App\Services\DataType\Scopes\BulkOrderTypeScope;
+use App\Scopes\BulkOrderTypeScope;
+use App\Services\Business\BackendTask\BackendTaskService;
+use App\Services\Business\Charge\IChargeable;
 use App\Services\Global\SysLock\SimpleRoughLock;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Redis;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
@@ -100,7 +99,6 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property int|null $entry_id
  * @property string|null $sku_info
  * @property string $dimension_unit
- * @property bool $is_package
  * @property int $package_id
  * @property string|null $delivery_info
  * @property string|null $delivered_time
@@ -158,282 +156,6 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
     public function __construct(array $attributes = [])
     {
         parent::__construct($attributes);
-
-        $states = [
-            static::STATE_DRAFT,
-            static::STATE_CONFIRMING,
-            static::STATE_ACCOUNTING_INVENTORY, //核算库存中
-            static::STATE_WAITING_FOR_SORT, //等待分拣
-            static::STATE_SORTING, // 分拣中
-            static::STATE_SORTED, // 分拣完成
-            static::STATE_WAITING_FOR_SUB_BOX,
-            static::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
-            static::STATE_WAITING_FOR_PACKING_SLIP,
-            static::STATE_WAITING_FOR_TRACKING,
-            static::STATE_WAITING_FOR_SHIP,
-            static::STATE_WAITING_FOR_MEASUREMENT, // 待几何测量
-            static::STATE_UNCHARGED,
-            static::STATE_CHARGING,
-            static::STATE_FINISHED
-        ];
-
-        $events = [
-            [
-                'name' => 'to_lock_and_sort', //锁定进入等待分拣
-                'from' => [static::STATE_DRAFT, static::STATE_CONFIRMING],
-                'to' => static::STATE_ACCOUNTING_INVENTORY,
-                'before' => function () {
-                    $this->validateLable();
-
-                    $this->validateShippingChannel();
-
-                    if (!$this->autoGetLable()) {
-                        throw new LogicException('get label failed.');
-                    }
-                    SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_BULK_ORDER_CHANGE_STATE);
-                    $this->confirm_at = Carbon::now();
-                },
-                'after' => function () {
-                    $this->fireConfirmedEvent();
-                }
-            ],
-
-            [
-                'name' => 'accounting_inventory',
-                'from' => static::STATE_ACCOUNTING_INVENTORY,
-                'to' => static::STATE_WAITING_FOR_SORT,
-                'before' => function () {
-                    $this->tryLockStockSufficiency();
-                },
-                'after' => function () {
-                    \DB::transaction(function () {
-                        $this->tryLockItems();
-                    });
-                },
-            ],
-
-            [
-                'name' => 'cancel_confirm',
-                'from' => [static::STATE_CONFIRMING, static::STATE_WAITING_FOR_SORT, static::STATE_ACCOUNTING_INVENTORY],
-                'to' => static::STATE_DRAFT,
-                'before' => function () {
-                    $this->cancelConfirm();
-                    $this->cancelBackLog();
-                },
-                'after' => function () {
-                    $this->freeStockSufficiency();
-                },
-            ],
-
-            [
-                'name' => 'sort',
-                'from' => static::STATE_WAITING_FOR_SORT,
-                'to' => static::STATE_SORTING,
-                'before' => function () {
-                    $this->startSort();
-                },
-            ],
-
-            [
-                'name' => 'cancel_sort',
-                'from' => static::STATE_SORTING,
-                'to' => static::STATE_WAITING_FOR_SORT,
-                'before' => function () {
-                    $this->cancelSort();
-                },
-            ],
-
-            [
-                'name' => 'finish_sort',
-                'from' => static::STATE_SORTING,
-                'to' => static::STATE_SORTED,
-                'before' => function () {
-                    $this->finishSort();
-                    $this->setPrintedState();
-                },
-                'after' => function () {
-                    $this->decideAndDoConfirm();
-                },
-            ],
-            [
-                'name' => 'waiting_for_sub_box',
-                'from' => static::STATE_DRAFT,
-                'to' => static::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
-                'before' => function () {
-                    $this->subBoxes();
-                },
-                'after' => function () {
-                    $this->performWarehouseHandleItems();
-                    $this->checkSubBox();
-                }
-            ],
-            [
-                'name' => 'no_sub_box_confirm',
-                'from' => static::STATE_DRAFT,
-                'to' => static::STATE_WAITING_FOR_SUB_BOX,
-                'before' => function () {
-                },
-                'after' => function () {
-                    $this->performWarehouseHandleItems();
-                }
-            ],
-            [
-                'name' => 'waiting_for_packing_slip_confirm',
-                'from' => static::STATE_DRAFT,
-                'to' => static::STATE_WAITING_FOR_PACKING_SLIP,
-                'before' => function () {
-                },
-                'after' => function () {
-                    $this->performWarehouseHandleItems();
-                }
-            ],
-            [
-                'name' => 'waiting_for_ship_confirm',
-                'from' => static::STATE_SORTED,
-                'to' => static::STATE_WAITING_FOR_SHIP,
-                'before' => function () {
-                },
-                'after' => function () {
-                    $this->performWarehouseHandleItems();
-                }
-            ],
-            [
-                'name' => 'sub_box',
-                'from' => static::STATE_WAITING_FOR_SUB_BOX,
-                'to' => static::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
-                'before' => function () {
-                    // 检查订单是否缺货
-                    if (true !== $this->isStockSufficiency()) {
-                        // 订单锁库失败
-                        throw new LogicException('库存不足，订单锁定库存失败');
-                    }
-
-                    // 检查订单 item 是否库充足
-                    $this->isAllItemsHasBackLog();
-                },
-                'after' => function () {
-                    MessageHelper::createBulkOutboundOrderSubBoxMessage($this->user_id, $this->getOrderId(), $this->warehouse_id);
-                }
-            ],
-            [
-                'name' => 'revert_sub_box',
-                'from' => static::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
-                'to' => static::STATE_WAITING_FOR_SUB_BOX,
-                'after' => function () {
-                }
-            ],
-            [
-                'name' => 'confirm_sub_box',
-                'from' => static::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
-                'to' => static::STATE_WAITING_FOR_PACKING_SLIP,
-                'before' => function () {
-                    // 检查订单是否缺货
-                    if (true !== $this->isStockSufficiency()) {
-                        // 订单锁库失败
-                        throw new LogicException('库存不足，订单锁定库存失败');
-                    }
-
-                    // 检查订单 item 是否库充足
-                    $this->isAllItemsHasBackLog();
-                },
-                'after' => function () {
-                }
-            ],
-            [
-                'name' => 'confirm_packing_slip',
-                'from' => static::STATE_WAITING_FOR_PACKING_SLIP,
-                'to' => static::STATE_WAITING_FOR_TRACKING,
-                'before' => function () {
-                    $this->checkForcePackingSlip();
-                    // 自提订单不计算运费
-                    if ($this->custom_channel) {
-                        return;
-                    }
-                    $this->calcBaseShippingCharge();
-                },
-                'after' => function () {
-                    $this->autoSetTray();
-
-                    // fedex与ups渠道，自动获取tracking
-                    if ($this->autoGetLable()) {
-                        $this->runEvent('confirm_tracking');
-                    }
-                }
-            ],
-            [
-                'name' => 'confirm_tracking',
-                'from' => static::STATE_WAITING_FOR_TRACKING,
-                'to' => static::STATE_WAITING_FOR_SHIP,
-                'after' => function () {
-                    $balance = $this->user->getUserForPanelForCurrency($this->currency)['balance'];
-                    MessageHelper::createBulkOutboundOrderReadyShippedMessage($this->user_id, $this->getOrderId(), $this->price_table['sum'], $balance, $this->warehouse_id);
-                }
-            ],
-            [
-                'name' => 'check_finish',
-                'from' => static::STATE_SORTED,
-                'to' => static::STATE_UNCHARGED,
-                'before' => function () {
-                },
-                'after' => function () {
-                }
-            ],
-            [
-                // 几何设备扫码出库 扫描完成进入 带测量阶段
-                'name' => 'scan_finish',
-                'from' => static::STATE_SORTED,
-                'to' => static::STATE_WAITING_FOR_MEASUREMENT,
-                'before' => function () {
-                },
-                'after' => function () {
-                }
-            ],
-            [
-                'name' => 'check_revert',
-                'from' => static::STATE_UNCHARGED,
-                'to' => static::STATE_SORTED,
-                'after' => function () {
-                    if ($this->order_type == BulkOutboundOrder::TYPE_TRANSFER) {
-                        // 批量中转的订单撤回到 等待发货
-                        $this->state = BulkOutboundOrder::STATE_WAITING_FOR_SHIP;
-                    }
-                    $this->scan_order_at = null;
-                    $this->save();
-                },
-            ],
-            [
-                'name' => 'deduce_failed',
-                'from' => [static::STATE_WAITING_FOR_SHIP, static::STATE_SORTED, static::STATE_WAITING_FOR_MEASUREMENT],
-                'to' => static::STATE_UNCHARGED,
-                'after' => function () {
-                }
-            ],
-            [
-                'name' => 'deduce_success',
-                'from' => [static::STATE_WAITING_FOR_SHIP, static::STATE_SORTED, static::STATE_UNCHARGED, static::STATE_CHARGING],
-                'to' => static::STATE_FINISHED,
-                'before' => function () {
-                    $this->savePriceTable();
-                    $this->deduceInventory();
-                },
-                'after' => function () {
-                    // 标记关联的机器人任务已出库
-                    $this->markRobotOrderJobTasks();
-                }
-            ],
-            [
-                'name' => 'run_charge',
-                'from' => [static::STATE_WAITING_FOR_SHIP, static::STATE_SORTED, static::STATE_UNCHARGED, static::STATE_WAITING_FOR_MEASUREMENT],
-                'to' => static::STATE_CHARGING,
-            ],
-            [
-                'name' => 'revert_charge',
-                'from' => [static::STATE_CHARGING],
-                'to' => static::STATE_UNCHARGED,
-            ],
-        ];
-
-        $this->createMachine($states, static::STATE_DRAFT, $events);
     }
 
     public static function supportOrderTypes()
@@ -448,30 +170,15 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
 
     public static function types()
     {
+        // @codingStandardsIgnoreStart 未查到这里的中文会被用到
         return [
-            ['type' => static::TYPE_TRANSFER, 'name' => '中转'],
-            ['type' => static::TYPE_CUSTOMER_LABEL, 'name' => '客户自传'],
-            ['type' => static::TYPE_BILL_TO_THIRD, 'name' => '第三方打单'],
+            ['type' => static::TYPE_TRANSFER, 'name' => Helper::trans('bulk-outbound-order.type.transfer')],
+            ['type' => static::TYPE_CUSTOMER_LABEL, 'name' => Helper::trans('bulk-outbound-order.type.customer-label')],
+            ['type' => static::TYPE_BILL_TO_THIRD, 'name' => Helper::trans('bulk-outbound-order.type.bill-to-third')],
             ['type' => static::TYPE_VC, 'name' => 'VC'],
         ];
+        // @codingStandardsIgnoreEnd
     }
-
-    public function setPrintedState()
-    {
-        if (
-            in_array(
-                $this->order_type,
-                [
-                    static::TYPE_BILL_TO_THIRD,
-                    static::TYPE_CUSTOMER_LABEL
-                ]
-            ) && $this->state == static::STATE_SORTING
-        ) {
-            $this->last_printed_at = Carbon::now();
-            $this->save();
-        }
-    }
-
 
     public function canDelete()
     {
@@ -514,14 +221,6 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
         return $this->userViewPriceTable();
     }
 
-//    public function getCustomChannelAttribute()
-//    {
-//        if ($this->order_type == self::TYPE_VC) {
-//            return false;
-//        }
-//        return $this->isCustomChannel();
-//    }
-
     protected function getBackendTaskMark($reload = false)
     {
         if (!isset($this->backendTaskMarkLoaded) || $reload) {
@@ -548,12 +247,12 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
         $actions = ['view', 'edit-mark'];
 
         if ($this->state == static::STATE_DRAFT) {
-            if ($backendTaskMark['action'] !== 'to_lock_and_sort') {
+            if ($backendTaskMark['action'] !== 'confirming') {
                 $actions = array_merge($actions, ['edit', 'confirm']);
             }
         }
 
-        if ($this->state == static::STATE_WAITING_FOR_SORT && !$this->isTemuOrder()) {
+        if ($this->state == static::STATE_WAITING_FOR_SORT && !$this->isPlatformOrder()) {
             $actions = array_merge($actions, ['cancel_confirm']);
         }
 
@@ -569,7 +268,7 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
             $actions[] = 'export-box';
         }
 
-        if ($this->canDelete() && !$this->isTemuOrder()) {
+        if ($this->canDelete() && !$this->isPlatformOrder()) {
             $actions[] = 'delete';
         }
 
@@ -586,17 +285,6 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
             return ['view'];
         }
         $actions = ['view'];
-//        if ($this->isState(static::STATE_WAITING_FOR_SUB_BOX)) {
-//            $actions[] = 'sub-box';
-//        }
-//
-//        if ($this->isState(static::STATE_WAITING_FOR_TRACKING) || $this->isState(static::STATE_WAITING_FOR_SHIP)) {
-//            $actions[] = 'edit-tracking';
-//        }
-//
-//        if ($this->isState(static::STATE_UNCHARGED)) {
-//            $actions[] = 'charging';
-//        }
 
         if ($this->canAdminDelete() && $backendTaskMark['action'] !== 'delete') {
             $actions[] = 'delete';
@@ -604,43 +292,6 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
 
         return $actions;
     }
-
-
-    public function confirm()
-    {
-        if ($this->isThird()) { //第三方订单走分拣流程
-            // 之前是调用 mark_label 打水印，然后进入等待分拣状态
-            // 现在打水印放在锁定库存之后，所以这里流程变更，触发 to_lock_and_sort 事件
-            $this->runEvent('to_lock_and_sort');
-        } else {
-            $this->decideAndDoConfirm(); //其他订单不变
-        }
-    }
-
-    /**
-     * @throws
-     */
-    public function decideAndDoConfirm()
-    {
-        if ($this->isThird()) {
-            // $this->runEvent('waiting_for_ship_confirm');
-        } elseif ($this->canTransport()) {
-            $this->runEvent('waiting_for_packing_slip_confirm');
-        } else {
-            // 触发锁库
-            $this->tryLockStockSufficiency();
-
-            // 生成下架方案
-            $this->tryLockItems();
-
-            if ($this->noAutoSubBox()) {
-                $this->runEvent('no_sub_box_confirm');
-            } else {
-                $this->runEvent('waiting_for_sub_box');
-            }
-        }
-    }
-
 
     public function markBarcodesToPDFByKafka()
     {
@@ -653,11 +304,13 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
         $orderId = $this->orderId;
         \App\Helper::writeLog("kafka_bulk_box_add_watermark", "dataid : {$dataId} , order id : {$orderId} start");
 
-        $boxSkiped = 0; // 跳过的箱子数
-
         $boxLabels = [];
 
+        $warehouse = Warehouse::find($this->warehouse_id);
+        $warehouseCode = $warehouse ? $warehouse->state : 'IL';
+        $hasPackage = $this->package_type ? ' ' . $this->getPackageTypeWatermark() : '';
         $text = [];
+        $text[] = $warehouseCode . $hasPackage . "\n";
         foreach ($this->hasManyItems as $item) {
             $text[] = $item->commodity->barCode . " * " . $item->count;
             $text[] = $item->commodity->SKU . " * " . $item->count;
@@ -665,7 +318,7 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
         }
         $watermarkText = trim(implode("\n", $text), "\n");
 
-        $pdfUrl = $this->label_image_url;
+        $pdfUrl = $this->getOriginLabelForMark();
         $boxLabels[] = ['pdf' => $pdfUrl, 'watermarkText' => $watermarkText];
 
         foreach ($boxLabels as $label) {
@@ -676,9 +329,9 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
             //生产消息提交给Kafka
             $message = array();
             $message['taskHash'] = $taskHash;
-            $message['taskType'] = 'BulkOutboundOrderMarkBarcodes';
+            $message['taskType'] = 'OutboundOrderLabelWatermark';
             $message['apiType'] = 'pdf-watermark';
-            $message['dataId'] = $dataId;
+            $message['ids'] = $dataId;
             $message['orderId'] = $orderId;
             $message['backendTaskId'] = $this->backendTaskId;
             $message['fileUrls'] = [$pdfUrl];
@@ -694,11 +347,13 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
                 "opacity" => 1 //透明度
             ];
 
-            AdminBulkOutboundOrderMarkBarcodes::dispatch($message);
-            AdminBulkOutboundOrderMarkBarcodesTimeout::dispatch($message);
-            \App\Helper::writeLog("kafka_bulk_box_add_watermark", "orderId : {$orderId} , pdfUrl : {$pdfUrl} , watermarkText : {$watermarkText} dipatched");
+            OutboundOrderLabelWatermark::dispatch($message);
+            OutboundOrderLabelWatermarkTimeout::dispatch($message);
+            \App\Helper::writeLog(
+                "kafka_bulk_box_add_watermark",
+                "orderId : {$orderId} , pdfUrl : {$pdfUrl} , watermarkText : {$watermarkText} dipatched"
+            );
         }
-        Redis::set('bulk_outbound_order_watermark_counter_' . $orderId, $boxSkiped);
     }
 
 
@@ -715,11 +370,11 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
         DB::transaction(
             function () {
                 if (!isset($this->priceTable['sum'])) {
-                    throw new LogicException('订单无法计算价格');
+                    throw new LogicException(Helper::trans('bulk-outbound-order.run-charge.price-cannot-calculate'));
                 }
 
                 if (!$this->canRunEvent('deduce_success')) {
-                    throw new LogicException('订单不是已分拣，等待发货或未扣费状态, 无法扣费...');
+                    throw new LogicException(Helper::trans('bulk-outbound-order.run-charge.invalid-state'));
                 }
 
                 // 保存计费价目明细、保存PriceTable、减库存
@@ -752,44 +407,6 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
         RobotOrderJobTask::orderComplete($this->id, self::class);
     }
 
-    /**
-     * 当订单删除时，取消对应的机器人拣货作业
-     */
-    public function cancelRobotOrderJob()
-    {
-        // 如果订单是 Sorting 状态
-        if (self::STATE_SORTING == $this->currentState()) {
-            $robotOrderJobs = RobotOrderJob::query()
-                ->whereHas('tasks', function (Builder $query) {
-                    $query->where([
-                        ['orderable_id', $this->id],
-                        ['orderable_type', self::class],
-                    ]);
-                })
-                ->whereNotIn('state', [
-                    RobotOrderJob::STATE_SORTED,
-                    RobotOrderJob::STATE_SCANNED,
-                    RobotOrderJob::STATE_OUTBOUND,
-                    RobotOrderJob::STATE_COMPLETED,
-                    RobotOrderJob::STATE_FAILED,
-                    RobotOrderJob::STATE_CANCELED,
-                ])
-                ->orderByDesc('created_at')
-                ->get();
-
-            // 如果存在机器人作业
-            if ($robotOrderJobs->count() > 0) {
-                OutboundOrderPickingBatch::cancelRobotSort($robotOrderJobs);
-            }
-        }
-    }
-
-
-    public function hasFullDataAccess($currentWarehouse = null)
-    {
-        return app('admin_permission_guard')->can("admin.outbound-orders.full-access", $currentWarehouse);
-    }
-
     public static function boot()
     {
         parent::boot();
@@ -810,24 +427,7 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
 
         self::deleting(
             function (BulkOutboundOrder $model) {
-
-                // whj-note: 因为 voidShipping 函数没有实质的逻辑，所以这里注释掉，后面经确认可以删掉代码
-            //                $channel = $model->getShippingChannel();
-            //                foreach ($model->boxes as $box) {
-            //                    if ($box->meta['ups_label'] ?? false) {
-            //                        $adapter = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $channel);
-            //                        $api = $channel->getApiClassInstance($adapter);
-            //                        $api->voidShipping();
-            //                    }
-            //                }
-
                 SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_BULK_ORDER_CHANGE_STATE);
-                // 作废订单 释放占用数量
-                $model->freeStockSufficiency();
-                $model->cancelBackLog();
-
-                // 取消对应的机器人拣货作业
-                $model->cancelRobotOrderJob();
             }
         );
 
@@ -868,5 +468,11 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
         }
 
         return $volume;
+    }
+
+    public function chargeItems()
+    {
+        // 在 ChargeManager 中，自提通过 custom_channel 字段判断
+        return $this->getChargeManager()->chargeItemsSelected();
     }
 }

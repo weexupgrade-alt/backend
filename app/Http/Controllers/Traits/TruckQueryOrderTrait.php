@@ -3,8 +3,9 @@
 namespace App\Http\Controllers\Traits;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Models\TruckQueryOrder;
-use App\Services\AsyncTask\ExcelReader\Service\TruckQueryOrderReader;
+use App\Services\Business\AsyncTask\ExcelReader\Service\TruckQueryOrderReader;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -20,8 +21,8 @@ trait TruckQueryOrderTrait
             'status' => 'string|in:draft,quering,auto_responsed,answered,used,outdated',
             'userId' => 'numeric|gte:80000',
             'user_id' => 'numeric|gte:80000',
-            'querySN' => 'alpha_num|max:16',
-            'query_sn' => 'alpha_num|max:16',
+            'querySN' => 'alpha_num|max:18',
+            'query_sn' => 'alpha_num|max:18',
             'liveOrDrop' => 'string|in:live,drop',
             'live_or_drop' => 'string|in:live,drop',
             'predictedDeliveryStart' => 'date',
@@ -85,10 +86,10 @@ trait TruckQueryOrderTrait
     {
         $order = TruckQueryOrder::find($id);
         if (empty($order)) {
-            throw new LogicException("询价单未找到");
+            throw new LogicException(Helper::trans('truck-query-order.get-order.not-found'));
         }
         if ($this->isUser && $order->userId != $this->userId) {
-            throw new LogicException("您不能使用这个询价单");
+            throw new LogicException(Helper::trans('truck-query-order.get-order.not-allowed'));
         }
         $order->append('charge_items');
         return $order;
@@ -101,7 +102,7 @@ trait TruckQueryOrderTrait
             $order->save();
         } else {
             if ($order->currentState() != TruckQueryOrder::STATE_DRAFT) {
-                throw new LogicException("不能修改询价单");
+                throw new LogicException(Helper::trans('truck-query-order.edit-order.cannot-edit'));
             }
             foreach ($order->getFillable() as $key) {
                 if ($request->has($key)) {
@@ -111,7 +112,7 @@ trait TruckQueryOrderTrait
                             $tmp = Carbon::parse($request->input($key))->timezone(config('app.timezone'));
                         }
                         if ($key == 'predictedDeliveryStart' && Carbon::now()->isAfter($tmp)) {
-                            throw new LogicException("预计到港时间需要晚于当前时间");
+                            throw new LogicException(Helper::trans('truck-query-order.edit-order.delivery-time-later'));
                         }
                         $order->setAttribute($key, $tmp);
                     }
@@ -119,7 +120,7 @@ trait TruckQueryOrderTrait
             }
             $vali = validator($order->toArray(), TruckQueryOrder::$rules);
             if ($vali->fails()) {
-                throw new LogicException($vali->errors()->first());
+                throw new LogicException(Helper::trans('exceptions.common.message', ['message' => $vali->errors()->first()]));
             }
             $order->checkdate()->save();
             if ($request->has('event')) {
@@ -130,7 +131,7 @@ trait TruckQueryOrderTrait
     protected function importFromExcel(Request $request)
     {
         if (!$this->userId) {
-            throw new LogicException("未找到用户");
+            throw new LogicException(Helper::trans('truck-query-order.import-from-excel.user-not-found'));
         }
         $count = 0;
         if ($request->hasFile('file')) {
@@ -139,7 +140,7 @@ trait TruckQueryOrderTrait
             Excel::import($read, $file);
             $data = $read->getSheetData();
             if (count($data) < 1) {
-                throw new LogicException("没有找到需要导入的数据");
+                throw new LogicException(Helper::trans('truck-query-order.import-from-excel.no-data'));
             }
             $userId = $this->userId;
             DB::transaction(function () use ($data, $userId, &$count) {

@@ -263,6 +263,7 @@ return [
                     'temu:order-admin-delete-status',
                     'temu:outbound-order-info-push',
                     'temu:bulk-outbound-order-info-push',
+                    'temu:time-out-retry',
                 ],
                 'balance' => 'false',
                 'processes' => 1,
@@ -375,6 +376,106 @@ return [
                 'processes' => 1,
                 'tries' => 1,
             ],
+            'supervisor-24' => [
+                'connection' => 'redis',
+                'queue' => [
+                    'tiktok:order-shipping-info-push',
+                    'tiktok:order-exception-status',
+                    'tiktok:order-info-push',
+                    'tiktok:order-confirm-status',
+                    'tiktok:order-request-cancel',
+                    'tiktok:order-cancel-status',
+                    'tiktok:order-check-status',
+                    'tiktok:bulk-order-confirm-status',
+                    'tiktok:bulk-order-exception-status',
+                    'tiktok:bulk-order-info-push',
+                    'tiktok:bulk-order-request-cancel',
+                    'tiktok:bulk-order-cancel-status',
+                    'tiktok:bulk-order-check-status'
+                ],
+                'balance' => 'false',
+                'processes' => 1,
+                'tries' => 1,
+                'backoff' => 10,
+                'timeout' => env('QUEUE_TIMEOUT', 70),
+            ],
+            'supervisor-25' => [
+                'connection' => 'redis',
+                'queue' => ['backend_task_v3_api'],
+                'balance' => 'false',
+                'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
+                'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
+                'backoff' => 30,
+                'timeout' => env('QUEUE_TIMEOUT', 70),
+                'retry_after' => 90,
+                'sleep' => 3,
+            ],
+            'supervisor-26' => [
+                'connection' => 'redis',
+                'queue' => ['backend_task_osm_v3_api'],
+                'balance' => 'false',
+                'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
+                'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
+                'backoff' => 30,
+                'timeout' => env('QUEUE_TIMEOUT', 70),
+                'retry_after' => 90,
+                'sleep' => 3,
+            ],
+            'supervisor-27' => [
+                'connection' => 'redis',
+                'queue' => ['backend_task_1'],
+                'balance' => 'false',
+                'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
+                'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
+                'backoff' => 30,
+                'timeout' => 60,
+                'retry_after' => 90,
+                'sleep' => 3,
+            ],
+            'supervisor-28' => [
+                'connection' => 'redis',
+                'queue' => ['backend_task_vip_1'],
+                'balance' => 'false',
+                'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
+                'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
+                'backoff' => 30,
+                'timeout' => 60,
+                'retry_after' => 90,
+                'sleep' => 3,
+            ],
+            'supervisor-29' => [
+                'connection' => 'redis',
+                'queue' => ['backend_task_vip_2'],
+                'balance' => 'false',
+                'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
+                'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
+                'backoff' => 30,
+                'timeout' => 60,
+                'retry_after' => 90,
+                'sleep' => 3,
+            ],
+            'supervisor-30' => [
+                'connection' => 'redis',
+                'queue' => ['backend_task_vip_3'],
+                'balance' => 'false',
+                'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
+                'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
+                'backoff' => 30,
+                'timeout' => 60,
+                'retry_after' => 90,
+                'sleep' => 3,
+            ],
+            'supervisor-31' => [
+                'connection' => 'redis',
+                'queue' => ['backend_task_vip_4'],
+                'balance' => 'false',
+                'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
+                'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
+                'backoff' => 30,
+                'timeout' => 60,
+                'retry_after' => 90,
+                'sleep' => 3,
+            ]
         ],
         'grey' => [
             'supervisor-1' => [
@@ -500,6 +601,7 @@ return [
                     'temu:order-admin-delete-status',
                     'temu:outbound-order-info-push',
                     'temu:bulk-outbound-order-info-push',
+                    'temu:time-out-retry',
                 ],
                 'balance' => 'false',
                 'processes' => 1,
@@ -612,6 +714,106 @@ return [
                 'processes' => 1,
                 'tries' => 1,
             ],
+            'supervisor-24' => [
+                'connection' => 'redis',
+                'queue' => [
+                    'tiktok:order-shipping-info-push',
+                    'tiktok:order-exception-status',
+                    'tiktok:order-info-push',
+                    'tiktok:order-confirm-status',
+                    'tiktok:order-request-cancel',
+                    'tiktok:order-cancel-status',
+                    'tiktok:order-check-status',
+                    'tiktok:bulk-order-confirm-status',
+                    'tiktok:bulk-order-exception-status',
+                    'tiktok:bulk-order-info-push',
+                    'tiktok:bulk-order-request-cancel',
+                    'tiktok:bulk-order-cancel-status',
+                    'tiktok:bulk-order-check-status'
+                ],
+                'balance' => 'false',
+                'processes' => 1,
+                'tries' => 1,
+                'backoff' => 10,
+                'timeout' => env('QUEUE_TIMEOUT', 70),
+            ],
+            'supervisor-25' => [
+                'connection' => 'redis',
+                'queue' => ['backend_task_v3_api'],
+                'balance' => 'false',
+                'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
+                'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
+                'backoff' => 30,
+                'timeout' => env('QUEUE_TIMEOUT', 70),
+                'retry_after' => 90,
+                'sleep' => 3,
+            ],
+            'supervisor-26' => [
+                'connection' => 'redis',
+                'queue' => ['backend_task_osm_v3_api'],
+                'balance' => 'false',
+                'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
+                'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
+                'backoff' => 30,
+                'timeout' => env('QUEUE_TIMEOUT', 70),
+                'retry_after' => 90,
+                'sleep' => 3,
+            ],
+            'supervisor-27' => [
+                'connection' => 'redis',
+                'queue' => ['backend_task_1'],
+                'balance' => 'false',
+                'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
+                'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
+                'backoff' => 30,
+                'timeout' => 60,
+                'retry_after' => 90,
+                'sleep' => 3,
+            ],
+            'supervisor-28' => [
+                'connection' => 'redis',
+                'queue' => ['backend_task_vip_1'],
+                'balance' => 'false',
+                'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
+                'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
+                'backoff' => 30,
+                'timeout' => 60,
+                'retry_after' => 90,
+                'sleep' => 3,
+            ],
+            'supervisor-29' => [
+                'connection' => 'redis',
+                'queue' => ['backend_task_vip_2'],
+                'balance' => 'false',
+                'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
+                'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
+                'backoff' => 30,
+                'timeout' => 60,
+                'retry_after' => 90,
+                'sleep' => 3,
+            ],
+            'supervisor-30' => [
+                'connection' => 'redis',
+                'queue' => ['backend_task_vip_3'],
+                'balance' => 'false',
+                'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
+                'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
+                'backoff' => 30,
+                'timeout' => 60,
+                'retry_after' => 90,
+                'sleep' => 3,
+            ],
+            'supervisor-31' => [
+                'connection' => 'redis',
+                'queue' => ['backend_task_vip_4'],
+                'balance' => 'false',
+                'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
+                'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
+                'backoff' => 30,
+                'timeout' => 60,
+                'retry_after' => 90,
+                'sleep' => 3,
+            ]
         ],
         'develop' => [
             'supervisor-1' => [
@@ -737,6 +939,7 @@ return [
                     'temu:order-admin-delete-status',
                     'temu:outbound-order-info-push',
                     'temu:bulk-outbound-order-info-push',
+                    'temu:time-out-retry',
                 ],
                 'balance' => 'false',
                 'processes' => 1,
@@ -849,6 +1052,106 @@ return [
                 'processes' => 1,
                 'tries' => 1,
             ],
+            'supervisor-24' => [
+                'connection' => 'redis',
+                'queue' => [
+                    'tiktok:order-shipping-info-push',
+                    'tiktok:order-exception-status',
+                    'tiktok:order-info-push',
+                    'tiktok:order-confirm-status',
+                    'tiktok:order-request-cancel',
+                    'tiktok:order-cancel-status',
+                    'tiktok:order-check-status',
+                    'tiktok:bulk-order-confirm-status',
+                    'tiktok:bulk-order-exception-status',
+                    'tiktok:bulk-order-info-push',
+                    'tiktok:bulk-order-request-cancel',
+                    'tiktok:bulk-order-cancel-status',
+                    'tiktok:bulk-order-check-status'
+                ],
+                'balance' => 'false',
+                'processes' => 1,
+                'tries' => 1,
+                'backoff' => 10,
+                'timeout' => env('QUEUE_TIMEOUT', 70),
+            ],
+            'supervisor-25' => [
+                'connection' => 'redis',
+                'queue' => ['backend_task_v3_api'],
+                'balance' => 'false',
+                'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
+                'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
+                'backoff' => 30,
+                'timeout' => env('QUEUE_TIMEOUT', 70),
+                'retry_after' => 90,
+                'sleep' => 3,
+            ],
+            'supervisor-26' => [
+                'connection' => 'redis',
+                'queue' => ['backend_task_osm_v3_api'],
+                'balance' => 'false',
+                'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
+                'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
+                'backoff' => 30,
+                'timeout' => env('QUEUE_TIMEOUT', 70),
+                'retry_after' => 90,
+                'sleep' => 3,
+            ],
+            'supervisor-27' => [
+                'connection' => 'redis',
+                'queue' => ['backend_task_1'],
+                'balance' => 'false',
+                'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
+                'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
+                'backoff' => 30,
+                'timeout' => 60,
+                'retry_after' => 90,
+                'sleep' => 3,
+            ],
+            'supervisor-28' => [
+                'connection' => 'redis',
+                'queue' => ['backend_task_vip_1'],
+                'balance' => 'false',
+                'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
+                'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
+                'backoff' => 30,
+                'timeout' => 60,
+                'retry_after' => 90,
+                'sleep' => 3,
+            ],
+            'supervisor-29' => [
+                'connection' => 'redis',
+                'queue' => ['backend_task_vip_2'],
+                'balance' => 'false',
+                'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
+                'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
+                'backoff' => 30,
+                'timeout' => 60,
+                'retry_after' => 90,
+                'sleep' => 3,
+            ],
+            'supervisor-30' => [
+                'connection' => 'redis',
+                'queue' => ['backend_task_vip_3'],
+                'balance' => 'false',
+                'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
+                'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
+                'backoff' => 30,
+                'timeout' => 60,
+                'retry_after' => 90,
+                'sleep' => 3,
+            ],
+            'supervisor-31' => [
+                'connection' => 'redis',
+                'queue' => ['backend_task_vip_4'],
+                'balance' => 'false',
+                'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
+                'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
+                'backoff' => 30,
+                'timeout' => 60,
+                'retry_after' => 90,
+                'sleep' => 3,
+            ]
         ],
 
         'local' => [
@@ -975,6 +1278,7 @@ return [
                     'temu:order-admin-delete-status',
                     'temu:outbound-order-info-push',
                     'temu:bulk-outbound-order-info-push',
+                    'temu:time-out-retry',
                 ],
                 'balance' => 'false',
                 'processes' => 1,
@@ -1087,6 +1391,106 @@ return [
                 'processes' => 1,
                 'tries' => 1,
             ],
+            'supervisor-24' => [
+                'connection' => 'redis',
+                'queue' => [
+                    'tiktok:order-shipping-info-push',
+                    'tiktok:order-exception-status',
+                    'tiktok:order-info-push',
+                    'tiktok:order-confirm-status',
+                    'tiktok:order-request-cancel',
+                    'tiktok:order-cancel-status',
+                    'tiktok:order-check-status',
+                    'tiktok:bulk-order-confirm-status',
+                    'tiktok:bulk-order-exception-status',
+                    'tiktok:bulk-order-info-push',
+                    'tiktok:bulk-order-request-cancel',
+                    'tiktok:bulk-order-cancel-status',
+                    'tiktok:bulk-order-check-status'
+                ],
+                'balance' => 'false',
+                'processes' => 1,
+                'tries' => 1,
+                'backoff' => 10,
+                'timeout' => env('QUEUE_TIMEOUT', 70),
+            ],
+            'supervisor-25' => [
+                'connection' => 'redis',
+                'queue' => ['backend_task_v3_api'],
+                'balance' => 'false',
+                'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
+                'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
+                'backoff' => 30,
+                'timeout' => env('QUEUE_TIMEOUT', 70),
+                'retry_after' => 90,
+                'sleep' => 3,
+            ],
+            'supervisor-26' => [
+                'connection' => 'redis',
+                'queue' => ['backend_task_osm_v3_api'],
+                'balance' => 'false',
+                'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
+                'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
+                'backoff' => 30,
+                'timeout' => env('QUEUE_TIMEOUT', 70),
+                'retry_after' => 90,
+                'sleep' => 3,
+            ],
+            'supervisor-27' => [
+                'connection' => 'redis',
+                'queue' => ['backend_task_1'],
+                'balance' => 'false',
+                'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
+                'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
+                'backoff' => 30,
+                'timeout' => 60,
+                'retry_after' => 90,
+                'sleep' => 3,
+            ],
+            'supervisor-28' => [
+                'connection' => 'redis',
+                'queue' => ['backend_task_vip_1'],
+                'balance' => 'false',
+                'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
+                'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
+                'backoff' => 30,
+                'timeout' => 60,
+                'retry_after' => 90,
+                'sleep' => 3,
+            ],
+            'supervisor-29' => [
+                'connection' => 'redis',
+                'queue' => ['backend_task_vip_2'],
+                'balance' => 'false',
+                'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
+                'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
+                'backoff' => 30,
+                'timeout' => 60,
+                'retry_after' => 90,
+                'sleep' => 3,
+            ],
+            'supervisor-30' => [
+                'connection' => 'redis',
+                'queue' => ['backend_task_vip_3'],
+                'balance' => 'false',
+                'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
+                'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
+                'backoff' => 30,
+                'timeout' => 60,
+                'retry_after' => 90,
+                'sleep' => 3,
+            ],
+            'supervisor-31' => [
+                'connection' => 'redis',
+                'queue' => ['backend_task_vip_4'],
+                'balance' => 'false',
+                'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
+                'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
+                'backoff' => 30,
+                'timeout' => 60,
+                'retry_after' => 90,
+                'sleep' => 3,
+            ]
         ],
     ],
 ];

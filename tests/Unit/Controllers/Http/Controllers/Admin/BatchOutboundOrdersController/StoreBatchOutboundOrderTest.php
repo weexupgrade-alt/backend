@@ -4,6 +4,9 @@ namespace Tests\Unit\Controllers\Http\Controllers\Admin\BatchOutboundOrdersContr
 
 use App\Commodity;
 use App\Jobs\Robot\OrderJob\BatchOutboundOrderCreateRobotOrderJob;
+use App\Models\HybridPickingOrderJob;
+use App\Models\HybridPickingOrderJobEventLog;
+use App\Models\HybridPickingOrderJobTask;
 use App\Models\RobotOrderJob;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\OrderItem;
@@ -13,6 +16,7 @@ use App\User;
 use App\Warehouse;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Queue;
 use InvalidArgumentException as GlobalInvalidArgumentException;
 use PHPUnit\Framework\ExpectationFailedException;
@@ -81,7 +85,7 @@ class StoreBatchOutboundOrderTest extends RobotTestCase
                 // 流通区
                 if ($i % 2 == 0) {
                     $this->factoryWarehouseStorage($commodity, $order, Warehouse::AREA_RACK);
-                // 密集区
+                    // 密集区
                 } else {
                     $this->factoryWarehouseStorage($commodity, $order, Warehouse::AREA_STACK);
                 }
@@ -89,6 +93,57 @@ class StoreBatchOutboundOrderTest extends RobotTestCase
         }
 
         return $order;
+    }
+
+
+    /**
+     * 必须每个 商品都库存充足， 才能创建拣货批次
+     */
+    public function testStoreWhileNotSuffiency()
+    {
+        $user = \factory(User::class)->create();
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $user->id,
+            'warehouse_id' => 1,
+            'order_type' => $this->faker->randomElement([
+                OutboundOrder::TYPE_OUTBOUND_ORDER,
+                OutboundOrder::TYPE_CUSTOMER_LABEL,
+                OutboundOrder::TYPE_BILL_TO_THIRD,
+            ]),
+        ]);
+        $order->state = OutboundOrder::STATE_WAITING_FOR_SORT;
+        $order->stock_sufficiency = true;
+        $order->save();
+
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $user->id,
+        ]);
+
+        $orderItem = factory(OrderItem::class)->create([
+            'orderable_id' => $order->id,
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity->id,
+            'count' => \random_int(1, 100),
+        ]);
+        // 只要不是 充足的状态，就不能创建拣货批次
+        $orderItem->lock_status = $this->faker->randomElement([
+            OrderItem::SKU_CONTAINER_INSUFFINCIENCY,
+            OrderItem::SKU_WAIT_SUPPLY,
+            OrderItem::SKU_INSUFFINCIENCY
+        ]);
+        $orderItem->save();
+
+        $response = $this->adminSignIn()->postJson(
+            route('admin.batch-outbound-orders.store'),
+            [
+                'ids' => [$order->id],
+                'sortWith' => OutboundOrderPickingBatch::SORT_WITH_MANUAL,
+                'orderType' => $order->order_type,
+            ]
+        );
+        $response->assertStatus(422);
+        $message = $response->json('message');
+        $this->assertEquals("订单：{$order->orderId}，SKU：{$commodity->SKU} 库存不足,无法创建批次", $message);
     }
 
     /**
@@ -206,7 +261,7 @@ class StoreBatchOutboundOrderTest extends RobotTestCase
 
         $response->assertStatus(422);
         $result = \array_filter(\json_decode($response->getContent(), true), function ($k) {
-            return \mb_strpos($k, RobotOrderJob::MAX_STACK_CONTAINER_ID . ' 不能创建批次');
+            return \mb_strpos($k, RobotOrderJob::MAX_STACK_CONTAINER_ID . ' 不能创建批次');// @codingStandardsIgnoreLine
         });
 
         $this->assertEquals(1, \count($result));
@@ -222,12 +277,12 @@ class StoreBatchOutboundOrderTest extends RobotTestCase
         $response = $this->storeBatchOutboundOrderSpecifySortArea(
             OutboundOrderPickingBatch::SORT_AREA_RACK,
             OutboundOrderPickingBatch::SORT_WITH_ROBOT,
-            \rand(RobotOrderJob::MAX_RACK_CONTAINER_ID + 1, 10000)
+            \rand(RobotOrderJob::MAX_RACK_CONTAINER_ID + 1, 20000)
         );
 
         $response->assertStatus(422);
         $result = \array_filter(\json_decode($response->getContent(), true), function ($k) {
-            return \mb_strpos($k, RobotOrderJob::MAX_RACK_CONTAINER_ID . ' 不能创建批次');
+            return \mb_strpos($k, RobotOrderJob::MAX_RACK_CONTAINER_ID . ' 不能创建批次');// @codingStandardsIgnoreLine
         });
         $this->assertEquals(1, \count($result));
     }
@@ -314,7 +369,7 @@ class StoreBatchOutboundOrderTest extends RobotTestCase
 
         /** @var WarehouseStorageCommodityBacklog $backLog */
         foreach ($backLogs as $backLog) {
-            $backLog->container_id = \rand(RobotOrderJob::MAX_RACK_CONTAINER_ID + 1, 10000);
+            $backLog->container_id = \rand(RobotOrderJob::MAX_RACK_CONTAINER_ID + 1, 20000);
             $backLog->save();
             $backLog->container->container_id = $backLog->container_id;
             $backLog->container->save();
@@ -409,7 +464,7 @@ class StoreBatchOutboundOrderTest extends RobotTestCase
 
         /** @var WarehouseStorageCommodityBacklog $backLog */
         foreach ($backLogs as $backLog) {
-            $backLog->container_id = \rand(RobotOrderJob::MAX_RACK_CONTAINER_ID + 1, 10000);
+            $backLog->container_id = \rand(RobotOrderJob::MAX_RACK_CONTAINER_ID + 1, 20000);
             $backLog->save();
             $backLog->container->container_id = $backLog->container_id;
             $backLog->container->save();
@@ -417,5 +472,53 @@ class StoreBatchOutboundOrderTest extends RobotTestCase
 
         $robotPickable = $order->checkRobotPickable();
         $this->assertNotTrue($robotPickable);
+    }
+
+    /**
+     * storeSortWithHybridSortAreaRack - 混合拣货模式 - 纯流通区拣货 - 成功
+     * @test
+     * @group Unit/Controllers
+     */
+    public function testStoreSortWithHybridSortAreaRackSuccess()
+    {
+        $response = $this->storeBatchOutboundOrderSpecifySortArea(OutboundOrderPickingBatch::SORT_AREA_RACK, OutboundOrderPickingBatch::SORT_WITH_HYBRID);
+        $response->assertOk();
+
+        $query = OutboundOrderPickingBatch::query()
+        ->where('sort_area', OutboundOrderPickingBatch::SORT_AREA_RACK)
+        ->where('sort_with', OutboundOrderPickingBatch::SORT_WITH_HYBRID)
+        ->where('hybrid_job_created', true);
+
+        $this->assertEquals(
+            1,
+            $query->count()
+        );
+
+        $batchOutboundOrder = $query->first();
+
+        foreach ($batchOutboundOrder->hybridPickingOrderJobs as $orderJob) {
+            $this->assertGreaterThan(
+                0,
+                HybridPickingOrderJobTask::query()->where('job_id', $orderJob->id)->count()
+            );
+
+
+            $this->assertEquals(
+                1,
+                HybridPickingOrderJobEventLog::query()->where('jobable_id', $orderJob->id)
+                    ->where('event_name', 'NEW')
+                    ->where('jobable_type', HybridPickingOrderJob::class)
+                    ->count()
+            );
+        }
+
+        $this->assertEquals(
+            10,
+            HybridPickingOrderJob::query()
+                ->where('batch_id', $batchOutboundOrder->id)
+                ->where('state', RobotOrderJob::STATE_CREATED)
+                ->count()
+        );
+        $this->assertNull(Cache::get('batch_create_hybrid_job_' . $batchOutboundOrder->id));
     }
 }

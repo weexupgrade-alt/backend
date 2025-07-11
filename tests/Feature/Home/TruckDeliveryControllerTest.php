@@ -4,7 +4,7 @@ namespace Tests\Feature\Home;
 
 use App\Models\TruckDeliveryOrder;
 use App\Models\TruckQueryOrder;
-use App\Services\Sender\SenderService;
+use App\Services\Internal\Sender\SenderService;
 use App\User;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;

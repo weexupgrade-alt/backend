@@ -8,12 +8,13 @@ use App\Models\Temu\TemuQueryBatchOrder;
 use App\Models\Temu\TemuQueryBatchOrderList;
 use App\Models\Temu\TemuQueryBulkBatchOrder;
 use App\Models\Temu\TemuQueryBulkBatchOrderList;
-use App\Services\Notify\TemuNotify;
-use App\Services\Temu\Abstract\TemuService;
-use App\Services\Temu\Business\TemuQueryBatchOrderService;
-use App\Services\Temu\Tools\TemuTools;
+use App\Services\Business\Notify\TemuNotify;
+use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Abstract\TemuService;
+use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Business\TemuQueryBatchOrderService;
+use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class OrdersController extends TemuController
 {
@@ -34,8 +35,11 @@ class OrdersController extends TemuController
     /**
      * @desc   4.1 下单接口 不带面单
      * bg.certified.warehouse.order.create
-     * @param OrderCreateRequest $request
+     *
+     * @param  OrderCreateRequest  $request
+     *
      * @return array
+     * @throws Throwable
      */
     public function orderCreate(OrderCreateRequest $request)
     {
@@ -49,7 +53,7 @@ class OrdersController extends TemuController
                 'errorCode' => 0,
                 'result' => [
                     'batchOrderNo' => $batchOrder->batch_order_no,
-                    'orderStatus' => $batchOrder->status
+                    'orderStatus' => 10 // TEMU可能会因为超时重试，这时候若返回其他订单状态TEMU认为请求不成功，只能返回 10
                 ],
                 'serverTime' => time(),
                 'success' => true
@@ -117,7 +121,7 @@ class OrdersController extends TemuController
                 ],
                 'serverTime' => time()
             ];
-        } catch (\Exception $e) {
+        } catch (Throwable $e) {
             DB::rollBack();
             $message = $e->getMessage();
             if ($e instanceof ValidationException) {
@@ -200,7 +204,7 @@ class OrdersController extends TemuController
                 }
                 return $res;
             }
-        } catch (\Exception $e) {
+        } catch (Throwable $e) {
             $message = $e->getMessage();
             // 飞书通知
             TemuNotify::responseError(self::ORDER_INFO_GET_FAILED['msg'] . ':' . $message, $e);

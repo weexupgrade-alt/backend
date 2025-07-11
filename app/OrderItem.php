@@ -65,10 +65,6 @@ class OrderItem extends CommonOrderItem implements Auditable
         'meta' => 'json',
     ];
 
-    protected $appends = [
-        'stocktake',
-    ];
-
     public function generateTags(): array
     {
         //记录当前请求的批次uuid到tags里，方便关联分析串联审计日志
@@ -162,8 +158,8 @@ class OrderItem extends CommonOrderItem implements Auditable
     protected function inventoryTypesMap()
     {
         return [
-            InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER => new Services\Inventory\Manager\OutboundOrderManager($this),
-            InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER => new Services\Inventory\Manager\BulkOutboundOrderManager($this),
+            InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER => new Services\Business\Inventory\Manager\OutboundOrderManager($this),
+            InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER => new Services\Business\Inventory\Manager\BulkOutboundOrderManager($this),
         ];
     }
 
@@ -183,7 +179,7 @@ class OrderItem extends CommonOrderItem implements Auditable
                 }
 
                 // 使用异步任务更新订单商品数量
-                UpdateOrderItemCount::dispatch($order->id);
+                // UpdateOrderItemCount::dispatch($order->id);
             }
         );
     }

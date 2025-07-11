@@ -5,8 +5,9 @@ namespace App\Http\Controllers\Api\Temu;
 use App\Http\Requests\Temu\OrderTrackingController\OrderTrackingRequest;
 use App\Models\OutboundOrderLogistics;
 use App\OutboundOrder;
-use App\Services\Notify\TemuNotify;
+use App\Services\Business\Notify\TemuNotify;
 use Illuminate\Http\Request;
+use Throwable;
 
 class OrderTrackingController extends TemuController
 {
@@ -84,7 +85,7 @@ class OrderTrackingController extends TemuController
                     'traceEventList' => $traceEventList
                 ]
             ];
-        } catch (\Exception $e) {
+        } catch (Throwable $e) {
             // 飞书通知
             TemuNotify::responseError(self::ORDER_CREATE_ERROR['msg'] . ':' . $e->getMessage(), $e);
             return [

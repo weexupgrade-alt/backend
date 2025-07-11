@@ -17,9 +17,10 @@ use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
 use App\Models\RobotToteBin;
 use App\OutboundOrder;
-use App\Services\DataType\Scopes\OutboundOrderTypeScope;
-use App\Services\Notify\Feishu;
-use App\Services\Notify\NotifyServer;
+use App\Scopes\OutboundOrderTypeScope;
+use App\Services\Business\Notify\NotifyServer;
+use App\Services\Global\Validation\WarehouseAcl;
+use App\Services\Internal\Notify\Feishu;
 use App\ShippingChannel;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -125,7 +126,7 @@ class RobotOrderJobsAdminController extends Controller
             // 优先匹配 料箱编号
             if ($searchLabelSn) {
                 if (!$this->labelScanable($query)) {
-                    throw new LogicException("不允许搜索输入的料箱编号");
+                    throw new LogicException(Helper::trans('robot.order-jobs-admin.scan-order.bin-not-allowed'));
                 }
                 $taskQuery = $taskQuery->whereHas('picks', function ($sub) use ($query) {
                     return $sub->where('label_sn', $query);
@@ -137,7 +138,7 @@ class RobotOrderJobsAdminController extends Controller
             }
             $taskCount = $taskQuery->count();
             if ($taskCount == 0) {
-                throw new LogicException('未找到机器人任务记录');
+                throw new LogicException(Helper::trans('robot.order-jobs-admin.scan-order.no-task-found'));
             }
             /**
              * 针对商品条码搜索的情况，同一个商品条码可能关联多个出库单
@@ -162,7 +163,10 @@ class RobotOrderJobsAdminController extends Controller
                         $lockAdmin = AdminUser::find($lockAdminId);
                         if ($lockAdminId != $adminId) {
                             // 同一个订单可以被锁定它的管理员多次扫出，但不能被其他管理员扫出
-                            throw new LogicException("订单：{$order->orderId} 已被 {$lockAdmin->name} 锁定");
+                            throw new LogicException(Helper::trans('robot.order-jobs-admin.scan-order.order-locked', [
+                                'orderId' => $order->orderId,
+                                'adminName' => $lockAdmin->name
+                            ]));
                         } else {
                             // 提醒管理员这是个已被锁定的订单,被重复扫描出来
                             $hitLock = true;
@@ -171,12 +175,17 @@ class RobotOrderJobsAdminController extends Controller
                     }
                     if (!$order->isState(OutboundOrder::STATE_SORTED)) {
                         $humanState = $order->humanState();
-                        throw new LogicException("订单：{$order->orderId} 状态不正确，该订单状态为：" . $humanState);
+                        throw new LogicException(Helper::trans('robot.order-jobs-admin.scan-order.invalid-order-state', [
+                            'orderId' => $order->orderId,
+                            'state' => $humanState
+                        ]));
                     }
                     if ($order->scan_order_at) {
                         // https://github.com/zipto/backend-app/issues/2280#issuecomment-2201508198
                         // 已经扫描出库贴上LABEL的订单不允许再次扫描，这个时候订单因为缺货等其他原因，可能还没有被标记为完成
-                        throw new LogicException("订单：{$order->orderId} 已被扫描并已打印LABEL。");
+                        throw new LogicException(Helper::trans('robot.order-jobs-admin.scan-order.order-already-scanned', [
+                            'orderId' => $order->orderId
+                        ]));
                     }
 
                     // 去掉渠道显性判断 PAC_SS 11. 是否允许执行扣费
@@ -184,7 +193,10 @@ class RobotOrderJobsAdminController extends Controller
                     /** @var ShippingChannel|null $shippingChannel */
                     $shippingChannel = $order->getShippingChannel();
                     if ($shippingChannel && !$shippingChannel->canExecCharge($order)) {
-                        throw new LogicException("订单：{$order->orderId} 为 {$order->shipping_channel_key} 渠道，未添加费用，不能扫描出库。");
+                        throw new LogicException(Helper::trans('robot.order-jobs-admin.scan-order.channel-no-charge', [
+                            'orderId' => $order->orderId,
+                            'channelKey' => $order->shipping_channel_key
+                        ]));
                     }
                 } catch (LogicException $e) {
                     // 找到的出库单不符合出库条件
@@ -219,10 +231,14 @@ class RobotOrderJobsAdminController extends Controller
             // 所有的关联出库单都扫描过一次了，仍未找到符合条件的出库单
             // 有可能所有出库单都已经被锁定，输出所有异常提示信息
             if (!$order) {
+                // @codingStandardsIgnoreLine
                 $msg = '未找到符合条件的出库单:' . join(';', $exceptionArr);
                 Helper::writeLog('robot_scan_order', 'Query:' . $query . 'taskCount:' . $taskCount . ' , ' . $msg);
-                throw new LogicException($msg);
+                throw new LogicException(Helper::trans('exceptions.common.message', ['message' => $msg]));
             }
+
+            // 检查订单所在仓库与当前登录仓库是否一致
+            WarehouseAcl::validateOrderWarehouseOwnership($order->warehouse_id);
 
             $data = $order->toArray();
             $newItems = [];
@@ -246,7 +262,7 @@ class RobotOrderJobsAdminController extends Controller
 
                 // 平台自提
                 if (!in_array($order->order_type, OutboundOrder::typesForScan())) {
-                    return $this->response([], '订单类型不正确，该订单类型为：' . $order->order_type, 422);
+                    return $this->response([], Helper::trans('robot.order-jobs-admin.scan-order.invalid-order-type', ['type' => $order->order_type]), 422);
                 }
 
                 foreach ($order->hasManyItems as $item) {
@@ -297,7 +313,7 @@ class RobotOrderJobsAdminController extends Controller
             ->find($id);
 
         if (!$order) {
-            throw new LogicException("未找到订单记录");
+            throw new LogicException(Helper::trans('robot.order-jobs-admin.scan-order.no-order-found'));
         }
 
         if (in_array($order->order_type, BulkOutboundOrder::supportOrderTypes())) {

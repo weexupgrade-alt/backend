@@ -3,9 +3,9 @@
 namespace App\Models;
 
 use App\Helper;
-use App\Services\Notify\Feishu;
-use App\Services\Notify\NotifyServer;
-use App\Services\Robot\RobotPutawayService;
+use App\Services\Business\Notify\NotifyServer;
+use App\Services\External\Robot\RobotPutawayService;
+use App\Services\Internal\Notify\Feishu;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\StateMachine;
 use App\WarehouseStorage;

@@ -4,7 +4,7 @@ namespace Tests\Unit\Models;
 
 use App\Helper;
 use App\InboundOrder;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Tests\FeatureTestCase;
@@ -64,10 +64,10 @@ class InboundOrderTest extends FeatureTestCase
         $today = date('ymd');
         $user1 = factory(User::class)->create();
         $id1 = InboundOrder::calcEntryId($user1->id);
-        $this->assertEquals('A' . $user1->id . $today, substr($id1, 0, -4));
-        $id1 = substr($id1, -4);
+        $this->assertEquals('A' . $user1->id . $today, substr($id1, 0, -5));
+        $id1 = substr($id1, -5);
         $id2 = InboundOrder::calcEntryId($user1->id);
-        $id2 = substr($id2, -4);
+        $id2 = substr($id2, -5);
         $this->assertNotEquals($id1, $id2);
         $this->assertEquals($id1 + 1, $id2);
     }

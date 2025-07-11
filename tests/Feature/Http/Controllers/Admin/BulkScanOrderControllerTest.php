@@ -17,6 +17,7 @@ use Tests\FeatureTestCase;
 /**
  * original_file = /www/zipto/app/Http/Controllers/Admin/BulkScanOrderController.php
  */
+// @codingStandardsIgnoreStart
 class BulkScanOrderControllerTest extends FeatureTestCase
 {
     use DatabaseTransactions;
@@ -57,6 +58,7 @@ class BulkScanOrderControllerTest extends FeatureTestCase
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
             'shipping_channel_key' => 'UPS_GRD',
             'tracking_no' => $query2,
+            'warehouse_id' => $this->user->default_warehouse,
         ]);
 
         $bulkCommodity = factory(Commodity::class)->create([
@@ -121,9 +123,22 @@ class BulkScanOrderControllerTest extends FeatureTestCase
      */
     public function testUpdate()
     {
+        $commodity = factory(Commodity::class)->create();
+        $this->withoutExceptionHandling();
         $bodyList = array(
             0 =>
-                array(),
+                array(
+                    'actual_weight' => 100,
+                    'actual_length' => 100,
+                    'actual_width' => 100,
+                    'actual_height' => 100,
+                    'order_items' => [
+                        [
+                            'barcode' => $commodity->barCode,
+                            'count' => 2,
+                        ],
+                    ],
+                ),
         );
         $this->mockUserPanel([
             'id' => 80000,
@@ -136,14 +151,15 @@ class BulkScanOrderControllerTest extends FeatureTestCase
         $order = factory(BulkOutboundOrder::class)->create([
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => BulkOutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 2,
+        ]);
         $order->state = BulkOutboundOrder::STATE_WAITING_FOR_SHIP;
         $order->save();
         foreach ($bodyList as $body) {
-            /**
-             * url = /admin/bulk-scan-order/482355997709570048
-             * method = PATCH
-             * body = [[]]
-             */
             $response = $this->adminSignIn()->json('PATCH', 'admin/scan-order/' . $order->id, $body);
             $response->assertStatus(200);
         }
@@ -181,12 +197,19 @@ class BulkScanOrderControllerTest extends FeatureTestCase
      */
     public function testUpdateWithMaterial()
     {
+        $commodity = factory(Commodity::class)->create();
         $order = factory(BulkOutboundOrder::class)->create([
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
             'package_type' => OutboundOrder::PACKAGE_TYPE_BUBBLE,
         ]);
         $order->state = BulkOutboundOrder::STATE_WAITING_FOR_SHIP;
         $order->save();
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => BulkOutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 2,
+        ]);
 
         // 客户要求包材，但未填写包材： 422
         $response = $this->adminSignIn()->json('PATCH', 'admin/scan-order/' . $order->id, []);
@@ -203,6 +226,16 @@ class BulkScanOrderControllerTest extends FeatureTestCase
         $material = factory(PackingMaterial::class)->create(['barcode' => 'PAK_PAD_ABC']);
         $response = $this->adminSignIn()->json('PATCH', 'admin/scan-order/' . $order->id, [
             'material_id' => $material->id,
+            'actual_weight' => 100,
+            'actual_length' => 100,
+            'actual_width' => 100,
+            'actual_height' => 100,
+            'order_items' => [
+                [
+                    'barcode' => $commodity->barCode,
+                    'count' => 2,
+                ],
+            ],
         ]);
         $response->assertStatus(200);
         // 断言包材写入了 订单
@@ -236,6 +269,7 @@ class BulkScanOrderControllerTest extends FeatureTestCase
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
             'shipping_channel_key' => 'UPS_GRD',
             'tracking_no' => $query2,
+            'warehouse_id' => $this->user->default_warehouse,
         ]);
 
         $bulkCommodity = factory(Commodity::class)->create([
@@ -283,3 +317,4 @@ class BulkScanOrderControllerTest extends FeatureTestCase
         $response->assertStatus(200);
     }
 }
+// @codingStandardsIgnoreEnd

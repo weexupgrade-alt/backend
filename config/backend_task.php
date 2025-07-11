@@ -1,319 +1,429 @@
 <?php
 
-use App\Services\AsyncTask\ExcelReader\Manager\Client\Commodity\CommodityExcelReader;
-use App\Services\AsyncTask\ExcelReader\Manager\Client\Inbound\InboundOrderExcelReader;
-use App\Services\AsyncTask\ExcelReader\Manager\Client\Outbound\OutboundOrderBillToThirdExcelReader;
-use App\Services\AsyncTask\ExcelReader\Manager\Client\Outbound\OutboundOrderCustomerLabelExcelReader;
-use App\Services\AsyncTask\ExcelReader\Manager\Client\Outbound\OutboundOrdersExcelReader;
-use App\Services\AsyncTask\ExcelReader\Manager\Client\Outbound\OutboundOrderTransferExcelReader;
-use App\Services\AsyncTask\ExcelReader\Manager\Client\Return\ReturnOrderExcelReader;
-use App\Services\AsyncTask\ExcelReader\Manager\Client\Return\ReturnPlanEntryExcelReader;
-use App\Services\AsyncTask\ExcelReader\Service\Client\Commodity\CommodityReader;
-use App\Services\AsyncTask\ExcelReader\Service\Client\Inbound\InboundOrderReader;
-use App\Services\AsyncTask\ExcelReader\Service\Client\Outbound\OutboundOrderBillToThirdReader;
-use App\Services\AsyncTask\ExcelReader\Service\Client\Outbound\OutboundOrderCustomerLabelReader;
-use App\Services\AsyncTask\ExcelReader\Service\Client\Outbound\OutboundOrderReader;
-use App\Services\AsyncTask\ExcelReader\Service\Client\Outbound\OutboundOrderTransferReader;
-use App\Services\AsyncTask\ExcelReader\Service\Client\Return\ReturnOrderReader;
-use App\Services\AsyncTask\ExcelReader\Service\Client\Return\ReturnPlanEntryReader;
-use App\Services\AsyncTask\ExcelWriter\Manager\Client\Commodity\CommoditiesExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\Manager\Client\Inbound\ClientInboundOrderExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\Manager\Client\Inbound\InboundOrderShowExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\Manager\Client\Outbound\OutboundOrderBoxExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\Manager\Client\Outbound\OutboundOrdersClientExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\Manager\Client\Return\ReturnOrderClientExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\Manager\Client\Return\UserReturnPlanEntryExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\Manager\Client\User\ClientUserStatementsExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\Manager\Client\Warehouse\InventoryLogExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\Manager\Client\Warehouse\WarehouseCommoditiesClientExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\Manager\Host\Commodity\CommoditiesHostExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\Manager\Host\Inbound\InboundOrderExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\Manager\Host\Outbound\OutboundOrdersExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\Manager\Host\Return\ReturnOrderExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\Manager\Host\Return\ReturnPlanEntriesHostExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\Manager\Host\User\HostUserStatementsExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\Manager\Host\Warehouse\WarehouseCommoditiesExcelWriter;
-use App\Services\BackendTask\BTaskAdminBatchOutboundOrderBulkPrintLabels;
-use App\Services\BackendTask\BTaskAdminBatchOutboundOrderPrintLabels;
-use App\Services\BackendTask\BTaskAdminBulkBatchOutboundOrderPrintLabels;
-use App\Services\BackendTask\BTaskAdminBulkOutboundOrderGetLabels;
-use App\Services\BackendTask\BTaskAdminBulkOutboundOrderPrintLabels;
-use App\Services\BackendTask\BTaskAdminBulkOutboundOrdersDelete;
-use App\Services\BackendTask\BTaskAdminBulkPutCommodityBatchCharge;
-use App\Services\BackendTask\BTaskAdminBulkTransportStorageHistoryCharge;
-use App\Services\BackendTask\BTaskAdminBulkWarehouseEntriesDelete;
-use App\Services\BackendTask\BTaskAdminCommodityDiscardCancel;
-use App\Services\BackendTask\BTaskAdminCommodityDiscardFinish;
-use App\Services\BackendTask\BTaskAdminCommodityStorageCharge;
-use App\Services\BackendTask\BTaskAdminOutboundOrdersDelete;
-use App\Services\BackendTask\BTaskAdminReturnBulkStorageHistoryCharge;
-use App\Services\BackendTask\BTaskAdminWarehouseEntriesDelete;
-use App\Services\BackendTask\BTaskBulkOutboundOrdersConfirm;
-use App\Services\BackendTask\BTaskBulkOutboundOrdersDelete;
-use App\Services\BackendTask\BTaskBulkWarehouseEntriesDelete;
-use App\Services\BackendTask\BTaskCommodityDiscardCancel;
-use App\Services\BackendTask\BTaskCommodityDiscardConfirm;
-use App\Services\BackendTask\BTaskCreateManifests;
-use App\Services\BackendTask\BTaskOutboundOrdersConfirm;
-use App\Services\BackendTask\BTaskOutboundOrdersDelete;
-use App\Services\BackendTask\BTaskRobotOrderJobCancel;
-use App\Services\BackendTask\BTaskRobotOrderJobHeldRelease;
-use App\Services\BackendTask\BTaskRobotOrderJobHold;
-use App\Services\BackendTask\BTaskRobotOrderJobNew;
-use App\Services\BackendTask\BTaskRobotOrderJobUpdate;
-use App\Services\BackendTask\BTaskRobotTransferPutawayJobCancel;
-use App\Services\BackendTask\BTaskRobotTransferPutawayJobConfirm;
-use App\Services\BackendTask\BTaskRobotWarehouseEntryPutawayJobCancel;
-use App\Services\BackendTask\BTaskRobotWarehouseEntryPutawayJobConfirm;
-use App\Services\BackendTask\BTaskWarehouseEntriesDelete;
+use App\Services\Business\AsyncTask\ExcelReader\Manager\Client\Commodity\CommodityExcelReader;
+use App\Services\Business\AsyncTask\ExcelReader\Manager\Client\Inbound\InboundOrderExcelReader;
+use App\Services\Business\AsyncTask\ExcelReader\Manager\Client\Outbound\OutboundOrderBillToThirdExcelReader;
+use App\Services\Business\AsyncTask\ExcelReader\Manager\Client\Outbound\OutboundOrderCustomerLabelExcelReader;
+use App\Services\Business\AsyncTask\ExcelReader\Manager\Client\Outbound\OutboundOrdersExcelReader;
+use App\Services\Business\AsyncTask\ExcelReader\Manager\Client\Outbound\OutboundOrderTransferExcelReader;
+use App\Services\Business\AsyncTask\ExcelReader\Manager\Client\Return\ReturnOrderExcelReader;
+use App\Services\Business\AsyncTask\ExcelReader\Manager\Client\Return\ReturnPlanEntryExcelReader;
+use App\Services\Business\AsyncTask\ExcelReader\Service\Client\Commodity\CommodityReader;
+use App\Services\Business\AsyncTask\ExcelReader\Service\Client\Inbound\InboundOrderReader;
+use App\Services\Business\AsyncTask\ExcelReader\Service\Client\Outbound\OutboundOrderBillToThirdReader;
+use App\Services\Business\AsyncTask\ExcelReader\Service\Client\Outbound\OutboundOrderCustomerLabelReader;
+use App\Services\Business\AsyncTask\ExcelReader\Service\Client\Outbound\OutboundOrderReader;
+use App\Services\Business\AsyncTask\ExcelReader\Service\Client\Outbound\OutboundOrderTransferReader;
+use App\Services\Business\AsyncTask\ExcelReader\Service\Client\Return\ReturnOrderReader;
+use App\Services\Business\AsyncTask\ExcelReader\Service\Client\Return\ReturnPlanEntryReader;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\Commodity\CommoditiesExcelWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\Inbound\ClientInboundOrderExcelWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\Inbound\InboundOrderShowExcelWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\Outbound\OutboundOrderBoxExcelWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\Outbound\OutboundOrdersClientExcelWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\Return\ReturnOrderClientExcelWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\Return\UserReturnPlanEntryExcelWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\User\ClientUserStatementsExcelWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\Warehouse\InventoryLogExcelWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\Warehouse\WarehouseCommoditiesClientExcelWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Commodity\CommoditiesHostExcelWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Inbound\InboundOrderExcelWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Outbound\OutboundOrdersExcelWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Return\ReturnOrderExcelWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Return\ReturnPlanEntriesHostExcelWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\User\HostUserStatementsExcelWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Warehouse\WarehouseCommoditiesExcelWriter;
+use App\Services\Business\BackendTask\BTaskAdminBatchOutboundOrderBulkPrintLabels;
+use App\Services\Business\BackendTask\BTaskAdminBatchOutboundOrderPrintLabels;
+use App\Services\Business\BackendTask\BTaskAdminBulkBatchOutboundOrderPrintLabels;
+use App\Services\Business\BackendTask\BTaskAdminBulkOutboundOrderGetLabels;
+use App\Services\Business\BackendTask\BTaskAdminBulkOutboundOrderPrintLabels;
+use App\Services\Business\BackendTask\BTaskAdminBulkOutboundOrdersDelete;
+use App\Services\Business\BackendTask\BTaskAdminBulkPutCommodityBatchCharge;
+use App\Services\Business\BackendTask\BTaskAdminBulkTransportStorageHistoryCharge;
+use App\Services\Business\BackendTask\BTaskAdminBulkWarehouseEntriesDelete;
+use App\Services\Business\BackendTask\BTaskAdminCommodityDiscardCancel;
+use App\Services\Business\BackendTask\BTaskAdminCommodityDiscardFinish;
+use App\Services\Business\BackendTask\BTaskAdminCommodityStorageCharge;
+use App\Services\Business\BackendTask\BTaskAdminOutboundOrdersDelete;
+use App\Services\Business\BackendTask\BTaskAdminReturnBulkStorageHistoryCharge;
+use App\Services\Business\BackendTask\BTaskAdminWarehouseEntriesDelete;
+use App\Services\Business\BackendTask\BTaskBulkOutboundOrdersDelete;
+use App\Services\Business\BackendTask\BTaskBulkWarehouseEntriesDelete;
+use App\Services\Business\BackendTask\BTaskCommodityDiscardCancel;
+use App\Services\Business\BackendTask\BTaskCommodityDiscardConfirm;
+use App\Services\Business\BackendTask\BTaskCreateManifests;
+use App\Services\Business\BackendTask\BTaskOutboundOrdersConfirm;
+use App\Services\Business\BackendTask\BTaskOutboundOrdersDelete;
+use App\Services\Business\BackendTask\BTaskRobotOrderJobCancel;
+use App\Services\Business\BackendTask\BTaskRobotOrderJobHeldRelease;
+use App\Services\Business\BackendTask\BTaskRobotOrderJobHold;
+use App\Services\Business\BackendTask\BTaskRobotOrderJobNew;
+use App\Services\Business\BackendTask\BTaskRobotOrderJobUpdate;
+use App\Services\Business\BackendTask\BTaskRobotTransferPutawayJobCancel;
+use App\Services\Business\BackendTask\BTaskRobotTransferPutawayJobConfirm;
+use App\Services\Business\BackendTask\BTaskRobotWarehouseEntryPutawayJobCancel;
+use App\Services\Business\BackendTask\BTaskRobotWarehouseEntryPutawayJobConfirm;
+use App\Services\Business\BackendTask\BTaskWarehouseEntriesDelete;
+use App\Helper;
 
 return [
     'types' => [
         BTaskOutboundOrdersConfirm::TYPE => [
             'class' => BTaskOutboundOrdersConfirm::class,
-            'name' => '跨页批量确认订单',
+            'name' => function () {
+                return Helper::trans('backend-task.outbound-orders-confirm.name');
+            },
         ],
         BTaskOutboundOrdersDelete::TYPE => [
             'class' => BTaskOutboundOrdersDelete::class,
-            'name' => '跨页批量作废订单',
+            'name' => function () {
+                return Helper::trans('backend-task.outbound-orders-delete.name');
+            },
         ],
 
         BTaskAdminOutboundOrdersDelete::TYPE => [
             'class' => BTaskAdminOutboundOrdersDelete::class,
-            'name' => '跨页批量作废订单',
+            'name' => function () {
+                return Helper::trans('backend-task.admin-outbound-orders-delete.name');
+            },
         ],
 
         BTaskWarehouseEntriesDelete::TYPE => [
             'class' => BTaskWarehouseEntriesDelete::class,
-            'name' => '跨页批量作废入库单',
+            'name' => function () {
+                return Helper::trans('backend-task.warehouse-entries-delete.name');
+            },
         ],
 
         BTaskAdminWarehouseEntriesDelete::TYPE => [
             'class' => BTaskAdminWarehouseEntriesDelete::class,
-            'name' => '跨页批量作废入库单',
+            'name' => function () {
+                return Helper::trans('backend-task.admin-warehouse-entries-delete.name');
+            },
         ],
 
-        BTaskBulkOutboundOrdersConfirm::TYPE => [
-            'class' => BTaskBulkOutboundOrdersConfirm::class,
-            'name' => '跨页批量确认大宗订单',
-        ],
         BTaskBulkOutboundOrdersDelete::TYPE => [
             'class' => BTaskBulkOutboundOrdersDelete::class,
-            'name' => '跨页批量作废大宗订单',
+            'name' => function () {
+                return Helper::trans('backend-task.bulk-outbound-orders-delete.name');
+            },
         ],
 
         BTaskAdminBulkOutboundOrdersDelete::TYPE => [
             'class' => BTaskAdminBulkOutboundOrdersDelete::class,
-            'name' => '跨页批量作废大宗订单',
+            'name' => function () {
+                return Helper::trans('backend-task.admin-bulk-outbound-orders-delete.name');
+            },
         ],
 
         BTaskBulkWarehouseEntriesDelete::TYPE => [
             'class' => BTaskBulkWarehouseEntriesDelete::class,
-            'name' => '跨页批量作废大宗入库单',
+            'name' => function () {
+                return Helper::trans('backend-task.bulk-warehouse-entries-delete.name');
+            },
         ],
         BTaskAdminBulkWarehouseEntriesDelete::TYPE => [
             'class' => BTaskAdminBulkWarehouseEntriesDelete::class,
-            'name' => '跨页批量作废大宗入库单',
+            'name' => function () {
+                return Helper::trans('backend-task.admin-bulk-warehouse-entries-delete.name');
+            },
         ],
         BTaskAdminCommodityStorageCharge::TYPE => [
             'class' => BTaskAdminCommodityStorageCharge::class,
-            'name' => '扣费计划-小包',
+            'name' => function () {
+                return Helper::trans('backend-task.admin-commodity-storage-charge.name');
+            },
         ],
         BTaskAdminReturnBulkStorageHistoryCharge::TYPE => [
             'class' => BTaskAdminReturnBulkStorageHistoryCharge::class,
-            'name' => '扣费计划-退仓',
+            'name' => function () {
+                return Helper::trans('backend-task.admin-return-bulk-storage-history-charge.name');
+            },
         ],
         BTaskAdminBulkTransportStorageHistoryCharge::TYPE => [
             'class' => BTaskAdminBulkTransportStorageHistoryCharge::class,
-            'name' => '扣费计划-大宗转运',
+            'name' => function () {
+                return Helper::trans('backend-task.admin-bulk-transport-storage-history-charge.name');
+            },
         ],
         BTaskAdminBulkPutCommodityBatchCharge::TYPE => [
             'class' => BTaskAdminBulkPutCommodityBatchCharge::class,
-            'name' => '扣费计划-大宗',
+            'name' => function () {
+                return Helper::trans('backend-task.admin-bulk-put-commodity-batch-charge.name');
+            },
         ],
         BTaskCreateManifests::TYPE => [
             'class' => BTaskCreateManifests::class,
-            'name'  => '生成当前 Manifests',
+            'name'  => function () {
+                return Helper::trans('backend-task.create-manifests.name');
+            },
         ],
         BTaskAdminBatchOutboundOrderPrintLabels::TYPE => [
             'class' => BTaskAdminBatchOutboundOrderPrintLabels::class,
-            'name'  => '小包出库批量打印标签',
+            'name'  => function () {
+                return Helper::trans('backend-task.admin-batch-outbound-order-print-labels.name');
+            },
         ],
         BTaskAdminBulkOutboundOrderPrintLabels::TYPE => [
             'class' => BTaskAdminBulkOutboundOrderPrintLabels::class,
-            'name'  => '大宗出库批量打印标签',
+            'name'  => function () {
+                return Helper::trans('backend-task.admin-bulk-outbound-order-print-labels.name');
+            },
         ],
         BTaskAdminBulkOutboundOrderGetLabels::TYPE => [
             'class' => BTaskAdminBulkOutboundOrderGetLabels::class,
-            'name'  => '大宗出库打印运单',
+            'name'  => function () {
+                return Helper::trans('backend-task.admin-bulk-outbound-order-get-labels.name');
+            },
         ],
         BTaskAdminBatchOutboundOrderBulkPrintLabels::TYPE => [
             'class' => BTaskAdminBatchOutboundOrderBulkPrintLabels::class,
-            'name'  => '三方订单拣货出库创建批次',
+            'name'  => function () {
+                return Helper::trans('backend-task.admin-batch-outbound-order-bulk-print-labels.name');
+            },
         ],
         BTaskAdminBulkBatchOutboundOrderPrintLabels::TYPE => [
             'class' => BTaskAdminBulkBatchOutboundOrderPrintLabels::class,
-            'name'  => '大宗拣货出库多批次批量打印',
+            'name'  => function () {
+                return Helper::trans('backend-task.admin-bulk-batch-outbound-order-print-labels.name');
+            },
         ],
         BTaskRobotWarehouseEntryPutawayJobConfirm::TYPE => [
             'class' => BTaskRobotWarehouseEntryPutawayJobConfirm::class,
-            'name'  => '机器人头程上架作业确认',
+            'name'  => function () {
+                return Helper::trans('backend-task.robot-warehouse-entry-putaway-job-confirm.name');
+            },
         ],
         BTaskRobotWarehouseEntryPutawayJobCancel::TYPE => [
             'class' => BTaskRobotWarehouseEntryPutawayJobCancel::class,
-            'name'  => '机器人头程上架作业取消',
+            'name'  => function () {
+                return Helper::trans('backend-task.robot-warehouse-entry-putaway-job-cancel.name');
+            },
         ],
         BTaskRobotTransferPutawayJobConfirm::TYPE => [
             'class' => BTaskRobotTransferPutawayJobConfirm::class,
-            'name'  => '机器人补货上架作业确认',
+            'name'  => function () {
+                return Helper::trans('backend-task.robot-transfer-putaway-job-confirm.name');
+            },
         ],
         BTaskRobotTransferPutawayJobCancel::TYPE => [
             'class' => BTaskRobotTransferPutawayJobCancel::class,
-            'name'  => '机器人补货上架作业取消',
+            'name'  => function () {
+                return Helper::trans('backend-task.robot-transfer-putaway-job-cancel.name');
+            },
         ],
         BTaskRobotOrderJobNew::TYPE => [
             'class' => BTaskRobotOrderJobNew::class,
-            'name'  => '机器人拣货创建作业',
+            'name'  => function () {
+                return Helper::trans('backend-task.robot-order-job-new.name');
+            },
         ],
         BTaskRobotOrderJobHold::TYPE => [
             'class' => BTaskRobotOrderJobHold::class,
-            'name'  => '暂停机器人拣货作业',
+            'name'  => function () {
+                return Helper::trans('backend-task.robot-order-job-hold.name');
+            },
         ],
         BTaskRobotOrderJobHeldRelease::TYPE => [
             'class' => BTaskRobotOrderJobHeldRelease::class,
-            'name'  => '释放已暂停机器人拣货作业',
+            'name'  => function () {
+                return Helper::trans('backend-task.robot-order-job-held-release.name');
+            },
         ],
         BTaskRobotOrderJobCancel::TYPE => [
             'class' => BTaskRobotOrderJobCancel::class,
-            'name'  => '取消机器人拣货作业',
+            'name'  => function () {
+                return Helper::trans('backend-task.robot-order-job-cancel.name');
+            },
         ],
         BTaskRobotOrderJobUpdate::TYPE => [
             'class' => BTaskRobotOrderJobUpdate::class,
-            'name'  => '更新机器人拣货作业',
+            'name'  => function () {
+                return Helper::trans('backend-task.robot-order-job-update.name');
+            },
         ],
         // 一件代发弃置任务
         BTaskCommodityDiscardCancel::TYPE => [
             'class' => BTaskCommodityDiscardCancel::class,
-            'name'  => 'client 批量作废一件代发弃置单',
+            'name'  => function () {
+                return Helper::trans('backend-task.commodity-discard-cancel.name');
+            },
         ],
         BTaskCommodityDiscardConfirm::TYPE => [
             'class' => BTaskCommodityDiscardConfirm::class,
-            'name'  => 'client 批量确认一件代发弃置单',
+            'name'  => function () {
+                return Helper::trans('backend-task.commodity-discard-confirm.name');
+            },
         ],
         BTaskAdminCommodityDiscardCancel::TYPE => [
             'class' => BTaskAdminCommodityDiscardCancel::class,
-            'name'  => 'host 批量作废一件代发弃置单',
+            'name'  => function () {
+                return Helper::trans('backend-task.admin-commodity-discard-cancel.name');
+            },
         ],
         BTaskAdminCommodityDiscardFinish::TYPE => [
             'class' => BTaskAdminCommodityDiscardFinish::class,
-            'name'  => 'host 批量完成一件代发弃置单',
+            'name'  => function () {
+                return Helper::trans('backend-task.admin-commodity-discard-finish.name');
+            },
         ],
         ReturnOrderExcelWriter::TYPE => [
             'class' => ReturnOrderExcelWriter::class,
-            'name'  => ReturnOrderExcelWriter::$name,
+            'name'  => function () {
+                return Helper::trans('backend-task.return-order-excel-writer.name');
+            },
         ],
         OutboundOrdersExcelWriter::TYPE => [
             'class' => OutboundOrdersExcelWriter::class,
-            'name'  => OutboundOrdersExcelWriter::$name,
+            'name'  => function () {
+                return Helper::trans('backend-task.outbound-orders-excel-writer.name');
+            },
         ],
         WarehouseCommoditiesExcelWriter::TYPE => [
             'class' => WarehouseCommoditiesExcelWriter::class,
-            'name'  => WarehouseCommoditiesExcelWriter::$name,
+            'name'  => function () {
+                return Helper::trans('backend-task.warehouse-commodities-excel-writer.name');
+            },
         ],
         InboundOrderExcelWriter::TYPE => [
             'class' => InboundOrderExcelWriter::class,
-            'name'  => InboundOrderExcelWriter::$name,
+            'name'  => function () {
+                return Helper::trans('backend-task.inbound-order-excel-writer.name');
+            },
         ],
         CommoditiesHostExcelWriter::TYPE => [
             'class' => CommoditiesHostExcelWriter::class,
-            'name'  => CommoditiesHostExcelWriter::$name,
+            'name'  => function () {
+                return Helper::trans('backend-task.commodities-host-excel-writer.name');
+            },
         ],
         ReturnPlanEntriesHostExcelWriter::TYPE => [
             'class' => ReturnPlanEntriesHostExcelWriter::class,
-            'name'  => ReturnPlanEntriesHostExcelWriter::$name,
+            'name'  => function () {
+                return Helper::trans('backend-task.return-plan-entries-host-excel-writer.name');
+            },
         ],
         HostUserStatementsExcelWriter::TYPE => [
             'class' => HostUserStatementsExcelWriter::class,
-            'name'  => HostUserStatementsExcelWriter::$name,
+            'name'  => function () {
+                return Helper::trans('backend-task.host-user-statements-excel-writer.name');
+            },
         ],
         CommoditiesExcelWriter::TYPE => [
             'class' => CommoditiesExcelWriter::class,
-            'name'  => CommoditiesExcelWriter::$name,
+            'name'  => function () {
+                return Helper::trans('backend-task.commodities-excel-writer.name');
+            },
         ],
         WarehouseCommoditiesClientExcelWriter::TYPE => [
             'class' => WarehouseCommoditiesClientExcelWriter::class,
-            'name'  => WarehouseCommoditiesClientExcelWriter::$name,
+            'name'  => function () {
+                return Helper::trans('backend-task.warehouse-commodities-client-excel-writer.name');
+            },
         ],
         ClientInboundOrderExcelWriter::TYPE => [
             'class' => ClientInboundOrderExcelWriter::class,
-            'name'  => ClientInboundOrderExcelWriter::$name,
+            'name'  => function () {
+                return Helper::trans('backend-task.client-inbound-order-excel-writer.name');
+            },
         ],
         ReturnOrderClientExcelWriter::TYPE => [
             'class' => ReturnOrderClientExcelWriter::class,
-            'name'  => ReturnOrderClientExcelWriter::$name,
+            'name'  => function () {
+                return Helper::trans('backend-task.return-order-client-excel-writer.name');
+            },
         ],
         OutboundOrdersClientExcelWriter::TYPE => [
             'class' => OutboundOrdersClientExcelWriter::class,
-            'name'  => OutboundOrdersClientExcelWriter::$name,
+            'name'  => function () {
+                return Helper::trans('backend-task.outbound-orders-client-excel-writer.name');
+            },
         ],
         UserReturnPlanEntryExcelWriter::TYPE => [
             'class' => UserReturnPlanEntryExcelWriter::class,
-            'name'  => UserReturnPlanEntryExcelWriter::$name,
+            'name'  => function () {
+                return Helper::trans('backend-task.user-return-plan-entry-excel-writer.name');
+            },
         ],
         ClientUserStatementsExcelWriter::TYPE => [
             'class' => ClientUserStatementsExcelWriter::class,
-            'name'  => ClientUserStatementsExcelWriter::$name,
+            'name'  => function () {
+                return Helper::trans('backend-task.client-user-statements-excel-writer.name');
+            },
         ],
         InventoryLogExcelWriter::TYPE => [
             'class' => InventoryLogExcelWriter::class,
-            'name'  => InventoryLogExcelWriter::$name,
+            'name'  => function () {
+                return Helper::trans('backend-task.inventory-log-excel-writer.name');
+            },
         ],
         OutboundOrderBoxExcelWriter::TYPE => [
             'class'  => OutboundOrderBoxExcelWriter::class,
-            'name'   => OutboundOrderBoxExcelWriter::$name,
+            'name'   => function () {
+                return Helper::trans('backend-task.outbound-order-box-excel-writer.name');
+            },
         ],
         InboundOrderShowExcelWriter::TYPE => [
             'class'  => InboundOrderShowExcelWriter::class,
-            'name'   => InboundOrderShowExcelWriter::$name,
+            'name'   => function () {
+                return Helper::trans('backend-task.inbound-order-show-excel-writer.name');
+            },
         ],
         OutboundOrdersExcelReader::TYPE  => [
             'class'  => OutboundOrdersExcelReader::class,
-            'name'   => OutboundOrdersExcelReader::$name,
+            'name'   => function () {
+                return Helper::trans('backend-task.outbound-orders-excel-reader.name');
+            },
             'reader' => OutboundOrderReader::class,
         ],
         CommodityExcelReader::TYPE     => [
             'class'  => CommodityExcelReader::class,
-            'name'   => CommodityExcelReader::$name,
+            'name'   => function () {
+                return Helper::trans('backend-task.commodity-excel-reader.name');
+            },
             'reader' => CommodityReader::class
         ],
         InboundOrderExcelReader::TYPE => [
             'class'  => InboundOrderExcelReader::class,
-            'name'   => InboundOrderExcelReader::$name,
+            'name'   => function () {
+                return Helper::trans('backend-task.inbound-order-excel-reader.name');
+            },
             'reader' => InboundOrderReader::class
         ],
         ReturnOrderExcelReader::TYPE => [
             'class'  => ReturnOrderExcelReader::class,
-            'name'   => ReturnOrderExcelReader::$name,
+            'name'   => function () {
+                return Helper::trans('backend-task.return-order-excel-reader.name');
+            },
             'reader' => ReturnOrderReader::class
         ],
         OutboundOrderTransferExcelReader::TYPE => [
             'class'  => OutboundOrderTransferExcelReader::class,
-            'name'   => OutboundOrderTransferExcelReader::$name,
+            'name'   => function () {
+                return Helper::trans('backend-task.outbound-order-transfer-excel-reader.name');
+            },
             'reader' => OutboundOrderTransferReader::class
         ],
         OutboundOrderBillToThirdExcelReader::TYPE => [
             'class'  => OutboundOrderBillToThirdExcelReader::class,
-            'name'   => OutboundOrderBillToThirdExcelReader::$name,
+            'name'   => function () {
+                return Helper::trans('backend-task.outbound-order-bill-to-third-excel-reader.name');
+            },
             'reader' => OutboundOrderBillToThirdReader::class
         ],
         OutboundOrderCustomerLabelExcelReader::TYPE => [
             'class'  => OutboundOrderCustomerLabelExcelReader::class,
-            'name'   => OutboundOrderCustomerLabelExcelReader::$name,
+            'name'   => function () {
+                return Helper::trans('backend-task.outbound-order-customer-label-excel-reader.name');
+            },
             'reader' => OutboundOrderCustomerLabelReader::class
         ],
         ReturnPlanEntryExcelReader::TYPE => [
             'class'  => ReturnPlanEntryExcelReader::class,
-            'name'   => ReturnPlanEntryExcelReader::$name,
+            'name'   => function () {
+                return Helper::trans('backend-task.return-plan-entry-excel-reader.name');
+            },
             'reader' => ReturnPlanEntryReader::class
         ],
     ],
@@ -365,9 +475,10 @@ return [
     //类型间的排他配置
     'exclusiveTypeGroups' => [
         [BTaskOutboundOrdersConfirm::TYPE, BTaskOutboundOrdersDelete::TYPE],
-        [BTaskBulkOutboundOrdersConfirm::TYPE, BTaskBulkOutboundOrdersDelete::TYPE],
+        [BTaskBulkOutboundOrdersDelete::TYPE],
     ],
     // 特殊队列分配 https://github.com/zipto/backend-app/issues/3412
+    // 2025-05-10 使用动态分配 https://github.com/zipto/backend-app/issues/4166#issuecomment-2858892397
     'queueSelection' => [
         'taskTypes' =>  [
             BTaskOutboundOrdersConfirm::TYPE // 批量确认出库单
@@ -391,6 +502,21 @@ return [
                 100 => [
                     'queueName' => 'backend_task_massive_confirm'
                 ]
+            ],
+            'queuePool' => [
+                'backend_task',
+                'backend_task_second',
+                'backend_task_osm',
+                'backend_task_massive_confirm',
+                'backend_task_v3_api',
+                'backend_task_osm_v3_api',
+                'backend_task_1',
+            ],
+            'vipQueuePool' => [
+                'backend_task_vip_1',
+                'backend_task_vip_2',
+                'backend_task_vip_3',
+                'backend_task_vip_4',
             ]
         ],
     ],

@@ -18,6 +18,7 @@ class Kernel extends HttpKernel
      * @var array
      */
     protected $middleware = [
+        \App\Http\Middleware\SetLocaleMiddleware::class,
         RequestMiddleware::class,
         \Fruitcake\Cors\HandleCors::class,
         \Illuminate\Foundation\Http\Middleware\CheckForMaintenanceMode::class,
@@ -56,7 +57,6 @@ class Kernel extends HttpKernel
      */
     protected $middlewareGroups = [
         'web' => [
-            \App\Http\Middleware\SetLocaleMiddleware::class,
             \App\Http\Middleware\EncryptCookies::class,
             \Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse::class,
             \Illuminate\Session\Middleware\StartSession::class,
@@ -73,12 +73,14 @@ class Kernel extends HttpKernel
             'api.token',
             'throttle:1000,1',
             'bindings',
+            SwitchGetReadDatabaseMiddleware::class,
         ],
 
         'temu' => [
             'temu.token',
             'temu.sign',
-            'temu.save.origin'
+            'temu.save.origin',
+            SwitchGetReadDatabaseMiddleware::class,
         ],
 
     ];
@@ -105,7 +107,10 @@ class Kernel extends HttpKernel
         'feature_filter' => \App\Http\Middleware\FeatureFilterMiddleware::class,
         'auth.basic' => \App\Http\Middleware\BasicAuthMiddleware::class,
         'temu.token' => \App\Http\Middleware\TemuTokenMiddleware::class,
+        'check.token' => \App\Http\Middleware\CheckTokenMiddleware::class,
         'temu.sign' => \App\Http\Middleware\TemuSignMiddleware::class,
         'temu.save.origin' => \App\Http\Middleware\TemuSaveOriginMiddleWare::class,
+        'common.api.validate.source' => \App\Http\Middleware\CommonApiValidateSource::class,
+        'userpanel.api' => \App\Http\Middleware\UserPanelMiddleware::class,
     ];
 }

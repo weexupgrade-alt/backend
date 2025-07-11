@@ -10,7 +10,7 @@ use App\Models\WarehouseStorageTask;
 use App\Models\WarehouseStorageTransferLogs;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\Services\BusinessEvents\BusinessEventsInventory;
+use App\Services\Business\BusinessEvents\BusinessEventsInventory;
 use App\Services\Global\SysLock\SimpleRoughLock;
 use App\User;
 use App\Warehouse;
@@ -899,6 +899,60 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         $response->assertStatus(422);
         $content = $response->json('message');
         $this->assertStringContainsString('请刷新页面获得最新数据', $content);
+    }
+
+    /**
+     * 试图转移 转运储位，应当报错
+     */
+    public function testCommodityTransferTransportContainer()
+    {
+        $response = $this->adminSignIn()->post(route("admin.storage-task.commodity-transfer-create", [
+            'commodity_id' => $commodity = factory(Commodity::class)->create([
+                'user_id' => $this->user->id,
+            ])->id,
+            'storage_area' => Warehouse::AREA_RACK,
+            'container_id' => factory(WarehouseStorage::class)->create([
+                'commodity_id' => $commodity,
+                'warehouse_id' => 1,
+                'storage_area' => Warehouse::AREA_RACK,
+                'maxcount' => 0,
+                'release_at' => null,
+                'container_id' => mt_rand(67000, 78000),
+                'is_transport' => true, // 转运储位
+            ])->container_id,
+            'source_type' => WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER,
+            'count' => 1,
+        ]));
+        $response->assertStatus(422);
+        $content = $response->json('message');
+        $this->assertStringContainsString('不能从转运储位转移库存', $content);
+    }
+
+
+    /**
+     * 试图转移到 转运储位，应当报错
+     */
+    public function testCommodityTransferToTransportContainer()
+    {
+        // 转运储位
+        $container = factory(WarehouseStorage::class)->create([
+            'commodity_id' => null,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_RACK,
+            'maxcount' => 0,
+            'release_at' => null,
+            'container_id' => mt_rand(67000, 78000),
+            'is_transport' => true,
+        ]);
+        $response = $this->adminSignIn()->post(route("admin.storage-task.commodity-transfer-finish", [
+            'id' => 1,
+            'container_id' => $container->container_id,
+            'storage_area' => $container->storage_area,
+            'warehouse_id' => $container->warehouse_id,
+        ]));
+        $response->assertStatus(422);
+        $content = $response->json('message');
+        $this->assertStringContainsString('不能转移到转运储位', $content);
     }
 
     /**

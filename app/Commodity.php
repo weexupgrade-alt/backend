@@ -7,23 +7,23 @@ use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
 use App\Exceptions\TransferException;
 use App\Interfaces\PrintAble;
+use App\Models\Acl\WarehouseCommodity;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
 use App\Observers\UserDisableObserver;
-use App\Services\Charge\Manager\ChargeManager;
-use App\Services\Inventory\CurrentWarehouse;
-use App\Services\Inventory\Manager\ScatteredShelvesManager;
-use App\Services\Inventory\WarehouseManager;
-use App\Services\Notify\Feishu;
-use App\Services\Notify\NotifyServer;
-use App\Services\UserPanel\UserPanelService;
+use App\Services\Business\Charge\Manager\ChargeManager;
+use App\Services\Business\Inventory\CurrentWarehouse;
+use App\Services\Business\Inventory\Manager\ScatteredShelvesManager;
+use App\Services\Business\Inventory\WarehouseManager;
+use App\Services\Business\Notify\NotifyServer;
+use App\Services\Internal\Notify\Feishu;
+use App\Services\Internal\UserPanel\UserPanelService;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\RobotTrait;
 use Carbon\Carbon;
+use App\Helper;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redis;
@@ -38,6 +38,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property mixed $need_measure
  * @property mixed $return_scan
  * @property mixed $weight
+ * @property mixed $imageUrl
  * @property mixed $height
  * @property mixed $length
  * @property mixed $width
@@ -85,7 +86,6 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property-read mixed $category_name
  * @property-read mixed $declare_name
  * @property-read mixed $image_url
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\DataScopePermission[] $handleItems
  * @property-read int|null $handle_items_count
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\ReturnPlanEntryBoxItem[] $returnBoxItem
  * @property-read int|null $return_box_item_count
@@ -114,7 +114,8 @@ class Commodity extends AppModel implements PrintAble, Auditable
 
     public $transferCount = 0;
     public $currency = null;
-    public const PROPERTY_WATCH_LOCK_KEY = 'PROPERTY_CHANGE_LOCK_%s_%s_%d_%d'; // 产品ID，产品属性，原值，变动值
+    public const CONTAINER_SUPPLY_KEY = Helper::REDIS_KEY_PREFIX . 'container_supply';
+    public const PROPERTY_WATCH_LOCK_KEY = Helper::REDIS_KEY_PREFIX . 'PROPERTY_CHANGE_LOCK_%s_%s_%d_%d'; // 产品ID，产品属性，原值，变动值
 
     public static $shouldListenToUpdated = true;
 
@@ -267,6 +268,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
         if (!empty($message)) {
             $request = request();
             $user = $request->user();
+            // @codingStandardsIgnoreStart
             NotifyServer::sendInfo(
                 "商品 BarCode:{$commodity->barCode}, SKU:{$commodity->SKU}" . PHP_EOL .
                 "请求用户：" . (is_null($user) ? "Console" : "{$user->id}({$user->name})") . PHP_EOL .
@@ -275,6 +277,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
                 [Feishu::TAG_SYSTEM],
                 Feishu::LEVEL_INFO
             );
+            // @codingStandardsIgnoreEnd
         }
     }
 
@@ -305,12 +308,6 @@ class Commodity extends AppModel implements PrintAble, Auditable
     public function storageItems()
     {
         return $this->hasMany(WarehouseStorageBoxCommodity::class, 'commodity_id');
-    }
-
-
-    public function handleItems()
-    {
-        return $this->morphMany(DataScopePermission::class, 'handleable');
     }
 
     public function entryBoxItems()
@@ -559,7 +556,8 @@ class Commodity extends AppModel implements PrintAble, Auditable
     {
         $namespace = 'commodity' . $user_id;
 
-        $id = str_pad(Incrementer::nextVal($namespace), 5, '0', STR_PAD_LEFT);
+        $padLength = Incrementer::padLength(5);
+        $id = str_pad(Incrementer::nextVal($namespace), $padLength, '0', STR_PAD_LEFT);
 
         return $user_id . $id;
     }
@@ -706,7 +704,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
                 ->first();
 
             if (!$warehouse) {
-                throw new LogicException(__("exceptions.commodity-not-found-in-warehouse", [
+                throw new LogicException(Helper::trans("exceptions.commodity-not-found-in-warehouse", [
                     'warehouseId' => $warehouseId,
                     'commodityId' => $this->id
                 ]));
@@ -726,7 +724,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
                 ->first();
 
             if (!$warehouse) {
-                throw new LogicException(__("exceptions.commodity-not-found-in-warehouse", [
+                throw new LogicException(Helper::trans("exceptions.commodity-not-found-in-warehouse", [
                     'warehouseId' => $warehouseId,
                     'commodityId' => $this->id
                 ]));
@@ -866,17 +864,17 @@ class Commodity extends AppModel implements PrintAble, Auditable
         return [
             //InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY => new Services\Inventory\Manager\CommodityManager($this),
             //头程
-            InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY => new Services\Inventory\Manager\WarehouseEntryManager($this),
+            InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY => new Services\Business\Inventory\Manager\WarehouseEntryManager($this),
             //退件
-            InventoryLog::CHANGE_METHOD_RETURN_ORDER => new Services\Inventory\Manager\ReturnOrderManager($this),
+            InventoryLog::CHANGE_METHOD_RETURN_ORDER => new Services\Business\Inventory\Manager\ReturnOrderManager($this),
             //认领
-            InventoryLog::CHANGE_METHOD_RETURN_CLAIM => new Services\Inventory\Manager\ReturnOrderClaimManager($this),
+            InventoryLog::CHANGE_METHOD_RETURN_CLAIM => new Services\Business\Inventory\Manager\ReturnOrderClaimManager($this),
             //零星上架
             InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY => new ScatteredShelvesManager($this),
             //异常货物上架
-            InventoryLog::CHANGE_METHOD_RETURN_PLAN_ERROR => new Services\Inventory\Manager\ReturnPlanErrorManager($this),
+            InventoryLog::CHANGE_METHOD_RETURN_PLAN_ERROR => new Services\Business\Inventory\Manager\ReturnPlanErrorManager($this),
             //退仓
-            InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY => new Services\Inventory\Manager\ReturnPlanEntryManager($this),
+            InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY => new Services\Business\Inventory\Manager\ReturnPlanEntryManager($this),
         ];
     }
 
@@ -884,7 +882,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
     public function getChargeManager()
     {
         if (!$this->chargeManager) {
-            $this->chargeManager = new Services\Charge\Manager\CommodityManager(
+            $this->chargeManager = new Services\Business\Charge\Manager\CommodityManager(
                 $this
             );
         }
@@ -922,10 +920,10 @@ class Commodity extends AppModel implements PrintAble, Auditable
                 $model->setAttribute('barCode', $model->barCode);
             }
             if (static::query()->where('barCode', $model->barCode)->exists()) {
-                throw new LogicException("barCode：{$model->barCode} 已存在，请重新填写");
+                throw new LogicException(Helper::trans('commodity.boot.barcode-exists', ['barcode' => $model->barCode]));
             }
             if (static::query()->where('SKU', $model->SKU)->exists()) {
-                throw new LogicException("SKU：{$model->SKU} 已存在，请重新填写");
+                throw new LogicException(Helper::trans('commodity.boot.sku-exists', ['sku' => $model->SKU]));
             }
         });
         self::created(function ($model) {
@@ -976,7 +974,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
         //如果任意一个没有匹配到，则触发异常
         if ($lengthIndex === null || $widthIndex === null || $heightIndex === null || $weightIndex === null) {
             Helper::writeLog('commodity-type-error', json_encode(array($this->id, $this->length, $this->width, $this->height, $this->weight)));
-            throw new LogicException('长宽高重量无法匹配到货物类型，请检查是是否填写正确');
+            throw new LogicException(Helper::trans('commodity.validate.dimension-mismatch'));
         }
 
         $typeIndex = max($lengthIndex, $widthIndex, $heightIndex, $weightIndex);
@@ -1003,7 +1001,10 @@ class Commodity extends AppModel implements PrintAble, Auditable
             'warehouse_id' => $warehouseId,
         ])->first();
         if (!$area) {
-            throw new LogicException("找不到商品{$commodityId}在仓库{$warehouseId}的发货区域");
+            throw new LogicException(Helper::trans('commodity.update-outbound-area.not-found', [
+                'commodityId' => $commodityId,
+                'warehouseId' => $warehouseId
+            ]));
         }
         $area->storage_area = $newValue;
         $area->save();
@@ -1042,11 +1043,16 @@ class Commodity extends AppModel implements PrintAble, Auditable
         $key = $commodityId . '-TRANSFER';
         $lock = Cache::lock($key, 20);
         Helper::writeLog('inventory-lock', 'banByCommodityId |' . $key . '|' . $scene);
-        if (!$lock->get()) {
+
+        try {
+            // 如果当前无法获得锁，则最多等待21秒，这样尽可能避免无法获得锁而抛出异常
+            // 之所以等待21秒，而不是20秒，因为 block 的重试间隔为250毫秒；如果刚好设置为20秒，则可能刚好赶上重试间隔，导致无法获得锁
+            $lock->block(21);
+        } catch (\Exception $e) {
             $commodity = self::find($commodityId);
             $barcode = $commodity ? $commodity->barCode : $commodityId;
             Helper::writeLog('inventory-lock', 'could not get lock |' . $commodityId . '|' . $key);
-            throw new LogicException("商品：{$barcode} 正在被操作库存，请稍后重试");
+            throw new LogicException(Helper::trans('commodity.lock.commodity-in-use', ['barcode' => $barcode]));
         }
         return $lock;
     }
@@ -1071,7 +1077,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
         if ($exist) {
             $commodity = self::find($commodityId);
             $barcode = $commodity ? $commodity->barCode : $commodityId;
-            throw new TransferException("商品：{$barcode} 有商品转移待办任务，请完成后再操作");
+            throw new TransferException(Helper::trans("exceptions.commodity.transfer-pending", ['barcode' => $barcode]));
         }
     }
 
@@ -1125,7 +1131,10 @@ class Commodity extends AppModel implements PrintAble, Auditable
             Helper::writeLog('backlog', $message);
             Helper::writeLog('inventory', $message); // 保存一份到 inventory 中，方便查看
             if ($throw) {
-                throw new LogicException("商品：{$this->barCode} 可用库存不足（{$availableCount}）");
+                throw new LogicException(Helper::trans('commodity.deduce.insufficient-stock', [
+                    'barcode' => $this->barCode,
+                    'count' => $availableCount
+                ]));
             }
             return false;
         }
@@ -1212,12 +1221,14 @@ class Commodity extends AppModel implements PrintAble, Auditable
         $this->weight = $updateWeight;
         if ($this->isDirty()) {
             // 数据变更，记录日志
+            // @codingStandardsIgnoreStart
             Helper::writeLog(
                 'update_size_and_weight',
                 `商品ID:{$this->id},BarCode:{$this->barCode},` . $this->need_measure ? '全仓库' : '非全仓库' . '首次上架;' . PHP_EOL .
                     `原尺寸:{$this->length}x{$this->width}x{$this->height},重量:{$this->weight};` . PHP_EOL .
                     `新尺寸：{$updateLength}x{$updateWidth}x{$updateHeight},重量:{$updateWeight}`
             );
+            // @codingStandardsIgnoreEnd
             // 尺寸重量修正以后，将是否需要测量设置为 false
             $this->need_measure = false;
             $this->save();
@@ -1234,7 +1245,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
 
         $warehouse->total_mounted_count = $newCount;
         if (!$warehouse->save()) {
-            throw new InventoryException('Warehouse TotalMountedCount 保存失败');
+            throw new InventoryException(Helper::trans('commodity.add-warehouse-mounted-count.save-failed'));
         }
 
         return [$beforeCount, $newCount];
@@ -1252,7 +1263,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
 
         $warehouse->total_mounted_count = $newCount;
         if (!$warehouse->save()) {
-            throw new InventoryException('Warehouse TotalMountedCount 保存失败');
+            throw new InventoryException(Helper::trans('commodity.deduce-warehouse-mounted-count.save-failed'));
         }
 
         return [$beforeCount, $newCount];
@@ -1274,7 +1285,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
         $warehouse = $query->first();
 
         if (!$warehouse) {
-            throw new InventoryException(__("exceptions.commodity-not-found-in-warehouse", [
+            throw new InventoryException(Helper::trans("exceptions.commodity-not-found-in-warehouse", [
                 'warehouseId' => $warehouseId,
                 'commodityId' => $this->id
             ]));
@@ -1308,5 +1319,17 @@ class Commodity extends AppModel implements PrintAble, Auditable
             ->where('commodity_id', $this->id)
             ->where('mounted_count', '>', 0)
             ->sum('mounted_count');
+    }
+
+    /**
+     * 产品出现过的仓库
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     */
+    public function handleWarehouses()
+    {
+        return $this->hasMany(
+            WarehouseCommodity::class,
+            'commodity_id',
+        );
     }
 }

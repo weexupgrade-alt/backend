@@ -65,8 +65,8 @@ class IndexTest extends TestCase
         ];
         $userIds = [80000, 80001];
         $commodityList = [
-            'com1' => factory(Commodity::class)->create(),
-            'com2' => factory(Commodity::class)->create(),
+            'com1' => factory(Commodity::class)->create(['user_id' => 80000]),
+            'com2' => factory(Commodity::class)->create(['user_id' => 80001]),
         ];
         $warehosueIds = [1, 2];
         $statusList = [
@@ -130,6 +130,8 @@ class IndexTest extends TestCase
         $content = json_decode($response->content(), true);
         $response->assertOk();
 
+        // dd($content, WarehouseStorageTask::query()->where('user_id', 80001)->count());
+
         // 筛选出来8个 是正常的
         $this->assertEquals(8, $content['data']['total']);
         // 看下用户id 是否正确
@@ -168,13 +170,14 @@ class IndexTest extends TestCase
         $this->assertEquals(WarehouseStorageTask::STATUS_STARTING, $content['data']['data'][0]['status']);
 
         // 筛选下商品的 barCode
+        unset($requestData['queryUserIds']);
         $requestData['barCode'] = $commodityList['com1']->barCode;
         $response = $this->adminSignIn()->get($url . '?' . http_build_query($requestData));
         $content = json_decode($response->content(), true);
         $response->assertOk();
 
         // 应该查出来两个
-        $this->assertEquals(2, $content['data']['total']);
+        $this->assertEquals(4, $content['data']['total']);
         // 看下 barCode 是否准确
         $this->assertEquals($commodityList['com1']->barCode, $content['data']['data'][0]['commodity']['barCode']);
 

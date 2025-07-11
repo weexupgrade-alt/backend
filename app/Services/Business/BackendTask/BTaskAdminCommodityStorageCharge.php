@@ -1,0 +1,34 @@
+<?php
+
+namespace App\Services\Business\BackendTask;
+
+use App\AdminUser;
+use App\BulkOutboundOrder;
+use Illuminate\Database\Eloquent\Builder;
+
+class BTaskAdminCommodityStorageCharge extends BackendTaskService
+{
+    public const TYPE = 'admin_commodity_storage_charge';
+
+    protected static $type = self::TYPE;
+
+    protected static $targetType = BulkOutboundOrder::class;
+
+    protected static $userType = AdminUser::class;
+
+    protected static $action = 'charge';
+
+    public static function validTargetsQuery(Builder $query)
+    {
+    }
+
+    protected function validAndInitData(array $originTargets, $user, array $originParams): array
+    {
+        return $this->_defaultValidAndInitData($originTargets, $user, $originParams);
+    }
+
+    protected function doJob($targetId, &$target): int
+    {
+        return 0;
+    }
+}

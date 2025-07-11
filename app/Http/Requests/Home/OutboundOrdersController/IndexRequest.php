@@ -67,7 +67,11 @@ class IndexRequest extends FormRequest
                     return GeneralParameterValidationParams::validateDateRange($attribute, $value, $fail);
                 },
             ],
+            'isTransport' => [
+                'numeric',
+                'nullable'
+            ]
         ];
-        return array_merge($rules, GeneralParameterValidationParams::$validateWarehouseIdBig['rule']);
+        return array_merge($rules, GeneralParameterValidationParams::validateWarehouseIdBig()['rule']);
     }
 }

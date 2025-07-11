@@ -2,8 +2,9 @@
 
 namespace App;
 
+use App\Helper;
 use App\Observers\UserDisableObserver;
-use App\Services\Sender\SenderService;
+use App\Services\Internal\Sender\SenderService;
 use App\Traits\HasSnowflakePrimary;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
@@ -56,13 +57,13 @@ class EmailCode extends Model
         }
         $model = EmailCode::create($data);
 
-        $userName = $user ? $user->username : '亲爱的用户';
+        $userName = $user ? $user->username : Helper::trans('email-code.send-code.dear-user');
         $sender = app(SenderService::class);
         return $sender->email(
             $model->email,
             'code',
             $userName,
-            'zipto邮件验证码',
+            Helper::trans('email-code.send-code.email-subject'),
             [
                 'userName' => $userName,
                 'code' => (string)$code
@@ -82,11 +83,11 @@ class EmailCode extends Model
         $now = Carbon::now();
 
         if (!$res) {
-            $error = '邮箱验证码错误';
+            $error = Helper::trans('email-code.check-code.invalid');
         } elseif ($res->status == 1) {
-            $error = '邮箱验证码已使用，请获取新验证码';
+            $error = Helper::trans('email-code.check-code.used');
         } elseif ($now->gt(Carbon::parse($res->expire_time))) {
-            $error = '邮箱验证码已过期，请获取新验证码';
+            $error = Helper::trans('email-code.check-code.expired');
         }
 
         if (is_null($error)) { //成功

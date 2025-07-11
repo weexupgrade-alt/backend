@@ -3,10 +3,11 @@
 namespace App\Http\Controllers\Api\Temu;
 
 use App\Http\Requests\Temu\ShippingChannelsController\WarehouseShippingChannelListRequest;
-use App\Services\Notify\TemuNotify;
-use App\Services\Temu\Tools\TemuTools;
+use App\Services\Business\Notify\TemuNotify;
+use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use App\ShippingChannel;
 use App\Warehouse;
+use Throwable;
 
 class ShippingChannelsController extends TemuController
 {
@@ -59,7 +60,7 @@ class ShippingChannelsController extends TemuController
                 ],
                 'serverTime' => time()
             ];
-        } catch (\Exception $e) {
+        } catch (Throwable $e) {
             TemuNotify::responseError(self::WAREHOUSE_SHIPPING_CHANNEL_LIST_ERROR['msg'] . ':' . $e->getMessage(), $e);
             return [
                 'success' => false,

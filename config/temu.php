@@ -3,6 +3,7 @@
 return [
     'env' => env('APP_ENV', 'local'),
     'max_weight' => 20000,
+    'time_out_retry_times' => 3,                                                           // 重试次数
     'test' => [
         'us' => [
             'dispatch' => 'https://dev-api.ziptousa.com/transfer?a=',
@@ -82,7 +83,11 @@ return [
             'FedEx Ground',
             'FedEx Ground Economy',
             'USPS Ground Advantage',
-            'UPS Next Day Air Saver'
+            'UPS Next Day Air Saver',
+            'UPS Ground saver',
+            'GOFO EXPRESS Standard',
+            'UniUni Standard',
+            'YANWEN Express Standard'
         ],
         'CA1' => [
             'UPS Ground',
@@ -96,7 +101,11 @@ return [
             'FedEx Ground',
             'FedEx Ground Economy',
             'USPS Ground Advantage',
-            'UPS Next Day Air Saver'
+            'UPS Next Day Air Saver',
+            'UPS Ground saver',
+            'GOFO EXPRESS Standard',
+            'UniUni Standard',
+            'YANWEN Express Standard'
         ],
         'NC1' => [
             'UPS Ground',
@@ -110,7 +119,11 @@ return [
             'FedEx Ground',
             'FedEx Ground Economy',
             'USPS Ground Advantage',
-            'UPS Next Day Air Saver'
+            'UPS Next Day Air Saver',
+            'UPS Ground saver',
+            'GOFO EXPRESS Standard',
+            'UniUni Standard',
+            'YANWEN Express Standard'
         ],
         'TX1' => [
             'UPS Ground',
@@ -124,7 +137,11 @@ return [
             'FedEx Ground',
             'FedEx Ground Economy',
             'USPS Ground Advantage',
-            'UPS Next Day Air Saver'
+            'UPS Next Day Air Saver',
+            'UPS Ground saver',
+            'GOFO EXPRESS Standard',
+            'UniUni Standard',
+            'YANWEN Express Standard'
         ],
     ],
     'supported_warehouses' => [

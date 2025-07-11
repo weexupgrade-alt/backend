@@ -7,8 +7,8 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use App\InboundOrder;
 use App\InboundOrderStocktake;
-use App\Services\Inventory\StorageManager\StorageManager;
-use App\Services\Robot\RobotPutawayService;
+use App\Services\Business\Inventory\StorageManager\StorageManager;
+use App\Services\External\Robot\RobotPutawayService;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\StateMachine;
 use App\Warehouse;
@@ -120,12 +120,12 @@ class RobotPutawayJob extends Model implements Auditable
             function ($model) {
                 $warehouse = Warehouse::find($model->warehouse_id);
                 if (!$warehouse->has_robot_service) {
-                    throw new LogicException("该仓库不支持机器人服务");
+                    throw new LogicException(Helper::trans('robot-putaway-job.booted.warehouse-not-support-robot'));
                 }
                 if (empty($model->license_plate)) {
                     $tote = RobotTote::find($model->tote_id);
                     if (!$tote) {
-                        throw new LogicException("没有找到料箱");
+                        throw new LogicException(Helper::trans('robot-putaway-job.booted.tote-not-found'));
                     }
                     $model->license_plate = $tote->tote_sn;
                 }
@@ -369,7 +369,7 @@ class RobotPutawayJob extends Model implements Auditable
     public function confirmJob()
     {
         if (!$this->isState(self::STATE_CREATED)) {
-            throw new LogicException('当前任务状态不允许确认');
+            throw new LogicException(Helper::trans('robot-putaway-job.confirm-job.invalid-state'));
         }
         $service = new RobotPutawayService();
         return $service->newEvent($this);
@@ -410,7 +410,7 @@ class RobotPutawayJob extends Model implements Auditable
                 self::STATE_PROCESSING
             ])
         ) {
-            throw new LogicException('当前任务状态不能取消');
+            throw new LogicException(Helper::trans('robot-putaway-job.try-cancel-job.invalid-state'));
         }
         if ($this->isState(self::STATE_ACCEPT)) {
             $this->runEvent('cancel_from_accept');
@@ -418,7 +418,7 @@ class RobotPutawayJob extends Model implements Auditable
         if ($this->isState(self::STATE_PROCESSING)) {
             $this->tasks()->each(function ($task) {
                 if ($task->isState(RobotPutawayJobTask::STATE_COMPLETED)) {
-                    throw new LogicException('已有子任务完成，该任务不能取消');
+                    throw new LogicException(Helper::trans('robot-putaway-job.try-cancel-job.has-completed-subtasks'));
                 }
             });
             $this->runEvent('cancel_from_processing');
@@ -464,7 +464,7 @@ class RobotPutawayJob extends Model implements Auditable
     {
         // 前置检查
         if (!$this->stocktake || $this->stocktake->items->count() == 0) {
-            throw new LogicException('清点数据不存在');
+            throw new LogicException(Helper::trans('robot-putaway-job.complete-job.stocktake-not-exist'));
         }
 
         // 不管后续逻辑是否成功，先解除料箱占用
@@ -482,7 +482,7 @@ class RobotPutawayJob extends Model implements Auditable
             }
             if ($this->source_type == self::SOURCE_TYPE_TRANSFER) {
                 if (!$this->getTaskOrder() instanceof WarehouseStorageRobotTask) {
-                    throw new LogicException('补货任务不存在');
+                    throw new LogicException(Helper::trans('robot-putaway-job.complete-job.replenishment-task-not-exist'));
                 }
                 // 单次清点任务可能无法补满库存,在补货任务中尝试完成
                 $this->getTaskOrder()->tryFinish();
@@ -498,7 +498,7 @@ class RobotPutawayJob extends Model implements Auditable
             (!$entry instanceof InboundOrder && $this->source_type == self::SOURCE_TYPE_WAREHOUSE_ENTRY) ||
             (!$entry instanceof InboundOrder && $this->source_type == self::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT)
         ) {
-            throw new LogicException('头程订单不存在');
+            throw new LogicException(Helper::trans('robot-putaway-job.warehouse-entry-do-putaway.inbound-order-not-exist'));
         }
         $tmpData = [];
         $this->tasks()->each(function ($task) use (&$tmpData) {
@@ -524,13 +524,13 @@ class RobotPutawayJob extends Model implements Auditable
         $shelvesData = array_values($tmpData);
 
         if (empty($shelvesData)) {
-            throw new LogicException('没有需要上架的数据');
+            throw new LogicException(Helper::trans('robot-putaway-job.warehouse-entry-do-putaway.no-shelves-data'));
         }
 
         // 此处机器人验证上架数据和储位3.0验证不同，机器人只验证上架数量大于 0
         $shelvesTotalCount = collect($shelvesData)->sum('count');
         if ($shelvesTotalCount < 1) {
-            throw new LogicException('订单没有实际上架的商品');
+            throw new LogicException(Helper::trans('robot-putaway-job.warehouse-entry-do-putaway.no-actual-goods'));
         }
 
         // 在这里进行一个判断，

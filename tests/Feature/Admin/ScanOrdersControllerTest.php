@@ -5,6 +5,8 @@ namespace Tests\Feature\Admin;
 use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Jobs\ChargeJob;
+use App\Models\HybridPickingOrderJob;
+use App\Models\HybridPickingOrderJobTask;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
 use App\OrderAddress;
@@ -13,10 +15,12 @@ use App\OutboundOrder;
 use App\PackingMaterial;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
 use Tests\Traits\SignIn;
 
+ // @codingStandardsIgnoreStart
 class ScanOrdersControllerTest extends FeatureTestCase
 {
     use WithFaker;
@@ -33,7 +37,7 @@ class ScanOrdersControllerTest extends FeatureTestCase
     }
 
     /**
-     * 小包出库批量出库 - 成功
+     * 一件代发批量扣费 - 成功
      * @group OutboundOrders
      * @group outbound-validation
      */
@@ -57,7 +61,45 @@ class ScanOrdersControllerTest extends FeatureTestCase
     }
 
     /**
-     * 扫码出库 显性校验
+     * 测试批量扣费，其他进程正在处理时，应当不成功
+     */
+    public function testScanOrdersBatchScanWhileLock()
+    {
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'order_type' => $this->faker->randomElement([
+                OutboundOrder::TYPE_CUSTOMER_LABEL,
+                OutboundOrder::TYPE_BILL_TO_THIRD,
+                OutboundOrder::TYPE_OUTBOUND_ORDER,
+                OutboundOrder::TYPE_TRANSFER,
+            ]),
+        ]);
+        // 发货地址
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+
+        // 这里先获得锁，这样让后面请求无法获得锁
+        $lock = Cache::lock($order->orderId . "_charging");
+        $lock->get();
+
+        // 将创建的订单手动设为未扣费状态
+        $order->changeState(OutboundOrder::STATE_UNCHARGED);
+        $this->doesntExpectJobs(ChargeJob::class);
+        $response = $this->adminSignIn()->patchJson(
+            route('admin.scan-order.batch-charge'),
+            ['ids' => [$order->id]]
+        );
+        $response->assertStatus(200);
+        $this->assertEquals(1, $response->json('data.fail'));
+
+        // 订单状态不会变化
+        $this->assertEquals(OutboundOrder::STATE_UNCHARGED, $order->refresh()->state);
+    }
+
+    /**
+     * 批量扣费 显性校验
      * @group outbound-validation
      */
     public function testScanOrdersValidation()
@@ -104,8 +146,194 @@ class ScanOrdersControllerTest extends FeatureTestCase
             ]);
     }
 
+
     /**
-     * 小包出库更新 - 成功
+     * @return void
+     * 测试几何扫描出库 -成功
+     * @group OutboundOrdersGeometry
+     */
+    public function testScanOrdersIsUpdateSuccess()
+    {
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'order_type' => $this->faker->randomElement([
+                OutboundOrder::TYPE_CUSTOMER_LABEL,
+                OutboundOrder::TYPE_BILL_TO_THIRD,
+                OutboundOrder::TYPE_OUTBOUND_ORDER,
+            ]),
+        ]);
+        $commodity = factory(Commodity::class)->create();
+
+        $orderableType = $order->isSmallOrder() ? OutboundOrder::class : BulkOutboundOrder::class;
+        $orderItem = factory(OrderItem::class, 1)->create([
+            'orderable_id' => $order->id,
+            'orderable_type' => $orderableType,
+            'commodity_id' => $commodity->id,
+            'count' => 1,
+        ]);
+        // 发货地址
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+        $order->changeState(OutboundOrder::STATE_SORTED);
+        $response = $this->adminSignIn()->patchJson(
+            route('admin.scan-order.updateGeometryScan', ['id' => $order->id]),
+        );
+        $response->assertStatus(422);
+        $response->assertJson([
+            'message' => '没有接收到扫描的产品信息。',
+        ]);
+
+        $response = $this->adminSignIn()->patchJson(
+            route('admin.scan-order.updateGeometryScan', [
+                'id' => $order->id
+            ]),
+            [
+                'order_items' => [
+                    [
+                        'count' => 1,
+                    ],
+                ],
+            ]
+        );
+        $response->assertStatus(422);
+        $response->assertJson([
+            'message' => '提交扫描的产品信息不完整。',
+        ]);
+
+        $response = $this->adminSignIn()->patchJson(
+            route('admin.scan-order.updateGeometryScan', [
+                'id' => $order->id
+            ]),
+            [
+                'order_items' => [
+                    [
+                        'barcode' => 'shuaiqidezpc',
+                        'count' => 1,
+                    ],
+                ],
+            ]
+        );
+        $response->assertStatus(422);
+        $response->assertJson([
+            'message' => '条码[shuaiqidezpc]的商品不存在，请确认是否扫描正确。',
+        ]);
+
+        $response = $this->adminSignIn()->patchJson(
+            route('admin.scan-order.updateGeometryScan', [
+                'id' => $order->id
+            ]),
+            [
+                'order_items' => [
+                    [
+                        'barcode' => $commodity->barCode,
+                        'count' => 1,
+                    ],
+                ],
+            ]
+        );
+        $response->assertOk();
+        // 需要验证一下出库单状态
+        $order->refresh();
+        $this->assertEquals(OutboundOrder::STATE_WAITING_FOR_MEASUREMENT, $order->state);
+    }
+
+
+    /**
+     * 当渠道有 体积重时 ，扫描出库必填长宽高
+     */
+    public function testScanOrdersUpdateWhileVolumeWeight()
+    {
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'order_type' => $this->faker->randomElement([
+                OutboundOrder::TYPE_CUSTOMER_LABEL,
+                OutboundOrder::TYPE_BILL_TO_THIRD,
+                OutboundOrder::TYPE_OUTBOUND_ORDER,
+            ]),
+            'shipping_channel_key' => 'UPS_GRD', // 渠道有 体积重
+        ]);
+        $order->changeState(OutboundOrder::STATE_SORTED);
+        $response = $this->adminSignIn()->patchJson(
+            route('admin.scan-order.update', [
+                'id' => $order->id,
+                'actual_weight' => 100,
+            ]),
+        );
+        $response->assertStatus(422);
+        $response->assertJson([
+            'message' => '订单渠道为 UPS_GRD ，需提交长宽高',
+        ]);
+    }
+
+    /**
+     * 订单出库更新 - 尺寸只填写部分，应当默认长宽高为0
+     * @group OutboundOrders
+     * @group outbound-validation
+     */
+    public function testScanOrdersUpdateWithPartialDimensions()
+    {
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'order_type' => $this->faker->randomElement([
+                OutboundOrder::TYPE_CUSTOMER_LABEL,
+                OutboundOrder::TYPE_BILL_TO_THIRD,
+                OutboundOrder::TYPE_OUTBOUND_ORDER,
+            ]),
+            'shipping_channel_key' => 'PAC_SS', // 渠道没有体积重
+        ]);
+        $orderableType = $order->isSmallOrder() ? OutboundOrder::class : BulkOutboundOrder::class;
+        $commodity = factory(Commodity::class)->create();
+        $orderItem = factory(OrderItem::class, 1)->create([
+            'orderable_id' => $order->id,
+            'orderable_type' => $orderableType,
+            'commodity_id' => $commodity->id,
+            'count' => 2,
+        ]);
+
+        if ($order->order_type == OutboundOrder::TYPE_BILL_TO_THIRD) {
+            $order->bill_third_party_account = 12345;
+            $order->bill_third_party_postal_code = 12345;
+            $order->save();
+        }
+
+        // 发货地址
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+        $order->changeState(OutboundOrder::STATE_SORTED);
+
+        $weight = $this->faker->numberBetween(10, 50);
+        $length = $this->faker->numberBetween(50, 100);
+
+        $response = $this->adminSignIn()->patchJson(
+            route('admin.scan-order.update', ['id' => $order->id]),
+            [
+                'actual_weight' => $weight,
+                'actual_length' => $length,
+                'order_items' => [
+                    [
+                        'barcode' => $commodity->barCode,
+                        'count' => 2,
+                    ],
+                ],
+            ]
+        );
+        $response->assertStatus(200);
+        $order->refresh();
+        $this->assertEquals($order->actual_weight, $weight);
+
+        // 尺寸只提交了长度，则尺寸应当都为null
+        $this->assertEquals($order->actual_length, null);
+        $this->assertEquals($order->actual_width, null);
+        $this->assertEquals($order->actual_height, null);
+    }
+
+    /**
+     * 订单出库更新 - 尺寸 和 重量 都更新成功
      * @group OutboundOrders
      * @group outbound-validation
      */
@@ -114,89 +342,64 @@ class ScanOrdersControllerTest extends FeatureTestCase
         $order = factory(OutboundOrder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
+            'order_type' => $this->faker->randomElement([
+                OutboundOrder::TYPE_CUSTOMER_LABEL,
+                OutboundOrder::TYPE_BILL_TO_THIRD,
+                OutboundOrder::TYPE_OUTBOUND_ORDER,
+            ]),
         ]);
+
+        if ($order->order_type == OutboundOrder::TYPE_BILL_TO_THIRD) {
+            $order->bill_third_party_account = 12345;
+            $order->bill_third_party_postal_code = 12345;
+            $order->save();
+        }
+        $orderableType = $order->isSmallOrder() ? OutboundOrder::class : BulkOutboundOrder::class;
+        $commodity = factory(Commodity::class)->create();
+        $orderItem = factory(OrderItem::class, 1)->create([
+            'orderable_id' => $order->id,
+            'orderable_type' => $orderableType,
+            'commodity_id' => $commodity->id,
+            'count' => 2,
+        ]);
+
         // 发货地址
         factory(OrderAddress::class)->create([
             'orderable_id' => $order->id
         ]);
         $order->changeState(OutboundOrder::STATE_SORTED);
+
+        $weight = $this->faker->numberBetween(10, 50);
+        // 刻意长宽高以此递减，这样方便断言，不然会被 修正长宽高的逻辑 修正
+        $length = $this->faker->numberBetween(50, 100);
+        $width = $this->faker->numberBetween(30, 50);
+        $height = $this->faker->numberBetween(1, 30);
+
+
         $this->adminSignIn()->patchJson(
             route('admin.scan-order.update', ['id' => $order->id]),
             [
-                'actual_weight' => $this->faker->numberBetween(10, 50),
-                'actual_length' => $this->faker->numberBetween(10, 50),
-                'actual_width' => $this->faker->numberBetween(10, 50),
-                'actual_height' => $this->faker->numberBetween(1, 10),
+                'actual_weight' => $weight,
+                'actual_length' => $length,
+                'actual_width' => $width,
+                'actual_height' => $height,
+                'order_items' => [
+                    [
+                        'barcode' => $commodity->barCode,
+                        'count' => 2,
+                    ],
+                ],
             ]
         )->assertStatus(200);
-    }
-
-    /**
-     * @return void
-     * 测试几何扫描出库 小包成功
-     * @group OutboundOrdersGeometry
-     */
-    public function testScanOrdersIsUpdateSuccess()
-    {
-        $order = factory(OutboundOrder::class)->create([
-            'user_id' => 80000,
-            'warehouse_id' => 1,
-        ]);
-        // 发货地址
-        factory(OrderAddress::class)->create([
-            'orderable_id' => $order->id
-        ]);
-        $order->changeState(OutboundOrder::STATE_SORTED);
-        $this->adminSignIn()->patchJson(
-            route('admin.scan-order.updateGeometryScan', ['id' => $order->id]),
-        )->assertStatus(200);
-        // 需要验证一下出库单状态
         $order->refresh();
-        $this->assertEquals(OutboundOrder::STATE_WAITING_FOR_MEASUREMENT, $order->state);
+        $this->assertEquals($order->actual_weight, $weight);
+        $this->assertEquals($order->actual_length, $length);
+        $this->assertEquals($order->actual_width, $width);
+        $this->assertEquals($order->actual_height, $height);
     }
 
     /**
-     * 测试几何扫描出库 三方上传成功
-     * @group OutboundOrdersGeometry2
-     */
-    public function testScanOrdersIsUpdateSuccessForThird()
-    {
-        $order = factory(BulkOutboundOrder::class)->create([
-            'user_id' => 80000,
-            'warehouse_id' => 1,
-            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL
-        ]);
-        $order->changeState(BulkOutboundOrder::STATE_SORTED);
-        $this->adminSignIn()->patchJson(
-            route('admin.scan-order.updateGeometryScan', ['id' => $order->id]),
-        )->assertStatus(200);
-        // 需要验证一下出库单状态
-        $order->refresh();
-        $this->assertEquals(BulkOutboundOrder::STATE_WAITING_FOR_MEASUREMENT, $order->state);
-    }
-
-    /**
-     * 测试几何扫描出库 三方直连成功
-     * @group OutboundOrdersGeometry2
-     */
-    public function testScanOrdersIsUpdateSuccessForBill()
-    {
-        $order = factory(BulkOutboundOrder::class)->create([
-            'user_id' => 80000,
-            'warehouse_id' => 1,
-            'order_type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD
-        ]);
-        $order->changeState(BulkOutboundOrder::STATE_SORTED);
-        $this->adminSignIn()->patchJson(
-            route('admin.scan-order.updateGeometryScan', ['id' => $order->id]),
-        )->assertStatus(200);
-        // 需要验证一下出库单状态
-        $order->refresh();
-        $this->assertEquals(BulkOutboundOrder::STATE_WAITING_FOR_MEASUREMENT, $order->state);
-    }
-
-    /**
-     * 小包出库更新 - 成功且更新机器人作业
+     * 订单出库更新 - 成功且更新机器人作业
      * @group OutboundOrders
      * @group outbound-validation
      */
@@ -205,16 +408,37 @@ class ScanOrdersControllerTest extends FeatureTestCase
         $order = factory(OutboundOrder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
+            'order_type' => $this->faker->randomElement([
+                OutboundOrder::TYPE_CUSTOMER_LABEL,
+                OutboundOrder::TYPE_BILL_TO_THIRD,
+                OutboundOrder::TYPE_OUTBOUND_ORDER,
+            ]),
         ]);
+
+        if ($order->order_type == OutboundOrder::TYPE_BILL_TO_THIRD) {
+            $order->bill_third_party_account = 12345;
+            $order->bill_third_party_postal_code = 12345;
+            $order->save();
+        }
+
         // 发货地址
         factory(OrderAddress::class)->create([
             'orderable_id' => $order->id
+        ]);
+
+        $orderableType = $order->isSmallOrder() ? OutboundOrder::class : BulkOutboundOrder::class;
+        $commodity = factory(Commodity::class)->create();
+        factory(OrderItem::class, 1)->create([
+            'orderable_id' => $order->id,
+            'orderable_type' => $orderableType,
+            'commodity_id' => $commodity->id,
+            'count' => 2,
         ]);
         $order->changeState(OutboundOrder::STATE_SORTED);
         // 拣货作业
         $robotTask = factory(RobotOrderJobTask::class)->create([
             'orderable_id' => $order->id,
-            'orderable_type' => OutboundOrder::class,
+            'orderable_type' => $order->isThird() ? BulkOutboundOrder::class : OutboundOrder::class,
             'state' => RobotOrderJobTask::STATE_SCANNED
         ]);
         // 切换作业状态为已扫描
@@ -227,11 +451,69 @@ class ScanOrdersControllerTest extends FeatureTestCase
                 'actual_length' => $this->faker->numberBetween(10, 50),
                 'actual_width' => $this->faker->numberBetween(10, 50),
                 'actual_height' => $this->faker->numberBetween(1, 10),
+                'order_items' => [
+                    [
+                        'barcode' => $commodity->barCode,
+                        'count' => 2,
+                    ],
+                ],
             ]
         )->assertStatus(200);
         // 拣货作业状态更新
         $this->assertEquals(RobotOrderJob::STATE_OUTBOUND, $robotTask->job->refresh()->state);
         $this->assertEquals(RobotOrderJobTask::STATE_OUTBOUND, $robotTask->refresh()->state);
+    }
+
+    /**
+     * 小包出库更新 - 成功且更新混合拣货作业
+     * @group OutboundOrders
+     * @group outbound-validation
+     */
+    public function testScanOrdersUpdateMarkHybridPickingOrderJobSuccess()
+    {
+        $commodity = factory(Commodity::class)->create();
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+        ]);
+        factory(OrderItem::class, 1)->create([
+            'orderable_id' => $order->id,
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity->id,
+            'count' => 2,
+        ]);
+        // 发货地址
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+        $order->changeState(OutboundOrder::STATE_SORTED);
+        // 拣货作业
+        $robotTask = factory(HybridPickingOrderJobTask::class)->create([
+            'orderable_id' => $order->id,
+            'orderable_type' => OutboundOrder::class,
+            'state' => HybridPickingOrderJobTask::STATE_SCANNED
+        ]);
+        // 切换作业状态为已扫描
+        $robotTask->job->checkTaskScaned();
+
+        $this->adminSignIn()->patchJson(
+            route('admin.scan-order.update', ['id' => $order->id]),
+            [
+                'actual_weight' => $this->faker->numberBetween(10, 50),
+                'actual_length' => $this->faker->numberBetween(10, 50),
+                'actual_width' => $this->faker->numberBetween(10, 50),
+                'actual_height' => $this->faker->numberBetween(1, 10),
+                'order_items' => [
+                    [
+                        'barcode' => $commodity->barCode,
+                        'count' => 2,
+                    ],
+                ],
+            ]
+        )->assertStatus(200);
+        // 拣货作业状态更新
+        $this->assertEquals(HybridPickingOrderJob::STATE_OUTBOUND, $robotTask->job->refresh()->state);
+        $this->assertEquals(HybridPickingOrderJobTask::STATE_OUTBOUND, $robotTask->refresh()->state);
     }
 
     /**
@@ -244,6 +526,11 @@ class ScanOrdersControllerTest extends FeatureTestCase
         $order = factory(OutboundOrder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
+            'order_type' => $this->faker->randomElement([
+                OutboundOrder::TYPE_CUSTOMER_LABEL,
+                OutboundOrder::TYPE_BILL_TO_THIRD,
+                OutboundOrder::TYPE_OUTBOUND_ORDER,
+            ]),
         ]);
         // 发货地址
         factory(OrderAddress::class)->create([
@@ -273,6 +560,11 @@ class ScanOrdersControllerTest extends FeatureTestCase
         $order = factory(OutboundOrder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
+            'order_type' => $this->faker->randomElement([
+                OutboundOrder::TYPE_CUSTOMER_LABEL,
+                OutboundOrder::TYPE_BILL_TO_THIRD,
+                OutboundOrder::TYPE_OUTBOUND_ORDER,
+            ]),
         ]);
         // 发货地址
         factory(OrderAddress::class)->create([
@@ -289,7 +581,7 @@ class ScanOrdersControllerTest extends FeatureTestCase
     }
 
     /**
-     * 小包出库批量出库失败 - 出库单状态不正确
+     * 出库批量出库失败 - 出库单状态不正确
      * @group OutboundOrders
      */
     public function testScanOrdersBatchScanWithWrongStateFail()
@@ -297,6 +589,11 @@ class ScanOrdersControllerTest extends FeatureTestCase
         $order = factory(OutboundOrder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
+            'order_type' => $this->faker->randomElement([
+                OutboundOrder::TYPE_CUSTOMER_LABEL,
+                OutboundOrder::TYPE_BILL_TO_THIRD,
+                OutboundOrder::TYPE_OUTBOUND_ORDER,
+            ]),
         ]);
         // 发货地址
         factory(OrderAddress::class)->create([
@@ -317,6 +614,11 @@ class ScanOrdersControllerTest extends FeatureTestCase
         $order = factory(OutboundOrder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
+            'order_type' => $this->faker->randomElement([
+                OutboundOrder::TYPE_CUSTOMER_LABEL,
+                OutboundOrder::TYPE_BILL_TO_THIRD,
+                OutboundOrder::TYPE_OUTBOUND_ORDER,
+            ]),
         ]);
         // 发货地址
         factory(OrderAddress::class)->create([
@@ -333,12 +635,14 @@ class ScanOrdersControllerTest extends FeatureTestCase
         $data = $response->json("data");
         $this->assertEquals(1, $data['total']);
     }
+
     /**
-     * 小包出库撤销 - 成功
+     * 扫描出库撤销 - 成功
      * @group OutboundOrders
      */
     public function testScanOrdersRevertSuccess()
     {
+        // 先测试 扫描订单的 revert
         $order = factory(OutboundOrder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
@@ -346,7 +650,12 @@ class ScanOrdersControllerTest extends FeatureTestCase
             'actual_length' => $this->faker->numberBetween(10, 100),
             'actual_width' => $this->faker->numberBetween(10, 100),
             'actual_height' => $this->faker->numberBetween(10, 100),
-            'scan_order_at' => Carbon::now()
+            'scan_order_at' => Carbon::now(),
+            'order_type' => $this->faker->randomElement([
+                OutboundOrder::TYPE_CUSTOMER_LABEL,
+                OutboundOrder::TYPE_BILL_TO_THIRD,
+                OutboundOrder::TYPE_OUTBOUND_ORDER,
+            ]),
         ]);
         $order->changeState(OutboundOrder::STATE_UNCHARGED);
         $this->assertNotNull($order->scan_order_at);
@@ -367,27 +676,8 @@ class ScanOrdersControllerTest extends FeatureTestCase
         $this->assertNull($order->actual_length);
         $this->assertNull($order->actual_width);
         $this->assertNull($order->actual_height);
-    }
 
-    /**
-     * 大宗出库撤销 - 成功
-     * @group OutboundOrders
-     */
-    public function testBulkScanOrdersRevertSuccess()
-    {
-        $order = factory(BulkOutboundOrder::class)->create([
-            'user_id' => 80000,
-            'warehouse_id' => 1,
-            'order_type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD,
-            'scan_order_at' => Carbon::now()
-        ]);
-        $order->changeState(BulkOutboundOrder::STATE_UNCHARGED);
-        $this->adminSignIn()->patchJson(
-            route('admin.scan-order.revert', ['id' => $order->id]),
-        )->assertStatus(200);
-        $order->refresh();
-        // 订单状态回到已清点
-        $this->assertEquals(OutboundOrder::STATE_SORTED, $order->state);
+        // 测试 批量中转 订单的 revert
         $order = factory(BulkOutboundOrder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
@@ -404,6 +694,7 @@ class ScanOrdersControllerTest extends FeatureTestCase
     }
 
     /**
+     * 添加包材 成功
      * @return void
      * @group outbound-validation
      */
@@ -417,13 +708,19 @@ class ScanOrdersControllerTest extends FeatureTestCase
         ]);
 
         // 创建订单
-        $order = factory(OutboundOrder::class)->create();
+        $order = factory(OutboundOrder::class)->create([
+            'order_type' => $this->faker->randomElement([
+                OutboundOrder::TYPE_CUSTOMER_LABEL,
+                OutboundOrder::TYPE_BILL_TO_THIRD,
+                OutboundOrder::TYPE_OUTBOUND_ORDER,
+            ]),
+        ]);
 
         $response = $this->adminSignIn()->json(
             'PATCH',
             route('admin.scan-order.apply-packing-material', ['id' => $order->id]),
             [
-            'material_id' => $material->id,
+                'material_id' => $material->id,
             ]
         );
         $response->assertStatus(200);
@@ -507,7 +804,7 @@ class ScanOrdersControllerTest extends FeatureTestCase
         );
 
         $response->assertStatus(422);
-        $this->assertStringContainsString('订单不存在', $response->json('message'));
+        $this->assertStringContainsString('未找到订单记录', $response->json('message'));
     }
 
     /**
@@ -557,5 +854,369 @@ class ScanOrdersControllerTest extends FeatureTestCase
         );
 
         $response->assertStatus(400);
+    }
+
+    /**
+     * single 订单出库，应该不能提交 尺寸 和 重量
+     */
+    public function testUpdateSingleOrderWithLengthAndWeight()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'order_type' => $this->faker->randomElement([
+                OutboundOrder::TYPE_CUSTOMER_LABEL,
+                OutboundOrder::TYPE_BILL_TO_THIRD,
+                OutboundOrder::TYPE_OUTBOUND_ORDER,
+            ]),
+            'shipping_channel_key' => 'UPS_GRD',
+        ]);
+
+        if ($order->order_type == OutboundOrder::TYPE_BILL_TO_THIRD) {
+            $order->bill_third_party_account = 12345;
+            $order->bill_third_party_postal_code = 12345;
+            $order->save();
+        }
+
+        $orderableType = $order->isSmallOrder() ? OutboundOrder::class : BulkOutboundOrder::class;
+        // single 订单， 含一个商品
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => $orderableType,
+            'commodity_id' => $commodity['id'],
+            'count' => 1,
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+
+        $order->changeState(OutboundOrder::STATE_SORTED);
+
+        // 如果提交了重量 尺寸，应当能抛出异常
+        $response = $this->adminSignIn()->patchJson(
+            route('admin.scan-order.update', ['id' => $order->id]),
+            [
+                'actual_weight' => 1,
+                'actual_length' => 1,
+                'actual_width' => 1,
+                'actual_height' => 1,
+            ]
+        );
+        $response->assertStatus(400);
+        $message = $response->json('message');
+        $this->assertStringContainsString('该订单为 single 单，无需提交重量', $message);
+
+        // 没有提交尺寸重量，请求成功
+        $response = $this->adminSignIn()->patchJson(
+            route('admin.scan-order.update', ['id' => $order->id]),
+            [
+                'actual_weight' => null,
+                'actual_length' => null,
+                'order_items' => [
+                    [
+                        'barcode' => $commodity->barCode,
+                        'count' => 1,
+                    ],
+                ],
+            ]
+        );
+        if ($response->status() != 200) {
+            print_r($response->json());
+        }
+        $response->assertStatus(200);
+        $order->refresh();
+        $this->assertEquals($order->state, OutboundOrder::STATE_UNCHARGED);
+    }
+
+
+    /**
+     * single 订单 + box 包材： 实际尺寸使用包材尺寸，实际重量使用产品重+包材重；
+     */
+    public function testUpdateSingleWithBox()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'order_type' => $this->faker->randomElement([
+                OutboundOrder::TYPE_CUSTOMER_LABEL,
+                OutboundOrder::TYPE_BILL_TO_THIRD,
+                OutboundOrder::TYPE_OUTBOUND_ORDER,
+            ]),
+            'shipping_channel_key' => 'UPS_GRD',
+            'package_type' => OutboundOrder::PACKAGE_TYPE_BOX,
+        ]);
+
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+
+        if ($order->order_type == OutboundOrder::TYPE_BILL_TO_THIRD) {
+            $order->bill_third_party_account = 12345;
+            $order->bill_third_party_postal_code = 12345;
+            $order->save();
+        }
+
+        $orderableType = $order->isSmallOrder() ? OutboundOrder::class : BulkOutboundOrder::class;
+        // single 订单， 含一个商品
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => $orderableType,
+            'commodity_id' => $commodity['id'],
+            'count' => 1,
+        ]);
+
+        $order->changeState(OutboundOrder::STATE_SORTED);
+
+        $material = factory(PackingMaterial::class)->create(['barcode' => 'BOX_XS']);
+
+
+        // 没有提交尺寸重量，请求成功
+        $response = $this->adminSignIn()->patchJson(
+            route('admin.scan-order.update', ['id' => $order->id]),
+            [
+                'actual_weight' => null,
+                'actual_length' => null,
+                'material_id' => $material->id,
+                'order_items' => [
+                    [
+                        'barcode' => $commodity->barCode,
+                        'count' => 1,
+                    ],
+                ],
+            ]
+        );
+        $response->assertStatus(200);
+        $order->refresh();
+        $this->assertEquals($order->state, OutboundOrder::STATE_UNCHARGED);
+
+        // 验证，实际尺寸为包材的尺寸， 重量为 包材重量 + 产品重
+        $this->assertEquals($order->weight, $material->weight + $commodity->weight);
+        $this->assertEquals($order->length, $material->length);
+        $this->assertEquals($order->width, $material->width);
+        $this->assertEquals($order->height, $material->height);
+    }
+
+
+    /**
+     * single 订单 + 非 box 包材： 实际尺寸使用产品尺寸，实际重量使用产品重+包材重；
+     */
+    public function testUpdateSingleWithNonBox()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'order_type' => $this->faker->randomElement([
+                OutboundOrder::TYPE_CUSTOMER_LABEL,
+                OutboundOrder::TYPE_BILL_TO_THIRD,
+                OutboundOrder::TYPE_OUTBOUND_ORDER,
+            ]),
+            'shipping_channel_key' => 'UPS_GRD',
+            'package_type' => OutboundOrder::PACKAGE_TYPE_CUSTOM,
+        ]);
+
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+
+        if ($order->order_type == OutboundOrder::TYPE_BILL_TO_THIRD) {
+            $order->bill_third_party_account = 12345;
+            $order->bill_third_party_postal_code = 12345;
+            $order->save();
+        }
+
+        $orderableType = $order->isSmallOrder() ? OutboundOrder::class : BulkOutboundOrder::class;
+        // single 订单， 含一个商品
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => $orderableType,
+            'commodity_id' => $commodity['id'],
+            'count' => 1,
+        ]);
+
+        $order->changeState(OutboundOrder::STATE_SORTED);
+
+        $material = factory(PackingMaterial::class)->create(['barcode' => 'ABCD']); // 非box包材
+
+        // 这里要重置一下订单类型， 不然根据items 获取订单产品信息会报错
+        $order = $order->isSmallOrder() ?
+            OutboundOrder::query()->find($order->id) :
+            BulkOutboundOrder::query()->find($order->id);
+
+        $response = $this->adminSignIn()->patchJson(
+            route('admin.scan-order.update', ['id' => $order->id]),
+            [
+                'actual_weight' => null,
+                'actual_length' => null,
+                'material_id' => $material->id,
+                'order_items' => [
+                    [
+                        'barcode' => $commodity->barCode,
+                        'count' => 1,
+                    ],
+                ],
+            ]
+        );
+        $response->assertStatus(200);
+        $order->refresh();
+        $this->assertEquals($order->state, OutboundOrder::STATE_UNCHARGED);
+
+        // 验证，实际尺寸使用产品尺寸，实际重量使用产品重+包材重；
+        $this->assertEquals($order->weight, $material->weight + $commodity->weight);
+        $this->assertEquals($order->length, $commodity->length);
+        $this->assertEquals($order->width, $commodity->width);
+        $this->assertEquals($order->height, $commodity->height);
+    }
+
+    public function testUpdateSingleWithoutMaterial()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'order_type' => $this->faker->randomElement([
+                OutboundOrder::TYPE_CUSTOMER_LABEL,
+                OutboundOrder::TYPE_BILL_TO_THIRD,
+                OutboundOrder::TYPE_OUTBOUND_ORDER,
+            ]),
+            'shipping_channel_key' => 'UPS_GRD',
+        ]);
+
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+
+        if ($order->order_type == OutboundOrder::TYPE_BILL_TO_THIRD) {
+            $order->bill_third_party_account = 12345;
+            $order->bill_third_party_postal_code = 12345;
+            $order->save();
+        }
+
+        $orderableType = $order->isSmallOrder() ? OutboundOrder::class : BulkOutboundOrder::class;
+        // single 订单， 含一个商品
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => $orderableType,
+            'commodity_id' => $commodity['id'],
+            'count' => 1,
+        ]);
+
+        $order->changeState(OutboundOrder::STATE_SORTED);
+
+        // 这里要重置一下订单类型， 不然根据items 获取订单产品信息会报错
+        $order = $order->isSmallOrder() ?
+            OutboundOrder::query()->find($order->id) :
+            BulkOutboundOrder::query()->find($order->id);
+
+        $response = $this->adminSignIn()->patchJson(
+            route('admin.scan-order.update', ['id' => $order->id]),
+            [
+                'order_items' => [
+                    [
+                        'barcode' => $commodity->barCode,
+                        'count' => 1,
+                    ],
+                ],
+            ]
+        );
+        $response->assertStatus(200);
+        $order->refresh();
+        $this->assertEquals($order->state, OutboundOrder::STATE_UNCHARGED);
+
+        // 无包材，则按照 产品的 尺寸和重量 来计算
+        $this->assertEquals($order->weight, $commodity->weight);
+        $this->assertEquals($order->length, $commodity->length);
+        $this->assertEquals($order->width, $commodity->width);
+        $this->assertEquals($order->height, $commodity->height);
+    }
+
+
+    /**
+     * 测试非single单，有包材 但没提交 尺寸，应该按照包材的尺寸
+     * https://github.com/zipto/backend-app/issues/4198#issuecomment-2861734605
+     */
+    public function testUpdateSingleWithMaterialButNotLength()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'order_type' => $this->faker->randomElement([
+                OutboundOrder::TYPE_CUSTOMER_LABEL,
+                OutboundOrder::TYPE_BILL_TO_THIRD,
+                OutboundOrder::TYPE_OUTBOUND_ORDER,
+            ]),
+            'shipping_channel_key' => 'PAC_SS',
+        ]);
+
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+
+        if ($order->order_type == OutboundOrder::TYPE_BILL_TO_THIRD) {
+            $order->bill_third_party_account = 12345;
+            $order->bill_third_party_postal_code = 12345;
+            $order->save();
+        }
+
+        $orderableType = $order->isSmallOrder() ? OutboundOrder::class : BulkOutboundOrder::class;
+        // single 订单， 含一个商品
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => $orderableType,
+            'commodity_id' => $commodity['id'],
+            'count' => 2,
+        ]);
+
+        $order->changeState(OutboundOrder::STATE_SORTED);
+        $material = factory(PackingMaterial::class)->create(['barcode' => 'BOX_XS']);
+
+        // 这里要重置一下订单类型， 不然根据items 获取订单产品信息会报错
+        $order = $order->isSmallOrder() ?
+            OutboundOrder::query()->find($order->id) :
+            BulkOutboundOrder::query()->find($order->id);
+
+        // 非single单：没有提交尺寸，但有提交包材
+        $response = $this->adminSignIn()->patchJson(
+            route('admin.scan-order.update', ['id' => $order->id]),
+            [
+                'actual_weight' => null,
+                'actual_length' => null,
+                'material_id' => $material->id,
+                'order_items' => [
+                    [
+                        'barcode' => $commodity->barCode,
+                        'count' => 2,
+                    ],
+                ],
+            ]
+        );
+
+        $response->assertStatus(200);
+
+        $order->refresh();
+        $this->assertEquals($order->state, OutboundOrder::STATE_UNCHARGED);
+
+        // 应当包材的尺寸来计算
+        $this->assertEquals($order->length, $material->length);
+        $this->assertEquals($order->width, $material->width);
+        $this->assertEquals($order->height, $material->height);
     }
 }

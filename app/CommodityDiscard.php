@@ -4,8 +4,8 @@ namespace App;
 
 use App\Exceptions\LogicException;
 use App\Models\WarehouseStorageCommodityBacklog;
+use App\Services\Business\Inventory\WarehouseManager;
 use App\Services\Global\SysLock\SimpleRoughLock;
-use App\Services\Inventory\WarehouseManager;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
@@ -51,20 +51,20 @@ class CommodityDiscard extends AppModel implements Auditable
             self::warehouseFilter(),
             [
                 'type' => 'text',
-                'label' => '客户ID',
-                'placeholder' => '客户ID',
+                'label' => Helper::trans('commodity-discard.get-filters.customer-id'),
+                'placeholder' => Helper::trans('commodity-discard.get-filters.customer-id'),
                 'name' => 'userId',
             ],
             [
                 'type' => 'tag',
-                'label' => 'SKU/条码',
-                'placeholder' => 'SKU/条码',
+                'label' => Helper::trans('commodity-discard.get-filters.sku-barcode'),
+                'placeholder' => Helper::trans('commodity-discard.get-filters.sku-barcode'),
                 'name' => 'multiSkuOrBarCode',
             ],
             [
                 'type' => 'select',
-                'label' => '订单状态',
-                'placeholder' => '订单状态',
+                'label' => Helper::trans('commodity-discard.get-filters.order-state'),
+                'placeholder' => Helper::trans('commodity-discard.get-filters.order-state'),
                 'name' => 'state',
                 'options' => 'enums.discard-commodity.state',
             ],
@@ -132,7 +132,7 @@ class CommodityDiscard extends AppModel implements Auditable
         Helper::writeLog('commodity-discard', $this);
 
         if ($this->state != self::STATE_CONFIRM) {
-            throw new LogicException('当前订单状态无法确认完成');
+            throw new LogicException(Helper::trans('commodity-discard.finish.state-not-confirm'));
         }
 
         $count = $this->count;
@@ -143,7 +143,7 @@ class CommodityDiscard extends AppModel implements Auditable
         $warehouseMountedCount = $commodity->totalCountByWarehouse($warehouseId);
         Helper::writeLog('commodity-discard', 'start: comId=' . $commodity->id . '| count=' . $count . '| wId=' . $warehouseId . '| warehouseMountedCount=' . $warehouseMountedCount);
         if ($count > $warehouseMountedCount) {
-            throw new LogicException('商品库存不足');
+            throw new LogicException(Helper::trans('commodity-discard.finish.insufficient-stock'));
         }
 
         DB::transaction(function () use ($commodity, $warehouseId, $count, $warehouseMountedCount) {
@@ -177,7 +177,7 @@ class CommodityDiscard extends AppModel implements Auditable
                     InventoryLog::CHANGE_METHOD_COMMODITY_DISCARD,
                     $this->id,
                     WarehouseStorageCommodityBacklog::SOURCE_COMMODITY_DISCARD,
-                    "弃置订单：{$this->id}",
+                    "{$this->id}",
                     ["discard_id" => $this->id]
                 );
                 Commodity::releaseLock($lock, $this->commodity_id, 'finish-commodity-discard');

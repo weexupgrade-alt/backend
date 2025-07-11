@@ -247,4 +247,51 @@ class CommoditiesControllerTest extends FeatureTestCase
             //message 上传文件格式不正确，实际填写上传页为空，请检查
             ->assertJson(['message' => '上传文件格式不正确，实际填写上传页为空，请检查']);
     }
+
+    /**
+     * 测试上传数据 可以自动忽略中间空行
+     * * @return void
+     * * @group v2excel22
+     */
+    public function testEmptyCommoditiesBatchStore2()
+    {
+        $header = [
+            'SKU',
+            (string)__('commodities.category-required'),
+            (string)__('commodities.barcode-import'),
+            (string)__('commodities.cn_name')        ,
+            (string)__('commodities.en_name')        ,
+            (string)__('commodities.description')    ,
+            (string)__('commodities.declare_value')  ,
+            (string)__('commodities.weight')         ,
+            (string)__('commodities.length')         ,
+            (string)__('commodities.width')          ,
+            (string)__('commodities.height')         ,
+            (string)__('commodities.hts-code')       ,
+            (string)__('commodities.has_battery')    ,
+            (string)__('commodities.platform-sku')   ,
+        ];
+        $data = [
+            $header,
+            [
+               [],
+               [],
+               ['test'],
+               []
+            ],
+        ];
+        $excel = $this->makeExcel($header, $data);
+        $this->signIn($this->user)->postJson(
+            route('home.commodities.batch-store'),
+            [
+                'file' => new UploadedFile(
+                    $excel,
+                    'test.xlsx',
+                    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', // 显式指定 MIME 类型
+                    null,
+                    true
+                )
+            ]
+        )->assertStatus(200);
+    }
 }

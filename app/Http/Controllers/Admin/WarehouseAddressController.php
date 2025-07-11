@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\AdminUser;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Http\Requests\Admin\WarehouseAddressController\EditRequest;
 use App\Http\Requests\Admin\WarehouseAddressController\SetDefaultAddressRequest;
 use App\Http\Requests\Admin\WarehouseAddressController\UpdateRequest;
@@ -31,7 +32,7 @@ class WarehouseAddressController extends BaseController
 
     public function update(UpdateRequest $request, $id)
     {
-        $data = $request->only(['phone', 'postal_code', 'state', 'city', 'street1', 'street2', 'contact_name', 'code', 'active','has_truck_service', 'currency', 'gmt_offset','has_robot_service']);
+        $data = $request->only(['phone', 'postal_code', 'state', 'city', 'street1', 'street2', 'contact_name', 'code', 'active','has_truck_service', 'currency', 'gmt_offset','has_robot_service', 'has_hybrid_picking']);
 
         // 这里要额外判断一下，如果currency 币种字段已经存在，那么则不进行修改
         $warehouse = Warehouse::query()->find($id);
@@ -50,7 +51,7 @@ class WarehouseAddressController extends BaseController
         if ($user && $user instanceof AdminUser) {
             $user->update(['default_warehouse' => $id]);
         } else {
-            throw new LogicException("管理员用户未找到");
+            throw new LogicException(Helper::trans('warehouse-address.set-default-address.admin-not-exist'));
         }
 
         return $this->response();

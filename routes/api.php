@@ -125,7 +125,6 @@ Route::group(['namespace' => 'App\Http\Controllers\Api\V2', 'prefix' => 'v2'], f
         Route::get('bulk-outbound-orders', ['as' => 'api.v2.bulk-outboundOrders.index', 'uses' => 'BulkOutboundOrdersController@index']);
 
         // 根据单号查询出库单
-        Route::get('bulk-outbound-orders/{queryValue}', ['as' => 'api.v2.bulk-outboundOrders.show', 'uses' => 'BulkOutboundOrdersController@show']);
         // 根据erp单号查询出库单
 
         // 创建出库单
@@ -227,10 +226,16 @@ Route::group(['namespace' => 'App\Http\Controllers\Api\V3', 'prefix' => 'v3'], f
             Route::post('/', [OutboundOrdersController::class, 'store'])
                 ->name('api.v3.outboundOrders.store');
             Route::delete('/{orderId}', [OutboundOrdersController::class, 'destroy'])
-                ->name('api.v3.outboundDirectOrders.destroy');
+                ->name('api.v3.outboundOrders.destroy');
             # 更新tracking信息
             Route::put('/update-tracking/{trackingNo}', [OutboundOrdersController::class, 'updateTracking'])
                 ->name('api.v3.outboundOrders.updateTracking');
+            # 批量确认出库单
+            Route::post('/batch-confirm', [OutboundOrdersController::class, 'batchConfirm'])
+                ->name('api.v3.outboundOrders.batchConfirm');
+            # 批量确认任务结果查询
+            Route::get('/batch-confirm-task/{taskId}', [OutboundOrdersController::class, 'batchConfirmTask'])
+                ->name('api.v3.outboundOrders.batchConfirmTask');
         });
 
         # 卡车平台 note: GongZiYan: 以下接口暂时停止使用

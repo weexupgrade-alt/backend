@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Api\V3;
 
+use App\Helper;
 use App\OutboundOrder;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Foundation\Http\FormRequest;
@@ -20,16 +21,18 @@ class OutboundOrderIndexRequest extends FormRequest
         OutboundOrder::STATE_ACCOUNTING_INVENTORY,
         OutboundOrder::STATE_WAITING_FOR_TRACKING,
         OutboundOrder::STATE_WAITING_FOR_SHIP,
+        OutboundOrder::STATE_WAITING_FOR_MEASUREMENT,
         OutboundOrder::STATE_UNCHARGED,
         OutboundOrder::STATE_CHARGING,
         OutboundOrder::STATE_FINISHED,
+        'deleted'
     ];
 
     public function rules(): array
     {
         return array_merge([
             'warehouseId'        =>
-                GeneralParameterValidationParams::$validateWarehouseIdBig['rule']['warehouseId'],
+                GeneralParameterValidationParams::validateWarehouseIdBig()['rule']['warehouseId'],
             'multiOrderIds'      => 'nullable|string',//订单号/跟踪号
             'multiErpOrderIds'   => 'nullable|string',//erp订单号
             'multiBarCodeOrSKU'  => 'nullable|string',//SKU/条码
@@ -52,20 +55,20 @@ class OutboundOrderIndexRequest extends FormRequest
     public function messages(): array
     {
         return array_merge([
-            'multiOrderIds.string'          => '订单号/跟踪号必须是字符串',
-            'multiErpOrderIds.string'       => 'erp订单号必须是字符串',
-            'multiBarCodeOrSKU.string'      => 'SKU/条码必须是字符串',
-            'contactName.string'            => '收件人必须是字符串',
-            'refNo.string'                  => '参考号必须是字符串',
-            'orderType.string'              => '出库单类型必须是字符串',
-            'shippingChannelKey.string'     => '物流渠道必须是字符串',
-            'createdAtDateRange.string'     => '创建时间范围必须是字符串',
-            'createdAtDateRange.date_range' => '创建时间范围格式错误',
-            'currentState.string'           => '订单状态必须是字符串',
-            'currentState.in'               => '订单状态必须是' . implode(',', $this->state),
-            'trackingStatus.string'         => '物流状态必须是字符串',
-            'warehouseId.integer'           => '仓库ID必须是整数',
-            'warehouseId.min'               => '仓库ID必须大于0',
-        ], GeneralParameterValidationParams::$validateErpNameMessage);
+            'multiOrderIds.string'          => Helper::trans('outbound-order-index.multi-order-ids-string'),
+            'multiErpOrderIds.string'       => Helper::trans('outbound-order-index.multi-erp-order-ids-string'),
+            'multiBarCodeOrSKU.string'      => Helper::trans('outbound-order-index.multi-barcode-sku-string'),
+            'contactName.string'            => Helper::trans('outbound-order-index.contact-name-string'),
+            'refNo.string'                  => Helper::trans('outbound-order-index.ref-no-string'),
+            'orderType.string'              => Helper::trans('outbound-order-index.order-type-string'),
+            'shippingChannelKey.string'     => Helper::trans('outbound-order-index.shipping-channel-key-string'),
+            'createdAtDateRange.string'     => Helper::trans('outbound-order-index.created-at-date-range-string'),
+            'createdAtDateRange.date_range' => Helper::trans('outbound-order-index.created-at-date-range-format'),
+            'currentState.string'           => Helper::trans('outbound-order-index.current-state-string'),
+            'currentState.in'               => Helper::trans('outbound-order-index.current-state-in', ['state' => implode(',', $this->state)]),
+            'trackingStatus.string'         => Helper::trans('outbound-order-index.tracking-status-string'),
+            'warehouseId.integer'           => Helper::trans('outbound-order-index.warehouse-id-integer'),
+            'warehouseId.min'               => Helper::trans('outbound-order-index.warehouse-id-min'),
+        ], GeneralParameterValidationParams::validateErpNameMessage());
     }
 }

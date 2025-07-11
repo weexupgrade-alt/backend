@@ -3,7 +3,7 @@
 namespace Tests\Unit\Models;
 
 use App\EmailCode;
-use App\Services\Sender\SenderService;
+use App\Services\Internal\Sender\SenderService;
 use GuzzleHttp\Psr7\Response;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;

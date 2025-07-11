@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Api\Temu;
 
 use App\Models\TemuSkuMap;
-use App\Services\Temu\Tools\TemuTools;
+use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use Illuminate\Http\Request;
 
 class AuthorizationController extends TemuController

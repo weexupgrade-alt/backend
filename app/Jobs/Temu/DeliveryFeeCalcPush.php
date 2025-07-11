@@ -11,7 +11,8 @@ use App\Models\Temu\TemuQueryDeliveryFeeCalc;
 use App\Models\Temu\TemuQueryDeliveryFeeCalcBatch;
 use App\Models\Temu\TemuQueryOrder;
 use App\OutboundOrder;
-use App\Services\Temu\Tools\TemuTools;
+use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
+use App\Helper;
 use App\Warehouse;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -31,6 +32,9 @@ class DeliveryFeeCalcPush implements ShouldQueue
 
     private TemuQueryDeliveryFeeCalc $feeCalc;  // 处理后的接口请求数据
 
+
+    protected array|null $batchUuidAndUsers;
+
     /**
      * 预估派送费用推送接口
      * @param  TemuQueryDeliveryFeeCalc  $feeCalc
@@ -38,9 +42,10 @@ class DeliveryFeeCalcPush implements ShouldQueue
      *  6.2 预估派送费用推送接口
      *  bg.certified.warehouse.delivery.fee.calc.push
      */
-    public function __construct(TemuQueryDeliveryFeeCalc $feeCalc)
+    public function __construct(TemuQueryDeliveryFeeCalc $feeCalc, array|null $batchUuidAndUsers = null)
     {
         $this->feeCalc = $feeCalc;
+        $this->batchUuidAndUsers = $batchUuidAndUsers;
     }
 
     /**
@@ -61,6 +66,10 @@ class DeliveryFeeCalcPush implements ShouldQueue
      */
     public function handle(): void
     {
+        // 重新设置请求当时的uuid和用户，方便串联异步队列脚本
+        if ($this->batchUuidAndUsers) {
+            Helper::setCurrentRequestUUidAndUserAndRoleName($this->batchUuidAndUsers, true);
+        }
         $businessData = $this->feeCalc();
 
         $uri = config('temu.common_uri.delivery-fee-calc-push');
@@ -184,11 +193,11 @@ class DeliveryFeeCalcPush implements ShouldQueue
         // 这块只有小包有运费预估
         // 检查仓库是否支持
         if (!TemuTools::checkSupportWarehouseCode($warehouseCode)) {
-            throw new LogicException(TemuController::UN_SUPPORT_WAREHOUSES['msg'], TemuController::UN_SUPPORT_WAREHOUSES['code']);
+            throw new LogicException(Helper::trans("exceptions.common.message", ['message' => TemuController::UN_SUPPORT_WAREHOUSES['msg']]), TemuController::UN_SUPPORT_WAREHOUSES['code']);
         }
         // 检查物流渠道是否支持
         if (!TemuTools::checkSupportLogisticsProduct($warehouseCode, $logisticsProductCode)) {
-            throw new LogicException(TemuController::UN_SUPPORT_SHIPPING_CHANNEL['msg'], TemuController::UN_SUPPORT_SHIPPING_CHANNEL['code']);
+            throw new LogicException(Helper::trans("exceptions.common.message", ['message' => TemuController::UN_SUPPORT_SHIPPING_CHANNEL['msg']]), TemuController::UN_SUPPORT_SHIPPING_CHANNEL['code']);
         }
 
         $mapping = TemuTools::getChargeNamesMapping('chinese_name', 'name');
@@ -199,7 +208,6 @@ class DeliveryFeeCalcPush implements ShouldQueue
             'warehouse_id' => $warehouseId,
             'shipping_channel_meta' => null,
             'order_type' => OutboundOrder::TYPE_OUTBOUND_ORDER,
-            'is_package' => false,
             'is_sigcon' => false,
             'user_id' => $userId,
         ];
@@ -221,7 +229,7 @@ class DeliveryFeeCalcPush implements ShouldQueue
         foreach ($package->toArray() as $key => $item) {
             $commodity = Commodity::where(['SKU' => $key, 'user_id' => $userId])->first();
             if (!$commodity) {
-                throw new LogicException(TemuController::UN_SUPPORT_COMMODITY['msg'], TemuController::UN_SUPPORT_COMMODITY['code']);
+                throw new LogicException(Helper::trans("exceptions.common.message", ['message' => TemuController::UN_SUPPORT_COMMODITY['msg']]), TemuController::UN_SUPPORT_COMMODITY['code']);
             }
             $items[] = (object)[
                 'commodity_id' => $commodity->id,

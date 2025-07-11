@@ -4,19 +4,21 @@ namespace App\Jobs\Temu;
 
 use App\BulkOutboundOrder;
 use App\Commodity;
+use App\Helper;
 use App\Exceptions\LogicException;
 use App\Jobs\Temu\Http\TemuHttp;
 use App\Jobs\Temu\Log\LogService;
 use App\Models\Temu\TemuQueryBulkBatchOrder;
 use App\Models\Temu\TemuQueryBulkBatchOrderList;
-use App\Services\Notify\TemuNotify;
-use App\Services\Temu\Tools\TemuTools;
+use App\Services\Business\Notify\TemuNotify;
+use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 class BulkOrderConfirmStatus implements ShouldQueue
 {
@@ -29,6 +31,9 @@ class BulkOrderConfirmStatus implements ShouldQueue
 
     private TemuQueryBulkBatchOrderList $orderList;
 
+
+    protected array|null $batchUuidAndUsers;
+
     /**
      * @desc 大宗出库订单状态确认及错误信息推送
      * @param TemuQueryBulkBatchOrderList $orderList
@@ -36,9 +41,10 @@ class BulkOrderConfirmStatus implements ShouldQueue
      * 4.4 合作仓订单状态变更接口
      * bg.certified.warehouse.order.status.change
      */
-    public function __construct(TemuQueryBulkBatchOrderList $orderList)
+    public function __construct(TemuQueryBulkBatchOrderList $orderList, array|null $batchUuidAndUsers = null)
     {
         $this->orderList = $orderList;
+        $this->batchUuidAndUsers = $batchUuidAndUsers;
     }
 
     /**
@@ -49,10 +55,13 @@ class BulkOrderConfirmStatus implements ShouldQueue
      */
     public function handle(): void
     {
+        // 重新设置请求当时的uuid和用户，方便串联异步队列脚本
+        if ($this->batchUuidAndUsers) {
+            Helper::setCurrentRequestUUidAndUserAndRoleName($this->batchUuidAndUsers, true);
+        }
         $temuBulkOrderList = $this->orderList;
         /** @var BulkOutboundOrder $bulkOutboundOrder */
         $bulkOutboundOrder = $temuBulkOrderList->bulkOutboundOrder;
-
         try {
             DB::transaction(function () use ($bulkOutboundOrder) {
                 // 检查库存是否足够
@@ -69,11 +78,11 @@ class BulkOrderConfirmStatus implements ShouldQueue
                     }
                 }
                 if (!empty($inSufficientCommodities)) {
-                    throw new LogicException(implode(';', $inSufficientCommodities));
+                    throw new LogicException(Helper::trans("exceptions.common.message", ['message' => implode(';', $inSufficientCommodities)]));
                 }
-                $bulkOutboundOrder->runEvent('to_lock_and_sort');
+                $bulkOutboundOrder->runEvent('confirming');
             });
-        } catch (\Throwable $th) {
+        } catch (Throwable $th) {
             // 小包出库单确认失败
             $errorMessage = $th->getMessage();
             $businessData = [

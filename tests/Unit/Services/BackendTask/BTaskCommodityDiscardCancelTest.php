@@ -5,7 +5,7 @@ namespace Tests\Unit\Services\BackendTask;
 use App\Commodity;
 use App\CommodityDiscard;
 use App\Exceptions\LogicException;
-use App\Services\BackendTask\BTaskCommodityDiscardCancel;
+use App\Services\Business\BackendTask\BTaskCommodityDiscardCancel;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
 
@@ -25,7 +25,7 @@ class BTaskCommodityDiscardCancelTest extends FeatureTestCase
         $targetId = 0;
         $target = null;
         $btask = new FakeClassCommodityClientDiscardCancel();
-        $this->expectExceptionMessage('未找到订单:' . $targetId);
+        $this->expectExceptionMessage('未找到订单: ' . $targetId);
         $btask->doJobTest($targetId, $target);
     }
     public function testDoJobSuccess()

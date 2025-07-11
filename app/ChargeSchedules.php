@@ -73,7 +73,7 @@ class ChargeSchedules extends Model implements Auditable
         $ret = [];
         if (isset($this->price_table['items']) && is_array($this->price_table['items'])) {
             foreach ($this->price_table['items'] as $v) {
-                $ret[] = \App\Services\Charge\ChargeItem::fromArray($v);
+                $ret[] = \App\Services\Business\Charge\ChargeItem::fromArray($v);
             }
         }
         return $ret;
@@ -83,6 +83,14 @@ class ChargeSchedules extends Model implements Auditable
     {
         if (isset($this->supplement['newMessages'])) {
             return $this->supplement['newMessages'];
+        }
+        return [];
+    }
+
+    public function supplementEngMessages()
+    {
+        if (isset($this->supplement['engMessages'])) {
+            return $this->supplement['engMessages'];
         }
         return [];
     }

@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin\WarehouseStorageTask;
 
 use Illuminate\Foundation\Http\FormRequest;
+use App\Helper;
 
 class FinishRequest extends FormRequest
 {
@@ -17,7 +18,7 @@ class FinishRequest extends FormRequest
                         return is_numeric($id);
                     });
                     if (count($idsFilter) !== count($ids)) {
-                        $fail('ids 格式错误');
+                        $fail(Helper::trans('warehouse-storage-task.finish.ids-format-error'));
                     }
                 }
             ],

@@ -4,6 +4,7 @@ namespace App;
 
 use App\Exceptions\LogicException;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
+use App\Helper;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\StateMachine;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -108,9 +109,9 @@ class InboundOrderBox extends Model implements Auditable
         self::saving(function (InboundOrderBox $model) {
             // 验证一下箱子ID 是否符合规范
             throw_if(
-                !preg_match(GeneralParameterValidationParams::$validateInboundBoxIdRequired['rule'], $model->boxId),
+                !preg_match(GeneralParameterValidationParams::validateInboundBoxIdRequired()['rule'], $model->boxId),
                 LogicException::class,
-                GeneralParameterValidationParams::$validateInboundBoxIdRequired['message']
+                GeneralParameterValidationParams::validateInboundBoxIdRequired()['message']
             );
         });
 
@@ -123,7 +124,7 @@ class InboundOrderBox extends Model implements Auditable
                 ) {
                     //如果是把箱子去除发货订单绑定，并且保留弃用状态，那么就不阻止。
                 } else {
-                    throw new LogicException('The entry box is disabled. ID:' . $model->id);
+                    throw new LogicException(Helper::trans('inbound-order-box.boot.entry-box-disabled', ['id' => $model->id]));
                 }
             }
         });
@@ -200,7 +201,7 @@ class InboundOrderBox extends Model implements Auditable
     public function disable()
     {
         if ($this->state !== self::STATE_CHECKED) {
-            throw new LogicException('Only checked box can be disabled. ID=' . $this->id);
+            throw new LogicException(Helper::trans('inbound-order-box.disable.only-checked-can-disable', ['id' => $this->id]));
         }
         $this->state = self::STATE_DISABLED;
         $this->save();

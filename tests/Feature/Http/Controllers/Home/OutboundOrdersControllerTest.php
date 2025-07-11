@@ -6,6 +6,8 @@ use App\BackendTask;
 use App\Commodity;
 use App\Jobs\Inventory\AvaiInventoryIncreaseJob;
 use App\Models\Temu\TemuQueryBatchOrderList;
+use App\Models\Tiktok\TkOrderOutboundOrderMap;
+use App\Models\Tiktok\TkOriginalOrder;
 use App\Models\WarehouseShippingChannel;
 use App\OrderAddress;
 use App\OrderItem;
@@ -20,6 +22,7 @@ use Tests\FeatureTestCase;
 /**
  * original_file = /www/zipto/app/Http/Controllers/Home/OutboundOrdersController.php
  */
+// @codingStandardsIgnoreStart
 class OutboundOrdersControllerTest extends FeatureTestCase
 {
     use DatabaseTransactions;
@@ -82,7 +85,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
 
     /**
      * @return void
-     * @group outbound-validation2
+     * @group outbound-validation22
      */
     public function testSpreadBatchConfirm()
     {
@@ -130,6 +133,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                 'user_id' => 80000,
                 'warehouse_id' => 1,
                 'state' => 'draft',
+                'created_at' => '2023-04-17 18:00:00',
+                'shop_name' => '杨如鹏',
                 'shipping_channel_key' => 'PAC_SS',
                 'label_image_url' => 'http://baidu.com'
             ]);
@@ -428,7 +433,6 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                         ),
                     'shipping_channel_key' => 'FedEx_GRD',
                     'ref_no' => '108809168608931',
-                    'is_package' => true,
                     'items' =>
                         array(
                             0 =>
@@ -476,7 +480,6 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                         ),
                     'shipping_channel_key' => 'UPS_GRD',
                     'ref_no' => '112-4225299-1468201',
-                    'is_package' => false,
                     'is_sigcon' => false,
                     'items' =>
                         array(
@@ -504,7 +507,6 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                     'is_sigcon' => false,
                     'ref_no' => 'Crystiles + Krystal Strong-Holtz',
                     'shop_name' => 'Crystiles',
-                    'is_package' => true,
                     'items' =>
                         array(
                             0 =>
@@ -555,7 +557,6 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                     'shop_name' => 'MWE',
                     'ref_no' => 'MWE-EBAY-07-09862-91645',
                     'remark' => 'XM10SWT013477',
-                    'is_package' => true,
                     'items' =>
                         array(
                             0 =>
@@ -642,7 +643,6 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                     'ref_no' => null,
                     'shop_name' => null,
                     'remark' => null,
-                    'is_package' => true,
                     'shipping_channel_key' => 'ZIPTO_EXP',
                     'is_sigcon' => false,
                     'consigneeAddress' =>
@@ -705,6 +705,25 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         }
     }
     /**
+     * 测试TEMU订单草稿确认失败
+     * @group Temu
+     * @group outbound-validation
+     */
+    public function testConfirmTemuOrderBlocked()
+    {
+        $outboundOrder = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'shipping_channel_key' => 'FedEx_GRD'
+        ]);
+        $batchOrderList = factory(TemuQueryBatchOrderList::class)->create(['user_id' => $outboundOrder->user_id]);
+        $batchOrderList->outbound_order_id = $outboundOrder->id;
+        $batchOrderList->save();
+
+        $this->json('PATCH', 'home/outbound-orders/' . $outboundOrder->id . '/change-state', ['event' => 'confirm'])
+            ->assertStatus(400)
+            ->assertSee('该订单已发送至第三方合作平台，无法操作。');
+    }
+    /**
      * 测试撤回TEMU订单到草稿失败
      * @group Temu
      * @group outbound-validation
@@ -721,7 +740,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
 
         $this->json('PATCH', 'home/outbound-orders/' . $outboundOrder->id . '/change-state', ['event' => 'cancel_confirm'])
             ->assertStatus(400)
-            ->assertSee('该订单目已发送至TEMU，请在TEMU中操作。');
+            ->assertSee('该订单已发送至第三方合作平台，无法操作。');
     }
     /**
      * 测试作废TEMU订单失败
@@ -738,8 +757,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $batchOrderList->save();
 
         $this->json('DELETE', 'home/outbound-orders/' . $outboundOrder->id)
-            ->assertStatus(422) // 该订单目已发送至TEMU，请在TEMU中操作。
-            ->assertSee('\u8be5\u8ba2\u5355\u76ee\u5df2\u53d1\u9001\u81f3TEMU\uff0c\u8bf7\u5728TEMU\u4e2d\u64cd\u4f5c\u3002');
+            ->assertStatus(422) // 该订单已发送至第三方合作平台，无法操作。
+            ->assertSee('\\u8be5\u8ba2\u5355\u5df2\u53d1\u9001\u81f3\u7b2c\u4e09\u65b9\u5408\u4f5c\u5e73\u53f0\uff0c\u65e0\u6cd5\u64cd\u4f5c\u3002');
     }
     /**
      * 测试批量作废TEMU订单失败
@@ -771,8 +790,51 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'home/outbound-orders/spread-batch-delete',
             ['currentState' => OutboundOrder::STATE_WAITING_FOR_SORT,'preCheck' => false]
         )
-            ->assertStatus(422) // 该订单目已发送至TEMU，请在TEMU中操作。
-            ->assertSee('u8be5\u8ba2\u5355\u76ee\u5df2\u53d1\u9001\u81f3TEMU\uff0c\u8bf7\u5728TEMU\u4e2d\u64cd\u4f5c\u3002');
+            ->assertStatus(422) // 该订单已发送至第三方合作平台，无法操作。
+            ->assertSee('\u8be5\u8ba2\u5355\u5df2\u53d1\u9001\u81f3\u7b2c\u4e09\u65b9\u5408\u4f5c\u5e73\u53f0\uff0c\u65e0\u6cd5\u64cd\u4f5c\u3002');
+    }
+    /**
+     * 测试撤回 Tiktok 订单到草稿失败
+     * @group Tiktok
+     * @group outbound-validation
+     */
+    public function testCancelTiktokOrderBlocked()
+    {
+        $outboundOrder = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'shipping_channel_key' => 'FedEx_GRD'
+        ]);
+        $tkOrder = factory(TkOriginalOrder::class)->create(['user_id' => 80000]);
+        factory(TkOrderOutboundOrderMap::class)->create([
+            'user_id' => 80000,
+            'tk_original_order_id' => $tkOrder->id,
+            'outbound_order_id' => $outboundOrder->id
+        ]);
+
+        $this->json('PATCH', 'home/outbound-orders/' . $outboundOrder->id . '/change-state', ['event' => 'cancel_confirm'])
+            ->assertStatus(400)
+            ->assertSee('该订单已发送至第三方合作平台，无法操作。');
+    }
+    /**
+     * 测试作废 Tiktok 订单失败
+     * @group Tiktok
+     */
+    public function testDeleteTiktokOrderBlocked()
+    {
+        $outboundOrder = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'shipping_channel_key' => 'FedEx_GRD'
+        ]);
+        $tkOrder = factory(TkOriginalOrder::class)->create(['user_id' => 80000]);
+        factory(TkOrderOutboundOrderMap::class)->create([
+            'user_id' => 80000,
+            'tk_original_order_id' => $tkOrder->id,
+            'outbound_order_id' => $outboundOrder->id
+        ]);
+
+        $this->json('DELETE', 'home/outbound-orders/' . $outboundOrder->id)
+            ->assertStatus(422) // 该订单已发送至第三方合作平台，无法操作。
+            ->assertSee('\\u8be5\u8ba2\u5355\u5df2\u53d1\u9001\u81f3\u7b2c\u4e09\u65b9\u5408\u4f5c\u5e73\u53f0\uff0c\u65e0\u6cd5\u64cd\u4f5c\u3002');
     }
 
     /**
@@ -815,3 +877,4 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         ]);
     }
 }
+// @codingStandardsIgnoreEnd

@@ -1,7 +1,7 @@
 <?php
 
 use App\Models\WarehouseStoragePutawayHoldLog;
-use App\Services\Inventory\StorageManager\StorageManager;
+use App\Services\Business\Inventory\StorageManager\StorageManager;
 use App\Warehouse;
 use App\WarehouseStorage;
 use Faker\Generator as Faker;

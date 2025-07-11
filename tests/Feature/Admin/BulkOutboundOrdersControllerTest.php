@@ -6,8 +6,8 @@ use App\BackendTask;
 use App\BulkOutboundOrder;
 use App\Jobs\Kafka\AdminBulkOutboundOrderGetLabels;
 use App\Jobs\Kafka\AdminBulkOutboundOrderPrintLabels;
-use APp\Services\BackendTask\BTaskAdminBulkOutboundOrderGetLabels;
-use APp\Services\BackendTask\BTaskAdminBulkOutboundOrderPrintLabels;
+use App\Services\Business\BackendTask\BTaskAdminBulkOutboundOrderGetLabels;
+use App\Services\Business\BackendTask\BTaskAdminBulkOutboundOrderPrintLabels;
 use Database\Seeders\AdminUserSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Queue;
@@ -126,7 +126,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
 
         $this->adminSignIn()->get(
             route("admin.outbound-orders.get-labels", ['id' => 1])
-        )->assertStatus(422)->assertSeeText('Order not found.');
+        )->assertStatus(422)->assertSeeText('\u672a\u627e\u5230\u8ba2\u5355\u8bb0\u5f55');// 未找到订单记录
     }
 
     /**
@@ -218,6 +218,6 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
             );
         }
         $response->assertStatus(200)
-            ->assertSeeText('已有' . $concurrency . '个同类型任务在进行中，已达上限，请稍后再试。');
+            ->assertSeeText('已有' . $concurrency . '个同类型任务在进行中，已达上限，请稍后再试');
     }
 }

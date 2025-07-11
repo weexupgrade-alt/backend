@@ -8,12 +8,13 @@ use App\Http\Controllers\Controller;
 use App\Jobs\Temu\Http\TemuHttp;
 use App\Jobs\Temu\Log\LogService;
 use App\Models\TemuSkuMap;
+use App\Services\Business\Notify\TemuNotify;
+use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use App\Services\Global\SnowflakeService;
-use App\Services\Notify\Feishu;
-use App\Services\Notify\TemuNotify;
-use App\Services\Temu\Tools\TemuTools;
+use App\Services\Internal\Notify\Feishu;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 class AuthorizationController extends Controller
 {
@@ -24,8 +25,11 @@ class AuthorizationController extends Controller
     /**
      * @desc 至美通授权建联接口
      * frontend 访问该接口给用户授权
-     * @param Request $request
+     *
+     * @param  Request  $request
+     *
      * @return array
+     * @throws Throwable
      */
     public function tokenInfoPush(Request $request)
     {
@@ -71,7 +75,7 @@ class AuthorizationController extends Controller
             DB::commit();
             $this->saveOriginResponse($request, $push);
             return $push;
-        } catch (\Exception $e) {
+        } catch (Throwable $e) {
             DB::rollBack();
             $message = $e->getMessage();
             // 飞书通知

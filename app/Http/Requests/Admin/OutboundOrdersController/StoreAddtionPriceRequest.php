@@ -3,8 +3,9 @@
 namespace App\Http\Requests\Admin\OutboundOrdersController;
 
 use App\BulkOutboundOrder;
+use App\Helper;
 use App\Rules\SnowflakeId;
-use App\Services\Charge\Manager\ChargeManager;
+use App\Services\Business\Charge\Manager\ChargeManager;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreAddtionPriceRequest extends FormRequest
@@ -20,7 +21,7 @@ class StoreAddtionPriceRequest extends FormRequest
                 function ($attribute, $value, $fail) {
                     $order = BulkOutboundOrder::query()->find($value);
                     if (empty($order)) {
-                        return $fail("订单不存在");
+                        return $fail(Helper::trans('outbound-orders.store-addition-price.order-not-exist'));
                     }
                     $this->offsetSet('order', $order);
                 },
@@ -29,7 +30,7 @@ class StoreAddtionPriceRequest extends FormRequest
                 'required',
                 function ($attribute, $value, $fail) {
                     if (!in_array($value, ChargeManager::supportChargeNames())) {
-                        return $fail("不支持的保留费用{$value}, 请检查");
+                        return $fail(Helper::trans('outbound-orders.store-addition-price.unsupported-charge', ['charge' => $value]));
                     }
                 },
                 'bail',
@@ -39,7 +40,7 @@ class StoreAddtionPriceRequest extends FormRequest
                 'string',
                 function ($attribute, $value, $fail) {
                     if (in_array($value, ChargeManager::supportChargeNames())) {
-                        return $fail("保留费用名不能作为附加费用名, 请检查并修改");
+                        return $fail(Helper::trans('outbound-orders.store-addition-price.invalid-name'));
                     }
                 },
                 'bail',
@@ -48,10 +49,10 @@ class StoreAddtionPriceRequest extends FormRequest
                 'required',
                 function ($attribute, $value, $fail) {
                     if (!is_numeric($value)) {
-                        return $fail("费用{$value}必须为数字, 请检查");
+                        return $fail(Helper::trans('outbound-orders.store-addition-price.invalid-price-numeric', ['price' => $value]));
                     }
                     if ($value < 0) {
-                        return $fail("费用不能为负数, 请检查");
+                        return $fail(Helper::trans('outbound-orders.store-addition-price.invalid-price-negative'));
                     }
                 },
                 'bail',

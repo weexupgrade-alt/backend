@@ -9,8 +9,8 @@ use App\Http\Requests\Admin\ShippingOrdersController\UpdateOrderManuallyRequest;
 use App\Jobs\Temu\OrderShippingInfoPush;
 use App\OutboundOrder;
 use App\ReturnOrder;
-use App\Services\Charge\ChargeItem;
-use App\Services\Charge\Manager\ChargeManager;
+use App\Services\Business\Charge\ChargeItem;
+use App\Services\Business\Charge\Manager\ChargeManager;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 
 class ShippingOrdersController extends BaseController
@@ -28,8 +28,8 @@ class ShippingOrdersController extends BaseController
         if ($request->input('updateType') == 'tracking') {
             // 验证下tacking_number参数
             $request->validate(
-                GeneralParameterValidationParams::$validateTrackingNumber['rule'],
-                GeneralParameterValidationParams::$validateTrackingNumber['message'],
+                GeneralParameterValidationParams::validateTrackingNumber()['rule'],
+                GeneralParameterValidationParams::validateTrackingNumber()['message'],
             );
         }
 
@@ -37,7 +37,7 @@ class ShippingOrdersController extends BaseController
         $order = $this->findOrderByIdAndType($id, $orderType);
 
         if (!$order) {
-            throw new LogicException('订单不存在或已作废');
+            throw new LogicException(Helper::trans('outbound-orders.common.order-not-found'));
         }
 
         if ($request->input('updateType') == 'price') {
@@ -64,7 +64,7 @@ class ShippingOrdersController extends BaseController
         if ($request->input('updateType') == 'tracking') {
             if ($order instanceof OutboundOrder && $order->isSmallOrder() && $order->temuBatchOrder) {
                 if (!$order->temuBatchOrder->canChangeOrderInfo()) {
-                    throw new LogicException('此订单已经提交给TEMU，无法修改订单信息');
+                    throw new LogicException(Helper::trans('shipping-orders.update-order-manually.temu-order-cannot-modify'));
                 }
                 $temuPushOrderInfo = true;
             }
@@ -82,7 +82,7 @@ class ShippingOrdersController extends BaseController
 
         // 编辑Tracking后更新TEMU订单
         if ($temuPushOrderInfo) {
-            OrderShippingInfoPush::dispatch($order, $order->currentState(), $order->currentState())->onQueue('temu:order-shipping-info-push');
+            OrderShippingInfoPush::dispatch($order, $order->currentState(), $order->currentState(), Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('temu:order-shipping-info-push');
         }
 
         return $this->response($order);

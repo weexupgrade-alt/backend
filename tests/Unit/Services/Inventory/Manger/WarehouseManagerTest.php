@@ -6,7 +6,7 @@ use App\Commodity;
 use App\InventoryLog;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\PutawayWarehouseStorageBatch;
-use App\Services\Inventory\WarehouseManager;
+use App\Services\Business\Inventory\WarehouseManager;
 use App\User;
 use App\Warehouse;
 use App\WarehouseStorage;

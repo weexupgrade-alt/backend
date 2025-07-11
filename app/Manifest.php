@@ -3,10 +3,11 @@
 namespace App;
 
 use App\Exceptions\LogicException;
-use App\Services\Logistics\Dhl;
+use App\Services\Internal\Logistics\Dhl;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\WordToPdf;
 use Carbon\Carbon;
+use App\Helper;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -24,6 +25,8 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
  * @property-read int|null $audits_count
  */
+
+// @codingStandardsIgnoreStart
 class Manifest extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
@@ -70,10 +73,11 @@ class Manifest extends Model implements Auditable
     protected function getOSMWithOrders($orders)
     {
         $warehouseCodes = Warehouse::columnList("code");
-        $osmChannels = array_merge(
-            array_keys(config('shipping.channel_us_osm')),
-            array_keys(config('shipping.channel_us_exp'))
-        );
+        $shippingList = ShippingChannel::all();
+        $osmChannels = $shippingList->filter(function ($item) {
+            $in = ['us_osm', 'us_exp'];
+            return in_array(strtolower($item->class), $in);
+        })->pluck('key')->toArray();
         $res = [];
 
         $orders->each(function ($order) {
@@ -194,7 +198,10 @@ class Manifest extends Model implements Auditable
 
         // 存在错误，返回错误内容
         if ($internationalErrorMessage && $domesticErrorMessage) {
-            throw new LogicException('internationalUrlsError-' . $internationalErrorMessage . '-or-domesticUrlsError-' . $domesticErrorMessage);
+            throw new LogicException(Helper::trans('manifest.create-manifests.international-or-domestic-error', [
+                'internationalError' => $internationalErrorMessage,
+                'domesticError' => $domesticErrorMessage
+            ]));
         }
 
         // 存在成功，保存manifest
@@ -221,3 +228,4 @@ class Manifest extends Model implements Auditable
         return true;
     }
 }
+// @codingStandardsIgnoreEnd

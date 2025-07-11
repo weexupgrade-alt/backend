@@ -6,6 +6,7 @@ use App\AdminUser;
 use App\Http\Controllers\Controller;
 use App\Models\AdminLogin;
 use App\User;
+use App\Helper;
 use Auth;
 use Illuminate\Http\Request;
 
@@ -14,12 +15,18 @@ class LoginController extends Controller
     public function login(Request $request)
     {
         $credentials = request(['username', 'password']);
+        $source = $request->headers->get('Zipto-Source') == 'PDA' ? 'App' : 'Web';
 
-        if (!$token = auth('admin')->attempt($credentials)) {
-            return response()->json(['errors' => 'Unauthorized'], 401);
+        if ($source == 'App') { // APP 端登录超时为 30 分钟
+            /** @psalm-suppress UndefinedInterfaceMethod  */
+            $token = auth('admin')->claims(['exp' => now()->addMinutes(30)])->attempt($credentials);// @phpstan-ignore-line
+        } else {
+            $token = auth('admin')->attempt($credentials);
         }
 
-        $source = $request->headers->get('Zipto-Source') == 'PDA' ? 'App' : 'Web';
+        if (!$token) {
+            return response()->json(['errors' => 'Unauthorized'], 401);
+        }
 
         /** @var AdminUser $admin */
         $admin = auth('admin')->user();
@@ -60,7 +67,7 @@ class LoginController extends Controller
     public function logout()
     {
         auth('admin')->logout();
-        return response()->json(['message' => 'Logged out successfully.']);
+        return response()->json(['message' => Helper::trans('admin.logout.success')]);
     }
 
     public function refresh()

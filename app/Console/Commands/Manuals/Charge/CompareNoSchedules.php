@@ -4,7 +4,7 @@ namespace App\Console\Commands\Manuals\Charge;
 
 use App\ChargeDetail;
 use App\ChargeSchedules;
-use App\Services\Charge\Schedule\ScheduleServer;
+use App\Services\Business\Charge\Schedule\ScheduleServer;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 

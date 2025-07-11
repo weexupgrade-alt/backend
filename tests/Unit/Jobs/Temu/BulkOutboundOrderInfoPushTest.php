@@ -5,15 +5,13 @@ namespace Tests\Unit\Jobs\Temu;
 use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Jobs\Temu\BulkOutboundOrderInfoPush;
-use App\Models\Temu\TemuQueryBulkBatchOrder;
 use App\Models\Temu\TemuQueryBulkBatchOrderList;
 use App\Models\TemuSkuMap;
-use App\Services\Temu\Tools\TemuTools;
+use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
-use Illuminate\Support\Facades\Queue;
 use Tests\FeatureTestCase;
 
 class BulkOutboundOrderInfoPushTest extends FeatureTestCase

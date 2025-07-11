@@ -1,0 +1,35 @@
+<?php
+
+namespace App\Services\Business\BackendTask;
+
+use App\AdminUser;
+use App\OutboundOrder;
+use Illuminate\Database\Eloquent\Builder;
+
+class BTaskAdminBulkOutboundOrderGetLabels extends BackendTaskService
+{
+    public const TYPE = 'admin_bulk_outbound_order_get_labels';
+
+    protected static $type = self::TYPE;
+
+    protected static $targetType = OutboundOrder::class;
+
+    protected static $userType = AdminUser::class;
+
+    protected static $action = 'print';
+
+    public static function validTargetsQuery(Builder $query)
+    {
+        //unused
+    }
+
+    protected function validAndInitData(array $originTargets, $user, array $originParams): array
+    {
+        return $this->_defaultValidAndInitData($originTargets, $user, $originParams);
+    }
+
+    protected function doJob($targetId, &$target): int
+    {
+        return 0;
+    }
+}

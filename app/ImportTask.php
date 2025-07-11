@@ -3,9 +3,10 @@
 namespace App;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Jobs\ImportTaskJob;
-use App\Services\TaskHandlers\CheckParamsInterface;
-use App\Services\TaskHandlers\HandlerDecorator;
+use App\Services\Business\TaskHandlers\CheckParamsInterface;
+use App\Services\Business\TaskHandlers\HandlerDecorator;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
@@ -82,7 +83,7 @@ class ImportTask extends Model
         $className = "\\App\\Services\\TaskHandlers\\" . $this->type . "Handler";
 
         if (!class_exists($className)) {
-            throw new LogicException("{$this->type} 不支持的任务类型");
+            throw new LogicException(Helper::trans('import-task.get-handler-class-name.unsupported-task-type', ['type' => $this->type]));
         }
 
         return $className;

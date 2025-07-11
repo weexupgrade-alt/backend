@@ -5,7 +5,7 @@ namespace App\Jobs\Temu\Log;
 use App\Helper;
 use App\Models\Temu\TemuQueryPushErrorLog;
 use App\Models\Temu\TemuQueryPushSuccessLog;
-use App\Services\Temu\Tools\TemuTools;
+use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 
 trait LogService
 {

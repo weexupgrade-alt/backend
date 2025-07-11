@@ -8,7 +8,7 @@ use App\CommodityDiscard;
 use App\CommodityWarehouse;
 use App\Jobs\BackendTaskProcessJob;
 use App\Models\WarehouseStorageCommodityBacklog;
-use App\Services\BackendTask\BTaskCommodityDiscardConfirm;
+use App\Services\Business\BackendTask\BTaskCommodityDiscardConfirm;
 use App\User;
 use App\Warehouse;
 use App\WarehouseStorage;

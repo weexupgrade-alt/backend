@@ -19,15 +19,15 @@ use App\InboundOrderStocktake;
 use App\OrderAddress;
 use App\ReturnPlanEntryBox;
 use App\ReturnPlanEntryBoxItem;
-use App\Services\AsyncTask\AsyncTaskService;
-use App\Services\AsyncTask\ExcelReader\Service\Client\Inbound\InboundOrderReader;
-use App\Services\AsyncTask\ExcelWriter\Manager\Client\Inbound\ClientInboundOrderExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\Manager\Client\Inbound\InboundOrderShowExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\Service\Inbound\InboundOrderShowWriter;
-use App\Services\AsyncTask\ExcelWriter\Service\Inbound\InboundOrderWriter;
+use App\Services\Business\AsyncTask\AsyncTaskService;
+use App\Services\Business\AsyncTask\ExcelReader\Service\Client\Inbound\InboundOrderReader;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\Inbound\ClientInboundOrderExcelWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\Inbound\InboundOrderShowExcelWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Service\Inbound\InboundOrderShowWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Service\Inbound\InboundOrderWriter;
 use App\Services\Global\ImageService;
 use App\Services\Global\SnowflakeService;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use App\Warehouse;
 use App\WarehouseStorageBoxCommodity;
 use Carbon\Carbon;
@@ -65,7 +65,7 @@ trait WarehouseEntriesController
             ->find($id);
 
         if (!$warehouseEntry) {
-            throw new LogicException('入库单已删除，无法打印');
+            throw new LogicException(Helper::trans('warehouse-entries.print.entry-deleted'));
         }
 
         $datetime = now()->format('Y-m-d H:i:s');
@@ -229,10 +229,16 @@ trait WarehouseEntriesController
                 $message = $e->getMessage();
                 $traceText = $e->getTraceAsString();
                 Feishu::sendNotifyText(
-                    ClientInboundOrderExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
-                    Feishu::LEVEL_WARN
+                    ClientInboundOrderExcelWriter::$name . "异常信息 {$message}",
+                    Feishu::LEVEL_WARN,
+                    [
+                        Feishu::TAG_ASYNC,
+                    ]
                 );
-                Helper::writeLog('async_excel_writer_log', $message);
+                Helper::writeLog(
+                    'async_excel_writer_log',
+                    ClientInboundOrderExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000)
+                );
                 throw new LogicException($e->getMessage());
             }
             //            return (new InboundOrderWriter($entries, $exportName))->download();
@@ -291,7 +297,7 @@ trait WarehouseEntriesController
         if ($preCheck) { //预检，只是返回可执行的单位的总数
             $totalTargetNum = $query->count();
             if ($totalTargetNum > $serviceClass::$maxTargetsNum) {
-                throw new LogicException('当前可执行的该类订单数目为' . $totalTargetNum . '，数目过大，请缩小筛选范围。');
+                throw new LogicException(Helper::trans('warehouse-entries.index.targets-too-many', ['count' => $totalTargetNum]));
             }
         } else { //放入后台异步任务执行
             $originTargets = $query->pluck('id')->all();
@@ -324,11 +330,11 @@ trait WarehouseEntriesController
 
             if ($eventName == 'confirm' || $eventName == 'confirm_shipping') {
                 if ($entry->is_official_shipper && (!$entry->commercial_invoice_url || !$entry->packing_list_url || !$entry->customs_file_url)) {
-                    throw new LogicException('请补充票据地址、装箱单地址、自定义文件地址');
+                    throw new LogicException(Helper::trans('warehouse-entries.change-state.missing-documents'));
                 }
 
                 $entry->runEvent($eventName);
-                $message = '确认成功';
+                $message = Helper::trans('warehouse-entries.change-state.confirm-success');
             }
 
             return $this->response([], $message);
@@ -354,11 +360,11 @@ trait WarehouseEntriesController
             return $this->response($response);
         } catch (LogicException $e) {
             $message = $e->getMessage();
-            throw new LogicException($message);
+            throw new LogicException(Helper::trans('exceptions.common.message', ['message' => $message]));
         } catch (Exception $e) {
             $message = $e->getMessage();
             Helper::writeLog('async_excel_reader_log', $message);
-            throw new LogicException($message);
+            throw new LogicException(Helper::trans('exceptions.common.message', ['message' => $message]));
         }
     }
 
@@ -564,10 +570,16 @@ trait WarehouseEntriesController
                 $message = $e->getMessage();
                 $traceText = $e->getTraceAsString();
                 Feishu::sendNotifyText(
-                    InboundOrderShowExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
-                    Feishu::LEVEL_WARN
+                    InboundOrderShowExcelWriter::$name . "异常信息 {$message}",
+                    Feishu::LEVEL_WARN,
+                    [
+                        Feishu::TAG_ASYNC,
+                    ]
                 );
-                Helper::writeLog('async_excel_writer_log', $message);
+                Helper::writeLog(
+                    'async_excel_writer_log',
+                    InboundOrderShowExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000)
+                );
                 throw new LogicException($e->getMessage());
             }
         }
@@ -578,7 +590,7 @@ trait WarehouseEntriesController
     {
         $warehouseEntry = $this->findResourceById($id);
         if (!$warehouseEntry) {
-            return $this->response([], '未找到对应的入库单，请核对', 400);
+            return $this->response([], Helper::trans('warehouse-entries.count-detail.not-found'), 400);
         } else {
             $items = $warehouseEntry->items()->with('commodity')->with('box.entry')->whereHas('box', function ($query) {
                 return $query;

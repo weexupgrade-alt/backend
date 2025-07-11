@@ -4,26 +4,24 @@ namespace App;
 
 use App\Exceptions\ApiV3Exception;
 use App\Exceptions\LogicException;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use Exception;
 use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redis;
+use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Str;
 use OSS\Credentials\StaticCredentialsProvider;
 use OSS\OssClient;
 
 class Helper
 {
+    public const REDIS_KEY_PREFIX = 'backend_app:';
+
     public static function frontendUrl()
     {
         return trim(env('FRONTEND_URL', config('app.url')), '\\');
-    }
-
-    public static function isStaging()
-    {
-        return env('FRONTEND_URL') == 'https://staging.zipto.cn';
     }
 
     // 指定ERP上传图片转PDF
@@ -95,6 +93,7 @@ class Helper
                 // 解析url，去除域名部分
                 $originUrl = ltrim(str_replace($domain, '', $originUrl), '/');
             } else {
+                // @codingStandardsIgnoreLine
                 Feishu::sendNotifyText('非法的oss域名: ' . $originUrl . ' /n ' . json_encode(debug_backtrace()), Feishu::LEVEL_WARN, [Feishu::TAG_OSS_PATH]);
                 return $originUrl;
             }
@@ -537,8 +536,9 @@ class Helper
         }
 
         if (!in_array($currency, Warehouse::getCurrencyList())) {
+            // @codingStandardsIgnoreLine
             Helper::writeLog('get-currency-data-error', '未查找到币种信息：currency：' . $currency . ' | warehouseId：' . $warehouseId . ' | params：' . json_encode($params));
-            throw new LogicException('未查找到对应币种信息!');
+            throw new LogicException(Helper::trans('helper.get-currency-data.currency-not-found'));
         }
 
         if ($currency == Warehouse::CURRENCY_USD) {
@@ -607,8 +607,10 @@ class Helper
      */
     public static function sendNorm($model, string $content)
     {
+        // @codingStandardsIgnoreStart
         $user = '命令行运行';
         $route = '没有路由信息';
+        // @codingStandardsIgnoreEnd
         if (!app()->runningInConsole()) {
             $user = auth()->user()->id;
             /** @var Route $route */
@@ -616,6 +618,7 @@ class Helper
             $route = $route->getName();
         }
         $className = get_class($model);
+        // @codingStandardsIgnoreLine
         return sprintf("用户：{$user} \n路由：{$route} \n模型： {$className} \n%s", $content);
     }
 
@@ -625,7 +628,7 @@ class Helper
      * @param bool $returnNewDbInfo 是否返回切换后的DB链接信息
      * @return mixed
      */
-    public static function switchReadDatabase($isConfigSwitch = false, $returnNewDbInfo = true): mixed
+    public static function switchReadDatabase($isConfigSwitch = false, $returnNewDbInfo = false): mixed
     {
         $switchStatus = false;
         $msg = "";
@@ -776,8 +779,12 @@ class Helper
         }
         $tagsRequests = config($uuidRequestUuidKey);
         if (!$tagsRequests) {
+            $uuid = request()->header('z-request-id');
+            if (!$uuid) {
+                $uuid = \Illuminate\Support\Str::uuid();
+            }
             config([$uuidRequestUuidKey => [
-                'uuid' => \Illuminate\Support\Str::uuid(),
+                'uuid' => $uuid,
             ]]);
             $tagsRequests = config($uuidRequestUuidKey);
         }
@@ -800,7 +807,7 @@ class Helper
      * @param $isForce
      * @return array
      */
-    public static function setCurrentRequestUUidAndUserAndRoleName(array $data, bool $isForce = false): array|null
+    public static function setCurrentRequestUUidAndUserAndRoleName(array|null $data, bool $isForce = false): array|null
     {
         $uuidRequestUuidKey = 'app.audit_tags_requests';
         if (app()->runningInConsole()) {
@@ -855,66 +862,75 @@ class Helper
     {
         $threshold = 500;
         try {
-            Redis::connection()->ping();
+            Redis::connection()->client()->ping();
             if (!$startTime) {
                 $startTime = microtime(true); // 防止未取到起始时间，兜底...
-                //处理
             }
             $executionTime = microtime(true) - $startTime;
+            // 每次记录命令时，同时递增全局计数器
+            $globalCountKey = Helper::REDIS_KEY_PREFIX . 'artisan_stats_global_count';
+            // 检查有没有
+            $globalCount = Redis::connection()->client()->incr($globalCountKey);
             // 使用 Redis 哈希存储统计数据，键名为 artisan_stats:{command}
-            $statsKey = "artisan_stats:{$command}";
-            Redis::hincrby($statsKey, 'count', 1);
-            Redis::hincrbyfloat($statsKey, 'total_time', $executionTime);
+            $statsKey = Helper::REDIS_KEY_PREFIX . "artisan_stats:{$command}";
+            // 原子性设置批次开始时间（只在首次写入）
+            Redis::connection()->client()->hsetnx($statsKey, 'batch_start_time', microtime(true));
+            Redis::connection()->client()->hincrby($statsKey, 'count', 1);
+            Redis::connection()->client()->hincrbyfloat($statsKey, 'total_time', $executionTime);
 
-            // 如果本批次的开始时间不存在，则记录当前时间为批次开始时间
-            if (!Redis::hexists($statsKey, 'batch_start_time')) {
-                Redis::hset($statsKey, 'batch_start_time', microtime(true));
-            }
-            // 每次都更新批次结束时间为当前时间
-            Redis::hset($statsKey, 'batch_end_time', microtime(true));
+            // 原子性更新 min_time 和 max_time
+            $updateMinScript = <<<LUA
+local key = KEYS[1]
+local executionTime = tonumber(ARGV[1])
+local currentMin = redis.call('HGET', key, 'min_time')
+if currentMin == false or executionTime < tonumber(currentMin) then
+    redis.call('HSET', key, 'min_time', executionTime)
+end
+return 1
+LUA;
 
-            // 更新最小时长和最大时长
-            $currentMin = Redis::hget($statsKey, 'min_time');
-            $currentMax = Redis::hget($statsKey, 'max_time');
-            if ($currentMin === false || $executionTime < (float)$currentMin) {
-                Redis::hset($statsKey, 'min_time', $executionTime);
-            }
-            if ($currentMax === false || $executionTime > (float)$currentMax) {
-                Redis::hset($statsKey, 'max_time', $executionTime);
-            }
+            $updateMaxScript = <<<LUA
+local key = KEYS[1]
+local executionTime = tonumber(ARGV[1])
+local currentMax = redis.call('HGET', key, 'max_time')
+if currentMax == false or executionTime > tonumber(currentMax) then
+    redis.call('HSET', key, 'max_time', executionTime)
+end
+return 1
+LUA;
 
-            // 获取总共 count 次命令执行的累计次数
-            $count = 0;
-            $statsKeys = Redis::keys("artisan_stats:*");
-            foreach ($statsKeys as $key) {
-                $stats = Redis::hgetall($key);
-                $cmdCount = isset($stats['count']) ? (int)$stats['count'] : 0;
-                $count += $cmdCount;
-            }
+            Redis::connection()->client()->eval($updateMinScript, 1, $statsKey, $executionTime);
+            Redis::connection()->client()->eval($updateMaxScript, 1, $statsKey, $executionTime);
             // 累计执行次数达到预设阈值时，聚合所有命令的统计数据并发送卡片消息
-            if ($count >= $threshold) {
+            if ($globalCount >= $threshold) {
+                // 获取总共 count 次命令执行的累计次数
+                $count = 0;
                 $cursor = 0;
                 $statsKeys = [];
                 do {
-                    $result = Redis::connection()->scan($cursor, [
-                        'MATCH' => 'artisan_stats:*',
-                        'COUNT' => 500
-                    ]);
-
-                    $cursor = $result[0]; // 取新的游标
-                    $keys = $result[1];   // 获取的 key 列表
-
+                    $result = Redis::connection()->client()->scan($cursor, ['MATCH' => Helper::REDIS_KEY_PREFIX . 'artisan_stats:*', 'COUNT' => $threshold]);
+                    if (!is_array($result) || count($result) !== 2 || !is_array($result[1])) {
+                        break;
+                    }
+                    $cursor = $result[0];
+                    $keys = $result[1];
                     $statsKeys = array_merge($statsKeys, $keys);
+                    foreach ($keys as $key) {
+                        $cmdCount = Redis::connection()->client()->hget($key, 'count');
+                        $count += (int)$cmdCount;
+                        if ($count >= $threshold) {
+                            break 2; // 直接跳出两层循环
+                        }
+                    }
                 } while ($cursor != 0);
-
                 $rows = [];
                 $overallCount = 0;
                 $overallBatchStartTime = null;
                 $currentTime = microtime(true); // 飞书推送时刻
 
                 foreach ($statsKeys as $key) {
-                    $cmdName = str_replace("artisan_stats:", "", $key);
-                    $stats = Redis::hgetall($key);
+                    $cmdName = str_replace(Helper::REDIS_KEY_PREFIX . "artisan_stats:", "", $key);
+                    $stats = Redis::connection()->client()->hgetall($key);
 
                     $cmdCount = (int)($stats['count'] ?? 0);
                     $cmdTotalTime = (float)($stats['total_time'] ?? 0);
@@ -937,6 +953,9 @@ class Helper
                         "average_time" => $cmdAvgTime
                     ];
                 }
+                if ($overallCount < $threshold) { // 最低 500推送兜底
+                    return;
+                }
 
                 $countColumn = array_column($rows, 'count');
                 array_multisort($countColumn, SORT_DESC, $rows);
@@ -956,18 +975,231 @@ class Helper
                     );
                 }, $rows);
 
+                // @codingStandardsIgnoreLine
                 $message = "自 「{$startStr}」 开始，至 「{$endStr}」 结束，共统计 **{$overallCount}** 次 artisan 命令执行，统计信息如下：\n\n";
                 $message .= "| CMD | COUNT | TOTAL(s) | MIN(s) | MAX(s) | AVG(s) |\n";
                 $message .= "| -------------------------------------------------- | ---- | -------- | ------ | ------ | ------ |\n";
                 $message .= implode("\n", $messageRows);
 
                 if (!empty($statsKeys)) {
-                    Redis::del(...$statsKeys);
+                    Redis::connection()->client()->del(...$statsKeys);
                 }
+                Redis::connection()->client()->del($globalCountKey);
                 Feishu::sendNotifyText($message, Feishu::LEVEL_INFO, [Feishu::TAG_STORAGE]);
             }
         } catch (\Exception $e) {
-            Helper::writeLog('artisan_command_log_error', $e->getMessage());
+            Helper::writeLog('artisan_command_log_error', json_encode([
+                'error' => $e->getMessage(),
+                'file'  => $e->getFile(),
+                'line'  => $e->getLine(),
+                'trace' => $e->getTraceAsString(),
+            ]));
         }
+    }
+
+    /**
+     * @param $pagination
+     * @return array
+     * 自定义分页参数
+     */
+    public static function simplePaginateResponse($pagination): array
+    {
+        return [
+            'data' => [
+                'current_page' => $pagination->currentPage(),
+                'data'         => $pagination->items(),
+                'from'         => $pagination->firstItem() ?? 0,
+                'last_page'    => $pagination->lastPage(),
+                'per_page'     => $pagination->perPage(),
+                'to'           => $pagination->lastItem() ?? 0,
+                'total'        => $pagination->total(),
+            ]
+        ];
+    }
+
+    /**
+     * 封装翻译方法
+     * 用于记录缺失和空白的翻译
+     * @param string $key
+     * @param array $replace
+     * @param string|null $locale
+     * @param bool $fallback
+     */
+    public static function trans(string $key, array $replace = [], string $locale = null, bool $fallback = true)
+    {
+        $locale = $locale ?: app()->getLocale();
+        if (!Lang::hasForLocale($key, $locale)) {
+            self::writeLog("lang_debug", "{$key} for {$locale} not exists");
+        }
+
+        $lang = Lang::get($key, $replace, $locale, $fallback);
+        return $lang;
+    }
+
+    /**
+     * 封装复数翻译方法
+     * 用于记录缺失和空白的翻译
+     * 没有采用驼峰命名法，是为了兼容系统方法和 i18n-ally 的识别
+     * @param string $key
+     * @param \Countable|int|array $number
+     * @param array $replace
+     * @param string|null $locale
+     */
+    // @codingStandardsIgnoreLine
+    public static function trans_choice(string $key, \Countable|int|array $number, array $replace = [], string $locale = null)
+    {
+        $locale = $locale ?: Lang::getLocale();
+
+        if (!Lang::hasForLocale($key, $locale)) {
+            self::writeLog("lang_debug", "{$key} for {$locale} not exists");
+        }
+
+        $lang =  Lang::choice($key, $number, $replace, $locale);
+        return $lang;
+    }
+
+    /**
+     * 格式化 tracking
+     * @param string $tracking 原始 tracking
+     * @return array [originalTrackingNo => 原始 tracking, formatedTrackingNo => 格式化后 tracking, result => 是否通过校验, extra => 格式化后的附加 tracking]
+     */
+    public static function formatTracking(string $tracking): array
+    {
+        $query = strtoupper(trim($tracking));
+        $result = false;
+
+        $returnArr = [
+            'originalTrackingNo' => $tracking,
+            'formatedTrackingNo' => $query,
+            'result' => $result,
+        ];
+
+        // UPS: 1Z开头，18位
+        if (str_starts_with($query, '1Z') && strlen($query) === 18) {
+            $returnArr['formatedTrackingNo'] = $query;
+            $returnArr['result'] = true;
+            return $returnArr;
+        }
+
+        // USPS/类USPS: 420开头，30位，截取后22位
+        if (str_starts_with($query, '420') && strlen($query) === 30) {
+            $returnArr['formatedTrackingNo'] = substr($query, 8);
+            $returnArr['result'] = true;
+            return $returnArr;
+        }
+
+        // USPS/类USPS: 420开头，34位，截取后22位
+        if (str_starts_with($query, '420') && strlen($query) === 34) {
+            $returnArr['formatedTrackingNo'] = substr($query, 8);
+            $returnArr['extra'] = substr($query, 12);
+            $returnArr['result'] = true;
+            return $returnArr;
+        }
+
+        // FedEx: 34位截后12位，
+        if (preg_match('/^\d+$/', $query) && strlen($query) === 34) {
+            $returnArr['formatedTrackingNo'] = substr($query, 22);
+            $returnArr['extra'] = substr($query, 11, 12);
+            $returnArr['result'] = true;
+            return $returnArr;
+        }
+
+        // FedEx: 22位长截后15位
+        if (preg_match('/^\d+$/', $query) && strlen($query) === 22) {
+            $returnArr['formatedTrackingNo'] = substr($query, 7);
+            $returnArr['result'] = true;
+            return $returnArr;
+        }
+
+        // FedEx: 12位长纯数字
+        if (preg_match('/^\d+$/', $query) && strlen($query) === 12) {
+            $returnArr['formatedTrackingNo'] = $query;
+            $returnArr['result'] = true;
+            return $returnArr;
+        }
+
+        // 卡车公司: 纯数字，长度不定，多为10位以内
+        if (preg_match('/^\d+$/', $query) && strlen($query) <= 10) {
+            $result = true;
+        }
+
+        // TBA开头且长度15位
+        if (str_starts_with($query, 'TBA') && strlen($query) === 15) {
+            $result = true;
+        }
+
+        // TBC开头且长度15位
+        if (str_starts_with($query, 'TBC') && strlen($query) === 15) {
+            $result = true;
+        }
+
+        // POST_CAD: 16位长纯数字
+        if (preg_match('/^\d+$/', $query) && strlen($query) === 16) {
+            $returnArr['formatedTrackingNo'] = $query;
+            $returnArr['result'] = true;
+            return $returnArr;
+        }
+
+        // UNIUNI: UUS55K2350256004755
+        if (str_starts_with($query, 'UUS') && strlen($query) === 19) {
+            $result = true;
+        }
+
+        // Purolator： KRO005329941, FZX003837796
+        if (preg_match('/^[A-Z]{3}\d+$/', $query)) {
+            $result = true;
+        }
+
+        // 用户自定义前缀列表（保留原有注释）
+        $customPrefixes = [
+            'PAGM', // DHL PAGM: PAGM202504300477R489
+            'O',    // O 开头的出库单号: O8430225062000001
+            'R',    // R 开头的退件单单号: R810002505200002
+            'D',    // D OnTrac： D10016364651010
+
+            // ITL
+            'CA', // ITL: CA25042402
+            'AZ', // ITL: AZN2290482
+            'CS', // ITL: CS575185317
+            'PU', // ITL: PU918241111358
+            '00', // ITL: 00001953210080033458
+            '11', // ITL: 11132289141768229
+            '13', // ITL: 139237V255655759
+            '20', // ITL: 208325V245161299
+            '26', // ITL: 266188918
+            '29', // ITL: 2958683414
+            '31', // ITL: 310765569
+            '34', // ITL: 34258592
+            '36', // ITL: 36558152
+            '37', // ITL: 379080671
+            '52', // ITL: 52588045
+            '57', // ITL: 57563075
+            '83', // ITL: 83566410
+
+            // 其他
+            'NC', // NC24112201
+            'TX', // TX25041401
+            'MX', // MX25041401
+
+            // 其他
+            'OV', // OV90714188
+            'GF', // GOFO EXPRESS Standard: GF6039042256308
+            'YW', // YANWEN Express Standard: YWIND010008579577
+            'CB', // USPS: CB167749805US
+            'LM', // USPS: LM326698123US
+            'CR', // CRXL25486298
+            'JY', // UNIUNI: JY25CA00U002114711
+        ];
+
+        foreach ($customPrefixes as $prefix) {
+            if (str_starts_with($query, $prefix)) {
+                $result = true;
+                break;
+            }
+        }
+
+        $returnArr['result'] = $result;
+
+        return $returnArr;
     }
 }

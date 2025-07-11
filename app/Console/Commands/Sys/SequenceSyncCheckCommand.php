@@ -3,11 +3,10 @@
 namespace App\Console\Commands\Sys;
 
 use App\Models\SequenceRecord;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Redis;
-use Illuminate\Support\Facades\Log;
 
 class SequenceSyncCheckCommand extends Command
 {

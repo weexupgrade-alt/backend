@@ -2,7 +2,8 @@
 
 namespace App\Http\Requests\Admin\ScatteredPutAwayController;
 
-use App\Services\Inventory\StorageManager\StorageManager;
+use App\Helper;
+use App\Services\Business\Inventory\StorageManager\StorageManager;
 use Illuminate\Foundation\Http\FormRequest;
 
 class ShelvesRequest extends FormRequest
@@ -33,8 +34,8 @@ class ShelvesRequest extends FormRequest
     {
         return array_merge(
             [
-                'shelves_data.required' => '上架数据不存在',
-                'shelves_data.array' => '上架数据格式错误',
+                'shelves_data.required' => Helper::trans('scattered-put-away.shelves.shelves-data-not-exist'),
+                'shelves_data.array' => Helper::trans('scattered-put-away.shelves.shelves-data-format-error'),
                 'entry_id.required_if' => '入库单零星上架，入库单编码不能为空',
                 'box_id.required_if' => '入库单零星上架，入库单箱子号不能为空',
             ],

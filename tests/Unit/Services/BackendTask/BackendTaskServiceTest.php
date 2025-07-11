@@ -7,17 +7,20 @@ use App\Exceptions\LogicException;
 use App\Jobs\BackendTaskProcessJob;
 use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
-use App\Services\BackendTask\BackendTaskService;
-use App\Services\BackendTask\BTaskBulkOutboundOrdersConfirm;
-use App\Services\BackendTask\BTaskCreateManifests;
-use App\Services\BackendTask\BTaskOutboundOrdersConfirm;
-use App\Services\BackendTask\BTaskOutboundOrdersDelete;
+use App\Services\Business\BackendTask\BackendTaskService;
+use App\Services\Business\BackendTask\BTaskCreateManifests;
+use App\Services\Business\BackendTask\BTaskOutboundOrdersConfirm;
+use App\Services\Business\BackendTask\BTaskOutboundOrdersDelete;
+use App\Services\Global\SysLock\SimpleRoughLock;
 use App\User;
 use App\Warehouse;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Redis;
 use Tests\FeatureTestCase;
+use Illuminate\Support\Facades\Config;
 
+// @codingStandardsIgnoreStart
 class BackendTaskServiceTest extends FeatureTestCase
 {
     use DatabaseTransactions;
@@ -35,6 +38,8 @@ class BackendTaskServiceTest extends FeatureTestCase
         factory(Warehouse::class)->create([
             'id' => 1
         ]);
+        // redis 重置
+        $this->app['redis']->flushdb();
     }
 
 
@@ -45,7 +50,7 @@ class BackendTaskServiceTest extends FeatureTestCase
     {
         // 预期抛出异常
         $this->expectException(LogicException::class);
-        $this->expectExceptionMessage('can run only in concrete class.');
+        $this->expectExceptionMessage('只能在具体类中运行');
         BackendTaskService::makeNew($this->targets, $this->user, $this->originParams);
     }
 
@@ -56,7 +61,7 @@ class BackendTaskServiceTest extends FeatureTestCase
     {
         // 预期抛出异常
         $this->expectException(LogicException::class);
-        $this->expectExceptionMessage(BackendTaskService::class . 'this user type is not supported.');
+        $this->expectExceptionMessage('不支持此用户类型 ' . BackendTaskService::class);
         BTaskCreateManifests::makeNew($this->targets, $this->user, $this->originParams);
     }
 
@@ -67,7 +72,7 @@ class BackendTaskServiceTest extends FeatureTestCase
     {
         // 预期抛出异常
         $this->expectException(LogicException::class);
-        $this->expectExceptionMessage('当前可执行的标的数目为0。');
+        $this->expectExceptionMessage('当前可执行的标的数目为0');
         $targets = [];
         BTaskOutboundOrdersConfirm::makeNew($targets, $this->user, $this->originParams);
     }
@@ -80,7 +85,7 @@ class BackendTaskServiceTest extends FeatureTestCase
         $originTotal = BackendTaskService::$maxTargetsNum + 1;
         // 预期抛出异常
         $this->expectException(LogicException::class);
-        $this->expectExceptionMessage('当前可执行的标的数目为' . $originTotal . '，数目过大，请缩小筛选范围。');
+        $this->expectExceptionMessage('当前可执行的标的数目为' . $originTotal . '，数目过大，请缩小筛选范围');
         $targets = array_fill(0, $originTotal, 'target');
         BTaskOutboundOrdersConfirm::makeNew($targets, $this->user, $this->originParams);
     }
@@ -111,12 +116,14 @@ class BackendTaskServiceTest extends FeatureTestCase
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create();
         $bulkOutboundOrder->state = BulkOutboundOrder::STATE_DRAFT;
         $bulkOutboundOrder->save();
+        // 创建锁
+
         factory(OutboundOrderDeliveryBox::class)->create([
             'order_id' => $bulkOutboundOrder->id,
         ]);
         $originParams = [];
         $targets = [$bulkOutboundOrder->id];
-        $service = BTaskBulkOutboundOrdersConfirm::makeNew($targets, $this->user, $originParams);
+        $service = BTaskOutboundOrdersConfirm::makeNew($targets, $this->user, $originParams);
         $service->asyncDealSuccessJobs($bulkOutboundOrder->id);
         $detail = $service->getDetails();
         $this->assertEquals(1, $detail['succeed_num']);
@@ -136,8 +143,47 @@ class BackendTaskServiceTest extends FeatureTestCase
         ]);
         $originParams = [];
         $targets = [$bulkOutboundOrder->id];
-        $service = BTaskBulkOutboundOrdersConfirm::makeNew($targets, $this->user, $originParams);
+        $service = BTaskOutboundOrdersConfirm::makeNew($targets, $this->user, $originParams);
         $service->asyncDealFailedJobs($bulkOutboundOrder->id, new LogicException('测试'));
+        $detail = $service->getDetails();
+        $this->assertEquals(1, $detail['failed_num']);
+    }
+
+    /**
+     * 测试异步确认任务失败
+     * @group test12
+     */
+    public function testAsyncDealFailedJobs2()
+    {
+        $this->mockUserPanel([]);
+        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create();
+        $bulkOutboundOrder->state = BulkOutboundOrder::STATE_DRAFT;
+        $bulkOutboundOrder->save();
+        $box = factory(OutboundOrderDeliveryBox::class)->create([
+            'order_id' => $bulkOutboundOrder->id,
+        ]);
+        $originParams = [];
+        $targets = [$bulkOutboundOrder->id];
+        $service = BTaskOutboundOrdersConfirm::makeNew($targets, $this->user, $originParams);
+        $service->dealFailedJobs($bulkOutboundOrder->id, new LogicException('测试'));
+        $detail = $service->getDetails();
+        $this->assertEquals(1, $detail['failed_num']);
+    }
+
+    /**
+     * 测试异步确认任务失败
+     * @group test12
+     */
+    public function testAsyncDealFailedJobs3()
+    {
+        $this->mockUserPanel([]);
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create();
+        $bulkOutboundOrder->state = OutboundOrder::STATE_DRAFT;
+        $bulkOutboundOrder->save();
+        $originParams = [];
+        $targets = [$bulkOutboundOrder->id];
+        $service = BTaskOutboundOrdersConfirm::makeNew($targets, $this->user, $originParams);
+        $service->dealFailedJobs($bulkOutboundOrder->id, new LogicException('测试'));
         $detail = $service->getDetails();
         $this->assertEquals(1, $detail['failed_num']);
     }
@@ -156,7 +202,7 @@ class BackendTaskServiceTest extends FeatureTestCase
         ]);
         $originParams = [];
         $targets = [$bulkOutboundOrder->id];
-        $service = BTaskBulkOutboundOrdersConfirm::makeNew($targets, $this->user, $originParams);
+        $service = BTaskOutboundOrdersConfirm::makeNew($targets, $this->user, $originParams);
         $service->asyncDealFailedJobs($bulkOutboundOrder->id, new LogicException('测试'));
         $detail = $service->getDetails();
         $this->assertEquals(1, $detail['failed_num']);
@@ -190,6 +236,7 @@ class BackendTaskServiceTest extends FeatureTestCase
 
     /**
      * 测试指定用户其它任务类型（非批量确认）走默认队列
+     * @group test2
      */
     public function testQueueSelectionByUserIdWrongType()
     {
@@ -208,32 +255,6 @@ class BackendTaskServiceTest extends FeatureTestCase
         $job = BTaskOutboundOrdersDelete::makeNew($targets, $user, $originParams);
         $job->dispatch();
         Queue::assertPushedOn('backend_task', BackendTaskProcessJob::class);
-    }
-
-    /**
-     * 测试非指定用户批量确认超过100个订单走特定队列
-     */
-    public function testQueueSelectionByTargetsCount()
-    {
-        Queue::fake();
-        $this->mockUserPanel([]);
-        $targets = [];
-        for ($i = 0; $i < 100; $i++) {
-            $outboundOrder = factory(OutboundOrder::class)->create([
-                'warehouse_id' => 1
-            ]);
-            $outboundOrder->state = BulkOutboundOrder::STATE_DRAFT;
-            $outboundOrder->save();
-            $targets[] = $outboundOrder->id;
-        }
-        $originParams = [];
-        $user = factory(User::class)->make([
-            'id' => 80001,
-            'default_warehouse' => 1,
-        ]);
-        $job = BTaskOutboundOrdersConfirm::makeNew($targets, $user, $originParams);
-        $job->dispatch();
-        Queue::assertPushedOn('backend_task_massive_confirm', BackendTaskProcessJob::class);
     }
 
     /**
@@ -260,4 +281,87 @@ class BackendTaskServiceTest extends FeatureTestCase
         $model = $this->getPrivateValue($job, 'model');
         $this->assertEquals('backend_task', $model->queue_name);
     }
+
+    /**
+     * 测试 NX锁定
+     * @group test2
+     */
+    public function testLock()
+    {
+        $lock = new SimpleRoughLock();
+        $lock->delete(SimpleRoughLock::TYPE_OUTBOUND_ORDERS_CONFIRM . ':1');
+        $lock->banByLockEX(SimpleRoughLock::TYPE_OUTBOUND_ORDERS_CONFIRM . ':1');
+        // 系统正在对该子任务进行锁定中，请稍后再试。
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('系统正在对该子任务进行锁定中，请稍后再试。');
+        $lock->banByLockEX(SimpleRoughLock::TYPE_OUTBOUND_ORDERS_CONFIRM . ':1');
+        // 删除锁
+        $lock->delete(SimpleRoughLock::TYPE_OUTBOUND_ORDERS_CONFIRM . ':1');
+    }
+
+    /**
+     * VIP 用户队列空闲 → 返回用户专属队列
+     * @group testPool
+     */
+    public function testVipUserWithIdleQueue()
+    {
+        Redis::shouldReceive('llen')
+            ->once()
+            ->with('queues:backend_task_user_83177')
+            ->andReturn(0);
+
+        $result = BTaskOutboundOrdersConfirm::queueSelectionByRules('outbound_orders_confirm', 83177);
+
+        $this->assertEquals('backend_task_user_83177', $result);
+    }
+
+    /**
+     * VIP 用户队列占用 → 返回 VIP 池中负载最小的队列
+     * @group testPool
+     */
+    public function testVipUserWithBusyQueue()
+    {
+        Redis::shouldReceive('llen')
+            ->with('queues:backend_task_user_83177')->andReturn(10);
+
+        Redis::shouldReceive('llen')
+            ->with('queues:backend_task_vip_1')->andReturn(5);
+        Redis::shouldReceive('llen')
+            ->with('queues:backend_task_vip_2')->andReturn(2);
+        Redis::shouldReceive('llen')
+            ->with('queues:backend_task_vip_3')->andReturn(6);
+        Redis::shouldReceive('llen')
+            ->with('queues:backend_task_vip_4')->andReturn(4);
+
+        $result = BTaskOutboundOrdersConfirm::queueSelectionByRules('outbound_orders_confirm', 83177);
+
+        $this->assertEquals('backend_task_vip_2', $result);
+    }
+
+    /**
+     * 非 VIP 用户 → 返回公共池中负载最小的队列
+     * @group testPool
+     */
+    public function testCommonUserQueueSelection()
+    {
+        Config::set('backend_task.queueSelection', [
+            'taskTypes' => ['outbound_orders_confirm'],
+            'defaultQueue' => 'backend_task',
+            'rules' => [
+                'byUserId' => [],
+                'vipQueuePool' => ['backend_task_vip_1'],
+                'queuePool' => ['backend_task', 'backend_task_second'],
+            ],
+        ]);
+        Redis::shouldReceive('llen')
+            ->with('queues:backend_task')->andReturn(3);
+        Redis::shouldReceive('llen')
+            ->with('queues:backend_task_second')->andReturn(0);
+
+        $result = BTaskOutboundOrdersConfirm::queueSelectionByRules('outbound_orders_confirm', 80000);
+
+        $this->assertEquals('backend_task_second', $result);
+    }
 }
+// @codingStandardsIgnoreEnd
+

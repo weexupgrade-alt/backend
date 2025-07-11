@@ -49,7 +49,7 @@ class OutboundOrderDeliveryBoxesController extends Controller
             ->get();
 
         if ($tracking_no && $boxes->isEmpty() === false) {
-            return $this->response([], 'Duplicate tracking are used', 422);
+            return $this->response([], Helper::trans('validate.common.duplicate-tracking'), 422);
         }
 
         $box->tracking_no          = $tracking_no;
@@ -130,10 +130,12 @@ class OutboundOrderDeliveryBoxesController extends Controller
 
         $boxes = $order->boxes;
         foreach ($boxes as $box) {
-            $box->items()->each(function ($item) {
-                $item->delete();
+            DB::transaction(function () use ($box) {
+                $box->items()->each(function ($item) {
+                    $item->delete();
+                });
+                $box->delete();
             });
-            $box->delete();
         }
 
         return $this->response();
@@ -158,7 +160,7 @@ class OutboundOrderDeliveryBoxesController extends Controller
     {
         if ($type == 0) {
             if (count($boxData['items']) > 1) {
-                throw new LogicException('该订单分箱为单sku模式');
+                throw new LogicException(Helper::trans('outbound-order-delivery-boxes.validate-sub-box-type.single-sku-mode'));
             }
         }
     }

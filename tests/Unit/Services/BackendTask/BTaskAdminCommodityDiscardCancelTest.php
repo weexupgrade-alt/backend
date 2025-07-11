@@ -6,7 +6,7 @@ use App\AdminUser;
 use App\Commodity;
 use App\CommodityDiscard;
 use App\Exceptions\LogicException;
-use App\Services\BackendTask\BTaskAdminCommodityDiscardCancel;
+use App\Services\Business\BackendTask\BTaskAdminCommodityDiscardCancel;
 use Database\Seeders\AdminUserSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
@@ -27,7 +27,7 @@ class BTaskAdminCommodityDiscardCancelTest extends FeatureTestCase
         $targetId = 0;
         $target = null;
         $btask = new FakeClassCommodityDiscardCancel();
-        $this->expectExceptionMessage('未找到订单:' . $targetId);
+        $this->expectExceptionMessage('未找到订单: ' . $targetId);
         $btask->doJobTest($targetId, $target);
     }
     public function testDoJobSuccess()

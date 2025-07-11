@@ -2,8 +2,8 @@
 
 namespace App\Console\Commands\Sys\Charge;
 
-use App\Services\Charge\Schedule\ScheduleDealer;
-use App\Services\Charge\Schedule\ScheduleServer;
+use App\Services\Business\Charge\Schedule\ScheduleDealer;
+use App\Services\Business\Charge\Schedule\ScheduleServer;
 use Illuminate\Console\Command;
 
 class BulkTransportStorageHistoryMakeSchedules extends Command

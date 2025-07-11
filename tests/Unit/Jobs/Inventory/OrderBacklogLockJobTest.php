@@ -28,7 +28,7 @@ class OrderBacklogLockJobTest extends FeatureTestCase
     }
 
     /**
-     * 小包库存充足时，触发该 job 的测试，应当生成 backlog
+     * 订单库存充足时，触发该 job 的测试，应当生成 backlog
      */
     public function testHandleWhileStockSuffiencyOrder()
     {
@@ -77,11 +77,16 @@ class OrderBacklogLockJobTest extends FeatureTestCase
             'warehouse_id' => 1,
             'label_image_url' => '',
             'stock_sufficiency' => true,
+            'order_type' => $this->faker->randomElement([
+                OutboundOrder::TYPE_OUTBOUND_ORDER,
+                OutboundOrder::TYPE_BILL_TO_THIRD,
+                OutboundOrder::TYPE_CUSTOMER_LABEL,
+            ])
         ]);
         $orderSufficiency->changeState(OutboundOrder::STATE_WAITING_FOR_SORT);
         factory(OrderItem::class)->create([
             'orderable_id' => $orderSufficiency['id'],
-            'orderable_type' => OutboundOrder::class,
+            'orderable_type' => $orderSufficiency->isBulkOrder() ? BulkOutboundOrder::class : OutboundOrder::class,
             'commodity_id' => $commodity['id'],
             'count' => 1,
         ]);
@@ -94,70 +99,6 @@ class OrderBacklogLockJobTest extends FeatureTestCase
         $this->assertDatabaseHas('warehouse_storage_commodity_backlogs', [
             'source_id' => $orderSufficiency->id,
             'batch_id' => $batch->id,
-            'count' => 1,
-        ]);
-    }
-
-    /**
-     * 大宗库存充足时，触发该 job 的测试，应当生成 backlog
-     */
-    public function testHandleWhileStockSuffiencyBulkOrder()
-    {
-        $bulk = factory(Commodity::class)->create([
-            'user_id' => $this->user->id,
-        ]);
-        $container = factory(WarehouseStorage::class)->create([
-            'warehouse_id' => 1,
-            'type' => WarehouseStorage::TYPE_BOX,
-            'user_id' => $this->user->id,
-            'storage_area' => Warehouse::AREA_RACK,
-            'commodity_id' => $bulk->id,
-            'container_id' => $this->faker->randomNumber(),
-            'maxcount' => 1000,
-        ]);
-
-        $item = factory(WarehouseStorageBoxCommodity::class)->create([
-            'commodity_id' => $bulk->id,
-            'box_id' => factory(WarehouseStorageBox::class)->create([
-                'container_id' => $container,
-            ]),
-            'mounted_count' => 100,
-            'count' => 100,
-            'storage_area' => Warehouse::AREA_RACK,
-            'container_id' => $container->container_id,
-            'warehouse_id' => 1,
-        ]);
-        $container->take_batch_id = $item->id;
-        $container->take_batch_time = $item->put_on_at;
-        $container->save();
-
-        $this->commodityWarehouseCreateOrUpdate([
-            'commodity_id' => $bulk->id,
-            'warehouse_id' => $container->warehouse_id,
-            'storage_area' => Warehouse::AREA_RACK,
-        ]);
-
-        $orderSufficiency = factory(BulkOutboundOrder::class)->create([
-            'user_id' => $this->user->id,
-            'state' => 'draft',
-            'warehouse_id' => 1,
-            'stock_sufficiency' => true,
-        ]);
-        $orderSufficiency->changeState(BulkOutboundOrder::STATE_WAITING_FOR_SORT);
-
-        $orderSufficiency->items()->create([
-            'commodity_id' => $bulk->id,
-            'count' => 1,
-        ]);
-
-        $job = new OrderBacklogLockJob([$orderSufficiency->id], null, BulkOutboundOrder::class);
-        $job->handle();
-        $this->expectOutputString('');
-
-        // 断言生成了backlog
-        $this->assertDatabaseHas('warehouse_storage_commodity_backlogs', [
-            'source_id' => $orderSufficiency->id,
-            'batch_id' => $item->id,
             'count' => 1,
         ]);
     }

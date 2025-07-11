@@ -4,11 +4,11 @@ namespace App\Jobs\Charge;
 
 use App\BulkOutboundOrder;
 use App\Console\Commands\Sys\Charge\UnpaidOrderSchedules;
+use App\Exceptions\LogicException;
 use App\Helper;
 use App\OutboundOrder;
-use App\Services\Notify\Feishu;
-use App\Services\Notify\NotifyServer;
-use App\Exceptions\LogicException;
+use App\Services\Business\Notify\NotifyServer;
+use App\Services\Internal\Notify\Feishu;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -104,16 +104,30 @@ class UnpaidOrderJob implements ShouldQueue
                 $order = BulkOutboundOrder::find($order->id);
             }
 
+            $order->refresh();
+            if ($order->state != 'uncharged') {
+                $this->writeLog('order aborted', ['reason' => 'order state not uncharged', 'order_state' => $order->state, 'order_info' => $orderInfo]);
+                continue; // 不是未扣费状态，跳过
+            }
+
             try {
-                $order->refresh();
-                if ($order->state != 'uncharged') {
-                    throw new LogicException(" order state is not uncharged");
-                }
+                $order->runEvent('run_charge'); // 置为 charging 状态
+            } catch (\Exception $e) {
+                // 如果有抛出异常，那就是拿不到锁，那就是其他进程正在扣费，这里就不处理了
+                $this->writeLog('order aborted', ['reason' => 'order cannot get lock', 'order_state' => $order->state, 'order_info' => $orderInfo]);
+                continue;
+            }
+
+            try {
                 $order->runCharge();
             } catch (\Exception $e) {
+                $order->refresh();
+                if ($order->canRunEvent('revert_charge')) {
+                    $order->revertCharge($e->getMessage());  // 如果有抛出异常，因为前面已经置为 charging 状态，需要回滚状态为 uncharged ，
+                }
                 $errMsg = $e->getMessage();
                 $this->writeLog('order charge failed', ['error' => $errMsg, 'order_info' => $orderInfo]);
-                if (starts_with($errMsg, '余额或信用额度不足')) {
+                if (starts_with($errMsg, '余额或信用额度不足')) {  // @codingStandardsIgnoreLine
                     $panel = app('user_panel');
                     $panel->changeUserStatus($this->userId, 'limited');
                     $this->updateJobState(true);
@@ -161,7 +175,7 @@ class UnpaidOrderJob implements ShouldQueue
 
         $this->writeLog('job failed', ['error' => $errMsg]);
 
-        if (starts_with($errMsg, '余额或信用额度不足')) {
+        if (starts_with($errMsg, '余额或信用额度不足')) {  // @codingStandardsIgnoreLine
             $panel = app('user_panel');
             $panel->changeUserStatus($this->userId, 'limited');
             $this->updateJobState(true);
@@ -227,6 +241,7 @@ class UnpaidOrderJob implements ShouldQueue
         $finishedTotal = count($finished);
         $limitedTotal = count($limited);
 
+        // @codingStandardsIgnoreStart
         $msg = "【未扣费订单-执行结果】\n\n";
         $msg .= "共创建：{$usersTotal}个；\n已完成：{$finishedTotal}个；\n已受限：{$limitedTotal}个；\n\n";
         $msg .= "执行受限的用户ID：\n";
@@ -255,7 +270,7 @@ class UnpaidOrderJob implements ShouldQueue
         $this->writeLog("feishu notify", ['msg' => $msg]);
         $notify = new NotifyServer();
         $notify->sendInfo($msg, [Feishu::TAG_CHARGE, Feishu::TAG_OUTBOUND_ORDER], $level, true);
-
+        // @codingStandardsIgnoreEnd
         Redis::expire(UnpaidOrderSchedules::$redisKey . '_outbound', 60);
 
         return $msg;

@@ -3,13 +3,12 @@
 namespace Tests\Unit\Jobs\Temu;
 
 use App\Commodity;
-use App\Jobs\Temu\OrderShippingInfoPush;
 use App\Jobs\Temu\OutboundOrderInfoPush;
 use App\Models\Temu\TemuQueryBatchOrder;
 use App\Models\Temu\TemuQueryBatchOrderList;
 use App\Models\TemuSkuMap;
 use App\OutboundOrder;
-use App\Services\Temu\Tools\TemuTools;
+use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;

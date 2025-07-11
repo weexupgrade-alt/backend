@@ -5,7 +5,7 @@ namespace Tests\Feature\Admin;
 use App\ChargeDetail;
 use App\Models\TruckDeliveryOrder;
 use App\Models\TruckQueryOrder;
-use App\Services\Sender\SenderService;
+use App\Services\Internal\Sender\SenderService;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -426,7 +426,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
             route("admin.truck.deliveries.update", ['delivery' => $delivery->id]),
             ['event' => 'finish']
         )->assertStatus(422)
-        ->assertSeeText("Cant run event finish");
+        ->assertSeeText("\u65e0\u6cd5\u6267\u884c\u4e8b\u4ef6 finish");
     }
     /**
      * 送货单完成失败-缺失POD

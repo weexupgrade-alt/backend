@@ -2,9 +2,11 @@
 
 namespace App;
 
+use App\Helper;
 use App\Observers\UserDisableObserver;
 use App\Services\Charge\Manager\SupportTicketManager;
 use App\Traits\HasSnowflakePrimary;
+use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
@@ -30,6 +32,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property int $compensate_status
  * @property int $notice_status
  * @property string|null $compensate_time
+ * @property bool $main_ticket
  * @property \Illuminate\Support\Carbon|null $deleted_at
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
  * @property-read int|null $audits_count
@@ -74,6 +77,11 @@ class SupportTicket extends AppModel implements Auditable
         'compensate_status',
         'notice_status',
         'compensate_time',
+        'main_ticket',
+    ];
+
+    protected $casts = [
+        'main_ticket' => 'boolean',
     ];
 
     protected $appends = ['order_amount', 'statement_amount', 'original_catgory', 'human_status'];
@@ -83,7 +91,7 @@ class SupportTicket extends AppModel implements Auditable
         return [
             [
                 'type' => 'text',
-                'label' => '客户ID',
+                'label' => Helper::trans('support-ticket.get-filters.customer-id'),
                 'name' => 'userId',
               ],
             [
@@ -162,19 +170,19 @@ class SupportTicket extends AppModel implements Auditable
     {
         switch ($this->status) {
             case self::TICKET_CREATED:
-                return '等待处理';
+                return Helper::trans('support-ticket.human-status.waiting-process');
             case self::TICKET_SYSTEM_REPLY:
-                return '管理员已回复';
+                return Helper::trans('support-ticket.human-status.admin-replied');
             case self::TICKET_CLIENT_REPLY:
-                return '用户已回复';
+                return Helper::trans('support-ticket.human-status.user-replied');
             case self::TICKET_CLOSED:
-                return '已关闭';
+                return Helper::trans('support-ticket.human-status.closed');
             case self::TICKET_COMPENSATE:
-                return '已赔付';
+                return Helper::trans('support-ticket.human-status.compensated');
             case self::TICKET_COMPLETE:
-                return '已完成';
+                return Helper::trans('support-ticket.human-status.completed');
             default:
-                return '已创建';
+                return Helper::trans('support-ticket.human-status.created');
         }
     }
 
@@ -183,7 +191,8 @@ class SupportTicket extends AppModel implements Auditable
         $today = date('Ymd');
         $namespace = 'support_ticket' . $user_id . $today;
 
-        $id = str_pad(Incrementer::nextVal($namespace), 4, '0', STR_PAD_LEFT);
+        $padLength = Incrementer::padLength(4);
+        $id = str_pad(Incrementer::nextVal($namespace), $padLength, '0', STR_PAD_LEFT);
 
         return 'T-' . $today . '-' . $user_id . '-' . $id;
     }
@@ -238,18 +247,87 @@ class SupportTicket extends AppModel implements Auditable
         return $catgory;
     }
 
-    public function hasFullDataAccess($currentWarehouse = null)
-    {
-        return app('admin_permission_guard')->can(
-            "admin.support-tickets.full-access",
-            $currentWarehouse
-        );
-    }
-
     public static function boot()
     {
         parent::boot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
         self::observe(UserDisableObserver::class);
+    }
+
+    /**
+     * 返回工单分类
+     * @throws BindingResolutionException
+     */
+    public static function categories()
+    {
+        // @codingStandardsIgnoreStart
+        return [
+            'commodity-operation' => [
+                'name' => Helper::trans('support-ticket.categories.commodity-operation', [], 'zh_CN'),
+                'name_en' => Helper::trans('support-ticket.categories.commodity-operation', [], 'en_US'),
+                'subCategories' => [
+                    'commodity-operation-photograph' => [
+                        'name' => Helper::trans('support-ticket.categories.commodity-operation-photograph', [], 'zh_CN'),
+                        'name_en' => Helper::trans('support-ticket.categories.commodity-operation-photograph', [], 'en_US'),
+                    ],
+                    'commodity-operation-packaging-replacement' => [
+                        'name' => Helper::trans('support-ticket.categories.commodity-operation-packaging-replacement', [], 'zh_CN'),
+                        'name_en' => Helper::trans('support-ticket.categories.commodity-operation-packaging-replacement', [], 'en_US'),
+                    ],
+                    'commodity-operation-commodity-inspection' => [
+                        'name' => Helper::trans('support-ticket.categories.commodity-operation-commodity-inspection', [], 'zh_CN'),
+                        'name_en' => Helper::trans('support-ticket.categories.commodity-operation-commodity-inspection', [], 'en_US'),
+                    ],
+                    'commodity-operation-commodity-repair' => [
+                        'name' => Helper::trans('support-ticket.categories.commodity-operation-commodity-repair', [], 'zh_CN'),
+                        'name_en' => Helper::trans('support-ticket.categories.commodity-operation-commodity-repair', [], 'en_US'),
+                    ],
+                ]
+            ],
+            'expedited-shipping' => [
+                'name' => Helper::trans('support-ticket.categories.expedited-shipping', [], 'zh_CN'),
+                'name_en' => Helper::trans('support-ticket.categories.expedited-shipping', [], 'en_US'),
+            ],
+            'inventory-check' => [
+                'name' => Helper::trans('support-ticket.categories.inventory-check', [], 'zh_CN'),
+                'name_en' => Helper::trans('support-ticket.categories.inventory-check', [], 'en_US'),
+            ],
+            'feedback' => [
+                'name' => Helper::trans('support-ticket.categories.feedback', [], 'zh_CN'),
+                'name_en' => Helper::trans('support-ticket.categories.feedback', [], 'en_US'),
+            ],
+            'logistics-exception' => [
+                'name' => Helper::trans('support-ticket.categories.logistics-exception', [], 'zh_CN'),
+                'name_en' => Helper::trans('support-ticket.categories.logistics-exception', [], 'en_US'),
+            ],
+            'financial-issue' => [
+                'name' => Helper::trans('support-ticket.categories.financial-issue', [], 'zh_CN'),
+                'name_en' => Helper::trans('support-ticket.categories.financial-issue', [], 'en_US'),
+            ],
+            'wrong-or-damaged-shipment' => [
+                'name' => Helper::trans('support-ticket.categories.wrong-or-damaged-shipment', [], 'zh_CN'),
+                'name_en' => Helper::trans('support-ticket.categories.wrong-or-damaged-shipment', [], 'en_US'),
+            ],
+        ];
+        // @codingStandardsIgnoreEnd
+    }
+
+    public function getCatgoryAttribute()
+    {
+        $catgory = $this->getRawOriginal('catgory');
+        if ($catgory) {
+            $catgory = Helper::trans('support-ticket.categories.' . $catgory);
+        }
+
+        return $catgory;
+    }
+
+    public function getSubcatgoryAttribute()
+    {
+        $subCatgory = $this->getRawOriginal('subcatgory');
+        if ($subCatgory) {
+            $subCatgory =  Helper::trans('support-ticket.categories.' . $subCatgory);
+        }
+        return $subCatgory;
     }
 }

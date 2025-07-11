@@ -3,12 +3,11 @@
 namespace App\Console\Commands\Sys\Check;
 
 use App\BulkOutboundOrder;
-use App\Commodity;
 use App\Helper;
 use App\InventoryLog;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\OutboundOrder;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use App\WarehouseInventoryLog;
 use Illuminate\Console\Command;
 
@@ -115,7 +114,8 @@ class InventoryCheck4 extends Command
                         'deduce_quantity' => $backlog->count,
                     ])->where(function ($q) use ($order) {
                         $q->where('remark', "出库单单号：{$order->orderId}")
-                            ->orWhere('remark', "订单号：{$order->orderId}");
+                            ->orWhere('remark', "订单号：{$order->orderId}")
+                            ->orWhere('remark', $order->orderId);
                     });
                 $exists = $warehouseInventoryLog
                     ->exists();
@@ -151,7 +151,8 @@ class InventoryCheck4 extends Command
             ])->whereIn('commodity_id', $commodityIds)
                 ->where(function ($q) use ($order) {
                     $q->where('remark', "出库单单号：{$order->orderId}")
-                        ->orWhere('remark', "订单号：{$order->orderId}");
+                        ->orWhere('remark', "订单号：{$order->orderId}")
+                        ->orWhere('remark', $order->orderId);
                 })
                 ->get();
             if ($logs->isEmpty() || $logs->sum('deduce_quantity') != $count) {

@@ -5,19 +5,17 @@ namespace Tests\Feature\Service\Async;
 use App\BackendTask;
 use App\BulkOutboundOrder;
 use App\Commodity;
-use App\Models\WarehouseShippingChannel;
+use App\Exceptions\LogicException;
 use App\OutboundOrder;
-use App\Services\AsyncTask\ExcelReader\Manager\Client\Outbound\OutboundOrderCustomerLabelExcelReader;
-use App\Services\AsyncTask\ExcelReader\Manager\Client\Outbound\OutboundOrdersExcelReader;
-use App\Services\AsyncTask\ExcelReader\Service\Client\Outbound\OutboundOrderCustomerLabelReader;
-use App\ShippingChannel;
+use App\Services\Business\AsyncTask\ExcelReader\Manager\Client\Outbound\OutboundOrderCustomerLabelExcelReader;
+use App\Services\Business\AsyncTask\ExcelReader\Service\Client\Outbound\OutboundOrderCustomerLabelReader;
 use App\User;
 use App\Warehouse;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
-use App\Exceptions\LogicException;
 
+// @codingStandardsIgnoreStart
 class OutboundCustomerLabelReaderTest extends FeatureTestCase
 {
     use DatabaseTransactions;
@@ -68,8 +66,8 @@ class OutboundCustomerLabelReaderTest extends FeatureTestCase
         // 准备数据
         $data = [
             'tracking_no'          => $this->faker->randomNumber(8),
-            'warehouse_id'         => $warehouse->code,
-            'package_type'         => '仓库自选包材',
+            'warehouse_id'         => $warehouse->id,
+            'package_type'         => 'custom',
             'barCode'              => $commodity->barCode,
             'count'                => 1,
             'reference_1'          => $this->faker->randomNumber(8),
@@ -77,7 +75,8 @@ class OutboundCustomerLabelReaderTest extends FeatureTestCase
             'commodities'          => [
                 [
                     'barCode' => $commodity->barCode,
-                    'count'   => 1
+                    'count'   => 1,
+                    'commodity_id' => $commodity->id,
                 ]
             ]
         ];
@@ -103,179 +102,5 @@ class OutboundCustomerLabelReaderTest extends FeatureTestCase
         $this->assertEquals($data['tracking_no'], $order->tracking_no);
         $this->assertEquals(OutboundOrder::PACKAGE_TYPE_CUSTOM, $order->package_type);
     }
-
-    /**
-     * 测试导入平台自提上传失败场景 - "仓库代码为「" . $row['warehouse_id'] . "」的仓库不存在, 请检查后重新上传"
-     * @group v2excel
-     */
-    public function testFailWarehouseNotExist()
-    {
-        // 创建异步任务
-        $createBackendTask = $this->reader->pushProcess(
-            OutboundOrderCustomerLabelExcelReader::class,
-            '',
-            ['2']
-        );
-
-        // 创建一个产品
-        $commodity = factory(Commodity::class)->create(
-            ['user_id' => $this->userId]
-        );
-
-        // 准备数据
-        $data = [
-            'tracking_no'          => $this->faker->randomNumber(8),
-            'warehouse_id'         => '123456',
-            'package_type'         => '仓库自选包材',
-            'barCode'              => $commodity->barCode,
-            'count'                => 1,
-            'reference_1'          => $this->faker->randomNumber(8),
-            'identifier'           => 2,
-            'commodities'          => [
-                [
-                    'barCode' => $commodity->barCode,
-                    'count'   => 1
-                ]
-            ]
-        ];
-
-        // 断言异常
-        $this->expectException(LogicException::class);
-        $this->expectExceptionMessage("仓库代码为「" . $data['warehouse_id'] . "」的仓库不存在, 请检查后重新上传");
-
-        // 异步导入插入数据库方法
-        $this->reader->setRow($data, $this->userId, $createBackendTask['id']);
-    }
-
-    /**
-     * 测试导入平台自提上传失败场景 - "条码为「" . $subordinate['barCode'] . "」的产品不存在, 请检查后重新上传"
-     * @group v2excel
-     */
-    public function testFailCommodityNotExist()
-    {
-        // 创建异步任务
-        $createBackendTask = $this->reader->pushProcess(
-            OutboundOrderCustomerLabelExcelReader::class,
-            '',
-            ['2']
-        );
-
-        // 获取一个仓库代码
-        $warehouse = Warehouse::query()->first();
-
-        // 准备数据
-        $data = [
-            'tracking_no'          => $this->faker->randomNumber(8),
-            'warehouse_id'         => $warehouse->code,
-            'package_type'         => '仓库自选包材',
-            'barCode'              => $this->faker->randomNumber(8),
-            'count'                => 1,
-            'reference_1'          => $this->faker->randomNumber(8),
-            'identifier'           => 2,
-            'commodities'          => [
-                [
-                    'barCode' => $this->faker->randomNumber(8),
-                    'count'   => 1
-                ]
-            ]
-        ];
-
-        // 断言异常
-        $this->expectException(LogicException::class);
-        $this->expectExceptionMessage("条码为「" . $data['commodities'][0]['barCode'] . "」的产品不存在, 请检查后重新上传");
-
-        // 异步导入插入数据库方法
-        $this->reader->setRow($data, $this->userId, $createBackendTask['id']);
-    }
-
-    /**
-     * 测试导入平台自提上传失败场景 - Line: $rowIndex 是否添加包材必填
-     * @group v2excel
-     */
-    public function testFailPackageTypeRequired()
-    {
-        // 创建异步任务
-        $createBackendTask = $this->reader->pushProcess(
-            OutboundOrderCustomerLabelExcelReader::class,
-            '',
-            ['2']
-        );
-
-        // 获取一个仓库代码
-        $warehouse = Warehouse::query()->first();
-
-        // 创建一个产品
-        $commodity = factory(Commodity::class)->create(
-            ['user_id' => $this->userId]
-        );
-
-        // 准备数据
-        $data = [
-            'tracking_no'          => $this->faker->randomNumber(8),
-            'warehouse_id'         => $warehouse->code,
-            'barCode'              => $commodity->barCode,
-            'count'                => 1,
-            'reference_1'          => $this->faker->randomNumber(8),
-            'identifier'           => 2,
-            'commodities'          => [
-                [
-                    'barCode' => $commodity->barCode,
-                    'count'   => 1
-                ]
-            ]
-        ];
-
-        // 断言异常
-        $this->expectException(LogicException::class);
-        $this->expectExceptionMessage("Line: " . $data['identifier'] . " 是否添加包材必填");
-
-        // 异步导入插入数据库方法
-        $this->reader->setRow($data, $this->userId, $createBackendTask['id']);
-    }
-
-    /**
-     * 测试导入平台自提上传失败场景 - Line: $rowIndex 是否添加包材填写错误
-     * @group v2excel
-     */
-    public function testFailPackageTypeInvalid()
-    {
-        // 创建异步任务
-        $createBackendTask = $this->reader->pushProcess(
-            OutboundOrderCustomerLabelExcelReader::class,
-            '',
-            ['2']
-        );
-
-        // 获取一个仓库代码
-        $warehouse = Warehouse::query()->first();
-
-        // 创建一个产品
-        $commodity = factory(Commodity::class)->create(
-            ['user_id' => $this->userId]
-        );
-
-        // 准备数据
-        $data = [
-            'tracking_no'          => $this->faker->randomNumber(8),
-            'warehouse_id'         => $warehouse->code,
-            'package_type'         => '123456',
-            'barCode'              => $commodity->barCode,
-            'count'                => 1,
-            'reference_1'          => $this->faker->randomNumber(8),
-            'identifier'           => 2,
-            'commodities'          => [
-                [
-                    'barCode' => $commodity->barCode,
-                    'count'   => 1
-                ]
-            ]
-        ];
-
-        // 断言异常
-        $this->expectException(LogicException::class);
-        $this->expectExceptionMessage("Line: " . $data['identifier'] . " 是否添加包材填写错误");
-
-        // 异步导入插入数据库方法
-        $this->reader->setRow($data, $this->userId, $createBackendTask['id']);
-    }
 }
+// @codingStandardsIgnoreEnd

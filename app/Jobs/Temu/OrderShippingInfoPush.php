@@ -2,11 +2,12 @@
 
 namespace App\Jobs\Temu;
 
+use App\Helper;
 use App\Jobs\Temu\Http\TemuHttp;
 use App\Jobs\Temu\Log\LogService;
 use App\Models\Temu\TemuQueryBatchOrderList;
 use App\OutboundOrder;
-use App\Services\Temu\Tools\TemuTools;
+use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -25,6 +26,10 @@ class OrderShippingInfoPush implements ShouldQueue
     private OutboundOrder $outboundOrder;   // 出库单
     private string $fromState;              // 转换前的状态
     private string $toState;                // 转换到的状态
+
+
+    protected array|null $batchUuidAndUsers;
+
 
 
     /*
@@ -54,11 +59,12 @@ class OrderShippingInfoPush implements ShouldQueue
      * 4.3 合作仓推送订单发运信息
      * bg.certified.warehouse.order.shippingInfo.push
      */
-    public function __construct(OutboundOrder $outboundOrder, string $fromState, string $toState)
+    public function __construct(OutboundOrder $outboundOrder, string $fromState, string $toState, array|null $batchUuidAndUsers = null)
     {
         $this->outboundOrder = $outboundOrder;
         $this->fromState = $fromState;
         $this->toState = $toState;
+        $this->batchUuidAndUsers = $batchUuidAndUsers;
     }
 
     /**
@@ -68,6 +74,10 @@ class OrderShippingInfoPush implements ShouldQueue
      */
     public function handle(): void
     {
+        // 重新设置请求当时的uuid和用户，方便串联异步队列脚本
+        if ($this->batchUuidAndUsers) {
+            Helper::setCurrentRequestUUidAndUserAndRoleName($this->batchUuidAndUsers, true);
+        }
         // 加强校验：大宗订单不推送
         if ($this->outboundOrder->isBulkOrder()) {
             return;

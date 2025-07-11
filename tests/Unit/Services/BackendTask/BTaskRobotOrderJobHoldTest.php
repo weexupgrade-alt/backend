@@ -5,7 +5,7 @@ namespace Tests\Services\BackendTask;
 use App\AdminUser;
 use App\Models\RobotEventLog;
 use App\Models\RobotOrderJob;
-use App\Services\BackendTask\BTaskRobotOrderJobHold;
+use App\Services\Business\BackendTask\BTaskRobotOrderJobHold;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Config;

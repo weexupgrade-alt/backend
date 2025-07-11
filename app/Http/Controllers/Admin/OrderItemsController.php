@@ -14,8 +14,8 @@ use App\OrderItem;
 use App\OutboundOrder;
 use App\PutawayWarehouseStorageBatch;
 use App\ReturnOrder;
-use App\Services\Charge\Manager\ChargeManager;
-use App\Services\Inventory\StorageManager\StorageManager;
+use App\Services\Business\Charge\Manager\ChargeManager;
+use App\Services\Business\Inventory\StorageManager\StorageManager;
 use App\Warehouse;
 use App\WarehouseStorage;
 use Carbon\Carbon;
@@ -35,111 +35,19 @@ class OrderItemsController extends Controller
         return $this->response($data);
     }
 
-    /**
-     * 退件订单上架
-     *
-     * @param \Illuminate\Http\Request $request
-     * @param                          $id
-     * @return \Illuminate\Http\JsonResponse
-     * @throws \App\Exceptions\LogicException
-     */
-    public function putAway(Request $request, $id)
-    {
-        $mountCount   = $request->json('mount_count');
-        $actualWeight = $request->json('actual_weight');
-        $actualLength = $request->json('actual_length');
-        $actualWidth  = $request->json('actual_width');
-        $actualHeight = $request->json('actual_height');
-
-        //实际长宽高和重量必须填写 见issue #1002
-        if (!$actualWeight || !$actualLength || !$actualWidth || !$actualHeight) {
-            throw new LogicException("实际长宽高与重量必须填写");
-        }
-
-        $item = OrderItem::find($id);
-        if (!$item) {
-            throw new LogicException("Invalid order item id");
-        }
-
-        $order = $item->orderable;
-
-        if (is_null($order)) {
-            throw new LogicException("未找到订单，无法认领");
-        }
-
-        if ($order->state == OutboundOrder::STATE_FINISHED) {
-            throw new LogicException("订单已完成，无法认领");
-        }
-
-        // 退件ali单
-        if ($item->orderable_type == ReturnOrder::class) {
-            [$actualLength, $actualWidth, $actualHeight] = \App\Helper::fixAllDimensions($actualLength, $actualWidth, $actualHeight, 'put-away', $order);
-            // 对实际长宽高进行校正
-            if (!\App\Helper::isDimensionsCorrect($actualLength, $actualWidth, $actualHeight)) {
-                [$actualLength,$actualWidth,$actualHeight] = \App\Helper::dimensionsCorrect($actualLength, $actualWidth, $actualHeight);
-            }
-
-            $order->actualWeight = $actualWeight;
-            $order->actualLength = $actualLength;
-            $order->actualWidth  = $actualWidth;
-            $order->actualHeight = $actualHeight;
-
-            // 保存当次获取到的长宽高重量
-            $extendInfo = $order->extend_info;
-            $extendInfo['actualWeight'] = $actualWeight;
-            $extendInfo['actualLength'] = $actualLength;
-            $extendInfo['actualWidth'] = $actualWidth;
-            $extendInfo['actualHeight'] = $actualHeight;
-            $order->extend_info = $extendInfo;
-            $order->save();
-        }
-
-        $res = null;
-        \DB::transaction(function () use ($item, $order, $mountCount, &$res) {
-            //记录上架数量
-            $item->meta = ['mount_count' => $mountCount];
-            $item->save();
-
-            // 库存变更
-            $item->commodity->transferCount = $mountCount;
-            $manager = $item->commodity->getInventoryManager(InventoryLog::CHANGE_METHOD_RETURN_ORDER);
-            $manager->setExternalData([
-                'warehouse_id' => $order->warehouse_id,
-                'order' => $order,
-            ]);
-            $manager->doInventory();
-            $res = $manager->result;
-
-            // 普通退件订单进行重复无效的扣费，ali退件订单进行真实扣费
-            if ($item->orderable_type == ReturnOrder::class) {
-                $chargeType = ChargeManager::CHARGE_TERM_MUTIPLE;
-
-                $chargeManager = $order->getChargeManager();
-                $chargeManager->setMeta(['warehouse_id' => $order->warehouse_id]);
-                $chargeManager->doCharge($chargeType);
-            }
-
-            if ($order->allMounted()) {
-                $order->runEvent('finish');
-            }
-        });
-
-        return $this->response($res);
-    }
-
     public function putAwayShelves($id, PutAwayShelvesRequest $request)
     {
         /** @var OrderItem $item */
         $item = OrderItem::query()->find($id);
         if ($item == null) {
-            throw new LogicException("Invalid order item id");
+            throw new LogicException(Helper::trans('order-items.put-away-shelves.invalid-item-id'));
         }
         $order = $item->orderable;
         if (is_null($order)) {
-            throw new LogicException("未找到订单，无法认领");
+            throw new LogicException(Helper::trans('order-items.put-away-shelves.order-not-found'));
         }
         if ($order->state == OutboundOrder::STATE_FINISHED) {
-            throw new LogicException("订单已完成，无法认领");
+            throw new LogicException(Helper::trans('order-items.put-away-shelves.order-finished'));
         }
 
         $shelvesData = $request->input('shelves_data');
@@ -193,7 +101,7 @@ class OrderItemsController extends Controller
                     $commodity = Commodity::query()
                         ->find($commodityId);
                     if (empty($commodity)) {
-                        throw new LogicException($commodityId . '，商品不存在');
+                        throw new LogicException(Helper::trans('order-items.put-away-shelves.commodity-not-exist', ['commodityId' => $commodityId]));
                     }
                     // 库存变更
                     /** @psalm-suppress UndefinedPropertyAssignment    */
@@ -222,23 +130,27 @@ class OrderItemsController extends Controller
                 $storageManager->batchStorageDeleteLock($storageNumberList, $order->warehouse_id, StorageManager::SOURCE_TYPE_RETURN_PLAN);
                 // 记录下系统级异常错误信息
                 if ($e instanceof \Exception) {
-                    Helper::writeLog('warehouse_3_0_error_info', json_encode(['退件上架异常', $e->getMessage(), $e->getTraceAsString()]));
+                    Helper::writeLog('warehouse_3_0_error_info', json_encode(['return order putaway exception', $e->getMessage(), $e->getTraceAsString()]));
                 }
                 throw $e;
             }
 
             // 普通退件订单进行重复无效的扣费，ali退件订单进行真实扣费
-            if ($item->orderable_type == ReturnOrder::class) {
-                $chargeType = ChargeManager::CHARGE_TERM_MUTIPLE;
-                if ($order->source == ReturnOrder::SOURCE_ALI) {
-                    $chargeType = '';
-                    $order->savePriceTable();
-                }
-
-                $chargeManager = $order->getChargeManager();
-                $chargeManager->setMeta(['warehouse_id' => $order->warehouse_id]);
-                $chargeManager->doCharge($chargeType);
-            }
+            // 25-06-08 notice: 退件订单的扣费，是在确认时刻。 参考: ReturnOrder 的 confirm event. 这里尝试扣费，是没有扣到费用的：
+            // 1， ali 退件已经不合作了；
+            // 2. CHARGE_TERM_MUTIPLE 也有误
+            // 所以这里注释掉，一段时间后可以删除这块代码
+//            if ($item->orderable_type == ReturnOrder::class) {
+//                $chargeType = ChargeManager::CHARGE_TERM_MUTIPLE;
+//                if ($order->source == ReturnOrder::SOURCE_ALI) {
+//                    $chargeType = '';
+//                    $order->savePriceTable();
+//                }
+//
+//                $chargeManager = $order->getChargeManager();
+//                $chargeManager->setMeta(['warehouse_id' => $order->warehouse_id]);
+//                $chargeManager->doCharge($chargeType);
+//            }
 
             if ($order->allMounted()) {
                 $order->runEvent('finish');

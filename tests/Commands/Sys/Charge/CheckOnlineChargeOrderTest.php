@@ -4,7 +4,7 @@ namespace Tests\Commands\Sys\Charge;
 
 use App\ChargeOrder;
 use App\Console\Commands\Sys\Charge\CheckOnlineChargeOrder;
-use App\Services\Payment\PaymentService;
+use App\Services\Business\Payment\PaymentService;
 use App\User;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;

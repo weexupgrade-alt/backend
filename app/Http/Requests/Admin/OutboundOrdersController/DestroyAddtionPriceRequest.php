@@ -2,9 +2,10 @@
 
 namespace App\Http\Requests\Admin\OutboundOrdersController;
 
+use App\Helper;
 use App\BulkOutboundOrder;
 use App\Rules\SnowflakeId;
-use App\Services\Charge\Manager\ChargeManager;
+use App\Services\Business\Charge\Manager\ChargeManager;
 use Illuminate\Foundation\Http\FormRequest;
 
 class DestroyAddtionPriceRequest extends FormRequest
@@ -20,7 +21,7 @@ class DestroyAddtionPriceRequest extends FormRequest
                 function ($attribute, $value, $fail) {
                     $order = BulkOutboundOrder::query()->find($value);
                     if (empty($order)) {
-                        return $fail("订单不存在");
+                        return $fail(Helper::trans('outbound-orders.destroy-addtion-price.order-not-exist'));
                     }
                     $this->offsetSet('order', $order);
                 },
@@ -29,7 +30,7 @@ class DestroyAddtionPriceRequest extends FormRequest
                 'required',
                 function ($attribute, $value, $fail) {
                     if (!in_array($value, ChargeManager::supportChargeNames())) {
-                        return $fail("不支持的保留费用{$value}, 请检查");
+                        return $fail(Helper::trans('outbound-orders.destroy-addtion-price.unsupported-charge', ['value' => $value]));
                     }
                 },
                 'bail',

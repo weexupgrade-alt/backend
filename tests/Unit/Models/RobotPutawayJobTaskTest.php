@@ -4,7 +4,7 @@ namespace Tests\Unit\Models;
 
 use App\Helper;
 use App\Models\RobotPutawayJobTask;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Tests\FeatureTestCase;

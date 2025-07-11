@@ -4,10 +4,11 @@ namespace App\Console\Commands\Ones\Commodity;
 
 use App\Commodity;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\InboundOrder;
 use App\OutboundOrder;
 use App\ReturnOrder;
-use App\Services\CommodityMerge\CheckBuCommodityStatus;
+use App\Services\Business\CommodityMerge\CheckBuCommodityStatus;
 use App\WarehouseStorageBoxCommodity;
 use Illuminate\Console\Command;
 
@@ -228,13 +229,13 @@ class UpdateUserCommodityBarcodeAndSku extends Command
             if (!empty($newSku)) { /** @phpstan-ignore-line */
                 $commodity->SKU = $newSku;
                 if (Commodity::query()->where('SKU', $commodity->SKU)->exists()) {
-                    throw new LogicException("SKU：{$commodity->SKU} 已存在，请重新填写");
+                    throw new LogicException(Helper::trans('commodity.update-user-commodity-barcode-and-sku.sku-exists', ['sku' => $commodity->SKU]));
                 }
             }
             if (!empty($newBarcode)) { /** @phpstan-ignore-line */
                 $commodity->barCode = $newBarcode;
                 if (Commodity::query()->where('barCode', $commodity->barCode)->exists()) {
-                    throw new LogicException("barCode：{$commodity->barCode} 已存在，请重新填写");
+                    throw new LogicException(Helper::trans('commodity.update-user-commodity-barcode-and-sku.barcode-exists', ['barcode' => $commodity->barCode]));
                 }
             }
             if ($commodity->isDirty()) {
@@ -250,7 +251,7 @@ class UpdateUserCommodityBarcodeAndSku extends Command
         $commodity = Commodity::query()->find('729569153215762432');
         $commodity->barCode = Commodity::calcBarCode($commodity->user_id);
         if (Commodity::query()->where('barCode', $commodity->barCode)->exists()) {
-            throw new LogicException("barCode：{$commodity->barCode} 已存在，请重新填写");
+            throw new LogicException(Helper::trans('commodity.update-user-commodity-barcode-and-sku.barcode-exists', ['barcode' => $commodity->barCode]));
         }
         $commodity->save();
 

@@ -69,7 +69,7 @@ class ShippingOrdersControllerTest extends FeatureTestCase
         ]);
         $response->assertStatus(422);
         $response->assertExactJson([
-            'message' => '订单不存在或已作废',
+            'message' => '未找到订单记录',
             'code' => 0,
         ]);
 
@@ -80,7 +80,7 @@ class ShippingOrdersControllerTest extends FeatureTestCase
         ]);
         $response->assertStatus(422);
         $response->assertExactJson([
-            'message' => '订单不存在或已作废',
+            'message' => '未找到订单记录',
             'code' => 0,
         ]);
     }

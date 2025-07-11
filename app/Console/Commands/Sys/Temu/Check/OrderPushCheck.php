@@ -5,7 +5,7 @@ namespace App\Console\Commands\Sys\Temu\Check;
 use App\Models\Temu\TemuQueryBatchOrderList;
 use App\Models\Temu\TemuQueryBulkBatchOrderList;
 use App\OutboundOrder;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -15,8 +15,8 @@ class OrderPushCheck extends Command
 
     protected $description = '检查temu订单推送情况';
 
-    // 30秒内变更状态的订单，推送通知可能还在队列中，不检查
-    public $gapTime = 30;
+    // 120秒内变更状态的订单，推送通知可能还在队列中，不检查
+    public $gapTime = 120;
 
     public function handle()
     {
@@ -76,8 +76,9 @@ class OrderPushCheck extends Command
                         });
                         if ($isDeletedError) {
                             $error[] = "一件代发订单：orderListId：{$temuOrder->id}，batch_order_no：{$temuOrder->batch_order_no}，系统订单id：{$order->id}：{$order->orderId}，系统订单已经被删除，但是temu订单没有成功的推送删除状态变更的推送记录";
-                            continue;
                         }
+                        // 若没有错误，因为是已删除的，也应该跳过后续检查
+                        continue;
                     }
 
                     // 这三种情况，理论上有可能还没开始进行推送，略过这三个状态
@@ -226,8 +227,9 @@ class OrderPushCheck extends Command
                         });
                         if ($isDeletedError) {
                             $error[] = "三方上传订单：orderListId：{$temuOrder->id}，batch_order_no：{$temuOrder->batch_order_no}，系统订单id：{$order->id}：{$order->orderId}，系统订单已经被删除，但是temu订单没有成功的推送删除状态变更的推送记录";
-                            continue;
                         }
+                        // 若没有错误，因为是已删除的，也应该跳过后续检查
+                        continue;
                     }
 
                     // 这三种情况，理论上有可能还没开始进行推送，略过这三个状态

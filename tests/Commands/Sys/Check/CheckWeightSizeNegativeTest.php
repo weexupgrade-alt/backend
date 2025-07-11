@@ -8,7 +8,7 @@ use App\InboundOrderBox;
 use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
 use App\PackingMaterial;
-use App\Services\Notify\Feishu;
+use App\Services\Internal\Notify\Feishu;
 use App\User;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;

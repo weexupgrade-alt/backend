@@ -11,6 +11,7 @@ use App\User;
 use Database\Seeders\TestingSeeder;
 use Tests\FeatureTestCase;
 
+// @codingStandardsIgnoreStart
 class ReturnPlanEntriesControllerTest extends FeatureTestCase
 {
     public function setUp(): void
@@ -80,48 +81,47 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
 
         //  测试合法请求
         $response = $this->getJson(route('admin.return-plan-entries.search', [
-            'query1' => 'validTracking1',
-            'query2' => 'validTracking2',
-            'query3' => 'validTracking3',
+            'query1' => 'RP811762501230006',
         ]));
         $response->assertOk();
+
+        $response = $this->getJson(route('admin.return-plan-entries.search', [
+            'query1' => '9876543219876543219876543219876543',
+        ]));
+        $response->assertOk();
+
+        $response = $this->getJson(route('admin.return-plan-entries.search', [
+            'query1' => 'xx7654321987654321987654321987654s',
+        ]));
+        $response->assertExactJson([
+            'message' => "Tracking 格式无效，仅支持: 'PAGM' 开头, 'GF' 开头, 'UUS' 开头, '1Z' 开头(18位), '420' 开头(30位), 或长度为 34, 22, 12 的纯数字。",
+            'code' => 422,
+        ]);
 
         // 测试 query1 为空
         $response = $this->getJson(route('admin.return-plan-entries.search', [
             'query1' => '',
-            'query2' => 'query2',
-            'query3' => 'query3',
         ]));
         $response->assertStatus(400);
         $content = $response->json();
+        // @codingStandardsIgnoreLine
         $this->assertEquals('query1 字段必须填写', $content['message']);
-
-        // 测试 query2 为空
-        $response = $this->getJson(route('admin.return-plan-entries.search', [
-            'query1' => 'query1',
-            'query2' => '',
-            'query3' => 'query3',
-        ]));
-        $response->assertStatus(400);
-        $content = $response->json();
-        $this->assertEquals('query2 字段必须填写', $content['message']);
 
         // 测试 query1 >= 34 长度但 query3 为空
         $response = $this->getJson(route('admin.return-plan-entries.search', [
-            'query1' => str_repeat('A', 35),
-            'query2' => 'query2',
-            'query3' => '',
+            'query1' => str_repeat('R', 34),
         ]));
-        $response->assertStatus(400);
+        $response->assertStatus(422);
         $content = $response->json();
+        // @codingStandardsIgnoreLine
         $this->assertEquals('query3不能为空', $content['message']);
     }
 
     /**
      * 校验 List 请求
      * return [
-     * GeneralParameterValidationParams::$validateQueryUserIdBig['rule'],
-     * GeneralParameterValidationParams::$validateWarehouseIdBig['rule'],
+     * GeneralParameterValidationParams::validateQueryUserIdBig()['rule'],
+     * GeneralParameterValidationParams::validateWarehouseIdBig()['rule'],
      * 'queryDateRange' => [
      * 'nullable',
      * 'string',
@@ -283,3 +283,4 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
         $this->assertEquals('id 的最小长度为 1 位', $content['message']);
     }
 }
+// @codingStandardsIgnoreEnd

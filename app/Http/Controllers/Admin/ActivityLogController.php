@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\BulkOutboundOrder;
 use App\Commodity;
+use App\Helper;
 use App\CommodityDiscard;
 use App\Exceptions\LogicException;
 use App\Http\Requests\Admin\ActivityLogController\ListRequest;
@@ -12,7 +13,7 @@ use App\OutboundOrder;
 use App\ReturnOrder;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryError;
-use App\Services\DataCompass\DataCompassService;
+use App\Services\Internal\DataCompass\DataCompassService;
 use App\WarehouseStorage;
 use App\WarehouseStorageBoxCommodity;
 
@@ -58,7 +59,7 @@ class ActivityLogController extends BaseController
         $causerType = $request->input('causer_type');
         $causerId = $request->input('causer_id');
         if (!isset($logNameTypeMaps[$logName])) {
-            throw new LogicException("log_name参数暂不支持");
+            throw new LogicException(Helper::trans('activity-log.param.error', ['param' => 'log_name']));
         }
         $subjectType = $logNameTypeMaps[$logName]['subject_type'];
         $page = $request->input('page', 1);

@@ -3,8 +3,8 @@
 namespace Tests\Unit\Models;
 
 use App\Services\Global\RequestCache;
-use App\Services\Sender\SenderService;
-use App\Services\UserPanel\UserPanelService;
+use App\Services\Internal\Sender\SenderService;
+use App\Services\Internal\UserPanel\UserPanelService;
 use App\User;
 use GuzzleHttp\Psr7\Response;
 use Illuminate\Foundation\Testing\DatabaseTransactions;

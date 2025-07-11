@@ -892,9 +892,51 @@ class StockTakeTest extends FeatureTestCase
                 'length' => $bulkCommodity->length,
                 'width' => $bulkCommodity->width,
                 'height' => $bulkCommodity->height,
-                'count' => 100,
+                'count' => '100.',
                 'unqualified_count' => 0,
                 'box_id' => $warehouseEntryBox->boxId,
+            ]],
+            'source_id' => $warehouseEntry->id,
+            'source_type' => InboundOrderStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT,
+            'container_standard' => "40GP",
+            'has_live_unloading_charge' => false,
+        ];
+        $response = $this->adminSignIn()->post(route('admin.warehouse-storage.stock-take'), $stockBody);
+        $response->assertStatus(400)
+            ->assertJson([
+                'message' => '商品数量格式错误，请填写数字',
+            ]);
+
+        $stockBody = [
+            'commodities' => [[
+                'id' => $bulkCommodity->id,
+                'weight' => $bulkCommodity->weight,
+                'length' => $bulkCommodity->length,
+                'width' => $bulkCommodity->width,
+                'height' => $bulkCommodity->height,
+                'count' => '100',
+                'unqualified_count' => '2.',
+            ]],
+            'source_id' => $warehouseEntry->id,
+            'source_type' => InboundOrderStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT,
+            'container_standard' => "40GP",
+            'has_live_unloading_charge' => false,
+        ];
+        $response = $this->adminSignIn()->post(route('admin.warehouse-storage.stock-take'), $stockBody);
+        $response->assertStatus(400)
+            ->assertJson([
+                'message' => '废弃数量格式错误，请填写数字',
+            ]);
+
+        $stockBody = [
+            'commodities' => [[
+                'id' => $bulkCommodity->id,
+                'weight' => $bulkCommodity->weight,
+                'length' => $bulkCommodity->length,
+                'width' => $bulkCommodity->width,
+                'height' => $bulkCommodity->height,
+                'count' => '100',
+                'unqualified_count' => '2',
             ]],
             'source_id' => $warehouseEntry->id,
             'source_type' => InboundOrderStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT,

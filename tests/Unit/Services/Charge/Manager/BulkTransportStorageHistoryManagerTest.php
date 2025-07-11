@@ -3,8 +3,8 @@
 namespace Tests\Unit\Services\Charge\Manager;
 
 use App\Commodity;
-use App\Services\Charge\Manager\BulkTransportStorageHistoryManager;
-use App\Services\Charge\Schedule\ScheduleBulkTransportStorageHistory;
+use App\Services\Business\Charge\Manager\BulkTransportStorageHistoryManager;
+use App\Services\Business\Charge\Schedule\ScheduleBulkTransportStorageHistory;
 use App\User;
 use App\WarehouseStorage;
 use App\WarehouseStorageBox;

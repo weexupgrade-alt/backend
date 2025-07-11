@@ -84,24 +84,28 @@ return [
             'accessKey' => '8f5f5048-ef73-1e9d',
             'mid' => 902407897,
             'osmdestination' => 1,
+            'costcenter' => 1,
         ],
         2 => [
             'clientId' => 1108,
             'accessKey' => '8f5f5048-ef73-1e9d',
             'mid' => 902407888,
             'osmdestination' => 3,
+            'costcenter' => 2,
         ],
         3 => [
             'clientId' => 1108,
             'accessKey' => '8f5f5048-ef73-1e9d',
             'mid' => 902337849,
             'osmdestination' => 3,
+            'costcenter' => 3,
         ],
-        8 => [
+        11 => [
             'clientId' => 1108,
             'accessKey' => '8f5f5048-ef73-1e9d',
-            'mid' => 902337849,
-            'osmdestination' => 3,
+            'mid' => 902774304,
+            'osmdestination' => 5,
+            'costcenter' => 4,
         ]
     ],
 

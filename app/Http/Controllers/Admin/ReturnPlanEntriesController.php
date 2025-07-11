@@ -24,12 +24,13 @@ use App\InventoryLog;
 use App\PutawayWarehouseStorageBatch;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
-use App\Services\AsyncTask\AsyncTaskService;
-use App\Services\AsyncTask\ExcelWriter\Manager\Host\Return\ReturnPlanEntriesHostExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\Service\Return\ReturnPlanEntryWriter;
+use App\Services\Business\AsyncTask\AsyncTaskService;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Return\ReturnPlanEntriesHostExcelWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Service\Return\ReturnPlanEntryWriter;
+use App\Services\Business\Inventory\StorageManager\StorageManager;
 use App\Services\Global\SnowflakeService;
-use App\Services\Inventory\StorageManager\StorageManager;
-use App\Services\Notify\Feishu;
+use App\Services\Global\Validation\WarehouseAcl;
+use App\Services\Internal\Notify\Feishu;
 use App\Traits\ImagesToPdf;
 use App\Warehouse;
 use App\WarehouseStorage;
@@ -41,6 +42,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
+// @codingStandardsIgnoreStart
 class ReturnPlanEntriesController extends BaseController
 {
     use ImagesToPdf;
@@ -89,7 +91,7 @@ class ReturnPlanEntriesController extends BaseController
             $to = Carbon::parse($endDate)->endOfDay();
             // 导出时限制查询范围不能超过三个月
             if ($exportExcel && $from->copy()->endOfDay()->floatDiffInMonths($to) > 3 && !$removeTime) {
-                throw new LogicException('导出时间范围不能超过三个月');
+                throw new LogicException(Helper::trans('return-plan-entries.list.export-time-range-exceeded'));
             }
             $removeTime = true;
         }
@@ -142,12 +144,12 @@ class ReturnPlanEntriesController extends BaseController
                     $user,
                     [
                         'taskHash' => [
-                            'queryUserId'              => $queryUserId,
-                            'queryState'               => $queryState,
-                            'queryDateRange'           => $queryDateRange,
+                            'queryUserId' => $queryUserId,
+                            'queryState' => $queryState,
+                            'queryDateRange' => $queryDateRange,
                             'multiOrderIdOrTrackingNo' => $multiOrderIdOrTrackingNo,
-                            'warehouseId'              => $warehouseId,
-                            'ids'                      => $ids,
+                            'warehouseId' => $warehouseId,
+                            'ids' => $ids,
                         ],
                     ],
                     $startTime
@@ -171,7 +173,7 @@ class ReturnPlanEntriesController extends BaseController
                     Feishu::LEVEL_WARN
                 );
                 Helper::writeLog('async_excel_writer_log', $message);
-                throw new LogicException($e->getMessage());
+                throw new LogicException(Helper::trans('exceptions.common.message', ['message' => $e->getMessage()]));
             }
         }
 
@@ -182,11 +184,25 @@ class ReturnPlanEntriesController extends BaseController
 
     public function search(SearchBoxRequest $request)
     {
+        // 原始 tracking
+        $tracking = $request->input('query1');
+        $formatedTrackings = Helper::formatTracking($tracking);
+
+        // 若所有条件都不匹配，则验证失败
+        if (!$formatedTrackings['result']) {
+            throw new LogicException(Helper::trans('geometry-externally.upload-post.tracking-invalid'), 422);
+        }
+
         // 扫描进来的原始Tracking
-        $query1 = $request->input('query1');
+        $query1 = $formatedTrackings['originalTrackingNo'];
         // 使用tracking规范自动调整的Tracking
-        $query2 = $request->input('query2');
-        $query3 = $request->input('query3');
+        $query2 = $formatedTrackings['formatedTrackingNo'];
+        $query3 = $formatedTrackings['extra'] ?? '';
+
+        if (strlen($query1) >= 34 && strlen($query3) < 1) {
+            return $this->response([], Helper::trans("return-plan-entry.search-box.query3-required"), 422);
+        }
+
         $box = ReturnPlanEntryBox::with([
             'entry',
             'items.commodity'
@@ -206,9 +222,13 @@ class ReturnPlanEntriesController extends BaseController
         }
 
         // box所属退仓入库单是否属于当前仓库
+        WarehouseAcl::validateOrderWarehouseOwnership($box->entry->warehouse_id);
         $warehouseId = Commodity::currentWarehouse();
         if ($warehouseId != $box->entry->warehouse_id) {
-            return $this->response([], '退仓计划属于仓库: ' . $box->entry->warehouse_id . ', 当前仓库为：' . $warehouseId, 422);
+            return $this->response([], Helper::trans('return-plan-entries.search.warehouse-mismatch', [
+                'warehouse' => $box->entry->warehouse_id,
+                'current' => $warehouseId
+            ]), 422);
         }
         return $this->response($box);
     }
@@ -242,7 +262,7 @@ class ReturnPlanEntriesController extends BaseController
                 'return-plan-batch-putaway',
                 '需要上架的清点单已经有部分上架了，请查询后继续上架，清点单ID' . $finishedExitis->id
             );
-            throw new LogicException('需要上架的清点单已经有部分上架了，请查询后继续上架');
+                throw new LogicException(Helper::trans('return-plan-entries.put-away-batch-shelves.partially-put-away'));
         }
 
         // 拿取所有清点数据
@@ -252,7 +272,7 @@ class ReturnPlanEntriesController extends BaseController
             ->get()
             ->keyBy('id');
         if ($stockTakeItems->pluck('warehouse_id')->unique()->count() > 1) {
-            throw new LogicException('需要上架的清点单不属于同一个仓库，请检查后在此提交');
+                throw new LogicException(Helper::trans('return-plan-entries.put-away-batch-shelves.different-warehouses'));
         }
         // 拿取下仓库id
         $warehouseId = $stockTakeItems->first()->warehouse_id;
@@ -272,7 +292,7 @@ class ReturnPlanEntriesController extends BaseController
         })->values()->each(function ($item) use ($stockTakeCommodityCount) {
             $commodity_id = $item['commodity_id'];
             if ($item['count'] != $stockTakeCommodityCount[$commodity_id]['count']) {
-                throw new LogicException('清点数量和上架数量不一致，请检查');
+                throw new LogicException(Helper::trans('return-plan-entries.put-away-batch-shelves.count-mismatch'));
             }
         });
 
@@ -286,93 +306,94 @@ class ReturnPlanEntriesController extends BaseController
         $stockTakeItemsArray = $stockTakeItems->toArray();
 
         // 执行上架
-        DB::transaction(function () use (
-            $shelvesData,
-            $storageNumberList,
-            $storageManager,
-            $stockTakeItemsArray,
-            &$res,
-            $now,
-            $warehouseId,
-            $stockTakeItems
-        ) {
-            // 每个循环的count就是可上架的数量，执行上架之后，减少count
-            $index = 0;
-            foreach ($shelvesData as $data) {
-                $index++;
-                Helper::writeLog('return-plan-batch-putaway', '第' . $index . '轮上架数据循环，上架data数据：' . json_encode($data));
-                // 查看下要上架哪个产品
-                $commodityId = $data['commodity_id'];
-                // 要上架的数量
-                $putCount = $data['count'];
-                Helper::writeLog(
-                    'return-plan-batch-putaway',
-                    '产品ID：' . $commodityId . '；需要上架的数量：' . $putCount . '；开始进行储位分配'
-                );
-                // 去清点池子里面找到对应的产品，这里分两种情况，清点池子里面的产品数量够上，那么就整理数据进行上架
-                // 如果某一个清点单里面的商品只够上架一部分，那么这一部分就也先上。
-                $index2 = 0;
-                while (true) {
-                    $index2++;
-                    Helper::writeLog('return-plan-batch-putaway', "--|储位分配第{$index2}轮：剩余需要分配的产品数量：{$putCount}");
-                    // 给需要上架的产品数量上架完，则跳出循环，继续上架下一个产品
+        // 每个循环的count就是可上架的数量，执行上架之后，减少count
+        $index = 0;
+        foreach ($shelvesData as $data) {
+            $index++;
+            Helper::writeLog('return-plan-batch-putaway', '第' . $index . '轮上架数据循环，上架data数据：' . json_encode($data));
+            // 查看下要上架哪个产品
+            $commodityId = $data['commodity_id'];
+            // 要上架的数量
+            $putCount = $data['count'];
+            Helper::writeLog(
+                'return-plan-batch-putaway',
+                '产品ID：' . $commodityId . '；需要上架的数量：' . $putCount . '；开始进行储位分配'
+            );
+            // 去清点池子里面找到对应的产品，这里分两种情况，清点池子里面的产品数量够上，那么就整理数据进行上架
+            // 如果某一个清点单里面的商品只够上架一部分，那么这一部分就也先上。
+            $index2 = 0;
+            while (true) {
+                $index2++;
+                Helper::writeLog('return-plan-batch-putaway', "--|储位分配第{$index2}轮：剩余需要分配的产品数量：{$putCount}");
+                // 给需要上架的产品数量上架完，则跳出循环，继续上架下一个产品
+                if ($putCount == 0) {
+                    break;
+                }
+                $index3 = 0;
+                foreach ($stockTakeItemsArray as $key => $stockTakeItem) {
+                    /** @psalm-suppress ParadoxicalCondition */
                     if ($putCount == 0) {
                         break;
                     }
-                    $index3 = 0;
-                    foreach ($stockTakeItemsArray as $key => $stockTakeItem) {
-                        /** @psalm-suppress ParadoxicalCondition */
-                        if ($putCount == 0) {
-                            break;
-                        }
-                        if ($commodityId == $stockTakeItem['commodity_id'] && $stockTakeItem['count'] > 0) {
-                            $index3++;
+                    if ($commodityId == $stockTakeItem['commodity_id'] && $stockTakeItem['count'] > 0) {
+                        $index3++;
+                        Helper::writeLog(
+                            'return-plan-batch-putaway',
+                            "----|清点详情分配第{$index3}轮：，清点详情可分配数量：{$stockTakeItem['count']}，清点详情详细数据：" .
+                            json_encode($stockTakeItem)
+                        );
+                        // 这种情况下，肯定会执行上架操作，所以提前整理上架数据
+                        $putShelvesData = [];
+                        // 清点id
+                        $stockTakeId = $stockTakeItems[$stockTakeItem['id']]->stocktake_id;
+                        $returnBox = $stockTakeItems[$stockTakeItem['id']]->returnBox;
+                        $entry = $returnBox->entry;
+                        $stockTakeItemId = $stockTakeItems[$stockTakeItem['id']]->id;
+
+                        // 此清点单有可上架的商品
+                        if ($stockTakeItem['count'] >= $putCount) {
+                            $putData = $data;
+                            $putData['count'] = $putCount;
+                            // 整理上架数据
+                            $putShelvesData[] = $putData;
+
+                            // 如果此清点单的数据大于需要上架的数据，那么直接进行上架，减少剩余数量
+                            $stockTakeItemsArray[$key]['count'] -= $putCount;
+                            // 这个上架数据的数量清零。
+                            $putCount = 0;
                             Helper::writeLog(
                                 'return-plan-batch-putaway',
-                                "----|清点详情分配第{$index3}轮：，清点详情可分配数量：{$stockTakeItem['count']}，清点详情详细数据：" .
-                                json_encode($stockTakeItem)
+                                "----|清点详情分配第{$index3}轮：清点详情数据满足数量要求，剩余上架数量：{$putCount}：整理后的上架数据为：" .
+                                json_encode($putData)
                             );
-                            // 这种情况下，肯定会执行上架操作，所以提前整理上架数据
-                            $putShelvesData = [];
-                            // 清点id
-                            $stockTakeId = $stockTakeItems[$stockTakeItem['id']]->stocktake_id;
-                            $returnBox = $stockTakeItems[$stockTakeItem['id']]->returnBox;
-                            $entry = $returnBox->entry;
-                            $stockTakeItemId = $stockTakeItems[$stockTakeItem['id']]->id;
+                        } elseif ($stockTakeItem['count'] < $putCount) {
+                            // 如果清点单里面的数量小于需要上架的数量，那么也给上了，剩下需要上架的数量从其他地方去找
+                            $putData = $data;
+                            $putData['count'] = $stockTakeItem['count'];
+                            // 整理上架数据
+                            $putShelvesData[] = $putData;
 
-                            // 此清点单有可上架的商品
-                            if ($stockTakeItem['count'] >= $putCount) {
-                                $putData = $data;
-                                $putData['count'] = $putCount;
-                                // 整理上架数据
-                                $putShelvesData[] = $putData;
-
-                                // 如果此清点单的数据大于需要上架的数据，那么直接进行上架，减少剩余数量
-                                $stockTakeItemsArray[$key]['count'] -= $putCount;
-                                // 这个上架数据的数量清零。
-                                $putCount = 0;
-                                Helper::writeLog(
-                                    'return-plan-batch-putaway',
-                                    "----|清点详情分配第{$index3}轮：清点详情数据满足数量要求，剩余上架数量：{$putCount}：整理后的上架数据为：" .
-                                    json_encode($putData)
-                                );
-                            } elseif ($stockTakeItem['count'] < $putCount) {
-                                // 如果清点单里面的数量小于需要上架的数量，那么也给上了，剩下需要上架的数量从其他地方去找
-                                $putData = $data;
-                                $putData['count'] = $stockTakeItem['count'];
-                                // 整理上架数据
-                                $putShelvesData[] = $putData;
-
-                                $putCount -= $stockTakeItem['count'];
-                                // 这个清点数据的数量清零。
-                                $stockTakeItemsArray[$key]['count'] = 0;
-                                Helper::writeLog(
-                                    'return-plan-batch-putaway',
-                                    "----|清点详情分配第{$index3}轮：清点详情数据【不满足】数量要求！剩余上架数量：{$putCount}：整理后的上架数据为：" .
-                                    json_encode($putData)
-                                );
-                            }
-
+                            $putCount -= $stockTakeItem['count'];
+                            // 这个清点数据的数量清零。
+                            $stockTakeItemsArray[$key]['count'] = 0;
+                            Helper::writeLog(
+                                'return-plan-batch-putaway',
+                                "----|清点详情分配第{$index3}轮：清点详情数据【不满足】数量要求！剩余上架数量：{$putCount}：整理后的上架数据为：" .
+                                json_encode($putData)
+                            );
+                        }
+                        DB::transaction(function () use (
+                            $storageNumberList,
+                            $storageManager,
+                            &$res,
+                            $now,
+                            $warehouseId,
+                            $entry,
+                            $putShelvesData,
+                            $stockTakeId,
+                            $stockTakeItemId,
+                            $returnBox,
+                        ) {
                             $userId = $entry->user_id;
 
                             // 储位排他锁
@@ -408,7 +429,7 @@ class ReturnPlanEntriesController extends BaseController
                                     $commodity = Commodity::query()
                                         ->find($commodityId);
                                     if (empty($commodity)) {
-                                        throw new LogicException($commodityId . '，商品不存在');
+                                        throw new LogicException(Helper::trans('return-plan-entries.commodity-not-exist', ['id' => $commodityId]));
                                     }
                                     // 库存变更
                                     /** @psalm-suppress UndefinedPropertyAssignment */
@@ -430,7 +451,7 @@ class ReturnPlanEntriesController extends BaseController
                                             ]
                                         )
                                     );
-                                    $manager->setMeta('头程号：' . $entry->entryId);
+                                    $manager->setMeta($entry->entryId);
                                     $manager->setStorageArea($storageArea); // 设置区域
                                     $manager->setMaxcount($maxcount);  // 最大发货数量
                                     $manager->setContainerId($containerId);  // 储位编号
@@ -440,8 +461,13 @@ class ReturnPlanEntriesController extends BaseController
 
                                 // 批量上架这里需要每个tracking都上架之后再进行扣费，
                                 // 在每次上架都扣费的话，会产生重复扣费的情况
-//                                $returnBox->performCheck();
-//                                $returnBox->charge();
+                                // 这里进行判断，如果箱子的状态改变了，那么则说明已经扣过费了，不需要重复扣费
+                                $returnBox->refresh();
+                                if ($returnBox->canRunEvent('check')) {
+                                    // 状态能够改变说明还未进行扣费，在此进行扣费
+                                    $returnBox->performCheck();
+                                    $returnBox->charge();
+                                }
 
                                 $storageManager->batchStorageDeleteLock(
                                     $storageNumberList,
@@ -464,25 +490,11 @@ class ReturnPlanEntriesController extends BaseController
                                 }
                                 throw $e;
                             }
-                        }
+                        });
                     }
                 }
             }
-            // 给上架的tracking进行扣费
-            // 根据清点详情来进行扣费会产生重复扣费的问题
-            // 记录下已经扣费的箱子，不要重复的扣费
-            $chargeBoxList = [];
-            $stockTakeItems->each(function ($item) use (&$chargeBoxList) {
-                $returnBox = $item->returnBox;
-                if (!in_array($returnBox->id, $chargeBoxList)) {
-                    $returnBox->performCheck();
-                    $returnBox->charge();
-
-                    // 记录下已经扣费的箱子
-                    $chargeBoxList[] = $returnBox->id;
-                }
-            });
-        });
+        }
         return $this->response($res);
     }
 
@@ -504,7 +516,7 @@ class ReturnPlanEntriesController extends BaseController
 
         // 如果清点单已经完成，则不允许继续上架
         if ($stockTake->status == InboundOrderStocktake::STATUS_FINISHED) {
-            throw new LogicException('需要上架的清点单已经上架了，请查询后继续上架');
+            throw new LogicException(Helper::trans('return-plan-entries.put-away-shelves.already-finished'));
         }
         /** @var ReturnPlanEntryBox|null $returnBox */
         $returnBox = $stockTake->items->first()->returnBox;
@@ -568,7 +580,7 @@ class ReturnPlanEntriesController extends BaseController
                     $commodity = Commodity::query()
                         ->find($commodityId);
                     if (empty($commodity)) {
-                        throw new LogicException($commodityId . '，商品不存在');
+                        throw new LogicException(Helper::trans('return-plan-entries.commodity-not-exist', ['id' => $commodityId]));
                     }
                     // 库存变更
                     /** @psalm-suppress UndefinedPropertyAssignment */
@@ -588,7 +600,7 @@ class ReturnPlanEntriesController extends BaseController
                             ]
                         )
                     );
-                    $manager->setMeta('订单号：' . $entry->entryId);
+                    $manager->setMeta($entry->entryId);
                     $manager->setStorageArea($storageArea); // 设置区域
                     $manager->setMaxcount($maxcount);  // 最大发货数量
                     $manager->setContainerId($containerId);  // 储位编号
@@ -637,7 +649,7 @@ class ReturnPlanEntriesController extends BaseController
             ->find($boxId);
 
         if (empty($box)) {
-            throw new LogicException('box 详情未找到');
+            throw new LogicException(Helper::trans('return-plan-entries.show-box.not-found'));
         }
 
         return $this->response($box);
@@ -656,9 +668,9 @@ class ReturnPlanEntriesController extends BaseController
             }
             $entry->delete();
 
-            return $this->response([], '删除成功');
+            return $this->response([], Helper::trans('return-plan-entries.destroy.delete-success'));
         } else {
-            return $this->response([], '已完成清点, 无法删除', 400);
+            return $this->response([], Helper::trans('return-plan-entries.destroy.already-checked'), 400);
         }
     }
 
@@ -666,6 +678,7 @@ class ReturnPlanEntriesController extends BaseController
     {
         $imageUrls = [];
         if ($type == 1) {
+            /** @var ReturnPlanEntry $order */
             $order = ReturnPlanEntry::find($id);
             $boxes = $order->boxes;
             foreach ($boxes as $box) {
@@ -681,3 +694,4 @@ class ReturnPlanEntriesController extends BaseController
         return redirect('/labels-dir/' . basename($file));
     }
 }
+// @codingStandardsIgnoreEnd
