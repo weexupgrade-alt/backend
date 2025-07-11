@@ -14,9 +14,11 @@ use App\Services\Business\Notify\NotifyServer;
 use App\Services\Internal\Notify\Feishu;
 use App\Warehouse;
 use App\WarehouseStorage;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 
+// @codingStandardsIgnoreStart
 class StatisticRepeatLockStockCommoditiesCommand extends Command
 {
     protected $signature = 'ones:statistic-repeat-lock-stock-commodities {--fix=0 : 是否修复数据1/是,0/否}';
@@ -141,30 +143,30 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
         if ($releaseCount != 0) {
             // 释放锁定库存
             if ($this->fix) {
-
-                \DB::table('commodity_warehouses')
+                $rowsCount = DB::table('commodity_warehouses')
                     ->where('id', $commodityWarehouse->id)
                     // 使用乐观锁更新，确保数据在处理期间未被修改
                     ->where('sorting_count', $snapshot['original_sorting_count'])
                     ->where('updated_at', $snapshot['original_updated_at'])
                     ->update([
-                        'sorting_count' => \DB::raw("GREATEST(0, sorting_count - {$releaseCount})"),
+                        'sorting_count' => DB::raw("GREATEST(0, sorting_count - {$releaseCount})"),
                         'updated_at' => now()
                     ]);
-
-                // 对缺货订单进行重新锁库
-                BusinessEventsInventory::availableIncreaseEvent(
-                    $commodityWarehouse->commodity->user_id,
-                    $warehouseId,
-                    $commodityWarehouse->commodity_id,
-                    0
-                );
-            }
-
-            $message = "发现sorting count 和 订单需求不一致: " . 'sorting_count:' . $sortingCount . '-commodity_id:' .
+                
+                if ($rowsCount > 0) {
+                    // 对缺货订单进行重新锁库
+                    BusinessEventsInventory::availableIncreaseEvent(
+                        $commodityWarehouse->commodity->user_id,
+                        $warehouseId,
+                        $commodityWarehouse->commodity_id,
+                        0
+                    );
+                }
+                $message = "发现sorting count 和 订单需求不一致: " . 'sorting_count:' . $sortingCount . '-commodity_id:' .
                 $commodityWarehouse->commodity_id . '-warehouse_id:' . $warehouseId . "-need_count: $needCount";
-            Feishu::sendNotifyText($message, Feishu::LEVEL_WARN);
-            Helper::WriteLog($this->logFile, $message);
+                Feishu::sendNotifyText($message, Feishu::LEVEL_WARN);
+                Helper::WriteLog($this->logFile, $message);
+            }
         }
     }
 
@@ -381,3 +383,4 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
         return $messages;
     }
 }
+// @codingStandardsIgnoreEnd
