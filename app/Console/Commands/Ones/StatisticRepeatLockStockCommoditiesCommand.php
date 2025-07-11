@@ -23,8 +23,6 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
 
     protected $description = '临时脚本，统计重复锁库存产生的商品脏数据，并修复库存';
     protected $logFile = 'statistic-repeat-lock-stock-commodities';
-    protected $bulkNeedReleaseStock = [];
-    protected $needReleaseStock = [];
     protected $fix = 0;
 
     public function handle()
@@ -60,8 +58,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
             }
         }
         $this->info('扫描 commodity_warehouses 表完成');
-        Helper::writeLog($logFile, 'sorting_count 统计数据：');
-        Helper::writeLog($logFile, $this->needReleaseStock);
+        Helper::writeLog($logFile, '扫描 commodity_warehouses 表完成');
         // 检查小包商品 sorting_count  --- 结束
 
         $this->checkNotLockWhileSuffiency();
@@ -132,20 +129,9 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
         Helper::WriteLog($this->logFile, 'sorting_count:' . $sortingCount . '-commodity_id:' . $commodityWarehouse->commodity_id . '-warehouse_id:' . $warehouseId);
         $releaseCount = $sortingCount - $needCount;
         if ($releaseCount != 0) {
-            $releaseStock = [
-                'warehouse_id' => $warehouseId,
-                'commodity_id' => $commodityWarehouse->commodity_id,
-                'commodity_barCode' => $commodityWarehouse->commodity->barCode,
-                'sorting_count' => $sortingCount,
-                'need_count' => $needCount,
-                'release_count' => $releaseCount,
-            ];
-
             // 释放锁定库存
             if ($this->fix) {
                 $commodityWarehouse->decrement('sorting_count', $releaseCount);
-                $releaseStock['is_released'] = 1;
-
                 // 对缺货订单进行重新锁库
                 BusinessEventsInventory::availableIncreaseEvent(
                     $commodityWarehouse->commodity->user_id,
@@ -153,10 +139,6 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
                     $commodityWarehouse->commodity_id,
                     0
                 );
-            }
-
-            if (!isset($this->needReleaseStock[$commodityWarehouse->commodity_id . '_' . $warehouseId])) {
-                $this->needReleaseStock[$commodityWarehouse->commodity_id . '_' . $warehouseId] = $releaseStock;
             }
 
             $message = "发现sorting count 和 订单需求不一致: " . 'sorting_count:' . $sortingCount . '-commodity_id:' .
