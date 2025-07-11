@@ -68,21 +68,31 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
     }
 
     /**
-     * @param $commodityWarehouse
-     * @param $warehouseId
      * 是否需要释放库存
-     * return bool
+     * @param CommodityWarehouse $commodityWarehouse
+     * @param int $warehouseId
+     * @param \Carbon\Carbon $fiveMinutesAgo
      */
     public function isNeedRelease($commodityWarehouse, $warehouseId, $fiveMinutesAgo)
     {
-        $time = date('Y-m-d H:i:s');
+        // 创建数据快照，记录当前状态
+        $snapshot = [
+            'commodity_id' => $commodityWarehouse->commodity_id,
+            'warehouse_id' => $warehouseId,
+            'original_sorting_count' => $commodityWarehouse->sorting_count,
+            'original_updated_at' => $commodityWarehouse->updated_at->format('Y-m-d H:i:s'),
+            'snapshot_time' => now()->format('Y-m-d H:i:s')
+        ];
+
         // 查询对应商品「拣货中」、「完成拣货」的订单所需的商品数量，如果锁库数 > 所需数量，则释放重复锁定对的库存
-        Helper::WriteLog($this->logFile, "判断锁库数是否大于所需数量: " . json_encode($commodityWarehouse->toArray()));
+        Helper::WriteLog($this->logFile, "处理商品快照: " . json_encode($snapshot));
+
+        // 使用快照时间作为订单查询的截止时间，确保数据一致性
         $sufficiencyOrders = OutboundOrder::query()
             ->with(['hasManyItems'])
             ->where('stock_sufficiency', true)
             ->where('warehouse_id', $warehouseId)
-            ->where('updated_at', "<=", $time)
+            ->where('updated_at', "<=", $snapshot['snapshot_time'])
             ->where(function ($query) use ($fiveMinutesAgo) {
                 $query->whereNull('confirm_at')
                     ->orWhere('confirm_at', '<=', $fiveMinutesAgo);
@@ -125,13 +135,23 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
         }
         Helper::WriteLog($this->logFile, '订单所需数量:' . $needCount);
 
-        $sortingCount = $commodityWarehouse->sorting_count;
+        $sortingCount = $snapshot['original_sorting_count'];
         Helper::WriteLog($this->logFile, 'sorting_count:' . $sortingCount . '-commodity_id:' . $commodityWarehouse->commodity_id . '-warehouse_id:' . $warehouseId);
         $releaseCount = $sortingCount - $needCount;
         if ($releaseCount != 0) {
             // 释放锁定库存
             if ($this->fix) {
-                $commodityWarehouse->decrement('sorting_count', $releaseCount);
+
+                \DB::table('commodity_warehouses')
+                    ->where('id', $commodityWarehouse->id)
+                    // 使用乐观锁更新，确保数据在处理期间未被修改
+                    ->where('sorting_count', $snapshot['original_sorting_count'])
+                    ->where('updated_at', $snapshot['original_updated_at'])
+                    ->update([
+                        'sorting_count' => \DB::raw("GREATEST(0, sorting_count - {$releaseCount})"),
+                        'updated_at' => now()
+                    ]);
+
                 // 对缺货订单进行重新锁库
                 BusinessEventsInventory::availableIncreaseEvent(
                     $commodityWarehouse->commodity->user_id,
