@@ -876,6 +876,11 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
      */
     public function labelImageWatermarkByKafka($scene = '')
     {
+        if ($this->isTransfer()) { //防御编程
+            Feishu::sendNotifyText("订单{$this->orderId} 尝试打水印，不符合预期", Feishu::LEVEL_WARN);
+            return;
+        }
+
         $originUrl = Helper::ossUrl($this->attributes['label_image_url']);
         if ($originUrl == '') {
             if ($this->isShippingLabelRequired()) {
@@ -917,10 +922,10 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             'text' => $desc,
             'x' => (int)($watermarkParams['x'] ?? 0),
             'y' => (int)($watermarkParams['y'] ?? 0),
-            'pos' => [$pos],
-            "size" => 8,
+            'pos' => $this->isThird() ? ['ne', 'sw'] : [$pos],
+            "size" => $this->isThird() ? 6 : 8,
             "color" => "black",
-            "lineHeight" => 8,
+            "lineHeight" => $this->isThird() ? 6 : 8,
             "opacity" => 1 //透明度
         ];
 
@@ -1584,13 +1589,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         } elseif ($itemTarget === 'inventory') {
             return join(';', $thirdLine);
         }
-
-        Helper::writeLog('debug', 'forstline');
-        Helper::writeLog('debug', $firstLine);
-        Helper::writeLog('debug', 'secondline');
-        Helper::writeLog('debug', $secondLine);
-        Helper::writeLog('debug', 'thirdline');
-        Helper::writeLog('debug', $thirdLine);
 
         return join('', $firstLine) .
             "\r\n" .
@@ -3920,65 +3918,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         if ($this->isThird() && $this->state == static::STATE_SORTING) {
             $this->last_printed_at = Carbon::now()->format('Y-m-d H:i:s');
             $this->save();
-        }
-    }
-
-    public function markBarcodesToPDFByKafka()
-    {
-        if ($this->order_type == self::TYPE_TRANSFER) { //防御编程
-            Feishu::sendNotifyText("订单{$this->orderId} 尝试打水印，不符合预期", Feishu::LEVEL_WARN);
-            return;
-        }
-
-        $dataId = $this->id;
-        $orderId = $this->orderId;
-        \App\Helper::writeLog("kafka_bulk_box_add_watermark", "dataid : {$dataId} , order id : {$orderId} start");
-
-        $boxLabels = [];
-
-        $text = [];
-        foreach ($this->items as $item) {
-            $text[] = $item->commodity->barCode . " * " . $item->count;
-            $text[] = $item->commodity->SKU . " * " . $item->count;
-            $text[] = $item->getLabelContainers();
-        }
-        $watermarkText = trim(implode("\n", $text), "\n");
-
-        $pdfUrl = $this->getOriginLabelForMark();
-        $boxLabels[] = ['pdf' => $pdfUrl, 'watermarkText' => $watermarkText];
-
-        foreach ($boxLabels as $label) {
-            list($pdfUrl, $watermarkText) = array_values($label);
-
-            $taskHash = hash('sha256', $pdfUrl);
-
-            //生产消息提交给Kafka
-            $message = array();
-            $message['taskHash'] = $taskHash;
-            $message['taskType'] = 'OutboundOrderLabelWatermark';
-            $message['apiType'] = 'pdf-watermark';
-            $message['ids'] = $dataId;
-            $message['orderId'] = $orderId;
-            $message['backendTaskId'] = $this->backendTaskId;
-            $message['fileUrls'] = [$pdfUrl];
-            $message['watermark'] = [
-                'type' => 'text',
-                'text' => $watermarkText,
-                'x' => 0,
-                'y' => 0,
-                'pos' => ['ne', 'sw'],
-                "size" => 6,
-                "color" => "black",
-                "lineHeight" => 6,
-                "opacity" => 1 //透明度
-            ];
-
-            OutboundOrderLabelWatermark::dispatch($message);
-            OutboundOrderLabelWatermarkTimeout::dispatch($message);
-            \App\Helper::writeLog(
-                "kafka_bulk_box_add_watermark",
-                "orderId : {$orderId} , pdfUrl : {$pdfUrl} , watermarkText : {$watermarkText} dipatched"
-            );
         }
     }
 

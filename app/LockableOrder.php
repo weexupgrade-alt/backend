@@ -30,7 +30,6 @@ use Illuminate\Support\Facades\Redis;
  * @property array|null $meta
  * @method trashed()
  * @method bool isThird()
- * @method void markBarcodesToPDFByKafka()
  * @method bool labelImageWatermarkByKafka()
  */
 class LockableOrder extends AppModel
@@ -385,15 +384,8 @@ class LockableOrder extends AppModel
                     static::STATE_ACCOUNTING_INVENTORY
                 ])
             ) {
-                if ($this->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER) { /** @phpstan-ignore-line */
-                    $this->checkRobotPickable(); /** @phpstan-ignore-line */
-                    $this->labelImageWatermarkByKafka();
-                } else {
-                    $this->checkRobotPickable(); /** @phpstan-ignore-line */
-                    if ($this->isThird()) {
-                        $this->markBarcodesToPDFByKafka();
-                    }
-                }
+                $this->checkRobotPickable();
+                $this->labelImageWatermarkByKafka();
             }
         } catch (LogicException $e) {
             Helper::writeLog('item_lock', $e->getMessage());

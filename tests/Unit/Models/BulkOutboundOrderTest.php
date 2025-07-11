@@ -40,7 +40,7 @@ class BulkOutboundOrderTest extends TestCase
 
         $bulkOutboundOrder = BulkOutboundOrder::find($bulkOutboundOrder->id);
 
-        $bulkOutboundOrder->markBarcodesToPDFByKafka();
+        $bulkOutboundOrder->labelImageWatermarkByKafka();
         Queue::assertPushedOn('file-service', OutboundOrderLabelWatermark::class);
     }
 
@@ -165,7 +165,7 @@ class BulkOutboundOrderTest extends TestCase
             'type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD,
             'user_id' => 80000,
         ]);
-        $bulkOutboundOrder->markBarcodesToPDFByKafka();
+        $bulkOutboundOrder->labelImageWatermarkByKafka();
     }
 
     /**

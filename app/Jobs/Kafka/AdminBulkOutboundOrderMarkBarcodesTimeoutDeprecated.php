@@ -101,7 +101,6 @@ class AdminBulkOutboundOrderMarkBarcodesTimeoutDeprecated implements ShouldQueue
 
                     if ($retry) {
                         DB::transaction(function () use ($order) {
-                            $order->markBarcodesToPDFByKafka();
                         });
                     }
                     if ($rollback) {
