@@ -485,7 +485,6 @@ class OutboundOrdersController extends BaseController
         $exportExcel = $request->input('exportExcel', false);
         $ids = $request->input('ids', null);
         $queryState = $request->input('queryState');
-        $isPrinted = $request->input('is_printed', null);
         $queryUserId = $request->input('queryUserId');
         $isQueryWarehouse = false;
 
@@ -494,14 +493,6 @@ class OutboundOrdersController extends BaseController
 
         list($ordersQuery, $qParams, $removeTime) = $this->dealCommonQueries($request, $isQueryWarehouse);
 
-        // label 是否已打印筛选
-        if ($isPrinted !== null) {
-            if ($isPrinted === 'true') {
-                $ordersQuery->whereNotNull('last_printed_at');
-            } elseif ($isPrinted === 'false') {
-                $ordersQuery->whereNull('last_printed_at');
-            }
-        }
 
         $ordersQuery->with(['items.commodity', 'shipTo', 'shipOrderAddress', 'boxes', 'boxes.packingMaterial', 'boxes.items.commodity']);
 
@@ -1340,8 +1331,12 @@ class OutboundOrdersController extends BaseController
         return $this->printLabelsByKafka($request);
     }
 
+    /**
+     * @deprecated
+     */
     public function getLastPrintedAt(GetLastPrintedAtRequest $request)
     {
+        Helper::deprecatedLog("getLastPrintedAt");
         $ids = $request->input('ids');
         $ids = explode(',', $ids);
         $orders = BulkOutboundOrder::whereIn('id', $ids)

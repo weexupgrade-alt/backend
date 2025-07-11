@@ -627,11 +627,12 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
      * 删除未打印的大宗订单
      * 状态为 草稿｜等待发货
      * 目前仅 三方面单 直连/上传
-     *
+     * @deprecated
      * @return bool
      */
     public function canDeleteNoPrint()
     {
+        Helper::deprecatedLog("OutboundOrder::canDeleteNoPrint");
         return $this->isThird() && empty($this->last_printed_at) && in_array(
             $this->state,
             [
@@ -3911,7 +3912,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     public function setPrintedState()
     {
-        if ($this->isThird() && $this->state == static::STATE_SORTING) {
+        if ($this->state == static::STATE_SORTING) {
             $this->last_printed_at = Carbon::now()->format('Y-m-d H:i:s');
             $this->save();
         }
