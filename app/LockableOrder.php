@@ -256,6 +256,7 @@ class LockableOrder extends AppModel
                 }
 
                 throw new LogicException(Helper::trans("lockable-order.is-all-items-has-back-log.lock-failed", [
+                    'lockStatus' => Helper::trans("lockable-order.lock-status.{$item->lock_status}"),
                     'barcode' => $item->commodity->barCode,
                     'count' => $item->count,
                     'lockedInfo' => $lockedBackLogsStr
