@@ -343,8 +343,10 @@ class LockableOrder extends AppModel
                         continue;
                     }
                     Helper::writeLog('item_lock', $item);
+                    $outboundArea = $item->commodity->getOutboundArea($this->warehouse_id);
+                    Helper::writeLog('item_lock', $outboundArea);
                     // sku 为流通区发货的情况
-                    if ($item->commodity->getOutboundArea($this->warehouse_id) == Warehouse::AREA_RACK) {
+                    if ($outboundArea == Warehouse::AREA_RACK) {
                         $this->backlogByRack($item);
                     } else {
                         // 走到这里是密集区发货，且订单整体来说是有货( stock_suffiency = true )的情况，那么密集区是够发的，可以直接生成下架方案
