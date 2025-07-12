@@ -687,7 +687,22 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         ]);
         $response->assertStatus(400);
         $response->assertExactJson([
-            'message' => '订单 item BarCode ： ' . $commodity->barcode . ' 锁定库存失败，需要数量 1 ， 锁定状态 等待补货 ， 其他业务锁定情况：commodity_discard: 123456789012345，锁定数量：1;outbound: 543210987654321，锁定数量：1;',
+            'message' => '订单 item BarCode ： ' . $commodity->barcode . ' 锁定库存失败，需要数量 1 ， 锁定状态 等待补货 ， 库存详情：总库存 0 ， 可用库存 0 ， 锁定数量 0 ， 其他业务锁定情况：commodity_discard: 123456789012345，锁定数量：1;outbound: 543210987654321，锁定数量：1;',
+            'code' => 400,
+            'data' => [],
+            'meta' => []
+        ]);
+
+        app()->setLocale('en_US');
+
+        $response = $this->signIn($this->user)->json('PATCH', 'home/outbound-orders/' . $bulkOutboundOrder->id . '/change-state', [
+            'event' => 'confirm-sub-box'
+        ]);
+
+        // dd($response->json());
+        $response->assertStatus(400);
+        $response->assertExactJson([
+            'message' => 'Order item BarCode: ' . $commodity->barcode . ' failed to lock the inventory, required quantity 1 , lock status Wait for supply , Inventory Details: Total 0 ， Avaliable Count 0 ， Locked Count 0 ， other business lock situation: commodity_discard: 123456789012345, Locked Quantity: 1;outbound: 543210987654321, Locked Quantity: 1;',
             'code' => 400,
             'data' => [],
             'meta' => []

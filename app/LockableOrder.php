@@ -233,6 +233,9 @@ class LockableOrder extends AppModel
         foreach ($this->items as $item) {
             // 有不充足的就停止
             if ($item->refresh()->lock_status != OrderItem::SKU_SUFFINCIENCY) {
+                // 库存详情
+                list($availableCount, $total, $lockCount) = $item->commodity->getAvailableCount($this->warehouse_id);
+
                 // 查询商品被哪些业务锁定
                 $lockedBackLogs = WarehouseStorageCommodityBacklog::query()
                     ->where('commodity_id', $item->commodity_id)
@@ -256,7 +259,10 @@ class LockableOrder extends AppModel
                 }
 
                 throw new LogicException(Helper::trans("lockable-order.is-all-items-has-back-log.lock-failed", [
-                    'lockStatus' => Helper::trans("lockable-order.lock-status.{$item->lock_status}"),
+                    'availableCount' => $availableCount,
+                    'total' => $total,
+                    'lockCount' => $lockCount,
+                    'lockStatus' => $item->lock_status ? Helper::trans("lockable-order.lock-status.{$item->lock_status}") : '',
                     'barcode' => $item->commodity->barCode,
                     'count' => $item->count,
                     'lockedInfo' => $lockedBackLogsStr
