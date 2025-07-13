@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AdminLogin;
 use App\User;
 use App\Helper;
+use App\Http\Requests\Admin\Auth\LoginController\LoginAsOtherAdminRequest;
 use Auth;
 use Illuminate\Http\Request;
 
@@ -54,6 +55,35 @@ class LoginController extends Controller
         return $this->respondWithToken($token, $user);
     }
 
+    public function loginAsOtherAdmin(LoginAsOtherAdminRequest $request)
+    {
+        $adminUser = $request->input('adminUser');
+
+        /** @psalm-suppress UndefinedInterfaceMethod */
+        if (!$token = auth('admin')->login($adminUser)) { /** @phpstan-ignore-line */
+            return response()->json(['errors' => 'Unauthorized'], 401);
+        }
+
+        /** @var AdminUser $admin */
+        $admin = auth('admin')->user(); // @phpstan-ignore-line
+        /** @psalm-suppress UndefinedInterfaceMethod  */
+        $payload = auth('admin')->payload();
+        $jti = $payload->get('jti');
+
+        AdminLogin::query()->updateOrCreate(
+            [
+                'admin_id' => $admin['id'],
+                'source' => 'Web'
+            ],
+            [
+                'last_login' => now(), // IssuedAt JWT签发时间
+                'jwt_id' => $jti, // JWT唯一标识
+            ]
+        );
+
+        return $this->respondWithToken($token, $adminUser);
+    }
+
     public function me()
     {
         return response()->json(auth('admin')->user());
@@ -61,6 +91,7 @@ class LoginController extends Controller
 
     public function logout()
     {
+        /** @psalm-suppress UndefinedInterfaceMethod */
         auth('admin')->logout();
         return response()->json(['message' => Helper::trans('admin.logout.success')]);
     }
@@ -74,6 +105,7 @@ class LoginController extends Controller
     {
         $user = $user ?: Auth::guard('admin')->user();
 
+        /** @psalm-suppress UndefinedInterfaceMethod */
         return response()->json([
             'access_token' => $token,
             'user' => $user,

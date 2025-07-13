@@ -45,6 +45,7 @@ class ValidateSourceMiddleware
         'admin.login',
         'admin.logout',
         'admin.users.login',
+        'admin.admin-users.login',
 
         // Client 端
         'login',

@@ -88,4 +88,23 @@ class LoginControllerTest extends FeatureTestCase
             $response->assertStatus(200);
         }
     }
+
+    public function testLoginAsOtherAdmin()
+    {
+        $adminUser = AdminUser::query()->find(2);
+        $response = $this->adminSignIn()->json('GET', route('admin.admin-users.login', 2));
+        $response->assertStatus(200);
+
+        // 非超级管理员被拒绝
+        $response = $this->adminSignIn($adminUser)->json('GET', route('admin.admin-users.login', 1));
+        $response->assertStatus(422);
+
+        // 不存在的管理员
+        $response = $this->adminSignIn()->json('GET', route('admin.admin-users.login', 1000000));
+        $response->assertExactJson([
+            // @codingStandardsIgnoreLine
+            'message' => '管理员不存在',
+            'code' => 400
+        ]);
+    }
 }
