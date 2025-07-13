@@ -50,6 +50,7 @@ use App\Console\Commands\Ones\Acl\AddPermissionsToAdminUserMoveReservationsToWar
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewMoveReservationsToWarehouseEntry20241031;
 use App\Console\Commands\Ones\Acl\AddReturnOrderDestroyPermissionsToAdminRole20250112;
 use App\Console\Commands\Ones\Acl\AddShippingChannelTransformPermissionsToAdminRole20250320;
+use App\Console\Commands\Ones\Acl\AddV3ERPListPermissionsToAdminRole20250709;
 use App\Console\Commands\Ones\Acl\AddWarehouseStorageTransferLogsRole;
 use App\Console\Commands\Ones\Acl\PermissionsAssignmentCheck;
 use App\Console\Commands\Ones\Acl\RemoveAdminRolePermissionWhichExcess;
@@ -100,6 +101,7 @@ use App\Console\Commands\Sys\Charge\ReturnBulkStorageHistoryMakeSchedules;
 use App\Console\Commands\Sys\Charge\UnpaidOrderSchedules;
 use App\Console\Commands\Sys\Check\AliyunLogCheck;
 use App\Console\Commands\Sys\Check\CheckContainerSupplyCommand;
+use App\Console\Commands\Sys\Check\CheckUsersERPNames;
 use App\Console\Commands\Sys\Check\CheckWeightSizeNegative;
 use App\Console\Commands\Sys\Check\CommodityTotalMountedCountCheck;
 use App\Console\Commands\Sys\Check\InventoryCheck;
@@ -283,6 +285,8 @@ class Kernel extends ConsoleKernel
         UpdateUserEmployeePermission20250306::class,
         AddHybridPickingPermissionsToAdminRole20250608::class,
         RemoveDepartedPermissionsFromAdminRoleAndAdminUser20250612::class,
+        // 给管理员分配 v3 支持的 ERP 列表权限
+        AddV3ERPListPermissionsToAdminRole20250709::class,
 
         // 检查权限分配情况
         PermissionsAssignmentCheck::class,
@@ -406,6 +410,8 @@ class Kernel extends ConsoleKernel
         AddOrderInfoForInventoryLogCommand::class,
         // 定时查询异步导入任务异常结束并且脏数据未被清理兜底脚本
         BackendTaskInboundImportDel::class,
+        // 检查用户的 erp_names 字段是符合预期，并且检查映射是否符合预期
+        CheckUsersERPNames::class,
 
         // BulkOutboundOrder 关联迁移
         MigrateBulkOutboundOrderRalationshipCommand::class

@@ -44,11 +44,11 @@ class OutboundOrdersService
     protected function dealCommonQueries(Request $request, $createdAtOrder = 'desc'): array
     {
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
-        $queryMultiOrderId = $request->input('multiOrderIds');
-        $multiErpOrderIds = $request->input('multiErpOrderIds');
-        $multiBarCodeOrSKU = $request->input('multiBarCodeOrSKU');
+        $queryOrderIds = array_filter(explode(',', $request->input('multiOrderIds', '')));
+        $queryErpOrderIds = array_filter(explode(',', $request->input('multiErpOrderIds', '')));
+        $queryRefNos = array_filter(explode(',', $request->input('refNo', '')));
         $queryContactName = $request->input('contactName');
-        $queryRefNo = $request->input('refNo');
+        $multiBarCodeOrSKU = array_filter(explode(',', $request->input('multiBarCodeOrSKU', '')));
         $orderType = $request->input('orderType');
         $queryChannel = $request->input('shippingChannelKey');
         $queryDateRange = $request->input('createdAtDateRange');
@@ -59,56 +59,35 @@ class OutboundOrdersService
         $isTransport = $request->input('isTransport') == 'true' || $request->input('isTransport') == '1';
         $customChannel = $request->input('custom_channel', null);
 
-        // 精准查询移除时间限制
         $removeTime = false;
-        $idIn = [0]; //放一个1占位
-        $useIdIn = false;
+        $startDate = Carbon::now()->subMonths(3)->toDateString();
+        $endDate = Carbon::now()->toDateString();
+
         /** @psalm-suppress UndefinedClass */
-        $this->baseQuery = OutboundOrder::query()
+        $ordersQuery = OutboundOrder::query()
             ->withoutGlobalScope(OutboundOrderTypeScope::class)
-            ->where('user_id', Auth::id());
-        $ordersQuery = $this->baseQuery
             ->with(['items', 'shipTo', 'shipOrderAddress'])
             ->orderBy('created_at', $createdAtOrder)
-            ->orderBy('id', 'desc');
+            ->orderBy('id', 'desc')
+            ->where('user_id', Auth::id())
+            ->where('warehouse_id', $warehouseId);
 
         $ordersQuery->when($isTransport, function ($query) use ($isTransport) {
             return $query->where('is_transport', $isTransport);
         });
 
-        // 如果传递了 customChannel ，则找到关联的 bulk_outbound_order_deliveries 记录，只筛选这些记录的订单
-        $ordersQuery->when($customChannel !== null, function ($query) use ($customChannel) {
-            return $query->where('custom_channel', $customChannel == 0 ? 0 : 1);
-        });
+        if (!is_null($customChannel)) {
+            $ordersQuery->where('custom_channel', $customChannel == 0 ? 0 : 1);
+        }
 
         if ($orderType) {
             $ordersQuery->where('order_type', $orderType);
-        }
-
-        $ordersQuery->where('warehouse_id', $warehouseId);
-
-        if ($multiBarCodeOrSKU) {
-            $querySkus = explode(',', $multiBarCodeOrSKU);
-            $commodities = Commodity::query()->select(['id', 'user_id'])
-                ->whereIn('SKU', $querySkus)
-                ->orWhereIn('barCode', $querySkus)
-                ->get();
-            $useIdIn = true;
-
-            if ($commodities->isNotEmpty()) {
-                $idIn = array_merge(OutboundOrder::withTrashed()->whereIn('user_id', $commodities->pluck('user_id'))
-                    ->where('warehouse_id', $warehouseId)
-                    ->whereHas('items', function ($query) use ($commodities) {
-                        $query->whereIn('commodity_id', $commodities->pluck('id'));
-                    })->pluck('id')->toArray(), $idIn);
-            }
         }
 
         if ($queryChannel) {
             $ordersQuery->where('shipping_channel_key', $queryChannel);
         }
 
-        // 订单的 items 中，只要 count 数量相加大于 1，就表示该订单是多订单
         if ($queryIsMultiOrder) {
             $ordersQuery->where('item_count', '>', 1);
         } elseif ($request->has('isMultiOrder')) {
@@ -119,88 +98,88 @@ class OutboundOrdersService
             $ordersQuery->where('state', 'finished')
                 ->where('delivery_info', $queryTrackingStatus);
         }
-        // 默认时间查询范围
-        $from = Carbon::now()->subMonths(3)->startOfDay();
-        $to = Carbon::now()->endOfDay();
-        $startDate = $from->toDateString();
-        $endDate = $to->toDateString();
 
-        if ($queryMultiOrderId) {
-            $queryOrderIds = explode(',', $queryMultiOrderId);
-            // 先提前找出订单，避免复杂的查询；
-            /** @psalm-suppress UndefinedClass */
-            $idIn = array_merge(OutboundOrder::withTrashed()->where('user_id', Auth::id())
-                ->whereIn('orderId', $queryOrderIds)
-                ->orWhereIn('tracking_no', $queryOrderIds)
-                ->orWhereIn('erp_order_id', $queryOrderIds)
-                ->pluck('id')->toArray(), $idIn);
-
-            $idIn = array_merge(OutboundOrderDeliveryBox::whereIn('tracking_no', $queryOrderIds)
+        // 多条件组合查询
+        if (!empty($queryOrderIds)) {
+            $ids = OutboundOrderDeliveryBox::query()->whereIn('tracking_no', $queryOrderIds)
                 ->pluck('order_id')
-                ->toArray(), $idIn);
+                ->toArray();
+            $ordersQuery->where(function ($query) use ($queryOrderIds, $ids) {
+                $query->whereIn('orderId', $queryOrderIds)
+                    ->orWhereIn('tracking_no', $queryOrderIds)
+                    ->orWhereIn('erp_order_id', $queryOrderIds);
+                if ($ids) {
+                    $query->orWhereIn('id', $ids);
+                }
+            });
+            $removeTime = true;
+        }
 
-            $useIdIn = true;
+        if (!empty($queryErpOrderIds)) {
+            $ordersQuery->whereIn('erp_order_id', $queryErpOrderIds);
             $removeTime = true;
         }
-        if ($multiErpOrderIds) {
-            $multiErpOrderIds = explode(',', $multiErpOrderIds);
-            /** @psalm-suppress UndefinedClass */
-            $idIn = array_merge(OutboundOrder::withTrashed()->where('user_id', Auth::id())
-                ->orWhereIn('erp_order_id', $multiErpOrderIds)
-                ->pluck('id')->toArray(), $idIn);
-            $useIdIn = true;
-            $removeTime = true;
-        }
-        if ($queryRefNo) {
-            $queryRefNos = explode(",", $queryRefNo);
-            /** @psalm-suppress UndefinedClass */
-            $idIn = array_merge(
-                OutboundOrder::withTrashed()->where('user_id', Auth::id())
-                    ->whereIn('ref_no', $queryRefNos)
+
+        if (!empty($queryRefNos)) {
+            $ordersQuery->where(function ($query) use ($queryRefNos) {
+                $query->whereIn('ref_no', $queryRefNos)
                     ->orWhereIn('reference_1', $queryRefNos)
-                    ->orWhereIn('reference_2', $queryRefNos)
-                    ->pluck('id')
-                    ->toArray(),
-                $idIn
-            );
-            $useIdIn = true;
-
+                    ->orWhereIn('reference_2', $queryRefNos);
+            });
             $removeTime = true;
         }
+
         if ($queryContactName) {
-            $useIdIn = true;
-            /** @psalm-suppress UndefinedClass */
-            $idIn = array_merge(OutboundOrder::withTrashed()->where('user_id', Auth::id())
-                ->whereHas('shipTo', function ($query) use ($queryContactName) {
-                    $query->where('contact_name', $queryContactName);
-                })->pluck('id')->toArray(), $idIn);
+            $ordersQuery->whereHas('shipTo', function ($query) use ($queryContactName) {
+                $query->where('contact_name', $queryContactName);
+            });
             $removeTime = true;
+        }
+
+        if (!empty($multiBarCodeOrSKU)) {
+            $commodities = Commodity::query()
+                ->where('user_id', Auth::id())
+                ->where(function ($query) use ($multiBarCodeOrSKU) {
+                    $query->whereIn('SKU', $multiBarCodeOrSKU)
+                        ->orWhereIn('barCode', $multiBarCodeOrSKU);
+                })
+                ->pluck('id');
+
+            if ($commodities->isNotEmpty()) {
+                $ordersQuery->whereExists(function ($query) use ($commodities) {
+                    $query->select(DB::raw(1))
+                        ->from('order_items')
+                        ->whereColumn('outbound_orders.id', 'order_items.orderable_id')
+                        ->whereIn('order_items.commodity_id', $commodities)
+                        ->whereNull('order_items.deleted_at');
+                });
+            }
         }
 
         if (!$removeTime) {
             if ($queryDateRange) {
                 [$startDate, $endDate] = explode(' - ', $queryDateRange);
-                $from = Carbon::parse($startDate)->startOfDay();
-                $to = Carbon::parse($endDate)->endOfDay();
-                if ($from->copy()->endOfDay()->diffInMonths($to) > 3) {
-                    throw new ApiV3Exception(Helper::trans('v3.outbound-orders.deal-common-queries.time-range-exceed'));
-                }
             }
+
+            $from = Carbon::parse($startDate)->startOfDay();
+            $to = Carbon::parse($endDate)->endOfDay();
+
+            if ($from->copy()->endOfDay()->diffInMonths($to) > 3) {
+                throw new ApiV3Exception(Helper::trans('v3.outbound-orders.deal-common-queries.time-range-exceed'));
+            }
+
             $ordersQuery->whereBetween('created_at', [$from, $to]);
         }
 
-        if ($currentState == 'confirmed') {
+        // 删除状态筛选
+        if ($currentState === 'confirmed') {
             $ordersQuery->confirmed();
+        } elseif ($currentState === 'deleted') {
+            $ordersQuery->withTrashed()->whereNotNull('deleted_at');
+        } elseif ($currentState) {
+            $ordersQuery->where('state', $currentState);
         } else {
-            if ($currentState == 'deleted') {
-                $ordersQuery->withTrashed()->whereNotNull('deleted_at');
-            } else {
-                if ($currentState) {
-                    $ordersQuery->where('state', $currentState);
-                } else {
-                    $ordersQuery->withTrashed();
-                }
-            }
+            $ordersQuery->withTrashed();
         }
 
         if ($isOutOfStock === true) {
@@ -209,21 +188,14 @@ class OutboundOrdersService
             $ordersQuery->where('stock_sufficiency', true);
         }
 
-        $ordersQuery->when($useIdIn, function ($query) use ($idIn) {
-            return $query->whereExists(function ($subQuery) use ($idIn) {
-                $subQuery->selectRaw('1')
-                    ->from(DB::raw('(VALUES ' . implode(',', array_map(function ($id) {
-                            return "($id)";
-                    }, $idIn)) . ') AS t(id)'))
-                    ->whereColumn('t.id', 'outbound_orders.id');
-            });
-        });
-
-        $returnParams = [
-            'startDate' => $startDate,
-            'endDate' => $endDate,
+        return [
+            $ordersQuery,
+            [
+                'startDate' => $startDate,
+                'endDate' => $endDate,
+            ],
+            $removeTime
         ];
-        return [$ordersQuery, $returnParams, $removeTime];
     }
 
     /**
@@ -236,7 +208,7 @@ class OutboundOrdersService
         list($ordersQuery) = $this->dealCommonQueries($request);
         $ordersQuery->with(['items.commodity', 'shipTo', 'shipOrderAddress', 'boxes']);
 
-        $pagination = $this->baseQuery->paginate($request->input('limit', 50));
+        $pagination = $ordersQuery->paginate($request->input('limit', 50));
         $orders = $pagination->getCollection();
         foreach ($orders as &$order) {
             // 转化为前端使用的格式
@@ -277,10 +249,13 @@ class OutboundOrdersService
             if ($erpName) {
                 $order = $order->where('erp_name', $erpName);
             }
+            // erp_order_id 查询详情：不包含软删数据
+            $order = $order->first();
         } else {
             $order = $order->where('orderId', $orderId);
+            // orderId查询详情：包含软删数据
+            $order = $order->withTrashed()->first();
         }
-        $order = $order->withTrashed()->first();
         if (!$order) {
             throw new ApiV3Exception(Helper::trans('v3.outbound-orders.show.order-not-found', ['orderId' => $orderId ?? $erpOrderId]));
         }
@@ -289,7 +264,7 @@ class OutboundOrdersService
             // 小包需要的数据
             $order->load(['items.commodity', 'shipTo']);
             $order->getSortDetail();
-            if ($order['deleted_at']) {
+            if (!empty($order['deleted_at'])) {
                 $order['state'] = 'deleted';
             }
             return ['data' => ['order' => $order]];
@@ -323,7 +298,7 @@ class OutboundOrdersService
             // 去除delivery 里面的boxes 的数据量，boxes 相关的所有数据通过另外接口分页返回给前端
             unset($order['boxes']);
             // deleted_at not is null 则 state = deleted
-            if ($order['deleted_at']) {
+            if (!empty($order['deleted_at'])) {
                 $order['state'] = 'deleted';
             }
             return ['data' => ['order' => $order], 'meta' => compact('packingMaterials')];

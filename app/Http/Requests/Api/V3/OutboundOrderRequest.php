@@ -76,7 +76,7 @@ class OutboundOrderRequest extends FormRequest
             'shopName'            => 'string',//店铺名称
             'remark'              => 'string',//备注
             'erpOrderId'          => 'required|string',
-            'warehouseId'         => GeneralParameterValidationParams::validateWarehouseIdBig()['rule']['warehouseId'],
+            'warehouseId'         => GeneralParameterValidationParams::validateWarehouseIdBigRequired()['rule']['warehouseId'],
         ], GeneralParameterValidationParams::validateErpName());
     }
 
@@ -98,6 +98,7 @@ class OutboundOrderRequest extends FormRequest
             'items.*.count.integer'                  => Helper::trans('outbound-order.outbound-order-message.count-integer'),
             'warehouseId.integer'                    => Helper::trans('outbound-order.outbound-order-message.warehouse-id-integer'),
             'warehouseId.min'                        => Helper::trans('outbound-order.outbound-order-message.warehouse-id-min'),
+            'warehouseId.required'                   => GeneralParameterValidationParams::validateWarehouseIdBigRequired()['message'],
             'erpOrderId.required' => Helper::trans('outbound-order.messages.erp-order-id-required'),
             'erpOrderId.string'  => Helper::trans('outbound-order.messages.erp-order-id-string'),
         ], GeneralParameterValidationParams::validateErpNameMessage());

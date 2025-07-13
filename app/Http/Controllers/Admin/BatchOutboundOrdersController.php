@@ -126,6 +126,7 @@ class BatchOutboundOrdersController extends BaseController
                 //backlogs()->min('container.container_id');
 
                 // 对储位区域和编号进行自然排序，并拿到最小的储位
+                /** @psalm-suppress all */
                 $minContainer = $backlogsGrouped->get($key, collect([]))->sortBy(function ($item) {
                     return $item->container->storage_area . $item->container->container_id;
                 }, SORT_NATURAL)->first();
@@ -310,11 +311,7 @@ class BatchOutboundOrdersController extends BaseController
         }
 
         if ($excludePickFailed === 'true') {
-            $query = $query->whereNull('robot_pick_failed_at');
-        }
-
-        if ($excludeHybridPickFailed === 'true') {
-            $query = $query->whereNull('hybrid_pick_failed_at');
+            $query = $query->whereNull('pick_failed_at');
         }
 
         if ($queryIsMultiOrder != null) {
@@ -460,9 +457,9 @@ class BatchOutboundOrdersController extends BaseController
         $sortWith = $request->input('sortWith', OutboundOrderPickingBatch::SORT_WITH_MANUAL);
         $query = OutboundOrder::query();
         $ordersQuery = $query->whereIn('id', $ids);
-        // 机器人分拣默认跳过机器人拣货失败的订单
+        // 机器人分拣默认跳过拣货失败的订单
         if ($sortWith == OutboundOrderPickingBatch::SORT_WITH_ROBOT) {
-            $ordersQuery->whereNull('robot_pick_failed_at');
+            $ordersQuery->whereNull('pick_failed_at');
         }
         if ($ordersQuery->count() == 0) {
             throw new LogicException(Helper::trans('batch-outbound-orders.store.no-valid-orders'));
@@ -707,6 +704,7 @@ class BatchOutboundOrdersController extends BaseController
             $pickList->total_mounted_count = $pickList->container->total_mounted_count;
         });
 
+        /** @psalm-suppress all */
         return $this->response(['data' => ['list' => $pickLists, 'batch_id_dns1' => DNS1DFacade::getBarcodePNG($id, "C128B", 1, 50)], 'meta' => ['id' => $id]]);
     }
 

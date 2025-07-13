@@ -279,7 +279,7 @@ class RobotOrderJobCallbackTest extends TestCase
         $data['JobTasks']['OrderJobResultTask'] = $orderJobResultTasks;
         $xmlData = ArrayToXml::convert($data, 'OrderJobResult');
 
-        $this->assertNull($bulkOutbound->robot_pick_failed_at);
+        $this->assertNull($bulkOutbound->pick_failed_at);
         $this->call(
             'POST',
             route('api.robot.orderJobResult'),
@@ -292,6 +292,6 @@ class RobotOrderJobCallbackTest extends TestCase
         $this->assertEquals(RobotOrderJob::STATE_PROCESSING, $orderJob->refresh()->state);
         $this->assertEquals(RobotOrderJobTask::STATE_FAILED, $orderJobTask->refresh()->state);
         $this->assertEquals(BulkOutboundOrder::STATE_SORTING, $bulkOutbound->refresh()->currentState());
-        $this->assertNotNull($bulkOutbound->robot_pick_failed_at);
+        $this->assertNotNull($bulkOutbound->pick_failed_at);
     }
 }

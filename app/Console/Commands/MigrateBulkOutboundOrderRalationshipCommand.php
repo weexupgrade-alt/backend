@@ -68,12 +68,12 @@ class MigrateBulkOutboundOrderRalationshipCommand extends Command
     {
         return [
             'order_items' => [
-                'bulk_outbound_order' => OrderItem::where('orderable_type', BulkOutboundOrder::class)->count(),
+                'bulk_outbound_order' => OrderItem::where('orderable_type', BulkOutboundOrder::class)->withTrashed()->count(),
                 'outbound_order' => OrderItem::where('orderable_type', OutboundOrder::class)->count(),
                 'total' => OrderItem::count(),
             ],
             'order_addresses' => [
-                'bulk_outbound_order' => OrderAddress::where('orderable_type', BulkOutboundOrder::class)->count(),
+                'bulk_outbound_order' => OrderAddress::where('orderable_type', BulkOutboundOrder::class)->withTrashed()->count(),
                 'outbound_order' => OrderAddress::where('orderable_type', OutboundOrder::class)->count(),
                 'total' => OrderAddress::count(),
             ],
@@ -112,12 +112,15 @@ class MigrateBulkOutboundOrderRalationshipCommand extends Command
      */
     private function migrateOrderItems(): void
     {
-        $count = OrderItem::where('orderable_type', BulkOutboundOrder::class)->count();
+        $count = OrderItem::where('orderable_type', BulkOutboundOrder::class)
+            ->withTrashed()
+            ->count();
 
         if ($count > 0) {
             $this->info("正在更新 order_items 表，共 {$count} 条记录...");
 
             $updated = OrderItem::where('orderable_type', BulkOutboundOrder::class)
+                ->withTrashed()
                 ->update(['orderable_type' => OutboundOrder::class]);
 
             $this->info("order_items 表更新完成，实际更新 {$updated} 条记录。");
@@ -133,12 +136,15 @@ class MigrateBulkOutboundOrderRalationshipCommand extends Command
      */
     private function migrateOrderAddresses(): void
     {
-        $count = OrderAddress::where('orderable_type', BulkOutboundOrder::class)->count();
+        $count = OrderAddress::where('orderable_type', BulkOutboundOrder::class)
+            ->withTrashed()
+            ->count();
 
         if ($count > 0) {
             $this->info("正在更新 order_addresses 表，共 {$count} 条记录...");
 
             $updated = OrderAddress::where('orderable_type', BulkOutboundOrder::class)
+                ->withTrashed()
                 ->update(['orderable_type' => OutboundOrder::class]);
 
             $this->info("order_addresses 表更新完成，实际更新 {$updated} 条记录。");

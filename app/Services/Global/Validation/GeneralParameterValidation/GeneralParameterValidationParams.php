@@ -83,6 +83,20 @@ class GeneralParameterValidationParams
         ];
     }
 
+    public static function validateWarehouseIdBigRequired(): array
+    {
+        return [
+            'rule' => [
+                'warehouseId' => 'required|integer|min:1',
+            ],
+            'message' => [
+                'warehouseId.required' => Helper::trans('general-parameter-validation.validate-warehouse-id-big.warehouse-id-required'),
+                'warehouseId.integer'  => Helper::trans('general-parameter-validation.validate-warehouse-id-big.warehouse-id-format'),
+                'warehouseId.min'      => Helper::trans('general-parameter-validation.validate-warehouse-id-big.warehouse-id-format'),
+            ]
+        ];
+    }
+
     // 验证admin_user_id 参数通用规则
     public static function validateAdminUserId(): array
     {

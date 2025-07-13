@@ -1145,11 +1145,25 @@ LUA;
             $result = true;
         }
 
+        // CANADA POST 2VRM203400864976346684700000, 2GJC825400864988692181000000, 2JJV010400864993525281000000 2PPJ020400864924467584300000
+        // 28 位 扫中间的部分,第7位开始截取保留 16
+        if (preg_match('/^2[A-Z]{3}/', $query) && strlen($query) === 28) {
+            $returnArr['formatedTrackingNo'] = substr($query, 7, 16);
+            $returnArr['result'] = true;
+            return $returnArr;
+        }
+
+        // Purolator： KRO005329941, FZX003837796
+        if (preg_match('/^[A-Z]{3}\d+$/', $query)) {
+            $result = true;
+        }
+
         // 用户自定义前缀列表（保留原有注释）
         $customPrefixes = [
             'PAGM', // DHL PAGM: PAGM202504300477R489
             'O',    // O 开头的出库单号: O8430225062000001
             'R',    // R 开头的退件单单号: R810002505200002
+            'D',    // D OnTrac： D10016364651010
 
             // ITL
             'CA', // ITL: CA25042402
@@ -1169,6 +1183,8 @@ LUA;
             '52', // ITL: 52588045
             '57', // ITL: 57563075
             '83', // ITL: 83566410
+
+            '40', // CANADA POST 4008649763466847
 
             // 其他
             'NC', // NC24112201

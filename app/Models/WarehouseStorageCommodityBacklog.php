@@ -175,6 +175,11 @@ class WarehouseStorageCommodityBacklog extends Model implements Auditable
             });
         }
 
+        if ($containers->isEmpty()) {
+            Helper::writeLog('backlog', $query->toSql());
+            Helper::writeLog('backlog', $query->getBindings());
+        }
+
         // 针对补货场景，更友好的信息提示：
         if ($containers->isEmpty() && in_array($source, WarehouseStorageTask::transferSource())) {
             $commodity = Commodity::find($commodityId);
@@ -302,7 +307,8 @@ class WarehouseStorageCommodityBacklog extends Model implements Auditable
 
         Helper::writeLog('backlog', "generateBacklog: commodityId: " . $commodityId
             . " warehouseId: " . $warehouseId
-            . " count: " . $count . " sourceId: " . $sourceId . " source: " . $source);
+            . " count: " . $count . " sourceId: " . $sourceId . " source: " . $source . " inContainerIds: " . json_encode($inContainerIds)
+            . " area: " . $area);
         Helper::writeLog('backlog', $containers);
         if ($containers->isEmpty()) {
             $query = WarehouseStorage::query();

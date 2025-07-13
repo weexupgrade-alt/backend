@@ -3,6 +3,7 @@
 namespace Tests\Commands\Sys\Robot;
 
 use App\Models\HybridPickingOrderJob;
+use App\Console\Commands\Sys\Hybrid\AutoCancelHybridJobs;
 use App\Models\HybridPickingOrderJobTask;
 use App\Models\HybridPickingOrderJobEventLog;
 use Carbon\Carbon;
@@ -52,15 +53,16 @@ class AutoCancelHybridJobsTest extends TestCase
         // 拣货作业测试chunk
         $orderJobs = [];
         for ($i = 0; $i < 10; $i++) {
+            $timepoint = Carbon::now()->subHours(AutoCancelHybridJobs::CANCEL_HOUR_THRESHOLD);
             $orderJob = factory(HybridPickingOrderJob::class)->create([
-                'created_at' => Carbon::yesterday()->addHours(1),
+                'created_at' => $timepoint,
             ]);
             $orderJob->state = HybridPickingOrderJob::STATE_CREATED;
             $orderJob->save();
             factory(HybridPickingOrderJobTask::class)->create([
                 'job_id' => $orderJob->id,
             ]);
-            $this->forgeEventLog($orderJob, Carbon::now()->subHours(10));
+            $this->forgeEventLog($orderJob, $timepoint);
             $orderJobs[] = $orderJob;
         }
 

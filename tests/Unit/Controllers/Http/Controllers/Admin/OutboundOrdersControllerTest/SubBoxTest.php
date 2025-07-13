@@ -78,8 +78,7 @@ class SubBoxTest extends UnitTestCase
             'id' => $order->id
         ]));
         $response->assertStatus(422);
-        $this->assertEquals('订单 item BarCode ： ' . $commodity->barcode . ' 锁定库存失败，需要数量 1 ， 其他业务锁定情况：commodity_discard: 123456789012345，锁定数量：1;outbound: 543210987654321，锁定数量：1;', $response->json('message'));
+        $this->assertEquals('订单 item BarCode ： ' . $commodity->barcode . ' 锁定库存失败，需要数量 1 ， 锁定状态  ， 库存详情：总库存 0 ， 可用库存 0 ， 锁定数量 0 ， 其他业务锁定情况：commodity_discard: 123456789012345，锁定数量：1;outbound: 543210987654321，锁定数量：1;', $response->json('message'));
     }
 }
-
 // @codingStandardsIgnoreEnd
