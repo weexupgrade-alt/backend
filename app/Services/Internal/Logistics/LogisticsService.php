@@ -190,11 +190,6 @@ class LogisticsService extends Carrier
             }
         }
 
-        // 大宗长度单位为in，非厘米（cm），需要子类中重写当前方法完成单位转换
-        if ($this->order->getOrderType() == \App\BulkOutboundOrder::class) {
-            throw new LogicException(Helper::trans('logistics-service.get-package-dimensions.bulk-transform-required'));
-        }
-
         return [
             "length" => $this->order->length,
             "width" => $this->order->width,

@@ -72,15 +72,10 @@ class UpdateRequest extends FormRequest
     private function getOneOrder($id)
     {
         $order = OutboundOrder::query()
-            ->withoutGlobalScope(OutboundOrderTypeScope::class)
             ->find($id);
 
         if (!$order) {
             throw new LogicException(Helper::trans("outbound-orders.common.order-not-found"));
-        }
-
-        if (in_array($order->order_type, BulkOutboundOrder::supportOrderTypes())) {
-            return BulkOutboundOrder::find($id);
         }
 
         return $order;

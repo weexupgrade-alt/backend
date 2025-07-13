@@ -129,7 +129,7 @@ class AvaiInventoryIncreaseJob implements ShouldQueue, ShouldBeUniqueUntilProces
                 ])
                 ->where('stock_sufficiency', false)
                 ->where(function ($query) use ($commodity, $availableCount) {
-                    $query->whereHas('hasManyItems', function ($query) use ($commodity, $availableCount) {
+                    $query->whereHas('items', function ($query) use ($commodity, $availableCount) {
                         $query->where('commodity_id', $commodity->id)
                             ->where('count', '<=', $availableCount);
                     });
@@ -156,7 +156,7 @@ class AvaiInventoryIncreaseJob implements ShouldQueue, ShouldBeUniqueUntilProces
             ])
             ->where('stock_sufficiency', true) // 必须要订单所有 sku 都库存充足。如果是增加库存的操作，如上架/撤回订单，该脚本的前面的逻辑会将订单置为库存充足
             ->where(function ($query) use ($commodity) {
-                $query->whereHas('hasManyItems', function ($query) use ($commodity) {
+                $query->whereHas('items', function ($query) use ($commodity) {
                     $query->where('commodity_id', $commodity->id)
                         ->where(function ($query) {
                             $query->whereNull('lock_status')

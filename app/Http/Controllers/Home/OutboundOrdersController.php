@@ -347,7 +347,7 @@ class OutboundOrdersController extends BaseController
             $isQueryWarehouse = true;
         }
         list($ordersQuery, $qParams, $removeTime) = $this->dealCommonQueries($request, $isQueryWarehouse);
-        $ordersQuery->with(['items.commodity', 'shipTo', 'shipOrderAddress', 'boxes', 'boxes.packingMaterial', 'boxes.items.commodity', 'hasManyItems.commodity']);
+        $ordersQuery->with(['items.commodity', 'shipTo', 'shipOrderAddress', 'boxes', 'boxes.packingMaterial', 'boxes.items.commodity']);
 
         if ($exportExcel) {
             $startTime = date('Y-m-d H:i:s', time());
@@ -986,7 +986,7 @@ class OutboundOrdersController extends BaseController
         $orderType = $request->json('orderType');
 
         // 首先要接收 type 参数， 判断是创建小包还是大宗
-        if (ShippingOrder::getModelByType($orderType) == OutboundOrder::class) {
+        if ($orderType == OutboundOrder::TYPE_OUTBOUND_ORDER) {
             $addressData = $request->json('consigneeAddress');
             $items = $request->json('items');
             $orderData = $request->only([
@@ -1094,7 +1094,7 @@ class OutboundOrdersController extends BaseController
             $ship_to = $request->json('ship_to');
             $ship_from = $request->json('ship_from');
 
-            if (is_null($orderType) || !in_array($orderType, BulkOutboundOrder::supportOrderTypes())) {
+            if (is_null($orderType) || !in_array($orderType, OutboundOrder::supportOrderTypes())) {
                 throw new LogicException(Helper::trans('outbound-orders.store.unknown-order-type'));
             }
 

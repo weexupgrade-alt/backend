@@ -2,6 +2,7 @@
 
 namespace App\Jobs\Kafka;
 
+use App\Helper;
 use App\OutboundOrder;
 use App\Services\Internal\Notify\Feishu;
 use Carbon\Carbon;
@@ -19,7 +20,7 @@ use Illuminate\Support\Facades\DB;
  * 延迟任务
  * 检查超时未确认的订单还原为草稿状态
  */
-
+// @codingStandardsIgnoreStart
 class AdminBulkOutboundOrderMarkBarcodesTimeoutDeprecated implements ShouldQueue
 {
     use Dispatchable;
@@ -40,6 +41,7 @@ class AdminBulkOutboundOrderMarkBarcodesTimeoutDeprecated implements ShouldQueue
      */
     public function __construct($data)
     {
+        Helper::deprecatedLog("AdminBulkOutboundOrderMarkBarcodesTimeoutDeprecated");
         $this->data = $data;
         $this->delay(Carbon::now()->addSeconds($this->delaySeconds));
     }
@@ -99,7 +101,7 @@ class AdminBulkOutboundOrderMarkBarcodesTimeoutDeprecated implements ShouldQueue
 
                     if ($retry) {
                         DB::transaction(function () use ($order) {
-                            $order->markBarcodesToPDF();
+                            $order->markBarcodesToPDFByKafka();
                         });
                     }
                     if ($rollback) {
@@ -143,3 +145,4 @@ class AdminBulkOutboundOrderMarkBarcodesTimeoutDeprecated implements ShouldQueue
         return 0;
     }
 }
+// @codingStandardsIgnoreEnd

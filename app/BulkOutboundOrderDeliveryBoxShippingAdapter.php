@@ -159,7 +159,7 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
 
     public function getOrderType()
     {
-        return BulkOutboundOrder::class;
+        return OutboundOrder::class;
     }
 
     public function getOrderId()

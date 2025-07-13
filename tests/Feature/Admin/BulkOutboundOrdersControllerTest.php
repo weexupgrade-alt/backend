@@ -4,6 +4,7 @@ namespace Tests\Feature\Admin;
 
 use App\BackendTask;
 use App\BulkOutboundOrder;
+use App\OutboundOrder;
 use App\Jobs\Kafka\AdminBulkOutboundOrderGetLabels;
 use App\Jobs\Kafka\AdminBulkOutboundOrderPrintLabels;
 use App\Services\Business\BackendTask\BTaskAdminBulkOutboundOrderGetLabels;
@@ -13,6 +14,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Queue;
 use Tests\FeatureTestCase;
 
+// @codingStandardsIgnoreStart
 class BulkOutboundOrdersControllerTest extends FeatureTestCase
 {
     use DatabaseTransactions;
@@ -142,11 +144,14 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
 
         $this->mockUserPanel([]);
 
-        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create();
+        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
+            'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
+        ]);
 
-        $this->adminSignIn()->get(
+        $response = $this->adminSignIn()->get(
             route("admin.outbound-orders.get-labels", ['id' => $bulkOutboundOrder->id])
-        )->assertStatus(422)->assertSeeText('no labels found');
+        );
+        $response->assertStatus(422)->assertSeeText('no labels found');
     }
 
     /**
@@ -221,3 +226,5 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
             ->assertSeeText('已有' . $concurrency . '个同类型任务在进行中，已达上限，请稍后再试');
     }
 }
+
+// @codingStandardsIgnoreEnd

@@ -2,7 +2,6 @@
 
 namespace Tests\Commands\Sys;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\CommodityWarehouse;
 use App\Console\Commands\Sys\PollAndCheckOrderInventory;
@@ -120,7 +119,7 @@ class PollAndCheckOrderInventoryTest extends FeatureTestCase
 
         factory(OrderItem::class)->create([
             'orderable_id' => $order['id'],
-            'orderable_type' => $order->isBulkOrder() ? BulkOutboundOrder::class : OutboundOrder::class,
+            'orderable_type' => OutboundOrder::class,
             'commodity_id' => $commodity->id,
             'count' => 1,
         ]);

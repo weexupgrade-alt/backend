@@ -22,6 +22,7 @@ use Illuminate\Console\Command;
  * 对于订单（不管是：小包订单/大宗订单/退件订单）和头程（不管是：小包头程/大宗头程/退仓入库），都找到对应的订单和头程记录，
  * 校验出库/上架 数量，是否与出入库日志一致
  */
+// @codingStandardsIgnoreStart
 class InventoryCheck3 extends Command
 {
     protected $signature = 'inventory:check-3';
@@ -204,7 +205,7 @@ class InventoryCheck3 extends Command
         if (!$order) {
             return false;
         }
-        $orderCount = $order->hasManyItems->filter(function ($item) use ($commodityId) {
+        $orderCount = $order->items->filter(function ($item) use ($commodityId) {
             return $item->commodity_id == $commodityId;
         })->sum('count');
 
@@ -272,3 +273,4 @@ class InventoryCheck3 extends Command
         return $orderCount == $addQuantity;
     }
 }
+// @codingStandardsIgnoreEnd

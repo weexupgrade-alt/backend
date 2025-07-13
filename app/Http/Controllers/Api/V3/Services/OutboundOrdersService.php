@@ -98,7 +98,7 @@ class OutboundOrdersService
             if ($commodities->isNotEmpty()) {
                 $idIn = array_merge(OutboundOrder::withTrashed()->whereIn('user_id', $commodities->pluck('user_id'))
                     ->where('warehouse_id', $warehouseId)
-                    ->whereHas('hasManyItems', function ($query) use ($commodities) {
+                    ->whereHas('items', function ($query) use ($commodities) {
                         $query->whereIn('commodity_id', $commodities->pluck('id'));
                     })->pluck('id')->toArray(), $idIn);
             }
@@ -341,7 +341,7 @@ class OutboundOrdersService
     public function store(array $requestParams, $orderType)
     {
         // 首先要接收 type 参数， 判断是创建小包还是大宗
-        if (ShippingOrder::getModelByType($orderType) == OutboundOrder::class) {
+        if ($orderType == OutboundOrder::TYPE_OUTBOUND_ORDER) {
             $requestParams['consigneeAddress']['contact_name'] =
                 $requestParams['consigneeAddress']['contactName'] ?? '';
             $requestParams['consigneeAddress']['postal_code'] =

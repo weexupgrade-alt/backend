@@ -265,7 +265,7 @@ class RobotOrderJobsAdminController extends Controller
                     return $this->response([], Helper::trans('robot.order-jobs-admin.scan-order.invalid-order-type', ['type' => $order->order_type]), 422);
                 }
 
-                foreach ($order->hasManyItems as $item) {
+                foreach ($order->items as $item) {
                     $exists = false;
                     foreach ($newItems as $key => $newItem) {
                         // 存在一样的商品 需要合并
@@ -308,18 +308,11 @@ class RobotOrderJobsAdminController extends Controller
     {
         /** @var OutboundOrder|BulkOutboundOrder|null $order */
         $order = OutboundOrder::query()
-            ->withoutGlobalScope(OutboundOrderTypeScope::class)
             ->with('items.commodity')
             ->find($id);
 
         if (!$order) {
             throw new LogicException(Helper::trans('robot.order-jobs-admin.scan-order.no-order-found'));
-        }
-
-        if (in_array($order->order_type, BulkOutboundOrder::supportOrderTypes())) {
-            $order = BulkOutboundOrder::query()->find($id);
-        } else {
-            $order = OutboundOrder::query()->find($id);
         }
 
         return $order;

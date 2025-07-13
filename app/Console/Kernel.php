@@ -141,6 +141,7 @@ use App\Console\Commands\UpdateItemCountCommand;
 use App\Console\Commands\Sys\Hybrid\HybridOrderJobCheck;
 use App\Console\Commands\Sys\Hybrid\AutoCancelHybridJobs;
 use App\Console\Commands\Ones\AddOrderInfoForInventoryLogCommand;
+use App\Console\Commands\MigrateBulkOutboundOrderRalationshipCommand;
 
 class Kernel extends ConsoleKernel
 {
@@ -411,6 +412,9 @@ class Kernel extends ConsoleKernel
         BackendTaskInboundImportDel::class,
         // 检查用户的 erp_names 字段是符合预期，并且检查映射是否符合预期
         CheckUsersERPNames::class,
+
+        // BulkOutboundOrder 关联迁移
+        MigrateBulkOutboundOrderRalationshipCommand::class
     ];
 
     /**

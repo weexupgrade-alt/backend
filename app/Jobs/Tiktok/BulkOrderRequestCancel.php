@@ -2,7 +2,7 @@
 
 namespace App\Jobs\Tiktok;
 
-use App\BulkOutboundOrder;
+use App\OutboundOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Models\Tiktok\ThirdPartyShopInfo;
@@ -25,7 +25,7 @@ class BulkOrderRequestCancel implements ShouldQueue
     use Queueable;
     use SerializesModels;
 
-    private BulkOutboundOrder $bulkOutboundOrder;
+    private OutboundOrder $bulkOutboundOrder;
     private Collection $tkOrders;
     private string $tag;
     private ThirdPartyShopInfo $shopInfo;
@@ -38,7 +38,7 @@ class BulkOrderRequestCancel implements ShouldQueue
      *
      * @return void
      */
-    public function __construct(BulkOutboundOrder $bulkOutboundOrder, array|null $batchUuidAndUsers = null)
+    public function __construct($bulkOutboundOrder, array|null $batchUuidAndUsers = null)
     {
         $this->bulkOutboundOrder = $bulkOutboundOrder;
         // 合并单找到多个tk订单 拆分单找到一个tk订单
@@ -52,11 +52,11 @@ class BulkOrderRequestCancel implements ShouldQueue
     /**
      * 获取订单标签
      *
-     * @param  BulkOutboundOrder  $bulkOutboundOrder
+     * @param  OutboundOrder  $bulkOutboundOrder
      *
      * @return string
      */
-    private function getTag(BulkOutboundOrder $bulkOutboundOrder): string
+    private function getTag(OutboundOrder $bulkOutboundOrder): string
     {
         $tag = strtolower($bulkOutboundOrder->tkOriginalOrder()->first()->split_or_combine_tag);
         if ($tag == strtolower(TkOriginalOrder::SPLIT_TAG)) {
@@ -81,6 +81,7 @@ class BulkOrderRequestCancel implements ShouldQueue
             Helper::setCurrentRequestUUidAndUserAndRoleName($this->batchUuidAndUsers, true);
         }
         $needMark = false;
+        // @codingStandardsIgnoreStart
         foreach ($this->tkOrders as $tkOrder) {
             try {
                 $cancelRes = CancelOrdersLogic::requestCancelBulkOrder($this->shopInfo, $tkOrder, $this->bulkOutboundOrder, CancelOrdersLogic::TYPE_ADMIN_DELETE);
@@ -122,6 +123,7 @@ class BulkOrderRequestCancel implements ShouldQueue
                 TikTokNotify::tkOrderJobNotify($this->shopInfo, 'adminCancelBulkOrderFail', $appendData, Feishu::LEVEL_WARN);
             }
         }
+        // @codingStandardsIgnoreEnd
         // 这里有一些极端情况 合并包裹的时候有需要循环去取消tk原始订单，有可能部分成功，部分失败
         // 但是只要有一单成功，后续tk的取消请求就会过来，后面的代码会把这个包裹取消
         // 所以这里只要有一单成功就所有的原始tk订单都标记为管理员删除同时会记录请求失败的日志到数据库
