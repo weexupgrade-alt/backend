@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Collection;
 
 class AutoCancelHybridJobs extends Command
 {
-    public const CANCEL_HOUR_THRESHOLD = 9;
+    public const CANCEL_HOUR_THRESHOLD = 48;
     /**
      * The name and signature of the console command.
      *
@@ -55,10 +55,9 @@ class AutoCancelHybridJobs extends Command
             // 执行前检查是否在扣费计划中，如果是则不执行
             return;
         }
-        $yesterday = Carbon::yesterday()->format('Y-m-d');
-
+        $timepoint = Carbon::now()->subHours(self::CANCEL_HOUR_THRESHOLD)->format('Y-m-d');
         HybridPickingOrderJob::query()
-            ->where('created_at', '>', $yesterday)
+            ->where('created_at', '>', $timepoint)
             ->whereIn('state', [
                 HybridPickingOrderJob::STATE_CREATED,
                 HybridPickingOrderJob::STATE_PROCESSING
@@ -67,7 +66,6 @@ class AutoCancelHybridJobs extends Command
                 // 重置数据
                 $this->orderJobs = new Collection();
                 $notifyMessage = '';
-
                 foreach ($orderJobs as $orderJob) {
                     if ($orderJob->trashed()) {
                         // 已删除的作业不判断
