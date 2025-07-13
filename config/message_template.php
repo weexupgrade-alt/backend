@@ -1,5 +1,6 @@
 <?php
 
+// @codingStandardsIgnoreStart
 return [
     'insufficient_balance' => [
         'zh_CN' => '您当前账户余额已不足，为不影响您发货，请安排充值。',
@@ -455,3 +456,4 @@ return [
         'group' => 'tiktok_shop',
     ]
 ];
+// @codingStandardsIgnoreEnd

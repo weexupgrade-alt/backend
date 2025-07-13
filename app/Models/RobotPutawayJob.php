@@ -536,15 +536,15 @@ class RobotPutawayJob extends Model implements Auditable
         // 在这里进行一个判断，
         // 如果是快递类型的头程上架，那么上架数量，+ 已上架数量，
         // 是否超过了 箱子预处理的最大数量
-        if ($entry->entry_type == InboundOrder::TYPE_EXPRESS && !$entry->is_transport) {
-            $totalPutCount = $entry->item_real_count;
-            $needPutCount = collect($shelvesData)->sum('count');
-            // 预处理数量
-            $receivedCount = $entry->calGetReceivedCount();
-            if ($needPutCount + $totalPutCount > $receivedCount) {
-                throw new LogicException('本次清点需要上架的数量，加上此入库单已经上架的数量，已经超过了已签收箱子内产品的数量');
-            }
-        }
+//        if ($entry->entry_type == InboundOrder::TYPE_EXPRESS && !$entry->is_transport) {
+//            $totalPutCount = $entry->item_real_count;
+//            $needPutCount = collect($shelvesData)->sum('count');
+//            // 预处理数量
+//            $receivedCount = $entry->calGetReceivedCount();
+//            if ($needPutCount + $totalPutCount > $receivedCount) {
+//                throw new LogicException('本次清点需要上架的数量，加上此入库单已经上架的数量，已经超过了已签收箱子内产品的数量');
+//            }
+//        }
 
         // 执行上架操作之前，锁定准备上架的这批储位
         $storageManager = new StorageManager();

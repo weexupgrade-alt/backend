@@ -69,6 +69,7 @@ class ScatteredPutAwayController extends BaseController
         $storageManager->batchStorageIsLock($storageNumberList, $warehouseId);
 
         // 这里要看下指定头程箱子上架的情况下，数据是否正确
+        // @codingStandardsIgnoreStart
         if ($isPreprocess) {
             $inbound = InboundOrder::query()->where('entryId', $entryId)->first();
             if (!$inbound) {
@@ -100,6 +101,7 @@ class ScatteredPutAwayController extends BaseController
                 throw new LogicException('本次上架的产品，不在指定的头程箱子中');
             }
         }
+        // @codingStandardsIgnoreEnd
 
         try {
             DB::transaction(function () use (

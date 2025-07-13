@@ -13,7 +13,6 @@ use App\Services\Business\Inventory\WarehouseManager;
 use App\Warehouse;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
-use LogicException;
 use App\Helper;
 
 class ScatteredShelvesManager extends InventoryManager
@@ -69,11 +68,11 @@ class ScatteredShelvesManager extends InventoryManager
         // 如果是预处理上架 则需要修改头程已经上架的数量，以及将对应上架数量填入头程的箱子中
         $inbound = InboundOrder::query()->where('entryId', $entryId)->first();
         if (!$inbound) {
-            throw new LogicException('指定上架的入库单不存在');
+            throw new LogicException(Helper::trans('scattered-shelves-manager.inbound-order-not-exists'));
         }
         $box = $inbound->boxes()->where('boxId', $boxId)->first();
         if (!$box) {
-            throw new LogicException('指定上架的入库单箱子不存在');
+            throw new LogicException(Helper::trans('scattered-shelves-manager.inbound-order-box-not-exists'));
         }
 
         // 头程已上架数量修改

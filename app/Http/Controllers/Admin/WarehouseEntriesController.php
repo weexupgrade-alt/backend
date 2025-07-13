@@ -202,7 +202,9 @@ class WarehouseEntriesController extends BaseController
             ->where('tracking_no', $trackingNo)
             ->exists();
         if ($existe) {
-            throw new LogicException('该追踪号在半年内已经绑定过，请更换一个');
+            throw new LogicException(
+                Helper::trans('warehouse-entries.bind-box-tracking.tracking-repeat')
+            );
         }
 
         $box->tracking_no = $trackingNo;

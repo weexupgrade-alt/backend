@@ -299,37 +299,37 @@ class WarehouseStorageCommodityBacklog extends Model implements Auditable
      * @return array|null
      * @throws LogicException
      */
-    protected static function resolvePreprocessBatches($sourceId, $warehouseId): array|null
-    {
-        $task = WarehouseStorageTask::query()->with('log')->find($sourceId);
-
-        if ($task->log->meta['is_preprocess'] ?? false) {
-            /** @var InboundOrder $inbound */
-            $inbound = InboundOrder::query()
-                ->firstWhere([
-                    'entryId' => $task->log->meta['entry_id'],
-                    'warehouse_id' => $warehouseId,
-                ])
-                ??
-                throw new InventoryException('头程入库单零星下架没有找到对应的头程单');
-            $putawayBatches = PutawayWarehouseStorageBatch::query()
-                ->whereIn('source', [
-                    InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
-                    InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY,
-                ])
-                ->where('source_id', $inbound->id)
-                ->pluck('id')
-                ->all();
-
-            throw_if(
-                count($putawayBatches) <= 0,
-                new InventoryException('头程入库单零星下架对应头程没有找到上架批次')
-            );
-
-            return $putawayBatches;
-        }
-        return null;
-    }
+//    protected static function resolvePreprocessBatches($sourceId, $warehouseId): array|null
+//    {
+//        $task = WarehouseStorageTask::query()->with('log')->find($sourceId);
+//
+//        if ($task->log->meta['is_preprocess'] ?? false) {
+//            /** @var InboundOrder $inbound */
+//            $inbound = InboundOrder::query()
+//                ->firstWhere([
+//                    'entryId' => $task->log->meta['entry_id'],
+//                    'warehouse_id' => $warehouseId,
+//                ])
+//                ??
+//                throw new InventoryException('头程入库单零星下架没有找到对应的头程单');
+//            $putawayBatches = PutawayWarehouseStorageBatch::query()
+//                ->whereIn('source', [
+//                    InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
+//                    InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY,
+//                ])
+//                ->where('source_id', $inbound->id)
+//                ->pluck('id')
+//                ->all();
+//
+//            throw_if(
+//                count($putawayBatches) <= 0,
+//                new InventoryException('头程入库单零星下架对应头程没有找到上架批次')
+//            );
+//
+//            return $putawayBatches;
+//        }
+//        return null;
+//    }
 
     /**
      * @param $commodityId
@@ -361,9 +361,9 @@ class WarehouseStorageCommodityBacklog extends Model implements Auditable
          * 如果是头程预处理零星下架，那么下架的批次应该是指定头程的批次，
          */
         /** @var array|null $putawayBatches */
-        $putawayBatches = $source == WarehouseStorageTask::SOURCE_SCATTERED_PUT_AWAY
-            ? self::resolvePreprocessBatches($sourceId, $warehouseId)
-            : null;
+//        $putawayBatches = $source == WarehouseStorageTask::SOURCE_SCATTERED_PUT_AWAY
+//            ? self::resolvePreprocessBatches($sourceId, $warehouseId)
+//            : null;
 
         $totalDeduceCount = 0;
         $totalNeedCount = $count;
@@ -372,9 +372,9 @@ class WarehouseStorageCommodityBacklog extends Model implements Auditable
                 ->where('mounted_count', '>', 0)
                 ->where('put_on_at', '>=', $container->take_batch_time)
                 // 这里加上一个判断，$putawayBatches 变量在 头程预处理零星下架 场景下，会被赋值
-                ->when(!empty($putawayBatches), function ($query) use ($putawayBatches) {
-                    $query->whereIn('storage_batch_id', $putawayBatches);
-                })
+//                ->when(!empty($putawayBatches), function ($query) use ($putawayBatches) {
+//                    $query->whereIn('storage_batch_id', $putawayBatches);
+//                })
                 ->orderBy('put_on_at', 'asc')
                 ->get();
             // 跨区域转移时，需要后进先出，这里按照上架时间倒序排列

@@ -28,7 +28,7 @@ return new class extends Migration
     {
         Schema::table('inbound_order_boxes', function (Blueprint $table) {
             $table->dropColumn('tracking_no');
-            $table->string('state')->default('waiting_check')->change();
+            $table->dropColumn('state');
         });
     }
 };

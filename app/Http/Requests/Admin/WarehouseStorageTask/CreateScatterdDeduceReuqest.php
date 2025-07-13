@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin\WarehouseStorageTask;
 
+use App\Helper;
 use App\Rules\SnowflakeId;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Foundation\Http\FormRequest;
@@ -43,8 +44,12 @@ class CreateScatterdDeduceReuqest extends FormRequest
     public function messages()
     {
         return [
-                'entry_id.required_if' => '入库单零星下架，入库单编码不能为空',
-                'box_id.required_if' => '入库单零星下架，入库单箱子号不能为空',
+                'entry_id.required_if' => Helper::trans(
+                    'warehouse-storage-task.create-scatterd-deduce.request-asn-not-exists'
+                ),
+                'box_id.required_if' => Helper::trans(
+                    'warehouse-storage-task.create-scatterd-deduce.request-box-id-not-exists'
+                ),
             ];
     }
 }

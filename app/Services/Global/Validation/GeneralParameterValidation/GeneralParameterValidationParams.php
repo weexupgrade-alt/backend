@@ -20,23 +20,6 @@ class GeneralParameterValidationParams
         ];
     }
 
-    // 验证头程箱子箱号的通用规则
-    // boxId
-    public static array $validateInboundBoxIdRequired = [
-        'rule' => '/^[a-zA-Z0-9]+$/',
-        'message' => '箱子ID只能是数字或字母数字的组合',
-    ];
-
-    // 验证 tracking_no 必填通用规则
-    public static array $validateTrackingNoRequired = [
-        'rule' => [
-            'tracking_no' => 'required|regex:/^[a-zA-Z0-9]+$/',
-        ],
-        'message' => [
-            'tracking_no.regex' => '跟踪号只能是数字或字母的组合',
-        ]
-    ];
-
     // 验证 tracking_no 参数通用规则
     public static function validateTrackingNo(): array
     {

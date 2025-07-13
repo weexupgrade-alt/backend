@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin\WarehouseEntries;
 
+use App\Helper;
 use App\InboundOrderBox;
 use App\Rules\SnowflakeId;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
@@ -21,14 +22,14 @@ class BindBoxTrackingRequest extends FormRequest
                     // 首先拿取到对应的箱子
                     $box = InboundOrderBox::query()->where('id', $value)->first();
                     if (!$box) {
-                        return $fail('箱子不存在');
+                        return $fail(Helper::trans('warehouse-entries.bind-box-tracking.request-box-not-exists'));
                     }
                     if ($box->state != InboundOrderBox::STATE_RECEIVED) {
-                        return $fail('箱子还未进行签收，不能绑定tracking');
+                        return $fail(Helper::trans('warehouse-entries.bind-box-tracking.request-box-not-review'));
                     }
                     $inbound = $box->entry ?? null;
                     if (!$inbound) {
-                        return $fail('箱子没有查找到对应的入库单');
+                        return $fail(Helper::trans('warehouse-entries.bind-box-tracking.request-box-not-entry'));
                     }
                     $this->offsetSet('box', $box);
                     $this->offsetSet('inbound', $inbound);

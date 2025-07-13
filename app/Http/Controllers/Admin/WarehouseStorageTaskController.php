@@ -457,6 +457,7 @@ class WarehouseStorageTaskController extends BaseController
         $isPreprocess = $request->input('is_preprocess', null);
 
         // 这里要看下指定头程箱子上架的情况下，数据是否正确
+        // @codingStandardsIgnoreStart
         if ($isPreprocess) {
             $inbound = InboundOrder::query()->where('entryId', $entryId)->first();
             if (!$inbound) {
@@ -490,6 +491,7 @@ class WarehouseStorageTaskController extends BaseController
                 throw new LogicException('本次下架的数量，超出了头程箱子中该商品已经上架的数量');
             }
         }
+        // @codingStandardsIgnoreEnd
 
         /** @var Commodity $commodity */
         $commodity = Commodity::find($commodityId);

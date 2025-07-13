@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin\WarehouseEntries;
 
+use App\Helper;
 use App\InboundOrder;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -16,19 +17,27 @@ class PreprocessInboundBoxRequest extends FormRequest
                 function ($attribute, $value, $fail) {
                     // 查看entryId中是否存在 . 这个字符串
                     if (!str_contains($value, '.')) {
-                        return $fail('入库单格式错误，缺少.来分割入库单和箱子');
+                        return $fail(
+                            Helper::trans('warehouse-entries.preprocess-inbound-box.request-entry-type-error')
+                        );
                     }
                     // 分割入库单和箱子
                     list($entryId, $boxId) = explode('.', $value);
                     // 查看入库单是否存在
                     $inboundOrder = InboundOrder::query()->where('entryId', $entryId)->first();
                     if (!$inboundOrder) {
-                        return $fail('入库单不存在');
+                        return $fail(
+                            Helper::trans('warehouse-entries.preprocess-inbound-box.request-entry-not-exists')
+                        );
                     }
                     // 查看箱子是否存在
                     $box = $inboundOrder->boxes()->with(['items.commodity'])->where('boxId', $boxId)->first();
                     if (!$box) {
-                        return $fail("入库单对应箱子：{$boxId}，不存在");
+                        return $fail(
+                            Helper::trans('warehouse-entries.preprocess-inbound-box.request-box-not-exists', [
+                                'boxId' => $boxId,
+                            ])
+                        );
                     }
                     $this->offsetSet('box', $box);
                 }
@@ -39,7 +48,7 @@ class PreprocessInboundBoxRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'entryId.required' => '入库单不能为空',
+            'entryId.required' => Helper::trans('warehouse-entries.preprocess-inbound-box.request-entry-not-null'),
         ];
     }
 }

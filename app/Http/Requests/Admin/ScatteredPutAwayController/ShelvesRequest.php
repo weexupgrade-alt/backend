@@ -36,8 +36,8 @@ class ShelvesRequest extends FormRequest
             [
                 'shelves_data.required' => Helper::trans('scattered-put-away.shelves.shelves-data-not-exist'),
                 'shelves_data.array' => Helper::trans('scattered-put-away.shelves.shelves-data-format-error'),
-                'entry_id.required_if' => '入库单零星上架，入库单编码不能为空',
-                'box_id.required_if' => '入库单零星上架，入库单箱子号不能为空',
+                'entry_id.required_if' => Helper::trans('scattered-put-away.shelves.shelves-data-entry-not-exist'),
+                'box_id.required_if' => Helper::trans('scattered-put-away.shelves.shelves-data-box-not-exist'),
             ],
             StorageManager::validateShelvesErrorMessageArray()
         );
