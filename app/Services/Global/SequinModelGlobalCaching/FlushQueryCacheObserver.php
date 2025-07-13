@@ -60,8 +60,8 @@ class FlushQueryCacheObserver
             // @phpstan-ignore-next-line
             $cacheKeys[] = $model->getModelCacheKey($table, $val, $column);
         }
-        // @phpstan-ignore-next-line
         if (!empty($cacheKeys)) {
+            // @phpstan-ignore-next-line
             $driver = $model->getGlobalCacheDriver();
             $driver->del($cacheKeys);
         }

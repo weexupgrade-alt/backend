@@ -230,6 +230,7 @@ class CacheableBuilder extends Builder
                     // @phpstan-ignore-next-line
                     $dbResult->setIsQueryGlobalCacheable($cacheResult->getIsQueryGlobalCacheable());
                 }
+                // @phpstan-ignore-next-line
                 $this->compareOneCacheValue($cacheResult->toArray(), !$dbResult ? null : $dbResult->toArray());
             } else if ($dbResult) {
                 // @phpstan-ignore-next-line
