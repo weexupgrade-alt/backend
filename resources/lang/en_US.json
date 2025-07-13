@@ -2935,6 +2935,7 @@
   "hybrid-picking-job.picking-batch-not-found": "The batch does not exist or has been completed",
   "hybrid-picking-job.warehouse-not-found": "The warehouse does not exist",
   "hybrid-picking-job.get-new-jobs-failed": "Picking job assignment failed, please try again later",
+  "admin.auth.login-as-other-admin.admin-user-not-found": "Admin User Not Found",
   "outbound-order.messages.erp-order-id-required" : "ERP Order ID is required",
   "the.end.line":"结束行，翻译内容加在这一行的上面，避免合并冲突"
 }

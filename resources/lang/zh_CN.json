@@ -2841,5 +2841,6 @@
   "hybrid-picking-job.picking-batch-not-found": "批次不存在或已完成",
   "hybrid-picking-job.warehouse-not-found": "仓库不存在",
   "hybrid-picking-job.get-new-jobs-failed": "拣货作业领取失败，请稍后再试",
+  "admin.auth.login-as-other-admin.admin-user-not-found": "管理员不存在",
   "the.end.line": "结束行，翻译内容加在这一行的上面，避免合并冲突"
 }
