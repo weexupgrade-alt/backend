@@ -405,9 +405,10 @@ class FormatTrackingTest extends TestCase
                 [
                     'originalTrackingNo' => '   abc123  ',
                     'formatedTrackingNo' => 'ABC123',
-                    'result' => false
+                    'result' => true
                 ]
             ],
+
             [
                 '420123',
                 [
@@ -424,6 +425,76 @@ class FormatTrackingTest extends TestCase
                     'result' => false
                 ]
             ],
+            [
+                'KRO005329941',
+                [
+                    'originalTrackingNo' => 'KRO005329941',
+                    'formatedTrackingNo' => 'KRO005329941',
+                    'result' => true
+                ]
+            ],
+            [
+                'FZX003837796',
+                [
+                    'originalTrackingNo' => 'FZX003837796',
+                    'formatedTrackingNo' => 'FZX003837796',
+                    'result' => true
+                ]
+            ],
+            [
+                'D10016364651010',
+                [
+                    'originalTrackingNo' => 'D10016364651010',
+                    'formatedTrackingNo' => 'D10016364651010',
+                    'result' => true
+                ]
+            ],
+
+            // CANADA POST 2VRM203400864976346684700000, 2GJC825400864988692181000000, 2JJV010400864993525281000000 2PPJ020400864924467584300000
+            // 28 位 扫中间的部分,第7位开始截取保留 16
+            [
+                '2VRM203400864976346684700000',
+                [
+                    'originalTrackingNo' => '2VRM203400864976346684700000',
+                    'formatedTrackingNo' => '4008649763466847',
+                    'result' => true
+                ]
+            ],
+            [
+                '2GJC825400864988692181000000',
+                [
+                    'originalTrackingNo' => '2GJC825400864988692181000000',
+                    'formatedTrackingNo' => '4008649886921810',
+                    'result' => true
+                ]
+            ],
+            [
+                '2JJV010400864993525281000000',
+                [
+                    'originalTrackingNo' => '2JJV010400864993525281000000',
+                    'formatedTrackingNo' => '4008649935252810',
+                    'result' => true
+                ]
+            ],
+            [
+                '2PPJ020400864924467584300000',
+                [
+                    'originalTrackingNo' => '2PPJ020400864924467584300000',
+                    'formatedTrackingNo' => '4008649244675843',
+                    'result' => true
+                ]
+            ],
+
+            // CANADA POST 4008649763466847
+            [
+                '4008649763466847',
+                [
+                    'originalTrackingNo' => '4008649763466847',
+                    'formatedTrackingNo' => '4008649763466847',
+                    'result' => true
+                ]
+            ],
+
         ];
     }
 

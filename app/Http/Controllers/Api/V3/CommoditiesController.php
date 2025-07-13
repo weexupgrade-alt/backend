@@ -3,15 +3,15 @@
 namespace App\Http\Controllers\Api\V3;
 
 use App\Commodity;
-use App\Exceptions\LogicException;
+use App\Exceptions\ApiV3Exception;
 use App\Http\Controllers\Api\V3\Services\CommoditiesService;
+use App\Http\Requests\Api\V3\CommoditiesCreateRequest;
 use App\Http\Requests\Api\V3\CommoditiesIndexRequest;
 use App\Http\Requests\Api\V3\CommodityStockInfoIndexRequest;
 use App\Http\Requests\Api\V3\ErpNameWareHouseIdRequest;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\ValidationException;
 
 class CommoditiesController extends ApiController
 {
@@ -46,7 +46,6 @@ class CommoditiesController extends ApiController
      * @param Request $request
      * @return JsonResponse
      * 获取产品列表详情
-     * @throws ValidationException
      */
     public function show($barCodeOrSKU, Request $request): JsonResponse
     {
@@ -76,12 +75,29 @@ class CommoditiesController extends ApiController
      * @param string $barCodeOrSKU
      * @param ErpNameWareHouseIdRequest $request
      * @return JsonResponse
-     * @throws LogicException
+     * @throws ApiV3Exception
      */
     public function stockInfo(string $barCodeOrSKU, ErpNameWareHouseIdRequest $request): JsonResponse
     {
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse()) ?? 1;
         $commodityList = $this->commoditiesService->stockInfo($barCodeOrSKU, $warehouseId);
         return $this->response($commodityList);
+    }
+
+    /**
+     * 创建产品
+     *
+     * User: Yan
+     * DateTime: 2025/07/09
+     * @throws ApiV3Exception
+     */
+    public function store(CommoditiesCreateRequest $request): JsonResponse
+    {
+        $data = $request->all();
+        $data['user_id'] = auth()->id();
+        $data['category_id'] = $request['categoryId'];
+        $data['lower_than'] = $request['lowerThan'] ?? null;
+        $commodity = $this->commoditiesService->store($data);
+        return $this->response($commodity);
     }
 }

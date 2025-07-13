@@ -112,7 +112,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property int $item_count 商品数量
  * @property string|null $sort_area 拣货区域：流通区/rack,密集区/stack,混合/mix
  * @property mixed $dimension_info 尺寸信息
- * @property \Illuminate\Support\Carbon|\Carbon\Carbon|null $robot_pick_failed_at 机器人拣货失败时间
+ * @property \Illuminate\Support\Carbon|\Carbon\Carbon|null $pick_failed_at 拣货失败时间
  * @property string|null $shipment_id
  * @property string|null $last_printed_at 最后一次打印时间
  * @property bool $is_robot_pickable 是否支持机器人拣货

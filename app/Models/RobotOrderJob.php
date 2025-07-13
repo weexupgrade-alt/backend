@@ -104,7 +104,7 @@ class RobotOrderJob extends Model implements Auditable
     public const JOB_METHOD_SINGLE = 'SINGLE'; // 单件拣选
 
     public const BTASK_CONCURRENCY = 50; // BTask 最大进程数
-    public const MAX_RACK_CONTAINER_ID = 9390; // 机器人支持的最大储位流通区id
+    public const MAX_RACK_CONTAINER_ID = 10500; // 机器人支持的最大储位流通区id
     public const MAX_STACK_CONTAINER_ID = 4000; // 机器人支持的最大密集区储位id
 
     // 因逻辑变动，不再使用下面的 REDIS KEY 锁
@@ -143,7 +143,7 @@ class RobotOrderJob extends Model implements Auditable
         'can_cancel', // 是否可以取消作业
         'actions', // 可执行的操作
     ];
-
+    // @codingStandardsIgnoreStart
     public static $callbackEventsMap = [
         'ACCEPT'                => '作业已接受',
         'REJECT'                => '作业被拒绝',
@@ -890,7 +890,7 @@ class RobotOrderJob extends Model implements Auditable
                             if (RobotOrderJobTask::EXCEPTION_CODE_SHORT == $task['ExceptionCode']) {
                                 /** @var OutboundOrder|BulkOutboundOrder $outboundOrder */
                                 $outboundOrder = $robotOrderJobTask->orderable;
-                                $outboundOrder->robot_pick_failed_at = Carbon::now();
+                                $outboundOrder->pick_failed_at = Carbon::now();
                                 $outboundOrder->save();
                             }
                         }
