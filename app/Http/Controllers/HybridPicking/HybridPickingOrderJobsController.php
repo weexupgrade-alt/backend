@@ -254,7 +254,7 @@ class HybridPickingOrderJobsController extends Controller
                     return $this->response([], '订单类型不正确，该订单类型为：' . $order->order_type, 422);
                 }
 
-                foreach ($order->hasManyItems as $item) {
+                foreach ($order->items as $item) {
                     $exists = false;
                     foreach ($newItems as $key => $newItem) {
                         // 存在一样的商品 需要合并
@@ -297,21 +297,14 @@ class HybridPickingOrderJobsController extends Controller
      */
     private function getOneOrder($id)
     {
-        /** @var OutboundOrder|BulkOutboundOrder|null $order */
+        /** @var OutboundOrder|null $order */
         $order = OutboundOrder::query()
-            ->withoutGlobalScope(OutboundOrderTypeScope::class)
             ->with('items.commodity')
             ->find($id);
 
         if (!$order) {
             // @codingStandardsIgnoreLine
             throw new LogicException("未找到订单记录");
-        }
-
-        if (in_array($order->order_type, BulkOutboundOrder::supportOrderTypes())) {
-            $order = BulkOutboundOrder::query()->find($id);
-        } else {
-            $order = OutboundOrder::query()->find($id);
         }
 
         return $order;

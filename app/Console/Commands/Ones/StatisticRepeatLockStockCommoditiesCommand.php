@@ -91,7 +91,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
 
         // 使用快照时间作为订单查询的截止时间，确保数据一致性
         $sufficiencyOrders = OutboundOrder::query()
-            ->with(['hasManyItems'])
+            ->with(['items'])
             ->where('stock_sufficiency', true)
             ->where('warehouse_id', $warehouseId)
             ->where('updated_at', "<=", $snapshot['snapshot_time'])
@@ -120,7 +120,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
                 ]
             )
             ->where(function ($query) use ($commodityWarehouse) {
-                $query->whereHas('hasManyItems', function ($query) use ($commodityWarehouse) {
+                $query->whereHas('items', function ($query) use ($commodityWarehouse) {
                     $query->where('commodity_id', $commodityWarehouse->commodity_id);
                 });
             })
@@ -128,7 +128,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
 
         $needCount = 0;
         foreach ($sufficiencyOrders as $order) {
-            $orderItems = $order->hasManyItems;
+            $orderItems = $order->items;
             foreach ($orderItems as $item) {
                 if ($item->commodity_id == $commodityWarehouse->commodity_id) {
                     $needCount += $item->count;
@@ -152,7 +152,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
                         'sorting_count' => DB::raw("GREATEST(0, sorting_count - {$releaseCount})"),
                         'updated_at' => now()
                     ]);
-                
+
                 if ($rowsCount > 0) {
                     // 对缺货订单进行重新锁库
                     BusinessEventsInventory::availableIncreaseEvent(
@@ -193,7 +193,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
             if ($order->isBulkOrder()) {
                 $order = BulkOutboundOrder::find($order->id);
             }
-            $orderItems = $order->hasManyItems;
+            $orderItems = $order->items;
             $isSufficiency = true;
             foreach ($orderItems as $item) {    // 获取总数
                 /** @var OrderItem $item */
@@ -308,7 +308,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
         /** @var OutboundOrder $order */
         foreach ($orders as $order) {
             Helper::writeLog($this->logFile, "订单：{$order->id},{$order->orderId}，{$order->state}，{$order->created_at}");
-            foreach ($order->hasManyItems as $item) {
+            foreach ($order->items as $item) {
                 // 如果 sku 为缺货，或者未有标记锁定状态，那么是异常情况
                 if (($item->lock_status == null || $item->lock_status == OrderItem::SKU_INSUFFINCIENCY) && $this->isNeedCheck($order)) {
                     $message = "订单：{$order->id},{$order->orderId}，订单库存充足，但商品：{$item->commodity->id}, {$item->commodity->barCode}，但未生成下架方案，由脚本重试";

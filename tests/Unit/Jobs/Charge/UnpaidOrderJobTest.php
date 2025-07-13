@@ -2,7 +2,6 @@
 
 namespace Tests\Unit\Jobs\Charge;
 
-use App\BulkOutboundOrder;
 use App\Console\Commands\Sys\Charge\UnpaidOrderSchedules;
 use App\Exceptions\LogicException;
 use App\Jobs\Charge\UnpaidOrderJob;
@@ -135,7 +134,7 @@ class UnpaidOrderJobTest extends TestCase
         ]);
         factory(OrderAddress::class)->create([
             'orderable_id' => $order->id,
-            'orderable_type' => $order->isBulkOrder() ? BulkOutboundOrder::class : OutboundOrder::class
+            'orderable_type' => OutboundOrder::class
         ]);
         $order->changeState(OutboundOrder::STATE_UNCHARGED);
         $order->refresh();
@@ -180,7 +179,7 @@ class UnpaidOrderJobTest extends TestCase
         ]);
         factory(OrderAddress::class)->create([
             'orderable_id' => $order->id,
-            'orderable_type' => $order->isBulkOrder() ? BulkOutboundOrder::class : OutboundOrder::class
+            'orderable_type' => OutboundOrder::class
         ]);
         $order->changeState(OutboundOrder::STATE_UNCHARGED);
         $order->refresh();

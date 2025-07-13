@@ -89,6 +89,7 @@ class OutboundOrderPickingBatch extends Model implements Auditable
      * 表单验证字段中文对照表
      * @var string[]
      */
+    // @codingStandardsIgnoreStart
     public static $validationAttributes = [
         'id'     => '拣货批次',
         'isHold' => '是否暂停',
@@ -103,7 +104,7 @@ class OutboundOrderPickingBatch extends Model implements Auditable
         'hybridPickingJobId' => '混合拣货作业',
         'hybridPickingJob' => '混合拣货作业列表',
     ];
-
+    // @codingStandardsIgnoreEnd
     protected $casts = [
         'robot_completed' => 'bool',
         'robot_job_created' => 'bool',
@@ -340,6 +341,7 @@ class OutboundOrderPickingBatch extends Model implements Auditable
      */
     public function bulkPrintSuccess($label)
     {
+        Helper::deprecatedLog('bulkPrintSuccess');
         $this->bulk_print_state = static::BULK_PRINT_SUCCESS;
         $this->label_url = $label;
         $this->save();
@@ -352,6 +354,7 @@ class OutboundOrderPickingBatch extends Model implements Auditable
      */
     public function bulkPrintError($msg)
     {
+        Helper::deprecatedLog('bulkPrintError');
         DB::transaction(function () use ($msg) {
             $this->orders->each(function ($order) {
                 $order->runEvent('cancel_sort');

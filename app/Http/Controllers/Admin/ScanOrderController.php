@@ -384,7 +384,7 @@ class ScanOrderController extends BaseController
         $order = $this->getOneOrder($id);
 
         // 大宗出库单
-        if (BulkOutboundOrder::class == get_class($order)) {
+        if (!$order->isSmallOrder()) {
             $this->bulkDoCharge($order);
         } else {
             // 小包出库单
@@ -459,17 +459,10 @@ class ScanOrderController extends BaseController
     private function getOneOrder($id)
     {
         $order = OutboundOrder::query()
-            ->withoutGlobalScope(OutboundOrderTypeScope::class)
             ->find($id);
 
         if (!$order) {
             throw new LogicException(Helper::trans('outbound-orders.common.order-not-found'));
-        }
-
-        if (in_array($order->order_type, BulkOutboundOrder::supportOrderTypes())) {
-            $order = BulkOutboundOrder::query()->find($id);
-        } else {
-            $order = OutboundOrder::query()->find($id);
         }
 
         return $order;

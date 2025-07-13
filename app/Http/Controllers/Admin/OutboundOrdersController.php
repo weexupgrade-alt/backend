@@ -191,7 +191,7 @@ class OutboundOrdersController extends BaseController
             $data = $order->toArray();
             $newItems = [];
 
-            foreach ($order->hasManyItems as $item) {
+            foreach ($order->items as $item) {
                 $exists = false;
                 foreach ($newItems as $key => $newItem) {
                     // 存在一样的商品 需要合并
@@ -241,7 +241,7 @@ class OutboundOrdersController extends BaseController
             throw new LogicException(Helper::trans("outbound-orders.common.order-not-found"));
         }
 
-        if (in_array($order->order_type, BulkOutboundOrder::supportOrderTypes())) {
+        if ($order->isBulkOrder()) {
             /** @var OutboundOrder $order */
             $order = BulkOutboundOrder::query()
                 ->withTrashed()
@@ -487,7 +487,7 @@ class OutboundOrdersController extends BaseController
             }
         }
 
-        $ordersQuery->with(['items.commodity', 'shipTo', 'shipOrderAddress', 'boxes', 'boxes.packingMaterial', 'boxes.items.commodity', 'hasManyItems.commodity']);
+        $ordersQuery->with(['items.commodity', 'shipTo', 'shipOrderAddress', 'boxes', 'boxes.packingMaterial', 'boxes.items.commodity']);
 
         if ($exportExcel) {
             $startTime = date('Y-m-d H:i:s', time());
@@ -702,7 +702,7 @@ class OutboundOrdersController extends BaseController
         $order = $this->getOneOrder($id);
 
         // 大宗订单
-        if (BulkOutboundOrder::class == get_class($order)) {
+        if (!$order->isSmallOrder()) {
             if (!$order->canAdminDelete()) {
                 throw new LogicException(Helper::trans("outbound-orders.destroy.cannot-delete"));
             }
@@ -715,7 +715,7 @@ class OutboundOrdersController extends BaseController
 
         DB::transaction(function () use ($order) {
             if ($order->isTemuOrder()) {
-                if (BulkOutboundOrder::class == get_class($order)) {
+                if (!$order->isSmallOrder()) {
                     BulkOrderDeleteStatus::dispatch($order, $order->state, $order->state, Helper::getCurrentRequestUUidAndUserAndRoleName())
                         ->onQueue('temu:bulk-order-admin-delete-status')->afterCommit();
                 } else {
@@ -723,7 +723,7 @@ class OutboundOrdersController extends BaseController
                         ->onQueue('temu:order-admin-delete-status')->afterCommit();
                 }
             } elseif ($order->isTiktokOrder()) {
-                if (BulkOutboundOrder::class == get_class($order)) {
+                if (!$order->isSmallOrder()) {
                     BulkOrderRequestCancel::dispatch($order, Helper::getCurrentRequestUUidAndUserAndRoleName())
                         ->onQueue('tiktok:bulk-order-request-cancel')->afterCommit();
                 } else {
@@ -840,7 +840,7 @@ class OutboundOrdersController extends BaseController
     {
         $order = $this->getOneOrder($id);
 
-        if (BulkOutboundOrder::class == get_class($order)) {
+        if (!$order->isSmallOrder()) {
             $request->offsetSet('bulkOutboundOrderId', $order->id);
 
             $request = app(BulkOutboundOrdersParcelImgArchiveRequest::class);
@@ -891,7 +891,7 @@ class OutboundOrdersController extends BaseController
 
 
         // 非大宗出库单
-        if (BulkOutboundOrder::class != get_class($order)) {
+        if ($order->isSmallOrder()) {
             throw new LogicException(Helper::trans("outbound-orders.common.unsupported-order-type", [
                 'type' => $order->order_type
             ]));
@@ -907,8 +907,8 @@ class OutboundOrdersController extends BaseController
     {
         $order = $this->getOneOrder($id);
 
-        // 非大宗出库单
-        if (BulkOutboundOrder::class != get_class($order)) {
+        // 非批量中转订单， 不支持分箱
+        if (!$order->isTransfer()) {
             throw new LogicException(Helper::trans("outbound-orders.sub-box.unsupported-order-type", [
                 'type' => $order->order_type
             ]));
@@ -1032,7 +1032,7 @@ class OutboundOrdersController extends BaseController
 
         $order = $this->getOneOrder($id);
         // 非大宗出库单
-        if (BulkOutboundOrder::class != get_class($order)) {
+        if ($order->isSmallOrder()) {
             throw new LogicException(Helper::trans("outbound-orders.get-labels-by-kafka.unsupported-type", [
                 'type' => $order->order_type
             ]));
@@ -1044,7 +1044,7 @@ class OutboundOrdersController extends BaseController
             if ($order->label_image_url) {
                 $imageUrls[] = $order->label_image_url;
             }
-        } else {
+        } else { // transfer 订单
             foreach ($order->boxes as $box) {
                 if ($box->isAutoUpsLabel()) {
                     $imageUrls[] = $box->getLabelImageUrl();
@@ -1111,8 +1111,12 @@ class OutboundOrdersController extends BaseController
     }
 
 
+    /**
+     * @deprecated 经确认，前端未调用到，这里的逻辑也过时了
+     */
     public function checkInventories(CheckInventoriesRequest $request)
     {
+        Helper::deprecatedLog("checkInventories");
         $ids = $request->input('ids');
         $ids = explode(',', $ids);
 
@@ -1134,7 +1138,7 @@ class OutboundOrdersController extends BaseController
 
         foreach ($orders as $order) {
             $orderInventoryChecks = [];
-            $commodityCounts = explode(',', $order->commodity_id_with_counts);
+            $commodityCounts = explode(',', $order->commodity_id_with_counts);  /** @phpstan-ignore-line */
 
             // 构造订单所有产品的库存
             // $commodityCount => commodity_id:count
@@ -1190,17 +1194,10 @@ class OutboundOrdersController extends BaseController
     private function getOneOrder($id)
     {
         $order = OutboundOrder::query()
-            ->withoutGlobalScope(OutboundOrderTypeScope::class)
             ->find($id);
 
         if (!$order) {
             throw new LogicException(Helper::trans("outbound-orders.common.order-not-found"));
-        }
-
-        if (in_array($order->order_type, BulkOutboundOrder::supportOrderTypes())) {
-            $order = BulkOutboundOrder::query()->find($id);
-        } else {
-            $order = OutboundOrder::query()->find($id);
         }
 
         return $order;
