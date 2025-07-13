@@ -146,8 +146,12 @@ class OutboundOrdersService
                 ->pluck('id');
 
             if ($commodities->isNotEmpty()) {
-                $ordersQuery->whereHas('hasManyItems', function ($query) use ($commodities) {
-                        $query->whereIn('commodity_id', $commodities);
+                $ordersQuery->whereExists(function ($query) use ($commodities) {
+                    $query->select(DB::raw(1))
+                        ->from('order_items')
+                        ->whereColumn('outbound_orders.id', 'order_items.orderable_id')
+                        ->whereIn('order_items.commodity_id', $commodities)
+                        ->whereNull('order_items.deleted_at');
                 });
             }
         }
