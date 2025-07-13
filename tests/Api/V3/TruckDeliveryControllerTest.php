@@ -7,10 +7,12 @@ use App\Models\TruckQueryOrder;
 use App\User;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
+use Database\Seeders\UsersERPNamesSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
 use Mockery\MockInterface;
 use Tests\FeatureTestCase;
 
+// @codingStandardsIgnoreStart
 class TruckDeliveryControllerTest extends FeatureTestCase
 {
     use WithFaker;
@@ -30,6 +32,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
         $this->user = User::find(80000);
         $this->user->api_token = str_random(10);
         $this->user->can_use_truck_service = true;
+        $this->user->erp_names = UsersERPNamesSeeder::userERPList('testing')['80000'];
         $this->user->save();
     }
     /**
@@ -160,3 +163,4 @@ class TruckDeliveryControllerTest extends FeatureTestCase
         ->assertSeeText("\u5c1a\u672a\u5f00\u901a\u5361\u8f66\u670d\u52a1"); //尚未开通卡车服务
     }
 }
+// @codingStandardsIgnoreEnd

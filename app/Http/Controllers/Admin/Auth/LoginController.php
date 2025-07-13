@@ -18,13 +18,7 @@ class LoginController extends Controller
         $credentials = request(['username', 'password']);
         $source = $request->headers->get('Zipto-Source') == 'PDA' ? 'App' : 'Web';
 
-        if ($source == 'App') { // APP 端登录超时为 30 分钟
-            /** @psalm-suppress UndefinedInterfaceMethod  */
-            $token = auth('admin')->claims(['exp' => now()->addMinutes(30)])->attempt($credentials);// @phpstan-ignore-line
-        } else {
-            /** @psalm-suppress UndefinedInterfaceMethod */
-            $token = auth('admin')->attempt($credentials);
-        }
+        $token = auth('admin')->attempt($credentials);
 
         if (!$token) {
             return response()->json(['errors' => 'Unauthorized'], 401);

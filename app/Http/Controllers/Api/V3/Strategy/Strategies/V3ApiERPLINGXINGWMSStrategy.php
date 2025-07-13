@@ -34,6 +34,8 @@ class V3ApiERPLINGXINGWMSStrategy implements ModifyStrategy
         // 出库单限制 批量确认 批量确认查询
         'api.v3.outboundOrders.batchConfirm',
         'api.v3.outboundOrders.batchConfirmTask',
+        // 产品详情
+        'api.v3.commodities.show'
     ];
 
     /**

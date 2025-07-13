@@ -33,7 +33,7 @@ class MobileAppController extends Controller
         $adminId = AppCodeLogin::useCode($code);
         $user = AdminUser::findOrFail($adminId);
         /** @psalm-suppress UndefinedInterfaceMethod  */
-        $token = auth('admin')->claims(['exp' => now()->addMinutes(30)])->login($user); /** @phpstan-ignore-line */
+        $token = auth('admin')->login($user); /** @phpstan-ignore-line */
         $payload = auth('admin')->payload(); /** @phpstan-ignore-line */
         // 更新登录信息
         AdminLogin::updateOrCreate(

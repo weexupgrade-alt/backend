@@ -45,7 +45,6 @@ class LoginControllerTest extends FeatureTestCase
             ['username' => $name,'password' => $pass],
             ['Zipto-Source' => 'PDA']
         )->assertOk()->json();
-        $this->assertLessThanOrEqual(now()->addMinutes(30)->timestamp, $resp['expires_in']);
     }
 
     public function testLoginAsUser()
