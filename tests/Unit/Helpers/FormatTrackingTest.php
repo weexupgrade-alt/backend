@@ -405,9 +405,10 @@ class FormatTrackingTest extends TestCase
                 [
                     'originalTrackingNo' => '   abc123  ',
                     'formatedTrackingNo' => 'ABC123',
-                    'result' => false
+                    'result' => true
                 ]
             ],
+
             [
                 '420123',
                 [
@@ -422,6 +423,30 @@ class FormatTrackingTest extends TestCase
                     'originalTrackingNo' => '1Z123',
                     'formatedTrackingNo' => '1Z123',
                     'result' => false
+                ]
+            ],
+            [
+                'KRO005329941',
+                [
+                    'originalTrackingNo' => 'KRO005329941',
+                    'formatedTrackingNo' => 'KRO005329941',
+                    'result' => true
+                ]
+            ],
+            [
+                'FZX003837796',
+                [
+                    'originalTrackingNo' => 'FZX003837796',
+                    'formatedTrackingNo' => 'FZX003837796',
+                    'result' => true
+                ]
+            ],
+            [
+                'D10016364651010',
+                [
+                    'originalTrackingNo' => 'D10016364651010',
+                    'formatedTrackingNo' => 'D10016364651010',
+                    'result' => true
                 ]
             ],
         ];
