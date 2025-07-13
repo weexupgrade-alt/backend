@@ -125,6 +125,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property int|null $sub_box_type 分箱类型
  * @property array|null $ship_from 三方直连的发货人信息
  * @property int $custom_channel 是否自提 0=不是  1=是
+ * @property string|null $async_error 打水印错误的信息
  * @property-read mixed $fule_rate
  * @property-read mixed $has_volume_weight
  * @property-read mixed $height
