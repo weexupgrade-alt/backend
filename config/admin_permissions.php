@@ -113,7 +113,18 @@ return [
                 'name_en' => 'Customer List',
                 'values' => [
                     'admin.users.index',
-                    'admin.users.show'
+                    'admin.users.show',
+                ],
+                'depend_permissions' => [
+                    'v3-erp-list',
+                ],
+            ],
+            [
+                'key' => 'v3-erp-list',
+                'name' => 'v3 Erp 列表',
+                'name_en' => 'v3 Erp List',
+                'values' => [
+                    'admin.v3.erp-list',
                 ],
             ],
             [

@@ -7,6 +7,7 @@ use App\OrderAddress;
 use App\OutboundOrder;
 use Tests\Unit\UnitTestCase;
 
+// @codingStandardsIgnoreStart
 class GetLabelTest extends UnitTestCase
 {
     public function testGetLabel()
@@ -31,7 +32,7 @@ class GetLabelTest extends UnitTestCase
 
         factory(OrderAddress::class)->create([
             'orderable_id' =>  $order->id,
-            'orderable_type' => BulkOutboundOrder::class
+            'orderable_type' => OutboundOrder::class
         ]);
 
         $response = $this->adminSignIn()->post(route($url, [
@@ -41,3 +42,5 @@ class GetLabelTest extends UnitTestCase
         $this->assertEquals('服务不可用，请联系物流渠道', $response->json('message'));
     }
 }
+
+// @codingStandardsIgnoreEnd

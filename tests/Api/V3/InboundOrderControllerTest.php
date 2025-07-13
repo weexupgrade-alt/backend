@@ -6,6 +6,7 @@ use App\Commodity;
 use App\InboundOrder;
 use App\User;
 use Database\Seeders\TestingSeeder;
+use Database\Seeders\UsersERPNamesSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
 
@@ -22,6 +23,7 @@ class InboundOrderControllerTest extends FeatureTestCase
 
         $this->user = User::find(80000);
         $this->user->api_token = str_random(10);
+        $this->user->erp_names = UsersERPNamesSeeder::userERPList('testing')['80000'];
         $this->user->save();
     }
 

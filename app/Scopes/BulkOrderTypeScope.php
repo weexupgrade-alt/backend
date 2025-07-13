@@ -2,11 +2,15 @@
 
 namespace App\Scopes;
 
-use App\BulkOutboundOrder;
+use App\Helper;
+use App\OutboundOrder;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Scope;
 
+/**
+ * @deprecated
+ */
 class BulkOrderTypeScope implements Scope
 {
     /**
@@ -14,6 +18,7 @@ class BulkOrderTypeScope implements Scope
      */
     public function apply(Builder $builder, Model $model)
     {
-        $builder->whereIn('order_type', BulkOutboundOrder::supportOrderTypes());
+        Helper::deprecatedLog("BulkOrderTypeScope");
+        $builder->whereIn('order_type', OutboundOrder::supportOrderTypes());
     }
 }

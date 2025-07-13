@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Helper;
 use App\Http\Controllers\Traits\ResponseJSON;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Database\Eloquent\Builder;
@@ -63,8 +64,14 @@ class Controller extends BaseController
 
         return $rows;
     }
+
+    /**
+     * @deprecated
+     * @return bool
+     */
     public function isBulkRoute()
     {
+        Helper::deprecatedLog("isBulkRoute");
         $routeName = request()->route()->getName();
         return str_contains($routeName, 'bulk');
     }

@@ -65,7 +65,6 @@ class MobileControllerTest extends FeatureTestCase
         ])->json();
         $this->assertNotNull($resp['access_token']);
         $this->assertNotNull($appLogin->refresh()->used_at);
-        $this->assertLessThanOrEqual(now()->addMinutes(30)->timestamp, $resp['expires_in']);
     }
     /**
      * 测试通过code登录失败

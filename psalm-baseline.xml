@@ -342,8 +342,6 @@
   </file>
   <file src="app/Console/Commands/Ones/StatisticRepeatLockStockCommoditiesCommand.php">
     <UndefinedMagicPropertyFetch occurrences="13">
-      <code>$order-&gt;hasManyItems</code>
-      <code>$order-&gt;hasManyItems</code>
       <code>$order-&gt;id</code>
       <code>$order-&gt;id</code>
       <code>$order-&gt;orderId</code>

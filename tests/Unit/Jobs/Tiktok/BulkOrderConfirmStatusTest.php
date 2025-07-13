@@ -5,6 +5,7 @@ namespace Tests\Unit\Jobs\Tiktok;
 use App\BulkOutboundOrder;
 use App\Commodity;
 use App\CommodityWarehouse;
+use App\Helper;
 use App\Jobs\Tiktok\BulkOrderConfirmStatus;
 use App\Models\Tiktok\TkOrderOutboundOrderMap;
 use App\Models\Tiktok\TkOriginalOrder;
@@ -65,14 +66,14 @@ class BulkOrderConfirmStatusTest extends FeatureTestCase
         ]);
         factory(OrderItem::class)->create([
             'orderable_id' => $bulkOrder->id,
-            'orderable_type' => BulkOutboundOrder::class,
+            'orderable_type' => OutboundOrder::class,
             'commodity_id' => $commodity->id,
             'count' => 1,
         ]);
-        factory(CommodityWarehouse::class)->create([
-            'commodity_id' => $commodity->id,
+        $this->commodityWarehouseCreateOrUpdate([
             'warehouse_id' => $this->warehouse->id,
             'storage_area' => Warehouse::AREA_RACK,
+            'commodity_id' => $commodity->id,
             'total_mounted_count' => 10,
         ]);
         // 增加库存
@@ -131,7 +132,7 @@ class BulkOrderConfirmStatusTest extends FeatureTestCase
         ]);
         factory(OrderItem::class)->create([
             'orderable_id' => $bulkOrder->id,
-            'orderable_type' => BulkOutboundOrder::class,
+            'orderable_type' => OutboundOrder::class,
             'commodity_id' => $commodity->id,
             'count' => 1,
         ]);

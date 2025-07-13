@@ -669,8 +669,9 @@ class ShippingChannel
         // 默认单位为克（g）
         $volumeWeight = Helper::getVolumeWeight($order->calcVolume(), $volumeWeightParameter);
 
-        // 大宗订单，非转运、未选择包材,体积重 = 原体积重 * 1.3
-        if ($order->getOrderType() == \App\BulkOutboundOrder::class && !$order->is_transport && !$order->box->packingMaterial) {  /** @phpstan-ignore-line */
+        // 批量中转订单，非转运、未选择包材,体积重 = 原体积重 * 1.3  https://github.com/zipto/backend-app/issues/455
+        /** @psalm-suppress NoInterfaceProperties */
+        if ($order->getOrderType() == OutboundOrder::class && $order->order_type != OutboundOrder::TYPE_OUTBOUND_ORDER && !$order->is_transport && $order->box && !$order->box->packingMaterial) {  /** @phpstan-ignore-line */
             $volumeWeight = \bcmul($volumeWeight, 1.3, 2);
         }
 
