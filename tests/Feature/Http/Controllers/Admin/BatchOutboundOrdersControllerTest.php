@@ -636,7 +636,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         ])->assertOk()->assertDontSee($order->id);
 
         // 按照是否机器人拣货失败过滤
-        $order->robot_pick_failed_at = now();
+        $order->pick_failed_at = now();
         $order->save();
         $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/wait_sort', [
             'orderType' => OutboundOrder::TYPE_OUTBOUND_ORDER,
@@ -644,13 +644,12 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         ])->assertOk()->assertDontSee($order->id);
 
         // 按照是否混合拣货失败过滤
-        $order->robot_pick_failed_at = null;
-        $order->hybrid_pick_failed_at = now();
+        $order->pick_failed_at = now();
         $order->save();
 
         $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/wait_sort', [
             'orderType' => OutboundOrder::TYPE_OUTBOUND_ORDER,
-            'excludeHybridPickFailed' => 'true'
+            'excludePickFailed' => 'true'
         ])->assertOk()->assertDontSee($order->id);
     }
 

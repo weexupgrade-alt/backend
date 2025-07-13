@@ -9,6 +9,7 @@ use App\Models\RobotToteBin;
 use App\OutboundOrder;
 use Spatie\ArrayToXml\ArrayToXml;
 
+// @codingStandardsIgnoreStart
 class OrderJobResulstTest extends RobotTestCase
 {
     public function setUp(): void
@@ -321,7 +322,7 @@ class OrderJobResulstTest extends RobotTestCase
 
             $orderJobResultTasks = [];
             foreach ($orderJob->tasks as $orderJobTask) {
-                $this->assertNull($orderJobTask->orderable->robot_pick_failed_at);
+                $this->assertNull($orderJobTask->orderable->pick_failed_at);
                 $orderJobResultTasks[] = [
                     'JobTaskId' => $orderJobTask->id,
                     'OrderId' => $orderJobTask->order_sn,
@@ -367,7 +368,7 @@ class OrderJobResulstTest extends RobotTestCase
                 $this->assertNotEquals(null, $task->exec_user);
                 $this->assertNotEquals(null, $task->exec_date);
                 $this->assertNotEquals(null, $task->exec_robot);
-                $this->assertNotEquals(null, $task->orderable->robot_pick_failed_at);
+                $this->assertNotEquals(null, $task->orderable->pick_failed_at);
                 $this->assertEquals(RobotOrderJobTask::STATE_FAILED, $task->state);
                 $this->assertEquals(1, $task->picks()->count());
             }
