@@ -890,7 +890,7 @@ class RobotOrderJob extends Model implements Auditable
                             if (RobotOrderJobTask::EXCEPTION_CODE_SHORT == $task['ExceptionCode']) {
                                 /** @var OutboundOrder|BulkOutboundOrder $outboundOrder */
                                 $outboundOrder = $robotOrderJobTask->orderable;
-                                $outboundOrder->robot_pick_failed_at = Carbon::now();
+                                $outboundOrder->pick_failed_at = Carbon::now();
                                 $outboundOrder->save();
                             }
                         }
