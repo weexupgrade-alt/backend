@@ -250,6 +250,9 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
 
     Route::resource('users', 'UsersController', ['as' => 'admin']);
 
+    // v3-可选择的 ERP 系统名称列表
+    Route::get('erpList', 'UsersController@erpList')->name('admin.v3.erp-list');
+
     // 商品
     Route::resource('commodities', 'CommoditiesController', ['as' => 'admin']);
 
