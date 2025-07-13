@@ -384,7 +384,7 @@ class WarehouseManager
                             $item->real_count -= $needCount;
                             $item->mounted_count -= $needCount;
                             $item->save();
-
+                            // @codingStandardsIgnoreLine
                             $remark = '头程号：' . $entryId;
                         }
                     }

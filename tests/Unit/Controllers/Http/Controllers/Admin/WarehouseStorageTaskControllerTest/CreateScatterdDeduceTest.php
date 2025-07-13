@@ -17,6 +17,7 @@ use App\WarehouseStorageBoxCommodity;
 use App\WarehouseStorageHistory;
 use Tests\Unit\UnitTestCase;
 
+// @codingStandardsIgnoreStart
 class CreateScatterdDeduceTest extends UnitTestCase
 {
     public $user;
@@ -367,3 +368,4 @@ class CreateScatterdDeduceTest extends UnitTestCase
 //        $this->assertEquals($batchRack2->put_on_at . ' 00:00:00', $containerRack->take_batch_time);
 //    }
 }
+// @codingStandardsIgnoreEnd

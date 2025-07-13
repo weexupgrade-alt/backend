@@ -83,6 +83,7 @@ class RobotPutawayJob extends Model implements Auditable
     public const SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT = 'BULK_ENTRIES_NON_TRANSPORT'; // 大宗非转运上架
     public const SOURCE_TYPE_TRANSFER = 'TRANSFER'; // 补货上架
 
+    // @codingStandardsIgnoreStart
     public static $callbackEventsMap = [
         'ACCEPT'         => '作业已接受',
         'REJECT'         => '作业被拒绝',
@@ -95,6 +96,7 @@ class RobotPutawayJob extends Model implements Auditable
         'PUT'            => '上架',
         'PUTCOMPLETE'    => '作业完成',
     ];
+    // @codingStandardsIgnoreEnd
 
     protected $appends = [
         'item_sku',

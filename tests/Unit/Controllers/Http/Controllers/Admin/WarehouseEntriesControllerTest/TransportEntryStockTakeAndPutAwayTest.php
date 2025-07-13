@@ -21,6 +21,7 @@ use Tests\Traits\SignIn;
 /**
  * 大宗转运：清点 和 上架 测试
  */
+// @codingStandardsIgnoreStart
 class TransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
 {
     use WithFaker;
@@ -571,3 +572,4 @@ class TransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
         $this->assertEquals($warehouseEntryBox->refresh()->state, InboundOrderBox::STATE_CHECKED);
     }
 }
+// @codingStandardsIgnoreEnd

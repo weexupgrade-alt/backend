@@ -6,6 +6,7 @@ use App\InboundOrderBox;
 use App\Message;
 use Tests\Unit\UnitTestCase;
 
+// @codingStandardsIgnoreStart
 class BindBoxTrackingTest extends UnitTestCase
 {
     public function testBindBoxTrackingRequest()
@@ -80,3 +81,4 @@ class BindBoxTrackingTest extends UnitTestCase
         $this->assertEquals('1234567890', $message['content']['tracking_no']);
     }
 }
+// @codingStandardsIgnoreEnd

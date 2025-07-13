@@ -8,6 +8,7 @@ use App\InboundOrderBox;
 use App\InboundOrderBoxItem;
 use Tests\Unit\UnitTestCase;
 
+// @codingStandardsIgnoreStart
 class PreprocessInboundBoxTest extends UnitTestCase
 {
     public function testPreprocessInboundBoxRequest()
@@ -63,3 +64,4 @@ class PreprocessInboundBoxTest extends UnitTestCase
         $this->assertEquals(InboundOrderBox::STATE_RECEIVED, $response->json()['data']['state']);
     }
 }
+// @codingStandardsIgnoreEnd

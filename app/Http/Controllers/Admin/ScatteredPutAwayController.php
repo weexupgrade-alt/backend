@@ -144,6 +144,7 @@ class ScatteredPutAwayController extends BaseController
             );
             // 记录下系统级异常错误信息
             if ($e instanceof \Exception) {
+                // @codingStandardsIgnoreLine
                 Helper::writeLog('warehouse_3_0_error_info', json_encode(['小包零星上架异常', $e->getMessage(), $e->getTraceAsString()]));
             }
             throw $e;

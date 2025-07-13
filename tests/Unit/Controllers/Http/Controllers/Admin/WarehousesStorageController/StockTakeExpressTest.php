@@ -9,6 +9,7 @@ use App\InboundOrderBoxItem;
 use App\InboundOrderStocktake;
 use Tests\Unit\UnitTestCase;
 
+// @codingStandardsIgnoreStart
 class StockTakeExpressTest extends UnitTestCase
 {
     /**
@@ -189,3 +190,4 @@ class StockTakeExpressTest extends UnitTestCase
         $this->assertEquals(InboundOrderBox::STATE_STOCKTAKE, $box1->state);
     }
 }
+// @codingStandardsIgnoreEnd

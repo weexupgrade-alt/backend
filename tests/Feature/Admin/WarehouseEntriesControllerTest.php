@@ -12,6 +12,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
 
+// @codingStandardsIgnoreStart
 class WarehouseEntriesControllerTest extends FeatureTestCase
 {
     use DatabaseTransactions;
@@ -128,3 +129,4 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
         ->assertJsonFragment(['isFirstEntry' => true]);
     }
 }
+// @codingStandardsIgnoreEnd

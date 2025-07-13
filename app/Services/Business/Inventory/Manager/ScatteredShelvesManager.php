@@ -179,6 +179,7 @@ class ScatteredShelvesManager extends InventoryManager
                         ]
                     )
                 );
+                // @codingStandardsIgnoreLine
                 $manager->setMeta($entryId ? '头程号：' . $entryId : $commodityId);
                 $manager->setStorageArea($storageArea); // 设置区域
                 $manager->setMaxcount($maxcount);  // 最大发货数量

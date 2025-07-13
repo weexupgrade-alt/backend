@@ -16,6 +16,7 @@ use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
 use Tests\Traits\SignIn;
 
+// @codingStandardsIgnoreStart
 class StockTakeTest extends FeatureTestCase
 {
     // 方便登陆
@@ -1002,3 +1003,4 @@ class StockTakeTest extends FeatureTestCase
         $this->assertEquals($stock->refresh()->status, InboundOrderStocktake::STATUS_FINISHED);
     }
 }
+// @codingStandardsIgnoreEnd

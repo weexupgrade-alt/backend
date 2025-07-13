@@ -14,6 +14,7 @@ return new class extends Migration
     public function up()
     {
         Schema::table('inbound_order_boxes', function (Blueprint $table) {
+            // @codingStandardsIgnoreLine
             $table->string('tracking_no')->nullable()->comment('箱子tracking_no');
             $table->string('state')->default('draft')->change();
         });

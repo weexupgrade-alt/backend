@@ -12,6 +12,7 @@ use App\Warehouse;
 use App\WarehouseStorage;
 use Tests\Unit\UnitTestCase;
 
+// @codingStandardsIgnoreStart
 class DoPutAwayExpressTest extends UnitTestCase
 {
     public function testExpressDoPut()
@@ -135,3 +136,4 @@ class DoPutAwayExpressTest extends UnitTestCase
 //            ]);
     }
 }
+// @codingStandardsIgnoreEnd

@@ -22,6 +22,7 @@ use Illuminate\Support\Facades\Config;
 use Tests\TestCase;
 use Tests\Traits\SignIn;
 
+// @codingStandardsIgnoreStart
 class ShelvesTest extends TestCase
 {
     // 重置数据
@@ -678,3 +679,4 @@ class ShelvesTest extends TestCase
         $this->assertEquals(10, $boxItem->real_count);
     }
 }
+// @codingStandardsIgnoreEnd

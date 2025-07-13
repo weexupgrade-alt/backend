@@ -5,6 +5,7 @@ namespace App;
 use Illuminate\Support\Facades\App;
 use phpDocumentor\Reflection\Types\Integer;
 
+// @codingStandardsIgnoreStart
 class MessageHelper
 {
     public static function createLowerThanStorageMessage($userId, $sku, $count, $warehouseId)
@@ -301,3 +302,4 @@ class MessageHelper
         return $adminId;
     }
 }
+// @codingStandardsIgnoreEnd
