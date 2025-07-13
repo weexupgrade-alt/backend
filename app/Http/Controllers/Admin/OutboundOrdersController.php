@@ -329,8 +329,6 @@ class OutboundOrdersController extends BaseController
             $isOutOfStock = false;
         }
 
-        $idIn = [0]; //放一个1占位
-        $useIdIn = false;
         // 精准查询移除时间限制
         $removeTime = false;
 
@@ -384,18 +382,16 @@ class OutboundOrdersController extends BaseController
             $queryOrderIds = explode(',', $queryMultiOrderId);
 
             // 先提前找出订单，避免复杂的查询；
-            $idIn = array_merge(OutboundOrder::query()->withTrashed()->whereIn('orderId', $queryOrderIds)
+            $idsByOrderId = OutboundOrder::query()->withTrashed()->whereIn('orderId', $queryOrderIds)
                 ->orWhereIn('tracking_no', $queryOrderIds)
                 ->orWhereIn('erp_order_id', $queryOrderIds)
-                ->pluck('id')->toArray(), $idIn);
+                ->pluck('id')->toArray();
 
-            $toArray = OutboundOrderDeliveryBox::whereIn('tracking_no', $queryOrderIds)
+            $idsByBoxTrakingNo = OutboundOrderDeliveryBox::whereIn('tracking_no', $queryOrderIds)
                 ->pluck('order_id')
                 ->toArray();
 
-            $idIn = array_merge($toArray, $idIn);
-
-            $useIdIn = true;
+            $ordersQuery->whereIn('id', array_merge($idsByOrderId, $idsByBoxTrakingNo));
             $removeTime = true;
         }
 
@@ -427,15 +423,12 @@ class OutboundOrdersController extends BaseController
 
         if ($queryRefNo) {
             $queryRefNos = explode(",", $queryRefNo);
-            $idIn = array_merge(
-                OutboundOrder::query()->withTrashed()->whereIn('ref_no', $queryRefNos)
+            $idsByRefNo = OutboundOrder::query()->withTrashed()->whereIn('ref_no', $queryRefNos)
                     ->orWhereIn('reference_1', $queryRefNos)
                     ->orWhereIn('reference_2', $queryRefNos)
-                    ->pluck('id')->toArray(),
-                $idIn
-            );
+                    ->pluck('id')->toArray();
 
-            $useIdIn = true;
+            $ordersQuery->whereIn('id', $idsByRefNo);
             $removeTime = true;
         }
 
@@ -462,15 +455,6 @@ class OutboundOrdersController extends BaseController
             $ordersQuery->where('stock_sufficiency', true);
         }
 
-        $ordersQuery->when($useIdIn, function ($query) use ($idIn) {
-            return $query->whereExists(function ($subQuery) use ($idIn) {
-                $subQuery->selectRaw('1')
-                    ->from(DB::raw('(VALUES ' . implode(',', array_map(function ($id) {
-                            return "($id)";
-                    }, $idIn)) . ') AS t(id)'))
-                    ->whereColumn('t.id', 'outbound_orders.id');
-            });
-        });
 
         $returnParams = [];
         return [$ordersQuery, $returnParams, $removeTime];

@@ -188,9 +188,6 @@ class OutboundOrdersController extends BaseController
         // 精准查询移除时间限制
         $removeTime = false;
 
-        $idIn = [0]; //放一个1占位
-        $useIdIn = false;
-
         $ordersQuery = $this->baseQuery
             ->with(['items', 'shipTo', 'shipOrderAddress'])
             ->orderBy('outbound_orders.created_at', $createdAtOrder)
@@ -255,44 +252,44 @@ class OutboundOrdersController extends BaseController
         $startDate = $from->toDateString();
         $endDate = $to->toDateString();
 
+        // 订单号 或 跟踪号查询
         if ($queryMultiOrderId) {
             $queryOrderIds = explode(',', $queryMultiOrderId);
             // 先提前找出订单，避免复杂的查询；
-            $idIn = array_merge(OutboundOrder::withTrashed()->where('user_id', $this->user->id)
-                ->whereIn('orderId', $queryOrderIds)
-                ->orWhereIn('tracking_no', $queryOrderIds)
-                ->orWhereIn('erp_order_id', $queryOrderIds)
-                ->pluck('id')->toArray(), $idIn);
+            $idsByOrderId = OutboundOrder::withTrashed()->where('user_id', $this->user->id)
+                ->where(function ($query) use ($queryOrderIds) {
+                    $query->whereIn('orderId', $queryOrderIds)
+                        ->orWhereIn('tracking_no', $queryOrderIds)
+                        ->orWhereIn('erp_order_id', $queryOrderIds);
+                })
+                ->pluck('id')->toArray();
 
-            $idIn = array_merge(OutboundOrderDeliveryBox::whereIn('tracking_no', $queryOrderIds)
+            $idsByBoxTrakingNo = OutboundOrderDeliveryBox::whereIn('tracking_no', $queryOrderIds)
                 ->pluck('order_id')
-                ->toArray(), $idIn);
+                ->toArray();
 
-            $useIdIn = true;
+            $ordersQuery->whereIn('id', array_merge($idsByOrderId, $idsByBoxTrakingNo));
             $removeTime = true;
         }
 
         if ($queryRefNo) {
             $queryRefNos = explode(",", $queryRefNo);
-            $idIn = array_merge(
-                OutboundOrder::withTrashed()->where('user_id', $this->user->id)
-                    ->whereIn('ref_no', $queryRefNos)
-                    ->orWhereIn('reference_1', $queryRefNos)
-                    ->orWhereIn('reference_2', $queryRefNos)
-                    ->pluck('id')
-                    ->toArray(),
-                $idIn
-            );
-            $useIdIn = true;
-
+            $idsByRefNo =  OutboundOrder::withTrashed()->where('user_id', $this->user->id)
+                ->where(function ($query) use ($queryRefNos) {
+                    $query->whereIn('ref_no', $queryRefNos)
+                        ->orWhereIn('reference_1', $queryRefNos)
+                        ->orWhereIn('reference_2', $queryRefNos);
+                })
+                ->pluck('id')->toArray();
+            $ordersQuery->whereIn('id', $idsByRefNo);
             $removeTime = true;
         }
 
         if ($queryContactName) {
-            $useIdIn = true;
-            $idIn = array_merge(OutboundOrder::withTrashed()->where('user_id', $this->user->id)->whereHas('shipTo', function ($query) use ($queryContactName) {
+            $idsByContactName = OutboundOrder::withTrashed()->where('user_id', $this->user->id)->whereHas('shipTo', function ($query) use ($queryContactName) {
                 $query->where('contact_name', $queryContactName);
-            })->pluck('id')->toArray(), $idIn);
+            })->pluck('id')->toArray();
+            $ordersQuery->whereIn('id', $idsByContactName);
             $removeTime = true;
         }
 
@@ -327,16 +324,6 @@ class OutboundOrdersController extends BaseController
         } elseif (false === $isOutOfStock) {
             $ordersQuery->where('stock_sufficiency', true);
         }
-
-        $ordersQuery->when($useIdIn, function ($query) use ($idIn) {
-            return $query->whereExists(function ($subQuery) use ($idIn) {
-                $subQuery->selectRaw('1')
-                    ->from(DB::raw('(VALUES ' . implode(',', array_map(function ($id) {
-                            return "($id)";
-                    }, $idIn)) . ') AS t(id)'))
-                    ->whereColumn('t.id', 'outbound_orders.id');
-            });
-        });
 
         $returnParams = [
             'startDate' => $startDate,
@@ -1273,7 +1260,7 @@ class OutboundOrdersController extends BaseController
                     $order = BulkOutboundOrder::findOrFail($id);
                     $order->runEvent('cancel_confirm');
                 }
-                    $message = Helper::trans('outbound-orders.change-state.revert-success');
+                $message = Helper::trans('outbound-orders.change-state.revert-success');
             }
 
             // 以下都适用于大宗订单，所以用大宗模型 BulkOutboundOrder
@@ -1292,7 +1279,7 @@ class OutboundOrdersController extends BaseController
 
             if ($eventName == 'revert-sub-box') {
                 $order->runEvent('revert_sub_box');
-                    $message = Helper::trans('outbound-orders.change-state.request-rebox');
+                $message = Helper::trans('outbound-orders.change-state.request-rebox');
             }
 
             // 自提增加client 端确认 tracking
