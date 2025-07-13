@@ -7,6 +7,7 @@ use App\InboundOrderBox;
 use Illuminate\Console\Command;
 use Illuminate\Console\ConfirmableTrait;
 
+// @codingStandardsIgnoreStart
 class HandleInboundBoxState extends Command
 {
     use ConfirmableTrait;
@@ -56,3 +57,4 @@ class HandleInboundBoxState extends Command
         });
     }
 }
+// @codingStandardsIgnoreEnd

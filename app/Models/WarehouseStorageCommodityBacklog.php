@@ -366,7 +366,7 @@ class WarehouseStorageCommodityBacklog extends Model implements Auditable
          * 这里需要做一些判断，现在新增了一个头程预处理零星下架，
          * 如果是头程预处理零星下架，那么下架的批次应该是指定头程的批次，
          */
-        /** @var array|null $putawayBatches */
+//        /** @var array|null $putawayBatches */
 //        $putawayBatches = $source == WarehouseStorageTask::SOURCE_SCATTERED_PUT_AWAY
 //            ? self::resolvePreprocessBatches($sourceId, $warehouseId)
 //            : null;

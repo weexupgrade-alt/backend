@@ -9,6 +9,7 @@ use Illuminate\Console\Command;
 use Illuminate\Console\ConfirmableTrait;
 use Illuminate\Support\Facades\DB;
 
+// @codingStandardsIgnoreStart
 class AddInboundBoxPropressPermissionsToAdminRole20250320 extends Command
 {
     use ConfirmableTrait;
@@ -204,6 +205,7 @@ class AddInboundBoxPropressPermissionsToAdminRole20250320 extends Command
             $this->error($msg);
         }
 
-        Helper::WriteLog('add-inbound-box-propress-permissions-to-role-2025-04-11', $msg);
+        Helper::WriteLog('add-permissions-tmp', $msg);
     }
 }
+// @codingStandardsIgnoreEnd

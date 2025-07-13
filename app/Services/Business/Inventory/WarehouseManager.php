@@ -339,7 +339,7 @@ class WarehouseManager
 
         $sortingCount = $commodity->sortingCountByWarehouse($warehouseId);
 
-        \DB::transaction(function () use ($meta, $needCount, $sortingCount, $warehouseId, $commodity, $backLogs, $changeMethod, $remark, $storages, $sourceId, $sourceType) {
+        \DB::transaction(function () use ($meta, $needCount, $sortingCount, $warehouseId, $commodity, $backLogs, $changeMethod, $remark, $storages, $sourceId, $sourceType, $order) {
             if (
                 in_array($sourceType, [
                     WarehouseStorageTask::SOURCE_BULK_SCATTERED_PUT_AWAY,
