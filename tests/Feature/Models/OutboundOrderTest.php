@@ -66,6 +66,9 @@ class OutboundOrderTest extends FeatureTestCase
         $order->label_image_url = "abc";
         $order->appendShowAttribute();
         $this->assertEquals($order->label, route('images-to-pdf', ['image-urls' => $order->printLabelImages()]));
+
+        $response = $this->json('GET', route('images-to-pdf'), ['image-urls' => ['https://zipto-stage.oss-cn-hongkong.aliyuncs.com//commodities/2023/11/5f2baa62-0a03-41ed-a7fe-893d536e5ae1']]);
+        $response->assertStatus(302);
     }
 
 

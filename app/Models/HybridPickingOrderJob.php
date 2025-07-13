@@ -559,7 +559,7 @@ class HybridPickingOrderJob extends Model implements Auditable
                                     ) {
                                         /** @var OutboundOrder|BulkOutboundOrder $outboundOrder */
                                         $outboundOrder = $hybridPickingOrderJobTask->orderable;
-                                        $outboundOrder->hybrid_pick_failed_at = Carbon::now();
+                                        $outboundOrder->pick_failed_at = Carbon::now();
                                         $outboundOrder->save();
                                     }
 

@@ -167,6 +167,9 @@ Route::group(['namespace' => 'App\Http\Controllers\Api\V3', 'prefix' => 'v3'], f
             # 获取产品详情
             Route::get('/{barCodeOrSKU}', [CommoditiesController::class, 'show'])
                 ->name('api.v3.commodities.show');
+            # 创建产品
+            Route::post('/', [CommoditiesController::class, 'store'])
+                ->name('api.v3.commodities.store');
         });
 
         # 库存

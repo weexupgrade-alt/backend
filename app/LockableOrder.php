@@ -233,6 +233,9 @@ class LockableOrder extends AppModel
         foreach ($this->items as $item) {
             // 有不充足的就停止
             if ($item->refresh()->lock_status != OrderItem::SKU_SUFFINCIENCY) {
+                // 库存详情
+                list($availableCount, $total, $lockCount) = $item->commodity->getAvailableCount($this->warehouse_id);
+
                 // 查询商品被哪些业务锁定
                 $lockedBackLogs = WarehouseStorageCommodityBacklog::query()
                     ->where('commodity_id', $item->commodity_id)
@@ -256,6 +259,10 @@ class LockableOrder extends AppModel
                 }
 
                 throw new LogicException(Helper::trans("lockable-order.is-all-items-has-back-log.lock-failed", [
+                    'availableCount' => $availableCount,
+                    'total' => $total,
+                    'lockCount' => $lockCount,
+                    'lockStatus' => $item->lock_status ? Helper::trans("lockable-order.lock-status.{$item->lock_status}") : '',
                     'barcode' => $item->commodity->barCode,
                     'count' => $item->count,
                     'lockedInfo' => $lockedBackLogsStr
@@ -327,43 +334,49 @@ class LockableOrder extends AppModel
         // 运行到这里，拿到锁了，再次确认下，如果订单删除了，则无需继续
         if ($this->refresh()->trashed()) {
             Helper::writeLog('item_lock', "订单：{$this->orderId}, {$this->id} 已经被删除了");
+            $lock->release();
             return;
         }
 
-        \DB::transaction(function () {
-            foreach ($this->items as $item) {
-                if ($item->refresh()->lock_status == OrderItem::SKU_SUFFINCIENCY) {
-                    Helper::writeLog('item_lock', "订单：{$this->orderId}, {$this->id} sku: {$item->commodity->barCode} 库存已经标记充足，跳过");
-                    continue;
+        try {
+            \DB::transaction(function () {
+                foreach ($this->items as $item) {
+                    if ($item->refresh()->lock_status == OrderItem::SKU_SUFFINCIENCY) {
+                        Helper::writeLog('item_lock', "订单：{$this->orderId}, {$this->id} sku: {$item->commodity->barCode} 库存已经标记充足，跳过");
+                        continue;
+                    }
+                    if ($item->backlogs()->isNotEmpty()) {
+                        Helper::writeLog('item_lock', "订单：{$this->orderId}, {$this->id} sku: {$item->commodity->barCode} 已经存在下架方案，跳过");
+                        continue;
+                    }
+                    Helper::writeLog('item_lock', $item);
+                    $outboundArea = $item->commodity->getOutboundArea($this->warehouse_id);
+                    Helper::writeLog('item_lock', $outboundArea);
+                    // sku 为流通区发货的情况
+                    if ($outboundArea == Warehouse::AREA_RACK) {
+                        $this->backlogByRack($item);
+                    } else {
+                        // 走到这里是密集区发货，且订单整体来说是有货( stock_suffiency = true )的情况，那么密集区是够发的，可以直接生成下架方案
+                        $this->backlogByStack($item);
+                    }
                 }
-                if ($item->backlogs()->isNotEmpty()) {
-                    Helper::writeLog('item_lock', "订单：{$this->orderId}, {$this->id} sku: {$item->commodity->barCode} 已经存在下架方案，跳过");
-                    continue;
-                }
-                Helper::writeLog('item_lock', $item);
-                // sku 为流通区发货的情况
-                if ($item->commodity->getOutboundArea($this->warehouse_id) == Warehouse::AREA_RACK) {
-                    $this->backlogByRack($item);
-                } else {
-                    // 走到这里是密集区发货，且订单整体来说是有货( stock_suffiency = true )的情况，那么密集区是够发的，可以直接生成下架方案
-                    $this->backlogByStack($item);
-                }
-            }
 
-            // 流通区拣货
-            if (0 != $this->areaRack && 0 == $this->areaStack) {
-                $this->sort_area = OutboundOrder::SORT_AREA_RACK;
-                // 密集区拣货
-            } elseif (0 != $this->areaStack && 0 == $this->areaRack) {
-                $this->sort_area = OutboundOrder::SORT_AREA_STACK;
-                // 混合拣货
-            } elseif (0 != $this->areaRack && 0 != $this->areaStack) {
-                $this->sort_area = OutboundOrder::SORT_AREA_MIX;
-            }
-            $this->save();
-        });
-
-        $lock->release();
+                // 流通区拣货
+                if (0 != $this->areaRack && 0 == $this->areaStack) {
+                    $this->sort_area = OutboundOrder::SORT_AREA_RACK;
+                    // 密集区拣货
+                } elseif (0 != $this->areaStack && 0 == $this->areaRack) {
+                    $this->sort_area = OutboundOrder::SORT_AREA_STACK;
+                    // 混合拣货
+                } elseif (0 != $this->areaRack && 0 != $this->areaStack) {
+                    $this->sort_area = OutboundOrder::SORT_AREA_MIX;
+                }
+                $this->save();
+            });
+        } finally {
+            // 无论事务是否成功，都要释放锁
+            $lock->release();
+        }
 
         // 如果 所有 sku 都有货，则打水印
         try {

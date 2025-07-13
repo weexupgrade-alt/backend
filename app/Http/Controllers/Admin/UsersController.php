@@ -12,8 +12,10 @@ use App\Rules\IntegerArray;
 use App\User;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 
 /**
  * @deprecated
@@ -23,7 +25,6 @@ class UsersController extends BaseController
 {
     public function index(IndexRequest $request)
     {
-        \App\Helper::deprecatedLog('UsersController::index');
         $request->validate([
             'userIds' => ['nullable', new IntegerArray("userIds", 80000, 90000)],
         ]);
@@ -182,13 +183,11 @@ class UsersController extends BaseController
 
     public function show(User $user)
     {
-        \App\Helper::deprecatedLog('UsersController::show');
         return $this->response($user);
     }
 
     public function update(User $user, Request $request)
     {
-        \App\Helper::deprecatedLog('UsersController::update');
         $this->validate($request, [
             'credit' => 'numeric'
         ]);
@@ -209,11 +208,30 @@ class UsersController extends BaseController
         $user->can_claim = $request->input('can_claim', false) ?? false;
         $user->shipping_insurance = $request->input('shipping_insurance', false) ?? false;
         $user->support_tickets = $request->input('support_tickets', false) ?? false;
+        // 校验erp_names是否在预期之内
+        $this->validate($request, [
+            'erp_names' => ['nullable', 'array'],
+            'erp_names.*' => ['string', Rule::in(User::v3SupportERP())],
+        ], [
+            'erp_names.*.in' => trans('admin.users.erp_name_not_supported', ['erpName' => ':input']),
+        ]);
+
+        $user->erp_names = $request->input('erp_names'); // 可以是 null，也可以是 array
         if ($state) {
             $user->state = $state;
         }
         $user->save();
 
         return $this->response();
+    }
+
+    /**
+     * v3 - ERP 列表
+     *
+     * @return JsonResponse
+     */
+    public function erpList(): JsonResponse
+    {
+        return $this->response(User::v3SupportERP());
     }
 }

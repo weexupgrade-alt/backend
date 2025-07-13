@@ -15,6 +15,7 @@ use App\PackingMaterial;
 use App\Services\Business\BackendTask\BTaskOutboundOrdersConfirm;
 use App\User;
 use Database\Seeders\TestingSeeder;
+use Database\Seeders\UsersERPNamesSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
@@ -34,6 +35,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
 
         $this->user = User::find(80000);
         $this->user->api_token = str_random(10);
+        $this->user->erp_names = UsersERPNamesSeeder::userERPList('testing')['80000'];
         $this->user->save();
     }
 

@@ -241,4 +241,31 @@ class CommoditiesService
         $resources->has_container_stack = key_exists($resources->id, $stackContainers);
         return $resources;
     }
+
+    /**
+     * 创建产品
+     *
+     * @param $request
+     * @return bool
+     * @throws ApiV3Exception
+     */
+    public function store($request): bool
+    {
+        $image = $request['imageBase64'] ?? null;
+        if ($image) {
+            try {
+                $year = date('Y');
+                $month = date('m');
+                $key = "commodities/{$year}/{$month}/" . Helper::createUuid();
+                $request['image'] = Helper::uploadBase64Image($image, $key);
+            } catch (\Throwable) {
+                throw new ApiV3Exception(Helper::trans('v3.commodities.store.image-upload-failed'));
+            }
+        }
+        $commodity = new Commodity($request);
+        $commodity->save();
+        // 异常货物认领
+        $commodity->fetchReturnPlanEntryError();
+        return true;
+    }
 }
