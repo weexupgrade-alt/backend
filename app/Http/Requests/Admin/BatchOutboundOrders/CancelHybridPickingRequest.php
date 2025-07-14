@@ -2,13 +2,12 @@
 
 namespace App\Http\Requests\Admin\BatchOutboundOrders;
 
-use App\BulkOutboundOrder;
 use App\Http\Requests\Request;
 use App\Models\HybridPickingOrderJob;
-use App\OutboundOrder;
 use App\OutboundOrderPickingBatch;
 use App\Rules\ArrayOrEmpty;
 
+// @codingStandardsIgnoreStart
 class CancelHybridPickingRequest extends Request
 {
     /**
@@ -91,3 +90,4 @@ class CancelHybridPickingRequest extends Request
         return OutboundOrderPickingBatch::$validationAttributes;
     }
 }
+// @codingStandardsIgnoreEnd

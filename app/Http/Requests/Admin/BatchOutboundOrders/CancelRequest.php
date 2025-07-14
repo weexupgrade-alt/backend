@@ -58,7 +58,7 @@ class CancelRequest extends Request
                         ->where('state', '<>', HybridPickingOrderJob::STATE_DELETED)
                             ->count()
                     ) {
-                        return $fail('该批次已创建混合拣货作业，且作业未全部取消，不支持撤销');
+                        return $fail('该批次已创建混合拣货作业，且作业未全部取消，不支持撤销'); // @codingStandardsIgnoreLine
                     }
 
                     $this->offsetSet('batch', $batch);

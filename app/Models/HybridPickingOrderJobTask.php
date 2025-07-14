@@ -265,7 +265,6 @@ class HybridPickingOrderJobTask extends Model implements Auditable
     /**
      * 根据出库单标记拣货作业已出库
      * @param int $orderId
-     * @param string $orderType
      * @return void
      */
     public static function orderOutbound(int $orderId)
@@ -281,7 +280,6 @@ class HybridPickingOrderJobTask extends Model implements Auditable
     /**
      * 根据出库单标记拣货作业已完成
      * @param int $orderId
-     * @param string $orderType
      * @return void
      */
     public static function orderComplete(int $orderId)

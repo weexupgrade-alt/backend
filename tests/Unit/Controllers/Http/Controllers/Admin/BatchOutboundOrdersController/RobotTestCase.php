@@ -246,7 +246,7 @@ class RobotTestCase extends FeatureTestCase
                     // 流通区
                     if ($i % 2 == 0) {
                         $this->factoryOrder($batchOutboundOrder->id, $warehouseId, Warehouse::AREA_RACK);
-                    // 密集区
+                        // 密集区
                     } else {
                         $this->factoryOrder($batchOutboundOrder->id, $warehouseId, Warehouse::AREA_STACK);
                     }
@@ -437,7 +437,7 @@ class RobotTestCase extends FeatureTestCase
             $this->assertEquals($toteBin->id, $orderJob->bin_id);
             $this->assertEquals($toteBin->label_sn, $orderJob->label_sn);
             $this->assertEquals($robot->id, $orderJob->robot_id);
-            $this->assertEquals('放置料箱', $orderJob->last_callback_event);
+            $this->assertEquals('放置料箱', $orderJob->last_callback_event); // @codingStandardsIgnoreLine
             $this->assertEquals($robot->robot_sn, $orderJob->robot_sn);
         }
     }

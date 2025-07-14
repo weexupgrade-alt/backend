@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Redis;
 
 /**
  * LockableOrder: 可锁定订单，把订单锁定的相关逻辑抽象到这个类中
- * 大宗和小包订单继承自此类
+ * 订单继承自此类
  * @property int|string $warehouse_id
  * @property bool|null $stock_sufficiency
  * @property Collection|null $items
@@ -31,6 +31,7 @@ use Illuminate\Support\Facades\Redis;
  * @method trashed()
  * @method bool isThird()
  * @method bool labelImageWatermarkByKafka()
+ * @method bool checkRobotPickable()
  */
 class LockableOrder extends AppModel
 {

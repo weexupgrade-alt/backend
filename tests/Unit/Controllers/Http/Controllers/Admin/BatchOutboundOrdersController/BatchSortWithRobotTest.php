@@ -5,12 +5,12 @@ namespace Tests\Unit\Controllers\Http\Controllers\Admin\BatchOutboundOrdersContr
 use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Models\RobotOrderJob;
-use App\OutboundOrder;
 use App\OutboundOrderPickingBatch;
 use App\Warehouse;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 
+// @codingStandardsIgnoreStart
 class BatchSortWithRobotTest extends RobotTestCase
 {
     use RefreshDatabase;
@@ -48,7 +48,7 @@ class BatchSortWithRobotTest extends RobotTestCase
                 // 流通区
                 if ($i % 2 == 0) {
                     $this->factoryOrder($batchOutboundOrder->id, $warehouseId, Warehouse::AREA_RACK);
-                // 密集区
+                    // 密集区
                 } else {
                     $this->factoryOrder($batchOutboundOrder->id, $warehouseId, Warehouse::AREA_STACK);
                 }
@@ -267,3 +267,4 @@ class BatchSortWithRobotTest extends RobotTestCase
         }
     }
 }
+// @codingStandardsIgnoreEnd

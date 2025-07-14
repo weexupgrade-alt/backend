@@ -873,7 +873,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     {
         if ($this->isTransfer()) { //防御编程
             Feishu::sendNotifyText("订单{$this->orderId} 尝试打水印，不符合预期", Feishu::LEVEL_WARN);
-            return;
+            return false;
         }
 
         $originUrl = Helper::ossUrl($this->attributes['label_image_url']);

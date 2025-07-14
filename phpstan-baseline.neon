@@ -841,11 +841,6 @@ parameters:
 			path: app/Jobs/Kafka/AdminBatchOutboundOrderBulkPrintLabels.php
 
 		-
-			message: "#^Anonymous function has an unused use \\$log\\.$#"
-			count: 1
-			path: app/Jobs/Kafka/AdminBulkOutboundOrderMarkBarcodesTimeoutDeprecated.php
-
-		-
 			message: "#^Property App\\\\Jobs\\\\Temu\\\\CooperationChangePush\\:\\:\\$form is never read, only written\\.$#"
 			count: 1
 			path: app/Jobs/Temu/CooperationChangePush.php
