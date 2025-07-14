@@ -9,6 +9,7 @@ use App\Models\HybridPickingOrderJob;
 use App\Models\HybridPickingOrderJobTask;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
+use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
 use App\OutboundOrderPickingBatch;
 use App\PackingMaterial;
@@ -103,7 +104,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
             'orderable_id' => $order->id,
             'state' => RobotOrderJobTask::STATE_OUTBOUND
         ]);
-        $this->assertEquals(BulkOutboundOrder::class, get_class($robotTask->orderable));
+        $this->assertEquals(OutboundOrder::class, get_class($robotTask->orderable));
         $this->assertFalse($robotTask->refresh()->order_completed);
         $order->markRobotOrderJobTasks();
         $this->assertEquals(RobotOrderJobTask::STATE_COMPLETED, $robotTask->refresh()->state);
@@ -121,7 +122,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
             'orderable_id' => $order->id,
             'state' => HybridPickingOrderJobTask::STATE_OUTBOUND
         ]);
-        $this->assertEquals(BulkOutboundOrder::class, get_class($robotTask->orderable));
+        $this->assertEquals(OutboundOrder::class, get_class($robotTask->orderable));
         $this->assertFalse($robotTask->refresh()->order_completed);
         $order->markHybridPickingOrderJobTasks();
         $this->assertEquals(HybridPickingOrderJobTask::STATE_COMPLETED, $robotTask->refresh()->state);

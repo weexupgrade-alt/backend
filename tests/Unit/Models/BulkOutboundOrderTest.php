@@ -163,7 +163,7 @@ class BulkOutboundOrderTest extends TestCase
         $this->expectNotToPerformAssertions(); // 表示此测试不执行任何断言，如果没有异常抛出则测试通过
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->make([
             'type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD,
-            'user_id' => 80000,
+            'label_image_url' => 'label-of-pdf/hello'
         ]);
         $bulkOutboundOrder->labelImageWatermarkByKafka();
     }

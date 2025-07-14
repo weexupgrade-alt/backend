@@ -210,9 +210,9 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
     /**
      * @test
      * @group feature/unit-demo
-     * 平台自提 和 代发，不能同时打印
+     * 平台自提 和 代发，可以同时打印
      */
-    public function testCanNotPrintBulKOrderAndOrder()
+    public function testCanPrintBulkOrderAndOrder()
     {
         $batchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create([
         ]);
@@ -247,11 +247,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
                 ['ids' => [$batchOutboundOrder->id, $BulkBatchOutboundOrder->id]],
             )
         );
-        $response->assertStatus(400);
-        $response->assertJson([
-            'message' => '平台自提 和 代发，不能同时打印',
-            'code'    => 400,
-        ]);
+        $response->assertStatus(200);
     }
 
     /**
