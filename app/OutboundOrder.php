@@ -2021,7 +2021,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 ->whereHas('tasks', function (Builder $query) {
                     $query->where([
                         ['orderable_id', $this->id],
-                        ['orderable_type', get_class($this)],
                     ]);
                 })
                 ->whereNotIn('state', [
@@ -2053,7 +2052,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 ->whereHas('tasks', function (Builder $query) {
                     $query->where([
                         ['orderable_id', $this->id],
-                        ['orderable_type', self::class],
                     ]);
                 })
                 ->whereNotIn('state', [
@@ -2100,7 +2098,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
      */
     public function markRobotOrderJobTasks()
     {
-        RobotOrderJobTask::orderComplete($this->id, $this->isBulkOrder() ? BulkOutboundOrder::class : OutboundOrder::class);
+        RobotOrderJobTask::orderComplete($this->id);
     }
 
     /**
@@ -2108,7 +2106,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
      */
     public function markHybridPickingOrderJobTasks()
     {
-        HybridPickingOrderJobTask::orderComplete($this->id, $this->isBulkOrder() ? BulkOutboundOrder::class : OutboundOrder::class);
+        HybridPickingOrderJobTask::orderComplete($this->id);
     }
 
     /**
@@ -3858,7 +3856,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
             if ($order->state == OutboundOrder::STATE_WAITING_FOR_MEASUREMENT) {// 待测量状态才需要变换状态
                 // 标记对应机器人作业已出库
-                RobotOrderJobTask::orderOutbound($order->id, OutboundOrder::class);
+                RobotOrderJobTask::orderOutbound($order->id);
 
                 // 状态从 待测量 -> 未扣费 且 抛入扣费队列
                 // 大宗出库单

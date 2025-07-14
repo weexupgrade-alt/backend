@@ -788,7 +788,6 @@ class OutboundOrdersController extends BaseController
                 $robotOrderJob = RobotOrderJob::query()
                     ->whereHas('tasks', function (Builder $query) use ($order) {
                         $query->where('orderable_id', $order->id)
-                            ->where('orderable_type', OutboundOrder::class);
                     })
                     ->orderByDesc('created_at')
                     ->first()
@@ -805,7 +804,6 @@ class OutboundOrdersController extends BaseController
                 $hybridOrderJob = HybridPickingOrderJob::query()
                     ->whereHas('tasks', function (Builder $query) use ($order) {
                         $query->where('orderable_id', $order->id)
-                            ->where('orderable_type', OutboundOrder::class);
                     })
                     ->orderByDesc('created_at')
                     ->first()

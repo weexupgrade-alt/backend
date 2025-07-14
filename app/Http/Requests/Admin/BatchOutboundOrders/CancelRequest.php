@@ -33,7 +33,6 @@ class CancelRequest extends Request
                     /** @var OutboundOrderPickingBatch $batch */
                     $batch = OutboundOrderPickingBatch::query()
                         ->where('id', $value)
-                        ->whereIn('batchable_type', [OutboundOrder::class,BulkOutboundOrder::class])
                         ->first();
 
                     if (!$batch) { /** @phpstan-ignore-line */

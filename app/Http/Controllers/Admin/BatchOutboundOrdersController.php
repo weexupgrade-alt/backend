@@ -471,7 +471,6 @@ class BatchOutboundOrdersController extends BaseController
         $batch = null;
         DB::transaction(function () use ($orders, $sortWith, &$batch) {
             $batch = new OutboundOrderPickingBatch();
-            $batch->batchable_type = OutboundOrder::class;
             $batch->sort_with = $sortWith;
             $batch->save();
 
@@ -612,9 +611,6 @@ class BatchOutboundOrdersController extends BaseController
 
         if (!$batch) { /** @phpstan-ignore-line */
             throw new LogicException(Helper::trans('batch-outbound-orders.print-state.batch-not-exists'));
-        }
-        if ($batch->batchable_type !== BulkOutboundOrder::class) {
-            throw new LogicException(Helper::trans('batch-outbound-orders.print-state.invalid-batch-type'));
         }
 
         //把批次ID拼接字符串并进行SHA-256加密，用来做唯一性校验

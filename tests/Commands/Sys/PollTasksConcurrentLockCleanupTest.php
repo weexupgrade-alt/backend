@@ -137,7 +137,7 @@ class PollTasksConcurrentLockCleanupTest extends FeatureTestCase
         // 加入任务集合
         factory(OrderItem::class)->create([
             'orderable_id' => $order['id'],
-            'orderable_type' => $order->isBulkOrder() ? BulkOutboundOrder::class : OutboundOrder::class,
+            'orderable_type' => OutboundOrder::class,
             'commodity_id' => $commodity->id,
             'count' => 1,
         ]);

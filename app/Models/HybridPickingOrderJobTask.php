@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\AdminUser;
 use App\Helper;
+use App\OutboundOrder;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -16,7 +17,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 /**
  * App\Models\HybridPickingOrderJobTask
  *
- * @property-read MorphTo $orderable
+ * @property-read BelongsTo $orderable
  * @package App\Models
  * @property int $id
  * @property int $job_id 关联作业ID
@@ -26,7 +27,6 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property int $user_id 用户ID
  * @property int $commodity_id 商品ID
  * @property int $orderable_id 关联订单ID
- * @property string $orderable_type 关联订单类型
  * @property string $order_sn 关联订单SN
  * @property string|null $order_line_id 任务相关的订单行号
  * @property string|null $order_task_id 与任务相关的订单任务标识符
@@ -119,7 +119,6 @@ class HybridPickingOrderJobTask extends Model implements Auditable
         'user_id',
         'commodity_id',
         'orderable_id',
-        'orderable_type',
         'order_sn',
         'order_line_id',
         'order_task_id',
@@ -221,11 +220,11 @@ class HybridPickingOrderJobTask extends Model implements Auditable
 
     /**
      *
-     * @return MorphTo
+     * @return BelongsTo
      */
     public function orderable()
     {
-        return $this->morphTo()->withTrashed(); /** @phpstan-ignore-line */
+        return $this->belongsTo(OutboundOrder::class, 'orderable_id')->withTrashed();
     }
 
     /**
@@ -269,9 +268,9 @@ class HybridPickingOrderJobTask extends Model implements Auditable
      * @param string $orderType
      * @return void
      */
-    public static function orderOutbound(int $orderId, string $orderType)
+    public static function orderOutbound(int $orderId)
     {
-        $tasks = self::where('orderable_id', $orderId)->where('orderable_type', $orderType)->where('state', self::STATE_SCANNED)->get();
+        $tasks = self::where('orderable_id', $orderId)->where('state', self::STATE_SCANNED)->get();
         foreach ($tasks as $task) {
             $task->state = self::STATE_OUTBOUND;
             $task->save();
@@ -285,9 +284,9 @@ class HybridPickingOrderJobTask extends Model implements Auditable
      * @param string $orderType
      * @return void
      */
-    public static function orderComplete(int $orderId, string $orderType)
+    public static function orderComplete(int $orderId)
     {
-        $tasks = self::where('orderable_id', $orderId)->where('orderable_type', $orderType)->where('state', self::STATE_OUTBOUND)->get();
+        $tasks = self::where('orderable_id', $orderId)->where('state', self::STATE_OUTBOUND)->get();
         foreach ($tasks as $task) {
             $task->state = self::STATE_COMPLETED;
             $task->order_completed = true;

@@ -435,7 +435,6 @@ class ScanOrdersControllerTest extends FeatureTestCase
         // 拣货作业
         $robotTask = factory(RobotOrderJobTask::class)->create([
             'orderable_id' => $order->id,
-            'orderable_type' => $order->isThird() ? BulkOutboundOrder::class : OutboundOrder::class,
             'state' => RobotOrderJobTask::STATE_SCANNED
         ]);
         // 切换作业状态为已扫描

@@ -33,7 +33,6 @@ class HoldRobotSortRequest extends Request
                     if (
                         !$batchOutboundOrder = OutboundOrderPickingBatch::query()
                             ->where('id', $value)
-                            ->whereIn('batchable_type', [OutboundOrder::class,BulkOutboundOrder::class])
                             ->first()
                     ) {
                         return $fail(Helper::trans('batch-outbound-orders.hold-robot-sort.not-exist', [

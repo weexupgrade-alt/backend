@@ -11,7 +11,6 @@ use App\Services\Business\BackendTask\BTaskRobotOrderJobCancel;
 use App\Services\Business\BackendTask\BTaskRobotOrderJobNew;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\StateMachine;
-use App\Warehouse;
 use App\Services\HybridPicking\ToteService;
 use App\Services\HybridPicking\OrderJobService;
 use Exception;
@@ -33,7 +32,6 @@ use Throwable;
  * @property string|null $bulk_print_state
  * @property string|null $label_url
  * @property string|null $bulk_print_error
- * @property string|null $sort_with
  * @property Collection|null $orders
  * @property int $id
  * @property \Illuminate\Support\Carbon|null $deleted_at
@@ -301,12 +299,10 @@ class OutboundOrderPickingBatch extends Model implements Auditable
             ->where('batch_id', $this->id)
             ->get();
         foreach ($orders as $order) {
-            if ($this->batchable_type == OutboundOrder::class) {
-                /** @var ShippingChannel $shippingChannel */
-                $shippingChannel = $order->getShippingChannel();
-                if ($shippingChannel && $shippingChannel->isUserDefined()) { /** @phpstan-ignore-line */
-                    $userDefinedChannelOrderCount++;
-                }
+            /** @var ShippingChannel $shippingChannel */
+            $shippingChannel = $order->getShippingChannel();
+            if ($shippingChannel && $shippingChannel->isUserDefined()) { /** @phpstan-ignore-line */
+                $userDefinedChannelOrderCount++;
             }
             $order->setAppends([]);
             foreach ($order->items as $item) {
@@ -395,7 +391,6 @@ class OutboundOrderPickingBatch extends Model implements Auditable
                         'user_id'               => $adminId,                            // 用户（管理员）id
                         'commodity_id'          => $item->commodity_id,                 // 商品id
                         'orderable_id'          => $order->id,                          // 订单id
-                        'orderable_type'        => $this->batchable_type,               // 订单类型(OutboundOrder/BulkOutboundOrder)
                         'order_sn'              => $order->orderId,
                         // 'order_line_id'         => '',                           // 任务相关的订单行号 sku 顺序
                         // 'order_task_id'         =>  '生成规则',                  // 与任务相关的订单任务标识符 - 自己生成 - 唯一 直接用 task 表主键id
@@ -679,7 +674,6 @@ class OutboundOrderPickingBatch extends Model implements Auditable
                         'user_id'               => $adminId,                            // 用户（管理员）id
                         'commodity_id'          => $item->commodity_id,                 // 商品id
                         'orderable_id'          => $order->id,                          // 订单id
-                        'orderable_type'        => $this->batchable_type,               // 订单类型(OutboundOrder/BulkOutboundOrder)
                         'order_sn'              => $order->orderId,
                         // 'order_line_id'         => '',                           // 任务相关的订单行号 sku 顺序
                         // 'order_task_id'         =>  '生成规则',                  // 与任务相关的订单任务标识符 - 自己生成 - 唯一 直接用 task 表主键id

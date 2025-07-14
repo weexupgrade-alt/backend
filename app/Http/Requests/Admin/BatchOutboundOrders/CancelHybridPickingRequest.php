@@ -32,7 +32,6 @@ class CancelHybridPickingRequest extends Request
                     if (
                         !$batchOutboundOrder = OutboundOrderPickingBatch::query()
                             ->where('id', $value)
-                            ->whereIn('batchable_type', [OutboundOrder::class,BulkOutboundOrder::class])
                             ->first()
                     ) {
                         return $fail($this->attributes()[$attribute] . '不存在');

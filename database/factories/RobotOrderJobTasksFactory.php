@@ -32,7 +32,6 @@ $factory->define(
             'user_id' => $commodity->user_id,
             'commodity_id' => $commodity->id,
             'orderable_id' => $order->id,
-            'orderable_type' => OutboundOrder::class,
             'order_sn' => $order->orderId,
             'state' => $faker->randomElement(RobotOrderJobTask::getStateLists()),
             'cust_owner' => $faker->word(),

@@ -101,7 +101,6 @@ class BulkOutboundOrderTest extends FeatureTestCase
         $order = factory(BulkOutboundOrder::class)->create();
         $robotTask = factory(RobotOrderJobTask::class)->create([
             'orderable_id' => $order->id,
-            'orderable_type' => BulkOutboundOrder::class,
             'state' => RobotOrderJobTask::STATE_OUTBOUND
         ]);
         $this->assertEquals(BulkOutboundOrder::class, get_class($robotTask->orderable));
@@ -120,7 +119,6 @@ class BulkOutboundOrderTest extends FeatureTestCase
         $order = factory(BulkOutboundOrder::class)->create();
         $robotTask = factory(HybridPickingOrderJobTask::class)->create([
             'orderable_id' => $order->id,
-            'orderable_type' => BulkOutboundOrder::class,
             'state' => HybridPickingOrderJobTask::STATE_OUTBOUND
         ]);
         $this->assertEquals(BulkOutboundOrder::class, get_class($robotTask->orderable));
@@ -150,7 +148,6 @@ class BulkOutboundOrderTest extends FeatureTestCase
         $bulkOutbound->changeState(BulkOutboundOrder::STATE_SORTING);
         $robotTask = factory(RobotOrderJobTask::class)->create([
             'orderable_id' => $bulkOutbound->id,
-            'orderable_type' => BulkOutboundOrder::class
         ]);
         $robotTask->state = RobotOrderJobTask::STATE_PROCESSING;
         $robotTask->save();

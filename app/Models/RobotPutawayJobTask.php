@@ -113,7 +113,6 @@ class RobotPutawayJobTask extends Model implements Auditable
         'inner_license_plate',
         'orderable_id',
         'order_sn',
-        'orderable_type',
         'cust_owner',
         'site_id',
         'task_qty',

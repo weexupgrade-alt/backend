@@ -22,7 +22,6 @@ class BatchSortWithRobotRequest extends Request
 
                     $batchOutboundOrders = OutboundOrderPickingBatch::query()
                         ->whereIn('id', $value)
-                        ->whereIn('batchable_type', [OutboundOrder::class,BulkOutboundOrder::class])
                         ->orderByDesc('id')
                         ->get();
 

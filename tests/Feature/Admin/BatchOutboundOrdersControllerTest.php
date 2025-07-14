@@ -101,7 +101,6 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         $this->mockUserPanel([]);
 
         $BulkBatchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create([
-            'batchable_type'   => BulkOutboundOrder::class,
             'bulk_print_state' => OutboundOrderPickingBatch::BULK_PRINT_SUCCESS,
         ]);
 
@@ -156,7 +155,6 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         $this->mockUserPanel([]);
 
         $BulkBatchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create([
-            'batchable_type'   => BulkOutboundOrder::class,
             'bulk_print_state' => OutboundOrderPickingBatch::BULK_PRINT_SUCCESS,
         ]);
 
@@ -217,7 +215,6 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
     public function testCanNotPrintBulKOrderAndOrder()
     {
         $batchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create([
-            'batchable_type' => OutboundOrder::TYPE_OUTBOUND_ORDER
         ]);
         $commodity = factory(Commodity::class)->create();
 
@@ -231,9 +228,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             'orderable_id' => $outboundOrder->id,
             'commodity_id' => $commodity->id
         ]);
-        $BulkBatchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create([
-            'batchable_type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD
-        ]);
+        $BulkBatchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create();
 
         // 创建大宗订单
         $bulkOrder = factory(BulkOutboundOrder::class)->create([

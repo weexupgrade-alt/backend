@@ -236,7 +236,6 @@ class RobotTestCase extends FeatureTestCase
             'state' => OutboundOrderPickingBatch::STATE_SORTING,
             'robot_completed' => false,
             'robot_job_created' => false,
-            'batchable_type' => OutboundOrder::class,
         ]);
         $batchOutboundOrder->sort_with = OutboundOrderPickingBatch::SORT_WITH_ROBOT;
 

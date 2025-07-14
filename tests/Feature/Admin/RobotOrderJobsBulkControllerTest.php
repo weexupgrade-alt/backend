@@ -42,7 +42,6 @@ class RobotOrderJobsBulkControllerTest extends FeatureTestCase
 
         $task = factory(RobotOrderJobTask::class)->create([
             'orderable_id' => $order->id,
-            'orderable_type' => BulkOutboundOrder::class
         ]);
 
         $order->items()->create([
@@ -98,7 +97,6 @@ class RobotOrderJobsBulkControllerTest extends FeatureTestCase
 
         $task = factory(RobotOrderJobTask::class)->create([
             'orderable_id' => $order->id,
-            'orderable_type' => BulkOutboundOrder::class
         ]);
 
         $order->items()->create([
@@ -158,7 +156,6 @@ class RobotOrderJobsBulkControllerTest extends FeatureTestCase
         ]);
         $task = factory(RobotOrderJobTask::class)->create([
             'orderable_id' => $order->id,
-            'orderable_type' => BulkOutboundOrder::class
         ]);
         $bin = factory(RobotToteBin::class)->create([
             'label_sn' => 'T001',
