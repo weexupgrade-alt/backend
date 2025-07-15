@@ -40,6 +40,8 @@ class UserPanelControllerTest extends FeatureTestCase
         parent::setUp();
         $this->seed(TestingSeeder::class);
 
+
+        // @codingStandardsIgnoreStart
         $returnData = [
             'code' => 200,
             'message' => '请求成功',
@@ -47,6 +49,7 @@ class UserPanelControllerTest extends FeatureTestCase
                 'user_id' => 80000
             ],
         ];
+        // @codingStandardsIgnoreEnd
 
         // mock 用户面板各种服务
         $this->mock('user_panel', function ($mock) use ($returnData) {
@@ -78,6 +81,11 @@ class UserPanelControllerTest extends FeatureTestCase
             $mock->shouldReceive('invoicesExportByUuid')->withAnyArgs()->andReturn($returnData);
             $mock->shouldReceive('beforeRequestGetCurrenyForWarehouse')->withAnyArgs();
             $mock->shouldReceive('beforeRequestParamsHandle')->withAnyArgs();
+            $mock->shouldReceive('getChargePackagesForTransfer')->withAnyArgs()->andReturn($returnData);
+            $mock->shouldReceive('getChargeItemsForTransfer')->withAnyArgs()->andReturn($returnData);
+            $mock->shouldReceive('postChargePackagesForTransfer')->withAnyArgs()->andReturn($returnData);
+            $mock->shouldReceive('postChargeItemsForTransfer')->withAnyArgs()->andReturn($returnData);
+            $mock->shouldReceive('deleteChargeItemsForTransfer')->withAnyArgs()->andReturn($returnData);
         });
     }
 
@@ -108,6 +116,7 @@ class UserPanelControllerTest extends FeatureTestCase
      */
     public function takeMockObject($requestHandler = null): UserPanelService
     {
+        // @codingStandardsIgnoreStart
         return $this->mockUserServiceWithResponse([
             new Response(200, [], json_encode([
                 'code' => 200,
@@ -115,6 +124,7 @@ class UserPanelControllerTest extends FeatureTestCase
                 'data' => [],
             ]))
         ], $requestHandler);
+        // @codingStandardsIgnoreEnd
     }
 
     /**
@@ -1137,6 +1147,7 @@ class UserPanelControllerTest extends FeatureTestCase
             'created_to' => '2020-01-01 14:00:00',
         ];
         $response = $this->adminSignIn()->post(route('admin.user-panel.export-statements-transfer'), $data);
+        // @codingStandardsIgnoreLine
         $response->assertStatus(403)->assertSeeText('系统正在对该功能进行锁定中，请稍后再试。');
         // 解锁
         $this->artisan("manuals:charge:delete-lock-for-schedules-making --lockType='Small'")->assertSuccessful();
@@ -1376,5 +1387,152 @@ class UserPanelControllerTest extends FeatureTestCase
         $data2 = ['data' => [['config' => ['value' => 2],'config_draft' => []]]];
         $ret2 = UserPanelService::convertDataConfigArrayToHash($data2);
         $this->assertStringContainsString('{"data":[{"config":{"value":2},"config_draft":{}}]}', json_encode($ret2));
+    }
+
+    /**
+     * 获取计费套餐-请求通过
+     * @group user-panel
+     * @test
+     * @return void
+     * @throws GuzzleException
+     */
+    public function testGetChargePackagesSuccess(): void
+    {
+        $this->adminSignIn()->getJson(route('admin.user-panel.get-charge-packages-transfer'))
+            ->assertStatus(200);
+
+        // 判断{请求参数，请求方法，请求路径}是否正确
+        $testCaseObj = $this;
+        $requestHandler = Middleware::mapRequest(function (RequestInterface $request) use ($testCaseObj) {
+            $testCaseObj->assertEquals('GET', $request->getMethod());
+            $testCaseObj->assertEquals('/charge_packages', $request->getUri()->getPath());
+            return $request;
+        });
+        $userService = $this->takeMockObject($requestHandler);
+        $response = $userService->getChargePackagesForTransfer([]);
+        $this->assertIsArray($response);
+    }
+    /**
+     * 获取计费项目-请求通过
+     * @group user-panel
+     * @test
+     * @return void
+     * @throws GuzzleException
+     */
+    public function testGetChargeItemsSuccess(): void
+    {
+        $this->adminSignIn()->getJson(route('admin.user-panel.get-charge-items-transfer'))
+            ->assertStatus(200);
+
+        // 判断{请求参数，请求方法，请求路径}是否正确
+        $testCaseObj = $this;
+        $requestHandler = Middleware::mapRequest(function (RequestInterface $request) use ($testCaseObj) {
+            $testCaseObj->assertEquals('GET', $request->getMethod());
+            $testCaseObj->assertEquals('/charge_items', $request->getUri()->getPath());
+            return $request;
+        });
+        $userService = $this->takeMockObject($requestHandler);
+        $response = $userService->getChargeItemsForTransfer([]);
+        $this->assertIsArray($response);
+    }
+    /**
+     * 保存计费套餐-请求通过
+     * @group user-panel
+     * @test
+     * @return void
+     * @throws GuzzleException
+     */
+    public function testSaveChargePackagesSuccess(): void
+    {
+        $data = [
+            'package_name' => 'outbound_order',
+            'package_type' => 'outbound_order',
+            'charge_type' => 'at_once',
+            'status' => 'enabled',
+            'has_discount' => true,
+            'config' => [
+                'params' => [],
+                'depends_on' => [],
+                'charge_rule' => [],
+                'charge_price' => []
+            ],
+            'remark' => 'test'
+        ];
+        $this->adminSignIn()->postJson(route('admin.user-panel.save-charge-packages-transfer'), $data)->assertStatus(200);
+
+        // 判断{请求参数，请求方法，请求路径}是否正确
+        $testCaseObj = $this;
+        $requestHandler = Middleware::mapRequest(function (RequestInterface $request) use ($data, $testCaseObj) {
+            $testCaseObj->assertEquals('POST', $request->getMethod());
+            $testCaseObj->assertEquals('/charge_packages/save', $request->getUri()->getPath());
+            $testCaseObj->assertEquals(json_encode($data), $request->getBody()->getContents());
+            return $request;
+        });
+        $userService = $this->takeMockObject($requestHandler);
+        $response = $userService->postChargePackagesForTransfer($data);
+        $this->assertIsArray($response);
+    }
+    /**
+     * 保存计费项目-请求通过
+     * @group user-panel
+     * @test
+     * @return void
+     * @throws GuzzleException
+     */
+    public function testSaveChargeItemsSuccess(): void
+    {
+        $data = [
+            'name' => 'HANDLE',
+            'package_id' => '1',
+            'status' => 'enabled',
+            'config' => [
+                'params' => [],
+                'depends_on' => [],
+                'charge_rule' => ['constant' => "*",],
+                'charge_price' => ['USD' => 1,'CAD' => 1]
+            ],
+            'remark' => 'test'
+        ];
+        $this->adminSignIn()->postJson(route('admin.user-panel.save-charge-items-transfer'), $data)->assertStatus(200);
+
+        // 判断{请求参数，请求方法，请求路径}是否正确
+        $testCaseObj = $this;
+        $requestHandler = Middleware::mapRequest(function (RequestInterface $request) use ($data, $testCaseObj) {
+            $testCaseObj->assertEquals('POST', $request->getMethod());
+            $testCaseObj->assertEquals('/charge_items/save', $request->getUri()->getPath());
+            $testCaseObj->assertEquals(json_encode($data), $request->getBody()->getContents());
+            return $request;
+        });
+        $userService = $this->takeMockObject($requestHandler);
+        $response = $userService->postChargeItemsForTransfer($data);
+        $this->assertIsArray($response);
+    }
+    /**
+     * 删除计费项目-请求通过
+     * @group user-panel
+     * @test
+     * @return void
+     * @throws GuzzleException
+     */
+    public function testDeleteChargeItemsSuccess(): void
+    {
+        $data = [
+            'name' => 'HANDLE',
+            'package_id' => '1',
+            'full_delete' => true,
+        ];
+        $this->adminSignIn()->deleteJson(route('admin.user-panel.delete-charge-items-transfer'), $data)->assertStatus(200);
+
+        // 判断{请求参数，请求方法，请求路径}是否正确
+        $testCaseObj = $this;
+        $requestHandler = Middleware::mapRequest(function (RequestInterface $request) use ($data, $testCaseObj) {
+            $testCaseObj->assertEquals('DELETE', $request->getMethod());
+            $testCaseObj->assertEquals('/charge_items/reset', $request->getUri()->getPath());
+            $testCaseObj->assertEquals(json_encode($data), $request->getBody()->getContents());
+            return $request;
+        });
+        $userService = $this->takeMockObject($requestHandler);
+        $response = $userService->deleteChargeItemsForTransfer($data);
+        $this->assertIsArray($response);
     }
 }

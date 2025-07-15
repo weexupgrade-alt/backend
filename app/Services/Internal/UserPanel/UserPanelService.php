@@ -147,6 +147,35 @@ class UserPanelService
     }
 
     /**
+     * 整理返回用户面板中定义的 package_type 常量，暂时用途主要用于数据验证
+     * @return string[]
+     */
+    public static function getUserPanelPackageTypeList(): array
+    {
+        return [
+            self::PACKAGE_TYPE_DISCARD_COMMODITY,
+            self::PACKAGE_TYPE_INBOUND_ORDER,
+            self::PACKAGE_TYPE_OUTBOUND_ORDER,
+            self::PACKAGE_TYPE_RETURN_ORDER,
+            self::PACKAGE_TYPE_RETURN_PLAN,
+            self::PACKAGE_TYPE_STORAGE,
+        ];
+    }
+
+    /**
+     * 整理返回用户面板中定义的 charge_type 常量，暂时用途主要用于数据验证
+     * @return string[]
+     */
+    public static function getUserPanelChargeTypeList(): array
+    {
+        return [
+            self::CHARGE_TYPE_AT_ONCE,
+            self::CHARGE_TYPE_MULTIPLE,
+            self::CHARGE_TYPE_PERIODICALLY,
+        ];
+    }
+
+    /**
      * 将数据config 和 config_draft 中的空数组转换为 hash
      * @return string[]
      */
@@ -783,6 +812,74 @@ class UserPanelService
         ];
         $this->beforeRequestParamsHandle('POST', $jsonData, 'HOST', false);
         return $this->requestAuthentic("Statements", "POST", "/statements/export", $jsonData, 'data', 'export');
+    }
+
+    /**
+     * 去用户面板里获取计费套餐，作为前端中转接口，直接将数据进行返回，不进行额外加工
+     * @param array $queryData
+     * @return mixed
+     * @throws GuzzleException
+     */
+    public function getChargePackagesForTransfer(array $queryData): mixed
+    {
+        return $this->requestAuthentic("ChargePackages", "GET", "/charge_packages", [
+            'query' => $queryData
+        ]);
+    }
+
+    /**
+     * 去用户面板里存储计费套餐数据，作为前端中转接口，直接将数据进行返回，不进行额外加工
+     * @param array $postData
+     * @return mixed
+     * @throws GuzzleException
+     */
+    public function postChargePackagesForTransfer(array $postData): mixed
+    {
+        $jsonData = [
+            'json' => $postData
+        ];
+        return $this->requestAuthentic("ChargePackages", "POST", "/charge_packages/save", $jsonData);
+    }
+
+    /**
+     * 去用户面板里获取计费项目，作为前端中转接口，直接将数据进行返回，不进行额外加工
+     * @param array $queryData
+     * @return mixed
+     * @throws GuzzleException
+     */
+    public function getChargeItemsForTransfer(array $queryData): mixed
+    {
+        return $this->requestAuthentic("ChargeItems", "GET", "/charge_items", [
+            'query' => $queryData
+        ]);
+    }
+
+    /**
+     * 去用户面板里存储计费项目数据，作为前端中转接口，直接将数据进行返回，不进行额外加工
+     * @param array $postData
+     * @return mixed
+     * @throws GuzzleException
+     */
+    public function postChargeItemsForTransfer(array $postData): mixed
+    {
+        $jsonData = [
+            'json' => $postData
+        ];
+        return $this->requestAuthentic("ChargeItems", "POST", "/charge_items/save", $jsonData);
+    }
+
+    /**
+     * 去用户面板里删除计费项目数据，作为前端中转接口，直接将数据进行返回，不进行额外加工
+     * @param array $postData
+     * @return mixed
+     * @throws GuzzleException
+     */
+    public function deleteChargeItemsForTransfer(array $postData): mixed
+    {
+        $jsonData = [
+            'json' => $postData
+        ];
+        return $this->requestAuthentic("ChargeItems", "DELETE", "/charge_items/reset", $jsonData);
     }
 
     /**
