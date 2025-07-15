@@ -142,6 +142,7 @@ use App\Console\Commands\Sys\Hybrid\HybridOrderJobCheck;
 use App\Console\Commands\Sys\Hybrid\AutoCancelHybridJobs;
 use App\Console\Commands\Ones\AddOrderInfoForInventoryLogCommand;
 use App\Console\Commands\MigrateBulkOutboundOrderRalationshipCommand;
+use App\Console\Commands\Ones\Fixtures\CorrectHybridPickingOrderJobsStateWhichNotScanned;
 use App\Console\Commands\Ones\Fixtures\CorrectRobotOrderJobsStateWhichNotScanned;
 
 class Kernel extends ConsoleKernel
@@ -308,6 +309,7 @@ class Kernel extends ConsoleKernel
         EnableHybridPickingForWarehouse::class,
 
         CorrectRobotOrderJobsStateWhichNotScanned::class,
+        CorrectHybridPickingOrderJobsStateWhichNotScanned::class,
 
         // --- ones 一次性命令 结束 ---
         CheckCurrencyConsistenceCommand::class, // 定时脚本检验扣费时候的币种和原始订单是否一致
