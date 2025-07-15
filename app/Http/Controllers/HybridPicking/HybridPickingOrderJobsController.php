@@ -20,6 +20,7 @@ use App\OutboundOrder;
 use App\Scopes\OutboundOrderTypeScope;
 use App\Services\Internal\Notify\Feishu;
 use App\Services\Business\Notify\NotifyServer;
+use App\Services\Global\Validation\WarehouseAcl;
 use App\ShippingChannel;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -204,11 +205,9 @@ class HybridPickingOrderJobsController extends Controller
                     // 只针对商品条码扫码的情况上锁，料箱编码只对应一个出库单
                     // 此订单只能被一个管理员扫描，不能被其他管理员扫描
                     $task->scan_user_id = $adminId;
+                    $task->save();
                 }
-                $task->state = HybridPickingOrderJobTask::STATE_SCANNED;
-                $task->save();
-                // 检查对应拣货作业是否都已扫描
-                $task->job->checkTaskScaned();
+
                 // 所有相关的料箱编码都获取出来
                 $task->picks()->each(function ($pick) use (&$allLabelSn) {
                     // 合并重复的料箱编码
@@ -227,6 +226,12 @@ class HybridPickingOrderJobsController extends Controller
                 Helper::writeLog('hybrid_picking_scan_order', 'Query:' . $query . 'taskCount:' . $taskCount . ' , ' . $msg);
                 throw new LogicException($msg);
             }
+
+            // 检查订单所在仓库与当前登录仓库是否一致
+            WarehouseAcl::validateOrderWarehouseOwnership($order->warehouse_id);
+
+            // 标记对应混合拣货作业为已扫描
+            HybridPickingOrderJobTask::orderScanned($order->id, $order->isThird() ? BulkOutboundOrder::class : OutboundOrder::class);
 
             $data = $order->toArray();
             $newItems = [];
