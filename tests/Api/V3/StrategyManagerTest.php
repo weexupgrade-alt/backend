@@ -966,6 +966,75 @@ class StrategyManagerTest extends FeatureTestCase
     }
 
     /**
+     * 限制 白名单 可访问名单
+     * HTYWMS
+     * 1.查询产品
+     * 2.创建入库单
+     * 3.查询入库单详情
+     * 4.创建出库单
+     * 5.创建出库单(一件代发、平台自提（上传）
+     * 6.作废出库单
+     * @group v3test3
+     */
+    public function testGetStrategiesBlocksDisabledRoutesWithField15()
+    {
+        $erpName = User::ERP_HTYWMS;
+        $endpoints = [
+            ['method' => 'GET', 'uri' => 'api/v3/commodities'], // 产品列表
+        ];
+        foreach ($endpoints as $endpoint) {
+            $response = $this->withHeaders([
+                'Authorization' => 'Bearer ' . $this->user->api_token
+            ])->json($endpoint['method'], $endpoint['uri'], ['erpName' => $erpName]);
+            $response->assertStatus(200);
+        }
+        $endpoints = [
+            ['method' => 'DELETE', 'uri' => 'api/v3/outbound-orders/1', 'message' => '订单不存在: 1'],
+            ['method' => 'POST', 'uri' => 'api/v3/inbound-orders', 'message' => '是否至美通承运必需填写'],//创建入库单
+            ['method' => 'GET', 'uri' => 'api/v3/inbound-orders/1', 'message' => '入库单不存在'],//入库单详情
+        ];
+        foreach ($endpoints as $endpoint) {
+            $response = $this->withHeaders([
+                'Authorization' => 'Bearer ' . $this->user->api_token
+            ])->json($endpoint['method'], $endpoint['uri'], ['erpName' => $erpName]);
+            $response->assertJson(['message' => $endpoint['message']]);
+        }
+
+
+        $endpoints = [
+            ['method' => 'POST', 'uri' => 'api/v3/outbound-orders', 'data' => ['orderType' => 'bill_to_third']],
+            ['method' => 'POST', 'uri' => 'api/v3/outbound-orders', 'data' => ['orderType' => 'customer_label']],
+            ['method' => 'POST', 'uri' => 'api/v3/outbound-orders', 'data' => ['orderType' => 'outbound_order']],
+        ];
+
+        foreach ($endpoints as $endpoint) {
+            $response = $this->withHeaders([
+                'Authorization' => 'Bearer ' . $this->user->api_token
+            ])->json($endpoint['method'], $endpoint['uri'], array_merge(['erpName' => $erpName], $endpoint['data']));
+
+            if ($endpoint['data']['orderType'] === 'bill_to_third') {
+                $response->assertStatus(422);
+                $response->assertJson(['message' => '该接口暂未开放']);
+            } else {
+                // 不传其他参数 这里会显性错误某某字段没有传，不会是 422 肯定是 400
+                $response->assertStatus(400);
+            }
+        }
+
+        // 验证没有在白名单中的接口会被拒绝访问
+        $endpoints = [
+            ['method' => 'DELETE', 'uri' => 'api/v3/inbound-orders/1'],
+        ];
+        foreach ($endpoints as $endpoint) {
+            $response = $this->withHeaders([
+                'Authorization' => 'Bearer ' . $this->user->api_token
+            ])->json($endpoint['method'], $endpoint['uri'], ['erpName' => $erpName]);
+            $response->assertStatus(422);
+            $response->assertJson(['message' => '该接口暂未开放']);
+        }
+    }
+
+    /**
      * 验证 ERP 映射 UserId 是否正确
      * @group v231
      */

@@ -38,6 +38,7 @@ class UsersERPNamesSeeder extends Seeder
                     User::ERP_YARBO,
                     User::ERP_LINGXING,
                     User::ERP_NETSUITE,
+                    User::ERP_HTYWMS,
                 ]
             ],
             "develop" => [

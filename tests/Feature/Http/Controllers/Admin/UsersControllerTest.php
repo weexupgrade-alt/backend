@@ -344,7 +344,7 @@ class UsersControllerTest extends FeatureTestCase
 
     /**
      * 验证用支持ERP 列表是否符合预期
-     *
+     * @group test-users-support-erp
      * @return void
      */
     public function testUserV3SupportERP()
@@ -366,7 +366,8 @@ class UsersControllerTest extends FeatureTestCase
             User::ERP_JACKYUN,
             User::ERP_WDT,
             User::ERP_YARBO,
-            User::ERP_NETSUITE
+            User::ERP_NETSUITE,
+            User::ERP_HTYWMS,
         ];
         // 获取当前用户支持的 ERP 列表
         $response = $this->adminSignIn()->json('get', 'admin/erpList');
