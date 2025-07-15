@@ -2,6 +2,36 @@
 
 return [
     [
+        'uuid' => '35c4437d-1a06-4a22-99fb-2ae6095fc15c',
+        'title' => [
+            'cn' => '至美通WMS系统停机更新通知',
+            'en' => 'Notification of WMS System Shutdown and Update',
+        ],
+        'content' => [
+            'cn' => '尊敬的至美通客户：<br><br>
+
+为了提升系统性能，更好地为广大客户服务，我司将于北京时间2025年07月20日21:00至2025年07月20日23:00进行WMS系统例行停机维护。<br><br>
+
+至美通WMS系统维护期间，将无法访问服务器，API数据传输将暂停。使用ERP做单的客户应暂停订单提交，直至维护结束。<br><br>
+
+请各司提前做好相关工作安排。如给您带来不便，敬请谅解。衷心感谢您的理解与支持。<br><br>
+
+至美通供应链<br>
+2025年07月15日',
+            'en' => 'Dear Zipto Customers:<br><br>
+
+In order to enhance system performance and better serve our customers, our company will conduct routine maintenance shutdown for the WMS system from 21:00 to 23:00 on July 20, 2025, Beijing time.<br><br>
+
+During the maintenance period of the Zipto WMS system, server access will be unavailable, and API data transmission will be suspended. Customers using ERP for order processing should suspend order submissions until the maintenance is completed.<br><br>
+
+Please make relevant work arrangements in advance. We apologize for any inconvenience caused and sincerely appreciate your understanding and support.<br><br>
+
+Zipto Supply Chain<br>
+July 15, 2025',
+        ],
+        'end_at' => '2025-07-22',
+    ],
+    [
         'uuid' => 'cc0fd17c-c2f4-4ea7-a669-ebe8f50a914e',
         'title' => [
             'cn' => '美国独立日海外仓放假通知',
