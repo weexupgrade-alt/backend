@@ -152,12 +152,20 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
         )->assertStatus(200)
         ->assertSee($order->orderId)
         ->assertJsonFragment(['hit_lock' => false]);
+
+        $this->assertEquals(HybridPickingOrderJobTask::STATE_SCANNED, $task->refresh()->state);
+        $this->assertEquals(HybridPickingOrderJob::STATE_SCANNED, $task->job->refresh()->state);
+
         // 第二次扫描，可以扫出同一单
         $this->adminSignIn($admin1)->get(
             route("admin.hybrid-picking.scan-order", ['query' => $task->item_upc]),
         )->assertStatus(200)
         ->assertSee($order->orderId)
         ->assertJsonFragment(['hit_lock' => true]); // 重复扫描到被锁定的单
+
+        $this->assertEquals(HybridPickingOrderJobTask::STATE_SCANNED, $task->refresh()->state);
+        $this->assertEquals(HybridPickingOrderJob::STATE_SCANNED, $task->job->refresh()->state);
+
         // 第二次扫描,不同管理员提示订单已被锁定
         $this->adminSignIn($admin2)->get(
             route("admin.hybrid-picking.scan-order", ['query' => $task->item_upc]),
@@ -270,6 +278,7 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
         $this->assertArrayHasKey('commodity', $data['items'][0]);
         $this->assertArrayHasKey('ship_to', $data);
         $this->assertEquals(HybridPickingOrderJobTask::STATE_SCANNED, $task->refresh()->state);
+        $this->assertEquals(HybridPickingOrderJob::STATE_SCANNED, $task->job->refresh()->state);
     }
     /**
      * 通过料箱格编码获取对应出库单 - 料箱编码不允许搜索

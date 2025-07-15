@@ -147,12 +147,19 @@ class RobotOrderJobsControllerTest extends FeatureTestCase
         )->assertStatus(200)
         ->assertSee($order->orderId)
         ->assertJsonFragment(['hit_lock' => false]);
+        $this->assertEquals(RobotOrderJobTask::STATE_SCANNED, $task->refresh()->state);
+        $this->assertEquals(RobotOrderJob::STATE_SCANNED, $task->job->refresh()->state);
+
         // 第二次扫描，可以扫出同一单
         $this->adminSignIn($admin1)->get(
             route("admin.robot.robot-scan-order", ['query' => $task->item_upc]),
         )->assertStatus(200)
         ->assertSee($order->orderId)
         ->assertJsonFragment(['hit_lock' => true]); // 重复扫描到被锁定的单
+
+        $this->assertEquals(RobotOrderJobTask::STATE_SCANNED, $task->refresh()->state);
+        $this->assertEquals(RobotOrderJob::STATE_SCANNED, $task->job->refresh()->state);
+
         // 第二次扫描,不同管理员提示订单已被锁定
         $this->adminSignIn($admin2)->get(
             route("admin.robot.robot-scan-order", ['query' => $task->item_upc]),
@@ -216,6 +223,8 @@ class RobotOrderJobsControllerTest extends FeatureTestCase
             route("admin.robot.robot-scan-order", ['query' => $task->item_upc]),
         )->assertStatus(200)
         ->assertJsonFragment(['all_label_sn' => ['P10001','P10002']]); // 返回多个料箱编码，合并重复的
+        $this->assertEquals(RobotOrderJobTask::STATE_SCANNED, $task->refresh()->state);
+        $this->assertEquals(RobotOrderJob::STATE_SCANNED, $task->job->refresh()->state);
     }
     /**
      * 通过料箱格编码获取对应出库单 - 成功
@@ -265,6 +274,7 @@ class RobotOrderJobsControllerTest extends FeatureTestCase
         $this->assertArrayHasKey('commodity', $data['items'][0]);
         $this->assertArrayHasKey('ship_to', $data);
         $this->assertEquals(RobotOrderJobTask::STATE_SCANNED, $task->refresh()->state);
+        $this->assertEquals(RobotOrderJob::STATE_SCANNED, $task->job->refresh()->state);
     }
     /**
      * 通过料箱格编码获取对应出库单 - 料箱编码不允许搜索
@@ -408,6 +418,7 @@ class RobotOrderJobsControllerTest extends FeatureTestCase
 
         $response->assertStatus(422);
         $response->assertExactJson([
+            // @codingStandardsIgnoreLine
             'message' => '订单所属仓库与当前登录管理员的仓库不一致，禁止操作',
             'code' => 422,
         ]);
