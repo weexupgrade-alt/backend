@@ -1142,14 +1142,14 @@ class ShippingChannel
      * 默认 否，子类可根据具体渠道需求重写
      * @return bool
      */
-    public function canTransformPackage()
+    public function canTransformPackage(): bool
     {
         // 去掉渠道显性判断 DHL_EC_EXP 1. 是否可以转换渠道
         // 去掉渠道显性判断 DHL_EC_EXP_PLUS 1. 是否可以转换渠道
         // 去掉渠道显性判断 ZIPTO_LTWT 1. 是否可以转换渠道
         // 去掉渠道显性判断 ZIPTO_EXP 2. 是否可以转换渠道
         // 去掉渠道显性判断 ZIPTO_EXP_PLUS 1. 是否可以转换渠道
-        return false;
+        return $this->attributes['can_transform_package'];
     }
 
     public static function packageChannelKeys()

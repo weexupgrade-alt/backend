@@ -63,15 +63,6 @@ class DhlEcExpChannel extends ShippingChannel
         return 'dhl';
     }
 
-    /**
-     * 是否可以转换渠道
-     * 默认 否，子类可根据具体渠道需求重写
-     * @return bool
-     */
-    public function canTransformPackage(): bool
-    {
-        return true;
-    }
 
     /**
      * @return array

@@ -89,15 +89,6 @@ class ZipToLtwtChannel extends ShippingChannel
         return 'shippingapis';
     }
 
-    /**
-     * 是否可以转换渠道
-     * 默认 否，子类可根据具体渠道需求重写
-     * @return bool
-     */
-    public function canTransformPackage(): bool
-    {
-        return true;
-    }
 
     /**
      * 获取水印标签参数

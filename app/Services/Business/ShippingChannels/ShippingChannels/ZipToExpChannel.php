@@ -64,15 +64,6 @@ class ZipToExpChannel extends ShippingChannel
         return 'osm';
     }
 
-    /**
-     * 是否可以转换渠道
-     * 默认 否，子类可根据具体渠道需求重写
-     * @return bool
-     */
-    public function canTransformPackage(): bool
-    {
-        return true;
-    }
 
     /**
      * 是否 osm 渠道

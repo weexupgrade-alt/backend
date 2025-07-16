@@ -16,7 +16,9 @@ class AddResidentialExtraPriceToChannelsConfig extends Migration
     {
         Schema::table('channels_config', function (Blueprint $table) {
             $table->decimal('residential_extra_price', 10, 2)->default(0)->comment('住宅附加费，单位为元');
+            $table->boolean('can_transform_package')->default(false)->comment('是否可以转换渠道');
         });
+
 
         // 1.1 初始化 residential_extra_price
         // FedEx_GRD => 2.2
@@ -31,6 +33,34 @@ class AddResidentialExtraPriceToChannelsConfig extends Migration
         DB::table('channels_config')->where('key', 'UPS_CAD_GRD')->update(['residential_extra_price' => 0]);
         DB::table('channels_config')->where('key', 'UPS_GRD')->update(['residential_extra_price' => 2.2]);
         DB::table('channels_config')->where('key', 'UPS_Mail_Innovations_Return')->update(['residential_extra_price' => 2.2]);
+
+
+        // 2.1 初始化 can_transform_package
+        // DHL_EC_EXP =>  true
+        // DHL_EC_EXP_PLUS => true
+        // ZIPTO_EXP => true
+        // ZIPTO_EXP_PLUS => true
+        // ZIPTO_LTWT => true
+        // ZIPTO_PS => true
+        DB::table('channels_config')->where('key', 'DHL_EC_EXP')->update(['can_transform_package' => true]);
+        DB::table('channels_config')->where('key', 'DHL_EC_EXP_PLUS')->update(['can_transform_package' => true]);
+        DB::table('channels_config')->where('key', 'ZIPTO_EXP')->update(['can_transform_package' => true]);
+        DB::table('channels_config')->where('key', 'ZIPTO_EXP_PLUS')->update(['can_transform_package' => true]);
+        DB::table('channels_config')->where('key', 'ZIPTO_LTWT')->update(['can_transform_package' => true]);
+        DB::table('channels_config')->where('key', 'ZIPTO_PS')->update(['can_transform_package' => true]);
+        // 2.2 添加所有渠道的 enabled_parameters.can_transform_package
+        DB::statement(
+            "
+            UPDATE channels_config
+            SET enabled_parameters = (
+                CASE
+                    WHEN NOT (enabled_parameters::jsonb @> '[\"can_transform_package\"]'::jsonb) THEN
+                        (enabled_parameters::jsonb || jsonb_build_array('can_transform_package'))::json
+                    ELSE enabled_parameters
+                END
+            );
+        "
+        );
     }
 
     /**
@@ -42,6 +72,7 @@ class AddResidentialExtraPriceToChannelsConfig extends Migration
     {
         Schema::table('channels_config', function (Blueprint $table) {
             $table->dropColumn('residential_extra_price');
+            $table->dropColumn('can_transform_package');
         });
     }
 }
