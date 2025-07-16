@@ -64,7 +64,6 @@ class FedExGrdLargeChannel extends ShippingChannel
         $attributes['busy_season_time_slot'] = $this->getBusySeasonTimeSlot();
         $attributes['busy_season_price'] = $this->getBusySeasonPrice();
         $attributes['residential_extra_time'] = $this->getResidentialExtraTime();
-        $attributes['residential_extra_price'] = $this->getResidentialExtraPrice();
         $attributes['label_watermark_params'] = $this->getLabelWatermarkParams();
         $attributes['tracking_url'] = $this->tracking_url;
         // 将配置应用到渠道
@@ -129,7 +128,7 @@ class FedExGrdLargeChannel extends ShippingChannel
      */
     public function getResidentialExtraPrice(): float
     {
-        return 0.6;
+        return $this->attributes['residential_extra_price'];
     }
 
     /**

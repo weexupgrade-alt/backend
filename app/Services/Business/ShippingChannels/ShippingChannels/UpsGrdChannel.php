@@ -47,7 +47,6 @@ class UpsGrdChannel extends ShippingChannel
         $attributes['busy_season_time_slot'] = $this->getBusySeasonTimeSlot();
         $attributes['busy_season_price'] = $this->getBusySeasonPrice();
         $attributes['residential_extra_time'] = $this->getResidentialExtraTime();
-        $attributes['residential_extra_price'] = $this->getResidentialExtraPrice();
         $attributes['label_watermark_params'] = $this->getLabelWatermarkParams();
         $attributes['label_image_params'] = $this->getLabelImageParams();
         $attributes['tracking_url'] = $this->tracking_url;
@@ -135,7 +134,7 @@ class UpsGrdChannel extends ShippingChannel
      */
     public function getResidentialExtraPrice(): float
     {
-        return 2.2;
+        return $this->attributes['residential_extra_price'];
     }
 
     /**

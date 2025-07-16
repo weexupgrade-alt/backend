@@ -25,7 +25,6 @@ class ZipToHdLtlChannel extends ShippingChannel
         $attributes['province_extra_price'] = $this->getProvinceExtraPriceValue();
         $attributes['busy_season_price'] = $this->getBusySeasonPrice();
         $attributes['residential_extra_time'] = $this->getResidentialExtraTime();
-        $attributes['residential_extra_price'] = '0';
         $attributes['busy_season_time_slot'] = $this->getBusySeasonTimeSlot();
         $attributes['use_price_unit'] = $this->isUsePriceUnit();
         $attributes['lowest_price'] = $this->getLowestPrice();
