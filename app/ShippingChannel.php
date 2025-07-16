@@ -1234,9 +1234,9 @@ class ShippingChannel
      * 是否是DHL渠道
      * 由 DHL 渠道子类重写
      */
-    public function isDHL()
+    public function isDHL(): bool
     {
-        return false;
+        return $this->attributes['is_dhl'];
     }
 
     /**

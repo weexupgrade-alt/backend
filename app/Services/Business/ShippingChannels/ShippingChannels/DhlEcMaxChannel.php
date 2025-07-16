@@ -45,14 +45,6 @@ class DhlEcMaxChannel extends ShippingChannel
         $this->attributes = $attributes;
     }
 
-    /**
-     * @return bool
-     * 是否是DHL渠道
-     */
-    public function isDHL(): bool
-    {
-        return true;
-    }
 
     /**
      * 获取物流查询公司

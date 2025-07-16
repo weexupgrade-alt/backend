@@ -17,6 +17,7 @@ class AddResidentialExtraPriceToChannelsConfig extends Migration
         Schema::table('channels_config', function (Blueprint $table) {
             $table->decimal('residential_extra_price', 10, 2)->default(0)->comment('住宅附加费，单位为元');
             $table->boolean('can_transform_package')->default(false)->comment('是否可以转换渠道');
+            $table->boolean('is_dhl')->default(false)->comment('是否是DHL渠道');
         });
 
 
@@ -61,6 +62,34 @@ class AddResidentialExtraPriceToChannelsConfig extends Migration
             );
         "
         );
+
+
+        // 3.1 初始化 is_dhl
+        // DHL_EC_EXP
+        // DHL_EC_EXP_PLUS
+        // DHL_EC_MAX
+        // DHL_PACKET_INT_PKY
+        // DHL_PARCEL_INT_DIRECT_PLT
+        // DHL_PARCEL_INT_STANDARD_PLY
+        DB::table('channels_config')->where('key', 'DHL_EC_EXP')->update(['is_dhl' => true]);
+        DB::table('channels_config')->where('key', 'DHL_EC_EXP_PLUS')->update(['is_dhl' => true]);
+        DB::table('channels_config')->where('key', 'DHL_EC_MAX')->update(['is_dhl' => true]);
+        DB::table('channels_config')->where('key', 'DHL_PACKET_INT_PKY')->update(['is_dhl' => true]);
+        DB::table('channels_config')->where('key', 'DHL_PARCEL_INT_DIRECT_PLT')->update(['is_dhl' => true]);
+        DB::table('channels_config')->where('key', 'DHL_PARCEL_INT_STANDARD_PLY')->update(['is_dhl' => true]);
+        // 3.2 添加所有渠道的 enabled_parameters.is_dhl
+        DB::statement(
+            "
+            UPDATE channels_config
+            SET enabled_parameters = (
+                CASE
+                    WHEN NOT (enabled_parameters::jsonb @> '[\"is_dhl\"]'::jsonb) THEN
+                        (enabled_parameters::jsonb || jsonb_build_array('is_dhl'))::json
+                    ELSE enabled_parameters
+                END
+            );
+        "
+        );
     }
 
     /**
@@ -73,6 +102,7 @@ class AddResidentialExtraPriceToChannelsConfig extends Migration
         Schema::table('channels_config', function (Blueprint $table) {
             $table->dropColumn('residential_extra_price');
             $table->dropColumn('can_transform_package');
+            $table->dropColumn('is_dhl');
         });
     }
 }

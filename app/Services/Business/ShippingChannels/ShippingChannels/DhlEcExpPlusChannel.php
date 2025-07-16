@@ -43,14 +43,6 @@ class DhlEcExpPlusChannel extends ShippingChannel
         $this->attributes = $attributes;
     }
 
-    /**
-     * @return bool
-     * 是否是DHL渠道
-     */
-    public function isDHL(): bool
-    {
-        return true;
-    }
 
 
     /**
