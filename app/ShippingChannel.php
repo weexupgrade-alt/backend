@@ -1735,7 +1735,7 @@ class ShippingChannel
      */
     public function isResizeWhenGetLabelImage(): bool
     {
-        return false;
+        return $this->attributes['is_resize_when_get_label_image'];
     }
 
     /**

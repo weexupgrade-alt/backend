@@ -19,6 +19,7 @@ class AddResidentialExtraPriceToChannelsConfig extends Migration
             $table->boolean('can_transform_package')->default(false)->comment('是否可以转换渠道');
             $table->boolean('is_dhl')->default(false)->comment('是否是DHL渠道');
             $table->boolean('is_auto_get_label')->default(false)->comment('是否自动获取标签');
+            $table->boolean('is_resize_when_get_label_image')->default(false)->comment('获取label图片时是否裁剪图片');
         });
 
 
@@ -113,6 +114,26 @@ class AddResidentialExtraPriceToChannelsConfig extends Migration
             );
         "
         );
+
+
+        // 5.1 初始化 is_resize_when_get_label_image
+        // FedEx_GRD => true
+        // FedEx_GRD_LARGE => true
+        DB::table('channels_config')->where('key', 'FedEx_GRD')->update(['is_resize_when_get_label_image' => true]);
+        DB::table('channels_config')->where('key', 'FedEx_GRD_LARGE')->update(['is_resize_when_get_label_image' => true]);
+        // 5.2 添加所有渠道的 enabled_parameters.is_resize_when_get_label_image
+        DB::statement(
+            "
+            UPDATE channels_config
+            SET enabled_parameters = (
+                CASE
+                    WHEN NOT (enabled_parameters::jsonb @> '[\"is_resize_when_get_label_image\"]'::jsonb) THEN
+                        (enabled_parameters::jsonb || jsonb_build_array('is_resize_when_get_label_image'))::json
+                    ELSE enabled_parameters
+                END
+            );
+        "
+        );
     }
 
     /**
@@ -127,6 +148,7 @@ class AddResidentialExtraPriceToChannelsConfig extends Migration
             $table->dropColumn('can_transform_package');
             $table->dropColumn('is_dhl');
             $table->dropColumn('is_auto_get_label');
+            $table->dropColumn('is_resize_when_get_label_image');
         });
     }
 }

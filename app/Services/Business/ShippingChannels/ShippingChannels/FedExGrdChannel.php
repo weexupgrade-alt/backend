@@ -88,16 +88,6 @@ class FedExGrdChannel extends ShippingChannel
 
 
     /**
-     * 获取 label image 时是否裁剪图片
-     * 默认否，子类可根据具体渠道需求重写
-     * @return bool
-     */
-    public function isResizeWhenGetLabelImage(): bool
-    {
-        return true;
-    }
-
-    /**
      * 获取住宅地址旺季附加费收费金额
      * residential_extra_price
      */
