@@ -18,6 +18,7 @@ class AddResidentialExtraPriceToChannelsConfig extends Migration
             $table->decimal('residential_extra_price', 10, 2)->default(0)->comment('住宅附加费，单位为元');
             $table->boolean('can_transform_package')->default(false)->comment('是否可以转换渠道');
             $table->boolean('is_dhl')->default(false)->comment('是否是DHL渠道');
+            $table->boolean('is_auto_get_label')->default(false)->comment('是否自动获取标签');
         });
 
 
@@ -90,6 +91,28 @@ class AddResidentialExtraPriceToChannelsConfig extends Migration
             );
         "
         );
+
+
+        // 4.1 初始化 is_auto_get_label
+        // FedEx_GRD => true
+        // FedEx_GRD_LARGE => true
+        // UPS_GRD => true
+        DB::table('channels_config')->where('key', 'FedEx_GRD')->update(['is_auto_get_label' => true]);
+        DB::table('channels_config')->where('key', 'FedEx_GRD_LARGE')->update(['is_auto_get_label' => true]);
+        DB::table('channels_config')->where('key', 'UPS_GRD')->update(['is_auto_get_label' => true]);
+        // 4.2 添加所有渠道的 enabled_parameters.is_auto_get_label
+        DB::statement(
+            "
+            UPDATE channels_config
+            SET enabled_parameters = (
+                CASE
+                    WHEN NOT (enabled_parameters::jsonb @> '[\"is_auto_get_label\"]'::jsonb) THEN
+                        (enabled_parameters::jsonb || jsonb_build_array('is_auto_get_label'))::json
+                    ELSE enabled_parameters
+                END
+            );
+        "
+        );
     }
 
     /**
@@ -103,6 +126,7 @@ class AddResidentialExtraPriceToChannelsConfig extends Migration
             $table->dropColumn('residential_extra_price');
             $table->dropColumn('can_transform_package');
             $table->dropColumn('is_dhl');
+            $table->dropColumn('is_auto_get_label');
         });
     }
 }

@@ -1723,9 +1723,9 @@ class ShippingChannel
      * 默认否，子类可根据具体渠道需求重写
      * @return bool
      */
-    public function isAutoGetLable(): bool
+    public function isAutoGetLabel(): bool
     {
-        return false;
+        return $this->attributes['is_auto_get_label'];
     }
 
     /**
