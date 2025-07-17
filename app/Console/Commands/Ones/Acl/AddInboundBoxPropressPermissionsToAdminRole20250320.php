@@ -131,6 +131,10 @@ class AddInboundBoxPropressPermissionsToAdminRole20250320 extends Command
             $updatePermissions = [];
             // 按仓库添加
             foreach ($wareHouses as $wareHouse) {
+                if (in_array($wareHouse->id, [10, 8, 430209440315215872, 421128421612064768])) {
+                    // 这些仓库跳过处理
+                    continue;
+                }
                 /**
                  * @psalm-suppress UndefinedMagicPropertyFetch
                  */
