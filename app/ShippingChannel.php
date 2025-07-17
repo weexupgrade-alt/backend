@@ -1805,7 +1805,7 @@ class ShippingChannel
      */
     public function canEditOrderManually(): bool
     {
-        return false;
+        return $this->attributes['can_edit_order_manually'];
     }
 
     /**

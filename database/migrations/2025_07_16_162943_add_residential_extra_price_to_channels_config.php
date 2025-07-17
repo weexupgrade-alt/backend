@@ -24,6 +24,7 @@ class AddResidentialExtraPriceToChannelsConfig extends Migration
             $table->boolean('is_set_bill_third_party_in_api')->default(false)->comment('是否为api设置bill-third-party信息');
             $table->boolean('is_support_return_order')->default(false)->comment('是否支持退件');
             $table->boolean('is_user_defined')->default(false)->comment('是否为用户自定义渠道');
+            $table->boolean('can_edit_order_manually')->default(false)->comment('是否可以手动修改订单');
         });
 
 
@@ -230,6 +231,26 @@ class AddResidentialExtraPriceToChannelsConfig extends Migration
             );
         "
         );
+
+
+        // 10.1 初始化 can_edit_order_manually
+        // PAC_SS => true
+        // ZIPTO_HD_LTL => true
+        DB::table('channels_config')->where('key', 'PAC_SS')->update(['can_edit_order_manually' => true]);
+        DB::table('channels_config')->where('key', 'ZIPTO_HD_LTL')->update(['can_edit_order_manually' => true]);
+        // 10.2 添加所有渠道的 enabled_parameters.can_edit_order_manually
+        DB::statement(
+            "
+            UPDATE channels_config
+            SET enabled_parameters = (
+                CASE
+                    WHEN NOT (enabled_parameters::jsonb @> '[\"can_edit_order_manually\"]'::jsonb) THEN
+                        (enabled_parameters::jsonb || jsonb_build_array('can_edit_order_manually'))::json
+                    ELSE enabled_parameters
+                END
+            );
+        "
+        );
     }
 
     /**
@@ -249,6 +270,7 @@ class AddResidentialExtraPriceToChannelsConfig extends Migration
             $table->dropColumn('is_set_bill_third_party_in_api');
             $table->dropColumn('is_support_return_order');
             $table->dropColumn('is_user_defined');
+            $table->dropColumn('can_edit_order_manually');
         });
     }
 }
