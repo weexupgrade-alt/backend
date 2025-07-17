@@ -1755,7 +1755,7 @@ class ShippingChannel
      */
     public function isSetBillThirdPartyInApi(): bool
     {
-        return false;
+        return $this->attributes['is_set_bill_third_party_in_api'];
     }
 
     /**

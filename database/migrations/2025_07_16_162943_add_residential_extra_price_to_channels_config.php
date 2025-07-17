@@ -21,6 +21,7 @@ class AddResidentialExtraPriceToChannelsConfig extends Migration
             $table->boolean('is_auto_get_label')->default(false)->comment('是否自动获取标签');
             $table->boolean('is_resize_when_get_label_image')->default(false)->comment('获取label图片时是否裁剪图片');
             $table->string('tracking_query_company')->nullable()->comment('物流查询公司，默认为null');
+            $table->boolean('is_set_bill_third_party_in_api')->default(false)->comment('是否为api设置bill-third-party信息');
         });
 
 
@@ -171,6 +172,24 @@ class AddResidentialExtraPriceToChannelsConfig extends Migration
             );
         "
         );
+
+
+        // 7.1 初始化 is_set_bill_third_party_in_api
+        // UPS_GRD => true
+        DB::table('channels_config')->where('key', 'UPS_GRD')->update(['is_set_bill_third_party_in_api' => true]);
+        // 7.2 添加所有渠道的 enabled_parameters.is_set_bill_third_party_in_api
+        DB::statement(
+            "
+            UPDATE channels_config
+            SET enabled_parameters = (
+                CASE
+                    WHEN NOT (enabled_parameters::jsonb @> '[\"is_set_bill_third_party_in_api\"]'::jsonb) THEN
+                        (enabled_parameters::jsonb || jsonb_build_array('is_set_bill_third_party_in_api'))::json
+                    ELSE enabled_parameters
+                END
+            );
+        "
+        );
     }
 
     /**
@@ -187,6 +206,7 @@ class AddResidentialExtraPriceToChannelsConfig extends Migration
             $table->dropColumn('is_auto_get_label');
             $table->dropColumn('is_resize_when_get_label_image');
             $table->dropColumn('tracking_query_company');
+            $table->dropColumn('is_set_bill_third_party_in_api');
         });
     }
 }
