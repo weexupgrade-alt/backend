@@ -49,16 +49,6 @@ class ZipToExpPlusChannel extends ShippingChannel
 
 
     /**
-     * 是否 osm 渠道
-     * 默认 否，子类可根据具体渠道需求重写
-     * @return bool
-     */
-    public function isOsmChannel(): bool
-    {
-        return true;
-    }
-
-    /**
      * 是否需要合规
      * 默认 否，子类可根据具体渠道需求重写
      * @return bool

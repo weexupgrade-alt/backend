@@ -1825,7 +1825,7 @@ class ShippingChannel
      */
     public function isOsmChannel(): bool
     {
-        return false;
+        return $this->attributes['is_osm_channel'];
     }
 
     /**

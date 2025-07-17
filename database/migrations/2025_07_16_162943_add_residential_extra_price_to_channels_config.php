@@ -26,6 +26,7 @@ class AddResidentialExtraPriceToChannelsConfig extends Migration
             $table->boolean('is_user_defined')->default(false)->comment('是否为用户自定义渠道');
             $table->boolean('can_edit_order_manually')->default(false)->comment('是否可以手动修改订单');
             $table->boolean('can_sort_with_other_channel')->default(true)->comment('是否可以和其他渠道一起分拣');
+            $table->boolean('is_osm_channel')->default(false)->comment('是否是OSM渠道');
         });
 
 
@@ -272,6 +273,26 @@ class AddResidentialExtraPriceToChannelsConfig extends Migration
             );
         "
         );
+
+
+        // 12.1 初始化 is_osm_channel
+        // ZIPTO_EXP => true
+        // ZIPTO_EXP_PLUS => true
+        DB::table('channels_config')->where('key', 'ZIPTO_EXP')->update(['is_osm_channel' => true]);
+        DB::table('channels_config')->where('key', 'ZIPTO_EXP_PLUS')->update(['is_osm_channel' => true]);
+        // 12.2 添加所有渠道的 enabled_parameters.is_osm_channel
+        DB::statement(
+            "
+            UPDATE channels_config
+            SET enabled_parameters = (
+                CASE
+                    WHEN NOT (enabled_parameters::jsonb @> '[\"is_osm_channel\"]'::jsonb) THEN
+                        (enabled_parameters::jsonb || jsonb_build_array('is_osm_channel'))::json
+                    ELSE enabled_parameters
+                END
+            );
+        "
+        );
     }
 
     /**
@@ -293,6 +314,7 @@ class AddResidentialExtraPriceToChannelsConfig extends Migration
             $table->dropColumn('is_user_defined');
             $table->dropColumn('can_edit_order_manually');
             $table->dropColumn('can_sort_with_other_channel');
+            $table->dropColumn('is_osm_channel');
         });
     }
 }
