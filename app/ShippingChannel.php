@@ -1835,7 +1835,7 @@ class ShippingChannel
      */
     public function needCompliance(): bool
     {
-        return false;
+        return $this->attributes['need_compliance'];
     }
 
     /**

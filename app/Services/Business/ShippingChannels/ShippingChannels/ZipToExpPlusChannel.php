@@ -49,16 +49,6 @@ class ZipToExpPlusChannel extends ShippingChannel
 
 
     /**
-     * 是否需要合规
-     * 默认 否，子类可根据具体渠道需求重写
-     * @return bool
-     */
-    public function needCompliance(): bool
-    {
-        return true;
-    }
-
-    /**
      * 获取偏远地区邮编表文件名
      * @return mixed
      */

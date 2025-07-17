@@ -56,16 +56,6 @@ class ZipToExpChannel extends ShippingChannel
 
 
     /**
-     * 是否需要合规
-     * 默认 否，子类可根据具体渠道需求重写
-     * @return bool
-     */
-    public function needCompliance(): bool
-    {
-        return true;
-    }
-
-    /**
      * 获取附加费，渠道配置文件中的 extra_price_func 方法，迁移到此处执行
      * @param ShippingOrderInterface $order
      * @param bool $withOverResults
