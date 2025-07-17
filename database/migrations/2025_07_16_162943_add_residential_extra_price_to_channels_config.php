@@ -23,6 +23,7 @@ class AddResidentialExtraPriceToChannelsConfig extends Migration
             $table->string('tracking_query_company')->nullable()->comment('物流查询公司，默认为null');
             $table->boolean('is_set_bill_third_party_in_api')->default(false)->comment('是否为api设置bill-third-party信息');
             $table->boolean('is_support_return_order')->default(false)->comment('是否支持退件');
+            $table->boolean('is_user_defined')->default(false)->comment('是否为用户自定义渠道');
         });
 
 
@@ -211,6 +212,24 @@ class AddResidentialExtraPriceToChannelsConfig extends Migration
             );
         "
         );
+
+
+        // 9.1 初始化 is_user_defined
+        // PAC_SS => true
+        DB::table('channels_config')->where('key', 'PAC_SS')->update(['is_user_defined' => true]);
+        // 9.2 添加所有渠道的 enabled_parameters.is_user_defined
+        DB::statement(
+            "
+            UPDATE channels_config
+            SET enabled_parameters = (
+                CASE
+                    WHEN NOT (enabled_parameters::jsonb @> '[\"is_user_defined\"]'::jsonb) THEN
+                        (enabled_parameters::jsonb || jsonb_build_array('is_user_defined'))::json
+                    ELSE enabled_parameters
+                END
+            );
+        "
+        );
     }
 
     /**
@@ -229,6 +248,7 @@ class AddResidentialExtraPriceToChannelsConfig extends Migration
             $table->dropColumn('tracking_query_company');
             $table->dropColumn('is_set_bill_third_party_in_api');
             $table->dropColumn('is_support_return_order');
+            $table->dropColumn('is_user_defined');
         });
     }
 }

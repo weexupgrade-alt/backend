@@ -1795,7 +1795,7 @@ class ShippingChannel
      */
     public function isUserDefined(): bool
     {
-        return false;
+        return $this->attributes['is_user_defined'];
     }
 
     /**
