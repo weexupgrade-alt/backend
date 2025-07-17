@@ -22,6 +22,7 @@ class AddResidentialExtraPriceToChannelsConfig extends Migration
             $table->boolean('is_resize_when_get_label_image')->default(false)->comment('获取label图片时是否裁剪图片');
             $table->string('tracking_query_company')->nullable()->comment('物流查询公司，默认为null');
             $table->boolean('is_set_bill_third_party_in_api')->default(false)->comment('是否为api设置bill-third-party信息');
+            $table->boolean('is_support_return_order')->default(false)->comment('是否支持退件');
         });
 
 
@@ -190,6 +191,26 @@ class AddResidentialExtraPriceToChannelsConfig extends Migration
             );
         "
         );
+
+
+        // 8.1 初始化 is_support_return_order
+        // PAC_SS => true
+        // UPS_GRD => true
+        DB::table('channels_config')->where('key', 'PAC_SS')->update(['is_support_return_order' => true]);
+        DB::table('channels_config')->where('key', 'UPS_GRD')->update(['is_support_return_order' => true]);
+        // 8.2 添加所有渠道的 enabled_parameters.is_support_return_order
+        DB::statement(
+            "
+            UPDATE channels_config
+            SET enabled_parameters = (
+                CASE
+                    WHEN NOT (enabled_parameters::jsonb @> '[\"is_support_return_order\"]'::jsonb) THEN
+                        (enabled_parameters::jsonb || jsonb_build_array('is_support_return_order'))::json
+                    ELSE enabled_parameters
+                END
+            );
+        "
+        );
     }
 
     /**
@@ -207,6 +228,7 @@ class AddResidentialExtraPriceToChannelsConfig extends Migration
             $table->dropColumn('is_resize_when_get_label_image');
             $table->dropColumn('tracking_query_company');
             $table->dropColumn('is_set_bill_third_party_in_api');
+            $table->dropColumn('is_support_return_order');
         });
     }
 }

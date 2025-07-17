@@ -1765,7 +1765,7 @@ class ShippingChannel
      */
     public function isSupportReturnOrder(): bool
     {
-        return false;
+        return $this->attributes['is_support_return_order'];
     }
 
     /**

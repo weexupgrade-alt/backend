@@ -101,16 +101,6 @@ class UpsGrdChannel extends ShippingChannel
 
 
     /**
-     * 是否支持退件
-     * 默认 否，子类可根据具体渠道需求重写
-     * @return bool
-     */
-    public function isSupportReturnOrder(): bool
-    {
-        return true;
-    }
-
-    /**
      * 获取住宅地址旺季附加费收费金额
      */
     public function getResidentialExtraPrice(): float
