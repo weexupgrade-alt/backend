@@ -1813,9 +1813,9 @@ class ShippingChannel
      * 默认 可以，子类可根据具体渠道需求重写
      * @return bool
      */
-    public function canSortWithOhterChannel(): bool
+    public function canSortWithOtherChannel(): bool
     {
-        return true;
+        return $this->attributes['can_sort_with_other_channel'];
     }
 
     /**

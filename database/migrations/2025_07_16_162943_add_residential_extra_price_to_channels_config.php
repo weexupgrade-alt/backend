@@ -25,6 +25,7 @@ class AddResidentialExtraPriceToChannelsConfig extends Migration
             $table->boolean('is_support_return_order')->default(false)->comment('是否支持退件');
             $table->boolean('is_user_defined')->default(false)->comment('是否为用户自定义渠道');
             $table->boolean('can_edit_order_manually')->default(false)->comment('是否可以手动修改订单');
+            $table->boolean('can_sort_with_other_channel')->default(true)->comment('是否可以和其他渠道一起分拣');
         });
 
 
@@ -251,6 +252,26 @@ class AddResidentialExtraPriceToChannelsConfig extends Migration
             );
         "
         );
+
+
+        // 11.1 初始化 can_sort_with_other_channel
+        // PAC_SS => false
+        // ZIPTO_HD_LTL => false
+        DB::table('channels_config')->where('key', 'PAC_SS')->update(['can_sort_with_other_channel' => false]);
+        DB::table('channels_config')->where('key', 'ZIPTO_HD_LTL')->update(['can_sort_with_other_channel' => false]);
+        // 11.2 添加所有渠道的 enabled_parameters.can_sort_with_other_channel
+        DB::statement(
+            "
+            UPDATE channels_config
+            SET enabled_parameters = (
+                CASE
+                    WHEN NOT (enabled_parameters::jsonb @> '[\"can_sort_with_other_channel\"]'::jsonb) THEN
+                        (enabled_parameters::jsonb || jsonb_build_array('can_sort_with_other_channel'))::json
+                    ELSE enabled_parameters
+                END
+            );
+        "
+        );
     }
 
     /**
@@ -271,6 +292,7 @@ class AddResidentialExtraPriceToChannelsConfig extends Migration
             $table->dropColumn('is_support_return_order');
             $table->dropColumn('is_user_defined');
             $table->dropColumn('can_edit_order_manually');
+            $table->dropColumn('can_sort_with_other_channel');
         });
     }
 }

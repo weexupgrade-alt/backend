@@ -115,16 +115,6 @@ class PacSsChannel extends ShippingChannel
 
 
     /**
-     * 是否可以和其他渠道一起分拣
-     * 默认 可以，子类可根据具体渠道需求重写
-     * @return bool
-     */
-    public function canSortWithOhterChannel(): bool
-    {
-        return false;
-    }
-
-    /**
      * @return bool
      * 是否设置了区域表
      */
