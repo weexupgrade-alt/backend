@@ -79,16 +79,6 @@ class ZipToLtwtChannel extends ShippingChannel
         ];
     }
 
-    /**
-     * 获取物流查询公司
-     * 默认 null，子类可根据具体渠道需求重写
-     * @return string|null
-     */
-    public function getTrackingQueryCompany(): ?string
-    {
-        return 'shippingapis';
-    }
-
 
     /**
      * 获取水印标签参数

@@ -1745,7 +1745,7 @@ class ShippingChannel
      */
     public function getTrackingQueryCompany(): ?string
     {
-        return null;
+        return $this->attributes['tracking_query_company'] ?? null;
     }
 
     /**

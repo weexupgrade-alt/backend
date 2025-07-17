@@ -20,6 +20,7 @@ class AddResidentialExtraPriceToChannelsConfig extends Migration
             $table->boolean('is_dhl')->default(false)->comment('是否是DHL渠道');
             $table->boolean('is_auto_get_label')->default(false)->comment('是否自动获取标签');
             $table->boolean('is_resize_when_get_label_image')->default(false)->comment('获取label图片时是否裁剪图片');
+            $table->string('tracking_query_company')->nullable()->comment('物流查询公司，默认为null');
         });
 
 
@@ -134,6 +135,42 @@ class AddResidentialExtraPriceToChannelsConfig extends Migration
             );
         "
         );
+
+
+        // 6.1 初始化 tracking_query_company
+        // DHL_EC_EXP => 'dhl'
+        // DHL_EC_MAX => 'dhl'
+        // DHL_PACKET_INT_PKY => 'dhl'
+        // DHL_PARCEL_INT_DIRECT_PLT => 'dhl'
+        // DHL_PARCEL_INT_STANDARD_PLY => 'dhl'
+        // USPS_PM => 'shippingapis'
+        // ZIPTO_EXP => 'osm'
+        // ZIPTO_EXP_PLUS => 'osm'
+        // ZIPTO_LTWT => 'shippingapis'
+        // ZIPTO_PS => 'shippingapis'
+        DB::table('channels_config')->where('key', 'DHL_EC_EXP')->update(['tracking_query_company' => 'dhl']);
+        DB::table('channels_config')->where('key', 'DHL_EC_MAX')->update(['tracking_query_company' => 'dhl']);
+        DB::table('channels_config')->where('key', 'DHL_PACKET_INT_PKY')->update(['tracking_query_company' => 'dhl']);
+        DB::table('channels_config')->where('key', 'DHL_PARCEL_INT_DIRECT_PLT')->update(['tracking_query_company' => 'dhl']);
+        DB::table('channels_config')->where('key', 'DHL_PARCEL_INT_STANDARD_PLY')->update(['tracking_query_company' => 'dhl']);
+        DB::table('channels_config')->where('key', 'USPS_PM')->update(['tracking_query_company' => 'shippingapis']);
+        DB::table('channels_config')->where('key', 'ZIPTO_EXP')->update(['tracking_query_company' => 'osm']);
+        DB::table('channels_config')->where('key', 'ZIPTO_EXP_PLUS')->update(['tracking_query_company' => 'osm']);
+        DB::table('channels_config')->where('key', 'ZIPTO_LTWT')->update(['tracking_query_company' => 'shippingapis']);
+        DB::table('channels_config')->where('key', 'ZIPTO_PS')->update(['tracking_query_company' => 'shippingapis']);
+        // 6.2 添加所有渠道的 enabled_parameters.tracking_query_company
+        DB::statement(
+            "
+            UPDATE channels_config
+            SET enabled_parameters = (
+                CASE
+                    WHEN NOT (enabled_parameters::jsonb @> '[\"tracking_query_company\"]'::jsonb) THEN
+                        (enabled_parameters::jsonb || jsonb_build_array('tracking_query_company'))::json
+                    ELSE enabled_parameters
+                END
+            );
+        "
+        );
     }
 
     /**
@@ -149,6 +186,7 @@ class AddResidentialExtraPriceToChannelsConfig extends Migration
             $table->dropColumn('is_dhl');
             $table->dropColumn('is_auto_get_label');
             $table->dropColumn('is_resize_when_get_label_image');
+            $table->dropColumn('tracking_query_company');
         });
     }
 }
