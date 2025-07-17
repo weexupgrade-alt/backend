@@ -441,7 +441,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
-        $order = factory(BulkOutboundOrder::class)->create([
+        $order = factory(OutboundOrder::class)->create([
             'user_id' => $this->user->id,
             'state' => 'draft',
             'shipping_channel_key' => 'ZIPTO_EXP',

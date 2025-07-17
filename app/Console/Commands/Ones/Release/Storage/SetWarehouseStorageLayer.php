@@ -123,7 +123,7 @@ class SetWarehouseStorageLayer extends Command
                 }
 
                 if (!$found) {
-                    $uncoveredStorages[] = "{$storage->storage_area} - {$storage->container_id}";
+                    $uncoveredStorages[] = "{$storage->storage_area} - {$storage->container_id} - {$storage->allow_type}";
                 }
             }
         });
@@ -133,11 +133,11 @@ class SetWarehouseStorageLayer extends Command
 
         if (!empty($uncoveredStorages)) {
             $this->warn('以下储位未被配置覆盖:');
-            $csv = "仓库ID,储位区域,储位编号" . PHP_EOL;
+            $csv = "仓库ID,储位区域,储位编号,储位类型（all：可进可出，outbound：只出不进）" . PHP_EOL;
             foreach ($uncoveredStorages as $id) {
-                [$area, $container] = explode(' - ', $id);
-                $csv .= "{$this->warehouseId},{$area},{$container}" . PHP_EOL;
-                $this->line("{$area} - {$container}");
+                [$area, $container, $allowType] = explode(' - ', $id);
+                $csv .= "{$this->warehouseId},{$area},{$container},{$allowType}" . PHP_EOL;
+                $this->line("{$area} - {$container} - {$allowType}");
             }
             file_put_contents(storage_path('warehouse_storage_layer_conflicts.csv'), $csv);
         } else {
