@@ -26,6 +26,7 @@ class UnitTestCase extends TestCase
             $mock->shouldReceive('getUsers')->withAnyArgs();
             $mock->shouldReceive('pay')->withAnyArgs();
             $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+            // @codingStandardsIgnoreStart
             $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
                 [
                     'key' => 'CHARGE_NAME_SHIPPING',
