@@ -14,6 +14,33 @@ class AddResidentialExtraPriceToChannelsConfig extends Migration
      */
     public function up()
     {
+        // 历史问题这里特殊处理一下uniuni渠道的 enabled_parameters 字段的值
+        DB::table('channels_config')->where('key', 'UNIUNI')->update([
+            'enabled_parameters' => json_encode([
+                'api_params',
+                'dimension_equation',
+                'dimension_limit',
+                'dimension_limit_unit',
+                'domestic_channel',
+                'label_watermark_params',
+                'length_limit',
+                'outbound_channel',
+                'price_table',
+                'price_table_weight_unit',
+                'remote_extra_price',
+                'remote_extra_table',
+                'return_channel',
+                'use_warehouse_zone',
+                'vol_weight_parameter',
+                'weight_limit',
+                'weight_limit_unit',
+                'zone_table',
+                'longest_side',
+                'volume_equation',
+                'volume_limit'
+            ])
+        ]);
+
         Schema::table('channels_config', function (Blueprint $table) {
             $table->decimal('residential_extra_price', 10, 2)->default(0)->comment('住宅附加费，单位为元');
             $table->boolean('can_transform_package')->default(false)->comment('是否可以转换渠道');
