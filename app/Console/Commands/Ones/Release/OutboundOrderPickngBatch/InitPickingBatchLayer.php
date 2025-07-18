@@ -37,7 +37,7 @@ class InitPickingBatchLayer extends Command
                     foreach ($order->backlogs as $backlog) {
                         $layer[] = $backlog->container->layer;
                     }
-                    $layer = array_unique($layer);
+                    $layer = array_values(array_unique($layer));
                 }
 
                 $item->layer = $layer;

@@ -533,7 +533,7 @@ class BatchOutboundOrdersController extends BaseController
                 $layer[] = $backlog->container->layer;
             }
             // 每个订单都去重一次，防止超大订单量的批次内存溢出。
-            $layer = array_unique($layer);
+            $layer = array_values(array_unique($layer));
         }
 
         /** @var OutboundOrderPickingBatch $batch */

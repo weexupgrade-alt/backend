@@ -161,7 +161,7 @@ class AutoCreateRobotPickBatch extends Command
                                 $order->backlogs->each(function ($log) use (&$layer) {
                                     $layer[] = $log->container->layer;
                                 });
-                                $layer = array_unique($layer);
+                                $layer = array_values(array_unique($layer));
                                 $availableOrders[] = $order;
                             }
                             // 如果有订单，则创建机器人拣货批次
