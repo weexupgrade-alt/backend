@@ -273,6 +273,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     $this->voidLabel();
                     $this->freeStockSufficiency();
                     $this->deleteBanLock();// 结束并发锁
+                    $this->item_count = 0; // 重置商品数量
+                    $this->save();
                 },
             ],
             [
