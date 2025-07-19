@@ -2406,6 +2406,7 @@
   "user-statements.store.invalid-currency": "选择的币种不合法",
   "warehouse.handle.disabled": "仓库已禁用，禁止提交数据",
   "auth.common.unauthenticated": "身份未认证",
+  "auth.common.unsigned": "当前访问频繁，请稍后再试",
   "admin-middleware.handle.password-not-strong-enough": "您的密码强度还没达到标准，请先修改。",
   "admin-middleware.handle.perpage-exceed-limit": "perpage超过限制，操作被拒绝，请联系管理员。",
   "admin-middleware.handle.permission-denied": "无权限，操作被拒绝，请联系管理员。",
