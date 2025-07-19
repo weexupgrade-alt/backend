@@ -1,6 +1,51 @@
 <?php
 
 return [
+    // 20250804发布，提前一周
+    /*
+    [
+        'uuid' => '33ed6215-5ea4-4c5e-b9a4-2f5184a88552',
+        'title' => [
+            'cn' => '无法获取自营渠道单号通知',
+            'en' => 'Notification Regarding Unavailability of Self-operated Channel Tracking Numbers',
+        ],
+        'content' => [
+            'cn' => '尊敬的至美通客户： <br><br>
+ 
+收到美国邮政通知，美国邮政渠道接口将于北京时间2025年08月11日22:00至23:00进行维护。如遇特殊情况时间有调整将另行通知。<br><br>
+ 
+接口维护期间，将无法获取ZIPTO_EXP至美通快速小包和ZIPTO_EXP_PLUS至美通快速大包渠道单号（即无法成功确认对应渠道订单）。使用ERP做单的客户请暂停对应渠道的订单提交，直至维护结束。 <br><br>
+ 
+请各位客户提前做好相关工作安排。如给您带来不便，敬请谅解。 <br><br>
+ 
+若贵司对此有任何疑问，请联系您的至美通销售经理。 <br><br>
+ 
+衷心感谢您的理解与支持！ <br><br>
+ 
+顺颂商祺 <br><br>
+ 
+至美通供应链 <br>
+2025年08月04日',
+            'en' => 'Dear Zipto Customer,  
+
+We have received notification from USPS that their interface will undergo maintenance from 22:00 to 23:00 (Beijing Time) on August 11, 2025. If there are any adjustments due to special circumstances, we will provide further updates accordingly.  <br><br>
+
+During the maintenance period, tracking numbers for the ZIPTO_EXP Zipto Express Small Parcel and ZIPTO_EXP_PLUS Zipto Express Large Parcel channels will be unavailable (i.e., orders for these channels cannot be successfully confirmed). Customers using ERP systems are advised to suspend order submissions for these channels until maintenance is completed.  <br><br>
+
+Please make necessary arrangements in advance. We apologize for any inconvenience this may cause.  <br><br>
+
+Should you have any questions, please contact your Zipto sales manager.  <br><br>
+
+Thank you for your understanding and support!  <br><br>
+
+Best regards,  <br><br>
+
+Zipto Supply Chain  <br>
+August 4, 2025',
+        ],
+        'end_at' => '2025-08-12',
+    ],
+    */
     [
         'uuid' => '35c4437d-1a06-4a22-99fb-2ae6095fc15c',
         'title' => [
