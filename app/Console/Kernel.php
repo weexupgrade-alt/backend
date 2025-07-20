@@ -120,6 +120,7 @@ use App\Console\Commands\Sys\Robot\AutoCreateRobotPickBatch;
 use App\Console\Commands\Sys\Robot\CheckTimeoutJobs;
 use App\Console\Commands\Sys\Robot\RetryFailedRobotPutawayJobs;
 use App\Console\Commands\Sys\Robot\RetryRobotCallback;
+use App\Console\Commands\Sys\Robot\RobotOrderJobsTimeout;
 use App\Console\Commands\Sys\Scan\VerifyOssFileUrl;
 use App\Console\Commands\Sys\SequenceSyncCheckCommand;
 use App\Console\Commands\Sys\Sync\SyncUserState;
@@ -140,6 +141,7 @@ use App\Console\Commands\Sys\Tiktok\PullOrders;
 use App\Console\Commands\UpdateItemCountCommand;
 use App\Console\Commands\Sys\Hybrid\HybridOrderJobCheck;
 use App\Console\Commands\Sys\Hybrid\AutoCancelHybridJobs;
+use App\Console\Commands\Sys\Hybrid\HybridOrderJobsTimeout;
 use App\Console\Commands\Ones\AddOrderInfoForInventoryLogCommand;
 use App\Console\Commands\MigrateBulkOutboundOrderRalationshipCommand;
 use App\Console\Commands\Ones\Fixtures\CorrectHybridPickingOrderJobsStateWhichNotScanned;
@@ -158,6 +160,8 @@ class Kernel extends ConsoleKernel
         AutoCancelHybridJobs::class,
         // 混合拣货任务检查
         HybridOrderJobCheck::class,
+        // 检查混合拣货作业超时未出库
+        HybridOrderJobsTimeout::class,
         // --- sys 系统命令 开始 ---
         TimingTask::class,
         // 给 Redis 的 key 增加前缀
@@ -339,6 +343,7 @@ class Kernel extends ConsoleKernel
         CheckTimeoutJobs::class,
         RetryFailedRobotPutawayJobs::class,
         RetryRobotCallback::class,
+        RobotOrderJobsTimeout::class,
         AutoCancelRobotJobs::class,
 
         PgStatStatementsCheck::class,
@@ -548,6 +553,8 @@ class Kernel extends ConsoleKernel
         $schedule->command(AutoCancelHybridJobs::class)->hourly();
         // 定期检查混合拣货队列的任务数
         $schedule->command(HybridOrderJobCheck::class)->hourly();
+        $schedule->command(RobotOrderJobsTimeout::class)->dailyAt("20:30");
+        $schedule->command(HybridOrderJobsTimeout::class)->dailyAt("20:30");
     }
 
     /**
