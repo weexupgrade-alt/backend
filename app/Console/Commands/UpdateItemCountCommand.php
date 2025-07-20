@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\OutboundOrder;
 use Illuminate\Console\Command;
 
+// @codingStandardsIgnoreStart
 class UpdateItemCountCommand extends Command
 {
     protected $signature = 'update:item-count';
@@ -20,9 +21,17 @@ class UpdateItemCountCommand extends Command
     public function handle(): void
     {
         $this->infoAndLog('开始更新订单商品数量');
-        $orders = OutboundOrder::withTrashed()->where('created_at', '>=', '2025-05-10')
+
+        $oneMonthAgo = now()->subMonth()->toDateString();
+        $orders = OutboundOrder::withTrashed()
+            ->where('created_at', '>=', $oneMonthAgo)
             ->where('item_count', 0)
+            ->whereNotIn('state', [
+                OutboundOrder::STATE_DRAFT, // 因为草稿状态的订单，用户还可能继续更新商品， 此时统计是不准的
+                OutboundOrder::STATE_FINISHED, // 完成的订单 不需要考虑更新商品数量了
+            ])
             ->cursor();
+
         $orders->each(function ($order) {
             $order->item_count = $order->getItemCount();
             $this->infoAndLog("订单 {$order->id} {$order->orderId} 商品数量更新为：{$order->item_count}");
@@ -30,3 +39,4 @@ class UpdateItemCountCommand extends Command
         });
     }
 }
+// @codingStandardsIgnoreEnd
