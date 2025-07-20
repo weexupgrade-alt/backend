@@ -26,7 +26,6 @@ class PacSsChannel extends ShippingChannel
         $attributes['label_watermark_params'] = $this->getLabelWatermarkParams();
         $attributes['busy_season_price'] = $this->getBusySeasonPrice();
         $attributes['residential_extra_time'] = $this->getResidentialExtraTime();
-        $attributes['residential_extra_price'] = '0';
         $attributes['busy_season_time_slot'] = $this->getBusySeasonTimeSlot();
         $this->attributes = $attributes;
     }
@@ -49,15 +48,6 @@ class PacSsChannel extends ShippingChannel
         return true;
     }
 
-    /**
-     * 是否支持退件
-     * 默认 否，子类可根据具体渠道需求重写
-     * @return bool
-     */
-    public function isSupportReturnOrder(): bool
-    {
-        return true;
-    }
 
     /**
      * 费用项目是否为空
@@ -123,35 +113,6 @@ class PacSsChannel extends ShippingChannel
         ];
     }
 
-    /**
-     * 是否用户自定义渠道
-     * 默认 否，子类可根据具体渠道需求重写
-     * @return bool
-     */
-    public function isUserDefined(): bool
-    {
-        return true;
-    }
-
-    /**
-     * 是否可以手动修改订单
-     * 默认 否，子类可根据具体渠道需求重写
-     * @return bool
-     */
-    public function canEditOrderManually(): bool
-    {
-        return true;
-    }
-
-    /**
-     * 是否可以和其他渠道一起分拣
-     * 默认 可以，子类可根据具体渠道需求重写
-     * @return bool
-     */
-    public function canSortWithOhterChannel(): bool
-    {
-        return false;
-    }
 
     /**
      * @return bool

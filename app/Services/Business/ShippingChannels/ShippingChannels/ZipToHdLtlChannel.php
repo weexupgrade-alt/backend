@@ -25,7 +25,6 @@ class ZipToHdLtlChannel extends ShippingChannel
         $attributes['province_extra_price'] = $this->getProvinceExtraPriceValue();
         $attributes['busy_season_price'] = $this->getBusySeasonPrice();
         $attributes['residential_extra_time'] = $this->getResidentialExtraTime();
-        $attributes['residential_extra_price'] = '0';
         $attributes['busy_season_time_slot'] = $this->getBusySeasonTimeSlot();
         $attributes['use_price_unit'] = $this->isUsePriceUnit();
         $attributes['lowest_price'] = $this->getLowestPrice();
@@ -72,25 +71,6 @@ class ZipToHdLtlChannel extends ShippingChannel
         ];
     }
 
-    /**
-     * 是否可以手动修改订单
-     * 默认 否，子类可根据具体渠道需求重写
-     * @return bool
-     */
-    public function canEditOrderManually(): bool
-    {
-        return true;
-    }
-
-    /**
-     * 是否可以和其他渠道一起分拣
-     * 默认 可以，子类可根据具体渠道需求重写
-     * @return bool
-     */
-    public function canSortWithOhterChannel(): bool
-    {
-        return false;
-    }
 
     /**
      * 是否单独计算燃油附加费

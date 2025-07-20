@@ -623,7 +623,7 @@ class BatchOutboundOrdersController extends BaseController
         $orderShippingChannelKeys = $orders->map(function ($order) use (&$exclusivityCount, &$exclusivityChannel) {
             /** @var ShippingChannel $shippingChannel */
             $shippingChannel = $order->getShippingChannel();
-            if ($shippingChannel && !$shippingChannel->canSortWithOhterChannel()) { /** @phpstan-ignore-line */
+            if ($shippingChannel && !$shippingChannel->canSortWithOtherChannel()) { /** @phpstan-ignore-line */
                 $exclusivityChannel[] = $order->shipping_channel_key;
                 $exclusivityCount++;
             }

@@ -36,7 +36,6 @@ class UspsPmChannel extends ShippingChannel
         $attributes['busy_season_time_slot'] = $this->getBusySeasonTimeSlot();
         $attributes['busy_season_price'] = $this->getBusySeasonPrice();
         $attributes['residential_extra_time'] = $this->getResidentialExtraTime();
-        $attributes['residential_extra_price'] = '0';
         $attributes['label_watermark_params'] = $this->getLabelWatermarkParams();
         $attributes['tracking_url'] = $this->tracking_url;
 
@@ -80,15 +79,6 @@ class UspsPmChannel extends ShippingChannel
         ];
     }
 
-    /**
-     * 获取物流查询公司
-     * 默认 null，子类可根据具体渠道需求重写
-     * @return string|null
-     */
-    public function getTrackingQueryCompany(): ?string
-    {
-        return 'shippingapis';
-    }
 
     /**
      * 是否可以退回草稿

@@ -35,7 +35,6 @@ class DhlEcExpPlusChannel extends ShippingChannel
         $attributes['busy_season_time_slot'] = $this->getBusySeasonTimeSlot();
         $attributes['busy_season_price'] = $this->getBusySeasonPrice();
         $attributes['residential_extra_time'] = $this->getResidentialExtraTime();
-        $attributes['residential_extra_price'] = '0';
         $attributes['label_watermark_params'] = $this->getLabelWatermarkParams();
         $attributes['tracking_url'] = $this->tracking_url;
         $attributes['volume_equation'] = $this->getVolumeEquation();
@@ -44,24 +43,7 @@ class DhlEcExpPlusChannel extends ShippingChannel
         $this->attributes = $attributes;
     }
 
-    /**
-     * @return bool
-     * 是否是DHL渠道
-     */
-    public function isDHL(): bool
-    {
-        return true;
-    }
 
-    /**
-     * 是否可以转换渠道
-     * 默认 否，子类可根据具体渠道需求重写
-     * @return bool
-     */
-    public function canTransformPackage(): bool
-    {
-        return true;
-    }
 
     /**
      * @return array
