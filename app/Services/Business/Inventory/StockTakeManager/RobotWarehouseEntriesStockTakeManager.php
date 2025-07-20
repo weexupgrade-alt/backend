@@ -6,6 +6,7 @@ use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\InboundOrder;
+use App\InboundOrderBox;
 use App\InboundOrderStocktakeItem;
 use App\Models\RobotPutawayJob;
 use App\Models\RobotPutawayJobTask;
@@ -197,6 +198,23 @@ class RobotWarehouseEntriesStockTakeManager extends WarehouseEntriesStockTakeMan
                 ]);
             }
         }
+
+        // 获取本次清点的箱子，将箱子状态修改为已清点
+        $boxIds = collect($this->commodities)
+            ->pluck('box_id')
+            ->unique()
+            ->flatMap(fn($item) => explode(',', $item))
+            ->filter()
+            ->values()
+            ->toArray();
+        $entry->boxes()
+            ->whereIn('boxId', $boxIds)
+            ->get()
+            ->each(function (InboundOrderBox $box) {
+                $box->state = InboundOrderBox::STATE_STOCKTAKE;
+                $box->save();
+            });
+
         // 储位排他锁
         $storageManager = new StorageManager();
         $storageManager->exclusiveBatchStorageLock(

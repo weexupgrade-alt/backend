@@ -19,6 +19,8 @@ use App\Http\Requests\Admin\WarehouseStorageTask\IndexRequest;
 use App\Http\Requests\Admin\WarehouseStorageTask\ShowRequest;
 use App\Http\Requests\Admin\WarehouseStorageTask\StartRequest;
 use App\Http\Requests\Admin\WarehouseStorageTask\TransferSearchRequest;
+use App\InboundOrder;
+use App\InboundOrderBox;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
 use App\OrderItem;
@@ -450,6 +452,47 @@ class WarehouseStorageTaskController extends BaseController
         $warehouseId = $request->input('warehouse_id', Commodity::currentWarehouse());
         $count = $request->input('count');
 
+        $entryId = $request->input('entry_id', null);
+        $boxId = $request->input('box_id', null);
+        $isPreprocess = $request->input('is_preprocess', null);
+
+        // 这里要看下指定头程箱子上架的情况下，数据是否正确
+        // @codingStandardsIgnoreStart
+        if ($isPreprocess) {
+            $inbound = InboundOrder::query()->where('entryId', $entryId)->first();
+            if (!$inbound) {
+                throw new LogicException('指定下架的入库单不存在');
+            }
+            if ($inbound->state != InboundOrder::STATE_ON_SHELVES) {
+                throw new LogicException('指定下架的入库单还没有进行过上架');
+            }
+            if ($inbound->entry_type != InboundOrder::TYPE_EXPRESS || $inbound->is_transport) {
+                throw new LogicException('只有快递类型头程单可以进行入库单零星下架');
+            }
+            $box = $inbound->boxes()->where('boxId', $boxId)->first();
+            if (!$box) {
+                throw new LogicException('指定下架的入库单箱子不存在');
+            }
+            if (
+                !in_array($box->state, [
+                    InboundOrderBox::STATE_CHECKED,
+                    InboundOrderBox::STATE_STOCKTAKE,
+                    InboundOrderBox::STATE_RECEIVED,
+                ])
+            ) {
+                throw new LogicException('指定的入库单箱子状态不正确，请先完成入库单签收操作');
+            }
+            // 判读一下， 本次需要上架的产品，是否在头程箱子中
+            $boxItemCommodity = $box->items()->where('commodity_id', $commodityId)->first();
+            if (!$boxItemCommodity) {
+                throw new LogicException('本次下架的产品，不在指定的头程箱子中');
+            }
+            if ($boxItemCommodity->mounted_count < $count || $boxItemCommodity->real_count < $count) {
+                throw new LogicException('本次下架的数量，超出了头程箱子中该商品已经上架的数量');
+            }
+        }
+        // @codingStandardsIgnoreEnd
+
         /** @var Commodity $commodity */
         $commodity = Commodity::find($commodityId);
 
@@ -461,16 +504,41 @@ class WarehouseStorageTaskController extends BaseController
             ->first();
 
         if (!$task) {
-            $commodity->canDeduceCount($count, $warehouseId);
-            // 生成下架方案
-            $task = WarehouseStorageTask::generate(
+            // 由于将 零星下架的任务运行挪出来了，所以在这里做一层事务
+            DB::transaction(function () use (
+                $commodity,
                 $commodityId,
                 $count,
                 $warehouseId,
-                $commodityId, //零星下架，source 就先填充 商品id
-                WarehouseStorageTask::SOURCE_SCATTERED_PUT_AWAY,
-            );
-            $task['exist'] = false;
+                $entryId,
+                $boxId,
+                $isPreprocess,
+                &$task
+            ) {
+                $commodity->canDeduceCount($count, $warehouseId);
+                // 生成下架方案
+                $task = WarehouseStorageTask::generate(
+                    $commodityId,
+                    $count,
+                    $warehouseId,
+                    $commodityId, //零星下架，source 就先填充 商品id
+                    WarehouseStorageTask::SOURCE_SCATTERED_PUT_AWAY,
+                    false
+                );
+
+                // 如果是预处理零星下架， 一些信息需要储存起来
+                if ($isPreprocess) {
+                    $task->log()->create([
+                        'meta' => [
+                            'entry_id' => $entryId,
+                            'box_id' => $boxId,
+                            'is_preprocess' => $isPreprocess,
+                        ],
+                    ]);
+                }
+                $task->runEvent('start');
+                $task['exist'] = false;
+            });
         } else {
             $task['exist'] = true;
         }

@@ -42,6 +42,7 @@ use App\Console\Commands\Manuals\User\CreateEmailTokenForNull;
 use App\Console\Commands\Manuals\User\EmailForStrongPw;
 use App\Console\Commands\Manuals\User\ScanStrongPw;
 use App\Console\Commands\Manuals\User\SendVerifyEmail;
+use App\Console\Commands\Ones\Acl\AddInboundBoxPropressPermissionsToAdminRole20250320;
 use App\Console\Commands\Ones\Acl\AddAdminRolePermissionWhichMissing;
 use App\Console\Commands\Ones\Acl\AddGeometryScanPermissionsToAdminRole20250419;
 use App\Console\Commands\Ones\Acl\AddHybridPickingPermissionsToAdminRole20250608;
@@ -69,6 +70,7 @@ use App\Console\Commands\Ones\Fixtures\FixOldInventoryLogCommodityId;
 use App\Console\Commands\Ones\HybridPicking\EnableHybridPickingForWarehouse;
 use App\Console\Commands\Ones\Incrementer\SyncCacheSequenceToRedisAndTableCommand;
 use App\Console\Commands\Ones\Incrementer\SyncSequenceToRedisAndTableCommand;
+use App\Console\Commands\Ones\Release\InboundOrder\HandleInboundBoxState;
 use App\Console\Commands\Ones\Release\Acl\InitWarehouseCommodityAndUserRelation;
 use App\Console\Commands\Ones\Release\InboundOrder\AddLoadTypeToInboundOrder20250214;
 use App\Console\Commands\Ones\Release\Message\HandleMessageNamespaceHistoryData;
@@ -405,6 +407,8 @@ class Kernel extends ConsoleKernel
         InboundOrderPutAwayCommand::class,
         // 给有扫描出库权限的管理员分配权限
         AddShippingChannelTransformPermissionsToAdminRole20250320::class,
+        HandleInboundBoxState::class,
+        AddInboundBoxPropressPermissionsToAdminRole20250320::class,
         // 把语言包转换为JSON格式
         ConvertLangToJson::class,
         // TikTok相关

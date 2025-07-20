@@ -208,8 +208,12 @@ class WarehouseStorageTask extends Model implements Auditable
                     SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
                     $lock = Commodity::banByConcurrency($this->commodity_id, $this->warehouse_id, 'startTask');
                     // 生成下架方案，
-                    $this->startGenerateBackLog();
-                    Commodity::releaseLock($lock, $this->commodity_id, 'startTask');
+                    try {
+                        $this->startGenerateBackLog();
+                    } finally {
+                        // 生成下架方案是有可能抛出异常的， 此处的锁需要在异常抛出后同样释放
+                        Commodity::releaseLock($lock, $this->commodity_id, 'startTask');
+                    }
 
                     // 生成推荐储位方案
                     $this->startGenerateShelvesData();

@@ -6,6 +6,7 @@ use App\Exceptions\LogicException;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\Helper;
 use App\Traits\HasSnowflakePrimary;
+use App\Traits\StateMachine;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
@@ -28,6 +29,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string $length 长
  * @property string $width 宽
  * @property string $height 高
+ * @property string $tracking_no 追踪号
  * @property \Illuminate\Support\Carbon|null $deleted_at
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
  * @property-read int|null $audits_count
@@ -39,13 +41,64 @@ class InboundOrderBox extends Model implements Auditable
     use HasSnowflakePrimary;
     use \OwenIt\Auditing\Auditable;
     use SoftDeletes;
+    use StateMachine;
 
+    public const STATE_DRAFT = 'draft'; // 草稿状态
     public const STATE_WAIT = 'waiting_check'; // 初始状态：未上架、未清点
+    // 已签收 / received
+    public const STATE_RECEIVED = 'received'; // 已签收
     public const STATE_STOCKTAKE = 'stock_take'; // 已清点
     public const STATE_CHECKED = 'checked'; // 已上架
     public const STATE_DISABLED = 'disabled';
 
     protected $fillable = ['boxId'];
+
+    public function __construct(array $attributes = [])
+    {
+        parent::__construct($attributes);
+
+        $states = [
+            self::STATE_DRAFT,
+            self::STATE_WAIT,
+            self::STATE_RECEIVED,
+            self::STATE_STOCKTAKE,
+            self::STATE_CHECKED,
+            self::STATE_DISABLED,
+        ];
+
+        $defaultState = static::STATE_DRAFT;
+
+        $events = [
+            [
+                'name' => 'confirm',
+                'from' => [
+                    static::STATE_DRAFT,
+                    static::STATE_WAIT,
+                ],
+                'to' => static::STATE_WAIT,
+            ],
+            [
+                'name' => 'receive',
+                'from' => static::STATE_WAIT,
+                'to' => static::STATE_RECEIVED,
+            ],
+            [
+                'name' => 'stock_take',
+                'from' => [
+                    static::STATE_WAIT,
+                    static::STATE_RECEIVED,
+                ],
+                'to' => static::STATE_STOCKTAKE,
+            ],
+            [
+                'name' => 'checked',
+                'from' => static::STATE_STOCKTAKE,
+                'to' => static::STATE_CHECKED,
+            ]
+        ];
+
+        $this->createMachine($states, $defaultState, $events);
+    }
 
     //protected $table = 'v2_warehouse_entry_boxes';
 

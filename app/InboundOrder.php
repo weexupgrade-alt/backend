@@ -239,12 +239,16 @@ class InboundOrder extends AppModel implements Auditable
                     $this->beforeConfirm();
                 },
                 'after' => function () {
+                    $this->updateBoxState();
                 },
             ],
             [
                 'name' => 'confirm_shipping',
                 'from' => static::STATE_DRAFT,
                 'to' => static::STATE_SHIPPING,
+                'after' => function () {
+                    $this->updateBoxState();
+                },
             ],
             [
                 'name' => 'approved',
@@ -283,6 +287,35 @@ class InboundOrder extends AppModel implements Auditable
         ];
 
         $this->createMachine($states, $defaultState, $events);
+    }
+
+    /**
+     * 计算当前头程单已经预处理箱子内的产品数量
+     * @return integer
+     */
+    public function calGetReceivedCount()
+    {
+        /** @psalm-suppress UndefinedMagicMethod */
+        return $this->boxes->whereIn('state', [
+            InboundOrderBox::STATE_RECEIVED,
+            InboundOrderBox::STATE_STOCKTAKE,
+            InboundOrderBox::STATE_CHECKED,
+        ])->sum(function ($box) {
+            return $box->items->sum('count');
+        });
+    }
+
+    /**
+     * 订单确认之后，修改订单箱子状态
+     * @return void
+     * @throws LogicException
+     */
+    public function updateBoxState(): void
+    {
+        /** @psalm-suppress UndefinedMagicMethod */
+        $this->boxes->each(function (InboundOrderBox $box) {
+            $box->runEvent('confirm');
+        });
     }
 
     public function generateTags(): array
