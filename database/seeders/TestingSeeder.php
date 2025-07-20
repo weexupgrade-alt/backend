@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Hash;
 /**
  * 本地开发填充基础数据
  */
+// @codingStandardsIgnoreStart
 class TestingSeeder extends Seeder
 {
     public function run(): void
@@ -154,7 +155,8 @@ class TestingSeeder extends Seeder
                         'storage_area' => Warehouse::AREA_RACK,
                         'maxcount' => 1000,
                         'container_type' => Warehouse::CONTAINER_AREA_TYPE_DEFAULT,
-                        'allow_type' => 'all'
+                        'allow_type' => 'all',
+                        'layer' => 1,
                     ]);
                 } else {
                     WarehouseStorage::create([
@@ -164,9 +166,11 @@ class TestingSeeder extends Seeder
                         'maxcount' => 1000,
                         'container_type' => Warehouse::CONTAINER_AREA_TYPE_DEFAULT,
                         'allow_type' => 'all',
+                        'layer' => 1,
                     ]);
                 }
             });
         }
     }
 }
+// @codingStandardsIgnoreEnd

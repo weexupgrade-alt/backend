@@ -75,6 +75,8 @@ use App\Console\Commands\Ones\Release\Acl\InitWarehouseCommodityAndUserRelation;
 use App\Console\Commands\Ones\Release\InboundOrder\AddLoadTypeToInboundOrder20250214;
 use App\Console\Commands\Ones\Release\Message\HandleMessageNamespaceHistoryData;
 use App\Console\Commands\Ones\Release\Message\HandleMessageOrderOnHistoryData;
+use App\Console\Commands\Ones\Release\OutboundOrderPickngBatch\InitPickingBatchLayer;
+use App\Console\Commands\Ones\Release\Storage\SetWarehouseStorageLayer;
 use App\Console\Commands\Ones\Release\SupportTickets\AddMainTicketToSupportTickets20250512;
 use App\Console\Commands\Ones\ReprintOutboundOrderWatermark;
 use App\Console\Commands\Ones\ResetTimestampWithoutTimeZone;
@@ -313,6 +315,9 @@ class Kernel extends ConsoleKernel
         InitWarehouseCommodityAndUserRelation::class,
         // 混合拣货
         EnableHybridPickingForWarehouse::class,
+
+        SetWarehouseStorageLayer::class, // 设置仓库内储位楼层分布
+        InitPickingBatchLayer::class, // 初始化拣货批次对应储位层级关系
 
         CorrectRobotOrderJobsStateWhichNotScanned::class,
         CorrectHybridPickingOrderJobsStateWhichNotScanned::class,
