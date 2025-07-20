@@ -213,11 +213,9 @@ class RobotOrderJobsAdminController extends Controller
                     // 只针对商品条码扫码的情况上锁，料箱编码只对应一个出库单
                     // 此订单只能被一个管理员扫描，不能被其他管理员扫描
                     $task->scan_user_id = $adminId;
+                    $task->save();
                 }
-                $task->state = RobotOrderJobTask::STATE_SCANNED;
-                $task->save();
-                // 检查对应拣货作业是否都已扫描
-                $task->job->checkTaskScaned();
+
                 // 所有相关的料箱编码都获取出来
                 $task->picks()->each(function ($pick) use (&$allLabelSn) {
                     // 合并重复的料箱编码
@@ -239,6 +237,9 @@ class RobotOrderJobsAdminController extends Controller
 
             // 检查订单所在仓库与当前登录仓库是否一致
             WarehouseAcl::validateOrderWarehouseOwnership($order->warehouse_id);
+
+            // 标记对应机器人拣货作业为已扫描
+            RobotOrderJobTask::orderScanned($order->id, $order->isThird() ? BulkOutboundOrder::class : OutboundOrder::class);
 
             $data = $order->toArray();
             $newItems = [];
@@ -265,7 +266,7 @@ class RobotOrderJobsAdminController extends Controller
                     return $this->response([], Helper::trans('robot.order-jobs-admin.scan-order.invalid-order-type', ['type' => $order->order_type]), 422);
                 }
 
-                foreach ($order->hasManyItems as $item) {
+                foreach ($order->items as $item) {
                     $exists = false;
                     foreach ($newItems as $key => $newItem) {
                         // 存在一样的商品 需要合并
@@ -308,18 +309,11 @@ class RobotOrderJobsAdminController extends Controller
     {
         /** @var OutboundOrder|BulkOutboundOrder|null $order */
         $order = OutboundOrder::query()
-            ->withoutGlobalScope(OutboundOrderTypeScope::class)
             ->with('items.commodity')
             ->find($id);
 
         if (!$order) {
             throw new LogicException(Helper::trans('robot.order-jobs-admin.scan-order.no-order-found'));
-        }
-
-        if (in_array($order->order_type, BulkOutboundOrder::supportOrderTypes())) {
-            $order = BulkOutboundOrder::query()->find($id);
-        } else {
-            $order = OutboundOrder::query()->find($id);
         }
 
         return $order;

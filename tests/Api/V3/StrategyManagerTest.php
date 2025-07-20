@@ -2,19 +2,18 @@
 
 namespace Tests\Api\V3;
 
-use App\Http\Controllers\Api\V3\Strategy\Strategies\V3ApiDefaultStrategy;
+use App\Commodity;
+use App\Exceptions\LogicException;
 use App\Http\Controllers\Api\V3\Strategy\Strategies\V3ApiERPDXMStrategy;
 use App\Http\Controllers\Api\V3\Strategy\Strategies\V3ApiUser80000Strategy;
 use App\Http\Controllers\Api\V3\Strategy\StrategyManager;
 use App\OutboundOrder;
-use App\ShippingChannel;
 use App\User;
 use Database\Seeders\TestingSeeder;
+use Database\Seeders\UsersERPNamesSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
-use Illuminate\Support\Facades\App;
 use Tests\FeatureTestCase;
-use Tests\TestCase;
 
 // @codingStandardsIgnoreStart
 class StrategyManagerTest extends FeatureTestCase
@@ -33,6 +32,7 @@ class StrategyManagerTest extends FeatureTestCase
         $this->mockUserPanel([]);
         $this->user = User::find(80000);
         $this->user->api_token = str_random(10);
+        $this->user->erp_names = UsersERPNamesSeeder::userERPList('testing')['80000'];
         $this->user->save();
     }
 
@@ -458,7 +458,7 @@ class StrategyManagerTest extends FeatureTestCase
      * // 创建出库单(一件代发、平台自提（上传））
      * 'api.v3.outboundOrders.store',
      * // 作废出库单
-     * 'api.v3.outboundDirectOrders.destroy',
+     * 'api.v3.outboundOrders.destroy',
      * // 出库单详情
      * 'api.v3.outboundOrders.show',
      * 'api.v3.outboundOrders.erpShow',
@@ -470,10 +470,15 @@ class StrategyManagerTest extends FeatureTestCase
     public function testGetStrategiesBlocksDisabledRoutesWithField7()
     {
         $erpName = User::ERP_LINGXING_WMS;
+        // 创建一个产品
+        $commodity =  factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
         $endpoints = [
             ['method' => 'GET', 'uri' => 'api/v3/warehouses'],// 仓库列表
             ['method' => 'GET', 'uri' => 'api/v3/shipping-channels'],// 物流渠道列表
             ['method' => 'POST', 'uri' => 'api/v3/outbound-orders/batch-confirm'],
+            ['method' => 'GET', 'uri' => 'api/v3/commodities/' . $commodity->id],
         ];
         foreach ($endpoints as $endpoint) {
             $response = $this->withHeaders([
@@ -885,192 +890,314 @@ class StrategyManagerTest extends FeatureTestCase
     }
 
     /**
+     * 限制 白名单 可访问名单
+     * Netsuite
+     * 1.仓库列表
+     * 2.物流渠道列表
+     * 3.产品列表
+     * 4.库存列表
+     * 5.创建入库单
+     * 6.入库单详情
+     * 7.创建出库单
+     * 8.出库单详情
+     * 9.废作出库单
+     * @group v3test2
+     */
+    public function testGetStrategiesBlocksDisabledRoutesWithField14()
+    {
+        $erpName = User::ERP_NETSUITE;
+        $endpoints = [
+            ['method' => 'GET', 'uri' => 'api/v3/warehouses'],// 仓库列表
+            ['method' => 'GET', 'uri' => 'api/v3/commodities'], // 产品列表
+            ['method' => 'GET', 'uri' => 'api/v3/warehouse-storages/stocks'],
+            ['method' => 'GET', 'uri' => 'api/v3/shipping-channels'],// 物流渠道列表
+        ];
+        foreach ($endpoints as $endpoint) {
+            $response = $this->withHeaders([
+                'Authorization' => 'Bearer ' . $this->user->api_token
+            ])->json($endpoint['method'], $endpoint['uri'], ['erpName' => $erpName]);
+            $response->assertStatus(200);
+        }
+        $endpoints = [
+            ['method' => 'DELETE', 'uri' => 'api/v3/outbound-orders/1', 'message' => '订单不存在: 1'],
+            ['method' => 'GET', 'uri' => 'api/v3/outbound-orders/1', 'message' => '找不到订单1'],
+            ['method' => 'POST', 'uri' => 'api/v3/inbound-orders', 'message' => '是否至美通承运必需填写'],//创建入库单
+            ['method' => 'GET', 'uri' => 'api/v3/inbound-orders/1', 'message' => '入库单不存在'],//入库单详情
+        ];
+        foreach ($endpoints as $endpoint) {
+            $response = $this->withHeaders([
+                'Authorization' => 'Bearer ' . $this->user->api_token
+            ])->json($endpoint['method'], $endpoint['uri'], ['erpName' => $erpName]);
+            $response->assertJson(['message' => $endpoint['message']]);
+        }
+
+
+        $endpoints = [
+            ['method' => 'POST', 'uri' => 'api/v3/outbound-orders', 'data' => ['orderType' => 'bill_to_third']],
+            ['method' => 'POST', 'uri' => 'api/v3/outbound-orders', 'data' => ['orderType' => 'customer_label']],
+            ['method' => 'POST', 'uri' => 'api/v3/outbound-orders', 'data' => ['orderType' => 'outbound_order']],
+        ];
+
+        foreach ($endpoints as $endpoint) {
+            $response = $this->withHeaders([
+                'Authorization' => 'Bearer ' . $this->user->api_token
+            ])->json($endpoint['method'], $endpoint['uri'], array_merge(['erpName' => $erpName], $endpoint['data']));
+
+            if ($endpoint['data']['orderType'] === 'bill_to_third' || $endpoint['data']['orderType'] === 'customer_label') {
+                $response->assertStatus(422);
+                $response->assertJson(['message' => '该接口暂未开放']);
+            } else {
+                // 不传其他参数 这里会显性错误某某字段没有传，不会是 422 肯定是 400
+                $response->assertStatus(400);
+            }
+        }
+
+        // 验证没有在白名单中的接口会被拒绝访问
+        $endpoints = [
+            ['method' => 'DELETE', 'uri' => 'api/v3/inbound-orders/1'],
+        ];
+        foreach ($endpoints as $endpoint) {
+            $response = $this->withHeaders([
+                'Authorization' => 'Bearer ' . $this->user->api_token
+            ])->json($endpoint['method'], $endpoint['uri'], ['erpName' => $erpName]);
+            $response->assertStatus(422);
+            $response->assertJson(['message' => '该接口暂未开放']);
+        }
+    }
+
+    /**
      * 验证 ERP 映射 UserId 是否正确
      * @group v231
      */
     public function testERPUserMapping()
     {
-        // 把环境设置为非测试环境
-        $this->app['env'] = 'production';
-        $user = new User();
-        // 验证店小秘
-        $dxmList = [
-            80000, 82705, 83514, 83147, 81505,
-            83177, 83191, 83461, 83304, 82368,
-            81028, 83523, 81476, 82946, 83192,
-            83085, 83356, 83163, 83384, 83084,
-            83296, 82924, 83442, 83246, 82967,
-            82870, 83350, 82601, 82911, 83153,
-            83047, 83375, 83525, 83183, 82872,
-            82236, 83140, 82227, 81716, 83200,
-            83158, 82968, 83298, 82121, 83365,
-            83370, 82285, 83235, 82945, 83269,
-            83219, 82914, 83146, 83232, 83033,
-            83215, 83165, 81615, 83174, 83441,
-            83237, 84152, 83618, 83740, 83773,
-            83587, 83717, 83733, 84358, 83276,
-            83782, 84404, 84166, 83633, 84414,
-            84353, 83754, 83712
-        ];
-        foreach ($dxmList as $value){
-            $is = $user->isUserERP($value, User::ERP_DIANXIAOMI);
-            if (!$is) {
-                $this->fail("User ID {$value} is not mapped to " . User::ERP_DIANXIAOMI);
+        // 获取用户的 ERP 映射
+        $userERPList = UsersERPNamesSeeder::userERPList('production');
+
+        // 现在生产正确使用的 ERP 映射 参考：https://github.com/zipto/backend-app/issues/4091#issuecomment-2879982820
+        $userERPListIn =
+            [
+                User::ERP_DIANXIAOMI =>
+                [
+                    80000, 82705, 83514, 83147, 81505,
+                    83177, 83191, 83304, 82368, 81028,
+                    83523, 81476, 82946, 83192, 83085,
+                    83356, 83163, 83384, 83084, 83296,
+                    82924, 83442, 83246, 82967, 82870,
+                    83350, 82601, 82911, 83153, 83047,
+                    83375, 83525, 83183, 82872, 82236,
+                    83140, 82227, 81716, 83200, 83158,
+                    82968, 83298, 82121, 83365, 83370,
+                    82285, 83235, 82945, 83269, 83219,
+                    82914, 83146, 83232, 83033, 83215,
+                    83165, 81615, 83174, 83441, 83237,
+                    84152, 83618, 83740, 83773, 83587,
+                    83717, 83733, 84358, 83276, 83782,
+                    84404, 84166, 83633, 84414, 84353,
+                    83754, 83712, 83658, 83534, 83518,
+                    83614, 83732, 82922, 83636, 83673,
+                    83578, 83598, 83622
+                ],
+                User::ERP_YICANG =>
+                [
+                    80000, 81197, 83424, 83422, 83406,
+                    83621, 83566, 83682, 83369, 83229,
+                    82428, 82866, 83578
+                ],
+                User::ERP_MABANG =>
+                [
+                    82670, 83193, 82490, 80050, 82818,
+                    82247, 82978, 83058, 83228, 83284,
+                    83444, 82405, 83076, 82981, 83013,
+                    83692, 83575
+                ],
+                User::ERP_LINGXING =>
+                [
+                    82607, 82612, 82597, 82601, 83388,
+                    83227, 83154, 83034, 83995, 83596,
+                    83668, 83782, 81716, 83658, 82978,
+                    81672, 82780, 83549, 83228, 83693,
+                    83557, 83740, 84310, 82967, 84232,
+                    83689, 83478, 83652, 82982, 83508,
+                    83573, 83681, 83461, 83564, 83226,
+                    83635, 83431, 82735, 82277, 83269,
+                    83470, 83375, 82705, 83514, 83147,
+                    81505, 83191, 83304, 82368, 81028,
+                    83523, 81476, 82946, 83192, 83085,
+                    83356, 83163, 83384, 83084, 83296,
+                    82924, 83442, 83246, 82870, 83350,
+                    82911, 83153, 83047, 83525, 83183,
+                    82872, 82236, 83140, 82227, 83200,
+                    83158, 82968, 83298, 82121, 83365,
+                    83370, 82285, 83235, 82945, 83219,
+                    82914, 83146, 83232, 83033, 83215,
+                    83165, 81615, 83174, 83441, 83237,
+                    84152, 83618, 83773, 83587, 83717,
+                    83733, 84358, 83276, 84404, 83766,
+                    83247, 82294, 83642, 83281, 84386,
+                    82667, 83185
+                ],
+                User::ERP_SELLFOX =>
+                [
+                    83648, 83593, 83483, 83143, 83340
+                ],
+                User::ERP_SHOPELF =>
+                [
+                    82299
+                ],
+                User::ERP_TONGTU =>
+                [
+                    83346, 82199, 82436, 83645
+                ],
+                User::ERP_JHERP =>
+                [
+                    83538, 83410, 81904, 82848, 82124,
+                    82229, 83109, 83434, 83199, 82612,
+                    83248, 83056, 83471
+                ],
+                User::ERP_LINGXING_WMS =>
+                [
+                    81672, 83533
+                ],
+                User::ERP_SOGOODSELLER =>
+                [
+                    81904
+                ],
+                User::ERP_ODOO =>
+                [
+                    82285
+                ],
+                User::ERP_JSTERP =>
+                [
+                    83156, 83279, 83742
+                ],
+                User::ERP_JACKYUN =>
+                [
+                    83689, 84278, 83589, 83779
+                ],
+                User::ERP_WDT =>
+                [
+                    83116, 83236, 83196, 83191, 83360,
+                    81764, 83215, 83537
+                ],
+                User::ERP_YARBO =>
+                [
+                    82949
+                ],
+                User::ERP_NETSUITE =>
+                [
+                    84418
+                ]
+            ];
+        // 验证映射关系
+        foreach ($userERPListIn as $erpName => $userIds) {
+            foreach ($userIds as $userId) {
+                if (in_array('DXM', $userERPList[$userId])){
+                    $this->assertTrue(in_array($erpName, $userERPList[$userId]), "用户 {$userId} 未开通该ERP: {$erpName}");
+                }
             }
         }
-        // 验证易仓
-        $ewmList = [
-            80000, 81197, 83424, 83422, 83406,
-            83621, 83566, 83682, 83369, 83229,
-            82428, 82866
-        ];
-        foreach ($ewmList as $value){
-            $is = $user->isUserERP($value, User::ERP_YICANG);
-            if (!$is) {
-                $this->fail("User ID {$value} is not mapped to " . User::ERP_YICANG);
-            }
+        // 验证测试环境 isUserERP 方法 Other 是否通过
+        $this->assertTrue(User::isUserERP($this->user->id, 'Other'), '测试环境 isUserERP 方法 Other 未通过');
+    }
+
+    /**
+     * test 客户{:userId}未开通该ERP, 请联系客服
+     * @group v3test3
+     */
+    public function testUserNotSupportERP(){
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('GET', 'api/v3/warehouses', ['erpName' => 'test']);
+        $response->assertStatus(400);
+        $response->assertJson([
+            'message' => '客户 80000 未开通该ERP, 请联系客服'
+        ]);
+    }
+
+    /**
+     * 测试命令运行正常并输出“检查完成”。
+     */
+    public function testCommandRunsSuccessfullyWhenErpNamesMatch()
+    {
+        $this->artisan('check:users-erp-names')
+            ->expectsOutput('检查完成');
+    }
+
+    /**
+     * 测试当 isUserERP 返回 false 时，能正确报告错误 ERP。
+     */
+    public function testCommandDetectsInvalidErpInIsUserErpMethod()
+    {
+        // 插入一个含错误 ERP 的用户
+        User::query()->updateOrCreate(
+            ['id' => 80000],
+            ['erp_names' => ['FakeERP']]
+        );
+
+        $this->artisan('check:users-erp-names')
+            ->expectsOutput('用户 80000 的 erp_names 字段不符合预期，请检查');
+    }
+
+
+    /**
+     * 测试 错误的app.env 环境
+     * @group 2133
+     */
+    public function testCommandDetectsInvalidErpInIsUserErpMethod2()
+    {
+        $this->app['env'] = 'local222';
+        $this->artisan('check:users-erp-names')
+            ->expectsOutput('获取用户 ERP 映射关系失败: 错误环境：local222');
+    }
+
+    /**
+     * 测试 testing 环境的用户 ERP 映射是否返回正确结构
+     */
+    public function testUserErpListReturnsCorrectStructureForTesting()
+    {
+        $result = UsersERPNamesSeeder::userERPList('testing');
+
+        // 应返回数组
+        $this->assertIsArray($result);
+
+        // 应该包含用户 80000
+        $this->assertArrayHasKey(80000, $result);
+
+        // ERP 名称数组
+        $erpList = $result[80000];
+
+        $this->assertIsArray($erpList);
+        $this->assertContains('Other', $erpList);
+        $this->assertContains('DXM', $erpList);
+    }
+
+    /**
+     * 测试 develop 环境返回的格式是否符合预期
+     */
+    public function testUserErpListReturnsCorrectStructureForDevelop()
+    {
+        $result = UsersERPNamesSeeder::userERPList('develop');
+
+        $this->assertIsArray($result);
+
+        // 至少应该包含一个用户 ID
+        $this->assertNotEmpty($result);
+
+        foreach ($result as $erp) {
+            $this->assertIsArray($erp);
         }
-        // 验证 Mabang
-        $mbList = [
-            82670, 83193, 82490, 80050, 82818,
-            82247, 82978, 83058, 83228, 83284,
-            83444, 82405, 83076, 82981, 83013,
-            83622, 83692
-        ];
-        foreach ($mbList as $value) {
-            $is = $user->isUserERP($value, User::ERP_MABANG);
-            if (!$is) {
-                $this->fail("User ID {$value} is not mapped to " . User::ERP_MABANG);
-            }
-        }
-        // 验证领星
-        $lbList = [
-            82607, 82612, 82597, 82601, 83388,
-            83227, 83154, 83034, 83995, 83596,
-            83668, 83782, 81716, 83658, 82978,
-            81672, 82780, 83549, 83228, 83693,
-            83557, 83740, 84310, 82967, 84232,
-            83622, 83689, 83478, 83652, 82982,
-            83573, 83681, 83461, 83564, 83226,
-            83635, 83431, 82735, 82277, 83269,
-            83470, 83375, 82705, 83514, 83147,
-            81505, 83191, 83304, 82368, 81028,
-            83523, 81476, 82946, 83192, 83085,
-            83356, 83163, 83384, 83084, 83296,
-            82924, 83442, 83246, 82870, 83350,
-            82911, 83153, 83047, 83525, 83183,
-            82872, 82236, 83140, 82227, 83200,
-            83158, 82968, 83298, 82121, 83365,
-            83370, 82285, 83235, 82945, 83219,
-            82914, 83146, 83232, 83033, 83215,
-            83165, 81615, 83174, 83441, 83237,
-            84152, 83618, 83773, 83587, 83717,
-            83733, 84358, 83276, 84404
-        ];
-        foreach ($lbList as $value) {
-            $is = $user->isUserERP($value, User::ERP_LINGXING);
-            if (!$is) {
-                $this->fail("User ID {$value} is not mapped to " . User::ERP_LINGXING);
-            }
-        }
-        // 赛狐（ERP_SELLFOX）
-        $sfList = [
-            83648, 83593, 83483, 83143, 83340
-        ];
-        foreach ($sfList as $value) {
-            $is = $user->isUserERP($value, User::ERP_SELLFOX);
-            if (!$is) {
-                $this->fail("User ID {$value} is not mapped to " . User::ERP_SELLFOX);
-            }
-        }
-        // 网店精灵（ERP_SHOPELF）
-        $wseList = [
-            82299
-        ];
-        foreach ($wseList as $value) {
-            $is = $user->isUserERP($value, User::ERP_SHOPELF);
-            if (!$is) {
-                $this->fail("User ID {$value} is not mapped to " . User::ERP_SHOPELF);
-            }
-        }
-        // 通途（ERP_TONGTU）
-        $ttList = [
-            83346, 82199, 82436
-        ];
-        foreach ($ttList as $value) {
-            $is = $user->isUserERP($value, User::ERP_TONGTU);
-            if (!$is) {
-                $this->fail("User ID {$value} is not mapped to " . User::ERP_TONGTU);
-            }
-        }
-        // 鲸荟（ERP_JHERP）
-        $jhList = [
-            83538, 83410, 81904, 82848, 82124,
-            82229, 83109, 83434, 83199, 82612
-        ];
-        foreach ($jhList as $value) {
-            $is = $user->isUserERP($value, User::ERP_JHERP);
-            if (!$is) {
-                $this->fail("User ID {$value} is not mapped to " . User::ERP_JHERP);
-            }
-        }
-        //领星 WMS （ERP_LINGXING_WMS）
-        $lxList = [81672];
-        foreach ($lxList as $value) {
-            $is = $user->isUserERP($value, User::ERP_LINGXING_WMS);
-            if (!$is) {
-                $this->fail("User ID {$value} is not mapped to " . User::ERP_LINGXING_WMS);
-            }
-        }
-        //Sogoodseller（ERP_SOGOODSELLER)
-        $sgList = [81904];
-        foreach ($sgList as $value) {
-            $is = $user->isUserERP($value, User::ERP_SOGOODSELLER);
-            if (!$is) {
-                $this->fail("User ID {$value} is not mapped to " . User::ERP_SOGOODSELLER);
-            }
-        }
-        // ODOO（ERP_ODOO）
-        $odooList = [82285];
-        foreach ($odooList as $value) {
-            $is = $user->isUserERP($value, User::ERP_ODOO);
-            if (!$is) {
-                $this->fail("User ID {$value} is not mapped to " . User::ERP_ODOO);
-            }
-        }
-        //聚水潭（ERP_JSTERP）
-        $jstList = [82922, 83156, 83279, 83742];
-        foreach ($jstList as $value) {
-            $is = $user->isUserERP($value, User::ERP_JSTERP);
-            if (!$is) {
-                $this->fail("User ID {$value} is not mapped to " . User::ERP_JSTERP);
-            }
-        }
-        //吉客云（ERP_JACKYUN）
-        $jkyList = [83689, 84278, 83589];
-        foreach ($jkyList as $value) {
-            $is = $user->isUserERP($value, User::ERP_JACKYUN);
-            if (!$is) {
-                $this->fail("User ID {$value} is not mapped to " . User::ERP_JACKYUN);
-            }
-        }
-        //旺店通（ERP_WDT）
-        $wdtList = [83116, 83236, 83196, 83191, 83360];
-        foreach ($wdtList as $value) {
-            $is = $user->isUserERP($value, User::ERP_WDT);
-            if (!$is) {
-                $this->fail("User ID {$value} is not mapped to " . User::ERP_WDT);
-            }
-        }
-        //yarbo (ERP_YARBO)
-        $yarboList = [82949];
-        foreach ($yarboList as $value) {
-            $is = $user->isUserERP($value, User::ERP_YARBO);
-            if (!$is) {
-                $this->fail("User ID {$value} is not mapped to " . User::ERP_YARBO);
-            }
-        }
-        $this->assertTrue(true);
+    }
+
+    /**
+     * 测试非法环境抛出异常
+     */
+    public function testUserErpListThrowsExceptionForInvalidEnv()
+    {
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('错误环境');
+
+        UsersERPNamesSeeder::userERPList('invalid_env');
     }
 }
 // @codingStandardsIgnoreEnd

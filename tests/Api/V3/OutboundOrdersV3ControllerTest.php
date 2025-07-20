@@ -15,6 +15,7 @@ use App\PackingMaterial;
 use App\Services\Business\BackendTask\BTaskOutboundOrdersConfirm;
 use App\User;
 use Database\Seeders\TestingSeeder;
+use Database\Seeders\UsersERPNamesSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
@@ -34,6 +35,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
 
         $this->user = User::find(80000);
         $this->user->api_token = str_random(10);
+        $this->user->erp_names = UsersERPNamesSeeder::userERPList('testing')['80000'];
         $this->user->save();
     }
 
@@ -45,7 +47,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
      */
     public function testGetTrackStatus()
     {
-        //不支持不支持的ERP, 请联系客服
+        //不支持客户 80000 未开通该ERP, 请联系客服
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json('GET', 'api/v3/shipping-channels/tracking-info?' . http_build_query([
@@ -55,7 +57,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             ]));
         $response->assertStatus(400);
         $resMessage = $response->json('message');
-        $this->assertStringContainsString('不支持的ERP, 请联系客服', $resMessage);
+        $this->assertStringContainsString('客户 80000 未开通该ERP, 请联系客服', $resMessage);
         $channelKeys = ['DHL_EC_EXP', 'DHL_EC_MAX', 'ZIPTO_EXP', 'ZIPTO_EXP_PLUS'];
         $trackId = "9274890240789715724706";
         $outbound = factory(OutboundOrder::class)->create([
@@ -116,6 +118,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             'order_type' => OutboundOrder::TYPE_OUTBOUND_ORDER,
             'shipping_channel_key' => 'FedEx_GRD',
             'item_count' => 3,
+            'reference_1' => '123456789',
             'delivery_info' => '在途',
         ]);
         //订单改为在途
@@ -143,14 +146,12 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             'createdAtDateRange' => $order->created_at->toDateString() . ' - ' . $order->created_at->toDateString(),
             'multiOrderIds' => $order->orderId,
             'multiErpOrderIds' => $order->erp_order_id,
-            'isOutOfStock' => true,
-            'isTransport' => true,
             'isCustomChannel' => true,
             'orderType' => OutboundOrder::TYPE_OUTBOUND_ORDER,
             'multiBarCodeOrSKU' => $commodity->SKU,
             'shippingChannelKey' => $order->shipping_channel_key,
             // @whj-notice item_count 正常更新后，这里再打开
-            // 'isMultiOrder' => false,
+//            'isMultiOrder' => false,
             'trackingStatus' => '在途',
             'refNo' => '123456789',
             'contactName' => 'NAME',
@@ -238,7 +239,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         $response->assertStatus(400);
         //\u4e0d\u652f\u6301\u7684ERP,\u8bf7\u8054\u7cfb\u5ba2\u670d
         $message = $response->json('message');
-        $this->assertStringContainsString('不支持的ERP, 请联系客服', $message);
+        $this->assertStringContainsString('客户 80000 未开通该ERP, 请联系客服', $message);
 
         //创建一个大宗订单
         $bulkOrder = factory(BulkOutboundOrder::class)->create([
@@ -337,7 +338,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         ]);
         $response->assertStatus(400);
         $message = $response->json('message');
-        $this->assertStringContainsString('不支持的ERP, 请联系客服', $message);
+        $this->assertStringContainsString('客户 80000 未开通该ERP, 请联系客服', $message);
         $order = factory(BulkOutboundOrder::class)->create([
             'user_id'      => $this->user->id,
             'warehouse_id' => 1,
@@ -562,6 +563,8 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             'packageType' => 'custom',
             'erpName' => 'Other',
             'orderType' => 'outbound_order',
+            'erpOrderId' => 'O' . $this->faker->randomNumber(8),
+            'warehouseId' => 1,
         ];
 
         $this->withHeaders([
@@ -608,7 +611,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         );
         $response->assertStatus(400);
         $message = $response->json('message');
-        $this->assertStringContainsString('不支持的ERP, 请联系客服', $message);
+        $this->assertStringContainsString('客户 80000 未开通该ERP, 请联系客服', $message);
         //错误的渠道shippingChannelKey
         $orderData['erpName'] = 'Other';
         $orderData['shippingChannelKey'] = 'TEXT';
@@ -645,6 +648,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             'warehouseId'          => 1,
             'erpName'              => 'DXM',
             'orderType'            => 'customer_label',
+            'erpOrderId' => 'O' . $this->faker->randomNumber(8),
             'packingSlipFileBase64' => 'https://cdn-assets.iannil.net/images/VyBfFbzjgccU4bXFpWjxqjnCnDaP3qSDCkBO8gGo.jpeg'
         ];
         $response = $this->withHeaders([
@@ -679,6 +683,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             'warehouseId'          => 1,
             'erpName'              => 'Other',
             'orderType'            => 'customer_label',
+            'erpOrderId' => 'O' . $this->faker->randomNumber(8),
             'packingSlipFileBase64' => base64_encode(file_get_contents(base_path('tests/files/test.png')))
         ];
         $response = $this->withHeaders([
@@ -715,7 +720,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         );
         $response->assertStatus(400);
         $message = $response->json('message');
-        $this->assertStringContainsString('不支持的ERP, 请联系客服', $message);
+        $this->assertStringContainsString('客户 80000 未开通该ERP, 请联系客服', $message);
     }
 
     /**
@@ -763,6 +768,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             'erpName' => 'Other',
             'orderType' => 'bill_to_third',
             'isTransport' => true,
+            'erpOrderId' => 'O' . $this->faker->randomNumber(8),
             'packingSlipFileBase64' => base64_encode(file_get_contents(base_path('tests/files/test.png')))
         ];
         $response = $this->withHeaders([
@@ -779,7 +785,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         );
         $response->assertStatus(400);
         $message = $response->json('message');
-        $this->assertStringContainsString('不支持的ERP, 请联系客服', $message);
+        $this->assertStringContainsString('客户 80000 未开通该ERP, 请联系客服', $message);
     }
 
     /**
@@ -849,7 +855,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             'erpName' => 'Other',
         ]);
         $response->assertStatus(200);
-        //不支持的ERP, 请联系客服
+        //客户 80000 未开通该ERP, 请联系客服
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json('POST', 'api/v3/shipping-channels/charge-calculate', [
@@ -865,7 +871,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         ]);
         $response->assertStatus(400);
         $responseData = json_decode($response->content(), true);
-        $this->assertEquals('不支持的ERP, 请联系客服', $responseData['message']);
+        $this->assertEquals('客户 80000 未开通该ERP, 请联系客服', $responseData['message']);
     }
 
     /**
@@ -924,14 +930,14 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         ]);
         $response->assertStatus(400);
         $message = $response->json('message');
-        $this->assertStringContainsString('不支持的ERP, 请联系客服', $message);
+        $this->assertStringContainsString('客户 80000 未开通该ERP, 请联系客服', $message);
     }
 
 
     /**
      * 查询出库单列表一件代发 - 已删除的订单 state=deleted
      * User: Yan
-     * @group v3
+     * @group v301
      */
     public function testIndexDeleted()
     {
@@ -968,6 +974,8 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             'packageType' => 'custom',
             'erpName' => 'Other',
             'orderType' => 'outbound_order',
+            'erpOrderId' => 'O' . $this->faker->randomNumber(8),
+            'warehouseId' => 1,
         ];
         factory(PackingMaterial::class)->create(['barcode' => 'PAK_PAD']);
         factory(WarehouseShippingChannel::class)->create([
@@ -1042,6 +1050,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             'warehouseId'          => 1,
             'erpName'              => 'Other',
             'orderType'            => 'customer_label',
+            'erpOrderId' => 'O' . $this->faker->randomNumber(8),
         ];
         factory(PackingMaterial::class)->create(['barcode' => 'PAK_PAD']);
         $responseOrder = $this->withHeaders([
@@ -1110,6 +1119,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             'warehouseId'          => 1,
             'erpName'              => 'Other',
             'orderType'            => 'customer_label',
+            'erpOrderId' => 'O' . $this->faker->randomNumber(8),
         ];
         factory(PackingMaterial::class)->create(['barcode' => 'PAK_PAD']);
         $responseOrder = $this->withHeaders([

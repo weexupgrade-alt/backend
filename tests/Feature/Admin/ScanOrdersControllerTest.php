@@ -20,6 +20,7 @@ use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
 use Tests\Traits\SignIn;
 
+ // @codingStandardsIgnoreStart
 class ScanOrdersControllerTest extends FeatureTestCase
 {
     use WithFaker;
@@ -164,10 +165,9 @@ class ScanOrdersControllerTest extends FeatureTestCase
         ]);
         $commodity = factory(Commodity::class)->create();
 
-        $orderableType = $order->isSmallOrder() ? OutboundOrder::class : BulkOutboundOrder::class;
         $orderItem = factory(OrderItem::class, 1)->create([
             'orderable_id' => $order->id,
-            'orderable_type' => $orderableType,
+            'orderable_type' => OutboundOrder::class,
             'commodity_id' => $commodity->id,
             'count' => 1,
         ]);
@@ -284,11 +284,11 @@ class ScanOrdersControllerTest extends FeatureTestCase
             ]),
             'shipping_channel_key' => 'PAC_SS', // 渠道没有体积重
         ]);
-        $orderableType = $order->isSmallOrder() ? OutboundOrder::class : BulkOutboundOrder::class;
+
         $commodity = factory(Commodity::class)->create();
         $orderItem = factory(OrderItem::class, 1)->create([
             'orderable_id' => $order->id,
-            'orderable_type' => $orderableType,
+            'orderable_type' => OutboundOrder::class,
             'commodity_id' => $commodity->id,
             'count' => 2,
         ]);
@@ -353,11 +353,10 @@ class ScanOrdersControllerTest extends FeatureTestCase
             $order->bill_third_party_postal_code = 12345;
             $order->save();
         }
-        $orderableType = $order->isSmallOrder() ? OutboundOrder::class : BulkOutboundOrder::class;
         $commodity = factory(Commodity::class)->create();
         $orderItem = factory(OrderItem::class, 1)->create([
             'orderable_id' => $order->id,
-            'orderable_type' => $orderableType,
+            'orderable_type' => OutboundOrder::class,
             'commodity_id' => $commodity->id,
             'count' => 2,
         ]);
@@ -425,11 +424,10 @@ class ScanOrdersControllerTest extends FeatureTestCase
             'orderable_id' => $order->id
         ]);
 
-        $orderableType = $order->isSmallOrder() ? OutboundOrder::class : BulkOutboundOrder::class;
         $commodity = factory(Commodity::class)->create();
         factory(OrderItem::class, 1)->create([
             'orderable_id' => $order->id,
-            'orderable_type' => $orderableType,
+            'orderable_type' => OutboundOrder::class,
             'commodity_id' => $commodity->id,
             'count' => 2,
         ]);
@@ -881,11 +879,10 @@ class ScanOrdersControllerTest extends FeatureTestCase
             $order->save();
         }
 
-        $orderableType = $order->isSmallOrder() ? OutboundOrder::class : BulkOutboundOrder::class;
         // single 订单， 含一个商品
         factory(OrderItem::class)->create([
             'orderable_id' => $order['id'],
-            'orderable_type' => $orderableType,
+            'orderable_type' => OutboundOrder::class,
             'commodity_id' => $commodity['id'],
             'count' => 1,
         ]);
@@ -963,11 +960,10 @@ class ScanOrdersControllerTest extends FeatureTestCase
             $order->save();
         }
 
-        $orderableType = $order->isSmallOrder() ? OutboundOrder::class : BulkOutboundOrder::class;
         // single 订单， 含一个商品
         factory(OrderItem::class)->create([
             'orderable_id' => $order['id'],
-            'orderable_type' => $orderableType,
+            'orderable_type' => OutboundOrder::class,
             'commodity_id' => $commodity['id'],
             'count' => 1,
         ]);
@@ -1035,11 +1031,10 @@ class ScanOrdersControllerTest extends FeatureTestCase
             $order->save();
         }
 
-        $orderableType = $order->isSmallOrder() ? OutboundOrder::class : BulkOutboundOrder::class;
         // single 订单， 含一个商品
         factory(OrderItem::class)->create([
             'orderable_id' => $order['id'],
-            'orderable_type' => $orderableType,
+            'orderable_type' => OutboundOrder::class,
             'commodity_id' => $commodity['id'],
             'count' => 1,
         ]);
@@ -1104,12 +1099,10 @@ class ScanOrdersControllerTest extends FeatureTestCase
             $order->bill_third_party_postal_code = 12345;
             $order->save();
         }
-
-        $orderableType = $order->isSmallOrder() ? OutboundOrder::class : BulkOutboundOrder::class;
         // single 订单， 含一个商品
         factory(OrderItem::class)->create([
-            'orderable_id' => $order['id'],
-            'orderable_type' => $orderableType,
+            'orderable_id' => $order->id,
+            'orderable_type' => OutboundOrder::class,
             'commodity_id' => $commodity['id'],
             'count' => 1,
         ]);
@@ -1174,12 +1167,10 @@ class ScanOrdersControllerTest extends FeatureTestCase
             $order->bill_third_party_postal_code = 12345;
             $order->save();
         }
-
-        $orderableType = $order->isSmallOrder() ? OutboundOrder::class : BulkOutboundOrder::class;
         // single 订单， 含一个商品
         factory(OrderItem::class)->create([
-            'orderable_id' => $order['id'],
-            'orderable_type' => $orderableType,
+            'orderable_id' => $order->id,
+            'orderable_type' => OutboundOrder::class,
             'commodity_id' => $commodity['id'],
             'count' => 2,
         ]);
@@ -1219,3 +1210,5 @@ class ScanOrdersControllerTest extends FeatureTestCase
         $this->assertEquals($order->height, $material->height);
     }
 }
+
+// @codingStandardsIgnoreEnd

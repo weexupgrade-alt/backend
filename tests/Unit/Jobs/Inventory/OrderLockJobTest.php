@@ -2,7 +2,6 @@
 
 namespace Tests\Unit\Jobs\Inventory;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Jobs\Inventory\OrderLockJob;
@@ -17,6 +16,7 @@ use Database\Seeders\TestingSeeder;
 use Illuminate\Support\Facades\Cache;
 use Tests\FeatureTestCase;
 
+// @codingStandardsIgnoreStart
 class OrderLockJobTest extends FeatureTestCase
 {
     public function setUp(): void
@@ -221,13 +221,12 @@ class OrderLockJobTest extends FeatureTestCase
         $orderUnsufficiency->changeState(OutboundOrder::STATE_WAITING_FOR_SORT);
         factory(OrderItem::class)->create([
             'orderable_id' => $orderUnsufficiency['id'],
-            'orderable_type' => $orderUnsufficiency->isBulkOrder() ? BulkOutboundOrder::class : OutboundOrder::class,
+            'orderable_type' => OutboundOrder::class,
             'commodity_id' => $commodity['id'],
             'count' => 1,
         ]);
-        if ($orderUnsufficiency->isBulkOrder()) {
-            $orderUnsufficiency = BulkOutboundOrder::find($orderUnsufficiency->id);
-        }
         return array($commodity, $batch, $orderUnsufficiency);
     }
 }
+
+// @codingStandardsIgnoreEnd

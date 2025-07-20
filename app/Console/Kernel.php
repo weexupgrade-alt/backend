@@ -50,6 +50,7 @@ use App\Console\Commands\Ones\Acl\AddPermissionsToAdminUserMoveReservationsToWar
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewMoveReservationsToWarehouseEntry20241031;
 use App\Console\Commands\Ones\Acl\AddReturnOrderDestroyPermissionsToAdminRole20250112;
 use App\Console\Commands\Ones\Acl\AddShippingChannelTransformPermissionsToAdminRole20250320;
+use App\Console\Commands\Ones\Acl\AddV3ERPListPermissionsToAdminRole20250709;
 use App\Console\Commands\Ones\Acl\AddWarehouseStorageTransferLogsRole;
 use App\Console\Commands\Ones\Acl\PermissionsAssignmentCheck;
 use App\Console\Commands\Ones\Acl\RemoveAdminRolePermissionWhichExcess;
@@ -87,6 +88,7 @@ use App\Console\Commands\Ones\Warehouse3\CheckContainerBackLog;
 use App\Console\Commands\Ones\ConvertLangToJson;
 use App\Console\Commands\Ones\Release\SupportTickets\ChangeSupportTicketsCategoryFromNameToKey20250614;
 use App\Console\Commands\Ones\AddPrefixToRedisKey;
+use App\Console\Commands\Sys\BackendTaskInboundImportDel;
 use App\Console\Commands\Sys\CalculateUserUncharged;
 use App\Console\Commands\Sys\Charge\AutoOutboundEveryday;
 use App\Console\Commands\Sys\Charge\AutoOutboundForUsers;
@@ -101,6 +103,7 @@ use App\Console\Commands\Sys\Charge\ReturnBulkStorageHistoryMakeSchedules;
 use App\Console\Commands\Sys\Charge\UnpaidOrderSchedules;
 use App\Console\Commands\Sys\Check\AliyunLogCheck;
 use App\Console\Commands\Sys\Check\CheckContainerSupplyCommand;
+use App\Console\Commands\Sys\Check\CheckUsersERPNames;
 use App\Console\Commands\Sys\Check\CheckWeightSizeNegative;
 use App\Console\Commands\Sys\Check\CommodityTotalMountedCountCheck;
 use App\Console\Commands\Sys\Check\InventoryCheck;
@@ -140,6 +143,9 @@ use App\Console\Commands\UpdateItemCountCommand;
 use App\Console\Commands\Sys\Hybrid\HybridOrderJobCheck;
 use App\Console\Commands\Sys\Hybrid\AutoCancelHybridJobs;
 use App\Console\Commands\Ones\AddOrderInfoForInventoryLogCommand;
+use App\Console\Commands\MigrateBulkOutboundOrderRalationshipCommand;
+use App\Console\Commands\Ones\Fixtures\CorrectHybridPickingOrderJobsStateWhichNotScanned;
+use App\Console\Commands\Ones\Fixtures\CorrectRobotOrderJobsStateWhichNotScanned;
 
 class Kernel extends ConsoleKernel
 {
@@ -283,6 +289,8 @@ class Kernel extends ConsoleKernel
         UpdateUserEmployeePermission20250306::class,
         AddHybridPickingPermissionsToAdminRole20250608::class,
         RemoveDepartedPermissionsFromAdminRoleAndAdminUser20250612::class,
+        // 给管理员分配 v3 支持的 ERP 列表权限
+        AddV3ERPListPermissionsToAdminRole20250709::class,
 
         // 检查权限分配情况
         PermissionsAssignmentCheck::class,
@@ -304,6 +312,9 @@ class Kernel extends ConsoleKernel
 
         SetWarehouseStorageLayer::class, // 设置仓库内储位楼层分布
         InitPickingBatchLayer::class, // 初始化拣货批次对应储位层级关系
+
+        CorrectRobotOrderJobsStateWhichNotScanned::class,
+        CorrectHybridPickingOrderJobsStateWhichNotScanned::class,
 
         // --- ones 一次性命令 结束 ---
         CheckCurrencyConsistenceCommand::class, // 定时脚本检验扣费时候的币种和原始订单是否一致
@@ -407,6 +418,13 @@ class Kernel extends ConsoleKernel
         ImportFirstLegShipmentBoxes::class,
         AddWarehouseStorageTransferLogsRole::class,
         AddOrderInfoForInventoryLogCommand::class,
+        // 定时查询异步导入任务异常结束并且脏数据未被清理兜底脚本
+        BackendTaskInboundImportDel::class,
+        // 检查用户的 erp_names 字段是符合预期，并且检查映射是否符合预期
+        CheckUsersERPNames::class,
+
+        // BulkOutboundOrder 关联迁移
+        MigrateBulkOutboundOrderRalationshipCommand::class
     ];
 
     /**
@@ -480,7 +498,8 @@ class Kernel extends ConsoleKernel
         $schedule->command('sys:backend-task-poll-early-warning-tasks')->everyMinute()->withoutOverlapping(30);
         // backend-task 并发任务锁 自动解锁 兜底
         $schedule->command('sys:backend-task-poll-tasks-concurrent-lock-cleanup')->everyMinute()->withoutOverlapping(30);
-
+        // 定时查询异步导入任务异常结束并且脏数据未被清理兜底脚本
+        $schedule->command('sys:backend-task-inbound-import-del')->everyFiveMinutes()->withoutOverlapping(30);
         // 未扣费订单定期扣费 北京时间 9点, 11点，13点，15点各执行一次，防止用户面板出账后给用户解禁
         $schedule->command(UnpaidOrderSchedules::class)->cron('0 9,11,13,15 * * *')->withoutOverlapping()->onOneServer();
 

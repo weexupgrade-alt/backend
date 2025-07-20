@@ -111,7 +111,7 @@ class UnpaidOrderSchedules extends Command
 
             // 按产品 ID 划分任务
             $chunks = $orders->groupBy(function ($order) {
-                return $order->hasManyItems->first()->commodity_id;
+                return $order->items->first()->commodity_id;
             });
             $chunkCount = count($chunks);
             $this->setUserChunks($userId, $chunkCount);

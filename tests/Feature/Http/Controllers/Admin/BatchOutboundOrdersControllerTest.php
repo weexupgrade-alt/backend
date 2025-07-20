@@ -27,6 +27,7 @@ use Illuminate\Support\Facades\Queue;
 use Mockery\MockInterface;
 use Tests\FeatureTestCase;
 
+// @codingStandardsIgnoreStart
 /**
  * original_file = /www/zipto/app/Http/Controllers/Admin/BatchOutboundOrdersController.php
  */
@@ -911,14 +912,14 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
 
         // 按照是否多单筛选
         // whj-notice: 正常更新了 item_count 之后再打开，先注释
-//        $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/wait_sort', [
-//            'orderType' => OutboundOrder::TYPE_OUTBOUND_ORDER,
-//            'queryIsMultiOrder' => 'true'
-//        ])->assertOk()->assertSee($order->id);
-//        $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/wait_sort', [
-//            'orderType' => OutboundOrder::TYPE_OUTBOUND_ORDER,
-//            'queryIsMultiOrder' => 'false'
-//        ])->assertOk()->assertDontSee($order->id);
+        //        $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/wait_sort', [
+        //            'orderType' => OutboundOrder::TYPE_OUTBOUND_ORDER,
+        //            'queryIsMultiOrder' => 'true'
+        //        ])->assertOk()->assertSee($order->id);
+        //        $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/wait_sort', [
+        //            'orderType' => OutboundOrder::TYPE_OUTBOUND_ORDER,
+        //            'queryIsMultiOrder' => 'false'
+        //        ])->assertOk()->assertDontSee($order->id);
 
         // 按照是否有包材筛选
         $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/wait_sort', [
@@ -931,22 +932,21 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         ])->assertOk()->assertDontSee($order->id);
 
         // 按照是否机器人拣货失败过滤
-        $order->robot_pick_failed_at = now();
+        $order->pick_failed_at = now();
         $order->save();
         $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/wait_sort', [
             'orderType' => OutboundOrder::TYPE_OUTBOUND_ORDER,
             'excludePickFailed' => 'true'
         ])->assertOk()->assertDontSee($order->id);
 
-        // 混合拣货失败的可以继续创建批次
-        $order->robot_pick_failed_at = null;
-        $order->hybrid_pick_failed_at = now();
+        // 按照是否混合拣货失败过滤
+        $order->pick_failed_at = now();
         $order->save();
 
         $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/wait_sort', [
             'orderType' => OutboundOrder::TYPE_OUTBOUND_ORDER,
             'excludePickFailed' => 'true'
-        ])->assertOk()->assertSee($order->id);
+        ])->assertOk()->assertDontSee($order->id);
     }
 
 
@@ -1033,8 +1033,8 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             'shipping_channel_key' => 'ZIPTO_EXP',
             'warehouse_id' => 1,
             'label_image_url' => '',
-            'is_package' => true,
             'stock_sufficiency' => true,
+            'package_type' => OutboundOrder::PACKAGE_TYPE_BUBBLE,
         ]);
         $order->changeState(OutboundOrder::STATE_WAITING_FOR_SORT);
         factory(OrderItem::class)->create([

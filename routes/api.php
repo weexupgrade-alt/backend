@@ -167,6 +167,9 @@ Route::group(['namespace' => 'App\Http\Controllers\Api\V3', 'prefix' => 'v3'], f
             # 获取产品详情
             Route::get('/{barCodeOrSKU}', [CommoditiesController::class, 'show'])
                 ->name('api.v3.commodities.show');
+            # 创建产品
+            Route::post('/', [CommoditiesController::class, 'store'])
+                ->name('api.v3.commodities.store');
         });
 
         # 库存
@@ -226,7 +229,7 @@ Route::group(['namespace' => 'App\Http\Controllers\Api\V3', 'prefix' => 'v3'], f
             Route::post('/', [OutboundOrdersController::class, 'store'])
                 ->name('api.v3.outboundOrders.store');
             Route::delete('/{orderId}', [OutboundOrdersController::class, 'destroy'])
-                ->name('api.v3.outboundDirectOrders.destroy');
+                ->name('api.v3.outboundOrders.destroy');
             # 更新tracking信息
             Route::put('/update-tracking/{trackingNo}', [OutboundOrdersController::class, 'updateTracking'])
                 ->name('api.v3.outboundOrders.updateTracking');

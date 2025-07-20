@@ -71,6 +71,7 @@ use Throwable;
  * @property-read int|null $picks_count
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\Models\HybridPickingOrderJobTask[] $tasks
  * @property-read int|null $tasks_count
+ * @property int|null $picking_batch_id 拣货批次ID
  */
 class HybridPickingOrderJob extends Model implements Auditable
 {
@@ -558,7 +559,7 @@ class HybridPickingOrderJob extends Model implements Auditable
                                     ) {
                                         /** @var OutboundOrder|BulkOutboundOrder $outboundOrder */
                                         $outboundOrder = $hybridPickingOrderJobTask->orderable;
-                                        $outboundOrder->hybrid_pick_failed_at = Carbon::now();
+                                        $outboundOrder->pick_failed_at = Carbon::now();
                                         $outboundOrder->save();
                                     }
 

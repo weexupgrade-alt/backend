@@ -344,6 +344,7 @@ class OutboundOrderPickingBatch extends Model implements Auditable
      */
     public function bulkPrintSuccess($label)
     {
+        Helper::deprecatedLog('bulkPrintSuccess');
         $this->bulk_print_state = static::BULK_PRINT_SUCCESS;
         $this->label_url = $label;
         $this->save();
@@ -356,6 +357,7 @@ class OutboundOrderPickingBatch extends Model implements Auditable
      */
     public function bulkPrintError($msg)
     {
+        Helper::deprecatedLog('bulkPrintError');
         DB::transaction(function () use ($msg) {
             $this->orders->each(function ($order) {
                 $order->runEvent('cancel_sort');

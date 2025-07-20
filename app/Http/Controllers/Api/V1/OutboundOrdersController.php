@@ -168,7 +168,6 @@ class OutboundOrdersController extends ApiController
         $items = $request->json('items');
         $orderData = $request->only([
             'ref_no',
-            'is_package',
             'erp_name',
             'erp_order_id',
             'shop_name',
@@ -251,7 +250,6 @@ class OutboundOrdersController extends ApiController
             try {
                 $order = new OutboundOrder(array_merge($orderData, [
                     'warehouse_id' => $warehouseId,
-                    'is_package' => isset($orderData['package_type']) && $orderData['package_type'] != null ? true : false
                 ]));
                 $order->user_id = Auth::user()->id;
                 $order->save();

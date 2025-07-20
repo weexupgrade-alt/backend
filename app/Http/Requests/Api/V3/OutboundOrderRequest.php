@@ -22,7 +22,7 @@ class OutboundOrderRequest extends FormRequest
             'bill_to_third' => (new OutboundOrderBillToThirdRequest())->rules(),
             default => [
                 'orderType' => 'required|string|in:outbound_order,customer_label,bill_to_third',
-                'erpOrderId' => 'nullable|string',
+                'erpOrderId' => 'required|string',
             ],
         };
     }
@@ -37,6 +37,7 @@ class OutboundOrderRequest extends FormRequest
                 'orderType.required' => Helper::trans('outbound-order.messages.order-type-required'),
                 'orderType.string'   => Helper::trans('outbound-order.messages.order-type-string'),
                 'orderType.in'       => Helper::trans('outbound-order.messages.order-type-invalid'),
+                'erpOrderId.required' => Helper::trans('outbound-order.messages.erp-order-id-required'),
                 'erpOrderId.string'  => Helper::trans('outbound-order.messages.erp-order-id-string'),
             ],
         };
@@ -74,8 +75,8 @@ class OutboundOrderRequest extends FormRequest
             'refNo'               => 'string',//参考号
             'shopName'            => 'string',//店铺名称
             'remark'              => 'string',//备注
-            'erpOrderId'          => 'nullable|string',
-            'warehouseId'         => GeneralParameterValidationParams::validateWarehouseIdBig()['rule']['warehouseId'],
+            'erpOrderId'          => 'required|string',
+            'warehouseId'         => GeneralParameterValidationParams::validateWarehouseIdBigRequired()['rule']['warehouseId'],
         ], GeneralParameterValidationParams::validateErpName());
     }
 
@@ -97,6 +98,9 @@ class OutboundOrderRequest extends FormRequest
             'items.*.count.integer'                  => Helper::trans('outbound-order.outbound-order-message.count-integer'),
             'warehouseId.integer'                    => Helper::trans('outbound-order.outbound-order-message.warehouse-id-integer'),
             'warehouseId.min'                        => Helper::trans('outbound-order.outbound-order-message.warehouse-id-min'),
+            'warehouseId.required'                   => GeneralParameterValidationParams::validateWarehouseIdBigRequired()['message'],
+            'erpOrderId.required' => Helper::trans('outbound-order.messages.erp-order-id-required'),
+            'erpOrderId.string'  => Helper::trans('outbound-order.messages.erp-order-id-string'),
         ], GeneralParameterValidationParams::validateErpNameMessage());
     }
 }

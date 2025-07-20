@@ -109,8 +109,8 @@ class OutboundOrderDeliveriesController extends BaseController
         }
         $address = $request->only(['country', 'company_name', 'state', 'city', 'street1', 'street2', 'postal_code']);
 
-        if ($order->shipToAddress()) {
-            $order->shipToAddress()->update($address);
+        if ($order->shipTo) {
+            $order->shipTo->update($address);
         } else {
             $deliveryAddress = new OrderAddress($address);
             $order->shipTo()->save($deliveryAddress);

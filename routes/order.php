@@ -111,13 +111,6 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::get('scan-order', 'ScanOrderController@index')->name('admin.scan-order.index');
     Route::post('scan-order/shipping-channel-transform', 'ScanOrderController@shippingChannelTransform')->name('admin.scan-order.shipping-channel-transform');
 
-    // 大宗订单 扫描出库
-    // 和小包的 search 合并
-    // Route::patch('bulk-scan-order/batch-charge', 'BulkScanOrderController@batchCharge')->name('admin.bulk-scan-order.batch-charge');
-    // Route::patch('bulk-scan-order/{id}', 'BulkScanOrderController@update')->name('admin.bulk-scan-order.update');
-    // Route::patch('bulk-scan-order/{id}/charge', 'BulkScanOrderController@charge')->name('admin.bulk-scan-order.charge');
-    // Route::patch('bulk-scan-order/{id}/revert', 'BulkScanOrderController@revert')->name('admin.bulk-scan-order.revert');
-
 
     // 大宗订单相关
     Route::post('outbound-orders/{id}/get-label', 'OutboundOrdersController@getLabel')->name('admin.outbound-orders.get-label');

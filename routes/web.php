@@ -40,6 +40,11 @@ Route::post('/async-excel-writer-callback', [BackendTaskController::class, 'asyn
 Route::post('/async-excel-reader-task', [BackendTaskController::class, 'asyncExcelReaderTask']);
 Route::post('/async-check-data', [BackendTaskController::class, 'asyncCheckData']);
 
+// 用户面板查询
+Route::post('/shipping-channel-query', 'UserPanel\ShippingChannelsController@query')
+    ->middleware('userpanel.api')
+    ->name('shipping-channels.query');
+
 Route::get('verify-email/{token}', 'HomeController@verifyEmail')->name('home.verify-email');
 Route::get('warehouses', 'HomeController@warehouses')->name('warehouses');
 Route::get('/amazon-warehouses', [HomeController::class, 'amazonWarehouses'])->name('amazon-warehouses');
@@ -245,6 +250,9 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
 
     Route::resource('users', 'UsersController', ['as' => 'admin']);
 
+    // v3-可选择的 ERP 系统名称列表
+    Route::get('erpList', 'UsersController@erpList')->name('admin.v3.erp-list');
+
     // 商品
     Route::resource('commodities', 'CommoditiesController', ['as' => 'admin']);
 
@@ -371,6 +379,7 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::resource('packing-materials', 'PackingMaterialsController', ['as' => 'admin']);
 
     // 管理员管理
+    Route::get('admin-users/{id}/login', 'Auth\LoginController@loginAsOtherAdmin')->name('admin.admin-users.login');
     Route::get('admin-users/user-manager', 'AdminUsersController@userManager')->name('admin.admin-users.user-manager');
     Route::get('admin-users/assigned-users/{id}', 'AdminUsersController@assignedUsers')->name('admin.admin-users.assigned-users');
     Route::match(['get', 'put'], 'admin-users/assign-user/{id}', 'AdminUsersController@assignUser')->name('admin.admin-users.assign-user');
@@ -438,4 +447,6 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
 
     //数据罗盘用户操作记录接口
     Route::get('activity-logs/list', [\App\Http\Controllers\Admin\ActivityLogController::class, 'list'])->name('admin.data-compass.activity-logs-list');
+
+    Route::get('helper/format-tracking', 'HelperController@formatTracking')->name('admin.helper.format-tracking');
 });

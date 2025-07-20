@@ -83,8 +83,8 @@ class OutboundOrderDeliveriesController extends Controller
         $addressData['street3'] = isset($address['street3']) ? $address['street3'] : null;
         $addressData['postal_code'] = $address['postal_code'];
 
-        if ($order->shipToAddress()) {
-            $order->shipToAddress()->update($addressData);
+        if ($order->shipTo) {
+            $order->shipTo->update($addressData);
         } else {
             $deliveryAddress = new OrderAddress($addressData);
             $order->shipTo()->save($deliveryAddress);

@@ -6,17 +6,17 @@ use App\BulkOutboundOrder;
 use App\Commodity;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\OutboundOrderDeliveryBox;
-use App\OutboundOrderDeliveryBoxItem;
 use App\PackingMaterial;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
 
+// @codingStandardsIgnoreStart
 /**
  * original_file = /www/zipto/app/Http/Controllers/Admin/BulkScanOrderController.php
  */
+// @codingStandardsIgnoreStart
 class BulkScanOrderControllerTest extends FeatureTestCase
 {
     use DatabaseTransactions;
@@ -148,11 +148,11 @@ class BulkScanOrderControllerTest extends FeatureTestCase
             'credit' => 0,
         ]);
         $order = factory(BulkOutboundOrder::class)->create([
-            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
         factory(OrderItem::class)->create([
             'orderable_id' => $order['id'],
-            'orderable_type' => BulkOutboundOrder::class,
+            'orderable_type' => OutboundOrder::class,
             'commodity_id' => $commodity['id'],
             'count' => 2,
         ]);
@@ -197,16 +197,16 @@ class BulkScanOrderControllerTest extends FeatureTestCase
     public function testUpdateWithMaterial()
     {
         $commodity = factory(Commodity::class)->create();
+
         $order = factory(BulkOutboundOrder::class)->create([
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
             'package_type' => OutboundOrder::PACKAGE_TYPE_BUBBLE,
-            'is_package' => true,
         ]);
         $order->state = BulkOutboundOrder::STATE_WAITING_FOR_SHIP;
         $order->save();
         factory(OrderItem::class)->create([
             'orderable_id' => $order['id'],
-            'orderable_type' => BulkOutboundOrder::class,
+            'orderable_type' => OutboundOrder::class,
             'commodity_id' => $commodity['id'],
             'count' => 2,
         ]);
@@ -317,3 +317,4 @@ class BulkScanOrderControllerTest extends FeatureTestCase
         $response->assertStatus(200);
     }
 }
+// @codingStandardsIgnoreEnd

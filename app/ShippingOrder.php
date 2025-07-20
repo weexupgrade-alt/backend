@@ -158,7 +158,6 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         'remark',
         'shop_name',
         'scan_order_at',
-        'is_package',
         'is_imported',
         'erp_order_id',
         'erp_name',
@@ -659,16 +658,6 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         return !$this->isTransfer();
     }
 
-    /**
-     * 有时候需要静态调用，判断类型是否是第三方上传和直连
-     */
-    public static function isThirdStatic($type)
-    {
-        return in_array($type, [
-            static::TYPE_CUSTOMER_LABEL,
-            static::TYPE_BILL_TO_THIRD,
-        ]);
-    }
 
     public function hasScanOrderAt()
     {
@@ -758,7 +747,6 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         // export-box 导出分箱
         // upload-packing-slip 上传箱唛
         // edit-mark 添加备注
-
         if (starts_with(Route::currentRouteName(), 'admin')) {
             return $this->getAdminActions();
         } else {
@@ -958,18 +946,11 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
     }
 
     /**
-     * @return bool
-     * @throws LogicException
-     * @deprecated 没有哪个渠道配置了： label_watermark_params.barCode 属性
+     * @deprecated
      */
-    public function needBarCodeOnLabel()
-    {
-        \App\Helper::deprecatedLog('needBarCodeOnLabel');
-        return $this->getShippingChannel() && isset($this->getShippingChannel()->getAttribute('label_watermark_params')['barCode']);
-    }
-
     public function hasPriceBeforeLabel()
     {
+        Helper::deprecatedLog("hasPriceBeforeLabel");
         $shippingChannel = $this->getShippingChannel();
         return $shippingChannel ? $shippingChannel->getAttribute('has_price_before_label') : false;
     }
@@ -1114,12 +1095,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
 
     public function itemsWeight()
     {
-        $items = $this->items;
-        if ($items->isEmpty()) {
-            /** @psalm-suppress UndefinedThisPropertyFetch */
-            $items = $this->hasManyItems;
-        }
-        return static::itemsSumWeight($items);
+        return static::itemsSumWeight($this->items);
     }
 
     public function itemsValue()
@@ -1415,8 +1391,12 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         $this->attributes['label_image_url'] = Helper::ossPath($value);
     }
 
+    /**
+     * @deprecated 没有查到哪里用到： raw_label_image_url
+     */
     public function getRawLabelImageUrlAttribute()
     {
+        Helper::deprecatedLog("getRawLabelImageUrlAttribute");
         if (isset($this->attributes['label_image_url']) && $this->attributes['label_image_url']) {
             return Helper::ossUrl($this->attributes['label_image_url']);
         } else {
@@ -1597,25 +1577,6 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         self::creating(function ($model) {
             $model->orderId = self::calcOrderId($model->user_id);
         });
-    }
-
-    // 根据 orderType 判断是大宗还是小包订单
-    public static function getModelByType($orderType): string
-    {
-        if ($orderType == self::TYPE_OUTBOUND_ORDER) {
-            return OutboundOrder::class;
-        } elseif (
-            in_array($orderType, [
-            self::TYPE_CUSTOMER_LABEL,
-            self::TYPE_BILL_TO_THIRD,
-            self::TYPE_VC,
-            self::TYPE_TRANSFER,
-            ])
-        ) {
-            return BulkOutboundOrder::class;
-        } else {
-            throw new LogicException(Helper::trans('shipping-order.type.invalid'));
-        }
     }
 
     /**

@@ -6,6 +6,7 @@ use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\OrderAddress;
+use App\OrderItem;
 use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
 use App\OutboundOrderDeliveryBoxItem;
@@ -740,6 +741,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         $bulkOutboundOrder->items()->create([
             'commodity_id' => $commodity->id,
             'count' => 1,
+            'lock_status' => OrderItem::SKU_INSUFFINCIENCY,
         ]);
         $box = factory(OutboundOrderDeliveryBox::class)->create([
             'order_id' => $bulkOutboundOrder->id
@@ -778,9 +780,10 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
              * body = [[]]
              */
             $response = $this->adminSignIn()->json('POST', 'admin/outbound-orders/' . $bulkOutboundOrder->id . '/sub-box', $body);
+
             $response->assertStatus(422);
             $response->assertExactJson([
-                'message' => '订单 item BarCode ： ' . $commodity->barcode . ' 锁定库存失败，需要数量 1 ， 其他业务锁定情况：commodity_discard: 123456789012345，锁定数量：1;outbound: 543210987654321，锁定数量：1;',
+                'message' => '订单 item BarCode ： ' . $commodity->barcode . ' 锁定库存失败，需要数量 1 ， 锁定状态 无货 ， 库存详情：总库存 0 ， 可用库存 0 ， 锁定数量 0 ， 其他业务锁定情况：commodity_discard: 123456789012345，锁定数量：1;outbound: 543210987654321，锁定数量：1;',
                 'code' => 0
             ]);
         }

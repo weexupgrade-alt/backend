@@ -5,6 +5,7 @@ namespace App\Services\Business\ThirdpartyLogicServices\Repository\Business;
 use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\OutboundOrder;
 
 class BulkOutboundOrderService
 {
@@ -33,7 +34,7 @@ class BulkOutboundOrderService
      */
     public static function store($preData): BulkOutboundOrder|null
     {
-        if (!isset($preData['order_type']) || !in_array($preData['order_type'], BulkOutboundOrder::supportOrderTypes())) {
+        if (!isset($preData['order_type']) || !in_array($preData['order_type'], [OutboundOrder::TYPE_CUSTOMER_LABEL, OutboundOrder::TYPE_BILL_TO_THIRD])) {
             throw new LogicException(Helper::trans('temu.bulk-outbound-order-service.store.unknown-order-type'));
         }
         if ($preData['order_type'] == BulkOutboundOrder::TYPE_CUSTOMER_LABEL) {

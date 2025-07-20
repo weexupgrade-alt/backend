@@ -8,9 +8,13 @@ use App\Http\Requests\Admin\HybridPicking\ScanToteController\IndexRequest;
 use App\Http\Requests\Admin\HybridPicking\ScanToteController\ScanToteRequest;
 use App\Warehouse;
 use App\Commodity;
+use App\Helper;
 use App\Models\HybridPickingOrderJob;
 use App\Services\HybridPicking\ToteService;
-use LogicException;
+use App\Exceptions\LogicException;
+use Milon\Barcode\Facades\DNS1DFacade;
+use App\Services\Global\SnowflakeService;
+use Illuminate\Support\Facades\Cache;
 
 class ScanToteController extends Controller
 {
@@ -29,7 +33,7 @@ class ScanToteController extends Controller
     {
         /** @psalm-suppress UndefinedMagicMethod */
         $warehouseId = $request->inputValueEmptyDefault('warehouse_id', Commodity::currentWarehouse());
-        $warehouse = Warehouse::find($warehouseId) ?? throw new LogicException("仓库不存在");
+        $warehouse = Warehouse::find($warehouseId) ?? throw new LogicException(Helper::trans('hybrid-picking-job.warehouse-not-found'));
         // 扫描料箱
         $total = HybridPickingOrderJob::where('state', HybridPickingOrderJob::STATE_CREATED)
             ->where('warehouse_id', $warehouse->id)
@@ -50,10 +54,21 @@ class ScanToteController extends Controller
     public function getOrderJobs(ScanToteRequest $request)
     {
         $toteSn = $request->input('tote_sn');
+        $pickingBatchId = $request->input('picking_batch_id');
         /** @psalm-suppress UndefinedMagicMethod */
         $warehouseId = $request->inputValueEmptyDefault('warehouse_id', Commodity::currentWarehouse());
-        $warehouse = Warehouse::find($warehouseId) ?? throw new LogicException("仓库不存在");
+        $warehouse = Warehouse::find($warehouseId) ?? throw new LogicException(Helper::trans('hybrid-picking-job.warehouse-not-found'));
 
+        if ($pickingBatchId != null) {
+            $orderJob = HybridPickingOrderJob::select('tote_sn')->where('warehouse_id', $warehouseId)
+                ->where('picking_batch_id', $pickingBatchId)
+                ->where('state', HybridPickingOrderJob::STATE_PROCESSING)
+                ->first();
+            if (!$orderJob) {
+                throw new LogicException(Helper::trans('hybrid-picking-job.picking-batch-not-found'));
+            }
+            $toteSn = $orderJob->tote_sn;
+        }
         $this->toteService->setWarehouse($warehouse);
         // 扫描料箱
         $this->toteService->scanTote($toteSn);
@@ -61,8 +76,23 @@ class ScanToteController extends Controller
         $orderJobs = $this->toteService->getOrderJobs();
         if (count($orderJobs) == 0) {
             // 料箱没有绑定任务，获取推荐的拣货任务
-            $orderJobs = $this->toteService->newOrderJobs();
+            // 生成拣货ID
+            $pickingBatchId = SnowflakeService::getInstance()->snowflake->id();
+            // 防止并发领取任务
+            $lock = Cache::lock('get_hybrid_picking_order_jobs_' . $warehouseId, 10);
+            if ($lock->block(5)) {
+                try {
+                    $orderJobs = $this->toteService->newOrderJobs($pickingBatchId);
+                } finally {
+                    $lock->release();
+                }
+            } else {
+                // 没有拿到锁
+                throw new LogicException(Helper::trans('hybrid-picking-job.get-lock-failed'));
+            }
+        } else {
+            $pickingBatchId = $orderJobs->first()->picking_batch_id;
         }
-        return $this->response(['order_jobs' => $orderJobs]);
+        return $this->response(['order_jobs' => $orderJobs, 'picking_batch_id' => $pickingBatchId, 'picking_batch_id_dns1' => DNS1DFacade::getBarcodePNG((string)$pickingBatchId, "C128B", 1, 50)]);
     }
 }

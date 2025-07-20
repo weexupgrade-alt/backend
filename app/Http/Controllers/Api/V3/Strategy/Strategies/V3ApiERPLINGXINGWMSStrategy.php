@@ -27,13 +27,15 @@ class V3ApiERPLINGXINGWMSStrategy implements ModifyStrategy
         // 创建出库单(一件代发、平台自提（上传））
         'api.v3.outboundOrders.store',
         // 作废出库单
-        'api.v3.outboundDirectOrders.destroy',
+        'api.v3.outboundOrders.destroy',
         // 出库单详情
         'api.v3.outboundOrders.show',
         'api.v3.outboundOrders.erpShow',
         // 出库单限制 批量确认 批量确认查询
         'api.v3.outboundOrders.batchConfirm',
         'api.v3.outboundOrders.batchConfirmTask',
+        // 产品详情
+        'api.v3.commodities.show'
     ];
 
     /**

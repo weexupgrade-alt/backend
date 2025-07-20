@@ -263,7 +263,7 @@ class StoreBatchOutboundOrderTest extends RobotTestCase
 
         $response->assertStatus(422);
         $result = \array_filter(\json_decode($response->getContent(), true), function ($k) {
-            return \mb_strpos($k, RobotOrderJob::MAX_STACK_CONTAINER_ID . ' 不能创建批次');
+            return \mb_strpos($k, RobotOrderJob::MAX_STACK_CONTAINER_ID . ' 不能创建批次');// @codingStandardsIgnoreLine
         });
 
         $this->assertEquals(1, \count($result));
@@ -279,12 +279,12 @@ class StoreBatchOutboundOrderTest extends RobotTestCase
         $response = $this->storeBatchOutboundOrderSpecifySortArea(
             OutboundOrderPickingBatch::SORT_AREA_RACK,
             OutboundOrderPickingBatch::SORT_WITH_ROBOT,
-            \rand(RobotOrderJob::MAX_RACK_CONTAINER_ID + 1, 10000)
+            \rand(RobotOrderJob::MAX_RACK_CONTAINER_ID + 1, 20000)
         );
 
         $response->assertStatus(422);
         $result = \array_filter(\json_decode($response->getContent(), true), function ($k) {
-            return \mb_strpos($k, RobotOrderJob::MAX_RACK_CONTAINER_ID . ' 不能创建批次');
+            return \mb_strpos($k, RobotOrderJob::MAX_RACK_CONTAINER_ID . ' 不能创建批次');// @codingStandardsIgnoreLine
         });
         $this->assertEquals(1, \count($result));
     }
@@ -371,7 +371,7 @@ class StoreBatchOutboundOrderTest extends RobotTestCase
 
         /** @var WarehouseStorageCommodityBacklog $backLog */
         foreach ($backLogs as $backLog) {
-            $backLog->container_id = \rand(RobotOrderJob::MAX_RACK_CONTAINER_ID + 1, 10000);
+            $backLog->container_id = \rand(RobotOrderJob::MAX_RACK_CONTAINER_ID + 1, 20000);
             $backLog->save();
             $backLog->container->container_id = $backLog->container_id;
             $backLog->container->save();
@@ -521,7 +521,7 @@ class StoreBatchOutboundOrderTest extends RobotTestCase
 
         /** @var WarehouseStorageCommodityBacklog $backLog */
         foreach ($backLogs as $backLog) {
-            $backLog->container_id = \rand(RobotOrderJob::MAX_RACK_CONTAINER_ID + 1, 10000);
+            $backLog->container_id = \rand(RobotOrderJob::MAX_RACK_CONTAINER_ID + 1, 20000);
             $backLog->save();
             $backLog->container->container_id = $backLog->container_id;
             $backLog->container->save();

@@ -7,6 +7,9 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use Illuminate\Database\Eloquent\Builder;
 
+/**
+ * @deprecated
+ */
 class BTaskBulkOutboundOrdersDelete extends BackendTaskService
 {
     public const TYPE = 'bulk_outbound_orders_delete';
@@ -48,6 +51,7 @@ class BTaskBulkOutboundOrdersDelete extends BackendTaskService
 
     protected function doJob($targetId, &$target): int
     {
+        Helper::deprecatedLog("BTaskBulkOutboundOrdersDelete");
         $orderId = $targetId;
 
         //必须限定当前用户
