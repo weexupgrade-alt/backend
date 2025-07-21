@@ -952,7 +952,9 @@ class OutboundOrdersController extends BaseController
                         throw new LogicException(Helper::trans("outbound-orders.change-state.must-scan-to-ship"));
                     }
                 }
-
+                if ($order->isBulkOrder()) {
+                    $order = BulkOutboundOrder::find($order->id);
+                }
                 $order->charge();
             } catch (LogicException $e) {
                 throw new LogicException(Helper::trans("exceptions.common.message", [

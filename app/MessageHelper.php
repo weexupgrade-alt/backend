@@ -5,6 +5,7 @@ namespace App;
 use Illuminate\Support\Facades\App;
 use phpDocumentor\Reflection\Types\Integer;
 
+// @codingStandardsIgnoreStart
 class MessageHelper
 {
     public static function createLowerThanStorageMessage($userId, $sku, $count, $warehouseId)
@@ -17,6 +18,20 @@ class MessageHelper
                 'count' => $count,
                 'warehouse_id' => $warehouseId,
             ]
+        );
+    }
+
+    public static function bindingBoxTrackingSuccess($userId, $inboundNo, $boxId, $trackingNo, $warehouseId)
+    {
+        self::sendMessageToUser(
+            'binding_box_tracking_success',
+            $userId,
+            [
+                'order_no' => $inboundNo,
+                'box' => $boxId,
+                'tracking_no' => $trackingNo,
+            ],
+            $warehouseId
         );
     }
 
@@ -287,3 +302,4 @@ class MessageHelper
         return $adminId;
     }
 }
+// @codingStandardsIgnoreEnd

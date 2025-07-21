@@ -263,6 +263,23 @@ class HybridPickingOrderJobTask extends Model implements Auditable
     }
 
     /**
+     * 根据出库单标记拣货作业已扫描
+     * @param int $orderId
+     * @param string $orderType
+     * @return void
+     */
+    public static function orderScanned(int $orderId, string $orderType)
+    {
+        $tasks = self::where('orderable_id', $orderId)->where('orderable_type', $orderType)->where('state', self::STATE_SORTED)->get();
+        foreach ($tasks as $task) {
+            $task->state = self::STATE_SCANNED;
+            $task->save();
+            // 拣货作业检查是否都已扫描
+            $task->job->checkTaskScaned();
+        }
+    }
+
+    /**
      * 根据出库单标记拣货作业已出库
      * @param int $orderId
      * @return void

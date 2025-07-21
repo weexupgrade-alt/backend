@@ -712,6 +712,14 @@ return [
                     'admin.robot.robot-warehouse-entry-retry-put-away-job',
                 ],
             ],
+            [
+                'key' => 'admin-warehouse-entries-preprocess-inbound-box',
+                'name' => '入库单箱子签收操作',
+                'values' => [
+                    'admin.warehouse-entries.preprocess-inbound-box',
+                    'admin.warehouse-entries.bind-box-tracking',
+                ],
+            ],
         ],
     ],
     [

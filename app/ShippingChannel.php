@@ -1142,14 +1142,14 @@ class ShippingChannel
      * 默认 否，子类可根据具体渠道需求重写
      * @return bool
      */
-    public function canTransformPackage()
+    public function canTransformPackage(): bool
     {
         // 去掉渠道显性判断 DHL_EC_EXP 1. 是否可以转换渠道
         // 去掉渠道显性判断 DHL_EC_EXP_PLUS 1. 是否可以转换渠道
         // 去掉渠道显性判断 ZIPTO_LTWT 1. 是否可以转换渠道
         // 去掉渠道显性判断 ZIPTO_EXP 2. 是否可以转换渠道
         // 去掉渠道显性判断 ZIPTO_EXP_PLUS 1. 是否可以转换渠道
-        return false;
+        return $this->attributes['can_transform_package'];
     }
 
     public static function packageChannelKeys()
@@ -1234,9 +1234,9 @@ class ShippingChannel
      * 是否是DHL渠道
      * 由 DHL 渠道子类重写
      */
-    public function isDHL()
+    public function isDHL(): bool
     {
-        return false;
+        return $this->attributes['is_dhl'];
     }
 
     /**
@@ -1723,9 +1723,9 @@ class ShippingChannel
      * 默认否，子类可根据具体渠道需求重写
      * @return bool
      */
-    public function isAutoGetLable(): bool
+    public function isAutoGetLabel(): bool
     {
-        return false;
+        return $this->attributes['is_auto_get_label'];
     }
 
     /**
@@ -1735,7 +1735,7 @@ class ShippingChannel
      */
     public function isResizeWhenGetLabelImage(): bool
     {
-        return false;
+        return $this->attributes['is_resize_when_get_label_image'];
     }
 
     /**
@@ -1745,7 +1745,7 @@ class ShippingChannel
      */
     public function getTrackingQueryCompany(): ?string
     {
-        return null;
+        return $this->attributes['tracking_query_company'] ?? null;
     }
 
     /**
@@ -1755,7 +1755,7 @@ class ShippingChannel
      */
     public function isSetBillThirdPartyInApi(): bool
     {
-        return false;
+        return $this->attributes['is_set_bill_third_party_in_api'];
     }
 
     /**
@@ -1765,7 +1765,7 @@ class ShippingChannel
      */
     public function isSupportReturnOrder(): bool
     {
-        return false;
+        return $this->attributes['is_support_return_order'];
     }
 
     /**
@@ -1795,7 +1795,7 @@ class ShippingChannel
      */
     public function isUserDefined(): bool
     {
-        return false;
+        return $this->attributes['is_user_defined'];
     }
 
     /**
@@ -1805,7 +1805,7 @@ class ShippingChannel
      */
     public function canEditOrderManually(): bool
     {
-        return false;
+        return $this->attributes['can_edit_order_manually'];
     }
 
     /**
@@ -1813,9 +1813,9 @@ class ShippingChannel
      * 默认 可以，子类可根据具体渠道需求重写
      * @return bool
      */
-    public function canSortWithOhterChannel(): bool
+    public function canSortWithOtherChannel(): bool
     {
-        return true;
+        return $this->attributes['can_sort_with_other_channel'];
     }
 
     /**
@@ -1825,7 +1825,7 @@ class ShippingChannel
      */
     public function isOsmChannel(): bool
     {
-        return false;
+        return $this->attributes['is_osm_channel'];
     }
 
     /**
@@ -1835,7 +1835,7 @@ class ShippingChannel
      */
     public function needCompliance(): bool
     {
-        return false;
+        return $this->attributes['need_compliance'];
     }
 
     /**

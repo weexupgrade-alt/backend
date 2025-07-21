@@ -14,6 +14,7 @@ use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\ConsoleOutput;
 use Tests\FeatureTestCase;
 
+// @codingStandardsIgnoreStart
 class UpdateItemCountCommandTest extends FeatureTestCase
 {
     use DatabaseTransactions;
@@ -59,14 +60,16 @@ class UpdateItemCountCommandTest extends FeatureTestCase
             'barCode' => 'TEST-BC-001',
         ]);
 
-        // 创建两个订单：一个是item_count为0的，一个是item_count已经设置的
-        $futureDate = '2025-05-20'; // 确保日期大于2025-05-10
+        $recentDate = now()->subWeeks(2)->toDateString(); // 最近两周内的日期
+        $oldDate = now()->subMonths(2)->toDateString(); // 两个月前的日期
 
-        // 创建第一个订单：item_count为0
+        // 创建第一个订单：item_count为0，符合更新条件
         $order1 = factory(OutboundOrder::class)->create([
             'item_count' => 0,
-            'created_at' => $futureDate,
+            'created_at' => $recentDate,
         ]);
+        $order1->state = OutboundOrder::STATE_WAITING_FOR_SORT;
+        $order1->save();
 
         // 为订单1创建商品项
         factory(OrderItem::class)->create([
@@ -78,11 +81,13 @@ class UpdateItemCountCommandTest extends FeatureTestCase
 
         $this->orderIds[] = $order1->id;
 
-        // 创建第二个订单：item_count已设置
+        // 创建第二个订单：item_count已设置，不应该被更新
         $order2 = factory(OutboundOrder::class)->create([
             'item_count' => 5,
-            'created_at' => $futureDate,
+            'created_at' => $recentDate,
         ]);
+        $order2->state = OutboundOrder::STATE_WAITING_FOR_SORT;
+        $order2->save();
 
         // 为订单2创建商品项
         factory(OrderItem::class)->create([
@@ -94,11 +99,13 @@ class UpdateItemCountCommandTest extends FeatureTestCase
 
         $this->orderIds[] = $order2->id;
 
-        // 创建第三个订单：日期早于2025-05-10，不应该被处理
+        // 创建第三个订单：日期过旧，不应该被处理
         $order3 = factory(OutboundOrder::class)->create([
             'item_count' => 0,
-            'created_at' => '2025-05-01',
+            'created_at' => $oldDate,
         ]);
+        $order3->state = OutboundOrder::STATE_WAITING_FOR_SORT;
+        $order3->save();
 
         // 为订单3创建商品项
         factory(OrderItem::class)->create([
@@ -109,6 +116,25 @@ class UpdateItemCountCommandTest extends FeatureTestCase
         ]);
 
         $this->orderIds[] = $order3->id;
+
+        // 创建第四个订单：随机状态（草稿或完成），不应该被处理
+        $order4 = factory(OutboundOrder::class)->create([
+            'item_count' => 0,
+            'created_at' => $recentDate,
+        ]);
+        $randomState = collect([OutboundOrder::STATE_DRAFT, OutboundOrder::STATE_FINISHED])->random();
+        $order4->state = $randomState;
+        $order4->save();
+
+        // 为订单4创建商品项
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order4->id,
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity->id,
+            'count' => 4,
+        ]);
+
+        $this->orderIds[] = $order4->id;
     }
 
     /**
@@ -127,8 +153,52 @@ class UpdateItemCountCommandTest extends FeatureTestCase
         $order2 = OutboundOrder::find($this->orderIds[1]);
         $this->assertEquals(5, $order2->item_count, '第二个订单的item_count应该保持不变');
 
-        // 第三个订单的item_count应该保持不变，因为其创建日期早于2025-05-10
+        // 第三个订单的item_count应该保持不变，因为其创建日期过旧
         $order3 = OutboundOrder::find($this->orderIds[2]);
-        $this->assertEquals(0, $order3->item_count, '第三个订单的item_count应该保持不变');
+        $this->assertEquals(0, $order3->item_count, '第三个订单的item_count应该保持不变，因为日期过旧');
+
+        // 第四个订单的item_count应该保持不变，因为是草稿或完成状态
+        $order4 = OutboundOrder::find($this->orderIds[3]);
+        $this->assertEquals(0, $order4->item_count, '第四个订单的item_count应该保持不变，因为是草稿或完成状态');
+    }
+
+
+    /**
+     * 测试撤回草稿时重置item_count
+     */
+    public function testCancelConfirmResetsItemCount()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'SKU' => 'TEST-SKU-SORT',
+            'barCode' => 'TEST-BC-SORT',
+        ]);
+
+        // 创建一个等待分拣的订单
+        $order = factory(OutboundOrder::class)->create([
+            'item_count' => 8,
+        ]);
+        $order->state = OutboundOrder::STATE_WAITING_FOR_SORT;
+        $order->save();
+
+        // 为订单创建商品项
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order->id,
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity->id,
+            'count' => 4,
+        ]);
+
+        // 验证初始状态
+        $this->assertEquals(8, $order->item_count, '订单初始item_count应该为8');
+        $this->assertEquals(OutboundOrder::STATE_WAITING_FOR_SORT, $order->state, '订单初始状态应该为等待分拣');
+
+        // 执行撤回确认操作
+        $order->runEvent('cancel_confirm');
+
+        // 验证订单状态和item_count都被正确更新
+        $order->refresh();
+        $this->assertEquals(OutboundOrder::STATE_DRAFT, $order->state, '订单状态应该被更新为草稿');
+        $this->assertEquals(0, $order->item_count, 'item_count应该被重置为0');
     }
 }
+// @codingStandardsIgnoreEnd

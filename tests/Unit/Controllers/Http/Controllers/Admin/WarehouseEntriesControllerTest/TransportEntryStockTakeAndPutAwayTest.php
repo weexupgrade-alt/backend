@@ -21,6 +21,7 @@ use Tests\Traits\SignIn;
 /**
  * 大宗转运：清点 和 上架 测试
  */
+// @codingStandardsIgnoreStart
 class TransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
 {
     use WithFaker;
@@ -62,6 +63,9 @@ class TransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
             'entry_id' => $entry->id,
             'state' => InboundOrderBox::STATE_WAIT,
         ]);
+        $box->state = InboundOrderBox::STATE_WAIT;
+        $box->save();
+
         $stockBody = [
             'boxes' => [[
                 'id' => $box->id,
@@ -145,6 +149,9 @@ class TransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
             'entry_id' => $warehouseEntry->id,
             'state' => InboundOrderBox::STATE_WAIT,
         ]);
+        $warehouseEntryBox->state = InboundOrderBox::STATE_WAIT;
+        $warehouseEntryBox->save();
+
         factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'box_id' => $warehouseEntryBox->id,
@@ -192,6 +199,11 @@ class TransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
             'entry_id' => $warehouseEntry->id,
             'state' => InboundOrderBox::STATE_WAIT,
         ]);
+        $warehouseEntryBox->each(function (InboundOrderBox $box) use ($bulkCommodity) {
+            $box->state = InboundOrderBox::STATE_WAIT;
+            $box->save();
+        });
+
         $warehouseEntryBox->each(function (InboundOrderBox $warehouseEntryBox) use ($bulkCommodity) {
             return $warehouseEntryBox->items()->save(factory(InboundOrderBoxItem::class)->make([
                 'commodity_id' => $bulkCommodity->id,
@@ -242,6 +254,11 @@ class TransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
             'entry_id' => $warehouseEntry->id,
             'state' => InboundOrderBox::STATE_WAIT,
         ]);
+        $warehouseEntryBox->each(function (InboundOrderBox $box) use ($bulkCommodity) {
+            $box->state = InboundOrderBox::STATE_WAIT;
+            $box->save();
+        });
+
         factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'box_id' => $warehouseEntryBox->first()->id,
@@ -318,6 +335,11 @@ class TransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
             'entry_id' => $warehouseEntry->id,
             'state' => InboundOrderBox::STATE_WAIT,
         ]);
+        $warehouseEntryBox->each(function (InboundOrderBox $box) use ($bulkCommodity) {
+            $box->state = InboundOrderBox::STATE_WAIT;
+            $box->save();
+        });
+
         factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'box_id' => $warehouseEntryBox->first()->id,
@@ -465,6 +487,9 @@ class TransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
             'entry_id' => $warehouseEntry->id,
             'state' => InboundOrderBox::STATE_WAIT,
         ]);
+        $warehouseEntryBox->state = InboundOrderBox::STATE_WAIT;
+        $warehouseEntryBox->save();
+
         $item = factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'box_id' => $warehouseEntryBox->id,
@@ -547,3 +572,4 @@ class TransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
         $this->assertEquals($warehouseEntryBox->refresh()->state, InboundOrderBox::STATE_CHECKED);
     }
 }
+// @codingStandardsIgnoreEnd

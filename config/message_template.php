@@ -1,5 +1,6 @@
 <?php
 
+// @codingStandardsIgnoreStart
 return [
     'insufficient_balance' => [
         'zh_CN' => '您当前账户余额已不足，为不影响您发货，请安排充值。',
@@ -14,7 +15,18 @@ return [
         ],
         'group' => 'balance_reminder',
     ],
-
+    'binding_box_tracking_success' => [
+        'zh_CN' => '您的入库单：:order_no 对应箱子 :box （:tracking_no）已签收。',
+        'en' => 'Your inbound order :order_no corresponds to box :box (:tracking_no) has been received.',
+        'params' => [
+            'order_no' => 'order_no',
+            'SKU' => null,
+            'barcode' => null,
+            'original_barcode' => null,
+            'tracking_no' => 'tracking_no',
+        ],
+        'group' => 'inbound',
+    ],
     'insufficient_balance_delivery' => [
         'zh_CN' => '您当前账户余额不足（:amount元），:orderId订单无法发货，订单金额:orderamount，请安排充值。',
         'en_US' => 'Your account balance is insufficient (:amount). Order :orderId cannot be shipped (order amount: :orderamount). Please arrange for a recharge.',
@@ -444,3 +456,4 @@ return [
         'group' => 'tiktok_shop',
     ]
 ];
+// @codingStandardsIgnoreEnd

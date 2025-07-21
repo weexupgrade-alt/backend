@@ -148,6 +148,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     public const ERP_SELLFOX = 'SELLFOX';// 赛狐
     public const ERP_MIAOSHOW = 'Miaoshou';// 妙手
     public const ERP_JACKYUN = 'JACKYUN';// 吉客云
+    public const ERP_HTYWMS = 'HTYWMS';// 海豚云
 
 
     public const REVIEW_STATE_IN_REVIEW = 'in_review';
@@ -179,6 +180,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
             self::ERP_WDT,
             self::ERP_YARBO, // LINGXING_WMS 和 LINGXING 是两个独立的 ERP
             self::ERP_NETSUITE,
+            self::ERP_HTYWMS,
         ];
     }
 

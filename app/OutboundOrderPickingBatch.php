@@ -45,6 +45,7 @@ use Throwable;
  * @property bool $robot_job_created 机器人拣货作业是否创建
  * @property bool $hybrid_completed 混合拣货是否完成
  * @property bool $hybrid_job_created 机器人拣货作业是否创建
+ * @property array $layer 本拣货批次对应储位的层级
  * @property-read EloquentCollection|\App\Audit[] $audits
  * @property-read int|null $audits_count
  * @property-read mixed $actions
@@ -102,9 +103,11 @@ class OutboundOrderPickingBatch extends Model implements Auditable
         'hybridPickingJob' => '混合拣货作业列表',
     ];
     // @codingStandardsIgnoreEnd
+
     protected $casts = [
         'robot_completed' => 'bool',
         'robot_job_created' => 'bool',
+        'layer' => 'array',
     ];
 
     protected $appends = [

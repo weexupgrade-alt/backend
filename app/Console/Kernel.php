@@ -42,6 +42,7 @@ use App\Console\Commands\Manuals\User\CreateEmailTokenForNull;
 use App\Console\Commands\Manuals\User\EmailForStrongPw;
 use App\Console\Commands\Manuals\User\ScanStrongPw;
 use App\Console\Commands\Manuals\User\SendVerifyEmail;
+use App\Console\Commands\Ones\Acl\AddInboundBoxPropressPermissionsToAdminRole20250320;
 use App\Console\Commands\Ones\Acl\AddAdminRolePermissionWhichMissing;
 use App\Console\Commands\Ones\Acl\AddGeometryScanPermissionsToAdminRole20250419;
 use App\Console\Commands\Ones\Acl\AddHybridPickingPermissionsToAdminRole20250608;
@@ -69,10 +70,13 @@ use App\Console\Commands\Ones\Fixtures\FixOldInventoryLogCommodityId;
 use App\Console\Commands\Ones\HybridPicking\EnableHybridPickingForWarehouse;
 use App\Console\Commands\Ones\Incrementer\SyncCacheSequenceToRedisAndTableCommand;
 use App\Console\Commands\Ones\Incrementer\SyncSequenceToRedisAndTableCommand;
+use App\Console\Commands\Ones\Release\InboundOrder\HandleInboundBoxState;
 use App\Console\Commands\Ones\Release\Acl\InitWarehouseCommodityAndUserRelation;
 use App\Console\Commands\Ones\Release\InboundOrder\AddLoadTypeToInboundOrder20250214;
 use App\Console\Commands\Ones\Release\Message\HandleMessageNamespaceHistoryData;
 use App\Console\Commands\Ones\Release\Message\HandleMessageOrderOnHistoryData;
+use App\Console\Commands\Ones\Release\OutboundOrderPickngBatch\InitPickingBatchLayer;
+use App\Console\Commands\Ones\Release\Storage\SetWarehouseStorageLayer;
 use App\Console\Commands\Ones\Release\SupportTickets\AddMainTicketToSupportTickets20250512;
 use App\Console\Commands\Ones\ReprintOutboundOrderWatermark;
 use App\Console\Commands\Ones\ResetTimestampWithoutTimeZone;
@@ -120,6 +124,7 @@ use App\Console\Commands\Sys\Robot\AutoCreateRobotPickBatch;
 use App\Console\Commands\Sys\Robot\CheckTimeoutJobs;
 use App\Console\Commands\Sys\Robot\RetryFailedRobotPutawayJobs;
 use App\Console\Commands\Sys\Robot\RetryRobotCallback;
+use App\Console\Commands\Sys\Robot\RobotOrderJobsTimeout;
 use App\Console\Commands\Sys\Scan\VerifyOssFileUrl;
 use App\Console\Commands\Sys\SequenceSyncCheckCommand;
 use App\Console\Commands\Sys\Sync\SyncUserState;
@@ -140,8 +145,11 @@ use App\Console\Commands\Sys\Tiktok\PullOrders;
 use App\Console\Commands\UpdateItemCountCommand;
 use App\Console\Commands\Sys\Hybrid\HybridOrderJobCheck;
 use App\Console\Commands\Sys\Hybrid\AutoCancelHybridJobs;
+use App\Console\Commands\Sys\Hybrid\HybridOrderJobsTimeout;
 use App\Console\Commands\Ones\AddOrderInfoForInventoryLogCommand;
 use App\Console\Commands\MigrateBulkOutboundOrderRalationshipCommand;
+use App\Console\Commands\Ones\Fixtures\CorrectHybridPickingOrderJobsStateWhichNotScanned;
+use App\Console\Commands\Ones\Fixtures\CorrectRobotOrderJobsStateWhichNotScanned;
 
 class Kernel extends ConsoleKernel
 {
@@ -156,6 +164,8 @@ class Kernel extends ConsoleKernel
         AutoCancelHybridJobs::class,
         // 混合拣货任务检查
         HybridOrderJobCheck::class,
+        // 检查混合拣货作业超时未出库
+        HybridOrderJobsTimeout::class,
         // --- sys 系统命令 开始 ---
         TimingTask::class,
         // 给 Redis 的 key 增加前缀
@@ -306,6 +316,12 @@ class Kernel extends ConsoleKernel
         // 混合拣货
         EnableHybridPickingForWarehouse::class,
 
+        SetWarehouseStorageLayer::class, // 设置仓库内储位楼层分布
+        InitPickingBatchLayer::class, // 初始化拣货批次对应储位层级关系
+
+        CorrectRobotOrderJobsStateWhichNotScanned::class,
+        CorrectHybridPickingOrderJobsStateWhichNotScanned::class,
+
         // --- ones 一次性命令 结束 ---
         CheckCurrencyConsistenceCommand::class, // 定时脚本检验扣费时候的币种和原始订单是否一致
         TranslateDataAbsolutePathToRelativePath::class, // 处理数据库中的绝对路径，将其转换为相对路径
@@ -334,6 +350,7 @@ class Kernel extends ConsoleKernel
         CheckTimeoutJobs::class,
         RetryFailedRobotPutawayJobs::class,
         RetryRobotCallback::class,
+        RobotOrderJobsTimeout::class,
         AutoCancelRobotJobs::class,
 
         PgStatStatementsCheck::class,
@@ -395,6 +412,8 @@ class Kernel extends ConsoleKernel
         InboundOrderPutAwayCommand::class,
         // 给有扫描出库权限的管理员分配权限
         AddShippingChannelTransformPermissionsToAdminRole20250320::class,
+        HandleInboundBoxState::class,
+        AddInboundBoxPropressPermissionsToAdminRole20250320::class,
         // 把语言包转换为JSON格式
         ConvertLangToJson::class,
         // TikTok相关
@@ -543,6 +562,8 @@ class Kernel extends ConsoleKernel
         $schedule->command(AutoCancelHybridJobs::class)->hourly();
         // 定期检查混合拣货队列的任务数
         $schedule->command(HybridOrderJobCheck::class)->hourly();
+        $schedule->command(RobotOrderJobsTimeout::class)->dailyAt("20:30");
+        $schedule->command(HybridOrderJobsTimeout::class)->dailyAt("20:30");
     }
 
     /**

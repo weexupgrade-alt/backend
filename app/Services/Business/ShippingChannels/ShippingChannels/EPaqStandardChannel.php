@@ -37,7 +37,6 @@ class EPaqStandardChannel extends ShippingChannel
         $attributes['busy_season_time_slot'] = $this->getBusySeasonTimeSlot();
         $attributes['busy_season_price'] = $this->getBusySeasonPrice();
         $attributes['residential_extra_time'] = $this->getResidentialExtraTime();
-        $attributes['residential_extra_price'] = '0';
         $attributes['label_watermark_params'] = $this->getLabelWatermarkParams();
         $attributes['international_channel'] = $this->isInternationalChannel();
 

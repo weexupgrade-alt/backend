@@ -46,7 +46,6 @@ class ZipToExpChannel extends ShippingChannel
         $attributes['busy_season_time_slot'] = $this->getBusySeasonTimeSlot();
         $attributes['busy_season_price'] = $this->getBusySeasonPrice();
         $attributes['residential_extra_time'] = $this->getResidentialExtraTime();
-        $attributes['residential_extra_price'] = 0;
         $attributes['volume_equation'] = $this->getVolumeEquation();
         $attributes['volume_limit'] = $this->getVolumeLimit();
         $attributes['label_watermark_params'] = $this->getLabelWatermarkParams();
@@ -55,45 +54,6 @@ class ZipToExpChannel extends ShippingChannel
         $this->attributes = $attributes;
     }
 
-    /**
-     * 获取物流查询公司
-     * 默认 null，子类可根据具体渠道需求重写
-     * @return string|null
-     */
-    public function getTrackingQueryCompany(): ?string
-    {
-        return 'osm';
-    }
-
-    /**
-     * 是否可以转换渠道
-     * 默认 否，子类可根据具体渠道需求重写
-     * @return bool
-     */
-    public function canTransformPackage(): bool
-    {
-        return true;
-    }
-
-    /**
-     * 是否 osm 渠道
-     * 默认 否，子类可根据具体渠道需求重写
-     * @return bool
-     */
-    public function isOsmChannel(): bool
-    {
-        return true;
-    }
-
-    /**
-     * 是否需要合规
-     * 默认 否，子类可根据具体渠道需求重写
-     * @return bool
-     */
-    public function needCompliance(): bool
-    {
-        return true;
-    }
 
     /**
      * 获取附加费，渠道配置文件中的 extra_price_func 方法，迁移到此处执行

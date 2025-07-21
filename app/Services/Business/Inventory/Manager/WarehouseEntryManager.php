@@ -114,6 +114,9 @@ class WarehouseEntryManager extends InventoryManager
 
             // 修改头程箱子详情里面的商品上架数量
             $entry->boxes()->whereIn('id', $boxIds)->each(function ($box) {
+                // 修改箱子状态
+                $box->state = InboundOrderBox::STATE_CHECKED;
+                $box->save();
                 $box->items->each(function ($item) {
                     //$item->real_count += $item->count;
                     $item->check($item->count);
@@ -122,13 +125,13 @@ class WarehouseEntryManager extends InventoryManager
         } else {
             // 修改清点单详情的商品上架数量
             $stockTakeItemId = $this->externalData['stocktake_item_id'];
-            /** @var InboundOrderStocktakeItem  $stockTakeItem */
+            /** @var InboundOrderStocktakeItem $stockTakeItem */
             $stockTakeItem = InboundOrderStocktakeItem::query()->find($stockTakeItemId);
             if (empty($stockTakeItem)) {
                 throw new LogicException(Helper::trans('warehouse-entry.do-inventory-success.stocktake-item-not-found'));
             }
 
-            /** @psalm-suppress UndefinedMagicPropertyFetch  */
+            /** @psalm-suppress UndefinedMagicPropertyFetch */
             if ($stockTakeItem->stocktake_id != $stockTakeId) {
                 throw new LogicException(Helper::trans('warehouse-entry.do-inventory-success.stocktake-item-mismatch'));
             }
@@ -142,8 +145,8 @@ class WarehouseEntryManager extends InventoryManager
             $entry->load('items');
 
             // 修改清点详情表上架数量
-            /** @psalm-suppress UndefinedMagicPropertyFetch   */
-            /** @psalm-suppress UndefinedPropertyAssignment    */
+            /** @psalm-suppress UndefinedMagicPropertyFetch */
+            /** @psalm-suppress UndefinedPropertyAssignment */
             $stockTakeItem->put_item_count += $this->inventoryChangeCount;
             $stockTakeItem->save();
 
@@ -163,6 +166,11 @@ class WarehouseEntryManager extends InventoryManager
                 // 如果箱号有问题，那么这里就不根据箱号来拿产品了，直接拿所有产品去找本次上架的产品
                 $items = $entry->items->filter(fn($item) => $item->commodity_id == $commodityId);
             } else {
+                $boxes->each(function ($box) {
+                    // 修改箱子状态
+                    $box->state = InboundOrderBox::STATE_CHECKED;
+                    $box->save();
+                });
                 $items = $boxes->flatMap(function ($box) use ($commodityId) {
                     return $box->items->filter(fn($item) => $item->commodity_id == $commodityId);
                 });

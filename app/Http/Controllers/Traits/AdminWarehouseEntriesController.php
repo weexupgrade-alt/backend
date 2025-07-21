@@ -14,7 +14,9 @@ use App\Http\Requests\Traits\AdminWarehouseEntriesController\PrintRequest;
 use App\Http\Requests\Traits\AdminWarehouseEntriesController\SearchRequest;
 use App\Http\Requests\Traits\AdminWarehouseEntriesController\ShowRequest;
 use App\InboundOrder;
+use App\InboundOrderBox;
 use App\InboundOrderStocktake;
+use App\InboundOrderStocktakeItem;
 use App\Rules\SnowflakeId;
 use App\Services\Business\AsyncTask\AsyncTaskService;
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Inbound\InboundOrderExcelWriter;
@@ -442,6 +444,30 @@ trait AdminWarehouseEntriesController
             ]));
         }
 
+        // 这里进行一个判断，如果是快递相关头程， 则必须填写箱子号
+//        if ($entry->entry_type == InboundOrder::TYPE_EXPRESS) {
+//            if (is_null($boxId)) {
+//                throw new LogicException('快递类型头程上架时必须填写箱子号');
+//            }
+//
+//            $box = $entry->boxes->where('boxId', $boxId)->first();
+//            if (!$box) {
+//                throw new LogicException('没有查找到对应箱子');
+//            }
+//            if (
+//                !in_array(
+//                    $box->state,
+//                    [
+//                        InboundOrderBox::STATE_RECEIVED,
+//                        InboundOrderBox::STATE_STOCKTAKE,
+//                        InboundOrderBox::STATE_CHECKED,
+//                    ]
+//                )
+//            ) {
+//                throw new LogicException('对应箱子还未进行入库单签收，不能清点上架');
+//            }
+//        }
+
         if (is_null($boxId)) {
             return $this->show($entry->id, new ShowRequest());
         } else {
@@ -704,6 +730,39 @@ trait AdminWarehouseEntriesController
         if (!$entry) {  /** @phpstan-ignore-line */
             return $this->response([], Helper::trans('admin-warehouse-entries.count-detail.not-found'), 404);
         }
+
+        // 在这里进行一个判断，
+        // 如果是快递类型的头程上架，那么上架数量，+ 已上架数量，
+        // 是否超过了 箱子预处理的最大数量
+//        if ($entry->entry_type == InboundOrder::TYPE_EXPRESS && !$entry->is_transport) {
+//            // 查看本次上架的箱子，有哪些是已经上架过的，上架过的，不允许在此上架
+//            // 拿取本次上架的所有清点单详情id
+//            $stocktakeItems = collect($shelvesData)->pluck('stocktake_item_id')->unique()->toArray();
+//            // 拿取所有清点详情内的箱子id
+//            $stocktakeItemBoxIds = InboundOrderStocktakeItem::query()
+//                ->whereIn('id', $stocktakeItems)
+//                ->get()
+//                ->flatMap(fn($item) => explode(',', $item->box_id))
+//                ->unique()
+//                ->filter()
+//                ->values()
+//                ->toArray();
+//            $entry->boxes()
+//                ->whereIn('boxId', $stocktakeItemBoxIds)
+//                ->get()
+//                ->each(function (InboundOrderBox $box) {
+//                    if ($box->state == InboundOrderBox::STATE_CHECKED) {
+//                        throw new LogicException('箱子 ' . $box->boxId . ' 已经上架过，不能再次上架');
+//                    }
+//                });
+//            $totalPutCount = $entry->item_real_count;
+//            $needPutCount = collect($shelvesData)->sum('count');
+//            // 预处理数量
+//            $receivedCount = $entry->calGetReceivedCount();
+//            if ($needPutCount + $totalPutCount > $receivedCount) {
+//                throw new LogicException('本次清点需要上架的数量，加上此入库单已经上架的数量，已经超过了已签收箱子内产品的数量');
+//            }
+//        }
 
         // 是否为卡车批次以及实到的卡板数（每个卡板包含多个箱子，每个卡板对应一个卡车储位）
         $isTruck = $entry->is_truck ?? null;

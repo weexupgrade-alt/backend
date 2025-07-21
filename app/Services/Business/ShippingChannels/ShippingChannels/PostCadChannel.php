@@ -23,7 +23,6 @@ class PostCadChannel extends ShippingChannel
         $attributes['busy_season_time_slot'] = $this->getBusySeasonTimeSlot();
         $attributes['busy_season_price'] = $this->getBusySeasonPrice();
         $attributes['residential_extra_time'] = $this->getResidentialExtraTime();
-        $attributes['residential_extra_price'] = '0';
         $attributes['domestic_channel'] = $this->isDomesticChannel();
         $attributes['label_watermark_params'] = $this->getLabelWatermarkParams();
         // 将配置应用到渠道

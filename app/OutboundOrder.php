@@ -20,6 +20,7 @@ use App\Models\Temu\TemuQueryBatchOrderList;
 use App\Models\Temu\TemuQueryBulkBatchOrderList;
 use App\Models\Tiktok\TkOrderOutboundOrderMap;
 use App\Models\Tiktok\TkOriginalOrder;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
 use App\Observers\UserDisableObserver;
 use App\Observers\ValidationTrackingObserver;
@@ -273,6 +274,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     $this->voidLabel();
                     $this->freeStockSufficiency();
                     $this->deleteBanLock();// 结束并发锁
+                    $this->item_count = 0; // 重置商品数量
+                    $this->save();
                 },
             ],
             [
@@ -520,6 +523,20 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public function boxes()
     {
         return $this->hasMany(OutboundOrderDeliveryBox::class, 'order_id')->orderBy('id');
+    }
+
+    /**
+     * 关联下架方案表
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     */
+    public function backlogs()
+    {
+        return $this->hasMany(WarehouseStorageCommodityBacklog::class, 'source_id')
+            // 所有的状态的下架方案都查询出来，在使用的时候，根据情况来筛选
+            ->whereIn('source', [
+                WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,
+                WarehouseStorageCommodityBacklog::SOURCE_ORDER,
+            ]);
     }
 
 
@@ -2412,7 +2429,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             // 去掉渠道显性判断 FedEx_GRD_LARGE 3. 是否自动获取 label 是
             /** @var ShippingChannel $shippingChannel */
             $shippingChannel = $this->getShippingChannel();
-            if ($shippingChannel && $shippingChannel->isAutoGetLable() && !$this->isCustomChannel()) { /** @phpstan-ignore-line */
+            if ($shippingChannel && $shippingChannel->isAutoGetLabel() && !$this->isCustomChannel()) { /** @phpstan-ignore-line */
                 $this->getLabel();
                 return true;
             } elseif ($this->isCustomChannel()) {

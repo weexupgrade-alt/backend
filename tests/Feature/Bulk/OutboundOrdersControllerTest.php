@@ -744,6 +744,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                 'entry_id' => $inboundOrder->id,
                 'state' => InboundOrderBox::STATE_CHECKED, // 标记为已上架
             ]);
+            $inboundBox->state = InboundOrderBox::STATE_CHECKED;
+            $inboundBox->save();
 
             // 在箱子中添加商品
             factory(InboundOrderBoxItem::class)->create([

@@ -24,7 +24,6 @@ class UpsCadGrdChannel extends ShippingChannel
         $attributes['busy_season_time_slot'] = $this->getBusySeasonTimeSlot();
         $attributes['busy_season_price'] = $this->getBusySeasonPrice();
         $attributes['residential_extra_time'] = $this->getResidentialExtraTime();
-        $attributes['residential_extra_price'] = $this->getResidentialExtraPrice();
         $attributes['remote_zone_table'] = $this->getremoteZoneTable();
         $attributes['remote_filter_method'] = $this->getremoteFilterMethod();
         $attributes['label_watermark_params'] = $this->getLabelWatermarkParams();
@@ -80,9 +79,9 @@ class UpsCadGrdChannel extends ShippingChannel
     /**
      * 旺季住宅地址收费金额
      */
-    public function getResidentialExtraPrice()
+    public function getResidentialExtraPrice(): float
     {
-        return 0;
+        return $this->attributes['residential_extra_price'];
     }
 
     /**

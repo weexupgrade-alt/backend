@@ -36,7 +36,6 @@ class DhlParcelIntDirectPltChannel extends ShippingChannel
         $attributes['busy_season_time_slot'] = $this->getBusySeasonTimeSlot();
         $attributes['busy_season_price'] = $this->getBusySeasonPrice();
         $attributes['residential_extra_time'] = $this->getResidentialExtraTime();
-        $attributes['residential_extra_price'] = '0';
         $attributes['label_watermark_params'] = $this->getLabelWatermarkParams();
         $attributes['tracking_url'] = $this->tracking_url;
         $attributes['volume_equation'] = $this->getVolumeEquation();
@@ -46,14 +45,6 @@ class DhlParcelIntDirectPltChannel extends ShippingChannel
         $this->attributes = $attributes;
     }
 
-    /**
-     * @return bool
-     * 是否是DHL渠道
-     */
-    public function isDHL(): bool
-    {
-        return true;
-    }
 
     /**
      * 是否是国际渠道
@@ -64,16 +55,6 @@ class DhlParcelIntDirectPltChannel extends ShippingChannel
         return true;
     }
 
-
-    /**
-     * 获取物流查询公司
-     * 默认 null，子类可根据具体渠道需求重写
-     * @return string|null
-     */
-    public function getTrackingQueryCompany(): ?string
-    {
-        return 'dhl';
-    }
 
     /**
      * @return array

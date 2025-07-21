@@ -295,6 +295,7 @@ class BatchOutboundOrdersController extends BaseController
         $excludePickFailed = $request->input('excludePickFailed', false); // 排除拣货失败的出库单
         $excludeHybridPickFailed = $request->input('excludeHybridPickFailed', false); // 排除混合拣货失败的出库单
         $isRobotPickable = $request->input('isRobotPickable'); // 是否可机器人拣货
+        $layer = $request->input('layer', null); // 订单对应楼层
 
         $query = OutboundOrder::query();
 
@@ -331,6 +332,12 @@ class BatchOutboundOrdersController extends BaseController
             });
         }
 
+        if ($layer) {
+            $query = $query->whereHas('backlogs.container', function ($q) use ($layer) {
+                $q->where('layer', $layer);
+            });
+        }
+
         if ($sortArea) {
             $query->where('sort_area', $sortArea);
         }
@@ -357,7 +364,7 @@ class BatchOutboundOrdersController extends BaseController
         $pagination = $this->paginate(
             $query->with([
                 'items.commodity', 'items.stockTake', 'shipTo', 'shipOrderAddress',
-                'packingMaterial', 'warehouse', 'user']),
+                'packingMaterial', 'warehouse', 'user', 'backlogs.container']),
             request('page', 20),
             request('perPage', 20),
             [
@@ -457,6 +464,8 @@ class BatchOutboundOrdersController extends BaseController
         $sortWith = $request->input('sortWith', OutboundOrderPickingBatch::SORT_WITH_MANUAL);
         $query = OutboundOrder::query();
         $ordersQuery = $query->whereIn('id', $ids);
+        // 后面要用到下架方案，提前关联出来提升性能
+        $ordersQuery->with(['backlogs.container']);
         // 机器人分拣默认跳过拣货失败的订单
         if ($sortWith == OutboundOrderPickingBatch::SORT_WITH_ROBOT) {
             $ordersQuery->whereNull('pick_failed_at');
@@ -467,11 +476,23 @@ class BatchOutboundOrdersController extends BaseController
         /** @var OutboundOrder[] $orders */
         $orders = $ordersQuery->get();
 
+        // 查询本批次的订单，对应的储位层级
+        $layer = [];
+        foreach ($orders as $order) {
+            /** @psalm-suppress UndefinedMagicPropertyFetch */
+            foreach ($order->backlogs as $backlog) {
+                $layer[] = $backlog->container->layer;
+            }
+            // 每个订单都去重一次，防止超大订单量的批次内存溢出。
+            $layer = array_values(array_unique($layer));
+        }
+
         /** @var OutboundOrderPickingBatch $batch */
         $batch = null;
-        DB::transaction(function () use ($orders, $sortWith, &$batch) {
+        DB::transaction(function () use ($orders, $sortWith, &$batch, $layer) {
             $batch = new OutboundOrderPickingBatch();
             $batch->sort_with = $sortWith;
+            $batch->layer = $layer;
             $batch->save();
 
             /** @psalm-suppress InvalidArgument */
@@ -575,7 +596,7 @@ class BatchOutboundOrdersController extends BaseController
         $orderShippingChannelKeys = $orders->map(function ($order) use (&$exclusivityCount, &$exclusivityChannel) {
             /** @var ShippingChannel $shippingChannel */
             $shippingChannel = $order->getShippingChannel();
-            if ($shippingChannel && !$shippingChannel->canSortWithOhterChannel()) { /** @phpstan-ignore-line */
+            if ($shippingChannel && !$shippingChannel->canSortWithOtherChannel()) { /** @phpstan-ignore-line */
                 $exclusivityChannel[] = $order->shipping_channel_key;
                 $exclusivityCount++;
             }

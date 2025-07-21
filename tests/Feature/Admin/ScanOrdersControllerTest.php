@@ -934,6 +934,10 @@ class ScanOrdersControllerTest extends FeatureTestCase
     {
         $commodity = factory(Commodity::class)->create([
             'user_id' => 80000,
+            'weight' => 10,
+            'length' => 10,
+            'width' => 10,
+            'height' => 10
         ]);
 
         $order = factory(OutboundOrder::class)->create([

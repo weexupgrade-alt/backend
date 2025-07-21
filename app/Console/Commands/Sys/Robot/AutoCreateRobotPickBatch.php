@@ -84,6 +84,7 @@ class AutoCreateRobotPickBatch extends Command
                 ->where('state', OutboundOrder::STATE_WAITING_FOR_SORT)
                 ->where('is_robot_pickable', true)
                 ->orderBy('created_at', 'asc')
+                ->with(['backlogs.container'])
                 ->chunkById($this->ordersLimit, function ($orders) use ($warehouseId, &$batchOutboundOrders, $orderType) {
                     Helper::writeLog('robot-auto-create-pick-batch', '自动创建机器人批次');
                     Helper::writeLog('robot-auto-create-pick-batch', '订单总数：' . $orders->count());
@@ -93,6 +94,7 @@ class AutoCreateRobotPickBatch extends Command
                             $areaRack = 0;
                             $areaStack = 0;
                             $availableOrders = new Collection();
+                            $layer = [];
                             foreach ($orders as $order) {
                                 Helper::writeLog('robot-auto-create-pick-batch', '开始处理订单：' . $order->orderId . '，状态：' . $order->state . '， 渠道：' . $order->shipping_channel_key . ', 机器人可拣货：' . $order->is_robot_pickable);
 
@@ -150,6 +152,10 @@ class AutoCreateRobotPickBatch extends Command
                                     continue;
                                 }
                                 Helper::writeLog('robot-auto-create-pick-batch', '订单：' . $order->orderId . '，状态更新成功');
+                                $order->backlogs->each(function ($log) use (&$layer) {
+                                    $layer[] = $log->container->layer;
+                                });
+                                $layer = array_values(array_unique($layer));
                                 $availableOrders[] = $order;
                             }
                             // 如果有订单，则创建机器人拣货批次
@@ -157,6 +163,7 @@ class AutoCreateRobotPickBatch extends Command
                                 // 创建机器人拣货批次
                                 $batch = new OutboundOrderPickingBatch();
                                 $batch->bulk_print_state = null;
+                                $batch->layer = $layer;
                                 $batch->sort_with = OutboundOrderPickingBatch::SORT_WITH_ROBOT;
 
                                 // 流通区拣货

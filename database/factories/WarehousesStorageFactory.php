@@ -22,5 +22,6 @@ $factory->define(WarehouseStorage::class, function (Faker $faker) {
         },
         'maxcount' => 100,
         'is_transport' => false,
+        'layer' => 1,
     ];
 });

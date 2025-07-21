@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\User;
 use Closure;
 use App\Helper;
 use Carbon\Carbon;
@@ -9,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\App;
 use App\Services\Internal\Notify\Feishu;
 use App\Http\Controllers\Traits\ResponseJSON;
+use Illuminate\Support\Facades\Auth;
 
 class CommonApiValidateSource
 {
@@ -16,9 +18,15 @@ class CommonApiValidateSource
 
     public function handle(Request $request, Closure $next)
     {
+        /** @var User|null $user */
+        $user = Auth::guard('web')->user();
+        if (!$user) {
+            /** @var User|null $user */
+            $user = \auth('admin')->user();
+        }
+        $userId = $user ? $user->id : '';
         /** @phpstan-ignore-next-line */
         $routeName = $request->route()->getName();
-
         // 测试环境跳过
         if (App::environment('testing')) {
             return $next($request);
@@ -56,7 +64,19 @@ class CommonApiValidateSource
                 Feishu::TAG_ROUTE,
             ]);
             $forbidden = true;
+            // 设置响应头，标识未签名请求
+            $headersSignatureMissing = $this->responseHeadersSignatureMissing;
+            if ($userId) {
+                $headersSignatureMissing['X-Firewall-User-ID'] = $userId;
+            }
         }
-        return $forbidden ? $this->response([], Helper::trans('auth.common.unauthenticated'), 401) : $next($request);
+        return $forbidden
+            ? $this->response(
+                [],
+                Helper::trans('auth.common.unauthenticated'),
+                401,
+                $headersSignatureMissing ?? []
+            )
+            : $next($request);
     }
 }

@@ -6,7 +6,13 @@ use App\Helper;
 
 trait ResponseJSON
 {
-    protected function response($input = [], $msg = null, $code = 200)
+    // 无效的 Token 或 未签名 返回标识
+    protected $responseHeadersSignatureMissing = [
+        "X-Firewall-User-ID"           => "anonymous",// 用户 ID，若无为 "anonymous"
+        "X-Firewall-Reason"            => 'SignatureMissing'//具体异常类型 - 无效的 Token 或 未签名
+    ];
+
+    protected function response($input = [], $msg = null, $code = 200, $headers = [])
     {
         $data = $input;
         $meta = [];
@@ -35,6 +41,6 @@ trait ResponseJSON
             'meta' => $meta,
             'message' => $msg,
             'code' => $code,
-        ], $code, [], JSON_UNESCAPED_UNICODE);
+        ], $code, [], JSON_UNESCAPED_UNICODE)->withHeaders($headers);
     }
 }

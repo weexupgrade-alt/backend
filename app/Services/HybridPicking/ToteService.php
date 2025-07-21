@@ -328,7 +328,8 @@ class ToteService
     {
         $tote = $this->config['tote_types'][$type];
         // 添加等比例缩放逻辑 (80%空间利用率)
-        $scale_factor = pow(0.8, 1 / 3); // 缩放因子为 0.8 的立方根
+        // 改为 100% 空间利用率 #4670
+        $scale_factor = pow(1, 1 / 3);
         $innerSpace = [
             [
                 'x' => 0,
