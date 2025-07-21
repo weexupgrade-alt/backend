@@ -20,7 +20,7 @@ class CorrectHybridPickingOrderJobsStateWhichNotScanned extends Command
     {
         $query = HybridPickingOrderJobTask::query()
             ->where('state', HybridPickingOrderJobTask::STATE_SORTED)
-            ->whereHasMorph('orderable', [OutboundOrder::class, BulkOutboundOrder::class], function (Builder $query) {
+            ->whereHas('orderable', function (Builder $query) {
                 $query->where('state', OutboundOrder::STATE_FINISHED);
             });
 
