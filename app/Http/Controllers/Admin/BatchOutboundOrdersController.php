@@ -293,7 +293,6 @@ class BatchOutboundOrdersController extends BaseController
         $barCode = $request->input('barCode'); // barCode 或者 SKU 筛选
         $sortArea = $request->input('sortArea');
         $excludePickFailed = $request->input('excludePickFailed', false); // 排除拣货失败的出库单
-        $excludeHybridPickFailed = $request->input('excludeHybridPickFailed', false); // 排除混合拣货失败的出库单
         $isRobotPickable = $request->input('isRobotPickable'); // 是否可机器人拣货
         $layer = $request->input('layer', null); // 订单对应楼层
 
