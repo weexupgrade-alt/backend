@@ -9,6 +9,9 @@ use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
 use App\Helper;
 use App\Http\Controllers\Traits\PrintAction;
+use App\Http\Requests\Home\OutboundOrdersController\BatchInvoicesRequest;
+use App\Http\Requests\Home\OutboundOrdersController\BatchOthersRequest;
+use App\Http\Requests\Home\OutboundOrdersController\BatchPackingListsRequest;
 use App\Http\Requests\Home\OutboundOrdersController\BatchPickingSlipsRequest;
 use App\Http\Requests\Home\OutboundOrdersController\BatchRevertRequest;
 use App\Http\Requests\Home\OutboundOrdersController\ChangeStateRequest;
@@ -46,6 +49,7 @@ use App\Services\Global\SysLock\SimpleRoughLock;
 use App\Services\Internal\Notify\Feishu;
 use App\ShippingChannel;
 use App\ShippingOrder;
+use App\User;
 use App\Warehouse;
 use App\WarehouseStorage;
 use Carbon\Carbon;
@@ -656,6 +660,10 @@ class OutboundOrdersController extends BaseController
                 'shipping_channel_key',
                 'is_sigcon', // 是否要求签收 dhl: service -> 'DELCON', 'SIGCON'
                 'remark',
+                'packing_slip_url', // 箱唛
+                'packing_list_url', // 装箱单
+                'invoice_url', // 发票
+                'other_url', // 其他文件
             ]);
             $packageType = $request->json('package_type');
             if ($packageType && !OutboundOrder::isValidPackageTypes($packageType)) {
@@ -720,6 +728,9 @@ class OutboundOrdersController extends BaseController
             $label_image_base64 = $request->json('label_image_base64');
             $package_type = $request->json('package_type');
             $packing_slip_url = $request->json('packing_slip_url', null);
+            $packing_list_url = $request->json('packing_list_url', null);
+            $invoice_url = $request->json('invoice_url', null);
+            $other_url = $request->json('other_url', null);
             $boxes = $request->json('boxes'); // 转运会传
             $commodities = $request->json('commodities');
             $formData = $request->json('formData');
@@ -733,7 +744,7 @@ class OutboundOrdersController extends BaseController
                 throw new LogicException(Helper::trans('outbound-orders.update.state-draft-required'));
             }
 
-            DB::transaction(function () use ($ship_from, $ship_to, $shipping_channel_key, $reference_2, $tracking_no, $items, $label_image_url, $label_image_base64, $package_type, $packing_slip_url, $boxes, $commodities, $reference_1, $formData, $warehouseId, $billThirdParty, $isTransport, $refNo, $order) {
+            DB::transaction(function () use ($other_url, $invoice_url, $packing_list_url, $ship_from, $ship_to, $shipping_channel_key, $reference_2, $tracking_no, $items, $label_image_url, $label_image_base64, $package_type, $packing_slip_url, $boxes, $commodities, $reference_1, $formData, $warehouseId, $billThirdParty, $isTransport, $refNo, $order) {
                 $order->setBillThirdPartyInOrder($billThirdParty);
 
                 $order->is_transport = $isTransport;
@@ -760,7 +771,10 @@ class OutboundOrdersController extends BaseController
                         'package_type' => $package_type,
                         'packing_slip_base64' => null,
                         'reference_1' => $reference_1,
-                        'packing_slip_url' => $packing_slip_url
+                        'packing_slip_url' => $packing_slip_url,
+                        'packing_list_url' => $packing_list_url,
+                        'invoice_url' => $invoice_url,
+                        'other_url' => $other_url
                     ]);
                 } elseif ($order->order_type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
                     $order->createBillToThirdOrderFromData([
@@ -770,6 +784,9 @@ class OutboundOrdersController extends BaseController
                         'reference_2' => $reference_2,
                         'shipping_channel_key' => $shipping_channel_key,
                         'packing_slip_url' => $packing_slip_url,
+                        'packing_list_url' => $packing_list_url,
+                        'invoice_url' => $invoice_url,
+                        'other_url' => $other_url,
                         'package_type' => $package_type,
                         'items' => $items,
                     ]);
@@ -996,7 +1013,11 @@ class OutboundOrdersController extends BaseController
                 'shipping_channel_key',
                 'is_sigcon', // 是否要求签收 dhl: service -> 'DELCON', 'SIGCON'
                 'remark',
-                'order_type'
+                'order_type',
+                'packing_slip_url',
+                'packing_list_url',
+                'invoice_url',
+                'other_url',
             ]);
 
             $packageType = $request->json('package_type');
@@ -1085,6 +1106,9 @@ class OutboundOrdersController extends BaseController
             $label_image_base64 = $request->json('label_image_base64');
             $package_type = $request->json('package_type');
             $packing_slip_url = $request->json('packing_slip_url', null);
+            $packing_list_url = $request->json('packing_list_url', null);
+            $invoice_url = $request->json('invoice_url', null);
+            $other_url = $request->json('other_url', null);
             $boxes = $request->json('boxes'); // 转运会传
             $commodities = $request->json('commodities');
             $formData = $request->json('formData');
@@ -1098,7 +1122,7 @@ class OutboundOrdersController extends BaseController
                 throw new LogicException(Helper::trans('outbound-orders.store.unknown-order-type'));
             }
 
-            DB::transaction(function () use ($tracking_no, $items, $label_image_url, $label_image_base64, $package_type, $packing_slip_url, $boxes, $commodities, $reference_1, $reference_2, $shipping_channel_key, $ship_to, $ship_from, $formData, $warehouseId, $billThirdParty, $isTransport, $refNo, $orderType) {
+            DB::transaction(function () use ($tracking_no, $items, $label_image_url, $label_image_base64, $package_type, $packing_slip_url, $packing_list_url, $invoice_url, $other_url, $boxes, $commodities, $reference_1, $reference_2, $shipping_channel_key, $ship_to, $ship_from, $formData, $warehouseId, $billThirdParty, $isTransport, $refNo, $orderType) {
                 $order = new BulkOutboundOrder();
 
                 $order->setBillThirdPartyInOrder($billThirdParty);
@@ -1123,7 +1147,10 @@ class OutboundOrdersController extends BaseController
                         'package_type' => $package_type,
                         'packing_slip_base64' => null,
                         'reference_1' => $reference_1,
-                        'packing_slip_url' => $packing_slip_url
+                        'packing_slip_url' => $packing_slip_url,
+                        'packing_list_url' => $packing_list_url,
+                        'invoice_url' => $invoice_url,
+                        'other_url' => $other_url
                     ]);
                 } elseif ($order->order_type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
                     $order->createBillToThirdOrderFromData([
@@ -1133,6 +1160,9 @@ class OutboundOrdersController extends BaseController
                         'reference_2' => $reference_2,
                         'shipping_channel_key' => $shipping_channel_key,
                         'packing_slip_url' => $packing_slip_url,
+                        'packing_list_url' => $packing_list_url,
+                        'invoice_url' => $invoice_url,
+                        'other_url' => $other_url,
                         'package_type' => $package_type,
                         'items' => $items,
                     ]);
@@ -1516,7 +1546,7 @@ class OutboundOrdersController extends BaseController
      */
     public function batchPickingSlips(BatchPickingSlipsRequest $request)
     {
-        $slips = $request->json('slips');
+        $slips = $request->json('PackingSlips');
         if (empty($slips) || !is_array($slips)) {
             throw new LogicException(Helper::trans('outbound-orders.batch-picking-slips.upload-error'));
         }
@@ -1529,7 +1559,6 @@ class OutboundOrdersController extends BaseController
 
         $fails = [];
         $succeeds = [];
-
 
         // 以orderId为文件名
         foreach ($slips as $v) {
@@ -1544,7 +1573,11 @@ class OutboundOrdersController extends BaseController
                 $matchedOrder = OutboundOrder::query()
                     ->where('orderId', $orderId)
                     ->where('user_id', $user->id)
-                    ->whereIn('order_type', [BulkOutboundOrder::TYPE_CUSTOMER_LABEL, BulkOutboundOrder::TYPE_BILL_TO_THIRD])
+                    ->whereIn('order_type', [
+                        OutboundOrder::TYPE_OUTBOUND_ORDER,
+                        BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+                        BulkOutboundOrder::TYPE_BILL_TO_THIRD
+                    ])
                     ->first();
 
                 if (!$matchedOrder) {
@@ -1595,6 +1628,127 @@ class OutboundOrdersController extends BaseController
         }
 
         return $this->response(['succeeds' => $succeeds, 'fails' => $fails]);
+    }
+
+    /**
+     * 批量上传文件的通用方法
+     * @param string $fileType 文件类型：packing_list, invoice, other
+     * @param array $files 文件数据
+     * @return JsonResponse
+     * @throws \App\Exceptions\LogicException
+     */
+    private function batchUploadFiles(string $fileType, array $files): JsonResponse
+    {
+        if (empty($files)) {
+            throw new LogicException(Helper::trans("outbound-orders.batch-files.upload-error"));
+        }
+        /** @var User $user */
+        $user = Auth::user();
+
+        $max = 50;
+        if (count($files) > $max) {
+            throw new LogicException(Helper::trans("outbound-orders.batch-files.max-files-exceeded", ['max' => $max]));
+        }
+
+        $fails = [];
+        $succeeds = [];
+        $urlField = $fileType . '_url';
+
+        // 以orderId为文件名
+        foreach ($files as $v) {
+            if (!is_array($v) || !isset($v['orderId'])) {
+                Helper::writeLog('debug', "batch$fileType ERROR: json item wrong |" . json_encode($files));
+                continue;
+            }
+            $orderId = $v['orderId'];
+
+            try {
+                $matchedOrder = OutboundOrder::query()
+                    ->where('orderId', $orderId)
+                    ->where('user_id', $user->id)
+                    ->first();
+
+                if (!$matchedOrder) {
+                    $fails[] = [
+                        'orderId' => $orderId,
+                        'error' => Helper::trans("outbound-orders.batch-files.order-not-found"),
+                    ];
+                    continue;
+                }
+
+                if ($matchedOrder->state !== OutboundOrder::STATE_DRAFT) {
+                    $fails[] = [
+                        'orderId' => $orderId,
+                        'error' => Helper::trans("outbound-orders.batch-files.draft-state-required"),
+                    ];
+                    continue;
+                }
+
+                if (empty($v[$urlField])) {
+                    $fails[] = [
+                        'orderId' => $orderId,
+                        'error' => Helper::trans("outbound-orders.batch-files.file-upload-failed"),
+                    ];
+                    continue;
+                }
+
+                if (!preg_match('/\.pdf$/i', $v[$urlField])) {
+                    $fails[] = [
+                        'orderId' => $orderId,
+                        'error' => Helper::trans("outbound-orders.batch-files.invalid-file-format"),
+                    ];
+                    continue;
+                }
+
+                // 成功匹配，保存
+                $matchedOrder->$urlField = $v[$urlField];
+                $matchedOrder->save();
+                $succeeds[] = [
+                    'orderId' => $orderId,
+                    'id' => $matchedOrder->id,
+                ];
+            } catch (\Exception $e) {
+                $fails[] = [
+                    'orderId' => $orderId,
+                    'error' => $e->getMessage(),
+                ];
+            }
+        }
+
+        return $this->response(['succeeds' => $succeeds, 'fails' => $fails]);
+    }
+
+    /**
+     * 批量上传装箱单
+     * @return JsonResponse
+     * @throws \App\Exceptions\LogicException
+     */
+    public function batchPackingLists(BatchPackingListsRequest $request)
+    {
+        $lists = $request->json('PackingLists');
+        return $this->batchUploadFiles('packing_list', $lists);
+    }
+
+    /**
+     * 批量上传发票
+     * @return JsonResponse
+     * @throws \App\Exceptions\LogicException
+     */
+    public function batchInvoices(BatchInvoicesRequest $request)
+    {
+        $invoices = $request->json('invoices');
+        return $this->batchUploadFiles('invoice', $invoices);
+    }
+
+    /**
+     * 批量上传其他文件
+     * @return JsonResponse
+     * @throws \App\Exceptions\LogicException
+     */
+    public function batchOthers(BatchOthersRequest $request)
+    {
+        $others = $request->json('others');
+        return $this->batchUploadFiles('other', $others);
     }
 
     /**
