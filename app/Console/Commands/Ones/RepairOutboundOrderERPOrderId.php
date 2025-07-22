@@ -57,6 +57,7 @@ class RepairOutboundOrderERPOrderId extends Command
         $this->line("订单总数 {$total} ");
         $this->line("开始修复出库单 erp_order_id 和 erp_name 字段");
         $count = 0;
+        $toRepair = [];
         // 查询符合条件的出库单：4月1号以后，未软删，erp_name 和 erp_order_id 为空
         DB::table('outbound_orders')
             ->whereIn('order_type', ['outbound_order', 'customer_label', 'bill_to_third'])
@@ -66,7 +67,7 @@ class RepairOutboundOrderERPOrderId extends Command
             ->where('created_at', '>', '2025-04-01 00:00:00')
             ->select(['id', 'erp_name', 'erp_order_id'])
             ->orderBy('id')
-            ->chunkById(1000, function ($orders) use (&$count, $confirm, $bar) {
+            ->chunkById(3000, function ($orders) use (&$count, $confirm, $bar, &$toRepair) {
                 $orderIds = array_column($orders->toArray(), 'id');
                 // 批量查询审计记录
                 $auditsRaw = DB::table('audits_2025')
@@ -121,23 +122,66 @@ class RepairOutboundOrderERPOrderId extends Command
                         $this->line("修复订单 {$order['id']}：erp_order_id => {$order['erp_order_id']}, erp_name => {$order['erp_name']}");
                         $count++;
                         if ($confirm) {
-                            DB::transaction(function () use ($order) {
-                                DB::table('outbound_orders')
-                                    ->where('id', $order['id'])
-                                    ->update([
-                                        'erp_order_id' => $order['erp_order_id'],
-                                        'erp_name' => $order['erp_name'],
-                                    ]);
-                            });
+                            $toRepair[] = ['id' => $order['id'], 'erp_order_id' => $order['erp_order_id'], 'erp_name' => $order['erp_name']];
                         }
                     }
-                    unset($audit, $old_values, $audits[$order['id']], $order);
+                    unset($audit, $old_values, $audits[$order['id']]);
+                    unset($order);
                     gc_collect_cycles();
                     $bar->advance();
+
+                    if ($confirm && count($toRepair) >= 1000) {
+                        $ids = array_column($toRepair, 'id');
+                        $models = OutboundOrder::query()
+                            ->select(['id', 'erp_order_id', 'erp_name'])
+                            ->whereIn('id', $ids)
+                            ->get()
+                            ->keyBy('id');
+                        foreach ($toRepair as $item) {
+                            if (isset($models[$item['id']])) {
+                                $model = $models[$item['id']];
+                                $model->erp_order_id = $item['erp_order_id'];
+                                $model->erp_name = $item['erp_name'];
+                                $model->save();
+                                unset($model);
+                            }
+                        }
+                        $toRepair = [];
+                        gc_collect_cycles();
+                        unset($models, $ids);
+                        $this->line("修复订单-1000-------");
+                    }
                 }
                 unset($orders, $orderIds, $audits);
                 gc_collect_cycles();
             });
+
+        if ($confirm && count($toRepair) > 0) {
+            // 拆分为每 500 条一个小批次，分批查询和更新，降低内存占用
+            $chunks = array_chunk($toRepair, 500);
+            foreach ($chunks as $batch) {
+                $ids = array_column($batch, 'id');
+                $models = OutboundOrder::query()
+                    ->select(['id', 'erp_order_id', 'erp_name'])
+                    ->whereIn('id', $ids)
+                    ->get()
+                    ->keyBy('id');
+                foreach ($batch as $item) {
+                    if (isset($models[$item['id']])) {
+                        $model = $models[$item['id']];
+                        $model->erp_order_id = $item['erp_order_id'];
+                        $model->erp_name = $item['erp_name'];
+                        $model->save();
+                        unset($model);
+                    }
+                }
+                gc_collect_cycles();
+                unset($models, $ids);
+                $this->line("修复订单-500-------");
+            }
+            $toRepair = [];
+            gc_collect_cycles();
+        }
 
         $bar->finish();
         $this->newLine();
