@@ -2657,8 +2657,12 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $packingSlipB64 = $data['packing_slip_base64'] ?? null;
         $reference_1 = $data['reference_1'] ?? null;
         $packingSlipUrl = $data['packing_slip_url'] ?? null;
-        $this->erp_name = $data['erp_name'] ?? null;
-        $this->erp_order_id = $data['erp_order_id'] ?? null;
+        if (isset($data['erp_name'])) {
+            $this->erp_name = $data['erp_name'];
+        }
+        if (isset($data['erp_order_id'])) {
+            $this->erp_order_id = $data['erp_order_id'];
+        }
         $this->reference_1 = $reference_1;
         $this->save();
 
