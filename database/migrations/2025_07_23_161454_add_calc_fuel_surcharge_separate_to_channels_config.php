@@ -17,6 +17,7 @@ class AddCalcFuelSurchargeSeparateToChannelsConfig extends Migration
         Schema::table('channels_config', function (Blueprint $table) {
             $table->boolean('calc_fuel_surcharge_separate')->default(false)->comment('是否单独计算燃油附加费');
             $table->boolean('can_cancel_confirm')->default(true)->comment('是否可以退回草稿');
+            $table->boolean('international_channel')->default(false)->comment('是否是国际渠道');
         });
         // 1.1 初始化 calc_fuel_surcharge_separate 字段
         // ZIPTO_HD_LTL => true
@@ -56,6 +57,36 @@ class AddCalcFuelSurchargeSeparateToChannelsConfig extends Migration
             );
         "
         );
+
+
+        // 3.1 初始化 international_channel 字段
+        // DHL_PACKET_INT_PKY => true
+        // DHL_PARCEL_INT_DIRECT_PLT => true
+        // DHL_PARCEL_INT_STANDARD_PLY => true
+        // E-PAQ-PLUS => true
+        // E-PAQ-SELECT => true
+        // E-PAQ-STANDARD => true
+        // PAC_SS => true
+        DB::table('channels_config')->where('key', 'DHL_PACKET_INT_PKY')->update(['international_channel' => true]);
+        DB::table('channels_config')->where('key', 'DHL_PARCEL_INT_DIRECT_PLT')->update(['international_channel' => true]);
+        DB::table('channels_config')->where('key', 'DHL_PARCEL_INT_STANDARD_PLY')->update(['international_channel' => true]);
+        DB::table('channels_config')->where('key', 'E-PAQ-PLUS')->update(['international_channel' => true]);
+        DB::table('channels_config')->where('key', 'E-PAQ-SELECT')->update(['international_channel' => true]);
+        DB::table('channels_config')->where('key', 'E-PAQ-STANDARD')->update(['international_channel' => true]);
+        DB::table('channels_config')->where('key', 'PAC_SS')->update(['international_channel' => true]);
+        // 3.2 添加所有渠道的 enabled_parameters.international_channel
+        DB::statement(
+            "
+            UPDATE channels_config
+            SET enabled_parameters = (
+                CASE
+                    WHEN NOT (enabled_parameters::jsonb @> '[\"international_channel\"]'::jsonb) THEN
+                        (enabled_parameters::jsonb || jsonb_build_array('international_channel'))::json
+                    ELSE enabled_parameters
+                END
+            );
+        "
+        );
     }
 
     /**
@@ -68,6 +99,7 @@ class AddCalcFuelSurchargeSeparateToChannelsConfig extends Migration
         Schema::table('channels_config', function (Blueprint $table) {
             $table->dropColumn('calc_fuel_surcharge_separate');
             $table->dropColumn('can_cancel_confirm');
+            $table->dropColumn('international_channel');
         });
     }
 }

@@ -1876,7 +1876,7 @@ class ShippingChannel
      */
     public function isInternationalChannel(): bool
     {
-        return false;
+        return $this->attributes['international_channel'];
     }
 
     /**

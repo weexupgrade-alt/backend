@@ -37,7 +37,6 @@ class EPaqSelectChannel extends ShippingChannel
         $attributes['busy_season_price'] = $this->getBusySeasonPrice();
         $attributes['residential_extra_time'] = $this->getResidentialExtraTime();
         $attributes['label_watermark_params'] = $this->getLabelWatermarkParams();
-        $attributes['international_channel'] = $this->isInternationalChannel();
 
         $attributes['tracking_url'] = $this->tracking_url;
         // 将配置应用到渠道
@@ -80,14 +79,6 @@ class EPaqSelectChannel extends ShippingChannel
         ];
     }
 
-    /**
-     * 是否是国际渠道
-     * @return bool
-     */
-    public function isInternationalChannel(): bool
-    {
-        return true;
-    }
 
     /**
      * 获取水印标签参数

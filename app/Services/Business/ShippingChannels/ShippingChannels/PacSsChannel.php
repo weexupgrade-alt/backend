@@ -22,7 +22,6 @@ class PacSsChannel extends ShippingChannel
     {
         // 自定义特殊配置
         $attributes['domestic_channel'] = $this->isDomesticChannel();
-        $attributes['international_channel'] = $this->isInternationalChannel();
         $attributes['label_watermark_params'] = $this->getLabelWatermarkParams();
         $attributes['busy_season_price'] = $this->getBusySeasonPrice();
         $attributes['residential_extra_time'] = $this->getResidentialExtraTime();
@@ -30,14 +29,6 @@ class PacSsChannel extends ShippingChannel
         $this->attributes = $attributes;
     }
 
-    /**
-     * 是否是国际渠道
-     * @return bool
-     */
-    public function isInternationalChannel(): bool
-    {
-        return true;
-    }
 
     /**
      * 是否是国内渠道

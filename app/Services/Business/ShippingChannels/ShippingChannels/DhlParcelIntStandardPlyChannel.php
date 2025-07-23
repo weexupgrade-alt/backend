@@ -41,19 +41,8 @@ class DhlParcelIntStandardPlyChannel extends ShippingChannel
         $attributes['volume_equation'] = $this->getVolumeEquation();
         $attributes['volume_limit'] = $this->getVolumeLimit();
 
-        $attributes['international_channel'] = $this->isInternationalChannel();
         // 将配置应用到渠道
         $this->attributes = $attributes;
-    }
-
-
-    /**
-     * 是否是国际渠道
-     * @return bool
-     */
-    public function isInternationalChannel(): bool
-    {
-        return true;
     }
 
 
