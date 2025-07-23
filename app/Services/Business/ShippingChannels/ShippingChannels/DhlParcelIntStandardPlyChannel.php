@@ -38,7 +38,6 @@ class DhlParcelIntStandardPlyChannel extends ShippingChannel
         $attributes['residential_extra_time'] = $this->getResidentialExtraTime();
         $attributes['label_watermark_params'] = $this->getLabelWatermarkParams();
         $attributes['tracking_url'] = $this->tracking_url;
-        $attributes['volume_limit'] = $this->getVolumeLimit();
 
         // 将配置应用到渠道
         $this->attributes = $attributes;

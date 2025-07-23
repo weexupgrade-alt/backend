@@ -39,7 +39,6 @@ class ZipToExpPlusChannel extends ShippingChannel
         $attributes['busy_season_price'] = $this->getBusySeasonPrice();
         $attributes['residential_extra_time'] = $this->getResidentialExtraTime();
         $attributes['busy_season_time_slot'] = $this->getBusySeasonTimeSlot();
-        $attributes['volume_limit'] = $this->getVolumeLimit();
 
         $attributes['tracking_url'] = $this->tracking_url;
         // 将配置应用到渠道
@@ -168,14 +167,5 @@ class ZipToExpPlusChannel extends ShippingChannel
             'x' => '-5',
             'y' => '130'
         ];
-    }
-
-    /**
-     * 获取体积限制
-     * 默认 null，子类可根据具体渠道需求重写
-     */
-    public function getVolumeLimit(): string
-    {
-        return '<55000';
     }
 }

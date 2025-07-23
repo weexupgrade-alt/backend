@@ -24,6 +24,7 @@ class AddCalcFuelSurchargeSeparateToChannelsConfig extends Migration
             $table->string('remote_zone_table')->default('default')->comment('偏远地区表名，默认为default');
             $table->string('remote_filter_method')->default('single')->comment('偏远分区筛选条件，默认为single');
             $table->string('volume_equation')->default('L*W*H')->comment('体积计算公式，默认为 L*W*H');
+            $table->string('volume_limit')->nullable()->comment('体积限制，默认为 null');
         });
         // 1.1 初始化 calc_fuel_surcharge_separate 字段
         // ZIPTO_HD_LTL => true
@@ -200,6 +201,34 @@ class AddCalcFuelSurchargeSeparateToChannelsConfig extends Migration
             );
         "
         );
+
+
+        // 10.1 初始化 volume_limit 字段
+        // DHL_EC_EXP <55000
+        // DHL_EC_EXP_PLUS <55000
+        // DHL_EC_MAX <55000
+        // UNIUNI <27000
+        // ZIPTO_EXP <55000
+        // ZIPTO_EXP_PLUS <55000
+        DB::table('channels_config')->where('key', 'DHL_EC_EXP')->update(['volume_limit' => '<55000']);
+        DB::table('channels_config')->where('key', 'DHL_EC_EXP_PLUS')->update(['volume_limit' => '<55000']);
+        DB::table('channels_config')->where('key', 'DHL_EC_MAX')->update(['volume_limit' => '<55000']);
+        DB::table('channels_config')->where('key', 'UNIUNI')->update(['volume_limit' => '<27000']);
+        DB::table('channels_config')->where('key', 'ZIPTO_EXP')->update(['volume_limit' => '<55000']);
+        DB::table('channels_config')->where('key', 'ZIPTO_EXP_PLUS')->update(['volume_limit' => '<55000']);
+        // 10.2 添加所有渠道的 enabled_parameters.volume_limit
+        DB::statement(
+            "
+            UPDATE channels_config
+            SET enabled_parameters = (
+                CASE
+                    WHEN NOT (enabled_parameters::jsonb @> '[\"volume_limit\"]'::jsonb) THEN
+                        (enabled_parameters::jsonb || jsonb_build_array('volume_limit'))::json
+                    ELSE enabled_parameters
+                END
+            );
+        "
+        );
     }
 
     /**
@@ -219,6 +248,7 @@ class AddCalcFuelSurchargeSeparateToChannelsConfig extends Migration
             $table->dropColumn('remote_zone_table');
             $table->dropColumn('remote_filter_method');
             $table->dropColumn('volume_equation');
+            $table->dropColumn('volume_limit');
         });
     }
 }

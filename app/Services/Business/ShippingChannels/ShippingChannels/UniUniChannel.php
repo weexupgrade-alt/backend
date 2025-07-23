@@ -27,7 +27,6 @@ class UniUniChannel extends ShippingChannel
     {
         // 自定义特殊配置
         $attributes['label_watermark_params'] = $this->getLabelWatermarkParams();
-        $attributes['volume_limit'] = $this->getVolumeLimit();
         $attributes['busy_season_time_slot'] = $this->getBusySeasonTimeSlot();
         $attributes['busy_season_price'] = $this->getBusySeasonPrice();
         $attributes['residential_extra_time'] = $this->getResidentialExtraTime();
@@ -48,11 +47,6 @@ class UniUniChannel extends ShippingChannel
         ];
     }
 
-
-    public function getVolumeLimit(): string
-    {
-        return '<27000';
-    }
 
     /**
      * @return array

@@ -37,7 +37,6 @@ class DhlEcExpPlusChannel extends ShippingChannel
         $attributes['residential_extra_time'] = $this->getResidentialExtraTime();
         $attributes['label_watermark_params'] = $this->getLabelWatermarkParams();
         $attributes['tracking_url'] = $this->tracking_url;
-        $attributes['volume_limit'] = $this->getVolumeLimit();
         // 将配置应用到渠道
         $this->attributes = $attributes;
     }
@@ -91,14 +90,5 @@ class DhlEcExpPlusChannel extends ShippingChannel
             'x' => '-5',
             'y' => '120'
         ];
-    }
-
-    /**
-     * 获取体积限制
-     * 默认 null，子类可根据具体渠道需求重写
-     */
-    public function getVolumeLimit(): string
-    {
-        return '<55000';
     }
 }

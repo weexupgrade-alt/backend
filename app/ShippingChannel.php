@@ -2139,9 +2139,9 @@ class ShippingChannel
      * 获取体积限制
      * 默认 null，子类可根据具体渠道需求重写
      */
-    public function getVolumeLimit()
+    public function getVolumeLimit(): ?string
     {
-        return null;
+        return $this->attributes['volume_limit'] ?? null;
     }
 
     /**
