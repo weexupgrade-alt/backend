@@ -1845,7 +1845,7 @@ class ShippingChannel
      */
     public function calcFuelSurchargeSeparate(): bool
     {
-        return false;
+        return $this->attributes['calc_fuel_surcharge_separate'];
     }
 
     /**

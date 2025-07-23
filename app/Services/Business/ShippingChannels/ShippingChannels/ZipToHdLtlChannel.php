@@ -73,16 +73,6 @@ class ZipToHdLtlChannel extends ShippingChannel
 
 
     /**
-     * 是否单独计算燃油附加费
-     * 默认 否，子类可根据具体渠道需求重写
-     * @return bool
-     */
-    public function calcFuelSurchargeSeparate(): bool
-    {
-        return true;
-    }
-
-    /**
      * 偏远地区附加费类型
      * remote_extra_price_type
      */
