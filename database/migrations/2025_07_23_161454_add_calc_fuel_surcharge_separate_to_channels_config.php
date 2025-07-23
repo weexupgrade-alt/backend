@@ -26,6 +26,7 @@ class AddCalcFuelSurchargeSeparateToChannelsConfig extends Migration
             $table->string('volume_equation')->default('L*W*H')->comment('体积计算公式，默认为 L*W*H');
             $table->string('volume_limit')->nullable()->comment('体积限制，默认为 null');
             $table->json('label_image_params')->nullable()->comment('标签图片参数');
+            $table->json('label_watermark_params')->nullable()->comment('标签水印参数');
         });
         // 1.1 初始化 calc_fuel_surcharge_separate 字段
         // ZIPTO_HD_LTL => true
@@ -254,6 +255,72 @@ class AddCalcFuelSurchargeSeparateToChannelsConfig extends Migration
             );
         "
         );
+
+
+        // 12.1 初始化 label_watermark_params 字段
+        // DHL_EC_EXP => ['g' => 'ne', 'x' => '-5', 'y' => '120']
+        // DHL_EC_EXP_PLUS => ['g' => 'ne', 'x' => '-5', 'y' => '120']
+        // DHL_EC_MAX => ['g' => 'ne', 'x' => '-5', 'y' => '120']
+        // DHL_PACKET_INT_PKY => ['g' => 'ne', 'x' => '-5', 'y' => '200']
+        // E-PAQ-PLUS => ['fontsize' => 700, 'g' => 'ne', 'x' => '-5', 'y' => '260']
+        // E-PAQ-SELECT => ['fontsize' => 700, 'g' => 'ne', 'x' => '-5', 'y' => '260']
+        // E-PAQ-STANDARD => ['fontsize' => 700, 'g' => 'ne', 'x' => '-5', 'y' => '260']
+        // FedEx_GRD => ['g' => 'sw', 'x' => '5', 'y' => '190']
+        // FedEx_GRD_LARGE => ['g' => 'sw', 'x' => '5', 'y' => '190']
+        // PAC_SS => ['g' => 'sw']
+        // POST_CAD => ['g' => 'sw', 'x' => '5', 'y' => '165']
+        // UNIUNI => ['g' => 'sw','x' => '5','y' => '25']
+        // UPS_2_DAY_AIR => ['g' => 'sw', 'x' => '5', 'y' => '25']
+        // UPS_CAD_GRD => ['g' => 'sw', 'x' => '5', 'y' => '25']
+        // UPS_GRD => ['g' => 'sw', 'x' => '5', 'y' => '25']
+        // UPS_Mail_Innovations_Return => ['g' => 'sw', 'x' => '5', 'y' => '25']
+        // USPS_FC_PACKAGE => ['g' => 'ne', 'x' => '-5', 'y' => '140']
+        // USPS_PM => ['g' => 'ne', 'x' => '-5', 'y' => '140']
+        // USPS_PM_FR_LB => ['g' => 'ne', 'x' => '-5', 'y' => '140']
+        // ZIPTO_EXP => ['g' => 'ne', 'x' => '-5', 'y' => '130']
+        // ZIPTO_EXP_PLUS => ['g' => 'ne', 'x' => '-5', 'y' => '130']
+        // ZIPTO_EXP_PLUS_SP => ['g' => 'ne', 'x' => '-5', 'y' => '130']
+        // ZIPTO_LTWT => ['g' => 'ne','x' => '-5','y' => '170']
+        // ZIPTO_PS => ['g' => 'ne', 'x' => '-5', 'y' => '170']
+        // ZIPTO_USPS => ['g' => 'ne', 'x' => '-5', 'y' => '130']
+        DB::table('channels_config')->where('key', 'DHL_EC_EXP')->update(['label_watermark_params' => json_encode(['g' => 'ne', 'x' => '-5', 'y' => '120'])]);
+        DB::table('channels_config')->where('key', 'DHL_EC_EXP_PLUS')->update(['label_watermark_params' => json_encode(['g' => 'ne', 'x' => '-5', 'y' => '120'])]);
+        DB::table('channels_config')->where('key', 'DHL_EC_MAX')->update(['label_watermark_params' => json_encode(['g' => 'ne', 'x' => '-5', 'y' => '120'])]);
+        DB::table('channels_config')->where('key', 'DHL_PACKET_INT_PKY')->update(['label_watermark_params' => json_encode(['g' => 'ne', 'x' => '-5', 'y' => '200'])]);
+        DB::table('channels_config')->where('key', 'E-PAQ-PLUS')->update(['label_watermark_params' => json_encode(['fontsize' => 700, 'g' => 'ne', 'x' => '-5', 'y' => '260'])]);
+        DB::table('channels_config')->where('key', 'E-PAQ-SELECT')->update(['label_watermark_params' => json_encode(['fontsize' => 700, 'g' => 'ne', 'x' => '-5', 'y' => '260'])]);
+        DB::table('channels_config')->where('key', 'E-PAQ-STANDARD')->update(['label_watermark_params' => json_encode(['fontsize' => 700, 'g' => 'ne', 'x' => '-5', 'y' => '260'])]);
+        DB::table('channels_config')->where('key', 'FedEx_GRD')->update(['label_watermark_params' => json_encode(['g' => 'sw', 'x' => '5', 'y' => '190'])]);
+        DB::table('channels_config')->where('key', 'FedEx_GRD_LARGE')->update(['label_watermark_params' => json_encode(['g' => 'sw', 'x' => '5', 'y' => '190'])]);
+        DB::table('channels_config')->where('key', 'PAC_SS')->update(['label_watermark_params' => json_encode(['g' => 'sw'])]);
+        DB::table('channels_config')->where('key', 'POST_CAD')->update(['label_watermark_params' => json_encode(['g' => 'sw', 'x' => '5', 'y' => '165'])]);
+        DB::table('channels_config')->where('key', 'UNIUNI')->update(['label_watermark_params' => json_encode(['g' => 'sw', 'x' => '5', 'y' => '25'])]);
+        DB::table('channels_config')->where('key', 'UPS_2_DAY_AIR')->update(['label_watermark_params' => json_encode(['g' => 'sw', 'x' => '5', 'y' => '25'])]);
+        DB::table('channels_config')->where('key', 'UPS_CAD_GRD')->update(['label_watermark_params' => json_encode(['g' => 'sw', 'x' => '5', 'y' => '25'])]);
+        DB::table('channels_config')->where('key', 'UPS_GRD')->update(['label_watermark_params' => json_encode(['g' => 'sw', 'x' => '5', 'y' => '25'])]);
+        DB::table('channels_config')->where('key', 'UPS_Mail_Innovations_Return')->update(['label_watermark_params' => json_encode(['g' => 'sw', 'x' => '5', 'y' => '25'])]);
+        DB::table('channels_config')->where('key', 'USPS_FC_PACKAGE')->update(['label_watermark_params' => json_encode(['g' => 'ne', 'x' => '-5', 'y' => '140'])]);
+        DB::table('channels_config')->where('key', 'USPS_PM')->update(['label_watermark_params' => json_encode(['g' => 'ne', 'x' => '-5', 'y' => '140'])]);
+        DB::table('channels_config')->where('key', 'USPS_PM_FR_LB')->update(['label_watermark_params' => json_encode(['g' => 'ne', 'x' => '-5', 'y' => '140'])]);
+        DB::table('channels_config')->where('key', 'ZIPTO_EXP')->update(['label_watermark_params' => json_encode(['g' => 'ne', 'x' => '-5', 'y' => '130'])]);
+        DB::table('channels_config')->where('key', 'ZIPTO_EXP_PLUS')->update(['label_watermark_params' => json_encode(['g' => 'ne', 'x' => '-5', 'y' => '130'])]);
+        DB::table('channels_config')->where('key', 'ZIPTO_EXP_PLUS_SP')->update(['label_watermark_params' => json_encode(['g' => 'ne', 'x' => '-5', 'y' => '130'])]);
+        DB::table('channels_config')->where('key', 'ZIPTO_LTWT')->update(['label_watermark_params' => json_encode(['g' => 'ne', 'x' => '-5', 'y' => '170'])]);
+        DB::table('channels_config')->where('key', 'ZIPTO_PS')->update(['label_watermark_params' => json_encode(['g' => 'ne', 'x' => '-5', 'y' => '170'])]);
+        DB::table('channels_config')->where('key', 'ZIPTO_USPS')->update(['label_watermark_params' => json_encode(['g' => 'ne', 'x' => '-5', 'y' => '130'])]);
+        // 12.2 添加所有渠道的 enabled_parameters.label_watermark_params
+        DB::statement(
+            "
+            UPDATE channels_config
+            SET enabled_parameters = (
+                CASE
+                    WHEN NOT (enabled_parameters::jsonb @> '[\"label_watermark_params\"]'::jsonb) THEN
+                        (enabled_parameters::jsonb || jsonb_build_array('label_watermark_params'))::json
+                    ELSE enabled_parameters
+                END
+            );
+        "
+        );
     }
 
     /**
@@ -275,6 +342,7 @@ class AddCalcFuelSurchargeSeparateToChannelsConfig extends Migration
             $table->dropColumn('volume_equation');
             $table->dropColumn('volume_limit');
             $table->dropColumn('label_image_params');
+            $table->dropColumn('label_watermark_params');
         });
     }
 }

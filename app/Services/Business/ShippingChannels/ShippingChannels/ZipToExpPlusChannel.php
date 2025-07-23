@@ -35,7 +35,6 @@ class ZipToExpPlusChannel extends ShippingChannel
     {
         // 自定义特殊配置
 
-        $attributes['label_watermark_params'] = $this->getLabelWatermarkParams();
         $attributes['busy_season_price'] = $this->getBusySeasonPrice();
         $attributes['residential_extra_time'] = $this->getResidentialExtraTime();
         $attributes['busy_season_time_slot'] = $this->getBusySeasonTimeSlot();
@@ -153,19 +152,6 @@ class ZipToExpPlusChannel extends ShippingChannel
         return [
             'start_at' => '2022-10-31',
             'end_at'   => '2023-01-15', // 截止日期是计算到了当天最后一毫秒
-        ];
-    }
-
-    /**
-     * 获取水印标签参数
-     * label_watermark_params
-     */
-    public function getLabelWatermarkParams(): array
-    {
-        return[
-            'g' => 'ne',
-            'x' => '-5',
-            'y' => '130'
         ];
     }
 }

@@ -2052,7 +2052,7 @@ class ShippingChannel
      */
     public function getLabelWatermarkParams()
     {
-        return null;
+        return $this->attributes['label_watermark_params'] ?? null;
     }
 
     /**

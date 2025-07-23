@@ -18,6 +18,7 @@ class ChannelsConfig extends Model implements Auditable
         'remote_extra_price' => 'array',
         'enabled_parameters' => 'array',
         'label_image_params' => 'array',
+        'label_watermark_params' => 'array',
     ];
 
     /**

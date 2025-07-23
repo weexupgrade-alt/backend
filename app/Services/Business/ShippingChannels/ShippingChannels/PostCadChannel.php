@@ -23,7 +23,6 @@ class PostCadChannel extends ShippingChannel
         $attributes['busy_season_time_slot'] = $this->getBusySeasonTimeSlot();
         $attributes['busy_season_price'] = $this->getBusySeasonPrice();
         $attributes['residential_extra_time'] = $this->getResidentialExtraTime();
-        $attributes['label_watermark_params'] = $this->getLabelWatermarkParams();
         // 将配置应用到渠道
         $this->attributes = $attributes;
     }
@@ -142,18 +141,6 @@ class PostCadChannel extends ShippingChannel
         ];
     }
 
-    /**
-     * 获取水印标签参数
-     * label_watermark_params
-     */
-    public function getLabelWatermarkParams(): array
-    {
-        return[
-            'g' => 'sw',
-            'x' => '5',
-            'y' => '165'
-        ];
-    }
 
     /**
      * 将超长、超重、超大附加费的数据以 Array 格式返回
