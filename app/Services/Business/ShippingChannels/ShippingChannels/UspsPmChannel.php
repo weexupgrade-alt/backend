@@ -81,16 +81,6 @@ class UspsPmChannel extends ShippingChannel
 
 
     /**
-     * 是否可以退回草稿
-     * 默认 是，子类可根据具体渠道需求重写
-     * @return bool
-     */
-    public function canCancelConfirm(): bool
-    {
-        return false;
-    }
-
-    /**
      * 获取水印标签参数
      * label_watermark_params
      */

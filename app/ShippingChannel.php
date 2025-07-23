@@ -1865,7 +1865,7 @@ class ShippingChannel
      */
     public function canCancelConfirm(): bool
     {
-        return true;
+        return $this->attributes['can_cancel_confirm'];
     }
 
     /**

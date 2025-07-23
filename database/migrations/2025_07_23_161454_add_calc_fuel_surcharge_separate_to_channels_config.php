@@ -16,6 +16,7 @@ class AddCalcFuelSurchargeSeparateToChannelsConfig extends Migration
     {
         Schema::table('channels_config', function (Blueprint $table) {
             $table->boolean('calc_fuel_surcharge_separate')->default(false)->comment('是否单独计算燃油附加费');
+            $table->boolean('can_cancel_confirm')->default(true)->comment('是否可以退回草稿');
         });
         // 1.1 初始化 calc_fuel_surcharge_separate 字段
         // ZIPTO_HD_LTL => true
@@ -33,6 +34,28 @@ class AddCalcFuelSurchargeSeparateToChannelsConfig extends Migration
             );
         "
         );
+
+
+        // 2.1 初始化 can_cancel_confirm 字段
+        // US_USPS => false
+        // USPS_PM => false
+        // USPS_PM_FR_LB => false
+        DB::table('channels_config')->where('key', 'US_USPS')->update(['can_cancel_confirm' => false]);
+        DB::table('channels_config')->where('key', 'USPS_PM')->update(['can_cancel_confirm' => false]);
+        DB::table('channels_config')->where('key', 'USPS_PM_FR_LB')->update(['can_cancel_confirm' => false]);
+        // 2.2 添加所有渠道的 enabled_parameters.can_cancel_confirm
+        DB::statement(
+            "
+            UPDATE channels_config
+            SET enabled_parameters = (
+                CASE
+                    WHEN NOT (enabled_parameters::jsonb @> '[\"can_cancel_confirm\"]'::jsonb) THEN
+                        (enabled_parameters::jsonb || jsonb_build_array('can_cancel_confirm'))::json
+                    ELSE enabled_parameters
+                END
+            );
+        "
+        );
     }
 
     /**
@@ -44,6 +67,7 @@ class AddCalcFuelSurchargeSeparateToChannelsConfig extends Migration
     {
         Schema::table('channels_config', function (Blueprint $table) {
             $table->dropColumn('calc_fuel_surcharge_separate');
+            $table->dropColumn('can_cancel_confirm');
         });
     }
 }
