@@ -56,30 +56,32 @@ class BulkOrderBillToThirdManagerTest extends FeatureTestCase
     public function testGetHandleCharge()
     {
         $testList = [
-            ['charge_base' => 0.8,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 250,'material_weight' => 250,'tray_count' => 0],
-            ['charge_base' => 1,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 450,'material_weight' => 450,'tray_count' => 0],
-            ['charge_base' => 1.5,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 1000,'material_weight' => 1000,'tray_count' => 0],
-            ['charge_base' => 1.8,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 1500,'material_weight' => 1500,'tray_count' => 0],
-            ['charge_base' => 4,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 1000,'material_weight' => 1000,'tray_count' => 0],
-            ['charge_base' => 6.5,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 1000,'material_weight' => 1000,'tray_count' => 1],
-            ['charge_base' => 14,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 1000,'material_weight' => 1000,'tray_count' => 1],
-            ['charge_base' => 14,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 1000,'material_weight' => 1000,'tray_count' => 1],
-            ['charge_base' => 2,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 3000,'material_weight' => 2000,'tray_count' => 0],
-            ['charge_base' => 4,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 3000,'material_weight' => 2000,'tray_count' => 0],
-            ['charge_base' => 2.5,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 5000,'material_weight' => 5000,'tray_count' => 0],
-            ['charge_base' => 4,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 5000,'material_weight' => 5000,'tray_count' => 0],
-            ['charge_base' => 3,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 14000,'material_weight' => 1000,'tray_count' => 0],
-            ['charge_base' => 4,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 14000,'material_weight' => 1000,'tray_count' => 0],
-            ['charge_base' => 3.5,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 19000,'material_weight' => 1000,'tray_count' => 0],
-            ['charge_base' => 4,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 19000,'material_weight' => 1000,'tray_count' => 0],
-            ['charge_base' => 4,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 24000,'material_weight' => 1000,'tray_count' => 0],
-            ['charge_base' => 4,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 24000,'material_weight' => 1000,'tray_count' => 0],
-            ['charge_base' => 4.5,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 29000,'material_weight' => 1000,'tray_count' => 0],
-            ['charge_base' => 8,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 29000,'material_weight' => 1000,'tray_count' => 0],
-            ['charge_base' => 3,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 10000,'material_weight' => 10,'tray_count' => 0],
-            ['charge_base' => 4,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 10000,'material_weight' => 10,'tray_count' => 0],
-            ['charge_base' => 5.3,'currency' => 'USD','discount' => 0.1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 10000,'material_weight' => 10,'tray_count' => 10],
-            ['charge_base' => 10.4,'currency' => 'CAD','discount' => 0.1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 10000,'material_weight' => 10,'tray_count' => 10],
+            ['charge_base' => 1,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 250,'material_weight' => 250,'tray_count' => 0,'items_count' => 1],
+            ['charge_base' => 1.3,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 250,'material_weight' => 250,'tray_count' => 0,'items_count' => 2],
+            ['charge_base' => 1.6,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 250,'material_weight' => 250,'tray_count' => 0,'items_count' => 3],
+            ['charge_base' => 1,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 450,'material_weight' => 450,'tray_count' => 0,'items_count' => 1],
+            ['charge_base' => 1.5,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 1000,'material_weight' => 1000,'tray_count' => 0,'items_count' => 1],
+            ['charge_base' => 1.8,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 1500,'material_weight' => 1500,'tray_count' => 0,'items_count' => 1],
+            ['charge_base' => 4,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 1000,'material_weight' => 1000,'tray_count' => 0,'items_count' => 1],
+            ['charge_base' => 6.5,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 1000,'material_weight' => 1000,'tray_count' => 1,'items_count' => 1],
+            ['charge_base' => 14,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 1000,'material_weight' => 1000,'tray_count' => 1,'items_count' => 1],
+            ['charge_base' => 14,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 1000,'material_weight' => 1000,'tray_count' => 1,'items_count' => 1],
+            ['charge_base' => 2,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 3000,'material_weight' => 2000,'tray_count' => 0,'items_count' => 1],
+            ['charge_base' => 4,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 3000,'material_weight' => 2000,'tray_count' => 0,'items_count' => 1],
+            ['charge_base' => 2.5,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 5000,'material_weight' => 5000,'tray_count' => 0,'items_count' => 1],
+            ['charge_base' => 4,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 5000,'material_weight' => 5000,'tray_count' => 0,'items_count' => 1],
+            ['charge_base' => 3,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 14000,'material_weight' => 1000,'tray_count' => 0,'items_count' => 1],
+            ['charge_base' => 4,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 14000,'material_weight' => 1000,'tray_count' => 0,'items_count' => 1],
+            ['charge_base' => 3.5,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 19000,'material_weight' => 1000,'tray_count' => 0,'items_count' => 1],
+            ['charge_base' => 4,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 19000,'material_weight' => 1000,'tray_count' => 0,'items_count' => 1],
+            ['charge_base' => 4,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 24000,'material_weight' => 1000,'tray_count' => 0,'items_count' => 1],
+            ['charge_base' => 4,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 24000,'material_weight' => 1000,'tray_count' => 0,'items_count' => 1],
+            ['charge_base' => 4.5,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 29000,'material_weight' => 1000,'tray_count' => 0,'items_count' => 1],
+            ['charge_base' => 8,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 29000,'material_weight' => 1000,'tray_count' => 0,'items_count' => 1],
+            ['charge_base' => 3,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 10000,'material_weight' => 10,'tray_count' => 0,'items_count' => 1],
+            ['charge_base' => 4,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 10000,'material_weight' => 10,'tray_count' => 0,'items_count' => 1],
+            ['charge_base' => 5.3,'currency' => 'USD','discount' => 0.1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 10000,'material_weight' => 10,'tray_count' => 10,'items_count' => 1],
+            ['charge_base' => 10.4,'currency' => 'CAD','discount' => 0.1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 10000,'material_weight' => 10,'tray_count' => 10,'items_count' => 1],
         ];
         foreach ($testList as $item) {
             $order = Mockery::mock(BulkOutboundOrder::class)->makePartial();
@@ -87,6 +89,7 @@ class BulkOrderBillToThirdManagerTest extends FeatureTestCase
             $manager = Mockery::mock(BulkOrderBillToThirdManager::class)->makePartial();
             $order->shouldReceive('getProcessingChargeDiscount')->andReturn($item['discount']); // 获取折扣
             $order->shouldReceive('getWeightAttribute')->andReturn($item['box_weight']); // 获取重量
+            $order->shouldReceive('countItems')->andReturn($item['items_count']); // 获取重量
             $material->weight = $item['material_weight'];
             $order->packingMaterial = $material;
             $order->user = $this->user;
@@ -94,7 +97,7 @@ class BulkOrderBillToThirdManagerTest extends FeatureTestCase
             $order->meta = ['tray_count' => $item['tray_count']];
             $manager->chargeable = $order;
             $charge = $manager->getHandleCharge();
-            $this->assertEquals($item['charge_base'], $charge->price(), "测试数据:" . json_encode($item));
+            $this->assertEquals($item['charge_base'], $charge->price(), "测试数据:" . json_encode($item)); // @codingStandardsIgnoreLine
         }
     }
     /**
@@ -127,7 +130,7 @@ class BulkOrderBillToThirdManagerTest extends FeatureTestCase
             $order->currency = $item['currency'];
             $manager->chargeable = $order;
             $charge = $manager->getPackingCharge();
-            $this->assertEquals($item['charge_base'], $charge->price(), "测试数据:" . json_encode($item));
+            $this->assertEquals($item['charge_base'], $charge->price(), "测试数据:" . json_encode($item));// @codingStandardsIgnoreLine
         }
     }
 }

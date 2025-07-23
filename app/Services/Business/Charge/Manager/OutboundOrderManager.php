@@ -111,6 +111,13 @@ class OutboundOrderManager extends ChargeManager
         $shipToState = $address->state;
         $shipFromState = $this->chargeable->shipFromAddress()->state;
         $packingCharge = $this->chargeable->packing_charge ?? 0;
+
+        $orderWeight = $weight;
+        $trayCount = $this->getTrayCount();
+        if ($this->chargeable->packingMaterial) {
+            $orderWeight += $this->chargeable->packingMaterial->weight;
+        }
+        $orderItemsCount = $this->chargeable->countItems();
         // 计费需要计算的额外参数
         $extraParam = [
             'shipping_channel_key' => $this->chargeable->shipping_channel_key,
@@ -128,6 +135,10 @@ class OutboundOrderManager extends ChargeManager
             'total_volume' => $totalVolume,
             'chargeable_id' => (string)$this->chargeable->id,
             'chargeable_class' => get_class($this->chargeable),
+            // 处理费
+            'order_weight' => (float)$orderWeight,
+            'tray_count' => $trayCount,
+            'order_items_count' => $orderItemsCount,
         ];
         $packageTable = $service->getChargePackages(
             self::PACKAGE_NAME_OUTBOUND_ORDER,
@@ -237,11 +248,93 @@ class OutboundOrderManager extends ChargeManager
         if ($this->isManualPriceTable()) {
             $handleCharge = $this->chargeable->getPriceTableItemPrice($chargeName, true);
         } else {
-//            $handleCharge = 1;
+            // 第一步，按订单内货物总数，货物总数为1的，继续收固定费用1美金，超过货物总数1的额外数量，每件0.3美金；
             $handleCharge = Helper::getCurrencyData([
                 Warehouse::CURRENCY_USD => 1,
                 Warehouse::CURRENCY_CAD => 1,
             ], $this->chargeable->currency);
+
+            if ($this->chargeable->countItems() > 1) {
+                $moreItems = $this->chargeable->countItems() - 1;
+                $handleCharge += Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => 0.3,
+                    Warehouse::CURRENCY_CAD => 0.3,
+                ], $this->chargeable->currency) * $moreItems;
+            }
+
+            // 第二步，按订单重量，即现三方单的阶梯式计费，另外得到一个处理费总数（包含卡板计算得到的费用）；
+            $charge = 0;
+
+            $weight = $this->chargeable->weight;
+            if ($this->chargeable->packingMaterial) {
+                $weight += $this->chargeable->packingMaterial->weight;
+            }
+            // TODO: 加币费用未确认
+            if ($weight <= 500) {
+                $charge += Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => 0.8,
+                    Warehouse::CURRENCY_CAD => 4,
+                ], $this->chargeable->currency);
+            } elseif ($weight > 500 && $weight <= 1000) {
+                $charge += Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => 1,
+                    Warehouse::CURRENCY_CAD => 4,
+                ], $this->chargeable->currency);
+            } elseif ($weight > 1000 && $weight <= 2000) {
+                $charge += Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => 1.5,
+                    Warehouse::CURRENCY_CAD => 4,
+                ], $this->chargeable->currency);
+            } elseif ($weight > 2000 && $weight <= 3000) {
+                $charge += Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => 1.8,
+                    Warehouse::CURRENCY_CAD => 4,
+                ], $this->chargeable->currency);
+            } elseif ($weight > 3000 && $weight <= 5000) {
+                $charge += Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => 2,
+                    Warehouse::CURRENCY_CAD => 4,
+                ], $this->chargeable->currency);
+            } elseif ($weight > 5000 && $weight <= 10000) {
+                $charge += Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => 2.5,
+                    Warehouse::CURRENCY_CAD => 4,
+                ], $this->chargeable->currency);
+            } elseif ($weight > 10000 && $weight <= 15000) {
+                $charge += Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => 3,
+                    Warehouse::CURRENCY_CAD => 4,
+                ], $this->chargeable->currency);
+            } elseif ($weight > 15000 && $weight <= 20000) {
+                $charge += Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => 3.5,
+                    Warehouse::CURRENCY_CAD => 4,
+                ], $this->chargeable->currency);
+            } else {
+                // $weight > 20000 && $weight <= 25000
+                $charge += Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => 4,
+                    Warehouse::CURRENCY_CAD => 4,
+                ], $this->chargeable->currency);
+                // > 25000 部分的重量，累加金额
+                if ($weight > 25000) {
+                    $money = ceil(($weight - 25000) / 5000) * 0.5;
+                    $charge += Helper::getCurrencyData([
+                        Warehouse::CURRENCY_USD => $money,
+                        Warehouse::CURRENCY_CAD => 4,
+                    ], $this->chargeable->currency);
+                }
+            }
+
+            //卡板（托盘）的处理费
+            $perTrayCharge = Helper::getCurrencyData([
+                Warehouse::CURRENCY_USD => 5,
+                Warehouse::CURRENCY_CAD => 10,
+            ], $this->chargeable->currency);
+            $charge += $perTrayCharge * $this->getTrayCount();
+
+            // 第一步计算得到的处理费和第二步计算得到的处理费，以数额较大的那个为最终处理费；
+            $handleCharge = max($handleCharge, $charge);
 
             $options = [
                 'discount' => [
@@ -525,5 +618,10 @@ class OutboundOrderManager extends ChargeManager
         } else {
             return null;
         }
+    }
+
+    protected function getTrayCount()
+    {
+        return $this->chargeable->meta['tray_count'] ?? 0;
     }
 }

@@ -5,6 +5,7 @@ namespace Tests\Unit\Services\Charge\Manager;
 use App\Helper;
 use App\OrderAddress;
 use App\OutboundOrder;
+use App\PackingMaterial;
 use App\Services\Business\Charge\Manager\OutboundOrderManager;
 use App\User;
 use Database\Seeders\TestingSeeder;
@@ -20,6 +21,7 @@ class OutboundOrderManagerTest extends FeatureTestCase
         $this->seed(TestingSeeder::class);
         $this->user = User::find(80000);
     }
+    // @codingStandardsIgnoreStart
     /**
      * 获取测试数据
      */
@@ -86,13 +88,18 @@ class OutboundOrderManagerTest extends FeatureTestCase
     {
         foreach ($this->getChargeTestData('CHARGE_NAME_HANDLE') as $item) {
             $order = Mockery::mock(OutboundOrder::class)->makePartial();
+            $material = Mockery::mock(PackingMaterial::class)->makePartial();
             $manager = Mockery::mock(OutboundOrderManager::class)->makePartial();
             $order->shouldReceive('getProcessingChargeDiscount')->andReturn($item['discount']);
+            $order->shouldReceive('countItems')->andReturn($item['items_count']);
+            $material->weight = $item['material_weight'];
+            $order->packingMaterial = $material;
             $order->user = $this->user;
             $order->shipping_channel_key = $item['channel_key'];
             $order->actual_weight = $item['weight'];
             $order->warehouse_id = $item['warehouse_id'];
             $order->currency = $item['currency'];
+            $order->meta = ['tray_count' => $item['tray_count']];
             $manager->chargeable = $order;
             $charge = $manager->getHandleCharge();
             $this->assertEquals($item['charge_base'], $charge->price(), "测试数据:" . json_encode($item));
