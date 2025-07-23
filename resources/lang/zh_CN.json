@@ -2869,5 +2869,8 @@
   "warehouse-manager.shelf-intbound-order-box-not-exists": "指定下架的入库单箱子不存在",
   "admin.users.erp_name_not_supported": "不支持的ERP名称: :erpName",
   "admin.auth.login-as-other-admin.admin-user-not-found": "管理员不存在",
+  "admin.users.query-name.string": "查询名称必须是字符串。",
+  "admin.users.query-name.min": "查询名称至少需要2个字符。",
+  "admin.users.query-name.max": "查询名称最多只能输入50个字符。",
   "the.end.line": "结束行，翻译内容加在这一行的上面，避免合并冲突"
 }

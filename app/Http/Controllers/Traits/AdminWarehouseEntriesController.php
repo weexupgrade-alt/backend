@@ -73,6 +73,7 @@ trait AdminWarehouseEntriesController
         $trackingNumber = $request->input('trackingNumber');
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
         $queryDateRange = $request->input('queryDateRange');
+        $multiSkuOrBarCode = $request->input('multiSkuOrBarCode');
 
         $resourcesQuery = $this->getResourceQuery()
             ->where('id', '>', 0)
@@ -122,6 +123,18 @@ trait AdminWarehouseEntriesController
                 $qTrackingNumber = array_pop($queryTrackingNumbers);
                 $resourcesQuery->where(function ($_query) use ($qTrackingNumber) {
                     $_query->orWhere('trackingNumber', $qTrackingNumber);
+                });
+            }
+        }
+
+        // 批量SKU/条码
+        if ($multiSkuOrBarCode) {
+            $multiSkuOrBarCodes = explode(',', $multiSkuOrBarCode);
+            $commodityQuery = Commodity::query()->withoutDisabled();
+            $commodities = $commodityQuery->bySKU($multiSkuOrBarCodes)->pluck('id');
+            if ($commodities->isNotEmpty()) {
+                $resourcesQuery->whereHas('boxes.items', function ($query) use ($commodities) {
+                    $query->whereIn('commodity_id', $commodities);
                 });
             }
         }

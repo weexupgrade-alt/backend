@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin\UsersController;
 
+use App\Helper;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\Warehouse;
 use Illuminate\Foundation\Http\FormRequest;
@@ -35,9 +36,25 @@ class IndexRequest extends FormRequest
                     return GeneralParameterValidationParams::validateDateRange($attribute, $value, $fail);
                 },
             ],
+            'queryName' => [
+                'nullable',
+                'string',
+                'min:2',
+                'max:50',
+            ],
         ];
         return array_merge(
             $rules,
         );
+    }
+
+    // 报错提示
+    public function messages(): array
+    {
+        return [
+            'queryName.string' => Helper::trans('admin.users.query-name.string'),
+            'queryName.min' => Helper::trans('admin.users.query-name.min'),
+            'queryName.max' => Helper::trans('admin.users.query-name.max'),
+        ];
     }
 }

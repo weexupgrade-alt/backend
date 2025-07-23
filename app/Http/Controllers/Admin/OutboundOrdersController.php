@@ -423,11 +423,13 @@ class OutboundOrdersController extends BaseController
 
         if ($queryRefNo) {
             $queryRefNos = explode(",", $queryRefNo);
-            $idsByRefNo = OutboundOrder::query()->withTrashed()->whereIn('ref_no', $queryRefNos)
-                    ->orWhereIn('reference_1', $queryRefNos)
-                    ->orWhereIn('reference_2', $queryRefNos)
-                    ->pluck('id')->toArray();
-
+            $idsByRefNo = OutboundOrder::withTrashed()
+                ->where(function ($query) use ($queryRefNos) {
+                    $query->whereIn('ref_no', $queryRefNos)
+                        ->orWhereIn('reference_1', $queryRefNos)
+                        ->orWhereIn('reference_2', $queryRefNos);
+                })
+                ->pluck('id')->toArray();
             $ordersQuery->whereIn('id', $idsByRefNo);
             $removeTime = true;
         }
