@@ -39,7 +39,6 @@ class ZipToExpPlusChannel extends ShippingChannel
         $attributes['busy_season_price'] = $this->getBusySeasonPrice();
         $attributes['residential_extra_time'] = $this->getResidentialExtraTime();
         $attributes['busy_season_time_slot'] = $this->getBusySeasonTimeSlot();
-        $attributes['volume_equation'] = $this->getVolumeEquation();
         $attributes['volume_limit'] = $this->getVolumeLimit();
 
         $attributes['tracking_url'] = $this->tracking_url;

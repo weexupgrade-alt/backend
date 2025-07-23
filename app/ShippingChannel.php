@@ -2132,7 +2132,7 @@ class ShippingChannel
      */
     public function getVolumeEquation(): string
     {
-        return 'L*W*H';
+        return $this->attributes['volume_equation'];
     }
 
     /**

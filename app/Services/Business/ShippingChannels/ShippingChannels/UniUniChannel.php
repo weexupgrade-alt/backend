@@ -26,7 +26,6 @@ class UniUniChannel extends ShippingChannel
     public function applyConfig(array $attributes): void
     {
         // 自定义特殊配置
-        $attributes['volume_equation'] = $this->getVolumeEquation();
         $attributes['label_watermark_params'] = $this->getLabelWatermarkParams();
         $attributes['volume_limit'] = $this->getVolumeLimit();
         $attributes['busy_season_time_slot'] = $this->getBusySeasonTimeSlot();

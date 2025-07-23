@@ -23,6 +23,7 @@ class AddCalcFuelSurchargeSeparateToChannelsConfig extends Migration
             $table->string('remote_extra_price_type')->nullable()->comment('偏远地区附加费类型，默认为null');
             $table->string('remote_zone_table')->default('default')->comment('偏远地区表名，默认为default');
             $table->string('remote_filter_method')->default('single')->comment('偏远分区筛选条件，默认为single');
+            $table->string('volume_equation')->default('L*W*H')->comment('体积计算公式，默认为 L*W*H');
         });
         // 1.1 初始化 calc_fuel_surcharge_separate 字段
         // ZIPTO_HD_LTL => true
@@ -185,6 +186,20 @@ class AddCalcFuelSurchargeSeparateToChannelsConfig extends Migration
             );
         "
         );
+
+        // 9.2 添加所有渠道的 enabled_parameters.volume_equation
+        DB::statement(
+            "
+            UPDATE channels_config
+            SET enabled_parameters = (
+                CASE
+                    WHEN NOT (enabled_parameters::jsonb @> '[\"volume_equation\"]'::jsonb) THEN
+                        (enabled_parameters::jsonb || jsonb_build_array('volume_equation'))::json
+                    ELSE enabled_parameters
+                END
+            );
+        "
+        );
     }
 
     /**
@@ -203,6 +218,7 @@ class AddCalcFuelSurchargeSeparateToChannelsConfig extends Migration
             $table->dropColumn('remote_extra_price_type');
             $table->dropColumn('remote_zone_table');
             $table->dropColumn('remote_filter_method');
+            $table->dropColumn('volume_equation');
         });
     }
 }
