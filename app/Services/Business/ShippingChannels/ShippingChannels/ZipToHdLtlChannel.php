@@ -29,7 +29,6 @@ class ZipToHdLtlChannel extends ShippingChannel
         $attributes['lowest_price'] = $this->getLowestPrice();
         $attributes['charge_packing'] = $this->getChargePacking();
         $attributes['charge_service'] = $this->getChargeService();
-        $attributes['remote_extra_price_type'] = $this->getRemoteExtraPriceType();
         // 将配置应用到渠道
         $this->attributes = $attributes;
     }
@@ -68,16 +67,6 @@ class ZipToHdLtlChannel extends ShippingChannel
             'start_at' => '2022-10-31',
             'end_at'   => '2023-01-15', // 截止日期是计算到了当天最后一毫秒
         ];
-    }
-
-
-    /**
-     * 偏远地区附加费类型
-     * remote_extra_price_type
-     */
-    public function getRemoteExtraPriceType(): string
-    {
-        return 'by_weight';
     }
 
 

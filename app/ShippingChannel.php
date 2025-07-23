@@ -2042,9 +2042,9 @@ class ShippingChannel
      * 默认 null，子类可根据具体渠道需求重写
      * remote_extra_price_type
      */
-    public function getRemoteExtraPriceType()
+    public function getRemoteExtraPriceType(): ?string
     {
-        return null;
+        return $this->attributes['remote_extra_price_type'] ?? null;
     }
 
     /**

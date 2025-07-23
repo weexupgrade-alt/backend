@@ -20,6 +20,7 @@ class AddCalcFuelSurchargeSeparateToChannelsConfig extends Migration
             $table->boolean('international_channel')->default(false)->comment('是否是国际渠道');
             $table->boolean('domestic_channel')->default(false)->comment('是否是国内渠道');
             $table->boolean('use_price_unit')->default(false)->comment('是否价格表每个区间的价格都是单价，需要乘以克数');
+            $table->string('remote_extra_price_type')->nullable()->comment('偏远地区附加费类型，默认为null');
         });
         // 1.1 初始化 calc_fuel_surcharge_separate 字段
         // ZIPTO_HD_LTL => true
@@ -129,6 +130,23 @@ class AddCalcFuelSurchargeSeparateToChannelsConfig extends Migration
             );
         "
         );
+
+        // 6.1 初始化 remote_extra_price_type 字段
+        // ZIPTO_HD_LTL => 'by_weight'
+        DB::table('channels_config')->where('key', 'ZIPTO_HD_LTL')->update(['remote_extra_price_type' => 'by_weight']);
+        // 6.2 添加所有渠道的 enabled_parameters.remote_extra_price_type
+        DB::statement(
+            "
+            UPDATE channels_config
+            SET enabled_parameters = (
+                CASE
+                    WHEN NOT (enabled_parameters::jsonb @> '[\"remote_extra_price_type\"]'::jsonb) THEN
+                        (enabled_parameters::jsonb || jsonb_build_array('remote_extra_price_type'))::json
+                    ELSE enabled_parameters
+                END
+            );
+        "
+        );
     }
 
     /**
@@ -144,6 +162,7 @@ class AddCalcFuelSurchargeSeparateToChannelsConfig extends Migration
             $table->dropColumn('international_channel');
             $table->dropColumn('domestic_channel');
             $table->dropColumn('use_price_unit');
+            $table->dropColumn('remote_extra_price_type');
         });
     }
 }
