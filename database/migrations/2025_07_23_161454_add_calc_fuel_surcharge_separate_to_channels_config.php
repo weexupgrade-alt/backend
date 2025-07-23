@@ -25,6 +25,7 @@ class AddCalcFuelSurchargeSeparateToChannelsConfig extends Migration
             $table->string('remote_filter_method')->default('single')->comment('偏远分区筛选条件，默认为single');
             $table->string('volume_equation')->default('L*W*H')->comment('体积计算公式，默认为 L*W*H');
             $table->string('volume_limit')->nullable()->comment('体积限制，默认为 null');
+            $table->json('label_image_params')->nullable()->comment('标签图片参数');
         });
         // 1.1 初始化 calc_fuel_surcharge_separate 字段
         // ZIPTO_HD_LTL => true
@@ -229,6 +230,30 @@ class AddCalcFuelSurchargeSeparateToChannelsConfig extends Migration
             );
         "
         );
+
+
+        // 11.1 初始化 label_image_params 字段
+        // UPS_2_DAY_AIR => ['rotate' => '90']
+        // UPS_CAD_GRD => ['rotate' => '90']
+        // UPS_GRD => ['rotate' => '90']
+        // UPS_Mail_Innovations_Return => ['rotate' => '90']
+        DB::table('channels_config')->where('key', 'UPS_2_DAY_AIR')->update(['label_image_params' => json_encode(['rotate' => '90'])]);
+        DB::table('channels_config')->where('key', 'UPS_CAD_GRD')->update(['label_image_params' => json_encode(['rotate' => '90'])]);
+        DB::table('channels_config')->where('key', 'UPS_GRD')->update(['label_image_params' => json_encode(['rotate' => '90'])]);
+        DB::table('channels_config')->where('key', 'UPS_Mail_Innovations_Return')->update(['label_image_params' => json_encode(['rotate' => '90'])]);
+        // 11.2 添加所有渠道的 enabled_parameters.label_image_params
+        DB::statement(
+            "
+            UPDATE channels_config
+            SET enabled_parameters = (
+                CASE
+                    WHEN NOT (enabled_parameters::jsonb @> '[\"label_image_params\"]'::jsonb) THEN
+                        (enabled_parameters::jsonb || jsonb_build_array('label_image_params'))::json
+                    ELSE enabled_parameters
+                END
+            );
+        "
+        );
     }
 
     /**
@@ -249,6 +274,7 @@ class AddCalcFuelSurchargeSeparateToChannelsConfig extends Migration
             $table->dropColumn('remote_filter_method');
             $table->dropColumn('volume_equation');
             $table->dropColumn('volume_limit');
+            $table->dropColumn('label_image_params');
         });
     }
 }

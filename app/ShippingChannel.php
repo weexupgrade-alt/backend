@@ -2060,7 +2060,7 @@ class ShippingChannel
      */
     public function getLabelImageParams()
     {
-        return null;
+        return $this->attributes['label_image_params'] ?? null;
     }
 
     /**

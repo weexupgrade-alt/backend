@@ -48,7 +48,6 @@ class UpsGrdChannel extends ShippingChannel
         $attributes['busy_season_price'] = $this->getBusySeasonPrice();
         $attributes['residential_extra_time'] = $this->getResidentialExtraTime();
         $attributes['label_watermark_params'] = $this->getLabelWatermarkParams();
-        $attributes['label_image_params'] = $this->getLabelImageParams();
         $attributes['tracking_url'] = $this->tracking_url;
         // 将配置应用到渠道
         $this->attributes = $attributes;
@@ -260,17 +259,6 @@ class UpsGrdChannel extends ShippingChannel
         ];
     }
 
-    /**
-     * @return array
-     * 获取标签图片参数
-     * label_image_params
-     */
-    public function getLabelImageParams(): array
-    {
-        return [
-            'rotate' => '90'
-        ];
-    }
 
     /**
      * 将超长、超重、超大附加费的数据以 Array 格式返回
