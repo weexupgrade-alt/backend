@@ -22,6 +22,7 @@ class AddCalcFuelSurchargeSeparateToChannelsConfig extends Migration
             $table->boolean('use_price_unit')->default(false)->comment('是否价格表每个区间的价格都是单价，需要乘以克数');
             $table->string('remote_extra_price_type')->nullable()->comment('偏远地区附加费类型，默认为null');
             $table->string('remote_zone_table')->default('default')->comment('偏远地区表名，默认为default');
+            $table->string('remote_filter_method')->default('single')->comment('偏远分区筛选条件，默认为single');
         });
         // 1.1 初始化 calc_fuel_surcharge_separate 字段
         // ZIPTO_HD_LTL => true
@@ -166,6 +167,24 @@ class AddCalcFuelSurchargeSeparateToChannelsConfig extends Migration
             );
         "
         );
+
+
+        // 8.1 初始化 remote_filter_method 字段
+        // UPS_CAD_GRD => interval
+        DB::table('channels_config')->where('key', 'UPS_CAD_GRD')->update(['remote_filter_method' => 'interval']);
+        // 8.2 添加所有渠道的 enabled_parameters.remote_filter_method
+        DB::statement(
+            "
+            UPDATE channels_config
+            SET enabled_parameters = (
+                CASE
+                    WHEN NOT (enabled_parameters::jsonb @> '[\"remote_filter_method\"]'::jsonb) THEN
+                        (enabled_parameters::jsonb || jsonb_build_array('remote_filter_method'))::json
+                    ELSE enabled_parameters
+                END
+            );
+        "
+        );
     }
 
     /**
@@ -183,6 +202,7 @@ class AddCalcFuelSurchargeSeparateToChannelsConfig extends Migration
             $table->dropColumn('use_price_unit');
             $table->dropColumn('remote_extra_price_type');
             $table->dropColumn('remote_zone_table');
+            $table->dropColumn('remote_filter_method');
         });
     }
 }

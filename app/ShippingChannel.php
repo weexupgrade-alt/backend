@@ -2112,7 +2112,7 @@ class ShippingChannel
      */
     public function getRemoteFilterMethod(): string
     {
-        return 'single';
+        return $this->attributes['remote_filter_method'];
     }
 
     /**
