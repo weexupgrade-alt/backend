@@ -26,7 +26,6 @@ class ZipToHdLtlChannel extends ShippingChannel
         $attributes['busy_season_price'] = $this->getBusySeasonPrice();
         $attributes['residential_extra_time'] = $this->getResidentialExtraTime();
         $attributes['busy_season_time_slot'] = $this->getBusySeasonTimeSlot();
-        $attributes['use_price_unit'] = $this->isUsePriceUnit();
         $attributes['lowest_price'] = $this->getLowestPrice();
         $attributes['charge_packing'] = $this->getChargePacking();
         $attributes['charge_service'] = $this->getChargeService();
@@ -81,15 +80,6 @@ class ZipToHdLtlChannel extends ShippingChannel
         return 'by_weight';
     }
 
-    /**
-     * @return bool
-     * 是否价格表每个区间的价格都是单价，需要乘以克数
-     * use_price_unit
-     */
-    public function isUsePriceUnit(): bool
-    {
-        return true;
-    }
 
     /**
      * 获取保底最低价 - 价格表每个区间计算出的价格小于最低价，则使用最低价

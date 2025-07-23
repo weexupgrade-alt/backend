@@ -19,6 +19,7 @@ class AddCalcFuelSurchargeSeparateToChannelsConfig extends Migration
             $table->boolean('can_cancel_confirm')->default(true)->comment('是否可以退回草稿');
             $table->boolean('international_channel')->default(false)->comment('是否是国际渠道');
             $table->boolean('domestic_channel')->default(false)->comment('是否是国内渠道');
+            $table->boolean('use_price_unit')->default(false)->comment('是否价格表每个区间的价格都是单价，需要乘以克数');
         });
         // 1.1 初始化 calc_fuel_surcharge_separate 字段
         // ZIPTO_HD_LTL => true
@@ -110,6 +111,24 @@ class AddCalcFuelSurchargeSeparateToChannelsConfig extends Migration
             );
         "
         );
+
+
+        // 5.1 初始化 use_price_unit 字段
+        // ZIPTO_HD_LTL => true
+        DB::table('channels_config')->where('key', 'ZIPTO_HD_LTL')->update(['use_price_unit' => true]);
+        // 5.2 添加所有渠道的 enabled_parameters.use_price_unit
+        DB::statement(
+            "
+            UPDATE channels_config
+            SET enabled_parameters = (
+                CASE
+                    WHEN NOT (enabled_parameters::jsonb @> '[\"use_price_unit\"]'::jsonb) THEN
+                        (enabled_parameters::jsonb || jsonb_build_array('use_price_unit'))::json
+                    ELSE enabled_parameters
+                END
+            );
+        "
+        );
     }
 
     /**
@@ -124,6 +143,7 @@ class AddCalcFuelSurchargeSeparateToChannelsConfig extends Migration
             $table->dropColumn('can_cancel_confirm');
             $table->dropColumn('international_channel');
             $table->dropColumn('domestic_channel');
+            $table->dropColumn('use_price_unit');
         });
     }
 }

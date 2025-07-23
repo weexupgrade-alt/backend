@@ -1918,7 +1918,7 @@ class ShippingChannel
      */
     public function isUsePriceUnit(): bool
     {
-        return false;
+        return $this->attributes['use_price_unit'];
     }
 
     /**
