@@ -26,7 +26,6 @@ class UniUniChannel extends ShippingChannel
     public function applyConfig(array $attributes): void
     {
         // 自定义特殊配置
-        $attributes['domestic_channel'] = $this->isDomesticChannel();
         $attributes['volume_equation'] = $this->getVolumeEquation();
         $attributes['label_watermark_params'] = $this->getLabelWatermarkParams();
         $attributes['volume_limit'] = $this->getVolumeLimit();
@@ -50,15 +49,6 @@ class UniUniChannel extends ShippingChannel
         ];
     }
 
-    /**
-     * 是否是国内渠道
-     * 默认 否，子类可根据具体渠道需求重写
-     * @return bool
-     */
-    public function isDomesticChannel(): bool
-    {
-        return true;
-    }
 
     public function getVolumeLimit(): string
     {

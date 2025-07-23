@@ -18,6 +18,7 @@ class AddCalcFuelSurchargeSeparateToChannelsConfig extends Migration
             $table->boolean('calc_fuel_surcharge_separate')->default(false)->comment('是否单独计算燃油附加费');
             $table->boolean('can_cancel_confirm')->default(true)->comment('是否可以退回草稿');
             $table->boolean('international_channel')->default(false)->comment('是否是国际渠道');
+            $table->boolean('domestic_channel')->default(false)->comment('是否是国内渠道');
         });
         // 1.1 初始化 calc_fuel_surcharge_separate 字段
         // ZIPTO_HD_LTL => true
@@ -87,6 +88,28 @@ class AddCalcFuelSurchargeSeparateToChannelsConfig extends Migration
             );
         "
         );
+
+
+        // 4.1 初始化 domestic_channel 字段
+        // PAC_SS => true
+        // POST_CAD => true
+        // UNIUNI => true
+        DB::table('channels_config')->where('key', 'PAC_SS')->update(['domestic_channel' => true]);
+        DB::table('channels_config')->where('key', 'POST_CAD')->update(['domestic_channel' => true]);
+        DB::table('channels_config')->where('key', 'UNIUNI')->update(['domestic_channel' => true]);
+        // 4.2 添加所有渠道的 enabled_parameters.domestic_channel
+        DB::statement(
+            "
+            UPDATE channels_config
+            SET enabled_parameters = (
+                CASE
+                    WHEN NOT (enabled_parameters::jsonb @> '[\"domestic_channel\"]'::jsonb) THEN
+                        (enabled_parameters::jsonb || jsonb_build_array('domestic_channel'))::json
+                    ELSE enabled_parameters
+                END
+            );
+        "
+        );
     }
 
     /**
@@ -100,6 +123,7 @@ class AddCalcFuelSurchargeSeparateToChannelsConfig extends Migration
             $table->dropColumn('calc_fuel_surcharge_separate');
             $table->dropColumn('can_cancel_confirm');
             $table->dropColumn('international_channel');
+            $table->dropColumn('domestic_channel');
         });
     }
 }

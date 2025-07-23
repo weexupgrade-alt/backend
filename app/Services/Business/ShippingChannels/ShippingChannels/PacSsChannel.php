@@ -21,22 +21,11 @@ class PacSsChannel extends ShippingChannel
     public function applyConfig(array $attributes): void
     {
         // 自定义特殊配置
-        $attributes['domestic_channel'] = $this->isDomesticChannel();
         $attributes['label_watermark_params'] = $this->getLabelWatermarkParams();
         $attributes['busy_season_price'] = $this->getBusySeasonPrice();
         $attributes['residential_extra_time'] = $this->getResidentialExtraTime();
         $attributes['busy_season_time_slot'] = $this->getBusySeasonTimeSlot();
         $this->attributes = $attributes;
-    }
-
-
-    /**
-     * 是否是国内渠道
-     * @return bool
-     */
-    public function isDomesticChannel(): bool
-    {
-        return true;
     }
 
 

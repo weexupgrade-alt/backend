@@ -1886,7 +1886,7 @@ class ShippingChannel
      */
     public function isDomesticChannel(): bool
     {
-        return false;
+        return $this->attributes['domestic_channel'];
     }
 
     /**
