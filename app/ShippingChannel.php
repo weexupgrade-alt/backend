@@ -2102,7 +2102,7 @@ class ShippingChannel
      */
     public function getRemoteZoneTable(): string
     {
-        return 'default';
+        return $this->attributes['remote_zone_table'];
     }
 
     /**

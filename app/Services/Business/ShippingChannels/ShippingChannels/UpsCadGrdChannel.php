@@ -24,7 +24,6 @@ class UpsCadGrdChannel extends ShippingChannel
         $attributes['busy_season_time_slot'] = $this->getBusySeasonTimeSlot();
         $attributes['busy_season_price'] = $this->getBusySeasonPrice();
         $attributes['residential_extra_time'] = $this->getResidentialExtraTime();
-        $attributes['remote_zone_table'] = $this->getremoteZoneTable();
         $attributes['remote_filter_method'] = $this->getremoteFilterMethod();
         $attributes['label_watermark_params'] = $this->getLabelWatermarkParams();
         $attributes['label_image_params'] = $this->getLabelImageParams();
@@ -163,14 +162,6 @@ class UpsCadGrdChannel extends ShippingChannel
         return $price;
     }
 
-    /**
-     * @return string
-     * 获取偏远区表名
-     */
-    public function getRemoteZoneTable(): string
-    {
-        return 'ups_cad_ground';
-    }
 
     /**
      * 获取偏远分区筛选条件
