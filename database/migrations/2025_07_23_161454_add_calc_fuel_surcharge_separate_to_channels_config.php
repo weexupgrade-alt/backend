@@ -30,7 +30,7 @@ class AddCalcFuelSurchargeSeparateToChannelsConfig extends Migration
         });
         // 1.1 初始化 calc_fuel_surcharge_separate 字段
         // ZIPTO_HD_LTL => true
-        Db::table('channels_config')->where('key', 'ZIPTO_HD_LTL')->update(['calc_fuel_surcharge_separate' => true]);
+        DB::table('channels_config')->where('key', 'ZIPTO_HD_LTL')->update(['calc_fuel_surcharge_separate' => true]);
         // 1.2 添加所有渠道的 enabled_parameters.calc_fuel_surcharge_separate
         DB::statement(
             "
