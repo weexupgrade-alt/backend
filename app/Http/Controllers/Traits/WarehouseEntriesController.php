@@ -154,13 +154,20 @@ trait WarehouseEntriesController
 
         // 批量SKU/条码
         if ($multiSkuOrBarCode) {
-            $multiSkuOrBarCodes = explode(',', $multiSkuOrBarCode);
-            $commodityQuery = Commodity::query()->withoutDisabled();
-            $commodities = $commodityQuery->bySKU($multiSkuOrBarCodes)->pluck('id');
-            if ($commodities->isNotEmpty()) {
-                $resourcesQuery->whereHas('boxes.items', function ($query) use ($commodities) {
-                    $query->whereIn('commodity_id', $commodities);
-                });
+            $multiSkuOrBarCodes = array_filter(array_map('trim', explode(',', $multiSkuOrBarCode)));
+
+            if (!empty($multiSkuOrBarCodes)) {
+                $commodityIds = Commodity::query()
+                    ->where(function ($query) use ($multiSkuOrBarCodes) {
+                        $query->whereIn('SKU', $multiSkuOrBarCodes)
+                            ->orWhereIn('barCode', $multiSkuOrBarCodes);
+                    })
+                    ->pluck('id');
+                if ($commodityIds->isNotEmpty()) {
+                    $resourcesQuery->whereHas('boxes.items', function ($query) use ($commodityIds) {
+                        $query->whereIn('commodity_id', $commodityIds);
+                    });
+                }
             }
         }
 
