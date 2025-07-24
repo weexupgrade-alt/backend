@@ -915,7 +915,13 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         $desc = $this->itemsToDescription();
         $shippingChannel = $this->getShippingChannel();
-        $watermarkParams = $shippingChannel->getAttribute('label_watermark_params');
+
+        if ($this->isThird()) {
+            $watermarkParams = [];
+        } else {
+            $watermarkParams = $shippingChannel->getAttribute('label_watermark_params');
+        }
+
         $taskHash = hash('sha256', 'outboundorder_label_watermark_' . $url);
         //生产消息提交给Kafka
         $message = array();
