@@ -972,7 +972,7 @@ class ShippingChannel
      */
     public function getApiClassInstance(ShippingOrderInterface $order)
     {
-        $apiName = $this->api;
+        $apiName = $this->getAttribute('api');
         $apiParams = $this->getApiParams();
         $switch = isset($apiParams['switch']) ? $apiParams['switch'] : [];
 
