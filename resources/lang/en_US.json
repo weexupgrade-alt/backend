@@ -2501,6 +2501,7 @@
   "user-statements.store.invalid-currency": "The selected currency is invalid",
   "warehouse.handle.disabled": "Warehouse is disabled, submission is prohibited",
   "auth.common.unauthenticated": "Unauthenticated",
+  "auth.common.unsigned": "Unauthenticated",
   "admin-middleware.handle.password-not-strong-enough": "Your password strength does not meet the standard, please change it first.",
   "admin-middleware.handle.perpage-exceed-limit": "Perpage exceeds the limit, operation rejected, please contact administrator.",
   "admin-middleware.handle.permission-denied": "Permission denied, operation rejected, please contact administrator.",

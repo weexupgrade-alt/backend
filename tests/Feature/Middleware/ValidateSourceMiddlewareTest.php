@@ -4,6 +4,7 @@ namespace Tests\Feature\Middleware;
 
 use App\User;
 use Database\Seeders\TestingSeeder;
+use Illuminate\Support\Facades\Cache;
 use Tests\FeatureTestCase;
 
 class ValidateSourceMiddlewareTest extends FeatureTestCase
@@ -70,5 +71,31 @@ class ValidateSourceMiddlewareTest extends FeatureTestCase
         $this->signIn($this->user)
             ->get(route('home.outbound-orders.stock-out-index'))
             ->assertStatus(200);
+    }
+
+    /**
+     * 不携带 token 请求需要 token 的接口 获取对应的 header 标识
+     * * @group test123
+     */
+    public function testDontOpenValidateSource2()
+    {
+        // 开启来源签名验证
+        config()->set('others.validate_source', false);
+        // 切换 env('APP_ENV')
+        $this->app['env'] = 'local';
+        // 访问一个需要验证来源的页面，应当返回200，因为对测试请求放行了
+        $res = $this->signIn($this->user)->post(route('sms.send-sms'));
+        $headersSignatureMissing = $res->headers->get('X-Firewall-Reason');
+        $headersXFirewallUserID = $res->headers->get('X-Firewall-User-ID');
+        $this->assertEquals('SignatureMissing', $headersSignatureMissing);
+        $this->assertEquals('80000', $headersXFirewallUserID);
+        // 断言 401
+        $this->assertEquals(401, $res->getStatusCode());
+        // 身份未认证
+        $this->assertStringContainsString(
+            // @codingStandardsIgnoreLine
+            '身份未认证',
+            $res->getContent()
+        );
     }
 }

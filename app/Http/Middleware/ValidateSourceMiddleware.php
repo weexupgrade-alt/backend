@@ -10,6 +10,7 @@ use Auth;
 use Carbon\Carbon;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Cache;
 
 // 验证请求来源
@@ -37,7 +38,7 @@ class ValidateSourceMiddleware
         'home.account.check-email-verify',
         'home.account.send-email-verify',
         'warehouses',
-        'sms.send-sms',
+//        'sms.send-sms',
 
         // 账号登录、登出相关进行排除
         // Host 端
@@ -157,13 +158,12 @@ class ValidateSourceMiddleware
 
         // header 自定义的请求来源 移动设备也需要签名校验
         // $ziptoSource = $request->header('Zipto-Source') ?? null;
-
         // 白名单用户、白名单路由、redis 临时放行、导出请求 放行
         if (
             ($user && in_array($user->id, $this->whiteList)) ||
             in_array($routeName, $this->except) ||
             in_array($routeName, $this->tempList) ||
-            $request->input('exportExcel') || env('APP_ENV') == 'testing'
+            $request->input('exportExcel') || App::environment() == 'testing'
         ) {
             return $next($request);
         }

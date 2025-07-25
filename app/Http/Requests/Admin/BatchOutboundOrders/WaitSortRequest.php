@@ -50,6 +50,11 @@ class WaitSortRequest extends FormRequest
                     }
                 }
             ],
+            'layer' => [
+                'nullable',
+                'integer',
+                'min:1',
+            ],
         ];
         return array_merge(
             $rules,

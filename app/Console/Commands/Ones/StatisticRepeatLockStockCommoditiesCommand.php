@@ -134,6 +134,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
                     $needCount += $item->count;
                 }
             }
+            $order->removeCreateEventListen();
         }
         Helper::WriteLog($this->logFile, '订单所需数量:' . $needCount);
 
@@ -176,7 +177,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
     public function checkNotLockWhileSuffiency()
     {
         Helper::writeLog($this->logFile, '排查是否有库存充足，但未有锁库存的情况');
-        $orders = OutboundOrder::query()->whereIn('state', [
+        $orders = OutboundOrder::with(['items.commodity'])->whereIn('state', [
             LockableOrder::STATE_WAITING_FOR_SORT,
             BulkOutboundOrder::STATE_WAITING_FOR_SUB_BOX,
             BulkOutboundOrder::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
@@ -193,6 +194,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
             if ($order->isBulkOrder()) {
                 $order = BulkOutboundOrder::find($order->id);
             }
+            $order->removeCreateEventListen();
             $orderItems = $order->items;
             $isSufficiency = true;
             foreach ($orderItems as $item) {    // 获取总数
@@ -240,7 +242,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
         Helper::writeLog($this->logFile, "开始检测订单的锁定状态");
 
         // 找到未完成的，且标记未库存充足的 订单，检查库存锁定是否有异常
-        $orders = OutboundOrder::whereIn('state', [
+        $orders = OutboundOrder::with(['items.commodity'])->whereIn('state', [
             BulkOutboundOrder::STATE_SORTING,
             BulkOutboundOrder::STATE_SORTED,
             BulkOutboundOrder::STATE_UNCHARGED,
@@ -274,6 +276,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
     public function isNeedCheck(OutboundOrder|BulkOutboundOrder $order)
     {
         $order->refresh();
+        $order->removeCreateEventListen();
         if (
             $order->deleted_at !== null || !in_array($order->state, [
                 BulkOutboundOrder::STATE_SORTING,
@@ -379,6 +382,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
                     $messages[] = $message;
                 }
             }
+            $order->removeCreateEventListen();
         }
         return $messages;
     }

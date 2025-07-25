@@ -12,6 +12,7 @@ use App\Services\Business\Inventory\StorageManager\StorageManager;
 use App\Warehouse;
 use App\WarehouseStocktakeRecommendStorageLog;
 use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Config;
@@ -24,7 +25,7 @@ class ShelvesStorageInfoTest extends TestCase
     use DatabaseTransactions;
     use SignIn;
 
-
+    // @codingStandardsIgnoreStart
     protected function setUp(): void
     {
         parent::setUp();
@@ -596,4 +597,141 @@ class ShelvesStorageInfoTest extends TestCase
             ->assertStatus(422) // 该产品的储位已被机器人上架任务锁定，请稍后再试
             ->assertSee("\u8be5\u4ea7\u54c1\u7684\u50a8\u4f4d\u5df2\u88ab\u673a\u5668\u4eba\u4e0a\u67b6\u4efb\u52a1\u9501\u5b9a\uff0c\u8bf7\u7a0d\u540e\u518d\u8bd5");
     }
+
+    /**
+     * 测试储位层级推荐情况
+     * @return void
+     */
+    public function testShelvesStorageLayer1()
+    {
+        $commodity1 = factory(Commodity::class)->create();
+        // 进一个密集区
+        $storage = factory(WarehouseStorage::class)->create([
+            'commodity_id' => $commodity1->id,
+            'maxcount' => 20,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_STACK,
+            'is_full' => false,
+            'layer' => 1,
+        ]);
+        $storageBoxCommodity = factory(WarehouseStorageBoxCommodity::class)->create([
+            'warehouse_id' => 1,
+            'container_id' => $storage->container_id,
+            'storage_area' => Warehouse::AREA_STACK,
+        ]);
+        // 推荐一下储位看看
+        $url = route('admin.warehouse-entries.recommend');
+        $requestData = [
+            'warehouse_id' => 1,
+            'barCode' => $commodity1->barCode,
+            'count' => 30,
+            'source_type' => ShelvesManager::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+            'source_id' => '123123',
+        ];
+        $httpBuildQuery = http_build_query($requestData);
+        // 首次上架，返回一个流通区储位，和一个密集区储位
+        $response = $this->adminSignIn()->get($url . '?' . $httpBuildQuery);
+        $response->assertOk();
+        // 应该推荐出来了两个储位，都是层级1的储位
+        $content = $response->json();
+        $this->assertEquals(2, $content['data']['total']);
+        foreach ($content['data']['data'] as $storage) {
+            $this->assertEquals(1, $storage['layer']);
+        }
+    }
+
+    /**
+     * 后续储位推荐，推荐上次上架的储位层级
+     * @return void
+     */
+    public function testShelvesStorageLayer2()
+    {
+        $commodity1 = factory(Commodity::class)->create();
+        // 进一个密集区
+        $storage = factory(WarehouseStorage::class)->create([
+            'commodity_id' => $commodity1->id,
+            'maxcount' => 20,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_STACK,
+            'is_full' => false,
+            'layer' => 2,
+        ]);
+        $storageBoxCommodity = factory(WarehouseStorageBoxCommodity::class)->create([
+            'warehouse_id' => 1,
+            'container_id' => $storage->container_id,
+            'storage_area' => Warehouse::AREA_STACK,
+        ]);
+        // 推荐一下储位看看
+        $url = route('admin.warehouse-entries.recommend');
+        $requestData = [
+            'warehouse_id' => 1,
+            'barCode' => $commodity1->barCode,
+            'count' => 30,
+            'source_type' => ShelvesManager::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+            'source_id' => '123123',
+        ];
+        $httpBuildQuery = http_build_query($requestData);
+        // 注意，此时系统内应该是没有2层的储位了，那么这里应该要按照默认规则，还是去推荐1层的储位
+        $response = $this->adminSignIn()->get($url . '?' . $httpBuildQuery);
+        $response->assertOk();
+        $content = $response->json();
+        $this->assertEquals(2, $content['data']['total']);
+        $storage1 = $content['data']['data'][0];
+        $this->assertEquals(2, $storage1['layer']);
+        $storage2 = $content['data']['data'][1];
+        $this->assertEquals(1, $storage2['layer']);
+    }
+
+    /**
+     * 尝试一下，后续上架，推荐一个同一楼层的储位
+     */
+    public function testShelvesStorageLayer3()
+    {
+        $commodity1 = factory(Commodity::class)->create();
+        // 进一个密集区
+        $storage1 = factory(WarehouseStorage::class)->create([
+            'commodity_id' => $commodity1->id,
+            'maxcount' => 20,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_STACK,
+            'is_full' => false,
+            'layer' => 2,
+        ]);
+        $storageBoxCommodity = factory(WarehouseStorageBoxCommodity::class)->create([
+            'warehouse_id' => 1,
+            'container_id' => $storage1->container_id,
+            'storage_area' => Warehouse::AREA_STACK,
+        ]);
+        // 创建一个同一楼的储位
+        $storage2 = factory(WarehouseStorage::class)->create([
+            'commodity_id' => null,
+            'maxcount' => 20,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_STACK,
+            'is_full' => false,
+            'layer' => 2,
+        ]);
+        // 推荐一下储位看看
+        $url = route('admin.warehouse-entries.recommend');
+        $requestData = [
+            'warehouse_id' => 1,
+            'barCode' => $commodity1->barCode,
+            'count' => 30,
+            'source_type' => ShelvesManager::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+            'source_id' => '123123',
+        ];
+        $httpBuildQuery = http_build_query($requestData);
+        // 注意，此时系统内应该是没有2层的储位了，那么这里应该要按照默认规则，还是去推荐1层的储位
+        $response = $this->adminSignIn()->get($url . '?' . $httpBuildQuery);
+        $content = $response->json();
+        $response->assertOk();
+        $this->assertEquals(2, $content['data']['total']);
+        $s1 = $content['data']['data'][0];
+        $this->assertEquals($storage1->container_id, $s1['container_id']);
+        $this->assertEquals(2, $storage1['layer']);
+        $s2 = $content['data']['data'][1];
+        $this->assertEquals($storage2->container_id, $s2['container_id']);
+        $this->assertEquals(2, $storage2['layer']);
+    }
+    // @codingStandardsIgnoreEnd
 }

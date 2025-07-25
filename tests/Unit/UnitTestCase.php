@@ -2,7 +2,6 @@
 
 namespace Tests\Unit;
 
-use Database\Seeders\ChannelsConfigEnabledParametersSeeder;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -20,7 +19,6 @@ class UnitTestCase extends TestCase
     {
         parent::setUp();
         $this->artisan('migrate');
-        $this->seed(ChannelsConfigEnabledParametersSeeder::class);
         $this->seed(TestingSeeder::class);
         $this->mock("user_panel", function ($mock) {
             $mock->shouldReceive('pushUser')->withAnyArgs();
@@ -28,6 +26,7 @@ class UnitTestCase extends TestCase
             $mock->shouldReceive('getUsers')->withAnyArgs();
             $mock->shouldReceive('pay')->withAnyArgs();
             $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+            // @codingStandardsIgnoreStart
             $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
                 [
                     'key' => 'CHARGE_NAME_SHIPPING',

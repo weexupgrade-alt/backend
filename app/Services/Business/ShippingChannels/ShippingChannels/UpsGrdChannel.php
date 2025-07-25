@@ -47,7 +47,6 @@ class UpsGrdChannel extends ShippingChannel
         $attributes['busy_season_time_slot'] = $this->getBusySeasonTimeSlot();
         $attributes['busy_season_price'] = $this->getBusySeasonPrice();
         $attributes['residential_extra_time'] = $this->getResidentialExtraTime();
-        $attributes['residential_extra_price'] = $this->getResidentialExtraPrice();
         $attributes['label_watermark_params'] = $this->getLabelWatermarkParams();
         $attributes['label_image_params'] = $this->getLabelImageParams();
         $attributes['tracking_url'] = $this->tracking_url;
@@ -100,42 +99,13 @@ class UpsGrdChannel extends ShippingChannel
         return true;
     }
 
-    /**
-     * 是否自动获取 label
-     * 默认否，子类可根据具体渠道需求重写
-     * @return bool
-     */
-    public function isAutoGetLable(): bool
-    {
-        return true;
-    }
-
-    /**
-     * 是否为 api 设置 bill thrid party 信息
-     * 默认 否
-     * @return bool
-     */
-    public function isSetBillThirdPartyInApi(): bool
-    {
-        return true;
-    }
-
-    /**
-     * 是否支持退件
-     * 默认 否，子类可根据具体渠道需求重写
-     * @return bool
-     */
-    public function isSupportReturnOrder(): bool
-    {
-        return true;
-    }
 
     /**
      * 获取住宅地址旺季附加费收费金额
      */
     public function getResidentialExtraPrice(): float
     {
-        return 2.2;
+        return $this->attributes['residential_extra_price'];
     }
 
     /**
