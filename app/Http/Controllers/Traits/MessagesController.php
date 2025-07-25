@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Traits;
 
 use App\Helper;
+use App\Http\Requests\Traits\MessageController\IndexRequest;
 use App\InventoryLog;
 use App\Message;
 use App\Commodity;
@@ -18,7 +19,7 @@ trait MessagesController
 {
     use ResponseJSON;
 
-    public function index(Request $request)
+    public function index(IndexRequest $request)
     {
         $namespace = $request->input('namespace');
         $multiSkuOrBarCode = $request->input('multiSkuOrBarCode');
@@ -87,6 +88,7 @@ trait MessagesController
                     // 从源储位:source_position中的:tracking中拿出:count件到储位:position
                     $c = '';
                     foreach ($content['source_position'] as $p) {
+                        // @codingStandardsIgnoreLine
                         $c .= '从源储位' . ($p['container'] ?? '') . '中的' . ($p['tracking'] ?? '') . '中拿出' . ($p['count'] ?? '') . '件到储位' . ($content['position'] ?? '') . '，';
                     }
                     $content['source_position'] = trim($c, '，');
@@ -101,6 +103,7 @@ trait MessagesController
                         } else {
                             $sourcePosition = $this->findSourcePosition($bulkCommodity->id);
                         }
+                        // @codingStandardsIgnoreLine
                         $content['source_position'] = '数量' . ($content['count'] ?? '') . '，储位' . ($content['position'] ?? '') . '。源储存位置' . $sourcePosition;
                     } else {
                         $content['source_position'] = '';

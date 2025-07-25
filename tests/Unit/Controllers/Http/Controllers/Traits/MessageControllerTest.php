@@ -11,6 +11,7 @@ use App\WarehouseStorage;
 use Illuminate\Support\Facades\DB;
 use Tests\Unit\UnitTestCase;
 
+// @codingStandardsIgnoreStart
 class MessageControllerTest extends UnitTestCase
 {
     public function setUp(): void
@@ -102,11 +103,22 @@ class MessageControllerTest extends UnitTestCase
             1
         );
         $response = $this->signIn($user)->get(route($url));
-        $response->assertOk();
         $content = $response->json();
         // 看下内容
         $data = $content['data']['data'][0];
         $this->assertEquals('您的sku的库存已经低于预设的2，请安排补货。', $data['content']);
+
+        $response = $this->signIn($user)->get(route($url, [
+            'queryDateRange' => 'asdqwe - zxc'
+        ]));
+        $response->assertStatus(400);
+        $response->assertJson([
+            'message' => '日期格式错误',
+        ]);
+        $response = $this->signIn($user)->get(route($url, [
+            'queryDateRange' => '2025-07-25 - 2025-07-26'
+        ]));
+        $response->assertOk();
     }
 
     // 来尝试 筛选一下仓库
@@ -564,3 +576,4 @@ class MessageControllerTest extends UnitTestCase
         $this->assertEquals(1, $content['data']['unreadMessageCount']);
     }
 }
+// @codingStandardsIgnoreEnd
