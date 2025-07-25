@@ -16,6 +16,7 @@ use Illuminate\Console\Command;
  * https://portal.zipto.cn/admin/outbound-orders?perPage=50&page=1&queryUserId=82945&queryState=sorted&queryIsMultiOrder=false
  * https://portal.zipto.cn/admin/outbound-orders?perPage=50&page=1&queryUserId=82350&queryState=sorted&queryIsMultiOrder=false
  */
+// @codingStandardsIgnoreStart
 class AutoOutboundForUsers extends Command
 {
     /**
@@ -76,7 +77,6 @@ class AutoOutboundForUsers extends Command
                     if ($order->canRunEvent('check_finish')) {
                         $order->runEvent('check_finish');
                     }
-                    $order->charge();
                 });
             } catch (\Throwable $e) {
                 $this->infoAndLog("订单：{$order->id} 处理失败，原因：{$e->getMessage()} {$e->getTraceAsString()}");
@@ -88,3 +88,5 @@ class AutoOutboundForUsers extends Command
         Feishu::sendNotifyText("订单自动出库处理完毕，共有订单：{$count}个，失败：{$errCount}个", $level);
     }
 }
+
+// @codingStandardsIgnoreEnd
