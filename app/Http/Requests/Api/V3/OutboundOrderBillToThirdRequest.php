@@ -59,11 +59,37 @@ class OutboundOrderBillToThirdRequest extends FormRequest
                 'nullable',
                 'string',
                 new ValidBase64(
-                    ['jpg', 'jpeg', 'gif', 'bmp', 'png', 'pdf'],
+                    ['pdf'],
                     Helper::trans('outbound-order-bill-to-third.messages.valid-base64-error')
                 )
             ],
-
+            // packing_list_url 装箱单
+            'packingListFileBase64' => [
+                'nullable',
+                'string',
+                new ValidBase64(
+                    ['pdf'],
+                    Helper::trans('outbound-order-packing-list.file-base64-packing-list')
+                )
+            ],
+            // invoice_url 发票
+            'invoiceFileBase64' => [
+                'nullable',
+                'string',
+                new ValidBase64(
+                    ['pdf'],
+                    Helper::trans('outbound-order.invalid-base64-invoice')
+                )
+            ],
+            // other_url 其他
+            'otherFileBase64' => [
+                'nullable',
+                'string',
+                new ValidBase64(
+                    ['pdf'],
+                    Helper::trans('outbound-order.other-file-invalid-base64-invoice')
+                )
+            ],
             'warehouseId' =>
                 GeneralParameterValidationParams::validateWarehouseIdBigRequired()['rule']['warehouseId'],
             'erpOrderId' => 'required|string',

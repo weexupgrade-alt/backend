@@ -2855,7 +2855,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         }
 
         if ($label_image_base64) {
-            $key = "label-of-images/{$year}/{$month}/" . Helper::createUuid();
+            $extension = Helper::getBase64Extension($label_image_base64);
+            $key = "label-of-images/{$year}/{$month}/" . Helper::createUuid() . '.' . $extension;
             $processedLabelImageUrl = Helper::uploadBase64Image($label_image_base64, $key);
             try {
                 // 指定ERP上传图片转PDF

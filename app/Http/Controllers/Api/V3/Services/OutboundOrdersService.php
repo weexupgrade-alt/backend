@@ -315,6 +315,34 @@ class OutboundOrdersService
      */
     public function store(array $requestParams, $orderType)
     {
+        $packingSlipBase64 = $requestParams['packing_slip_base64'] ?? null;//箱唛
+        $packingListBase64 = $requestParams['packing_list_base64'] ?? null;//装箱单
+        $invoiceBase64 = $requestParams['invoice_base64'] ?? null;//发票
+        $otherBase64 = $requestParams['other_base64'] ?? null;//其他
+        $packingSlipUrl = null;//箱唛 oss 地址 pdf
+        $packingListUrl = null;//装箱单 oss 地址 pdf
+        $invoiceUrl = null;//发票 oss 地址 pdf
+        $otherUrl = null;//其他 oss 地址 pdf
+        $year = date('Y');
+        $month = date('m');
+        $pdfType = 'application/pdf';
+        $extension = 'pdf';
+        if ($packingSlipBase64) {
+            $fileKey = "packing-slips/{$year}/{$month}/" . Helper::createUuid() . '.' . $extension;
+            $packingSlipUrl = Helper::uploadOss($packingSlipBase64, $fileKey, $pdfType, true);
+        }
+        if ($packingListBase64) {
+            $fileKey = "packing-lists/{$year}/{$month}/" . Helper::createUuid() . '.' . $extension;
+            $packingListUrl = Helper::uploadOss($packingListBase64, $fileKey, $pdfType, true);
+        }
+        if ($invoiceBase64) {
+            $fileKey = "invoices/{$year}/{$month}/" . Helper::createUuid() . '.' . $extension;
+            $invoiceUrl = Helper::uploadOss($invoiceBase64, $fileKey, $pdfType, true);
+        }
+        if ($otherBase64) {
+            $fileKey = "others/{$year}/{$month}/" . Helper::createUuid() . '.' . $extension;
+            $otherUrl = Helper::uploadOss($otherBase64, $fileKey, $pdfType, true);
+        }
         // 首先要接收 type 参数， 判断是创建小包还是大宗
         if ($orderType == OutboundOrder::TYPE_OUTBOUND_ORDER) {
             $requestParams['consigneeAddress']['contact_name'] =
@@ -338,6 +366,10 @@ class OutboundOrdersService
                 'order_type' => $orderType,
                 'erp_order_id' => $requestParams['erpOrderId'] ?? null,
                 'erp_name' => $requestParams['erpName'] ?? null,
+                'packing_slip_url' => $packingSlipUrl ?? null,
+                'packing_list_url' => $packingListUrl ?? null,
+                'invoice_url' => $invoiceUrl ?? null,
+                'other_url' => $otherUrl ?? null,
             ];
             return DB::transaction(function () use ($orderData, $items, $addressData, $orderType) {
                 $shippingChannelKey = $orderData['shipping_channel_key'];
@@ -416,17 +448,12 @@ class OutboundOrdersService
             $formData = $requestParams['formData'] ?? [];
             $boxes = $requestParams['boxes'] ?? [];
             $box = $requestParams['box'] ?? [];
-            $packingSlipBase64 = $requestParams['packing_slip_base64'] ?? null;
-            $packingSlipUrl = null;
-            $year = date('Y');
-            $month = date('m');
-            if ($packingSlipBase64) {
-                $key = "packing-slips/{$year}/{$month}/" . Helper::createUuid();
-                $packingSlipUrl = Helper::uploadBase64Image($packingSlipBase64, $key);
-            }
             return DB::transaction(function () use (
                 $requestParams,
                 $packingSlipUrl,
+                $packingListUrl,
+                $invoiceUrl,
+                $otherUrl,
                 $boxes,
                 $formData,
                 $warehouseId,
@@ -443,7 +470,8 @@ class OutboundOrdersService
                 $order->is_transport = $isTransport;
                 $order->order_type = $orderType;
                 if ($isTransport) {
-                    $order->transport_meta = [['boxes' => $boxes]]; // 会根据 transport_meta 这里的信息，来去找到对应的头程箱子：参见： transportEntryBoxes 方法
+                    // 会根据 transport_meta 这里的信息，来去找到对应的头程箱子：参见： transportEntryBoxes 方法
+                    $order->transport_meta = [['boxes' => $boxes]];
                 }
 
                 $order->warehouse_id = $warehouseId;
@@ -457,7 +485,10 @@ class OutboundOrdersService
                         'tracking_no' => $box['tracking_no'],
                         'label_image_base64' => $box['label_image_base64'] ?? null,
                         'package_type' => $box['package_type'] ?? null,
-                        'packing_slip_url' => $packingSlipUrl,
+                        'packing_slip_url' => $packingSlipUrl,//箱唛
+                        'packing_list_url' => $packingListUrl,//装箱单
+                        'invoice_url' => $invoiceUrl,//发票
+                        'other_url' => $otherUrl,//其他
                         'reference_1' => $requestParams['reference_1'] ?? null,
                         'erp_name' => $requestParams['erp_name'] ?? null,
                         'erp_order_id' => $requestParams['erp_order_id'] ?? null,
@@ -466,7 +497,10 @@ class OutboundOrdersService
                 } elseif ($order->order_type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
                     $order->createBillToThirdOrderFromData([
                         'items' => $box['items'],
-                        'packing_slip_url' => $packingSlipUrl,
+                        'packing_slip_url' => $packingSlipUrl,//箱唛
+                        'packing_list_url' => $packingListUrl,//装箱单
+                        'invoice_url' => $invoiceUrl,//发票
+                        'other_url' => $otherUrl,//其他
                         'ship_from' => $formData['ship_from'],
                         'ship_to' => $formData['ship_to'],
                         'reference_1' => $formData['reference_1'],
@@ -521,7 +555,7 @@ class OutboundOrdersService
      * @param $trackingNo
      * @param $params
      * @return void
-     * @throws LogicException|ApiV3Exception 更新Tracking
+     * @throws LogicException|ApiV3Exception 根据 tracking_no 更新出库单的跟踪信息
      */
     public function updateTracking($trackingNo, $params)
     {
@@ -537,6 +571,9 @@ class OutboundOrdersService
 
         if (!$order) {
             throw new ApiV3Exception(Helper::trans('v3.outbound-orders.update-tracking.order-not-found'));
+        }
+        if ($order->state != OutboundOrder::STATE_DRAFT) {
+            throw new LogicException(Helper::trans('outbound-orders.update.invalid-state'));
         }
         $year = date('Y');
         $month = date('m');
@@ -557,7 +594,7 @@ class OutboundOrdersService
             if ($fileKey == '' || $type == '') {
                 throw new ApiV3Exception(Helper::trans('v3.outbound-orders.update-tracking.invalid-file-type'));
             }
-            $labelImageUrl = Helper::uploadOss($params['labelImageFileBase64'], $fileKey, $type);
+            $labelImageUrl = Helper::uploadOss($params['labelImageFileBase64'], $fileKey, $type, true);
 
             if ($order->isTransfer()) {
                 $matchedBox = $order->boxes->where('tracking_no', $trackingNo)->first();
@@ -570,23 +607,48 @@ class OutboundOrdersService
                 $order->save();
             }
         }
-
-        if (isset($params['packingSlipFileBase64'])) {
-            $extension = Helper::getBase64Extension($params['packingSlipFileBase64']);
-            $fileKey = "packing-slips/{$year}/{$month}/" . Helper::createUuid() . '.' . $extension;
-            $filetype = ['jpg', 'jpeg', 'gif', 'bmp', 'png'];
-            $type = '';
-            if ($extension == 'pdf') {
-                $type = 'application/pdf';
-            }
-            if (in_array($extension, $filetype)) {
-                $type = 'image/' . $extension;
-            }
-            if ($type == '') {
-                throw new ApiV3Exception(Helper::trans('v3.outbound-orders-service.update-tracking.unsupported-file-type'));
-            }
-            $packingSlipUrl = Helper::uploadOss($params['packingSlipFileBase64'], $fileKey, $type);
+        $packingSlipBase64 = $params['packingSlipFileBase64'] ?? null;//箱唛
+        $packingListBase64 = $params['packingListFileBase64'] ?? null;//装箱单
+        $invoiceBase64 = $params['invoiceFileBase64'] ?? null;//发票
+        $otherBase64 = $params['otherFileBase64'] ?? null;//其他
+        $packingSlipUrl = null;//箱唛 oss 地址 pdf
+        $packingListUrl = null;//装箱单 oss 地址 pdf
+        $invoiceUrl = null;//发票 oss 地址 pdf
+        $otherUrl = null;//其他 oss 地址 pdf
+        $year = date('Y');
+        $month = date('m');
+        $pdfType = 'application/pdf';
+        $extension = 'pdf';
+        if ($packingSlipBase64) {
+            $fileKey = "packing-slips/{$year}/{$month}/" . Helper::createUuid() . $order->orderId . '.' . $extension;
+            $packingSlipUrl = Helper::uploadOss($packingSlipBase64, $fileKey, $pdfType, true);
+        }
+        if ($packingListBase64) {
+            $fileKey = "packing-lists/{$year}/{$month}/" . Helper::createUuid() . $order->orderId . '.' . $extension;
+            $packingListUrl = Helper::uploadOss($packingListBase64, $fileKey, $pdfType, true);
+        }
+        if ($invoiceBase64) {
+            $fileKey = "invoices/{$year}/{$month}/" . Helper::createUuid() . $order->orderId . '.' . $extension;
+            $invoiceUrl = Helper::uploadOss($invoiceBase64, $fileKey, $pdfType, true);
+        }
+        if ($otherBase64) {
+            $fileKey = "others/{$year}/{$month}/" . Helper::createUuid() . $order->orderId . '.' . $extension;
+            $otherUrl = Helper::uploadOss($otherBase64, $fileKey, $pdfType, true);
+        }
+        if (isset($packingSlipUrl)) {//箱唛
             $order->packing_slip_url = $packingSlipUrl;
+            $order->save();
+        }
+        if (isset($packingListUrl)) {//装箱单
+            $order->packing_list_url = $packingListUrl;
+            $order->save();
+        }
+        if (isset($invoiceUrl)) {//发票
+            $order->invoice_url = $invoiceUrl;
+            $order->save();
+        }
+        if (isset($otherUrl)) {//其他
+            $order->other_url = $otherUrl;
             $order->save();
         }
     }

@@ -211,7 +211,7 @@ class UsersController extends BaseController
         // 校验erp_names是否在预期之内
         $this->validate($request, [
             'erp_names' => ['nullable', 'array'],
-            'erp_names.*' => ['string', Rule::in(User::v3SupportERP())],
+            'erp_names.*' => ['nullable', 'string', Rule::in(User::v3SupportERP())],
         ], [
             'erp_names.*.in' => trans('admin.users.erp_name_not_supported', ['erpName' => ':input']),
         ]);

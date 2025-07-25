@@ -71,7 +71,9 @@ class V3ApiERPDXMStrategy implements ModifyStrategy
             'customsFileBase64',
             'packingListFileBase64',
             'labelImageFileBase64',
-            'packingSlipFileBase64'
+            'packingSlipFileBase64',
+            'invoiceFileBase64',
+            'otherFileBase64'
         ];
         // 如果请求体参数中含有以上字段 并且 是 http 的 url 则下载下来 转为 base64 ，如果下载不下来则报错
         foreach ($urlKey as $key) {
