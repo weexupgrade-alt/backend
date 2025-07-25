@@ -1202,6 +1202,11 @@ class OutboundOrdersController extends BaseController
             throw new LogicException(Helper::trans("outbound-orders.common.order-not-found"));
         }
 
+        /** @var OutboundOrder $order */
+        if ($order->isBulkOrder()) {
+            $order = BulkOutboundOrder::find($order->id);
+        }
+
         return $order;
     }
 
