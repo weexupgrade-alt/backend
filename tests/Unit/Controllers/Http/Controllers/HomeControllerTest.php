@@ -7,6 +7,7 @@ use App\User;
 use Illuminate\Support\Str;
 use Tests\Unit\UnitTestCase;
 
+// @codingStandardsIgnoreStart
 class HomeControllerTest extends UnitTestCase
 {
     public function setUp(): void
@@ -109,6 +110,98 @@ class HomeControllerTest extends UnitTestCase
         $this->assertEquals($record->uuid, $content['data']['systemNotificationRecord'][0]);
     }
 
+    public function testConfigSystemNotification()
+    {
+        $url = 'user.dashboard';
+        $user = User::query()->find(80000);
+        // 先创建一个不在时间区间内的通知
+        config([
+            'system_notification' => [
+                [
+                    'uuid' => '33ed6215-5ea4-4c5e-b9a4-2f5184a88552',
+                    'title' => [
+                        'cn' => '无法获取自营渠道单号通知',
+                        'en' => 'Notification Regarding Unavailability of Self-operated Channel Tracking Numbers',
+                    ],
+                    'content' => [
+                        'cn' => 'cn',
+                        'en' => 'en',
+                    ],
+                    'start_at' => now()->addDays(5)->format('Y-m-d'),
+                    'end_at' => now()->addDays(10)->format('Y-m-d'),
+                ],
+            ],
+        ]);
+        $response = $this->signIn($user)->get(route($url));
+        $content = $response->json();
+        $this->assertCount(0, $content['data']['notifications']);
+
+        // 创建一个在时间区间内的通知
+        config([
+            'system_notification' => [
+                [
+                    'uuid' => '33ed6215-5ea4-4c5e-b9a4-2f5184a88552',
+                    'title' => [
+                        'cn' => '无法获取自营渠道单号通知',
+                        'en' => 'Notification Regarding Unavailability of Self-operated Channel Tracking Numbers',
+                    ],
+                    'content' => [
+                        'cn' => 'cn',
+                        'en' => 'en',
+                    ],
+                    'start_at' => now()->subDays(5)->format('Y-m-d'),
+                    'end_at' => now()->addDays(10)->format('Y-m-d'),
+                ],
+            ],
+        ]);
+        $response = $this->signIn($user)->get(route($url));
+        $content = $response->json();
+        $this->assertCount(1, $content['data']['notifications']);
+        $this->assertEquals('33ed6215-5ea4-4c5e-b9a4-2f5184a88552', $content['data']['notifications'][0]['uuid']);
+
+        // 只设置开始时间，不设置结束时间
+        config([
+            'system_notification' => [
+                [
+                    'uuid' => '33ed6215-5ea4-4c5e-b9a4-2f5184a88552',
+                    'title' => [
+                        'cn' => '无法获取自营渠道单号通知',
+                        'en' => 'Notification Regarding Unavailability of Self-operated Channel Tracking Numbers',
+                    ],
+                    'content' => [
+                        'cn' => 'cn',
+                        'en' => 'en',
+                    ],
+                    'start_at' => now()->addDays(10)->format('Y-m-d'),
+                ],
+            ],
+        ]);
+        $response = $this->signIn($user)->get(route($url));
+        $content = $response->json();
+        $this->assertCount(0, $content['data']['notifications']);
+
+        config([
+            'system_notification' => [
+                [
+                    'uuid' => '33ed6215-5ea4-4c5e-b9a4-2f5184a88552',
+                    'title' => [
+                        'cn' => '无法获取自营渠道单号通知',
+                        'en' => 'Notification Regarding Unavailability of Self-operated Channel Tracking Numbers',
+                    ],
+                    'content' => [
+                        'cn' => 'cn',
+                        'en' => 'en',
+                    ],
+                    'start_at' => now()->subDays(10)->format('Y-m-d'),
+                ],
+            ],
+        ]);
+        $response = $this->signIn($user)->get(route($url));
+        $content = $response->json();
+        $this->assertCount(1, $content['data']['notifications']);
+        $this->assertEquals('33ed6215-5ea4-4c5e-b9a4-2f5184a88552', $content['data']['notifications'][0]['uuid']);
+    }
+
     public function testSaveSystemNotificationRecord()
     {
         $url = 'home.save.system.notification.record';
@@ -157,3 +250,4 @@ class HomeControllerTest extends UnitTestCase
         $this->assertArrayHasKey('messages', $content['data']);
     }
 }
+// @codingStandardsIgnoreEnd
