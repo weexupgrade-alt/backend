@@ -8,6 +8,7 @@ use App\Helper;
 use App\Http\Controllers\Traits\AdminWarehouseEntriesController;
 use App\Http\Requests\Admin\WarehouseEntries\BindBoxTrackingRequest;
 use App\Http\Requests\Admin\WarehouseEntries\PreprocessInboundBoxRequest;
+use App\Http\Requests\Admin\WarehouseEntries\ReceivedBoxesRequest;
 use App\Http\Requests\Admin\WarehouseEntries\ShelvesStorageInfoRequest;
 use App\Http\Requests\Admin\WarehouseEntries\SpreadBatchDeleteRequest;
 use App\InboundOrder;
@@ -19,6 +20,7 @@ use App\Models\InboundOrderStocktakeBox;
 use App\Services\Business\BackendTask\BTaskAdminWarehouseEntriesDelete;
 use App\Services\Business\Inventory\StorageManager\ShelvesManager;
 use App\Services\Business\Inventory\StorageManager\TransportShelvesManager;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 
@@ -208,6 +210,7 @@ class WarehouseEntriesController extends BaseController
         }
 
         $box->tracking_no = $trackingNo;
+        $box->tracking_at = now();
         $box->save();
 
         // 发送站内信
@@ -220,5 +223,41 @@ class WarehouseEntriesController extends BaseController
         );
 
         return $this->response();
+    }
+
+    /**
+     * 查看近期已签收箱子列表
+     */
+    public function receivedBoxes(ReceivedBoxesRequest $request)
+    {
+        $entryId = $request->input('entryId', null);
+        $trackingNo = $request->input('trackingNo', null);
+        $queryDateRange = $request->input('queryDateRange', null);
+        $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
+
+        $query = InboundOrderBox::query()
+            ->whereNotNull('tracking_no')
+            ->with(['entry'])
+            ->whereHas('entry', function ($query) use ($warehouseId) {
+                $query->where('warehouse_id', $warehouseId);
+            })
+            ->when($entryId, function ($query) use ($entryId) {
+                $query->whereHas('entry', function ($query2) use ($entryId) {
+                    $query2->where('entryId', $entryId);
+                });
+            })
+            ->when($trackingNo, function ($query) use ($trackingNo) {
+                $query->where('tracking_no', $trackingNo);
+            })
+            ->when($queryDateRange, function ($query) use ($queryDateRange) {
+                list($startDate, $endDate) = explode(' - ', $queryDateRange);
+                $from = Carbon::parse($startDate)->startOfDay();
+                $to = Carbon::parse($endDate)->endOfDay();
+                $query->whereBetween('tracking_at', [$from, $to]);
+            })
+            ->orderBy('created_at', 'desc');
+        /** @psalm-suppress InvalidArgument */
+        $data = $query->paginate(request('perPage', 20));
+        return $this->response($data);
     }
 }
