@@ -37,7 +37,7 @@ class HandleInboundBoxTrackingAt extends Command
                 $id = $box->id;
                 $modelName = 'App\InboundOrderBox';
                 // 使用sql 语句去查询 aaudits_2025 表
-                $sql = "select * from audits_2025 where auditable_id = {$id} and auditable_type = '{$modelName}' order by created_at desc";
+                $sql = "select * from audits_2025 where auditable_id = '{$id}' and auditable_type = '{$modelName}' order by created_at desc";
                 $audits = DB::select($sql);
                 // 开始挨着查看
                 foreach ($audits as $audit) {

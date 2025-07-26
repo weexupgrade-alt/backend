@@ -73,6 +73,7 @@ use App\Console\Commands\Ones\Incrementer\SyncSequenceToRedisAndTableCommand;
 use App\Console\Commands\Ones\Release\InboundOrder\HandleInboundBoxState;
 use App\Console\Commands\Ones\Release\Acl\InitWarehouseCommodityAndUserRelation;
 use App\Console\Commands\Ones\Release\InboundOrder\AddLoadTypeToInboundOrder20250214;
+use App\Console\Commands\Ones\Release\InboundOrder\HandleInboundBoxTrackingAt;
 use App\Console\Commands\Ones\Release\Message\HandleMessageNamespaceHistoryData;
 use App\Console\Commands\Ones\Release\Message\HandleMessageOrderOnHistoryData;
 use App\Console\Commands\Ones\Release\OutboundOrderPickngBatch\InitPickingBatchLayer;
@@ -321,6 +322,8 @@ class Kernel extends ConsoleKernel
 
         CorrectRobotOrderJobsStateWhichNotScanned::class,
         CorrectHybridPickingOrderJobsStateWhichNotScanned::class,
+
+        HandleInboundBoxTrackingAt::class,
 
         // --- ones 一次性命令 结束 ---
         CheckCurrencyConsistenceCommand::class, // 定时脚本检验扣费时候的币种和原始订单是否一致
