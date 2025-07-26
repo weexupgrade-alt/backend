@@ -572,9 +572,6 @@ class OutboundOrdersService
         if (!$order) {
             throw new ApiV3Exception(Helper::trans('v3.outbound-orders.update-tracking.order-not-found'));
         }
-        if ($order->state != OutboundOrder::STATE_DRAFT) {
-            throw new LogicException(Helper::trans('outbound-orders.update.invalid-state'));
-        }
         $year = date('Y');
         $month = date('m');
 

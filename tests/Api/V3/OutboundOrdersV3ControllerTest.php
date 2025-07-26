@@ -961,18 +961,6 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         $response->assertStatus(400);
         $message = $response->json('message');
         $this->assertStringContainsString('客户 80000 未开通该ERP, 请联系客服', $message);
-
-        // 非草稿状态修改
-        $order->state = OutboundOrder::STATE_CONFIRMING;
-        $order->save();
-        $response = $this->withHeaders([
-            'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->json('PUT', '/api/v3/outbound-orders/update-tracking/' . $box->tracking_no, [
-            'erpName' => 'Other',
-            'labelImageFileBase64' => $this->testJPGBase64]);
-        $response->assertStatus(422);
-        $message = $response->json('message');
-        $this->assertStringContainsString('订单非草稿状态，请核对', $message);
     }
 
 

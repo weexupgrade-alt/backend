@@ -60,7 +60,7 @@ class OutboundOrderBillToThirdRequest extends FormRequest
                 'string',
                 new ValidBase64(
                     ['pdf'],
-                    Helper::trans('outbound-order-bill-to-third.messages.valid-base64-error')
+                    Helper::trans('outbound-order.messages.packing-slip-base64-error')
                 )
             ],
             // packing_list_url 装箱单
@@ -69,7 +69,7 @@ class OutboundOrderBillToThirdRequest extends FormRequest
                 'string',
                 new ValidBase64(
                     ['pdf'],
-                    Helper::trans('outbound-order-packing-list.file-base64-packing-list')
+                    Helper::trans('outbound-order.messages.packing-list-base64-error')
                 )
             ],
             // invoice_url 发票
@@ -78,7 +78,7 @@ class OutboundOrderBillToThirdRequest extends FormRequest
                 'string',
                 new ValidBase64(
                     ['pdf'],
-                    Helper::trans('outbound-order.invalid-base64-invoice')
+                    Helper::trans('outbound-order.messages.invalid-base64-error')
                 )
             ],
             // other_url 其他
@@ -87,7 +87,7 @@ class OutboundOrderBillToThirdRequest extends FormRequest
                 'string',
                 new ValidBase64(
                     ['pdf'],
-                    Helper::trans('outbound-order.other-file-invalid-base64-invoice')
+                    Helper::trans('outbound-order.messages.other-base64-error')
                 )
             ],
             'warehouseId' =>

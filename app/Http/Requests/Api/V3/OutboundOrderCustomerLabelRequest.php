@@ -34,7 +34,7 @@ class OutboundOrderCustomerLabelRequest extends FormRequest
                 'string',
                 new ValidBase64(
                     ['pdf'],
-                    Helper::trans('outbound-order-customer-label.invalid-base64-packing-slip')
+                    Helper::trans('outbound-order.messages.packing-slip-base64-error')
                 )
             ],
             // packing_list_url 装箱单
@@ -43,7 +43,7 @@ class OutboundOrderCustomerLabelRequest extends FormRequest
                 'string',
                 new ValidBase64(
                     ['pdf'],
-                    Helper::trans('outbound-order-packing-list.file-base64-packing-list')
+                    Helper::trans('outbound-order.messages.packing-list-base64-error')
                 )
             ],
             // invoice_url 发票
@@ -52,7 +52,7 @@ class OutboundOrderCustomerLabelRequest extends FormRequest
                 'string',
                 new ValidBase64(
                     ['pdf'],
-                    Helper::trans('outbound-order.invalid-base64-invoice')
+                    Helper::trans('outbound-order.messages.invalid-base64-error')
                 )
             ],
             // other_url 其他
@@ -61,7 +61,7 @@ class OutboundOrderCustomerLabelRequest extends FormRequest
                 'string',
                 new ValidBase64(
                     ['pdf'],
-                    Helper::trans('outbound-order.other-file-invalid-base64-invoice')
+                    Helper::trans('outbound-order.messages.other-base64-error')
                 )
             ],
             'trackingNumber'       => 'required|string',
