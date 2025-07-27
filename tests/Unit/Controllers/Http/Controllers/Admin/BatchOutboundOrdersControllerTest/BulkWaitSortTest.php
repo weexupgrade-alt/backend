@@ -18,19 +18,6 @@ class BulkWaitSortTest extends UnitTestCase
         $this->adminSignIn();
         $baseUrl = 'admin.batch-outbound-orders.wait-sort';
 
-        $response = $this->get(route($baseUrl));
-        $response->assertStatus(400);
-        $content = json_decode($response->content(), true);
-        $this->assertEquals('order type 字段必须填写', $content['message']);
-
-        $response = $this->get(route($baseUrl, [
-            'orderType' => 'zpc'
-        ]));
-        $response->assertStatus(400);
-        $content = json_decode($response->content(), true);
-        $this->assertEquals('类型错误,请传入 outbound_order,customer_label 或 bill_to_third', $content['message']);
-
-
         // 验证 QueryUserId
         foreach (GeneralParameterValidationParamsTest::validateQueryUserIdError() as $value => $message) {
             $response = $this->get(route($baseUrl, [

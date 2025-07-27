@@ -57,7 +57,7 @@ class LogisticsServiceTest extends FeatureTestCase
             if ($channel->getAttribute('api') == 'void') {
                 continue;
             }
-            $this->channelKeys[] = $channel->key;
+            $this->channelKeys[] = $channel->getAttribute('key');
         }
     }
 

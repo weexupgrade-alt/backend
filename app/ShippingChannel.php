@@ -972,7 +972,7 @@ class ShippingChannel
      */
     public function getApiClassInstance(ShippingOrderInterface $order)
     {
-        $apiName = $this->api;
+        $apiName = $this->getAttribute('api');
         $apiParams = $this->getApiParams();
         $switch = isset($apiParams['switch']) ? $apiParams['switch'] : [];
 
@@ -1845,7 +1845,7 @@ class ShippingChannel
      */
     public function calcFuelSurchargeSeparate(): bool
     {
-        return false;
+        return $this->attributes['calc_fuel_surcharge_separate'];
     }
 
     /**
@@ -1865,7 +1865,7 @@ class ShippingChannel
      */
     public function canCancelConfirm(): bool
     {
-        return true;
+        return $this->attributes['can_cancel_confirm'];
     }
 
     /**
@@ -1876,7 +1876,7 @@ class ShippingChannel
      */
     public function isInternationalChannel(): bool
     {
-        return false;
+        return $this->attributes['international_channel'];
     }
 
     /**
@@ -1886,7 +1886,7 @@ class ShippingChannel
      */
     public function isDomesticChannel(): bool
     {
-        return false;
+        return $this->attributes['domestic_channel'];
     }
 
     /**
@@ -1918,7 +1918,7 @@ class ShippingChannel
      */
     public function isUsePriceUnit(): bool
     {
-        return false;
+        return $this->attributes['use_price_unit'];
     }
 
     /**
@@ -2042,9 +2042,9 @@ class ShippingChannel
      * 默认 null，子类可根据具体渠道需求重写
      * remote_extra_price_type
      */
-    public function getRemoteExtraPriceType()
+    public function getRemoteExtraPriceType(): ?string
     {
-        return null;
+        return $this->attributes['remote_extra_price_type'] ?? null;
     }
 
     /**
@@ -2052,7 +2052,7 @@ class ShippingChannel
      */
     public function getLabelWatermarkParams()
     {
-        return null;
+        return $this->attributes['label_watermark_params'] ?? null;
     }
 
     /**
@@ -2060,7 +2060,7 @@ class ShippingChannel
      */
     public function getLabelImageParams()
     {
-        return null;
+        return $this->attributes['label_image_params'] ?? null;
     }
 
     /**
@@ -2102,7 +2102,7 @@ class ShippingChannel
      */
     public function getRemoteZoneTable(): string
     {
-        return 'default';
+        return $this->attributes['remote_zone_table'];
     }
 
     /**
@@ -2112,7 +2112,7 @@ class ShippingChannel
      */
     public function getRemoteFilterMethod(): string
     {
-        return 'single';
+        return $this->attributes['remote_filter_method'];
     }
 
     /**
@@ -2132,16 +2132,16 @@ class ShippingChannel
      */
     public function getVolumeEquation(): string
     {
-        return 'L*W*H';
+        return $this->attributes['volume_equation'];
     }
 
     /**
      * 获取体积限制
      * 默认 null，子类可根据具体渠道需求重写
      */
-    public function getVolumeLimit()
+    public function getVolumeLimit(): ?string
     {
-        return null;
+        return $this->attributes['volume_limit'] ?? null;
     }
 
     /**

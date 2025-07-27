@@ -169,7 +169,7 @@ class RobotWarehouseEntriesStockTakeManager extends WarehouseEntriesStockTakeMan
                 ];
                 // 使用区域 - 储位编号作为任务位置
                 $task_location = $warehouseStorage['storage_area'] . '-' . $warehouseStorage['container_id'];
-                RobotPutawayJobTask::create([
+                $robot = RobotPutawayJobTask::create([
                     'job_id' => $job->id,
                     'warehouse_id' => $entry->warehouse_id,
                     'container_id' => $warehouseStorage['container_id'],

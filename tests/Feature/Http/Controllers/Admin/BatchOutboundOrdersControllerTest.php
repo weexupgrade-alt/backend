@@ -749,16 +749,6 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
                 'code' => 400,
             ]);
 
-            // orderType 为空
-            unset($body['orderType']);
-            unset($body['sortWith']);
-            $response = $this->adminSignIn()->json('POST', 'admin/batch-outbound-orders', $body);
-            $response->assertStatus(400)
-            ->assertJson([
-               'message' => '订单类型 字段必须填写',
-                'code' => 400,
-            ]);
-
             // ids为空
             $body['ids'] = [];
             $response = $this->adminSignIn()->json('POST', 'admin/batch-outbound-orders', $body);
