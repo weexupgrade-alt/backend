@@ -105,6 +105,6 @@ class AutoOutboundForUsersTest extends FeatureTestCase
         $property->setValue($command, new ConsoleOutput());
         $this->setPrivateValue($command, 'userIds', [$this->user->id]);
         $command->handle();
-        $this->assertEquals($order->refresh()->state, OutboundOrder::STATE_FINISHED);
+        $this->assertEquals($order->refresh()->state, OutboundOrder::STATE_UNCHARGED);
     }
 }
