@@ -39,7 +39,7 @@ abstract class Logger
         $this->cache = Redis::connection()->client();
         $this->requestId = SnowflakeService::getInstance()->getRequestId();
         $model = self::class;
-        $this->logCacheKey = Helper::REDIS_KEY_PREFIX . "logCache:{$model}:$this->requestId" . uniqid();
+        $this->logCacheKey = Helper::REDIS_KEY_PREFIX . "logCache:{$model}:$this->requestId" . uniqid("", true) . getmypid();
         $this->setLogData(['request_id' => $this->requestId]);
     }
 
