@@ -163,11 +163,13 @@ trait WarehouseEntriesController
                             ->orWhereIn('barCode', $multiSkuOrBarCodes);
                     })
                     ->pluck('id');
-                if ($commodityIds->isNotEmpty()) {
-                    $resourcesQuery->whereHas('boxes.items', function ($query) use ($commodityIds) {
-                        $query->whereIn('commodity_id', $commodityIds);
-                    });
+                if ($commodityIds->isEmpty()) {
+                    // 如果传了值，但数据库中没查到匹配的 SKU/barCode，则返回空结果
+                    return $resourcesQuery->whereRaw('1 = 0');
                 }
+                $resourcesQuery->whereHas('boxes.items', function ($query) use ($commodityIds) {
+                        $query->whereIn('commodity_id', $commodityIds);
+                });
             }
         }
 

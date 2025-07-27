@@ -375,6 +375,8 @@ class OutboundOrdersController extends BaseController
                             ->whereIn('order_items.commodity_id', $commodities->pluck('id'))
                             ->whereNull('order_items.deleted_at');
                     });
+            } else {
+                $ordersQuery->whereRaw('1 = 0'); // 没有匹配的商品，返回空结果集
             }
         }
 
