@@ -1,8 +1,8 @@
 <?php
 
+// @codingStandardsIgnoreStart
 return [
     // 20250804发布，提前一周
-    /*
     [
         'uuid' => '33ed6215-5ea4-4c5e-b9a4-2f5184a88552',
         'title' => [
@@ -43,9 +43,9 @@ Best regards,  <br><br>
 Zipto Supply Chain  <br>
 August 4, 2025',
         ],
+        'start_at' => '2025-08-04',
         'end_at' => '2025-08-12',
     ],
-    */
     [
         'uuid' => '35c4437d-1a06-4a22-99fb-2ae6095fc15c',
         'title' => [
@@ -470,3 +470,4 @@ January 1, 2023',
         ],
     ]
 ];
+// @codingStandardsIgnoreEnd
