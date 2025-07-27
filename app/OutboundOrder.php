@@ -149,6 +149,9 @@ use Psr\Container\NotFoundExceptionInterface;
  * @property string|null $type_backup 旧type备份,以后删除
  * @property bool $is_robot_pickable 是否支持机器人拣货
  * @property string|null $packing_slip_url 箱唛文件
+ * @property string|null $packing_list_url 装箱单文件
+ * @property string|null $invoice_url 发票文件
+ * @property string|null $other_url 其他文件
  * @property string|null $bill_of_landing 提货单
  * @property int|null $sub_box_type 分箱类型
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
@@ -2584,6 +2587,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $this->reference_2 = $data['reference_2'];
         $this->shipping_channel_key = $data['shipping_channel_key'];
         $this->packing_slip_url = isset($data['packing_slip_url']) && $data['packing_slip_url'] ? $data['packing_slip_url'] : $this->packing_slip_url;
+        $this->packing_list_url = isset($data['packing_list_url']) && $data['packing_list_url'] ? $data['packing_list_url'] : $this->packing_list_url;
+        $this->invoice_url = isset($data['invoice_url']) && $data['invoice_url'] ? $data['invoice_url'] : $this->invoice_url;
+        $this->other_url = isset($data['other_url']) && $data['other_url'] ? $data['other_url'] : $this->other_url;
         if (isset($data['erp_name'])) {
             $this->erp_name = $data['erp_name'];
         }
@@ -2660,6 +2666,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $packingSlipB64 = $data['packing_slip_base64'] ?? null;
         $reference_1 = $data['reference_1'] ?? null;
         $packingSlipUrl = $data['packing_slip_url'] ?? null;
+        $packingListUrl = $data['packing_list_url'] ?? null;
+        $invoiceUrl = $data['invoice_url'] ?? null;
+        $otherUrl = $data['other_url'] ?? null;
         if (isset($data['erp_name'])) {
             $this->erp_name = $data['erp_name'];
         }
@@ -2679,6 +2688,18 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         }
         if ($packingSlipUrl) {
             $this->packing_slip_url = $packingSlipUrl;
+            $this->save();
+        }
+        if ($packingListUrl) {
+            $this->packing_list_url = $packingListUrl;
+            $this->save();
+        }
+        if ($invoiceUrl) {
+            $this->invoice_url = $invoiceUrl;
+            $this->save();
+        }
+        if ($otherUrl) {
+            $this->other_url = $otherUrl;
             $this->save();
         }
 
@@ -2841,7 +2862,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         }
 
         if ($label_image_base64) {
-            $key = "label-of-images/{$year}/{$month}/" . Helper::createUuid();
+            $extension = Helper::getBase64Extension($label_image_base64);
+            $key = "label-of-images/{$year}/{$month}/" . Helper::createUuid() . '.' . $extension;
             $processedLabelImageUrl = Helper::uploadBase64Image($label_image_base64, $key);
             try {
                 // 指定ERP上传图片转PDF
@@ -3646,6 +3668,36 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public function setBillOfLandingAttribute($billOfLanding): void
     {
         $this->attributes['bill_of_landing'] = Helper::ossPath($billOfLanding);
+    }
+
+    public function getPackingListUrlAttribute($packingListUrl): ?string
+    {
+        return Helper::ossUrl($packingListUrl);
+    }
+
+    public function setPackingListUrlAttribute($packingListUrl): void
+    {
+        $this->attributes['packing_list_url'] = Helper::ossPath($packingListUrl);
+    }
+
+    public function getInvoiceUrlAttribute($invoiceUrl): ?string
+    {
+        return Helper::ossUrl($invoiceUrl);
+    }
+
+    public function setInvoiceUrlAttribute($invoiceUrl): void
+    {
+        $this->attributes['invoice_url'] = Helper::ossPath($invoiceUrl);
+    }
+
+    public function getOtherUrlAttribute($otherUrl): ?string
+    {
+        return Helper::ossUrl($otherUrl);
+    }
+
+    public function setOtherUrlAttribute($otherUrl): void
+    {
+        $this->attributes['other_url'] = Helper::ossPath($otherUrl);
     }
 
     public function getDeliveryInfoAttribute($deliveryInfo): ?string

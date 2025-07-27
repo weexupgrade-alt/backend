@@ -9,9 +9,9 @@ class BatchPickingSlipsRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'slips' => ['required', 'array'],
-            'slips.*.tracking'        => ['nullable', 'regex:/^[a-zA-Z0-9]+$/'],
-            'slips.*.packing_slip_url' => ['required', 'string', 'max:255'],
+            'PackingSlips' => ['required', 'array'],
+            'PackingSlips.*.tracking'        => ['nullable', 'regex:/^[a-zA-Z0-9]+$/'],
+            'PackingSlips.*.packing_slip_url' => ['required', 'string', 'max:255'],
         ];
     }
 }

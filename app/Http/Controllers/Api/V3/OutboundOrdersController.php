@@ -10,6 +10,7 @@ use App\Http\Requests\Api\V3\GetTrackStatusRequest;
 use App\Http\Requests\Api\V3\OutboundBatchConfirmRequest;
 use App\Http\Requests\Api\V3\OutboundOrderIndexRequest;
 use App\Http\Requests\Api\V3\OutboundOrderRequest;
+use App\Http\Requests\Api\V3\OutboundOrderUpdateRequest;
 use App\Models\OutboundOrderLogistics;
 use App\OutboundOrder;
 use App\Services\Business\BackendTask\BTaskOutboundOrdersConfirm;
@@ -115,7 +116,10 @@ class OutboundOrdersController extends ApiController
                 $orderType = ShippingOrder::TYPE_CUSTOMER_LABEL;
                 //字段格式转换
                 $requestArr['reference_1'] = $requestData['reference1'] ?? '';
-                $requestArr['packing_slip_base64'] = $requestData['packingSlipFileBase64'] ?? null;
+                $requestArr['packing_slip_base64'] = $requestData['packingSlipFileBase64'] ?? null;// 箱唛
+                $requestArr['packing_list_base64'] = $requestData['packingListFileBase64'] ?? null;// 装箱单
+                $requestArr['invoice_base64'] = $requestData['invoiceFileBase64'] ?? null;// 发票
+                $requestArr['other_base64'] = $requestData['otherFileBase64'] ?? null;// 其他
                 $requestArr['box'] = [
                     'items'              => $this->mergeBoxItems($requestData['items']),
                     'label_image_base64' => $requestData['labelImageFileBase64'],
@@ -172,6 +176,9 @@ class OutboundOrdersController extends ApiController
                     ],
                 ];
                 $requestData['packing_slip_base64'] = $requestData['packingSlipFileBase64'] ?? null;
+                $requestData['packing_list_base64'] = $requestData['packingListFileBase64'] ?? null;// 装箱单
+                $requestData['invoice_base64'] = $requestData['invoiceFileBase64'] ?? null;// 发票
+                $requestData['other_base64'] = $requestData['otherFileBase64'] ?? null;// 其他
                 $requestData['erp_name'] = $requestData['erpName'] ?? '';
                 $requestData['erp_order_id'] = $requestData['erpOrderId'] ?? '';
                 $res = $this->outboundOrdersService->store($requestData, $orderType);
@@ -226,26 +233,14 @@ class OutboundOrdersController extends ApiController
      * User: Yan
      * DateTime: 2024/12/9
      * @param $trackingNo
-     * @param Request $request
+     * @param OutboundOrderUpdateRequest $request
      * @return JsonResponse
-     * 更新Tracking
+     * 根据 tracking_no 更新出库单的信息
+     * @throws ApiV3Exception
      * @throws LogicException
-     * @throws ValidationException|ApiV3Exception
      */
-    public function updateTracking($trackingNo, Request $request): JsonResponse
+    public function updateTracking($trackingNo, OutboundOrderUpdateRequest $request): JsonResponse
     {
-        \App\Helper::deprecatedLog('v3.updateTracking');
-        // 验证下箱子里面的tracking_no参数是否合法
-        $request->validate(
-            array_merge(
-                GeneralParameterValidationParams::validateErpName(),
-                GeneralParameterValidationParams::validateTrackingNo()['rule'],
-            ),
-            array_merge(
-                GeneralParameterValidationParams::validateErpNameMessage(),
-                GeneralParameterValidationParams::validateTrackingNo()['message'],
-            )
-        );
         $this->outboundOrdersService->updateTracking($trackingNo, $request->all());
         return $this->response();
     }

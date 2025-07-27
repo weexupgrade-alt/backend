@@ -228,6 +228,10 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                 'is_sigcon' => false,
                 'remark' => $this->faker->sentence(),
                 'orderType' => 'outbound_order',
+                'packing_slip_url' => 'picking-slip-of-xxx.pdf',
+                'packing_list_url' => 'packing_list-of-xxx.pdf',
+                'invoice_url' => 'invoice-of-xxx.pdf',
+                'other_url' => 'other-url-xxx.pdf',
                 'consigneeAddress' => [
                     'country' => 'US',
                     'contact_name' => 'TEST NAME',
@@ -239,6 +243,11 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                 'items' => $items,
             ]
         )->assertStatus(200);
+         $order = OutboundOrder::latest()->first();
+        $this->assertNotNull($order->packing_slip_url);
+        $this->assertNotNull($order->packing_list_url);
+        $this->assertNotNull($order->invoice_url);
+        $this->assertNotNull($order->other_url);
 
         // 断言 order 的 item_count 等于 items 所有 count 之和
         // @whj-notice item_count 正常更新后，这里再打开
@@ -339,6 +348,10 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                 'is_sigcon' => false,
                 'remark' => $this->faker->sentence(),
                 'orderType' => 'outbound_order',
+                'packing_slip_url' => 'picking-slip-of-xxx.pdf',
+                'packing_list_url' => 'packing_list-of-xxx.pdf',
+                'invoice_url' => 'invoice-of-xxx.pdf',
+                'other_url' => 'other-url-xxx.pdf',
                 'consigneeAddress' => [
                     'country' => 'US',
                     'contact_name' => 'TEST NAME',
@@ -355,6 +368,12 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                 ],
             ]
         )->assertStatus(200);
+
+        $order->refresh();
+        $this->assertNotNull($order->packing_slip_url);
+        $this->assertNotNull($order->packing_list_url);
+        $this->assertNotNull($order->invoice_url);
+        $this->assertNotNull($order->other_url);
     }
 
     /**
@@ -711,7 +730,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $this->assertEquals(OutboundOrder::STATE_WAITING_FOR_SORT, $order->currentState());
         // 应该也创建了热 key 记录确认开始 一共有 5 分钟
         $key = "outbound_order:{$order->id}:confirm_at";
-        if (!Redis::exists($key)){
+        if (!Redis::exists($key)) {
             $this->fail("Redis key {$key} does not exist.");
         }
     }
@@ -1303,13 +1322,13 @@ class OutboundOrdersControllerTest extends FeatureTestCase
 
 
     /**
-     * 测试三方订单 批量上传箱唛
+     * 测试批量上传箱唛（支持一件代发、三方直连和三方上传三种订单类型）
      */
     public function testBatchPickingSlips()
     {
         // 测试空数据
         $this->signIn($this->user)->patchJson(route('home.outbound-orders.batch-picking-slips'), [
-            'slips' => []
+            'PackingSlips' => []
         ])->assertStatus(status: 400);
 
         // 测试超过最大数量限制
@@ -1322,21 +1341,26 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         }
 
         $response = $this->signIn($this->user)->patchJson(route('home.outbound-orders.batch-picking-slips'), [
-            'slips' => $slips
+            'PackingSlips' => $slips
         ]);
         $message = $response->json('message');
         $this->assertEquals('上传文件数不能超过50', $message);
 
-        // 测试成功和失败的情况
-        $order1 = factory(BulkOutboundOrder::class)->create([
+        // 随机选择订单类型 - 现在支持所有三种类型
+        $orderTypes = [
+            OutboundOrder::TYPE_OUTBOUND_ORDER,    // 一件代发
+            OutboundOrder::TYPE_BILL_TO_THIRD,     // 三方直连
+            OutboundOrder::TYPE_CUSTOMER_LABEL     // 三方上传
+        ];
+        $order1 = factory(OutboundOrder::class)->create([
             'user_id' => $this->user->id,
-            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'order_type' => $this->faker->randomElement($orderTypes),
             'state' => OutboundOrder::STATE_DRAFT
         ]);
 
-        $order2 = factory(BulkOutboundOrder::class)->create([
+        $order2 = factory(OutboundOrder::class)->create([
             'user_id' => $this->user->id,
-            'order_type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD,
+            'order_type' => $this->faker->randomElement($orderTypes),
         ]);
         $order2->changeState(OutboundOrder::STATE_FINISHED); // 非草稿状态
 
@@ -1356,7 +1380,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         ];
 
         $response = $this->signIn($this->user)->patchJson(route('home.outbound-orders.batch-picking-slips'), [
-            'slips' => $slips
+            'PackingSlips' => $slips
         ]);
         $response->assertStatus(200);
 
@@ -1371,6 +1395,231 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $this->assertCount(2, $data['fails']);
         $this->assertEquals($order2->orderId, $data['fails'][0]['orderId']);
         $this->assertEquals('订单只有在草稿状态时才能上传箱唛', $data['fails'][0]['error']);
+        $this->assertEquals(999999, $data['fails'][1]['orderId']);
+        $this->assertEquals('无法匹配到您的订单', $data['fails'][1]['error']);
+    }
+
+    public function testBatchPackingLists()
+    {
+        // 测试空数据
+        $this->signIn($this->user)->patchJson(route('home.outbound-orders.batch-packing-lists'), [
+            'PackingLists' => []
+        ])->assertStatus(400);
+
+        // 测试超过最大数量限制
+        $lists = [];
+        for ($i = 0; $i < 51; $i++) {
+            $lists[] = [
+                'orderId' => $i,
+                'packing_list_url' => 'packing-list-' . $i . '.pdf'
+            ];
+        }
+
+        $response = $this->signIn($this->user)->patchJson(route('home.outbound-orders.batch-packing-lists'), [
+            'PackingLists' => $lists
+        ]);
+        $this->assertEquals(400, $response->getStatusCode());
+
+        // 随机选择订单类型 - 支持所有订单类型
+        $orderTypes = [
+            OutboundOrder::TYPE_OUTBOUND_ORDER,    // 一件代发
+            OutboundOrder::TYPE_BILL_TO_THIRD,     // 三方直连
+            OutboundOrder::TYPE_CUSTOMER_LABEL,    // 三方上传
+            OutboundOrder::TYPE_TRANSFER           // 批量中转
+        ];
+        $order1 = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'order_type' => $this->faker->randomElement($orderTypes),
+            'state' => OutboundOrder::STATE_DRAFT
+        ]);
+
+        $order2 = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'order_type' => $this->faker->randomElement($orderTypes),
+        ]);
+        $order2->changeState(OutboundOrder::STATE_FINISHED); // 非草稿状态
+
+        $lists = [
+            [
+                'orderId' => $order1->orderId,
+                'packing_list_url' => 'packing-list-of-1.pdf'
+            ],
+            [
+                'orderId' => $order2->orderId,
+                'packing_list_url' => 'packing-list-of-2.pdf'
+            ],
+            [
+                'orderId' => "999999", // 不存在的订单ID
+                'packing_list_url' => 'packing-list-of-3.pdf'
+            ]
+        ];
+
+        $response = $this->signIn($this->user)->patchJson(route('home.outbound-orders.batch-packing-lists'), [
+            'PackingLists' => $lists
+        ]);
+        $response->assertStatus(200);
+
+        $data = $response->json('data');
+
+        // 验证成功的结果
+        $this->assertCount(1, $data['succeeds']);
+        $this->assertEquals($order1->orderId, $data['succeeds'][0]['orderId']);
+        $this->assertEquals(Helper::ossUrl('packing-list-of-1.pdf'), $order1->fresh()->packing_list_url);
+
+        // 验证失败的结果
+        $this->assertCount(2, $data['fails']);
+        $this->assertEquals($order2->orderId, $data['fails'][0]['orderId']);
+        $this->assertEquals('订单只有在草稿状态时才能上传文件', $data['fails'][0]['error']);
+        $this->assertEquals(999999, $data['fails'][1]['orderId']);
+        $this->assertEquals('无法匹配到您的订单', $data['fails'][1]['error']);
+    }
+
+    public function testBatchInvoices()
+    {
+        // 测试空数据
+        $this->signIn($this->user)->patchJson(route('home.outbound-orders.batch-invoices'), [
+            'invoices' => []
+        ])->assertStatus(400);
+
+        // 测试超过最大数量限制
+        $invoices = [];
+        for ($i = 0; $i < 51; $i++) {
+            $invoices[] = [
+                'orderId' => $i,
+                'invoice_url' => 'invoice-' . $i . '.pdf'
+            ];
+        }
+
+        $response = $this->signIn($this->user)->patchJson(route('home.outbound-orders.batch-invoices'), [
+            'invoices' => $invoices
+        ]);
+        $this->assertEquals(400, $response->getStatusCode());
+
+        // 随机选择订单类型 - 支持所有订单类型
+        $orderTypes = [
+            OutboundOrder::TYPE_OUTBOUND_ORDER,    // 一件代发
+            OutboundOrder::TYPE_BILL_TO_THIRD,     // 三方直连
+            OutboundOrder::TYPE_CUSTOMER_LABEL,    // 三方上传
+            OutboundOrder::TYPE_TRANSFER           // 批量中转
+        ];
+        $order1 = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'order_type' => $this->faker->randomElement($orderTypes),
+            'state' => OutboundOrder::STATE_DRAFT
+        ]);
+
+        $order2 = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'order_type' => $this->faker->randomElement($orderTypes),
+        ]);
+        $order2->changeState(OutboundOrder::STATE_FINISHED); // 非草稿状态
+
+        $invoices = [
+            [
+                'orderId' => $order1->orderId,
+                'invoice_url' => 'invoice-of-1.pdf'
+            ],
+            [
+                'orderId' => $order2->orderId,
+                'invoice_url' => 'invoice-of-2.pdf'
+            ],
+            [
+                'orderId' => "999999", // 不存在的订单ID
+                'invoice_url' => 'invoice-of-3.pdf'
+            ]
+        ];
+
+        $response = $this->signIn($this->user)->patchJson(route('home.outbound-orders.batch-invoices'), [
+            'invoices' => $invoices
+        ]);
+        $response->assertStatus(200);
+
+        $data = $response->json('data');
+
+        // 验证成功的结果
+        $this->assertCount(1, $data['succeeds']);
+        $this->assertEquals($order1->orderId, $data['succeeds'][0]['orderId']);
+        $this->assertEquals(Helper::ossUrl('invoice-of-1.pdf'), $order1->fresh()->invoice_url);
+
+        // 验证失败的结果
+        $this->assertCount(2, $data['fails']);
+        $this->assertEquals($order2->orderId, $data['fails'][0]['orderId']);
+        $this->assertEquals('订单只有在草稿状态时才能上传文件', $data['fails'][0]['error']);
+        $this->assertEquals(999999, $data['fails'][1]['orderId']);
+        $this->assertEquals('无法匹配到您的订单', $data['fails'][1]['error']);
+    }
+
+    public function testBatchOthers()
+    {
+        // 测试空数据
+        $this->signIn($this->user)->patchJson(route('home.outbound-orders.batch-others'), [
+            'others' => []
+        ])->assertStatus(400);
+
+        // 测试超过最大数量限制
+        $others = [];
+        for ($i = 0; $i < 51; $i++) {
+            $others[] = [
+                'orderId' => $i,
+                'other_url' => 'other-file-' . $i . '.pdf'
+            ];
+        }
+
+        $response = $this->signIn($this->user)->patchJson(route('home.outbound-orders.batch-others'), [
+            'others' => $others
+        ]);
+        $this->assertEquals(400, $response->getStatusCode());
+
+        // 随机选择订单类型 - 支持所有订单类型
+        $orderTypes = [
+            OutboundOrder::TYPE_OUTBOUND_ORDER,    // 一件代发
+            OutboundOrder::TYPE_BILL_TO_THIRD,     // 三方直连
+            OutboundOrder::TYPE_CUSTOMER_LABEL,    // 三方上传
+            OutboundOrder::TYPE_TRANSFER           // 批量中转
+        ];
+        $order1 = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'order_type' => $this->faker->randomElement($orderTypes),
+            'state' => OutboundOrder::STATE_DRAFT
+        ]);
+
+        $order2 = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'order_type' => $this->faker->randomElement($orderTypes),
+        ]);
+        $order2->changeState(OutboundOrder::STATE_FINISHED); // 非草稿状态
+
+        $others = [
+            [
+                'orderId' => $order1->orderId,
+                'other_url' => 'other-file-of-1.pdf'
+            ],
+            [
+                'orderId' => $order2->orderId,
+                'other_url' => 'other-file-of-2.pdf'
+            ],
+            [
+                'orderId' => "999999", // 不存在的订单ID
+                'other_url' => 'other-file-of-3.pdf'
+            ]
+        ];
+
+        $response = $this->signIn($this->user)->patchJson(route('home.outbound-orders.batch-others'), [
+            'others' => $others
+        ]);
+        $response->assertStatus(200);
+
+        $data = $response->json('data');
+
+        // 验证成功的结果
+        $this->assertCount(1, $data['succeeds']);
+        $this->assertEquals($order1->orderId, $data['succeeds'][0]['orderId']);
+        $this->assertEquals(Helper::ossUrl('other-file-of-1.pdf'), $order1->fresh()->other_url);
+
+        // 验证失败的结果
+        $this->assertCount(2, $data['fails']);
+        $this->assertEquals($order2->orderId, $data['fails'][0]['orderId']);
+        $this->assertEquals('订单只有在草稿状态时才能上传文件', $data['fails'][0]['error']);
         $this->assertEquals(999999, $data['fails'][1]['orderId']);
         $this->assertEquals('无法匹配到您的订单', $data['fails'][1]['error']);
     }
