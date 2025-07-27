@@ -309,22 +309,22 @@ class ToteService
             // 如果是 STANDARD 任务，直接返回 X9 料箱
             return 'X9';
         }
-        $toteTypes = $this->getToteTypesByJobMethod($orderJob->job_method);
-        $orderJobToteType = null;
-        // 从小到大依次匹配料箱类型
-        foreach ($toteTypes as $toteType) {
-            $remianSpace = $this->getInnerSpaceByType($toteType);
-            if ($this->canFitJob($remianSpace, $orderJob)) {
-                $orderJobToteType = $toteType;
-                break;
-            }
-        }
-
-        // 如果没有匹配到料箱，以通用料箱 T 系列兜底
-        if ($orderJobToteType == null) {
-            $orderJobToteType = $this->getGeneralToteType();
-        }
-        return $orderJobToteType;
+//        $toteTypes = $this->getToteTypesByJobMethod($orderJob->job_method);
+//        $orderJobToteType = null;
+//        // 从小到大依次匹配料箱类型
+//        foreach ($toteTypes as $toteType) {
+//            $remianSpace = $this->getInnerSpaceByType($toteType);
+//            if ($this->canFitJob($remianSpace, $orderJob)) {
+//                $orderJobToteType = $toteType;
+//                break;
+//            }
+//        }
+//
+//        // 如果没有匹配到料箱，以通用料箱 T 系列兜底
+//        if ($orderJobToteType == null) {
+//            $orderJobToteType = $this->getGeneralToteType();
+//        }
+//        return $orderJobToteType;
     }
 
     /**
