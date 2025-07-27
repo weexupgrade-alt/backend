@@ -2962,5 +2962,8 @@
   "warehouse-manager.shelf-intbound-order-not-exists": "Target inbound order for picking not found",
   "warehouse-manager.shelf-intbound-order-box-not-exists": "Specified container for picking does not exist",
   "admin.users.erp_name_not_supported": "The ERP name :erpName is not supported.",
+  "admin.users.query-name.string": "Query name must be a string.",
+  "admin.users.query-name.min": "Query name must be at least 2 characters.",
+  "admin.users.query-name.max": "Query name can only be up to 50 characters long.",
   "the.end.line":"结束行，翻译内容加在这一行的上面，避免合并冲突"
 }

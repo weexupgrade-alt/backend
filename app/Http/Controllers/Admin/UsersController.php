@@ -39,6 +39,7 @@ class UsersController extends BaseController
         $state = $request->input('state');
         $currency = $request->input('currency');
         $queryDateRange = $request->input('queryDateRange');
+        $queryName = $request->input('queryName');
         $usersQuery = User::query()
             ->orderBy('id', 'desc');
 
@@ -70,6 +71,9 @@ class UsersController extends BaseController
             $from = Carbon::parse($startDate)->startOfDay();
             $to = Carbon::parse($endDate)->endOfDay();
             $usersQuery->whereBetween('created_at', [$from, $to]);
+        }
+        if ($queryName) {
+            $usersQuery = $usersQuery->where('name', 'like', '%' . $queryName . '%');
         }
 
         /** @psalm-suppress InvalidArgument */
