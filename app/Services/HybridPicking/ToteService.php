@@ -301,6 +301,14 @@ class ToteService
      */
     public function getToteTypeByOrderJob(HybridPickingOrderJob $orderJob)
     {
+        // 混合拣货料箱类型忽略体积，固定按作业类型返回 #4696
+        if ($orderJob->job_method == 'SINGLE') {
+            // 如果是 SINGLE 任务，直接返回 X1 料箱
+            return 'X1';
+        } else {
+            // 如果是 STANDARD 任务，直接返回 X9 料箱
+            return 'X9';
+        }
         $toteTypes = $this->getToteTypesByJobMethod($orderJob->job_method);
         $orderJobToteType = null;
         // 从小到大依次匹配料箱类型
