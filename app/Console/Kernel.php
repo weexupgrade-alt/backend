@@ -78,6 +78,7 @@ use App\Console\Commands\Ones\Release\Message\HandleMessageOrderOnHistoryData;
 use App\Console\Commands\Ones\Release\OutboundOrderPickngBatch\InitPickingBatchLayer;
 use App\Console\Commands\Ones\Release\Storage\SetWarehouseStorageLayer;
 use App\Console\Commands\Ones\Release\SupportTickets\AddMainTicketToSupportTickets20250512;
+use App\Console\Commands\Ones\RepairOutboundOrderERPOrderId;
 use App\Console\Commands\Ones\ReprintOutboundOrderWatermark;
 use App\Console\Commands\Ones\ResetTimestampWithoutTimeZone;
 use App\Console\Commands\Ones\Robot\InitRobotToteAndBin;
@@ -431,9 +432,10 @@ class Kernel extends ConsoleKernel
         BackendTaskInboundImportDel::class,
         // 检查用户的 erp_names 字段是符合预期，并且检查映射是否符合预期
         CheckUsersERPNames::class,
+        RepairOutboundOrderERPOrderId::class, // 修复 BulkOutboundOrder 的 erp_order_id 字段
 
         // BulkOutboundOrder 关联迁移
-        MigrateBulkOutboundOrderRalationshipCommand::class
+        MigrateBulkOutboundOrderRalationshipCommand::class,
     ];
 
     /**
