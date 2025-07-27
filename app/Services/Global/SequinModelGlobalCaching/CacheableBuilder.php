@@ -144,7 +144,7 @@ class CacheableBuilder extends Builder
                     $dbResult->setIsQueryGlobalCacheable($cacheResult->getIsQueryGlobalCacheable());
                 }
                 $this->compareOneCacheValue($cacheResult->toArray(), !$dbResult ? null : $dbResult->toArray());
-            } else if ($dbResult) {
+            } elseif ($dbResult) {
                 // @phpstan-ignore-next-line
                 $dbResult->setNewGlobalCacheQueryLog([]);
                 // @phpstan-ignore-next-line
@@ -232,7 +232,7 @@ class CacheableBuilder extends Builder
                 }
                 // @phpstan-ignore-next-line
                 $this->compareOneCacheValue($cacheResult->toArray(), !$dbResult ? null : $dbResult->toArray());
-            } else if ($dbResult) {
+            } elseif ($dbResult) {
                 // @phpstan-ignore-next-line
                 $dbResult->setNewGlobalCacheQueryLog([]);
                 // @phpstan-ignore-next-line

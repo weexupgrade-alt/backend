@@ -64,7 +64,6 @@ class RobotOrderJobCallbackTest extends TestCase
         $batchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create([
             'warehouse_id' => 1,
             'state' => OutboundOrderPickingBatch::STATE_SORTING,
-            'batchable_type' => BulkOutboundOrder::class,
             'sort_with' => OutboundOrderPickingBatch::SORT_WITH_ROBOT
         ]);
         $bulkCommodity = factory(Commodity::class)->create();
@@ -115,7 +114,6 @@ class RobotOrderJobCallbackTest extends TestCase
             'commodity_id' => $bulkCommodity->id,
             'warehouse_id' => $bulkOutbound->warehouse_id,
             'orderable_id' => $bulkOutbound->id,
-            'orderable_type' => BulkOutboundOrder::class,
             'order_sn' => $bulkOutbound->orderId,
             'container_id' => $storage->container_id,
             'storage_area' => $storage->storage_area,
@@ -179,7 +177,6 @@ class RobotOrderJobCallbackTest extends TestCase
         $batchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create([
             'warehouse_id' => 1,
             'state' => OutboundOrderPickingBatch::STATE_SORTING,
-            'batchable_type' => BulkOutboundOrder::class,
             'sort_with' => OutboundOrderPickingBatch::SORT_WITH_ROBOT
         ]);
         $bulkCommodity = factory(Commodity::class)->create();
@@ -229,7 +226,6 @@ class RobotOrderJobCallbackTest extends TestCase
             'commodity_id' => $bulkCommodity->id,
             'warehouse_id' => $bulkOutbound->warehouse_id,
             'orderable_id' => $bulkOutbound->id,
-            'orderable_type' => BulkOutboundOrder::class,
             'order_sn' => $bulkOutbound->orderId,
             'container_id' => $storage->container_id,
             'storage_area' => $storage->storage_area,

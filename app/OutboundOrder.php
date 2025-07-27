@@ -642,11 +642,12 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
      * 删除未打印的大宗订单
      * 状态为 草稿｜等待发货
      * 目前仅 三方面单 直连/上传
-     *
+     * @deprecated
      * @return bool
      */
     public function canDeleteNoPrint()
     {
+        Helper::deprecatedLog("OutboundOrder::canDeleteNoPrint");
         return $this->isThird() && empty($this->last_printed_at) && in_array(
             $this->state,
             [
@@ -887,6 +888,11 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
      */
     public function labelImageWatermarkByKafka($scene = '')
     {
+        if ($this->isTransfer()) { //防御编程
+            Feishu::sendNotifyText("订单{$this->orderId} 尝试打水印，不符合预期", Feishu::LEVEL_WARN);
+            return false;
+        }
+
         $originUrl = Helper::ossUrl($this->attributes['label_image_url']);
         if ($originUrl == '') {
             if ($this->isShippingLabelRequired()) {
@@ -909,7 +915,13 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         $desc = $this->itemsToDescription();
         $shippingChannel = $this->getShippingChannel();
-        $watermarkParams = $shippingChannel->getAttribute('label_watermark_params');
+
+        if ($this->isThird()) {
+            $watermarkParams = [];
+        } else {
+            $watermarkParams = $shippingChannel->getAttribute('label_watermark_params');
+        }
+
         $taskHash = hash('sha256', 'outboundorder_label_watermark_' . $url);
         //生产消息提交给Kafka
         $message = array();
@@ -928,10 +940,10 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             'text' => $desc,
             'x' => (int)($watermarkParams['x'] ?? 0),
             'y' => (int)($watermarkParams['y'] ?? 0),
-            'pos' => [$pos],
-            "size" => 8,
+            'pos' => $this->isThird() ? ['ne', 'sw'] : [$pos],
+            "size" => $this->isThird() ? 6 : 8,
             "color" => "black",
-            "lineHeight" => 8,
+            "lineHeight" => $this->isThird() ? 6 : 8,
             "opacity" => 1 //透明度
         ];
 
@@ -1596,13 +1608,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             return join(';', $thirdLine);
         }
 
-        Helper::writeLog('debug', 'forstline');
-        Helper::writeLog('debug', $firstLine);
-        Helper::writeLog('debug', 'secondline');
-        Helper::writeLog('debug', $secondLine);
-        Helper::writeLog('debug', 'thirdline');
-        Helper::writeLog('debug', $thirdLine);
-
         return join('', $firstLine) .
             "\r\n" .
             join('', $secondLine) .
@@ -2039,7 +2044,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 ->whereHas('tasks', function (Builder $query) {
                     $query->where([
                         ['orderable_id', $this->id],
-                        ['orderable_type', get_class($this)],
                     ]);
                 })
                 ->whereNotIn('state', [
@@ -2071,7 +2075,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 ->whereHas('tasks', function (Builder $query) {
                     $query->where([
                         ['orderable_id', $this->id],
-                        ['orderable_type', self::class],
                     ]);
                 })
                 ->whereNotIn('state', [
@@ -2118,7 +2121,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
      */
     public function markRobotOrderJobTasks()
     {
-        RobotOrderJobTask::orderComplete($this->id, $this->isBulkOrder() ? BulkOutboundOrder::class : OutboundOrder::class);
+        RobotOrderJobTask::orderComplete($this->id);
     }
 
     /**
@@ -2126,7 +2129,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
      */
     public function markHybridPickingOrderJobTasks()
     {
-        HybridPickingOrderJobTask::orderComplete($this->id, $this->isBulkOrder() ? BulkOutboundOrder::class : OutboundOrder::class);
+        HybridPickingOrderJobTask::orderComplete($this->id);
     }
 
     /**
@@ -3876,7 +3879,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
             if ($order->state == OutboundOrder::STATE_WAITING_FOR_MEASUREMENT) {// 待测量状态才需要变换状态
                 // 标记对应机器人作业已出库
-                RobotOrderJobTask::orderOutbound($order->id, OutboundOrder::class);
+                RobotOrderJobTask::orderOutbound($order->id);
 
                 // 状态从 待测量 -> 未扣费 且 抛入扣费队列
                 // 大宗出库单
@@ -3928,68 +3931,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     public function setPrintedState()
     {
-        if ($this->isThird() && $this->state == static::STATE_SORTING) {
+        if ($this->state == static::STATE_SORTING) {
             $this->last_printed_at = Carbon::now()->format('Y-m-d H:i:s');
             $this->save();
-        }
-    }
-
-    public function markBarcodesToPDFByKafka()
-    {
-        if ($this->order_type == self::TYPE_TRANSFER) { //防御编程
-            Feishu::sendNotifyText("订单{$this->orderId} 尝试打水印，不符合预期", Feishu::LEVEL_WARN);
-            return;
-        }
-
-        $dataId = $this->id;
-        $orderId = $this->orderId;
-        \App\Helper::writeLog("kafka_bulk_box_add_watermark", "dataid : {$dataId} , order id : {$orderId} start");
-
-        $boxLabels = [];
-
-        $text = [];
-        foreach ($this->items as $item) {
-            $text[] = $item->commodity->barCode . " * " . $item->count;
-            $text[] = $item->commodity->SKU . " * " . $item->count;
-            $text[] = $item->getLabelContainers();
-        }
-        $watermarkText = trim(implode("\n", $text), "\n");
-
-        $pdfUrl = $this->getOriginLabelForMark();
-        $boxLabels[] = ['pdf' => $pdfUrl, 'watermarkText' => $watermarkText];
-
-        foreach ($boxLabels as $label) {
-            list($pdfUrl, $watermarkText) = array_values($label);
-
-            $taskHash = hash('sha256', $pdfUrl);
-
-            //生产消息提交给Kafka
-            $message = array();
-            $message['taskHash'] = $taskHash;
-            $message['taskType'] = 'OutboundOrderLabelWatermark';
-            $message['apiType'] = 'pdf-watermark';
-            $message['ids'] = $dataId;
-            $message['orderId'] = $orderId;
-            $message['backendTaskId'] = $this->backendTaskId;
-            $message['fileUrls'] = [$pdfUrl];
-            $message['watermark'] = [
-                'type' => 'text',
-                'text' => $watermarkText,
-                'x' => 0,
-                'y' => 0,
-                'pos' => ['ne', 'sw'],
-                "size" => 6,
-                "color" => "black",
-                "lineHeight" => 6,
-                "opacity" => 1 //透明度
-            ];
-
-            OutboundOrderLabelWatermark::dispatch($message);
-            OutboundOrderLabelWatermarkTimeout::dispatch($message);
-            \App\Helper::writeLog(
-                "kafka_bulk_box_add_watermark",
-                "orderId : {$orderId} , pdfUrl : {$pdfUrl} , watermarkText : {$watermarkText} dipatched"
-            );
         }
     }
 

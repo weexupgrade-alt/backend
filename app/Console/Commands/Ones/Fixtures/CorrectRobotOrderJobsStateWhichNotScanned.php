@@ -20,7 +20,7 @@ class CorrectRobotOrderJobsStateWhichNotScanned extends Command
     {
         $query = RobotOrderJobTask::query()
             ->where('state', RobotOrderJobTask::STATE_SORTED)
-            ->whereHasMorph('orderable', [OutboundOrder::class, BulkOutboundOrder::class], function (Builder $query) {
+            ->whereHas('orderable', function (Builder $query) {
                 $query->where('state', OutboundOrder::STATE_FINISHED);
             });
 
