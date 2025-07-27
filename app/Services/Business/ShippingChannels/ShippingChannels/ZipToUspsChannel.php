@@ -27,7 +27,6 @@ class ZipToUspsChannel extends ShippingChannel
         $attributes['busy_season_time_slot'] = $this->getBusySeasonTimeSlot();
         $attributes['busy_season_price'] = $this->getBusySeasonPrice();
         $attributes['residential_extra_time'] = $this->getResidentialExtraTime();
-        $attributes['label_watermark_params'] = $this->getLabelWatermarkParams();
         // 将配置应用到渠道
         $this->attributes = $attributes;
     }
@@ -82,18 +81,5 @@ class ZipToUspsChannel extends ShippingChannel
         }
 
         return $actualWeight;
-    }
-
-    /**
-     * 获取水印标签参数
-     * label_watermark_params
-     */
-    public function getLabelWatermarkParams(): array
-    {
-        return[
-            'g' => 'ne',
-            'x' => '-5',
-            'y' => '130'
-        ];
     }
 }

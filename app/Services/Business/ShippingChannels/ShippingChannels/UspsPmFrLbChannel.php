@@ -37,7 +37,6 @@ class UspsPmFrLbChannel extends ShippingChannel
         $attributes['busy_season_time_slot'] = $this->getBusySeasonTimeSlot();
         $attributes['busy_season_price'] = $this->getBusySeasonPrice();
         $attributes['residential_extra_time'] = $this->getResidentialExtraTime();
-        $attributes['label_watermark_params'] = $this->getLabelWatermarkParams();
         $attributes['tracking_url'] = $this->tracking_url;
 
         // 将配置应用到渠道
@@ -77,29 +76,6 @@ class UspsPmFrLbChannel extends ShippingChannel
         return [
             'start_at' => '2022-10-31',
             'end_at'   => '2023-01-15', // 截止日期是计算到了当天最后一毫秒
-        ];
-    }
-
-    /**
-     * 是否可以退回草稿
-     * 默认 是，子类可根据具体渠道需求重写
-     * @return bool
-     */
-    public function canCancelConfirm(): bool
-    {
-        return false;
-    }
-
-    /**
-     * 获取水印标签参数
-     * label_watermark_params
-     */
-    public function getLabelWatermarkParams(): array
-    {
-        return[
-            'g' => 'ne',
-            'x' => '-5',
-            'y' => '140'
         ];
     }
 }

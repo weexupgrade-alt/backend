@@ -46,7 +46,7 @@ class SyncOrdersLogisticsStatusV2 extends Command
                     continue;
                 }
                 $apiClass = config('shipping.api.' . $channel->getAttribute('api'))['class'];
-                $channel_keys[$channel->key] = $apiClass::CHANNEL_NAME;
+                $channel_keys[$channel->getAttribute('key')] = $apiClass::CHANNEL_NAME;
             }
         }
         return $channel_keys;

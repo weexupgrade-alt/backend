@@ -36,10 +36,7 @@ class DhlEcExpChannel extends ShippingChannel
         $attributes['busy_season_time_slot'] = $this->getBusySeasonTimeSlot();
         $attributes['busy_season_price'] = $this->getBusySeasonPrice();
         $attributes['residential_extra_time'] = $this->getResidentialExtraTime();
-        $attributes['label_watermark_params'] = $this->getLabelWatermarkParams();
         $attributes['tracking_url'] = $this->tracking_url;
-        $attributes['volume_equation'] = $this->getVolumeEquation();
-        $attributes['volume_limit'] = $this->getVolumeLimit();
         // 将配置应用到渠道
         $this->attributes = $attributes;
     }
@@ -79,28 +76,6 @@ class DhlEcExpChannel extends ShippingChannel
             'start_at' => '2022-10-31',
             'end_at'   => '2023-01-15', // 截止日期是计算到了当天最后一毫秒
         ];
-    }
-
-    /**
-     * 获取水印标签参数
-     * label_watermark_params
-     */
-    public function getLabelWatermarkParams(): array
-    {
-        return [
-            'g' => 'ne',
-            'x' => '-5',
-            'y' => '120'
-        ];
-    }
-
-    /**
-     * 获取体积限制
-     * 默认 null，子类可根据具体渠道需求重写
-     */
-    public function getVolumeLimit(): string
-    {
-        return '<55000';
     }
 }
 // @codingStandardsIgnoreEnd
