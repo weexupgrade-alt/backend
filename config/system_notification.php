@@ -2,7 +2,34 @@
 
 // @codingStandardsIgnoreStart
 return [
-    // 20250804发布，提前一周
+    [
+        'uuid' => '372c5789-f1e3-4b58-96ba-f859f481fc77',
+        'title' => [
+            'cn' => '2025年9月1日起关于仓库存储政策及入库要求调整的重要通知',
+            'en' => 'Important Notice Regarding Adjustments to Warehouse Storage Policies and Inbound Requirements Effective September 1, 2025',
+        ],
+        'content' => [
+            'cn' => '尊敬的客户：<br>
+感谢您长期以来对至美通海外仓服务的信任与支持！为了迎接即将到来的旺季，并持续提升整体运作效率和服务质量，以便为您提供更稳定、更快捷的服务体验，我们将对部分收费政策进行调整。具体变更内容及生效时间如下，敬请知悉：<br>
+2025年9月1日起，免租期调整。标准件免租期非IL1仓为1个月，IL1仓2个月 (原3个月)。<br>
+2025年9月1日起，新增散货附加费。 每箱SKU ≤2个！SKU超过2个则该箱每个产品收取 $0.20/个 清点费。<br>
+再次感谢您的理解、支持与合作！让我们携手共度一个高效、顺畅的旺季！<br><br>
+
+顺祝商祺！',
+            'en' => 'Dear Valued Customer:<br><br>
+
+Thank you for your long-term trust and support in ZMT Overseas Warehouse Services! In preparation for the upcoming peak season and to continuously improve overall operational efficiency and service quality, we will be making adjustments to some of our fee policies to provide you with a more stable and efficient service experience. The specific changes and their effective dates are as follows for your reference:  <br><br>
+
+Effective September 1, 2025:  <br>
+- Adjustment to the free storage period. The free storage period for standard items will be 1 month for non-IL1 warehouses and 2 months for IL1 warehouses (previously 3 months).  <br>
+- Introduction of a loose cargo surcharge. Each box must contain ≤2 SKUs! If a box contains more than 2 SKUs, a counting fee of $0.20 per item will be charged for each additional product in the box.  <br><br>
+
+Once again, we sincerely appreciate your understanding, support, and cooperation! Let us work together to ensure an efficient and smooth peak season!  <br>
+
+Best regards!',
+        ],
+        'end_at' => '2025-10-02',
+    ],
     [
         'uuid' => '33ed6215-5ea4-4c5e-b9a4-2f5184a88552',
         'title' => [
