@@ -1703,7 +1703,7 @@ class ShippingChannel
      * 默认通过，子类可根据具体渠道需求重写
      * @return true|null
      */
-    public function validateThirdPartyAccount(OutboundOrder|BulkOutboundOrder $order): bool|null
+    public function validateThirdPartyAccount(OutboundOrder $order): bool|null
     {
         return null;
     }

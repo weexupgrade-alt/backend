@@ -3,7 +3,6 @@
 namespace Tests\Feature\Admin;
 
 use App\AdminUser;
-use App\BulkOutboundOrder;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobPicking;
 use App\Models\RobotOrderJobTask;
@@ -33,7 +32,7 @@ class RobotOrderJobsBulkControllerTest extends FeatureTestCase
      */
     public function testRobotSearchOutboundOrderSuccess()
     {
-        $order = factory(BulkOutboundOrder::class)->create([
+        $order = factory(Outboundorder::class)->create([
             'user_id' => 80000,
             'order_type' => OutboundOrder::TYPE_BILL_TO_THIRD,
             'label_image_url' => "label-image-url",
@@ -59,7 +58,7 @@ class RobotOrderJobsBulkControllerTest extends FeatureTestCase
         $job->save();
         $task->state = RobotOrderJobTask::STATE_SORTED;
         $task->save();
-        $order->state = BulkOutboundOrder::STATE_SORTED;
+        $order->state = OutboundOrder::STATE_SORTED;
         $order->save();
         $admin = factory(AdminUser::class)->create();
         $response = $this->adminSignIn($admin)->get(
@@ -88,7 +87,7 @@ class RobotOrderJobsBulkControllerTest extends FeatureTestCase
      */
     public function testRobotSearchOutboundOrderReturnMultiLabelSnSuccess()
     {
-        $order = factory(BulkOutboundOrder::class)->create([
+        $order = factory(Outboundorder::class)->create([
             'user_id' => 80000,
             'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
             'label_image_url' => "label-image-url",
@@ -129,8 +128,8 @@ class RobotOrderJobsBulkControllerTest extends FeatureTestCase
         $job->save();
         $task->state = RobotOrderJobTask::STATE_SORTED;
         $task->save();
-        $order = BulkOutboundOrder::find($task->orderable_id);
-        $order->state = BulkOutboundOrder::STATE_SORTED;
+        $order = OutboundOrder::find($task->orderable_id);
+        $order->state = OutboundOrder::STATE_SORTED;
         $order->save();
         $response = $this->adminSignIn()->get(
             route("admin.robot.robot-scan-order", ['query' => $task->item_upc]),
@@ -148,7 +147,7 @@ class RobotOrderJobsBulkControllerTest extends FeatureTestCase
      */
     public function testRobotSearchOutboundOrderWithLabelSnSuccess()
     {
-        $order = factory(BulkOutboundOrder::class)->create([
+        $order = factory(Outboundorder::class)->create([
             'user_id' => 80000,
             'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
             'label_image_url' => "label-image-url",
@@ -166,7 +165,7 @@ class RobotOrderJobsBulkControllerTest extends FeatureTestCase
             'bin_id' => $bin->id,
             'label_sn' => $bin->label_sn,
         ]);
-        $order = BulkOutboundOrder::find($task->orderable_id);
+        $order = OutboundOrder::find($task->orderable_id);
 
         $order->items()->create([
             'commodity_id' => $task->commodity_id,
@@ -180,7 +179,7 @@ class RobotOrderJobsBulkControllerTest extends FeatureTestCase
 
         $task->state = RobotOrderJobTask::STATE_SORTED;
         $task->save();
-        $order->state = BulkOutboundOrder::STATE_SORTED;
+        $order->state = OutboundOrder::STATE_SORTED;
         $order->save();
         $response = $this->adminSignIn()->get(
             route("admin.robot.robot-scan-order", ['query' => $bin->label_sn]),

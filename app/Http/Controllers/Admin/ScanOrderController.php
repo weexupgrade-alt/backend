@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Exceptions\ChargeException;
 use App\Exceptions\InventoryException;
@@ -89,26 +88,16 @@ class ScanOrderController extends BaseController
                 continue;
             }
 
-            if ($order->isBulkOrder()) {
-                $order = BulkOutboundOrder::query()->find($id);
-                try {
-                    $this->bulkDoCharge($order);
-                    $res['success'] += 1;
-                } catch (ChargeException | UserStatementException | LogicException  | InventoryException $e) {
-                    $res['fail'] += 1;
-                }
-            } else {
-                $order = OutboundOrder::query()->find($id);
-                try {
-                    $order->charge();
-                    $res['success'] += 1;
-                    // 暂时不处理微信发送模板消息的问题 https://github.com/zipto/backend-app/issues/556
-                    // $this->sendWeChatTpl($order);
-                } catch (ChargeException | UserStatementException | LogicException  | InventoryException $e) {
-                    $res['fail'] += 1;
-                    Helper::WriteLog('batch_charge', "OutbountOrderId:{$order->id},{$e->getMessage()}");
-                    continue;
-                }
+            $order = OutboundOrder::query()->find($id);
+            try {
+                $order->charge();
+                $res['success'] += 1;
+                // 暂时不处理微信发送模板消息的问题 https://github.com/zipto/backend-app/issues/556
+                // $this->sendWeChatTpl($order);
+            } catch (ChargeException|UserStatementException|LogicException|InventoryException $e) {
+                $res['fail'] += 1;
+                Helper::WriteLog('batch_charge', "OutbountOrderId:{$order->id},{$e->getMessage()}");
+                continue;
             }
         }
 
@@ -139,7 +128,7 @@ class ScanOrderController extends BaseController
         }
 
         $actualLength = $request->json('actual_length');
-        $actualWidth  = $request->json('actual_width');
+        $actualWidth = $request->json('actual_width');
         $actualHeight = $request->json('actual_height');
 
 
@@ -238,7 +227,7 @@ class ScanOrderController extends BaseController
                 $order->meta = $order->meta ? array_merge($order->meta, $meta) : $meta;
             }
             // 保存扫码出库完成时间
-            $order->scan_order_at  = \Carbon\Carbon::now();
+            $order->scan_order_at = \Carbon\Carbon::now();
             $order->dimension_unit = 'cm';
             $order->save();
 
@@ -332,7 +321,7 @@ class ScanOrderController extends BaseController
             }
 
             // 保存扫码出库完成时间
-            $order->scan_order_at  = \Carbon\Carbon::now();
+            $order->scan_order_at = \Carbon\Carbon::now();
             $order->dimension_unit = 'cm';
             $order->save();
 
@@ -359,7 +348,7 @@ class ScanOrderController extends BaseController
     {
         Helper::deprecatedLog("applyPackingMaterial");
         $materialId = $request->json('material_id');
-        $material   = PackingMaterial::find($materialId);
+        $material = PackingMaterial::find($materialId);
 
         if (!$material) {
             throw new LogicException(Helper::trans("exceptions.package-not-found"));
@@ -383,22 +372,15 @@ class ScanOrderController extends BaseController
     {
         $order = $this->getOneOrder($id);
 
-        // 大宗出库单
-        if (!$order->isSmallOrder()) {
-            $this->bulkDoCharge($order);
-        } else {
-            // 小包出库单
-            try {
-                $order->charge();
-            } catch (ChargeException | UserStatementException | InventoryException | LogicException $e) {
-                if ($order->canRunEvent('deduce_failed')) {
-                    $order->runEvent('deduce_failed');
-                }
-                throw new LogicException(Helper::trans('scan-order.charge.deduction-failed', ['message' => $e->getMessage()]));
+        try {
+            $order->charge();
+        } catch (ChargeException|UserStatementException|InventoryException|LogicException $e) {
+            if ($order->canRunEvent('deduce_failed')) {
+                $order->runEvent('deduce_failed');
             }
-            $this->sendWeChatTpl($order);
+            throw new LogicException(Helper::trans('scan-order.charge.deduction-failed', ['message' => $e->getMessage()]));
         }
-
+//            $this->sendWeChatTpl($order); 暂时不处理微信发送模板消息的问题 https://github.com/zipto/backend-app/issues/556
         return $this->response([], Helper::trans('scan-order.charge.add-to-deduction-queue-success'));
     }
 
@@ -431,8 +413,8 @@ class ScanOrderController extends BaseController
                 foreach ($items as $item) {
                     $commodity = Commodity::find($item->commodity_id);
                     $product .= $commodity->declareChineseName . ",";
-                    $count   .= $item->count . ",";
-                    $storage .=  $commodity->totalCountByWarehouse($order->warehouse_id) . ",";
+                    $count .= $item->count . ",";
+                    $storage .= $commodity->totalCountByWarehouse($order->warehouse_id) . ",";
                 }
 
                 $params = [
@@ -455,7 +437,7 @@ class ScanOrderController extends BaseController
 
     /**
      * 按实际订单类型返回一个订单
-    */
+     */
     private function getOneOrder($id)
     {
         $order = OutboundOrder::query()
@@ -472,7 +454,7 @@ class ScanOrderController extends BaseController
     {
         SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
 
-        if (!in_array($order->order_type, BulkOutboundOrder::typesForScan())) {
+        if (!in_array($order->order_type, OutboundOrder::typesForScan())) {
             throw new LogicException(Helper::trans('scan-order.common.invalid-order-type'));
         }
 
@@ -480,7 +462,7 @@ class ScanOrderController extends BaseController
             $order->charge();
         } catch (LogicException $e) {
             throw new LogicException(Helper::trans('exceptions.common.message', ['message' => $e->getMessage()]));
-        } catch (UserStatementException | \Exception $e) {
+        } catch (UserStatementException|\Exception $e) {
             //余额不足 进入未扣费状态
             if ($order->canRunEvent('deduce_failed')) {
                 $order->runEvent('deduce_failed');
@@ -535,7 +517,8 @@ class ScanOrderController extends BaseController
             /** @var OutboundOrder $order */
             $order = OutboundOrder::query()->find($id);
 
-            if (!$order) { /** @phpstan-ignore-line */
+            if (!$order) {
+                /** @phpstan-ignore-line */
                 throw new LogicException(Helper::trans('outbound-orders.common.order-not-found'));
             }
 
@@ -549,7 +532,7 @@ class ScanOrderController extends BaseController
                 'width' => $request->input('actual_width'),
                 'height' => $request->input('actual_height'),
             ];
-            $result =  $order->shippingChannelTransform($scanParams);
+            $result = $order->shippingChannelTransform($scanParams);
             // 记录转换结果
             \App\Helper::writeLog('shipping_channel_transform', json_encode(
                 [

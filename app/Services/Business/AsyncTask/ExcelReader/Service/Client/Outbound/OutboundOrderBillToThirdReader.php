@@ -2,7 +2,6 @@
 
 namespace App\Services\Business\AsyncTask\ExcelReader\Service\Client\Outbound;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
@@ -60,7 +59,7 @@ class OutboundOrderBillToThirdReader extends ExcelReader
 
     public function newOrder()
     {
-        return BulkOutboundOrder::class;
+        return OutboundOrder::class;
     }
 
     public function commodityQuery()
@@ -117,7 +116,7 @@ class OutboundOrderBillToThirdReader extends ExcelReader
             DB::beginTransaction();
             $modelName = $this->newOrder();
             $data['user_id'] = $userId;
-            $data['order_type'] = BulkOutboundOrder::TYPE_BILL_TO_THIRD;
+            $data['order_type'] = OutboundOrder::TYPE_BILL_TO_THIRD;
             $this->order = new $modelName($data);
 
             $this->order->setBillThirdPartyInOrder([

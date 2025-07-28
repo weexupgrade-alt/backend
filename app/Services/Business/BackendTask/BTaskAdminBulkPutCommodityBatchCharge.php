@@ -3,7 +3,6 @@
 namespace App\Services\Business\BackendTask;
 
 use App\AdminUser;
-use App\BulkOutboundOrder;
 use Illuminate\Database\Eloquent\Builder;
 
 class BTaskAdminBulkPutCommodityBatchCharge extends BackendTaskService
@@ -12,7 +11,7 @@ class BTaskAdminBulkPutCommodityBatchCharge extends BackendTaskService
 
     protected static $type = self::TYPE;
 
-    protected static $targetType = BulkOutboundOrder::class;
+    protected static $targetType = OutboundOrder::class;
 
     protected static $userType = AdminUser::class;
 

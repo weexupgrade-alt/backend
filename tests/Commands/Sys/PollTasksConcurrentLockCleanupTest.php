@@ -149,11 +149,11 @@ class PollTasksConcurrentLockCleanupTest extends FeatureTestCase
             'targets' => [
                 $order->id => [
                     'id' => $order->id,
-                    'type' => $order->isBulkOrder() ? BulkOutboundOrder::class : OutboundOrder::class,
+                    'type' => OutboundOrder::class,
                 ],
                 $order2->id => [
                     'id' => $order2->id,
-                    'type' => $order2->isBulkOrder() ? BulkOutboundOrder::class : OutboundOrder::class,
+                    'type' => OutboundOrder::class,
                 ],
             ],
         ]);

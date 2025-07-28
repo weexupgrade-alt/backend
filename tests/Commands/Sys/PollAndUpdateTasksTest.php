@@ -129,7 +129,7 @@ class PollAndUpdateTasksTest extends FeatureTestCase
             'targets' => [
                 $order->id => [
                     'id' => $order->id,
-                    'type' => $order->isBulkOrder() ? BulkOutboundOrder::class : OutboundOrder::class,
+                    'type' => OutboundOrder::class,
                 ],
             ],
             'updated_at' => Carbon::now()->subMinutes(21),

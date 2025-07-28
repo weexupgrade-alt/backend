@@ -6,6 +6,7 @@ use App\AdminUser;
 use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\OutboundOrder;
 use Illuminate\Database\Eloquent\Builder;
 
 class BTaskAdminBulkOutboundOrdersDelete extends BackendTaskService
@@ -14,7 +15,7 @@ class BTaskAdminBulkOutboundOrdersDelete extends BackendTaskService
 
     protected static $type = self::TYPE;
 
-    protected static $targetType = BulkOutboundOrder::class;
+    protected static $targetType = OutboundOrder::class;
 
     protected static $detailsSelects = ['orderId as target_name'];
 
@@ -30,7 +31,7 @@ class BTaskAdminBulkOutboundOrdersDelete extends BackendTaskService
         $wheres = $query->getQuery()->wheres;
         foreach ($wheres as $where) {
             if (isset($where["column"]) && $where["column"] == "state" && !empty($where["value"])) {
-                if (!in_array($where['value'], BulkOutboundOrder::adminCanNotDeleteStates())) {
+                if (!in_array($where['value'], OutboundOrder::adminCanNotDeleteStates())) {
                     $validatedState = true;
                 }
             } elseif (isset($where["column"]) && $where["column"] == "warehouse_id" && !empty($where["value"])) {

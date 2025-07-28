@@ -132,10 +132,10 @@ class OutboundOrderFeeControllerTest extends FeatureTestCase
         $batchOrder->user_id = $this->userId;
         $batchOrder->state = TemuQueryBulkBatchOrder::STATE_ACCEPTED;
         $batchOrder->save();
-        $outboundOrder = factory(BulkOutboundOrder::class)->create([
+        $outboundOrder = factory(Outboundorder::class)->create([
             'user_id' => $this->userId,
             'warehouse_id' => 1,
-            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL, // 三方面单
+            'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL, // 三方面单
             'shipping_channel_key' => null,
         ]);
         $bulkCommodity = factory(Commodity::class)->create([

@@ -67,16 +67,16 @@ class RobotOrderJobCallbackTest extends TestCase
             'sort_with' => OutboundOrderPickingBatch::SORT_WITH_ROBOT
         ]);
         $bulkCommodity = factory(Commodity::class)->create();
-        $bulkOutbound = factory(BulkOutboundOrder::class)->create([
+        $bulkOutbound = factory(Outboundorder::class)->create([
             'user_id' => $bulkCommodity->user_id,
             'shipping_channel_key' => 'ZIPTO_EXP',
-            'type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD,
-            'order_type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD,
+            'type' => OutboundOrder::TYPE_BILL_TO_THIRD,
+            'order_type' => OutboundOrder::TYPE_BILL_TO_THIRD,
             'warehouse_id' => $batchOutboundOrder->warehouse_id,
             'stock_sufficiency' => true,
             'batch_id' => $batchOutboundOrder->id
         ]);
-        $bulkOutbound->changeState(BulkOutboundOrder::STATE_SORTING);
+        $bulkOutbound->changeState(OutboundOrder::STATE_SORTING);
         $item = new OrderItem([
             'commodity_id' => $bulkCommodity->id,
             'count' => 1,
@@ -166,7 +166,7 @@ class RobotOrderJobCallbackTest extends TestCase
             $xmlData
         )->assertStatus(200);
         $this->assertEquals(RobotOrderJob::STATE_SORTED, $orderJob->refresh()->state);
-        $this->assertEquals(BulkOutboundOrder::STATE_SORTED, $bulkOutbound->refresh()->currentState());
+        $this->assertEquals(OutboundOrder::STATE_SORTED, $bulkOutbound->refresh()->currentState());
     }
     /**
      * 测试机器人回调完成大宗拣货任务 - 缺货失败
@@ -180,15 +180,15 @@ class RobotOrderJobCallbackTest extends TestCase
             'sort_with' => OutboundOrderPickingBatch::SORT_WITH_ROBOT
         ]);
         $bulkCommodity = factory(Commodity::class)->create();
-        $bulkOutbound = factory(BulkOutboundOrder::class)->create([
+        $bulkOutbound = factory(Outboundorder::class)->create([
             'user_id' => $bulkCommodity->user_id,
             'shipping_channel_key' => 'ZIPTO_EXP',
-            'type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD,
+            'type' => OutboundOrder::TYPE_BILL_TO_THIRD,
             'warehouse_id' => $batchOutboundOrder->warehouse_id,
             'stock_sufficiency' => true,
             'batch_id' => $batchOutboundOrder->id
         ]);
-        $bulkOutbound->changeState(BulkOutboundOrder::STATE_SORTING);
+        $bulkOutbound->changeState(OutboundOrder::STATE_SORTING);
         $item = new OrderItem([
             'commodity_id' => $bulkCommodity->id,
             'count' => 1,
@@ -287,7 +287,7 @@ class RobotOrderJobCallbackTest extends TestCase
         )->assertStatus(200);
         $this->assertEquals(RobotOrderJob::STATE_PROCESSING, $orderJob->refresh()->state);
         $this->assertEquals(RobotOrderJobTask::STATE_FAILED, $orderJobTask->refresh()->state);
-        $this->assertEquals(BulkOutboundOrder::STATE_SORTING, $bulkOutbound->refresh()->currentState());
+        $this->assertEquals(OutboundOrder::STATE_SORTING, $bulkOutbound->refresh()->currentState());
         $this->assertNotNull($bulkOutbound->pick_failed_at);
     }
 }

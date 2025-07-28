@@ -24,6 +24,7 @@ class MigrateBulkOutboundOrderRalationshipCommand extends Command
      */
     public function handle(): void
     {
+        return ;
         Helper::closePostgresTimeout();
         $this->info('开始执行 BulkOutboundOrder 关联迁移...');
 

@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Http\Controllers\Home;
 
-use App\BulkOutboundOrder;
 use App\OrderAddress;
 use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
@@ -34,8 +33,8 @@ class BulkOutboundOrderDeliveryTest extends FeatureTestCase
      */
     public function testUpdateDeliveryAddressSuccess()
     {
-        $bulkOrder = factory(BulkOutboundOrder::class)->create([
-            'order_type' => BulkOutboundOrder::TYPE_TRANSFER,
+        $bulkOrder = factory(Outboundorder::class)->create([
+            'order_type' => OutboundOrder::TYPE_TRANSFER,
             'user_id' => 80000,
         ]);
         $addr = factory(OrderAddress::class)->create([
@@ -59,7 +58,7 @@ class BulkOutboundOrderDeliveryTest extends FeatureTestCase
             $this->assertEquals($val, $address[$key]);
         }
         // 等待发货和完成的订单不能修改地址
-        $states = [BulkOutboundOrder::STATE_WAITING_FOR_SHIP, BulkOutboundOrder::STATE_FINISHED, BulkOutboundOrder::STATE_UNCHARGED, BulkOutboundOrder::STATE_CHARGING];
+        $states = [OutboundOrder::STATE_WAITING_FOR_SHIP, OutboundOrder::STATE_FINISHED, OutboundOrder::STATE_UNCHARGED, OutboundOrder::STATE_CHARGING];
         foreach ($states as $currState) {
             $bulkOrder->state = $currState;
             $bulkOrder->save();
@@ -76,8 +75,8 @@ class BulkOutboundOrderDeliveryTest extends FeatureTestCase
      */
     public function testUpdateDeliveryAddressFail()
     {
-        $bulkOrder = factory(BulkOutboundOrder::class)->create([
-            'order_type' => BulkOutboundOrder::TYPE_TRANSFER,
+        $bulkOrder = factory(Outboundorder::class)->create([
+            'order_type' => OutboundOrder::TYPE_TRANSFER,
             'user_id' => 80000,
             'shipping_channel_key' => OutboundOrder::TYPE_SHIPPING_CHANNEL_UPS,
         ]);

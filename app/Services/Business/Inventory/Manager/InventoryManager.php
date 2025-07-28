@@ -9,7 +9,7 @@ class InventoryManager
     protected $inventoryable = null;
     protected $inventoryChangeCount = 0;
     protected $warehouseManager = null;
-    protected $bulkWarehouseManager = null;
+    protected $warehouseManager = null;
     protected $inventoryOwner = null;
 
     protected $meta = [];

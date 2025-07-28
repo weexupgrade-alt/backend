@@ -2,7 +2,6 @@
 
 namespace Tests\Unit\Models;
 
-use App\BulkOutboundOrder;
 use App\Helper;
 use App\Services\Internal\Notify\Feishu;
 use App\User;
@@ -25,7 +24,7 @@ class OutboundOrderDeliveryTest extends FeatureTestCase
 
     public function testAbsolutePath()
     {
-        $order = factory(BulkOutboundOrder::class)->create();
+        $order = factory(Outboundorder::class)->create();
         $order->update([
             'packing_slip_url' => config('filesystems.disks.oss.domains') . '/' . 'packing-slips/2023/10/7c2a569a-d51c-4905-9288-46c464cb452a',
             'bill_of_landing' => config('filesystems.disks.oss.domains') . '/' . 'bill-of-landings/2022/07/e8171fe4-ec23-4c26-9cb6-cb1cb18a2aa8',
@@ -39,7 +38,7 @@ class OutboundOrderDeliveryTest extends FeatureTestCase
 
     public function testRelativePath()
     {
-        $order = factory(BulkOutboundOrder::class)->create();
+        $order = factory(Outboundorder::class)->create();
         $order->update([
             'packing_slip_url' => 'packing-slips/2023/10/7c2a569a-d51c-4905-9288-46c464cb452a',
             'bill_of_landing' => 'bill-of-landings/2022/07/e8171fe4-ec23-4c26-9cb6-cb1cb18a2aa8',

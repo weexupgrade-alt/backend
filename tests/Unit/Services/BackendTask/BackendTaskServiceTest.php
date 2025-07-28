@@ -2,7 +2,6 @@
 
 namespace Tests\Unit\Services\BackendTask;
 
-use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\Jobs\BackendTaskProcessJob;
 use App\OutboundOrder;
@@ -113,8 +112,8 @@ class BackendTaskServiceTest extends FeatureTestCase
     public function testAsyncDealSuccessJobs()
     {
         $this->mockUserPanel([]);
-        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create();
-        $bulkOutboundOrder->state = BulkOutboundOrder::STATE_DRAFT;
+        $bulkOutboundOrder = factory(Outboundorder::class)->create();
+        $bulkOutboundOrder->state = OutboundOrder::STATE_DRAFT;
         $bulkOutboundOrder->save();
         // 创建锁
 
@@ -135,8 +134,8 @@ class BackendTaskServiceTest extends FeatureTestCase
     public function testAsyncDealFailedJobs()
     {
         $this->mockUserPanel([]);
-        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create();
-        $bulkOutboundOrder->state = BulkOutboundOrder::STATE_DRAFT;
+        $bulkOutboundOrder = factory(Outboundorder::class)->create();
+        $bulkOutboundOrder->state = OutboundOrder::STATE_DRAFT;
         $bulkOutboundOrder->save();
         $box = factory(OutboundOrderDeliveryBox::class)->create([
             'order_id' => $bulkOutboundOrder->id,
@@ -156,8 +155,8 @@ class BackendTaskServiceTest extends FeatureTestCase
     public function testAsyncDealFailedJobs2()
     {
         $this->mockUserPanel([]);
-        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create();
-        $bulkOutboundOrder->state = BulkOutboundOrder::STATE_DRAFT;
+        $bulkOutboundOrder = factory(Outboundorder::class)->create();
+        $bulkOutboundOrder->state = OutboundOrder::STATE_DRAFT;
         $bulkOutboundOrder->save();
         $box = factory(OutboundOrderDeliveryBox::class)->create([
             'order_id' => $bulkOutboundOrder->id,
@@ -194,8 +193,8 @@ class BackendTaskServiceTest extends FeatureTestCase
     public function testTargetRetry()
     {
         $this->mockUserPanel([]);
-        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create();
-        $bulkOutboundOrder->state = BulkOutboundOrder::STATE_DRAFT;
+        $bulkOutboundOrder = factory(Outboundorder::class)->create();
+        $bulkOutboundOrder->state = OutboundOrder::STATE_DRAFT;
         $bulkOutboundOrder->save();
         factory(OutboundOrderDeliveryBox::class)->create([
             'order_id' => $bulkOutboundOrder->id,
@@ -222,7 +221,7 @@ class BackendTaskServiceTest extends FeatureTestCase
         $outboundOrder = factory(OutboundOrder::class)->create([
             'warehouse_id' => 1
         ]);
-        $outboundOrder->state = BulkOutboundOrder::STATE_DRAFT;
+        $outboundOrder->state = OutboundOrder::STATE_DRAFT;
         $outboundOrder->save();
         $originParams = [];
         $targets = [$outboundOrder->id];
@@ -245,7 +244,7 @@ class BackendTaskServiceTest extends FeatureTestCase
         $outboundOrder = factory(OutboundOrder::class)->create([
             'warehouse_id' => 1
         ]);
-        $outboundOrder->state = BulkOutboundOrder::STATE_DRAFT;
+        $outboundOrder->state = OutboundOrder::STATE_DRAFT;
         $outboundOrder->save();
         $originParams = [];
         $targets = [$outboundOrder->id];
@@ -268,7 +267,7 @@ class BackendTaskServiceTest extends FeatureTestCase
         $outboundOrder = factory(OutboundOrder::class)->create([
             'warehouse_id' => 1
         ]);
-        $outboundOrder->state = BulkOutboundOrder::STATE_DRAFT;
+        $outboundOrder->state = OutboundOrder::STATE_DRAFT;
         $outboundOrder->save();
         $targets[] = $outboundOrder->id;
         $originParams = [];

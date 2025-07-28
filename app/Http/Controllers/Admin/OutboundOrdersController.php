@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\BackendTask;
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\CommodityWarehouse;
 use App\Exceptions\LogicException;
@@ -131,91 +130,60 @@ class OutboundOrdersController extends BaseController
         // 检查订单所在仓库与当前登录仓库是否一致
         WarehouseAcl::validateOrderWarehouseOwnership($order->warehouse_id);
 
-        // 小包订单
+        // note: 前端似乎没有传递 skip-state-check 参数， 这段代码疑似可以废弃， 后面处理
+        if (is_null($request->input('skip-state-check')) && !$order->isState(OutboundOrder::STATE_SORTED)) {
+            $humanState = $order->humanState();
+            return $this->response([], Helper::trans("outbound-orders.search.invalid-state", ['state' => $humanState . $order->state . $order->orderId]), 422);
+        }
+
+        // note：前端似乎没有传递 return-order-claim 参数， 这段代码疑似可以废弃， 后面处理
+        if ($request->input('source-from') == 'return-order-claim' && !$order->user->can_claim) {
+            return $this->response([], Helper::trans("exceptions.unactivated-return-order-service"), 422);
+        }
+
+
+        if (!in_array($order->order_type, OutboundOrder::typesForScan())) {
+            return $this->response([], Helper::trans("outbound-orders.search.invalid-type", ['type' => $order->order_type]), 422);
+        }
+        if (!$order->isState(OutboundOrder::STATE_SORTED)) {
+            $humanState = $order->state;
+            return $this->response([], Helper::trans("outbound-orders.search.invalid-state", ['state' => $humanState]), 422);
+        }
+
         $newItems = [];
-        if ($order->isSmallOrder()) {
-            if (is_null($request->input('skip-state-check')) && !$order->isState(OutboundOrder::STATE_SORTED)) {
-                $humanState = $order->humanState();
-                return $this->response([], Helper::trans("outbound-orders.search.invalid-state", ['state' => $humanState . $order->state . $order->orderId]), 422);
-            }
 
-            // 去掉渠道显性判断 PAC_SS 7. 是否允许执行扣费
-            // PAC_SS 渠道,未填写价格不允许执行扣费
-            /** @var ShippingChannel|null $shippingChannel */
-            $shippingChannel = $order->getShippingChannel();
-            if ($shippingChannel && !$shippingChannel->canExecCharge($order)) {
-                throw new LogicException(Helper::trans("outbound-orders.search.channel-without-fee", [
-                    'orderId' => $order->orderId,
-                    'channel' => $order->shipping_channel_key
-                ]));
-            }
+        // 去掉渠道显性判断 PAC_SS 7. 是否允许执行扣费
+        // PAC_SS 渠道,未填写价格不允许执行扣费
+        /** @var ShippingChannel|null $shippingChannel */
+        $shippingChannel = $order->getShippingChannel();
+        if ($shippingChannel && !$shippingChannel->canExecCharge($order)) {
+            throw new LogicException(Helper::trans("outbound-orders.search.channel-without-fee", [
+                'orderId' => $order->orderId,
+                'channel' => $order->shipping_channel_key
+            ]));
+        }
 
-            if ($request->input('source-from') == 'return-order-claim' && !$order->user->can_claim) {
-                return $this->response([], Helper::trans("exceptions.unactivated-return-order-service"), 422);
-            }
+        $order->makeHidden(['price_table', 'prices_table']);
+        $data = $order->toArray();
 
-            $order->makeHidden(['price_table', 'prices_table']);
-            $data = $order->toArray();
+        foreach ($data['items'] as $item) {
+            // 追溯合并前的 SKU
+            $item['commodity']['old_barCode'] = $item['commodity']['platformBarCodes'];
+            $item['commodity']['old_SKU'] = $item['commodity']['platformSKUs'];
 
-            foreach ($data['items'] as $item) {
-                // 追溯合并前的 SKU
-                $item['commodity']['old_barCode'] = $item['commodity']['platformBarCodes'];
-                $item['commodity']['old_SKU'] = $item['commodity']['platformSKUs'];
+            $exists = false;
 
-                $exists = false;
-
-                foreach ($newItems as $key => $newItem) {
-                    // 存在一样的商品 需要合并
-                    if ($newItem['commodity_id'] == $item['commodity_id']) {
-                        $newItems[$key]['count'] += $item['count'];
-                        $exists = true;
-                        break;
-                    }
-                }
-                if (!$exists) {
-                    $newItems[] = $item;
+            foreach ($newItems as $key => $newItem) {
+                // 存在一样的商品 需要合并
+                if ($newItem['commodity_id'] == $item['commodity_id']) {
+                    $newItems[$key]['count'] += $item['count'];
+                    $exists = true;
+                    break;
                 }
             }
-        } elseif ($order->isBulkOrder()) {
-            /** @var BulkOutboundOrder $order */
-            $order = $order; // 避免静态检查报错
-
-            if (!in_array($order->order_type, BulkOutboundOrder::typesForScan())) {
-                return $this->response([], Helper::trans("outbound-orders.search.invalid-type", ['type' => $order->order_type]), 422);
+            if (!$exists) {
+                $newItems[] = $item;
             }
-            if (!$order->isState(BulkOutboundOrder::STATE_SORTED)) {
-                $humanState = $order->state;
-                return $this->response([], Helper::trans("outbound-orders.search.invalid-state", ['state' => $humanState]), 422);
-            }
-
-            $data = $order->toArray();
-            $newItems = [];
-
-            foreach ($order->items as $item) {
-                $exists = false;
-                foreach ($newItems as $key => $newItem) {
-                    // 存在一样的商品 需要合并
-                    if ($newItem['commodity_id'] == $item->commodity_id) {
-                        $newItems[$key]['count'] += $item->count;
-                        $exists = true;
-                        break;
-                    }
-                }
-                if (!$exists) {
-                    $_new = [
-                        'commodity_id' => $item->commodity_id,
-                        'count' => $item->count,
-                        'commodity' => Commodity::query()->find($item->commodity_id)
-                    ];
-
-                    // 追溯合并前的 SKU
-                    $_new['commodity']['old_barCode'] = $_new['commodity']->platformBarCodes;
-                    $_new['commodity']['old_SKU'] = $_new['commodity']->platformSKUs;
-                    $newItems[] = $_new;
-                }
-            }
-            $data['package_type'] = $order->package_type;
-            $data['label_image_url'] = $order->label_image_url;
         }
 
         $data['items'] = $newItems;
@@ -234,30 +202,24 @@ class OutboundOrdersController extends BaseController
         /** @var OutboundOrder $order */
         $order = OutboundOrder::query()
             ->withTrashed()
-            ->withoutGlobalScope(OutboundOrderTypeScope::class)
             ->find($id);
 
         if (!$order) {
             throw new LogicException(Helper::trans("outbound-orders.common.order-not-found"));
         }
 
-        if ($order->isBulkOrder()) {
-            /** @var OutboundOrder $order */
-            $order = BulkOutboundOrder::query()
-                ->withTrashed()
-                ->find($id);
+        $order->load(
+            [
+                'items.newBarcodes',
+                'items.commodity.storageItems.box.container',
+                'boxes.packingMaterial',
+                'shipTo',
+            ]
+        );
 
-            $order->load(
-                [
-                    'items.newBarcodes',
-                    'items.commodity.storageItems.box.container',
-                    'boxes.packingMaterial',
-                    'shipTo',
-                ]
-            );
-
+        // todo:https://github.com/zipto/backend-app/issues/4639
+        if ($order->isTransfer()) {
             $warehouseId = $order->warehouse_id;
-
             // 分页拿取箱子内的 items
             $order->boxesItemsBatch();
 
@@ -286,7 +248,8 @@ class OutboundOrdersController extends BaseController
             /**
              * @psalm-suppress UndefinedMagicPropertyAssignment
              */
-            $order->scan_type_but_ignore = $order->scanTypeButIgnore(); /** @phpstan-ignore-line */
+            $order->scan_type_but_ignore = $order->scanTypeButIgnore();
+            /** @phpstan-ignore-line */
 
             $packingMaterials = PackingMaterial::query()->where('currency', $order->currency)->get();
             // 这一步将费用等的数据给计算出来，然后开始清除boxes的数据，boxes的数据在另外接口分页进行返回
@@ -294,14 +257,9 @@ class OutboundOrdersController extends BaseController
             // 去除delivery 里面的boxes 的数据量，boxes相关的所有数据通过另外接口分页返回给前端
             unset($order['boxes']);
             return $this->response(['data' => $order, 'meta' => compact('packingMaterials')]);
-        } else {
-            $order = OutboundOrder::query()
-                ->withTrashed()
-                ->with(['items.commodity', 'shipTo'])
-                ->find($id);
-            $order->getSortDetail();
-            return $this->response($order->appendShowAttribute());
         }
+        $order->getSortDetail();
+        return $this->response($order->appendShowAttribute());
     }
 
     protected function dealCommonQueries(Request $request, bool $isQueryWarehouse)
@@ -424,9 +382,9 @@ class OutboundOrdersController extends BaseController
         if ($queryRefNo) {
             $queryRefNos = explode(",", $queryRefNo);
             $idsByRefNo = OutboundOrder::query()->withTrashed()->whereIn('ref_no', $queryRefNos)
-                    ->orWhereIn('reference_1', $queryRefNos)
-                    ->orWhereIn('reference_2', $queryRefNos)
-                    ->pluck('id')->toArray();
+                ->orWhereIn('reference_1', $queryRefNos)
+                ->orWhereIn('reference_2', $queryRefNos)
+                ->pluck('id')->toArray();
 
             $ordersQuery->whereIn('id', $idsByRefNo);
             $removeTime = true;
@@ -536,7 +494,7 @@ class OutboundOrdersController extends BaseController
                     'res' => $res,
                     'taskName' => $dataRedis['exportName'],
                     'id' => $makeData->getModelId()]);
-            } catch (LogicException | Exception $e) {
+            } catch (LogicException|Exception $e) {
                 $message = $e->getMessage();
                 $traceText = $e->getTraceAsString();
                 Feishu::sendNotifyText(
@@ -648,7 +606,7 @@ class OutboundOrdersController extends BaseController
             // 订单所属仓库与当前登录仓库不一致
             WarehouseAcl::validateOrderWarehouseOwnership($order->warehouse_id);
 
-            if ($order->isBulkOrder()) {
+            if ($order->isSmallOrder()) { // 只有一件代发 能变更渠道
                 return $this->response([], Helper::trans("outbound-orders.change-shipping-channel.unsupported-type", ['type' => $order->order_type]), 400);
             }
         }
@@ -689,7 +647,7 @@ class OutboundOrdersController extends BaseController
 
     public function destroy($id, DestroyRequest $request)
     {
-        /** @var Outboundorder|BulkOutboundOrder $order */
+        /** @var Outboundorder $order */
         $order = $this->getOneOrder($id);
 
         // 大宗订单
@@ -769,7 +727,7 @@ class OutboundOrdersController extends BaseController
      */
     public function finishSort($id, FinishSortRequest $request)
     {
-        /** @var Outboundorder|BulkOutboundOrder $order */
+        /** @var Outboundorder $order */
         $order = $this->getOneOrder($id);
 
         if (!$order) {
@@ -945,22 +903,19 @@ class OutboundOrdersController extends BaseController
             SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
             try {
                 if (
-                    in_array($order->order_type, BulkOutboundOrder::typesForScan())
-                    && $order->state === BulkOutboundOrder::STATE_SORTED
+                    in_array($order->order_type, OutboundOrder::typesForScan())
+                    && $order->state === OutboundOrder::STATE_SORTED
                 ) {
                     if (!$order->scanTypeButIgnore()) {
                         throw new LogicException(Helper::trans("outbound-orders.change-state.must-scan-to-ship"));
                     }
-                }
-                if ($order->isBulkOrder()) {
-                    $order = BulkOutboundOrder::find($order->id);
                 }
                 $order->charge();
             } catch (LogicException $e) {
                 throw new LogicException(Helper::trans("exceptions.common.message", [
                     'message' => $e->getMessage()
                 ]));
-            } catch (UserStatementException | Exception $e) {
+            } catch (UserStatementException|Exception $e) {
                 //余额不足 进入未扣费状态
                 if ($order->canRunEvent('deduce_failed')) {
                     $order->runEvent('deduce_failed');
@@ -1114,14 +1069,14 @@ class OutboundOrdersController extends BaseController
         $availableOrderIds = [];
         $tempStoragesCount = [];
 
-        $orders = BulkOutboundOrder::setEagerLoads([])
+        $orders = OutboundOrder::setEagerLoads([])
             ->select(DB::raw("id, type, order_type, created_at, warehouse_id,
             (select string_agg(commodity_id || ':' || count, ',') from order_items
             left join outbound_orders on outbound_orders.id = order_items.orderable_id
             where outbound_orders.is_mws = false
             and outbound_orders.deleted_at IS NULL) as commodity_id_with_counts"))
             ->whereIn('id', $ids)
-            ->whereIn('order_type', BulkOutboundOrder::batchPrintStates())
+            ->whereIn('order_type', OutboundOrder::batchPrintStates())
             ->orderBy('created_at', 'asc')
             ->get();
 
@@ -1129,7 +1084,8 @@ class OutboundOrdersController extends BaseController
 
         foreach ($orders as $order) {
             $orderInventoryChecks = [];
-            $commodityCounts = explode(',', $order->commodity_id_with_counts);  /** @phpstan-ignore-line */
+            $commodityCounts = explode(',', $order->commodity_id_with_counts);
+            /** @phpstan-ignore-line */
 
             // 构造订单所有产品的库存
             // $commodityCount => commodity_id:count
@@ -1191,11 +1147,6 @@ class OutboundOrdersController extends BaseController
             throw new LogicException(Helper::trans("outbound-orders.common.order-not-found"));
         }
 
-        /** @var OutboundOrder $order */
-        if ($order->isBulkOrder()) {
-            $order = BulkOutboundOrder::find($order->id);
-        }
-
         return $order;
     }
 
@@ -1221,8 +1172,8 @@ class OutboundOrdersController extends BaseController
         $ids = explode(',', $ids);
 
 
-        $orders = BulkOutboundOrder::whereIn('id', $ids)
-            ->whereIn('order_type', BulkOutboundOrder::batchPrintStates())
+        $orders = OutboundOrder::whereIn('id', $ids)
+            ->whereIn('order_type', OutboundOrder::batchPrintStates())
             ->orderBy('created_at', 'asc')
             ->get();
 
@@ -1275,7 +1226,7 @@ class OutboundOrdersController extends BaseController
         Helper::writeLog('kafka_bulk_print_labels', $logIDs . ' | label urls: ' . json_encode($labelUrls));
 
         // 更新 last_printed_at
-        BulkOutboundOrder::whereIn('id', $currentPrintOrderId)
+        OutboundOrder::whereIn('id', $currentPrintOrderId)
             ->each(function ($item) {
                 $item->last_printed_at = Carbon::now();
                 $item->save();
@@ -1328,7 +1279,7 @@ class OutboundOrdersController extends BaseController
         Helper::deprecatedLog("getLastPrintedAt");
         $ids = $request->input('ids');
         $ids = explode(',', $ids);
-        $orders = BulkOutboundOrder::whereIn('id', $ids)
+        $orders = OutboundOrder::whereIn('id', $ids)
             ->orderBy('created_at', 'asc')
             ->get();
         $lastPrintedAt = [];
@@ -1340,7 +1291,7 @@ class OutboundOrdersController extends BaseController
 
     public function storeAddtionPrice($id, StoreAddtionPriceRequest $request)
     {
-        /** @var BulkOutboundOrder $order */
+        /** @var OutboundOrder $order */
         $order = $request->input('order');
 
         $chargeName = $request->input('charge_name');
@@ -1355,7 +1306,7 @@ class OutboundOrdersController extends BaseController
 
     public function destroyAddtionPrice($id, DestroyAddtionPriceRequest $request)
     {
-        $order = BulkOutboundOrder::find($id);
+        $order = OutboundOrder::find($id);
 
         $chargeName = $request->input('charge_name');
         $addtionName = $request->input('name');
@@ -1374,7 +1325,7 @@ class OutboundOrdersController extends BaseController
      */
     public function getBoxPageData($id, GetBoxPageDataRequest $request)
     {
-        $order = BulkOutboundOrder::query()->withTrashed()->find($id);
+        $order = OutboundOrder::query()->withTrashed()->find($id);
 
         if (is_null($order)) {
             throw new LogicException(Helper::trans("outbound-orders.common.order-not-found"));
@@ -1403,8 +1354,8 @@ class OutboundOrdersController extends BaseController
      */
     public function printPickList($id, PrintPickListRequest $request)
     {
-        /** @var BulkOutboundOrder $order */
-        $order = BulkOutboundOrder::find($id);
+        /** @var OutboundOrder $order */
+        $order = OutboundOrder::find($id);
 
         if (!$order->canPrintBatch()) {
             throw new LogicException(Helper::trans("outbound-orders.print-pick-list.invalid-order-state", [
@@ -1444,11 +1395,14 @@ class OutboundOrdersController extends BaseController
             /** @var WarehouseStorageCommodityBacklog $pickList */
             foreach ($pickLists as $pickList) {
                 /** @psalm-suppress UndefinedMagicPropertyAssignment */
-                $pickList->barcode = $pickList->commodity->barCode;  /** @phpstan-ignore-line */
+                $pickList->barcode = $pickList->commodity->barCode;
+                /** @phpstan-ignore-line */
                 /** @psalm-suppress UndefinedMagicPropertyAssignment */
-                $pickList->join_container_id = $pickList->container->join_container_id;  /** @phpstan-ignore-line */
+                $pickList->join_container_id = $pickList->container->join_container_id;
+                /** @phpstan-ignore-line */
                 /** @psalm-suppress UndefinedMagicPropertyAssignment */
-                $pickList->total_mounted_count = $pickList->container->total_mounted_count;  /** @phpstan-ignore-line */
+                $pickList->total_mounted_count = $pickList->container->total_mounted_count;
+                /** @phpstan-ignore-line */
             }
             return $this->response(['order' => ['id' => $order->id, 'orderId' => $order->orderId], 'commodities' => null, 'pickLists' => $pickLists, 'is_transport' => false]);
         }
@@ -1464,7 +1418,7 @@ class OutboundOrdersController extends BaseController
      */
     public function printSubBoxList($id, PrintSubBoxListRequest $request)
     {
-        /** @var BulkOutboundOrder $order */
+        /** @var OutboundOrder $order */
         $order = $request->input('order');
 
         if (!$order->canPrintSubBox()) {
@@ -1477,7 +1431,7 @@ class OutboundOrdersController extends BaseController
 
     public function update($id, UpdateRequest $request)
     {
-        /** @var BulkOutboundOrder $order */
+        /** @var OutboundOrder $order */
         $order = $request->input('order');
 
         $tray_count = $request->input('tray_count');

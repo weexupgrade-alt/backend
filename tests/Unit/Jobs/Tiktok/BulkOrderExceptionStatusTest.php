@@ -2,7 +2,6 @@
 
 namespace Tests\Unit\Jobs\Tiktok;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Jobs\Tiktok\BulkOrderExceptionStatus;
 use App\Models\Tiktok\ThirdPartyShopCommodityMap;
@@ -65,9 +64,9 @@ class BulkOrderExceptionStatusTest extends FeatureTestCase
      */
     public function testTiktokBulkOrderExceptionStatusSuccess()
     {
-        $order = factory(BulkOutboundOrder::class)->create([
+        $order = factory(Outboundorder::class)->create([
             'user_id' => $this->userId,
-            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
         // 关联 TK 单
         $tkOrder = factory(TkOriginalOrder::class)->create([
@@ -92,7 +91,7 @@ class BulkOrderExceptionStatusTest extends FeatureTestCase
                 ])
             ]]]), 200)
         ]) ;
-        $job = new BulkOrderExceptionStatus($order, BulkOutboundOrder::STATE_CONFIRMING, BulkOutboundOrder::STATE_DRAFT);
+        $job = new BulkOrderExceptionStatus($order, OutboundOrder::STATE_CONFIRMING, OutboundOrder::STATE_DRAFT);
         $job->handle();
         $this->assertEquals(TkOriginalOrder::STATE_EXCEPTION, $tkOrder->refresh()->state);
         $this->assertTrue($order->refresh()->trashed());
@@ -105,9 +104,9 @@ class BulkOrderExceptionStatusTest extends FeatureTestCase
      */
     public function testTiktokCombinedBulkOrderExceptionStatusSuccess()
     {
-        $order = factory(BulkOutboundOrder::class)->create([
+        $order = factory(Outboundorder::class)->create([
             'user_id' => $this->userId,
-            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
         // 关联 TK 单
         $tkOrder = factory(TkOriginalOrder::class)->create([
@@ -132,7 +131,7 @@ class BulkOrderExceptionStatusTest extends FeatureTestCase
                 ])
             ]]]), 200)
         ]) ;
-        $job = new BulkOrderExceptionStatus($order, BulkOutboundOrder::STATE_CONFIRMING, BulkOutboundOrder::STATE_DRAFT);
+        $job = new BulkOrderExceptionStatus($order, OutboundOrder::STATE_CONFIRMING, OutboundOrder::STATE_DRAFT);
         $job->handle();
         $this->assertEquals(TkOriginalOrder::STATE_EXCEPTION, $tkOrder->refresh()->state);
         $this->assertTrue($order->refresh()->trashed());

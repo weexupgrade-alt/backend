@@ -2,7 +2,6 @@
 
 namespace Tests\Unit\Jobs\Tiktok;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Jobs\Tiktok\BulkOrderCancelStatus;
 use App\Models\Tiktok\ThirdPartyShopCommodityMap;
@@ -65,9 +64,9 @@ class BulkOrderCancelStatusTest extends FeatureTestCase
      */
     public function testTiktokOrderRequestCancelSuccess()
     {
-        $order = factory(BulkOutboundOrder::class)->create([
+        $order = factory(Outboundorder::class)->create([
             'user_id' => $this->userId,
-            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
         // 关联 TK 单
         $tkOrder1 = factory(TkOriginalOrder::class)->create([

@@ -30,7 +30,7 @@ class BulkOutboundOrderEventHandler
         }
 
         /** @var TemuQueryBulkBatchOrderList $temuOrder */
-        /** @var BulkOutboundOrder $model */
+        /** @var OutboundOrder $model */
         $temuOrder = $model->temuBulkBatchOrder;
         // 若不是关联的Temu订单，不触发事件
         if ($model->isSmallOrder() || !$temuOrder) {
@@ -38,17 +38,17 @@ class BulkOutboundOrderEventHandler
         }
 
         switch ($toState) {
-            case BulkOutboundOrder::STATE_DRAFT:
+            case OutboundOrder::STATE_DRAFT:
                 // 某些极端情况会出系统回滚出库单到草稿状态(如库存核算失败)
                 BulkOrderCancelStatus::dispatch($model, $fromState, $toState, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('temu:bulk-order-cancel-status')->afterCommit()->delay(now()->addSeconds(LockableOrder::LOCK_ORDER_TIME));
                 break;
-            case BulkOutboundOrder::STATE_SORTED:
-                if ($fromState == BulkOutboundOrder::STATE_SORTING) {
+            case OutboundOrder::STATE_SORTED:
+                if ($fromState == OutboundOrder::STATE_SORTING) {
                     $temuOrder->runEvent('sort');
                     BulkOrderStatusChange::dispatch($model, $fromState, $toState, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('temu:bulk-order-status-change')->afterCommit();
                 }
                 break;
-            case BulkOutboundOrder::STATE_FINISHED:
+            case OutboundOrder::STATE_FINISHED:
                 $temuOrder->runEvent('ship');
                 BulkOrderStatusChange::dispatch($model, $fromState, $toState, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('temu:bulk-order-status-change')->afterCommit();
                 break;

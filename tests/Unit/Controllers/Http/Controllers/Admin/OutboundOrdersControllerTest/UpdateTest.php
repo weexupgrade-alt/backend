@@ -2,7 +2,6 @@
 
 namespace OutboundOrdersControllerTest;
 
-use App\BulkOutboundOrder;
 use Tests\Unit\UnitTestCase;
 
 class UpdateTest extends UnitTestCase
@@ -22,7 +21,7 @@ class UpdateTest extends UnitTestCase
         $response->assertStatus(400);
         $response->assertJson(['message' => 'id 参数不合法。']);
 
-        $order = factory(BulkOutboundOrder::class)->create();
+        $order = factory(Outboundorder::class)->create();
         $response = $this->adminSignIn()->patch(route($url, [
             'outbound_order' => $order->id,
         ], [

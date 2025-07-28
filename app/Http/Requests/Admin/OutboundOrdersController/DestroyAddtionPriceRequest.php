@@ -3,7 +3,7 @@
 namespace App\Http\Requests\Admin\OutboundOrdersController;
 
 use App\Helper;
-use App\BulkOutboundOrder;
+use App\OutboundOrder;
 use App\Rules\SnowflakeId;
 use App\Services\Business\Charge\Manager\ChargeManager;
 use Illuminate\Foundation\Http\FormRequest;
@@ -19,7 +19,7 @@ class DestroyAddtionPriceRequest extends FormRequest
                 'bail',
                 new SnowflakeId('id'),
                 function ($attribute, $value, $fail) {
-                    $order = BulkOutboundOrder::query()->find($value);
+                    $order = OutboundOrder::query()->find($value);
                     if (empty($order)) {
                         return $fail(Helper::trans('outbound-orders.destroy-addtion-price.order-not-exist'));
                     }

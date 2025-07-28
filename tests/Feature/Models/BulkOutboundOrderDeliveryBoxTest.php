@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Models;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
@@ -37,8 +36,8 @@ class BulkOutboundOrderDeliveryBoxTest extends FeatureTestCase
     public function testWeight()
     {
         $commodity = factory(Commodity::class)->create();
-        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
-            'type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD
+        $bulkOutboundOrder = factory(Outboundorder::class)->create([
+            'type' => OutboundOrder::TYPE_BILL_TO_THIRD
         ]);
         $weightInTable = 12345;
 
@@ -60,8 +59,8 @@ class BulkOutboundOrderDeliveryBoxTest extends FeatureTestCase
     public function testGetLabelImageUrlFedExGRD()
     {
         $commodity = factory(Commodity::class)->create();
-        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
-            'type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD,
+        $bulkOutboundOrder = factory(Outboundorder::class)->create([
+            'type' => OutboundOrder::TYPE_BILL_TO_THIRD,
         ]);
         $weightInTable = 12345;
 
@@ -84,8 +83,8 @@ class BulkOutboundOrderDeliveryBoxTest extends FeatureTestCase
     public function testGetLabelImageUrlFedExGRDLARGE()
     {
         $commodity = factory(Commodity::class)->create();
-        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
-            'type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD,
+        $bulkOutboundOrder = factory(Outboundorder::class)->create([
+            'type' => OutboundOrder::TYPE_BILL_TO_THIRD,
             'shipping_channel_key' => 'FedEx_GRD_LARGE',
         ]);
         $weightInTable = 12345;

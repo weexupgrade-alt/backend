@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Bulk;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Helper;
 use App\OrderAddress;
@@ -105,7 +104,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $testResponse = $this->signIn($this->user)->postJson(route('home.outbound-orders.store'), $this->customLabelFormData);
         $testResponse->assertStatus(200);
         // 断言 packing slip url 被正确写入
-        $order = BulkOutboundOrder::query()->latest('id')->first();
+        $order = OutboundOrder::query()->latest('id')->first();
         $this->assertEquals($order->packing_slip_url, Helper::ossUrl('packing_slip_url'));
     }
 
@@ -204,7 +203,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $storeResponse = $this->signIn($this->user)->postJson(route('home.outbound-orders.store'), $formData);
         $storeResponse->assertOk();
 
-        $order = BulkOutboundOrder::query()->orderBy('id', 'desc')->first();
+        $order = OutboundOrder::query()->orderBy('id', 'desc')->first();
 
         $testResponse = $this->signIn($this->user)->patchJson(
             route('home.outbound-orders.change-state', ['id' => $order->id]),
@@ -224,8 +223,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     public function testCustomerLabelBulkOutboundOrdersUpdateSuccess()
     {
         $this->withoutExceptionHandling();
-        $order = factory(BulkOutboundOrder::class)->create([
-            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+        $order = factory(Outboundorder::class)->create([
+            'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
             'user_id' => $this->user->id,
             'shipping_channel_key' => 'UPS_GRD',
         ]);
@@ -290,7 +289,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $this->signIn($this->user)
             ->postJson(route('home.outbound-orders.store'), $this->customLabelFormData)
             ->assertStatus(200);
-        $order = BulkOutboundOrder::latest('id')->first();
+        $order = OutboundOrder::latest('id')->first();
         $this->assertEquals($order->package_type, null);
 
         // 传递一个正确的包材，能正常创建
@@ -299,7 +298,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $this->signIn($this->user)
             ->postJson(route('home.outbound-orders.store'), $this->customLabelFormData)
             ->assertStatus(200);
-        $order = BulkOutboundOrder::latest('id')->first();
+        $order = OutboundOrder::latest('id')->first();
         $this->assertEquals($order->package_type, OutboundOrder::PACKAGE_TYPE_BUBBLE);
     }
 
@@ -356,7 +355,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $this->signIn($this->user)
             ->postJson(route('home.outbound-orders.store'), $data)
             ->assertStatus(200);
-        $order = BulkOutboundOrder::latest('id')->first();
+        $order = OutboundOrder::latest('id')->first();
         $this->assertEquals($order->package_type, null);
 
         // 不传递包材，能正常创建
@@ -364,7 +363,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $this->signIn($this->user)
             ->postJson(route('home.outbound-orders.store'), $data)
             ->assertStatus(200);
-        $order = BulkOutboundOrder::latest('id')->first();
+        $order = OutboundOrder::latest('id')->first();
         $this->assertEquals($order->package_type, OutboundOrder::PACKAGE_TYPE_BUBBLE);
         $this->assertEquals($order->refresh()->packing_slip_url, Helper::ossUrl('packing_slip_url'));
     }
@@ -415,7 +414,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         // 数量一致，应当能创建成功，且应当写入到了新的表里面
         $formData['commodities'][0]['newBarcodes'][1]['count'] = 1;
         $this->signIn($this->user)->postJson(route('home.outbound-orders.store'), $formData)->assertStatus(200);
-        $order = BulkOutboundOrder::latest('id')->first();
+        $order = OutboundOrder::latest('id')->first();
         $this->assertEquals($order->items->first()->newBarcodes->count(), 2);
         foreach ($order->items->first()->newBarcodes as $newBarcode) {
             $this->assertEquals($newBarcode->count, 1);
@@ -447,7 +446,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $this->assertArrayHasKey('new_barcodes', $response->json('data.order.items.0'));
         $this->assertCount(2, $response->json('data.order.items.0.new_barcodes'));
 
-        $order->state = BulkOutboundOrder::STATE_WAITING_FOR_SHIP;
+        $order->state = OutboundOrder::STATE_WAITING_FOR_SHIP;
         $order->save();
     }
 
@@ -555,10 +554,10 @@ class OutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testShow()
     {
-        $order = factory(BulkOutboundOrder::class)->create([
+        $order = factory(Outboundorder::class)->create([
             'user_id' => $this->user->id,
             'warehouse_id' => 1,
-            'type' => BulkOutboundOrder::TYPE_TRANSFER,
+            'type' => OutboundOrder::TYPE_TRANSFER,
             'shipping_channel_key' => 'UPS_GRD',
         ]);
 
@@ -671,7 +670,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         ];
         $this->signIn($this->user)->postJson(route('home.outbound-orders.store'), $formData);
 
-        $order = BulkOutboundOrder::query()->orderBy('id', 'desc')->first();
+        $order = OutboundOrder::query()->orderBy('id', 'desc')->first();
 
         $testResponse = $this->signIn($this->user)->patchJson(
             route('home.outbound-orders.change-state', ['id' => $order->id]),
@@ -684,7 +683,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $formData['deliveries'][0]['formData']['shipping_channel_key'] = 'FedEx_GRD';
         $this->signIn($this->user)->postJson(route('home.outbound-orders.store'), $formData);
 
-        $order = BulkOutboundOrder::query()->orderBy('id', 'desc')->first();
+        $order = OutboundOrder::query()->orderBy('id', 'desc')->first();
 
         $testResponse = $this->signIn($this->user)->patchJson(
             route('home.outbound-orders.change-state', ['id' => $order->id]),
@@ -697,7 +696,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $formData['deliveries'][0]['formData']['shipping_channel_key'] = 'FedEx_GRD_LARGE';
         $this->signIn($this->user)->postJson(route('home.outbound-orders.store'), $formData);
 
-        $order = BulkOutboundOrder::query()->orderBy('id', 'desc')->first();
+        $order = OutboundOrder::query()->orderBy('id', 'desc')->first();
 
         $order->bill_third_party_account = null;
         $order->bill_third_party_postal_code = null;
@@ -835,7 +834,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $response->assertOk();
 
         // 验证订单是否成功创建并且是转运类型
-        $order = BulkOutboundOrder::query()->orderBy('id', 'desc')->first();
+        $order = OutboundOrder::query()->orderBy('id', 'desc')->first();
         $this->assertNotNull($order);
         $this->assertEquals('transfer', $order->order_type);
         $this->assertEquals(true, $order->is_transport);
@@ -852,4 +851,4 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $this->assertEquals($boxAndItemCount, $order->boxes()->count(), "应该创建{$boxAndItemCount}个出库箱子");
     }
 }
-// @codingStandardsIgnoreEnd    
+// @codingStandardsIgnoreEnd

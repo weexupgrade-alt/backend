@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Home;
 
 use App\AdminUser;
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
@@ -109,8 +108,6 @@ class OutboundOrdersController extends BaseController
             $order->getSortDetail();
             return $this->response($order->appendShowAttribute());
         } else {
-            // 换成 BulkOutboundOrder
-            $order = BulkOutboundOrder::withTrashed()->find($id);
             $order->load([
                 'items.newBarcodes',
                 'items.commodity.storageItems.box.container',
@@ -142,12 +139,6 @@ class OutboundOrdersController extends BaseController
         ];
 
         foreach ($orders as $order) {
-            /**
-             * @var OutboundOrder $order
-             */
-            if ($order->isBulkOrder()) {
-                $order = BulkOutboundOrder::find($order->id);
-            }
             if ($order->isState(OutboundOrder::STATE_WAITING_FOR_SORT) && !$order->isPlatformOrder()) {
                 $order->runEvent('cancel_confirm');
                 $res['success']++;
@@ -529,12 +520,7 @@ class OutboundOrdersController extends BaseController
                     if (SimpleRoughLock::isLockExists($typeLock)) {
                         continue;
                     }
-                    if ($order->isBulkOrder()) {
-                        $bulkOrder = BulkOutboundOrder::find($order->id);
-                        $bulkOrder->runEvent('confirm');
-                    } else {
-                        $order->runEvent('confirm');
-                    }
+                    $order->runEvent('confirm');
                     $confirmedOrderIds[] = $order->id;
                 } catch (LogicException) {
                     continue;// 投递前使用 SETNX 判断是否已处理，若存在则跳过
@@ -702,9 +688,7 @@ class OutboundOrdersController extends BaseController
                     $shippingChannel->verifyOrderShippingLimits($order);
                 }
             });
-        } else {
-            // 大宗订单的更新
-            $order = BulkOutboundOrder::find($id);
+        } else { // 三方 和 批量中转 的更新
             $this->validate($request, [
                 'warehouseId' => 'integer|max:999999999999999999',
                 'refNo' => 'string|max:255',
@@ -729,7 +713,7 @@ class OutboundOrdersController extends BaseController
             $reference_2 = $request->json('reference_2');
             $shipping_channel_key = $request->json('shipping_channel_key');
 
-            if ($order->state != BulkOutboundOrder::STATE_DRAFT) {
+            if ($order->state != OutboundOrder::STATE_DRAFT) {
                 throw new LogicException(Helper::trans('outbound-orders.update.state-draft-required'));
             }
 
@@ -751,7 +735,7 @@ class OutboundOrdersController extends BaseController
                     $item->delete();
                 });
 
-                if ($order->order_type == BulkOutboundOrder::TYPE_CUSTOMER_LABEL) {
+                if ($order->order_type == OutboundOrder::TYPE_CUSTOMER_LABEL) {
                     $order->createCustomerLabelOrderFromData([
                         'items' => $items,
                         'tracking_no' => $tracking_no,
@@ -762,7 +746,7 @@ class OutboundOrdersController extends BaseController
                         'reference_1' => $reference_1,
                         'packing_slip_url' => $packing_slip_url
                     ]);
-                } elseif ($order->order_type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
+                } elseif ($order->order_type == OutboundOrder::TYPE_BILL_TO_THIRD) {
                     $order->createBillToThirdOrderFromData([
                         'ship_to' => $ship_to,
                         'ship_from' => $ship_from,
@@ -810,11 +794,11 @@ class OutboundOrdersController extends BaseController
                     $this->duplicateOutboundOrder($originOrder);
                     break;
                 case OutboundOrder::TYPE_BILL_TO_THIRD:
-                    $originOrder = BulkOutboundOrder::find($originOrder->id);
+                    $originOrder = OutboundOrder::find($originOrder->id);
                     $this->duplicateBillToThirdOrder($originOrder);
                     break;
                 case OutboundOrder::TYPE_TRANSFER:
-                    $originOrder = BulkOutboundOrder::find($originOrder->id);
+                    $originOrder = OutboundOrder::find($originOrder->id);
                     $this->duplicateTransferOrder($originOrder);
                     break;
                 default:
@@ -862,11 +846,11 @@ class OutboundOrdersController extends BaseController
         });
     }
 
-    public function duplicateBillToThirdOrder(BulkOutboundOrder $originOrder)
+    public function duplicateBillToThirdOrder(OutboundOrder $originOrder)
     {
         DB::transaction(function () use ($originOrder) {
             $orderData = [
-                'state' => BulkOutboundOrder::STATE_DRAFT,
+                'state' => OutboundOrder::STATE_DRAFT,
                 'user_id' => $originOrder->user_id,
                 'order_type' => $originOrder->order_type,
                 'warehouse_id ' => $originOrder->warehouse_id,
@@ -878,7 +862,7 @@ class OutboundOrdersController extends BaseController
                 'package_type' => $originOrder->package_type,
             ];
 
-            $order = new BulkOutboundOrder($orderData);
+            $order = new OutboundOrder($orderData);
             $order->setBillThirdPartyInOrder([
                 'bill_third_party_account' => $originOrder->bill_third_party_account,
                 'bill_third_party_postal_code' => $originOrder->bill_third_party_postal_code,
@@ -925,11 +909,11 @@ class OutboundOrdersController extends BaseController
         });
     }
 
-    public function duplicateTransferOrder(BulkOutboundOrder $originOrder)
+    public function duplicateTransferOrder(OutboundOrder $originOrder)
     {
         DB::transaction(function () use ($originOrder) {
 
-            $order = new BulkOutboundOrder();
+            $order = new OutboundOrder();
             $order->is_transport = $originOrder->is_transport;
             $order->order_type = $originOrder->order_type;
             $order->warehouse_id = $originOrder->warehouse_id;
@@ -1099,7 +1083,7 @@ class OutboundOrdersController extends BaseController
             }
 
             DB::transaction(function () use ($tracking_no, $items, $label_image_url, $label_image_base64, $package_type, $packing_slip_url, $boxes, $commodities, $reference_1, $reference_2, $shipping_channel_key, $ship_to, $ship_from, $formData, $warehouseId, $billThirdParty, $isTransport, $refNo, $orderType) {
-                $order = new BulkOutboundOrder();
+                $order = new OutboundOrder();
 
                 $order->setBillThirdPartyInOrder($billThirdParty);
 
@@ -1114,7 +1098,7 @@ class OutboundOrdersController extends BaseController
                 $order->ref_no = $refNo;
                 $order->save();
 
-                if ($order->order_type == BulkOutboundOrder::TYPE_CUSTOMER_LABEL) {
+                if ($order->order_type == OutboundOrder::TYPE_CUSTOMER_LABEL) {
                     $order->createCustomerLabelOrderFromData([
                         'items' => $items,
                         'tracking_no' => $tracking_no,
@@ -1125,7 +1109,7 @@ class OutboundOrdersController extends BaseController
                         'reference_1' => $reference_1,
                         'packing_slip_url' => $packing_slip_url
                     ]);
-                } elseif ($order->order_type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
+                } elseif ($order->order_type == OutboundOrder::TYPE_BILL_TO_THIRD) {
                     $order->createBillToThirdOrderFromData([
                         'ship_to' => $ship_to,
                         'ship_from' => $ship_from,
@@ -1156,9 +1140,9 @@ class OutboundOrdersController extends BaseController
         $orderType = $request->post('type');
         $orderReader = match ($orderType) {
             OutboundOrder::TYPE_OUTBOUND_ORDER => new OutboundOrderReader(),# 一件代发
-            BulkOutboundOrder::TYPE_CUSTOMER_LABEL => new OutboundOrderCustomerLabelReader(),# 三方（上传）
-            BulkOutboundOrder::TYPE_BILL_TO_THIRD => new OutboundOrderBillToThirdReader(),# 三方（直连）
-            BulkOutboundOrder::TYPE_TRANSFER => new OutboundOrderTransferReader(),# 批量中转
+            OutboundOrder::TYPE_CUSTOMER_LABEL => new OutboundOrderCustomerLabelReader(),# 三方（上传）
+            OutboundOrder::TYPE_BILL_TO_THIRD => new OutboundOrderBillToThirdReader(),# 三方（直连）
+            OutboundOrder::TYPE_TRANSFER => new OutboundOrderTransferReader(),# 批量中转
             default => throw new LogicException(Helper::trans('outbound-orders.batch-store.unknown-order-type'), 422),
         };
         try {
@@ -1200,7 +1184,7 @@ class OutboundOrdersController extends BaseController
             throw new LogicException(Helper::trans('outbound-orders.change-state.order-sent-to-third-platform'));
         }
 
-        $orderToDelete = $order->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER ? $order : BulkOutboundOrder::find($id);
+        $orderToDelete = $order->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER ? $order : OutboundOrder::find($id);
         if ($orderToDelete->canDelete()) {
             $orderToDelete->delete();
         } else {
@@ -1246,7 +1230,7 @@ class OutboundOrdersController extends BaseController
                 if ($order->isPlatformOrder()) {
                     throw new LogicException(Helper::trans('outbound-orders.change-state.order-sent-to-third-platform'));
                 }
-                if ($order->isSmallOrder()) { //小包出库
+                if ($order->isSmallOrder()) { //一件代发出库
                     // 去掉渠道显性判断 USPS_FC_PACKAGE 1. 是否可以退回草稿 否
                     // 去掉渠道显性判断 USPS_PM 3. 是否可以退回草稿 否
                     // 去掉渠道显性判断 USPS_PM_FR_LB 2. 是否可以退回草稿 否
@@ -1255,16 +1239,11 @@ class OutboundOrdersController extends BaseController
                     if ($shippingChannel && !$shippingChannel->canCancelConfirm()) { /** @phpstan-ignore-line */
                         throw new LogicException(Helper::trans('outbound-orders.change-state.shipping-channel-cannot-revert', ['channel' => $shippingChannel->getAttribute('key')]));
                     }
-                    $order->runEvent('cancel_confirm');
-                } else { // 大宗出库
-                    $order = BulkOutboundOrder::findOrFail($id);
-                    $order->runEvent('cancel_confirm');
                 }
+                $order->runEvent('cancel_confirm');
                 $message = Helper::trans('outbound-orders.change-state.revert-success');
             }
 
-            // 以下都适用于大宗订单，所以用大宗模型 BulkOutboundOrder
-            $order = BulkOutboundOrder::find($id);
             if ($eventName == 'confirm-sub-box') {
                 $order->runEvent('confirm_sub_box');
                 $message = Helper::trans('outbound-orders.change-state.confirm-success');
@@ -1308,7 +1287,7 @@ class OutboundOrdersController extends BaseController
 
     public function remarkSave(RemarkSaveRequest $request, $id)
     {
-        $order = BulkOutboundOrder::find($id);
+        $order = OutboundOrder::find($id);
         if (!$order) {
             throw new LogicException(Helper::trans('outbound-orders.common.order-not-found', ['id' => $id]));
         }
@@ -1325,9 +1304,9 @@ class OutboundOrdersController extends BaseController
         $onlyCount = 1 == $request->input('onlyCount') ? true : false;
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
         $user = Auth::user();
-        $orderTypes = [BulkOutboundOrder::TYPE_CUSTOMER_LABEL];
+        $orderTypes = [OutboundOrder::TYPE_CUSTOMER_LABEL];
 
-        $query = BulkOutboundOrder::query()
+        $query = OutboundOrder::query()
             ->where('user_id', $user->id)
             ->where('warehouse_id', $warehouseId)
             ->whereIn('order_type', $orderTypes)
@@ -1365,7 +1344,7 @@ class OutboundOrdersController extends BaseController
      */
     public function getBoxPageData($id, Request $request)
     {
-        $order = BulkOutboundOrder::withTrashed()->find($id);
+        $order = OutboundOrder::withTrashed()->find($id);
         if (!$order) {
             throw new LogicException(Helper::trans('outbound-orders.common.order-not-found'));
         }
@@ -1384,7 +1363,7 @@ class OutboundOrdersController extends BaseController
 
         $boxesCollect = $boxes->getCollection();
         $boxesCollect->each(function ($box) use ($order) {
-            $box->label_image_url = $order->order_type == BulkOutboundOrder::TYPE_CUSTOMER_LABEL ? $box->label_image_url : null;
+            $box->label_image_url = $order->order_type == OutboundOrder::TYPE_CUSTOMER_LABEL ? $box->label_image_url : null;
         });
         $boxes->setCollection($boxesCollect);
         return $this->response($boxes);
@@ -1412,7 +1391,6 @@ class OutboundOrdersController extends BaseController
                 $data[] = $row;
             }
         } else {
-            $order = BulkOutboundOrder::find($id);
             $data = [];
             if (!$order) {
                 throw new LogicException(Helper::trans('outbound-orders.common.order-not-found'));
@@ -1544,7 +1522,7 @@ class OutboundOrdersController extends BaseController
                 $matchedOrder = OutboundOrder::query()
                     ->where('orderId', $orderId)
                     ->where('user_id', $user->id)
-                    ->whereIn('order_type', [BulkOutboundOrder::TYPE_CUSTOMER_LABEL, BulkOutboundOrder::TYPE_BILL_TO_THIRD])
+                    ->whereIn('order_type', [OutboundOrder::TYPE_CUSTOMER_LABEL, OutboundOrder::TYPE_BILL_TO_THIRD])
                     ->first();
 
                 if (!$matchedOrder) {

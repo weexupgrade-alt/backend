@@ -2,7 +2,6 @@
 
 namespace Http\Controllers\Admin;
 
-use App\BulkOutboundOrder;
 use App\InboundOrder;
 use App\OutboundOrder;
 use App\ReturnOrder;
@@ -129,7 +128,7 @@ class UserStatementsControllerTest extends \Tests\FeatureTestCase
         $orderList = [
             ReturnPlanEntry::class => 'entryId',
             OutboundOrder::class => 'orderId',
-            BulkOutboundOrder::class => 'orderId',
+            OutboundOrder::class => 'orderId',
             ReturnOrder::class => 'orderId',
             InboundOrder::class => 'entryId',
         ];

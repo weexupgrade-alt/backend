@@ -3,7 +3,6 @@
 namespace Tests\Feature\Http\Controllers\Bulk;
 
 use App\BackendTask;
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\OrderItem;
@@ -79,10 +78,10 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     {
         $callbackFuncs = [];
         $callbackFuncs[] = function () {
-            factory(BulkOutboundOrder::class)->create(['user_id' => 80000, 'warehouse_id' => 1, 'is_mws' => false, 'state' => 'draft']);
+            factory(Outboundorder::class)->create(['user_id' => 80000, 'warehouse_id' => 1, 'is_mws' => false, 'state' => 'draft']);
         };
         $callbackFuncs[] = function () {
-            factory(BulkOutboundOrder::class)->create(['user_id' => 80000, 'warehouse_id' => 1, 'is_mws' => false, 'state' => 'draft', 'type' => 'bill_to_third']);
+            factory(Outboundorder::class)->create(['user_id' => 80000, 'warehouse_id' => 1, 'is_mws' => false, 'state' => 'draft', 'type' => 'bill_to_third']);
         };
         $bodyList = array(
             0 =>
@@ -117,8 +116,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testChangeState()
     {
-        $bulkOutboundOrder = factory(BulkOutboundOrder::class)
-            ->create(['user_id' => 80000, 'warehouse_id' => 1, 'order_type' => BulkOutboundOrder::TYPE_TRANSFER]);
+        $bulkOutboundOrder = factory(Outboundorder::class)
+            ->create(['user_id' => 80000, 'warehouse_id' => 1, 'order_type' => OutboundOrder::TYPE_TRANSFER]);
         $bodyList = array(
             0 =>
                 array(
@@ -141,7 +140,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testRemarkSave()
     {
-        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create(['user_id' => 80000, 'warehouse_id' => 1]);
+        $bulkOutboundOrder = factory(Outboundorder::class)->create(['user_id' => 80000, 'warehouse_id' => 1]);
         $bodyList = array(
             0 =>
                 array(
@@ -424,8 +423,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'balance' => 0,
             'credit' => 0,
         ]);
-        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
-            'type' => BulkOutboundOrder::SOURCE_VC,
+        $bulkOutboundOrder = factory(Outboundorder::class)->create([
+            'type' => OutboundOrder::SOURCE_VC,
             'warehouse_id' => 1,
             'user_id' => 80000,
         ]);
@@ -457,9 +456,9 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'state' => 'enabled',
             'user_id' => 80000,
         ]);
-        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create(['user_id' => 80000, 'warehouse_id' => 1,
-            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL]);
-        $bulkOutboundOrder->state = BulkOutboundOrder::STATE_DRAFT;
+        $bulkOutboundOrder = factory(Outboundorder::class)->create(['user_id' => 80000, 'warehouse_id' => 1,
+            'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL]);
+        $bulkOutboundOrder->state = OutboundOrder::STATE_DRAFT;
         $bulkOutboundOrder->save();
         $requestIds[] = $bulkOutboundOrder->id;
 
@@ -476,8 +475,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'tracking_no' => '1ZB3F6230306884946',
             'type' => 'customer_label',
         );
-        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create(['user_id' => 80000, 'warehouse_id' => 1, 'order_type' => BulkOutboundOrder::TYPE_TRANSFER]);
-        $bulkOutboundOrder->state = BulkOutboundOrder::STATE_DRAFT;
+        $bulkOutboundOrder = factory(Outboundorder::class)->create(['user_id' => 80000, 'warehouse_id' => 1, 'order_type' => OutboundOrder::TYPE_TRANSFER]);
+        $bulkOutboundOrder->state = OutboundOrder::STATE_DRAFT;
         $bulkOutboundOrder->save();
         $requestIds[] = $bulkOutboundOrder->id;
         $bulkCommodity = factory(Commodity::class)->create([
@@ -515,8 +514,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                 ),
         );
 
-        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create(['user_id' => 80000, 'warehouse_id' => 1, 'order_type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD]);
-        $bulkOutboundOrder->state = BulkOutboundOrder::STATE_DRAFT;
+        $bulkOutboundOrder = factory(Outboundorder::class)->create(['user_id' => 80000, 'warehouse_id' => 1, 'order_type' => OutboundOrder::TYPE_BILL_TO_THIRD]);
+        $bulkOutboundOrder->state = OutboundOrder::STATE_DRAFT;
         $bulkOutboundOrder->save();
         $requestIds[] = $bulkOutboundOrder->id;
         $bulkCommodity = factory(Commodity::class)->create([
@@ -581,8 +580,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testDestroy()
     {
-        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create(['user_id' => 80000, 'warehouse_id' => 1]);
-        $bulkOutboundOrder->state = BulkOutboundOrder::STATE_DRAFT;
+        $bulkOutboundOrder = factory(Outboundorder::class)->create(['user_id' => 80000, 'warehouse_id' => 1]);
+        $bulkOutboundOrder->state = OutboundOrder::STATE_DRAFT;
         $bulkOutboundOrder->save();
         $bodyList = array(
             0 =>
@@ -606,8 +605,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testExportSubBoxes()
     {
-        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create(['user_id' => 80000, 'warehouse_id' => 1]);
-        $bulkOutboundOrder->state = BulkOutboundOrder::STATE_DRAFT;
+        $bulkOutboundOrder = factory(Outboundorder::class)->create(['user_id' => 80000, 'warehouse_id' => 1]);
+        $bulkOutboundOrder->state = OutboundOrder::STATE_DRAFT;
         $bulkOutboundOrder->save();
         $bodyList = array(
             0 =>
@@ -637,9 +636,9 @@ class OutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testChangeStateConfirmSubBoxFail()
     {
-        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create(['user_id' => 80000, 'warehouse_id' => 1]);
+        $bulkOutboundOrder = factory(Outboundorder::class)->create(['user_id' => 80000, 'warehouse_id' => 1]);
 
-        $bulkOutboundOrder->state = BulkOutboundOrder::STATE_WAITING_FOR_CONFIRM_SUB_BOX;
+        $bulkOutboundOrder->state = OutboundOrder::STATE_WAITING_FOR_CONFIRM_SUB_BOX;
         $bulkOutboundOrder->save();
 
         $commodity = factory(Commodity::class)->create([

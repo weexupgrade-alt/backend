@@ -81,7 +81,7 @@ class ApiControllerTest extends FeatureTestCase
     public function testBulkOrderCancelSuccess()
     {
         Queue::fake();
-        $order = factory(BulkOutboundOrder::class)->create([
+        $order = factory(Outboundorder::class)->create([
             'user_id' => $this->userId,
             'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);

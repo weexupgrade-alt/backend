@@ -2,12 +2,12 @@
 
 namespace App\Jobs\Temu;
 
-use App\BulkOutboundOrder;
 use App\Helper;
 use App\Jobs\Temu\Http\TemuHttp;
 use App\Jobs\Temu\Log\LogService;
 use App\Models\Temu\TemuQueryBulkBatchOrder;
 use App\Models\Temu\TemuQueryBulkBatchOrderList;
+use App\OutboundOrder;
 use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -25,7 +25,7 @@ class BulkOrderStatusChange implements ShouldQueue
     use LogService;
 
 
-    private BulkOutboundOrder $bulkOutboundOrder;       // 大宗出库单
+    private OutboundOrder $bulkOutboundOrder;       // 大宗出库单
     private string $fromState;                          // 转换前的状态
     private string $toState;                            // 转换到的状态
 
@@ -47,22 +47,22 @@ class BulkOrderStatusChange implements ShouldQueue
 
     // 定义状态可以触发这个事件&状态码
     public const ORDER_STATUS = [
-        BulkOutboundOrder::STATE_SORTED => 30,              // 分拣完成
-        BulkOutboundOrder::STATE_FINISHED => 50,            // 发货完成
+        OutboundOrder::STATE_SORTED => 30,              // 分拣完成
+        OutboundOrder::STATE_FINISHED => 50,            // 发货完成
     ];
 
 
 
     /**
      * 大宗出库单状态信息推送
-     * @param BulkOutboundOrder $outboundOrder
+     * @param OutboundOrder $outboundOrder
      * @param string $fromState
      * @param string $toState
      * @return void
      * 4.4 合作仓订单状态变更接口
      * bg.certified.warehouse.order.status.change
      */
-    public function __construct(BulkOutboundOrder $outboundOrder, string $fromState, string $toState, array|null $batchUuidAndUsers = null)
+    public function __construct(OutboundOrder $outboundOrder, string $fromState, string $toState, array|null $batchUuidAndUsers = null)
     {
         $this->bulkOutboundOrder = $outboundOrder;
         $this->fromState = $fromState;

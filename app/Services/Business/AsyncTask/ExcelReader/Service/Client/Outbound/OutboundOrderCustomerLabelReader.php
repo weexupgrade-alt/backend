@@ -2,7 +2,6 @@
 
 namespace App\Services\Business\AsyncTask\ExcelReader\Service\Client\Outbound;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
@@ -60,7 +59,7 @@ class OutboundOrderCustomerLabelReader extends ExcelReader
 
     public function newOrder()
     {
-        return BulkOutboundOrder::class;
+        return OutboundOrder::class;
     }
 
     public function commodityQuery()
@@ -131,7 +130,7 @@ class OutboundOrderCustomerLabelReader extends ExcelReader
         try {
             DB::beginTransaction();
             $data['user_id'] = $userId;
-            $data['order_type'] = BulkOutboundOrder::TYPE_CUSTOMER_LABEL;
+            $data['order_type'] = OutboundOrder::TYPE_CUSTOMER_LABEL;
             // 如果运单号存在，则新创建订单
             if (!empty($data['tracking_no'])) {
                 $modelName = $this->newOrder();

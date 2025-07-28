@@ -2,7 +2,6 @@
 
 namespace Tests\Unit\Services\Charge\Manager;
 
-use App\BulkOutboundOrder;
 use App\Helper;
 use App\PackingMaterial;
 use App\Services\Business\Charge\Manager\BulkOrderCustomerLabelManager;
@@ -81,7 +80,7 @@ class BulkOrderCustomerLabelManagerTest extends FeatureTestCase
             ['charge_base' => 10.4,'currency' => 'CAD','discount' => 0.1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 10000,'material_weight' => 10,'tray_count' => 10],
         ];
         foreach ($testList as $item) {
-            $order = Mockery::mock(BulkOutboundOrder::class)->makePartial();
+            $order = Mockery::mock(OutboundOrder::class)->makePartial();
             $material = Mockery::mock(PackingMaterial::class)->makePartial();
             $manager = Mockery::mock(BulkOrderCustomerLabelManager::class)->makePartial();
             $order->shouldReceive('getProcessingChargeDiscount')->andReturn($item['discount']); // 获取折扣
@@ -115,7 +114,7 @@ class BulkOrderCustomerLabelManagerTest extends FeatureTestCase
             ['charge_base' => 4.23,'currency' => 'CAD','discount' => 0.1,'deliveries_count' => 1,'boxes_count' => 5,'material_charge' => 2.3,'tray_count' => 2],
         ];
         foreach ($testList as $item) {
-            $order = Mockery::mock(BulkOutboundOrder::class)->makePartial();
+            $order = Mockery::mock(OutboundOrder::class)->makePartial();
             $material = Mockery::mock(PackingMaterial::class)->makePartial();
             $manager = Mockery::mock(BulkOrderCustomerLabelManager::class)->makePartial();
             $order->shouldReceive('getPackageChargeDiscount')->andReturn($item['discount']); // 获取折扣

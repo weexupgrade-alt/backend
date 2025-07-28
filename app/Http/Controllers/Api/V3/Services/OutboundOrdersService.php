@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Api\V3\Services;
 
 use App\BackendTask;
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Exceptions\ApiV3Exception;
 use App\Exceptions\LogicException;
@@ -269,8 +268,6 @@ class OutboundOrdersService
             }
             return ['data' => ['order' => $order]];
         } else {
-            // 换成 BulkOutboundOrder
-            $order = BulkOutboundOrder::withTrashed()->find($order->id);
             $order->load([
                 'items.newBarcodes',
                 'items.commodity.storageItems.box.container',
@@ -436,7 +433,7 @@ class OutboundOrdersService
                 $refNo,
                 $orderType,
             ) {
-                $order = new BulkOutboundOrder();
+                $order = new OutboundOrder();
 
                 $order->setBillThirdPartyInOrder($billThirdParty);
 
@@ -451,7 +448,7 @@ class OutboundOrdersService
                 $order->ref_no = $refNo;
                 $order->save();
 
-                if ($order->order_type == BulkOutboundOrder::TYPE_CUSTOMER_LABEL) {
+                if ($order->order_type == OutboundOrder::TYPE_CUSTOMER_LABEL) {
                     $order->createCustomerLabelOrderFromData([
                         'items' => $box['items'],
                         'tracking_no' => $box['tracking_no'],
@@ -463,7 +460,7 @@ class OutboundOrdersService
                         'erp_order_id' => $requestParams['erp_order_id'] ?? null,
                     ]);
                     $this->backendTaskConfirm($order);
-                } elseif ($order->order_type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
+                } elseif ($order->order_type == OutboundOrder::TYPE_BILL_TO_THIRD) {
                     $order->createBillToThirdOrderFromData([
                         'items' => $box['items'],
                         'packing_slip_url' => $packingSlipUrl,
@@ -505,7 +502,7 @@ class OutboundOrdersService
                     throw new ApiV3Exception(Helper::trans('outbound-orders.change-state.order-sent-to-platform'));
                 }
                 $orderToDelete = $order->order_type ==
-                OutboundOrder::TYPE_OUTBOUND_ORDER ? $order : BulkOutboundOrder::query()->where('orderId', $orderIds)->first();
+                OutboundOrder::TYPE_OUTBOUND_ORDER ? $order : OutboundOrder::query()->where('orderId', $orderIds)->first();
                 if ($orderToDelete->canDelete()) {
                     $orderToDelete->delete();
                 } else {
@@ -647,12 +644,7 @@ class OutboundOrdersService
                     if (SimpleRoughLock::isLockExists($typeLock)) {
                         continue;
                     }
-                    if ($order->isBulkOrder()) {
-                        $bulkOrder = BulkOutboundOrder::find($order->id);
-                        $bulkOrder->runEvent('confirm');
-                    } else {
-                        $order->runEvent('confirm');
-                    }
+                    $order->runEvent('confirm');
                     $confirmedOrderIds[] = $order->id;
                 } catch (LogicException) {
                     continue;// 投递前使用 SETNX 判断是否已处理，若存在则跳过

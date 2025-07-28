@@ -3,10 +3,8 @@
 namespace App\Http\Requests\Admin\BatchOutboundOrders;
 
 use App\Helper;
-use App\BulkOutboundOrder;
 use App\Http\Requests\Request;
 use App\Models\RobotOrderJob;
-use App\OutboundOrder;
 use App\OutboundOrderPickingBatch;
 use App\Rules\ArrayOrEmpty;
 

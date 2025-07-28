@@ -298,10 +298,10 @@ class GeometryControllerTest extends FeatureTestCase
     public function testCreateFedexGRDBillToThirdLargeOrder()
     {
         $token = collect(config('services.geometry.api_for_token'))->random();
-        $order = factory(BulkOutboundOrder::class)->create([
+        $order = factory(Outboundorder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
-            'order_type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD,
+            'order_type' => OutboundOrder::TYPE_BILL_TO_THIRD,
             'scan_order_at' => Carbon::now(),
             'bill_third_party_account' => '1234567890',
             'bill_third_party_postal_code' => '1234567890',
@@ -332,10 +332,10 @@ class GeometryControllerTest extends FeatureTestCase
     public function testCreateFedexGRDCustomerLargeOrder()
     {
         $token = collect(config('services.geometry.api_for_token'))->random();
-        $order = factory(BulkOutboundOrder::class)->create([
+        $order = factory(Outboundorder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
-            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
             'shipping_channel_key' => 'FedEx_GRD_LARGE',
             'tracking_no' => '1234567890123456789012345678901234',
         ]);

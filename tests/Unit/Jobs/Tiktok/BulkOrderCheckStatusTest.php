@@ -2,7 +2,6 @@
 
 namespace Tests\Unit\Jobs\Tiktok;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Jobs\Tiktok\BulkOrderCheckStatus;
 use App\Models\Tiktok\ThirdPartyShopCommodityMap;
@@ -65,9 +64,9 @@ class BulkOrderCheckStatusTest extends FeatureTestCase
      */
     public function testTiktokBulkOrderCheckStatusSuccess()
     {
-        $order = factory(BulkOutboundOrder::class)->create([
+        $order = factory(Outboundorder::class)->create([
             'user_id' => $this->userId,
-            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
         // 关联 TK 单
         $tkOrder = factory(TkOriginalOrder::class)->create([
@@ -94,7 +93,7 @@ class BulkOrderCheckStatusTest extends FeatureTestCase
                 ])
             ]]]), 200)
         ]) ;
-        $job = new BulkOrderCheckStatus($order, BulkOutboundOrder::STATE_WAITING_FOR_SORT, BulkOutboundOrder::STATE_SORTING);
+        $job = new BulkOrderCheckStatus($order, OutboundOrder::STATE_WAITING_FOR_SORT, OutboundOrder::STATE_SORTING);
         $job->handle();
         $this->assertFalse($tkOrder->refresh()->trashed());
         $this->assertFalse($order->refresh()->trashed());
@@ -107,9 +106,9 @@ class BulkOrderCheckStatusTest extends FeatureTestCase
      */
     public function testTiktokBulkOrderCheckStatusFail()
     {
-        $order = factory(BulkOutboundOrder::class)->create([
+        $order = factory(Outboundorder::class)->create([
             'user_id' => $this->userId,
-            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
         // 关联 TK 单
         $tkOrder = factory(TkOriginalOrder::class)->create([
@@ -135,7 +134,7 @@ class BulkOrderCheckStatusTest extends FeatureTestCase
                 ])
             ]]]), 200)
         ]) ;
-        $job = new BulkOrderCheckStatus($order, BulkOutboundOrder::STATE_WAITING_FOR_SORT, BulkOutboundOrder::STATE_SORTING);
+        $job = new BulkOrderCheckStatus($order, OutboundOrder::STATE_WAITING_FOR_SORT, OutboundOrder::STATE_SORTING);
         $job->handle();
         $this->assertTrue($tkOrder->refresh()->trashed());
         $this->assertTrue($order->refresh()->trashed());
@@ -148,9 +147,9 @@ class BulkOrderCheckStatusTest extends FeatureTestCase
      */
     public function testTiktokCombineBulkOrderCheckStatusSuccess()
     {
-        $order = factory(BulkOutboundOrder::class)->create([
+        $order = factory(Outboundorder::class)->create([
             'user_id' => $this->userId,
-            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
         // 关联 TK 单
         $tkOrder = factory(TkOriginalOrder::class)->create([
@@ -177,7 +176,7 @@ class BulkOrderCheckStatusTest extends FeatureTestCase
                 ]),
             ]]]), 200)
         ]) ;
-        $job = new BulkOrderCheckStatus($order, BulkOutboundOrder::STATE_WAITING_FOR_SORT, BulkOutboundOrder::STATE_SORTING);
+        $job = new BulkOrderCheckStatus($order, OutboundOrder::STATE_WAITING_FOR_SORT, OutboundOrder::STATE_SORTING);
         $job->handle();
         $this->assertFalse($tkOrder->refresh()->trashed());
         $this->assertFalse($order->refresh()->trashed());
@@ -190,9 +189,9 @@ class BulkOrderCheckStatusTest extends FeatureTestCase
      */
     public function testTiktokCombinedBulkOrderCheckStatusFail()
     {
-        $order = factory(BulkOutboundOrder::class)->create([
+        $order = factory(Outboundorder::class)->create([
             'user_id' => $this->userId,
-            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
         // 关联 TK 单
         $tkOrder = factory(TkOriginalOrder::class)->create([
@@ -218,7 +217,7 @@ class BulkOrderCheckStatusTest extends FeatureTestCase
                 ])
             ]]]), 200)
         ]) ;
-        $job = new BulkOrderCheckStatus($order, BulkOutboundOrder::STATE_WAITING_FOR_SORT, BulkOutboundOrder::STATE_SORTING);
+        $job = new BulkOrderCheckStatus($order, OutboundOrder::STATE_WAITING_FOR_SORT, OutboundOrder::STATE_SORTING);
         $job->handle();
         $this->assertFalse($tkOrder->refresh()->trashed());
         $this->assertTrue($order->refresh()->trashed());

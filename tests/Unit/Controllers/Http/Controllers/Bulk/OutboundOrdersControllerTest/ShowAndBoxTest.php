@@ -2,7 +2,6 @@
 
 namespace Http\Controllers\Bulk\OutboundOrdersControllerTest;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\OutboundOrderDeliveryBox;
 use App\OutboundOrderDeliveryBoxItem;
@@ -122,7 +121,7 @@ class ShowAndBoxTest extends TestCase
         $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => 80000,
         ]);
-        $bulkOutbound = factory(BulkOutboundOrder::class)->create([
+        $bulkOutbound = factory(Outboundorder::class)->create([
             'warehouse_id' => 1,
             'order_type' => 'transfer',
             'user_id' => 80000,
@@ -165,7 +164,7 @@ class ShowAndBoxTest extends TestCase
         $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => 80000,
         ]);
-        $bulkOutbound = factory(BulkOutboundOrder::class)->create([
+        $bulkOutbound = factory(Outboundorder::class)->create([
             'warehouse_id' => 1,
             'order_type' => 'transfer',
             'user_id' => 80000,

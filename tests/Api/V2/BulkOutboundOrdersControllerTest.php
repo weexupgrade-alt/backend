@@ -35,11 +35,11 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
 
     public function prepareData()
     {
-        $order = factory(BulkOutboundOrder::class)->create([
+        $order = factory(Outboundorder::class)->create([
             'user_id' => $this->user->id,
             'warehouse_id' => 1,
             'erp_name' => User::ERP_MABANG,
-            'order_type' => BulkOutboundOrder::TYPE_TRANSFER,
+            'order_type' => OutboundOrder::TYPE_TRANSFER,
             'shipping_channel_key' => 'UPS_GRD',
         ]);
 
@@ -56,7 +56,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         ]);
         factory(OrderItem::class)->create([
             'commodity_id' => $bulkCommodity->id,
-            'orderable_type' => BulkOutboundOrder::class,
+            'orderable_type' => OutboundOrder::class,
             'orderable_id' => $order->id,
         ]);
         factory(OrderAddress::class)->create([
@@ -72,7 +72,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testDeleteTemuOrderBlocked()
     {
-        $outboundOrder = factory(BulkOutboundOrder::class)->create([
+        $outboundOrder = factory(Outboundorder::class)->create([
             'user_id' => $this->user->id,
             'shipping_channel_key' => 'FedEx_GRD'
         ]);

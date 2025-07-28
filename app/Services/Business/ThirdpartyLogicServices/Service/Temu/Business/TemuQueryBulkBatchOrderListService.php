@@ -25,7 +25,7 @@ class TemuQueryBulkBatchOrderListService extends TemuService
         $batchOrder = $model->bulkBatchOrder;
 
         $warehouseId = TemuTools::getWarehouse($batchOrder->cw_warehouse_code)->id;
-        $type = BulkOutboundOrder::TYPE_CUSTOMER_LABEL;
+        $type = OutboundOrder::TYPE_CUSTOMER_LABEL;
         $isTransport = false;
         $userId = $model->user_id;
         $refNo = $model->batch_order_no;        // 参考号非必填，这里写temu的批单号
@@ -84,7 +84,7 @@ class TemuQueryBulkBatchOrderListService extends TemuService
             'boxes' => $boxes
         ];
 
-        /** @var BulkOutboundOrderService $service */
+        /** @var OutboundOrderService $service */
         $service = InternalService::getService(BulkOutboundOrder::class);
         $bulkOrder = $service::store($data);
         $model->bulk_outbound_order_id = $bulkOrder->id;

@@ -88,10 +88,6 @@ class GeometryService
             throw new LogicException(Helper::trans('geometry.scan-outbound-order.order-state-error'));
         }
 
-        if ($orderInfo->isBulkOrder()) {
-            $orderInfo = BulkOutboundOrder::query()->find($orderInfo->id);
-        }
-
         /** @var OutboundOrder $orderInfo */
         return (bool)$orderInfo->callbackUpdate($orderInfo, $params);
     }

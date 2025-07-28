@@ -85,12 +85,12 @@ class CheckChargeOnceModeInvoicesTest extends FeatureTestCase
         $this->checkTestInvoices($order);
 
         //小宗
-        $order = factory(BulkOutboundOrder::class)->create([
+        $order = factory(Outboundorder::class)->create([
             'id' => 1,
             'warehouse_id' => 1,
         ]);
         $order->updated_at = '2024-07-02 01:00:00';
-        $order->state = BulkOutboundOrder::STATE_FINISHED;
+        $order->state = OutboundOrder::STATE_FINISHED;
         $order->price_table = ['sum' => 10];
         $order->save();
 

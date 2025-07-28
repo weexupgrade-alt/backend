@@ -2,7 +2,6 @@
 
 namespace Tests\Unit\Jobs\Temu;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Jobs\Temu\BulkOutboundOrderInfoPush;
 use App\Models\Temu\TemuQueryBulkBatchOrderList;
@@ -48,14 +47,14 @@ class BulkOutboundOrderInfoPushTest extends FeatureTestCase
     {
         $batchOrderList = factory(TemuQueryBulkBatchOrderList::class)->create(['user_id' => $this->user->id]);
         $shippingChannel = $this->faker->randomElement(array_keys(config('temu.carrier_map')));
-        $outboundOrder = factory(BulkOutboundOrder::class)->create(['user_id' => $this->user->id, 'shipping_channel_key' => $shippingChannel, 'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL]);
+        $outboundOrder = factory(Outboundorder::class)->create(['user_id' => $this->user->id, 'shipping_channel_key' => $shippingChannel, 'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL]);
         // 关联 OutboundOrder 和 TemuQueryBatchOrderList
         $batchOrderList->bulk_outbound_order_id = $outboundOrder->id;
         $batchOrderList->save();
         $instance = new FakeBulkOutboundOrderInfoPush(
             $outboundOrder,
-            BulkOutboundOrder::STATE_SORTED,
-            BulkOutboundOrder::STATE_FINISHED
+            OutboundOrder::STATE_SORTED,
+            OutboundOrder::STATE_FINISHED
         );
         $instance->setTestFunc(function ($request, $logAppend, $pushType) {
             $this->assertEquals('bulk.' . config('temu.common_uri.outbound-order-info-push'), $pushType);

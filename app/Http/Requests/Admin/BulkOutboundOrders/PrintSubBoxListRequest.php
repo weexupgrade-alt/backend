@@ -2,8 +2,8 @@
 
 namespace App\Http\Requests\Admin\BulkOutboundOrders;
 
-use App\BulkOutboundOrder;
 use App\Helper;
+use App\OutboundOrder;
 use App\Rules\SnowflakeId;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -19,7 +19,7 @@ class PrintSubBoxListRequest extends FormRequest
                 new SnowflakeId('id'),
                 'bail',
                 function ($attribute, $value, $fail) {
-                    if (!$order = BulkOutboundOrder::query()->find($value)) {
+                    if (!$order = OutboundOrder::query()->find($value)) {
                         return $fail(Helper::trans('bulk-outbound-orders.print-sub-box-list.order-not-exist'));
                     }
                     $this->offsetSet('order', $order);

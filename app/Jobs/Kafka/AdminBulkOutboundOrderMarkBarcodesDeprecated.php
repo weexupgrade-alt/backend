@@ -2,7 +2,6 @@
 
 namespace App\Jobs\Kafka;
 
-use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Services\Business\BackendTask\BackendTaskService;
@@ -68,10 +67,10 @@ class AdminBulkOutboundOrderMarkBarcodesDeprecated extends KafkaJob implements S
                 // 当订单状态异常时，停止继续处理
                 if (
                     !in_array($order->state, [
-                        BulkOutboundOrder::STATE_WAITING_FOR_SORT,
-                        BulkOutboundOrder::STATE_SORTING,
-                        BulkOutboundOrder::STATE_CONFIRMING,
-                        BulkOutboundOrder::STATE_ACCOUNTING_INVENTORY,
+                        OutboundOrder::STATE_WAITING_FOR_SORT,
+                        OutboundOrder::STATE_SORTING,
+                        OutboundOrder::STATE_CONFIRMING,
+                        OutboundOrder::STATE_ACCOUNTING_INVENTORY,
                     ])
                 ) {
                     $log .= "error : order state not confirming , abort " . $order->state;

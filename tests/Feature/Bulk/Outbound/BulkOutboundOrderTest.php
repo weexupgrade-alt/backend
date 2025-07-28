@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Bulk\Outbound;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\InboundOrder;
 use App\InboundOrderBox;
@@ -84,16 +83,16 @@ class BulkOutboundOrderTest extends FeatureTestCase
         $container->take_batch_id = $item->id;
         $container->save();
 
-        $order = factory(BulkOutboundOrder::class)->create([
+        $order = factory(Outboundorder::class)->create([
             'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
-            'state' => BulkOutboundOrder::STATE_WAITING_FOR_SORT,
+            'state' => OutboundOrder::STATE_WAITING_FOR_SORT,
             'warehouse_id' => 1,
             'user_id' => $this->user->id,
             'label_image_url' => 'http://www.baidu.com',
         ]);
 
         $order->stock_sufficiency = true;
-        $order->state = BulkOutboundOrder::STATE_WAITING_FOR_SORT;
+        $order->state = OutboundOrder::STATE_WAITING_FOR_SORT;
         $order->save();
 
         $this->commodityWarehouseCreateOrUpdate([
@@ -173,7 +172,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
         $commodityWarehouse = $bulk->commodityWarehouse(1);
         $commodityWarehouse->total_mounted_count = 100;
         $commodityWarehouse->save();
-        $order = factory(BulkOutboundOrder::class)->create([
+        $order = factory(Outboundorder::class)->create([
             'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
             'warehouse_id' => 1,
             'user_id' => $this->user->id,
@@ -186,7 +185,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
         $order->runEvent('confirming');
 
         // confirm 会触发到 confirming 事件，状态为： waiting_for_sort
-        $this->assertEquals($order->state, BulkOutboundOrder::STATE_WAITING_FOR_SORT);
+        $this->assertEquals($order->state, OutboundOrder::STATE_WAITING_FOR_SORT);
 
         // 库存充足，生成了下架方案
         $this->assertTrue($order->refresh()->stock_sufficiency);
@@ -198,10 +197,10 @@ class BulkOutboundOrderTest extends FeatureTestCase
             ->where('count', 1)
             ->exists());
 
-        $order->changeState(BulkOutboundOrder::STATE_WAITING_FOR_SHIP);
+        $order->changeState(OutboundOrder::STATE_WAITING_FOR_SHIP);
         // 出库
         $order->runCharge();
-        $this->assertEquals($order->state, BulkOutboundOrder::STATE_FINISHED);
+        $this->assertEquals($order->state, OutboundOrder::STATE_FINISHED);
         $this->assertEquals($item->refresh()->mounted_count, 99);
         $this->assertEquals($bulk->commodityWarehouse(1)->total_mounted_count, 99);
         // 断言有出入库日志
@@ -242,7 +241,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
             'is_transport' => true,
         ]);
 
-        $order = factory(BulkOutboundOrder::class)->create([
+        $order = factory(Outboundorder::class)->create([
             'order_type' => 'transfer',
             'is_transport' => true,
             'warehouse_id' => 1,
@@ -315,12 +314,12 @@ class BulkOutboundOrderTest extends FeatureTestCase
         $order->runEvent('confirming');
 
         // confirm 转运单确认，状态为： STATE_WAITING_FOR_PACKING_SLIP
-        $this->assertEquals($order->state, BulkOutboundOrder::STATE_WAITING_FOR_PACKING_SLIP);
+        $this->assertEquals($order->state, OutboundOrder::STATE_WAITING_FOR_PACKING_SLIP);
 
         // confirm_packing_slip
         $order->runEvent('confirm_packing_slip');
 
-        $order->state = BulkOutboundOrder::STATE_WAITING_FOR_SHIP;
+        $order->state = OutboundOrder::STATE_WAITING_FOR_SHIP;
         $order->meta = [
             'tray_count' => '1'
         ];
@@ -336,7 +335,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
         $order->refresh();
         $order->runCharge();
         $bulk->refresh();
-        $this->assertEquals($order->state, BulkOutboundOrder::STATE_FINISHED);
+        $this->assertEquals($order->state, OutboundOrder::STATE_FINISHED);
         $this->assertEquals($item->refresh()->mounted_count, 99);
         $this->assertEquals($bulk->commodityWarehouse(1)->total_mounted_count, 99);
         // 断言有出入库日志
@@ -383,7 +382,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
             'container_id' => $container->id,
         ]);
 
-        $order = factory(BulkOutboundOrder::class)->create([
+        $order = factory(Outboundorder::class)->create([
             'order_type' => 'transfer',
             'is_transport' => true,
             'warehouse_id' => 1,
@@ -466,12 +465,12 @@ class BulkOutboundOrderTest extends FeatureTestCase
         $order->runEvent('confirming');
 
         // confirm 转运单确认，状态为： STATE_WAITING_FOR_PACKING_SLIP
-        $this->assertEquals($order->state, BulkOutboundOrder::STATE_WAITING_FOR_PACKING_SLIP);
+        $this->assertEquals($order->state, OutboundOrder::STATE_WAITING_FOR_PACKING_SLIP);
 
         // confirm_packing_slip
         $order->runEvent('confirm_packing_slip');
 
-        $order->state = BulkOutboundOrder::STATE_WAITING_FOR_SHIP;
+        $order->state = OutboundOrder::STATE_WAITING_FOR_SHIP;
         $order->meta = [
             'tray_count' => '1'
         ];
@@ -483,7 +482,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
 
         // 断言
         $bulk->refresh();
-        $this->assertEquals($order->state, BulkOutboundOrder::STATE_FINISHED);
+        $this->assertEquals($order->state, OutboundOrder::STATE_FINISHED);
         $this->assertEquals($bulk->commodityWarehouse(1)->total_mounted_count, 0);
 
         foreach ($items as $item) {
@@ -567,7 +566,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
             'container_id' => $container->id,
         ]);
 
-        $order = factory(BulkOutboundOrder::class)->create([
+        $order = factory(Outboundorder::class)->create([
             'order_type' => 'transfer',
             'is_transport' => false,
             'warehouse_id' => 1,
@@ -637,7 +636,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
         $order->runEvent('confirming');
 
         // confirm 非转运单确认，商品数量 > 3, 自动分箱，状态为： STATE_WAITING_FOR_CONFIRM_SUB_BOX
-        $this->assertEquals(BulkOutboundOrder::STATE_WAITING_FOR_CONFIRM_SUB_BOX, $order->state);
+        $this->assertEquals(OutboundOrder::STATE_WAITING_FOR_CONFIRM_SUB_BOX, $order->state);
 
         // 库存充足，生成了下架方案
         $this->assertTrue($order->refresh()->stock_sufficiency);
@@ -649,7 +648,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
             ->where('count', 1)
             ->exists());
 
-        $order->state = BulkOutboundOrder::STATE_WAITING_FOR_SHIP;
+        $order->state = OutboundOrder::STATE_WAITING_FOR_SHIP;
         $order->meta = [
             'tray_count' => '1'
         ];
@@ -693,7 +692,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
         $order->refresh();
         $order->runCharge();
         $bulk->refresh();
-        $this->assertEquals($order->state, BulkOutboundOrder::STATE_FINISHED);
+        $this->assertEquals($order->state, OutboundOrder::STATE_FINISHED);
         $this->assertEquals($bulk->commodityWarehouse(1)->total_mounted_count, 0);
         // 断言有出入库日志
         $logQuery = WarehouseInventoryLog::query()

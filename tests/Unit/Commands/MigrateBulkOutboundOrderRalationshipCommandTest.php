@@ -2,7 +2,6 @@
 
 namespace Tests\Unit\Commands;
 
-use App\BulkOutboundOrder;
 use App\ChargeDetail;
 use App\Console\Commands\MigrateBulkOutboundOrderRalationshipCommand;
 use App\OrderAddress;
@@ -23,7 +22,7 @@ class MigrateBulkOutboundOrderRalationshipCommandTest extends FeatureTestCase
 
     /**
      * 设置测试环境
-     * 
+     *
      * @return void
      */
     public function setUp(): void
@@ -53,18 +52,18 @@ class MigrateBulkOutboundOrderRalationshipCommandTest extends FeatureTestCase
 
     /**
      * 测试获取统计数据功能
-     * 
+     *
      * @return void
      */
     public function testGetStatistics(): void
     {
         // 创建测试数据
-        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create();
+        $bulkOutboundOrder = factory(Outboundorder::class)->create();
         $outboundOrder = factory(OutboundOrder::class)->create();
 
         // 创建 OrderItem 数据
         factory(OrderItem::class, 2)->create([
-            'orderable_type' => BulkOutboundOrder::class,
+            'orderable_type' => OutboundOrder::class,
             'orderable_id' => $bulkOutboundOrder->id,
         ]);
         factory(OrderItem::class, 1)->create([
@@ -74,7 +73,7 @@ class MigrateBulkOutboundOrderRalationshipCommandTest extends FeatureTestCase
 
         // 创建 OrderAddress 数据
         factory(OrderAddress::class, 1)->create([
-            'orderable_type' => BulkOutboundOrder::class,
+            'orderable_type' => OutboundOrder::class,
             'orderable_id' => $bulkOutboundOrder->id,
         ]);
         factory(OrderAddress::class, 1)->create([
@@ -84,7 +83,7 @@ class MigrateBulkOutboundOrderRalationshipCommandTest extends FeatureTestCase
 
         // 创建 ChargeDetail 数据
         factory(ChargeDetail::class, 3)->create([
-            'chargeable_type' => BulkOutboundOrder::class,
+            'chargeable_type' => OutboundOrder::class,
             'chargeable_id' => $bulkOutboundOrder->id,
         ]);
         factory(ChargeDetail::class, 1)->create([
@@ -96,7 +95,7 @@ class MigrateBulkOutboundOrderRalationshipCommandTest extends FeatureTestCase
         $reflection = new \ReflectionClass($this->command);
         $method = $reflection->getMethod('getStatistics');
         $method->setAccessible(true);
-        
+
         $stats = $method->invoke($this->command);
 
         // 验证统计结果
@@ -115,106 +114,106 @@ class MigrateBulkOutboundOrderRalationshipCommandTest extends FeatureTestCase
 
     /**
      * 测试 OrderItem 迁移功能
-     * 
+     *
      * @return void
      */
     public function testMigrateOrderItems(): void
     {
         // 创建测试数据
-        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create();
+        $bulkOutboundOrder = factory(Outboundorder::class)->create();
         factory(OrderItem::class, 3)->create([
-            'orderable_type' => BulkOutboundOrder::class,
+            'orderable_type' => OutboundOrder::class,
             'orderable_id' => $bulkOutboundOrder->id,
         ]);
 
         // 验证迁移前的状态
-        $beforeCount = OrderItem::where('orderable_type', BulkOutboundOrder::class)->count();
+        $beforeCount = OrderItem::where('orderable_type', OutboundOrder::class)->count();
         $this->assertEquals(3, $beforeCount);
 
         // 执行迁移
         $reflection = new \ReflectionClass($this->command);
         $method = $reflection->getMethod('migrateOrderItems');
         $method->setAccessible(true);
-        
+
         $method->invoke($this->command);
 
         // 验证迁移后的状态
-        $afterBulkCount = OrderItem::where('orderable_type', BulkOutboundOrder::class)->count();
+        $afterBulkCount = OrderItem::where('orderable_type', OutboundOrder::class)->count();
         $afterOutboundCount = OrderItem::where('orderable_type', OutboundOrder::class)->count();
-        
+
         $this->assertEquals(0, $afterBulkCount);
         $this->assertEquals(3, $afterOutboundCount);
     }
 
     /**
      * 测试 OrderAddress 迁移功能
-     * 
+     *
      * @return void
      */
     public function testMigrateOrderAddresses(): void
     {
         // 创建测试数据
-        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create();
+        $bulkOutboundOrder = factory(Outboundorder::class)->create();
         factory(OrderAddress::class, 2)->create([
-            'orderable_type' => BulkOutboundOrder::class,
+            'orderable_type' => OutboundOrder::class,
             'orderable_id' => $bulkOutboundOrder->id,
         ]);
 
         // 验证迁移前的状态
-        $beforeCount = OrderAddress::where('orderable_type', BulkOutboundOrder::class)->count();
+        $beforeCount = OrderAddress::where('orderable_type', OutboundOrder::class)->count();
         $this->assertEquals(2, $beforeCount);
 
         // 执行迁移
         $reflection = new \ReflectionClass($this->command);
         $method = $reflection->getMethod('migrateOrderAddresses');
         $method->setAccessible(true);
-        
+
         $method->invoke($this->command);
 
         // 验证迁移后的状态
-        $afterBulkCount = OrderAddress::where('orderable_type', BulkOutboundOrder::class)->count();
+        $afterBulkCount = OrderAddress::where('orderable_type', OutboundOrder::class)->count();
         $afterOutboundCount = OrderAddress::where('orderable_type', OutboundOrder::class)->count();
-        
+
         $this->assertEquals(0, $afterBulkCount);
         $this->assertEquals(2, $afterOutboundCount);
     }
 
     /**
      * 测试 ChargeDetail 迁移功能
-     * 
+     *
      * @return void
      */
     public function testMigrateChargeDetails(): void
     {
         // 创建测试数据
-        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create();
+        $bulkOutboundOrder = factory(Outboundorder::class)->create();
         factory(ChargeDetail::class, 4)->create([
-            'chargeable_type' => BulkOutboundOrder::class,
+            'chargeable_type' => OutboundOrder::class,
             'chargeable_id' => $bulkOutboundOrder->id,
         ]);
 
         // 验证迁移前的状态
-        $beforeCount = ChargeDetail::where('chargeable_type', BulkOutboundOrder::class)->count();
+        $beforeCount = ChargeDetail::where('chargeable_type', OutboundOrder::class)->count();
         $this->assertEquals(4, $beforeCount);
 
         // 执行迁移
         $reflection = new \ReflectionClass($this->command);
         $method = $reflection->getMethod('migrateChargeDetails');
         $method->setAccessible(true);
-        
+
         $method->invoke($this->command);
 
         // 验证迁移后的状态
-        $afterBulkCount = ChargeDetail::where('chargeable_type', BulkOutboundOrder::class)->count();
+        $afterBulkCount = ChargeDetail::where('chargeable_type', OutboundOrder::class)->count();
         $afterOutboundCount = ChargeDetail::where('chargeable_type', OutboundOrder::class)->count();
-        
+
         $this->assertEquals(0, $afterBulkCount);
         $this->assertEquals(4, $afterOutboundCount);
     }
 
     /**
      * 测试数据验证功能 - 成功场景
-     * 
+     *
      * @return void
      */
     public function testValidateMigrationSuccess(): void
@@ -260,7 +259,7 @@ class MigrateBulkOutboundOrderRalationshipCommandTest extends FeatureTestCase
         $reflection = new \ReflectionClass($this->command);
         $method = $reflection->getMethod('validateMigration');
         $method->setAccessible(true);
-        
+
         // 这个方法应该不会抛出异常
         $this->expectNotToPerformAssertions();
         $method->invoke($this->command, $beforeStats, $afterStats);
@@ -268,7 +267,7 @@ class MigrateBulkOutboundOrderRalationshipCommandTest extends FeatureTestCase
 
     /**
      * 测试数据验证功能 - 总数不一致
-     * 
+     *
      * @return void
      */
     public function testValidateMigrationTotalCountMismatch(): void
@@ -314,7 +313,7 @@ class MigrateBulkOutboundOrderRalationshipCommandTest extends FeatureTestCase
         $reflection = new \ReflectionClass($this->command);
         $method = $reflection->getMethod('validateMigration');
         $method->setAccessible(true);
-        
+
         // 这个测试主要验证方法可以正常执行，即使数据不一致
         $this->expectNotToPerformAssertions();
         $method->invoke($this->command, $beforeStats, $afterStats);
@@ -322,18 +321,18 @@ class MigrateBulkOutboundOrderRalationshipCommandTest extends FeatureTestCase
 
     /**
      * 测试完整的迁移流程
-     * 
+     *
      * @return void
      */
     public function testFullMigrationProcess(): void
     {
         // 创建测试数据
-        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create();
+        $bulkOutboundOrder = factory(Outboundorder::class)->create();
         $outboundOrder = factory(OutboundOrder::class)->create();
 
         // 创建各种类型的数据
         factory(OrderItem::class, 2)->create([
-            'orderable_type' => BulkOutboundOrder::class,
+            'orderable_type' => OutboundOrder::class,
             'orderable_id' => $bulkOutboundOrder->id,
         ]);
         factory(OrderItem::class, 1)->create([
@@ -342,23 +341,23 @@ class MigrateBulkOutboundOrderRalationshipCommandTest extends FeatureTestCase
         ]);
 
         factory(OrderAddress::class, 1)->create([
-            'orderable_type' => BulkOutboundOrder::class,
+            'orderable_type' => OutboundOrder::class,
             'orderable_id' => $bulkOutboundOrder->id,
         ]);
 
         factory(ChargeDetail::class, 3)->create([
-            'chargeable_type' => BulkOutboundOrder::class,
+            'chargeable_type' => OutboundOrder::class,
             'chargeable_id' => $bulkOutboundOrder->id,
         ]);
 
         // 验证初始状态
-        $this->assertEquals(2, OrderItem::where('orderable_type', BulkOutboundOrder::class)->count());
-        $this->assertEquals(1, OrderAddress::where('orderable_type', BulkOutboundOrder::class)->count());
-        $this->assertEquals(3, ChargeDetail::where('chargeable_type', BulkOutboundOrder::class)->count());
+        $this->assertEquals(2, OrderItem::where('orderable_type', OutboundOrder::class)->count());
+        $this->assertEquals(1, OrderAddress::where('orderable_type', OutboundOrder::class)->count());
+        $this->assertEquals(3, ChargeDetail::where('chargeable_type', OutboundOrder::class)->count());
 
         // 执行所有迁移方法
         $reflection = new \ReflectionClass($this->command);
-        
+
         $migrateOrderItemsMethod = $reflection->getMethod('migrateOrderItems');
         $migrateOrderItemsMethod->setAccessible(true);
         $migrateOrderItemsMethod->invoke($this->command);
@@ -372,19 +371,19 @@ class MigrateBulkOutboundOrderRalationshipCommandTest extends FeatureTestCase
         $migrateChargeDetailsMethod->invoke($this->command);
 
         // 验证最终状态
-        $this->assertEquals(0, OrderItem::where('orderable_type', BulkOutboundOrder::class)->count());
+        $this->assertEquals(0, OrderItem::where('orderable_type', OutboundOrder::class)->count());
         $this->assertEquals(3, OrderItem::where('orderable_type', OutboundOrder::class)->count()); // 1 + 2
 
-        $this->assertEquals(0, OrderAddress::where('orderable_type', BulkOutboundOrder::class)->count());
+        $this->assertEquals(0, OrderAddress::where('orderable_type', OutboundOrder::class)->count());
         $this->assertEquals(1, OrderAddress::where('orderable_type', OutboundOrder::class)->count());
 
-        $this->assertEquals(0, ChargeDetail::where('chargeable_type', BulkOutboundOrder::class)->count());
+        $this->assertEquals(0, ChargeDetail::where('chargeable_type', OutboundOrder::class)->count());
         $this->assertEquals(3, ChargeDetail::where('chargeable_type', OutboundOrder::class)->count());
     }
 
     /**
      * 测试没有数据需要迁移的情况
-     * 
+     *
      * @return void
      */
     public function testNoDataToMigrate(): void
@@ -397,13 +396,13 @@ class MigrateBulkOutboundOrderRalationshipCommandTest extends FeatureTestCase
         ]);
 
         // 验证初始状态 - 没有 BulkOutboundOrder 数据
-        $this->assertEquals(0, OrderItem::where('orderable_type', BulkOutboundOrder::class)->count());
-        $this->assertEquals(0, OrderAddress::where('orderable_type', BulkOutboundOrder::class)->count());
-        $this->assertEquals(0, ChargeDetail::where('chargeable_type', BulkOutboundOrder::class)->count());
+        $this->assertEquals(0, OrderItem::where('orderable_type', OutboundOrder::class)->count());
+        $this->assertEquals(0, OrderAddress::where('orderable_type', OutboundOrder::class)->count());
+        $this->assertEquals(0, ChargeDetail::where('chargeable_type', OutboundOrder::class)->count());
 
         // 执行迁移
         $reflection = new \ReflectionClass($this->command);
-        
+
         $migrateOrderItemsMethod = $reflection->getMethod('migrateOrderItems');
         $migrateOrderItemsMethod->setAccessible(true);
         $migrateOrderItemsMethod->invoke($this->command);
@@ -417,10 +416,10 @@ class MigrateBulkOutboundOrderRalationshipCommandTest extends FeatureTestCase
         $migrateChargeDetailsMethod->invoke($this->command);
 
         // 验证状态没有变化
-        $this->assertEquals(0, OrderItem::where('orderable_type', BulkOutboundOrder::class)->count());
+        $this->assertEquals(0, OrderItem::where('orderable_type', OutboundOrder::class)->count());
         $this->assertEquals(1, OrderItem::where('orderable_type', OutboundOrder::class)->count());
-        $this->assertEquals(0, OrderAddress::where('orderable_type', BulkOutboundOrder::class)->count());
-        $this->assertEquals(0, ChargeDetail::where('chargeable_type', BulkOutboundOrder::class)->count());
+        $this->assertEquals(0, OrderAddress::where('orderable_type', OutboundOrder::class)->count());
+        $this->assertEquals(0, ChargeDetail::where('chargeable_type', OutboundOrder::class)->count());
     }
-} 
+}
 // @codingStandardsIgnoreEnd

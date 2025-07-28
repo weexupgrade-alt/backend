@@ -3,7 +3,6 @@
 namespace App\Console\Commands\Sys;
 
 use App\BackendTask;
-use App\BulkOutboundOrder;
 use App\Helper;
 use App\OutboundOrder;
 use App\Services\Business\BackendTask\BackendTaskService;
@@ -85,9 +84,6 @@ class PollTasksConcurrentLockCleanup extends Command
 //                                Feishu::TAG_ASYNC//飞书艾特 gzy
 //                            ]
 //                        );
-                        if ($order->isBulkOrder()) {
-                            $order = BulkOutboundOrder::find($id);
-                        }
                         $order->runEvent('cancel_confirm');
                     }
                 }

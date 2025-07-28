@@ -7,6 +7,10 @@ use App\Helper;
 use App\Http\Requests\Request;
 use Illuminate\Validation\Rule;
 
+
+/**
+ * @deprecated
+ */
 class ParcelImgArchiveRequest extends Request
 {
     /**

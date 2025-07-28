@@ -187,9 +187,9 @@ class InventoryCheck3Test extends FeatureTestCase
 
     public function testBulkOrder()
     {
-        $orders = factory(BulkOutboundOrder::class, 2)->create([
+        $orders = factory(Outboundorder::class, 2)->create([
             'order_type' => 'customer_label',
-            'state' => BulkOutboundOrder::STATE_FINISHED,
+            'state' => OutboundOrder::STATE_FINISHED,
             'warehouse_id' => 1,
             'user_id' => 80000,
         ]);

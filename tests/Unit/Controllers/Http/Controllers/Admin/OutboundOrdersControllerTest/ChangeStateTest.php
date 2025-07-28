@@ -2,7 +2,6 @@
 
 namespace OutboundOrdersControllerTest;
 
-use App\BulkOutboundOrder;
 use Tests\Unit\UnitTestCase;
 
 class ChangeStateTest extends UnitTestCase
@@ -22,8 +21,8 @@ class ChangeStateTest extends UnitTestCase
         $response->assertStatus(400);
         $this->assertEquals('id 参数不合法。', $response->json('message'));
 
-        $order = factory(BulkOutboundOrder::class)->create();
-        $order->state = BulkOutboundOrder::STATE_WAITING_FOR_SUB_BOX;
+        $order = factory(Outboundorder::class)->create();
+        $order->state = OutboundOrder::STATE_WAITING_FOR_SUB_BOX;
         $order->save();
         $response = $this->adminSignIn()->patch(route($url, [
             'id' => $order->id

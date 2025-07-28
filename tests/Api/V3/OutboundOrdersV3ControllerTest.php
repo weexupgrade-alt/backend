@@ -242,17 +242,17 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         $this->assertStringContainsString('客户 80000 未开通该ERP, 请联系客服', $message);
 
         //创建一个大宗订单
-        $bulkOrder = factory(BulkOutboundOrder::class)->create([
+        $bulkOrder = factory(Outboundorder::class)->create([
             'user_id' => $this->user->id,
             'warehouse_id' => 1,
-            'order_type' => BulkOutboundOrder::TYPE_TRANSFER
+            'order_type' => OutboundOrder::TYPE_TRANSFER
         ]);
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->get(route('api.v3.outboundOrders.index', [
             'erpName' => 'Other',
             'warehouseId' => $bulkOrder->warehouse_id,
-            'OrderType' => BulkOutboundOrder::TYPE_TRANSFER,
+            'OrderType' => OutboundOrder::TYPE_TRANSFER,
         ]));
         $response->assertStatus(200);
         $resData = $response->json('data.data');
@@ -339,13 +339,13 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         $response->assertStatus(400);
         $message = $response->json('message');
         $this->assertStringContainsString('客户 80000 未开通该ERP, 请联系客服', $message);
-        $order = factory(BulkOutboundOrder::class)->create([
+        $order = factory(Outboundorder::class)->create([
             'user_id'      => $this->user->id,
             'warehouse_id' => 1,
             'erp_order_id' => $this->faker->randomNumber(8),
             'erp_name'     => User::ERP_DIANXIAOMI,
             'custom_channel'     => 0,
-            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
@@ -432,10 +432,10 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
     public function testBulkShow()
     {
         //创建一个bulk订单
-        $outboundOrder = factory(BulkOutboundOrder::class)->create([
+        $outboundOrder = factory(Outboundorder::class)->create([
             'user_id' => $this->user->id,
             'warehouse_id' => 1,
-            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL, // 三方面单
+            'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL, // 三方面单
         ]);
         $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $outboundOrder->user_id,
@@ -481,7 +481,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         $data = $response->content();
         $this->assertStringContainsString('items', $data);
         //创建一个bulk订单
-        $bulkOrder = factory(BulkOutboundOrder::class)->create([
+        $bulkOrder = factory(Outboundorder::class)->create([
             'user_id' => $this->user->id,
             'erp_order_id' => 'O' . $this->faker->randomNumber(8),
             'erp_name' => User::ERP_DIANXIAOMI,
@@ -691,11 +691,11 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         ])->json('POST', 'api/v3/outbound-orders', $orderData);
         $response->assertStatus(200);
         // 断言 packing slip url 被正确写入
-        $order = BulkOutboundOrder::query()->latest('id')->first();
+        $order = OutboundOrder::query()->latest('id')->first();
         $this->assertNotEmpty($order->packing_slip_url);
         // 检验有一个异步确认的任务
         // 并且确认订单状态为 waiting_for_sort ,  因为测试环境会同步执行 job
-        $this->assertEquals(BulkOutboundOrder::STATE_WAITING_FOR_SORT, $order->state);
+        $this->assertEquals(OutboundOrder::STATE_WAITING_FOR_SORT, $order->state);
         $this->assertNotNull(
             BackendTask::where('user_id', $this->user->id)
                 ->where('type', 'outbound_orders_confirm')
@@ -884,10 +884,10 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
      */
     public function testUpdateTracking()
     {
-        $order = factory(BulkOutboundOrder::class)->create([
+        $order = factory(Outboundorder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
-            'order_type' => BulkOutboundOrder::TYPE_TRANSFER
+            'order_type' => OutboundOrder::TYPE_TRANSFER
         ]);
         $box = factory(OutboundOrderDeliveryBox::class)->create([
             'order_id' => $order->id,

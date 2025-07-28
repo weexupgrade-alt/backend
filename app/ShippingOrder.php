@@ -419,11 +419,16 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         return $type;
     }
 
+    /**
+     * 可以扫描出库的订单类型
+     * @return array
+     */
     public static function typesForScan()
     {
         return [
             static::TYPE_CUSTOMER_LABEL,
             static::TYPE_BILL_TO_THIRD,
+            Static::TYPE_OUTBOUND_ORDER,
         ];
     }
 
@@ -478,11 +483,11 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
             static::STATE_UNCHARGED,
             static::STATE_CHARGING,
             static::STATE_FINISHED,
-            BulkOutboundOrder::STATE_WAITING_FOR_SHIP,
-            BulkOutboundOrder::STATE_WAITING_FOR_SUB_BOX,
-            BulkOutboundOrder::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
-            BulkOutboundOrder::STATE_WAITING_FOR_TRACKING,
-            BulkOutboundOrder::STATE_WAITING_FOR_PACKING_SLIP,
+            OutboundOrder::STATE_WAITING_FOR_SHIP,
+            OutboundOrder::STATE_WAITING_FOR_SUB_BOX,
+            OutboundOrder::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
+            OutboundOrder::STATE_WAITING_FOR_TRACKING,
+            OutboundOrder::STATE_WAITING_FOR_PACKING_SLIP,
             static::STATE_WAITING_FOR_MEASUREMENT, // 待几何测量
         ]);
     }
@@ -1580,7 +1585,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
     }
 
     /**
-     * 是否小包订单
+     * 是否一件代发订单
      */
     public function isSmallOrder()
     {

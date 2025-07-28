@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Admin;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\CommodityWarehouse;
 use App\InboundOrder;
@@ -63,7 +62,7 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
          *          |                                    |
          * BulkOutboundOrderDelivery <- BulkOutboundOrderDeliveryBox
          */
-        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
+        $bulkOutboundOrder = factory(Outboundorder::class)->create([
             'warehouse_id' => 1,
             'type' => 'fba',
             'user_id' => $this->user->id,

@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Http\Controllers\Admin;
 
-use App\BulkOutboundOrder;
 use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
 use Database\Seeders\TestingSeeder;
@@ -28,8 +27,8 @@ class BulkOutboundOrderDeliveriesControllerTest extends FeatureTestCase
     {
         $this->withoutExceptionHandling();
         $trackIngNumber = 'B828372303040021';
-        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
-            'state' => BulkOutboundOrder::STATE_FINISHED,
+        $bulkOutboundOrder = factory(Outboundorder::class)->create([
+            'state' => OutboundOrder::STATE_FINISHED,
             'order_type' => OutboundOrder::TYPE_TRANSFER,
         ]);
         $bulkOutboundOrderDeliveryBox = factory(OutboundOrderDeliveryBox::class)->create([
@@ -51,8 +50,8 @@ class BulkOutboundOrderDeliveriesControllerTest extends FeatureTestCase
     public function testAddressSaveSuccess()
     {
         $trackIngNumber = 'B828372303040021';
-        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
-            'state' => BulkOutboundOrder::STATE_FINISHED
+        $bulkOutboundOrder = factory(Outboundorder::class)->create([
+            'state' => OutboundOrder::STATE_FINISHED
         ]);
         $bulkOutboundOrderDeliveryBox = factory(OutboundOrderDeliveryBox::class)->create([
             'tracking_no' => $trackIngNumber,

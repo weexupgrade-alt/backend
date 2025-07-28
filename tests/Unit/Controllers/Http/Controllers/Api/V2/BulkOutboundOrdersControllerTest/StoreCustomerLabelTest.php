@@ -2,7 +2,6 @@
 
 namespace Tests\Unit\Controllers\Http\Controllers\Api\V2\BulkOutboundOrdersControllerTest;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\User;
 use Database\Seeders\TestingSeeder;
@@ -97,7 +96,7 @@ class StoreCustomerLabelTest extends TestCase
         $response->assertOk();
         // 查看参考号是否写入成功
         $orderId = $content['orderId'];
-        $order = BulkOutboundOrder::query()->where('orderId', $orderId)->first();
+        $order = OutboundOrder::query()->where('orderId', $orderId)->first();
         $this->assertEquals('customer_label', $order->order_type);
         $this->assertEquals('reference_1', $order->reference_1);
         $this->assertNotEquals('reference_2', $order->reference_2);

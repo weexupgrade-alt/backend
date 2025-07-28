@@ -2,10 +2,10 @@
 
 namespace App\Jobs\Tiktok;
 
-use App\BulkOutboundOrder;
 use App\Helper;
 use App\Models\Tiktok\TkOrderOutboundOrderMap;
 use App\Models\Tiktok\TkOriginalOrder;
+use App\OutboundOrder;
 use App\Services\Business\ThirdpartyLogicServices\Service\TikTok\Http\TikTokHttp;
 use App\Services\Internal\Notify\Feishu;
 use Illuminate\Bus\Queueable;
@@ -23,7 +23,7 @@ class BulkOrderInfoPush implements ShouldQueue
     use TikTokHttp;
 
 
-    private BulkOutboundOrder $bulkOutboundOrder;       // 出库单
+    private OutboundOrder $bulkOutboundOrder;       // 出库单
     private string $fromState;                          // 转换前的状态
     private string $toState;                            // 转换到的状态
     private string $tag;                                // 拆分或合并标签
@@ -34,12 +34,12 @@ class BulkOrderInfoPush implements ShouldQueue
     /**
      * 一件代发出库单信息推送
      *
-     * @param  BulkOutboundOrder  $bulkOutboundOrder
+     * @param  OutboundOrder  $bulkOutboundOrder
      * @param  string             $fromState
      * @param  string             $toState
      *
      */
-    public function __construct(BulkOutboundOrder $bulkOutboundOrder, string $fromState, string $toState, array|null $batchUuidAndUsers = null)
+    public function __construct(OutboundOrder $bulkOutboundOrder, string $fromState, string $toState, array|null $batchUuidAndUsers = null)
     {
         $this->bulkOutboundOrder = $bulkOutboundOrder;
         $this->fromState = $fromState;
@@ -51,11 +51,11 @@ class BulkOrderInfoPush implements ShouldQueue
     /**
      * 获取订单标签
      *
-     * @param  BulkOutboundOrder  $bulkOutboundOrder
+     * @param  OutboundOrder  $bulkOutboundOrder
      *
      * @return string
      */
-    private function getTag(BulkOutboundOrder $bulkOutboundOrder): string
+    private function getTag(OutboundOrder $bulkOutboundOrder): string
     {
         $tag = strtolower($bulkOutboundOrder->tkOriginalOrder()->first()->split_or_combine_tag);
         if ($tag == strtolower(TkOriginalOrder::SPLIT_TAG)) {

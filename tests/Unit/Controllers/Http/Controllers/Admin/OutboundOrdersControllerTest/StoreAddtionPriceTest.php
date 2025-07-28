@@ -2,7 +2,6 @@
 
 namespace OutboundOrdersControllerTest;
 
-use App\BulkOutboundOrder;
 use Tests\Unit\UnitTestCase;
 
 class StoreAddtionPriceTest extends UnitTestCase
@@ -10,7 +9,7 @@ class StoreAddtionPriceTest extends UnitTestCase
     public function testStoreAddtionPrice()
     {
         $url = 'admin.outbound-orders.store-addtion-price';
-        $order = factory(BulkOutboundOrder::class)->create();
+        $order = factory(Outboundorder::class)->create();
         $response = $this->adminSignIn()->patch(route($url, [
             'id' => 'asd'
         ]));

@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Models;
 
-use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDeliveryBoxShippingAdapter;
 use App\Commodity;
 use App\OutboundOrderDeliveryBox;
@@ -37,8 +36,8 @@ class BulkOutboundOrderDeliveryBoxShippingAdapterTest extends FeatureTestCase
     public function testWeight()
     {
         $commodity = factory(Commodity::class)->create();
-        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
-            'order_type' => BulkOutboundOrder::TYPE_TRANSFER
+        $bulkOutboundOrder = factory(Outboundorder::class)->create([
+            'order_type' => OutboundOrder::TYPE_TRANSFER
         ]);
         $box = factory(OutboundOrderDeliveryBox::class)->create([
            'order_id' => $bulkOutboundOrder->id
@@ -57,8 +56,8 @@ class BulkOutboundOrderDeliveryBoxShippingAdapterTest extends FeatureTestCase
      */
     public function testLength()
     {
-        $bulkOrderTransport = factory(BulkOutboundOrder::class)->create([
-            'order_type' => BulkOutboundOrder::TYPE_TRANSFER,
+        $bulkOrderTransport = factory(Outboundorder::class)->create([
+            'order_type' => OutboundOrder::TYPE_TRANSFER,
             'is_transport' => true,
         ]);
         // 转运订单长宽高应该是硬编码的：61.0 * 45.7 * 40.6
@@ -71,8 +70,8 @@ class BulkOutboundOrderDeliveryBoxShippingAdapterTest extends FeatureTestCase
         $this->assertEquals($boxOrderTransport->height, 40.6);
 
         // 如果有包材，长宽高应该是包材的长宽高
-        $bulkOrderWithPackingMaterial = factory(BulkOutboundOrder::class)->create(attributes: [
-            'order_type' => BulkOutboundOrder::TYPE_TRANSFER,
+        $bulkOrderWithPackingMaterial = factory(Outboundorder::class)->create(attributes: [
+            'order_type' => OutboundOrder::TYPE_TRANSFER,
         ]);
         $packingMaterial = factory(PackingMaterial::class)->create();
         $box = factory(OutboundOrderDeliveryBox::class)->create([
@@ -86,8 +85,8 @@ class BulkOutboundOrderDeliveryBoxShippingAdapterTest extends FeatureTestCase
 
         //  非转运、未选择包材的订单装箱，长、宽取装箱产品中长、宽参数的最大值，高取所有装箱产品高度总和
         $commodity = factory(Commodity::class)->create();
-        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
-            'order_type' => BulkOutboundOrder::TYPE_TRANSFER,
+        $bulkOutboundOrder = factory(Outboundorder::class)->create([
+            'order_type' => OutboundOrder::TYPE_TRANSFER,
         ]);
         $box = factory(OutboundOrderDeliveryBox::class)->create([
            'order_id' => $bulkOutboundOrder->id
@@ -107,8 +106,8 @@ class BulkOutboundOrderDeliveryBoxShippingAdapterTest extends FeatureTestCase
     public function testCalcVolume()
     {
         $commodity = factory(Commodity::class)->create();
-        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
-            'order_type' => BulkOutboundOrder::TYPE_TRANSFER
+        $bulkOutboundOrder = factory(Outboundorder::class)->create([
+            'order_type' => OutboundOrder::TYPE_TRANSFER
         ]);
         $box = factory(OutboundOrderDeliveryBox::class)->create([
             'order_id' => $bulkOutboundOrder->id

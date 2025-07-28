@@ -2,7 +2,6 @@
 
 namespace App\Services\Business\BackendTask;
 
-use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
 use Illuminate\Database\Eloquent\Builder;
@@ -16,7 +15,7 @@ class BTaskBulkOutboundOrdersDelete extends BackendTaskService
 
     protected static $type = self::TYPE;
 
-    protected static $targetType = BulkOutboundOrder::class;
+    protected static $targetType = OutboundOrder::class;
 
     protected static $detailsSelects = ['orderId as target_name'];
 
@@ -30,7 +29,7 @@ class BTaskBulkOutboundOrdersDelete extends BackendTaskService
         $wheres = $query->getQuery()->wheres;
         foreach ($wheres as $where) {
             if (isset($where["column"]) && $where["column"] == "state" && !empty($where["value"])) {
-                if (!in_array($where['value'], BulkOutboundOrder::canNotDeleteStates())) {
+                if (!in_array($where['value'], OutboundOrder::canNotDeleteStates())) {
                     $validatedState = true;
                 }
             } elseif (isset($where["column"]) && $where["column"] == "warehouse_id" && !empty($where["value"])) {
@@ -55,7 +54,7 @@ class BTaskBulkOutboundOrdersDelete extends BackendTaskService
         $orderId = $targetId;
 
         //必须限定当前用户
-        $query = BulkOutboundOrder::query()->where('user_id', $this->model->user_id);
+        $query = OutboundOrder::query()->where('user_id', $this->model->user_id);
         $order = $query->find($orderId);
 
         if (!$order) {

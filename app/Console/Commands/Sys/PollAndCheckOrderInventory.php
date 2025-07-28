@@ -2,7 +2,6 @@
 
 namespace App\Console\Commands\Sys;
 
-use App\BulkOutboundOrder;
 use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
 use App\Exceptions\TransferException;
@@ -102,9 +101,6 @@ class PollAndCheckOrderInventory extends Command
             ->limit(100)
             ->cursor();
         foreach ($orders as $order) {
-            if ($order->isBulkOrder()) {
-                $order = BulkOutboundOrder::find($order->id);
-            }
             $this->deal($order);
         }
     }

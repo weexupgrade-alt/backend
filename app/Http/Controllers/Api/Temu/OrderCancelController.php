@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Api\Temu;
 
-use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Requests\Temu\OrderCancelController\OrderCancelRequest;
@@ -111,8 +110,8 @@ class OrderCancelController extends TemuController
         if ($temuQueryBulkBatchOrder) {
             // 大宗单
             $outboundOrderIds = $temuQueryBulkBatchOrder->bulkOrderList()->pluck('bulk_outbound_order_id')->toArray();
-            $orders = BulkOutboundOrder::where('user_id', $userId)->whereIn('id', $outboundOrderIds)->get();
-            $canDeleteCount = $orders->sum(function (BulkOutboundOrder $order) {
+            $orders = OutboundOrder::where('user_id', $userId)->whereIn('id', $outboundOrderIds)->get();
+            $canDeleteCount = $orders->sum(function (OutboundOrder $order) {
                 return $order->canDelete() ? 1 : 0;
             });
             // 检查是否可以全部删除

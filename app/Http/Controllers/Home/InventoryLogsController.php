@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Home;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Helper;
 use App\Http\Requests\Home\InventoryLogsController\IndexRequest;

@@ -2,7 +2,6 @@
 
 namespace MultiCurrency;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\InboundOrder;
 use App\OutboundOrder;
@@ -190,15 +189,15 @@ class CurrencyStorageTraitsTest extends \Tests\TestCase
      */
     public function testBulkOutboundOrders()
     {
-        $bulkOutboundOrder = new BulkOutboundOrder();
+        $bulkOutboundOrder = new OutboundOrder();
         $bulkOutboundOrder->user_id = $this->user_id;
         $bulkOutboundOrder->warehouse_id = $this->warehouse->id;
-        $bulkOutboundOrder->order_type = BulkOutboundOrder::TYPE_BILL_TO_THIRD;
+        $bulkOutboundOrder->order_type = OutboundOrder::TYPE_BILL_TO_THIRD;
 
         $bulkOutboundOrder->save();
 
         $this->assertEquals(Warehouse::CURRENCY_CAD, $bulkOutboundOrder->currency);
-        $bulkOutboundOrder = BulkOutboundOrder::query()->find($bulkOutboundOrder->id);
+        $bulkOutboundOrder = OutboundOrder::query()->find($bulkOutboundOrder->id);
         $this->assertEquals(Warehouse::CURRENCY_CAD, $bulkOutboundOrder->currency);
     }
 

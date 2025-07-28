@@ -2,7 +2,6 @@
 
 namespace App\Console\Commands\Sys\Charge;
 
-use App\BulkOutboundOrder;
 use App\ChargeDetail;
 use App\Exceptions\LogicException;
 use App\Helper;
@@ -56,7 +55,6 @@ class CheckChargeOnceModeInvoices extends \Illuminate\Console\Command
     /*
     private array $onceCheckChargeable = [
         //出库单
-        BulkOutboundOrder::class,
         OutboundOrder::class,
 
         //头程单
@@ -99,7 +97,6 @@ class CheckChargeOnceModeInvoices extends \Illuminate\Console\Command
 
         //出库单
         $this->checkOutboundOrder(new OutboundOrder());
-        $this->checkOutboundOrder(new BulkOutboundOrder());
 
         //头程
         $this->checkChargeDetail(InboundOrder::class);
@@ -119,10 +116,10 @@ class CheckChargeOnceModeInvoices extends \Illuminate\Console\Command
 
     /**
      * 出库单检查
-     * @param OutboundOrder|BulkOutboundOrder $modelClass
+     * @param OutboundOrder $modelClass
      * @return void
      */
-    private function checkOutboundOrder(OutboundOrder|BulkOutboundOrder $modelClass)
+    private function checkOutboundOrder(OutboundOrder $modelClass)
     {
         if ($this->identifierType && $this->identifiers) {
             $modelQueryBuilder = $modelClass::query()

@@ -241,7 +241,7 @@ class CalculateUserUnchargedTest extends \Tests\TestCase
     {
         $user = User::first();
 
-        $order = factory(BulkOutboundOrder::class)->create([
+        $order = factory(Outboundorder::class)->create([
             'user_id' => $user->id,
             'order_type' => OutboundOrder::TYPE_TRANSFER,
             'currency' => Warehouse::CURRENCY_USD,
@@ -274,7 +274,7 @@ class CalculateUserUnchargedTest extends \Tests\TestCase
 
         $order->state = OutboundOrder::STATE_UNCHARGED;
         $order->save();
-        $order = BulkOutboundOrder::find($order->id);
+        $order = OutboundOrder::find($order->id);
         // 订单价格大于0
         $this->assertGreaterThan(0, $order->price_table['sum']);
 

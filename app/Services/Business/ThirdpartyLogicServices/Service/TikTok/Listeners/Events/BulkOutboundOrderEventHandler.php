@@ -27,7 +27,7 @@ class BulkOutboundOrderEventHandler
             $fromState = json_encode($fromState);
         }
 
-        /** @var BulkOutboundOrder $model */
+        /** @var OutboundOrder $model */
         // 小包单不触发
         if ($model->isSmallOrder()) {
             return;
@@ -40,15 +40,15 @@ class BulkOutboundOrderEventHandler
         }
 
         switch ($toState) {
-            case BulkOutboundOrder::STATE_DRAFT:
+            case OutboundOrder::STATE_DRAFT:
                 // 某些极端情况会出系统回滚出库单到草稿状态(如库存核算失败)
                 BulkOrderExceptionStatus::dispatch($model, $fromState, $toState, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('tiktok:bulk-order-exception-status')->afterCommit()->delay(now()->addSeconds(LockableOrder::LOCK_ORDER_TIME));
                 break;
-            case BulkOutboundOrder::STATE_FINISHED:
+            case OutboundOrder::STATE_FINISHED:
                 BulkOrderInfoPush::dispatch($model, $fromState, $toState, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('tiktok:bulk-order-info-push')->afterCommit();
                 break;
-            case BulkOutboundOrder::STATE_SORTING:
-                if ($fromState == BulkOutboundOrder::STATE_WAITING_FOR_SORT) {
+            case OutboundOrder::STATE_SORTING:
+                if ($fromState == OutboundOrder::STATE_WAITING_FOR_SORT) {
                     // 仅在从等待拣货状态切换到拣货中状态时触发
                     BulkOrderCheckStatus::dispatch($model, $fromState, $toState, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('tiktok:bulk-order-check-status')->afterCommit();
                 }

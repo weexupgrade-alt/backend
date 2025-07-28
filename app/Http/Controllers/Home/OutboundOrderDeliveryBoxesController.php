@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Home;
 
-use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Requests\Home\OutboundOrderDeliveryBoxesController\BatchLabelsRequest;
@@ -86,7 +85,7 @@ class OutboundOrderDeliveryBoxesController extends BaseController
             throw new LogicException(Helper::trans('outbound-order-delivery-boxes.batch-labels.upload-content-error'));
         }
         $user = \Auth::user();
-        $orderTypes = [BulkOutboundOrder::TYPE_CUSTOMER_LABEL];
+        $orderTypes = [OutboundOrder::TYPE_CUSTOMER_LABEL];
 
         $max = 50;
         if (count($labels) > $max) {
@@ -130,7 +129,7 @@ class OutboundOrderDeliveryBoxesController extends BaseController
 
                 $matchedOrder = $matchedOrders->first();
                 //判断订单状态是否合适等。
-                if ($matchedOrder->state !== BulkOutboundOrder::STATE_DRAFT) {
+                if ($matchedOrder->state !== OutboundOrder::STATE_DRAFT) {
                     $fails[] = [
                         'tracking' => $_tracking,
                         'error' => Helper::trans('outbound-order-delivery-boxes.batch-labels.invalid-state'),

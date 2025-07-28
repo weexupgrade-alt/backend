@@ -80,7 +80,7 @@ class CancelOrdersLogic
      *
      * @return array
      */
-    public static function requestCancelBulkOrder(ThirdPartyShopInfo $shopInfo, TkOriginalOrder $tkOriginalOrder, BulkOutboundOrder $outboundOrder, string $cancelType): array
+    public static function requestCancelBulkOrder(ThirdPartyShopInfo $shopInfo, TkOriginalOrder $tkOriginalOrder, OutboundOrder $outboundOrder, string $cancelType): array
     {
         // $skuInfo = collect($tkOriginalOrder->line_items)
         //     ->groupBy('sku_id')

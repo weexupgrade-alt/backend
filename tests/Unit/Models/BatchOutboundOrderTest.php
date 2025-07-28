@@ -2,7 +2,6 @@
 
 namespace Tests\Unit\Models;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Models\RobotOrderJob;
 use App\Models\WarehouseStorageCommodityBacklog;
@@ -75,7 +74,7 @@ class BatchOutboundOrderTest extends TestCase
             $mock->shouldReceive('getVendorConfig')->withAnyArgs();
         });
         $batchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create();
-        factory(BulkOutboundOrder::class)->create([
+        factory(Outboundorder::class)->create([
             'batch_id' => $batchOutboundOrder->id,
         ]);
         $batchOutboundOrder->refresh()->makeCachedOrderItemsCount(true);
@@ -108,14 +107,14 @@ class BatchOutboundOrderTest extends TestCase
             'sort_with' => OutboundOrderPickingBatch::SORT_WITH_ROBOT
         ]);
         $bulkCommodity = factory(Commodity::class)->create();
-        $bulkOutbound = factory(BulkOutboundOrder::class)->create([
+        $bulkOutbound = factory(Outboundorder::class)->create([
             'user_id' => $bulkCommodity->user_id,
             'shipping_channel_key' => 'ZIPTO_EXP',
             'warehouse_id' => $batchOutboundOrder->warehouse_id,
             'stock_sufficiency' => true,
             'batch_id' => $batchOutboundOrder->id
         ]);
-        $bulkOutbound->changeState(BulkOutboundOrder::STATE_SORTING);
+        $bulkOutbound->changeState(OutboundOrder::STATE_SORTING);
         factory(OutboundOrderDeliveryBox::class)->create([
             'order_id' => $bulkOutbound->id,
             'label_image_url' => "label-image-url",

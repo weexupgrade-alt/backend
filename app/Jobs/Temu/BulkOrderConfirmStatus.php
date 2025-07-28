@@ -2,7 +2,6 @@
 
 namespace App\Jobs\Temu;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Helper;
 use App\Exceptions\LogicException;
@@ -10,6 +9,7 @@ use App\Jobs\Temu\Http\TemuHttp;
 use App\Jobs\Temu\Log\LogService;
 use App\Models\Temu\TemuQueryBulkBatchOrder;
 use App\Models\Temu\TemuQueryBulkBatchOrderList;
+use App\OutboundOrder;
 use App\Services\Business\Notify\TemuNotify;
 use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use Illuminate\Bus\Queueable;
@@ -60,7 +60,7 @@ class BulkOrderConfirmStatus implements ShouldQueue
             Helper::setCurrentRequestUUidAndUserAndRoleName($this->batchUuidAndUsers, true);
         }
         $temuBulkOrderList = $this->orderList;
-        /** @var BulkOutboundOrder $bulkOutboundOrder */
+        /** @var OutboundOrder $bulkOutboundOrder */
         $bulkOutboundOrder = $temuBulkOrderList->bulkOutboundOrder;
         try {
             DB::transaction(function () use ($bulkOutboundOrder) {

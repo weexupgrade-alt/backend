@@ -2,7 +2,6 @@
 
 namespace Tests\Unit\Services;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\InboundOrder;
@@ -847,13 +846,13 @@ class UserPanelServiceTest extends TestCase
         $outboundOrder = factory(OutboundOrder::class)->create(['order_type' => OutboundOrder::TYPE_OUTBOUND_ORDER]);
         $this->assertEquals(UserPanelService::DISCOUNT_TYPE_OUTBOUND_ORDER, UserPanelService::getDiscountTypeMap($outboundOrder));
         // 三方上传
-        $customerLabel = factory(BulkOutboundOrder::class)->create(['order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL]);
+        $customerLabel = factory(Outboundorder::class)->create(['order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL]);
         $this->assertEquals(UserPanelService::DISCOUNT_TYPE_CUSTOMER_LABEL, UserPanelService::getDiscountTypeMap($customerLabel));
         // 三方直连
-        $billToThird = factory(BulkOutboundOrder::class)->create(['order_type' => OutboundOrder::TYPE_BILL_TO_THIRD]);
+        $billToThird = factory(Outboundorder::class)->create(['order_type' => OutboundOrder::TYPE_BILL_TO_THIRD]);
         $this->assertEquals(UserPanelService::DISCOUNT_TYPE_BILL_TO_THIRD, UserPanelService::getDiscountTypeMap($billToThird));
         // 批量转运
-        $transfer = factory(BulkOutboundOrder::class)->create(['order_type' => OutboundOrder::TYPE_TRANSFER]);
+        $transfer = factory(Outboundorder::class)->create(['order_type' => OutboundOrder::TYPE_TRANSFER]);
         $this->assertEquals(UserPanelService::DISCOUNT_TYPE_TRANSFER, UserPanelService::getDiscountTypeMap($transfer));
         // 退件
         $returnOrder = factory(ReturnOrder::class)->create();

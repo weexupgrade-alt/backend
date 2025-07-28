@@ -3,7 +3,6 @@
 namespace App\Services\Business\BackendTask;
 
 use App\AdminUser;
-use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\OutboundOrder;
@@ -62,9 +61,6 @@ class BTaskAdminOutboundOrdersDelete extends BackendTaskService
         } elseif (!$order->adminCanDelete()) {
             throw new LogicException(Helper::trans('b-task-admin-outbound-orders-delete.do-job.order-state-not-allowed-delete'));
         } else {
-            if ($order->isBulkOrder()) {
-                $order = BulkOutboundOrder::find($orderId);
-            }
             $order->delete();
         }
 

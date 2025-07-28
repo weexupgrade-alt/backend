@@ -2,12 +2,12 @@
 
 namespace App\Jobs\Tiktok;
 
-use App\BulkOutboundOrder;
 use App\Helper;
 use App\Jobs\Temu\Http\TemuHttp;
 use App\Jobs\Temu\Log\LogService;
 use App\Models\Tiktok\ThirdPartyShopInfo;
 use App\Models\Tiktok\TkOriginalOrder;
+use App\OutboundOrder;
 use App\Services\Business\Notify\TikTokNotify;
 use App\Services\Business\ThirdpartyLogicServices\Service\TikTok\Exceptions\TiktokException;
 use App\Services\Business\ThirdpartyLogicServices\Service\TikTok\Logic\PullOrdersLogic;
@@ -30,7 +30,7 @@ class BulkOrderCheckStatus implements ShouldQueue
     use TemuHttp;
     use LogService;
 
-    private BulkOutboundOrder $bulkOutboundOrder;       // 大宗出库单
+    private OutboundOrder $bulkOutboundOrder;       // 大宗出库单
     private string $fromState;                          // 转换前的状态
     private string $toState;                            // 转换到的状态
     private string $tag;                                // 订单标签
@@ -42,12 +42,12 @@ class BulkOrderCheckStatus implements ShouldQueue
     /**
      * @desc 小包订单状态变更信息推送
      *
-     * @param  BulkOutboundOrder  $bulkOutboundOrder
+     * @param  OutboundOrder  $bulkOutboundOrder
      * @param  string             $fromState
      * @param  string             $toState
      *
      */
-    public function __construct(BulkOutboundOrder $bulkOutboundOrder, string $fromState, string $toState, array|null $batchUuidAndUsers = null)
+    public function __construct(OutboundOrder $bulkOutboundOrder, string $fromState, string $toState, array|null $batchUuidAndUsers = null)
     {
         $this->bulkOutboundOrder = $bulkOutboundOrder;
         $this->fromState = $fromState;
@@ -60,11 +60,11 @@ class BulkOrderCheckStatus implements ShouldQueue
     /**
      * 获取订单标签
      *
-     * @param  BulkOutboundOrder  $bulkOutboundOrder
+     * @param  OutboundOrder  $bulkOutboundOrder
      *
      * @return string
      */
-    private function getTag(BulkOutboundOrder $bulkOutboundOrder): string
+    private function getTag(OutboundOrder $bulkOutboundOrder): string
     {
         $firstOrder = $bulkOutboundOrder->tkOriginalOrder()->first();
         $splitOrCombineTag = strtolower($firstOrder->split_or_combine_tag);
@@ -105,7 +105,7 @@ class BulkOrderCheckStatus implements ShouldQueue
             Helper::setCurrentRequestUUidAndUserAndRoleName($this->batchUuidAndUsers, true);
         }
         // 针对于拆单的情况，被拆的单有一个失败则全部失败
-        if (BulkOutboundOrder::onlyTrashed()->find($this->bulkOutboundOrder->id)) {
+        if (OutboundOrder::onlyTrashed()->find($this->bulkOutboundOrder->id)) {
             return;
         }
         $historyTkOrderId = $this->bulkOutboundOrder->tkOriginalOrder()->get()->pluck('tk_order_id')->toArray();

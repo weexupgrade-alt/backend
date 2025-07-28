@@ -2,7 +2,6 @@
 
 namespace Tests\Unit\Models;
 
-use App\BulkOutboundOrder;
 use App\Jobs\Kafka\OutboundOrderLabelWatermark;
 use App\OutboundOrderDeliveryBox;
 use App\Services\Internal\Notify\Feishu;
@@ -32,13 +31,13 @@ class BulkOutboundOrderTest extends TestCase
 
         $user = factory(User::class)->create();
 
-        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
-            'order_type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD,
+        $bulkOutboundOrder = factory(Outboundorder::class)->create([
+            'order_type' => OutboundOrder::TYPE_BILL_TO_THIRD,
             'user_id' => $user->id,
             'label_image_url' => 'label-of-pdf/hello'
         ]);
 
-        $bulkOutboundOrder = BulkOutboundOrder::find($bulkOutboundOrder->id);
+        $bulkOutboundOrder = OutboundOrder::find($bulkOutboundOrder->id);
 
         $bulkOutboundOrder->labelImageWatermarkByKafka();
         Queue::assertPushedOn('file-service', OutboundOrderLabelWatermark::class);
@@ -129,20 +128,20 @@ class BulkOutboundOrderTest extends TestCase
 
         $user = factory(User::class)->create();
 
-        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
-            'order_type' => BulkOutboundOrder::TYPE_TRANSFER,
+        $bulkOutboundOrder = factory(Outboundorder::class)->create([
+            'order_type' => OutboundOrder::TYPE_TRANSFER,
             'user_id' => $user->id,
             'shipping_channel_key' => 'truck',
         ]);
 
-        $bulkOutboundOrder->state = BulkOutboundOrder::STATE_UNCHARGED;
+        $bulkOutboundOrder->state = OutboundOrder::STATE_UNCHARGED;
         $bulkOutboundOrder->save();
 
         factory(OutboundOrderDeliveryBox::class)->create([
             'order_id' => $bulkOutboundOrder->id,
         ]);
 
-        $bulkOutboundOrder = BulkOutboundOrder::find($bulkOutboundOrder->id);
+        $bulkOutboundOrder = OutboundOrder::find($bulkOutboundOrder->id);
         $message =  "大宗订单 " . $bulkOutboundOrder->getOrderId() . " 运费与自提费不可同时为0";
         $this->expectExceptionMessage($message);
         $bulkOutboundOrder->charge();
@@ -161,8 +160,8 @@ class BulkOutboundOrderTest extends TestCase
 
         // 没有箱子是的正常的， 断言没有异常
         $this->expectNotToPerformAssertions(); // 表示此测试不执行任何断言，如果没有异常抛出则测试通过
-        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->make([
-            'type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD,
+        $bulkOutboundOrder = factory(Outboundorder::class)->make([
+            'type' => OutboundOrder::TYPE_BILL_TO_THIRD,
             'label_image_url' => 'label-of-pdf/hello'
         ]);
         $bulkOutboundOrder->labelImageWatermarkByKafka();
@@ -177,10 +176,10 @@ class BulkOutboundOrderTest extends TestCase
     public function testOrderPrintedSuccess()
     {
         $this->seed(TestingSeeder::class);
-        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->make([
-            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+        $bulkOutboundOrder = factory(Outboundorder::class)->make([
+            'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
             'user_id' => 80000,
-            'state' => BulkOutboundOrder::STATE_SORTING,
+            'state' => OutboundOrder::STATE_SORTING,
         ]);
         $bulkOutboundOrder->runEvent('finish_sort');
         $this->assertNotNull($bulkOutboundOrder->last_printed_at);
@@ -198,8 +197,8 @@ class BulkOutboundOrderTest extends TestCase
             $mock->shouldReceive('pushUser')->withAnyArgs();
             $mock->shouldReceive('getVendorConfig')->withAnyArgs();
         });
-        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
-            'type' => BulkOutboundOrder::TYPE_VC,
+        $bulkOutboundOrder = factory(Outboundorder::class)->create([
+            'type' => OutboundOrder::TYPE_VC,
             'shipping_channel_key' => 'UPS_GRD'
         ]);
 
@@ -220,12 +219,12 @@ class BulkOutboundOrderTest extends TestCase
             $mock->shouldReceive('pushUser')->withAnyArgs();
             $mock->shouldReceive('getVendorConfig')->withAnyArgs();
         });
-        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
-            'type' => BulkOutboundOrder::TYPE_TRANSFER,
-            'order_type' => BulkOutboundOrder::TYPE_TRANSFER,
+        $bulkOutboundOrder = factory(Outboundorder::class)->create([
+            'type' => OutboundOrder::TYPE_TRANSFER,
+            'order_type' => OutboundOrder::TYPE_TRANSFER,
             'shipping_channel_key' => 'FedEx_GRD'
         ]);
-        $bulkOutboundOrder->state = BulkOutboundOrder::STATE_WAITING_FOR_TRACKING;
+        $bulkOutboundOrder->state = OutboundOrder::STATE_WAITING_FOR_TRACKING;
         $bulkOutboundOrder->save();
 
         $this->assertTrue($bulkOutboundOrder->canChangeAddress());
@@ -243,12 +242,12 @@ class BulkOutboundOrderTest extends TestCase
             $mock->shouldReceive('pushUser')->withAnyArgs();
             $mock->shouldReceive('getVendorConfig')->withAnyArgs();
         });
-        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
-            'type' => BulkOutboundOrder::TYPE_TRANSFER,
-            'order_type' => BulkOutboundOrder::TYPE_TRANSFER,
+        $bulkOutboundOrder = factory(Outboundorder::class)->create([
+            'type' => OutboundOrder::TYPE_TRANSFER,
+            'order_type' => OutboundOrder::TYPE_TRANSFER,
             'shipping_channel_key' => 'FedEx_GRD'
         ]);
-        $bulkOutboundOrder->state = BulkOutboundOrder::STATE_WAITING_FOR_TRACKING;
+        $bulkOutboundOrder->state = OutboundOrder::STATE_WAITING_FOR_TRACKING;
         $bulkOutboundOrder->save();
 
         factory(OutboundOrderDeliveryBox::class)->create([
@@ -273,13 +272,13 @@ class BulkOutboundOrderTest extends TestCase
             $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn($this->getChargeNamesMockData());
             $mock->shouldReceive('pay')->withAnyArgs();
         });
-        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
-            'type' => BulkOutboundOrder::TYPE_TRANSFER,
-            'order_type' => BulkOutboundOrder::TYPE_TRANSFER,
+        $bulkOutboundOrder = factory(Outboundorder::class)->create([
+            'type' => OutboundOrder::TYPE_TRANSFER,
+            'order_type' => OutboundOrder::TYPE_TRANSFER,
             'shipping_channel_key' => 'PAC_SS',
             'custom_channel' => 1,
         ]);
-        $bulkOutboundOrder->state = BulkOutboundOrder::STATE_CHARGING;
+        $bulkOutboundOrder->state = OutboundOrder::STATE_CHARGING;
         $bulkOutboundOrder->save();
         factory(OutboundOrderDeliveryBox::class)->create([
             'order_id' => $bulkOutboundOrder->id,
