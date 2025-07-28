@@ -2,7 +2,6 @@
 
 namespace App\Console\Commands\Sys;
 
-use App\BulkOutboundOrder;
 use App\OutboundOrder;
 use App\Services\Internal\Notify\Feishu;
 use Carbon\Carbon;
@@ -57,11 +56,6 @@ class PollAndCheckHangUpOrders extends Command
             ->cursor();
 
         foreach ($orders as $order) {
-            /** @var OutboundOrder $order */
-            if ($order->isBulkOrder()) {
-                $order = BulkOutboundOrder::find($order->id);
-            }
-
             $event = '';
             // @codingStandardsIgnoreStart
             switch ($order->state) {
@@ -77,7 +71,7 @@ class PollAndCheckHangUpOrders extends Command
             $msg = '出库单 [' . $order->orderId . '] 超过 30 分钟仍未完成“' . $event . '”，可能存在异常，请检查。';
             // @codingStandardsIgnoreEnd
 
-            Feishu::sendNotifyText($msg, Feishu::LEVEL_WARN);
+            Feishu::sendNotifyText($msg, Feishu::LEVEL_ERROR);
         }
     }
 }
