@@ -1719,6 +1719,17 @@ class OutboundOrdersController extends BaseController
                         ->where('user_id', $user->id)
                         ->first();
 
+                    // 批量中转订单 不支持 批量上传箱唛
+                    if ($parseResult['fileType'] === 'packing_slip' && $matchedOrder->isTransfer()) {
+                        $fails[] = [
+                            'filename' => $filename,
+                            'orderId' => $orderId,
+                            'trackingNo' => $parseResult['trackingNo'] ?? null,
+                            'error' => Helper::trans("outbound-orders.batch-files.transfer-cannot-upload-packing-slip", ['order' => $orderId])
+                        ];
+                        continue;
+                    }
+
                     if ($matchedOrder->state !== OutboundOrder::STATE_DRAFT) {
                         $fails[] = [
                             'filename' => $filename,

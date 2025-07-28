@@ -2763,6 +2763,7 @@
   "outbound-orders.batch-files.invalid-file-data": "Invalid file data format",
   "outbound-orders.batch-files.order-not-found": ":file Cannot find your order",
   "outbound-orders.batch-files.draft-state-required": "Files can only be uploaded when the order is in draft state :order",
+  "outbound-orders.batch-files.transfer-cannot-upload-packing-slip": "Transfer orders cannot upload packing slips :order",
   "outbound-orders.batch-files.file-upload-failed": "File upload failed",
   "outbound-orders.batch-files.invalid-file-format": "Invalid file format, only PDF format is supported",
   "outbound-orders.batch-files.invalid-order-id-format": ":file Invalid order ID format",
