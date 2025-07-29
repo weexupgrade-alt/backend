@@ -243,10 +243,10 @@ class ScanOrderController extends BaseController
             $order->save();
 
             // 标记对应机器人作业已出库
-            RobotOrderJobTask::orderOutbound($order->id, $order->isThird() ? BulkOutboundOrder::class : OutboundOrder::class);
+            RobotOrderJobTask::orderOutbound($order->id);
 
             // 标记混合拣货作业已出库
-            HybridPickingOrderJobTask::orderOutbound($order->id, $order->isThird() ? BulkOutboundOrder::class : OutboundOrder::class);
+            HybridPickingOrderJobTask::orderOutbound($order->id);
 
             // 恢复已删除的订单
             if (!is_null($order->deleted_at)) {

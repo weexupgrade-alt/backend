@@ -33,6 +33,12 @@ Route::group(['middleware' => ['auth.guard:web', 'home'], 'namespace' => 'Home',
 
     // 三方订单， 批量上传箱唛
     Route::patch('outbound-orders/batch-picking-slips', 'OutboundOrdersController@batchPickingSlips')->name('home.outbound-orders.batch-picking-slips');
+    // 批量上传装箱单
+    Route::patch('outbound-orders/batch-packing-lists', 'OutboundOrdersController@batchPackingLists')->name('home.outbound-orders.batch-packing-lists');
+    // 批量上传发票
+    Route::patch('outbound-orders/batch-invoices', 'OutboundOrdersController@batchInvoices')->name('home.outbound-orders.batch-invoices');
+    // 批量上传其他文件
+    Route::patch('outbound-orders/batch-others', 'OutboundOrdersController@batchOthers')->name('home.outbound-orders.batch-others');
 
     // show
     Route::resource('outbound-orders', 'OutboundOrdersController', ['as' => 'home']);

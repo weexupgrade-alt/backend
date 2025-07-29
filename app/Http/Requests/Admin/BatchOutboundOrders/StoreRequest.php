@@ -17,14 +17,6 @@ class StoreRequest extends Request
                 'array',
                 'bail',
             ],
-            'orderType' => [
-                'required',
-                Rule::in([
-                    OutboundOrder::TYPE_BILL_TO_THIRD,
-                    OutboundOrder::TYPE_CUSTOMER_LABEL,
-                    OutboundOrder::TYPE_OUTBOUND_ORDER,
-                ])
-            ],
             'sortWith' => [
                 'nullable',
                 Rule::in([

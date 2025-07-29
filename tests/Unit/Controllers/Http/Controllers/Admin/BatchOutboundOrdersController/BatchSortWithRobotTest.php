@@ -5,12 +5,12 @@ namespace Tests\Unit\Controllers\Http\Controllers\Admin\BatchOutboundOrdersContr
 use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Models\RobotOrderJob;
-use App\OutboundOrder;
 use App\OutboundOrderPickingBatch;
 use App\Warehouse;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 
+// @codingStandardsIgnoreStart
 class BatchSortWithRobotTest extends RobotTestCase
 {
     use RefreshDatabase;
@@ -34,7 +34,6 @@ class BatchSortWithRobotTest extends RobotTestCase
             $batchOutboundOrder = \factory(OutboundOrderPickingBatch::class)->create([
                 'warehouse_id' => $warehouseId,
                 'state' => OutboundOrderPickingBatch::STATE_SORTING,
-                'batchable_type' => OutboundOrder::class,
             ]);
 
             // mock 一个类型为「手动」的
@@ -49,7 +48,7 @@ class BatchSortWithRobotTest extends RobotTestCase
                 // 流通区
                 if ($i % 2 == 0) {
                     $this->factoryOrder($batchOutboundOrder->id, $warehouseId, Warehouse::AREA_RACK);
-                // 密集区
+                    // 密集区
                 } else {
                     $this->factoryOrder($batchOutboundOrder->id, $warehouseId, Warehouse::AREA_STACK);
                 }
@@ -69,7 +68,6 @@ class BatchSortWithRobotTest extends RobotTestCase
 
         $batchOutboundOrders = OutboundOrderPickingBatch::query()
             ->whereIn('id', $batchIds)
-            ->where('batchable_type', OutboundOrder::class)
             ->orderByDesc('id')
             ->get();
 
@@ -118,7 +116,6 @@ class BatchSortWithRobotTest extends RobotTestCase
             $batchOutboundOrder = \factory(OutboundOrderPickingBatch::class)->create([
                 'warehouse_id' => $warehouseId,
                 'sort_with' => OutboundOrderPickingBatch::SORT_WITH_MANUAL,
-                'batchable_type' => OutboundOrder::class,
             ]);
             $batchOutboundOrder->state = OutboundOrderPickingBatch::STATE_SORTED;
             $batchOutboundOrder->save();
@@ -155,7 +152,6 @@ class BatchSortWithRobotTest extends RobotTestCase
             $batchOutboundOrder = \factory(OutboundOrderPickingBatch::class)->create([
                 'warehouse_id' => $warehouseId,
                 'sort_with' => OutboundOrderPickingBatch::SORT_WITH_MANUAL,
-                'batchable_type' => OutboundOrder::class,
             ]);
             $batchOutboundOrder->state = OutboundOrderPickingBatch::STATE_SORTED;
             $batchOutboundOrder->save();
@@ -191,7 +187,6 @@ class BatchSortWithRobotTest extends RobotTestCase
             $batchOutboundOrder = \factory(OutboundOrderPickingBatch::class)->create([
                 'warehouse_id' => $warehouseId,
                 'sort_with' => OutboundOrderPickingBatch::SORT_WITH_MANUAL,
-                'batchable_type' => OutboundOrder::class,
             ]);
             $batchOutboundOrder->state = OutboundOrderPickingBatch::STATE_SORTED;
             $batchOutboundOrder->save();
@@ -225,7 +220,6 @@ class BatchSortWithRobotTest extends RobotTestCase
             $batchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create([
                 'warehouse_id' => $warehouseId,
                 'state' => OutboundOrderPickingBatch::STATE_SORTING,
-                'batchable_type' => BulkOutboundOrder::class,
             ]);
 
             // mock 一个类型为「手动」的
@@ -264,7 +258,6 @@ class BatchSortWithRobotTest extends RobotTestCase
 
         $batchOutboundOrders = OutboundOrderPickingBatch::query()
             ->whereIn('id', $batchIds)
-            ->where('batchable_type', BulkOutboundOrder::class)
             ->orderByDesc('id')
             ->get();
 
@@ -274,3 +267,4 @@ class BatchSortWithRobotTest extends RobotTestCase
         }
     }
 }
+// @codingStandardsIgnoreEnd

@@ -9,6 +9,7 @@ use App\Models\HybridPickingOrderJob;
 use App\Models\HybridPickingOrderJobTask;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
+use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
 use App\OutboundOrderPickingBatch;
 use App\PackingMaterial;
@@ -101,10 +102,9 @@ class BulkOutboundOrderTest extends FeatureTestCase
         $order = factory(BulkOutboundOrder::class)->create();
         $robotTask = factory(RobotOrderJobTask::class)->create([
             'orderable_id' => $order->id,
-            'orderable_type' => BulkOutboundOrder::class,
             'state' => RobotOrderJobTask::STATE_OUTBOUND
         ]);
-        $this->assertEquals(BulkOutboundOrder::class, get_class($robotTask->orderable));
+        $this->assertEquals(OutboundOrder::class, get_class($robotTask->orderable));
         $this->assertFalse($robotTask->refresh()->order_completed);
         $order->markRobotOrderJobTasks();
         $this->assertEquals(RobotOrderJobTask::STATE_COMPLETED, $robotTask->refresh()->state);
@@ -120,10 +120,9 @@ class BulkOutboundOrderTest extends FeatureTestCase
         $order = factory(BulkOutboundOrder::class)->create();
         $robotTask = factory(HybridPickingOrderJobTask::class)->create([
             'orderable_id' => $order->id,
-            'orderable_type' => BulkOutboundOrder::class,
             'state' => HybridPickingOrderJobTask::STATE_OUTBOUND
         ]);
-        $this->assertEquals(BulkOutboundOrder::class, get_class($robotTask->orderable));
+        $this->assertEquals(OutboundOrder::class, get_class($robotTask->orderable));
         $this->assertFalse($robotTask->refresh()->order_completed);
         $order->markHybridPickingOrderJobTasks();
         $this->assertEquals(HybridPickingOrderJobTask::STATE_COMPLETED, $robotTask->refresh()->state);
@@ -150,7 +149,6 @@ class BulkOutboundOrderTest extends FeatureTestCase
         $bulkOutbound->changeState(BulkOutboundOrder::STATE_SORTING);
         $robotTask = factory(RobotOrderJobTask::class)->create([
             'orderable_id' => $bulkOutbound->id,
-            'orderable_type' => BulkOutboundOrder::class
         ]);
         $robotTask->state = RobotOrderJobTask::STATE_PROCESSING;
         $robotTask->save();

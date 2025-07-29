@@ -3,6 +3,7 @@
 namespace App\Http;
 
 use App\Http\Middleware\RequestMiddleware;
+use App\Http\Middleware\SequinGlobalCacheMiddleware;
 use App\Http\Middleware\SwitchGetReadDatabaseMiddleware;
 use App\Http\Middleware\ValidateSourceMiddleware;
 use App\Http\Middleware\WarehouseMiddleware;
@@ -67,6 +68,7 @@ class Kernel extends HttpKernel
             \App\Http\Middleware\DimensionsMiddleware::class,
             ValidateSourceMiddleware::class,
             SwitchGetReadDatabaseMiddleware::class,
+            SequinGlobalCacheMiddleware::class,
         ],
 
         'api' => [

@@ -43,6 +43,10 @@ class IndexRequest extends FormRequest
                     return GeneralParameterValidationParams::validateDateRange($attribute, $value, $fail);
                 },
             ],
+            'multiSkuOrBarCode' => [
+                'nullable',
+                'string',
+            ],
         ];
         return array_merge(
             $rules,

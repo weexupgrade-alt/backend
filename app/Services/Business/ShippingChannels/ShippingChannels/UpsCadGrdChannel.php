@@ -24,10 +24,6 @@ class UpsCadGrdChannel extends ShippingChannel
         $attributes['busy_season_time_slot'] = $this->getBusySeasonTimeSlot();
         $attributes['busy_season_price'] = $this->getBusySeasonPrice();
         $attributes['residential_extra_time'] = $this->getResidentialExtraTime();
-        $attributes['remote_zone_table'] = $this->getremoteZoneTable();
-        $attributes['remote_filter_method'] = $this->getremoteFilterMethod();
-        $attributes['label_watermark_params'] = $this->getLabelWatermarkParams();
-        $attributes['label_image_params'] = $this->getLabelImageParams();
         // 将配置应用到渠道
         $this->attributes = $attributes;
     }
@@ -163,47 +159,6 @@ class UpsCadGrdChannel extends ShippingChannel
         return $price;
     }
 
-    /**
-     * @return string
-     * 获取偏远区表名
-     */
-    public function getRemoteZoneTable(): string
-    {
-        return 'ups_cad_ground';
-    }
-
-    /**
-     * 获取偏远分区筛选条件
-     */
-    public function getRemoteFilterMethod(): string
-    {
-        return 'interval';
-    }
-
-    /**
-     * @return array
-     * 获取标签图片参数
-     * label_image_params
-     */
-    public function getLabelImageParams(): array
-    {
-        return [
-            'rotate' => '90'
-        ];
-    }
-
-    /**
-     * 获取水印标签参数
-     * label_watermark_params
-     */
-    public function getLabelWatermarkParams(): array
-    {
-        return[
-            'g' => 'sw',
-            'x' => '5',
-            'y' => '25'
-        ];
-    }
 
     /**
      * 将超长、超重、超大附加费的数据以 Array 格式返回

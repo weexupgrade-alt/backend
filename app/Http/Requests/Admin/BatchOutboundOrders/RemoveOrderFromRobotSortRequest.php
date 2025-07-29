@@ -33,7 +33,6 @@ class RemoveOrderFromRobotSortRequest extends Request
                     if (
                         !$batchOutboundOrder = OutboundOrderPickingBatch::query()
                             ->where('id', $value)
-                            ->whereIn('batchable_type', [OutboundOrder::class,BulkOutboundOrder::class])
                             ->first()
                     ) {
                         return $fail(Helper::trans('batch-outbound-orders.remove-order-from-robot-sort.not-exist', [

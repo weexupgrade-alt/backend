@@ -46,9 +46,6 @@ class ZipToExpChannel extends ShippingChannel
         $attributes['busy_season_time_slot'] = $this->getBusySeasonTimeSlot();
         $attributes['busy_season_price'] = $this->getBusySeasonPrice();
         $attributes['residential_extra_time'] = $this->getResidentialExtraTime();
-        $attributes['volume_equation'] = $this->getVolumeEquation();
-        $attributes['volume_limit'] = $this->getVolumeLimit();
-        $attributes['label_watermark_params'] = $this->getLabelWatermarkParams();
         $attributes['tracking_url'] = $this->tracking_url;
         // 将配置应用到渠道
         $this->attributes = $attributes;
@@ -234,27 +231,6 @@ class ZipToExpChannel extends ShippingChannel
         ];
     }
 
-    /**
-     * 获取水印标签参数
-     * label_watermark_params
-     */
-    public function getLabelWatermarkParams(): array
-    {
-        return[
-            'g' => 'ne',
-            'x' => '-5',
-            'y' => '130'
-        ];
-    }
-
-    /**
-     * 获取体积限制
-     * 默认 null，子类可根据具体渠道需求重写
-     */
-    public function getVolumeLimit(): string
-    {
-        return '<55000';
-    }
 
     /**
      * 将超长、超重、超大附加费的数据以 Array 格式返回

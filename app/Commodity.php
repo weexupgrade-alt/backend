@@ -792,21 +792,21 @@ class Commodity extends AppModel implements PrintAble, Auditable
                 ],
             ]);
 
-//            $this->transferCount = $changeCount;
-//
-//            // 转移库存，扣减一般库存，增加大宗库存
-//            $inventoryManager = $this->getInventoryManager(
-//                InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY
-//            );
-//            $inventoryManager->setBulkCommodity($bulkCommodity);
-//            $inventoryManager->setExternalData(['warehouse_id' => $warehouseId,]);
-//            $inventoryManager->doInventory();
-//
-//            // 保存价目明细
-//            $this->currency = Warehouse::getCurrencyForWarehouseId($warehouseId);
-//            $chargeManager = $this->getChargeManager();
-//            $chargeManager->setMeta(['warehouse_id' => $warehouseId,]);
-//            $chargeManager->doCharge(ChargeManager::CHARGE_TERM_MUTIPLE);
+            //            $this->transferCount = $changeCount;
+            //
+            //            // 转移库存，扣减一般库存，增加大宗库存
+            //            $inventoryManager = $this->getInventoryManager(
+            //                InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY
+            //            );
+            //            $inventoryManager->setBulkCommodity($bulkCommodity);
+            //            $inventoryManager->setExternalData(['warehouse_id' => $warehouseId,]);
+            //            $inventoryManager->doInventory();
+            //
+            //            // 保存价目明细
+            //            $this->currency = Warehouse::getCurrencyForWarehouseId($warehouseId);
+            //            $chargeManager = $this->getChargeManager();
+            //            $chargeManager->setMeta(['warehouse_id' => $warehouseId,]);
+            //            $chargeManager->doCharge(ChargeManager::CHARGE_TERM_MUTIPLE);
         });
     }
 

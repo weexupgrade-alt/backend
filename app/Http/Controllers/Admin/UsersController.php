@@ -39,6 +39,7 @@ class UsersController extends BaseController
         $state = $request->input('state');
         $currency = $request->input('currency');
         $queryDateRange = $request->input('queryDateRange');
+        $queryName = $request->input('queryName');
         $usersQuery = User::query()
             ->orderBy('id', 'desc');
 
@@ -70,6 +71,9 @@ class UsersController extends BaseController
             $from = Carbon::parse($startDate)->startOfDay();
             $to = Carbon::parse($endDate)->endOfDay();
             $usersQuery->whereBetween('created_at', [$from, $to]);
+        }
+        if ($queryName) {
+            $usersQuery = $usersQuery->where('name', 'like', '%' . $queryName . '%');
         }
 
         /** @psalm-suppress InvalidArgument */
@@ -211,7 +215,7 @@ class UsersController extends BaseController
         // 校验erp_names是否在预期之内
         $this->validate($request, [
             'erp_names' => ['nullable', 'array'],
-            'erp_names.*' => ['string', Rule::in(User::v3SupportERP())],
+            'erp_names.*' => ['nullable', 'string', Rule::in(User::v3SupportERP())],
         ], [
             'erp_names.*.in' => trans('admin.users.erp_name_not_supported', ['erpName' => ':input']),
         ]);

@@ -49,6 +49,12 @@ class HomeController extends BaseController
                         unset($notifications[$key]);
                     }
                 }
+                /** @psalm-suppress InvalidArrayOffset */
+                if (isset($notification['start_at'])) {
+                    if (strtotime($notification['start_at']) > time()) {
+                        unset($notifications[$key]);
+                    }
+                }
             }
 
             $notifications = array_values($notifications);

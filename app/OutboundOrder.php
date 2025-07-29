@@ -149,6 +149,9 @@ use Psr\Container\NotFoundExceptionInterface;
  * @property string|null $type_backup 旧type备份,以后删除
  * @property bool $is_robot_pickable 是否支持机器人拣货
  * @property string|null $packing_slip_url 箱唛文件
+ * @property string|null $packing_list_url 装箱单文件
+ * @property string|null $invoice_url 发票文件
+ * @property string|null $other_url 其他文件
  * @property string|null $bill_of_landing 提货单
  * @property int|null $sub_box_type 分箱类型
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
@@ -642,11 +645,12 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
      * 删除未打印的大宗订单
      * 状态为 草稿｜等待发货
      * 目前仅 三方面单 直连/上传
-     *
+     * @deprecated
      * @return bool
      */
     public function canDeleteNoPrint()
     {
+        Helper::deprecatedLog("OutboundOrder::canDeleteNoPrint");
         return $this->isThird() && empty($this->last_printed_at) && in_array(
             $this->state,
             [
@@ -887,6 +891,11 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
      */
     public function labelImageWatermarkByKafka($scene = '')
     {
+        if ($this->isTransfer()) { //防御编程
+            Feishu::sendNotifyText("订单{$this->orderId} 尝试打水印，不符合预期", Feishu::LEVEL_WARN);
+            return false;
+        }
+
         $originUrl = Helper::ossUrl($this->attributes['label_image_url']);
         if ($originUrl == '') {
             if ($this->isShippingLabelRequired()) {
@@ -909,7 +918,13 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         $desc = $this->itemsToDescription();
         $shippingChannel = $this->getShippingChannel();
-        $watermarkParams = $shippingChannel->getAttribute('label_watermark_params');
+
+        if ($this->isThird()) {
+            $watermarkParams = [];
+        } else {
+            $watermarkParams = $shippingChannel->getAttribute('label_watermark_params');
+        }
+
         $taskHash = hash('sha256', 'outboundorder_label_watermark_' . $url);
         //生产消息提交给Kafka
         $message = array();
@@ -928,10 +943,10 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             'text' => $desc,
             'x' => (int)($watermarkParams['x'] ?? 0),
             'y' => (int)($watermarkParams['y'] ?? 0),
-            'pos' => [$pos],
-            "size" => 8,
+            'pos' => $this->isThird() ? ['ne', 'sw'] : [$pos],
+            "size" => $this->isThird() ? 6 : 8,
             "color" => "black",
-            "lineHeight" => 8,
+            "lineHeight" => $this->isThird() ? 6 : 8,
             "opacity" => 1 //透明度
         ];
 
@@ -1596,13 +1611,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             return join(';', $thirdLine);
         }
 
-        Helper::writeLog('debug', 'forstline');
-        Helper::writeLog('debug', $firstLine);
-        Helper::writeLog('debug', 'secondline');
-        Helper::writeLog('debug', $secondLine);
-        Helper::writeLog('debug', 'thirdline');
-        Helper::writeLog('debug', $thirdLine);
-
         return join('', $firstLine) .
             "\r\n" .
             join('', $secondLine) .
@@ -2039,7 +2047,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 ->whereHas('tasks', function (Builder $query) {
                     $query->where([
                         ['orderable_id', $this->id],
-                        ['orderable_type', get_class($this)],
                     ]);
                 })
                 ->whereNotIn('state', [
@@ -2071,7 +2078,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 ->whereHas('tasks', function (Builder $query) {
                     $query->where([
                         ['orderable_id', $this->id],
-                        ['orderable_type', self::class],
                     ]);
                 })
                 ->whereNotIn('state', [
@@ -2118,7 +2124,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
      */
     public function markRobotOrderJobTasks()
     {
-        RobotOrderJobTask::orderComplete($this->id, $this->isBulkOrder() ? BulkOutboundOrder::class : OutboundOrder::class);
+        RobotOrderJobTask::orderComplete($this->id);
     }
 
     /**
@@ -2126,7 +2132,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
      */
     public function markHybridPickingOrderJobTasks()
     {
-        HybridPickingOrderJobTask::orderComplete($this->id, $this->isBulkOrder() ? BulkOutboundOrder::class : OutboundOrder::class);
+        HybridPickingOrderJobTask::orderComplete($this->id);
     }
 
     /**
@@ -2581,6 +2587,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $this->reference_2 = $data['reference_2'];
         $this->shipping_channel_key = $data['shipping_channel_key'];
         $this->packing_slip_url = isset($data['packing_slip_url']) && $data['packing_slip_url'] ? $data['packing_slip_url'] : $this->packing_slip_url;
+        $this->packing_list_url = isset($data['packing_list_url']) && $data['packing_list_url'] ? $data['packing_list_url'] : $this->packing_list_url;
+        $this->invoice_url = isset($data['invoice_url']) && $data['invoice_url'] ? $data['invoice_url'] : $this->invoice_url;
+        $this->other_url = isset($data['other_url']) && $data['other_url'] ? $data['other_url'] : $this->other_url;
         if (isset($data['erp_name'])) {
             $this->erp_name = $data['erp_name'];
         }
@@ -2657,8 +2666,15 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $packingSlipB64 = $data['packing_slip_base64'] ?? null;
         $reference_1 = $data['reference_1'] ?? null;
         $packingSlipUrl = $data['packing_slip_url'] ?? null;
-        $this->erp_name = $data['erp_name'] ?? null;
-        $this->erp_order_id = $data['erp_order_id'] ?? null;
+        $packingListUrl = $data['packing_list_url'] ?? null;
+        $invoiceUrl = $data['invoice_url'] ?? null;
+        $otherUrl = $data['other_url'] ?? null;
+        if (isset($data['erp_name'])) {
+            $this->erp_name = $data['erp_name'];
+        }
+        if (isset($data['erp_order_id'])) {
+            $this->erp_order_id = $data['erp_order_id'];
+        }
         $this->reference_1 = $reference_1;
         $this->save();
 
@@ -2672,6 +2688,18 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         }
         if ($packingSlipUrl) {
             $this->packing_slip_url = $packingSlipUrl;
+            $this->save();
+        }
+        if ($packingListUrl) {
+            $this->packing_list_url = $packingListUrl;
+            $this->save();
+        }
+        if ($invoiceUrl) {
+            $this->invoice_url = $invoiceUrl;
+            $this->save();
+        }
+        if ($otherUrl) {
+            $this->other_url = $otherUrl;
             $this->save();
         }
 
@@ -2834,7 +2862,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         }
 
         if ($label_image_base64) {
-            $key = "label-of-images/{$year}/{$month}/" . Helper::createUuid();
+            $extension = Helper::getBase64Extension($label_image_base64);
+            $key = "label-of-images/{$year}/{$month}/" . Helper::createUuid() . '.' . $extension;
             $processedLabelImageUrl = Helper::uploadBase64Image($label_image_base64, $key);
             try {
                 // 指定ERP上传图片转PDF
@@ -3641,6 +3670,36 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $this->attributes['bill_of_landing'] = Helper::ossPath($billOfLanding);
     }
 
+    public function getPackingListUrlAttribute($packingListUrl): ?string
+    {
+        return Helper::ossUrl($packingListUrl);
+    }
+
+    public function setPackingListUrlAttribute($packingListUrl): void
+    {
+        $this->attributes['packing_list_url'] = Helper::ossPath($packingListUrl);
+    }
+
+    public function getInvoiceUrlAttribute($invoiceUrl): ?string
+    {
+        return Helper::ossUrl($invoiceUrl);
+    }
+
+    public function setInvoiceUrlAttribute($invoiceUrl): void
+    {
+        $this->attributes['invoice_url'] = Helper::ossPath($invoiceUrl);
+    }
+
+    public function getOtherUrlAttribute($otherUrl): ?string
+    {
+        return Helper::ossUrl($otherUrl);
+    }
+
+    public function setOtherUrlAttribute($otherUrl): void
+    {
+        $this->attributes['other_url'] = Helper::ossPath($otherUrl);
+    }
+
     public function getDeliveryInfoAttribute($deliveryInfo): ?string
     {
         // 这里如果是空值或者空字符串 返回原始值
@@ -3876,7 +3935,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
             if ($order->state == OutboundOrder::STATE_WAITING_FOR_MEASUREMENT) {// 待测量状态才需要变换状态
                 // 标记对应机器人作业已出库
-                RobotOrderJobTask::orderOutbound($order->id, OutboundOrder::class);
+                RobotOrderJobTask::orderOutbound($order->id);
 
                 // 状态从 待测量 -> 未扣费 且 抛入扣费队列
                 // 大宗出库单
@@ -3928,68 +3987,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     public function setPrintedState()
     {
-        if ($this->isThird() && $this->state == static::STATE_SORTING) {
+        if ($this->state == static::STATE_SORTING) {
             $this->last_printed_at = Carbon::now()->format('Y-m-d H:i:s');
             $this->save();
-        }
-    }
-
-    public function markBarcodesToPDFByKafka()
-    {
-        if ($this->order_type == self::TYPE_TRANSFER) { //防御编程
-            Feishu::sendNotifyText("订单{$this->orderId} 尝试打水印，不符合预期", Feishu::LEVEL_WARN);
-            return;
-        }
-
-        $dataId = $this->id;
-        $orderId = $this->orderId;
-        \App\Helper::writeLog("kafka_bulk_box_add_watermark", "dataid : {$dataId} , order id : {$orderId} start");
-
-        $boxLabels = [];
-
-        $text = [];
-        foreach ($this->items as $item) {
-            $text[] = $item->commodity->barCode . " * " . $item->count;
-            $text[] = $item->commodity->SKU . " * " . $item->count;
-            $text[] = $item->getLabelContainers();
-        }
-        $watermarkText = trim(implode("\n", $text), "\n");
-
-        $pdfUrl = $this->getOriginLabelForMark();
-        $boxLabels[] = ['pdf' => $pdfUrl, 'watermarkText' => $watermarkText];
-
-        foreach ($boxLabels as $label) {
-            list($pdfUrl, $watermarkText) = array_values($label);
-
-            $taskHash = hash('sha256', $pdfUrl);
-
-            //生产消息提交给Kafka
-            $message = array();
-            $message['taskHash'] = $taskHash;
-            $message['taskType'] = 'OutboundOrderLabelWatermark';
-            $message['apiType'] = 'pdf-watermark';
-            $message['ids'] = $dataId;
-            $message['orderId'] = $orderId;
-            $message['backendTaskId'] = $this->backendTaskId;
-            $message['fileUrls'] = [$pdfUrl];
-            $message['watermark'] = [
-                'type' => 'text',
-                'text' => $watermarkText,
-                'x' => 0,
-                'y' => 0,
-                'pos' => ['ne', 'sw'],
-                "size" => 6,
-                "color" => "black",
-                "lineHeight" => 6,
-                "opacity" => 1 //透明度
-            ];
-
-            OutboundOrderLabelWatermark::dispatch($message);
-            OutboundOrderLabelWatermarkTimeout::dispatch($message);
-            \App\Helper::writeLog(
-                "kafka_bulk_box_add_watermark",
-                "orderId : {$orderId} , pdfUrl : {$pdfUrl} , watermarkText : {$watermarkText} dipatched"
-            );
         }
     }
 

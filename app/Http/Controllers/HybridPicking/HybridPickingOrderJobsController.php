@@ -231,7 +231,7 @@ class HybridPickingOrderJobsController extends Controller
             WarehouseAcl::validateOrderWarehouseOwnership($order->warehouse_id);
 
             // 标记对应混合拣货作业为已扫描
-            HybridPickingOrderJobTask::orderScanned($order->id, $order->isThird() ? BulkOutboundOrder::class : OutboundOrder::class);
+            HybridPickingOrderJobTask::orderScanned($order->id);
 
             $data = $order->toArray();
             $newItems = [];

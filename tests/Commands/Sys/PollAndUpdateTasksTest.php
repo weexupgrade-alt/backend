@@ -117,7 +117,7 @@ class PollAndUpdateTasksTest extends FeatureTestCase
         SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_OUTBOUND_ORDERS_CONFIRM . ':' . $order->id);
         factory(OrderItem::class)->create([
             'orderable_id' => $order['id'],
-            'orderable_type' => $order->isBulkOrder() ? BulkOutboundOrder::class : OutboundOrder::class,
+            'orderable_type' => OutboundOrder::class,
             'commodity_id' => $commodity->id,
             'count' => 1,
         ]);
