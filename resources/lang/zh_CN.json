@@ -2880,5 +2880,6 @@
   "admin.users.query-name.string": "查询名称必须是字符串。",
   "admin.users.query-name.min": "查询名称至少需要2个字符。",
   "admin.users.query-name.max": "查询名称最多只能输入50个字符。",
+  "common.too-many-requests": "请求过于频繁，请稍后再试",
   "the.end.line": "结束行，翻译内容加在这一行的上面，避免合并冲突"
 }

@@ -2973,5 +2973,6 @@
   "admin.users.query-name.string": "Query name must be a string.",
   "admin.users.query-name.min": "Query name must be at least 2 characters.",
   "admin.users.query-name.max": "Query name can only be up to 50 characters long.",
+  "common.too-many-requests": "Too many requests, please try again later",
   "the.end.line":"结束行，翻译内容加在这一行的上面，避免合并冲突"
 }
