@@ -6,6 +6,7 @@ use App\Helper;
 use App\Services\Business\Charge\ChargeItem;
 use App\Services\Internal\UserPanel\UserPanelService;
 use App\Warehouse;
+use Carbon\Carbon;
 
 class BulkOrderCustomerLabelManager extends BulkOutboundOrderManager
 {
@@ -41,6 +42,7 @@ class BulkOrderCustomerLabelManager extends BulkOutboundOrderManager
             'packing_material_charge' => $packingMaterialCharge,
             'chargeable_id' => (string)$this->chargeable->id,
             'chargeable_class' => get_class($this->chargeable),
+            'order_type' => $this->chargeable->order_type,
         ];
         return $service->getChargePackages(
             self::PACKAGE_NAME_CUSTOMER_LABEL,
@@ -168,6 +170,11 @@ class BulkOrderCustomerLabelManager extends BulkOutboundOrderManager
 
         // 第一步计算得到的处理费和第二步计算得到的处理费，以数额较大的那个为最终处理费；
         $handleCharge = max($handleCharge, $charge);
+
+        // 9月1日之前沿用旧的计费逻辑
+        if (Carbon::now()->lt(Carbon::parse('2025-09-01'))) {
+            $handleCharge = $charge;
+        }
 
         return new ChargeItem(static::getChargeName('CHARGE_NAME_HANDLE'), $handleCharge, [
             'discount' => [

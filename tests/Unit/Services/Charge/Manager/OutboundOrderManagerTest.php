@@ -9,6 +9,7 @@ use App\PackingMaterial;
 use App\Services\Business\Charge\Manager\OutboundOrderManager;
 use App\User;
 use Database\Seeders\TestingSeeder;
+use Carbon\Carbon;
 use Mockery;
 use Tests\FeatureTestCase;
 
@@ -86,6 +87,28 @@ class OutboundOrderManagerTest extends FeatureTestCase
      */
     public function testGetHandleCharge()
     {
+        // 9月1日之前沿用历史处理费
+        Carbon::setTestNow('2025-08-31');
+
+        $filePath = 'tests/files/ChargeManager/OutboundOrderNotBusy_old.csv';
+        $data = Helper::readCsv($filePath);
+        $chargeItems = collect($data)->where('name', 'CHARGE_NAME_HANDLE')->toArray();
+        foreach ($chargeItems as $item) {
+            $order = Mockery::mock(OutboundOrder::class)->makePartial();
+            $manager = Mockery::mock(OutboundOrderManager::class)->makePartial();
+            $order->shouldReceive('getProcessingChargeDiscount')->andReturn($item['discount']);
+            $order->user = $this->user;
+            $order->shipping_channel_key = $item['channel_key'];
+            $order->actual_weight = $item['weight'];
+            $order->warehouse_id = $item['warehouse_id'];
+            $order->currency = $item['currency'];
+            $manager->chargeable = $order;
+            $charge = $manager->getHandleCharge();
+            $this->assertEquals($item['charge_base'], $charge->price(), "测试数据:" . json_encode($item));
+        }
+
+        Carbon::setTestNow('2025-09-01');
+
         foreach ($this->getChargeTestData('CHARGE_NAME_HANDLE') as $item) {
             $order = Mockery::mock(OutboundOrder::class)->makePartial();
             $material = Mockery::mock(PackingMaterial::class)->makePartial();
@@ -104,6 +127,7 @@ class OutboundOrderManagerTest extends FeatureTestCase
             $charge = $manager->getHandleCharge();
             $this->assertEquals($item['charge_base'], $charge->price(), "测试数据:" . json_encode($item));
         }
+        Carbon::setTestNow();
     }
     /**
      * @group Unit/Services/Charge/Manager

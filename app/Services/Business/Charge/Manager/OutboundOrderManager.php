@@ -12,6 +12,7 @@ use App\Services\Business\Charge\ChargeItem;
 use App\Services\Internal\UserPanel\UserPanelService;
 use App\ShippingChannel;
 use App\Warehouse;
+use Carbon\Carbon;
 
 class OutboundOrderManager extends ChargeManager
 {
@@ -139,6 +140,7 @@ class OutboundOrderManager extends ChargeManager
             'order_weight' => (float)$orderWeight,
             'tray_count' => $trayCount,
             'order_items_count' => $orderItemsCount,
+            'order_type' => $this->chargeable->order_type
         ];
         $packageTable = $service->getChargePackages(
             self::PACKAGE_NAME_OUTBOUND_ORDER,
@@ -335,6 +337,14 @@ class OutboundOrderManager extends ChargeManager
 
             // 第一步计算得到的处理费和第二步计算得到的处理费，以数额较大的那个为最终处理费；
             $handleCharge = max($handleCharge, $charge);
+
+            // 9月1日之前沿用历史处理费
+            if (Carbon::now()->lt(Carbon::parse('2025-09-01'))) {
+                $handleCharge = Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => 1,
+                    Warehouse::CURRENCY_CAD => 1,
+                ], $this->chargeable->currency);
+            }
 
             $options = [
                 'discount' => [
