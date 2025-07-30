@@ -901,7 +901,9 @@ class StrategyManagerTest extends FeatureTestCase
      * 7.创建出库单
      * 8.出库单详情
      * 9.废作出库单
-     * @group v3test2
+     * 10.出库单列表
+     * 11.入库单列表
+     * @group v3test23
      */
     public function testGetStrategiesBlocksDisabledRoutesWithField14()
     {
@@ -911,6 +913,8 @@ class StrategyManagerTest extends FeatureTestCase
             ['method' => 'GET', 'uri' => 'api/v3/commodities'], // 产品列表
             ['method' => 'GET', 'uri' => 'api/v3/warehouse-storages/stocks'],
             ['method' => 'GET', 'uri' => 'api/v3/shipping-channels'],// 物流渠道列表
+            ['method' => 'GET', 'uri' => 'api/v3/inbound-orders'],// 入库单列表
+            ['method' => 'GET', 'uri' => 'api/v3/outbound-orders'],// 出库单列表
         ];
         foreach ($endpoints as $endpoint) {
             $response = $this->withHeaders([

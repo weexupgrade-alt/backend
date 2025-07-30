@@ -35,12 +35,16 @@ class V3ApiERPNetsuiteStrategy implements ModifyStrategy
         'api.v3.inbound-order.store',
         // 6. 入库单详情
         'api.v3.inbound-order.show',
-        // 7. 出库单创建
+        // 7. 入库单列表
+        'api.v3.inbound-order.index',
+        // 8. 出库单创建
         'api.v3.outboundOrders.store',
-        // 8. 出库单详情
+        // 9. 出库单详情
         'api.v3.outboundOrders.show',
-        // 9. 作废出库单
+        // 10. 作废出库单
         'api.v3.outboundOrders.destroy',
+        // 11. 出库单列表
+        'api.v3.outboundOrders.index',
     ];
 
     /**
