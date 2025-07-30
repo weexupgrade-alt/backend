@@ -6,6 +6,7 @@ use App\Exceptions\ApiV3Exception;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Services\Business\AsyncTask\AsyncTaskService;
+use App\Services\Business\AsyncTask\ExcelReader\Service\Client\Outbound\OutboundOrderCustomerLabelReader;
 use App\Services\Business\AsyncTask\ExcelReader\Service\Client\Outbound\OutboundOrderReader;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Auth;
@@ -111,6 +112,8 @@ class ExcelReader
                 $row = $item['row'];
                 if (get_class($this) == OutboundOrderReader::class) {
                     return !empty($row[0]) || !empty($row[1]);
+                } elseif (get_class($this) === OutboundOrderCustomerLabelReader::class) {
+                    return !empty($row[0] ?? null);
                 }
                 return !empty($row[0]) || !empty($row[1]) || !empty($row[2]);
             })
