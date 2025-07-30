@@ -463,7 +463,7 @@ class BatchOutboundOrdersController extends BaseController
         $sortWith = $request->input('sortWith', OutboundOrderPickingBatch::SORT_WITH_MANUAL);
 
         $lockKey = 'lock:batch_order_creating:' . md5(implode(',', $ids));
-        $lock = Cache::lock($lockKey, 10);
+        $lock = Cache::lock($lockKey, 100);
         try {
             if ($lock->get()) {
                 $query = OutboundOrder::query();
