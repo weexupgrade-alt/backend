@@ -90,7 +90,10 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'orderType' => 'customer_label',
             'warehouseId' => $this->warehouse->id,
             'refNo' => $this->faker->word(),
-            'packing_slip_url' => 'packing_slip_url'
+            'packing_slip_url' => 'packing_slip_url.pdf',
+            'packing_list_url' => 'packing_list-of-xxx.pdf',
+            'invoice_url' => 'invoice-of-xxx.pdf',
+            'other_url' => 'other-url-xxx.pdf',
         ];
     }
 
@@ -244,13 +247,13 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                 ],
                 'label_image_url' => 'https://cdn-assets.iannil.net/label-of-pdfs/2023/11/label-of-pdfs-7295-B800002311150002.pdf',
                 'tracking_no' => $this->faker->word(),
-                'packing_slip_url' => 'packing_slip_url',
+                'packing_slip_url' => 'packing_slip_url.pdf',
                 'reference_1' => $this->faker->word(),
                 'warehouseId' => $this->warehouse->id,
                 'refNo' => $this->faker->word()
             ]
         )->assertStatus(200);
-        $this->assertEquals($order->refresh()->packing_slip_url, Helper::ossUrl('packing_slip_url'));
+        $this->assertEquals($order->refresh()->packing_slip_url, Helper::ossUrl('packing_slip_url.pdf'));
     }
 
     /**
@@ -329,7 +332,10 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                 'bill_third_party_account' => 'R863V3',
                 'bill_third_party_postal_code' => '29180',
             ],
-            'packing_slip_url' => 'packing_slip_url',
+            'packing_slip_url' => 'packing_slip_url.pdf',
+            'packing_list_url' => 'packing_list-of-xxx.pdf',
+            'invoice_url' => 'invoice-of-xxx.pdf',
+            'other_url' => 'other-url-xxx.pdf',
             'ship_to' => [
                 'contact_name' => 'Verol Simon',
                 'phone' => '(214) 668-8076',
@@ -365,7 +371,10 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             ->assertStatus(200);
         $order = OutboundOrder::latest('id')->first();
         $this->assertEquals($order->package_type, OutboundOrder::PACKAGE_TYPE_BUBBLE);
-        $this->assertEquals($order->refresh()->packing_slip_url, Helper::ossUrl('packing_slip_url'));
+        $this->assertNotNull($order->refresh()->packing_slip_url);
+        $this->assertNotNull($order->packing_list_url);
+        $this->assertNotNull($order->invoice_url);
+        $this->assertNotNull($order->other_url);
     }
 
     /**

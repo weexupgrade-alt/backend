@@ -5,6 +5,7 @@ namespace Tests\Api\V3;
 use App\BackendTask;
 use App\BulkOutboundOrder;
 use App\Commodity;
+use App\Helper;
 use App\Models\OutboundOrderLogistics;
 use App\Models\WarehouseShippingChannel;
 use App\OrderAddress;
@@ -26,8 +27,10 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
     use \phpmock\phpunit\PHPMock;
     use WithFaker;
     use DatabaseTransactions;
-
-    public function setUp(): void
+    
+    protected string $testPDFBase64;
+    protected string $testJPGBase64;
+   public function setUp(): void
     {
         parent::setUp();
         $this->seed(TestingSeeder::class);
@@ -37,6 +40,14 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         $this->user->api_token = str_random(10);
         $this->user->erp_names = UsersERPNamesSeeder::userERPList('testing')['80000'];
         $this->user->save();
+        $this->testPDFBase64 = base64_encode(file_get_contents(base_path('tests/files/test.pdf')));
+        $this->testJPGBase64 = base64_encode(file_get_contents(base_path('tests/files/test.png')));
+
+        // 对这个方法 注入 Helper.php -> uploadOss() 默认返回 https://pdf/test.pdf
+        $this->mock(Helper::class, function ($mock) {
+            $mock->shouldReceive('uploadOss')
+                ->andReturn('https://pdf/test.pdf');
+        });
     }
 
     /**
@@ -565,6 +576,11 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             'orderType' => 'outbound_order',
             'erpOrderId' => 'O' . $this->faker->randomNumber(8),
             'warehouseId' => 1,
+            'labelImageFileBase64' => $this->testJPGBase64,
+            'packingSlipFileBase64' => $this->testPDFBase64,
+            'packingListFileBase64' => $this->testPDFBase64,
+            'invoiceFileBase64' => $this->testPDFBase64,
+            'otherFileBase64' => $this->testPDFBase64,
         ];
 
         $this->withHeaders([
@@ -649,8 +665,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             'erpName'              => 'DXM',
             'orderType'            => 'customer_label',
             'erpOrderId' => 'O' . $this->faker->randomNumber(8),
-            'packingSlipFileBase64' => 'https://cdn-assets.iannil.net/images/VyBfFbzjgccU4bXFpWjxqjnCnDaP3qSDCkBO8gGo.jpeg'
-        ];
+           ];
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json('POST', 'api/v3/outbound-orders', $orderData);
@@ -676,7 +691,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
                         'count'       => 1
                     ]
                 ],
-            "labelImageFileBase64" => base64_encode(file_get_contents(base_path('tests/files/test.png'))),
+            "labelImageFileBase64" => $this->testJPGBase64,
             "trackingNumber"       => "123456789",
             "packageType"          => "plastic",
             'reference1' => '987654321',
@@ -684,7 +699,10 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             'erpName'              => 'Other',
             'orderType'            => 'customer_label',
             'erpOrderId' => 'O' . $this->faker->randomNumber(8),
-            'packingSlipFileBase64' => base64_encode(file_get_contents(base_path('tests/files/test.png')))
+            'packingSlipFileBase64' => $this->testPDFBase64,
+            'packingListFileBase64' => $this->testPDFBase64,
+            'invoiceFileBase64' => $this->testPDFBase64,
+            'otherFileBase64' => $this->testPDFBase64,
         ];
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
@@ -693,6 +711,10 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         // 断言 packing slip url 被正确写入
         $order = OutboundOrder::query()->latest('id')->first();
         $this->assertNotEmpty($order->packing_slip_url);
+        $this->assertNotEmpty($order->packing_list_url);
+        $this->assertNotEmpty($order->invoice_url);
+        $this->assertNotEmpty($order->other_url);
+
         // 检验有一个异步确认的任务
         // 并且确认订单状态为 waiting_for_sort ,  因为测试环境会同步执行 job
         $this->assertEquals(OutboundOrder::STATE_WAITING_FOR_SORT, $order->state);
@@ -769,7 +791,11 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             'orderType' => 'bill_to_third',
             'isTransport' => true,
             'erpOrderId' => 'O' . $this->faker->randomNumber(8),
-            'packingSlipFileBase64' => base64_encode(file_get_contents(base_path('tests/files/test.png')))
+            'labelImageFileBase64' => $this->testPDFBase64,
+            'packingSlipFileBase64' => $this->testPDFBase64,
+            'packingListFileBase64' => $this->testPDFBase64,
+            'invoiceFileBase64' => $this->testPDFBase64,
+            'otherFileBase64' => $this->testPDFBase64,
         ];
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
@@ -878,7 +904,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
      * User: Yan
      * @return void
      * @group v3
-     * 更新物流信息
+     * 根据 tracking 更新 出库单
      * @group outbound
      * @group v3
      */
@@ -898,8 +924,11 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json('PUT', '/api/v3/outbound-orders/update-tracking/' . $box->tracking_no, [
             'erpName' => 'Other',
-            'labelImageFileBase64' => 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4gIoSUNDX1BST0ZJTEUAAQEAAAIYAAAAAAIQAABtbnRyUkdCIFhZWiAAAAAAAAAAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAAHRyWFlaAAABZAAAABRnWFlaAAABeAAAABRiWFlaAAABjAAAABRyVFJDAAABoAAAAChnVFJDAAABoAAAAChiVFJDAAABoAAAACh3dHB0AAAByAAAABRjcHJ0AAAB3AAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAFgAAAAcAHMAUgBHAEIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFhZWiAAAAAAAABvogAAOPUAAAOQWFlaIAAAAAAAAGKZAAC3hQAAGNpYWVogAAAAAAAAJKAAAA',
-            'packingSlipFileBase64' => 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4gIoSUNDX1BST0ZJTEUAAQEAAAIYAAAAAAIQAABtbnRyUkdCIFhZWiAAAAAAAAAAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAAHRyWFlaAAABZAAAABRnWFlaAAABeAAAABRiWFlaAAABjAAAABRyVFJDAAABoAAAAChnVFJDAAABoAAAAChiVFJDAAABoAAAACh3dHB0AAAByAAAABRjcHJ0AAAB3AAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAFgAAAAcAHMAUgBHAEIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFhZWiAAAAAAAABvogAAOPUAAAOQWFlaIAAAAAAAAGKZAAC3hQAAGNpYWVogAAAAAAAAJKAAAA',
+            'labelImageFileBase64' => $this->testJPGBase64,
+            'packingSlipFileBase64' => $this->testPDFBase64,
+            'packingListFileBase64' => $this->testPDFBase64,
+            'invoiceFileBase64' => $this->testPDFBase64,
+            'otherFileBase64' => $this->testPDFBase64,
         ]);
         $response->assertStatus(200);
 
@@ -907,8 +936,11 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json('PUT', '/api/v3/outbound-orders/update-tracking/' . 123123, [
             'erpName' => 'Other',
-            'labelImageFileBase64' => 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4gIoSUNDX1BST0ZJTEUAAQEAAAIYAAAAAAIQAABtbnRyUkdCIFhZWiAAAAAAAAAAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAAHRyWFlaAAABZAAAABRnWFlaAAABeAAAABRiWFlaAAABjAAAABRyVFJDAAABoAAAAChnVFJDAAABoAAAAChiVFJDAAABoAAAACh3dHB0AAAByAAAABRjcHJ0AAAB3AAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAFgAAAAcAHMAUgBHAEIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFhZWiAAAAAAAABvogAAOPUAAAOQWFlaIAAAAAAAAGKZAAC3hQAAGNpYWVogAAAAAAAAJKAAAA',
-            'packingSlipFileBase64' => 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4gIoSUNDX1BST0ZJTEUAAQEAAAIYAAAAAAIQAABtbnRyUkdCIFhZWiAAAAAAAAAAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAAHRyWFlaAAABZAAAABRnWFlaAAABeAAAABRiWFlaAAABjAAAABRyVFJDAAABoAAAAChnVFJDAAABoAAAAChiVFJDAAABoAAAACh3dHB0AAAByAAAABRjcHJ0AAAB3AAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAFgAAAAcAHMAUgBHAEIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFhZWiAAAAAAAABvogAAOPUAAAOQWFlaIAAAAAAAAGKZAAC3hQAAGNpYWVogAAAAAAAAJKAAAA',
+            'labelImageFileBase64' => $this->testJPGBase64,
+            'packingSlipFileBase64' => $this->testPDFBase64,
+            'packingListFileBase64' => $this->testPDFBase64,
+            'invoiceFileBase64' => $this->testPDFBase64,
+            'otherFileBase64' => $this->testPDFBase64,
         ]);
         //找不到订单(Box)，请重新确认Tracking
         $response->assertStatus(422);
@@ -918,16 +950,14 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json('PUT', '/api/v3/outbound-orders/update-tracking/' . $box->tracking_no, [
-            'labelImageFileBase64' => 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4gIoSUNDX1BST0ZJTEUAAQEAAAIYAAAAAAIQAABtbnRyUkdCIFhZWiAAAAAAAAAAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAAHRyWFlaAAABZAAAABRnWFlaAAABeAAAABRiWFlaAAABjAAAABRyVFJDAAABoAAAAChnVFJDAAABoAAAAChiVFJDAAABoAAAACh3dHB0AAAByAAAABRjcHJ0AAAB3AAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAFgAAAAcAHMAUgBHAEIA'
-        ]);
+            'labelImageFileBase64' => $this->testJPGBase64]);
         $response->assertStatus(400);
         //错误的erp
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json('PUT', '/api/v3/outbound-orders/update-tracking/' . $box->tracking_no, [
             'erpName' => 'test',
-            'labelImageFileBase64' => 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4gIoSUNDX1BST0ZJTEUAAQEAAAIYAAAAAAIQAABtbnRyUkdCIFhZWiAAAAAAAAAAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAAHRyWFlaAAABZAAAABRnWFlaAAABeAAAABRiWFlaAAABjAAAABRyVFJDAAABoAAAAChnVFJDAAABoAAAAChiVFJDAAABoAAAACh3dHB0AAAByAAAABRjcHJ0AAAB3AAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAFgAAAAcAHMAUgBHAEIA'
-        ]);
+            'labelImageFileBase64' => $this->testJPGBase64]);
         $response->assertStatus(400);
         $message = $response->json('message');
         $this->assertStringContainsString('客户 80000 未开通该ERP, 请联系客服', $message);
@@ -1043,7 +1073,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
                         'count'       => 1
                     ]
                 ],
-            "labelImageFileBase64" => base64_encode(file_get_contents(base_path('tests/files/test.png'))),
+            "labelImageFileBase64" => $this->testJPGBase64,
             "trackingNumber"       => "123456789",
             "packageType"          => "plastic",
             'reference1' => '987654321',

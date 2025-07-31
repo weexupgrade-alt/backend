@@ -117,6 +117,14 @@ class UsersControllerTest extends FeatureTestCase
                     'page' => '1',
                     'state' => null,
                 ),
+            11 =>
+                array(
+                    'g' => '1680919596282',
+                    'perPage' => '50',
+                    'page' => '1',
+                    'state' => null,
+                    'queryName' => 'test'
+                ),
         );
         foreach ($bodyList as $k => $body) {
             /**
@@ -149,6 +157,15 @@ class UsersControllerTest extends FeatureTestCase
         $response->assertStatus(200);
         $data = $response->json("data");
         $this->assertEquals(1, $data['total']);
+        $response = $this->adminSignIn()->json('GET', 'admin/users', ['queryName' => 't_']);
+        $response->assertStatus(200);
+        $data = $response->json("data");
+        $this->assertEquals(1, $data['total']);
+        $this->assertEquals($user->name, $data['data'][0]['name']);
+        $response = $this->adminSignIn()->json('GET', 'admin/users', ['queryName' => 't']);
+        $response->assertStatus(400);
+        $content = $response->json();
+        $this->assertEquals('查询名称至少需要2个字符。', $content['message']);
     }
 
     /**

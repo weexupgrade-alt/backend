@@ -2,7 +2,6 @@
 
 namespace App\Services\Business\ThirdpartyLogicServices\Service\TikTok\Listeners;
 
-use App\BulkOutboundOrder;
 use App\Events\StateMachineAfterEvent;
 use App\OutboundOrder;
 use App\Services\Business\ThirdpartyLogicServices\Service\TikTok\Listeners\Events\BulkOutboundOrderEventHandler;
@@ -11,8 +10,8 @@ use App\Services\Business\ThirdpartyLogicServices\Service\TikTok\Listeners\Event
 class StateAfterListener
 {
     public const HANDLER_MAP = [
-        OutboundOrder::class => OutboundOrderEventHandler::class,
-        BulkOutboundOrder::class => BulkOutboundOrderEventHandler::class,
+        OutboundOrder::TYPE_OUTBOUND_ORDER => OutboundOrderEventHandler::class,
+        OutboundOrder::TYPE_CUSTOMER_LABEL => BulkOutboundOrderEventHandler::class,
     ];
 
     /**
@@ -23,17 +22,17 @@ class StateAfterListener
      */
     public function handle(StateMachineAfterEvent $event): void
     {
-        $modelName = $event->modelName;
-        $handler = $this->getEventHandler($modelName);
+        $type = $event->model->order_type;
+        $handler = $this->getEventHandler($type);
         if ($handler) {
             $handler->handle($event);
         }
     }
 
-    public function getEventHandler($modelName)
+    public function getEventHandler($type)
     {
-        if (isset(self::HANDLER_MAP[$modelName])) {
-            $handlerClass = self::HANDLER_MAP[$modelName];
+        if (isset(self::HANDLER_MAP[$type])) {
+            $handlerClass = self::HANDLER_MAP[$type];
             return new $handlerClass();
         }
         return null;

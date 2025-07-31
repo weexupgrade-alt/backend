@@ -10,6 +10,7 @@ use App\InboundOrderBoxItem;
 use Tests\Unit\Services\GeneralParameterValidationParamsTest;
 use Tests\Unit\UnitTestCase;
 
+// @codingStandardsIgnoreStart
 class AdminWarehouseEntriesControllerTest extends UnitTestCase
 {
     /**
@@ -136,6 +137,52 @@ class AdminWarehouseEntriesControllerTest extends UnitTestCase
             'queryDateRange' => GeneralParameterValidationParamsTest::validateRangeDateSuccessCondition()
         ]));
         $resposne->assertOk();
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => 80000,
+            'SKU' => 'test-select-2020'
+        ]);
+        $commodity2 = factory(Commodity::class)->create([
+            'user_id' => 80000,
+            'SKU' => 'test-select-2021'
+        ]);
+        $entry = factory(InboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'entryId' => $this->faker->word(),
+        ]);
+        $entry2 = factory(InboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'entryId' => $this->faker->word(),
+        ]);
+        $box1 = factory(InboundOrderBox::class)->create([
+            'entry_id' => $entry->id,
+        ]);
+        $box2 = factory(InboundOrderBox::class)->create([
+            'entry_id' => $entry2->id,
+        ]);
+        $item1 = factory(InboundOrderBoxItem::class)->create([
+            'commodity_id' => $commodity->id,
+            'box_id' => $box1->id,
+            'real_count' => 100,
+            'unqualified_count' => 200,
+        ]);
+        $item2 = factory(InboundOrderBoxItem::class)->create([
+            'commodity_id' => $commodity2->id,
+            'box_id' => $box2->id,
+            'real_count' => 100,
+            'unqualified_count' => 200,
+        ]);
+        // 根据 SKU 查询
+        $response = $this->adminSignIn()->json(
+            'GET',
+            route('admin.warehouse-entries.index'),
+            [
+                'multiSkuOrBarCode' => $commodity->SKU,
+            ]
+        );
+        $response->assertStatus(200);
+        $response->assertSee($entry->id);
     }
 
     /**
@@ -260,3 +307,4 @@ class AdminWarehouseEntriesControllerTest extends UnitTestCase
             ->assertJson(['message' => '入库单已删除，无法打印']);
     }
 }
+// @codingStandardsIgnoreEnd

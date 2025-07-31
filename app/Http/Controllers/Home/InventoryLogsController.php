@@ -50,14 +50,9 @@ class InventoryLogsController extends BaseController
             $multiSkuOrBarCode = \explode(',', $multiSkuOrBarCode);
             $logsQuery->whereHas('commodity', function (Builder $query) use ($multiSkuOrBarCode) {
                 $query->where(function (Builder $query) use ($multiSkuOrBarCode) {
-                    if (count($multiSkuOrBarCode) > 1) {
-                        $query->whereIn('barCode', $multiSkuOrBarCode)
-                            ->orWhereIn('SKU', $multiSkuOrBarCode);
-                    } else {
-                        $multiSkuOrBarCode = array_pop($multiSkuOrBarCode);
-                        $query->where('barCode', 'like', '%' . $multiSkuOrBarCode . '%')
-                            ->orWhere('SKU', 'like', '%' . $multiSkuOrBarCode . '%');
-                    }
+                    // https://github.com/zipto/backend-app/issues/4662 出入库记录，按SKU/条码批量查询，精准匹配，移除模糊查询
+                    $query->whereIn('barCode', $multiSkuOrBarCode)
+                        ->orWhereIn('SKU', $multiSkuOrBarCode);
                 });
             });
         }

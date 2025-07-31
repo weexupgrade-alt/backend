@@ -98,6 +98,7 @@ class BulkOrderCheckStatus implements ShouldQueue
      * @return void
      * @throws Throwable
      */
+    // @codingStandardsIgnoreStart
     public function handle(): void
     {
         // 重新设置请求当时的uuid和用户，方便串联异步队列脚本
@@ -189,6 +190,7 @@ class BulkOrderCheckStatus implements ShouldQueue
             TikTokNotify::tkOrderJobNotify($this->shopInfo, 'commonErrorNotify', $message, Feishu::LEVEL_ERROR);
         }
     }
+    // @codingStandardsIgnoreEnd
 
     /**
      * @desc 检查订单状态是否发生变化

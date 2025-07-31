@@ -333,6 +333,8 @@ class OutboundOrdersController extends BaseController
                             ->whereIn('order_items.commodity_id', $commodities->pluck('id'))
                             ->whereNull('order_items.deleted_at');
                     });
+            } else {
+                $ordersQuery->whereRaw('1 = 0'); // 没有匹配的商品，返回空结果集
             }
         }
 
@@ -381,11 +383,13 @@ class OutboundOrdersController extends BaseController
 
         if ($queryRefNo) {
             $queryRefNos = explode(",", $queryRefNo);
-            $idsByRefNo = OutboundOrder::query()->withTrashed()->whereIn('ref_no', $queryRefNos)
-                ->orWhereIn('reference_1', $queryRefNos)
-                ->orWhereIn('reference_2', $queryRefNos)
+            $idsByRefNo = OutboundOrder::withTrashed()
+                ->where(function ($query) use ($queryRefNos) {
+                    $query->whereIn('ref_no', $queryRefNos)
+                        ->orWhereIn('reference_1', $queryRefNos)
+                        ->orWhereIn('reference_2', $queryRefNos);
+                })
                 ->pluck('id')->toArray();
-
             $ordersQuery->whereIn('id', $idsByRefNo);
             $removeTime = true;
         }

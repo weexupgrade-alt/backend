@@ -88,7 +88,7 @@ class BulkOrderInfoPush implements ShouldQueue
         $shopInfo = $tkOrders->first()->thirdPartyShopInfo;
 
         // 合单 一个outbound_order_id对应多个tk_original_order_id 但是package_id是一样的
-        $packageId = (string)$tkOrders->first()->pivot->package_id; /** @phpstan-ignore-line */
+        $packageId = (string)$tkOrders->first()->pivot->package_id;
         $tkOrderIds = $tkOrders->pluck('tk_order_id')->implode(',');
         $createTime = $this->bulkOutboundOrder->created_at->toDateTimeString();
         $pickupTime = $this->bulkOutboundOrder->confirm_at;
@@ -96,9 +96,9 @@ class BulkOrderInfoPush implements ShouldQueue
         $timeZone = 'UTC+8';
         $shippedTime = $this->bulkOutboundOrder->updated_at->toDateTimeString();
         $handOverTime = $this->bulkOutboundOrder->created_at->toDateTimeString();
-        $shippingProviderId = (string)$tkOrders->first()->pivot->shipping_provider_id; /** @phpstan-ignore-line */
+        $shippingProviderId = (string)$tkOrders->first()->pivot->shipping_provider_id;
         // 直接取分发的时候的tracking_number
-        $trackingNumber = (string)$tkOrders->first()->pivot->tracking_number; /** @phpstan-ignore-line */
+        $trackingNumber = (string)$tkOrders->first()->pivot->tracking_number;
         // 取箱子里的sku
         $skuList = $this->bulkOutboundOrder->items->map(function ($item) {
             return [

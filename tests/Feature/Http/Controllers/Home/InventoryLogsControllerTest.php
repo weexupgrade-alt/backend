@@ -2,7 +2,15 @@
 
 namespace Tests\Feature\Http\Controllers\Home;
 
+use App\Commodity;
+use App\InventoryLog;
+use App\User;
+use App\Warehouse;
+use App\WarehouseInventoryLog;
+use App\WarehouseStorage;
+use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
 
 /**
@@ -11,37 +19,74 @@ use Tests\FeatureTestCase;
 class InventoryLogsControllerTest extends FeatureTestCase
 {
     use DatabaseTransactions;
+    use WithFaker;
 
+    public function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(TestingSeeder::class);
+        $this->mockUserPanel([]);
+        $userInfo = User::where(['id' => 80000])->first();
+        $this->signIn($userInfo);
+    }
 
-    /**
-     * @return void
-     */
     public function testIndex()
     {
-        $this->hostUserLoginBefore();
-        $bodyList = array(
-            0 =>
-                array(
-                    'querySKU' => null,
-                    'queryType' => 'in',
-                    'exportExcel' => true,
-                    'language' => 'zh_CN',
-                ),
-            1 =>
-                array(
-                    'queryDateRange' => '2023-03-01 - 2023-03-31',
-                    'exportExcel' => true,
-                    'language' => 'zh_CN',
-                ),
-        );
-        foreach ($bodyList as $body) {
-            /**
-             * url = /home/inventory-logs
-             * method = HEAD
-             * body = [{"querySKU":null,"queryType":"in","exportExcel":"true","token":"eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwOi8vMTcyLjMxLjM2LjE5L2xvZ2luIiwiaWF0IjoxNjgxMTExMDM4LCJleHAiOjE2ODExOTc0MzgsIm5iZiI6MTY4MTExMTAzOCwianRpIjoiZklscVh0UnR2VklXVHBNaiIsInN1YiI6IjgyMTk5IiwicHJ2IjoiODdlMGFmMWVmOWZkMTU4MTJmZGVjOTcxNTNhMTRlMGIwNDc1NDZhYSJ9.-fjHFGWjAl0LkI5uWG7zNjMwz-u6J0ARaLQQ5ZrrPs4","language":"zh_CN"},{"queryDateRange":"2023-03-01 - 2023-03-31","exportExcel":"true","token":"eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwOi8vMTcyLjMxLjM2LjE5L2xvZ2luIiwiaWF0IjoxNjgxODY2MzIzLCJleHAiOjE2ODE5NTI3MjMsIm5iZiI6MTY4MTg2NjMyMywianRpIjoiQzd3VU1oY0I5TUJBM2JTUSIsInN1YiI6IjgyMTk5IiwicHJ2IjoiODdlMGFmMWVmOWZkMTU4MTJmZGVjOTcxNTNhMTRlMGIwNDc1NDZhYSIsImVtcGxveWVlX3Rva2VuIjpudWxsfQ.HMzcZpmp3tin56b_2LuLgxDUjlsH10HD692zZxHN4Oo","language":"zh_CN"}]
-             */
-            $response = $this->json('HEAD', 'home/inventory-logs', $body);
-            $response->assertStatus(200);
-        }
+        // 主要为了确保，切换新表，也能正常读取数据
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => 80000
+        ]);
+        $log = factory(WarehouseInventoryLog::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'change_method' => InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER,
+            'add_quantity' => 1,
+            'after_quantity' => 1,
+        ]);
+
+        $container = WarehouseStorage::query()->find($log->container_id);
+
+        $commodity1 = factory(Commodity::class)->create([
+            'user_id' => 80000,
+            'SKU' => 'testSku',
+            'state' => 'enabled',
+        ]);
+
+        $log1 = factory(WarehouseInventoryLog::class)->create([
+            'commodity_id' => $commodity1->id,
+            'change_method' => InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER,
+            'add_quantity' => 1,
+            'after_quantity' => 1,
+            'container_id' => $container->id,
+        ]);
+
+        $response =  $this
+            ->json('GET', 'home/inventory-logs', [
+                'queryUserId' => 80000,
+                'multiSkuOrBarCode' => $commodity->barCode,
+            ]);
+        // 获取结果
+        $response->assertStatus(200);
+        $response->assertSee($log->id);
+
+        $response =  $this
+            ->get(route('home.inventory-logs.index', [
+                'warehouseId' => 1,
+                'containerId' => intval($container->container_id),
+                'queryUserId' => 80000,
+                'multiSkuOrBarCode' => $commodity->barCode . ',' . $commodity->SKU,
+            ]));
+
+        $response->assertSee($log->id);
+
+        $response =  $this
+            ->get(route('home.inventory-logs.index', [
+                'warehouseId' => 1,
+                'containerId' => $container->container_id,
+                'queryUserId' => 80000,
+                'multiSkuOrBarCode' => $commodity1->barCode . ',' . $commodity1->SKU,
+            ]));
+
+        $response->assertSee($log1->id);
     }
 }

@@ -55,7 +55,7 @@ class BulkOrderStatusChange implements ShouldQueue
 
     /**
      * 大宗出库单状态信息推送
-     * @param OutboundOrder $outboundOrder
+     * @param BulkOutboundOrder $outboundOrder
      * @param string $fromState
      * @param string $toState
      * @return void

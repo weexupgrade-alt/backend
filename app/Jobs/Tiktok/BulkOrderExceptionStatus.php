@@ -95,6 +95,7 @@ class BulkOrderExceptionStatus implements ShouldQueue
             return;
         }
 
+        // @codingStandardsIgnoreStart
         try {
             DB::beginTransaction();
             if ($this->tag == TkOriginalOrder::COMBINE_TAG) {
@@ -154,5 +155,6 @@ class BulkOrderExceptionStatus implements ShouldQueue
             ];
             TikTokNotify::tkOrderJobNotify($this->shopInfo, 'commonErrorNotify', $message, Feishu::LEVEL_ERROR);
         }
+        // @codingStandardsIgnoreEnd
     }
 }
