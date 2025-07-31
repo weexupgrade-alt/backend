@@ -4,6 +4,7 @@ namespace App\Jobs\Kafka;
 
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\OutboundOrder;
 use App\Services\Business\BackendTask\BackendTaskService;
 use App\Services\Internal\Notify\Feishu;
 use Illuminate\Bus\Queueable;

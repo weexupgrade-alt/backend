@@ -2,7 +2,6 @@
 
 namespace Tests\Api\V3;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Helper;
 use App\Http\Controllers\Api\V3\GeometryExternallyController;

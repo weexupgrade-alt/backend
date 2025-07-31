@@ -2,7 +2,6 @@
 
 namespace Tests\Api\Tiktok;
 
-use App\BulkOutboundOrder;
 use App\Jobs\Tiktok\BulkOrderCancelStatus;
 use App\Jobs\Tiktok\OrderCancelStatus;
 use App\Models\Tiktok\TkOrderOutboundOrderMap;

@@ -2,7 +2,6 @@
 
 namespace Tests\Commands\Manuals\Check;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\CommodityDiscard;
 use App\InboundOrder;

@@ -248,8 +248,7 @@ class OutboundOrdersController extends BaseController
             /**
              * @psalm-suppress UndefinedMagicPropertyAssignment
              */
-            $order->scan_type_but_ignore = $order->scanTypeButIgnore();
-            /** @phpstan-ignore-line */
+            $order->scan_type_but_ignore = $order->scanTypeButIgnore(); /** @phpstan-ignore-line */
 
             $packingMaterials = PackingMaterial::query()->where('currency', $order->currency)->get();
             // 这一步将费用等的数据给计算出来，然后开始清除boxes的数据，boxes的数据在另外接口分页进行返回
@@ -498,7 +497,7 @@ class OutboundOrdersController extends BaseController
                     'res' => $res,
                     'taskName' => $dataRedis['exportName'],
                     'id' => $makeData->getModelId()]);
-            } catch (LogicException|Exception $e) {
+            } catch (LogicException | Exception $e) {
                 $message = $e->getMessage();
                 $traceText = $e->getTraceAsString();
                 Feishu::sendNotifyText(
@@ -919,7 +918,7 @@ class OutboundOrdersController extends BaseController
                 throw new LogicException(Helper::trans("exceptions.common.message", [
                     'message' => $e->getMessage()
                 ]));
-            } catch (UserStatementException|Exception $e) {
+            } catch (UserStatementException | Exception $e) {
                 //余额不足 进入未扣费状态
                 if ($order->canRunEvent('deduce_failed')) {
                     $order->runEvent('deduce_failed');
@@ -1088,8 +1087,7 @@ class OutboundOrdersController extends BaseController
 
         foreach ($orders as $order) {
             $orderInventoryChecks = [];
-            $commodityCounts = explode(',', $order->commodity_id_with_counts);
-            /** @phpstan-ignore-line */
+            $commodityCounts = explode(',', $order->commodity_id_with_counts); /** @phpstan-ignore-line */
 
             // 构造订单所有产品的库存
             // $commodityCount => commodity_id:count
@@ -1399,14 +1397,11 @@ class OutboundOrdersController extends BaseController
             /** @var WarehouseStorageCommodityBacklog $pickList */
             foreach ($pickLists as $pickList) {
                 /** @psalm-suppress UndefinedMagicPropertyAssignment */
-                $pickList->barcode = $pickList->commodity->barCode;
-                /** @phpstan-ignore-line */
+                $pickList->barcode = $pickList->commodity->barCode; /** @phpstan-ignore-line */
                 /** @psalm-suppress UndefinedMagicPropertyAssignment */
-                $pickList->join_container_id = $pickList->container->join_container_id;
-                /** @phpstan-ignore-line */
+                $pickList->join_container_id = $pickList->container->join_container_id; /** @phpstan-ignore-line */
                 /** @psalm-suppress UndefinedMagicPropertyAssignment */
-                $pickList->total_mounted_count = $pickList->container->total_mounted_count;
-                /** @phpstan-ignore-line */
+                $pickList->total_mounted_count = $pickList->container->total_mounted_count; /** @phpstan-ignore-line */
             }
             return $this->response(['order' => ['id' => $order->id, 'orderId' => $order->orderId], 'commodities' => null, 'pickLists' => $pickLists, 'is_transport' => false]);
         }

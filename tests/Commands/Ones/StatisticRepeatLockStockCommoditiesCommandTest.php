@@ -2,7 +2,6 @@
 
 namespace Tests\Commands\Ones;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\CommodityWarehouse;
 use App\Console\Commands\Ones\StatisticRepeatLockStockCommoditiesCommand;

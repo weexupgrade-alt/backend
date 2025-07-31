@@ -3,6 +3,7 @@
 namespace Tests\Unit\Models;
 
 use App\Jobs\Kafka\OutboundOrderLabelWatermark;
+use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
 use App\Services\Internal\Notify\Feishu;
 use App\User;

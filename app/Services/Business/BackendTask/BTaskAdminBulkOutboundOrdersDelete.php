@@ -3,7 +3,6 @@
 namespace App\Services\Business\BackendTask;
 
 use App\AdminUser;
-use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\OutboundOrder;
@@ -55,7 +54,7 @@ class BTaskAdminBulkOutboundOrdersDelete extends BackendTaskService
         $orderId = $targetId;
 
         //必须限定当前用户
-        $query = BulkOutboundOrder::query();
+        $query = OutboundOrder::query();
         $order = $query->find($orderId);
 
         if (!$order) {

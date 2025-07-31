@@ -2,7 +2,6 @@
 
 namespace Commands\Manuals\Check;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\InventoryLog;
 use App\Models\WarehouseStorageCommodityBacklog;

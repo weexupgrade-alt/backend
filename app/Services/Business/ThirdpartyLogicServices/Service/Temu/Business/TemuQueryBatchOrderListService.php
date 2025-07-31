@@ -73,7 +73,7 @@ class TemuQueryBatchOrderListService extends TemuService
         }
 
         /** @var OutboundOrderService $service */
-        $service = InternalService::getService(OutboundOrder::class);
+        $service = InternalService::getService(InternalService::TYPE_OUTBOUNT_ORDER);
         $outboundOrder = $service::store($data);
         $model->outbound_order_id = $outboundOrder->id;
         $model->save();

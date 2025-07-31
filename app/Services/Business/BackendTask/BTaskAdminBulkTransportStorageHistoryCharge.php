@@ -3,6 +3,7 @@
 namespace App\Services\Business\BackendTask;
 
 use App\AdminUser;
+use App\OutboundOrder;
 use Illuminate\Database\Eloquent\Builder;
 
 class BTaskAdminBulkTransportStorageHistoryCharge extends BackendTaskService

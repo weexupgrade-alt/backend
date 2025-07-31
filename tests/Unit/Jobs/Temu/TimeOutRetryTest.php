@@ -10,6 +10,7 @@ use App\Models\Temu\TemuQueryBatchOrderList;
 use App\Models\Temu\TemuQueryBulkBatchOrderList;
 use App\Models\Temu\TemuQueryPushErrorLog;
 use App\Models\TemuSkuMap;
+use App\OutboundOrder;
 use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use App\User;
 use Database\Seeders\TestingSeeder;

@@ -2,6 +2,7 @@
 
 namespace OutboundOrdersControllerTest;
 
+use App\OutboundOrder;
 use Tests\Unit\UnitTestCase;
 
 class StoreAddtionPriceTest extends UnitTestCase

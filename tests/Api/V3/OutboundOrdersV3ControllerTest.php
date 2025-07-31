@@ -3,7 +3,6 @@
 namespace Tests\Api\V3;
 
 use App\BackendTask;
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Helper;
 use App\Models\OutboundOrderLogistics;
@@ -27,7 +26,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
     use \phpmock\phpunit\PHPMock;
     use WithFaker;
     use DatabaseTransactions;
-    
+
     protected string $testPDFBase64;
     protected string $testJPGBase64;
    public function setUp(): void

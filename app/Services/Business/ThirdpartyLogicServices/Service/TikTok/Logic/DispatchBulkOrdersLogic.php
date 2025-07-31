@@ -2,7 +2,6 @@
 
 namespace App\Services\Business\ThirdpartyLogicServices\Service\TikTok\Logic;
 
-use App\BulkOutboundOrder;
 use App\Helper;
 use App\Jobs\Tiktok\BulkOrderConfirmStatus;
 use App\Models\Tiktok\ThirdPartyShopCommodityMap;
@@ -106,8 +105,8 @@ class DispatchBulkOrdersLogic
                 /** @psalm-suppress UndefinedMagicPropertyFetch */
                 auth()->login($order->user);
                 // 创建大宗三方出库单
-                /** @var OutboundOrderService $service */
-                $service = InternalService::getService(BulkOutboundOrder::class);
+                /** @var BulkOutboundOrderService $service */
+                $service = InternalService::getService(InternalService::TYPE_CUSTOMER_LABEL);
                 $bulkOrder = $service::store($data);
 
                 // 中间表记录关联
@@ -228,8 +227,8 @@ class DispatchBulkOrdersLogic
             // 模拟用户登录
             auth()->login($orders->first()->user);
             // 创建大宗三方出库单
-            /** @var OutboundOrderService $service */
-            $service = InternalService::getService(BulkOutboundOrder::class);
+            /** @var BulkOutboundOrderService $service */
+            $service = InternalService::getService(InternalService::TYPE_CUSTOMER_LABEL);
             $bulkOrder = $service::store($data);
 
             // 中间表记录关联
@@ -345,8 +344,8 @@ class DispatchBulkOrdersLogic
             /** @psalm-suppress UndefinedMagicPropertyFetch */
             auth()->login($order->user);
             // 创建大宗三方出库单
-            /** @var OutboundOrderService $service */
-            $service = InternalService::getService(BulkOutboundOrder::class);
+            /** @var BulkOutboundOrderService $service */
+            $service = InternalService::getService(InternalService::TYPE_CUSTOMER_LABEL);
             $bulkOrder = $service::store($data);
 
             // 中间表记录关联

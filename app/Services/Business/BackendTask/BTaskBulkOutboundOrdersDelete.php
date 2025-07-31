@@ -4,6 +4,7 @@ namespace App\Services\Business\BackendTask;
 
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\OutboundOrder;
 use Illuminate\Database\Eloquent\Builder;
 
 /**

@@ -2,13 +2,13 @@
 
 namespace App\Services\Business\ThirdpartyLogicServices\Service\TikTok\Listeners\Events;
 
-use App\BulkOutboundOrder;
 use App\Events\StateMachineAfterEvent;
 use App\Helper;
 use App\Jobs\Tiktok\BulkOrderCheckStatus;
 use App\Jobs\Tiktok\BulkOrderExceptionStatus;
 use App\Jobs\Tiktok\BulkOrderInfoPush;
 use App\LockableOrder;
+use App\OutboundOrder;
 
 class BulkOutboundOrderEventHandler
 {

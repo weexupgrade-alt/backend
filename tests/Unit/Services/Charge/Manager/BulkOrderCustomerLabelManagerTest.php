@@ -3,6 +3,7 @@
 namespace Tests\Unit\Services\Charge\Manager;
 
 use App\Helper;
+use App\OutboundOrder;
 use App\PackingMaterial;
 use App\Services\Business\Charge\Manager\BulkOrderCustomerLabelManager;
 use App\User;

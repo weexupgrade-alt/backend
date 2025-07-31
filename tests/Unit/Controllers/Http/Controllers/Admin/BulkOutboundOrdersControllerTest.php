@@ -4,6 +4,7 @@ namespace Http\Controllers\Admin;
 
 use App\Commodity;
 use App\OrderItem;
+use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
 use App\OutboundOrderDeliveryBoxItem;
 use Database\Seeders\TestingSeeder;

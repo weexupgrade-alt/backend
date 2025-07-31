@@ -97,7 +97,7 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
                         $errMsg = Helper::trans('outbound-order-delivery-box.creating.tracking-exists', ['tracking' => $model->tracking_no]);
                         $errCount = 0;
                         foreach ($trackingExBoxes as $_box) {
-                            $order = BulkOutboundOrder::query()->where("id", $model->order_id)->first();
+                            $order = OutboundOrder::query()->where("id", $model->order_id)->first();
                             if ($order) {
                                 $errCount++;
                                 $errMsg .= $order->orderId . ', ';
@@ -115,7 +115,7 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
         });
 
         self::updating(function (OutboundOrderDeliveryBox $model) {
-            $order = BulkOutboundOrder::query()->where("id", $model->order_id)->first();
+            $order = OutboundOrder::query()->where("id", $model->order_id)->first();
             if (in_array($order->order_type, OutboundOrder::typesForScan())) {
                 throw new LogicException(Helper::trans('outbound-order-delivery-box.updating.box-info-not-allowed', [
                     'type' => $order->order_type,

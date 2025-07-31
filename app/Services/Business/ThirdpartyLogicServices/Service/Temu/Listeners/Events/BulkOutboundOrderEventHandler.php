@@ -2,7 +2,6 @@
 
 namespace App\Services\Business\ThirdpartyLogicServices\Service\Temu\Listeners\Events;
 
-use App\BulkOutboundOrder;
 use App\Events\StateMachineAfterEvent;
 use App\Exceptions\LogicException;
 use App\Helper;
@@ -10,6 +9,7 @@ use App\Jobs\Temu\BulkOrderCancelStatus;
 use App\Jobs\Temu\BulkOrderStatusChange;
 use App\LockableOrder;
 use App\Models\Temu\TemuQueryBulkBatchOrderList;
+use App\OutboundOrder;
 
 class BulkOutboundOrderEventHandler
 {

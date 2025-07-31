@@ -4,6 +4,7 @@ namespace Tests\Feature\Models;
 
 use App\BulkOutboundOrderDeliveryBoxShippingAdapter;
 use App\Commodity;
+use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
 use App\OutboundOrderDeliveryBoxItem;
 use App\PackingMaterial;

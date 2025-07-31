@@ -2,12 +2,12 @@
 
 namespace App\Services\Business\ThirdpartyLogicServices\Service\Temu\Business;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Helper;
 use App\Exceptions\LogicException;
 use App\Http\Controllers\Api\Temu\TemuController;
 use App\Models\Temu\TemuQueryBulkBatchOrderList;
+use App\OutboundOrder;
 use App\Services\Business\ThirdpartyLogicServices\Repository\Abstract\InternalService;
 use App\Services\Business\ThirdpartyLogicServices\Repository\Business\BulkOutboundOrderService;
 use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Abstract\TemuService;
@@ -84,8 +84,8 @@ class TemuQueryBulkBatchOrderListService extends TemuService
             'boxes' => $boxes
         ];
 
-        /** @var OutboundOrderService $service */
-        $service = InternalService::getService(BulkOutboundOrder::class);
+        /** @var BulkOutboundOrderService $service */
+        $service = InternalService::getService(InternalService::TYPE_CUSTOMER_LABEL);
         $bulkOrder = $service::store($data);
         $model->bulk_outbound_order_id = $bulkOrder->id;
         $model->save();

@@ -4,6 +4,7 @@ namespace Tests\Unit\Services\ExcelReader;
 
 use App\BackendTask;
 use App\Commodity;
+use App\OutboundOrder;
 use App\User;
 use App\Warehouse;
 use Database\Seeders\TestingSeeder;

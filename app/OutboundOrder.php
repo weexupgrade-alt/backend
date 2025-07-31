@@ -654,12 +654,12 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     {
         Helper::deprecatedLog("OutboundOrder::canDeleteNoPrint");
         return $this->isThird() && empty($this->last_printed_at) && in_array(
-                $this->state,
-                [
+            $this->state,
+            [
                     static::STATE_DRAFT,
                     static::STATE_SORTED,
                 ]
-            );
+        );
     }
 
 
@@ -1255,8 +1255,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         /** @var ShippingChannel $shippingChannel */
         $shippingChannel = $this->getShippingChannel();
 
-        if ($shippingChannel && $shippingChannel->isChargeEmpty($this)) {
-            /** @phpstan-ignore-line */
+        if ($shippingChannel && $shippingChannel->isChargeEmpty($this)) { /** @phpstan-ignore-line */
             return [];
         }
         return $this->getChargeManager()->chargeItemsSelected();
@@ -2421,8 +2420,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             // 去掉渠道显性判断 FedEx_GRD_LARGE 3. 是否自动获取 label 是
             /** @var ShippingChannel $shippingChannel */
             $shippingChannel = $this->getShippingChannel();
-            if ($shippingChannel && $shippingChannel->isAutoGetLabel() && !$this->isCustomChannel()) {
-                /** @phpstan-ignore-line */
+            if ($shippingChannel && $shippingChannel->isAutoGetLabel() && !$this->isCustomChannel()) { /** @phpstan-ignore-line */
                 $this->getLabel();
                 return true;
             } elseif ($this->isCustomChannel()) {
@@ -3018,8 +3016,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $bigBox = 0;
         $middleBox = 0;
 
-        if ($bigBox == 0) {
-            /** @phpstan-ignore-line */
+        if ($bigBox == 0) { /** @phpstan-ignore-line */
             $trayCount = ceil($middleBox / 30);
         } else {
             $trayCount = ceil($middleBox / 20);
@@ -3808,8 +3805,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 // 去掉渠道显性判断 FedEx_GRD_LARGE 1. 不允许修改地址
                 /** @var ShippingChannel $shippingChannel */
                 $shippingChannel = $this->getShippingChannel();
-                if ($shippingChannel && !$shippingChannel->canChangeAddress($this)) {
-                    /** @phpstan-ignore-line */
+                if ($shippingChannel && !$shippingChannel->canChangeAddress($this)) { /** @phpstan-ignore-line */
                     return false;
                 }
             }
@@ -3927,7 +3923,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 // 大宗出库单
                 try {
                     $order->charge();
-                } catch (ChargeException|UserStatementException|InventoryException|LogicException $e) {
+                } catch (ChargeException | UserStatementException | InventoryException | LogicException $e) {
                     if ($order->canRunEvent('deduce_failed')) {
                         $order->runEvent('deduce_failed');
                     }

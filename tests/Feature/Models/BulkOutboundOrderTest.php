@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Models;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\InventoryLog;
 use App\Models\HybridPickingOrderJob;

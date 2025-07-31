@@ -3,6 +3,7 @@
 namespace Tests\Unit\Controllers\Http\Controllers\Api\V2\BulkOutboundOrdersControllerTest;
 
 use App\Commodity;
+use App\OutboundOrder;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;

@@ -2,6 +2,7 @@
 
 namespace OutboundOrderDeliveriesController;
 
+use App\OutboundOrder;
 use Tests\Unit\UnitTestCase;
 
 class AddressSaveTest extends UnitTestCase

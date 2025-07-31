@@ -71,10 +71,7 @@ class LockableOrder extends AppModel
      */
     public function getOrder($orderId)
     {
-        if ($this->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER) { /** @phpstan-ignore-line */
-            return OutboundOrder::find($orderId);
-        }
-        return BulkOutboundOrder::find($orderId);
+        return OutboundOrder::find($orderId);
     }
 
     /**

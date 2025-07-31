@@ -431,7 +431,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         return [
             static::TYPE_CUSTOMER_LABEL,
             static::TYPE_BILL_TO_THIRD,
-            Static::TYPE_OUTBOUND_ORDER,
+            static::TYPE_OUTBOUND_ORDER,
         ];
     }
 

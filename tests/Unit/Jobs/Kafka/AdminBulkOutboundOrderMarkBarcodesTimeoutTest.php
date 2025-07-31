@@ -3,6 +3,7 @@
 namespace Tests\Unit\Jobs\Kafka;
 
 use App\Jobs\Kafka\OutboundOrderLabelWatermarkTimeout;
+use App\OutboundOrder;
 use App\Services\Business\BackendTask\BackendTaskService;
 use App\Services\Business\BackendTask\BTaskOutboundOrdersConfirm;
 use App\User;

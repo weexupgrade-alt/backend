@@ -6,6 +6,7 @@ use App\BackendTask;
 use App\Commodity;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\OrderItem;
+use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
 use App\OutboundOrderDeliveryBoxItem;
 use App\User;

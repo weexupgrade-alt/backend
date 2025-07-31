@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Bulk;
 
+use App\OutboundOrder;
 use App\User;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;

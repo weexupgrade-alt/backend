@@ -94,7 +94,7 @@ class ScanOrderController extends BaseController
                 $res['success'] += 1;
                 // 暂时不处理微信发送模板消息的问题 https://github.com/zipto/backend-app/issues/556
                 // $this->sendWeChatTpl($order);
-            } catch (ChargeException|UserStatementException|LogicException|InventoryException $e) {
+            } catch (ChargeException | UserStatementException | LogicException | InventoryException $e) {
                 $res['fail'] += 1;
                 Helper::WriteLog('batch_charge', "OutbountOrderId:{$order->id},{$e->getMessage()}");
                 continue;
@@ -374,7 +374,7 @@ class ScanOrderController extends BaseController
 
         try {
             $order->charge();
-        } catch (ChargeException|UserStatementException|InventoryException|LogicException $e) {
+        } catch (ChargeException | UserStatementException | InventoryException | LogicException $e) {
             if ($order->canRunEvent('deduce_failed')) {
                 $order->runEvent('deduce_failed');
             }
@@ -462,7 +462,7 @@ class ScanOrderController extends BaseController
             $order->charge();
         } catch (LogicException $e) {
             throw new LogicException(Helper::trans('exceptions.common.message', ['message' => $e->getMessage()]));
-        } catch (UserStatementException|\Exception $e) {
+        } catch (UserStatementException | \Exception $e) {
             //余额不足 进入未扣费状态
             if ($order->canRunEvent('deduce_failed')) {
                 $order->runEvent('deduce_failed');
@@ -518,7 +518,6 @@ class ScanOrderController extends BaseController
             $order = OutboundOrder::query()->find($id);
 
             if (!$order) {
-                /** @phpstan-ignore-line */
                 throw new LogicException(Helper::trans('outbound-orders.common.order-not-found'));
             }
 

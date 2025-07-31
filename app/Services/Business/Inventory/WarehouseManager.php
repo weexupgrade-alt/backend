@@ -303,7 +303,7 @@ class WarehouseManager
 
         // 临时兼容，后面需要统一订单的 两种 source_type
         $inSourceType = $sourceType;
-        if (in_array($sourceType, [WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER, WarehouseStorageCommodityBacklog::SOURCE_ORDER])){
+        if (in_array($sourceType, [WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER, WarehouseStorageCommodityBacklog::SOURCE_ORDER])) {
             $inSourceType = [WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER, WarehouseStorageCommodityBacklog::SOURCE_ORDER];
         }
 

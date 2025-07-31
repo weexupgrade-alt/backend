@@ -2,7 +2,6 @@
 
 namespace Sys;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Console\Commands\Sys\CalculateUserUncharged;
 use App\Jobs\Charge\CalculateUnchargedJob;

@@ -2,7 +2,6 @@
 
 namespace App\Services\Business\ThirdpartyLogicServices\Service\TikTok\Logic;
 
-use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\Models\Tiktok\ThirdPartyShopInfo;
 use App\Models\Tiktok\TkOriginalOrder;
@@ -75,7 +74,7 @@ class CancelOrdersLogic
      *
      * @param  ThirdPartyShopInfo  $shopInfo
      * @param  TkOriginalOrder     $tkOriginalOrder
-     * @param  BulkOutboundOrder   $outboundOrder
+     * @param  OutboundOrder   $outboundOrder
      * @param  string              $cancelType
      *
      * @return array

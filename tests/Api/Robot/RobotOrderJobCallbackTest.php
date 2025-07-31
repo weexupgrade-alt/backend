@@ -2,12 +2,12 @@
 
 namespace Tests\Api\Robot;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
 use App\Models\RobotUser;
 use App\OrderItem;
+use App\OutboundOrder;
 use App\OutboundOrderPickingBatch;
 use App\Warehouse;
 use App\WarehouseStorage;

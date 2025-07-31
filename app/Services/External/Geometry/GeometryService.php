@@ -2,7 +2,6 @@
 
 namespace App\Services\External\Geometry;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;

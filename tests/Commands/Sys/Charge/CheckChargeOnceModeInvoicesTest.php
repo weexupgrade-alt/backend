@@ -2,7 +2,6 @@
 
 namespace Tests\Commands\Sys\Charge;
 
-use App\BulkOutboundOrder;
 use App\ChargeDetail;
 use App\InboundOrder;
 use App\OutboundOrder;

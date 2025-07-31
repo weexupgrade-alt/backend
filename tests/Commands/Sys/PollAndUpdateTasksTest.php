@@ -3,7 +3,6 @@
 namespace Tests\Commands\Sys;
 
 use App\BackendTask;
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\CommodityWarehouse;
 use App\Console\Commands\Sys\PollAndUpdateTasks;

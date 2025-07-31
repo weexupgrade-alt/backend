@@ -1,6 +1,6 @@
 <?php
 
-use App\BulkOutboundOrder;
+use App\OutboundOrder;
 use App\OutboundOrderDelivery;
 use App\User;
 use App\Warehouse;
@@ -11,7 +11,7 @@ use Illuminate\Support\Carbon;
 $factory->define(OutboundOrderDelivery::class, function (Faker $faker) {
     return [
         'order_id' =>  function () {
-            return factory(BulkOutboundOrder::class)->create()->id;
+            return factory(OutboundOrder::class)->create()->id;
         },
         'shipping_channel_key' => 'FedEx_GRD',
         'reference_2' => 'abc',

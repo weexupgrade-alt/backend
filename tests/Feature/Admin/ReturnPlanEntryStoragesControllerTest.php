@@ -9,6 +9,7 @@ use App\InboundOrderBox;
 use App\InboundOrderWarehouseStorageBoxMap;
 use App\InventoryLog;
 use App\Models\WarehouseStorageCommodityBacklog;
+use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
 use App\User;
 use App\Warehouse;

@@ -2,7 +2,6 @@
 
 namespace Tests\Api\V2;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Helper;
 use App\Models\Temu\TemuQueryBulkBatchOrderList;
