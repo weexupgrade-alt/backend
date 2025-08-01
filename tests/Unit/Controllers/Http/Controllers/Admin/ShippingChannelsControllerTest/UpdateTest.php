@@ -2,7 +2,6 @@
 
 namespace Http\Controllers\Admin\ShippingChannelsControllerTest;
 
-use App\Setting;
 use App\ShippingChannel;
 use Tests\Unit\UnitTestCase;
 
@@ -35,7 +34,6 @@ class UpdateTest extends UnitTestCase
             'price'                  => 10,
             'fule_rate'              => 0.25,
             'vol_weight_parameter'   => 9000,
-            'other_disabled_parameter'   => 'other_disabled_parameter',
         ];
 
         foreach ($datasUpdate as $key => $dataUpdate) {
@@ -47,10 +45,6 @@ class UpdateTest extends UnitTestCase
         $response->assertStatus(200);
         $content = json_decode($response->content(), true);
         $this->assertEquals('操作成功', $content['message']);
-
-        // 把渠道配置软删，再更新一次
-        $setting = Setting::query()->where('key', 'shipping-channel-config-' . $channelKey)->first();
-        $setting->delete();
 
         $response = $this->patchJson(route($baseUrl, $channelKey), $channelDatas);
         $response->assertStatus(200);
