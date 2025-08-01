@@ -2676,7 +2676,7 @@
   "outbound-orders.batch-files.invalid-order-id-format": ":file 订单ID格式错误",
   "outbound-orders.batch-files.unsupported-file-type": ":file 不支持的文件类型",
   "outbound-orders.batch-files.order-not-found-by-tracking": ":file 通过跟踪号无法找到对应订单",
-  "outbound-orders.batch-files.invalid-filename-format": "文件名格式不正确",
+  "outbound-orders.batch-files.invalid-filename-format": "文件名格式不正确 :file",
   "outbound-orders.batch-files.label-format-error": "标签文件格式错误，只支持PNG/JPG格式",
   "warehouse-storage.get-filters.storage-id": "储位id",
   "user.get-filters.customer-id": "客户ID",

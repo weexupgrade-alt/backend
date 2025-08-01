@@ -2769,7 +2769,7 @@
   "outbound-orders.batch-files.invalid-order-id-format": ":file Invalid order ID format",
   "outbound-orders.batch-files.unsupported-file-type": ":file Unsupported file type",
   "outbound-orders.batch-files.order-not-found-by-tracking": ":file Cannot find order by tracking number",
-  "outbound-orders.batch-files.invalid-filename-format": "Invalid filename format",
+  "outbound-orders.batch-files.invalid-filename-format": "Invalid filename format :file",
   "outbound-orders.batch-files.label-format-error": "Label file format error, only PNG/JPG formats are supported",
   "warehouse-storage.get-filters.storage-id": "Storage ID",
   "user.get-filters.customer-id": "Customer ID",

@@ -1774,8 +1774,11 @@ class OutboundOrdersController extends BaseController
      */
     private function parseFileName(string $filename): array
     {
+        // 提取文件名，去除路径
+        $basename = basename($filename);
+
         // 优先匹配：订单ID-文件类型格式 (PDF格式)
-        if (preg_match('/^([OB]\d+)-(packing-slip|packing-list|invoice|other)\.pdf$/i', $filename, $matches)) {
+        if (preg_match('/^([OB]\d+)-(packing-slip|packing-list|invoice|other)\.pdf$/i', $basename, $matches)) {
             $orderId = $matches[1];
             $fileTypeSuffix = $matches[2];
 
@@ -1814,7 +1817,7 @@ class OutboundOrdersController extends BaseController
         }
 
         // 如果订单ID格式匹配不到，再匹配Label文件: 使用跟踪号命名 (PNG/JPG格式)
-        if (preg_match('/^([A-Z0-9]+)\.(png|jpg|jpeg)$/i', $filename, $matches)) {
+        if (preg_match('/^([A-Z0-9]+)\.(png|jpg|jpeg|pdf)$/i', $basename, $matches)) {
             $trackingNo = $matches[1];
 
             // 先通过跟踪号查找订单级别的tracking_no ， 限：三方上传
@@ -1863,7 +1866,7 @@ class OutboundOrdersController extends BaseController
         // 不符合任何规则
         return [
             'success' => false,
-            'error' => Helper::trans("outbound-orders.batch-files.invalid-filename-format"),
+            'error' => Helper::trans("outbound-orders.batch-files.invalid-filename-format", ['file' => $basename]),
             'trackingNo' => null,
         ];
     }
