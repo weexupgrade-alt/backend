@@ -244,6 +244,7 @@ class CalculateUserUnchargedTest extends \Tests\TestCase
             'user_id' => $user->id,
             'order_type' => OutboundOrder::TYPE_TRANSFER,
             'currency' => Warehouse::CURRENCY_USD,
+            'shipping_channel_key' => 'FedEx_GRD',
         ]);
 
         $box = factory(OutboundOrderDeliveryBox::class)->create([

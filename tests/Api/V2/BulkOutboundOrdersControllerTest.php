@@ -73,7 +73,12 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
     {
         $outboundOrder = factory(Outboundorder::class)->create([
             'user_id' => $this->user->id,
-            'shipping_channel_key' => 'FedEx_GRD'
+            'shipping_channel_key' => 'FedEx_GRD',
+            'order_type' => $this->faker->randomElement([
+                OutboundOrder::TYPE_BILL_TO_THIRD,
+                OutboundOrder::TYPE_TRANSFER,
+                OutboundOrder::TYPE_CUSTOMER_LABEL,
+            ]),
         ]);
         $batchOrderList = factory(TemuQueryBulkBatchOrderList::class)->create(['user_id' => $outboundOrder->user_id]);
         $batchOrderList->bulk_outbound_order_id = $outboundOrder->id;
