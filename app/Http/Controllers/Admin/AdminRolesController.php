@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Admin;
 
 use App\AdminRole;
 use App\Http\Requests\Admin\AdminRolesController\ShowRequest;
-use App\Warehouse;
 use Illuminate\Http\Request;
 
 class AdminRolesController extends BaseController
@@ -19,14 +18,6 @@ class AdminRolesController extends BaseController
     {
         /** @var AdminRole $role */
         $role = $request->input('role');
-        //删除掉已禁用的仓库权限
-        $permissions = $role['permissions'];
-        foreach ($permissions as $code => $item) {
-            if (Warehouse::isDisableByCode($code)) {
-                unset($permissions[$code]);
-            }
-        }
-        $role['permissions'] = $permissions;
 
         return $this->response($role->append('role_permissions')); // 追加角色权限参数
     }

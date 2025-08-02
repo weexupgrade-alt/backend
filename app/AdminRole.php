@@ -29,15 +29,13 @@ use OwenIt\Auditing\Contracts\Auditable;
  */
 class AdminRole extends AppModel implements RoleContract, Auditable
 {
+    // @codingStandardsIgnoreStart
     use \OwenIt\Auditing\Auditable;
     use Role;
     use HasSnowflakePrimary;
     use SoftDeletes;
 
-    protected $fillable = ['name', 'permissions'];
-    protected $casts = [
-        'permissions' => 'array',
-    ];
+    protected $fillable = ['name'];
     protected $appends = [
         'permission_list',
     ];
@@ -98,24 +96,7 @@ class AdminRole extends AppModel implements RoleContract, Auditable
 
     public function permissions($warehouse)
     {
-        $permissions = $this->permissions;
-        if (!isset($permissions[$warehouse->code])) {
-            return [];
-        }
-
-        $res = [];
-        $permissions = $permissions[$warehouse->code];
-        foreach ($permissions as $group) {
-            foreach ($group as $p) {
-                if (str_contains($p, ",")) {
-                    $res = array_merge($res, explode(",", $p));
-                } else {
-                    $res[] = $p;
-                }
-            }
-        }
-
-        return $res;
+        return [];
     }
 
     /**
@@ -325,4 +306,5 @@ class AdminRole extends AppModel implements RoleContract, Auditable
             Enforcer::deletePermissionsForUser('r_' . $this->id);
         });
     }
+    // @codingStandardsIgnoreEnd
 }

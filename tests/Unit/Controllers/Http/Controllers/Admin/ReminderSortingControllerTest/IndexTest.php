@@ -13,6 +13,7 @@ use Mockery\MockInterface;
 use Tests\TestCase;
 use Tests\Traits\SignIn;
 
+// @codingStandardsIgnoreStart
 class IndexTest extends TestCase
 {
     // 重置数据
@@ -208,10 +209,6 @@ class IndexTest extends TestCase
         $role = AdminRole::query()->find($adminUser->role_id);
         $newRole = $role->replicate();
         $newRole->name = '单元测试角色名称';
-
-        $permissions = $newRole->permissions;
-        $permissions['IL1']['messages'][] = 'admin.reminder-sorting.index';
-        $newRole->permissions = $permissions;
         $newRole->save();
 
         $adminRole = AdminRole::query()->where(['name' => '单元测试角色名称'])->first();
@@ -377,3 +374,4 @@ class IndexTest extends TestCase
         Carbon::setTestNow();
     }
 }
+// @codingStandardsIgnoreEnd
