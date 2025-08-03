@@ -137,7 +137,7 @@ class OutboundOrderBillToThirdRequest extends FormRequest
             'warehouseId.integer'                                     => Helper::trans('outbound-order-bill-to-third.messages.warehouse-id-integer'),
             'warehouseId.min'                                         => Helper::trans('outbound-order-bill-to-third.messages.warehouse-id-min'),
             'warehouseId.required'          =>
-                GeneralParameterValidationParams::validateWarehouseIdBigRequired()['message'],
+                GeneralParameterValidationParams::validateWarehouseIdBigRequired()['message']['warehouseId.required'],
             'packingSlipFileBase64.string'                            => Helper::trans('outbound-order-bill-to-third.messages.packing-slip-file-base64-string'),
             'erpOrderId.required' => Helper::trans('outbound-order.messages.erp-order-id-required'),
             'erpOrderId.string'  => Helper::trans('outbound-order.messages.erp-order-id-string'),

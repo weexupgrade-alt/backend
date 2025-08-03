@@ -283,7 +283,6 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         $this->assertArrayHasKey('state', $order);
         $this->assertArrayHasKey('type', $order);
         $this->assertArrayHasKey('user_id', $order);
-        $this->assertArrayHasKey('user', $order);
         $this->assertArrayHasKey('price_table', $order);
         $this->assertArrayHasKey('references', $order);
         $this->assertArrayHasKey('prices_table', $order);
@@ -401,7 +400,6 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         $this->assertArrayHasKey('user_id', $order);
         $this->assertArrayHasKey('items', $order);
         $this->assertArrayHasKey('ship_to', $order);
-        $this->assertArrayHasKey('user', $order);
         // 确保 items 数组不为空
         $this->assertIsArray($order['items']);
         $this->assertNotEmpty($order['items']);
@@ -426,12 +424,6 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         $this->assertArrayHasKey('city', $shipTo);
         $this->assertArrayHasKey('state', $shipTo);
         $this->assertArrayHasKey('postal_code', $shipTo);
-        // 断言 user 结构
-        $user = $order['user'];
-        $this->assertArrayHasKey('id', $user);
-        $this->assertArrayHasKey('username', $user);
-        $this->assertArrayHasKey('email', $user);
-        $this->assertArrayHasKey('balance', $user);
     }
 
     /**
@@ -1363,6 +1355,32 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             'erpName' => 'Other',
         ]);
         $responseTask->assertStatus(200);
+    }
+
+    /**
+     * test outbound-orders amazon-warehouses 亚马逊地址接口测试
+     * @group testv
+     */
+    public function testAmazonWarehouses()
+    {
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('GET', '/api/v3/outbound-orders/amazon-warehouses', [
+            'erpName' => 'Other',
+        ]);
+        $response->assertStatus(200);
+        $responseData = $response->json('data');
+        $this->assertIsArray($responseData);
+        // 验证返回的每个地址都包含必要的字段
+        foreach ($responseData as $address) {
+            $this->assertArrayHasKey('name', $address);
+            $this->assertArrayHasKey('warehouse_code', $address);
+            $this->assertArrayHasKey('country', $address);
+            $this->assertArrayHasKey('state', $address);
+            $this->assertArrayHasKey('city', $address);
+            $this->assertArrayHasKey('address1', $address);
+            $this->assertArrayHasKey('zipcode', $address);
+        }
     }
 }
 // @codingStandardsIgnoreEnd

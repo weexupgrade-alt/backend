@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V3;
 
+use App\Commodity;
 use App\Exceptions\ApiV3Exception;
 use App\Helper;
 use App\Exceptions\LogicException;
@@ -10,16 +11,21 @@ use App\Http\Requests\Api\V3\GetTrackStatusRequest;
 use App\Http\Requests\Api\V3\OutboundBatchConfirmRequest;
 use App\Http\Requests\Api\V3\OutboundOrderIndexRequest;
 use App\Http\Requests\Api\V3\OutboundOrderRequest;
+use App\Http\Requests\Api\V3\OutboundOrderTransferRequest;
 use App\Http\Requests\Api\V3\OutboundOrderUpdateRequest;
+use App\InboundOrder;
 use App\Models\OutboundOrderLogistics;
 use App\OutboundOrder;
 use App\Services\Business\BackendTask\BTaskOutboundOrdersConfirm;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\ShippingOrder;
+use App\Warehouse;
 use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\ValidationException;
 
 class OutboundOrdersController extends ApiController
@@ -340,5 +346,152 @@ class OutboundOrdersController extends ApiController
             $message = $throwable->getMessage();
             throw new ApiV3Exception($message);
         }
+    }
+
+    /**
+     * 获取-亚马逊地址信息（用于批量中转）
+     * @return JsonResponse
+     */
+    public function amazonWarehouses(): JsonResponse
+    {
+        $configList = Cache::remember('amazon_warehouses_config', 216000, function () {
+            return config('amazon_warehouses');
+        });
+        return $this->response($configList);
+    }
+
+    /**
+     * @param OutboundOrderTransferRequest $request
+     * @return JsonResponse
+     * 创建出库单 - 批量中转
+     * @throws ApiV3Exception
+     * @throws LogicException
+     */
+    public function storeTransfer(OutboundOrderTransferRequest $request): JsonResponse
+    {
+        $requestData = $request->validated();
+
+        $commodityItems = [];
+        $boxes = [];
+        $data['commodities'] = [];
+        $data['boxes'] = [];
+        // 处理非转运 产品集合字段
+        if (!empty($requestData['commodityItems'])) {
+            $commodityIds = array_column($requestData['commodityItems'], 'commodityId');
+            $commodities = Commodity::query()
+                ->whereIn('id', $commodityIds)
+                ->where('user_id', Auth::id())
+                ->pluck('id')->toArray();
+            foreach ($requestData['commodityItems'] as $item) {
+                if (!in_array($item['commodityId'], $commodities)) {
+                    // 如果商品不存在，抛出异常
+                    throw new ApiV3Exception(
+                        Helper::trans(
+                            'outbound-order-transfer.product-not-exist',
+                            ['commodityId' => $item['commodityId']]
+                        )
+                    );
+                }
+                $transformedBarcodes = [];
+
+                foreach ($item['newBarcodes'] as $barcode) {
+                    $transformedBarcodes[] = [
+                        'new_barcode' => $barcode['newBarcode'],// 转换字段名
+                        'count' => $barcode['count'],
+                    ];
+                }
+                $commodityItems[] = [
+                    'id' => $item['commodityId'],// 字段名转换
+                    'count' => $item['count'],
+                    'newBarcodes' => $transformedBarcodes,
+                ];
+            }
+            $data['commodities'] = $commodityItems;
+        }
+        // 处理转运 箱子合集
+        if (!empty($requestData['boxItems'])) {
+            // 先按 entryId 分组，避免重复查询
+            $grouped = collect($requestData['boxItems'])->groupBy('entryId');
+
+            foreach ($grouped as $entryId => $boxItems) {
+                // 一次性查出所有 box 和商品
+                /** @phpstan-ignore-next-line */
+                $inbound = InboundOrder::query()
+                    ->whereHas('boxes', function ($q) {
+                        $q->whereDoesntHave('order');// 确保箱子没有关联到其他出库单
+                    })
+                    ->where('entryId', $entryId)// 头程号
+                    ->where('user_id', Auth::id())// 当前用户的入库单
+                    ->where('is_transport', true)// 转运入库单
+                    ->where('state', InboundOrder::STATE_ON_SHELVES)// 上架状态
+                    ->where('warehouse_id', $requestData['warehouseId'])// 入库单必须处于指定仓库
+                    ->with(['boxes.items.commodity'])
+                    ->first();
+                if (!$inbound) {
+                    // 对应的入库单不存在
+                    throw new ApiV3Exception(
+                        Helper::trans(
+                            'outbound-order-transfer.invalid',
+                            ['entryId' => $entryId]
+                        )
+                    );
+                }
+                // 至少有一个箱子,没有关联到其他出库单
+                if (!isset($inbound->boxes) || !count($inbound->boxes) > 0) {
+                    throw new ApiV3Exception(
+                        // 该入库单 :entryId 已没有可用箱子
+                        Helper::trans('outbound-order-transfer.boxes-no', ['entryId' => $entryId])
+                    );
+                }
+                foreach ($boxItems as $item) {
+                    $boxInfo = $inbound->boxes->firstWhere('id', $item['boxId']);
+                    if (!$boxInfo) {
+                        // 对应的箱子不存在
+                        throw new ApiV3Exception(Helper::trans(
+                            'warehouse-entries.preprocess-inbound-box.request-box-not-exists',
+                            ['boxId' => $item['boxId']]
+                        ));
+                    }
+                    $boxes[] = [
+                        'box_id' => (string)$boxInfo->id,
+                        'boxIndex' => (string)($boxInfo->boxId ?? ''), // 若你希望是序号索引，可调整为 $loopIndex+1
+                        'entryId' => $entryId,
+                        'items' => $boxInfo->items->map(function ($boxItem) {
+                            return [
+                                'SKU' => $boxItem->commodity->SKU,
+                                'barCode' => $boxItem->commodity->barCode,
+                                'commodity_id' => (string)$boxItem->commodity_id,
+                                'count' => $boxItem->count,
+                                'id' => (string)$boxItem->id,
+                            ];
+                        })->values()->toArray(),
+                    ];
+                }
+            }
+            $data['boxes'] = $boxes;
+        }
+        // 处理发货信息字段
+        $data['formData']['consigneeAddress'] = [
+            'country' => $requestData['formData']['country'],
+            'company_name' => $requestData['formData']['warehouseName'] ?? null,
+            'street1' => $requestData['formData']['street1'] ?? null,
+            'street2' => $requestData['formData']['street2'] ?? null,
+            'state' => $requestData['formData']['state'] ?? null,
+            'postal_code' => $requestData['formData']['postalCode'] ?? null,
+            'city' => $requestData['formData']['city'] ?? null,
+        ];
+        $data['formData']['sub_box_type'] = $requestData['formData']['subBoxType'] ?? false; // 默认值为 false
+        $data['formData']['warehouse_code'] = $requestData['formData']['warehouseCode'] ?? null; // 默认值为 null
+        $data['formData']['third_part_order_id'] = $requestData['formData']['thirdPartOrderId'] ?? null;
+        $data['formData']['reference_1'] = $requestData['formData']['reference'] ?? null;
+        $data['warehouseId'] = $requestData['warehouseId'];
+        $data['isTransport'] = $requestData['isTransport'];
+        $data['packing_list_base64'] = $requestData['packingListFileBase64'] ?? null;
+        $data['invoice_base64'] = $requestData['invoiceFileBase64'] ?? null;
+        $data['other_base64'] = $requestData['otherFileBase64'] ?? null;
+        $data['erp_name'] = $requestData['erpName'];
+        $data['erp_order_id'] = $requestData['erpOrderId'];
+        $response = $this->outboundOrdersService->store($data, OutboundOrder::TYPE_TRANSFER);
+        return $this->response($response);
     }
 }
