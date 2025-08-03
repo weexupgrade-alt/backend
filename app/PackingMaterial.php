@@ -2,6 +2,7 @@
 
 namespace App;
 
+use App\Services\Global\SequinModelGlobalCaching\SequinModelGlobalCacheable;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -32,6 +33,8 @@ class PackingMaterial extends AppModel implements Auditable
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
     use SoftDeletes;
+
+    use SequinModelGlobalCacheable;
 
     public const BARCODE_PREFIX = '[PKG]';
 
