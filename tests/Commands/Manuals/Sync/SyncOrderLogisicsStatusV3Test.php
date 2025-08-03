@@ -55,6 +55,7 @@ class SyncOrderLogisicsStatusV3Test extends FeatureTestCase
             'DHL_PACKET_INT_PKY' => 'dhl',
             'ZIPTO_EXP' => 'osm',
             'ZIPTO_EXP_PLUS' => 'osm',
+            'UNIUNI' => 'UniUni',
         ];
         $syncModel = new SyncOrdersLogisticsStatusV3();
         $channels = $this->invokePrivateMethod($syncModel, 'getChannelKeys');

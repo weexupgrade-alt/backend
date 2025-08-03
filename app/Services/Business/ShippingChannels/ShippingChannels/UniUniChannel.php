@@ -22,6 +22,7 @@ class UniUniChannel extends ShippingChannel
     protected $OVER_LONG_PRICE = 15; // 超长附加费
     protected $OVER_WEIGHT_PRICE = 0; // 超重附加费
     protected $OVER_LARGE_PRICE = 30; // 超大件附加费
+    protected $tracking_url = 'https://www.uniuni.com/tracking/#tracking-detail?no=';
 
     public function applyConfig(array $attributes): void
     {

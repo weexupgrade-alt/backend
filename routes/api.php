@@ -219,6 +219,9 @@ Route::group(['namespace' => 'App\Http\Controllers\Api\V3', 'prefix' => 'v3'], f
             # 查询出库单列表
             Route::get('/', [OutboundOrdersController::class, 'index'])
                 ->name('api.v3.outboundOrders.index');
+            # 亚马逊地址信息
+            Route::get('/amazon-warehouses', [OutboundOrdersController::class, 'amazonWarehouses'])
+                ->name('api.v3.outboundOrders.amazonWarehouses');
             # 查询出库单详情
             Route::get('/{orderId}', [OutboundOrdersController::class, 'show'])
                 ->name('api.v3.outboundOrders.show');
@@ -228,6 +231,9 @@ Route::group(['namespace' => 'App\Http\Controllers\Api\V3', 'prefix' => 'v3'], f
             # 创建出库单 根据不同的出库单类型
             Route::post('/', [OutboundOrdersController::class, 'store'])
                 ->name('api.v3.outboundOrders.store');
+            # 创建出库单 - 批量中转
+            Route::post('/transfer', [OutboundOrdersController::class, 'storeTransfer'])
+                ->name('api.v3.outboundOrders.storeTransfer');
             Route::delete('/{orderId}', [OutboundOrdersController::class, 'destroy'])
                 ->name('api.v3.outboundOrders.destroy');
             # 更新tracking信息
