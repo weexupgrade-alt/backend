@@ -24,6 +24,7 @@ class UploadFileCompleteStockTakeImport implements ToCollection, WithStartRow, W
         ];
     }
 
+    /** @psalm-suppress all */
     public function collection(Collection $rows)
     {
         // 1. 获取头程单号 (E1)

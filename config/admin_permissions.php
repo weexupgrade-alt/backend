@@ -902,6 +902,14 @@ return [
                     'admin.outbound-order-delivery-boxes.delete-all',
                 ],
             ],
+            [
+                'key' => 'admin-warehouse-entries-shelves-storage-large-volume',
+                'name' => '超大产品上架超大储位',
+                'values' => [
+                    'admin.warehouse-entries.shelves-storage-large-volume',
+                    'admin.warehouse-entries.upload-file-complete-stock-take',
+                ],
+            ],
         ],
     ],
     [

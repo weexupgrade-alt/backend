@@ -11,7 +11,6 @@ use Tests\Unit\UnitTestCase;
 
 class ShelvesStorageLargeVolumeInfoTest extends UnitTestCase
 {
-
     /**
      * 通过清点单来获取推荐储位
      * @test

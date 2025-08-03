@@ -178,7 +178,7 @@ class WarehouseEntriesController extends BaseController
     /**
      * 获取超大体积上架单储位推荐信息
      * 这是个简易版的推荐储位上架，仅针对超大体积商品，可以去掉多余的通用逻辑
-     * @param ShelvesStorageInfoRequest $request
+     * @param ShelvesStorageLargeVolumeInfoRequest $request
      * @return JsonResponse
      * @throws LogicException
      */
@@ -222,11 +222,15 @@ class WarehouseEntriesController extends BaseController
                     );
                 }
 
+                /** @var InboundOrderStocktakeItem $stockTakeItem */
                 foreach ($stockTakeItems as $stockTakeItem) {
                     $manager = new ShelvesManager(
                         "",
+                        /** @psalm-suppress UndefinedMagicPropertyFetch */
                         $stockTakeItem->commodity_id,
+                        /** @psalm-suppress UndefinedMagicPropertyFetch */
                         $stockTakeItem->warehouse_id,
+                        /** @psalm-suppress UndefinedMagicPropertyFetch */
                         $stockTakeItem->count,
                         $stockTake->source,
                         $stockTake->source_id,
@@ -236,6 +240,7 @@ class WarehouseEntriesController extends BaseController
                     $shelvesStorageInfo = $manager->shelvesStorageInfo();
                     foreach ($shelvesStorageInfo as $key => $info) {
                         $shelvesStorageInfo[$key]['stock_count'] = $stockTakeItem->count;
+                        /** @psalm-suppress all */
                         $shelvesStorageInfo[$key]['stocktake_item_id'] = $stockTakeItem->id;
                     }
                     $data['data'] = array_merge_recursive($data['data'], $shelvesStorageInfo);

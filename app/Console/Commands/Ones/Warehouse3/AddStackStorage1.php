@@ -33,7 +33,7 @@ class AddStackStorage1 extends Command
         $warehouseId = $this->option('warehouse');
         $save = intval($this->option('save'));
         $storageArea = $this->option('area');
-        $layer = $this->option('layer', 1);
+        $layer = $this->option('layer');
 
         if ($storageArea == 'stack') {
             $this->storageArea = Warehouse::AREA_STACK;
