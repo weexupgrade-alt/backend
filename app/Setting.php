@@ -36,6 +36,7 @@ class Setting extends Model implements Auditable
 
     public static function get($key, $default = null)
     {
+        \App\Helper::deprecatedLog('Setting::get');
         $value = self::singleton($key);
         if ($value && $value->value) {
             $value = $value->value;
@@ -52,6 +53,7 @@ class Setting extends Model implements Auditable
 
     public static function singleton($key)
     {
+        \App\Helper::deprecatedLog('Setting::singleton');
         $sPool = PoolSetting::i();
         if (!$sPool->exists($key)) {
             $sPool->set($key, static::where('key', $key)->first() ?? new static());
@@ -61,6 +63,7 @@ class Setting extends Model implements Auditable
 
     public static function set($key, $value, $name = '')
     {
+        \App\Helper::deprecatedLog('Setting::set');
         $record = self::where('key', $key)->withTrashed()->first();
         if ($record) {
             if ($record->trashed()) {

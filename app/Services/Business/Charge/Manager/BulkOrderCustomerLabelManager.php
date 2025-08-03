@@ -6,6 +6,7 @@ use App\Helper;
 use App\Services\Business\Charge\ChargeItem;
 use App\Services\Internal\UserPanel\UserPanelService;
 use App\Warehouse;
+use Carbon\Carbon;
 
 class BulkOrderCustomerLabelManager extends BulkOutboundOrderManager
 {
@@ -31,14 +32,17 @@ class BulkOrderCustomerLabelManager extends BulkOutboundOrderManager
             $packingMaterialCharge += $this->chargeable->packingMaterial->charge;
             $weight += $this->chargeable->packingMaterial->weight;
         }
+        $orderItemsCount = $this->chargeable->countItems();
 
         // 计费需要计算的额外参数
         $extraParam = [
+            'order_items_count' => $orderItemsCount,
             'order_weight' => (float)$weight,
             'tray_count' => $trayCount,
             'packing_material_charge' => $packingMaterialCharge,
             'chargeable_id' => (string)$this->chargeable->id,
             'chargeable_class' => get_class($this->chargeable),
+            'order_type' => $this->chargeable->order_type,
         ];
         return $service->getChargePackages(
             self::PACKAGE_NAME_CUSTOMER_LABEL,
@@ -77,6 +81,21 @@ class BulkOrderCustomerLabelManager extends BulkOutboundOrderManager
 
     public function getHandleCharge()
     {
+        // 第一步，按订单内货物总数，货物总数为1的，继续收固定费用1美金，超过货物总数1的额外数量，每件0.3美金；
+        $handleCharge = Helper::getCurrencyData([
+            Warehouse::CURRENCY_USD => 1,
+            Warehouse::CURRENCY_CAD => 1,
+        ], $this->chargeable->currency);
+
+        if ($this->chargeable->countItems() > 1) {
+            $moreItems = $this->chargeable->countItems() - 1;
+            $handleCharge += Helper::getCurrencyData([
+                Warehouse::CURRENCY_USD => 0.3,
+                Warehouse::CURRENCY_CAD => 0.3,
+            ], $this->chargeable->currency) * $moreItems;
+        }
+
+        // 第二步，按订单重量，即现三方单的阶梯式计费，另外得到一个处理费总数（包含卡板计算得到的费用）；
         $charge = 0;
 
         $weight = $this->chargeable->weight;
@@ -149,7 +168,15 @@ class BulkOrderCustomerLabelManager extends BulkOutboundOrderManager
         ], $this->chargeable->currency);
         $charge += $perTrayCharge * $this->getTrayCount();
 
-        return new ChargeItem(static::getChargeName('CHARGE_NAME_HANDLE'), $charge, [
+        // 第一步计算得到的处理费和第二步计算得到的处理费，以数额较大的那个为最终处理费；
+        $handleCharge = max($handleCharge, $charge);
+
+        // 9月1日之前沿用旧的计费逻辑
+        if (Carbon::now()->lt(Carbon::parse('2025-09-01'))) {
+            $handleCharge = $charge;
+        }
+
+        return new ChargeItem(static::getChargeName('CHARGE_NAME_HANDLE'), $handleCharge, [
             'discount' => [
                 'value' => $this->chargeable->getProcessingChargeDiscount(),
                 'operator' => "*"

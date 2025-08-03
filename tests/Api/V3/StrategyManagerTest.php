@@ -901,7 +901,9 @@ class StrategyManagerTest extends FeatureTestCase
      * 7.创建出库单
      * 8.出库单详情
      * 9.废作出库单
-     * @group v3test2
+     * 10.出库单列表
+     * 11.入库单列表
+     * @group v3test23
      */
     public function testGetStrategiesBlocksDisabledRoutesWithField14()
     {
@@ -911,6 +913,8 @@ class StrategyManagerTest extends FeatureTestCase
             ['method' => 'GET', 'uri' => 'api/v3/commodities'], // 产品列表
             ['method' => 'GET', 'uri' => 'api/v3/warehouse-storages/stocks'],
             ['method' => 'GET', 'uri' => 'api/v3/shipping-channels'],// 物流渠道列表
+            ['method' => 'GET', 'uri' => 'api/v3/inbound-orders'],// 入库单列表
+            ['method' => 'GET', 'uri' => 'api/v3/outbound-orders'],// 出库单列表
         ];
         foreach ($endpoints as $endpoint) {
             $response = $this->withHeaders([
@@ -992,6 +996,79 @@ class StrategyManagerTest extends FeatureTestCase
             ['method' => 'DELETE', 'uri' => 'api/v3/outbound-orders/1', 'message' => '订单不存在: 1'],
             ['method' => 'POST', 'uri' => 'api/v3/inbound-orders', 'message' => '是否至美通承运必需填写'],//创建入库单
             ['method' => 'GET', 'uri' => 'api/v3/inbound-orders/1', 'message' => '入库单不存在'],//入库单详情
+        ];
+        foreach ($endpoints as $endpoint) {
+            $response = $this->withHeaders([
+                'Authorization' => 'Bearer ' . $this->user->api_token
+            ])->json($endpoint['method'], $endpoint['uri'], ['erpName' => $erpName]);
+            $response->assertJson(['message' => $endpoint['message']]);
+        }
+
+
+        $endpoints = [
+            ['method' => 'POST', 'uri' => 'api/v3/outbound-orders', 'data' => ['orderType' => 'bill_to_third']],
+            ['method' => 'POST', 'uri' => 'api/v3/outbound-orders', 'data' => ['orderType' => 'customer_label']],
+            ['method' => 'POST', 'uri' => 'api/v3/outbound-orders', 'data' => ['orderType' => 'outbound_order']],
+        ];
+
+        foreach ($endpoints as $endpoint) {
+            $response = $this->withHeaders([
+                'Authorization' => 'Bearer ' . $this->user->api_token
+            ])->json($endpoint['method'], $endpoint['uri'], array_merge(['erpName' => $erpName], $endpoint['data']));
+
+            if ($endpoint['data']['orderType'] === 'bill_to_third') {
+                $response->assertStatus(422);
+                $response->assertJson(['message' => '该接口暂未开放']);
+            } else {
+                // 不传其他参数 这里会显性错误某某字段没有传，不会是 422 肯定是 400
+                $response->assertStatus(400);
+            }
+        }
+
+        // 验证没有在白名单中的接口会被拒绝访问
+        $endpoints = [
+            ['method' => 'DELETE', 'uri' => 'api/v3/inbound-orders/1'],
+        ];
+        foreach ($endpoints as $endpoint) {
+            $response = $this->withHeaders([
+                'Authorization' => 'Bearer ' . $this->user->api_token
+            ])->json($endpoint['method'], $endpoint['uri'], ['erpName' => $erpName]);
+            $response->assertStatus(422);
+            $response->assertJson(['message' => '该接口暂未开放']);
+        }
+    }
+
+    /**
+     * 限制 白名单 可访问名单
+     * jijiaERP
+     * 1.查询仓库 /api/v3/warehouses api.v3.warehouses.index
+     * 2.查询物流渠道列表 /api/v3/shipping-channels
+     * 3.查询库存 /api.v3.warehouse-storages.stocks
+     * 4.查询产品 /api/v3/commodities api.v3.commodities.index
+     * 5.推送订单(一件代发、平台自提（上传））/api/v3/outbound-orders
+     * 6.查询订单 /api/v3/outbound-orders/1
+     * 7.取消订单 /api/v3/outbound-orders/{id}
+     * @group v3test312
+     */
+    public function testGetStrategiesBlocksDisabledRoutesWithField16()
+    {
+        $erpName = User::ERP_JIJIA;
+        $endpoints = [
+            ['method' => 'GET', 'uri' => 'api/v3/warehouses'],// 仓库列表
+            ['method' => 'GET', 'uri' => 'api/v3/commodities'], // 产品列表
+            ['method' => 'GET', 'uri' => 'api/v3/warehouse-storages/stocks'],// 库存
+            ['method' => 'GET', 'uri' => 'api/v3/shipping-channels'],// 查询物流渠道列表
+        ];
+        foreach ($endpoints as $endpoint) {
+            $response = $this->withHeaders([
+                'Authorization' => 'Bearer ' . $this->user->api_token
+            ])->json($endpoint['method'], $endpoint['uri'], ['erpName' => $erpName]);
+            var_dump($response->json('message'));
+            $response->assertStatus(200);
+        }
+        $endpoints = [
+            ['method' => 'DELETE', 'uri' => 'api/v3/outbound-orders/1', 'message' => '订单不存在: 1'],
+            ['method' => 'GET', 'uri' => 'api/v3/outbound-orders/1', 'message' => '找不到订单1'],//入库单详情
         ];
         foreach ($endpoints as $endpoint) {
             $response = $this->withHeaders([

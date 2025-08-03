@@ -151,6 +151,7 @@ use App\Console\Commands\Ones\AddOrderInfoForInventoryLogCommand;
 use App\Console\Commands\MigrateBulkOutboundOrderRalationshipCommand;
 use App\Console\Commands\Ones\Fixtures\CorrectHybridPickingOrderJobsStateWhichNotScanned;
 use App\Console\Commands\Ones\Fixtures\CorrectRobotOrderJobsStateWhichNotScanned;
+use App\Console\Commands\Sys\PollAndCheckHangUpOrders;
 
 class Kernel extends ConsoleKernel
 {
@@ -189,6 +190,9 @@ class Kernel extends ConsoleKernel
 
         // 库存相关
         PollAndCheckOrderInventory::class,
+
+        // 检查出库单是否卡在中间状态
+        PollAndCheckHangUpOrders::class,
 
         // 扣费相关
         CommodityStoragesMakeSchedules::class,
@@ -490,6 +494,9 @@ class Kernel extends ConsoleKernel
 
         // 轮询 锁库存中 的订单
         $schedule->command('sys:poll-and-check-order-inventory')->everyThirtyMinutes()->runInBackground()->withoutOverlapping(20)->onOneServer();
+
+        // 检查出库单是否卡在中间状态
+        $schedule->command('sys:poll-and-check-hang-up-orders')->everyThirtyMinutes()->runInBackground()->withoutOverlapping(20)->onOneServer();
 
         // 修复重复锁定库存商品的 sorting_count
         $schedule->command('ones:statistic-repeat-lock-stock-commodities --fix=1')->hourlyAt(43)->runInBackground()->withoutOverlapping(20)->onOneServer();
