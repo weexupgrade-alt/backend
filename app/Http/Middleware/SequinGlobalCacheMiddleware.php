@@ -13,6 +13,8 @@ use Illuminate\Support\Facades\Route;
 class SequinGlobalCacheMiddleware
 {
     private array $controllers = [
+        //包材管理
+        \App\Http\Controllers\Admin\PackingMaterialsController::class,
         //client产品管理
         \App\Http\Controllers\Home\CommoditiesController::class,
         //host产品管理
