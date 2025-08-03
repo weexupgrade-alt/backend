@@ -28,6 +28,7 @@ use Illuminate\Support\Facades\Redis;
  * @property string $state
  * @property string $sort_area
  * @property array|null $meta
+ * @property string $order_type
  * @method trashed()
  * @method bool isThird()
  * @method bool labelImageWatermarkByKafka()
@@ -71,7 +72,7 @@ class LockableOrder extends AppModel
      */
     public function getOrder($orderId)
     {
-        if ($this->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER) { /** @phpstan-ignore-line */
+        if ($this->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER) {
             return OutboundOrder::find($orderId);
         }
         return BulkOutboundOrder::find($orderId);
@@ -391,7 +392,7 @@ class LockableOrder extends AppModel
             }
 
             if (
-                $allSufficiency && in_array($this->state, [ //已分拣之前的状态，需要打水印
+                $this->order_type != OutboundOrder::TYPE_TRANSFER && $allSufficiency && in_array($this->state, [ //已分拣之前的状态，需要打水印
                     static::STATE_WAITING_FOR_SORT,
                     static::STATE_SORTING,
                     static::STATE_CONFIRMING,
@@ -498,7 +499,7 @@ class LockableOrder extends AppModel
                 $this->warehouse_id,
                 $item->count,
                 $this->id,
-                $this->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER ? WarehouseStorageCommodityBacklog::SOURCE_ORDER : /** @phpstan-ignore-line */
+                $this->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER ? WarehouseStorageCommodityBacklog::SOURCE_ORDER :
                     WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER
             );
             Commodity::releaseLock($lock, $item->commodity->id, 'tryLockRack');
@@ -523,7 +524,7 @@ class LockableOrder extends AppModel
             $this->warehouse_id,
             $item->count,
             $this->id,
-            $this->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER ? WarehouseStorageCommodityBacklog::SOURCE_ORDER : /** @phpstan-ignore-line */
+            $this->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER ? WarehouseStorageCommodityBacklog::SOURCE_ORDER :
                 WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,
             [],
             Warehouse::AREA_STACK
