@@ -100,7 +100,7 @@ class OutboundOrderCustomerLabelRequest extends FormRequest
             'packageType.in'                => Helper::trans('outbound-order-customer-label.package-type-in'),
             'reference1.string'             => Helper::trans('outbound-order-customer-label.reference1-string'),
             'warehouseId.required'          =>
-                GeneralParameterValidationParams::validateWarehouseIdBigRequired()['message'],
+                GeneralParameterValidationParams::validateWarehouseIdBigRequired()['message']['warehouseId.required'],
             'erpOrderId.required' => Helper::trans('outbound-order.messages.erp-order-id-required'),
             'erpOrderId.string'  => Helper::trans('outbound-order.messages.erp-order-id-string'),
         ], GeneralParameterValidationParams::validateErpNameMessage());

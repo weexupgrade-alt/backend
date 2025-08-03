@@ -2,6 +2,7 @@
 
 namespace App;
 
+use App\Services\Global\SequinModelGlobalCaching\SequinModelGlobalCacheable;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -32,6 +33,14 @@ class PackingMaterial extends AppModel implements Auditable
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
     use SoftDeletes;
+
+    use SequinModelGlobalCacheable;
+
+    /**
+     * 配置全局缓存查询支持的字段。默认已有主键
+     * @var array|string[]|null
+     */
+    protected array|null $globalCacheKeyColumns = [];
 
     public const BARCODE_PREFIX = '[PKG]';
 
