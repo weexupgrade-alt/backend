@@ -9,9 +9,6 @@ use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
 use App\Helper;
 use App\Http\Controllers\Traits\PrintAction;
-use App\Http\Requests\Home\OutboundOrdersController\BatchInvoicesRequest;
-use App\Http\Requests\Home\OutboundOrdersController\BatchOthersRequest;
-use App\Http\Requests\Home\OutboundOrdersController\BatchPackingListsRequest;
 use App\Http\Requests\Home\OutboundOrdersController\BatchPickingSlipsRequest;
 use App\Http\Requests\Home\OutboundOrdersController\BatchRevertRequest;
 use App\Http\Requests\Home\OutboundOrdersController\ChangeStateRequest;
@@ -1548,6 +1545,7 @@ class OutboundOrdersController extends BaseController
      */
     public function batchPickingSlips(BatchPickingSlipsRequest $request)
     {
+        Helper::deprecatedLog("batchPickingSlips"); // 该方法已废弃，使用 batchUploadFiles 方法代替
         $slips = $request->json('PackingSlips');
         if (empty($slips) || !is_array($slips)) {
             throw new LogicException(Helper::trans('outbound-orders.batch-picking-slips.upload-error'));
@@ -1634,13 +1632,14 @@ class OutboundOrdersController extends BaseController
 
     /**
      * 批量上传文件的通用方法
-     * @param string $fileType 文件类型：packing_list, invoice, other
-     * @param array $files 文件数据
+     * @param Request $request
      * @return JsonResponse
      * @throws \App\Exceptions\LogicException
      */
-    private function batchUploadFiles(string $fileType, array $files): JsonResponse
+    public function batchUploadFiles(Request $request): JsonResponse
     {
+        $files = $request->json('files', []);
+
         if (empty($files)) {
             throw new LogicException(Helper::trans("outbound-orders.batch-files.upload-error"));
         }
@@ -1654,66 +1653,113 @@ class OutboundOrdersController extends BaseController
 
         $fails = [];
         $succeeds = [];
-        $urlField = $fileType . '_url';
 
-        // 以orderId为文件名
-        foreach ($files as $v) {
-            if (!is_array($v) || !isset($v['orderId'])) {
-                Helper::writeLog('debug', "batch$fileType ERROR: json item wrong |" . json_encode($files));
+        // 根据文件名解析规则处理文件
+        foreach ($files as $filename) {
+            if (empty($filename) || !is_string($filename)) {
+                $fails[] = [
+                    'filename' => $filename ?? 'unknown',
+                    'orderId' => null,
+                    'trackingNo' => null,
+                    'error' => Helper::trans("outbound-orders.batch-files.invalid-file-data"),
+                ];
                 continue;
             }
-            $orderId = $v['orderId'];
 
             try {
-                $matchedOrder = OutboundOrder::query()
-                    ->where('orderId', $orderId)
-                    ->where('user_id', $user->id)
-                    ->first();
+                // 解析文件名获取订单ID和文件类型
+                $parseResult = $this->parseFileName($filename);
 
-                if (!$matchedOrder) {
+                if (!$parseResult['success']) {
                     $fails[] = [
-                        'orderId' => $orderId,
-                        'error' => Helper::trans("outbound-orders.batch-files.order-not-found"),
+                        'filename' => $filename,
+                        'orderId' => $parseResult['orderId'] ?? null,
+                        'trackingNo' => $parseResult['trackingNo'] ?? null,
+                        'error' => $parseResult['error'],
                     ];
                     continue;
                 }
 
-                if ($matchedOrder->state !== OutboundOrder::STATE_DRAFT) {
-                    $fails[] = [
-                        'orderId' => $orderId,
-                        'error' => Helper::trans("outbound-orders.batch-files.draft-state-required"),
-                    ];
-                    continue;
-                }
+                $orderId = $parseResult['orderId'];
+                $detectedFileType = $parseResult['fileType'];
+                $urlField = $detectedFileType . '_url';
+                $boxId = $parseResult['boxId'] ?? null;
 
-                if (empty($v[$urlField])) {
-                    $fails[] = [
-                        'orderId' => $orderId,
-                        'error' => Helper::trans("outbound-orders.batch-files.file-upload-failed"),
-                    ];
-                    continue;
-                }
+                // 如果有boxId，说明是通过box级别的tracking_no找到的，需要更新box
+                if ($boxId) {
+                    $box = OutboundOrderDeliveryBox::query()
+                        ->where('id', $boxId)
+                        ->first();
+                    if ($box->order->state !== OutboundOrder::STATE_DRAFT) {
+                        $fails[] = [
+                            'filename' => $filename,
+                            'orderId' => $orderId,
+                            'trackingNo' => $box->tracking_no,
+                            'error' => Helper::trans("outbound-orders.batch-files.draft-state-required", ['order' => $orderId]),
+                        ];
+                        continue;
+                    }
 
-                if (!preg_match('/\.pdf$/i', $v[$urlField])) {
-                    $fails[] = [
-                        'orderId' => $orderId,
-                        'error' => Helper::trans("outbound-orders.batch-files.invalid-file-format"),
-                    ];
-                    continue;
-                }
+                    // 对于box级别的label，更新box的label_image_url
+                    $box->$urlField = $filename;
+                    $box->save();
 
-                // 成功匹配，保存
-                $matchedOrder->$urlField = $v[$urlField];
-                $matchedOrder->save();
-                $succeeds[] = [
-                    'orderId' => $orderId,
-                    'id' => $matchedOrder->id,
-                ];
-            } catch (\Exception $e) {
+                    $succeeds[] = [
+                        'filename' => $filename,
+                        'orderId' => $orderId,
+                        'trackingNo' => $box->tracking_no,
+                        'fileType' => $detectedFileType,
+                        'id' => $box->order->id,
+                        'boxId' => $boxId,
+                    ];
+                } else {
+                    // 订单级别处理
+                    $matchedOrder = OutboundOrder::query()
+                        ->where('orderId', $orderId)
+                        ->where('user_id', $user->id)
+                        ->first();
+
+                    // 批量中转订单 不支持 批量上传箱唛
+                    if ($parseResult['fileType'] === 'packing_slip' && $matchedOrder->isTransfer()) {
+                        $fails[] = [
+                            'filename' => $filename,
+                            'orderId' => $orderId,
+                            'trackingNo' => $parseResult['trackingNo'] ?? null,
+                            'error' => Helper::trans("outbound-orders.batch-files.transfer-cannot-upload-packing-slip", ['order' => $orderId])
+                        ];
+                        continue;
+                    }
+
+                    if ($matchedOrder->state !== OutboundOrder::STATE_DRAFT) {
+                        $fails[] = [
+                            'filename' => $filename,
+                            'orderId' => $orderId,
+                            'trackingNo' => $parseResult['trackingNo'] ?? null,
+                            'error' => Helper::trans("outbound-orders.batch-files.draft-state-required", ['order' => $orderId]),
+                        ];
+                        continue;
+                    }
+
+                    // 成功匹配，保存文件名到对应字段
+                    $matchedOrder->$urlField = $filename;
+                    $matchedOrder->save();
+
+                    $succeeds[] = [
+                        'filename' => $filename,
+                        'orderId' => $orderId,
+                        'trackingNo' => $parseResult['trackingNo'] ?? null,
+                        'fileType' => $detectedFileType,
+                        'id' => $matchedOrder->id,
+                    ];
+                }
+            } catch (\Throwable $e) {
                 $fails[] = [
-                    'orderId' => $orderId,
+                    'filename' => $filename,
+                    'orderId' => $orderId ?? null,
+                    'trackingNo' => null,
                     'error' => $e->getMessage(),
                 ];
+                Helper::writeLog('error', "batchUploadFiles ERROR: " . $e->getMessage() . " | filename: $filename");
             }
         }
 
@@ -1721,37 +1767,110 @@ class OutboundOrdersController extends BaseController
     }
 
     /**
-     * 批量上传装箱单
-     * @return JsonResponse
-     * @throws \App\Exceptions\LogicException
+     * 解析文件名获取订单ID和文件类型
+     *
+     * @param string $filename
+     * @return array
      */
-    public function batchPackingLists(BatchPackingListsRequest $request)
+    private function parseFileName(string $filename): array
     {
-        $lists = $request->json('PackingLists');
-        return $this->batchUploadFiles('packing_list', $lists);
+        // 提取文件名，去除路径
+        $basename = basename($filename);
+
+        // 优先匹配：订单ID-文件类型格式 (PDF格式)
+        if (preg_match('/^([OB]\d+)-(packing-slip|packing-list|invoice|other)\.pdf$/i', $basename, $matches)) {
+            $orderId = $matches[1];
+            $fileTypeSuffix = $matches[2];
+
+            // 使用validOrderId函数校验订单ID格式
+            if (!OutboundOrder::validOrderId($orderId)) {
+                return [
+                    'success' => false,
+                    'error' => Helper::trans("outbound-orders.batch-files.invalid-order-id-format", ['file' => $filename]),
+                ];
+            }
+
+            // 映射文件类型
+            $fileTypeMap = [
+                'packing-slip' => 'packing_slip',
+                'packing-list' => 'packing_list',
+                'invoice' => 'invoice',
+                'other' => 'other',
+            ];
+
+            $fileType = $fileTypeMap[$fileTypeSuffix] ?? null;
+
+
+            if (!$fileType) {
+                return [
+                    'success' => false,
+                    'error' => Helper::trans("outbound-orders.batch-files.unsupported-file-type", ['file' => $filename]),
+                ];
+            }
+
+            return [
+                'success' => true,
+                'orderId' => $orderId,
+                'fileType' => $fileType,
+                'trackingNo' => null,
+            ];
+        }
+
+        // 如果订单ID格式匹配不到，再匹配Label文件: 使用跟踪号命名 (PNG/JPG格式)
+        if (preg_match('/^([A-Z0-9]+)\.(png|jpg|jpeg|pdf)$/i', $basename, $matches)) {
+            $trackingNo = $matches[1];
+
+            // 先通过跟踪号查找订单级别的tracking_no ， 限：三方上传
+            $order = OutboundOrder::query()
+                ->where('tracking_no', $trackingNo)
+                ->where('order_type', OutboundOrder::TYPE_CUSTOMER_LABEL)
+                ->where('user_id', Auth::id())
+                ->first();
+
+            if ($order) {
+                return [
+                    'success' => true,
+                    'orderId' => $order->orderId,
+                    'fileType' => 'label_image',
+                    'trackingNo' => $trackingNo,
+                ];
+            }
+
+            // 如果订单级别找不到，再查找box级别的tracking_no（批量中转订单）
+            $box = OutboundOrderDeliveryBox::query()
+                ->where('tracking_no', $trackingNo)
+                ->whereHas('order', function ($query) {
+                    $query->where('user_id', Auth::id())
+                          ->where('order_type', OutboundOrder::TYPE_TRANSFER);
+                })
+                ->with('order')
+                ->first();
+
+            if ($box) {
+                return [
+                    'success' => true,
+                    'orderId' => $box->order->orderId,
+                    'fileType' => 'label_image',
+                    'trackingNo' => $trackingNo,
+                    'boxId' => $box->id,
+                ];
+            }
+
+            return [
+                'success' => false,
+                'error' => Helper::trans("outbound-orders.batch-files.order-not-found-by-tracking", ['file' => $filename]),
+                'trackingNo' => $trackingNo,
+            ];
+        }
+
+        // 不符合任何规则
+        return [
+            'success' => false,
+            'error' => Helper::trans("outbound-orders.batch-files.invalid-filename-format", ['file' => $basename]),
+            'trackingNo' => null,
+        ];
     }
 
-    /**
-     * 批量上传发票
-     * @return JsonResponse
-     * @throws \App\Exceptions\LogicException
-     */
-    public function batchInvoices(BatchInvoicesRequest $request)
-    {
-        $invoices = $request->json('invoices');
-        return $this->batchUploadFiles('invoice', $invoices);
-    }
-
-    /**
-     * 批量上传其他文件
-     * @return JsonResponse
-     * @throws \App\Exceptions\LogicException
-     */
-    public function batchOthers(BatchOthersRequest $request)
-    {
-        $others = $request->json('others');
-        return $this->batchUploadFiles('other', $others);
-    }
 
     /**
      * 获取商品可用库存
