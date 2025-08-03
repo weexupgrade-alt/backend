@@ -36,6 +36,12 @@ class PackingMaterial extends AppModel implements Auditable
 
     use SequinModelGlobalCacheable;
 
+    /**
+     * 配置全局缓存查询支持的字段。默认已有主键
+     * @var array|string[]|null
+     */
+    protected array|null $globalCacheKeyColumns = [];
+
     public const BARCODE_PREFIX = '[PKG]';
 
     protected $fillable = [
