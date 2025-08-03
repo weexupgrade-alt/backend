@@ -25,6 +25,7 @@ class OutboundOrderDeliveriesController extends Controller
      */
     public function batchUploadTracking($id, BatchUploadTrackingRequest $request)
     {
+        Helper::deprecatedLog("batchUploadTracking");
         $order = $request->input('order');
 
         if ($order->isNotTransfer()) {

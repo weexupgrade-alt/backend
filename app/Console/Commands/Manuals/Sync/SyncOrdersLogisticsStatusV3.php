@@ -22,6 +22,7 @@ class SyncOrdersLogisticsStatusV3 extends Command
         'us_ups',
         'us_exp',
         'us_asendia',
+        'us_uniuni',
     ];
 
     private $days = 90;

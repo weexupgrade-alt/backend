@@ -80,6 +80,7 @@ class OutboundOrderDeliveryBoxesController extends BaseController
      */
     public function batchLabels(BatchLabelsRequest $request)
     {
+        Helper::deprecatedLog("batchLabels");
         $labels = $request->json('labels');
         if (empty($labels) || !is_array($labels)) {
             throw new LogicException(Helper::trans('outbound-order-delivery-boxes.batch-labels.upload-content-error'));

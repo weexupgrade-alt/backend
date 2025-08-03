@@ -180,6 +180,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
             self::ERP_YARBO, // LINGXING_WMS 和 LINGXING 是两个独立的 ERP
             self::ERP_NETSUITE,
             self::ERP_HTYWMS,
+            self::ERP_JIJIA,
         ];
     }
 

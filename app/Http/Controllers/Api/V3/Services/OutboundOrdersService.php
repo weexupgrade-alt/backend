@@ -258,7 +258,6 @@ class OutboundOrdersService
         if (!$order) {
             throw new ApiV3Exception(Helper::trans('v3.outbound-orders.show.order-not-found', ['orderId' => $orderId ?? $erpOrderId]));
         }
-        $order->makeHidden(['price_table', 'user']);
         if ($order->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER) {
             // 小包需要的数据
             $order->load(['items.commodity', 'shipTo']);
@@ -266,6 +265,7 @@ class OutboundOrdersService
             if (!empty($order['deleted_at'])) {
                 $order['state'] = 'deleted';
             }
+            unset($order['user']);
             return ['data' => ['order' => $order]];
         } else {
             $order->load([
@@ -298,6 +298,8 @@ class OutboundOrdersService
             if (!empty($order['deleted_at'])) {
                 $order['state'] = 'deleted';
             }
+            // 移除 user
+            unset($order['user']);
             return ['data' => ['order' => $order], 'meta' => compact('packingMaterials')];
         }
     }
@@ -508,6 +510,14 @@ class OutboundOrdersService
                         'erp_order_id' => $requestParams['erp_order_id'] ?? null,
                     ]);
                     $this->backendTaskConfirm($order);
+                } else {
+                    $commodities = $requestParams['commodities'];// 非转运 产品信息
+                    $formData['packing_list_url'] = $packingListUrl;
+                    $formData['invoice_url'] = $invoiceUrl;
+                    $formData['other_url'] = $otherUrl;
+                    $formData['erp_name'] = $requestParams['erp_name'];
+                    $formData['erp_order_id'] = $requestParams['erp_order_id'];
+                    $order->createOrderFromData($commodities, $boxes, $formData, $isTransport);
                 }
                 return ['orderId' => $order->orderId];
             });

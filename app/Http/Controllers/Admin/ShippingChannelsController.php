@@ -10,10 +10,8 @@ use App\Http\Requests\Admin\ShippingChannelsController\BatchQueryWarehouseChanne
 use App\Http\Requests\Admin\ShippingChannelsController\IndexRequest;
 use App\Http\Requests\Admin\ShippingChannelsController\UpdateRequest;
 use App\Models\WarehouseShippingChannel;
-use App\Setting;
 use App\ShippingChannel;
 use App\Warehouse;
-use Illuminate\Http\Request;
 
 class ShippingChannelsController extends Controller
 {
@@ -94,14 +92,13 @@ class ShippingChannelsController extends Controller
 
     public function edit($key)
     {
-        $channel_file = ShippingChannel::get($key)->toArray(); #文件里的配置
+        $channel_file = ShippingChannel::get($key)->toArray();
         $channel_file['common_parameters'] = ShippingChannel::COMMON_PARAMETERS;
-        $db_config = Setting::get(Setting::SHPPING_CHANNEL_CONFIG_PREFIX . $key); #数据库里的配置
-        $db_config = $db_config ?: [];
-        $channel_current = collect($channel_file)->replaceRecursive($db_config)->toArray();
-        $channel_current['common_parameters'] = ShippingChannel::COMMON_PARAMETERS;
-        unset($channel_current['api_params']['extra_price_func']);
-        return $this->response(compact('channel_file', 'channel_current', 'key'));
+        return $this->response([
+            'channel_file' => $channel_file,
+            'channel_current' => $channel_file,
+            'key' => $key
+        ]);
     }
 
     public function update($key, UpdateRequest $request)
@@ -124,8 +121,6 @@ class ShippingChannelsController extends Controller
             throw new LogicException(Helper::trans('shipping-channels.update.enabled-parameters-not-submitted', ['parameters' => implode(',', $enableDiff)]));
         }
 
-        $prefix = "shipping-channel-config-";
-        Setting::set($prefix . $key, $data);
         // 更新 channels_config 表
         foreach ($data as $channelKey => $channelValue) {
             ChannelsConfig::set($key, $channelKey, $channelValue);
