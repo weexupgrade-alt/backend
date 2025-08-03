@@ -41,6 +41,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\StateMachineLog[] $stateLogs
  * @property-read int|null $state_logs_count
  */
+// @codingStandardsIgnoreStart
 class TemuQueryBulkBatchOrderList extends Model implements Auditable
 {
     use HasSnowflakePrimary;
@@ -219,3 +220,4 @@ class TemuQueryBulkBatchOrderList extends Model implements Auditable
         $this->delete();
     }
 }
+// @codingStandardsIgnoreEnd

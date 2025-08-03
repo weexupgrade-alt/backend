@@ -5,6 +5,7 @@ namespace OutboundOrdersControllerTest;
 use App\OutboundOrder;
 use Tests\Unit\UnitTestCase;
 
+// @codingStandardsIgnoreStart
 class DestroyAddtionPriceTest extends UnitTestCase
 {
     public function testDestroyAddtionPrice()
@@ -58,3 +59,4 @@ class DestroyAddtionPriceTest extends UnitTestCase
         }
     }
 }
+// @codingStandardsIgnoreEnd

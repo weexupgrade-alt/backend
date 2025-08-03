@@ -609,7 +609,7 @@ class OutboundOrdersController extends BaseController
             // 订单所属仓库与当前登录仓库不一致
             WarehouseAcl::validateOrderWarehouseOwnership($order->warehouse_id);
 
-            if ($order->isSmallOrder()) { // 只有一件代发 能变更渠道
+            if (!$order->isSmallOrder()) { // 只有一件代发 能变更渠道
                 return $this->response([], Helper::trans("outbound-orders.change-shipping-channel.unsupported-type", ['type' => $order->order_type]), 400);
             }
         }

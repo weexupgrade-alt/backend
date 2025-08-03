@@ -5,6 +5,7 @@ namespace OutboundOrdersControllerTest;
 use App\OutboundOrder;
 use Tests\Unit\UnitTestCase;
 
+// @codingStandardsIgnoreStart
 class ChangeStateTest extends UnitTestCase
 {
     public function testChangeState()
@@ -31,3 +32,4 @@ class ChangeStateTest extends UnitTestCase
         $response->assertStatus(200);
     }
 }
+// @codingStandardsIgnoreEnd

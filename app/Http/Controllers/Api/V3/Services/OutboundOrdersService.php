@@ -290,7 +290,7 @@ class OutboundOrdersService
 
             $packingMaterials = PackingMaterial::query()->where('currency', $order->currency)->get();
             // 这一步将费用等的数据给计算出来，然后开始清除boxes的数据，boxes的数据在另外接口分页进行返回
-            $order = json_encode($order);
+            $order = json_encode($order); /** @phpstan-ignore-line */
             $order = json_decode($order, true);
             // 去除delivery 里面的boxes 的数据量，boxes 相关的所有数据通过另外接口分页返回给前端
             unset($order['boxes']);

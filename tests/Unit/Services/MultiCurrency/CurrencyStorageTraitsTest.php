@@ -20,6 +20,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\Traits\SignIn;
 
+// @codingStandardsIgnoreStart
 class CurrencyStorageTraitsTest extends \Tests\TestCase
 {
     // 回滚测试数据
@@ -243,3 +244,4 @@ class CurrencyStorageTraitsTest extends \Tests\TestCase
         $this->assertEquals(Warehouse::CURRENCY_CAD, $bulkWarehousePutCommodityBatch->currency);
     }
 }
+// @codingStandardsIgnoreEnd

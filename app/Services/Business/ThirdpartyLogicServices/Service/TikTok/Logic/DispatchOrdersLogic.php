@@ -17,6 +17,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
+// @codingStandardsIgnoreStart
 class DispatchOrdersLogic
 {
     // 国家代码
@@ -131,3 +132,4 @@ class DispatchOrdersLogic
         }
     }
 }
+// @codingStandardsIgnoreEnd

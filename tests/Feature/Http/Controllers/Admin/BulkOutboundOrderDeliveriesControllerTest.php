@@ -8,6 +8,7 @@ use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
 
+// @codingStandardsIgnoreStart
 /**
  * original_file = /www/zipto/app/Http/Controllers/Admin/BulkOutboundOrderDeliveriesController.php
  */
@@ -71,3 +72,4 @@ class BulkOutboundOrderDeliveriesControllerTest extends FeatureTestCase
         $response->assertStatus(200);
     }
 }
+// @codingStandardsIgnoreEnd

@@ -302,22 +302,21 @@ class WarehouseManager
         }
 
         // 临时兼容，后面需要统一订单的 两种 source_type
-        $inSourceType = $sourceType;
+        $inSourceType = [$sourceType];
         if (in_array($sourceType, [WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER, WarehouseStorageCommodityBacklog::SOURCE_ORDER])) {
             $inSourceType = [WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER, WarehouseStorageCommodityBacklog::SOURCE_ORDER];
         }
-
 
         Helper::writeLog('backlog', 'outbound: ' . $commodityId . ' '
             . $warehouseId . ' ' . $needCount . ' ' . $changeMethod . ' ' . $sourceId);
         // 找出下架方案
         $backLogs = WarehouseStorageCommodityBacklog::query()
             ->with(['batch', 'batch.commodity', 'container'])
+            ->whereIn('source', $inSourceType)
             ->where([
                 'commodity_id' => $commodityId,
                 'warehouse_id' => $warehouseId,
                 'source_id' => $sourceId,
-                'source' => $inSourceType,
                 'status' => WarehouseStorageCommodityBacklog::STATUS_DRAFT,
             ])
             ->get();

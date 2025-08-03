@@ -398,42 +398,42 @@ class ScanOrderController extends BaseController
         return $this->response();
     }
 
-    private function sendWeChatTpl($order)
-    {
-        try {
-            $wxUser = WxUser::where('user_id', $order->user_id)->first();
-
-            if ($wxUser) {
-                $wechatService = new WeChatService();
-                //查找订单商品 出库数量 及库存数
-                $items = $order->items()->get();
-                $product = '';
-                $count = '';
-                $storage = '';
-                foreach ($items as $item) {
-                    $commodity = Commodity::find($item->commodity_id);
-                    $product .= $commodity->declareChineseName . ",";
-                    $count .= $item->count . ",";
-                    $storage .= $commodity->totalCountByWarehouse($order->warehouse_id) . ",";
-                }
-
-                $params = [
-                    "first" => ["value" => '你的商品已出库成功。'], // @codingStandardsIgnoreLine
-                    "keyword1" => ["value" => $order->user->username],
-                    "keyword2" => ["value" => Carbon::now()->toDateTimeString()],
-                    "keyword3" => ['value' => rtrim($product, ',')],
-                    "keyword4" => ["value" => rtrim($count, ',')],
-                    "keyword5" => ["value" => rtrim($storage, ',')],
-                    'remark' => ["value" => '']
-                ];
-
-                $templateId = config('weixin.template.outbound_order_notice');
-                $wechatService->sendTpl($templateId, $params, $wxUser->openid);
-            }
-        } catch (\Exception $exception) {
-            Helper::WriteLog('send_error', "Bulk:" . $exception->getMessage());
-        }
-    }
+//    private function sendWeChatTpl($order)
+//    {
+//        try {
+//            $wxUser = WxUser::where('user_id', $order->user_id)->first();
+//
+//            if ($wxUser) {
+//                $wechatService = new WeChatService();
+//                //查找订单商品 出库数量 及库存数
+//                $items = $order->items()->get();
+//                $product = '';
+//                $count = '';
+//                $storage = '';
+//                foreach ($items as $item) {
+//                    $commodity = Commodity::find($item->commodity_id);
+//                    $product .= $commodity->declareChineseName . ",";
+//                    $count .= $item->count . ",";
+//                    $storage .= $commodity->totalCountByWarehouse($order->warehouse_id) . ",";
+//                }
+//
+//                $params = [
+//                    "first" => ["value" => '你的商品已出库成功。'], // @codingStandardsIgnoreLine
+//                    "keyword1" => ["value" => $order->user->username],
+//                    "keyword2" => ["value" => Carbon::now()->toDateTimeString()],
+//                    "keyword3" => ['value' => rtrim($product, ',')],
+//                    "keyword4" => ["value" => rtrim($count, ',')],
+//                    "keyword5" => ["value" => rtrim($storage, ',')],
+//                    'remark' => ["value" => '']
+//                ];
+//
+//                $templateId = config('weixin.template.outbound_order_notice');
+//                $wechatService->sendTpl($templateId, $params, $wxUser->openid);
+//            }
+//        } catch (\Exception $exception) {
+//            Helper::WriteLog('send_error', "Bulk:" . $exception->getMessage());
+//        }
+//    }
 
     /**
      * 按实际订单类型返回一个订单
@@ -514,7 +514,7 @@ class ScanOrderController extends BaseController
     {
         try {
             $id = $request->input('id');
-            /** @var OutboundOrder $order */
+            /** @var OutboundOrder|null $order */
             $order = OutboundOrder::query()->find($id);
 
             if (!$order) {

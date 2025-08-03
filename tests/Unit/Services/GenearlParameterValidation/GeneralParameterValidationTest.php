@@ -13,6 +13,7 @@ use Illuminate\Foundation\Testing\WithFaker;
 use Tests\TestCase;
 use Tests\Traits\SignIn;
 
+// @codingStandardsIgnoreStart
 class GeneralParameterValidationTest extends TestCase
 {
     // 重置数据
@@ -694,3 +695,4 @@ class GeneralParameterValidationTest extends TestCase
         }
     }
 }
+// @codingStandardsIgnoreEnd

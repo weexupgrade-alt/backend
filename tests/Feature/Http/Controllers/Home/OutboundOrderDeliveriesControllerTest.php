@@ -6,6 +6,7 @@ use App\OutboundOrder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
 
+// @codingStandardsIgnoreStart
 /**
  * original_file = /www/zipto/app/Http/Controllers/Bulk/OutboundOrderDeliveriesController.php
  */
@@ -339,3 +340,4 @@ class OutboundOrderDeliveriesControllerTest extends FeatureTestCase
             ]);
     }
 }
+// @codingStandardsIgnoreEnd

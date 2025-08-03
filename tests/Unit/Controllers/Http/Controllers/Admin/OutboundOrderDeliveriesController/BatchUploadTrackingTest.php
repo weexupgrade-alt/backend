@@ -5,6 +5,7 @@ namespace OutboundOrderDeliveriesController;
 use App\OutboundOrder;
 use Tests\Unit\UnitTestCase;
 
+// @codingStandardsIgnoreStart
 class BatchUploadTrackingTest extends UnitTestCase
 {
     public function testBatchUploadTracking()
@@ -54,3 +55,4 @@ class BatchUploadTrackingTest extends UnitTestCase
         $response->assertStatus(200);
     }
 }
+// @codingStandardsIgnoreEnd

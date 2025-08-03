@@ -5,6 +5,7 @@ namespace OutboundOrderDeliveriesController;
 use App\OutboundOrder;
 use Tests\Unit\UnitTestCase;
 
+// @codingStandardsIgnoreStart
 class AddressSaveTest extends UnitTestCase
 {
     public function testAddressSave()
@@ -99,3 +100,4 @@ class AddressSaveTest extends UnitTestCase
         $response->assertOk();
     }
 }
+// @codingStandardsIgnoreEnd

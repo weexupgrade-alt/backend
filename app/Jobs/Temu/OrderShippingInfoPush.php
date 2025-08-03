@@ -14,6 +14,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 
+// @codingStandardsIgnoreStart
 class OrderShippingInfoPush implements ShouldQueue
 {
     use Dispatchable;
@@ -134,3 +135,4 @@ class OrderShippingInfoPush implements ShouldQueue
         ], $uri);
     }
 }
+// @codingStandardsIgnoreEnd

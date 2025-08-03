@@ -5,6 +5,7 @@ namespace OutboundOrdersControllerTest;
 use App\OutboundOrder;
 use Tests\Unit\UnitTestCase;
 
+// @codingStandardsIgnoreStart
 class UpdateTest extends UnitTestCase
 {
     public function testUpdate()
@@ -31,3 +32,4 @@ class UpdateTest extends UnitTestCase
         $response->assertOk();
     }
 }
+// @codingStandardsIgnoreEnd

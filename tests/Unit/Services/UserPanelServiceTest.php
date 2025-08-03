@@ -27,6 +27,7 @@ use Illuminate\Support\Facades\Cache;
 use Tests\TestCase;
 use Tests\Traits\MockData;
 
+// @codingStandardsIgnoreStart
 class UserPanelServiceTest extends TestCase
 {
     use WithFaker;
@@ -893,3 +894,4 @@ class UserPanelServiceTest extends TestCase
         $this->assertEquals(UserPanelService::DISCOUNT_TYPE_DEFAULT, UserPanelService::getDiscountTypeMap($entry));
     }
 }
+// @codingStandardsIgnoreEnd

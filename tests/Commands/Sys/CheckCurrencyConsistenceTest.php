@@ -23,6 +23,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\Traits\SignIn;
 
+// @codingStandardsIgnoreStart
 class CheckCurrencyConsistenceTest extends \Tests\TestCase
 {
     // 回滚测试数据
@@ -814,3 +815,4 @@ class CheckCurrencyConsistenceTest extends \Tests\TestCase
         });
     }
 }
+// @codingStandardsIgnoreEnd

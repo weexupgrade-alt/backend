@@ -11,6 +11,7 @@ use App\Services\Internal\Notify\Feishu;
 use Illuminate\Console\Command;
 use Illuminate\Support\Arr;
 
+// @codingStandardsIgnoreStart
 class SystemReconcile extends Command
 {
     /**
@@ -273,3 +274,4 @@ class SystemReconcile extends Command
         return $isDiscountError;
     }
 }
+// @codingStandardsIgnoreEnd

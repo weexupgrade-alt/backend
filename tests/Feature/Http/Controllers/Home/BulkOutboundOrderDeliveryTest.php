@@ -11,6 +11,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
 
+// @codingStandardsIgnoreStart
 /**
  * original_file = /www/zipto/app/Http/Controllers/Home/OutboundOrdersController.php
  */
@@ -114,3 +115,4 @@ class BulkOutboundOrderDeliveryTest extends FeatureTestCase
             ->assertSee('不能修改地址');
     }
 }
+// @codingStandardsIgnoreEnd

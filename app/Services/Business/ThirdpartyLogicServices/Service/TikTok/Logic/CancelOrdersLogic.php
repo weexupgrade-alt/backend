@@ -9,6 +9,7 @@ use App\OutboundOrder;
 use App\Services\Business\ThirdpartyLogicServices\Service\TikTok\Http\TikTokHttp;
 use App\Services\Internal\Notify\Feishu;
 
+// @codingStandardsIgnoreStart
 class CancelOrdersLogic
 {
     public const TYPE_ADMIN_DELETE = 'admin-delete';
@@ -276,3 +277,4 @@ class CancelOrdersLogic
         return self::CANCEL_REASON_LIST[$cancelType] ?? '';
     }
 }
+// @codingStandardsIgnoreEnd

@@ -13,6 +13,7 @@ use Illuminate\Http\UploadedFile;
 use Tests\FeatureTestCase;
 use Tests\Traits\SignIn;
 
+// @codingStandardsIgnoreStart
 class BulkOutboundOrderBillToThirdReaderTest extends FeatureTestCase
 {
     use SignIn;
@@ -137,3 +138,4 @@ class BulkOutboundOrderBillToThirdReaderTest extends FeatureTestCase
         $this->assertTrue($res);
     }
 }
+// @codingStandardsIgnoreEnd

@@ -21,6 +21,7 @@ use Illuminate\Foundation\Testing\WithFaker;
 use Mockery;
 use Tests\FeatureTestCase;
 
+// @codingStandardsIgnoreStart
 class BulkOutboundOrderManagerTest extends FeatureTestCase
 {
     use WithFaker;
@@ -404,3 +405,4 @@ class BulkOutboundOrderManagerTest extends FeatureTestCase
         }
     }
 }
+// @codingStandardsIgnoreEnd

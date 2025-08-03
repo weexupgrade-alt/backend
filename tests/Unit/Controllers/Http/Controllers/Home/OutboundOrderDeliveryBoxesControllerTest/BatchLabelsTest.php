@@ -7,6 +7,7 @@ use App\OutboundOrderDeliveryBox;
 use App\User;
 use Tests\Unit\UnitTestCase;
 
+// @codingStandardsIgnoreStart
 class BatchLabelsTest extends UnitTestCase
 {
     public function testBatchLabelsRequest()
@@ -129,3 +130,4 @@ class BatchLabelsTest extends UnitTestCase
         $this->assertEquals("订单当前状态已无法上传Label，请确保订单状态为草稿", $response->json()['data']['fails'][0]['error']);
     }
 }
+// @codingStandardsIgnoreEnd

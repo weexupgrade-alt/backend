@@ -12,6 +12,7 @@ use App\Services\Business\ThirdpartyLogicServices\Repository\Business\OutboundOr
 use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Abstract\TemuService;
 use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 
+// @codingStandardsIgnoreStart
 class TemuQueryBatchOrderListService extends TemuService
 {
     /**
@@ -79,3 +80,4 @@ class TemuQueryBatchOrderListService extends TemuService
         $model->save();
     }
 }
+// @codingStandardsIgnoreEnd

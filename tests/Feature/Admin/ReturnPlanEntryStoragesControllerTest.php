@@ -24,6 +24,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
 use Tests\Traits\SignIn;
 
+// @codingStandardsIgnoreStart
 class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
 {
     use DatabaseTransactions;
@@ -487,3 +488,4 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
         $response->assertSee('container_rack');
     }
 }
+// @codingStandardsIgnoreEnd

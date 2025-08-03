@@ -1105,7 +1105,7 @@ class OutboundOrdersController extends BaseController
                 throw new LogicException(Helper::trans('outbound-orders.store.unknown-order-type'));
             }
 
-            DB::transaction(function () use ($tracking_no, $items, $label_image_url, $label_image_base64, $package_type, $packing_slip_url, $boxes, $commodities, $reference_1, $reference_2, $shipping_channel_key, $ship_to, $ship_from, $formData, $warehouseId, $billThirdParty, $isTransport, $refNo, $orderType) {
+            DB::transaction(function () use ($other_url, $invoice_url, $packing_list_url, $tracking_no, $items, $label_image_url, $label_image_base64, $package_type, $packing_slip_url, $boxes, $commodities, $reference_1, $reference_2, $shipping_channel_key, $ship_to, $ship_from, $formData, $warehouseId, $billThirdParty, $isTransport, $refNo, $orderType) {
                 $order = new OutboundOrder();
 
                 $order->setBillThirdPartyInOrder($billThirdParty);

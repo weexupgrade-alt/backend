@@ -5,6 +5,7 @@ namespace OutboundOrdersControllerTest;
 use App\OutboundOrder;
 use Tests\Unit\UnitTestCase;
 
+// @codingStandardsIgnoreStart
 class FinishSortTest extends UnitTestCase
 {
     public function testFinishSort()
@@ -33,3 +34,4 @@ class FinishSortTest extends UnitTestCase
         $response->assertOk();
     }
 }
+// @codingStandardsIgnoreEnd

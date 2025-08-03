@@ -13,6 +13,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Collection;
 
 class BulkOrderInfoPush implements ShouldQueue
 {
@@ -84,6 +85,7 @@ class BulkOrderInfoPush implements ShouldQueue
         }
 
         // 拆单 多个outbound_order_id对应一个tk_original_order_id 合并 一个outbound_order_id对应多个tk_original_order_id
+        /** @var Collection $tkOrders*/
         $tkOrders = $this->bulkOutboundOrder->tkOriginalOrder()->get();
         $shopInfo = $tkOrders->first()->thirdPartyShopInfo;
 

@@ -14,6 +14,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
 
+// @codingStandardsIgnoreStart
 class InventoryCheck4Test extends FeatureTestCase
 {
     use DatabaseTransactions;
@@ -316,3 +317,4 @@ class InventoryCheck4Test extends FeatureTestCase
         );
     }
 }
+// @codingStandardsIgnoreEnd

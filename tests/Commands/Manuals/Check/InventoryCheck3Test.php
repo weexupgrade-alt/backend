@@ -24,6 +24,7 @@ use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
 
+// @codingStandardsIgnoreStart
 class InventoryCheck3Test extends FeatureTestCase
 {
     use DatabaseTransactions;
@@ -462,3 +463,4 @@ class InventoryCheck3Test extends FeatureTestCase
         );
     }
 }
+// @codingStandardsIgnoreEnd

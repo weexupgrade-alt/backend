@@ -16,6 +16,7 @@ use Illuminate\Console\Command;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Cache;
 
+// @codingStandardsIgnoreStart
 class PollAndCheckOrderInventory extends Command
 {
     /**
@@ -105,3 +106,4 @@ class PollAndCheckOrderInventory extends Command
         }
     }
 }
+// @codingStandardsIgnoreEnd

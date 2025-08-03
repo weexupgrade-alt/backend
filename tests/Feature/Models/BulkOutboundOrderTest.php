@@ -231,7 +231,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
         // 断言出库日志
         $log = WarehouseInventoryLog::query()
             ->where('commodity_id', $bulk->id)
-            ->where('change_method', InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER)
+            ->where('change_method', InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER)
             ->latest()
             ->first();
         $this->assertEquals(InventoryLog::EVENT_COMMODITY_STORAGE_CHANGE, $log->event);

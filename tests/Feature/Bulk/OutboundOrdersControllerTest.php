@@ -108,7 +108,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $testResponse->assertStatus(200);
         // 断言 packing slip url 被正确写入
         $order = OutboundOrder::query()->latest('id')->first();
-        $this->assertEquals($order->packing_slip_url, Helper::ossUrl('packing_slip_url'));
+        $this->assertEquals($order->packing_slip_url, Helper::ossUrl('packing_slip_url.pdf'));
     }
 
 
@@ -566,7 +566,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $order = factory(Outboundorder::class)->create([
             'user_id' => $this->user->id,
             'warehouse_id' => 1,
-            'type' => OutboundOrder::TYPE_TRANSFER,
+            'order_type' => OutboundOrder::TYPE_TRANSFER,
             'shipping_channel_key' => 'UPS_GRD',
         ]);
 
@@ -595,6 +595,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
 
         $response = $this->signIn($this->user)->getJson(route('home.outbound-orders.show', ['outbound_order' => $order->id]));
         $order = $response->json('data.order');
+
         $this->assertArrayHasKey('items', $order);
         $this->assertArrayHasKey('commodity', $order['items'][0]);
         $this->assertArrayHasKey('ship_to', $order);

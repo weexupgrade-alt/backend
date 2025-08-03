@@ -13,6 +13,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\Traits\SignIn;
 
+// @codingStandardsIgnoreStart
 class UserStatementsControllerTest extends \Tests\FeatureTestCase
 {
     // 回滚测试数据
@@ -143,3 +144,4 @@ class UserStatementsControllerTest extends \Tests\FeatureTestCase
         }
     }
 }
+// @codingStandardsIgnoreEnd

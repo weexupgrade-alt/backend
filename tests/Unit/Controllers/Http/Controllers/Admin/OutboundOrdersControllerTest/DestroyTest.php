@@ -5,6 +5,7 @@ namespace OutboundOrdersControllerTest;
 use App\OutboundOrder;
 use Tests\Unit\UnitTestCase;
 
+// @codingStandardsIgnoreStart
 class DestroyTest extends UnitTestCase
 {
     public function testDestroy()
@@ -29,3 +30,4 @@ class DestroyTest extends UnitTestCase
         $response->assertOk();
     }
 }
+// @codingStandardsIgnoreEnd

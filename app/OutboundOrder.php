@@ -1223,7 +1223,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             // 推荐奖励
             $this->user->sendRecommendRewardIfNeeded();
 
-            MessageHelper::createBulkOutboundOrderShippedMessage($this->user_id, $this->getOrderId(), $this->warehouse_id);
+            if ($this->isTransfer()) {
+                MessageHelper::createBulkOutboundOrderShippedMessage($this->user_id, $this->getOrderId(), $this->warehouse_id);
+            }
         });
     }
 

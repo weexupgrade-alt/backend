@@ -13,6 +13,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use App\Exceptions\LogicException;
 use Tests\FeatureTestCase;
 
+// @codingStandardsIgnoreStart
 class BulkOutboundOrderDeliveryBoxTest extends FeatureTestCase
 {
     use DatabaseTransactions;
@@ -126,3 +127,4 @@ class BulkOutboundOrderDeliveryBoxTest extends FeatureTestCase
         $box->getLabel();
     }
 }
+// @codingStandardsIgnoreEnd

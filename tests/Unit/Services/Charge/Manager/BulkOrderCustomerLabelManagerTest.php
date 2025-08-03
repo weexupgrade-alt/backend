@@ -128,7 +128,7 @@ class BulkOrderCustomerLabelManagerTest extends FeatureTestCase
             ['charge_base' => 10.4, 'currency' => 'CAD', 'discount' => 0.1, 'deliveries_count' => 1, 'boxes_count' => 1, 'box_weight' => 10000, 'material_weight' => 10, 'tray_count' => 10, 'items_count' => 1],
         ];
         foreach ($testList as $item) {
-            $order = Mockery::mock(BulkOutboundOrder::class)->makePartial();
+            $order = Mockery::mock(OutboundOrder::class)->makePartial();
             $material = Mockery::mock(PackingMaterial::class)->makePartial();
             $manager = Mockery::mock(BulkOrderCustomerLabelManager::class)->makePartial();
             $order->shouldReceive('getProcessingChargeDiscount')->andReturn($item['discount']); // 获取折扣

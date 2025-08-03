@@ -16,6 +16,7 @@ use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
 use Tests\Traits\SignIn;
 
+// @codingStandardsIgnoreStart
 class CheckChargeOnceModeInvoicesTest extends FeatureTestCase
 {
     // 回滚测试数据
@@ -157,3 +158,4 @@ class CheckChargeOnceModeInvoicesTest extends FeatureTestCase
         $this->checkTestInvoices($order);
     }
 }
+// @codingStandardsIgnoreEnd

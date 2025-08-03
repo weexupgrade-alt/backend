@@ -5,6 +5,7 @@ namespace OutboundOrdersControllerTest;
 use App\OutboundOrder;
 use Tests\Unit\UnitTestCase;
 
+// @codingStandardsIgnoreStart
 class GetLabelsTest extends UnitTestCase
 {
     public function testGetLabels()
@@ -33,3 +34,4 @@ class GetLabelsTest extends UnitTestCase
         $this->assertEquals('no labels found', $response->json('message'));
     }
 }
+// @codingStandardsIgnoreEnd

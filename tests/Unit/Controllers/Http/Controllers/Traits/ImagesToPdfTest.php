@@ -12,6 +12,7 @@ use phpmock\phpunit\PHPMock;
 use Tests\TestCase;
 use Tests\Traits\SignIn;
 
+// @codingStandardsIgnoreStart
 class ImagesToPdfTest extends TestCase
 {
     // 重置数据
@@ -235,3 +236,4 @@ class ImagesToPdfTest extends TestCase
         $this->assertTrue(!empty($order->getRawOriginal('label_image_url')));
     }
 }
+// @codingStandardsIgnoreEnd

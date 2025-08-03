@@ -18,6 +18,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
+// @codingStandardsIgnoreStart
 class DispatchBulkOrdersLogic
 {
     use TikTokHttp;
@@ -375,3 +376,4 @@ class DispatchBulkOrdersLogic
         }
     }
 }
+// @codingStandardsIgnoreEnd

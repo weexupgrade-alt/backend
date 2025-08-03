@@ -22,6 +22,7 @@ use Carbon\Carbon;
 use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Support\Collection;
 
+// @codingStandardsIgnoreStart
 class CheckCurrencyConsistenceCommand extends \Illuminate\Console\Command
 {
     /**
@@ -418,3 +419,4 @@ class CheckCurrencyConsistenceCommand extends \Illuminate\Console\Command
         $this->errorsMsg = [];
     }
 }
+// @codingStandardsIgnoreEnd

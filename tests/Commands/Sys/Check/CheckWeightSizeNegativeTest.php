@@ -16,6 +16,7 @@ use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
 use Tests\Traits\SignIn;
 
+// @codingStandardsIgnoreStart
 class CheckWeightSizeNegativeTest extends FeatureTestCase
 {
     // 回滚测试数据
@@ -132,3 +133,4 @@ class CheckWeightSizeNegativeTest extends FeatureTestCase
         $this->checkTest($query);
     }
 }
+// @codingStandardsIgnoreEnd

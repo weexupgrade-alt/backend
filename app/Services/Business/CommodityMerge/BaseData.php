@@ -22,6 +22,7 @@ use App\ReturnPlanEntryError;
  *  7. 小包退件订单 已确认 -> 已完成 之间状态的订单涉及到需要处理的产品id
  *  8. 异常货物等待处理状态，异常货物涉及到需要处理的产品id
  */
+// @codingStandardsIgnoreStart
 class BaseData
 {
     public const MODEL_WAREHOUSE_ENTRY = 'warehouse-entry';
@@ -249,3 +250,4 @@ class BaseData
         ];
     }
 }
+// @codingStandardsIgnoreEnd

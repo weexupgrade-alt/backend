@@ -206,7 +206,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
         // 断言有出入库日志
         $log = WarehouseInventoryLog::query()
             ->where('commodity_id', $bulk->id)
-            ->where('change_method', InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER)
+            ->where('change_method', InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER)
             ->latest()
             ->first();
         $this->assertEquals(InventoryLog::EVENT_COMMODITY_STORAGE_CHANGE, $log->event);
@@ -341,7 +341,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
         // 断言有出入库日志
         $log = WarehouseInventoryLog::query()
             ->where('commodity_id', $bulk->id)
-            ->where('change_method', InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER)
+            ->where('change_method', InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER)
             ->latest()
             ->first();
         $this->assertEquals(InventoryLog::EVENT_COMMODITY_STORAGE_CHANGE, $log->event);
@@ -496,7 +496,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
         // 断言有出入库日志
         $logs = WarehouseInventoryLog::query()
             ->where('commodity_id', $bulk->id)
-            ->where('change_method', InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER)
+            ->where('change_method', InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER)
             ->orderBy('id', 'desc')
             ->get();
         $this->assertEquals(2, $logs->count());
@@ -697,7 +697,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
         // 断言有出入库日志
         $logQuery = WarehouseInventoryLog::query()
             ->where('commodity_id', $bulk->id)
-            ->where('change_method', InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER)
+            ->where('change_method', InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER)
             ->get();
 
         // 最后一条日志

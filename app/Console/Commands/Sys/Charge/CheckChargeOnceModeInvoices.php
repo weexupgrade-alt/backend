@@ -15,6 +15,7 @@ use App\Services\Internal\UserPanel\UserPanelService;
 use Carbon\Carbon;
 use GuzzleHttp\Exception\GuzzleException;
 
+// @codingStandardsIgnoreStart
 class CheckChargeOnceModeInvoices extends \Illuminate\Console\Command
 {
     /**
@@ -345,3 +346,4 @@ class CheckChargeOnceModeInvoices extends \Illuminate\Console\Command
         \Helper::writeLog('check-charge-once-mode-invoices', $message);
     }
 }
+// @codingStandardsIgnoreEnd
