@@ -1349,8 +1349,12 @@ class OutboundOrdersController extends BaseController
         return $this->response();
     }
 
+    /**
+     * @deprecated
+     */
     public function lackLabelOrders(LackLabelOrdersRequest $request)
     {
+        Helper::deprecatedLog("OutboundOrderController::lackLabelOrders");
         $onlyCount = 1 == $request->input('onlyCount') ? true : false;
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
         $user = Auth::user();
