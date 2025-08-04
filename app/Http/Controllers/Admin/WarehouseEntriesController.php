@@ -234,6 +234,7 @@ class WarehouseEntriesController extends BaseController
         $trackingNo = $request->input('trackingNo', null);
         $queryDateRange = $request->input('queryDateRange', null);
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
+        $userId = $request->input('userId', null);
 
         $query = InboundOrderBox::query()
             ->whereNotNull('tracking_no')
@@ -249,13 +250,18 @@ class WarehouseEntriesController extends BaseController
             ->when($trackingNo, function ($query) use ($trackingNo) {
                 $query->where('tracking_no', $trackingNo);
             })
+            ->when($userId, function ($query) use ($userId) {
+                $query->whereHas('entry', function ($query2) use ($userId) {
+                    $query2->where('user_id', $userId);
+                });
+            })
             ->when($queryDateRange, function ($query) use ($queryDateRange) {
                 list($startDate, $endDate) = explode(' - ', $queryDateRange);
                 $from = Carbon::parse($startDate)->startOfDay();
                 $to = Carbon::parse($endDate)->endOfDay();
                 $query->whereBetween('tracking_at', [$from, $to]);
             })
-            ->orderBy('created_at', 'desc');
+            ->orderBy('tracking_at', 'desc');
         /** @psalm-suppress InvalidArgument */
         $data = $query->paginate(request('perPage', 20));
         return $this->response($data);
