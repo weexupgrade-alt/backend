@@ -239,7 +239,7 @@ class RobotOrderJobsAdminController extends Controller
             WarehouseAcl::validateOrderWarehouseOwnership($order->warehouse_id);
 
             // 标记对应机器人拣货作业为已扫描
-            RobotOrderJobTask::orderScanned($order->id, $order->isThird() ? BulkOutboundOrder::class : OutboundOrder::class);
+            RobotOrderJobTask::orderScanned($order->id);
 
             $data = $order->toArray();
             $newItems = [];

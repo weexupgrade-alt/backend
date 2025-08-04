@@ -15,6 +15,7 @@ use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Cache;
 use Tests\FeatureTestCase;
 
 // @codingStandardsIgnoreStart
@@ -101,7 +102,6 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         $this->mockUserPanel([]);
 
         $BulkBatchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create([
-            'batchable_type'   => BulkOutboundOrder::class,
             'bulk_print_state' => OutboundOrderPickingBatch::BULK_PRINT_SUCCESS,
         ]);
 
@@ -156,7 +156,6 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         $this->mockUserPanel([]);
 
         $BulkBatchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create([
-            'batchable_type'   => BulkOutboundOrder::class,
             'bulk_print_state' => OutboundOrderPickingBatch::BULK_PRINT_SUCCESS,
         ]);
 
@@ -212,12 +211,11 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
     /**
      * @test
      * @group feature/unit-demo
-     * 平台自提 和 代发，不能同时打印
+     * 平台自提 和 代发，可以同时打印
      */
-    public function testCanNotPrintBulKOrderAndOrder()
+    public function testCanPrintBulkOrderAndOrder()
     {
         $batchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create([
-            'batchable_type' => OutboundOrder::TYPE_OUTBOUND_ORDER
         ]);
         $commodity = factory(Commodity::class)->create();
 
@@ -231,9 +229,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             'orderable_id' => $outboundOrder->id,
             'commodity_id' => $commodity->id
         ]);
-        $BulkBatchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create([
-            'batchable_type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD
-        ]);
+        $BulkBatchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create();
 
         // 创建大宗订单
         $bulkOrder = factory(BulkOutboundOrder::class)->create([
@@ -252,11 +248,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
                 ['ids' => [$batchOutboundOrder->id, $BulkBatchOutboundOrder->id]],
             )
         );
-        $response->assertStatus(400);
-        $response->assertJson([
-            'message' => '平台自提 和 代发，不能同时打印',
-            'code'    => 400,
-        ]);
+        $response->assertStatus(200);
     }
 
     /**
@@ -758,6 +750,31 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             ])
         );
         $response->assertStatus(200);
+    }
+
+    /**
+     * 测试创建批次时频繁发起请求
+     */
+    public function testTooManyRequests()
+    {
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'state' => 'draft',
+            'shipping_channel_key' => 'ZIPTO_EXP',
+            'warehouse_id' => 1,
+            'stock_sufficiency' => true,
+        ]);
+        $lockKey = 'lock:batch_order_creating:' . md5(implode(',', [$order->id]));
+        // 模拟所占用
+        Cache::lock($lockKey, 10)->get();
+        $response = $this->adminSignIn()->post(
+            route("admin.batch-outbound-orders.store", [
+                'ids' => [$order->id],
+                'orderType' => OutboundOrder::TYPE_OUTBOUND_ORDER
+            ])
+        );
+        $response->assertStatus(422);
+        $this->assertEquals($response->json('message'), "请求过于频繁，请稍后再试");
     }
 }
 

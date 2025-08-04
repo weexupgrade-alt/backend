@@ -42,7 +42,6 @@ class RobotOrderJobsBulkControllerTest extends FeatureTestCase
 
         $task = factory(RobotOrderJobTask::class)->create([
             'orderable_id' => $order->id,
-            'orderable_type' => BulkOutboundOrder::class
         ]);
 
         $order->items()->create([
@@ -78,7 +77,7 @@ class RobotOrderJobsBulkControllerTest extends FeatureTestCase
         $this->adminSignIn($newAdmin)->get(
             route("admin.robot.robot-scan-order", ['query' => $task->item_upc]),
         )->assertStatus(422)
-        ->assertSee($admin->name)
+        ->assertSee($admin->name, false)
         ->assertSee("\u9501\u5b9a"); // 订单：XXX 已被 XXX 锁定
     }
 
@@ -98,7 +97,6 @@ class RobotOrderJobsBulkControllerTest extends FeatureTestCase
 
         $task = factory(RobotOrderJobTask::class)->create([
             'orderable_id' => $order->id,
-            'orderable_type' => BulkOutboundOrder::class
         ]);
 
         $order->items()->create([
@@ -158,7 +156,6 @@ class RobotOrderJobsBulkControllerTest extends FeatureTestCase
         ]);
         $task = factory(RobotOrderJobTask::class)->create([
             'orderable_id' => $order->id,
-            'orderable_type' => BulkOutboundOrder::class
         ]);
         $bin = factory(RobotToteBin::class)->create([
             'label_sn' => 'T001',

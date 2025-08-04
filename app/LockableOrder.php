@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Redis;
 
 /**
  * LockableOrder: 可锁定订单，把订单锁定的相关逻辑抽象到这个类中
- * 大宗和小包订单继承自此类
+ * 订单继承自此类
  * @property int|string $warehouse_id
  * @property bool|null $stock_sufficiency
  * @property Collection|null $items
@@ -28,10 +28,11 @@ use Illuminate\Support\Facades\Redis;
  * @property string $state
  * @property string $sort_area
  * @property array|null $meta
+ * @property string $order_type
  * @method trashed()
  * @method bool isThird()
- * @method void markBarcodesToPDFByKafka()
  * @method bool labelImageWatermarkByKafka()
+ * @method bool checkRobotPickable()
  */
 class LockableOrder extends AppModel
 {
@@ -71,7 +72,7 @@ class LockableOrder extends AppModel
      */
     public function getOrder($orderId)
     {
-        if ($this->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER) { /** @phpstan-ignore-line */
+        if ($this->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER) {
             return OutboundOrder::find($orderId);
         }
         return BulkOutboundOrder::find($orderId);
@@ -391,22 +392,15 @@ class LockableOrder extends AppModel
             }
 
             if (
-                $allSufficiency && in_array($this->state, [ //已分拣之前的状态，需要打水印
+                $this->order_type != OutboundOrder::TYPE_TRANSFER && $allSufficiency && in_array($this->state, [ //已分拣之前的状态，需要打水印
                     static::STATE_WAITING_FOR_SORT,
                     static::STATE_SORTING,
                     static::STATE_CONFIRMING,
                     static::STATE_ACCOUNTING_INVENTORY
                 ])
             ) {
-                if ($this->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER) { /** @phpstan-ignore-line */
-                    $this->checkRobotPickable(); /** @phpstan-ignore-line */
-                    $this->labelImageWatermarkByKafka();
-                } else {
-                    $this->checkRobotPickable(); /** @phpstan-ignore-line */
-                    if ($this->isThird()) {
-                        $this->markBarcodesToPDFByKafka();
-                    }
-                }
+                $this->checkRobotPickable();
+                $this->labelImageWatermarkByKafka();
             }
         } catch (LogicException $e) {
             Helper::writeLog('item_lock', $e->getMessage());
@@ -505,7 +499,7 @@ class LockableOrder extends AppModel
                 $this->warehouse_id,
                 $item->count,
                 $this->id,
-                $this->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER ? WarehouseStorageCommodityBacklog::SOURCE_ORDER : /** @phpstan-ignore-line */
+                $this->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER ? WarehouseStorageCommodityBacklog::SOURCE_ORDER :
                     WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER
             );
             Commodity::releaseLock($lock, $item->commodity->id, 'tryLockRack');
@@ -530,7 +524,7 @@ class LockableOrder extends AppModel
             $this->warehouse_id,
             $item->count,
             $this->id,
-            $this->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER ? WarehouseStorageCommodityBacklog::SOURCE_ORDER : /** @phpstan-ignore-line */
+            $this->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER ? WarehouseStorageCommodityBacklog::SOURCE_ORDER :
                 WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,
             [],
             Warehouse::AREA_STACK

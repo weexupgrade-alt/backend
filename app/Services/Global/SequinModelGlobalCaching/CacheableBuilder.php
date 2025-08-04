@@ -144,7 +144,7 @@ class CacheableBuilder extends Builder
                     $dbResult->setIsQueryGlobalCacheable($cacheResult->getIsQueryGlobalCacheable());
                 }
                 $this->compareOneCacheValue($cacheResult->toArray(), !$dbResult ? null : $dbResult->toArray());
-            } else if ($dbResult) {
+            } elseif ($dbResult) {
                 // @phpstan-ignore-next-line
                 $dbResult->setNewGlobalCacheQueryLog([]);
                 // @phpstan-ignore-next-line
@@ -232,7 +232,7 @@ class CacheableBuilder extends Builder
                 }
                 // @phpstan-ignore-next-line
                 $this->compareOneCacheValue($cacheResult->toArray(), !$dbResult ? null : $dbResult->toArray());
-            } else if ($dbResult) {
+            } elseif ($dbResult) {
                 // @phpstan-ignore-next-line
                 $dbResult->setNewGlobalCacheQueryLog([]);
                 // @phpstan-ignore-next-line
@@ -321,7 +321,8 @@ class CacheableBuilder extends Builder
                 }
                 // @phpstan-ignore-next-line
                 $model->setIsQueryGlobalCacheable();
-                Helper::writeLog('sequin_model_global_cache_keys', $cacheKey, "info", -1);
+                $log = $cacheKey . '-use_cache_result:' . var_export(config('sequin_global_cache.use_cache_result'), true);
+                Helper::writeLog('sequin_model_global_cache_keys', $log, "info", -1);
                 //同时检查是否有软删除判断
                 return $this->softDeleteStatusToModel($model);
             }
@@ -369,7 +370,8 @@ class CacheableBuilder extends Builder
                 }
                 // @phpstan-ignore-next-line
                 $model->setIsQueryGlobalCacheable();
-                Helper::writeLog('sequin_model_global_cache_keys', $cacheKeys[$mGetKey], "info", -1);
+                $log = $cacheKeys[$mGetKey] . '-use_cache_result:' . var_export(config('sequin_global_cache.use_cache_result'), true);
+                Helper::writeLog('sequin_model_global_cache_keys', $log, "info", -1);
                 $results->push($this->softDeleteStatusToModel($model));
             } else {
                 return false;
@@ -424,7 +426,8 @@ class CacheableBuilder extends Builder
                         }
                         // @phpstan-ignore-next-line
                         $model->setIsQueryGlobalCacheable();
-                        Helper::writeLog('sequin_model_global_cache_keys', $cacheKey, "info", -1);
+                        $log = $cacheKey . '-use_cache_result:' . var_export(config('sequin_global_cache.use_cache_result'), true);
+                        Helper::writeLog('sequin_model_global_cache_keys', $log, "info", -1);
                         //检查是否已被软删除
                         return $this->softDeleteStatusToModel($model);
                     }
@@ -472,7 +475,8 @@ class CacheableBuilder extends Builder
                 }
                 // @phpstan-ignore-next-line
                 $model->setIsQueryGlobalCacheable();
-                Helper::writeLog('sequin_model_global_cache_keys', $cacheKeys[$mGetKey], "info", -1);
+                $log = $cacheKeys[$mGetKey] . '-use_cache_result:' . var_export(config('sequin_global_cache.use_cache_result'), true);
+                Helper::writeLog('sequin_model_global_cache_keys', $log, "info", -1);
                 //检查是否已被软删除
                 $result->push($this->softDeleteStatusToModel($model));
             } else {

@@ -22,14 +22,11 @@ class UniUniChannel extends ShippingChannel
     protected $OVER_LONG_PRICE = 15; // 超长附加费
     protected $OVER_WEIGHT_PRICE = 0; // 超重附加费
     protected $OVER_LARGE_PRICE = 30; // 超大件附加费
+    protected $tracking_url = 'https://www.uniuni.com/tracking/#tracking-detail?no=';
 
     public function applyConfig(array $attributes): void
     {
         // 自定义特殊配置
-        $attributes['domestic_channel'] = $this->isDomesticChannel();
-        $attributes['volume_equation'] = $this->getVolumeEquation();
-        $attributes['label_watermark_params'] = $this->getLabelWatermarkParams();
-        $attributes['volume_limit'] = $this->getVolumeLimit();
         $attributes['busy_season_time_slot'] = $this->getBusySeasonTimeSlot();
         $attributes['busy_season_price'] = $this->getBusySeasonPrice();
         $attributes['residential_extra_time'] = $this->getResidentialExtraTime();
@@ -37,33 +34,6 @@ class UniUniChannel extends ShippingChannel
         $this->attributes = $attributes;
     }
 
-    /**
-     * 获取水印标签参数
-     * label_watermark_params
-     */
-    public function getLabelWatermarkParams(): array
-    {
-        return [
-            'g' => 'sw',
-            'x' => '5',
-            'y' => '25'
-        ];
-    }
-
-    /**
-     * 是否是国内渠道
-     * 默认 否，子类可根据具体渠道需求重写
-     * @return bool
-     */
-    public function isDomesticChannel(): bool
-    {
-        return true;
-    }
-
-    public function getVolumeLimit(): string
-    {
-        return '<27000';
-    }
 
     /**
      * @return array

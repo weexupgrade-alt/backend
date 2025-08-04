@@ -79,6 +79,7 @@ use App\Console\Commands\Ones\Release\Message\HandleMessageOrderOnHistoryData;
 use App\Console\Commands\Ones\Release\OutboundOrderPickngBatch\InitPickingBatchLayer;
 use App\Console\Commands\Ones\Release\Storage\SetWarehouseStorageLayer;
 use App\Console\Commands\Ones\Release\SupportTickets\AddMainTicketToSupportTickets20250512;
+use App\Console\Commands\Ones\RepairOutboundOrderERPOrderId;
 use App\Console\Commands\Ones\ReprintOutboundOrderWatermark;
 use App\Console\Commands\Ones\ResetTimestampWithoutTimeZone;
 use App\Console\Commands\Ones\Robot\InitRobotToteAndBin;
@@ -151,6 +152,7 @@ use App\Console\Commands\Ones\AddOrderInfoForInventoryLogCommand;
 use App\Console\Commands\MigrateBulkOutboundOrderRalationshipCommand;
 use App\Console\Commands\Ones\Fixtures\CorrectHybridPickingOrderJobsStateWhichNotScanned;
 use App\Console\Commands\Ones\Fixtures\CorrectRobotOrderJobsStateWhichNotScanned;
+use App\Console\Commands\Sys\PollAndCheckHangUpOrders;
 
 class Kernel extends ConsoleKernel
 {
@@ -189,6 +191,9 @@ class Kernel extends ConsoleKernel
 
         // 库存相关
         PollAndCheckOrderInventory::class,
+
+        // 检查出库单是否卡在中间状态
+        PollAndCheckHangUpOrders::class,
 
         // 扣费相关
         CommodityStoragesMakeSchedules::class,
@@ -434,9 +439,10 @@ class Kernel extends ConsoleKernel
         BackendTaskInboundImportDel::class,
         // 检查用户的 erp_names 字段是符合预期，并且检查映射是否符合预期
         CheckUsersERPNames::class,
+        RepairOutboundOrderERPOrderId::class, // 修复 BulkOutboundOrder 的 erp_order_id 字段
 
         // BulkOutboundOrder 关联迁移
-        MigrateBulkOutboundOrderRalationshipCommand::class
+        MigrateBulkOutboundOrderRalationshipCommand::class,
     ];
 
     /**
@@ -491,6 +497,9 @@ class Kernel extends ConsoleKernel
 
         // 轮询 锁库存中 的订单
         $schedule->command('sys:poll-and-check-order-inventory')->everyThirtyMinutes()->runInBackground()->withoutOverlapping(20)->onOneServer();
+
+        // 检查出库单是否卡在中间状态
+        $schedule->command('sys:poll-and-check-hang-up-orders')->everyThirtyMinutes()->runInBackground()->withoutOverlapping(20)->onOneServer();
 
         // 修复重复锁定库存商品的 sorting_count
         $schedule->command('ones:statistic-repeat-lock-stock-commodities --fix=1')->hourlyAt(43)->runInBackground()->withoutOverlapping(20)->onOneServer();

@@ -35,21 +35,6 @@ class WaitSortRequest extends FormRequest
                 'nullable',
                 'string',
             ],
-            'orderType' => [
-                'required',
-                'string',
-                function ($attribute, $value, $fail) {
-                    if (
-                        !in_array($value, [
-                        OutboundOrder::TYPE_BILL_TO_THIRD,
-                        OutboundOrder::TYPE_CUSTOMER_LABEL,
-                        OutboundOrder::TYPE_OUTBOUND_ORDER,
-                        ])
-                    ) {
-                        return $fail(Helper::trans('batch-outbound-orders.wait-sort.invalid-order-type'));
-                    }
-                }
-            ],
             'layer' => [
                 'nullable',
                 'integer',

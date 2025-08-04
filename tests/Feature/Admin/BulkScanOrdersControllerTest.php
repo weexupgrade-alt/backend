@@ -54,7 +54,6 @@ class BulkScanOrdersControllerTest extends FeatureTestCase
         // 拣货作业
         $robotTask = factory(RobotOrderJobTask::class)->create([
             'orderable_id' => $order->id,
-            'orderable_type' => BulkOutboundOrder::class,
             'state' => RobotOrderJobTask::STATE_SCANNED
         ]);
         // 切换作业状态为已扫描
@@ -105,7 +104,6 @@ class BulkScanOrdersControllerTest extends FeatureTestCase
         // 拣货作业
         $robotTask = factory(HybridPickingOrderJobTask::class)->create([
             'orderable_id' => $order->id,
-            'orderable_type' => BulkOutboundOrder::class,
             'state' => HybridPickingOrderJobTask::STATE_SCANNED
         ]);
         // 切换作业状态为已扫描

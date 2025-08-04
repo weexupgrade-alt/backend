@@ -74,9 +74,7 @@ class BatchOutboundOrderTest extends TestCase
             $mock->shouldReceive('pushUser')->withAnyArgs();
             $mock->shouldReceive('getVendorConfig')->withAnyArgs();
         });
-        $batchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create([
-            'batchable_type' => \App\BulkOutboundOrder::class
-        ]);
+        $batchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create();
         factory(BulkOutboundOrder::class)->create([
             'batch_id' => $batchOutboundOrder->id,
         ]);
@@ -107,7 +105,6 @@ class BatchOutboundOrderTest extends TestCase
         $batchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create([
             'warehouse_id' => 1,
             'state' => OutboundOrderPickingBatch::STATE_SORTING,
-            'batchable_type' => BulkOutboundOrder::class,
             'sort_with' => OutboundOrderPickingBatch::SORT_WITH_ROBOT
         ]);
         $bulkCommodity = factory(Commodity::class)->create();

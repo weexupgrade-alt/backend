@@ -1,5 +1,6 @@
 <?php
 
+// @codingStandardsIgnoreStart
 return [
     [
         'key' => 'accounts',
@@ -508,6 +509,13 @@ return [
                 'name_en' => 'Batch Upload Labels',
                 'values' => [
                     'home.outbound-order-delivery-boxes.batch-labels'
+                ],
+            ],
+            [
+                'name' => '批量上传文件',
+                'name_en' => 'Batch Upload Files',
+                'values' => [
+                    'home.outbound-order-delivery-boxes.batch-upload-files'
                 ],
             ],
             [
@@ -1314,3 +1322,4 @@ return [
         ]
     ],
 ];
+// @codingStandardsIgnoreEnd

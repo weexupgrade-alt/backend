@@ -33,6 +33,8 @@ Route::group(['middleware' => ['auth.guard:web', 'home'], 'namespace' => 'Home',
 
     // 三方订单， 批量上传箱唛
     Route::patch('outbound-orders/batch-picking-slips', 'OutboundOrdersController@batchPickingSlips')->name('home.outbound-orders.batch-picking-slips');
+    // 订单批量上传文件
+    Route::patch('outbound-orders/batch-upload-files', 'OutboundOrdersController@batchUploadFiles')->name('home.outbound-orders.batch-upload-files');
 
     // show
     Route::resource('outbound-orders', 'OutboundOrdersController', ['as' => 'home']);

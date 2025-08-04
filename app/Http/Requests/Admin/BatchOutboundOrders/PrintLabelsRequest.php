@@ -20,17 +20,6 @@ class PrintLabelsRequest extends FormRequest
                     if (count($batches) !== count($value)) {
                         return $fail(Helper::trans('batch-outbound-orders.print-labels.batch-not-exist'));
                     }
-
-                    $type = null;
-                    foreach ($batches as $key => $batch) {
-                        if ($type === null) {
-                            $type = $batch->batchable_type;
-                        } elseif ($type != $batch->batchable_type) {
-                            return $fail(Helper::trans('batch-outbound-orders.print-labels.mixed-types-not-allowed'));
-                        }
-                    }
-
-                    $this->offsetSet('type', $type);
                 }
             ],
         ];

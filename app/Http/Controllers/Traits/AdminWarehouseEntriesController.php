@@ -73,6 +73,7 @@ trait AdminWarehouseEntriesController
         $trackingNumber = $request->input('trackingNumber');
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
         $queryDateRange = $request->input('queryDateRange');
+        $multiSkuOrBarCode = $request->input('multiSkuOrBarCode');
 
         $resourcesQuery = $this->getResourceQuery()
             ->where('id', '>', 0)
@@ -122,6 +123,27 @@ trait AdminWarehouseEntriesController
                 $qTrackingNumber = array_pop($queryTrackingNumbers);
                 $resourcesQuery->where(function ($_query) use ($qTrackingNumber) {
                     $_query->orWhere('trackingNumber', $qTrackingNumber);
+                });
+            }
+        }
+
+        // 批量SKU/条码
+        if ($multiSkuOrBarCode) {
+            $multiSkuOrBarCodes = array_filter(array_map('trim', explode(',', $multiSkuOrBarCode)));
+
+            if (!empty($multiSkuOrBarCodes)) {
+                $commodityIds = Commodity::query()
+                    ->where(function ($query) use ($multiSkuOrBarCodes) {
+                        $query->whereIn('SKU', $multiSkuOrBarCodes)
+                            ->orWhereIn('barCode', $multiSkuOrBarCodes);
+                    })
+                    ->pluck('id');
+                if ($commodityIds->isEmpty()) {
+                    // 如果传了值，但数据库中没查到匹配的 SKU/barCode，则返回空结果
+                    return $resourcesQuery->whereRaw('1 = 0');
+                }
+                $resourcesQuery->whereHas('boxes.items', function ($query) use ($commodityIds) {
+                    $query->whereIn('commodity_id', $commodityIds);
                 });
             }
         }

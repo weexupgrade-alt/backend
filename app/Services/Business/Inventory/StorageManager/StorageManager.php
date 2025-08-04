@@ -267,7 +267,7 @@ class StorageManager
             $commodityId = $data['commodity_id'] ?? null;
             $count = $data['count'] ?? 0;
             $lockStr = sprintf(self::PUT_AWAY_LOCK, $warehouseId, $containerId, $storageArea);
-            Cache::put($lockStr, 1, 10);
+            Cache::put($lockStr, 1, 300);
             WarehouseStoragePutawayHoldLog::holdExclusiveLock([
                 'source_type' => $sourceType,
                 'orderable_id' => $orderId,

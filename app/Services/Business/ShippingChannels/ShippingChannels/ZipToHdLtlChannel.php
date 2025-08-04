@@ -26,11 +26,9 @@ class ZipToHdLtlChannel extends ShippingChannel
         $attributes['busy_season_price'] = $this->getBusySeasonPrice();
         $attributes['residential_extra_time'] = $this->getResidentialExtraTime();
         $attributes['busy_season_time_slot'] = $this->getBusySeasonTimeSlot();
-        $attributes['use_price_unit'] = $this->isUsePriceUnit();
         $attributes['lowest_price'] = $this->getLowestPrice();
         $attributes['charge_packing'] = $this->getChargePacking();
         $attributes['charge_service'] = $this->getChargeService();
-        $attributes['remote_extra_price_type'] = $this->getRemoteExtraPriceType();
         // 将配置应用到渠道
         $this->attributes = $attributes;
     }
@@ -71,35 +69,6 @@ class ZipToHdLtlChannel extends ShippingChannel
         ];
     }
 
-
-    /**
-     * 是否单独计算燃油附加费
-     * 默认 否，子类可根据具体渠道需求重写
-     * @return bool
-     */
-    public function calcFuelSurchargeSeparate(): bool
-    {
-        return true;
-    }
-
-    /**
-     * 偏远地区附加费类型
-     * remote_extra_price_type
-     */
-    public function getRemoteExtraPriceType(): string
-    {
-        return 'by_weight';
-    }
-
-    /**
-     * @return bool
-     * 是否价格表每个区间的价格都是单价，需要乘以克数
-     * use_price_unit
-     */
-    public function isUsePriceUnit(): bool
-    {
-        return true;
-    }
 
     /**
      * 获取保底最低价 - 价格表每个区间计算出的价格小于最低价，则使用最低价

@@ -2,7 +2,6 @@
 
 namespace App\Jobs\Tiktok;
 
-use App\BulkOutboundOrder;
 use App\Helper;
 use App\Models\Tiktok\TkOrderOutboundOrderMap;
 use App\Models\Tiktok\TkOriginalOrder;
@@ -23,7 +22,7 @@ class BulkOrderInfoPush implements ShouldQueue
     use TikTokHttp;
 
 
-    private BulkOutboundOrder $bulkOutboundOrder;       // 出库单
+    private $bulkOutboundOrder;       // 出库单
     private string $fromState;                          // 转换前的状态
     private string $toState;                            // 转换到的状态
     private string $tag;                                // 拆分或合并标签
@@ -34,12 +33,12 @@ class BulkOrderInfoPush implements ShouldQueue
     /**
      * 一件代发出库单信息推送
      *
-     * @param  BulkOutboundOrder  $bulkOutboundOrder
+     * @param  $bulkOutboundOrder
      * @param  string             $fromState
      * @param  string             $toState
      *
      */
-    public function __construct(BulkOutboundOrder $bulkOutboundOrder, string $fromState, string $toState, array|null $batchUuidAndUsers = null)
+    public function __construct($bulkOutboundOrder, string $fromState, string $toState, array|null $batchUuidAndUsers = null)
     {
         $this->bulkOutboundOrder = $bulkOutboundOrder;
         $this->fromState = $fromState;
@@ -51,11 +50,11 @@ class BulkOrderInfoPush implements ShouldQueue
     /**
      * 获取订单标签
      *
-     * @param  BulkOutboundOrder  $bulkOutboundOrder
+     * @param  $bulkOutboundOrder
      *
      * @return string
      */
-    private function getTag(BulkOutboundOrder $bulkOutboundOrder): string
+    private function getTag($bulkOutboundOrder): string
     {
         $tag = strtolower($bulkOutboundOrder->tkOriginalOrder()->first()->split_or_combine_tag);
         if ($tag == strtolower(TkOriginalOrder::SPLIT_TAG)) {
@@ -88,7 +87,7 @@ class BulkOrderInfoPush implements ShouldQueue
         $shopInfo = $tkOrders->first()->thirdPartyShopInfo;
 
         // 合单 一个outbound_order_id对应多个tk_original_order_id 但是package_id是一样的
-        $packageId = (string)$tkOrders->first()->pivot->package_id; /** @phpstan-ignore-line */
+        $packageId = (string)$tkOrders->first()->pivot->package_id;
         $tkOrderIds = $tkOrders->pluck('tk_order_id')->implode(',');
         $createTime = $this->bulkOutboundOrder->created_at->toDateTimeString();
         $pickupTime = $this->bulkOutboundOrder->confirm_at;
@@ -96,9 +95,9 @@ class BulkOrderInfoPush implements ShouldQueue
         $timeZone = 'UTC+8';
         $shippedTime = $this->bulkOutboundOrder->updated_at->toDateTimeString();
         $handOverTime = $this->bulkOutboundOrder->created_at->toDateTimeString();
-        $shippingProviderId = (string)$tkOrders->first()->pivot->shipping_provider_id; /** @phpstan-ignore-line */
+        $shippingProviderId = (string)$tkOrders->first()->pivot->shipping_provider_id;
         // 直接取分发的时候的tracking_number
-        $trackingNumber = (string)$tkOrders->first()->pivot->tracking_number; /** @phpstan-ignore-line */
+        $trackingNumber = (string)$tkOrders->first()->pivot->tracking_number;
         // 取箱子里的sku
         $skuList = $this->bulkOutboundOrder->items->map(function ($item) {
             return [

@@ -13,6 +13,7 @@ use Tests\TestCase;
 use Tests\Traits\SignIn;
 use Tests\Unit\Services\GeneralParameterValidationParamsTest;
 
+// @codingStandardsIgnoreStart
 class WarehouseEntriesControllerTest extends TestCase
 {
     use DatabaseTransactions;
@@ -170,6 +171,50 @@ class WarehouseEntriesControllerTest extends TestCase
             'queryDateRange' => GeneralParameterValidationParamsTest::validateRangeDateSuccessCondition(),
         ]));
         $response->assertStatus(200);
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => 80000,
+            'SKU' => 'test-select-2020'
+        ]);
+        $commodity2 = factory(Commodity::class)->create([
+            'user_id' => 80000,
+            'SKU' => 'test-select-2021'
+        ]);
+        $entry = factory(InboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+        ]);
+        $entry2 = factory(InboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+        ]);
+        $box1 = factory(InboundOrderBox::class)->create([
+            'entry_id' => $entry->id,
+        ]);
+        $box2 = factory(InboundOrderBox::class)->create([
+            'entry_id' => $entry2->id,
+        ]);
+        factory(InboundOrderBoxItem::class)->create([
+            'commodity_id' => $commodity->id,
+            'box_id' => $box1->id,
+            'real_count' => 100,
+            'unqualified_count' => 200,
+        ]);
+        factory(InboundOrderBoxItem::class)->create([
+            'commodity_id' => $commodity2->id,
+            'box_id' => $box2->id,
+            'real_count' => 100,
+            'unqualified_count' => 200,
+        ]);
+        // 根据 SKU 查询
+        $response = $api->json(
+            'GET',
+            route('home.warehouse-entries.index'),
+            [
+                'multiSkuOrBarCode' => $commodity->SKU,
+            ]
+        );
+        $response->assertStatus(200);
+        $response->assertSee($entry->id);
     }
 
     public function testPrintsWarehouseEntrySuccessfully()
@@ -283,3 +328,4 @@ class WarehouseEntriesControllerTest extends TestCase
         ]);
     }
 }
+// @codingStandardsIgnoreEnd

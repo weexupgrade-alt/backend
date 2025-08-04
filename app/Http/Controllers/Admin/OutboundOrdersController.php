@@ -375,6 +375,8 @@ class OutboundOrdersController extends BaseController
                             ->whereIn('order_items.commodity_id', $commodities->pluck('id'))
                             ->whereNull('order_items.deleted_at');
                     });
+            } else {
+                $ordersQuery->whereRaw('1 = 0'); // 没有匹配的商品，返回空结果集
             }
         }
 
@@ -423,11 +425,13 @@ class OutboundOrdersController extends BaseController
 
         if ($queryRefNo) {
             $queryRefNos = explode(",", $queryRefNo);
-            $idsByRefNo = OutboundOrder::query()->withTrashed()->whereIn('ref_no', $queryRefNos)
-                    ->orWhereIn('reference_1', $queryRefNos)
-                    ->orWhereIn('reference_2', $queryRefNos)
-                    ->pluck('id')->toArray();
-
+            $idsByRefNo = OutboundOrder::withTrashed()
+                ->where(function ($query) use ($queryRefNos) {
+                    $query->whereIn('ref_no', $queryRefNos)
+                        ->orWhereIn('reference_1', $queryRefNos)
+                        ->orWhereIn('reference_2', $queryRefNos);
+                })
+                ->pluck('id')->toArray();
             $ordersQuery->whereIn('id', $idsByRefNo);
             $removeTime = true;
         }
@@ -469,7 +473,6 @@ class OutboundOrdersController extends BaseController
         $exportExcel = $request->input('exportExcel', false);
         $ids = $request->input('ids', null);
         $queryState = $request->input('queryState');
-        $isPrinted = $request->input('is_printed', null);
         $queryUserId = $request->input('queryUserId');
         $isQueryWarehouse = false;
 
@@ -478,14 +481,6 @@ class OutboundOrdersController extends BaseController
 
         list($ordersQuery, $qParams, $removeTime) = $this->dealCommonQueries($request, $isQueryWarehouse);
 
-        // label 是否已打印筛选
-        if ($isPrinted !== null) {
-            if ($isPrinted === 'true') {
-                $ordersQuery->whereNotNull('last_printed_at');
-            } elseif ($isPrinted === 'false') {
-                $ordersQuery->whereNull('last_printed_at');
-            }
-        }
 
         $ordersQuery->with(['items.commodity', 'shipTo', 'shipOrderAddress', 'boxes', 'boxes.packingMaterial', 'boxes.items.commodity']);
 
@@ -796,8 +791,7 @@ class OutboundOrdersController extends BaseController
             if (
                 $robotOrderJob = RobotOrderJob::query()
                     ->whereHas('tasks', function (Builder $query) use ($order) {
-                        $query->where('orderable_id', $order->id)
-                            ->where('orderable_type', OutboundOrder::class);
+                        $query->where('orderable_id', $order->id);
                     })
                     ->orderByDesc('created_at')
                     ->first()
@@ -813,8 +807,7 @@ class OutboundOrdersController extends BaseController
             if (
                 $hybridOrderJob = HybridPickingOrderJob::query()
                     ->whereHas('tasks', function (Builder $query) use ($order) {
-                        $query->where('orderable_id', $order->id)
-                            ->where('orderable_type', OutboundOrder::class);
+                        $query->where('orderable_id', $order->id);
                     })
                     ->orderByDesc('created_at')
                     ->first()
@@ -1202,6 +1195,11 @@ class OutboundOrdersController extends BaseController
             throw new LogicException(Helper::trans("outbound-orders.common.order-not-found"));
         }
 
+        /** @var OutboundOrder $order */
+        if ($order->isBulkOrder()) {
+            $order = BulkOutboundOrder::find($order->id);
+        }
+
         return $order;
     }
 
@@ -1326,8 +1324,12 @@ class OutboundOrdersController extends BaseController
         return $this->printLabelsByKafka($request);
     }
 
+    /**
+     * @deprecated
+     */
     public function getLastPrintedAt(GetLastPrintedAtRequest $request)
     {
+        Helper::deprecatedLog("getLastPrintedAt");
         $ids = $request->input('ids');
         $ids = explode(',', $ids);
         $orders = BulkOutboundOrder::whereIn('id', $ids)

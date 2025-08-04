@@ -26,6 +26,10 @@ class OutboundOrderRequest extends FormRequest
             // 'consigneeAddress.contact_name' => 'required|string',
             // 'items.*.count' => 'required|numeric',
             // 'items.*.key' => 'required',
+            'packing_slip_url' => 'nullable|string|max:255|regex:/\.pdf$/i',
+            'packing_list_url' => 'nullable|string|max:255|regex:/\.pdf$/i',
+            'invoice_url' => 'nullable|string|max:255|regex:/\.pdf$/i',
+            'other_url' => 'nullable|string|max:255|regex:/\.pdf$/i',
         ];
     }
     public function messages()
