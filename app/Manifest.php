@@ -3,11 +3,11 @@
 namespace App;
 
 use App\Exceptions\LogicException;
+use App\Jobs\Temu\ScanFormApply;
 use App\Services\Internal\Logistics\Dhl;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\WordToPdf;
 use Carbon\Carbon;
-use App\Helper;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -18,6 +18,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property int $id
  * @property string|null $domestic_url
  * @property string|null $international_url
+ * @property string|null $temu_url
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
  * @property string|null $osm_url
@@ -33,6 +34,14 @@ class Manifest extends Model implements Auditable
     use WordToPdf;
     use HasSnowflakePrimary;
     use SoftDeletes;
+
+    protected $fillable = [
+        'domestic_url',
+        'international_url',
+        'osm_url',
+        'temu_url',
+    ];
+
 
     public function hasUrl()
     {
@@ -146,6 +155,16 @@ class Manifest extends Model implements Auditable
         $this->attributes['domestic_url']  = Helper::ossPath($domesticUrl);
     }
 
+    public function getTemuUrlAttribute($temuUrl): ?string
+    {
+        return Helper::ossUrl($temuUrl);
+    }
+
+    public function setTemuUrlAttribute($temuUrl): void
+    {
+        $this->attributes['temu_url']  = Helper::ossPath($temuUrl);
+    }
+
     public function getInternationalUrlAttribute($internationalUrl): ?string
     {
         return Helper::ossUrl($internationalUrl);
@@ -173,6 +192,11 @@ class Manifest extends Model implements Auditable
      */
     public static function createManifests()
     {
+        // 分发 Temu订单的 Manifest
+        Helper::WriteLog('zipto_sales', '[Temu] Manifests Url: 分发 ScanFormApply 开始');
+        ScanFormApply::dispatch(Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('temu:scan-form-apply');
+        Helper::WriteLog('zipto_sales', '[Temu] Manifests Url: 分发 ScanFormApply 完成');
+
         $dhlOrders = OutboundOrder::getDHLOrdersWithoutManifests();
 
         if ($dhlOrders['totalCount'] == 0) {

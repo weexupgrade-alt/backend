@@ -25,6 +25,9 @@ class TemuNotify extends NotifyServer
     // temu 管理员删除订单通知
     protected static string $deleteOrderWarn = '【Temu-zipto管理员异步删除订单通知】';
 
+    // temu 异步申请scanForm异常
+    protected static string $scanFormApplyWarn = '【Temu-zipto异步申请scanForm异常】';
+
     /**
      * @desc 发送正常请求响应异常通知
      * @param string $content
@@ -163,5 +166,25 @@ class TemuNotify extends NotifyServer
             'append' => ['id' => SnowflakeService::getInstance()->getRequestId()],
             'content' => $content,
         ]);
+    }
+
+
+    /**
+     * @desc 发送小包出库单异步确认失败通知
+     *
+     * @param             $content
+     * @param  Throwable  $e
+     * @param  string     $pushType
+     * @param  string     $level
+     *
+     * @return void
+     */
+    public static function temuScanFormApplyWarn($content, Throwable $e, string $pushType, string $level = Feishu::LEVEL_WARN): void
+    {
+        $msg = self::$scanFormApplyWarn . "\n" . '推送类型：' . $pushType . "\n" . '请求数据：' . $content . "\n" . '请求id：' . SnowflakeService::getInstance()->getRequestId() . "\n" . '异常信息：' . $e->getMessage();
+        if ($level == Feishu::LEVEL_CRITICAL) {
+            $msg .= "\n" . '异常堆栈：' . $e->getTraceAsString();
+        }
+        self::sendInfo($msg, [Feishu::TAG_TEMU_SCAN_FORM_APPLY_WARN], $level);
     }
 }

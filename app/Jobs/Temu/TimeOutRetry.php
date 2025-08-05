@@ -44,6 +44,8 @@ class TimeOutRetry implements ShouldQueue
         'bg.certified.warehouse.sku.info.change.push',         // 商品信息变更推送
         'bg.certified.warehouse.inventory.change.push',        // 库存变更推送
         'bg.certified.warehouse.token.info.push',              // 建联信息推送
+        'temu.certified.warehouse.waybill.scan.form.apply',    // 扫描表单申请推送
+        'temu.certified.warehouse.waybill.scan.form.query',    // 扫描表单查询推送
     ];
 
     // 需要重试的推送类型
@@ -66,6 +68,8 @@ class TimeOutRetry implements ShouldQueue
         'bg.certified.warehouse.sku.info.change.push',         // 商品信息变更推送
         'bg.certified.warehouse.inventory.change.push',        // 库存变更推送
         'bg.certified.warehouse.token.info.push',              // 建联信息推送
+        'temu.certified.warehouse.waybill.scan.form.apply',    // 扫描表单申请推送
+        'temu.certified.warehouse.waybill.scan.form.query',    // 扫描表单查询推送
     ];
 
     private string $pushId;
@@ -254,13 +258,13 @@ class TimeOutRetry implements ShouldQueue
                 ->post($host, $request);
 
             $res = $response->json();
-            $emptyResultArr = [
-                config('temu.common_uri.token-info-push'),
-                config('temu.common_uri.outbound-order-info-push'),
-            ];
 
-            if (in_array($pushType, $emptyResultArr) && $res['success']) {
+            if (in_array($pushType, $this->getEmptyResultArr()) && $res['success']) {
                 $this->logSuccess($response, $request, $logAppend, $pushType, $host, $temuHost);
+                // 针对扫描表单申请和查询接口的特殊处理
+                if (in_array($pushType, $this->getScanFormArr())) {
+                    return ['success' => true, 'message' => 'success', 'data' => $res];
+                }
                 return ['success' => true, 'message' => 'success'];
             } elseif ($res['success'] && $res['result']['success']) {
                 $this->logSuccess($response, $request, $logAppend, $pushType, $host, $temuHost);
@@ -310,6 +314,12 @@ class TimeOutRetry implements ShouldQueue
         if ($pushType === config('temu.common_uri.token-info-push')) {
             return ['success' => false, 'message' => $e->getMessage()];
         }
+
+        // 针对扫描表单申请和查询接口的特殊处理
+        if (in_array($pushType, $this->getScanFormArr())) {
+            return ['success' => false, 'message' => $e->getMessage(), 'data' => $message['response']];
+        }
+
         // 检查重试次数是否超过配置次数
         if ($retryTimes < config('temu.time_out_retry_times')) {
             TimeOutRetry::dispatch($pushId, $pushType)->onQueue('temu:time-out-retry')->afterCommit()->delay(Carbon::now()->addMinutes(30));

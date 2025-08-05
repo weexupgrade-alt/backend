@@ -30,6 +30,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property BulkOutboundOrder $bulkOutboundOder
  * @property int|null $user_id 关联用户id
  * @property string $batch_order_no 履约单号，主键
+ * @property bool $has_apply_scan_form 是否已申请扫码表单
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
  * @property \Illuminate\Support\Carbon|null $deleted_at
@@ -69,6 +70,7 @@ class TemuQueryBulkBatchOrderList extends Model implements Auditable
         'split_order_list',            // 大宗不会拆包
         'state',
         'delete_reason',
+        'has_apply_scan_form',
     ];
 
 

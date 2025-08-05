@@ -46,6 +46,8 @@ return [
         'outbound-order-info-push'            => 'bg.certified.warehouse.outbound.order.info.push',   // 4.7 出库单信息推送接口
         'token-info-push'                     => 'bg.certified.warehouse.token.info.push',            // 1.1 授权信息推送接口
         'cooperation-change-push'             => 'bg.certified.warehouse.cooperation.change',         // 10.1 合作意向推送接口
+        'scan-form-apply'                     => 'temu.certified.warehouse.waybill.scan.form.apply',  // 4.8 申请创建平台面单ScanForm文件
+        'scan-form-query'                     => 'temu.certified.warehouse.waybill.scan.form.query',  // 4.9 查询已申请的平台面单ScanForm文件
     ],
     'supported_shipping_channels' => [                                                               // 小包仓库支持的物流产品
         'IL1' => [
