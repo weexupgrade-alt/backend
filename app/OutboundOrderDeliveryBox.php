@@ -156,7 +156,7 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
      */
     public function order()
     {
-        return $this->belongsTo(BulkOutboundOrder::class, 'order_id');
+        return $this->belongsTo(OutboundOrder::class, 'order_id');
     }
 
     /**
@@ -214,7 +214,7 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
         $order = $this->order;
 
         if (!$order) {
-            $order = BulkOutboundOrder::withTrashed()->find($this->order_id);
+            $order = OutboundOrder::withTrashed()->find($this->order_id);
         }
 
         // 需要打水印的订单；且label url不包含label-image-of；不一定已经打了水印，但一定是个pdf

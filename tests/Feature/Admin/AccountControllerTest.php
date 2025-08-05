@@ -12,7 +12,7 @@ class AccountControllerTest extends FeatureTestCase
 
     /**
      * @test
-     * @group feature/unitMBC 뉴스 이덕영입니다.-demo
+     * @group feature/unit-demo
      * 测试管理员成功修改密码
      */
     public function testAdminSuccessChangePassword()

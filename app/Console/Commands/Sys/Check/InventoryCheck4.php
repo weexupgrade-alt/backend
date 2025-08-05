@@ -146,7 +146,7 @@ class InventoryCheck4 extends Command
             $count = $items->sum('count');
             $commodityIds = [$commodityId];
             $logs = WarehouseInventoryLog::where([
-                'change_method' => InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER,
+                'change_method' => InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER,
             ])->whereIn('commodity_id', $commodityIds)
                 ->where(function ($q) use ($order) {
                     $q->where('remark', "出库单单号：{$order->orderId}")

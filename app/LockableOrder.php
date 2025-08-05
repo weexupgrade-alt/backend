@@ -32,6 +32,7 @@ use Illuminate\Support\Facades\Redis;
  * @method bool isThird()
  * @method bool labelImageWatermarkByKafka()
  * @method bool checkRobotPickable()
+ * @property string $order_type
  */
 class LockableOrder extends AppModel
 {
@@ -388,7 +389,7 @@ class LockableOrder extends AppModel
             }
 
             if (
-                $allSufficiency && in_array($this->state, [ //已分拣之前的状态，需要打水印
+                $this->order_type != OutboundOrder::TYPE_TRANSFER && $allSufficiency && in_array($this->state, [ //已分拣之前的状态，需要打水印
                     static::STATE_WAITING_FOR_SORT,
                     static::STATE_SORTING,
                     static::STATE_CONFIRMING,
@@ -495,7 +496,7 @@ class LockableOrder extends AppModel
                 $this->warehouse_id,
                 $item->count,
                 $this->id,
-                $this->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER ? WarehouseStorageCommodityBacklog::SOURCE_ORDER : /** @phpstan-ignore-line */
+                $this->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER ? WarehouseStorageCommodityBacklog::SOURCE_ORDER :
                     WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER
             );
             Commodity::releaseLock($lock, $item->commodity->id, 'tryLockRack');
@@ -520,7 +521,7 @@ class LockableOrder extends AppModel
             $this->warehouse_id,
             $item->count,
             $this->id,
-            $this->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER ? WarehouseStorageCommodityBacklog::SOURCE_ORDER : /** @phpstan-ignore-line */
+            $this->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER ? WarehouseStorageCommodityBacklog::SOURCE_ORDER :
                 WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,
             [],
             Warehouse::AREA_STACK
