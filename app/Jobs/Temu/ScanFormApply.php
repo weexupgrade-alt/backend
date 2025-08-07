@@ -172,9 +172,11 @@ class ScanFormApply implements ShouldQueue
      */
     public function calculateTimeRange(): void
     {
+        // 00:00:00-17:59:59UTC-6（夏令时）  时间段A  在时间段A里面的订单  必须在当天（2025-08-05）的 0-23.59.59 内获取
+        // 18:00:00-23:59:59UTC-6（夏令时）  时间段B  在时间段B里面的订单  可以在当天 （2025-08-05）18:00:00-23:59:59 以及  2025-08-06 0-23.59.59 获取
         // 定义查询时间范围（UTC-6）
         $start = Carbon::now('Etc/GMT+6')->subDay()->setTime(18, 0, 0); // 昨天 18:00:00
-        $end = Carbon::now('Etc/GMT+6')->setTime(17, 59, 59);           // 今天 17:59:59
+        $end = Carbon::now('Etc/GMT+6')->setTime(23, 59, 59);           // 今天 23:59:59
 
         // 转换为北京时间（UTC+8）
         $this->timeRange = [
