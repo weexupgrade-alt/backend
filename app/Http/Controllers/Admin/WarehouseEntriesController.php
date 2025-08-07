@@ -320,6 +320,11 @@ class WarehouseEntriesController extends BaseController
                 Helper::trans('warehouse-entries.upload-file-complete-stock-take.full-container-not-support')
             );
         }
+        if ($inbound->state == InboundOrder::STATE_DRAFT) {
+            throw new LogicException(
+                Helper::trans('warehouse-entries.upload-file-complete-stock-take.draft-not-support')
+            );
+        }
         // 开始整理清点数据来完成清点
         $items = $import->parsedData;
         // 把涉及到的产品都查询出来

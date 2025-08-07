@@ -30,6 +30,7 @@ class UploadFileCompleteStockTakeTest extends UnitTestCase
             'warehouse_id' => 1,
         ]);
         $inbound->entryId = 'A8445325071000001';
+        $inbound->state = InboundOrder::STATE_SHIPPING;
         $inbound->save();
         $box1 = factory(InboundOrderBox::class)->create([
             'entry_id' => $inbound->id,
