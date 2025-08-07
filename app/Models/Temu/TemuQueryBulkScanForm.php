@@ -20,7 +20,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string                  $scan_form_sn ScanForm单号
  * @property string                  $state        ScanForm状态
  * @property array                   $batch_list   批次列表
- * @property string|null             $manifest_id  Manifest ID
+ * @property int|null                $manifest_id  Manifest ID
  * @property string|null             $fail_reason  失败原因
  * @property Carbon|null             $created_at
  * @property Carbon|null             $updated_at

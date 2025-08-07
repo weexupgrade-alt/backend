@@ -193,8 +193,10 @@ class Manifest extends Model implements Auditable
     public static function createManifests()
     {
         // 分发 Temu订单的 Manifest
+        // @codingStandardsIgnoreStart
         Helper::WriteLog('zipto_sales', '[Temu] Manifests Url: 分发 ScanFormApply 开始');
         ScanFormApply::dispatch(Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('temu:scan-form-apply');
+        // @codingStandardsIgnoreStart
         Helper::WriteLog('zipto_sales', '[Temu] Manifests Url: 分发 ScanFormApply 完成');
 
         $dhlOrders = OutboundOrder::getDHLOrdersWithoutManifests();

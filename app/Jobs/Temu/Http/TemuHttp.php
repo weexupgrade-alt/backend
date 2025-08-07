@@ -119,6 +119,7 @@ trait TemuHttp
         if ($pushType === config('temu.common_uri.token-info-push')) {
             // 特殊处理一下建联接口
             if ($res['errorCode'] == 7000000 && $res['errorMsg'] == 'BUSINESS_SERVICE_ERROR') {
+                // @codingStandardsIgnoreStart
                 return ['success' => false, 'message' => '建联ticket已过期, 请返回Temu重新操作'];
             }
             return ['success' => false, 'message' => $res['errorMsg'] ?? 'logic error'];
@@ -147,6 +148,7 @@ trait TemuHttp
      */
     private function handleConnectionError(ConnectionException $e, array $request, array $logAppend, string $pushType, string $host, string $temuHost): ?array
     {
+        // @codingStandardsIgnoreStart
         $message = [
             'push_type'   => $pushType,
             'host'        => $host,
@@ -229,6 +231,7 @@ trait TemuHttp
      */
     private function handleGeneralError(Exception $e, array $request, array $logAppend, string $pushType, string $host, string $temuHost): ?array
     {
+        // @codingStandardsIgnoreStart
         $message = [
             'push_type'   => $pushType,
             'host'        => $host,

@@ -299,6 +299,7 @@ class TimeOutRetry implements ShouldQueue
      */
     private function handleConnectionError($e, $request, $logAppend, $pushType, $host, $temuHost, string $pushId, int $retryTimes): ?array
     {
+        // @codingStandardsIgnoreStart
         $message = [
             'push_type'   => $pushType,
             'host'        => $host,

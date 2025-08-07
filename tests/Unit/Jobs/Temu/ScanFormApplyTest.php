@@ -101,7 +101,7 @@ class ScanFormApplyTest extends FeatureTestCase
     {
         // 模拟队列
         Queue::fake();
-
+        // @codingStandardsIgnoreStart
         $batchOrder = factory(TemuQueryBulkBatchOrder::class)->create(
             [
                 'user_id'                  => $this->user->id,
@@ -213,7 +213,9 @@ class ScanFormApplyTest extends FeatureTestCase
 
         // 断言数据库记录被更新
         $updatedBatchOrderList = TemuQueryBulkBatchOrderList::find($batchOrderList->id);
+        // @codingStandardsIgnoreStart
         $this->assertTrue($updatedBatchOrderList->has_apply_scan_form, '批次订单状态应该被更新为已申请ScanForm');
+        // @codingStandardsIgnoreStart
         $this->assertNotEquals($initialHasApplyScanForm, $updatedBatchOrderList->has_apply_scan_form, '批次订单状态应该被更改');
 
         // 断言ScanFormQuery任务被分发

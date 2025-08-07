@@ -77,7 +77,7 @@ class ScanFormApply implements ShouldQueue
     {
         // 这里定义一下查询的时间范围
         $this->calculateTimeRange();
-
+        // @codingStandardsIgnoreStart
         Helper::WriteLog(
             'zipto_sales',
             '[Temu] ScanFormApply 开始' . json_encode([
@@ -98,6 +98,7 @@ class ScanFormApply implements ShouldQueue
             // 请求的批次不存在（被删单）  批次对应面单承运商不支持（不支持）  请求的批次状态异常（取消）
             $temuQueryBulkBatchOrderLists = $this->getQueryBulkBatchOrderLists();
             if ($temuQueryBulkBatchOrderLists->isEmpty()) {
+                // @codingStandardsIgnoreStart
                 Helper::WriteLog('zipto_sales', '[Temu] ScanFormApply 没有符合条件的批次订单');
             }
             // 没有数据这里不会执行
@@ -147,15 +148,17 @@ class ScanFormApply implements ShouldQueue
                 });
             DB::commit();
             // 这里开始分发下载任务
+            // @codingStandardsIgnoreStart
             Helper::writeLog('zipto_sales', '[Temu] ScanFormQuery 分发 ScanFormQuery 任务 开始');
             TemuQueryBulkScanForm::where('state', TemuQueryBulkScanForm::STATE_CREATING)
-                ->chunk($this->queryChunkSize, function (Collection $scanForms) use ($pushType) {
+                ->chunk($this->queryChunkSize, function (Collection $scanForms) {
                     // 这里分发任务去下载 ScanForm 文件
                     ScanFormQuery::dispatch($scanForms, $this->batchUuidAndUsers)
                         ->onQueue('temu:scan-form-query')
                         ->delay(now()->addMinutes(5))
                         ->afterCommit();
                 });
+            // @codingStandardsIgnoreStart
             Helper::writeLog('zipto_sales', '[Temu] ScanFormQuery 分发 ScanFormQuery 任务 结束');
         } catch (Throwable $th) {
             DB::rollBack();

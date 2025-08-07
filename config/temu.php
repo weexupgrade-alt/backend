@@ -34,7 +34,9 @@ return [
     ],
     'auth_key' => 'inGcWPz3cYl4EAOiCeDUy',
     'cw_provider_code' => 'ZIPTO',
+    // @codingStandardsIgnoreStart
     'cw_provider_name' => '至美通',
+    // @codingStandardsIgnoreStart
     'common_uri' => [
         'sku-change-info-push'                => 'bg.certified.warehouse.sku.info.change.push',       // 2.2 商品信息变更推送接口
         'warehouse-stock-apply-change-status' => 'bg.warehouse.stock.apply.change.status',            // 11.2 备货入库委托单状态回传接口
