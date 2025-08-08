@@ -855,7 +855,7 @@ class UserPanelService
     }
 
     /**
-     * 去用户面板里存储计费项目数据，作为前端中转接口，直接将数据进行返回，不进行额外加工
+     * 去用户面板里创建计费项目数据，作为前端中转接口，直接将数据进行返回，不进行额外加工
      * @param array $postData
      * @return mixed
      * @throws GuzzleException
@@ -865,7 +865,21 @@ class UserPanelService
         $jsonData = [
             'json' => $postData
         ];
-        return $this->requestAuthentic("ChargeItems", "POST", "/charge_items/save", $jsonData);
+        return $this->requestAuthentic("ChargeItems", "POST", "/charge_items/create", $jsonData);
+    }
+
+    /**
+     * 去用户面板里更新计费项目数据，作为前端中转接口，直接将数据进行返回，不进行额外加工
+     * @param array $postData
+     * @return mixed
+     * @throws GuzzleException
+     */
+    public function updateChargeItemsForTransfer(array $postData): mixed
+    {
+        $jsonData = [
+            'json' => $postData
+        ];
+        return $this->requestAuthentic("ChargeItems", "PUT", "/charge_items/update", $jsonData);
     }
 
     /**

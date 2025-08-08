@@ -249,6 +249,7 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::post('user-panel/charge_packages', 'UserPanelController@saveChargePackagesTransfer')->name('admin.user-panel.save-charge-packages-transfer');
     Route::get('user-panel/charge_items', 'UserPanelController@getChargeItemsTransfer')->name('admin.user-panel.get-charge-items-transfer');
     Route::post('user-panel/charge_items', 'UserPanelController@saveChargeItemsTransfer')->name('admin.user-panel.save-charge-items-transfer');
+    Route::put('user-panel/charge_items', 'UserPanelController@updateChargeItemsTransfer')->name('admin.user-panel.update-charge-items-transfer');
     Route::delete('user-panel/charge_items', 'UserPanelController@deleteChargeItemsTransfer')->name('admin.user-panel.delete-charge-items-transfer');
 
     /**

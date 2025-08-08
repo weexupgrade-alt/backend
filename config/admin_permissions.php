@@ -1770,6 +1770,14 @@ return [
                 ],
             ],
             [
+                'key' => 'user-panel-update-charge-items-transfer',
+                'name' => '更新计费项目',
+                'name_en' => 'Update Charge Items',
+                'values' => [
+                    'admin.user-panel.update-charge-items-transfer'
+                ],
+            ],
+            [
                 'key' => 'user-panel-delete-charge-items-transfer',
                 'name' => '重置计费项目',
                 'name_en' => 'Reset Charge Items',

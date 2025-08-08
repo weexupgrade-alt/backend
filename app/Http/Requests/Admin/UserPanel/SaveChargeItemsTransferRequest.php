@@ -34,6 +34,14 @@ class SaveChargeItemsTransferRequest extends FormRequest
                 'required',
                 Rule::in(["enabled", "disabled"]),
             ],
+            'start_at' => [
+                'date_format:Y-m-d H:i:s',
+                'nullable',
+            ],
+            'end_at' => [
+                'date_format:Y-m-d H:i:s',
+                'nullable',
+            ],
             'config' => [
                 'required',
                 'array',

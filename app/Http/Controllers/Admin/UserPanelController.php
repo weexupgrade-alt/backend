@@ -29,6 +29,7 @@ use App\Http\Requests\Admin\UserPanel\TakeProductsTransferRequest;
 use App\Http\Requests\Admin\UserPanel\TakeStatementsTransferRequest;
 use App\Http\Requests\Admin\UserPanel\TakeTruckChargesTransferRequest;
 use App\Http\Requests\Admin\UserPanel\TakeVendorsTransferRequest;
+use App\Http\Requests\Admin\UserPanel\UpdateChargeItemsTransferRequest;
 use App\Services\Business\AsyncTask\AsyncTaskService;
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\User\HostUserStatementsExcelWriter;
 use App\Services\Business\AsyncTask\ExcelWriter\Service\User\UserPanelExportWriter;
@@ -1372,6 +1373,17 @@ class UserPanelController extends BaseController
     {
         $data = $request->validated();
         $retData = $this->userPanel->postChargeItemsForTransfer($data);
+        return $this->response($retData['data'], $retData['message'], $retData['code']);
+    }
+    /**
+     * @param UpdateChargeItemsTransferRequest $request
+     * @return JsonResponse
+     * @throws GuzzleException
+     */
+    public function updateChargeItemsTransfer(UpdateChargeItemsTransferRequest $request)
+    {
+        $data = $request->validated();
+        $retData = $this->userPanel->updateChargeItemsForTransfer($data);
         return $this->response($retData['data'], $retData['message'], $retData['code']);
     }
     /**
