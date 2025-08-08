@@ -29,6 +29,8 @@ class V3ApiERPHTYWMSStrategy implements ModifyStrategy
         'api.v3.outboundOrders.store',
         // 6. 作废出库单
         'api.v3.outboundOrders.destroy',
+        // 7. 出库单详情查询
+        'api.v3.outboundOrders.show',
     ];
 
     protected array $disabledRoutesWith = [
