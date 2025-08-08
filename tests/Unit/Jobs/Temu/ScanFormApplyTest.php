@@ -68,12 +68,12 @@ class ScanFormApplyTest extends FeatureTestCase
             ->getMock();
 
         $job
-            ->expects($this->once())
+            ->expects($this->exactly(4))
             ->method('getQueryBulkBatchOrderLists')
             ->willReturn(collect());
 
         $job
-            ->expects($this->once())
+            ->expects($this->exactly(4))
             ->method('calculateTimeRange');
 
         $job->handle();
