@@ -91,7 +91,7 @@ use App\Console\Commands\Ones\Warehouse3\CheckContainerBackLog;
 use App\Console\Commands\Ones\ConvertLangToJson;
 use App\Console\Commands\Ones\Release\SupportTickets\ChangeSupportTicketsCategoryFromNameToKey20250614;
 use App\Console\Commands\Ones\AddPrefixToRedisKey;
-use App\Console\Commands\Sys\BackendTaskInboundImportDel;
+use App\Console\Commands\Sys\AsyncTask\BackendTaskImportDel;
 use App\Console\Commands\Sys\CalculateUserUncharged;
 use App\Console\Commands\Sys\Charge\AutoOutboundEveryday;
 use App\Console\Commands\Sys\Charge\AutoOutboundForUsers;
@@ -433,7 +433,7 @@ class Kernel extends ConsoleKernel
         AddWarehouseStorageTransferLogsRole::class,
         AddOrderInfoForInventoryLogCommand::class,
         // 定时查询异步导入任务异常结束并且脏数据未被清理兜底脚本
-        BackendTaskInboundImportDel::class,
+        BackendTaskImportDel::class,
         // 检查用户的 erp_names 字段是符合预期，并且检查映射是否符合预期
         CheckUsersERPNames::class,
         RepairOutboundOrderERPOrderId::class, // 修复 BulkOutboundOrder 的 erp_order_id 字段
@@ -517,7 +517,7 @@ class Kernel extends ConsoleKernel
         // backend-task 并发任务锁 自动解锁 兜底
         $schedule->command('sys:backend-task-poll-tasks-concurrent-lock-cleanup')->everyMinute()->withoutOverlapping(30);
         // 定时查询异步导入任务异常结束并且脏数据未被清理兜底脚本
-        $schedule->command('sys:backend-task-inbound-import-del')->everyFiveMinutes()->withoutOverlapping(30);
+        $schedule->command('sys:backend-task-import-del')->everyFiveMinutes()->withoutOverlapping(30);
         // 未扣费订单定期扣费 北京时间 9点, 11点，13点，15点各执行一次，防止用户面板出账后给用户解禁
         $schedule->command(UnpaidOrderSchedules::class)->cron('0 9,11,13,15 * * *')->withoutOverlapping()->onOneServer();
 

@@ -2,20 +2,19 @@
 
 namespace App\Services\Business\AsyncTask\ExcelReader\Service\Client\Outbound;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
-use App\Models\WarehouseShippingChannel;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\Services\Business\AsyncTask\ExcelReader\Manager\Client\Outbound\OutboundOrderCustomerLabelExcelReader;
 use App\Services\Business\AsyncTask\ExcelReader\Service\ExcelReader;
 use App\Services\Business\BackendTask\BackendTaskService;
-use App\ShippingChannel;
 use App\Warehouse;
 use Exception;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Redis;
+use Throwable;
 
 class OutboundOrderCustomerLabelReader extends ExcelReader
 {
@@ -60,7 +59,7 @@ class OutboundOrderCustomerLabelReader extends ExcelReader
 
     public function newOrder()
     {
-        return BulkOutboundOrder::class;
+        return OutboundOrder::class;
     }
 
     public function commodityQuery()
@@ -128,15 +127,32 @@ class OutboundOrderCustomerLabelReader extends ExcelReader
     {
         $service = BackendTaskService::makeFromExisted($id);
         $service->trySaveTaskStarted();// 任务开始
+        $redisKey = Helper::REDIS_KEY_PREFIX . "import:outbound-customer-label:{$id}:" . $data['tracking_no'];
+        $orderInfo = Redis::get($redisKey);
+        if (isset($data['delete']) && $data['delete'] === true) {
+            $this->errorDelOrder($orderInfo, $redisKey);
+            return true;
+        }
         try {
             DB::beginTransaction();
             $data['user_id'] = $userId;
-            $data['order_type'] = BulkOutboundOrder::TYPE_CUSTOMER_LABEL;
+            $data['order_type'] = OutboundOrder::TYPE_CUSTOMER_LABEL;
             // 如果运单号存在，则新创建订单
-            if (!empty($data['tracking_no'])) {
+            if (!empty($data['tracking_no']) && !$orderInfo) {
                 $modelName = $this->newOrder();
                 $this->order = new $modelName($data);
+                $this->order->deleted_at = now();
                 $this->order->save();
+                Redis::set($redisKey, $this->order->id);
+            } else {
+                $this->order = OutboundOrder::query()
+                    ->withTrashed()
+                    ->where('id', $orderInfo)
+                    ->first();
+                if (!$this->order) {
+                    DB::rollBack();
+                    throw new LogicException(__('outbound-orders.order-save-failed'));
+                }
             }
 
             foreach ($data['commodities'] as $subordinate) {
@@ -147,27 +163,75 @@ class OutboundOrderCustomerLabelReader extends ExcelReader
                 /** @psalm-suppress InvalidArgument */
                 $this->order->items()->save($orderItem);
             }
-            $proJob = $service->processJob($data['identifier']);
-            if (!$proJob) {
-                DB::rollBack();
-                return false;
+            // 如果end为true，则表示这一个单结束
+            if (isset($data['end']) && $data['end'] === true) {
+                $proJob = $service->processJob($data['identifier']);
+                if (!$proJob) {
+                    DB::rollBack();
+                    return false;
+                }
+                // 订单导出成功 解除软删状态
+                $this->order->deleted_at = null;
+                $this->order->save();
+                Redis::del($redisKey);
             }
             DB::commit();
             return true;
         } catch (LogicException $e) {
             DB::rollBack();
             $service->dealFailedJobs($data['identifier'], $e);
+            $this->errorDelOrder($orderInfo, $redisKey);
             throw new LogicException(Helper::trans("exceptions.common.message", [
                 'message' => $e->getMessage()
             ]));
-        } catch (Exception $e) {
+        } catch (\Throwable $e) {
             $message = $e->getMessage();
             $traceText = $e->getTraceAsString();
             Helper::writeLog('async_excel_reader_log', [$message, $traceText]);
             DB::rollBack();
+            $this->errorDelOrder($orderInfo, $redisKey);
             throw new Exception(Helper::trans("exceptions.common.message", [
                 'message' => $e->getMessage()
             ]));
         }
+    }
+
+    /**
+     * @param $orderInfo
+     * @param $redisKey
+     * @return bool
+     * 正常异常情况，清理脏数据方法
+     */
+    public function errorDelOrder($orderInfo, $redisKey): bool
+    {
+        if (!$orderInfo) {
+            Helper::writeLog('async_excel_writer_log', [
+                // @codingStandardsIgnoreLine
+                'msg' => '出库单-三方面单-三方上传回滚失败：Redis 无记录 ' . $redisKey
+            ]);
+            return false;
+        }
+        DB::transaction(function () use ($orderInfo) {
+            $order = OutboundOrder::query()
+                ->withTrashed()
+                ->where('id', $orderInfo)
+                ->first();
+            if ($order) {
+                $order->items()->each(function ($item) use ($order) {
+                    try {
+                        $item->delete();
+                    } catch (Throwable $e) {
+                        Helper::writeLog('async_excel_writer_log', [
+                            // @codingStandardsIgnoreLine
+                            'msg' => "删除 OrderItem 失败: {$order->id}-{$item->id}",
+                            'error' => $e->getMessage(),
+                        ]);
+                    }
+                });
+                $order->delete();
+            }
+        });
+        Redis::del($redisKey);
+        return true;
     }
 }
