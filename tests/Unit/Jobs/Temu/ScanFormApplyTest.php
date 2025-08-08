@@ -2,7 +2,6 @@
 
 namespace Tests\Unit\Jobs\Temu;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
@@ -12,6 +11,7 @@ use App\Manifest;
 use App\Models\Temu\TemuQueryBulkBatchOrder;
 use App\Models\Temu\TemuQueryBulkBatchOrderList;
 use App\Models\TemuSkuMap;
+use App\OutboundOrder;
 use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use App\User;
 use Database\Seeders\TestingSeeder;
@@ -147,9 +147,9 @@ class ScanFormApplyTest extends FeatureTestCase
         ]);
         $batchOrderList->state = TemuQueryBulkBatchOrderList::STATE_SORTED;
 
-        $bulkOrder = factory(BulkOutboundOrder::class)->create([
+        $bulkOrder = factory(OutboundOrder::class)->create([
             'user_id'              => $this->user->id,
-            'order_type'           => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'order_type'           => OutboundOrder::TYPE_CUSTOMER_LABEL,
             'scan_order_at'        => Carbon::now()->toDateTimeString(), // 确保订单已扫描
             'shipping_channel_key' => '',
         ]);
