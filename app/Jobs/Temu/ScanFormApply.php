@@ -85,12 +85,17 @@ class ScanFormApply implements ShouldQueue
      */
     public function handle(): void
     {
+        // 重新设置请求当时的uuid和用户，方便串联异步队列脚本
+        if ($this->batchUuidAndUsers) {
+            Helper::setCurrentRequestUUidAndUserAndRoleName($this->batchUuidAndUsers, true);
+        }
+
         foreach ($this->warehouses as $warehouse) {
             // 这里定义一下查询的时间范围
             $this->calculateTimeRange($warehouse);
             Helper::WriteLog(
                 'zipto_sales',
-                '[Temu] ScanFormApply 开始' . json_encode([
+                '[Temu] ScanFormApply 开始 仓库: ' . $warehouse . json_encode([
                     'timeRange'    => $this->timeRange,
                     'carrierNames' => $this->carrierNames,
                     'orderState'   => $this->orderState,
@@ -98,18 +103,13 @@ class ScanFormApply implements ShouldQueue
                 ])
             );
 
-            // 重新设置请求当时的uuid和用户，方便串联异步队列脚本
-            if ($this->batchUuidAndUsers) {
-                Helper::setCurrentRequestUUidAndUserAndRoleName($this->batchUuidAndUsers, true);
-            }
-
             $pushType = config('temu.common_uri.scan-form-apply');
             try {
                 DB::beginTransaction();
                 // 请求的批次不存在（被删单）  批次对应面单承运商不支持（不支持）  请求的批次状态异常（取消）
                 $temuQueryBulkBatchOrderLists = $this->getQueryBulkBatchOrderLists($warehouse);
                 if ($temuQueryBulkBatchOrderLists->isEmpty()) {
-                    Helper::WriteLog('zipto_sales', '[Temu] ScanFormApply 没有符合条件的批次订单');
+                    Helper::WriteLog('zipto_sales', '[Temu] ScanFormApply 仓库: ' . $warehouse . '没有符合条件的批次订单');
                 }
                 // 没有数据这里不会执行
                 $temuQueryBulkBatchOrderLists
@@ -171,7 +171,12 @@ class ScanFormApply implements ShouldQueue
             } catch (Throwable $th) {
                 DB::rollBack();
                 // 飞书通知一下
-                TemuNotify::temuScanFormApplyWarn(json_encode(['timeRange' => $this->timeRange], JSON_UNESCAPED_UNICODE), $th, $pushType, Feishu::LEVEL_CRITICAL);
+                TemuNotify::temuScanFormApplyWarn(json_encode([
+                    'timeRange'    => $this->timeRange,
+                    'warehouse'    => $this->warehouses,
+                    'carrierNames' => $this->carrierNames,
+                    'orderState'   => $this->orderState
+                ], JSON_UNESCAPED_UNICODE), $th, $pushType, Feishu::LEVEL_CRITICAL);
             }
         }
     }
