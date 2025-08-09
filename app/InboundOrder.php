@@ -11,6 +11,9 @@ use App\Observers\UserDisableObserver;
 use App\Services\Business\BackendTask\BackendTaskService;
 use App\Services\Business\Inventory\AssignWarehouse;
 use App\Services\Business\Inventory\Manager\WarehouseEntryManager;
+use App\Services\Global\SequinModelGlobalCaching\AggregationRelationCacheObserver;
+use App\Services\Global\SequinModelGlobalCaching\CommodityWarehouseGlobalCacheTrait;
+use App\Services\Global\SequinModelGlobalCaching\ShippingCountsGlobalCacheTrait;
 use App\Traits\CurrencyStorage;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\HasStateTable;
@@ -29,14 +32,12 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property int $item_count
  * @property int $item_real_count
  * @property int $item_mounted_count
- * @property string $created_at
  * @property User $user
  * @property Collection|null $items
  * @property Warehouse $warehouse
  * @property Carbon $created_at
  * @property string $put_on_at
  * @property \Illuminate\Database\Eloquent\Collection|\App\InboundOrder|\App\InboundOrderBox[] $boxes
- * @method static InboundOrder orderIdPrefix()
  * @property int $id
  * @property string $entryId
  * @property string|null $trackingNumber
@@ -99,6 +100,9 @@ class InboundOrder extends AppModel implements Auditable
     use HasStateTable;
     use CurrencyStorage;
 
+    //引入全局中心缓存
+    use ShippingCountsGlobalCacheTrait;
+
     public const TYPE_SHIPPER_OFFICIAL = 'official';
     public const TYPE_SHIPPER_THIRDPARTY = 'thirdparty';
 
@@ -124,7 +128,7 @@ class InboundOrder extends AppModel implements Auditable
     public const CHARGE_UNLOADING_THIRDPARTY_EXPRESS = 'unloading_thirdparty_express';
 
     // 货柜装载类型：卸货所需时间和劳动力的不同
-    public const LOAD_TYPE_FLOOR  = 'floor';    // 落地柜 / 地板散装 - 货物直接塞满货柜
+    public const LOAD_TYPE_FLOOR = 'floor';    // 落地柜 / 地板散装 - 货物直接塞满货柜
     public const LOAD_TYPE_PALLET = 'pallet';   // 打板柜 / 托盘整装 - 货物预先打好装在托盘上，再把托盘装进货柜
 
     protected $chargeManager = null;
@@ -351,7 +355,7 @@ class InboundOrder extends AppModel implements Auditable
 
     public function getAdminActions()
     {
-        $actions = ['view','export','print'];
+        $actions = ['view', 'export', 'print'];
 
         if (!empty($this->deleted_at)) {
             // 已删除的情况下，跳过后续逻辑
@@ -359,7 +363,7 @@ class InboundOrder extends AppModel implements Auditable
         }
 
         if ($this->is_official_shipper && $this->state == static::STATE_CONFIRMED) {
-            $actions = array_merge($actions, ['accept','reject']);
+            $actions = array_merge($actions, ['accept', 'reject']);
         }
 
         if ($this->state == static::STATE_RESERVED) {
@@ -383,7 +387,7 @@ class InboundOrder extends AppModel implements Auditable
 
     public function getUserActions()
     {
-        $actions = ['view','export','print'];
+        $actions = ['view', 'export', 'print'];
 
         if (!empty($this->deleted_at)) {
             // 已删除的情况下，跳过后续逻辑
@@ -391,7 +395,7 @@ class InboundOrder extends AppModel implements Auditable
         }
 
         if ($this->state == static::STATE_DRAFT) {
-            $actions = array_merge($actions, ['edit','confirm','delete']);
+            $actions = array_merge($actions, ['edit', 'confirm', 'delete']);
         }
 
         if ($this->state == static::STATE_SHIPPING) {
@@ -1010,6 +1014,33 @@ class InboundOrder extends AppModel implements Auditable
         return $originUrl;
     }
 
+    /**
+     * 观察者事件回调方法返回此模型里的全局中心生成的缓存KEY
+     * @param $model
+     * @return array
+     */
+    public function observerSequinGlobalCacheKeys($model): array
+    {
+        $items = $model->refresh()->items;
+        $warehouseId = $model->warehouse_id;
+        $userId = $model->user_id;
+        $return = [];
+        $items->map(function ($item) use (&$return, $warehouseId, $userId) {
+            $commodityId = $item->commodity_id;
+            $return[] = self::shippingCountWarehouseSequinGlobalCacheKeys([
+                [
+                    'warehouse_id' => $warehouseId,
+                    'commodity_id' => $commodityId
+                ],
+                [
+                    'warehouse_id' => $warehouseId,
+                    'user_id' => $userId,
+                    'commodity_id' => $commodityId
+                ]
+            ]);
+        });
+        return $return;
+    }
 
     public static function boot()
     {
@@ -1038,5 +1069,8 @@ class InboundOrder extends AppModel implements Auditable
         });
 
         self::observe(UserDisableObserver::class);
+
+        //注册 观察者事件全局中心缓存清理
+        self::observe(AggregationRelationCacheObserver::class);
     }
 }
