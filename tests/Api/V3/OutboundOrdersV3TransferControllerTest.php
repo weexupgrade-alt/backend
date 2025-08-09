@@ -386,6 +386,9 @@ class OutboundOrdersV3TransferControllerTest extends FeatureTestCase
         factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity->id,
             'box_id' => $entryBox->id,
+            'count' => 1,
+            'mounted_count' => 1,
+            'real_count' => 1,
         ]);
         $entryBox2 = factory(InboundOrderBox::class)->create([
             'entry_id' => $order->id,
@@ -396,6 +399,9 @@ class OutboundOrdersV3TransferControllerTest extends FeatureTestCase
         factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity->id,
             'box_id' => $entryBox2->id,
+            'count' => 1,
+            'mounted_count' => 1,
+            'real_count' => 1,
         ]);
 
         $order2 = factory(InboundOrder::class)->create(
@@ -416,6 +422,9 @@ class OutboundOrdersV3TransferControllerTest extends FeatureTestCase
         factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity->id,
             'box_id' => $entryBox22->id,
+            'count' => 1,
+            'mounted_count' => 1,
+            'real_count' => 1,
         ]);
         $entryBox21 = factory(InboundOrderBox::class)->create([
             'entry_id' => $order2->id,
@@ -426,6 +435,9 @@ class OutboundOrdersV3TransferControllerTest extends FeatureTestCase
         factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity->id,
             'box_id' => $entryBox22->id,
+            'count' => 1,
+            'mounted_count' => 1,
+            'real_count' => 1,
         ]);
 
 
@@ -525,6 +537,9 @@ class OutboundOrdersV3TransferControllerTest extends FeatureTestCase
         factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity->id,
             'box_id' => $entryBox->id,
+            'count' => 1,
+            'mounted_count' => 1,
+            'real_count' => 1,
         ]);
     }
 
