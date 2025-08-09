@@ -3,6 +3,7 @@
 namespace App;
 
 use App\Interfaces\RoleContract;
+use App\Models\Acl\AdminPermission;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\Role;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -54,7 +55,14 @@ class AdminRole extends AppModel implements RoleContract, Auditable
 
     public function getPermissionListAttribute()
     {
-        return config('admin_permissions');
+        /** @phpstan-ignore-next-line */
+        return AdminPermission::query()->get()->makeHidden([
+            'id',
+            'parent_id',
+            'created_at',
+            'updated_at',
+            'deleted_at',
+        ])->toTree();
     }
 
     public function rolePermissions()

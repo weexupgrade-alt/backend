@@ -151,6 +151,7 @@ use App\Console\Commands\Ones\AddOrderInfoForInventoryLogCommand;
 use App\Console\Commands\MigrateBulkOutboundOrderRalationshipCommand;
 use App\Console\Commands\Ones\Fixtures\CorrectHybridPickingOrderJobsStateWhichNotScanned;
 use App\Console\Commands\Ones\Fixtures\CorrectRobotOrderJobsStateWhichNotScanned;
+use App\Console\Commands\Ones\Release\Acl\ImportAdminPermissionsToDatabase;
 use App\Console\Commands\Sys\PollAndCheckHangUpOrders;
 
 class Kernel extends ConsoleKernel
@@ -326,6 +327,9 @@ class Kernel extends ConsoleKernel
 
         CorrectRobotOrderJobsStateWhichNotScanned::class,
         CorrectHybridPickingOrderJobsStateWhichNotScanned::class,
+
+        // host 权限配置导入到数据库
+        ImportAdminPermissionsToDatabase::class,
 
         // --- ones 一次性命令 结束 ---
         CheckCurrencyConsistenceCommand::class, // 定时脚本检验扣费时候的币种和原始订单是否一致

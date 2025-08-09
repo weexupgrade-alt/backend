@@ -6,6 +6,7 @@ use App\Warehouse;
 use App\WarehouseStorage;
 use Carbon\Carbon;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
@@ -169,6 +170,9 @@ class TestingSeeder extends Seeder
                 }
             });
         }
+
+        // 从 admin_permissions 配置文件，初始化权限数据
+        Artisan::call('one:release:acl:import-admin-permissions-to-database');
     }
 }
 // @codingStandardsIgnoreEnd

@@ -11,6 +11,7 @@ use Lauthz\Models\Rule;
 use Tests\FeatureTestCase;
 use Tests\Traits\SignIn;
 
+// @codingStandardsIgnoreStart
 class AdminRolesControllerTest extends FeatureTestCase
 {
     use SignIn;
@@ -503,4 +504,18 @@ class AdminRolesControllerTest extends FeatureTestCase
         ])
         ->count());
     }
+
+    /**
+     * 管理员角色 -创建页面
+     * @test
+     * @group feature/admin
+     */
+    public function testAdminRoleCreateuccess()
+    {
+        $response = $this->adminSignIn()->get(route('admin.admin-roles.create'), $this->formData);
+        $response->assertStatus(200);
+
+        $response->assertSeeText('admin-users-index');
+    }
 }
+// @codingStandardsIgnoreEnd

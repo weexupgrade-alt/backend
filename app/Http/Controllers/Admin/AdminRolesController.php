@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\AdminRole;
 use App\Http\Requests\Admin\AdminRolesController\ShowRequest;
+use App\Models\Acl\AdminPermission;
 use Illuminate\Http\Request;
 
 class AdminRolesController extends BaseController
@@ -24,7 +25,14 @@ class AdminRolesController extends BaseController
 
     public function create()
     {
-        return $this->response(['permission_list' => config('admin_permissions')]);
+        /** @phpstan-ignore-next-line */
+        return $this->response(['permission_list' => AdminPermission::query()->get()->makeHidden([
+            'id',
+            'parent_id',
+            'created_at',
+            'updated_at',
+            'deleted_at',
+        ])->toTree()]);
     }
 
     public function store(Request $request)
