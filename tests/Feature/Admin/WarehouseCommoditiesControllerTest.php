@@ -5,8 +5,12 @@ namespace Tests\Feature\Admin;
 use App\BackendTask;
 use App\Commodity;
 use App\CommodityWarehouse;
+use App\InboundOrder;
+use App\InboundOrderBox;
+use App\InboundOrderBoxItem;
 use App\OrderItem;
 use App\OutboundOrder;
+use App\Services\Internal\Notify\Feishu;
 use App\User;
 use App\Warehouse;
 use App\WarehouseStorage;
@@ -14,6 +18,7 @@ use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Redis;
 use Illuminate\Testing\TestResponse;
 use Tests\FeatureTestCase;
 
@@ -78,6 +83,12 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
         ]);
     }
 
+    public function tearDown(): void
+    {
+        \Mockery::close(); // 确保 Mockery 在测试结束后清理
+        parent::tearDown();
+    }
+
     /**
      * 测试查看批次信息
      */
@@ -111,6 +122,90 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
         rsort($sortedMountedCounts);
         // 断言返回的数据是根据 mounted_count 逆序排序的
         $this->assertEquals($sortedMountedCounts, $mountedCounts);
+    }
+
+    /**
+     * 验证在途数量，会取对比缓存
+     * @group testShippingCount
+     */
+    public function testShippingCount()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+        $entry = factory(InboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+        ]);
+        $entry->state = InboundOrder::STATE_CONFIRMED;
+        $entry->save();
+        $entryBox = factory(InboundOrderBox::class)->create([
+            'entry_id' => $entry->id,
+        ]);
+        // 上架数量超过最大数量
+        $entryBoxItem = factory(InboundOrderBoxItem::class)->create([
+            'commodity_id' => $commodity->id,
+            'box_id' => $entryBox->id,
+            'count' => 99,
+        ]);
+        $keys = InboundOrder::shippingCountWarehouseSequinGlobalCacheKeys([
+            [
+                'warehouse_id' => 1,
+                'commodity_id' => $commodity->id,
+            ],
+        ]);
+        $tKey = $keys[0];
+        Redis::set($tKey, json_encode([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'shipping_count' => 99,
+        ]));
+        $resp = $this->adminSignIn()->get(route('admin.warehouse-commodities.index', ['multiSkuOrBarCode' => $commodity->barCode]))
+            ->assertStatus(200)->json('data.data.0');
+        $this->assertEquals(99, $resp['shipping_count']);
+    }
+
+    /**
+     * 验证在途数量，会取对比缓存数量和数据库数据
+     * @group testShippingFeishuCount
+     */
+    public function testShippingFeishuCount()
+    {
+        $feiShuMock = \Mockery::mock(Feishu::class)->makePartial();
+        $feiShuMock->shouldReceive('sendNotifyText')->withAnyArgs();
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+        $entry = factory(InboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+        ]);
+        $entry->state = InboundOrder::STATE_CONFIRMED;
+        $entry->save();
+        $entryBox = factory(InboundOrderBox::class)->create([
+            'entry_id' => $entry->id,
+        ]);
+        // 上架数量超过最大数量
+        $entryBoxItem = factory(InboundOrderBoxItem::class)->create([
+            'commodity_id' => $commodity->id,
+            'box_id' => $entryBox->id,
+            'count' => 99,
+        ]);
+        $keys = InboundOrder::shippingCountWarehouseSequinGlobalCacheKeys([
+            [
+                'warehouse_id' => 1,
+                'commodity_id' => $commodity->id,
+            ],
+        ]);
+        $tKey = $keys[0];
+        Redis::set($tKey, json_encode([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'shipping_count' => 90,
+        ]));
+        $resp = $this->adminSignIn()->get(route('admin.warehouse-commodities.index', ['multiSkuOrBarCode' => $commodity->barCode]))
+            ->assertStatus(200)->json('data.data.0');
+        $this->assertEquals(99, $resp['shipping_count']);
     }
 
     /**
