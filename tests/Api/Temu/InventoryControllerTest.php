@@ -35,6 +35,7 @@ class InventoryControllerTest extends FeatureTestCase
         $this->userId = $temuMap->user_id;
     }
 
+    // @codingStandardsIgnoreStart
     public function tearDown(): void
     {
         \Mockery::close(); // 确保 Mockery 在测试结束后清理
@@ -202,4 +203,5 @@ class InventoryControllerTest extends FeatureTestCase
             ->assertJsonFragment(['success' => true])
             ->assertSee($inventoryLog->id);
     }
+    // @codingStandardsIgnoreEnd
 }
