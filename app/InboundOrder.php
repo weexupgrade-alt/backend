@@ -31,6 +31,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property int $item_count
  * @property int $item_real_count
  * @property int $item_mounted_count
+ * @property string $created_at
  * @property User $user
  * @property Collection|null $items
  * @property Warehouse $warehouse
