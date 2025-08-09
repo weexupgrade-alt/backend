@@ -104,7 +104,7 @@ class ShippingCountsSequinGlobalCacheTest extends FeatureTestCase
             $cacheExists = Redis::exists($tKey);
             $this->assertTrue((bool)$cacheExists);
         }
-        //$items = $entry->refresh()->items;
+        $entry = $entry->refresh();
         //数据变更
         $entry->item_count = 1;
         $entry->save();

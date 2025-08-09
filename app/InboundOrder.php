@@ -12,7 +12,6 @@ use App\Services\Business\BackendTask\BackendTaskService;
 use App\Services\Business\Inventory\AssignWarehouse;
 use App\Services\Business\Inventory\Manager\WarehouseEntryManager;
 use App\Services\Global\SequinModelGlobalCaching\AggregationRelationCacheObserver;
-use App\Services\Global\SequinModelGlobalCaching\CommodityWarehouseGlobalCacheTrait;
 use App\Services\Global\SequinModelGlobalCaching\ShippingCountsGlobalCacheTrait;
 use App\Traits\CurrencyStorage;
 use App\Traits\HasSnowflakePrimary;
@@ -38,6 +37,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property Carbon $created_at
  * @property string $put_on_at
  * @property \Illuminate\Database\Eloquent\Collection|\App\InboundOrder|\App\InboundOrderBox[] $boxes
+ * @method static InboundOrder orderIdPrefix()
  * @property int $id
  * @property string $entryId
  * @property string|null $trackingNumber
@@ -1021,13 +1021,13 @@ class InboundOrder extends AppModel implements Auditable
      */
     public function observerSequinGlobalCacheKeys($model): array
     {
-        $items = $model->refresh()->items;
+        $items = $model->items;
         $warehouseId = $model->warehouse_id;
         $userId = $model->user_id;
         $return = [];
         $items->map(function ($item) use (&$return, $warehouseId, $userId) {
             $commodityId = $item->commodity_id;
-            $return[] = self::shippingCountWarehouseSequinGlobalCacheKeys([
+            $itemReturn = self::shippingCountWarehouseSequinGlobalCacheKeys([
                 [
                     'warehouse_id' => $warehouseId,
                     'commodity_id' => $commodityId
@@ -1038,6 +1038,7 @@ class InboundOrder extends AppModel implements Auditable
                     'commodity_id' => $commodityId
                 ]
             ]);
+            $return = array_merge($return, $itemReturn);
         });
         return $return;
     }

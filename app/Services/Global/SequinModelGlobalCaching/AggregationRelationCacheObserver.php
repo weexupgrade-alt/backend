@@ -46,10 +46,11 @@ class AggregationRelationCacheObserver
      * Invalidate the cache for a model.
      *
      * @param Model $model
-     * @return void
+     * @return bool
      */
-    protected function invalidateCache(Model $model): void
+    protected function invalidateCache(Model $model): bool
     {
+        // @codingStandardsIgnoreStart
         try {
             $cacheKeys = [];
             if (method_exists($model, 'observerSequinGlobalCacheKeys')) {
@@ -58,13 +59,15 @@ class AggregationRelationCacheObserver
                     $cacheKeys[] = $keys;
                 }
                 if (!empty($cacheKeys)) {
-                    Redis::client()->del(...$cacheKeys);
+                    Redis::del($cacheKeys);
                 }
             }
         } catch (\Throwable $e) {
-            $sendMessage = "全局缓存清理观察者方法invalidateCache异常,message" . $e->getMessage() . ',file:' . $e->getFile() . ",trace:" . $e->getTraceAsString();
+            $sendMessage = "全局缓存清理观察者方法invalidateCache异常,message:" . $e->getMessage() . ',file:' . $e->getFile() . ",trace:" . $e->getTraceAsString();
             Helper::writeLog('tmp', $sendMessage, 'error');
             Feishu::sendNotifyText($sendMessage, Feishu::LEVEL_ERROR, []);
         }
+        // @codingStandardsIgnoreEnd
+        return true;
     }
 }

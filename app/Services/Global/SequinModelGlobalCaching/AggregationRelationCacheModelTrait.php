@@ -108,7 +108,7 @@ trait AggregationRelationCacheModelTrait
     {
         $return = collect([]);
         try {
-            $cacheResult = Redis::client()->mGet($keys);
+            $cacheResult = Redis::mGet($keys);
             foreach ($cacheResult as $k => $value) {
                 if (!empty($value)) {
                     //记录命中日志

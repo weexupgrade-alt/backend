@@ -56,11 +56,11 @@ trait ShippingCountsGlobalCacheTrait
                 $message = "{$sendMessage} result:" . $checkResult->toJson();
                 Helper::writeLog('sequin_model_global_cache', $message, "error", -1);
             }
-            // @codingStandardsIgnoreEnd
         } catch (\Throwable $e) {
             $message = " 全局缓存中心:ShippingCountCompare 执行 Exception message:" .  $e->getMessage() . ',file:' . $e->getFile() . ",trace:" . $e->getTraceAsString();
             Helper::writeLog('tmp', $message, 'error');
             Feishu::sendNotifyText($message, Feishu::LEVEL_ERROR, []);
         }
+        // @codingStandardsIgnoreEnd
     }
 }
