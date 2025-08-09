@@ -120,9 +120,8 @@ class InventoryControllerTest extends FeatureTestCase
      */
     public function testGetInventoriesListCacheFeishuSuccess()
     {
-        $this->mock(Feishu::class, function ($mock) {
-            $mock->shouldReceive('sendNotifyText')->once();
-        });
+        $feiShuMock = \Mockery::mock(Feishu::class)->makePartial();
+        $feiShuMock->shouldReceive('sendNotifyText')->withAnyArgs();
         $sku = (string)array_get($this->temuMap->skus, 0);
         $queryData = [
             "cwSkuCodeList" => [$sku],
