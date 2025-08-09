@@ -205,18 +205,25 @@ class OutboundOrdersService
      */
     public function index($request)
     {
+        $startTotal = microtime(true);
+
         list($ordersQuery) = $this->dealCommonQueries($request);
         $ordersQuery->with(['items.commodity', 'shipTo', 'shipOrderAddress', 'boxes']);
 
+        $startPagination = microtime(true);
         $pagination = $ordersQuery->paginate($request->input('limit', 50));
+        $paginationTime = round((microtime(true) - $startPagination) * 1000, 2);
+
         $orders = $pagination->getCollection();
         foreach ($orders as &$order) {
-            // 转化为前端使用的格式
             $order->trackings = $order->trackings(true, 2);
             $order->skus = $order->getCachedSkus(true, 2);
 
             $references = [];
-            $references[] = ["reference_1" => $order->reference_1, "reference_2" => $order->reference_2];
+            $references[] = [
+                "reference_1" => $order->reference_1,
+                "reference_2" => $order->reference_2
+            ];
             $order->has_custom_channel = $order->isCustomChannel();
             $order->references = $references;
             if ($order->deleted_at) {
@@ -224,7 +231,33 @@ class OutboundOrdersService
             }
             unset($order->user);
         }
-        return Helper::simplePaginateResponse($pagination->setCollection($orders));
+
+        $startResponse = microtime(true);
+        $response = Helper::simplePaginateResponse($pagination->setCollection($orders));
+        $responseTime = round((microtime(true) - $startResponse) * 1000, 2);
+
+        $totalTime = round((microtime(true) - $startTotal) * 1000, 2);
+
+        $responseJson = json_encode($response);
+        $responseSize = strlen($responseJson);
+        // @codingStandardsIgnoreLine
+        Helper::writeLog('debug', '[出库单列表日志信息] 执行完成' . json_encode([
+            'timestamp' => date('Y-m-d H:i:s'),
+            'pagination' => [
+                'total' => $pagination->total(),
+                'per_page' => $pagination->perPage(),
+                'current_page' => $pagination->currentPage(),
+                'returned_orders' => count($orders),
+            ],
+            'times_ms' => [
+                'total' => $totalTime,
+                'pagination' => $paginationTime,
+                'response_build' => $responseTime,
+            ],
+            'response_size_bytes' => $responseSize,
+        ]));
+
+        return $response;
     }
 
     /**
