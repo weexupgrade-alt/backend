@@ -9,6 +9,7 @@ use App\Http\Requests\Api\V3\OutboundOrderTransferRequest;
 use App\InboundOrder;
 use App\InboundOrderBox;
 use App\InboundOrderBoxItem;
+use App\OutboundOrder;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Database\Seeders\UsersERPNamesSeeder;
@@ -330,7 +331,7 @@ class OutboundOrdersV3TransferControllerTest extends FeatureTestCase
         ])->json('POST', 'api/v3/outbound-orders/transfer', $data);
         $response->assertStatus(200);
         // 断言 packing slip url 被正确写入
-        $order = BulkOutboundOrder::query()->latest('id')->first();
+        $order = OutboundOrder::query()->latest('id')->first();
         // 检查字段
         $this->assertNotEmpty($order->packing_list_url, $data['packingListFileBase64']);
         $this->assertNotEmpty($order->invoice_url, $data['invoiceFileBase64']);
@@ -484,7 +485,7 @@ class OutboundOrdersV3TransferControllerTest extends FeatureTestCase
         ])->json('POST', 'api/v3/outbound-orders/transfer', $data);
         $response->assertStatus(200);
         // 断言 packing slip url 被正确写入
-        $order = BulkOutboundOrder::query()->latest('id')->first();
+        $order = OutboundOrder::query()->latest('id')->first();
         // 检查字段
         $this->assertNotEmpty($order->packing_list_url, $data['packingListFileBase64']);
         $this->assertNotEmpty($order->invoice_url, $data['invoiceFileBase64']);
