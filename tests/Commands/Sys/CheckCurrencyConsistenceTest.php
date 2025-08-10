@@ -23,6 +23,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\Traits\SignIn;
 
+// @codingStandardsIgnoreStart
 class CheckCurrencyConsistenceTest extends \Tests\TestCase
 {
     // 回滚测试数据
@@ -579,14 +580,14 @@ class CheckCurrencyConsistenceTest extends \Tests\TestCase
             'currency' => Warehouse::CURRENCY_CAD,
         ]);
 
-        $outboundOrder = factory(BulkOutboundOrder::class)->create([
+        $outboundOrder = factory(Outboundorder::class)->create([
             'type' => 'vc',
-            'state' => BulkOutboundOrder::STATE_FINISHED,
+            'state' => OutboundOrder::STATE_FINISHED,
             'updated_at' => Carbon::now()->addHours(-3),
             'warehouse_id' => $warehosue->id,
         ]);
         // 修改状态
-        $outboundOrder->state = BulkOutboundOrder::STATE_FINISHED;
+        $outboundOrder->state = OutboundOrder::STATE_FINISHED;
         $outboundOrder->save();
 
         // 进行个检测
@@ -627,17 +628,17 @@ class CheckCurrencyConsistenceTest extends \Tests\TestCase
         $packingMaterials = factory(PackingMaterial::class)->create([
             'currency' => Warehouse::CURRENCY_USD
         ]);
-        $bulkOutboundOrderDelivery = factory(BulkOutboundOrderDelivery::class)->create([
+        $bulkOutboundOrderDelivery = factory(OutboundorderDelivery::class)->create([
             'order_id' => $outboundOrder->id,
         ]);
-        factory(BulkOutboundOrderDeliveryBox::class)->create([
+        factory(OutboundorderDeliveryBox::class)->create([
             'delivery_id' => $bulkOutboundOrderDelivery->id,
             'packing_material_id' => $packingMaterials->id,
         ]);
         $this->artisan("sys:check-currency-consistence --symbol='{$date}'");
         $this->expectOutputRegex('/订单币种和仓库币种不一致/');
 
-        $newOutboundOrder = factory(BulkOutboundOrder::class)->create();
+        $newOutboundOrder = factory(Outboundorder::class)->create();
         $bulkOutboundOrderDelivery->order_id = $newOutboundOrder->id;
         $bulkOutboundOrderDelivery->save();
 
@@ -814,3 +815,4 @@ class CheckCurrencyConsistenceTest extends \Tests\TestCase
         });
     }
 }
+// @codingStandardsIgnoreEnd

@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Helper;
 use App\CommodityDiscard;
@@ -36,7 +35,7 @@ class ActivityLogController extends BaseController
                 'subject_type' => InboundOrder::class,
             ],
             'outboundOrder' => [
-                'subject_type' => OutboundOrder::class . ',' . BulkOutboundOrder::class,
+                'subject_type' => OutboundOrder::class,
             ],
             'warehouseStorage' => [
                 'subject_type' => WarehouseStorage::class . ',' . WarehouseStorageBoxCommodity::class,

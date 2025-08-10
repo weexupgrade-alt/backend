@@ -14,6 +14,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 
+// @codingStandardsIgnoreStart
 class OrderShippingInfoPush implements ShouldQueue
 {
     use Dispatchable;
@@ -78,8 +79,8 @@ class OrderShippingInfoPush implements ShouldQueue
         if ($this->batchUuidAndUsers) {
             Helper::setCurrentRequestUUidAndUserAndRoleName($this->batchUuidAndUsers, true);
         }
-        // 加强校验：大宗订单不推送
-        if ($this->outboundOrder->isBulkOrder()) {
+        // 加强校验：只有一件代发才推送
+        if (!$this->outboundOrder->isSmallOrder()) {
             return;
         }
 
@@ -134,3 +135,4 @@ class OrderShippingInfoPush implements ShouldQueue
         ], $uri);
     }
 }
+// @codingStandardsIgnoreEnd

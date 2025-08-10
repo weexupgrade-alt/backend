@@ -3,7 +3,6 @@
 namespace Tests\Feature\Service\Async;
 
 use App\BackendTask;
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\OrderAddress;
@@ -102,7 +101,7 @@ class OutboundBillToThirdReaderTest extends FeatureTestCase
         $order = OutboundOrder::query()->latest()->first();
         $this->assertEquals($warehouse->id, $order->warehouse_id);
         $this->assertEquals($this->userId, $order->user_id);
-        $this->assertEquals(BulkOutboundOrder::TYPE_BILL_TO_THIRD, $order->order_type);
+        $this->assertEquals(OutboundOrder::TYPE_BILL_TO_THIRD, $order->order_type);
         $this->assertEquals($data['bill_third_party_account'], $order->bill_third_party_account);
         $this->assertEquals($data['bill_third_party_postal_code'], $order->bill_third_party_postal_code);
         // deliveries

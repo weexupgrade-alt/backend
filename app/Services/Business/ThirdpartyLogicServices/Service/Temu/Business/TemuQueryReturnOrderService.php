@@ -113,7 +113,7 @@ class TemuQueryReturnOrderService extends TemuService
         })->toArray();
 
         /** @var ReturnOrderService $service */
-        $service = InternalService::getService(ReturnOrder::class);
+        $service = InternalService::getService(InternalService::TYPE_RETURN_ORDER);
         $returnOrder = $service::store($orderData);
         $model->return_orderable_type = get_class($returnOrder);
         $model->return_orderable_id = $returnOrder->id;

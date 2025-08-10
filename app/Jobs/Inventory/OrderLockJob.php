@@ -2,7 +2,6 @@
 
 namespace App\Jobs\Inventory;
 
-use App\BulkOutboundOrder;
 use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
 use App\Exceptions\TransferException;
@@ -54,11 +53,8 @@ class OrderLockJob implements ShouldQueue
         }
 
         foreach ($this->orderIds as $orderId) {
-            /** @var OutboundOrder|BulkOutboundOrder $order */
+            /** @var OutboundOrder $order */
             $order = OutboundOrder::findOrFail($orderId);
-            if ($order->isBulkOrder()) {
-                $order = BulkOutboundOrder::findOrFail($orderId);
-            }
 
             Helper::WriteLog('inventory', 'try to relock' . $order->id . ' ' . $order->orderId);
             try {

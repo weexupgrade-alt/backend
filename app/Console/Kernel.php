@@ -148,7 +148,6 @@ use App\Console\Commands\Sys\Hybrid\HybridOrderJobCheck;
 use App\Console\Commands\Sys\Hybrid\AutoCancelHybridJobs;
 use App\Console\Commands\Sys\Hybrid\HybridOrderJobsTimeout;
 use App\Console\Commands\Ones\AddOrderInfoForInventoryLogCommand;
-use App\Console\Commands\MigrateBulkOutboundOrderRalationshipCommand;
 use App\Console\Commands\Ones\Fixtures\CorrectHybridPickingOrderJobsStateWhichNotScanned;
 use App\Console\Commands\Ones\Fixtures\CorrectRobotOrderJobsStateWhichNotScanned;
 use App\Console\Commands\Sys\PollAndCheckHangUpOrders;
@@ -437,9 +436,6 @@ class Kernel extends ConsoleKernel
         // 检查用户的 erp_names 字段是符合预期，并且检查映射是否符合预期
         CheckUsersERPNames::class,
         RepairOutboundOrderERPOrderId::class, // 修复 BulkOutboundOrder 的 erp_order_id 字段
-
-        // BulkOutboundOrder 关联迁移
-        MigrateBulkOutboundOrderRalationshipCommand::class,
     ];
 
     /**

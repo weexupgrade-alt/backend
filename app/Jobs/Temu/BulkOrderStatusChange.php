@@ -25,7 +25,7 @@ class BulkOrderStatusChange implements ShouldQueue
     use LogService;
 
 
-    private $bulkOutboundOrder;       // 大宗出库单
+    private OutboundOrder $bulkOutboundOrder;       // 大宗出库单
     private string $fromState;                          // 转换前的状态
     private string $toState;                            // 转换到的状态
 
@@ -55,14 +55,14 @@ class BulkOrderStatusChange implements ShouldQueue
 
     /**
      * 大宗出库单状态信息推送
-     * @param $outboundOrder
+     * @param OutboundOrder $outboundOrder
      * @param string $fromState
      * @param string $toState
      * @return void
      * 4.4 合作仓订单状态变更接口
      * bg.certified.warehouse.order.status.change
      */
-    public function __construct($outboundOrder, string $fromState, string $toState, array|null $batchUuidAndUsers = null)
+    public function __construct(OutboundOrder $outboundOrder, string $fromState, string $toState, array|null $batchUuidAndUsers = null)
     {
         $this->bulkOutboundOrder = $outboundOrder;
         $this->fromState = $fromState;

@@ -2,7 +2,6 @@
 
 namespace Tests\Api\Temu;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Models\Temu\TemuQueryBatchOrder;
 use App\Models\Temu\TemuQueryBatchOrderList;
@@ -361,7 +360,7 @@ class OrdersControllerTest extends FeatureTestCase
     public function testTemuQueryBatchOrdersInfoGetDeletedSuccess()
     {
         $orderList = factory(TemuQueryBulkBatchOrderList::class)->create(['user_id' => $this->userId]);
-        $outboundOrder = factory(OutboundOrder::class)->create(['user_id' => $this->userId, 'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL]);
+        $outboundOrder = factory(OutboundOrder::class)->create(['user_id' => $this->userId, 'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL]);
         $batchOrder = $orderList->bulkBatchOrder;
         $this->assertNotNull($batchOrder);
         $orderList->bulk_outbound_order_id = $outboundOrder->id;

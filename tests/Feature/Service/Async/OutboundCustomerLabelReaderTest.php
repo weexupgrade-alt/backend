@@ -3,7 +3,6 @@
 namespace Tests\Feature\Service\Async;
 
 use App\BackendTask;
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\OutboundOrder;
@@ -95,7 +94,7 @@ class OutboundCustomerLabelReaderTest extends FeatureTestCase
         $this->assertEquals($warehouse->id, $order->warehouse_id);
         $this->assertEquals($this->userId, $order->user_id);
         $this->assertEquals(OutboundOrder::PACKAGE_TYPE_CUSTOM, $order->package_type);
-        $this->assertEquals(BulkOutboundOrder::TYPE_CUSTOMER_LABEL, $order->order_type);
+        $this->assertEquals(OutboundOrder::TYPE_CUSTOMER_LABEL, $order->order_type);
         // 查询数据库订单发货是否成功
         $this->assertEquals($data['reference_1'], $order->reference_1);
         // 查询数据库订单发货箱子是否成功

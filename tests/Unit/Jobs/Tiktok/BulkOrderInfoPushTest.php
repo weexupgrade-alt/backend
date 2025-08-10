@@ -2,12 +2,12 @@
 
 namespace Tests\Unit\Jobs\Tiktok;
 
-use App\BulkOutboundOrder;
 use App\Jobs\Tiktok\BulkOrderInfoPush;
 use App\Models\Tiktok\TkOrderOutboundOrderMap;
 use App\Models\Tiktok\TkOriginalOrder;
 use App\Models\Tiktok\TkPullOrderUserConfig;
 use App\Models\Tiktok\TkRequestErrorLog;
+use App\OutboundOrder;
 use App\Warehouse;
 use Database\Seeders\TestingSeeder;
 use Exception;
@@ -54,9 +54,9 @@ class BulkOrderInfoPushTest extends FeatureTestCase
      */
     public function testFinishedBulkOrderInfoPushSuccess()
     {
-        $order = factory(BulkOutboundOrder::class)->create([
+        $order = factory(Outboundorder::class)->create([
             'user_id' => $this->userId,
-            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
         // 关联 TK 单
         $tkOrder = factory(TkOriginalOrder::class)->create([
@@ -72,7 +72,7 @@ class BulkOrderInfoPushTest extends FeatureTestCase
         Http::fake([
             '*' => Http::response(json_encode(['code' => 0,'msg' => 'Success', 'data' => []]), 200)
         ]);
-        $job = new BulkOrderInfoPush($order, BulkOutboundOrder::STATE_UNCHARGED, BulkOutboundOrder::STATE_FINISHED);
+        $job = new BulkOrderInfoPush($order, OutboundOrder::STATE_UNCHARGED, OutboundOrder::STATE_FINISHED);
         $job->handle();
         $this->assertEquals(TkOriginalOrder::FEEDBACK_SUCCESS, $tkOrder->refresh()->state);
     }
@@ -83,9 +83,9 @@ class BulkOrderInfoPushTest extends FeatureTestCase
      */
     public function testTiktokOrderInfoPushConnectFail()
     {
-        $order = factory(BulkOutboundOrder::class)->create([
+        $order = factory(Outboundorder::class)->create([
             'user_id' => $this->userId,
-            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
         // 关联 TK 单
         $tkOrder = factory(TkOriginalOrder::class)->create([
@@ -102,7 +102,7 @@ class BulkOrderInfoPushTest extends FeatureTestCase
             throw new ConnectionException('connection error');
         }]);
 
-        $job = new BulkOrderInfoPush($order, BulkOutboundOrder::STATE_UNCHARGED, BulkOutboundOrder::STATE_FINISHED);
+        $job = new BulkOrderInfoPush($order, OutboundOrder::STATE_UNCHARGED, OutboundOrder::STATE_FINISHED);
         $job->handle();
         $this->assertEquals(TkOriginalOrder::FEEDBACK_FAILED, $tkOrder->refresh()->state);
         $this->assertStringContainsString('connection error', json_encode(TkRequestErrorLog::first()->response));
@@ -114,9 +114,9 @@ class BulkOrderInfoPushTest extends FeatureTestCase
      */
     public function testTiktokOrderInfoPushRequestFail()
     {
-        $order = factory(BulkOutboundOrder::class)->create([
+        $order = factory(Outboundorder::class)->create([
             'user_id' => $this->userId,
-            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
         // 关联 TK 单
         $tkOrder = factory(TkOriginalOrder::class)->create([
@@ -133,7 +133,7 @@ class BulkOrderInfoPushTest extends FeatureTestCase
             throw new RequestException(new Response(new Psr7Response(403)));
         }]);
 
-        $job = new BulkOrderInfoPush($order, BulkOutboundOrder::STATE_UNCHARGED, BulkOutboundOrder::STATE_FINISHED);
+        $job = new BulkOrderInfoPush($order, OutboundOrder::STATE_UNCHARGED, OutboundOrder::STATE_FINISHED);
         $job->handle();
         $this->assertEquals(TkOriginalOrder::FEEDBACK_FAILED, $tkOrder->refresh()->state);
         $this->assertStringContainsString('403', json_encode(TkRequestErrorLog::first()->response));
@@ -145,9 +145,9 @@ class BulkOrderInfoPushTest extends FeatureTestCase
      */
     public function testTiktokOrderInfoPushFail()
     {
-        $order = factory(BulkOutboundOrder::class)->create([
+        $order = factory(Outboundorder::class)->create([
             'user_id' => $this->userId,
-            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
         // 关联 TK 单
         $tkOrder = factory(TkOriginalOrder::class)->create([
@@ -163,7 +163,7 @@ class BulkOrderInfoPushTest extends FeatureTestCase
         Http::fake(['*' => function ($request) {
             throw new Exception('fatal error');
         }]);
-        $job = new BulkOrderInfoPush($order, BulkOutboundOrder::STATE_UNCHARGED, BulkOutboundOrder::STATE_FINISHED);
+        $job = new BulkOrderInfoPush($order, OutboundOrder::STATE_UNCHARGED, OutboundOrder::STATE_FINISHED);
         $job->handle();
         $this->assertEquals(TkOriginalOrder::FEEDBACK_FAILED, $tkOrder->refresh()->state);
         $this->assertStringContainsString('fatal error', json_encode(TkRequestErrorLog::first()->response));

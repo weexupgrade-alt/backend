@@ -2,10 +2,10 @@
 
 namespace App\Models\Temu;
 
-use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Jobs\Temu\BulkOrderConfirmStatus;
+use App\OutboundOrder;
 use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Abstract\TemuService;
 use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Business\TemuQueryBulkBatchOrderListService;
 use App\Traits\HasSnowflakePrimary;
@@ -27,7 +27,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property array $split_order_list
  * @property string $state
  * @property string $delete_reason
- * @property BulkOutboundOrder $bulkOutboundOder
+ * @property OutboundOrder $bulkOutboundOder
  * @property int|null $user_id 关联用户id
  * @property string $batch_order_no 履约单号，主键
  * @property bool $has_apply_scan_form 是否已申请扫码表单
@@ -37,11 +37,12 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
  * @property-read int|null $audits_count
  * @property-read \App\Models\Temu\TemuQueryBulkBatchOrder|null $bulkBatchOrder
- * @property-read BulkOutboundOrder|null $bulkOutboundOrder
+ * @property-read OutboundOrder|null $bulkOutboundOrder
  * @property-read int $status
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\StateMachineLog[] $stateLogs
  * @property-read int|null $state_logs_count
  */
+// @codingStandardsIgnoreStart
 class TemuQueryBulkBatchOrderList extends Model implements Auditable
 {
     use HasSnowflakePrimary;
@@ -169,8 +170,8 @@ class TemuQueryBulkBatchOrderList extends Model implements Auditable
 
     public function bulkOutboundOrder(): HasOne
     {
-        return $this->hasOne(BulkOutboundOrder::class, 'id', 'bulk_outbound_order_id')
-            ->where('order_type', BulkOutboundOrder::TYPE_CUSTOMER_LABEL);
+        return $this->hasOne(OutboundOrder::class, 'id', 'bulk_outbound_order_id')
+            ->where('order_type', OutboundOrder::TYPE_CUSTOMER_LABEL);
     }
 
     public function bulkBatchOrder(): BelongsTo
@@ -222,3 +223,4 @@ class TemuQueryBulkBatchOrderList extends Model implements Auditable
         $this->delete();
     }
 }
+// @codingStandardsIgnoreEnd

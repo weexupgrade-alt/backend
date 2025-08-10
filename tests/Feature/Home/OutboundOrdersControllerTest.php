@@ -3,7 +3,6 @@
 namespace Tests\Feature\Home;
 
 use App\BackendTask;
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Helper;
 use App\Jobs\BackendTaskProcessJob;
@@ -467,7 +466,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     public function testTransferOrdersDuplicateSuccess()
     {
         $this->withoutExceptionHandling();
-        $order = factory(BulkOutboundOrder::class)->create([
+        $order = factory(Outboundorder::class)->create([
             'user_id' => $this->user->id,
             'warehouse_id' => 1,
             'is_transport' => false,
@@ -506,7 +505,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testBillToThirdOrdersDuplicateSuccess()
     {
-        $order = factory(BulkOutboundOrder::class)->create([
+        $order = factory(Outboundorder::class)->create([
             'user_id' => $this->user->id,
             'warehouse_id' => 1,
             'is_transport' => false,
@@ -536,7 +535,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testTransportTransferOrdersDulicateFailed()
     {
-        $order = factory(BulkOutboundOrder::class)->create([
+        $order = factory(Outboundorder::class)->create([
             'user_id' => $this->user->id,
             'warehouse_id' => 1,
             'is_transport' => true,
@@ -670,7 +669,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testRemarkSaveRequestValidation()
     {
-        $order = factory(BulkOutboundOrder::class)->create([
+        $order = factory(Outboundorder::class)->create([
             'user_id' => 80000
         ]);
         factory(OrderAddress::class)->create([
@@ -703,7 +702,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                 'remark' => 'test remark',
             ]);
         $response->assertStatus(200);
-        $order = BulkOutboundOrder::find($order->id);
+        $order = OutboundOrder::find($order->id);
         $this->assertEquals('test remark', $order->remark);
     }
 
@@ -998,7 +997,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $res->assertStatus(422);
         $this->assertEquals($res->json('message'), "没有找到符合条件的订单");
 
-        $order = factory(BulkOutboundOrder::class)->create([
+        $order = factory(Outboundorder::class)->create([
             'user_id' => 80000, 'state' => OutboundOrder::STATE_DRAFT, 'warehouse_id' => 1,
             'shipping_channel_key' => 'PAC_SS',
             'order_type' => OutboundOrder::TYPE_OUTBOUND_ORDER,
@@ -1006,7 +1005,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         factory(OrderAddress::class)->create([
             'orderable_id' => $order->id
         ]);
-        $order2 = factory(BulkOutboundOrder::class)->create([
+        $order2 = factory(Outboundorder::class)->create([
             'user_id' => 80000, 'state' => OutboundOrder::STATE_DRAFT, 'warehouse_id' => 1,
             'order_type' => OutboundOrder::TYPE_OUTBOUND_ORDER,
             'shipping_channel_key' => 'PAC_SS',

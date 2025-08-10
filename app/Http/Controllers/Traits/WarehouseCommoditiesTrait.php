@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Traits;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\CommodityWarehouse;
 use App\Helper;
@@ -255,7 +254,7 @@ trait WarehouseCommoditiesTrait
             $tmpNeedCounts = DB::table('outbound_orders')
                 ->join('order_items', function ($join) {
                     $join->on('outbound_orders.id', '=', 'order_items.orderable_id')
-                        ->whereIn('order_items.orderable_type', [OutboundOrder::class, BulkOutboundOrder::class]);
+                        ->whereIn('order_items.orderable_type', [OutboundOrder::class]);
                 })
                 ->whereNull('outbound_orders.deleted_at')
                 ->whereNull('order_items.deleted_at')
@@ -265,11 +264,11 @@ trait WarehouseCommoditiesTrait
                     OutboundOrder::STATE_SORTING,
                     OutboundOrder::STATE_SORTED,
                     OutboundOrder::STATE_UNCHARGED,
-                    BulkOutboundOrder::STATE_WAITING_FOR_SHIP,
-                    BulkOutboundOrder::STATE_WAITING_FOR_SUB_BOX,
-                    BulkOutboundOrder::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
-                    BulkOutboundOrder::STATE_WAITING_FOR_TRACKING,
-                    BulkOutboundOrder::STATE_WAITING_FOR_PACKING_SLIP,
+                    OutboundOrder::STATE_WAITING_FOR_SHIP,
+                    OutboundOrder::STATE_WAITING_FOR_SUB_BOX,
+                    OutboundOrder::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
+                    OutboundOrder::STATE_WAITING_FOR_TRACKING,
+                    OutboundOrder::STATE_WAITING_FOR_PACKING_SLIP,
                 ])
                 ->where('is_transport', false)
                 ->whereIn('order_items.commodity_id', $chunkIds)

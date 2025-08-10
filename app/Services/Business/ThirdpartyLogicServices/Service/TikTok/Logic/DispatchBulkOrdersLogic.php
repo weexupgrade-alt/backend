@@ -2,11 +2,11 @@
 
 namespace App\Services\Business\ThirdpartyLogicServices\Service\TikTok\Logic;
 
-use App\BulkOutboundOrder;
 use App\Helper;
 use App\Jobs\Tiktok\BulkOrderConfirmStatus;
 use App\Models\Tiktok\ThirdPartyShopCommodityMap;
 use App\Models\Tiktok\TkOriginalOrder;
+use App\OutboundOrder;
 use App\Services\Business\Notify\TikTokNotify;
 use App\Services\Business\ThirdpartyLogicServices\Repository\Abstract\InternalService;
 use App\Services\Business\ThirdpartyLogicServices\Repository\Business\BulkOutboundOrderService;
@@ -18,6 +18,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
+// @codingStandardsIgnoreStart
 class DispatchBulkOrdersLogic
 {
     use TikTokHttp;
@@ -94,7 +95,7 @@ class DispatchBulkOrdersLogic
                 // 构造存储数据
                 $data = [
                     'warehouse_id' => $warehouseId,
-                    'order_type'   => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+                    'order_type'   => OutboundOrder::TYPE_CUSTOMER_LABEL,
                     'is_transport' => false,
                     'user_id'      => $userId,
                     'ref_no'       => $refNo,
@@ -106,7 +107,7 @@ class DispatchBulkOrdersLogic
                 auth()->login($order->user);
                 // 创建大宗三方出库单
                 /** @var BulkOutboundOrderService $service */
-                $service = InternalService::getService(BulkOutboundOrder::class);
+                $service = InternalService::getService(InternalService::TYPE_CUSTOMER_LABEL);
                 $bulkOrder = $service::store($data);
 
                 // 中间表记录关联
@@ -117,7 +118,7 @@ class DispatchBulkOrdersLogic
                     'shipping_provider_id'   => $package['shipping_provider_id'],
                     'shipping_provider_name' => $package['shipping_provider_name'],
                     'split_or_combine_tag'   => TkOriginalOrder::SPLIT_TAG,
-                    'zipto_order_type'       => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+                    'zipto_order_type'       => OutboundOrder::TYPE_CUSTOMER_LABEL,
                     'tk_order_id'            => $order->tk_order_id,
                     'tracking_number'        => $package['tracking_number'],
                 ]);
@@ -130,7 +131,7 @@ class DispatchBulkOrdersLogic
             DB::commit();
 
             // 确认大宗出库单状态
-            $bulkOrders->each(function (BulkOutboundOrder $bulkOutboundOrder) use ($order, $shopInfo) {
+            $bulkOrders->each(function (OutboundOrder $bulkOutboundOrder) use ($order, $shopInfo) {
                 BulkOrderConfirmStatus::dispatch($shopInfo, collect([$order]), $bulkOutboundOrder, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('tiktok:bulk-order-confirm-status')->afterCommit();
             });
         } catch (Throwable $e) {
@@ -217,7 +218,7 @@ class DispatchBulkOrdersLogic
             // 构造存储数据
             $data = [
                 'warehouse_id' => $warehouseId,
-                'order_type'   => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+                'order_type'   => OutboundOrder::TYPE_CUSTOMER_LABEL,
                 'is_transport' => false,
                 'user_id'      => $userId,
                 'ref_no'       => $refNo,
@@ -228,7 +229,7 @@ class DispatchBulkOrdersLogic
             auth()->login($orders->first()->user);
             // 创建大宗三方出库单
             /** @var BulkOutboundOrderService $service */
-            $service = InternalService::getService(BulkOutboundOrder::class);
+            $service = InternalService::getService(InternalService::TYPE_CUSTOMER_LABEL);
             $bulkOrder = $service::store($data);
 
             // 中间表记录关联
@@ -240,7 +241,7 @@ class DispatchBulkOrdersLogic
                     'shipping_provider_id'   => $package['shipping_provider_id'],
                     'shipping_provider_name' => $package['shipping_provider_name'],
                     'split_or_combine_tag'   => TkOriginalOrder::COMBINE_TAG,
-                    'zipto_order_type'       => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+                    'zipto_order_type'       => OutboundOrder::TYPE_CUSTOMER_LABEL,
                     'tk_order_id'            => $tkOriginalOrder->tk_order_id,
                     'tracking_number'        => $package['tracking_number'],
                 ]);
@@ -333,7 +334,7 @@ class DispatchBulkOrdersLogic
             // 构造存储数据
             $data = [
                 'warehouse_id' => $warehouseId,
-                'order_type'   => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+                'order_type'   => OutboundOrder::TYPE_CUSTOMER_LABEL,
                 'is_transport' => false,
                 'user_id'      => $userId,
                 'ref_no'       => $refNo,
@@ -345,7 +346,7 @@ class DispatchBulkOrdersLogic
             auth()->login($order->user);
             // 创建大宗三方出库单
             /** @var BulkOutboundOrderService $service */
-            $service = InternalService::getService(BulkOutboundOrder::class);
+            $service = InternalService::getService(InternalService::TYPE_CUSTOMER_LABEL);
             $bulkOrder = $service::store($data);
 
             // 中间表记录关联
@@ -356,7 +357,7 @@ class DispatchBulkOrdersLogic
                 'shipping_provider_id'   => $package['shipping_provider_id'],
                 'shipping_provider_name' => $package['shipping_provider_name'],
                 'split_or_combine_tag'   => TkOriginalOrder::NORMAL_TAG,
-                'zipto_order_type'       => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+                'zipto_order_type'       => OutboundOrder::TYPE_CUSTOMER_LABEL,
                 'tk_order_id'            => $order->tk_order_id,
                 'tracking_number'        => $package['tracking_number'],
             ]);
@@ -375,3 +376,4 @@ class DispatchBulkOrdersLogic
         }
     }
 }
+// @codingStandardsIgnoreEnd

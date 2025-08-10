@@ -39,9 +39,6 @@ class SnowFlakeIdTest extends TestCase
 
     public function testBulkOutboundOrderDelivery()
     {
-        //        $boxitem = factory(BulkOutboundOrderDeliveryBoxItem::class)->create([
-        //            'commodity_id' => Commodity::first()->id
-        //        ]);
         $tempbox = factory(OutboundOrderDeliveryTempBox::class)->create();
         $tempitem = factory(OutboundOrderDeliveryTempItem::class)->create();
     }

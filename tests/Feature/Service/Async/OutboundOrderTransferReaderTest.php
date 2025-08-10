@@ -3,7 +3,6 @@
 namespace Tests\Feature\Service\Async;
 
 use App\BackendTask;
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\OutboundOrder;
@@ -131,7 +130,7 @@ class OutboundOrderTransferReaderTest extends FeatureTestCase
         $outboundOrder = OutboundOrder::query()->where('user_id', $this->userId)->first();
         $this->assertNotNull($outboundOrder);
         $this->assertEquals($warehouse->id, $outboundOrder->warehouse_id);
-        $this->assertEquals(BulkOutboundOrder::TYPE_TRANSFER, $outboundOrder->order_type);
+        $this->assertEquals(OutboundOrder::TYPE_TRANSFER, $outboundOrder->order_type);
         $this->assertEquals($this->userId, $outboundOrder->user_id);
         // 断言发货单
         $this->assertNotNull($outboundOrder);

@@ -2,12 +2,12 @@
 
 namespace Tests\Feature\Http\Controllers\Bulk;
 
-use App\BulkOutboundOrder;
 use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
 
+// @codingStandardsIgnoreStart
 /**
  * original_file = /www/zipto/app/Http/Controllers/Bulk/OutboundOrderDeliveryBoxesController.php
  */
@@ -22,7 +22,7 @@ class OutboundOrderDeliveryBoxesControllerTest extends FeatureTestCase
     public function testBatchLabels()
     {
         $this->hostUserLoginBefore();
-        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
+        $bulkOutboundOrder = factory(Outboundorder::class)->create([
             'user_id' => 80000,
         ]);
         $bulkOutboundOrderDeliveryBox = factory(OutboundOrderDeliveryBox::class)->create([
@@ -59,7 +59,7 @@ class OutboundOrderDeliveryBoxesControllerTest extends FeatureTestCase
     public function testInvalidBatchLabelsValidation()
     {
         $this->hostUserLoginBefore();
-        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
+        $bulkOutboundOrder = factory(Outboundorder::class)->create([
             'user_id' => 80000,
         ]);
         factory(OutboundOrderDeliveryBox::class)->create([
@@ -93,10 +93,10 @@ class OutboundOrderDeliveryBoxesControllerTest extends FeatureTestCase
     public function testUpdate()
     {
         $this->hostUserLoginBefore();
-        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
+        $bulkOutboundOrder = factory(Outboundorder::class)->create([
             'user_id' => 80000,
             'order_type' => OutboundOrder::TYPE_TRANSFER,
-            'state' => BulkOutboundOrder::STATE_FINISHED,
+            'state' => OutboundOrder::STATE_FINISHED,
         ]);
         $bulkOutboundOrderDeliveryBox = factory(OutboundOrderDeliveryBox::class)->create([
             'order_id' => $bulkOutboundOrder->id,
@@ -119,3 +119,4 @@ class OutboundOrderDeliveryBoxesControllerTest extends FeatureTestCase
         }
     }
 }
+// @codingStandardsIgnoreEnd

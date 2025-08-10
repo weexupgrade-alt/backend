@@ -30,7 +30,7 @@ class BulkOrderCancelStatus implements ShouldQueue
     use LogService;
 
 
-    private $bulkOutboundOrder;       // 大宗出库单
+    private OutboundOrder $bulkOutboundOrder;       // 大宗出库单
     private string $fromState;                          // 转换前的状态
     private string $toState;                            // 转换到的状态
 

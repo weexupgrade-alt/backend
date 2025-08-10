@@ -3,8 +3,8 @@
 namespace Tests\Unit\Services\ExcelReader;
 
 use App\BackendTask;
-use App\BulkOutboundOrder;
 use App\Commodity;
+use App\OutboundOrder;
 use App\User;
 use App\Warehouse;
 use Database\Seeders\TestingSeeder;
@@ -13,6 +13,7 @@ use Illuminate\Http\UploadedFile;
 use Tests\FeatureTestCase;
 use Tests\Traits\SignIn;
 
+// @codingStandardsIgnoreStart
 class BulkOutboundOrderBillToThirdReaderTest extends FeatureTestCase
 {
     use SignIn;
@@ -92,7 +93,7 @@ class BulkOutboundOrderBillToThirdReaderTest extends FeatureTestCase
         $response = $this->signIn($this->user)->post(
             route('home.outbound-orders.batch-store'),
             [
-                'type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD,
+                'type' => OutboundOrder::TYPE_BILL_TO_THIRD,
                 'file' => new UploadedFile(
                     'tests/Unit/Services/ExcelReader/resources/BillToThird大宗订单导入模板-包材为空.xlsx',
                     'BillToThird大宗订单导入.xlsx'
@@ -119,7 +120,7 @@ class BulkOutboundOrderBillToThirdReaderTest extends FeatureTestCase
         $response = $this->signIn($this->user)->post(
             route('home.outbound-orders.batch-store'),
             [
-                'type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD,
+                'type' => OutboundOrder::TYPE_BILL_TO_THIRD,
                 'file' => new UploadedFile(
                     'tests/Unit/Services/ExcelReader/resources/BillToThird大宗订单导入模板-包材正确.xlsx',
                     'CustomLabel大宗订单导入.xlsx'
@@ -137,3 +138,4 @@ class BulkOutboundOrderBillToThirdReaderTest extends FeatureTestCase
         $this->assertTrue($res);
     }
 }
+// @codingStandardsIgnoreEnd

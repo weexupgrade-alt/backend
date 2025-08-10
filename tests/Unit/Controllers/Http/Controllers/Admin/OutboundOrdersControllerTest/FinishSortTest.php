@@ -2,9 +2,10 @@
 
 namespace OutboundOrdersControllerTest;
 
-use App\BulkOutboundOrder;
+use App\OutboundOrder;
 use Tests\Unit\UnitTestCase;
 
+// @codingStandardsIgnoreStart
 class FinishSortTest extends UnitTestCase
 {
     public function testFinishSort()
@@ -22,7 +23,7 @@ class FinishSortTest extends UnitTestCase
         $response->assertStatus(400);
         $response->assertJson(['message' => 'id 参数不合法。']);
 
-        $order = factory(BulkOutboundOrder::class)->create();
+        $order = factory(Outboundorder::class)->create();
         $order->order_type = 'customer_label';
         $order->state = 'sorting';
         $order->save();
@@ -33,3 +34,4 @@ class FinishSortTest extends UnitTestCase
         $response->assertOk();
     }
 }
+// @codingStandardsIgnoreEnd

@@ -2,7 +2,6 @@
 
 namespace App\Services\Business\Charge\Manager;
 
-use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDeliveryBoxShippingAdapter;
 use App\Exceptions\LogicException;
 use App\Helper;
@@ -18,7 +17,7 @@ class BulkOutboundOrderManager extends ChargeManager
 
     private $extraPriceByBoxId = [];
 
-    public function __construct(BulkOutboundOrder|OutboundOrder $bulkOrder)
+    public function __construct(OutboundOrder $bulkOrder)
     {
         $this->chargeable = $bulkOrder;
         $this->subDays = Carbon::now()->diffInDays($this->chargeable->updated_at);

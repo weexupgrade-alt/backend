@@ -1,6 +1,5 @@
 <?php
 
-use App\BulkOutboundOrder;
 use App\Models\OutboundOrderLogistics;
 use App\OutboundOrder;
 use App\User;

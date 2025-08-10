@@ -2,13 +2,13 @@
 
 namespace App\Services\Business\AsyncTask\ExcelReader\Service\Client\Outbound;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Models\OutboundOrderDeliveryItemNewBarcode;
 use App\OrderAddress;
 use App\OrderItem;
+use App\OutboundOrder;
 use App\Services\Business\AsyncTask\ExcelReader\Manager\Client\Outbound\OutboundOrderTransferExcelReader;
 use App\Services\Business\AsyncTask\ExcelReader\Service\ExcelReader;
 use App\Services\Business\BackendTask\BackendTaskService;
@@ -53,7 +53,7 @@ class OutboundOrderTransferReader extends ExcelReader
 
     public function newOrder()
     {
-        return BulkOutboundOrder::class;
+        return OutboundOrder::class;
     }
 
     public function commodityQuery()
@@ -116,7 +116,7 @@ class OutboundOrderTransferReader extends ExcelReader
             $order = new $modelName();
             $order->warehouse_id = $orderData['warehouse_id'];
             $order->user_id = $userId;
-            $order->order_type = BulkOutboundOrder::TYPE_TRANSFER;
+            $order->order_type = OutboundOrder::TYPE_TRANSFER;
             $order->save();
             $order->update([
                 'warehouse_code'        => $orderData['warehouse_code'],

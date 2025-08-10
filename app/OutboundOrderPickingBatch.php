@@ -360,7 +360,7 @@ class OutboundOrderPickingBatch extends Model implements Auditable
     public function createRobotOrderJob($adminId, bool $isHold)
     {
         DB::transaction(function () use ($adminId, $isHold) {
-            /** @var OutboundOrder|BulkOutboundOrder $order */
+            /** @var OutboundOrder $order */
             foreach ($this->orders as $order) {
                 // 订单已删除则跳过创建作业
                 if (null != $order->deleted_at) {
@@ -643,7 +643,7 @@ class OutboundOrderPickingBatch extends Model implements Auditable
         $toteService = new ToteService($orderJobService);
         $toteService->setWarehouse(Warehouse::find($this->warehouse_id));
         DB::transaction(function () use ($adminId, $toteService, $orderJobService) {
-            /** @var OutboundOrder|BulkOutboundOrder $order */
+            /** @var OutboundOrder $order */
             foreach ($this->orders as $order) {
                 // 订单已删除则跳过创建作业
                 if (null != $order->deleted_at) {
