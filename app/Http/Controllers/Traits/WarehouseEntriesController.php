@@ -86,7 +86,8 @@ trait WarehouseEntriesController
             $resourcesQuery->where('is_transport', $isTransport);
             if ($filterZeroBoxEntry) { // 过滤掉所有箱子都发完的 头程 #1443
                 $resourcesQuery->whereHas('boxes', function ($q) {
-                    $q->whereDoesntHave('order');
+                    $q->whereDoesntHave('order')
+                        ->where('state', InboundOrderBox::STATE_CHECKED);
                 });
             }
         }
