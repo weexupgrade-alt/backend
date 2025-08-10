@@ -3,9 +3,7 @@
 namespace App\Http\Requests\Admin\BatchOutboundOrders;
 
 use App\Helper;
-use App\BulkOutboundOrder;
 use App\Http\Requests\Request;
-use App\OutboundOrder;
 use App\OutboundOrderPickingBatch;
 use Illuminate\Support\Facades\Cache;
 

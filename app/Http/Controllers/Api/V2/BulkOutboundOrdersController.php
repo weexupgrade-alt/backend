@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers\Api\V2;
 
-use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Requests\Api\V2\BulkOutboundOrdersController\StoreCustomerLabelRequest;
+use App\OutboundOrder;
 use App\Services\Business\BackendTask\BackendTaskService;
 use App\Services\Business\BackendTask\BTaskOutboundOrdersConfirm;
 use App\User;
@@ -21,7 +21,7 @@ class BulkOutboundOrdersController extends ApiController
     public function __construct()
     {
         $this->middleware(function ($request, $next) {
-            $this->baseQuery = BulkOutboundOrder::with([
+            $this->baseQuery = OutboundOrder::with([
                 'items.commodity',
                 'boxes.items.commodity',
                 'boxes.packingMaterial',
@@ -44,7 +44,7 @@ class BulkOutboundOrdersController extends ApiController
             $formData = $formDataArray['formData'];
         }
 
-        if ($type != BulkOutboundOrder::TYPE_CUSTOMER_LABEL) {
+        if ($type != OutboundOrder::TYPE_CUSTOMER_LABEL) {
             return response()->json(['message' => Helper::trans('bulk-outbound-orders.store-customer-label.unsupported-type')], 400);
         }
 
@@ -64,7 +64,7 @@ class BulkOutboundOrdersController extends ApiController
 
         DB::transaction(function () use ($erpName, $erpOrderId, $warehouseId, $boxes, $type, &$res, $formData) {
             try {
-                $order = new BulkOutboundOrder();
+                $order = new OutboundOrder();
                 $order->erp_name = $erpName;
                 $order->erp_order_id = $erpOrderId;
 
@@ -111,7 +111,7 @@ class BulkOutboundOrdersController extends ApiController
         $billThirdParty = $request->json('bill_third_party', []);
         $deliveries = $request->json('deliveries');
 
-        if ($type != BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
+        if ($type != OutboundOrder::TYPE_BILL_TO_THIRD) {
             return response()->json(['message' => Helper::trans('bulk-outbound-orders.store-bill-to-third.unsupported-type')], 400);
         }
 
@@ -131,7 +131,7 @@ class BulkOutboundOrdersController extends ApiController
 
         DB::transaction(function () use ($erpName, $erpOrderId, $warehouseId, $billThirdParty, $deliveries, $type, &$res) {
             try {
-                $order = new BulkOutboundOrder();
+                $order = new OutboundOrder();
                 $order->setBillThirdPartyInOrder($billThirdParty);
                 $order->erp_name = $erpName;
                 $order->erp_order_id = $erpOrderId;
@@ -166,7 +166,7 @@ class BulkOutboundOrdersController extends ApiController
 
     public function destroy($id)
     {
-        /** @var BulkOutboundOrder $order */
+        /** @var OutboundOrder $order */
         $order = $this->baseQuery->where('orderId', $id)->first();
         if ($order) {
             if ($order->canDelete() && !$order->isPlatformOrder()) {

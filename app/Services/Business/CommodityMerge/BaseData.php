@@ -2,7 +2,6 @@
 
 namespace App\Services\Business\CommodityMerge;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\InboundOrder;
 use App\Models\WarehouseStorageTask;
@@ -23,6 +22,7 @@ use App\ReturnPlanEntryError;
  *  7. 小包退件订单 已确认 -> 已完成 之间状态的订单涉及到需要处理的产品id
  *  8. 异常货物等待处理状态，异常货物涉及到需要处理的产品id
  */
+// @codingStandardsIgnoreStart
 class BaseData
 {
     public const MODEL_WAREHOUSE_ENTRY = 'warehouse-entry';
@@ -47,7 +47,6 @@ class BaseData
             InboundOrder::class => self::MODEL_WAREHOUSE_ENTRY, // 小包头程
 //            InboundOrder::class => self::MODEL_BULK_WAREHOUSE_ENTRY, // 大宗头程
             OutboundOrder::class => self::MODEL_OUTBOUND, // 小包出库单
-            BulkOutboundOrder::class => self::MODEL_BULK_OUTBOUND, // 大宗出库单
             WarehouseStorageTask::class => self::MODEL_TASK, // 任务
             ReturnPlanEntry::class => self::MODEL_RETURN_PLAN_ORDER, // 大宗退仓订单
             ReturnOrder::class => self::MODEL_RETURN_ORDER, // 小包退件订单
@@ -155,29 +154,6 @@ class BaseData
                     return $result;
                 }
             ],
-            self::MODEL_BULK_OUTBOUND => [
-                'func' => function () use ($commodityId) {
-                    $result = [];
-                    // 查询大宗出库单， 产品是否被业务占用
-                    BulkOutboundOrder::query()
-                        ->whereNotIn('state', [BulkOutboundOrder::STATE_FINISHED])
-//                        ->where('created_at', '>=', '2024-03-01 00:00:00')
-                        ->whereHas('items', function ($query) use ($commodityId) {
-                            return $query->where('commodity_id', $commodityId);
-                        })
-                        ->chunkById(1000, function ($orders) use (&$result) {
-                            foreach ($orders as $order) {
-                                $result[] = [
-                                    'modelName' => self::MODEL_BULK_OUTBOUND,
-                                    'modelId' => $order->id,
-                                    'state' => $order->state,
-                                    'createdAt' => $order->created_at,
-                                ];
-                            }
-                        });
-                    return $result;
-                }
-            ],
             self::MODEL_TASK => [
                 'func' => function () use ($commodityId) {
                     $result = [];
@@ -274,3 +250,4 @@ class BaseData
         ];
     }
 }
+// @codingStandardsIgnoreEnd

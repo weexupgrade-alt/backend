@@ -1,0 +1,137 @@
+<?php
+
+namespace App\Jobs\Temu;
+
+use App\Exceptions\LogicException;
+use App\Helper;
+use App\Jobs\Temu\Http\TemuHttp;
+use App\Jobs\Temu\Log\LogService;
+use App\Manifest;
+use App\Models\Temu\TemuQueryBulkScanForm;
+use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Throwable;
+
+class ScanFormQuery implements ShouldQueue
+{
+    use Dispatchable;
+    use InteractsWithQueue;
+    use Queueable;
+    use SerializesModels;
+    use TemuHttp;
+    use LogService;
+
+    public int $timeout = 300; // 5分钟
+
+    private Collection $temuQueryBulkScanForms;
+    protected ?array $batchUuidAndUsers;
+    public const STATE_CREATING = 0; // 创建中    0
+    public const STATE_CREATED = 10; // 创建成功  10
+    public const STATE_FAILED = 99; //  创建失败  99
+
+    /**
+     * Create a new job instance.
+     *
+     * @return void
+     */
+    public function __construct(Collection $temuQueryBulkScanForms, ?array $batchUuidAndUsers = null)
+    {
+        $this->temuQueryBulkScanForms = $temuQueryBulkScanForms;
+        $this->batchUuidAndUsers = $batchUuidAndUsers;
+    }
+
+    /**
+     * Execute the job.
+     *
+     * @return void
+     * @throws LogicException|Throwable
+     * 4.9 查询已申请的平台面单ScanForm文件
+     * temu.certified.warehouse.waybill.scan.form.query
+     */
+    public function handle(): void
+    {
+        // 重新设置请求当时的uuid和用户，方便串联异步队列脚本
+        if ($this->batchUuidAndUsers) {
+            Helper::setCurrentRequestUUidAndUserAndRoleName($this->batchUuidAndUsers, true);
+        }
+        // 过滤一下
+        $temuQueryBulkScanForms = TemuQueryBulkScanForm::whereIn('id', $this->temuQueryBulkScanForms->pluck('id'))
+            ->where('state', TemuQueryBulkScanForm::STATE_CREATING)
+            ->get();
+        if ($temuQueryBulkScanForms->isEmpty()) {
+            // 如果没有符合条件的记录，直接返回
+            return;
+        }
+        $temuQueryBulkScanForms->each(function (TemuQueryBulkScanForm $temuQueryBulkScanForm) {
+            // 处理每个TemuQueryBulkScanForm
+            $this->processScanForm($temuQueryBulkScanForm);
+        });
+    }
+
+
+    /**
+     * 处理下载请求
+     *
+     * @param  TemuQueryBulkScanForm  $temuQueryBulkScanForm
+     *
+     * @throws LogicException
+     * @throws Throwable
+     */
+    private function processScanForm(TemuQueryBulkScanForm $temuQueryBulkScanForm): void
+    {
+        try {
+            DB::beginTransaction();
+            $pushType = config('temu.common_uri.scan-form-query');
+            $businessData = [
+                'scanFormSn'     => $temuQueryBulkScanForm->scan_form_sn,
+                'cwProviderCode' => config('temu.cw_provider_code'),
+                'cwProviderName' => config('temu.cw_provider_name'),
+            ];
+            $request = TemuTools::addRequestCommonParams($businessData, $pushType);
+            $res = $this->sendRequest($request, [
+                'scanFormSn' => $temuQueryBulkScanForm->scan_form_sn,
+                'state'      => $temuQueryBulkScanForm->state,
+                'manifestId' => $temuQueryBulkScanForm->manifest_id ?? '',
+                'batchList'  => $temuQueryBulkScanForm->batch_list,
+            ], $pushType);
+
+            if ($res['success']) {
+                if ($res['data']['result']['scanFormStatus'] == self::STATE_CREATED) {
+                    $scanFormContent = $res['data']['result']['scanFormContent'];
+                    $extension = $res['data']['result']['scanFormContentType'];
+                    $key = sprintf("manifests/%s/%s/%s.%s", date('Y'), date('m'), Helper::createUuid(), $extension);
+                    // 把文件上传到oss
+                    $processedLabelImageUrl = Helper::uploadBase64Image($scanFormContent, $key);
+                    // 创建 manifest
+                    $manifest = Manifest::create([
+                        'temu_url' => $processedLabelImageUrl,
+                    ]);
+                    // 更新 TemuQueryBulkScanForm
+                    $temuQueryBulkScanForm->runEvent('created');
+                    $temuQueryBulkScanForm->manifest_id = $manifest->id;
+                    $temuQueryBulkScanForm->save();
+                } elseif ($res['data']['result']['scanFormStatus'] == self::STATE_FAILED) {
+                    // 更新 TemuQueryBulkScanForm 状态为失败
+                    $temuQueryBulkScanForm->runEvent('failed');
+                    $temuQueryBulkScanForm->fail_reason = $res['data']['result']['scanFormFailReason'] ?? 'Unknown reason';
+                    $temuQueryBulkScanForm->save();
+                } elseif ($res['data']['result']['scanFormStatus'] == self::STATE_CREATING) {
+                    // 重新分发一个队列
+                    ScanFormQuery::dispatch(collect($temuQueryBulkScanForm), $this->batchUuidAndUsers)
+                        ->onQueue('temu:scan-form-query')
+                        ->delay(now()->addMinutes(5))
+                        ->afterCommit(); // 延迟5分钟重新查询
+                }
+            }
+            DB::commit();
+        } catch (Throwable $th) {
+            DB::rollBack();
+        }
+    }
+}

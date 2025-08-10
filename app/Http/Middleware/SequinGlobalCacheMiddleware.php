@@ -53,6 +53,14 @@ class SequinGlobalCacheMiddleware
         \App\Http\Controllers\Home\CommodityDiscardController::class,
         //client 出入库日志
         \App\Http\Controllers\Home\InventoryLogsController::class,
+
+        //出库单
+        \App\Http\Controllers\Admin\OutboundOrdersController::class,
+        \App\Http\Controllers\Admin\BatchOutboundOrdersController::class,
+        \App\Http\Controllers\Admin\WarehouseStorageController::class,
+        \App\Http\Controllers\Home\OutboundOrdersController::class,
+        \App\Http\Controllers\Home\OutboundOrderDeliveriesController::class,
+
     ];
 
     /**

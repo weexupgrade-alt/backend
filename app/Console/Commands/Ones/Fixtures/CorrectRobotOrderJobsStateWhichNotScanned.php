@@ -2,7 +2,6 @@
 
 namespace App\Console\Commands\Ones\Fixtures;
 
-use App\BulkOutboundOrder;
 use App\Helper;
 use App\Models\RobotOrderJobTask;
 use App\OutboundOrder;

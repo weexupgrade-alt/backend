@@ -2,11 +2,11 @@
 
 namespace Tests\Unit\Jobs\Temu;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Jobs\Temu\BulkOrderConfirmStatus;
 use App\Models\Temu\TemuQueryBulkBatchOrderList;
 use App\Models\TemuSkuMap;
+use App\OutboundOrder;
 use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use App\User;
 use Database\Seeders\TestingSeeder;
@@ -49,7 +49,7 @@ class BulkOrderConfirmStatusTest extends FeatureTestCase
     public function testTemuQueryBulkBatchOrderListConfirmOutboundOrder()
     {
         Queue::fake();
-        $bulkOrder = factory(BulkOutboundOrder::class)->create(['user_id' => $this->user->id,'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL]);
+        $bulkOrder = factory(Outboundorder::class)->create(['user_id' => $this->user->id,'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL]);
         $bulkBatchOrderList = factory(TemuQueryBulkBatchOrderList::class)->create(['user_id' => $this->user->id]);
         $bulkBatchOrderList->bulk_outbound_order_id = $bulkOrder->id;
         $bulkBatchOrderList->save();
@@ -63,9 +63,9 @@ class BulkOrderConfirmStatusTest extends FeatureTestCase
     public function testBulkOrderConfirmStatusErrorPushSuccess()
     {
         $batchOrderList = factory(TemuQueryBulkBatchOrderList::class)->create(['user_id' => $this->user->id]);
-        $bulkOrder = factory(BulkOutboundOrder::class)->create([
+        $bulkOrder = factory(Outboundorder::class)->create([
             'user_id' => $this->user->id,
-            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
             'shipping_channel_key' => 'UPS_GRD',
         ]);
         $bulkCommodity = factory(Commodity::class)->create([
@@ -83,7 +83,7 @@ class BulkOrderConfirmStatusTest extends FeatureTestCase
             'count' => 1,
         ]);
         // 模拟一个确认会抛异常的状态
-        // $bulkOrder->changeState(BulkOutboundOrder::STATE_SORTED);
+        // $bulkOrder->changeState(OutboundOrder::STATE_SORTED);
         // 关联 OutboundOrder 和 TemuQueryBatchOrderList
         $batchOrderList->bulk_outbound_order_id = $bulkOrder->id;
         $batchOrderList->save();

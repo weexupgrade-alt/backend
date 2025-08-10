@@ -2,7 +2,6 @@
 
 namespace Tests\Unit\Jobs\Inventory;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Jobs\Inventory\OrderBacklogLockJob;
 use App\OrderItem;

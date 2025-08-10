@@ -148,7 +148,7 @@ return [
         'group' => 'outbound',
     ],
     'bulk_order_shipped' => [
-        'zh_CN' => '您的大宗货订单 :order_id 已发货。',
+        'zh_CN' => '您的订单 :order_id 已发货。',
         'en_US' => 'Your bulk order of :order_id has been sent out.',
         'params' => [
             'order_no' => 'order_id',

@@ -66,6 +66,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     {
         $outboundOrder = factory(OutboundOrder::class)->create([
             'warehouse_id' => 1,
+            'order_type' => OutboundOrder::TYPE_OUTBOUND_ORDER,
         ]);
         $bodyList = array(
             0 =>

@@ -2,7 +2,6 @@
 
 namespace Tests\Unit\Jobs\Temu;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Jobs\Temu\BulkOrderCancelStatus;
 use App\Jobs\Temu\TimeOutRetry;
@@ -11,6 +10,7 @@ use App\Models\Temu\TemuQueryBatchOrderList;
 use App\Models\Temu\TemuQueryBulkBatchOrderList;
 use App\Models\Temu\TemuQueryPushErrorLog;
 use App\Models\TemuSkuMap;
+use App\OutboundOrder;
 use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use App\User;
 use Database\Seeders\TestingSeeder;
@@ -64,14 +64,14 @@ class TimeOutRetryTest extends FeatureTestCase
         $bulkBatchOrder = $bulkBatchOrderList->bulkBatchOrder;
         $bulkBatchOrder->state = TemuQueryBatchOrder::STATE_ACCEPTED;
         $bulkBatchOrder->save();
-        $bulkOrder = factory(BulkOutboundOrder::class)->create(['user_id' => $this->user->id, 'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL]);
-        $bulkOrder->state = BulkOutboundOrder::STATE_WAITING_FOR_SORT;
+        $bulkOrder = factory(Outboundorder::class)->create(['user_id' => $this->user->id, 'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL]);
+        $bulkOrder->state = OutboundOrder::STATE_WAITING_FOR_SORT;
         $bulkOrder->save();
         $bulkBatchOrderList->bulk_outbound_order_id = $bulkOrder->id;
         $bulkBatchOrderList->state = TemuQueryBulkBatchOrderList::STATE_ACCEPTED;
         $bulkBatchOrderList->save();
         $this->assertEquals(TemuQueryBulkBatchOrderList::STATE_ACCEPTED, $bulkBatchOrderList->refresh()->state);
-        $job = new BulkOrderCancelStatus($bulkOrder, BulkOutboundOrder::STATE_WAITING_FOR_SORT, BulkOutboundOrder::STATE_DRAFT);
+        $job = new BulkOrderCancelStatus($bulkOrder, OutboundOrder::STATE_WAITING_FOR_SORT, OutboundOrder::STATE_DRAFT);
         $job->handle();
         Queue::assertPushedOn('temu:time-out-retry', TimeOutRetry::class);
     }

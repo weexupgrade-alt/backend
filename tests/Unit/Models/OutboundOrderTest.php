@@ -2,7 +2,6 @@
 
 namespace Tests\Unit\Models;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Exceptions\TransferException;

@@ -2,9 +2,9 @@
 
 namespace Http\Controllers\Admin;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\OrderItem;
+use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
 use App\OutboundOrderDeliveryBoxItem;
 use Database\Seeders\TestingSeeder;
@@ -121,7 +121,7 @@ class BulkOutboundOrdersControllerTest extends \Tests\TestCase
     {
         // 整理数据
         $bulkCommodity = factory(Commodity::class)->create();
-        $bulkOutbound = factory(BulkOutboundOrder::class)->create([
+        $bulkOutbound = factory(Outboundorder::class)->create([
             'warehouse_id' => 1,
             'order_type' => 'transfer',
             'user_id' => 80000,
@@ -161,9 +161,9 @@ class BulkOutboundOrdersControllerTest extends \Tests\TestCase
     {
         // 整理数据
         $bulkCommodity = factory(Commodity::class)->create();
-        $bulkOutbound = factory(BulkOutboundOrder::class)->create([
+        $bulkOutbound = factory(Outboundorder::class)->create([
             'warehouse_id' => 1,
-            'order_type' => BulkOutboundOrder::TYPE_TRANSFER,
+            'order_type' => OutboundOrder::TYPE_TRANSFER,
             'user_id' => 80000,
         ]);
         // 1个箱子
@@ -203,12 +203,12 @@ class BulkOutboundOrdersControllerTest extends \Tests\TestCase
             ]),
         ];
         $arrOrderData = [
-            'order1' => factory(BulkOutboundOrder::class)->create([
+            'order1' => factory(Outboundorder::class)->create([
                 'user_id' => 80000,
                 'warehouse_id' => 1,
                 'reference_1' => 'reference_1',
             ]),
-            'order2' => factory(BulkOutboundOrder::class)->create([
+            'order2' => factory(Outboundorder::class)->create([
                 'user_id' => 80000,
                 'warehouse_id' => 1,
             ]),
@@ -254,11 +254,11 @@ class BulkOutboundOrdersControllerTest extends \Tests\TestCase
             ]),
         ];
         $arrOrderData = [
-            'order1' => factory(BulkOutboundOrder::class)->create([
+            'order1' => factory(Outboundorder::class)->create([
                 'user_id' => 80000,
                 'warehouse_id' => 1,
             ]),
-            'order2' => factory(BulkOutboundOrder::class)->create([
+            'order2' => factory(Outboundorder::class)->create([
                 'user_id' => 80000,
                 'warehouse_id' => 1,
             ]),

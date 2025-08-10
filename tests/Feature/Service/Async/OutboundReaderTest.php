@@ -5,7 +5,10 @@ namespace Tests\Feature\Service\Async;
 use App\BackendTask;
 use App\Commodity;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Models\WarehouseShippingChannel;
+use App\OrderAddress;
+use App\OrderItem;
 use App\OutboundOrder;
 use App\PackingMaterial;
 use App\Services\Business\AsyncTask\ExcelReader\Manager\Client\Outbound\OutboundOrdersExcelReader;
@@ -14,6 +17,8 @@ use App\User;
 use App\Warehouse;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Redis;
 use Tests\FeatureTestCase;
 
 // @codingStandardsIgnoreStart
@@ -34,6 +39,47 @@ class OutboundReaderTest extends FeatureTestCase
         $this->userId = $userInfo->id;
         $this->reader = new OutboundOrderReader();
         $this->signIn($userInfo);
+    }
+    /**
+     * @return void
+     * test 兜底脚本清理脏数据
+     * @group v2excel
+     */
+    public function testItDeletesDirtyDataAndClearsRedis()
+    {
+        // 创建任务
+        $task = factory(BackendTask::class)->create([
+            'type' => OutboundOrdersExcelReader::TYPE,
+            'status' => BackendTask::STATUS_ENDED,
+        ]);
+
+        $order = factory(OutboundOrder::class)->create();
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $order->user_id,
+        ]);
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 1,
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+
+        // 写入 Redis key
+        $redisKey = Helper::REDIS_KEY_PREFIX . "import:outbound:{$task->id}:" . $order->id;
+        Redis::set($redisKey, $order->id);
+        // 执行命令
+        Artisan::call('sys:backend-task-import-del');
+
+        // 断言已被软删
+        $this->assertSoftDeleted('outbound_orders', ['id' => $order->id]);
+        $this->assertSoftDeleted('order_items', ['orderable_id' => $order->id]);
+        $this->assertSoftDeleted('order_addresses', ['orderable_id' => $order->id]);
+
+        // 断言 Redis key 已被删除
+        $this->assertNull(Redis::get($redisKey));
     }
 
     /**
@@ -69,65 +115,83 @@ class OutboundReaderTest extends FeatureTestCase
 
         // 准备数据
         $data = [
-            'ref_no'              => $this->faker->randomNumber(8),
-            'warehouse_id'        => $warehouse->id,
-            'SKU'                 => $commodity->SKU,
-            'count'               => 1,
-            'shop_name'           => null,
-            'postal_code'         => $this->faker->randomNumber(5),
-            'street1'             => '4101 W 42 PL',
-            'street2'             => null,
-            'street3'             => null,
-            'contact_name'        => 'PAC',
-            'country'             => 'US',
-            'state'               => 'IL',
-            'city'                => 'Chicago',
-            'phone'               => $this->faker->phoneNumber,
-            'shipping_channel_key' => $shippingChannel->channel_key,
-            'package_type'        => 'plastic',
-            'is_sigcon'           => false,
-            'identifier'          => 2,
-            'commodities'         => [
-                [
-                    'SKU'   => $commodity->SKU,
-                    'count' => 1,
-                    'commodity_id' => $commodity->id,
+            [
+                'ref_no'              => $this->faker->randomNumber(8),
+                'warehouse_id'        => $warehouse->id,
+                'SKU'                 => $commodity->SKU,
+                'count'               => 1,
+                'shop_name'           => null,
+                'postal_code'         => $this->faker->randomNumber(5),
+                'street1'             => '4101 W 42 PL',
+                'street2'             => null,
+                'street3'             => null,
+                'contact_name'        => 'PAC',
+                'country'             => 'US',
+                'state'               => 'IL',
+                'city'                => 'Chicago',
+                'phone'               => $this->faker->phoneNumber,
+                'shipping_channel_key' => $shippingChannel->channel_key,
+                'package_type'        => 'plastic',
+                'is_sigcon'           => false,
+                'identifier'          => 2,
+                'commodities'         => [
+                    [
+                        'SKU'   => $commodity->SKU,
+                        'count' => 1,
+                        'commodity_id' => $commodity->id,
+                    ]
+                ]
+            ],
+            [
+                'ref_no'              => $this->faker->randomNumber(8),
+                'identifier'          => 2,
+                'shipping_channel_key' => $shippingChannel->channel_key,
+                'warehouse_id'        => $warehouse->id,
+                'end'                 => true,
+                'commodities'         => [
+                    [
+                        'SKU'   => $commodity->SKU,
+                        'count' => 1,
+                        'commodity_id' => $commodity->id,
+                    ]
                 ]
             ]
         ];
+        foreach ($data as $item){
+            // 异步导入插入数据库方法
+            $result = $this->reader->setRow($item, $this->userId, $createBackendTask['id']);
 
-        // 异步导入插入数据库方法
-        $result = $this->reader->setRow($data, $this->userId, $createBackendTask['id']);
-
-        // 断言成功
-        $this->assertTrue($result);
+            // 断言成功
+            $this->assertTrue($result);
+        }
 
         // 查询数据库任务是否成功
         $backendTask = BackendTask::query()->find($createBackendTask['id']);
         $this->assertEquals(BackendTask::STATUS_ENDED, $backendTask->status);
         // 查询数据库订单是否成功
         $order = OutboundOrder::query()->latest()->first();
-        $this->assertEquals($data['ref_no'], $order->ref_no);
+        $this->assertEquals($data[0]['ref_no'], $order->ref_no);
         $this->assertEquals($shippingChannel->channel_key, $order->shipping_channel_key);
         $this->assertEquals($warehouse->id, $order->warehouse_id);
         $this->assertEquals('outbound_order', $order->order_type);
         // whj-notice: 正常更新了 item_count 后再打开
 //        $this->assertEquals($data['commodities'][0]['count'], $order->item_count);
-        $this->assertEquals($data['package_type'], $order->package_type);
+        $this->assertEquals($data[0]['package_type'], $order->package_type);
         // 检查shipTo
-        $this->assertEquals($data['street1'], $order->shipTo->street1);
-        $this->assertEquals($data['street2'], $order->shipTo->street2);
-        $this->assertEquals($data['street3'], $order->shipTo->street3);
-        $this->assertEquals($data['country'], $order->shipTo->country);
-        $this->assertEquals($data['postal_code'], $order->shipTo->postal_code);
-        $this->assertEquals($data['state'], $order->shipTo->state);
-        $this->assertEquals($data['city'], $order->shipTo->city);
-        $this->assertEquals($data['phone'], $order->shipTo->phone);
-        $this->assertEquals($data['contact_name'], $order->shipTo->contact_name);
+        $this->assertEquals($data[0]['street1'], $order->shipTo->street1);
+        $this->assertEquals($data[0]['street2'], $order->shipTo->street2);
+        $this->assertEquals($data[0]['street3'], $order->shipTo->street3);
+        $this->assertEquals($data[0]['country'], $order->shipTo->country);
+        $this->assertEquals($data[0]['postal_code'], $order->shipTo->postal_code);
+        $this->assertEquals($data[0]['state'], $order->shipTo->state);
+        $this->assertEquals($data[0]['city'], $order->shipTo->city);
+        $this->assertEquals($data[0]['phone'], $order->shipTo->phone);
+        $this->assertEquals($data[0]['contact_name'], $order->shipTo->contact_name);
         // 检查orderItem
         $orderItem = $order->items()->first();
         $this->assertEquals($commodity->id, $orderItem->commodity_id);
-        $this->assertEquals($data['commodities'][0]['count'], $orderItem->count);
+        $this->assertEquals($data[0]['commodities'][0]['count'], $orderItem->count);
+        $this->assertFalse($order->trashed());
     }
 
     /**

@@ -25,7 +25,7 @@ class ChangeOrderShippingChannelRequest extends FormRequest
                         return $fail(Helper::trans('outbound-orders.change-order-shipping-channel.not-found'));
                     }
 
-                    if ($order->isBulkOrder()) {
+                    if (!$order->isSmallOrder()) {
                         return $fail(Helper::trans('outbound-orders.change-order-shipping-channel.not-support-type', [
                             'type' => $order->order_type
                         ]));

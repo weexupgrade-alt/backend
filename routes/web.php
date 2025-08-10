@@ -305,6 +305,11 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
         'warehouse-entries/bind-box-tracking',
         'WarehouseEntriesController@bindBoxTracking'
     )->name('admin.warehouse-entries.bind-box-tracking');
+    // 查看近期签收箱子列表
+    Route::get(
+        'warehouse-entries/received-boxes',
+        'WarehouseEntriesController@receivedBoxes'
+    )->name('admin.warehouse-entries.received-boxes');
     // 获取产品批次信息
     Route::get(
         'warehouse-storage/get-commodity-batch',

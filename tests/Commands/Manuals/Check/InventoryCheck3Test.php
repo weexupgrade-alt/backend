@@ -2,7 +2,6 @@
 
 namespace Tests\Commands\Manuals\Check;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\CommodityDiscard;
 use App\InboundOrder;
@@ -25,6 +24,7 @@ use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
 
+// @codingStandardsIgnoreStart
 class InventoryCheck3Test extends FeatureTestCase
 {
     use DatabaseTransactions;
@@ -187,9 +187,9 @@ class InventoryCheck3Test extends FeatureTestCase
 
     public function testBulkOrder()
     {
-        $orders = factory(BulkOutboundOrder::class, 2)->create([
+        $orders = factory(Outboundorder::class, 2)->create([
             'order_type' => 'customer_label',
-            'state' => BulkOutboundOrder::STATE_FINISHED,
+            'state' => OutboundOrder::STATE_FINISHED,
             'warehouse_id' => 1,
             'user_id' => 80000,
         ]);
@@ -463,3 +463,4 @@ class InventoryCheck3Test extends FeatureTestCase
         );
     }
 }
+// @codingStandardsIgnoreEnd

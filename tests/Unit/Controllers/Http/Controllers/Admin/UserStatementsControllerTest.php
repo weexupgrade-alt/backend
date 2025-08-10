@@ -2,7 +2,6 @@
 
 namespace Http\Controllers\Admin;
 
-use App\BulkOutboundOrder;
 use App\InboundOrder;
 use App\OutboundOrder;
 use App\ReturnOrder;
@@ -14,6 +13,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\Traits\SignIn;
 
+// @codingStandardsIgnoreStart
 class UserStatementsControllerTest extends \Tests\FeatureTestCase
 {
     // 回滚测试数据
@@ -129,7 +129,7 @@ class UserStatementsControllerTest extends \Tests\FeatureTestCase
         $orderList = [
             ReturnPlanEntry::class => 'entryId',
             OutboundOrder::class => 'orderId',
-            BulkOutboundOrder::class => 'orderId',
+            OutboundOrder::class => 'orderId',
             ReturnOrder::class => 'orderId',
             InboundOrder::class => 'entryId',
         ];
@@ -144,3 +144,4 @@ class UserStatementsControllerTest extends \Tests\FeatureTestCase
         }
     }
 }
+// @codingStandardsIgnoreEnd

@@ -2,7 +2,6 @@
 
 namespace App\Services\Business\BackendTask;
 
-use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\OutboundOrder;
@@ -77,9 +76,6 @@ class BTaskOutboundOrdersConfirm extends BackendTaskService
         } else {
             if ($order->isPlatformOrder()) {
                 throw new LogicException(Helper::trans('outbound-orders.change-state.order-sent-to-platform'));
-            }
-            if ($order->isBulkOrder()) {
-                $order = BulkOutboundOrder::find($orderId);
             }
             $order->runEvent('confirming');
         }

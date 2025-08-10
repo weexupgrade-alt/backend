@@ -2,12 +2,12 @@
 
 namespace App\Services\Business\ThirdpartyLogicServices\Service\Temu\Business;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Helper;
 use App\Exceptions\LogicException;
 use App\Http\Controllers\Api\Temu\TemuController;
 use App\Models\Temu\TemuQueryBulkBatchOrderList;
+use App\OutboundOrder;
 use App\Services\Business\ThirdpartyLogicServices\Repository\Abstract\InternalService;
 use App\Services\Business\ThirdpartyLogicServices\Repository\Business\BulkOutboundOrderService;
 use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Abstract\TemuService;
@@ -25,7 +25,7 @@ class TemuQueryBulkBatchOrderListService extends TemuService
         $batchOrder = $model->bulkBatchOrder;
 
         $warehouseId = TemuTools::getWarehouse($batchOrder->cw_warehouse_code)->id;
-        $type = BulkOutboundOrder::TYPE_CUSTOMER_LABEL;
+        $type = OutboundOrder::TYPE_CUSTOMER_LABEL;
         $isTransport = false;
         $userId = $model->user_id;
         $refNo = $model->batch_order_no;        // 参考号非必填，这里写temu的批单号
@@ -85,7 +85,7 @@ class TemuQueryBulkBatchOrderListService extends TemuService
         ];
 
         /** @var BulkOutboundOrderService $service */
-        $service = InternalService::getService(BulkOutboundOrder::class);
+        $service = InternalService::getService(InternalService::TYPE_CUSTOMER_LABEL);
         $bulkOrder = $service::store($data);
         $model->bulk_outbound_order_id = $bulkOrder->id;
         $model->save();

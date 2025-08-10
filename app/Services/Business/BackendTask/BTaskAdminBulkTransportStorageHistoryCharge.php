@@ -3,7 +3,7 @@
 namespace App\Services\Business\BackendTask;
 
 use App\AdminUser;
-use App\BulkOutboundOrder;
+use App\OutboundOrder;
 use Illuminate\Database\Eloquent\Builder;
 
 class BTaskAdminBulkTransportStorageHistoryCharge extends BackendTaskService
@@ -12,7 +12,7 @@ class BTaskAdminBulkTransportStorageHistoryCharge extends BackendTaskService
 
     protected static $type = self::TYPE;
 
-    protected static $targetType = BulkOutboundOrder::class;
+    protected static $targetType = OutboundOrder::class;
 
 
     protected static $userType = AdminUser::class;

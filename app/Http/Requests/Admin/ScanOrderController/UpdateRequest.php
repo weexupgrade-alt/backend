@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests\Admin\ScanOrderController;
 
-use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\OutboundOrder;
 use App\Rules\SnowflakeId;

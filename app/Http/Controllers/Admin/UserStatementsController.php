@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\BulkOutboundOrder;
 use App\DeprecatedUserStatement;
 use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
@@ -44,7 +43,7 @@ class UserStatementsController extends BaseController
             $order = OutboundOrder::where('orderId', $id)->first();
         }
         if (!$order && substr($id, 0, 1) == 'B') {
-            $order = BulkOutboundOrder::where('orderId', $id)->first();
+            $order = OutboundOrder::where('orderId', $id)->first();
         }
         if (!$order && substr($id, 0, 1) == 'R') {
             $order = ReturnOrder::where('orderId', $id)->first();

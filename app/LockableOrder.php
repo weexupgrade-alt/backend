@@ -28,11 +28,11 @@ use Illuminate\Support\Facades\Redis;
  * @property string $state
  * @property string $sort_area
  * @property array|null $meta
- * @property string $order_type
  * @method trashed()
  * @method bool isThird()
  * @method bool labelImageWatermarkByKafka()
  * @method bool checkRobotPickable()
+ * @property string $order_type
  */
 class LockableOrder extends AppModel
 {
@@ -72,10 +72,7 @@ class LockableOrder extends AppModel
      */
     public function getOrder($orderId)
     {
-        if ($this->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER) {
-            return OutboundOrder::find($orderId);
-        }
-        return BulkOutboundOrder::find($orderId);
+        return OutboundOrder::find($orderId);
     }
 
     /**

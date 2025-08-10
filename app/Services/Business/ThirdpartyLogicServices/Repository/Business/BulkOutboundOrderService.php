@@ -2,7 +2,6 @@
 
 namespace App\Services\Business\ThirdpartyLogicServices\Repository\Business;
 
-use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\OutboundOrder;
@@ -32,12 +31,12 @@ class BulkOutboundOrderService
      * 根据传入的 type 进行不同的处理
      * @throws LogicException
      */
-    public static function store($preData): BulkOutboundOrder|null
+    public static function store($preData): OutboundOrder|null
     {
         if (!isset($preData['order_type']) || !in_array($preData['order_type'], [OutboundOrder::TYPE_CUSTOMER_LABEL, OutboundOrder::TYPE_BILL_TO_THIRD])) {
             throw new LogicException(Helper::trans('temu.bulk-outbound-order-service.store.unknown-order-type'));
         }
-        if ($preData['order_type'] == BulkOutboundOrder::TYPE_CUSTOMER_LABEL) {
+        if ($preData['order_type'] == OutboundOrder::TYPE_CUSTOMER_LABEL) {
             return self::storeCustomerLabel($preData);
         }
         return null;
@@ -46,13 +45,13 @@ class BulkOutboundOrderService
      * 创建大宗三方出库单
      * @throws LogicException
      */
-    public static function storeCustomerLabel($preData): BulkOutboundOrder
+    public static function storeCustomerLabel($preData): OutboundOrder
     {
         // 验证规则
         $rules = array_merge(self::$rules['custom'], self::$rules['deliveries'], self::$rules['boxes']);
         $data = validator($preData, $rules)->validate();
 
-        $order = new BulkOutboundOrder();
+        $order = new OutboundOrder();
 
         $isTransport = $data['is_transport'];
         $warehouseId = $data['warehouse_id'];

@@ -4,6 +4,7 @@ namespace App\Console\Commands\Sys\Charge;
 
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\OutboundOrder;
 use Illuminate\Console\Command;
 
 /**
@@ -49,11 +50,12 @@ class AutoOutboundEveryday extends Command
     {
         $query = $this->query;
         foreach ($query as $data) {
-            $orders = \App\OutboundOrder::query()
+            $orders = OutboundOrder::query()
                 ->where('state', 'sorted')
                 ->where('warehouse_id', 1)
                 // 注意修改日期
-                ->where('created_at', '>=', '2025-05-20 23:59:59')
+                ->where('created_at', '>=', now()->subMonth())
+                ->where('order_type', OutboundOrder::TYPE_OUTBOUND_ORDER)
                 ->when($data['commodities'] !== null, function ($q) use ($data) {
                     // 先匹配第一个条码
                     $q->whereHas('items', function ($query) use ($data) {

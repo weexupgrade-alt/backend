@@ -89,7 +89,6 @@ use Tymon\JWTAuth\Contracts\JWTSubject;
  * @property-read int|null $audits_count
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\Commodity[] $bulkCommodities
  * @property-read int|null $bulk_commodities_count
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\BulkOutboundOrder[] $bulkOutboundOrders
  * @property-read int|null $bulk_outbound_orders_count
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\Commodity[] $commodities
  * @property-read int|null $commodities_count

@@ -5,8 +5,12 @@ namespace App\Http\Requests\Admin\BulkOutboundOrders;
 use App\BulkOutboundOrder;
 use App\Helper;
 use App\Http\Requests\Request;
+use App\OutboundOrder;
 use Illuminate\Validation\Rule;
 
+/**
+ * @deprecated
+ */
 class ParcelImgArchiveRequest extends Request
 {
     /**
@@ -28,7 +32,7 @@ class ParcelImgArchiveRequest extends Request
                 'bail',
                 function ($attribute, $value, $fail) {
                     if (
-                        !BulkOutboundOrder::query()->find($value)
+                        !OutboundOrder::query()->find($value)
                     ) {
                         return $fail($this->attributes()[$attribute] . Helper::trans('bulk-outbound-orders.parcel-img-archive.not-exist'));
                     }
@@ -41,7 +45,7 @@ class ParcelImgArchiveRequest extends Request
                 'string',
                 'bail',
                 function ($attribute, $value, $fail) {
-                    if ($bulkOutboundOrder = BulkOutboundOrder::query()->find($this->input('bulkOutboundOrderId'))) {
+                    if ($bulkOutboundOrder = OutboundOrder::query()->find($this->input('bulkOutboundOrderId'))) {
                         if (
                             !$box = $bulkOutboundOrder->boxes()
                                 ->where('tracking_no', $value)

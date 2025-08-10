@@ -2,7 +2,6 @@
 
 namespace Tests\Api\Tiktok;
 
-use App\BulkOutboundOrder;
 use App\Jobs\Tiktok\BulkOrderCancelStatus;
 use App\Jobs\Tiktok\OrderCancelStatus;
 use App\Models\Tiktok\TkOrderOutboundOrderMap;
@@ -81,7 +80,7 @@ class ApiControllerTest extends FeatureTestCase
     public function testBulkOrderCancelSuccess()
     {
         Queue::fake();
-        $order = factory(BulkOutboundOrder::class)->create([
+        $order = factory(Outboundorder::class)->create([
             'user_id' => $this->userId,
             'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);

@@ -4,7 +4,6 @@ namespace Tests\Feature\Admin;
 
 use App\AdminUser;
 use App\BackendTask;
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Jobs\Temu\BulkOrderDeleteStatus;
 use App\Jobs\Temu\OrderDeleteStatus;
@@ -520,9 +519,9 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     {
         Queue::fake();
         $orderList = factory(TemuQueryBulkBatchOrderList::class)->create(['user_id' => 80000]);
-        $bulkOrder = factory(BulkOutboundOrder::class)->create([
+        $bulkOrder = factory(Outboundorder::class)->create([
             'user_id' => 80000,
-            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
         $orderList->bulk_outbound_order_id = $bulkOrder->id;
         $orderList->save();
@@ -553,9 +552,9 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     public function testTiktokOrderDeleteSuccess()
     {
         Queue::fake();
-        $bulkOrder = factory(BulkOutboundOrder::class)->create([
+        $bulkOrder = factory(Outboundorder::class)->create([
             'user_id' => 80000,
-            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
         $tkOrder = factory(TkOriginalOrder::class)->create(['user_id' => 80000, 'split_or_combine_tag' => TkOriginalOrder::NORMAL_TAG]);
         factory(TkOrderOutboundOrderMap::class)->create([

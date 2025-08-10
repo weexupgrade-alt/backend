@@ -14,7 +14,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  *
  * @property string|null $lock_status
  * @property \App\Commodity $commodity
- * @property \App\OutboundOrder|BulkOutboundOrder|ReturnOrder|null $orderable
+ * @property \App\OutboundOrder|ReturnOrder|null $orderable
  * @property int $id
  * @property int $count
  * @property int $orderable_id
@@ -159,7 +159,7 @@ class OrderItem extends CommonOrderItem implements Auditable
     {
         return [
             InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER => new Services\Business\Inventory\Manager\OutboundOrderManager($this),
-            InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER => new Services\Business\Inventory\Manager\BulkOutboundOrderManager($this),
+            InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER => new Services\Business\Inventory\Manager\OutboundOrderManager($this),
         ];
     }
 
