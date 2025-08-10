@@ -43,6 +43,53 @@ class StockTakeTest extends FeatureTestCase
     }
 
     /**
+     * 退仓清点上架验证一下 unExistBarcodes
+     */
+    public function testStockTakeUnExistBarcodes()
+    {
+        $url = route('admin.warehouse-storage.stock-take');
+        $commodity1 = factory(Commodity::class)->create(['need_measure' => false]);
+        $requestData = [
+            'source_type' => 'return_plan',
+            'tracking' => '9898767',
+            'is_truck' => false,
+            'is_inbound_first' => false,
+            'commodities' => [
+                [
+                    'id' => $commodity1->id,
+                    'count' => 25,
+                    'height' => '15.00',
+                    'length' => '35.00',
+                    'width' => '24.00',
+                    'weight' => '810.00'
+                ]
+            ],
+            'unExistBarcodes' => [
+                [
+                    'barcode' => '',
+                    'count' => 2
+                ]
+            ]
+        ];
+        $response = $this->adminSignIn()->post($url, $requestData);
+        $response->assertStatus(400)
+            ->assertJson([
+                'message' => 'unExistBarcodes.0.barcode 字段必须填写'
+            ]);
+        $requestData['unExistBarcodes'][0]['barcode'] = 'zpc';
+        $requestData['unExistBarcodes'][0]['count'] = null;
+        $response = $this->adminSignIn()->post($url, $requestData);
+        $response->assertStatus(400)
+            ->assertJson([
+                'message' => 'unExistBarcodes.0.count 字段必须填写'
+            ]);
+
+        $requestData['unExistBarcodes'][0]['count'] = 3;
+        $response = $this->adminSignIn()->post($url, $requestData);
+        $response->assertOk();
+    }
+
+    /**
      * 测试下清点的时候传入的各种箱号是否记录正常
      * @test
      * @group test-stock-take-box-id-test
