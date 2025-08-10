@@ -67,6 +67,7 @@ class BindBoxTrackingTest extends UnitTestCase
         // 查看数据是否正确
         $box->refresh();
         $this->assertEquals('1234567890', $box->tracking_no);
+        $this->assertNotNull($box->tracking_at);
 
         // 查看站内信数据
         $message = Message::query()->latest('id')->first()->toArray();

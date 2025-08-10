@@ -13,7 +13,7 @@ $factory->define(InboundOrderBox::class, function (Faker $faker) {
         'updated_at' => Carbon::now(),
         'state' => $faker->word(),
         'tracking_no' => $faker->word(),
-
+        'tracking_at' => now(),
         'entry_id' => function () {
             return factory(InboundOrder::class)->create()->id;
         },
