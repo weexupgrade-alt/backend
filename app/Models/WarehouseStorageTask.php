@@ -77,6 +77,7 @@ class WarehouseStorageTask extends Model implements Auditable
     public const STATUS_ON_SHELF = 'on_shelf'; // 机器人补货三阶段，上架
 
     public const SOURCE_SCATTERED_PUT_AWAY = 'scattered_put_away'; // 零星下架
+    public const SOURCE_APPOINT_BATCH_SCATTERED_PUT_AWAY = 'appoint_batch_scattered_put_away'; // 零星下架
     public const SOURCE_BULK_SCATTERED_PUT_AWAY = 'bulk_scattered_put_away'; // 大宗零星下架
     public const SOURCE_COMMODITIES_CHANGE_TYPE = 'commodities_change_type'; //小转大
     public const SOURCE_BULK_COMMODITY_CHANGE_TYPE = 'bulk_commodity_change_type'; //大转小

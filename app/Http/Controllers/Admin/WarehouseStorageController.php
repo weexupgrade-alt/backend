@@ -7,6 +7,7 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Requests\Admin\WarehousesStorage\ContainerRequest;
 use App\Http\Requests\Admin\WarehousesStorage\DeleteStockTakeRequest;
+use App\Http\Requests\Admin\WarehousesStorage\GetCommodityBatchRequest;
 use App\Http\Requests\Admin\WarehousesStorage\GetStockTakeRequest;
 use App\Http\Requests\Admin\WarehousesStorage\StockTakePrintRequest;
 use App\Http\Requests\Admin\WarehousesStorage\StockTakeRequest;
@@ -15,6 +16,7 @@ use App\ReturnPlanEntryBox;
 use App\Services\Business\Inventory\StockTakeManager\StockTakeManager;
 use App\Services\Business\Inventory\StockTakeManager\WarehouseEntriesStockTakeManager;
 use App\Services\Business\Inventory\StorageManager\StorageManager;
+use App\WarehouseStorageBoxCommodity;
 use Illuminate\Http\JsonResponse;
 
 class WarehouseStorageController extends BaseController
@@ -194,5 +196,26 @@ class WarehouseStorageController extends BaseController
         }
         $stockTake->delete();
         return $this->response([], Helper::trans('warehouse-storage.delete-stock-take.deleted'));
+    }
+
+    /**
+     * 获取产品剩余的储位批次
+     */
+    public function getCommodityBatch(GetCommodityBatchRequest $request)
+    {
+        $warehouseId = $request->input('warehouse_id', Commodity::currentWarehouse());
+
+        /** @var Commodity $commodity */
+        $commodity = $request->input('commodity');
+
+        // 根据产品和 仓库去查找对应的批次。
+        $batch = WarehouseStorageBoxCommodity::query()
+            ->where('mounted_count', '>', 0)
+            ->where('commodity_id', $commodity->id)
+            ->where('warehouse_id', $warehouseId)
+            ->orderBy('created_at')
+            ->get();
+
+        return $this->response($batch);
     }
 }

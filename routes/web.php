@@ -305,6 +305,16 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
         'warehouse-entries/bind-box-tracking',
         'WarehouseEntriesController@bindBoxTracking'
     )->name('admin.warehouse-entries.bind-box-tracking');
+    // 获取产品批次信息
+    Route::get(
+        'warehouse-storage/get-commodity-batch',
+        'WarehouseStorageController@getCommodityBatch'
+    )->name('admin.warehouse-storage.get-commodity-batch');
+    // 指定批次创建零星下架任务
+    Route::post(
+        'task/create-appoint-batch-scattered-deduce',
+        'WarehouseStorageTaskController@createAppointBatchScatterdDeduce'
+    )->name('admin.task.create-appoint-batch-scattered-deduce');
 
     // 入库单
     Route::delete('warehouse-entries/spread-batch-delete', 'WarehouseEntriesController@spreadBatchDelete')->name('admin.warehouse-entries.spread-batch-delete');
