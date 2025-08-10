@@ -28,6 +28,8 @@ class Feishu
     public const TAG_EXCEPTION = "exception";
     public const TAG_CHARGE = 'charge';
     // @codingStandardsIgnoreLine
+    public const TAG_TEMU_SCAN_FORM_APPLY_WARN = 'TEMU-zipto-ScanForm申请异常';
+    // @codingStandardsIgnoreLine
     public const TAG_TEMU_ZIPTO_RESPONSE = 'TEMU-temu请求zipto响应异常';
     // @codingStandardsIgnoreLine
     public const TAG_TEMU_ZIPTO_PUSH = 'TEMU-zipto推送temu错误';
