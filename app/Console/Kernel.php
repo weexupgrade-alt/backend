@@ -560,9 +560,9 @@ class Kernel extends ConsoleKernel
         // tiktok 分发订单 每个小时执行一次 如果任务还在执行则不执行 24小时内互斥
         // $schedule->command(DispatchOrders::class)->hourly()->runInBackground()->onOneServer()->withoutOverlapping();
 
-        // 北京时间 每天晚上八点 到 第二天早上6点 ，每小时的23分执行一次
+        // 北京时间 每天晚上八点 到 第二天早上6点 ，每小时准点执行一次
         $schedule->command(UpdateItemCountCommand::class)
-            ->hourlyAt(23)
+            ->hourlyAt(0)
             ->between('20:00', '06:00')
             ->runInBackground()
             ->withoutOverlapping(20)->onOneServer();
