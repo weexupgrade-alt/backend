@@ -505,24 +505,10 @@ return [
                 ],
             ],
             [
-                'name' => '批量上传匹配Label',
-                'name_en' => 'Batch Upload Labels',
-                'values' => [
-                    'home.outbound-order-delivery-boxes.batch-labels'
-                ],
-            ],
-            [
                 'name' => '批量上传文件',
                 'name_en' => 'Batch Upload Files',
                 'values' => [
-                    'home.outbound-order-delivery-boxes.batch-upload-files'
-                ],
-            ],
-            [
-                'name' => '批量上传匹配箱唛',
-                'name_en' => 'Batch Upload Box Marks',
-                'values' => [
-                    'home.outbound-orders.batch-picking-slips'
+                    'home.outbound-orders.batch-upload-files'
                 ],
             ],
             [
