@@ -16,6 +16,8 @@ use App\Services\Internal\Notify\Feishu;
 use App\Warehouse;
 use Exception;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Redis;
+use Throwable;
 
 class OutboundOrderTransferReader extends ExcelReader
 {
@@ -109,36 +111,54 @@ class OutboundOrderTransferReader extends ExcelReader
     {
         $service = BackendTaskService::makeFromExisted($id);
         $service->trySaveTaskStarted();// 任务开始
+        $redisKey = Helper::REDIS_KEY_PREFIX . "import:outbound-transfer:{$id}:" . $orderData['identifier'];
+        $orderInfo = Redis::get($redisKey);
+        if (isset($orderData['delete']) && $orderData['delete'] === true) {
+            $this->errorDelOrder($orderInfo, $redisKey);
+            return true;
+        }
         try {
             DB::beginTransaction();
-
-            $modelName = $this->newOrder();
-            $order = new $modelName();
-            $order->warehouse_id = $orderData['warehouse_id'];
-            $order->user_id = $userId;
-            $order->order_type = OutboundOrder::TYPE_TRANSFER;
-            $order->save();
-            $order->update([
-                'warehouse_code'        => $orderData['warehouse_code'],
-                'third_part_order_id'   => $orderData['third_part_order_id'],
-                'reference_1'           => $orderData['reference_1'],
-            ]);
-            $order->warehouse_code = $orderData['warehouse_code'];
-            $order->third_part_order_id = $orderData['third_part_order_id'];
-            $order->reference_1 = $orderData['reference_1'];
-            $order->save();
-
-            $addressData = [
-                'company_name'  => $orderData['shipto|company_name'],
-                'street1'       => $orderData['shipto|street1'],
-                'street2'       => $orderData['shipto|street2'] ?: null,
-                'country'       => $orderData['shipto|country'],
-                'state'         => $orderData['shipto|state'],
-                'city'          => $orderData['shipto|city'],
-                'postal_code'   => $orderData['shipto|postal_code'],
-            ];
-            $shipTo = new OrderAddress($addressData);
-            $order->shipTo()->save($shipTo);
+            // 1. 创建主订单
+            if (!empty($orderData['identifier']) && !$orderInfo) {
+                $modelName = $this->newOrder();
+                $order = new $modelName([
+                    'warehouse_id'        => $orderData['warehouse_id'],
+                    'user_id'             => $userId,
+                    'order_type'          => OutboundOrder::TYPE_TRANSFER,
+                    'warehouse_code'      => $orderData['warehouse_code'],
+                    'third_part_order_id' => $orderData['third_part_order_id'],
+                    'reference_1'         => $orderData['reference_1'],
+                ]);
+                $order->save();
+                $addressData = [
+                    'company_name' => $orderData['shipto|company_name'],
+                    'street1'      => $orderData['shipto|street1'],
+                    'street2'      => $orderData['shipto|street2'] ?: null,
+                    'country'      => $orderData['shipto|country'],
+                    'state'        => $orderData['shipto|state'],
+                    'city'         => $orderData['shipto|city'],
+                    'postal_code'  => $orderData['shipto|postal_code'],
+                ];
+                $shipTo = new OrderAddress($addressData);
+                $order->shipTo()->save($shipTo);
+                // 软删除状态，表示未完成导入
+                $order->deleted_at = now();
+                $order->save();
+                // 仅在新建主单时记录 Redis 状态
+                Redis::set($redisKey, $order->id);
+            } else {
+                // 既然创建过订单了，则直接取出订单
+                $order = OutboundOrder::query()
+                    ->withTrashed()
+                    ->where('id', $orderInfo)
+                    ->first();
+                if (!$order) {
+                    DB::rollBack();
+                    throw new LogicException(__('outbound-orders.order-save-failed'));
+                }
+            }
+            // 2. 填充商品数据
             foreach ($orderData['commodities'] as $row) {
                 // 校验多条码是按照 条码*数量，多条码之前按照逗号来区分的
                 $newBarCodeDataArr = $row['newBarCodeDataArr'];
@@ -156,34 +176,94 @@ class OutboundOrderTransferReader extends ExcelReader
                     ]));
                 }
             }
-            $proJob = $service->processJob($orderData['identifier']);
-            if (!$proJob) {
-                DB::rollBack();
-                return false;
+            // 如果end为true，则表示这一个单结束
+            if (isset($orderData['end']) && $orderData['end'] === true) {
+                $proJob = $service->processJob($orderData['identifier']);
+                if (!$proJob) {
+                    DB::rollBack();
+                    return false;
+                }
+                // 订单导出成功 解除软删状态
+                $order->deleted_at = null;
+                $order->save();
+                Redis::del($redisKey);
             }
             DB::commit();
             return true;
         } catch (LogicException $e) {
             DB::rollBack();
+            $this->errorDelOrder($orderInfo, $redisKey);
             $service->dealFailedJobs($orderData['identifier'], $e);
             throw new LogicException(Helper::trans("exceptions.common.message", [
                 'message' => $e->getMessage()
             ]));
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             $message = $e->getMessage();
             $traceText = $e->getTraceAsString();
             Feishu::sendNotifyText(
+            // @codingStandardsIgnoreLine
                 "异步导入异常信息 {$message}",
                 Feishu::LEVEL_WARN
             );
             Helper::writeLog(
                 'async_excel_writer_log',
+                // @codingStandardsIgnoreLine
                 "异步导入异常信息 {$message}，trace：" . str_limit($traceText, 1000)
             );
             DB::rollBack();
+            $this->errorDelOrder($orderInfo, $redisKey);
             throw new Exception(Helper::trans("exceptions.common.message", [
                 'message' => $e->getMessage()
             ]));
         }
+    }
+
+    /**
+     * @param $orderInfo
+     * @param $redisKey
+     * @return bool
+     * 正常异常情况，清理脏数据方法
+     */
+    public function errorDelOrder($orderInfo, $redisKey): bool
+    {
+        if (!$orderInfo) {
+            Helper::writeLog('async_excel_writer_log', [
+                // @codingStandardsIgnoreLine
+                'msg' => '出库单-批量中转回滚失败：Redis 无记录 ' . $redisKey
+            ]);
+            return false;
+        }
+        DB::transaction(function () use ($orderInfo) {
+            $order = OutboundOrder::query()
+                ->withTrashed()
+                ->where('id', $orderInfo)
+                ->first();
+            if ($order) {
+                try {
+                    $order->shipTo()->delete();
+                } catch (Throwable $e) {
+                    Helper::writeLog('async_excel_writer_log', [
+                        // @codingStandardsIgnoreLine
+                        'msg' => "删除 shipTo 失败: {$order->id}",
+                        'error' => $e->getMessage(),
+                    ]);
+                }
+                $order->items()->each(function ($item) use ($order) {
+                    try {
+                        $item->newBarcodes()->delete();
+                        $item->delete();
+                    } catch (Throwable $e) {
+                        Helper::writeLog('async_excel_writer_log', [
+                            // @codingStandardsIgnoreLine
+                            'msg' => "删除 OrderItem 失败: {$order->id}-{$item->id}",
+                            'error' => $e->getMessage(),
+                        ]);
+                    }
+                });
+                $order->delete();
+            }
+        });
+        Redis::del($redisKey);
+        return true;
     }
 }
