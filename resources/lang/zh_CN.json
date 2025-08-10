@@ -2931,6 +2931,12 @@
   "outbound-order-transfer-request.messages.new-barcodes-count-must-equal": "每个商品的新条码数量总和必须等于商品数量",
   "outbound-order-transfer.boxes-no": "入库单 :entryId 已没有可用箱子",
   "outbound-order-transfer.invalid": "入库单 :entryId 无效：必须为转运单，处于上架状态，且至少包含一个未关联出库单的箱子",
+  "common.user.not-found": "客户不存在",
+  "common.user.status-is-disabled": "客户已被禁用",
+  "financial-transactions.id-not-found": "未找到记录",
+  "financial-transactions.no-review-permissions": "没有审核权限",
+  "financial-transactions.wrong-state": "当前状态不支持该操作",
+  "financial-transactions.review-too-late": "扣费时间必须晚于审核的当天",
   "outbound-order-transfer.product-not-exist": "产品 ID :commodityId 不存在",
   "the.end.line": "结束行，翻译内容加在这一行的上面，避免合并冲突"
 }

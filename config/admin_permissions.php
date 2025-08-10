@@ -2045,5 +2045,76 @@ return [
             ]
         ],
     ],
+    [
+        'key' => 'financial-transactions',
+        'name' => '财务操作',
+        'name_en' => 'Financial Transactions',
+        'children' => [
+            [
+                'key' => 'financial-transactions-index',
+                'name' => '操作记录列表',
+                'name_en' => 'Financial Transactions List',
+                'values' => [
+                    'admin.financial-transactions.index',
+                    'admin.financial-transactions.show'
+                ],
+            ],
+            [
+                'key' => 'financial-transactions-virtual-recharges',
+                'name' => '虚拟充值',
+                'name_en' => 'Financial Transactions Virtual Recharge',
+                'values' => [
+                    'admin.financial-transactions.virtual-recharges',
+                    'admin.financial-transactions.submit',
+                    'admin.financial-transactions.reviewer',
+                    'admin.financial-transactions.duplicate',
+                    'admin.financial-transactions.revert',
+                    'admin.financial-transactions.edit',
+                    'admin.financial-transactions.update',
+                    'admin.financial-transactions.delete',
+                ],
+            ],
+            [
+                'key' => 'financial-transactions-refunds',
+                'name' => '返款',
+                'name_en' => 'Financial Transactions Refund',
+                'values' => [
+                    'admin.financial-transactions.refunds',
+                    'admin.financial-transactions.refunds.batch',
+                    'admin.financial-transactions.submit',
+                    'admin.financial-transactions.reviewer',
+                    'admin.financial-transactions.duplicate',
+                    'admin.financial-transactions.revert',
+                    'admin.financial-transactions.edit',
+                    'admin.financial-transactions.update',
+                    'admin.financial-transactions.delete'
+                ],
+            ],
+            [
+                'key' => 'financial-transactions-surcharges',
+                'name' => '额外扣款',
+                'name_en' => 'Financial Transactions Surcharge',
+                'values' => [
+                    'admin.financial-transactions.surcharges',
+                    'admin.financial-transactions.surcharges.batch',
+                    'admin.financial-transactions.charge-items',
+                    'admin.financial-transactions.confirm',
+                    'admin.financial-transactions.revert',
+                    'admin.financial-transactions.edit',
+                    'admin.financial-transactions.update',
+                    'admin.financial-transactions.delete',
+                ],
+            ],
+            [
+                'key' => 'financial-transactions-review',
+                'name' => '操作记录审核',
+                'name_en' => 'Financial Transactions Review',
+                'values' => [
+                    'admin.financial-transactions.approve',
+                    'admin.financial-transactions.reject'
+                ],
+            ],
+        ],
+    ],
 ];
 // @codingStandardsIgnoreEnd
