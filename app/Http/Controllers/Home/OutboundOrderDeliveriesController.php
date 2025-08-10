@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Home;
 
-use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Requests\Home\OutboundOrderDeliveriesController\AddressSaveRequest;
@@ -100,7 +99,7 @@ class OutboundOrderDeliveriesController extends BaseController
 
     public function addressSave(AddressSaveRequest $request, $id)
     {
-        $order = BulkOutboundOrder::find($id);
+        $order = OutboundOrder::find($id);
         if (!$order) {
             return $this->response([], Helper::trans('outbound-order-deliveries.address-save.order-not-found'), 422);
         }

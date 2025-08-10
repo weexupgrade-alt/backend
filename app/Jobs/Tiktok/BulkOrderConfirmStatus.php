@@ -6,6 +6,7 @@ use App\Commodity;
 use App\Helper;
 use App\Models\Tiktok\ThirdPartyShopInfo;
 use App\Models\Tiktok\TkOriginalOrder;
+use App\OutboundOrder;
 use App\Services\Business\Notify\TikTokNotify;
 use App\Services\Business\ThirdpartyLogicServices\Service\TikTok\Exceptions\TiktokException;
 use App\Services\Internal\Notify\Feishu;
@@ -27,7 +28,7 @@ class BulkOrderConfirmStatus implements ShouldQueue
 
     private ThirdPartyShopInfo $shopInfo;
     private Collection $tkOrders;
-    private $bulkOutboundOrder;
+    private OutboundOrder $bulkOutboundOrder;
 
     protected array|null $batchUuidAndUsers;
 
@@ -36,7 +37,7 @@ class BulkOrderConfirmStatus implements ShouldQueue
      *
      * @return void
      */
-    public function __construct(ThirdPartyShopInfo $shopInfo, Collection $tkOrders, $bulkOutboundOrder, array|null $batchUuidAndUsers = null)
+    public function __construct(ThirdPartyShopInfo $shopInfo, Collection $tkOrders, OutboundOrder $bulkOutboundOrder, array|null $batchUuidAndUsers = null)
     {
         $this->shopInfo = $shopInfo;
         $this->tkOrders = $tkOrders;                        # 如果是合单有多个订单，如果是拆单只有一个订单
@@ -133,7 +134,7 @@ class BulkOrderConfirmStatus implements ShouldQueue
             if ($tag === strtolower(TkOriginalOrder::SPLIT_TAG)) {
                 // 拆单 一个tk单对应多个大宗出库单
                 /** @psalm-suppress UndefinedMagicPropertyFetch */
-                $firstTkOriginalOrder->bulkOutboundOrders->each(function ($bulkOutboundOrder) use ($firstTkOriginalOrder) {
+                $firstTkOriginalOrder->bulkOutboundOrders->each(function (OutboundOrder $bulkOutboundOrder) use ($firstTkOriginalOrder) {
                     // 解除这个单下关联的N个大宗出库单
                     $firstTkOriginalOrder->bulkOutboundOrders()->detach($bulkOutboundOrder->id);
                     $bulkOutboundOrder->delete();

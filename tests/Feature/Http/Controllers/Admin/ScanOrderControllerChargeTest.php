@@ -4,6 +4,7 @@ namespace Tests\Feature\Http\Controllers\Admin;
 
 use App\Commodity;
 use App\InventoryLog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
@@ -19,6 +20,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Testing\Assert;
 use Tests\FeatureTestCase;
 
+// @codingStandardsIgnoreStart
 /**
  * original_file = /www/zipto/app/Http/Controllers/Admin/ScanOrderController.php
  */
@@ -242,3 +244,4 @@ class ScanOrderControllerChargeTest extends FeatureTestCase
         $this->assertCount(0, $container->storageBoxes);
     }
 }
+// @codingStandardsIgnoreEnd

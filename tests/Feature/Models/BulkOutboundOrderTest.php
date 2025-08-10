@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Models;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\InventoryLog;
 use App\Models\HybridPickingOrderJob;
@@ -57,8 +56,8 @@ class BulkOutboundOrderTest extends FeatureTestCase
             'user_id' => $this->user->id,
         ]);
 
-        $order = factory(BulkOutboundOrder::class)->create([
-            'order_type' => BulkOutboundOrder::TYPE_TRANSFER,
+        $order = factory(Outboundorder::class)->create([
+            'order_type' => OutboundOrder::TYPE_TRANSFER,
             'user_id' => $this->user->id,
         ]);
 
@@ -99,7 +98,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
      */
     public function testMarkRobotTaskSuccess()
     {
-        $order = factory(BulkOutboundOrder::class)->create();
+        $order = factory(Outboundorder::class)->create();
         $robotTask = factory(RobotOrderJobTask::class)->create([
             'orderable_id' => $order->id,
             'state' => RobotOrderJobTask::STATE_OUTBOUND
@@ -117,7 +116,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
      */
     public function testMarkHybridPickingTaskSuccess()
     {
-        $order = factory(BulkOutboundOrder::class)->create();
+        $order = factory(Outboundorder::class)->create();
         $robotTask = factory(HybridPickingOrderJobTask::class)->create([
             'orderable_id' => $order->id,
             'state' => HybridPickingOrderJobTask::STATE_OUTBOUND
@@ -139,14 +138,14 @@ class BulkOutboundOrderTest extends FeatureTestCase
             'user_id' => 80000,
         ]);
         $batchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create();
-        $bulkOutbound = factory(BulkOutboundOrder::class)->create([
+        $bulkOutbound = factory(Outboundorder::class)->create([
             'user_id' => $bulkCommodity->user_id,
             'shipping_channel_key' => 'ZIPTO_EXP',
             'warehouse_id' => 1,
             'pick_failed_at' => Carbon::now(),
             'batch_id' => $batchOutboundOrder->id,
         ]);
-        $bulkOutbound->changeState(BulkOutboundOrder::STATE_SORTING);
+        $bulkOutbound->changeState(OutboundOrder::STATE_SORTING);
         $robotTask = factory(RobotOrderJobTask::class)->create([
             'orderable_id' => $bulkOutbound->id,
         ]);
@@ -170,12 +169,12 @@ class BulkOutboundOrderTest extends FeatureTestCase
         ]);
 
         // 构造有货大宗订单
-        /** @var BulkOutboundOrder $bulkOrder */
-        $bulkOrder = factory(BulkOutboundOrder::class)->create([
+        /** @var OutboundOrder $bulkOrder */
+        $bulkOrder = factory(Outboundorder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
             'stock_sufficiency' => true,
-            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
             'label_image_url' => 'http://www.baidu.com'
         ]);
 
@@ -221,7 +220,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
 
 
         $bulkOrder->runEvent('confirming');
-        $bulkOrder->changeState(BulkOutboundOrder::STATE_SORTED);
+        $bulkOrder->changeState(OutboundOrder::STATE_SORTED);
         $bulkOrder->deduceInventory();
 
 
@@ -232,7 +231,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
         // 断言出库日志
         $log = WarehouseInventoryLog::query()
             ->where('commodity_id', $bulk->id)
-            ->where('change_method', InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER)
+            ->where('change_method', InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER)
             ->latest()
             ->first();
         $this->assertEquals(InventoryLog::EVENT_COMMODITY_STORAGE_CHANGE, $log->event);

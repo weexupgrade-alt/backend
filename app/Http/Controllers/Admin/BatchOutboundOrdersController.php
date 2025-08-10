@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\BackendTask;
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;

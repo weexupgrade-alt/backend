@@ -73,6 +73,7 @@ use App\Console\Commands\Ones\Incrementer\SyncSequenceToRedisAndTableCommand;
 use App\Console\Commands\Ones\Release\InboundOrder\HandleInboundBoxState;
 use App\Console\Commands\Ones\Release\Acl\InitWarehouseCommodityAndUserRelation;
 use App\Console\Commands\Ones\Release\InboundOrder\AddLoadTypeToInboundOrder20250214;
+use App\Console\Commands\Ones\Release\InboundOrder\HandleInboundBoxTrackingAt;
 use App\Console\Commands\Ones\Release\Message\HandleMessageNamespaceHistoryData;
 use App\Console\Commands\Ones\Release\Message\HandleMessageOrderOnHistoryData;
 use App\Console\Commands\Ones\Release\OutboundOrderPickngBatch\InitPickingBatchLayer;
@@ -148,7 +149,6 @@ use App\Console\Commands\Sys\Hybrid\HybridOrderJobCheck;
 use App\Console\Commands\Sys\Hybrid\AutoCancelHybridJobs;
 use App\Console\Commands\Sys\Hybrid\HybridOrderJobsTimeout;
 use App\Console\Commands\Ones\AddOrderInfoForInventoryLogCommand;
-use App\Console\Commands\MigrateBulkOutboundOrderRalationshipCommand;
 use App\Console\Commands\Ones\Fixtures\CorrectHybridPickingOrderJobsStateWhichNotScanned;
 use App\Console\Commands\Ones\Fixtures\CorrectRobotOrderJobsStateWhichNotScanned;
 use App\Console\Commands\Sys\PollAndCheckHangUpOrders;
@@ -327,6 +327,8 @@ class Kernel extends ConsoleKernel
         CorrectRobotOrderJobsStateWhichNotScanned::class,
         CorrectHybridPickingOrderJobsStateWhichNotScanned::class,
 
+        HandleInboundBoxTrackingAt::class,
+
         // --- ones 一次性命令 结束 ---
         CheckCurrencyConsistenceCommand::class, // 定时脚本检验扣费时候的币种和原始订单是否一致
         TranslateDataAbsolutePathToRelativePath::class, // 处理数据库中的绝对路径，将其转换为相对路径
@@ -437,9 +439,6 @@ class Kernel extends ConsoleKernel
         // 检查用户的 erp_names 字段是符合预期，并且检查映射是否符合预期
         CheckUsersERPNames::class,
         RepairOutboundOrderERPOrderId::class, // 修复 BulkOutboundOrder 的 erp_order_id 字段
-
-        // BulkOutboundOrder 关联迁移
-        MigrateBulkOutboundOrderRalationshipCommand::class,
     ];
 
     /**
@@ -560,9 +559,9 @@ class Kernel extends ConsoleKernel
         // tiktok 分发订单 每个小时执行一次 如果任务还在执行则不执行 24小时内互斥
         // $schedule->command(DispatchOrders::class)->hourly()->runInBackground()->onOneServer()->withoutOverlapping();
 
-        // 北京时间 每天晚上八点 到 第二天早上6点 ，每小时的23分执行一次
+        // 北京时间 每天晚上八点 到 第二天早上6点 ，每小时准点执行一次
         $schedule->command(UpdateItemCountCommand::class)
-            ->hourlyAt(23)
+            ->hourlyAt(0)
             ->between('20:00', '06:00')
             ->runInBackground()
             ->withoutOverlapping(20)->onOneServer();

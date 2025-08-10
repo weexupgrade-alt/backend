@@ -2,7 +2,6 @@
 
 namespace App\Console\Commands\Ones\Fixtures;
 
-use App\BulkOutboundOrder;
 use App\Helper;
 use App\Models\HybridPickingOrderJobTask;
 use App\OutboundOrder;

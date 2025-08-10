@@ -2,7 +2,6 @@
 
 namespace App\Services\Business\ThirdpartyLogicServices\Service\Temu\Logic;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\CommodityWarehouse;
 use App\InventoryLog;
@@ -105,9 +104,7 @@ class InventoryLogic
         // 处理出库单号
         $batchOrderNo = '';
         if (in_array($changeMethod, [InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER, InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER])) {
-            $orderId = $changeMethod == InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER
-                ? OutboundOrder::where('orderId', TemuTools::convertOrderNumber($warehouseInventoryLog->remark))->value('id')
-                : BulkOutboundOrder::where('orderId', TemuTools::convertOrderNumber($warehouseInventoryLog->remark))->value('id');
+            $orderId = OutboundOrder::where('orderId', TemuTools::convertOrderNumber($warehouseInventoryLog->remark))->value('id');
             // TODO 这里找第一条后面的退单会不会对这里有影响需要确认下
             $batchOrderNo = $changeMethod == InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER
                 ? TemuQueryBatchOrderList::where('outbound_order_id', $orderId)->first()?->batch_order_no

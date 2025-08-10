@@ -2,7 +2,6 @@
 
 namespace OutboundOrdersControllerTest;
 
-use App\BulkOutboundOrder;
 use App\OrderAddress;
 use App\OutboundOrder;
 use Tests\Unit\UnitTestCase;
@@ -26,7 +25,7 @@ class GetLabelTest extends UnitTestCase
         $response->assertStatus(400);
         $this->assertEquals('id 参数不合法。', $response->json('message'));
 
-        $order = factory(BulkOutboundOrder::class)->create([
+        $order = factory(Outboundorder::class)->create([
             'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
 

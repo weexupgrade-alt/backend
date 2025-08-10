@@ -2,15 +2,16 @@
 
 namespace OutboundOrdersControllerTest;
 
-use App\BulkOutboundOrder;
+use App\OutboundOrder;
 use Tests\Unit\UnitTestCase;
 
+// @codingStandardsIgnoreStart
 class DestroyAddtionPriceTest extends UnitTestCase
 {
     public function testDestroyAddtionPrice()
     {
         $url = 'admin.outbound-orders.destroy-addtion-price';
-        $order = factory(BulkOutboundOrder::class)->create();
+        $order = factory(Outboundorder::class)->create();
         $response = $this->adminSignIn()->patch(route($url, [
             'id' => 'asd'
         ]));
@@ -58,3 +59,4 @@ class DestroyAddtionPriceTest extends UnitTestCase
         }
     }
 }
+// @codingStandardsIgnoreEnd

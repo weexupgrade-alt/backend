@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Http\Controllers\Admin;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Models\WarehouseStorageTask;
 use App\OrderItem;
@@ -428,10 +427,10 @@ class BulkWarehouseStorageTaskControllerTest extends FeatureTestCase
         $containerStack->take_batch_time = $stackItem->put_on_at;
         $containerStack->save();
         // 构造有等待补货的订单
-        $order = factory(BulkOutboundOrder::class)->create([
+        $order = factory(Outboundorder::class)->create([
             'user_id' => $bulkCommodity->user_id,
             'warehouse_id' => $containerRack->warehouse_id,
-            'state' => BulkOutboundOrder::STATE_WAITING_FOR_SORT,
+            'state' => OutboundOrder::STATE_WAITING_FOR_SORT,
         ]);
         $order->items()->create([
             'commodity_id' => $bulkCommodity->id,
@@ -555,10 +554,10 @@ class BulkWarehouseStorageTaskControllerTest extends FeatureTestCase
         $containerStack->take_batch_time = $stackItem->put_on_at;
         $containerStack->save();
         // 构造有等待补货的订单
-        $order = factory(BulkOutboundOrder::class)->create([
+        $order = factory(Outboundorder::class)->create([
             'user_id' => $bulkCommodity->user_id,
             'warehouse_id' => $containerRack->warehouse_id,
-            'state' => BulkOutboundOrder::STATE_WAITING_FOR_SORT,
+            'state' => OutboundOrder::STATE_WAITING_FOR_SORT,
         ]);
         $orderItem = factory(OrderItem::class)->create([
             'commodity_id' => $bulkCommodity->id,

@@ -2,9 +2,9 @@
 
 namespace Tests\Unit\Controllers\Http\Controllers\Traits;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Exceptions\LogicException;
+use App\OutboundOrder;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -12,6 +12,7 @@ use phpmock\phpunit\PHPMock;
 use Tests\TestCase;
 use Tests\Traits\SignIn;
 
+// @codingStandardsIgnoreStart
 class ImagesToPdfTest extends TestCase
 {
     // 重置数据
@@ -99,7 +100,7 @@ class ImagesToPdfTest extends TestCase
         $packingSlipUrl = $jsonData['packing_slip_url'] ?? null;
 
         try {
-            $order = new BulkOutboundOrder();
+            $order = new OutboundOrder();
             $order->erp_name = $erpName;
             $order->erp_order_id = $erpOrderId;
 
@@ -146,7 +147,7 @@ class ImagesToPdfTest extends TestCase
         $jsonData = [
             'warehouse_id' => 1,
             'erp_name' => 'sishun',
-            'type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
             'erp_order_id' => str_random(6),
             'items' => [
                 [
@@ -190,7 +191,7 @@ class ImagesToPdfTest extends TestCase
         $jsonData = [
             'warehouse_id' => 1,
             'erp_name' => 'sishun',
-            'type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
             'erp_order_id' => str_random(6),
             'items' => [
                 [
@@ -208,7 +209,7 @@ class ImagesToPdfTest extends TestCase
         ]);
         auth()->login($user);
         $this->createOrder($jsonData);
-        $order = BulkOutboundOrder::query()->orderBy('id', 'desc')->first();
+        $order = OutboundOrder::query()->orderBy('id', 'desc')->first();
         $this->assertTrue(!empty($order->getRawOriginal('label_image_url')));
 
         // 在提交一个 图片类型的，查看是否能够正常转为pdf
@@ -217,7 +218,7 @@ class ImagesToPdfTest extends TestCase
         $jsonData = [
             'warehouse_id' => 1,
             'erp_name' => 'sishun',
-            'type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
             'erp_order_id' => str_random(6),
             'items' => [
                 [
@@ -231,7 +232,8 @@ class ImagesToPdfTest extends TestCase
             'label_image_url' => "https://zipto-stage.oss-cn-hongkong.aliyuncs.com//commodities/2023/11/5f2baa62-0a03-41ed-a7fe-893d536e5ae1"
         ];
         $this->createOrder($jsonData);
-        $order = BulkOutboundOrder::query()->orderBy('id', 'desc')->first();
+        $order = OutboundOrder::query()->orderBy('id', 'desc')->first();
         $this->assertTrue(!empty($order->getRawOriginal('label_image_url')));
     }
 }
+// @codingStandardsIgnoreEnd

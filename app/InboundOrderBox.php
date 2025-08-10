@@ -30,6 +30,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string $width 宽
  * @property string $height 高
  * @property string $tracking_no 追踪号
+ * @property \Illuminate\Support\Carbon|null $tracking_at 签收填写tracking时间
  * @property \Illuminate\Support\Carbon|null $deleted_at
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
  * @property-read int|null $audits_count

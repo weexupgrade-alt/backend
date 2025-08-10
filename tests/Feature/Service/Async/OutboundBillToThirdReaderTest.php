@@ -3,7 +3,6 @@
 namespace Tests\Feature\Service\Async;
 
 use App\BackendTask;
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;

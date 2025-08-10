@@ -2,7 +2,6 @@
 
 namespace App\Services\Business\ThirdpartyLogicServices\Service\TikTok\Logic;
 
-use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\Models\Tiktok\ThirdPartyShopInfo;
 use App\Models\Tiktok\TkOriginalOrder;
@@ -10,6 +9,7 @@ use App\OutboundOrder;
 use App\Services\Business\ThirdpartyLogicServices\Service\TikTok\Http\TikTokHttp;
 use App\Services\Internal\Notify\Feishu;
 
+// @codingStandardsIgnoreStart
 class CancelOrdersLogic
 {
     public const TYPE_ADMIN_DELETE = 'admin-delete';
@@ -75,12 +75,12 @@ class CancelOrdersLogic
      *
      * @param  ThirdPartyShopInfo  $shopInfo
      * @param  TkOriginalOrder     $tkOriginalOrder
-     * @param  BulkOutboundOrder   $outboundOrder
+     * @param  OutboundOrder   $outboundOrder
      * @param  string              $cancelType
      *
      * @return array
      */
-    public static function requestCancelBulkOrder(ThirdPartyShopInfo $shopInfo, TkOriginalOrder $tkOriginalOrder, BulkOutboundOrder $outboundOrder, string $cancelType): array
+    public static function requestCancelBulkOrder(ThirdPartyShopInfo $shopInfo, TkOriginalOrder $tkOriginalOrder, OutboundOrder $outboundOrder, string $cancelType): array
     {
         // $skuInfo = collect($tkOriginalOrder->line_items)
         //     ->groupBy('sku_id')
@@ -277,3 +277,4 @@ class CancelOrdersLogic
         return self::CANCEL_REASON_LIST[$cancelType] ?? '';
     }
 }
+// @codingStandardsIgnoreEnd

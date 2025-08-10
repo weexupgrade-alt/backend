@@ -2,7 +2,6 @@
 
 namespace Tests\Unit\Services\ShippingOrder;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Models\WarehouseShippingChannel;
 use App\OrderAddress;
@@ -696,9 +695,9 @@ class ShippingChannelConfigTest extends \Tests\TestCase
                 ]);
 
                 // 模拟大宗订单数据
-                $bulkOrder = factory(BulkOutboundOrder::class)->create([
+                $bulkOrder = factory(Outboundorder::class)->create([
                     'user_id' => 80000,
-                    'type' => BulkOutboundOrder::TYPE_TRANSFER,
+                    'type' => OutboundOrder::TYPE_TRANSFER,
                     'shipping_channel_key' => $channelName,
                 ]);
 

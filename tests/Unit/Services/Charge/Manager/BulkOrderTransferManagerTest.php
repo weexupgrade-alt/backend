@@ -2,7 +2,6 @@
 
 namespace Tests\Unit\Services\Charge\Manager;
 
-use App\BulkOutboundOrder;
 use App\Helper;
 use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
@@ -75,7 +74,7 @@ class BulkOrderTransferManagerTest extends FeatureTestCase
             ['charge_base' => 36,'currency' => 'CAD','discount' => 0.5,'deliveries_count' => 1,'boxes_count' => 2,'tray_count' => 3],
         ];
         foreach ($testList as $item) {
-            $order = Mockery::mock(BulkOutboundOrder::class)->makePartial();
+            $order = Mockery::mock(OutboundOrder::class)->makePartial();
             $box = Mockery::mock(OutboundOrderDeliveryBox::class)->makePartial();
             $manager = Mockery::mock(BulkOrderTransferManager::class)->makePartial();
             $order->shouldReceive('getProcessingChargeDiscount')->andReturn($item['discount']); // 获取折扣
@@ -106,7 +105,7 @@ class BulkOrderTransferManagerTest extends FeatureTestCase
             ['charge_base' => 160,'currency' => 'CAD','discount' => 0.8,'deliveries_count' => 1,'boxes_count' => 100,'tray_count' => 10,'is_truck' => 1],
         ];
         foreach ($testList as $item) {
-            $order = Mockery::mock(BulkOutboundOrder::class)->makePartial();
+            $order = Mockery::mock(OutboundOrder::class)->makePartial();
             $box = Mockery::mock(OutboundOrderDeliveryBox::class)->makePartial();
             $manager = Mockery::mock(BulkOrderTransferManager::class)->makePartial();
             $order->shouldReceive('getPickupSelfChargeDiscount')->andReturn($item['discount']); // 获取折扣
@@ -138,7 +137,7 @@ class BulkOrderTransferManagerTest extends FeatureTestCase
             ['charge_base' => 0,'currency' => 'CAD','deliveries_count' => 1,'boxes_count' => 2,'items_count' => 100,'is_transport' => 1],
         ];
         foreach ($testList as $item) {
-            $order = Mockery::mock(BulkOutboundOrder::class)->makePartial();
+            $order = Mockery::mock(OutboundOrder::class)->makePartial();
             $box = Mockery::mock(OutboundOrderDeliveryBox::class)->makePartial();
             $boxItem = Mockery::mock(OutboundOrderDeliveryBoxItem::class)->makePartial();
             $manager = Mockery::mock(BulkOrderTransferManager::class)->makePartial();

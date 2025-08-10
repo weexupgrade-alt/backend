@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\OutboundOrder;
 use App\OutboundOrderPickingBatch;
@@ -557,7 +556,7 @@ class HybridPickingOrderJob extends Model implements Auditable
                                             HybridPickingOrderJobTask::EXCEPTION_CODE_DAMAGED
                                         ])
                                     ) {
-                                        /** @var OutboundOrder|BulkOutboundOrder $outboundOrder */
+                                        /** @var OutboundOrder $outboundOrder */
                                         $outboundOrder = $hybridPickingOrderJobTask->orderable;
                                         $outboundOrder->pick_failed_at = Carbon::now();
                                         $outboundOrder->save();
@@ -599,7 +598,7 @@ class HybridPickingOrderJob extends Model implements Auditable
                         }
                     }
 
-                    /** @var OutboundOrder|BulkOutboundOrder $outboundOrder */
+                    /** @var OutboundOrder $outboundOrder */
                     $outboundOrder = $orderJob->tasks[0]->orderable;
 
                     // 全部完成
@@ -706,7 +705,7 @@ class HybridPickingOrderJob extends Model implements Auditable
 
     /**
      * pickcomplete 以后订单后续处理逻辑
-     * @param OutboundOrder|BulkOutboundOrder $outboundOrder
+     * @param OutboundOrder $outboundOrder
      * @param string $event
      * @param mixed $requestData
      * @return void
@@ -719,7 +718,7 @@ class HybridPickingOrderJob extends Model implements Auditable
      * @throws GuzzleException
      * @throws LogicException
      */
-    public static function processOutboundOrder(OutboundOrder|BulkOutboundOrder $outboundOrder, string $event, $requestData)
+    public static function processOutboundOrder(OutboundOrder $outboundOrder, string $event, $requestData)
     {
         // 如果订单已删除则发送飞书通知 warn
         if (null != $outboundOrder->deleted_at) {

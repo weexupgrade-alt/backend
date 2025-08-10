@@ -2,7 +2,6 @@
 
 namespace App\Jobs\Kafka;
 
-use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\OutboundOrder;
@@ -53,7 +52,7 @@ class OutboundOrderLabelWatermarkTimeout implements ShouldQueue
     public function handle()
     {
         $dataId = $this->data['ids'];
-        /** @var \App\OutboundOrder|\App\BulkOutboundOrder|null $order */
+        /** @var \App\OutboundOrder|null $order */
         $order = null;
         Helper::writeLog(
             "kafka_outbound_order_watermark_timeout",
@@ -75,10 +74,6 @@ class OutboundOrderLabelWatermarkTimeout implements ShouldQueue
                         . ":" . json_encode($dataId),
                         -1
                     );
-                }
-                // 这里还是要做下区分，大宗小包出库单模型还是有差异的
-                if ($order->isBulkOrder()) {
-                    $order = BulkOutboundOrder::query()->find($dataId);
                 }
 
                 /** @psalm-suppress UndefinedMagicPropertyFetch */

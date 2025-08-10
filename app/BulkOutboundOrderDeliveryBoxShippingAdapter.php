@@ -10,11 +10,10 @@
 namespace App;
 
 use App\Exceptions\LogicException;
-use App\Helper;
 
 class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterface
 {
-    protected BulkOutboundOrder $order;
+    protected OutboundOrder $order;
 
     public $box;
     protected $channel;
@@ -140,7 +139,7 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
         $order = $this->order;
 
         if (!$order->bill_third_party_account || !$order->bill_third_party_postal_code) {
-            if ($order->order_type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
+            if ($order->order_type == OutboundOrder::TYPE_BILL_TO_THIRD) {
                 throw new LogicException(Helper::trans('shipping-channel.common.bill-third-party-account-required'));
             }
             return [];

@@ -2,12 +2,12 @@
 
 namespace Tests\Unit\Jobs\Temu;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Jobs\Temu\BulkOrderStatusChange;
 use App\Models\Temu\TemuQueryBatchOrder;
 use App\Models\Temu\TemuQueryBulkBatchOrderList;
 use App\Models\TemuSkuMap;
+use App\OutboundOrder;
 use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use App\User;
 use Database\Seeders\TestingSeeder;
@@ -56,14 +56,14 @@ class BulkOrderStatusChangeTest extends FeatureTestCase
         $bulkBatchOrder = $bulkBatchOrderList->bulkBatchOrder;
         $bulkBatchOrder->state = TemuQueryBatchOrder::STATE_ACCEPTED;
         $bulkBatchOrder->save();
-        $bulkOrder = factory(BulkOutboundOrder::class)->create(['user_id' => $this->user->id,'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL]);
-        $bulkOrder->state = BulkOutboundOrder::STATE_SORTING;
+        $bulkOrder = factory(Outboundorder::class)->create(['user_id' => $this->user->id,'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL]);
+        $bulkOrder->state = OutboundOrder::STATE_SORTING;
         $bulkOrder->save();
         // 关联 BulkOutboundOrder 和 TemuQueryBulkBatchOrderList
         $bulkBatchOrderList->bulk_outbound_order_id = $bulkOrder->id;
         $bulkBatchOrderList->save();
         $bulkOrder->runEvent('finish_sort');
-        $this->assertEquals(BulkOutboundOrder::STATE_SORTED, $bulkOrder->refresh()->currentState());
+        $this->assertEquals(OutboundOrder::STATE_SORTED, $bulkOrder->refresh()->currentState());
         Queue::assertPushedOn('temu:bulk-order-status-change', BulkOrderStatusChange::class);
     }
     /**
@@ -79,14 +79,14 @@ class BulkOrderStatusChangeTest extends FeatureTestCase
         $bulkBatchOrder = $bulkBatchOrderList->bulkBatchOrder;
         $bulkBatchOrder->state = TemuQueryBatchOrder::STATE_SORTED;
         $bulkBatchOrder->save();
-        $bulkOrder = factory(BulkOutboundOrder::class)->create(['user_id' => $this->user->id,'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL]);
-        $bulkOrder->state = BulkOutboundOrder::STATE_WAITING_FOR_SHIP;
+        $bulkOrder = factory(Outboundorder::class)->create(['user_id' => $this->user->id,'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL]);
+        $bulkOrder->state = OutboundOrder::STATE_WAITING_FOR_SHIP;
         $bulkOrder->save();
         // 关联 BulkOutboundOrder 和 TemuQueryBulkBatchOrderList
         $bulkBatchOrderList->bulk_outbound_order_id = $bulkOrder->id;
         $bulkBatchOrderList->save();
         $bulkOrder->runEvent('deduce_success');
-        $this->assertEquals(BulkOutboundOrder::STATE_FINISHED, $bulkOrder->refresh()->currentState());
+        $this->assertEquals(OutboundOrder::STATE_FINISHED, $bulkOrder->refresh()->currentState());
         Queue::assertPushedOn('temu:bulk-order-status-change', BulkOrderStatusChange::class);
     }
     /**
@@ -96,14 +96,14 @@ class BulkOrderStatusChangeTest extends FeatureTestCase
     public function testBulkOrderShipBulkOrderStatusChangeSuccess()
     {
         $bulkBatchOrderList = factory(TemuQueryBulkBatchOrderList::class)->create(['user_id' => $this->user->id]);
-        $bulkOrder = factory(BulkOutboundOrder::class)->create(['user_id' => $this->user->id,'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL]);
+        $bulkOrder = factory(Outboundorder::class)->create(['user_id' => $this->user->id,'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL]);
         // 关联 BulkOutboundOrder 和 TemuQueryBulkBatchOrderList
         $bulkBatchOrderList->bulk_outbound_order_id = $bulkOrder->id;
         $bulkBatchOrderList->save();
         $instance = new FakeBulkOrderStatusChange(
             $bulkOrder,
-            BulkOutboundOrder::STATE_WAITING_FOR_SHIP,
-            BulkOutboundOrder::STATE_FINISHED
+            OutboundOrder::STATE_WAITING_FOR_SHIP,
+            OutboundOrder::STATE_FINISHED
         );
         $instance->setTestFunc(function ($request, $logAppend, $pushType) {
             $this->assertEquals('bulk.' . config('temu.common_uri.order-status-change'), $pushType);

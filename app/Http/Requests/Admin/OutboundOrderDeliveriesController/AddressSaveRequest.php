@@ -2,8 +2,8 @@
 
 namespace App\Http\Requests\Admin\OutboundOrderDeliveriesController;
 
-use App\BulkOutboundOrder;
 use App\Helper;
+use App\OutboundOrder;
 use App\Rules\SnowflakeId;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -18,7 +18,7 @@ class AddressSaveRequest extends FormRequest
                 'bail',
                 new SnowflakeId('id'),
                 function ($attribute, $value, $fail) {
-                    $order = BulkOutboundOrder::query()->find($value);
+                    $order = OutboundOrder::query()->find($value);
                     if (empty($order)) {
                         return $fail(Helper::trans('outbound-order-deliveries.address-save.order-not-exist'));
                     }

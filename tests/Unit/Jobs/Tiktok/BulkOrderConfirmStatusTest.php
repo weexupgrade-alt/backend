@@ -2,7 +2,6 @@
 
 namespace Tests\Unit\Jobs\Tiktok;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\CommodityWarehouse;
 use App\Helper;
@@ -55,9 +54,9 @@ class BulkOrderConfirmStatusTest extends FeatureTestCase
     public function testTiktokBulkOutboundOrderConfirmSuccess()
     {
         Queue::fake();
-        $bulkOrder = factory(BulkOutboundOrder::class)->create([
+        $bulkOrder = factory(Outboundorder::class)->create([
             'user_id' => $this->userId,
-            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
             'warehouse_id' => $this->warehouse->id,
             'label_image_url' => $this->faker->url,
         ]);
@@ -121,9 +120,9 @@ class BulkOrderConfirmStatusTest extends FeatureTestCase
     public function testTiktokBulkOutboundOrderConfirmFail()
     {
         Queue::fake();
-        $bulkOrder = factory(BulkOutboundOrder::class)->create([
+        $bulkOrder = factory(Outboundorder::class)->create([
             'user_id' => $this->userId,
-            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
             'warehouse_id' => $this->warehouse->id,
             'label_image_url' => $this->faker->url,
         ]);
