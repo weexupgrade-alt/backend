@@ -11,11 +11,16 @@ use App\Http\Requests\Admin\WarehousesStorage\GetCommodityBatchRequest;
 use App\Http\Requests\Admin\WarehousesStorage\GetStockTakeRequest;
 use App\Http\Requests\Admin\WarehousesStorage\StockTakePrintRequest;
 use App\Http\Requests\Admin\WarehousesStorage\StockTakeRequest;
+use App\InboundOrder;
 use App\InboundOrderStocktake;
+use App\InventoryLog;
+use App\ReturnOrder;
+use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
 use App\Services\Business\Inventory\StockTakeManager\StockTakeManager;
 use App\Services\Business\Inventory\StockTakeManager\WarehouseEntriesStockTakeManager;
 use App\Services\Business\Inventory\StorageManager\StorageManager;
+use App\WarehouseStorage;
 use App\WarehouseStorageBoxCommodity;
 use Illuminate\Http\JsonResponse;
 
@@ -209,13 +214,73 @@ class WarehouseStorageController extends BaseController
         $commodity = $request->input('commodity');
 
         // 根据产品和 仓库去查找对应的批次。
-        $batch = WarehouseStorageBoxCommodity::query()
+        $batchs = WarehouseStorageBoxCommodity::query()
             ->where('mounted_count', '>', 0)
             ->where('commodity_id', $commodity->id)
             ->where('warehouse_id', $warehouseId)
             ->orderBy('created_at')
-            ->get();
+            ->get()
+            ->toArray();
 
-        return $this->response($batch);
+        // 这里拿到批次信息之后要进行一些信息的拼接
+        foreach ($batchs as $key => $batch) {
+            $sourceName = '';
+            $sourceOrderId = '';
+            switch ($batch['source']) {
+                case InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY:
+                    $sourceName = Helper::trans('inventory-log.human-change-method.scattered-put-away');
+                    break;
+                case InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY:
+                case InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY:
+                    $sourceName = Helper::trans('inventory-log.human-change-method.warehouse-entry');
+                    // 查询入库单
+                    /** @var InboundOrder  $order */
+                    $order = InboundOrder::query()->find($batch['source_id']);
+                    if ($order) { /** @phpstan-ignore-line */
+                        $sourceOrderId = $order->entryId;
+                    }
+                    break;
+                case InventoryLog::CHANGE_METHOD_RETURN_ORDER:
+                    $sourceName = Helper::trans('inventory-log.human-change-method.return-order');
+                    /** @var ReturnOrder $order */
+                    $order = ReturnOrder::query()->find($batch['source_id']);
+                    if ($order) { /** @phpstan-ignore-line */
+                        $sourceOrderId = $order->orderId;
+                    }
+                    break;
+                case InventoryLog::CHANGE_METHOD_RETURN_CLAIM:
+                    $sourceName = Helper::trans('inventory-log.human-change-method.return-claim');
+                    break;
+                case InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY:
+                    $sourceName = Helper::trans('inventory-log.human-change-method.to-common-commodity');
+                    break;
+                case InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY:
+                    $sourceName = Helper::trans('inventory-log.human-change-method.to-bulk-commodity');
+                    break;
+                case InventoryLog::CHANGE_METHOD_COMMODITY_DISCARD:
+                case InventoryLog::CHANGE_METHOD_BULK_COMMODITY_DISCARD:
+                    $sourceName = Helper::trans('inventory-log.human-change-method.commodity-discard');
+                    break;
+                case WarehouseStorage::SOURCE_RETURN_PLAN_ENTRY:
+                    $sourceName = Helper::trans('warehouse-storage.source.return-plan-entry');
+                    /** @var ReturnPlanEntry $order */
+                    $order = ReturnPlanEntry::query()->find($batch['source_id']);
+                    if ($order) { /** @phpstan-ignore-line */
+                        $sourceOrderId = $order->entryId;
+                    }
+                    break;
+                case WarehouseStorage::SOURCE_FROM_COMMODITY:
+                    $sourceName = Helper::trans('warehouse-storage.source.from-commodity');
+                    break;
+                default:
+                    $sourceName = $batch['source'];
+                    $sourceOrderId = Helper::trans('warehouse-storage.source.unknown');
+            }
+
+            $batchs[$key]['sourceName'] = $sourceName;
+            $batchs[$key]['sourceOrderId'] = $sourceOrderId;
+        }
+
+        return $this->response($batchs);
     }
 }
