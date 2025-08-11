@@ -2,7 +2,6 @@
 
 namespace Tests\Unit\Models;
 
-use App\BulkOutboundOrder;
 use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
 use App\Services\Internal\Notify\Feishu;
@@ -27,7 +26,7 @@ class OutboundOrderDeliveryBoxTest extends FeatureTestCase
 
     public function testSetLabelImageUrlAttribute()
     {
-        $order = factory(BulkOutboundOrder::class)->create([
+        $order = factory(Outboundorder::class)->create([
             'order_type' => OutboundOrder::TYPE_TRANSFER,
         ]);
         $box = factory(OutboundOrderDeliveryBox::class)->create([

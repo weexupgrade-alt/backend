@@ -11,19 +11,28 @@ use Throwable;
 class TemuNotify extends NotifyServer
 {
     // temu请求我们的接口 -> 返回异常
+    // @codingStandardsIgnoreStart
     protected static string $responseError = '【Temu-zipto响应temu请求异常】';
 
     // 我们请求temu接口 -> 异常
+    // @codingStandardsIgnoreStart
     protected static string $pushError = '【Temu-zipto推送变更信息异常】';
 
     // temu 异步确认订单失败
+    // @codingStandardsIgnoreStart
     protected static string $confirmWarn = '【Temu-zipto异步确认订单异常】';
 
     // temu 统计推送
+    // @codingStandardsIgnoreStart
     protected static string $statistics = '【Temu-每日统计推送】';
 
     // temu 管理员删除订单通知
+    // @codingStandardsIgnoreStart
     protected static string $deleteOrderWarn = '【Temu-zipto管理员异步删除订单通知】';
+
+    // temu 异步申请scanForm异常
+    // @codingStandardsIgnoreStart
+    protected static string $scanFormApplyWarn = '【Temu-zipto异步申请scanForm异常】';
 
     /**
      * @desc 发送正常请求响应异常通知
@@ -34,6 +43,7 @@ class TemuNotify extends NotifyServer
      */
     public static function responseError(string $content, Throwable $e, string $level = Feishu::LEVEL_ERROR): void
     {
+        // @codingStandardsIgnoreStart
         $msg = self::$responseError . "\n" . '异常信息：' . $content . "\n" . '请求id：' . SnowflakeService::getInstance()->getRequestId() . "\n" . '异常信息：' . $e->getMessage() . "\n" . '异常堆栈：' . $e->getTraceAsString();
         self::sendInfo($msg, [Feishu::TAG_TEMU_ZIPTO_RESPONSE], $level);
         self::saveResError($msg);
@@ -83,6 +93,7 @@ class TemuNotify extends NotifyServer
      */
     public static function temuConfirmWarn($content, Throwable $e, string $pushType, string $level = Feishu::LEVEL_WARN): void
     {
+        // @codingStandardsIgnoreStart
         $msg = self::$confirmWarn . "\n" . '推送类型：' . $pushType . "\n" . '请求数据：' . $content . "\n" . '请求id：' . SnowflakeService::getInstance()->getRequestId() . "\n" . '异常信息：' . $e->getMessage() ;
         if ($level == Feishu::LEVEL_CRITICAL) {
             $msg .= "\n" . '异常堆栈：' . $e->getTraceAsString();
@@ -117,6 +128,7 @@ class TemuNotify extends NotifyServer
      */
     public static function temuDeleteOrderWarn($content, Throwable $e, string $pushType, string $level = Feishu::LEVEL_WARN): void
     {
+        // @codingStandardsIgnoreStart
         $msg = self::$deleteOrderWarn . "\n" . '推送类型：' . $pushType . "\n" . '请求数据：' . $content . "\n" . '请求id：' . SnowflakeService::getInstance()->getRequestId() . "\n" . '异常信息：' . $e->getMessage();
         if ($level == Feishu::LEVEL_CRITICAL) {
             $msg .= "\n" . '异常堆栈：' . $e->getTraceAsString();
@@ -146,8 +158,10 @@ class TemuNotify extends NotifyServer
      */
     public static function statisticsPush(string $content, string $log): void
     {
+        // @codingStandardsIgnoreStart
         $msg = self::$statistics . "\n" . $content . "\n" . '日志详情id：' . SnowflakeService::getInstance()->getRequestId();
         self::sendInfo($msg, [Feishu::TAG_TEMU_STATISTICS], Feishu::LEVEL_INFO);
+        // @codingStandardsIgnoreStart
         $logSave = self::$statistics . "\n" . $log . "\n" . '日志详情id：' . SnowflakeService::getInstance()->getRequestId();
         self::saveStatistics($logSave);
     }
@@ -163,5 +177,26 @@ class TemuNotify extends NotifyServer
             'append' => ['id' => SnowflakeService::getInstance()->getRequestId()],
             'content' => $content,
         ]);
+    }
+
+
+    /**
+     * @desc 发送小包出库单异步确认失败通知
+     *
+     * @param             $content
+     * @param  Throwable  $e
+     * @param  string     $pushType
+     * @param  string     $level
+     *
+     * @return void
+     */
+    public static function temuScanFormApplyWarn($content, Throwable $e, string $pushType, string $level = Feishu::LEVEL_WARN): void
+    {
+        // @codingStandardsIgnoreStart
+        $msg = self::$scanFormApplyWarn . "\n" . '推送类型：' . $pushType . "\n" . '请求数据：' . $content . "\n" . '请求id：' . SnowflakeService::getInstance()->getRequestId() . "\n" . '异常信息：' . $e->getMessage();
+        if ($level == Feishu::LEVEL_CRITICAL) {
+            $msg .= "\n" . '异常堆栈：' . $e->getTraceAsString();
+        }
+        self::sendInfo($msg, [Feishu::TAG_TEMU_SCAN_FORM_APPLY_WARN], $level);
     }
 }

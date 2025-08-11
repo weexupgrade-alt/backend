@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Admin;
 
-use App\BulkOutboundOrder;
 use App\Models\HybridPickingOrderJob;
 use App\Models\HybridPickingOrderJobTask;
 use App\Commodity;
@@ -37,10 +36,10 @@ class BulkScanOrdersControllerTest extends FeatureTestCase
     public function testScanOrdersUpdateMarkOrderJobSuccess()
     {
         $commodity = factory(Commodity::class)->create();
-        $order = factory(BulkOutboundOrder::class)->create([
+        $order = factory(Outboundorder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
-            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
         $commodity = factory(Commodity::class)->create();
         factory(OrderItem::class, 1)->create([
@@ -50,7 +49,7 @@ class BulkScanOrdersControllerTest extends FeatureTestCase
             'count' => 2,
         ]);
 
-        $order->changeState(BulkOutboundOrder::STATE_SORTED);
+        $order->changeState(OutboundOrder::STATE_SORTED);
         // 拣货作业
         $robotTask = factory(RobotOrderJobTask::class)->create([
             'orderable_id' => $order->id,
@@ -88,10 +87,10 @@ class BulkScanOrdersControllerTest extends FeatureTestCase
     public function testScanOrdersUpdateMarkHybridPickingOrderJobSuccess()
     {
         $commodity = factory(Commodity::class)->create();
-        $order = factory(BulkOutboundOrder::class)->create([
+        $order = factory(Outboundorder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
-            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
         factory(OrderItem::class, 1)->create([
             'orderable_id' => $order->id,
@@ -100,7 +99,7 @@ class BulkScanOrdersControllerTest extends FeatureTestCase
             'count' => 2,
         ]);
 
-        $order->changeState(BulkOutboundOrder::STATE_SORTED);
+        $order->changeState(OutboundOrder::STATE_SORTED);
         // 拣货作业
         $robotTask = factory(HybridPickingOrderJobTask::class)->create([
             'orderable_id' => $order->id,

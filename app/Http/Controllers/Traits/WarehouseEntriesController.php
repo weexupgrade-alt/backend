@@ -86,7 +86,8 @@ trait WarehouseEntriesController
             $resourcesQuery->where('is_transport', $isTransport);
             if ($filterZeroBoxEntry) { // 过滤掉所有箱子都发完的 头程 #1443
                 $resourcesQuery->whereHas('boxes', function ($q) {
-                    $q->whereDoesntHave('order');
+                    $q->whereDoesntHave('order')
+                        ->where('state', InboundOrderBox::STATE_CHECKED);
                 });
             }
         }
@@ -497,6 +498,11 @@ trait WarehouseEntriesController
         }
 
         DB::transaction(function () use ($warehouseEntry, $data) {
+            // 拿取头程现在的状态， 来决定新创建箱子的状态
+            $boxState = $warehouseEntry->state == InboundOrder::STATE_DRAFT ?
+                InboundOrderBox::STATE_DRAFT :
+                InboundOrderBox::STATE_WAIT;
+
             $warehouseEntry->update($data);
 
             if (array_key_exists('boxes', $data)) {
@@ -515,6 +521,9 @@ trait WarehouseEntriesController
                 foreach ($data['boxes'] as $index => $value) {
                     $box = new $warehouseEntryBoxModelName(['boxId' => $value['box_id']]);
                     $box->entry_id = $warehouseEntry->id;
+                    $box->save();
+                    // 根据头程单的状态，来确认重新创建的箱的状态
+                    $box->state = $boxState;
                     $box->save();
 
                     foreach ($value['items'] as $item) {

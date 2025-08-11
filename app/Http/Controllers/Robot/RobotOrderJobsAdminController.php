@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Robot;
 
 use App\AdminUser;
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
@@ -154,7 +153,7 @@ class RobotOrderJobsAdminController extends Controller
             $exceptionArr = [];
             foreach ($taskQuery->orderBy('id')->cursor() as $task) {
                 try {
-                    /** @var OutboundOrder|BulkOutboundOrder $order */
+                    /** @var OutboundOrder $order */
                     $order = $this->getOneOrder($task->orderable_id);
 
                     $lockAdminId = $task->scan_user_id;
@@ -243,55 +242,17 @@ class RobotOrderJobsAdminController extends Controller
 
             $data = $order->toArray();
             $newItems = [];
-            // 一件代发
-            if ($order->isSmallOrder()) {
-                // 存在一样的商品 需要合并
-                foreach ($data['items'] as $item) {
-                    // 追溯合并前的 SKU
-                    $item['commodity']['old_barCode'] = $item['commodity']['platformBarCodes'];
-                    $item['commodity']['old_SKU'] = $item['commodity']['platformSKUs'];
+            // 存在一样的商品 需要合并
+            foreach ($data['items'] as $item) {
+                // 追溯合并前的 SKU
+                $item['commodity']['old_barCode'] = $item['commodity']['platformBarCodes'];
+                $item['commodity']['old_SKU'] = $item['commodity']['platformSKUs'];
 
-                    if (isset($newItems[$item['commodity_id']])) {
-                        $newItems[$item['commodity_id']]['count'] += $item['count'];
-                    } else {
-                        $newItems[$item['commodity_id']] = $item;
-                    }
+                if (isset($newItems[$item['commodity_id']])) {
+                    $newItems[$item['commodity_id']]['count'] += $item['count'];
+                } else {
+                    $newItems[$item['commodity_id']] = $item;
                 }
-            } elseif ($order->isBulkOrder()) {
-                /** @var BulkOutboundOrder $order */
-                $order = $order; // 避免静态检查报错
-
-                // 平台自提
-                if (!in_array($order->order_type, OutboundOrder::typesForScan())) {
-                    return $this->response([], Helper::trans('robot.order-jobs-admin.scan-order.invalid-order-type', ['type' => $order->order_type]), 422);
-                }
-
-                foreach ($order->items as $item) {
-                    $exists = false;
-                    foreach ($newItems as $key => $newItem) {
-                        // 存在一样的商品 需要合并
-                        if ($newItem['commodity_id'] == $item->commodity_id) {
-                            $newItems[$key]['count'] += $item->count;
-                            $exists = true;
-                            break;
-                        }
-                    }
-                    if (!$exists) {
-                        $_new = [
-                            'commodity_id' => $item->commodity_id,
-                            'count' => $item->count,
-                            'commodity' => Commodity::query()->find($item->commodity_id)
-                        ];
-
-                        // 追溯合并前的 SKU
-                        $_new['commodity']['old_barCode'] = $_new['commodity']->platformBarCodes;
-                        $_new['commodity']['old_SKU'] = $_new['commodity']->platformSKUs;
-
-                        $newItems[] = $_new;
-                    }
-                }
-                $data['package_type'] = $order->package_type;
-                $data['label_image_url'] = $order->label_image_url;
             }
 
             $data['items'] = array_values($newItems);
@@ -307,7 +268,7 @@ class RobotOrderJobsAdminController extends Controller
      */
     private function getOneOrder($id)
     {
-        /** @var OutboundOrder|BulkOutboundOrder|null $order */
+        /** @var OutboundOrder|null $order */
         $order = OutboundOrder::query()
             ->with('items.commodity')
             ->find($id);

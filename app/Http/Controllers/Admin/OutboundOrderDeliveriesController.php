@@ -2,13 +2,13 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\OutboundOrderDeliveriesController\AddressSaveRequest;
 use App\Http\Requests\Admin\OutboundOrderDeliveriesController\BatchUploadTrackingRequest;
 use App\OrderAddress;
+use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Http\JsonResponse;
@@ -72,7 +72,7 @@ class OutboundOrderDeliveriesController extends Controller
 
     public function addressSave(AddressSaveRequest $request, $id)
     {
-        /** @var BulkOutboundOrder $order */
+        /** @var OutboundOrder $order */
         $order = $request->input('order');
         $address = $request->all();
         $addressData['company_name'] = $address['company_name'];

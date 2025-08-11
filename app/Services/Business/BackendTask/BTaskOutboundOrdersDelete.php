@@ -2,7 +2,6 @@
 
 namespace App\Services\Business\BackendTask;
 
-use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\OutboundOrder;
@@ -62,9 +61,6 @@ class BTaskOutboundOrdersDelete extends BackendTaskService
         } elseif (!$order->canDelete()) {
             throw new LogicException(Helper::trans('backend-task.outbound-orders-delete.do-job.order-state-not-allowed-delete'));
         } else {
-            if ($order->isBulkOrder()) {
-                $order = BulkOutboundOrder::find($orderId);
-            }
             if ($order->isPlatformOrder()) {
                 throw new LogicException(Helper::trans('backend-task.outbound-orders-delete.do-job.platform-order-cannot-delete-here'));
             }

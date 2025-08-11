@@ -21,6 +21,7 @@ use Tests\FeatureTestCase;
 /**
  * original_file = /www/zipto/app/Http/Controllers/Home/WarehouseEntriesController.php
  */
+// @codingStandardsIgnoreStart
 class WarehouseEntriesControllerTest extends FeatureTestCase
 {
     use DatabaseTransactions;
@@ -486,6 +487,59 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
         }
     }
 
+    public function testUpdateBeforeShipping2()
+    {
+        $userId = 80000;
+        $warehouseId = 1;
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $userId
+        ]);
+        $entry = factory(InboundOrder::class)->create([
+            'user_id' => $userId,
+            'warehouse_id' => $warehouseId,
+            'entryId' => $this->faker->word(),
+        ]);
+        $entry->state = InboundOrder::STATE_CONFIRMED;
+        $entry->save();
+        $warehouseEntryBox = factory(InboundOrderBox::class)->create([
+            'entry_id' => $entry->id,
+        ]);
+        $warehouseEntryBoxItem = factory(InboundOrderBoxItem::class)->create([
+            'commodity_id' => $commodity->id,
+            'box_id' => $warehouseEntryBox->id,
+        ]);
+        $body = array(
+            'isOfficialShipper' => false,
+            'entryType' => 'express',
+            'trackingNumber' => '396444130537',
+            'commercialInvoiceUrl' => null,
+            'packingListUrl' => null,
+            'customsFileUrl' => null,
+            'remark' => null,
+            'boxes' =>
+                array(
+                    0 =>
+                        array(
+                            'box_id' => $warehouseEntryBox->id,
+                            'items' =>
+                                array(
+                                    0 =>
+                                        array(
+                                            'id' => $commodity->id,
+                                            'count' => 60,
+                                        ),
+                                ),
+                        ),
+                ),
+        );
+        $response = $this->json('PATCH', 'home/warehouse-entries/' . $entry->id . '/update-before-shipping', $body);
+        $response->assertStatus(200);
+
+        $entry->refresh();
+        $boxes = $entry->boxes;
+        $this->assertEquals(InboundOrderBox::STATE_WAIT, $boxes[0]['state']);
+    }
+
     /**
      * @test
      * @group home-warehouse-entries
@@ -784,3 +838,4 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
         ]);
     }
 }
+// @codingStandardsIgnoreEnd

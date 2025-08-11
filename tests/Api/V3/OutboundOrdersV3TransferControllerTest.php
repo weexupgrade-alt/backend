@@ -9,6 +9,7 @@ use App\Http\Requests\Api\V3\OutboundOrderTransferRequest;
 use App\InboundOrder;
 use App\InboundOrderBox;
 use App\InboundOrderBoxItem;
+use App\OutboundOrder;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Database\Seeders\UsersERPNamesSeeder;
@@ -330,7 +331,7 @@ class OutboundOrdersV3TransferControllerTest extends FeatureTestCase
         ])->json('POST', 'api/v3/outbound-orders/transfer', $data);
         $response->assertStatus(200);
         // 断言 packing slip url 被正确写入
-        $order = BulkOutboundOrder::query()->latest('id')->first();
+        $order = OutboundOrder::query()->latest('id')->first();
         // 检查字段
         $this->assertNotEmpty($order->packing_list_url, $data['packingListFileBase64']);
         $this->assertNotEmpty($order->invoice_url, $data['invoiceFileBase64']);
@@ -386,6 +387,9 @@ class OutboundOrdersV3TransferControllerTest extends FeatureTestCase
         factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity->id,
             'box_id' => $entryBox->id,
+            'count' => 1,
+            'mounted_count' => 1,
+            'real_count' => 1,
         ]);
         $entryBox2 = factory(InboundOrderBox::class)->create([
             'entry_id' => $order->id,
@@ -396,6 +400,9 @@ class OutboundOrdersV3TransferControllerTest extends FeatureTestCase
         factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity->id,
             'box_id' => $entryBox2->id,
+            'count' => 1,
+            'mounted_count' => 1,
+            'real_count' => 1,
         ]);
 
         $order2 = factory(InboundOrder::class)->create(
@@ -416,6 +423,9 @@ class OutboundOrdersV3TransferControllerTest extends FeatureTestCase
         factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity->id,
             'box_id' => $entryBox22->id,
+            'count' => 1,
+            'mounted_count' => 1,
+            'real_count' => 1,
         ]);
         $entryBox21 = factory(InboundOrderBox::class)->create([
             'entry_id' => $order2->id,
@@ -426,6 +436,9 @@ class OutboundOrdersV3TransferControllerTest extends FeatureTestCase
         factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity->id,
             'box_id' => $entryBox22->id,
+            'count' => 1,
+            'mounted_count' => 1,
+            'real_count' => 1,
         ]);
 
 
@@ -472,7 +485,7 @@ class OutboundOrdersV3TransferControllerTest extends FeatureTestCase
         ])->json('POST', 'api/v3/outbound-orders/transfer', $data);
         $response->assertStatus(200);
         // 断言 packing slip url 被正确写入
-        $order = BulkOutboundOrder::query()->latest('id')->first();
+        $order = OutboundOrder::query()->latest('id')->first();
         // 检查字段
         $this->assertNotEmpty($order->packing_list_url, $data['packingListFileBase64']);
         $this->assertNotEmpty($order->invoice_url, $data['invoiceFileBase64']);
@@ -525,6 +538,9 @@ class OutboundOrdersV3TransferControllerTest extends FeatureTestCase
         factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity->id,
             'box_id' => $entryBox->id,
+            'count' => 1,
+            'mounted_count' => 1,
+            'real_count' => 1,
         ]);
     }
 

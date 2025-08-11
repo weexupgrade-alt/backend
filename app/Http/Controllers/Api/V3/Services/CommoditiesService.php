@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Api\V3\Services;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\CommodityWarehouse;
 use App\Exceptions\ApiV3Exception;

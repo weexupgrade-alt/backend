@@ -4,7 +4,6 @@ namespace App\Services\Business\BackendTask;
 
 use App\AdminUser;
 use App\BackendTask;
-use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Jobs\BackendTaskProcessJob;
@@ -539,15 +538,8 @@ abstract class BackendTaskService
         // 如果当前任务是「批量确认任务」失败需要删除锁, 如果状态还是在「确认中」状态则需要回滚到草稿
         if (in_array($this->model->type, $queueSelectionConfig['taskTypes'])) {
             $order = OutboundOrder::find($targetId);
-            if ($order->isBulkOrder()) {
-                $bulkOrder = BulkOutboundOrder::find($targetId);
-                if ($order->state == OutboundOrder::STATE_CONFIRMING) {
-                    $bulkOrder->runEvent('cancel_confirm');
-                }
-            } else {
-                if ($order->state == OutboundOrder::STATE_CONFIRMING) {
-                    $order->runEvent('cancel_confirm');
-                }
+            if ($order->state == OutboundOrder::STATE_CONFIRMING) {
+                $order->runEvent('cancel_confirm');
             }
             $order->deleteBanLock();
         }

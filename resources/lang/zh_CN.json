@@ -2932,6 +2932,6 @@
   "outbound-order-transfer.boxes-no": "入库单 :entryId 已没有可用箱子",
   "outbound-order-transfer.invalid": "入库单 :entryId 无效：必须为转运单，处于上架状态，且至少包含一个未关联出库单的箱子",
   "outbound-order-transfer.product-not-exist": "产品 ID :commodityId 不存在",
-  "the.end.line": "结束行，翻译内容加在这一行的上面，避免合并冲突",
-  "admin-permissions.permission-not-exist": "权限不存在"
+  "admin-permissions.permission-not-exist": "权限不存在",
+  "the.end.line": "结束行，翻译内容加在这一行的上面，避免合并冲突"
 }

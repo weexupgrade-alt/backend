@@ -30,7 +30,7 @@ class BulkOrderCheckStatus implements ShouldQueue
     use TemuHttp;
     use LogService;
 
-    private $bulkOutboundOrder;       // 大宗出库单
+    private OutboundOrder $bulkOutboundOrder;       // 大宗出库单
     private string $fromState;                          // 转换前的状态
     private string $toState;                            // 转换到的状态
     private string $tag;                                // 订单标签
@@ -42,12 +42,12 @@ class BulkOrderCheckStatus implements ShouldQueue
     /**
      * @desc 小包订单状态变更信息推送
      *
-     * @param  $bulkOutboundOrder
+     * @param  OutboundOrder  $bulkOutboundOrder
      * @param  string             $fromState
      * @param  string             $toState
      *
      */
-    public function __construct($bulkOutboundOrder, string $fromState, string $toState, array|null $batchUuidAndUsers = null)
+    public function __construct(OutboundOrder $bulkOutboundOrder, string $fromState, string $toState, array|null $batchUuidAndUsers = null)
     {
         $this->bulkOutboundOrder = $bulkOutboundOrder;
         $this->fromState = $fromState;
@@ -60,11 +60,11 @@ class BulkOrderCheckStatus implements ShouldQueue
     /**
      * 获取订单标签
      *
-     * @param  $bulkOutboundOrder
+     * @param  OutboundOrder  $bulkOutboundOrder
      *
      * @return string
      */
-    private function getTag($bulkOutboundOrder): string
+    private function getTag(OutboundOrder $bulkOutboundOrder): string
     {
         $firstOrder = $bulkOutboundOrder->tkOriginalOrder()->first();
         $splitOrCombineTag = strtolower($firstOrder->split_or_combine_tag);

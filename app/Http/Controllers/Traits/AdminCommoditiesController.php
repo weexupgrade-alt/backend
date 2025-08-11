@@ -80,7 +80,7 @@ trait AdminCommoditiesController
             Auth::guard('admin')->user()->role->name == 'OPERATION_MANAGER'
         ) {
             // 获取ON1仓库的所有大宗头程、大宗订单、退仓订单，其中出现过的user_id；
-            $bulkOutboundUserIds = \App\BulkOutboundOrder::select('user_id')
+            $bulkOutboundUserIds = \App\OutboundOrder::select('user_id')
                 ->where('warehouse_id', $warehouseId)
                 ->distinct();
 

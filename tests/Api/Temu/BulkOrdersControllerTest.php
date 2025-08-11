@@ -2,11 +2,11 @@
 
 namespace Tests\Api\Temu;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Models\Temu\TemuQueryBulkBatchOrder;
 use App\Models\Temu\TemuQueryBulkBatchOrderList;
 use App\Models\TemuSkuMap;
+use App\OutboundOrder;
 use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
@@ -85,7 +85,7 @@ class BulkOrdersControllerTest extends FeatureTestCase
         $this->assertNotNull(TemuQueryBulkBatchOrder::where('batch_order_no', $batchNo)->first());
         $this->assertNotNull($orderList = TemuQueryBulkBatchOrderList::where('batch_order_no', $batchNo)->first());
         $this->assertNotNull($orderList->bulkOutboundOrder);
-        $this->assertEquals($orderList->bulkOutboundOrder->order_type, BulkOutboundOrder::TYPE_CUSTOMER_LABEL);
+        $this->assertEquals($orderList->bulkOutboundOrder->order_type, OutboundOrder::TYPE_CUSTOMER_LABEL);
     }
 
     public function testStoreAdds92PrefixToFedexGroundEconomyTrackingNumber(): void

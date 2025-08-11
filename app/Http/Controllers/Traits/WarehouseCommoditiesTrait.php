@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Traits;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\CommodityWarehouse;
 use App\Helper;
@@ -16,6 +15,7 @@ use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\Warehouse\Warehou
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Warehouse\WarehouseCommoditiesExcelWriter;
 use App\Services\Business\AsyncTask\ExcelWriter\Service\Warehouse\WarehouseCommodityHostWriter;
 use App\Services\Business\AsyncTask\ExcelWriter\Service\Warehouse\WarehouseCommodityWriter;
+use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use App\Services\Global\SnowflakeService;
 use App\Services\Internal\Notify\Feishu;
 use App\Warehouse;
@@ -208,7 +208,7 @@ trait WarehouseCommoditiesTrait
         $entryTable = (new InboundOrder())->getTable();
         $entryBoxesTable = (new InboundOrderBox())->getTable();
         $entryBoxItemsTable = (new InboundOrderBoxItem())->getTable();
-        $shippingCounts = DB::table($entryTable)
+        $shippingCountsQuery = DB::table($entryTable)
             ->join($entryBoxesTable, "{$entryTable}.id", '=', "{$entryBoxesTable}.entry_id")
             ->join($entryBoxItemsTable, "{$entryBoxesTable}.id", '=', "{$entryBoxItemsTable}.box_id")
             ->whereNull("{$entryTable}.deleted_at") // 联表查询需要排除已删除的数据
@@ -219,9 +219,33 @@ trait WarehouseCommoditiesTrait
             ->whereIn("{$entryBoxItemsTable}.commodity_id", $commodityIds)
             ->select("{$entryBoxItemsTable}.commodity_id", DB::raw("sum({$entryBoxItemsTable}.count) as shipping_count"))
             ->groupBy("{$entryBoxItemsTable}.commodity_id")
-            ->get()->mapWithKeys(function ($item) {
-                return [$item->commodity_id => $item->shipping_count];
-            })->toArray();
+            ->get();
+        $shippingCounts = $shippingCountsQuery->mapWithKeys(function ($item) {
+            return [$item->commodity_id => $item->shipping_count];
+        })->toArray();
+
+        //-------------全局中心缓存处理
+        //组装出所有全局中心缓存对应KEY
+        $warehouseUserCommodityIds = [];
+        foreach ($commodityIds as $commodityId) {
+            $warehouseUserCommodity = [
+                'commodity_id' => $commodityId,
+                'warehouse_id' => $warehouseId,
+            ];
+            if ($isUser) {
+                $warehouseUserCommodity['user_id'] = $userId;
+            }
+            $warehouseUserCommodityIds[] = $warehouseUserCommodity;
+        }
+        //数据库真实可用库存数据组装
+        $modelResultCollection = collect([]);
+        $shippingCountsQuery->map(function ($item) use ($modelResultCollection, $warehouseId) {
+            $item->warehouse_id = $warehouseId;
+            $modelResultCollection->push((object)collect((array)$item)->toArray());
+        });
+        //全局中心缓存可用库存和数据库数据对比
+        InboundOrder::shippingCountCompare($warehouseUserCommodityIds, $modelResultCollection, true);
+        //-------------全局中心缓存处理结束
 
         // 计算 need_count，包括小包出库单和大宗非转运出库单的需求总数
         $needCounts = [];
@@ -230,7 +254,7 @@ trait WarehouseCommoditiesTrait
             $tmpNeedCounts = DB::table('outbound_orders')
                 ->join('order_items', function ($join) {
                     $join->on('outbound_orders.id', '=', 'order_items.orderable_id')
-                        ->whereIn('order_items.orderable_type', [OutboundOrder::class, BulkOutboundOrder::class]);
+                        ->whereIn('order_items.orderable_type', [OutboundOrder::class]);
                 })
                 ->whereNull('outbound_orders.deleted_at')
                 ->whereNull('order_items.deleted_at')
@@ -240,11 +264,11 @@ trait WarehouseCommoditiesTrait
                     OutboundOrder::STATE_SORTING,
                     OutboundOrder::STATE_SORTED,
                     OutboundOrder::STATE_UNCHARGED,
-                    BulkOutboundOrder::STATE_WAITING_FOR_SHIP,
-                    BulkOutboundOrder::STATE_WAITING_FOR_SUB_BOX,
-                    BulkOutboundOrder::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
-                    BulkOutboundOrder::STATE_WAITING_FOR_TRACKING,
-                    BulkOutboundOrder::STATE_WAITING_FOR_PACKING_SLIP,
+                    OutboundOrder::STATE_WAITING_FOR_SHIP,
+                    OutboundOrder::STATE_WAITING_FOR_SUB_BOX,
+                    OutboundOrder::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
+                    OutboundOrder::STATE_WAITING_FOR_TRACKING,
+                    OutboundOrder::STATE_WAITING_FOR_PACKING_SLIP,
                 ])
                 ->where('is_transport', false)
                 ->whereIn('order_items.commodity_id', $chunkIds)

@@ -721,6 +721,7 @@ return [
                 'values' => [
                     'admin.warehouse-entries.preprocess-inbound-box',
                     'admin.warehouse-entries.bind-box-tracking',
+                    'admin.warehouse-entries.received-boxes',
                 ],
             ],
         ],

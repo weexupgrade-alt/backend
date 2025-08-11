@@ -2,7 +2,6 @@
 
 namespace Tests\Unit\Jobs\Inventory;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Jobs\Inventory\AvaiInventoryIncreaseJob;
 use App\Jobs\Inventory\OrderBacklogLockJob;
@@ -37,7 +36,7 @@ class AvaiInventoryIncreaseJobTest extends FeatureTestCase
      */
     public function testHandleWhenBulkCommodityNotExist()
     {
-        $job = new AvaiInventoryIncreaseJob(1, 1, null, BulkOutboundOrder::class);
+        $job = new AvaiInventoryIncreaseJob(1, 1, null, OutboundOrder::class);
         $job->handle();
         $this->expectOutputString('');
     }
@@ -178,13 +177,13 @@ class AvaiInventoryIncreaseJobTest extends FeatureTestCase
         $container->save();
 
         // 这个订单为缺货，应当分发到 OrderLockJob
-        $orderUnsufficiency = factory(BulkOutboundOrder::class)->create([
+        $orderUnsufficiency = factory(Outboundorder::class)->create([
             'user_id' => $this->user->id,
             'state' => 'draft',
             'warehouse_id' => 1,
             'stock_sufficiency' => false,
         ]);
-        $orderUnsufficiency->changeState(BulkOutboundOrder::STATE_WAITING_FOR_SORT);
+        $orderUnsufficiency->changeState(OutboundOrder::STATE_WAITING_FOR_SORT);
 
         $orderUnsufficiency->items()->create([
             'commodity_id' => $bulk->id,
@@ -192,7 +191,7 @@ class AvaiInventoryIncreaseJobTest extends FeatureTestCase
         ]);
 
         \Queue::fake();
-        $job = new AvaiInventoryIncreaseJob(1, $bulk->id, null, BulkOutboundOrder::class);
+        $job = new AvaiInventoryIncreaseJob(1, $bulk->id, null, OutboundOrder::class);
         $job->handle();
         $this->expectOutputString('');
         \Queue::assertPushedOn(BusinessEventsInventory::getQueue($bulk->user_id), OrderLockJob::class);
@@ -201,13 +200,13 @@ class AvaiInventoryIncreaseJobTest extends FeatureTestCase
         });
 
         // 这个订单为有货，但没有锁定库存，应当分发到 OrderBacklogLockJob
-        $orderUnLockItem = factory(BulkOutboundOrder::class)->create([
+        $orderUnLockItem = factory(Outboundorder::class)->create([
             'user_id' => $this->user->id,
             'state' => 'draft',
             'stock_sufficiency' => true,
             'warehouse_id' => 1,
         ]);
-        $orderUnLockItem->changeState(BulkOutboundOrder::STATE_WAITING_FOR_SORT);
+        $orderUnLockItem->changeState(OutboundOrder::STATE_WAITING_FOR_SORT);
 
 
         $orderUnLockItem->items()->create([

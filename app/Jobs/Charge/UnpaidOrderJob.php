@@ -2,9 +2,7 @@
 
 namespace App\Jobs\Charge;
 
-use App\BulkOutboundOrder;
 use App\Console\Commands\Sys\Charge\UnpaidOrderSchedules;
-use App\Exceptions\LogicException;
 use App\Helper;
 use App\OutboundOrder;
 use App\Services\Business\Notify\NotifyServer;
@@ -99,11 +97,6 @@ class UnpaidOrderJob implements ShouldQueue
                 $this->writeLog('order aborted', ['reason' => 'user key not exists', 'user_key' => $this->userKey, 'order_info' => $orderInfo]);
                 return 0;
             }
-
-            if ($order->isBulkOrder()) {
-                $order = BulkOutboundOrder::find($order->id);
-            }
-
             $order->refresh();
             if ($order->state != 'uncharged') {
                 $this->writeLog('order aborted', ['reason' => 'order state not uncharged', 'order_state' => $order->state, 'order_info' => $orderInfo]);

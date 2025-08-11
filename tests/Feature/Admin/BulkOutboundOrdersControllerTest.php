@@ -3,7 +3,6 @@
 namespace Tests\Feature\Admin;
 
 use App\BackendTask;
-use App\BulkOutboundOrder;
 use App\OutboundOrder;
 use App\Jobs\Kafka\AdminBulkOutboundOrderGetLabels;
 use App\Jobs\Kafka\AdminBulkOutboundOrderPrintLabels;
@@ -64,8 +63,8 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
 
         $this->mockUserPanel([]);
 
-        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
-            'order_type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD,
+        $bulkOutboundOrder = factory(Outboundorder::class)->create([
+            'order_type' => OutboundOrder::TYPE_BILL_TO_THIRD,
             'label_image_url' => 'http://baidu.com/label-of-pdfs',
         ]);
 
@@ -144,7 +143,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
 
         $this->mockUserPanel([]);
 
-        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
+        $bulkOutboundOrder = factory(Outboundorder::class)->create([
             'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
 
@@ -169,8 +168,8 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
 
         $this->mockUserPanel([]);
 
-        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
-            'order_type' =>  BulkOutboundOrder::TYPE_BILL_TO_THIRD,
+        $bulkOutboundOrder = factory(Outboundorder::class)->create([
+            'order_type' =>  OutboundOrder::TYPE_BILL_TO_THIRD,
             'label_image_url' => 'http://baidu.com/label-of-pdfs',
         ]);
 
@@ -214,8 +213,8 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         $this->mockUserPanel([]);
         $concurrency = BTaskAdminBulkOutboundOrderPrintLabels::$concurrency;
         for ($i = 0; $i <= $concurrency; $i++) {
-            $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
-                'order_type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD,
+            $bulkOutboundOrder = factory(Outboundorder::class)->create([
+                'order_type' => OutboundOrder::TYPE_BILL_TO_THIRD,
                 'label_image_url' => 'http://baidu.com/label-of-pdfs',
             ]);
             $response =  $this->adminSignIn()->get(

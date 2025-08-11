@@ -73,6 +73,7 @@ use App\Console\Commands\Ones\Incrementer\SyncSequenceToRedisAndTableCommand;
 use App\Console\Commands\Ones\Release\InboundOrder\HandleInboundBoxState;
 use App\Console\Commands\Ones\Release\Acl\InitWarehouseCommodityAndUserRelation;
 use App\Console\Commands\Ones\Release\InboundOrder\AddLoadTypeToInboundOrder20250214;
+use App\Console\Commands\Ones\Release\InboundOrder\HandleInboundBoxTrackingAt;
 use App\Console\Commands\Ones\Release\Message\HandleMessageNamespaceHistoryData;
 use App\Console\Commands\Ones\Release\Message\HandleMessageOrderOnHistoryData;
 use App\Console\Commands\Ones\Release\OutboundOrderPickngBatch\InitPickingBatchLayer;
@@ -91,7 +92,7 @@ use App\Console\Commands\Ones\Warehouse3\CheckContainerBackLog;
 use App\Console\Commands\Ones\ConvertLangToJson;
 use App\Console\Commands\Ones\Release\SupportTickets\ChangeSupportTicketsCategoryFromNameToKey20250614;
 use App\Console\Commands\Ones\AddPrefixToRedisKey;
-use App\Console\Commands\Sys\BackendTaskInboundImportDel;
+use App\Console\Commands\Sys\AsyncTask\BackendTaskImportDel;
 use App\Console\Commands\Sys\CalculateUserUncharged;
 use App\Console\Commands\Sys\Charge\AutoOutboundEveryday;
 use App\Console\Commands\Sys\Charge\AutoOutboundForUsers;
@@ -148,7 +149,6 @@ use App\Console\Commands\Sys\Hybrid\HybridOrderJobCheck;
 use App\Console\Commands\Sys\Hybrid\AutoCancelHybridJobs;
 use App\Console\Commands\Sys\Hybrid\HybridOrderJobsTimeout;
 use App\Console\Commands\Ones\AddOrderInfoForInventoryLogCommand;
-use App\Console\Commands\MigrateBulkOutboundOrderRalationshipCommand;
 use App\Console\Commands\Ones\Fixtures\CorrectHybridPickingOrderJobsStateWhichNotScanned;
 use App\Console\Commands\Ones\Fixtures\CorrectRobotOrderJobsStateWhichNotScanned;
 use App\Console\Commands\Ones\Release\Acl\ImportAdminPermissionsToDatabase;
@@ -330,6 +330,7 @@ class Kernel extends ConsoleKernel
 
         // host 权限配置导入到数据库
         ImportAdminPermissionsToDatabase::class,
+        HandleInboundBoxTrackingAt::class,
 
         // --- ones 一次性命令 结束 ---
         CheckCurrencyConsistenceCommand::class, // 定时脚本检验扣费时候的币种和原始订单是否一致
@@ -437,13 +438,10 @@ class Kernel extends ConsoleKernel
         AddWarehouseStorageTransferLogsRole::class,
         AddOrderInfoForInventoryLogCommand::class,
         // 定时查询异步导入任务异常结束并且脏数据未被清理兜底脚本
-        BackendTaskInboundImportDel::class,
+        BackendTaskImportDel::class,
         // 检查用户的 erp_names 字段是符合预期，并且检查映射是否符合预期
         CheckUsersERPNames::class,
         RepairOutboundOrderERPOrderId::class, // 修复 BulkOutboundOrder 的 erp_order_id 字段
-
-        // BulkOutboundOrder 关联迁移
-        MigrateBulkOutboundOrderRalationshipCommand::class,
     ];
 
     /**
@@ -521,7 +519,7 @@ class Kernel extends ConsoleKernel
         // backend-task 并发任务锁 自动解锁 兜底
         $schedule->command('sys:backend-task-poll-tasks-concurrent-lock-cleanup')->everyMinute()->withoutOverlapping(30);
         // 定时查询异步导入任务异常结束并且脏数据未被清理兜底脚本
-        $schedule->command('sys:backend-task-inbound-import-del')->everyFiveMinutes()->withoutOverlapping(30);
+        $schedule->command('sys:backend-task-import-del')->everyFiveMinutes()->withoutOverlapping(30);
         // 未扣费订单定期扣费 北京时间 9点, 11点，13点，15点各执行一次，防止用户面板出账后给用户解禁
         $schedule->command(UnpaidOrderSchedules::class)->cron('0 9,11,13,15 * * *')->withoutOverlapping()->onOneServer();
 
@@ -564,9 +562,9 @@ class Kernel extends ConsoleKernel
         // tiktok 分发订单 每个小时执行一次 如果任务还在执行则不执行 24小时内互斥
         // $schedule->command(DispatchOrders::class)->hourly()->runInBackground()->onOneServer()->withoutOverlapping();
 
-        // 北京时间 每天晚上八点 到 第二天早上6点 ，每小时的23分执行一次
+        // 北京时间 每天晚上八点 到 第二天早上6点 ，每小时准点执行一次
         $schedule->command(UpdateItemCountCommand::class)
-            ->hourlyAt(23)
+            ->hourlyAt(0)
             ->between('20:00', '06:00')
             ->runInBackground()
             ->withoutOverlapping(20)->onOneServer();
