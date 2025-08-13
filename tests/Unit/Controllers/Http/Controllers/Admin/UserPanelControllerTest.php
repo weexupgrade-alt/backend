@@ -1381,6 +1381,10 @@ class UserPanelControllerTest extends FeatureTestCase
      */
     public function testConvertArrayToHash(): void
     {
+        $data = ['data' => []];
+        $ret = UserPanelService::convertDataConfigArrayToHash($data);
+        $this->assertStringContainsString('{"data":[]}', json_encode($ret));
+
         $data1 = ['data' => [['config' => [],'config_draft' => ['value' => 1]]]];
         $ret1 = UserPanelService::convertDataConfigArrayToHash($data1);
         $this->assertStringContainsString('{"data":[{"config":{},"config_draft":{"value":1}}]}', json_encode($ret1));
@@ -1388,6 +1392,10 @@ class UserPanelControllerTest extends FeatureTestCase
         $data2 = ['data' => [['config' => ['value' => 2],'config_draft' => []]]];
         $ret2 = UserPanelService::convertDataConfigArrayToHash($data2);
         $this->assertStringContainsString('{"data":[{"config":{"value":2},"config_draft":{}}]}', json_encode($ret2));
+
+        $data3 = ['data' => [['config' => ['params' => [],'charge_rule' => [],'charge_price' => []]]]];
+        $ret3 = UserPanelService::convertDataConfigArrayToHash($data3);
+        $this->assertStringContainsString('{"data":[{"config":{"params":{},"charge_rule":{},"charge_price":{}}}]}', json_encode($ret3));
     }
 
     /**
@@ -1466,7 +1474,7 @@ class UserPanelControllerTest extends FeatureTestCase
         $requestHandler = Middleware::mapRequest(function (RequestInterface $request) use ($data, $testCaseObj) {
             $testCaseObj->assertEquals('POST', $request->getMethod());
             $testCaseObj->assertEquals('/charge_packages/save', $request->getUri()->getPath());
-            $testCaseObj->assertEquals(json_encode($data), $request->getBody()->getContents());
+            $testCaseObj->assertEquals(json_encode($data, JSON_FORCE_OBJECT), $request->getBody()->getContents());
             return $request;
         });
         $userService = $this->takeMockObject($requestHandler);
@@ -1501,7 +1509,7 @@ class UserPanelControllerTest extends FeatureTestCase
         $requestHandler = Middleware::mapRequest(function (RequestInterface $request) use ($data, $testCaseObj) {
             $testCaseObj->assertEquals('POST', $request->getMethod());
             $testCaseObj->assertEquals('/charge_items/create', $request->getUri()->getPath());
-            $testCaseObj->assertEquals(json_encode($data), $request->getBody()->getContents());
+            $testCaseObj->assertEquals(json_encode($data, JSON_FORCE_OBJECT), $request->getBody()->getContents());
             return $request;
         });
         $userService = $this->takeMockObject($requestHandler);
@@ -1520,8 +1528,8 @@ class UserPanelControllerTest extends FeatureTestCase
         $data = [
             'item_id' => '1',
             'status' => 'enabled',
-            'start_at' => '2025-08-01 00:00:00',
-            'end_at' => '2099-08-01 00:00:00',
+            'start_at' => '2025-08-01T00:00:00Z',
+            'end_at' => '2099-08-01T00:00:00Z',
             'config' => [
                 'params' => [],
                 'depends_on' => [],
@@ -1537,7 +1545,7 @@ class UserPanelControllerTest extends FeatureTestCase
         $requestHandler = Middleware::mapRequest(function (RequestInterface $request) use ($data, $testCaseObj) {
             $testCaseObj->assertEquals('PUT', $request->getMethod());
             $testCaseObj->assertEquals('/charge_items/update', $request->getUri()->getPath());
-            $testCaseObj->assertEquals(json_encode($data), $request->getBody()->getContents());
+            $testCaseObj->assertEquals(json_encode($data, JSON_FORCE_OBJECT), $request->getBody()->getContents());
             return $request;
         });
         $userService = $this->takeMockObject($requestHandler);
@@ -1564,7 +1572,7 @@ class UserPanelControllerTest extends FeatureTestCase
         $requestHandler = Middleware::mapRequest(function (RequestInterface $request) use ($data, $testCaseObj) {
             $testCaseObj->assertEquals('DELETE', $request->getMethod());
             $testCaseObj->assertEquals('/charge_items/reset', $request->getUri()->getPath());
-            $testCaseObj->assertEquals(json_encode($data), $request->getBody()->getContents());
+            $testCaseObj->assertEquals(json_encode($data, JSON_FORCE_OBJECT), $request->getBody()->getContents());
             return $request;
         });
         $userService = $this->takeMockObject($requestHandler);

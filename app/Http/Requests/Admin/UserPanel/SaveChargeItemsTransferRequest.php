@@ -35,11 +35,11 @@ class SaveChargeItemsTransferRequest extends FormRequest
                 Rule::in(["enabled", "disabled"]),
             ],
             'start_at' => [
-                'date_format:Y-m-d H:i:s',
+                'date',
                 'nullable',
             ],
             'end_at' => [
-                'date_format:Y-m-d H:i:s',
+                'date',
                 'nullable',
             ],
             'config' => [

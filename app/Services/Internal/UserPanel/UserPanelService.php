@@ -176,26 +176,24 @@ class UserPanelService
     }
 
     /**
-     * 将数据config 和 config_draft 中的空数组转换为 hash
-     * @return string[]
+     * 将数据中的空数组转换为 hash
      */
-    public static function convertDataConfigArrayToHash($preData): array
+    public static function convertDataConfigArrayToHash($data)
     {
-        $data = &$preData;
-        if (isset($preData['data'])) {
-            $data = &$preData['data'];
+        if (isset($data['data']) && empty($data['data'])) {
+            return $data;
         }
         if (is_array($data)) {
-            foreach ($data as &$item) {
-                if (isset($item['config']) && empty($item['config'])) {
-                    $item['config'] = new \stdClass();
-                }
-                if (isset($item['config_draft']) && empty($item['config_draft'])) {
-                    $item['config_draft'] = new \stdClass();
-                }
+            if (empty($data)) {
+                return new \stdClass();
             }
+            $result = [];
+            foreach ($data as $key => $value) {
+                $result[$key] = self::convertDataConfigArrayToHash($value);
+            }
+            return $result;
         }
-        return $preData;
+        return $data;
     }
 
     /**
@@ -822,9 +820,10 @@ class UserPanelService
      */
     public function getChargePackagesForTransfer(array $queryData): mixed
     {
-        return $this->requestAuthentic("ChargePackages", "GET", "/charge_packages", [
+        $data = $this->requestAuthentic("ChargePackages", "GET", "/charge_packages", [
             'query' => $queryData
         ]);
+        return self::convertDataConfigArrayToHash($data);
     }
 
     /**
@@ -836,7 +835,7 @@ class UserPanelService
     public function postChargePackagesForTransfer(array $postData): mixed
     {
         $jsonData = [
-            'json' => $postData
+            'json' => self::convertDataConfigArrayToHash($postData)
         ];
         return $this->requestAuthentic("ChargePackages", "POST", "/charge_packages/save", $jsonData);
     }
@@ -849,9 +848,10 @@ class UserPanelService
      */
     public function getChargeItemsForTransfer(array $queryData): mixed
     {
-        return $this->requestAuthentic("ChargeItems", "GET", "/charge_items", [
+        $data = $this->requestAuthentic("ChargeItems", "GET", "/charge_items", [
             'query' => $queryData
         ]);
+        return self::convertDataConfigArrayToHash($data);
     }
 
     /**
@@ -863,7 +863,7 @@ class UserPanelService
     public function postChargeItemsForTransfer(array $postData): mixed
     {
         $jsonData = [
-            'json' => $postData
+            'json' => self::convertDataConfigArrayToHash($postData)
         ];
         return $this->requestAuthentic("ChargeItems", "POST", "/charge_items/create", $jsonData);
     }
@@ -877,7 +877,7 @@ class UserPanelService
     public function updateChargeItemsForTransfer(array $postData): mixed
     {
         $jsonData = [
-            'json' => $postData
+            'json' => self::convertDataConfigArrayToHash($postData)
         ];
         return $this->requestAuthentic("ChargeItems", "PUT", "/charge_items/update", $jsonData);
     }

@@ -21,11 +21,11 @@ class UpdateChargeItemsTransferRequest extends FormRequest
                 Rule::in(["enabled", "disabled"]),
             ],
             'start_at' => [
-                'date_format:Y-m-d H:i:s',
+                'date',
                 'required',
             ],
             'end_at' => [
-                'date_format:Y-m-d H:i:s',
+                'date',
                 'required',
             ],
             'config' => [

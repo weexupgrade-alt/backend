@@ -43,7 +43,7 @@ class BulkOrderConfirmStatusTest extends FeatureTestCase
         $this->shopInfo = $this->userConfig->thirdPartyShopInfo;
         $this->userId = $this->userConfig->user_id;
         $this->tkWarehouseId = $this->faker->randomNumber(9, true);
-        $this->warehouse = Warehouse::first();
+        $this->warehouse = Warehouse::find(1);
         $this->shopInfo->tk_warehouse_map = [$this->tkWarehouseId => $this->warehouse->code];
         $this->shopInfo->save();
     }

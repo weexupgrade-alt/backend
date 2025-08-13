@@ -54,7 +54,7 @@ class OrdersControllerTest extends FeatureTestCase
             'user_id' => $this->userId
         ]);
         $channelKey = 'ZIPTO_EXP';
-        $warehouse = Warehouse::first();
+        $warehouse = Warehouse::find(1);
         factory(WarehouseShippingChannel::class)->create(['warehouse_id' => $warehouse->id, 'channel_key' => $channelKey]);
 
         $batchData = [
