@@ -24,6 +24,7 @@ use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Queue;
 use Tests\FeatureTestCase;
 
+// @codingStandardsIgnoreStart
 class WarehouseStorageTaskControllerTest extends FeatureTestCase
 {
     use DatabaseTransactions;
@@ -59,7 +60,6 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             'shipping_channel_key' => 'ZIPTO_EXP', // 该渠道是走的 osm
             'warehouse_id' => 1,
             'label_image_url' => '',
-            'type' => OutboundOrder::TYPE_OUTBOUND_ORDER,
         ]);
         $order->changeState(OutboundOrder::STATE_WAITING_FOR_SORT);
         $orderItem = factory(OrderItem::class)->create([
@@ -1420,3 +1420,4 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         return array($commodity, $containerRack);
     }
 }
+// @codingStandardsIgnoreEnd

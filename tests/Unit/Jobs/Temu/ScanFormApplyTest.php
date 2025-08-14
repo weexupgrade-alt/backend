@@ -8,8 +8,8 @@ use App\Helper;
 use App\Jobs\Temu\ScanFormApply;
 use App\Jobs\Temu\ScanFormQuery;
 use App\Manifest;
-use App\Models\Temu\TemuQueryBulkBatchOrder;
-use App\Models\Temu\TemuQueryBulkBatchOrderList;
+use App\Models\Temu\TemuQueryCustomerLabelBatchOrder;
+use App\Models\Temu\TemuQueryCustomerLabelBatchOrderList;
 use App\Models\TemuSkuMap;
 use App\OutboundOrder;
 use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
@@ -102,7 +102,7 @@ class ScanFormApplyTest extends FeatureTestCase
         // 模拟队列
         Queue::fake();
         // @codingStandardsIgnoreStart
-        $batchOrder = factory(TemuQueryBulkBatchOrder::class)->create(
+        $batchOrder = factory(TemuQueryCustomerLabelBatchOrder::class)->create(
             [
                 'user_id'                  => $this->user->id,
                 'cw_custom_code'           => $this->user->id,
@@ -135,8 +135,8 @@ class ScanFormApplyTest extends FeatureTestCase
                 'origin_tracking_number'   => '9334610965600004946845',
             ]
         );
-        $batchOrder->state = TemuQueryBulkBatchOrder::STATE_SORTED;
-        $batchOrderList = factory(TemuQueryBulkBatchOrderList::class)->create([
+        $batchOrder->state = TemuQueryCustomerLabelBatchOrder::STATE_SORTED;
+        $batchOrderList = factory(TemuQueryCustomerLabelBatchOrderList::class)->create([
             'user_id'             => $this->user->id,
             'has_apply_scan_form' => false, // 初始状态未申请ScanForm
             'bulk_batch_id'       => $batchOrder->id, // 关联批次订单ID
@@ -145,7 +145,7 @@ class ScanFormApplyTest extends FeatureTestCase
             'deleted_at'          => null,
             'batch_order_no'      => $batchOrder->batch_order_no, // 关联批次订单号
         ]);
-        $batchOrderList->state = TemuQueryBulkBatchOrderList::STATE_SORTED;
+        $batchOrderList->state = TemuQueryCustomerLabelBatchOrderList::STATE_SORTED;
 
         $bulkOrder = factory(OutboundOrder::class)->create([
             'user_id'              => $this->user->id,
@@ -212,7 +212,7 @@ class ScanFormApplyTest extends FeatureTestCase
         $instance->handle();
 
         // 断言数据库记录被更新
-        $updatedBatchOrderList = TemuQueryBulkBatchOrderList::find($batchOrderList->id);
+        $updatedBatchOrderList = TemuQueryCustomerLabelBatchOrderList::find($batchOrderList->id);
         // @codingStandardsIgnoreStart
         $this->assertTrue($updatedBatchOrderList->has_apply_scan_form, '批次订单状态应该被更新为已申请ScanForm');
         // @codingStandardsIgnoreStart

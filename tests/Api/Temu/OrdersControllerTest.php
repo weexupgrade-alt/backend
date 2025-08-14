@@ -5,8 +5,8 @@ namespace Tests\Api\Temu;
 use App\Commodity;
 use App\Models\Temu\TemuQueryBatchOrder;
 use App\Models\Temu\TemuQueryBatchOrderList;
-use App\Models\Temu\TemuQueryBulkBatchOrder;
-use App\Models\Temu\TemuQueryBulkBatchOrderList;
+use App\Models\Temu\TemuQueryCustomerLabelBatchOrder;
+use App\Models\Temu\TemuQueryCustomerLabelBatchOrderList;
 use App\Models\TemuSkuMap;
 use App\Models\WarehouseShippingChannel;
 use App\OutboundOrder;
@@ -323,13 +323,13 @@ class OrdersControllerTest extends FeatureTestCase
      */
     public function testTemuQueryBatchOrdersInfoGetSuccess()
     {
-        $orderList = factory(TemuQueryBulkBatchOrderList::class)->create(['user_id' => $this->userId]);
+        $orderList = factory(TemuQueryCustomerLabelBatchOrderList::class)->create(['user_id' => $this->userId]);
         $outboundOrder = factory(OutboundOrder::class)->create(['user_id' => $this->userId]);
         $batchOrder = $orderList->bulkBatchOrder;
         $this->assertNotNull($batchOrder);
-        $batchOrder->state = TemuQueryBulkBatchOrder::STATE_SHIPPED;
+        $batchOrder->state = TemuQueryCustomerLabelBatchOrder::STATE_SHIPPED;
         $batchOrder->save();
-        $orderList->state = TemuQueryBulkBatchOrderList::STATE_SHIPPED;
+        $orderList->state = TemuQueryCustomerLabelBatchOrderList::STATE_SHIPPED;
         $orderList->bulk_outbound_order_id = $outboundOrder->id;
         $orderList->save();
         $queryData = [
@@ -359,7 +359,7 @@ class OrdersControllerTest extends FeatureTestCase
      */
     public function testTemuQueryBatchOrdersInfoGetDeletedSuccess()
     {
-        $orderList = factory(TemuQueryBulkBatchOrderList::class)->create(['user_id' => $this->userId]);
+        $orderList = factory(TemuQueryCustomerLabelBatchOrderList::class)->create(['user_id' => $this->userId]);
         $outboundOrder = factory(OutboundOrder::class)->create(['user_id' => $this->userId, 'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL]);
         $batchOrder = $orderList->bulkBatchOrder;
         $this->assertNotNull($batchOrder);

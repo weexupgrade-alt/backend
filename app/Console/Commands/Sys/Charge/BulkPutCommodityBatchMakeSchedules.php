@@ -2,10 +2,15 @@
 
 namespace App\Console\Commands\Sys\Charge;
 
+use App\Helper;
 use App\Services\Business\Charge\Schedule\ScheduleDealer;
 use App\Services\Business\Charge\Schedule\ScheduleServer;
 use Illuminate\Console\Command;
 
+/**
+ * @deprecated
+ */
+// @codingStandardsIgnoreStart
 class BulkPutCommodityBatchMakeSchedules extends Command
 {
     /**
@@ -41,8 +46,11 @@ class BulkPutCommodityBatchMakeSchedules extends Command
      */
     public function handle()
     {
+        Helper::deprecatedLog("BulkPutCommodityBatchMakeSchedules");
         $type = ScheduleServer::TYPE_BULK_PUT_COMMODITY_BATCH;
         $scheduleSymbol = $this->option('symbol');
         ScheduleDealer::makeSchedules($type, $scheduleSymbol);
     }
 }
+
+// @codingStandardsIgnoreEnd

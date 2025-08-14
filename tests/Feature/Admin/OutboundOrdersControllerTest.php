@@ -5,24 +5,29 @@ namespace Tests\Feature\Admin;
 use App\AdminUser;
 use App\BackendTask;
 use App\Commodity;
-use App\Jobs\Temu\BulkOrderDeleteStatus;
+use App\Jobs\Kafka\AdminBulkOutboundOrderGetLabels;
+use App\Jobs\Kafka\AdminBulkOutboundOrderPrintLabels;
+use App\Jobs\Temu\CustomerLabelOrderDeleteStatus;
 use App\Jobs\Temu\OrderDeleteStatus;
-use App\Jobs\Tiktok\BulkOrderRequestCancel;
+use App\Jobs\Tiktok\CustomerLabelOrderRequestCancel;
 use App\Jobs\Tiktok\OrderRequestCancel;
 use App\Models\HybridPickingOrderJob;
 use App\Models\HybridPickingOrderJobTask;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
 use App\Models\Temu\TemuQueryBatchOrderList;
-use App\Models\Temu\TemuQueryBulkBatchOrderList;
+use App\Models\Temu\TemuQueryCustomerLabelBatchOrderList;
 use App\Models\Tiktok\TkOrderOutboundOrderMap;
 use App\Models\Tiktok\TkOriginalOrder;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\OutboundOrderPickingBatch;
+use App\Services\Business\BackendTask\BTaskAdminBulkOutboundOrderGetLabels;
+use App\Services\Business\BackendTask\BTaskAdminBulkOutboundOrderPrintLabels;
 use App\User;
 use Carbon\Carbon;
+use Database\Seeders\AdminUserSeeder;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Queue;
@@ -30,6 +35,7 @@ use Lauthz\Facades\Enforcer;
 use Tests\FeatureTestCase;
 use Tests\Traits\SignIn;
 
+// @codingStandardsIgnoreStart
 class OutboundOrdersControllerTest extends FeatureTestCase
 {
     use WithFaker;
@@ -44,6 +50,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $this->mockUserPanel([]);
         $this->adminUser = AdminUser::query()->find(1);
     }
+
+
     /**
      * 小包出库搜索 - 成功
      * @group OutboundOrders3
@@ -518,7 +526,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     public function testTemuOrderDeleteSuccess()
     {
         Queue::fake();
-        $orderList = factory(TemuQueryBulkBatchOrderList::class)->create(['user_id' => 80000]);
+        $orderList = factory(TemuQueryCustomerLabelBatchOrderList::class)->create(['user_id' => 80000]);
         $bulkOrder = factory(Outboundorder::class)->create([
             'user_id' => 80000,
             'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
@@ -529,7 +537,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $this->adminSignIn()->delete(
             route('admin.outbound-orders.destroy', ['outbound_order' => $bulkOrder->id])
         )->assertOk();
-        Queue::assertPushedOn('temu:bulk-order-admin-delete-status', BulkOrderDeleteStatus::class);
+        Queue::assertPushedOn('temu:bulk-order-admin-delete-status', CustomerLabelOrderDeleteStatus::class);
 
         $orderList = factory(TemuQueryBatchOrderList::class)->create(['user_id' => 80000]);
         $outboundOrder = factory(OutboundOrder::class)->create([
@@ -567,7 +575,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $this->adminSignIn()->delete(
             route('admin.outbound-orders.destroy', ['outbound_order' => $bulkOrder->id])
         )->assertOk();
-        Queue::assertPushedOn('tiktok:bulk-order-request-cancel', BulkOrderRequestCancel::class);
+        Queue::assertPushedOn('tiktok:bulk-order-request-cancel', CustomerLabelOrderRequestCancel::class);
 
         $outboundOrder = factory(OutboundOrder::class)->create([
             'user_id' => 80000,
@@ -677,4 +685,200 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         // 恢复原始值
         $reflection->setValue($app, $originalValue);
     }
+
+        /**
+     * @test
+     * @group feature/unit-demo
+     * 测试没有批次ID传入的情况
+     */
+    public function testPrintLabelsNoIdFound()
+    {
+        putenv("KAFKA_ENABLE=true");
+
+        $this->adminSignIn()->get(
+            route("admin.outbound-orders.print-labels", ['ids' => ''])
+        )->assertStatus(422)->assertSeeText('no ids found');
+    }
+
+    /**
+     * @test
+     * @group feature/unit-demo
+     * 测试没有批次ID传入的情况
+     */
+    public function testPrintLabelsNoOrderFound()
+    {
+        putenv("KAFKA_ENABLE=true");
+
+        $this->adminSignIn()->get(
+            route("admin.outbound-orders.print-labels", ['ids' => '123'])
+        )->assertStatus(422)->assertSeeText('no orders found');
+    }
+
+    /**
+     * @test
+     * @group feature/unit-demo
+     * 测试没有批次ID传入的情况
+     */
+    public function testPrintLabelsQueue()
+    {
+        Queue::fake();
+        putenv("KAFKA_ENABLE=true");
+
+        $this->mockUserPanel([]);
+
+        $bulkOutboundOrder = factory(Outboundorder::class)->create([
+            'order_type' => OutboundOrder::TYPE_BILL_TO_THIRD,
+            'label_image_url' => 'http://baidu.com/label-of-pdfs',
+        ]);
+
+        $this->adminSignIn()->get(route("admin.outbound-orders.print-labels", [
+            'ids' => $bulkOutboundOrder->id,
+        ]))->assertStatus(200);
+
+        Queue::assertPushedOn('file-service', AdminBulkOutboundOrderPrintLabels::class);
+
+        $taskHash = hash('sha256', BTaskAdminBulkOutboundOrderPrintLabels::TYPE . $bulkOutboundOrder->id);
+        //检查是否存在同批次的后台任务
+        $baskendTaskQuery = BackendTask::query();
+        $baskendTaskQuery->whereJsonContains('params', ['taskHash' => $taskHash]);
+
+        $taskCount = $baskendTaskQuery->count();
+        $task = $baskendTaskQuery->first();
+
+        $this->assertEquals(1, $taskCount);
+        $this->assertNotNull($task->started_at);
+
+        // 测试不重试
+        $params = array_merge($task->params, [
+            'progress' => [
+                'result' => 0,
+            ],
+        ]);
+
+        $task->params = $params;
+        $task->status = BackendTask::STATUS_ENDED;
+        $task->save();
+
+        $response = $this->adminSignIn()->get(
+            route("admin.outbound-orders.print-labels", ['ids' => $bulkOutboundOrder->id])
+        )->assertStatus(200);
+        $response->assertSeeText('进度0%');
+
+        //测试强制重试
+        $task->status = BackendTask::STATUS_ENDED;
+        $task->save();
+
+        $this->adminSignIn()->get(
+            route("admin.outbound-orders.print-labels", ['ids' => $bulkOutboundOrder->id, 'retry' => $task->id])
+        )->assertStatus(200);
+
+        $baskendTaskQuery = BackendTask::query();
+        $oldTask = $baskendTaskQuery->find($task->id);
+
+        $this->assertNull($oldTask);
+    }
+
+    /**
+     * 测试找不到订单
+     * @test
+     * @group feature/admin
+     */
+    public function testGetLabelsNoOrderFound()
+    {
+        putenv("KAFKA_ENABLE=true");
+
+        $this->adminSignIn()->get(
+            route("admin.outbound-orders.get-labels", ['id' => 1])
+        )->assertStatus(422)->assertSeeText('\u672a\u627e\u5230\u8ba2\u5355\u8bb0\u5f55');// 未找到订单记录
+    }
+
+    /**
+     * 测试找不到Label
+     * @test
+     * @group feature/admin
+     */
+    public function testGetLabelsNoLabelsFound()
+    {
+        putenv("KAFKA_ENABLE=true");
+
+        $this->mockUserPanel([]);
+
+        $bulkOutboundOrder = factory(Outboundorder::class)->create([
+            'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
+        ]);
+
+        $response = $this->adminSignIn()->get(
+            route("admin.outbound-orders.get-labels", ['id' => $bulkOutboundOrder->id])
+        );
+        $response->assertStatus(422)->assertSeeText('no labels found');
+    }
+
+    /**
+     * 测试找不到Label
+     * @test
+     * @group feature/admin
+     */
+    public function testGetLabelsQueue()
+    {
+        Queue::fake();
+        putenv("KAFKA_ENABLE=true");
+
+        $this->mockUserPanel([]);
+
+        $bulkOutboundOrder = factory(Outboundorder::class)->create([
+            'order_type' =>  OutboundOrder::TYPE_BILL_TO_THIRD,
+            'label_image_url' => 'http://baidu.com/label-of-pdfs',
+        ]);
+
+        $testResponse = $this->adminSignIn()->get(
+            route("admin.outbound-orders.get-labels", ['id' => $bulkOutboundOrder->id])
+        );
+        $testResponse->assertStatus(200);
+        Queue::assertPushedOn('file-service', AdminBulkOutboundOrderGetLabels::class);
+
+        $taskHash = hash('sha256', BTaskAdminBulkOutboundOrderGetLabels::TYPE . $bulkOutboundOrder->id);
+        //检查是否存在同批次的后台任务
+        $baskendTaskQuery = BackendTask::query();
+        $baskendTaskQuery->whereJsonContains('params', ['taskHash' => $taskHash]);
+
+        $taskCount = $baskendTaskQuery->count();
+        $task = $baskendTaskQuery->first();
+
+        $this->assertEquals(1, $taskCount);
+        $this->assertNotNull($task->started_at);
+
+        //测试强制重试
+        $task->status = BackendTask::STATUS_ENDED;
+        $task->save();
+
+        $this->adminSignIn()->get(
+            route("admin.outbound-orders.get-labels", ['id' => $bulkOutboundOrder->id, 'retry' => $task->id])
+        )->assertStatus(200);
+
+        $baskendTaskQuery = BackendTask::query();
+        $oldTask = $baskendTaskQuery->find($task->id);
+
+        $this->assertNull($oldTask);
+    }
+
+    public function testConcurrency()
+    {
+        Queue::fake();
+        putenv("KAFKA_ENABLE=true");
+
+        $this->mockUserPanel([]);
+        $concurrency = BTaskAdminBulkOutboundOrderPrintLabels::$concurrency;
+        for ($i = 0; $i <= $concurrency; $i++) {
+            $bulkOutboundOrder = factory(Outboundorder::class)->create([
+                'order_type' => OutboundOrder::TYPE_BILL_TO_THIRD,
+                'label_image_url' => 'http://baidu.com/label-of-pdfs',
+            ]);
+            $response =  $this->adminSignIn()->get(
+                route("admin.outbound-orders.print-labels", ['ids' => $bulkOutboundOrder->id])
+            );
+        }
+        $response->assertStatus(200)
+            ->assertSeeText('已有' . $concurrency . '个同类型任务在进行中，已达上限，请稍后再试');
+    }
 }
+// @codingStandardsIgnoreEnd

@@ -636,7 +636,7 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
         // 订单数量1个，但锁定数量为888
         factory(WarehouseStorageCommodityBacklog::class)->create([
             'source_id' => $order->id,
-            'source' => WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_ORDER,
             'commodity_id' => $bulk->id,
             'warehouse_id' => $order->warehouse->id,
             'count' => 888,

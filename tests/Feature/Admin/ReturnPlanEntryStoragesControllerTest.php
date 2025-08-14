@@ -199,7 +199,7 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
         list($bulkCommodity, $box) = $this->factoryData('box', false);
         factory(WarehouseStorageCommodityBacklog::class)->create([
             'source_id' => 123,
-            'source' => WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_ORDER,
             'commodity_id' => $bulkCommodity->id,
             'warehouse_id' => 1,
             'count' => 1,

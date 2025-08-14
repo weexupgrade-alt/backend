@@ -8,12 +8,9 @@ use App\CommodityWarehouse;
 use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
 use App\Helper;
-use App\Http\Requests\Admin\BulkOutboundOrders\GetBoxPageDataRequest;
-use App\Http\Requests\Admin\BulkOutboundOrders\GetLastPrintedAtRequest;
-use App\Http\Requests\Admin\BulkOutboundOrders\ParcelImgArchiveRequest as BulkOutboundOrdersParcelImgArchiveRequest;
-use App\Http\Requests\Admin\BulkOutboundOrders\PrintPickListRequest;
-use App\Http\Requests\Admin\BulkOutboundOrders\PrintSubBoxListRequest;
-use App\Http\Requests\Admin\OutboundOrders\ParcelImgArchiveRequest;
+use App\Http\Requests\Admin\OutboundOrders\GetBoxPageDataRequest;
+use App\Http\Requests\Admin\OutboundOrders\PrintPickListRequest;
+use App\Http\Requests\Admin\OutboundOrders\PrintSubBoxListRequest;
 use App\Http\Requests\Admin\OutboundOrdersController\ChangeOrderShippingChannelRequest;
 use App\Http\Requests\Admin\OutboundOrdersController\ChangeShippingChannelRequest;
 use App\Http\Requests\Admin\OutboundOrdersController\ChangeStateRequest;
@@ -33,9 +30,9 @@ use App\Http\Requests\Admin\OutboundOrdersController\SubBoxRequest;
 use App\Http\Requests\Admin\OutboundOrdersController\UpdateRequest;
 use App\Jobs\Kafka\AdminBulkOutboundOrderGetLabels;
 use App\Jobs\Kafka\AdminBulkOutboundOrderPrintLabels;
-use App\Jobs\Temu\BulkOrderDeleteStatus;
+use App\Jobs\Temu\CustomerLabelOrderDeleteStatus;
 use App\Jobs\Temu\OrderDeleteStatus;
-use App\Jobs\Tiktok\BulkOrderRequestCancel;
+use App\Jobs\Tiktok\CustomerLabelOrderRequestCancel;
 use App\Jobs\Tiktok\OrderRequestCancel;
 use App\MessageHelper;
 use App\Models\HybridPickingOrderJob;
@@ -44,7 +41,6 @@ use App\Models\WarehouseStorageCommodityBacklog;
 use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
 use App\PackingMaterial;
-use App\Scopes\OutboundOrderTypeScope;
 use App\Services\Business\AsyncTask\AsyncTaskService;
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Outbound\OutboundOrdersExcelWriter;
 use App\Services\Business\AsyncTask\ExcelWriter\Service\Outbound\OutboundOrderWriter;
@@ -290,7 +286,6 @@ class OutboundOrdersController extends BaseController
         $removeTime = false;
 
         $ordersQuery = OutboundOrder::query()
-            ->withoutGlobalScope(OutboundOrderTypeScope::class)
             ->orderBy('outbound_orders.deleted_at', 'desc')
             ->orderBy('outbound_orders.created_at', 'desc');
         $ordersQuery->when($isTransport !== null, function ($query) use ($isTransport) {
@@ -668,7 +663,7 @@ class OutboundOrdersController extends BaseController
         DB::transaction(function () use ($order) {
             if ($order->isTemuOrder()) {
                 if (!$order->isSmallOrder()) {
-                    BulkOrderDeleteStatus::dispatch($order, $order->state, $order->state, Helper::getCurrentRequestUUidAndUserAndRoleName())
+                    CustomerLabelOrderDeleteStatus::dispatch($order, $order->state, $order->state, Helper::getCurrentRequestUUidAndUserAndRoleName())
                         ->onQueue('temu:bulk-order-admin-delete-status')->afterCommit();
                 } else {
                     OrderDeleteStatus::dispatch($order, $order->state, $order->state, Helper::getCurrentRequestUUidAndUserAndRoleName())
@@ -676,7 +671,7 @@ class OutboundOrdersController extends BaseController
                 }
             } elseif ($order->isTiktokOrder()) {
                 if (!$order->isSmallOrder()) {
-                    BulkOrderRequestCancel::dispatch($order, Helper::getCurrentRequestUUidAndUserAndRoleName())
+                    CustomerLabelOrderRequestCancel::dispatch($order, Helper::getCurrentRequestUUidAndUserAndRoleName())
                         ->onQueue('tiktok:bulk-order-request-cancel')->afterCommit();
                 } else {
                     OrderRequestCancel::dispatch($order, Helper::getCurrentRequestUUidAndUserAndRoleName())
@@ -780,60 +775,6 @@ class OutboundOrdersController extends BaseController
         return $this->response();
     }
 
-    /**
-     * 包裹照、尺寸照片、尺寸数据存档
-     * @param Request $request
-     * @return JsonResponse
-     * @throws BindingResolutionException
-     */
-    public function parcelImgArchive($id, Request $request)
-    {
-        $order = $this->getOneOrder($id);
-
-        if (!$order->isSmallOrder()) {
-            $request->offsetSet('bulkOutboundOrderId', $order->id);
-
-            $request = app(BulkOutboundOrdersParcelImgArchiveRequest::class);
-            $request->merge($request->all());
-            $data = $request->all();
-
-            DB::transaction(function () use ($data) {
-                /** @var OutboundOrderDeliveryBox $box */
-                $box = $data['box'];
-                $box->dimension_info = [
-                    'length' => $data['length'],
-                    'width' => $data['width'],
-                    'height' => $data['height'],
-                    'unit' => $data['unit'],
-                    'dimensionImageSrc' => $data['dimensionImageSrc'],
-                    'parcelImageSrc' => $data['parcelImageSrc'],
-                ];
-                $box->save();
-            });
-        } else {
-            $request->offsetSet('outboundOrder', $order);
-
-            $request = app(ParcelImgArchiveRequest::class);
-            $request->merge($request->all());
-            $data = $request->all();
-
-            DB::transaction(function () use ($data) {
-                /** @var OutboundOrder $outboundOrder */
-                $outboundOrder = $data['outboundOrder'];
-                $outboundOrder->dimension_info = [
-                    'length' => $data['length'],
-                    'width' => $data['width'],
-                    'height' => $data['height'],
-                    'unit' => $data['unit'],
-                    'dimensionImageSrc' => $data['dimensionImageSrc'],
-                    'parcelImageSrc' => $data['parcelImageSrc'],
-                ];
-                $outboundOrder->save();
-            });
-        }
-
-        return $this->response();
-    }
 
     public function getLabel($id, GetLabelRequest $request)
     {
@@ -1273,23 +1214,6 @@ class OutboundOrdersController extends BaseController
         return $this->printLabelsByKafka($request);
     }
 
-    /**
-     * @deprecated
-     */
-    public function getLastPrintedAt(GetLastPrintedAtRequest $request)
-    {
-        Helper::deprecatedLog("getLastPrintedAt");
-        $ids = $request->input('ids');
-        $ids = explode(',', $ids);
-        $orders = OutboundOrder::whereIn('id', $ids)
-            ->orderBy('created_at', 'asc')
-            ->get();
-        $lastPrintedAt = [];
-        foreach ($orders as $order) {
-            $lastPrintedAt[$order->id] = $order->last_printed_at;
-        }
-        return $this->response($lastPrintedAt);
-    }
 
     public function storeAddtionPrice($id, StoreAddtionPriceRequest $request)
     {

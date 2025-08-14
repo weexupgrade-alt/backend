@@ -6,7 +6,7 @@ use App\Commodity;
 use App\CommodityWarehouse;
 use App\InventoryLog;
 use App\Models\Temu\TemuQueryBatchOrderList;
-use App\Models\Temu\TemuQueryBulkBatchOrderList;
+use App\Models\Temu\TemuQueryCustomerLabelBatchOrderList;
 use App\OutboundOrder;
 use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use App\WarehouseInventoryLog;
@@ -108,7 +108,7 @@ class InventoryLogic
             // TODO 这里找第一条后面的退单会不会对这里有影响需要确认下
             $batchOrderNo = $changeMethod == InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER
                 ? TemuQueryBatchOrderList::where('outbound_order_id', $orderId)->first()?->batch_order_no
-                : TemuQueryBulkBatchOrderList::where('bulk_outbound_order_id', $orderId)->first()?->batch_order_no;
+                : TemuQueryCustomerLabelBatchOrderList::where('bulk_outbound_order_id', $orderId)->first()?->batch_order_no;
             $batchOrderNo = empty($batchOrderNo) ? '' : $batchOrderNo;
         }
         // 零星上架 零星下架 有加减操作

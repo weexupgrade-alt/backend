@@ -6,8 +6,8 @@ use App\Helper;
 use App\Jobs\Temu\Http\TemuHttp;
 use App\Jobs\Temu\Log\LogService;
 use App\Models\Temu\TemuQueryBatchOrderList;
-use App\Models\Temu\TemuQueryBulkBatchOrderList;
-use App\Models\Temu\TemuQueryBulkScanForm;
+use App\Models\Temu\TemuQueryCustomerLabelBatchOrderList;
+use App\Models\Temu\TemuQueryCustomerLabelScanForm;
 use App\Services\Business\Notify\TemuNotify;
 use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use App\Services\Internal\Notify\Feishu;
@@ -134,7 +134,7 @@ class ScanFormApply implements ShouldQueue
                             $scanFormRequestSuccess = $res['data']['result']['scanFormRequestSuccess'];
                             foreach ($scanFormRequestSuccess as $item) {
                                 // 这里一天可能会多次触发，存在相同订单 依据 scanFormSn 来创建或更新数据
-                                TemuQueryBulkScanForm::updateOrCreate(
+                                TemuQueryCustomerLabelScanForm::updateOrCreate(
                                     [
                                         'scan_form_sn' => $item['scanFormSn'],
                                     ],
@@ -147,7 +147,7 @@ class ScanFormApply implements ShouldQueue
                                 // 更新批次列表的状态 这里只有更新成功的 失败的不用处理 会在下次触发时重新处理
                                 // 如果是一直失败就不管了 可能是订单被temu单方删除
                                 // 会随着时间 被自动过滤掉
-                                TemuQueryBulkBatchOrderList::whereIn('batch_order_no', $successBatchOrderNo)
+                                TemuQueryCustomerLabelBatchOrderList::whereIn('batch_order_no', $successBatchOrderNo)
                                     ->get()
                                     ->each(function ($order) {
                                         // 强行走审计记录
@@ -159,7 +159,7 @@ class ScanFormApply implements ShouldQueue
                 DB::commit();
                 // 这里开始分发下载任务
                 Helper::writeLog('zipto_sales', '[Temu] ScanFormQuery 分发 ScanFormQuery 任务 开始 仓库: ' . $warehouse);
-                TemuQueryBulkScanForm::where('state', TemuQueryBulkScanForm::STATE_CREATING)
+                TemuQueryCustomerLabelScanForm::where('state', TemuQueryCustomerLabelScanForm::STATE_CREATING)
                     ->chunk($this->queryChunkSize, function (Collection $scanForms) {
                         // 这里分发任务去下载 ScanForm 文件
                         ScanFormQuery::dispatch($scanForms, $this->batchUuidAndUsers)
@@ -212,7 +212,7 @@ class ScanFormApply implements ShouldQueue
      */
     public function getQueryBulkBatchOrderLists(string $warehouse): Collection
     {
-        return TemuQueryBulkBatchOrderList::whereIn('state', $this->orderState)
+        return TemuQueryCustomerLabelBatchOrderList::whereIn('state', $this->orderState)
             ->whereBetween('created_at', $this->timeRange)
             ->whereHas('bulkBatchOrder', fn($query) => $query->whereIn('carrier_name', $this->carrierNames)->where('cw_warehouse_code', $warehouse))
             ->whereHas('bulkOutboundOrder', fn($query) => $query->where('scan_order_at', '<=', $this->timeRange['end']))

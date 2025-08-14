@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\DB;
 class PutCommodityBatchManager extends ChargeManager
 {
     public const PACKAGE_NAME_NORMAL_STORAGE = 'normal_storage';
-    // ReturnBulkStorageHistoryManager 中会继承 busyTime(旺季附加费时间) 和 today 属性
+    // ReturnStorageHistoryManager 中会继承 busyTime(旺季附加费时间) 和 today 属性
     protected $today;
 
     // 执行扣费的周期(天)

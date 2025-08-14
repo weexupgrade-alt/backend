@@ -13,7 +13,6 @@ use App\OrderItem;
 use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
 use App\PackingMaterial;
-use App\Scopes\OutboundOrderTypeScope;
 use App\Services\Business\BackendTask\BackendTaskService;
 use App\Services\Business\BackendTask\BTaskOutboundOrdersConfirm;
 use App\Services\Global\SysLock\SimpleRoughLock;
@@ -64,7 +63,6 @@ class OutboundOrdersService
 
         /** @psalm-suppress UndefinedClass */
         $ordersQuery = OutboundOrder::query()
-            ->withoutGlobalScope(OutboundOrderTypeScope::class)
             ->with(['items', 'shipTo', 'shipOrderAddress'])
             ->orderBy('created_at', $createdAtOrder)
             ->orderBy('id', 'desc')
@@ -274,7 +272,6 @@ class OutboundOrdersService
         }
         /** @psalm-suppress UndefinedClass */
         $order = OutboundOrder::query()
-            ->withoutGlobalScope(OutboundOrderTypeScope::class)
             ->where('user_id', Auth::id());
         if ($erpOrderId) {
             $order = $order->where('erp_order_id', $erpOrderId);

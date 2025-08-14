@@ -3,7 +3,7 @@
 namespace Tests\Feature\Service\Logistics;
 
 use App;
-use App\BulkOutboundOrderDeliveryBoxShippingAdapter;
+use App\TransferOrderDeliveryBoxShippingAdapter;
 use App\Commodity;
 use App\OrderItem;
 use App\OutboundOrder;
@@ -159,7 +159,7 @@ class LogisticsServiceTest extends FeatureTestCase
         ]);
 
         $channel = $order->getShippingChannel();
-        $boxOrder = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $channel);
+        $boxOrder = new TransferOrderDeliveryBoxShippingAdapter($box, $channel);
 
         $api = $channel->getApiClassInstance($boxOrder);
 

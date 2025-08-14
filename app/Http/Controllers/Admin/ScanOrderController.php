@@ -19,7 +19,6 @@ use App\Models\HybridPickingOrderJobTask;
 use App\Models\RobotOrderJobTask;
 use App\OutboundOrder;
 use App\PackingMaterial;
-use App\Scopes\OutboundOrderTypeScope;
 use App\Services\External\WeChatService;
 use App\Services\Global\SysLock\SimpleRoughLock;
 use App\ShippingChannel;

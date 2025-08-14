@@ -17,7 +17,7 @@ use App\Models\OutboundOrderLogistics;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
 use App\Models\Temu\TemuQueryBatchOrderList;
-use App\Models\Temu\TemuQueryBulkBatchOrderList;
+use App\Models\Temu\TemuQueryCustomerLabelBatchOrderList;
 use App\Models\Tiktok\TkOrderOutboundOrderMap;
 use App\Models\Tiktok\TkOriginalOrder;
 use App\Models\WarehouseStorageCommodityBacklog;
@@ -180,7 +180,7 @@ use Psr\Container\NotFoundExceptionInterface;
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\StateMachineLog[] $stateLogs
  * @property-read int|null $state_logs_count
  * @property-read TemuQueryBatchOrderList|null $temuBatchOrder
- * @property-read TemuQueryBulkBatchOrderList|null $temuBulkBatchOrder
+ * @property-read TemuQueryCustomerLabelBatchOrderList|null $temuBulkBatchOrder
  * @property-read \App\User $user
  */
 class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChargeable
@@ -536,10 +536,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     {
         return $this->hasMany(WarehouseStorageCommodityBacklog::class, 'source_id')
             // 所有的状态的下架方案都查询出来，在使用的时候，根据情况来筛选
-            ->whereIn('source', [
-                WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,
-                WarehouseStorageCommodityBacklog::SOURCE_ORDER,
-            ]);
+            ->where('source', WarehouseStorageCommodityBacklog::SOURCE_ORDER);
     }
 
 
@@ -599,7 +596,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
      */
     public function temuBulkBatchOrder(): HasOne
     {
-        return $this->hasOne(TemuQueryBulkBatchOrderList::class, 'bulk_outbound_order_id');
+        return $this->hasOne(TemuQueryCustomerLabelBatchOrderList::class, 'bulk_outbound_order_id');
     }
 
     public function tkOriginalOrder(): belongsToMany
@@ -2173,10 +2170,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return [
             static::TYPE_OUTBOUND_ORDER => new Services\Business\Charge\Manager\OutboundOrderManager($this),
             static::TYPE_RETURN_ORDER => new Services\Business\Charge\Manager\ReturnOrderClaimManager($this),
-            static::TYPE_TRANSFER => new Services\Business\Charge\Manager\BulkOrderTransferManager($this),
-            static::TYPE_CUSTOMER_LABEL => new Services\Business\Charge\Manager\BulkOrderCustomerLabelManager($this),
-            static::TYPE_BILL_TO_THIRD => new Services\Business\Charge\Manager\BulkOrderBillToThirdManager($this),
-            static::TYPE_VC => new Services\Business\Charge\Manager\BulkVCOrderManager($this),
+            static::TYPE_TRANSFER => new Services\Business\Charge\Manager\TransferManager($this),
+            static::TYPE_CUSTOMER_LABEL => new Services\Business\Charge\Manager\CustomerLabelManager($this),
+            static::TYPE_BILL_TO_THIRD => new Services\Business\Charge\Manager\BillToThirdManager($this),
         ];
     }
 
@@ -2514,7 +2510,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         try {
             $updateBoxes = [];
             foreach ($this->boxes as $box) {
-                $order = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $channel);
+                $order = new TransferOrderDeliveryBoxShippingAdapter($box, $channel);
 
                 $charge = $channel->getShippingPrice($order);
 

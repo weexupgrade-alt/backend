@@ -4,8 +4,8 @@ namespace App;
 
 use App\Exceptions\LogicException;
 use App\Observers\UserDisableObserver;
-use App\Services\Business\Charge\Manager\BulkTransportStorageHistoryManager;
-use App\Services\Business\Charge\Manager\ReturnBulkStorageHistoryManager;
+use App\Services\Business\Charge\Manager\TransportStorageHistoryManager;
+use App\Services\Business\Charge\Manager\ReturnStorageHistoryManager;
 use App\Services\Internal\UserPanel\UserPanelService;
 use App\Traits\CurrencyStorage;
 use App\Traits\HasSnowflakePrimary;
@@ -115,9 +115,9 @@ class WarehouseStorageHistory extends Model implements Auditable
         }
 
         if ($this->isFromReturn()) {
-            $this->chargeManager = new ReturnBulkStorageHistoryManager($this);
+            $this->chargeManager = new ReturnStorageHistoryManager($this);
         } elseif ($this->isTransport()) {
-            $this->chargeManager = new BulkTransportStorageHistoryManager($this);
+            $this->chargeManager = new TransportStorageHistoryManager($this);
         }
 
         return $this->chargeManager;

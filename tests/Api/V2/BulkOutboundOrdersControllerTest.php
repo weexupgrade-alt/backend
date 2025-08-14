@@ -4,7 +4,7 @@ namespace Tests\Api\V2;
 
 use App\Commodity;
 use App\Helper;
-use App\Models\Temu\TemuQueryBulkBatchOrderList;
+use App\Models\Temu\TemuQueryCustomerLabelBatchOrderList;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
@@ -80,7 +80,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
                 OutboundOrder::TYPE_CUSTOMER_LABEL,
             ]),
         ]);
-        $batchOrderList = factory(TemuQueryBulkBatchOrderList::class)->create(['user_id' => $outboundOrder->user_id]);
+        $batchOrderList = factory(TemuQueryCustomerLabelBatchOrderList::class)->create(['user_id' => $outboundOrder->user_id]);
         $batchOrderList->bulk_outbound_order_id = $outboundOrder->id;
         $batchOrderList->save();
         $this->withHeaders([

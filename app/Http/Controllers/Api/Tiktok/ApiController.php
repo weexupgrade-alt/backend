@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Api\Tiktok;
 
 use App\Helper;
 use App\Http\Controllers\Controller;
-use App\Jobs\Tiktok\BulkOrderCancelStatus;
+use App\Jobs\Tiktok\CustomerLabelOrderCancelStatus;
 use App\Jobs\Tiktok\OrderCancelStatus;
 use App\Models\Tiktok\ThirdPartyShopInfo;
 use App\Models\Tiktok\TkOriginalOrder;
@@ -81,7 +81,7 @@ class ApiController extends Controller
             }
             // 取消三方上传订单
             if ($tkOrder->shipping_type == TkOriginalOrder::SHIPPING_TYPE_TIKTOK) {
-                BulkOrderCancelStatus::dispatch($shopInfo, $tkOrder, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('tiktok:bulk-order-cancel-status');
+                CustomerLabelOrderCancelStatus::dispatch($shopInfo, $tkOrder, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('tiktok:bulk-order-cancel-status');
             }
         }
     }

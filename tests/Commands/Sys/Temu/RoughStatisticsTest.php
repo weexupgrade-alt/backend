@@ -4,13 +4,14 @@ namespace Sys\Temu;
 
 use App\Console\Commands\Sys\Temu\Statistics\RoughStatistics;
 use App\Models\Temu\TemuQueryBatchOrderList;
-use App\Models\Temu\TemuQueryBulkBatchOrderList;
+use App\Models\Temu\TemuQueryCustomerLabelBatchOrderList;
 use App\Models\TemuSkuMap;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use ReflectionException;
 use ReflectionMethod;
 use Tests\Unit\UnitTestCase;
 
+// @codingStandardsIgnoreStart
 class RoughStatisticsTest extends UnitTestCase
 {
     use RefreshDatabase;
@@ -76,11 +77,11 @@ class RoughStatisticsTest extends UnitTestCase
      */
     public function testGetYesterdayBulkOutBoundOrder()
     {
-        factory(TemuQueryBulkBatchOrderList::class)->create(['created_at' => now()->subDay()]);
-        $shipped = factory(TemuQueryBulkBatchOrderList::class, 3)->create(['updated_at' => now()->subDay()]);
+        factory(TemuQueryCustomerLabelBatchOrderList::class)->create(['created_at' => now()->subDay()]);
+        $shipped = factory(TemuQueryCustomerLabelBatchOrderList::class, 3)->create(['updated_at' => now()->subDay()]);
         // 更新状态为已发货
-        $shipped->each(function (TemuQueryBulkBatchOrderList $item) {
-            $item->state = TemuQueryBulkBatchOrderList::STATE_SHIPPED;
+        $shipped->each(function (TemuQueryCustomerLabelBatchOrderList $item) {
+            $item->state = TemuQueryCustomerLabelBatchOrderList::STATE_SHIPPED;
             // 让laravel不自动更新updated_at以及created_at
             $item->timestamps = false;
             $item->updated_at = now()->subDay();
@@ -98,3 +99,5 @@ class RoughStatisticsTest extends UnitTestCase
         $this->assertStringContainsString('3', $result['log']);
     }
 }
+
+// @codingStandardsIgnoreEnd

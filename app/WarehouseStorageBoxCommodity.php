@@ -6,7 +6,7 @@ use App\Helper;
 use App\Exceptions\InventoryException;
 use App\Observers\UserDisableObserver;
 use App\Services\Business\Charge\Manager\CommodityStorageManager;
-use App\Services\Business\Charge\Manager\ReturnBulkStorageHistoryManager;
+use App\Services\Business\Charge\Manager\ReturnStorageHistoryManager;
 use App\Services\Internal\Notify\Feishu;
 use App\Services\Internal\UserPanel\UserPanelService;
 use App\Traits\CurrencyStorage;
@@ -234,7 +234,7 @@ class WarehouseStorageBoxCommodity extends BoxItem implements Auditable
     {
         if (!$this->chargeManager) {
             if ($this->source == WarehouseStorage::SOURCE_RETURN_PLAN_ENTRY) {
-                $this->chargeManager = new ReturnBulkStorageHistoryManager($this);
+                $this->chargeManager = new ReturnStorageHistoryManager($this);
             } else {
                 $this->chargeManager = new CommodityStorageManager($this);
             }

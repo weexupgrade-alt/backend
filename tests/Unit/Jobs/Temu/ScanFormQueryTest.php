@@ -6,7 +6,7 @@ use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Jobs\Temu\ScanFormQuery;
-use App\Models\Temu\TemuQueryBulkScanForm;
+use App\Models\Temu\TemuQueryCustomerLabelScanForm;
 use App\Models\TemuSkuMap;
 use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use App\User;
@@ -62,8 +62,8 @@ class ScanFormQueryTest extends FeatureTestCase
     public function testScanFormQuery()
     {
         // 构建 TemuQueryScanForm 实例
-        $temuQueryBulkScanForm = factory(TemuQueryBulkScanForm::class)->create([
-            'state'      => TemuQueryBulkScanForm::STATE_CREATING,
+        $temuQueryBulkScanForm = factory(TemuQueryCustomerLabelScanForm::class)->create([
+            'state'      => TemuQueryCustomerLabelScanForm::STATE_CREATING,
             'batch_list' => json_encode([
                 [
                     'carrierName'    => 'USPS',
@@ -117,9 +117,9 @@ class ScanFormQueryTest extends FeatureTestCase
         $scanFormQuery->handle();
 
         // 断言结果
-        $this->assertDatabaseHas('temu_query_bulk_scan_forms', [
+        $this->assertDatabaseHas('temu_query_customer_label_scan_forms', [
             'id'    => $temuQueryBulkScanForm->id,
-            'state' => TemuQueryBulkScanForm::STATE_CREATED,
+            'state' => TemuQueryCustomerLabelScanForm::STATE_CREATED,
         ]);
 
         $temuQueryBulkScanForm->refresh();
@@ -166,8 +166,8 @@ class ScanFormQueryTest extends FeatureTestCase
     {
         Queue::fake();
         // 构建 TemuQueryScanForm 实例
-        $temuQueryBulkScanForm = factory(TemuQueryBulkScanForm::class)->create([
-            'state'      => TemuQueryBulkScanForm::STATE_CREATING,
+        $temuQueryBulkScanForm = factory(TemuQueryCustomerLabelScanForm::class)->create([
+            'state'      => TemuQueryCustomerLabelScanForm::STATE_CREATING,
             'batch_list' => json_encode([
                 [
                     'carrierName'    => 'USPS',
@@ -219,9 +219,9 @@ class ScanFormQueryTest extends FeatureTestCase
         // 执行 handle 方法
         $scanFormQuery->handle();
         // 断言结果
-        $this->assertDatabaseHas('temu_query_bulk_scan_forms', [
+        $this->assertDatabaseHas('temu_query_customer_label_scan_forms', [
             'id'    => $temuQueryBulkScanForm->id,
-            'state' => TemuQueryBulkScanForm::STATE_CREATING,
+            'state' => TemuQueryCustomerLabelScanForm::STATE_CREATING,
         ]);
         // 断言任务被重新分发
         Queue::assertPushedOn('temu:scan-form-query', ScanFormQuery::class);

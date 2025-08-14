@@ -157,7 +157,7 @@ class BatchOutboundOrderTest extends TestCase
             $bulkOutbound->warehouse_id,
             $item->count,
             $bulkOutbound->id,
-            WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER
+            WarehouseStorageCommodityBacklog::SOURCE_ORDER
         );
         Queue::fake();
         $batchOutboundOrder->createRobotOrderJob(1, false);
