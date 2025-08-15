@@ -22,6 +22,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property array                   $batch_list   批次列表
  * @property int|null                $manifest_id  Manifest ID
  * @property string|null             $fail_reason  失败原因
+ * @property string                  $warehouse_code 仓库代码
  * @property Carbon|null             $created_at
  * @property Carbon|null             $updated_at
  * @property Carbon|null             $deleted_at
@@ -45,6 +46,7 @@ class TemuQueryBulkScanForm extends Model implements Auditable
         'batch_list',           // 批次列表
         'manifest_id',          // Manifest ID
         'fail_reason',          // 失败原因
+        'warehouse_code',       // 仓库代码
     ];
 
     protected $casts = [
