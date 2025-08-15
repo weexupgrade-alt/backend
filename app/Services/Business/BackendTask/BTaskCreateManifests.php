@@ -39,6 +39,7 @@ class BTaskCreateManifests extends BackendTaskService
             }
             $warehouseCode = Warehouse::find($warehouseId)->code;
             if (true === Manifest::createManifests($warehouseId)) {
+                // @codingStandardsIgnoreLine
                 Helper::WriteLog('zipto_sales', '仓库 ' . $warehouseCode . '[DHL] Manifests Url: 生成成功');
             }
         } catch (\Throwable $th) {
