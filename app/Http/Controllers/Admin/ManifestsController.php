@@ -15,6 +15,7 @@ class ManifestsController extends Controller
 {
     public function index(Request $request)
     {
+        /** @psalm-suppress UndefinedMagicMethod */
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
         $warehouseCode = Warehouse::find($warehouseId)->code;
         $resources = Manifest::where('warehouse_code', $warehouseCode)->orderBy('created_at', 'desc')->paginate(request('perPage', 20));
@@ -24,6 +25,7 @@ class ManifestsController extends Controller
 
     public function store(Request $request)
     {
+        /** @psalm-suppress UndefinedMagicMethod */
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
         // 发布任务
         $createManifestsService = BTaskCreateManifests::makeNew([1], Auth::user(), ['currentWarehouseId' => $warehouseId]);
