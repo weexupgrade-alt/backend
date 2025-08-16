@@ -983,6 +983,14 @@ return [
                 ],
             ],
             [
+                'key' => 'batch-outbound-orders-refresh-item-count',
+                'name' => '刷新订单商品数量',
+                'name_en' => 'Refresh Order Item Count',
+                'values' => [
+                    'admin.batch-outbound-orders.refresh-item-count'
+                ],
+            ],
+            [
                 'key' => 'outbound-orders-finishSort',
                 'name' => '出库单完成分拣',
                 'name_en' => 'Complete Outbound Sorting',

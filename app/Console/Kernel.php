@@ -46,6 +46,7 @@ use App\Console\Commands\Ones\Acl\AddInboundBoxPropressPermissionsToAdminRole202
 use App\Console\Commands\Ones\Acl\AddAdminRolePermissionWhichMissing;
 use App\Console\Commands\Ones\Acl\AddGeometryScanPermissionsToAdminRole20250419;
 use App\Console\Commands\Ones\Acl\AddHybridPickingPermissionsToAdminRole20250608;
+use App\Console\Commands\Ones\Acl\AddRefreshItemCountPermissionsToAdminRole20250816;
 use App\Console\Commands\Ones\Acl\AddInventoryLockDetailsPermissionsToAdminRole20250213;
 use App\Console\Commands\Ones\Acl\AddPermissionsToAdminUserMoveReservationsToWarehouseEntry20241031;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewMoveReservationsToWarehouseEntry20241031;
@@ -299,6 +300,7 @@ class Kernel extends ConsoleKernel
         AddInventoryLockDetailsPermissionsToAdminRole20250213::class,
         UpdateUserEmployeePermission20250306::class,
         AddHybridPickingPermissionsToAdminRole20250608::class,
+        AddRefreshItemCountPermissionsToAdminRole20250816::class,
         RemoveDepartedPermissionsFromAdminRoleAndAdminUser20250612::class,
         // 给管理员分配 v3 支持的 ERP 列表权限
         AddV3ERPListPermissionsToAdminRole20250709::class,

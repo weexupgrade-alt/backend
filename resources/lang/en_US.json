@@ -992,6 +992,7 @@
   "sms.request.reach-daily-limit": "The number of times you sent text messages that day has been used up!",
   "activity-log.param.error": "parameter :param is not supported yet",
   "admin.sync-permissions.user-not-exists": "The administrator does not exist",
+  "batch-outbound-orders.refresh-item-count":  "Order [Multi/Single] update task has been submitted, please try again later",
   "batch-outbound-orders.print-labels-by-kafka.no-ids-found": "No IDs found",
   "batch-outbound-orders.print-labels-by-kafka.no-orders-found": "No orders found",
   "batch-outbound-orders.print-labels-by-kafka.no-image-url-found": "No image URL found",

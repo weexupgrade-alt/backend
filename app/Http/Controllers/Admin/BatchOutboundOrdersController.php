@@ -51,6 +51,7 @@ use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Database\Eloquent\InvalidCastException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -1143,5 +1144,17 @@ class BatchOutboundOrdersController extends BaseController
         OutboundOrderPickingBatch::cancelHybridPicking($hybridPickingOrderJobs);
 
         return $this->response();
+    }
+
+    /**
+     * 更新订单的 item_count 字段
+     * @return JsonResponse
+     */
+    public function refreshItemCount()
+    {
+        // 统一使用队列异步处理，调用 UpdateItemCountCommand 脚本
+        Artisan::queue('update:item-count');
+
+        return $this->response([], Helper::trans("batch-outbound-orders.refresh-item-count"));
     }
 }
