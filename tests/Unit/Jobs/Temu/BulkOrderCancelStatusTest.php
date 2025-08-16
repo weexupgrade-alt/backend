@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Cache;
 use Tests\FeatureTestCase;
 use Throwable;
 
+// @codingStandardsIgnoreStart
 class BulkOrderCancelStatusTest extends FeatureTestCase
 {
     use WithFaker;
@@ -170,7 +171,6 @@ class BulkOrderCancelStatusTest extends FeatureTestCase
     }
 }
 
-// @codingStandardsIgnoreStart
 class FakeBulkOrderCancelStatus extends BulkOrderCancelStatus
 {
     private $testFunc;
