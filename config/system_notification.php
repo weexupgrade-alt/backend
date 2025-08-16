@@ -3,6 +3,46 @@
 // @codingStandardsIgnoreStart
 return [
     [
+        'uuid' => 'cd277218-eda6-4104-ad29-f8e697077e95',
+        'title' => [
+            'cn' => '美国劳动节海外仓放假通知',
+            'en' => 'Labor Day Holiday Notice for Overseas Warehouse',
+        ],
+        'content' => [
+            'cn' => '尊敬的至美通客户：<br><br>
+
+美国劳动节（Labor Day）至美通美国海外仓放假安排为：当地时间9月1日周一（北京时间9月2日周二）放假一天，与周末连休。<br><br>
+
+放假期间：<br>
+至美通美国海外仓暂停收发货。<br>
+至美通国内办公室照常办公，其他地区海外仓正常收发货。<br><br>
+
+请您根据放假时间提前做好发货安排。<br>
+若贵司对此有任何疑问，请联系您的至美通销售经理。<br>
+衷心感谢您的理解与支持！<br><br>
+ 
+顺颂商祺<br>
+至美通供应链<br>
+2025年08月15日',
+            'en' => 'Dear Zipto Customers,  <br><br>
+
+The holiday schedule for Zipto\'s U.S. overseas warehouse during Labor Day is as follows: The warehouse will be closed for one day on Monday, September 1 (local time) / Tuesday, September 2 (Beijing time), connected with the weekend.  <br><br>
+
+During the holiday:  <br>
+- Zipto\'s U.S. overseas warehouse will suspend receiving and shipping operations.  <br>
+- Zipto\'s domestic office will operate as usual, and overseas warehouses in other regions will maintain normal receiving and shipping.  <br><br>
+
+Please plan your shipments in advance according to the holiday schedule.  <br>
+If you have any questions, please contact your Zipto sales manager.  <br>
+We sincerely appreciate your understanding and support!  <br><br>
+
+Best regards,  <br>
+Zipto Supply Chain <br> 
+August 15, 2025',
+        ],
+        'end_at' => '2025-09-04',
+    ],
+    [
         'uuid' => '372c5789-f1e3-4b58-96ba-f859f481fc77',
         'title' => [
             'cn' => '2025年9月1日起关于仓库存储政策及入库要求调整的重要通知',
@@ -18,7 +58,7 @@ return [
 顺祝商祺！',
             'en' => 'Dear Valued Customer:<br><br>
 
-Thank you for your long-term trust and support in ZMT Overseas Warehouse Services! In preparation for the upcoming peak season and to continuously improve overall operational efficiency and service quality, we will be making adjustments to some of our fee policies to provide you with a more stable and efficient service experience. The specific changes and their effective dates are as follows for your reference:  <br><br>
+Thank you for your long-term trust and support in Zipto Overseas Warehouse Services! In preparation for the upcoming peak season and to continuously improve overall operational efficiency and service quality, we will be making adjustments to some of our fee policies to provide you with a more stable and efficient service experience. The specific changes and their effective dates are as follows for your reference:  <br><br>
 
 Effective September 1, 2025:  <br>
 - Adjustment to the free storage period. The free storage period for standard items will be 1 month for non-IL1 warehouses and 2 months for IL1 warehouses (previously 3 months).  <br>
