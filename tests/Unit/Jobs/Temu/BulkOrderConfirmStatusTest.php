@@ -3,6 +3,7 @@
 namespace Tests\Unit\Jobs\Temu;
 
 use App\Commodity;
+use App\Exceptions\LogicException;
 use App\Jobs\Temu\BulkOrderConfirmStatus;
 use App\Models\Temu\TemuQueryBulkBatchOrderList;
 use App\Models\TemuSkuMap;
@@ -49,13 +50,14 @@ class BulkOrderConfirmStatusTest extends FeatureTestCase
     public function testTemuQueryBulkBatchOrderListConfirmOutboundOrder()
     {
         Queue::fake();
-        $bulkOrder = factory(Outboundorder::class)->create(['user_id' => $this->user->id,'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL]);
+        $bulkOrder = factory(Outboundorder::class)->create(['user_id' => $this->user->id, 'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL]);
         $bulkBatchOrderList = factory(TemuQueryBulkBatchOrderList::class)->create(['user_id' => $this->user->id]);
         $bulkBatchOrderList->bulk_outbound_order_id = $bulkOrder->id;
         $bulkBatchOrderList->save();
         $bulkBatchOrderList->confirmBulkOutboundOrder();
         Queue::assertPushedOn('temu:bulk-order-confirm-status', BulkOrderConfirmStatus::class);
     }
+
     /**
      * @group Temu
      * 测试带面单出库单确认失败信息推送 - 成功
@@ -64,8 +66,8 @@ class BulkOrderConfirmStatusTest extends FeatureTestCase
     {
         $batchOrderList = factory(TemuQueryBulkBatchOrderList::class)->create(['user_id' => $this->user->id]);
         $bulkOrder = factory(Outboundorder::class)->create([
-            'user_id' => $this->user->id,
-            'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
+            'user_id'              => $this->user->id,
+            'order_type'           => OutboundOrder::TYPE_CUSTOMER_LABEL,
             'shipping_channel_key' => 'UPS_GRD',
         ]);
         $bulkCommodity = factory(Commodity::class)->create([
@@ -76,11 +78,11 @@ class BulkOrderConfirmStatusTest extends FeatureTestCase
         ]);
         $bulkOrder->items()->create([
             'commodity_id' => $bulkCommodity->id,
-            'count' => 1,
+            'count'        => 1,
         ]);
         $bulkOrder->items()->create([
             'commodity_id' => $bulkCommodity2->id,
-            'count' => 1,
+            'count'        => 1,
         ]);
         // 模拟一个确认会抛异常的状态
         // $bulkOrder->changeState(OutboundOrder::STATE_SORTED);
@@ -118,20 +120,67 @@ class BulkOrderConfirmStatusTest extends FeatureTestCase
         });
         $instance->handle();
     }
+
+    /**
+     * @desc  测试带面单出库单确认状态 - 当订单已被删除时
+     * @group Temu
+     * @return void
+     * @throws LogicException
+     */
+    public function testBulkOrderConfirmStatusWhenOrderAlreadyDeleted()
+    {
+        // 创建关联数据
+        $batchOrderList = factory(TemuQueryBulkBatchOrderList::class)->create(['user_id' => $this->user->id]);
+        $bulkOrder = factory(Outboundorder::class)->create([
+            'user_id'    => $this->user->id,
+            'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
+        ]);
+        // 绑定关联并设置初始状态
+        $batchOrderList->bulk_outbound_order_id = $bulkOrder->id;
+        $batchOrderList->state = TemuQueryBulkBatchOrderList::STATE_ACCEPTED;
+        $batchOrderList->save();
+
+        // 预断言：初始状态
+        $this->assertNull($batchOrderList->delete_reason);
+        $this->assertNull($batchOrderList->deleted_at);
+        $this->assertEquals(TemuQueryBulkBatchOrderList::STATE_ACCEPTED, $batchOrderList->state);
+
+        // 软删除出库单（先被删除的场景）
+        $bulkOrder->delete();
+        $this->assertNotNull($bulkOrder->fresh()->deleted_at);
+
+        // 使用 Fake，若有推送则失败
+        $instance = new FakeBulkOrderConfirmStatus($batchOrderList);
+        $instance->setTestFunc(function () {
+            $this->fail('sendRequest should not be called when order is already deleted.');
+        });
+
+        // 执行
+        $instance->handle();
+
+        // 断言：未发生任何修改
+        $this->assertEquals(TemuQueryBulkBatchOrderList::STATE_ACCEPTED, $batchOrderList->fresh()->state);
+        $this->assertNull($batchOrderList->fresh()->delete_reason);
+        $this->assertNull($batchOrderList->fresh()->deleted_at);
+    }
 }
+
 // @codingStandardsIgnoreStart
 class FakeBulkOrderConfirmStatus extends BulkOrderConfirmStatus
 {
     private $testFunc;
+
     /**
      * 重写sendRequest方法，校验传参
      */
     public function sendRequest(array $request, array $logAppend, string $pushType): ?array
     {
-        if(is_callable($this->testFunc)) {
+        if (is_callable($this->testFunc)) {
             return call_user_func($this->testFunc, $request, $logAppend, $pushType);
         }
+        return null;
     }
+
     public function setTestFunc($func)
     {
         $this->testFunc = $func;

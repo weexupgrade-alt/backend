@@ -37,10 +37,9 @@ class OrderConfirmStatus implements ShouldQueue
 
     /**
      * @desc 小包出库订单状态确认及错误信息推送
-     * @param TemuQueryBatchOrderList $orderList
-     * @return void
-     * 4.4 合作仓订单状态变更接口
-     * bg.certified.warehouse.order.status.change
+     *
+     * @param  TemuQueryBatchOrderList  $orderList
+     * @param  array|null               $batchUuidAndUsers
      */
     public function __construct(TemuQueryBatchOrderList $orderList, array|null $batchUuidAndUsers = null)
     {
@@ -63,6 +62,10 @@ class OrderConfirmStatus implements ShouldQueue
         $temuOrderList = $this->orderList;
         /** @var OutboundOrder $outboundOrder */
         $outboundOrder = $temuOrderList->outboundOrder;
+        // 加一个判定, 如果在确认之前这个单被取消了, 那么就不需要再确认了
+        if (!$outboundOrder) {
+            return;
+        }
         try {
             DB::transaction(function () use ($outboundOrder) {
                 // 检查库存是否足够
@@ -104,7 +107,6 @@ class OrderConfirmStatus implements ShouldQueue
             // 删除出库单逻辑层
             $temuOrderList->delete_reason = TemuQueryBatchOrderList::DELETE_REASON_SYSTEM_CONFIRM_FAIL;
             $temuOrderList->save();
-            /** @var TemuQueryBatchOrder $temuQueryBatchOrder */
             $temuQueryBatchOrder = $temuOrderList->batchOrder;
             $temuQueryBatchOrder->runEvent('cancel');
 

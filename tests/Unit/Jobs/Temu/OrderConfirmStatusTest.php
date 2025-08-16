@@ -3,6 +3,7 @@
 namespace Tests\Unit\Jobs\Temu;
 
 use App\Commodity;
+use App\Exceptions\LogicException;
 use App\Jobs\Temu\OrderConfirmStatus;
 use App\Models\Temu\TemuQueryBatchOrderList;
 use App\Models\TemuSkuMap;
@@ -71,6 +72,7 @@ class OrderConfirmStatusTest extends FeatureTestCase
         $orderList->confirmOutboundOrder();
         Queue::assertNothingPushed('temu:order-confirm-status');
     }
+
     /**
      * @group Temu
      * 测试小包出库单确认失败信息推送 - 成功
@@ -83,19 +85,19 @@ class OrderConfirmStatusTest extends FeatureTestCase
             'user_id' => $this->user->id,
         ]);
         factory(OrderItem::class)->create([
-            'orderable_id' => $outboundOrder['id'],
+            'orderable_id'   => $outboundOrder['id'],
             'orderable_type' => OutboundOrder::class,
-            'commodity_id' => $commodity['id'],
-            'count' => 1,
+            'commodity_id'   => $commodity['id'],
+            'count'          => 1,
         ]);
         $commodity2 = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
         factory(OrderItem::class)->create([
-            'orderable_id' => $outboundOrder['id'],
+            'orderable_id'   => $outboundOrder['id'],
             'orderable_type' => OutboundOrder::class,
-            'commodity_id' => $commodity2['id'],
-            'count' => 1,
+            'commodity_id'   => $commodity2['id'],
+            'count'          => 1,
         ]);
         // 关联 OutboundOrder 和 TemuQueryBatchOrderList
         $batchOrderList->outbound_order_id = $outboundOrder->id;
@@ -132,20 +134,66 @@ class OrderConfirmStatusTest extends FeatureTestCase
         });
         $instance->handle();
     }
+
+
+    /**
+     * @desc  测试小包出库单确认失败信息推送 - 订单已被删除
+     * @group Temu
+     * @return void
+     * @throws LogicException
+     */
+    public function testOrderConfirmStatusWhenOrderAlreadyDeleted()
+    {
+        // 创建关联数据
+        $batchOrderList = factory(TemuQueryBatchOrderList::class)->create(['user_id' => $this->user->id]);
+        $outboundOrder = factory(OutboundOrder::class)->create(['user_id' => $this->user->id]);
+
+        // 绑定关联并设置初始状态
+        $batchOrderList->outbound_order_id = $outboundOrder->id;
+        $batchOrderList->state = TemuQueryBatchOrderList::STATE_ACCEPTED;
+        $batchOrderList->save();
+
+        // 预断言：初始状态
+        $this->assertNull($batchOrderList->delete_reason);
+        $this->assertNull($batchOrderList->deleted_at);
+        $this->assertEquals(TemuQueryBatchOrderList::STATE_ACCEPTED, $batchOrderList->state);
+
+        // 软删除出库单（先被删除的场景）
+        $outboundOrder->delete();
+        $this->assertNotNull($outboundOrder->fresh()->deleted_at);
+
+        // 使用 Fake，若有推送则失败
+        $instance = new FakeOrderConfirmStatus($batchOrderList);
+        $instance->setTestFunc(function () {
+            $this->fail('sendRequest should not be called when order is already deleted.');
+        });
+
+        // 执行
+        $instance->handle();
+
+        // 断言：未发生任何修改
+        $this->assertEquals(TemuQueryBatchOrderList::STATE_ACCEPTED, $batchOrderList->fresh()->state);
+        $this->assertNull($batchOrderList->fresh()->delete_reason);
+        $this->assertNull($batchOrderList->fresh()->deleted_at);
+    }
 }
-// @codingStandardsIgnoreStart
+
+// @codingStandARDSIgnoreStart
 class FakeOrderConfirmStatus extends OrderConfirmStatus
 {
     private $testFunc;
+
     /**
      * 重写sendRequest方法，校验传参
      */
     public function sendRequest(array $request, array $logAppend, string $pushType): ?array
     {
-        if(is_callable($this->testFunc)) {
+        if (is_callable($this->testFunc)) {
             return call_user_func($this->testFunc, $request, $logAppend, $pushType);
         }
+        return null;
     }
+
     public function setTestFunc($func)
     {
         $this->testFunc = $func;

@@ -62,6 +62,10 @@ class BulkOrderConfirmStatus implements ShouldQueue
         $temuBulkOrderList = $this->orderList;
         /** @var OutboundOrder $bulkOutboundOrder */
         $bulkOutboundOrder = $temuBulkOrderList->bulkOutboundOrder;
+        // 加一个判定, 如果在确认之前这个单被取消了, 那么就不需要再确认了
+        if (!$bulkOutboundOrder) {
+            return;
+        }
         try {
             DB::transaction(function () use ($bulkOutboundOrder) {
                 // 检查库存是否足够
