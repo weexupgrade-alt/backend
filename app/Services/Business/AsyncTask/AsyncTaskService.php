@@ -5,9 +5,17 @@ namespace App\Services\Business\AsyncTask;
 use App\BackendTask;
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\Http\Controllers\Admin\OutboundOrdersController;
+use App\Http\Requests\Admin\OutboundOrdersController\IndexRequest;
+use App\Models\Async\ExportOrder;
+use App\OutboundOrder;
+use App\Scopes\OutboundOrderTypeScope;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\Outbound\OutboundOrdersClientExcelWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Outbound\OutboundOrdersExcelWriter;
 use App\Services\Global\SysLock\LockDefine;
 use App\Services\Internal\Notify\Feishu;
 use Carbon\Carbon;
+use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -18,6 +26,13 @@ class AsyncTaskService
     protected string $queue_waiting = '{redis-queue}-waiting';
 
     protected mixed $redis;
+
+    // 支持大批量的导出类型
+    protected array $supportWriter = [
+        OutboundOrdersExcelWriter::TYPE,
+        OutboundOrdersClientExcelWriter::TYPE,
+        // ...
+    ];
 
     public function __construct()
     {
@@ -134,5 +149,134 @@ class AsyncTaskService
             $backendTaskTypes[$params['type']]['reader']
         );
         return $reflectionClass->checkData($params['user_id'], $params['data']);
+    }
+
+    /**
+     * @param $taskId
+     *
+     * 大批量导出-记录本次导出 IDs
+     * @param $request
+     * @return true
+     * @throws LogicException
+     * @throws BindingResolutionException
+     */
+    public function asyncExcelWriterTaskData($taskId, $request): bool
+    {
+        // 异步任务是否存在
+        $task = BackendTask::query()->where('id', $taskId)->first();
+        if (!$task || !in_array($task->type, $this->supportWriter)) {
+            throw new LogicException(Helper::trans('async-task.async-excel-writer-callback.task-not-found'));
+        }
+
+        // 查询表是否存在该 taskId 的数据
+        $exists = ExportOrder::query()->where('task_id', $taskId)->exists();
+        if ($exists) {
+            // 存在则删除
+            ExportOrder::query()->where('task_id', $taskId)->delete();
+        }
+        // 根据不同类型获取不同类型的订单 ID
+        switch ($task->type) {
+            case OutboundOrdersClientExcelWriter::TYPE:
+            case OutboundOrdersExcelWriter::TYPE:
+                $indexRequest = IndexRequest::create(
+                    '/outbound-orders',
+                    'GET',
+                    array_merge($request->all(), ['getIds' => true])
+                );
+                $indexRequest->setMethod('GET');
+                $this->createWriterTaskData((new OutboundOrdersController())->index($indexRequest), $taskId);
+                break;
+        }
+        return true;
+    }
+
+    public function createWriterTaskData($model, $taskId): bool
+    {
+        $limit = 1000000;           // 总处理条数
+        $batchSize = 50000;        // 每批从源表取多少
+        $jsonChunkSize = 1000;     // 每条 JSON 存多少订单 ID
+        $processed = 0;
+        $lastId = 0;
+        $exportDb = DB::getPdo();
+
+        while ($processed < $limit) {
+            $currentBatch = min($batchSize, $limit - $processed);
+            // 子查询：取本批订单
+            $QueryTID = $model
+                ->where('id', '>', $lastId)
+                ->orderBy('id', 'asc')
+                ->limit($currentBatch);
+            $subQuerySql = $QueryTID->toBase()->select('id')->toSql();
+            $subBindings = $QueryTID->getBindings();
+
+            // 插入 export_orders
+            $insertSql = "
+INSERT INTO export_orders (task_id, order_ids)
+SELECT ?, json_agg(id)
+FROM (
+    SELECT id, floor((row_number() OVER (ORDER BY id) - 1)/$jsonChunkSize) AS grp
+    FROM ($subQuerySql) AS numbered
+) AS sub
+GROUP BY grp
+ORDER BY grp
+";
+            $bindings = array_merge([$taskId], $subBindings);
+            /** @psalm-suppress all */
+            $stmt = $exportDb->prepare($insertSql);
+            $stmt->execute($bindings);
+
+            // 更新 lastId：取本批实际最大订单 ID
+            $maxIdSql = "SELECT MAX(id) FROM ($subQuerySql) AS max_sub";
+            /** @psalm-suppress all */
+            $stmtMax = $exportDb->prepare($maxIdSql);
+            $stmtMax->execute($subBindings);
+            $lastIdRow = $stmtMax->fetchColumn();
+            if (!$lastIdRow) {
+                break; // 没有更多数据
+            }
+            $lastId = (int)$lastIdRow;
+
+            $processed += $currentBatch;
+        }
+        return true;
+    }
+
+
+    /**
+     * @param $taskId
+     *
+     * 大批量导出-获取导出数据
+     * @return array
+     * @throws LogicException|BindingResolutionException
+     */
+    public function asyncExcelWriterTaskGetData($taskId, $request): array
+    {
+        // 异步任务是否存在
+        $task = BackendTask::query()->where('id', $taskId)->first();
+        if (!$task || !in_array($task->type, $this->supportWriter)) {
+            throw new LogicException(Helper::trans('async-task.async-excel-writer-callback.task-not-found'));
+        }
+        $exportOrders = ExportOrder::query()->where('task_id', $taskId)->orderBy('id', 'desc')->exists();
+        if (!$exportOrders) {
+            return ['data' => [], 'state' => 'end'];
+        }
+        $exportOrder = ExportOrder::query()->where('task_id', $taskId)->orderBy('id', 'asc')->first();
+        $orderIds = array_reverse($exportOrder->order_ids);
+        $orderIds = implode(',', $orderIds);
+        // 根据不同类型获取不同类型的订单 ID
+        switch ($task->type) {
+            case OutboundOrdersClientExcelWriter::TYPE:
+            case OutboundOrdersExcelWriter::TYPE:
+                $indexRequest = IndexRequest::create(
+                    '/outbound-orders',
+                    'GET',
+                    array_merge($request->all(), ['exportExcel' => true, 'ids' => $orderIds, 'getExportList' => true])
+                );
+                $indexRequest->setMethod('GET');
+                $list = (new OutboundOrdersController())->index($indexRequest);
+                $exportOrder->delete();
+                return ['data' => $list, 'state' => 'continue'];
+        }
+        return ['data' => [], 'state' => 'continue'];
     }
 }

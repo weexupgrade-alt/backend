@@ -142,7 +142,7 @@ class ReturnPlanEntryBox extends InboundOrderBox implements Auditable
 
     public function entry()
     {
-        return $this->belongsTo(ReturnPlanEntry::class, 'entry_id');
+        return $this->belongsTo(ReturnPlanEntry::class, 'entry_id')->withTrashed();// 导入需要在软删除状态下查询，导出成功再解除软删
     }
 
     public function chargeDetails()
