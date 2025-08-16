@@ -6,7 +6,6 @@ use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Jobs\Temu\Http\TemuHttp;
 use App\Jobs\Temu\Log\LogService;
-use App\Models\Temu\TemuQueryBatchOrder;
 use App\Models\Temu\TemuQueryBatchOrderList;
 use App\OutboundOrder;
 use App\Services\Business\Notify\TemuNotify;
@@ -29,11 +28,8 @@ class OrderConfirmStatus implements ShouldQueue
     use TemuHttp;
     use LogService;
 
-    private TemuQueryBatchOrderList $orderList;
-
-
     protected array|null $batchUuidAndUsers;
-
+    private TemuQueryBatchOrderList $orderList;
 
     /**
      * @desc 小包出库订单状态确认及错误信息推送
@@ -59,13 +55,15 @@ class OrderConfirmStatus implements ShouldQueue
         if ($this->batchUuidAndUsers) {
             Helper::setCurrentRequestUUidAndUserAndRoleName($this->batchUuidAndUsers, true);
         }
+
+        // 加一个判定, 如果在确认之前这个单被取消了, 那么就不需要再确认了
+        if (TemuQueryBatchOrderList::onlyTrashed()->find($this->orderList->id)) {
+            return;
+        }
+
         $temuOrderList = $this->orderList;
         /** @var OutboundOrder $outboundOrder */
         $outboundOrder = $temuOrderList->outboundOrder;
-        // 加一个判定, 如果在确认之前这个单被取消了, 那么就不需要再确认了
-        if (!$outboundOrder) {
-            return;
-        }
         try {
             DB::transaction(function () use ($outboundOrder) {
                 // 检查库存是否足够
@@ -90,14 +88,14 @@ class OrderConfirmStatus implements ShouldQueue
             // 小包出库单确认失败
             $errorMessage = $th->getMessage();
             $businessData = [
-                'batchOrderNo' => $temuOrderList->batch_order_no,
+                'batchOrderNo'   => $temuOrderList->batch_order_no,
                 'cwProviderCode' => config('temu.cw_provider_code'),
                 'cwProviderName' => config('temu.cw_provider_name'),
-                'orderSnList' => TemuTools::getChangedOrderSn($temuOrderList->split_order_list),
-                'orderStatus' => 99,
+                'orderSnList'    => TemuTools::getChangedOrderSn($temuOrderList->split_order_list),
+                'orderStatus'    => 99,
                 'statusChangeTs' => time(),
-                'failCode' => '',
-                'failReason' => $errorMessage
+                'failCode'       => '',
+                'failReason'     => $errorMessage
             ];
 
             $pushType = 'confirm.fail.outbound.order.status.change.push';
@@ -114,11 +112,11 @@ class OrderConfirmStatus implements ShouldQueue
             $request = TemuTools::addRequestCommonParams($businessData, $uri);
 
             $this->sendRequest($request, [
-                'user_id' => $outboundOrder->user_id,
+                'user_id'                    => $outboundOrder->user_id,
                 'temu_query_batch_orders_id' => $temuOrderList->batch_id,
-                'temu_query_order_lists_id' => $temuOrderList->id,
-                'outbound_orders_id' => $outboundOrder->id,
-                'error_msg' => $errorMessage,
+                'temu_query_order_lists_id'  => $temuOrderList->id,
+                'outbound_orders_id'         => $outboundOrder->id,
+                'error_msg'                  => $errorMessage,
             ], $pushType);  // 特殊标记
         }
     }

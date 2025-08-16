@@ -143,7 +143,7 @@ class OrderConfirmStatusTest extends FeatureTestCase
      * @return void
      * @throws LogicException
      */
-    public function testOrderConfirmStatusWhenOrderAlreadyDeleted()
+    public function testOrderConfirmStatusWhenBatchOrderListAlreadyDeleted()
     {
         // 创建关联数据
         $batchOrderList = factory(TemuQueryBatchOrderList::class)->create(['user_id' => $this->user->id]);
@@ -159,23 +159,23 @@ class OrderConfirmStatusTest extends FeatureTestCase
         $this->assertNull($batchOrderList->deleted_at);
         $this->assertEquals(TemuQueryBatchOrderList::STATE_ACCEPTED, $batchOrderList->state);
 
-        // 软删除出库单（先被删除的场景）
-        $outboundOrder->delete();
-        $this->assertNotNull($outboundOrder->fresh()->deleted_at);
+        // 软删除 TemuQueryBatchOrderList（目标场景：列表已被删除）
+        $batchOrderList->delete();
+        $this->assertNotNull($batchOrderList->fresh()->deleted_at);
 
         // 使用 Fake，若有推送则失败
         $instance = new FakeOrderConfirmStatus($batchOrderList);
         $instance->setTestFunc(function () {
-            $this->fail('sendRequest should not be called when order is already deleted.');
+            $this->fail('sendRequest should not be called when batch order list is already deleted.');
         });
 
         // 执行
         $instance->handle();
 
-        // 断言：未发生任何修改
-        $this->assertEquals(TemuQueryBatchOrderList::STATE_ACCEPTED, $batchOrderList->fresh()->state);
-        $this->assertNull($batchOrderList->fresh()->delete_reason);
-        $this->assertNull($batchOrderList->fresh()->deleted_at);
+        // 断言：未发生任何修改（保持已删除状态，且不写入删除原因）
+        $this->assertEquals(TemuQueryBatchOrderList::STATE_ACCEPTED, optional($batchOrderList->fresh())->state);
+        $this->assertNull(optional($batchOrderList->fresh())->delete_reason);
+        $this->assertNotNull(optional($batchOrderList->fresh())->deleted_at);
     }
 }
 
