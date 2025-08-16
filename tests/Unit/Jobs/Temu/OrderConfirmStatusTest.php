@@ -17,6 +17,7 @@ use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Queue;
 use Tests\FeatureTestCase;
 
+// @codingStandardsIgnoreStart
 class OrderConfirmStatusTest extends FeatureTestCase
 {
     use WithFaker;
@@ -178,7 +179,6 @@ class OrderConfirmStatusTest extends FeatureTestCase
     }
 }
 
-// @codingStandARDSIgnoreStart
 class FakeOrderConfirmStatus extends OrderConfirmStatus
 {
     private $testFunc;
