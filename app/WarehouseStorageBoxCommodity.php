@@ -11,6 +11,7 @@ use App\Services\Internal\Notify\Feishu;
 use App\Services\Internal\UserPanel\UserPanelService;
 use App\Traits\CurrencyStorage;
 use App\Traits\HasSnowflakePrimary;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
@@ -209,7 +210,23 @@ class WarehouseStorageBoxCommodity extends BoxItem implements Auditable
             Warehouse::CURRENCY_USD => config_path() . '/storage/price_table/commodity.csv',
             Warehouse::CURRENCY_CAD => config_path() . '/storage/price_table/commodity_cad.csv'
         ], null, $warehouseId);
-        $priceTableFilePath = $filePath;
+        // 检测是否有仓储配置文件
+        /** @var string $warehousePath */
+        $warehousePath = Helper::getCurrencyData([
+            Warehouse::CURRENCY_USD => config_path() . "/storage/price_table/commodity_{$warehouseId}.csv",
+            Warehouse::CURRENCY_CAD => config_path() . "/storage/price_table/commodity_cad_{$warehouseId}.csv",
+        ], null, $warehouseId);
+
+        $priceTableFilePath = file_exists($warehousePath) ? $warehousePath : $filePath;
+
+        // 9月1日前使用旧的仓储费
+        if (Carbon::now()->lt(Carbon::parse('2025-09-01'))) {
+            $priceTableFilePath = Helper::getCurrencyData([
+                Warehouse::CURRENCY_USD => config_path() . '/storage/price_table/commodity_old.csv',
+                Warehouse::CURRENCY_CAD => config_path() . '/storage/price_table/commodity_cad.csv'
+            ], null, $warehouseId);
+        }
+
         $priceTable = ["price_table" => Helper::readCsv($priceTableFilePath)];
         // 存在自定义价格表则覆盖
         if (!empty($panelConfig)) {
