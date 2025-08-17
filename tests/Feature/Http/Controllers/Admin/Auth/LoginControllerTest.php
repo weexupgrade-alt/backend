@@ -3,6 +3,7 @@
 namespace Tests\Feature\Http\Controllers\Admin\Auth;
 
 use App\AdminUser;
+use App\Warehouse;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
@@ -74,19 +75,28 @@ class LoginControllerTest extends FeatureTestCase
 
     public function testMe()
     {
-        $bodyList = array(
-            0 =>
-                array(),
-        );
-        foreach ($bodyList as $body) {
-            /**
-             * url = /admin/me
-             * method = GET
-             * body = [[]]
-             */
-            $response = $this->adminSignIn()->json('GET', 'admin/me', $body);
-            $response->assertStatus(200);
-        }
+        $response = $this->adminSignIn()->json('GET', 'admin/me');
+        $response->assertStatus(200);
+        $response->assertSee('menuData');
+        $response->assertSee('truck-service');
+        $response->assertSee('robot-management');
+        $response->assertSee('new-sorting-outbound');
+
+        // 关闭仓库部分功能
+        $warehouse = Warehouse::query()->find(1);
+        $warehouse->has_hybrid_picking = false;
+        $warehouse->has_robot_service = false;
+        $warehouse->has_truck_service = false;
+        $warehouse->save();
+
+        // 切换英文
+        app()->setLocale('en_US');
+        $response = $this->adminSignIn()->json('GET', 'admin/me');
+        $response->assertStatus(200);
+        $response->assertSee('menuData');
+        $response->assertDontSee('truck-service');
+        $response->assertDontSee('robot-management');
+        $response->assertDontSee('new-sorting-outbound');
     }
 
     public function testLoginAsOtherAdmin()
