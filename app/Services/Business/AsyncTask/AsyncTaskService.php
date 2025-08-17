@@ -226,12 +226,21 @@ ORDER BY grp
             $stmt->execute($bindings);
 
             // 更新 lastId：取本批实际最大订单 ID
-            $maxIdSql = "SELECT MAX(id) FROM ($subQuerySql) AS max_sub";
+            $maxIdSql = "
+SELECT order_ids
+FROM export_orders
+WHERE task_id = ?
+ORDER BY id DESC
+LIMIT 1;
+";
             /** @psalm-suppress all */
-            $stmtMax = $exportDb->prepare($maxIdSql);
-            $stmtMax->execute($subBindings);
-            $lastIdRow = $stmtMax->fetchColumn();
-            if (!$lastIdRow) {
+            $stmt = $exportDb->prepare($maxIdSql);
+            $stmt->execute([$taskId]);
+
+            $orderIdsJson = $stmt->fetchColumn();
+            $lastIdRow = json_decode($orderIdsJson, true);
+            $lastIdRow = max($lastIdRow);
+            if (!($lastId < $lastIdRow)) {
                 break; // 没有更多数据
             }
             $lastId = (int)$lastIdRow;
