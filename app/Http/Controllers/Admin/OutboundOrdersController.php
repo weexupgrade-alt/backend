@@ -1009,7 +1009,8 @@ class OutboundOrdersController extends BaseController
 
         //把批次ID拼接字符串并进行sha256加密
         //这里使用sha256而不是md5 ，是因为sonarqube扫描时会报md5不安全的问题
-        $taskHash = hash('sha256', BTaskAdminBulkOutboundOrderGetLabels::TYPE . $id);
+        // #4788 拼接图片地址生成哈希，而不是 ID
+        $taskHash = hash('sha256', BTaskAdminBulkOutboundOrderGetLabels::TYPE . implode('', $imageUrls));
         Helper::writeLog('kafka_bulk_get_labels', $id . ' | task hash ' . $taskHash);
 
         //检查是否存在同批次的后台任务
