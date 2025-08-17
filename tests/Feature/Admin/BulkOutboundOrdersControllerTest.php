@@ -12,6 +12,7 @@ use Database\Seeders\AdminUserSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Queue;
 use Tests\FeatureTestCase;
+use App\Helper;
 
 // @codingStandardsIgnoreStart
 class BulkOutboundOrdersControllerTest extends FeatureTestCase
@@ -170,7 +171,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
 
         $bulkOutboundOrder = factory(Outboundorder::class)->create([
             'order_type' =>  OutboundOrder::TYPE_BILL_TO_THIRD,
-            'label_image_url' => 'http://baidu.com/label-of-pdfs',
+            'label_image_url' => 'label-of-pdfs/test-get-labels',
         ]);
 
         $testResponse = $this->adminSignIn()->get(
@@ -178,8 +179,8 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         );
         $testResponse->assertStatus(200);
         Queue::assertPushedOn('file-service', AdminBulkOutboundOrderGetLabels::class);
-
-        $taskHash = hash('sha256', BTaskAdminBulkOutboundOrderGetLabels::TYPE . $bulkOutboundOrder->id);
+        $imageUrls = [Helper::ossUrl('label-of-pdfs/test-get-labels')];
+        $taskHash = hash('sha256', BTaskAdminBulkOutboundOrderGetLabels::TYPE . implode('', $imageUrls));
         //检查是否存在同批次的后台任务
         $baskendTaskQuery = BackendTask::query();
         $baskendTaskQuery->whereJsonContains('params', ['taskHash' => $taskHash]);
