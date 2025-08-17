@@ -9,11 +9,13 @@ use App\Services\Business\AsyncTask\ExcelReader\Manager\Client\Outbound\Outbound
 use App\Services\Business\AsyncTask\ExcelReader\Manager\Client\Outbound\OutboundOrderCustomerLabelExcelReader;
 use App\Services\Business\AsyncTask\ExcelReader\Manager\Client\Outbound\OutboundOrdersExcelReader;
 use App\Services\Business\AsyncTask\ExcelReader\Manager\Client\Outbound\OutboundOrderTransferExcelReader;
+use App\Services\Business\AsyncTask\ExcelReader\Manager\Client\Return\ReturnPlanEntryExcelReader;
 use App\Services\Business\AsyncTask\ExcelReader\Service\Client\Inbound\InboundOrderReader;
 use App\Services\Business\AsyncTask\ExcelReader\Service\Client\Outbound\OutboundOrderBillToThirdReader;
 use App\Services\Business\AsyncTask\ExcelReader\Service\Client\Outbound\OutboundOrderCustomerLabelReader;
 use App\Services\Business\AsyncTask\ExcelReader\Service\Client\Outbound\OutboundOrderReader;
 use App\Services\Business\AsyncTask\ExcelReader\Service\Client\Outbound\OutboundOrderTransferReader;
+use App\Services\Business\AsyncTask\ExcelReader\Service\Client\Return\ReturnPlanEntryReader;
 use App\Services\Business\BackendTask\BackendTaskService;
 use App\Services\Internal\Notify\Feishu;
 use Illuminate\Console\Command;
@@ -80,6 +82,11 @@ class BackendTaskImportDel extends Command
                 'reader'   => new InboundOrderReader(),
                 'type'     => InboundOrderExcelReader::TYPE,
             ],
+            [
+                'redisKey' => Helper::REDIS_KEY_PREFIX . "import:return-plan:*",
+                'reader'   => new ReturnPlanEntryReader(),
+                'type'     => ReturnPlanEntryExcelReader::TYPE
+            ],
         ];
 
         foreach ($redisKeyPatterns as $pattern) {
@@ -135,15 +142,13 @@ class BackendTaskImportDel extends Command
         }
 
         $task = BackendTask::query()
+            ->where('id', $taskId)
             ->where('type', $taskType)
             ->where('status', BackendTask::STATUS_ENDED)
-            ->where('id', $taskId)
             ->first();
-
         if (!$task) {
             return;
         }
-
         $reader->errorDelOrder($orderId, $fullKey);
 
         Helper::writeLog(

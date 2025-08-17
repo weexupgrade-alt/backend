@@ -32,6 +32,7 @@ use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Return\ReturnPlanEn
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\User\HostUserStatementsExcelWriter;
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Warehouse\WarehouseCommoditiesExcelWriter;
 use App\Services\Business\BackendTask\BackendTaskService;
+use App\Services\Business\BackendTask\BTaskCreateManifests;
 use App\Services\Business\BackendTask\BTaskOutboundOrdersConfirm;
 use App\Services\Global\SysLock\LockDefine;
 use App\Services\Global\SysLock\SimpleRoughLock;
@@ -100,6 +101,7 @@ class PollAndUpdateTasks extends Command
         ReturnPlanEntriesHostExcelWriter::TYPE,
         HostUserStatementsExcelWriter::TYPE,
         WarehouseCommoditiesExcelWriter::TYPE,
+        BTaskCreateManifests::TYPE,//每日检视
     ];
 
     /**
