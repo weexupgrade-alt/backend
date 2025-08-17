@@ -83,7 +83,6 @@ class WarehouseStorageBoxCommodity extends BoxItem implements Auditable
         'commodity_type',
     ];
 
-    public const FREE_DAYS = 31;
     protected $chargeManager = null;
 
     public static function getFilters()

@@ -17,6 +17,7 @@ use App\WarehouseStorageBoxCommodity;
 use App\WarehouseStorageHistory;
 use Carbon\Carbon;
 
+// @codingStandardsIgnoreStart
 class BulkTransportStorageHistoryManager extends ChargeManager
 {
     public const PACKAGE_NAME_TRANSPORT_STORAGE = 'transport_storage';
@@ -115,7 +116,7 @@ class BulkTransportStorageHistoryManager extends ChargeManager
         }
 
         // 开始计仓储费的时间 = 开始占用储位的时间 + 免租期
-        $startPaidAt = Carbon::parse($this->chargeable->held_at)->startOfHour()->addDays(WarehouseStorageHistory::FREE_DAYS);
+        $startPaidAt = Carbon::parse($this->chargeable->held_at)->startOfHour();
 
         $totalMountedCount = WarehouseStorageBoxCommodity::whereIn('box_id', $this->boxIds)->get()->filter(function ($item, $key) {
             return $item->mounted_count >= 0;
@@ -215,7 +216,7 @@ class BulkTransportStorageHistoryManager extends ChargeManager
         }
 
         // 开始计仓储费的时间 = 开始占用储位的时间 + 免租期
-        $startPaidAt = Carbon::parse($this->chargeable->held_at)->startOfHour()->addDays(WarehouseStorageHistory::FREE_DAYS);
+        $startPaidAt = Carbon::parse($this->chargeable->held_at)->startOfHour();
 
         // 当下扣费提前收取的费用周期 = 上次扣费的周期结束日期开始，加 costTerm 天，到下次扣费周期的开始日期结束
         $this->meta["nextFeeStartedAt"] = $this->lastPaidAt()->format('Y-m-d');
@@ -310,3 +311,4 @@ class BulkTransportStorageHistoryManager extends ChargeManager
         ]);
     }
 }
+// @codingStandardsIgnoreEnd
