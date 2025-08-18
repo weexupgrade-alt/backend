@@ -33,8 +33,6 @@ class CustomerLabelOrderConfirmStatus implements ShouldQueue
 
 
     protected array|null $batchUuidAndUsers;
-    private TemuQueryBulkBatchOrderList $orderList;
-
     /**
      * @desc 大宗出库订单状态确认及错误信息推送
      *
@@ -61,7 +59,7 @@ class CustomerLabelOrderConfirmStatus implements ShouldQueue
         }
 
         // 加一个判定, 如果在确认之前这个单被取消了, 那么就不需要再确认了
-        if (TemuQueryBulkBatchOrderList::onlyTrashed()->find($this->orderList->id)) {
+        if (TemuQueryCustomerLabelBatchOrderList::onlyTrashed()->find($this->orderList->id)) {
             return;
         }
 

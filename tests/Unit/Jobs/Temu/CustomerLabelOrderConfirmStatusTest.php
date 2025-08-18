@@ -131,27 +131,27 @@ class CustomerLabelOrderConfirmStatusTest extends FeatureTestCase
     public function testBulkOrderConfirmStatusWhenBatchOrderListAlreadyDeleted()
     {
         // 创建关联数据
-        $batchOrderList = factory(TemuQueryBulkBatchOrderList::class)->create(['user_id' => $this->user->id]);
+        $batchOrderList = factory(TemuQueryCustomerLabelBatchOrderList::class)->create(['user_id' => $this->user->id]);
         $bulkOrder = factory(Outboundorder::class)->create([
             'user_id'    => $this->user->id,
             'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
         // 绑定关联并设置初始状态
         $batchOrderList->bulk_outbound_order_id = $bulkOrder->id;
-        $batchOrderList->state = TemuQueryBulkBatchOrderList::STATE_ACCEPTED;
+        $batchOrderList->state = TemuQueryCustomerLabelBatchOrderList::STATE_ACCEPTED;
         $batchOrderList->save();
 
         // 预断言：初始状态
         $this->assertNull($batchOrderList->delete_reason);
         $this->assertNull($batchOrderList->deleted_at);
-        $this->assertEquals(TemuQueryBulkBatchOrderList::STATE_ACCEPTED, $batchOrderList->state);
+        $this->assertEquals(TemuQueryCustomerLabelBatchOrderList::STATE_ACCEPTED, $batchOrderList->state);
 
         // 软删除 TemuQueryBulkBatchOrderList（目标场景：列表已被删除）
         $batchOrderList->delete();
         $this->assertNotNull($batchOrderList->fresh()->deleted_at);
 
         // 使用 Fake，若有推送则失败
-        $instance = new FakeBulkOrderConfirmStatus($batchOrderList);
+        $instance = new FakeCustomerLabelOrderConfirmStatus($batchOrderList);
         $instance->setTestFunc(function () {
             $this->fail('sendRequest should not be called when bulk batch order list is already deleted.');
         });
@@ -160,7 +160,7 @@ class CustomerLabelOrderConfirmStatusTest extends FeatureTestCase
         $instance->handle();
 
         // 断言：未发生任何修改（保持已删除状态，且不写入删除原因）
-        $this->assertEquals(TemuQueryBulkBatchOrderList::STATE_ACCEPTED, optional($batchOrderList->fresh())->state);
+        $this->assertEquals(TemuQueryCustomerLabelBatchOrderList::STATE_ACCEPTED, optional($batchOrderList->fresh())->state);
         $this->assertNull(optional($batchOrderList->fresh())->delete_reason);
         $this->assertNotNull(optional($batchOrderList->fresh())->deleted_at);
     }

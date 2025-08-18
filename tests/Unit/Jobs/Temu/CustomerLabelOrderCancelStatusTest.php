@@ -125,7 +125,7 @@ class CustomerLabelOrderCancelStatusTest extends FeatureTestCase
     public function testBulkOrderCancelStatusWhenOrderAlreadyDeleted()
     {
         // 创建关联数据
-        $bulkBatchOrderList = factory(TemuQueryBulkBatchOrderList::class)->create(['user_id' => $this->user->id]);
+        $bulkBatchOrderList = factory(TemuQueryCustomerLabelBatchOrderList::class)->create(['user_id' => $this->user->id]);
         $bulkBatchOrder = $bulkBatchOrderList->bulkBatchOrder;
         $bulkBatchOrder->state = TemuQueryBatchOrder::STATE_ACCEPTED;
         $bulkBatchOrder->save();
@@ -139,20 +139,20 @@ class CustomerLabelOrderCancelStatusTest extends FeatureTestCase
 
         // 绑定关联
         $bulkBatchOrderList->bulk_outbound_order_id = $bulkOrder->id;
-        $bulkBatchOrderList->state = TemuQueryBulkBatchOrderList::STATE_ACCEPTED;
+        $bulkBatchOrderList->state = TemuQueryCustomerLabelBatchOrderList::STATE_ACCEPTED;
         $bulkBatchOrderList->save();
 
         // 预断言：初始状态
         $this->assertNull($bulkBatchOrderList->delete_reason);
         $this->assertNull($bulkBatchOrderList->deleted_at);
-        $this->assertEquals(TemuQueryBulkBatchOrderList::STATE_ACCEPTED, $bulkBatchOrderList->state);
+        $this->assertEquals(TemuQueryCustomerLabelBatchOrderList::STATE_ACCEPTED, $bulkBatchOrderList->state);
 
         // 软删除出库单（先被删除的场景）
         $bulkOrder->delete();
         $this->assertNotNull($bulkOrder->fresh()->deleted_at);
 
         // 使用 Fake，若有推送则失败
-        $instance = new FakeBulkOrderCancelStatus(
+        $instance = new FakeCustomerLabelOrderCancelStatus(
             $bulkOrder,
             OutboundOrder::STATE_WAITING_FOR_SORT,
             OutboundOrder::STATE_WAITING_FOR_SORT
@@ -165,13 +165,13 @@ class CustomerLabelOrderCancelStatusTest extends FeatureTestCase
         $instance->handle();
 
         // 断言：未发生任何修改
-        $this->assertEquals(TemuQueryBulkBatchOrderList::STATE_ACCEPTED, $bulkBatchOrderList->fresh()->state);
+        $this->assertEquals(TemuQueryCustomerLabelBatchOrderList::STATE_ACCEPTED, $bulkBatchOrderList->fresh()->state);
         $this->assertNull($bulkBatchOrderList->fresh()->delete_reason);
         $this->assertNull($bulkBatchOrderList->fresh()->deleted_at);
     }
 }
 
-class FakeCustomerLabelOrderCancelStatus extends BulkOrderCancelStatus
+class FakeCustomerLabelOrderCancelStatus extends CustomerLabelOrderCancelStatus
 {
     private $testFunc;
 

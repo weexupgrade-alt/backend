@@ -870,7 +870,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $testResponse->assertStatus(200);
         Queue::assertPushedOn('file-service', AdminBulkOutboundOrderGetLabels::class);
 
-        $taskHash = hash('sha256', BTaskAdminBulkOutboundOrderGetLabels::TYPE . $bulkOutboundOrder->id);
+        $taskHash = hash('sha256', BTaskAdminBulkOutboundOrderGetLabels::TYPE . $bulkOutboundOrder->label_image_url);
         //检查是否存在同批次的后台任务
         $baskendTaskQuery = BackendTask::query();
         $baskendTaskQuery->whereJsonContains('params', ['taskHash' => $taskHash]);
