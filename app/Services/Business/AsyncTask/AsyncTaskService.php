@@ -239,8 +239,8 @@ LIMIT 1;
 
             $orderIdsJson = $stmt->fetchColumn();
             $lastIdRow = json_decode($orderIdsJson, true);
-            $lastIdRow = max($lastIdRow);
-            if (!($lastId < $lastIdRow)) {
+            $lastIdRow = is_array($lastIdRow) && !empty($lastIdRow) ? max($lastIdRow) : 0;
+            if ($lastId >= $lastIdRow) {
                 break; // 没有更多数据
             }
             $lastId = (int)$lastIdRow;
