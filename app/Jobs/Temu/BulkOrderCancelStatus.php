@@ -30,11 +30,10 @@ class BulkOrderCancelStatus implements ShouldQueue
     use LogService;
 
 
-    private OutboundOrder $bulkOutboundOrder;       // 大宗出库单
-    private string $fromState;                          // 转换前的状态
-    private string $toState;                            // 转换到的状态
-
-    protected array|null $batchUuidAndUsers;
+    protected array|null $batchUuidAndUsers;       // 大宗出库单
+    private OutboundOrder $bulkOutboundOrder;                          // 转换前的状态
+    private string $fromState;                            // 转换到的状态
+    private string $toState;
 
 
     /*
@@ -49,16 +48,13 @@ class BulkOrderCancelStatus implements ShouldQueue
     99 => '订单异常（带原因）'
     */
 
-
-
     /**
      * 大宗出库单状态信息推送
-     * @param OutboundOrder $outboundOrder
-     * @param string $fromState
-     * @param string $toState
-     * @return void
-     * 4.4 合作仓订单状态变更接口
-     * bg.certified.warehouse.order.status.change
+     *
+     * @param  OutboundOrder  $outboundOrder
+     * @param  string         $fromState
+     * @param  string         $toState
+     * @param  array|null     $batchUuidAndUsers
      */
     public function __construct(OutboundOrder $outboundOrder, string $fromState, string $toState, array|null $batchUuidAndUsers = null)
     {
@@ -81,20 +77,24 @@ class BulkOrderCancelStatus implements ShouldQueue
             Helper::setCurrentRequestUUidAndUserAndRoleName($this->batchUuidAndUsers, true);
         }
         $pushType = 'bulk.outbound.order.rollback.status.change.push';
+        // 加一个判定, 如果在推送之前这个单被取消了, 那么就不执行了
+        if (OutboundOrder::onlyTrashed()->find($this->bulkOutboundOrder->id)) {
+            return;
+        }
         try {
             DB::beginTransaction();
             $temuBulkOrderList = TemuQueryBulkBatchOrderList::where('bulk_outbound_order_id', $this->bulkOutboundOrder->id)->first();
             $errorMessage = TemuQueryBulkBatchOrderList::DELETE_REASON_SYSTEM_ROLLBACK;
 
             $businessData = [
-                'batchOrderNo' => $temuBulkOrderList->batch_order_no,
+                'batchOrderNo'   => $temuBulkOrderList->batch_order_no,
                 'cwProviderCode' => config('temu.cw_provider_code'),
                 'cwProviderName' => config('temu.cw_provider_name'),
-                'orderSnList' => TemuTools::getChangedOrderSn($temuBulkOrderList->split_order_list),
-                'orderStatus' => 99,
+                'orderSnList'    => TemuTools::getChangedOrderSn($temuBulkOrderList->split_order_list),
+                'orderStatus'    => 99,
                 'statusChangeTs' => time(),
-                'failCode' => '',
-                'failReason' => $errorMessage
+                'failCode'       => '',
+                'failReason'     => $errorMessage
             ];
 
             // 飞书推送警告
@@ -113,14 +113,14 @@ class BulkOrderCancelStatus implements ShouldQueue
             $request = TemuTools::addRequestCommonParams($businessData, $uri);
 
             $this->sendRequest($request, [
-                'user_id' => $this->bulkOutboundOrder->user_id,
+                'user_id'                         => $this->bulkOutboundOrder->user_id,
                 'temu_query_bulk_batch_orders_id' => $temuBulkOrderList->bulk_batch_id,
-                'temu_query_bulk_order_lists_id' => $temuBulkOrderList->id,
-                'bulk_outbound_orders_id' => $this->bulkOutboundOrder->id,
-                'tracking_number' => $temuQueryBulkBatchOrder->tracking_number,
-                'shipping_channel_key' => $temuQueryBulkBatchOrder->carrier_name,
-                'fromState' => $this->fromState,
-                'toState' => $this->toState,
+                'temu_query_bulk_order_lists_id'  => $temuBulkOrderList->id,
+                'bulk_outbound_orders_id'         => $this->bulkOutboundOrder->id,
+                'tracking_number'                 => $temuQueryBulkBatchOrder->tracking_number,
+                'shipping_channel_key'            => $temuQueryBulkBatchOrder->carrier_name,
+                'fromState'                       => $this->fromState,
+                'toState'                         => $this->toState,
             ], $pushType);              // 特殊标记
             DB::commit();
         } catch (Throwable $th) {

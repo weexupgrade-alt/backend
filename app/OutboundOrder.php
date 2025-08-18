@@ -1798,7 +1798,13 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return '';
     }
 
-    public static function getDHLOrdersWithoutManifests()
+    /**
+     * @desc 获取需要申请 manifests 的订单
+     * @param  int  $warehouseId
+     *
+     * @return array
+     */
+    public static function getDHLOrdersWithoutManifests(int $warehouseId): array
     {
         $shippingList = ShippingChannel::all();
         $dhlChannels = $shippingList->filter(function ($item) {
@@ -1809,6 +1815,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             ->whereNotNull('tracking_no')
             ->whereNotNull('dhl_packing_id')
             ->where('is_imported', false)
+            ->where('warehouse_id', $warehouseId)
             ->where('dhl_packing_is_closeout', false)
             ->whereIn('shipping_channel_key', $dhlChannels)
 //            ->orderBy('id', 'asc')
@@ -1849,7 +1856,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             $item->otherSortingCount = $item->otherSortingCount();
         }
         unset($item);
-        $this->makeHidden(['price_table', 'label_image_url']);
         return $this;
     }
 

@@ -76,6 +76,7 @@ class PutCommodityBatchManagerTest extends FeatureTestCase
      */
     public function testGetStorageCharge()
     {
+        Carbon::setTestNow(Carbon::parse('2025-08-01'));
         foreach ($this->getChargeTestData('CHARGE_NAME_STORAGE') as $item) {
             $putCommodityBatch = Mockery::mock(PutawayWarehouseCommodityBatch::class)->makePartial();
             $warehousesStorageCommodity = Mockery::mock(WarehouseStorageBoxCommodity::class)->makePartial();
@@ -125,7 +126,7 @@ class PutCommodityBatchManagerTest extends FeatureTestCase
             $manager->setMeta(['warehouse_id' => $putCommodityBatch->warehouse_id]);
             $this->setPrivateValue($manager, 'scheduleService', $schedule);
             $charge = $manager->getStorageCharge();
-            $this->assertEquals($item['charge_base'], $charge->price(), "测试数据:" . json_encode($item));
+            $this->assertEquals($item['charge_base'], $charge->price(), "TestData:" . json_encode($item));
         }
     }
 
@@ -187,6 +188,7 @@ class PutCommodityBatchManagerTest extends FeatureTestCase
      */
     public function testExtraCharge()
     {
+        Carbon::setTestNow(Carbon::parse('2025-08-01'));
         foreach ($this->getChargeTestData('CHARGE_NAME_STORAGE_BUSY_SEASON_ADDITIONAL') as $item) {
             $putCommodityBatch = Mockery::mock(PutawayWarehouseCommodityBatch::class)->makePartial();
             $warehousesStorageCommodity = Mockery::mock(WarehouseStorageBoxCommodity::class)->makePartial();
@@ -235,7 +237,128 @@ class PutCommodityBatchManagerTest extends FeatureTestCase
                 ]
             ]);
             $charge = $manager->extraCharge();
-            $this->assertEquals($item['charge_base'], $charge->price(), "测试数据:" . json_encode($item));
+            $this->assertEquals($item['charge_base'], $charge->price(), "TestData:" . json_encode($item));
         }
+    }
+
+    /**
+     * @group Unit/Services/Charge/Manager
+     * 测试获取仓储费时取仓库配置
+     */
+    public function testGetWarehouseStorageCharge()
+    {
+        $putCommodityBatch = Mockery::mock(PutawayWarehouseCommodityBatch::class)->makePartial();
+        $warehousesStorageCommodity = Mockery::mock(WarehouseStorageBoxCommodity::class)->makePartial();
+        $schedule = Mockery::mock(ScheduleCommodityStorage::class)->makePartial();
+        $commodity = Mockery::mock(Commodity::class)->makePartial();
+        $storage = Mockery::mock(WarehouseStorage::class)->makePartial();
+        $history = Mockery::mock(WarehouseStorageHistory::class)->makePartial();
+        $user = Mockery::mock(User::class)->makePartial();
+        $user->shouldReceive('getMutatedAttributes')->andReturn([]); // 写 log 时 json_encode 对象
+        $schedule->shouldReceive('getScheduleDate')->andReturn(Carbon::now()->format('Y-m-d'));
+        $commodity->shouldReceive('getMutatedAttributes')->andReturn([]); // 写 log 时 json_encode 对象
+
+        $history->released_at = null;
+        $history->shouldReceive('isTransport')->andReturn(false);
+        $storage->shouldReceive('currentHistory')->andReturn($history);
+        $schedule->shouldReceive('getScheduleDate')->andReturn(Carbon::now()->format('Y-m-d'));
+        $storage->shouldReceive('getMutatedAttributes')->andReturn([]);
+        $commodity->shouldReceive('getMutatedAttributes')->andReturn([]);
+        $warehousesStorageCommodity->shouldReceive('getMutatedAttributes')->andReturn([]);
+        $putCommodityBatch->shouldReceive('getRawStorageChargeDiscount')->andReturn([]);
+        $warehousesStorageCommodity->shouldReceive('getStorageChargeDiscount')->andReturn([]);
+        $warehousesStorageCommodity->shouldReceive('putOnDays')->andReturn(60);
+        $warehousesStorageCommodity->currency = 'USD';
+        $warehousesStorageCommodity->mounted_count = 100;
+        $warehousesStorageCommodity->warehouse_id = 1;
+        $warehousesStorageCommodity->container = $storage;
+        $commodity->user_id = 80000;
+        $commodity->weight = 10;
+        $commodity->length = 10;
+        $commodity->width = 10;
+        $commodity->height = 10;
+        $commodity->user = $user;
+        $this->assertEquals('T_STD', $commodity->getCommodityType());
+        $this->assertEquals(0.001, round($commodity->volume('m', 4), 4));
+        $warehousesStorageCommodity->commodity = $commodity;
+        $putCommodityBatch->commodity = $commodity;
+        $warehousesStorageCommodity->shouldReceive('getStorageChargeDiscountByPath')->andReturn(1);
+
+        $putCommodityBatch->shouldReceive('chargeableBoxItems')->andReturn(
+            collect(array_fill(0, 1, $warehousesStorageCommodity))
+        );
+        $putCommodityBatch->currency = "USD";
+        $putCommodityBatch->warehouse_id = 1;
+        $putCommodityBatch->commodity = $commodity;
+
+        $manager = new PutCommodityBatchManager($putCommodityBatch);
+        $manager->setMeta(['warehouse_id' => $putCommodityBatch->warehouse_id]);
+        $this->setPrivateValue($manager, 'scheduleService', $schedule);
+        $charge = $manager->getStorageCharge();
+        $this->assertEquals(0, $charge->price()); // 免租期内
+    }
+
+    /**
+     * @group Unit/Services/Charge/Manager
+     * 测试获取仓储费时生效时间
+     */
+    public function testGetStorageChargeInDifferentTime()
+    {
+        $putCommodityBatch = Mockery::mock(PutawayWarehouseCommodityBatch::class)->makePartial();
+        $warehousesStorageCommodity = Mockery::mock(WarehouseStorageBoxCommodity::class)->makePartial();
+        $schedule = Mockery::mock(ScheduleCommodityStorage::class)->makePartial();
+        $commodity = Mockery::mock(Commodity::class)->makePartial();
+        $storage = Mockery::mock(WarehouseStorage::class)->makePartial();
+        $history = Mockery::mock(WarehouseStorageHistory::class)->makePartial();
+        $user = Mockery::mock(User::class)->makePartial();
+        $user->shouldReceive('getMutatedAttributes')->andReturn([]); // 写 log 时 json_encode 对象
+        $schedule->shouldReceive('getScheduleDate')->andReturn(Carbon::now()->format('Y-m-d'));
+        $commodity->shouldReceive('getMutatedAttributes')->andReturn([]); // 写 log 时 json_encode 对象
+
+        $history->released_at = null;
+        $history->shouldReceive('isTransport')->andReturn(false);
+        $storage->shouldReceive('currentHistory')->andReturn($history);
+        $schedule->shouldReceive('getScheduleDate')->andReturn(Carbon::now()->format('Y-m-d'));
+        $storage->shouldReceive('getMutatedAttributes')->andReturn([]);
+        $commodity->shouldReceive('getMutatedAttributes')->andReturn([]);
+        $warehousesStorageCommodity->shouldReceive('getMutatedAttributes')->andReturn([]);
+        $putCommodityBatch->shouldReceive('getRawStorageChargeDiscount')->andReturn([]);
+        $warehousesStorageCommodity->shouldReceive('getStorageChargeDiscount')->andReturn([]);
+        $warehousesStorageCommodity->shouldReceive('putOnDays')->andReturn(60);
+        $warehousesStorageCommodity->currency = 'USD';
+        $warehousesStorageCommodity->mounted_count = 100;
+        $warehousesStorageCommodity->warehouse_id = 1;
+        $warehousesStorageCommodity->container = $storage;
+        $commodity->user_id = 80000;
+        $commodity->weight = 10;
+        $commodity->length = 10;
+        $commodity->width = 10;
+        $commodity->height = 10;
+        $commodity->user = $user;
+        $this->assertEquals('T_STD', $commodity->getCommodityType());
+        $this->assertEquals(0.001, round($commodity->volume('m', 4), 4));
+        $warehousesStorageCommodity->commodity = $commodity;
+        $putCommodityBatch->commodity = $commodity;
+        $warehousesStorageCommodity->shouldReceive('getStorageChargeDiscountByPath')->andReturn(1);
+
+        $putCommodityBatch->shouldReceive('chargeableBoxItems')->andReturn(
+            collect(array_fill(0, 1, $warehousesStorageCommodity))
+        );
+        $putCommodityBatch->currency = "USD";
+        $putCommodityBatch->warehouse_id = 2;
+        $putCommodityBatch->commodity = $commodity;
+        $manager = new PutCommodityBatchManager($putCommodityBatch);
+        $manager->setMeta(['warehouse_id' => $putCommodityBatch->warehouse_id]);
+        $this->setPrivateValue($manager, 'scheduleService', $schedule);
+
+        Carbon::setTestNow(Carbon::parse('2025-08-01'));
+        $charge = $manager->getStorageCharge();
+        $this->assertEquals(0, $charge->price()); // 旧配置免租期内
+
+        Carbon::setTestNow(Carbon::parse('2025-09-01'));
+        $charge = $manager->getStorageCharge();
+        $this->assertEquals(0.04, $charge->price()); // 新配置免租期外
+
+        Carbon::setTestNow();
     }
 }

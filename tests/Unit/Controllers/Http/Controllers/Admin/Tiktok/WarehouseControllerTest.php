@@ -53,7 +53,7 @@ class WarehouseControllerTest extends TestCase
      */
     public function testTiktokUserBindWarehouseSuccess()
     {
-        $warehouse = Warehouse::first();
+        $warehouse = Warehouse::find(1);
         $this->assertEmpty($this->shopInfo->tk_warehouse_map);
         $this->signIn($this->user)->postJson(route('tiktok.bind-warehouse'), [
             'shop_id' => (string)$this->shopInfo->shop_id,
@@ -67,7 +67,7 @@ class WarehouseControllerTest extends TestCase
      */
     public function testTiktokWarehouseMapListSuccess()
     {
-        $warehouse = Warehouse::first();
+        $warehouse = Warehouse::find(1);
         $this->shopInfo->tk_warehouse_map = [$this->faker->randomNumber(9) => $warehouse->code];
         $this->shopInfo->save();
         $this->signIn($this->user)->get(route('tiktok.warehouse-map', ['shop_id' => $this->shopInfo->shop_id]))

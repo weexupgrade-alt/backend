@@ -15,18 +15,18 @@ use OwenIt\Auditing\Contracts\Auditable;
 /**
  * App\Manifest
  *
- * @property int $id
- * @property string|null $domestic_url
- * @property string|null $international_url
- * @property string|null $temu_url
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @property string|null $osm_url
- * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property int                                                        $id
+ * @property string|null                                                $domestic_url
+ * @property string|null                                                $international_url
+ * @property string|null                                                $temu_url
+ * @property string                                                     $warehouse_code
+ * @property \Illuminate\Support\Carbon|null                            $created_at
+ * @property \Illuminate\Support\Carbon|null                            $updated_at
+ * @property string|null                                                $osm_url
+ * @property \Illuminate\Support\Carbon|null                            $deleted_at
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
- * @property-read int|null $audits_count
+ * @property-read int|null                                              $audits_count
  */
-
 // @codingStandardsIgnoreStart
 class Manifest extends Model implements Auditable
 {
@@ -40,6 +40,7 @@ class Manifest extends Model implements Auditable
         'international_url',
         'osm_url',
         'temu_url',
+        'warehouse_code',
     ];
 
 
@@ -187,22 +188,25 @@ class Manifest extends Model implements Auditable
 
     /**
      * 生成当前 Manifests
-     * @author chengjiming
+     *
+     * @param  int  $warehouseId
+     *
+     * @return true|void
      * @throws LogicException
+     * @author chengjiming
      */
-    public static function createManifests()
+    public static function createManifests(int $warehouseId)
     {
+        $warehouseCode = Warehouse::find($warehouseId)->code;
         // 分发 Temu订单的 Manifest
-        // @codingStandardsIgnoreStart
-        Helper::WriteLog('zipto_sales', '[Temu] Manifests Url: 分发 ScanFormApply 开始');
-        ScanFormApply::dispatch(Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('temu:scan-form-apply');
-        // @codingStandardsIgnoreStart
-        Helper::WriteLog('zipto_sales', '[Temu] Manifests Url: 分发 ScanFormApply 完成');
+        Helper::WriteLog('zipto_sales', '仓库 ' . $warehouseCode . ' [Temu] Manifests Url: 分发 ScanFormApply 开始');
+        ScanFormApply::dispatch($warehouseCode, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('temu:scan-form-apply');
+        Helper::WriteLog('zipto_sales', '仓库 ' . $warehouseCode . ' [Temu] Manifests Url: 分发 ScanFormApply 完成');
 
-        $dhlOrders = OutboundOrder::getDHLOrdersWithoutManifests();
+        $dhlOrders = OutboundOrder::getDHLOrdersWithoutManifests($warehouseId);
 
         if ($dhlOrders['totalCount'] == 0) {
-            Helper::WriteLog('zipto_sales', '[DHL] Manifests Url: 无可生成Manifest的订单');
+            Helper::WriteLog('zipto_sales', '仓库 ' . $warehouseCode . ' [DHL] Manifests Url: 无可生成Manifest的订单');
             return;
         }
 
@@ -210,7 +214,7 @@ class Manifest extends Model implements Auditable
         $domesticErrorMessage = '';
         try {
             $domesticUrls = Manifest::getDhlWithOrders($dhlOrders['domesticOrders'], false);
-        } catch (\Exception | LogicException $error) {
+        } catch (\Exception $error) {
             $domesticErrorMessage = $error->getMessage();
         }
 
@@ -218,7 +222,7 @@ class Manifest extends Model implements Auditable
         $internationalErrorMessage = '';
         try {
             $internationalUrls = Manifest::getDhlWithOrders($dhlOrders['internationalOrders'], true);
-        } catch (\Exception | LogicException $error) {
+        } catch (\Exception $error) {
             $internationalErrorMessage = $error->getMessage();
         }
 
@@ -226,24 +230,26 @@ class Manifest extends Model implements Auditable
         if ($internationalErrorMessage && $domesticErrorMessage) {
             throw new LogicException(Helper::trans('manifest.create-manifests.international-or-domestic-error', [
                 'internationalError' => $internationalErrorMessage,
-                'domesticError' => $domesticErrorMessage
+                'domesticError'      => $domesticErrorMessage
             ]));
         }
 
         // 存在成功，保存manifest
-        Helper::WriteLog('zipto_sales', '[DHL] Manifests Url: 保存 Manifests');
+        Helper::WriteLog('zipto_sales', '仓库 ' . $warehouseCode . ' [DHL] Manifests Url: 保存 Manifests');
         $manifest = new Manifest();
         if (count($domesticUrls) > 0 || count($internationalUrls) > 0) {
             if (count($domesticUrls) > count($internationalUrls)) {
-                Helper::WriteLog('zipto_sales', '[DHL] Manifests Url: 保存 domesticUrls' . \json_encode($domesticUrls));
+                Helper::WriteLog('zipto_sales', '仓库 ' . $warehouseCode . ' [DHL] Manifests Url: 保存 domesticUrls' . \json_encode($domesticUrls));
                 foreach ($domesticUrls as $key => $url) {
+                    $manifest->warehouse_code = $warehouseCode;
                     $manifest->domestic_url = $url;
                     $manifest->international_url = isset($internationalUrls[$key]) ? $internationalUrls[$key] : null;
                     $manifest->save();
                 }
             } else {
-                Helper::WriteLog('zipto_sales', '[DHL] Manifests Url: 保存 internationalUrls' . \json_encode($internationalUrls));
+                Helper::WriteLog('zipto_sales', '仓库 ' . $warehouseCode . ' [DHL] Manifests Url: 保存 internationalUrls' . \json_encode($internationalUrls));
                 foreach ($internationalUrls as $key => $url) {
+                    $manifest->warehouse_code = $warehouseCode;
                     $manifest->domestic_url = isset($domesticUrls[$key]) ? $domesticUrls[$key] : null;
                     $manifest->international_url = $url;
                     $manifest->save();

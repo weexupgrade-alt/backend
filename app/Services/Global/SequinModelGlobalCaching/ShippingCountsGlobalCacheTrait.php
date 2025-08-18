@@ -44,9 +44,8 @@ trait ShippingCountsGlobalCacheTrait
                 foreach ($checkResult as $item) {
                     $item = (object)$item->toArray();
                     $checkField = $item->check_field;
-                    $sendMessage .= "---------------------------" . PHP_EOL;
                     $sendMessage .= "不一致字段：{$checkField}" . PHP_EOL;
-                    $sendMessage .= "仓库-产品SKU：{$item->db->warehouse_id} - {$item->db->commodity_id}" . PHP_EOL;
+                    $sendMessage .= "仓库-产品ID：{$item->db->warehouse_id} - {$item->db->commodity_id}" . PHP_EOL;
                     $sendMessage .= "cache ：{$item->cache->$checkField}" . PHP_EOL;
                     $sendMessage .= "db ：{$item->db->$checkField}" . PHP_EOL;
                 }
