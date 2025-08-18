@@ -4,6 +4,7 @@ namespace App;
 
 use App\Interfaces\RoleContract;
 use App\Models\Acl\AdminPermission;
+use App\Services\Menu\MenuService;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\Role;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -36,9 +37,16 @@ class AdminRole extends AppModel implements RoleContract, Auditable
     use HasSnowflakePrimary;
     use SoftDeletes;
 
-    protected $fillable = ['name'];
+    protected $fillable = [
+        'name',
+        'menu_keys',
+    ];
     protected $appends = [
         'permission_list',
+    ];
+
+    protected $casts = [
+        'menu_keys' => 'array', // 将JSON字段转换为数组
     ];
 
     public function getValidateRules()
@@ -313,6 +321,15 @@ class AdminRole extends AppModel implements RoleContract, Auditable
             }
             Enforcer::deletePermissionsForUser('r_' . $this->id);
         });
+    }
+
+    /**
+     * 获取角色拥有的菜单数据
+     */
+    public function getMenuesAttribute()
+    {
+        $menuService = app(MenuService::class);
+        return $menuService->filterMenusByKeys(config('admin_menues'), $this->menu_keys ?? []);
     }
     // @codingStandardsIgnoreEnd
 }

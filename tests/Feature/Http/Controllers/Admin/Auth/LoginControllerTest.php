@@ -75,6 +75,21 @@ class LoginControllerTest extends FeatureTestCase
 
     public function testMe()
     {
+        $menuData = config('admin_menues');
+        $menuKeys = [];
+
+        foreach ($menuData as $key => $menu) {
+            // 仅处理包含 children 的菜单项
+            if (isset($menu['key'], $menu['children']) && is_array($menu['children'])) {
+                $childKeys = array_column($menu['children'], 'key');
+                $menuKeys[$menu['key']] = $childKeys;
+            }
+        }
+
+        $adminUser = AdminUser::find(1);
+        $adminUser->role->menu_keys = $menuKeys;
+        $adminUser->role->save();
+
         $response = $this->adminSignIn()->json('GET', 'admin/me');
         $response->assertStatus(200);
         $response->assertSee('menuData');

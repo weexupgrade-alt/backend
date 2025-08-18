@@ -89,9 +89,13 @@ class LoginController extends Controller
 
     public function me()
     {
+        /** @var AdminUser $userInfo */
+        $userInfo = auth('admin')->user();
+
         // 获取可用菜单
         $currentWarehouse =  Warehouse::query()->find(Commodity::currentWarehouse());
-        $menuData = config('admin_menues');
+        $menuData = $userInfo->role->menues;
+        $userInfo->role->makeHidden('menu_keys');
 
         // 多语言，当前语言为中文时返回 name，英文时返回 name_en
         if (app()->getLocale() == 'en_US') {
@@ -116,8 +120,6 @@ class LoginController extends Controller
             $menuData = $this->filterMenuByService($currentWarehouse, $property, $menuKey, $menuData);
         }
 
-        /** @var AdminUser $userInfo */
-        $userInfo = auth('admin')->user();
         /** @psalm-suppress UndefinedInterfaceMethod */
         $userInfo->menuData = $menuData;
 
