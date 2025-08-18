@@ -53,6 +53,10 @@ class ReturnOrdersControllerTest extends FeatureTestCase
         $order = factory(ReturnOrder::class)->create([
             'warehouse_id' => 1,
         ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id,
+            'orderable_type' => ReturnOrder::class
+        ]);
         $response = $this->signIn($order->user)->get(
             route(
                 'home.return-orders.index',
@@ -80,6 +84,10 @@ class ReturnOrdersControllerTest extends FeatureTestCase
             'user_id' => $hiddenOrder->user->id,
             'warehouse_id' => $hiddenOrder->warehouse_id,
             'created_at' => Carbon::now()->subDays(4)
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $showOrder->id,
+            'orderable_type' => ReturnOrder::class
         ]);
         $startDate = Carbon::now()->subDays(7);
         $endDate = Carbon::now();
@@ -110,6 +118,10 @@ class ReturnOrdersControllerTest extends FeatureTestCase
     {
         $returnOrder = factory(ReturnOrder::class)->create([
             'created_at' => Carbon::now()->subDays(8)
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $returnOrder->id,
+            'orderable_type' => ReturnOrder::class
         ]);
 
         $response = $this->signIn($returnOrder->user)->get(

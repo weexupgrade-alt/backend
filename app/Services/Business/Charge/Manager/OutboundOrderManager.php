@@ -78,7 +78,7 @@ class OutboundOrderManager extends ChargeManager
         return $this->executeAtomicCharge($totalPrice, $message, $orderId, $trackingNumber, $meta, $force);
     }
 
-    public function chargeItemsAtOnceUserPanel()
+    public function chargeItemsAtOnceParallel()
     {
         if ($this->isManualPriceTable()) {
             // 手动设置的价格表

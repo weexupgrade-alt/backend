@@ -1001,26 +1001,26 @@ class ChargeManager
     }
 
     /**
-     * 从用户面板获取价格表
+     * 从并行计算获取价格表
      * (后期可删除)
      */
-    public function chargeItemsAtOnceUserPanel()
+    public function chargeItemsAtOnceParallel()
     {
         return [];
     }
     /**
-     * 从用户面板获取价格表
+     * 从并行计算获取价格表
      * (后期可删除)
      */
-    public function chargeItemsPeriodicallyUserPanel()
+    public function chargeItemsPeriodicallyParallel()
     {
         return [];
     }
     /**
-     * 从用户面板获取价格表
+     * 从并行计算获取价格表
      * (后期可删除)
      */
-    public function chargeItemsMutipleUserPanel()
+    public function chargeItemsMutipleParallel()
     {
         return [];
     }
@@ -1036,9 +1036,9 @@ class ChargeManager
         $managerClass = get_class($this);
         $origin = [];
         $originArr = [];
-        $userPanel = [];
-        $userPanelArr = [];
-        $userPanelSum = 0;
+        $parallel = [];
+        $parallelArr = [];
+        $parallelSum = 0;
         $originSum = $originTotalPrice;
         $threshold = 0;
         $message = "【{$managerClass}】「{$chargeableClass}」{$this->chargeable->id}" . PHP_EOL;
@@ -1046,13 +1046,13 @@ class ChargeManager
         // @codingStandardsIgnoreStart
         try {
             if ($this->isAtOnce()) {
-                $userPanel = $this->chargeItemsAtOnceUserPanel();
+                $parallel = $this->chargeItemsAtOnceParallel();
             }
             if ($this->isMutiple()) {
-                $userPanel = $this->chargeItemsMutipleUserPanel();
+                $parallel = $this->chargeItemsMutipleParallel();
             }
             if ($this->isPeriodically()) {
-                $userPanel = $this->chargeItemsPeriodicallyUserPanel();
+                $parallel = $this->chargeItemsPeriodicallyParallel();
                 $threshold = 0.03; // 仓储计费体积计算有差异，最大误差在0.03 忽略这部分
             }
             $mapFunc = function ($item) {
@@ -1061,10 +1061,10 @@ class ChargeManager
                 }
                 return [];
             };
-            $userPanelArr = array_values(array_map($mapFunc, $userPanel));
-            $userPanelSum = round(array_sum(data_get($userPanelArr, '*.price', 0)), 2);
+            $parallelArr = array_values(array_map($mapFunc, $parallel));
+            $parallelSum = round(array_sum(data_get($parallelArr, '*.price', 0)), 2);
 
-            if ($originSum != $userPanelSum) { // 若原始价格与用户面板计算的对不上，则重新获取一遍主服务计算价格
+            if ($originSum != $parallelSum) { // 若原始价格与并行计算的对不上，则重新获取一遍原始计算价格
                 if ($this->isAtOnce()) {
                     $origin = $this->chargeItemsAtOnce();
                 }
@@ -1088,16 +1088,16 @@ class ChargeManager
             return $message;
         }
 
-        $message .= "主服务计算总价:{$originSum}";
-        if ($originSum != $userPanelSum) {
+        $message .= "原始计算总价:{$originSum},并行计算总价:{$parallelSum}";
+        if ($originSum != $parallelSum) {
             $message .= PHP_EOL . "主服务与用户面板计算价格表有误：" . PHP_EOL;
             $message .= '```JSON' . PHP_EOL;
-            $message .= '// 主服务价格表：' . PHP_EOL ;
+            $message .= '// 当前计算价格表：' . PHP_EOL ;
             $message .= json_encode($originArr, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) . PHP_EOL;
-            $message .= '// 用户面板价格表：'  . PHP_EOL;
-            $message .= json_encode($userPanelArr, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) . PHP_EOL;
+            $message .= '// 并行计算价格表：'  . PHP_EOL;
+            $message .= json_encode($parallelArr, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) . PHP_EOL;
             $message .= '```' . PHP_EOL;
-            if (abs((float)bcsub((string)$originSum, (string)$userPanelSum, 2)) > $threshold) {
+            if (abs((float)bcsub((string)$originSum, (string)$parallelSum, 2)) > $threshold) {
                 Feishu::sendNotifyText($message, Feishu::LEVEL_WARN, [Feishu::TAG_CHARGE]);
             }
         }

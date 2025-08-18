@@ -49,7 +49,7 @@ class CommodityManagerTest extends FeatureTestCase
         foreach ($methods as $methodName) {
             $mock->expects($this->once())->method($methodName);
         }
-        $mock->chargeItemsAtOnce();
+        $mock->chargeItemsAtOnceParallel();
     }
     /**
      * @test
@@ -76,7 +76,7 @@ class CommodityManagerTest extends FeatureTestCase
             $manager->chargeable = $commodity;
             $manager->setMeta(['warehouse_id' => $item['warehouseId']]);
             $charge = $manager->getChangeBarcodeCharge();
-            $this->assertEquals($item['base'], $charge->price(), "测试数据:" . json_encode($item));
+            $this->assertEquals($item['base'], $charge->price(), "TestData:" . json_encode($item));
         }
     }
 }

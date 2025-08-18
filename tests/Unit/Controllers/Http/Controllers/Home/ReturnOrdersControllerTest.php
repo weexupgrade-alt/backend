@@ -2,6 +2,7 @@
 
 namespace Http\Controllers\Home;
 
+use App\OrderAddress;
 use App\ReturnOrder;
 use App\User;
 use Database\Seeders\TestingSeeder;
@@ -21,6 +22,7 @@ class ReturnOrdersControllerTest extends \Tests\TestCase
             $mock->shouldReceive('pushUser')->withAnyArgs();
             $mock->shouldReceive('getUser')->withAnyArgs();
             $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+            $mock->shouldReceive('getChargePackages')->withAnyArgs();
         });
     }
 
@@ -45,6 +47,12 @@ class ReturnOrdersControllerTest extends \Tests\TestCase
                 'warehouse_id' => 1,
             ]),
         ];
+        foreach ($arrData as $k => $v) {
+            factory(OrderAddress::class)->create([
+                'orderable_id' => $v->id,
+                'orderable_type' => ReturnOrder::class
+            ]);
+        }
 
         // 登陆
         $user = User::query()->where(['id' => 80000])->first();

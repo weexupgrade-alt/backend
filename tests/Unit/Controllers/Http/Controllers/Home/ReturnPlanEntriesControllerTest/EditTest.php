@@ -2,6 +2,7 @@
 
 namespace Http\Controllers\Home\ReturnPlanEntriesControllerTest;
 
+use App\OrderAddress;
 use App\ReturnOrder;
 use App\User;
 use Database\Seeders\TestingSeeder;
@@ -22,6 +23,7 @@ class EditTest extends TestCase
             $mock->shouldReceive('pushUser')->withAnyArgs();
             $mock->shouldReceive('getUser')->withAnyArgs();
             $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+            $mock->shouldReceive('getChargePackages')->withAnyArgs();
             $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
                 [
                     'key' => 'CHARGE_NAME_SHIPPING',
@@ -46,11 +48,15 @@ class EditTest extends TestCase
         $order = factory(ReturnOrder::class)->create([
             'user_id' => 80000,
         ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id,
+            'orderable_type' => ReturnOrder::class
+        ]);
 
         $response = $this->signIn($user)->get(route('home.return-orders.edit', ['return_order' => 'asd']));
         $response->assertStatus(400);
         $content = json_decode($response->content(), true);
-        $this->assertEquals('id 必须是个整数', $content['message']);
+        $this->assertEquals('id 必须是个整数', $content['message']); // @codingStandardsIgnoreLine
 
         $response = $this->signIn($user)->get(route('home.return-orders.edit', ['return_order' => $order->id]));
         $response->assertOk();

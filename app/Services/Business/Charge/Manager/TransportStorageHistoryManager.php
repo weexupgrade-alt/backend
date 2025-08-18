@@ -8,6 +8,7 @@ use App\InboundOrder;
 use App\InventoryLog;
 use App\Jobs\Charge\CompareChargeJob;
 use App\Services\Business\Charge\ChargeItem;
+use App\Services\Business\Charge\Schedule\ScheduleServer;
 use App\Services\Internal\Notify\Feishu;
 use App\Services\Internal\UserPanel\UserPanelService;
 use App\Warehouse;
@@ -70,8 +71,8 @@ class TransportStorageHistoryManager extends ChargeManager
 
     private function lastPaidAt()
     {
-        $scheduleDate = $this->scheduleService->getScheduleDate();
-        return Carbon::parse($scheduleDate . ' ' . $this->scheduleService::PAID_AT_STATIC_TIME);
+        $scheduleDate = $this->meta['schedule_date'] ?? $this->scheduleService->getScheduleDate();
+        return Carbon::parse($scheduleDate . ' ' . ScheduleServer::PAID_AT_STATIC_TIME);
     }
 
     private function nextPaidAt()
@@ -93,7 +94,7 @@ class TransportStorageHistoryManager extends ChargeManager
         return $warehouse->code;
     }
 
-    public function chargeItemsPeriodically()
+    public function chargeItemsPeriodicallyParallel()
     {
         return collect([
             $this->getStorageCharge(),
@@ -102,12 +103,12 @@ class TransportStorageHistoryManager extends ChargeManager
             return $item && $item->base() > 0;
         })->toArray();
     }
-    public function chargeItemsPeriodicallyUserPanel()
+    public function chargeItemsPeriodically()
     {
         // TODO 替换时要把时间限制打开
         $lastExecuted = $this->chargeable->last_executed_at;
         if ($lastExecuted && Carbon::parse($lastExecuted)->diffInHours($this->today) < 12) {
-            // throw new ChargeException("last_paid_at was executed in 12 hours.");
+            throw new ChargeException("last_paid_at was executed in 12 hours.");
         }
 
         $releasedAt = $this->chargeable->released_at;
@@ -171,17 +172,20 @@ class TransportStorageHistoryManager extends ChargeManager
             $warehouseId,
             $extraParam
         );
-
+        collect($packageTable)->map(function ($item) {
+            $tmp = $item->toArray();
+            $this->newMessage[] = data_get($tmp, 'logMeta.message');
+            $this->engMessage[] = data_get($tmp, 'logMeta.eng_message');
+        });
         $priceTable = collect($packageTable)->filter(function ($item, $key) {
             return $item && $item->base() > 0;
         })->toArray();
-
-        $this->newMessage[] = data_get($priceTable, '*.meta.message');
 
         return $priceTable;
     }
     public function doChargeSuccess()
     {
+        $this->setMeta(['schedule_date' => $this->scheduleService->getScheduleDate()]);
         CompareChargeJob::dispatch($this->chargeable, $this->totalPrice(), $this->meta())->onQueue('compare-charge');
     }
 
@@ -207,7 +211,7 @@ class TransportStorageHistoryManager extends ChargeManager
     {
         $lastExecuted = $this->chargeable->last_executed_at;
         if ($lastExecuted && Carbon::parse($lastExecuted)->diffInHours($this->today) < 12) {
-            throw new ChargeException("last_paid_at was executed in 12 hours.");
+            // throw new ChargeException("last_paid_at was executed in 12 hours.");
         }
 
         $releasedAt = $this->chargeable->released_at;

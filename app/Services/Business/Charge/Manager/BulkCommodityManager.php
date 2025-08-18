@@ -8,6 +8,7 @@ use App\Services\Business\Charge\ChargeItem;
 use App\Services\Internal\UserPanel\UserPanelService;
 use App\Warehouse;
 
+// @codingStandardsIgnoreStart
 class BulkCommodityManager extends ChargeManager
 {
     public const PACKAGE_NAME_DISCARD_COMMODITY = 'discard_commodity';
@@ -17,7 +18,7 @@ class BulkCommodityManager extends ChargeManager
         $this->chargeable = $bulkCommodity;
     }
 
-    public function chargeItemsAtOnce()
+    public function chargeItemsAtOnceParallel()
     {
         return collect([
             $this->getDiscardCharge(),
@@ -26,7 +27,7 @@ class BulkCommodityManager extends ChargeManager
         })->toArray();
     }
 
-    public function chargeItemsAtOnceUserPanel()
+    public function chargeItemsAtOnce()
     {
         $service = app('user_panel');
 
@@ -163,3 +164,4 @@ class BulkCommodityManager extends ChargeManager
         return new ChargeItem(static::getChargeName('CHARGE_NAME_DISCARD'), $charge);
     }
 }
+// @codingStandardsIgnoreEnd
