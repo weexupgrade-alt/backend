@@ -14,6 +14,7 @@ use App\Models\TemuSkuMap;
 use App\OutboundOrder;
 use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use App\User;
+use App\Warehouse;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -23,6 +24,7 @@ use Mockery;
 use Tests\FeatureTestCase;
 use Throwable;
 
+// @codingStandardsIgnoreStart
 class ScanFormApplyTest extends FeatureTestCase
 {
     use WithFaker;
@@ -65,15 +67,16 @@ class ScanFormApplyTest extends FeatureTestCase
         $job = $this
             ->getMockBuilder(ScanFormApply::class)
             ->onlyMethods(['getQueryBulkBatchOrderLists', 'calculateTimeRange'])
+            ->setConstructorArgs(['CA1'])
             ->getMock();
 
         $job
-            ->expects($this->exactly(4))
+            ->expects($this->exactly(1))
             ->method('getQueryBulkBatchOrderLists')
             ->willReturn(collect());
 
         $job
-            ->expects($this->exactly(4))
+            ->expects($this->exactly(1))
             ->method('calculateTimeRange');
 
         $job->handle();
@@ -88,8 +91,9 @@ class ScanFormApplyTest extends FeatureTestCase
      */
     public function testHasSeeScanFormApplyQueue()
     {
+        $warehouse = factory(Warehouse::class)->create();
         Queue::fake();
-        Manifest::createManifests();
+        Manifest::createManifests($warehouse->id);
         Queue::assertPushedOn('temu:scan-form-apply', ScanFormApply::class);
     }
 
@@ -101,7 +105,6 @@ class ScanFormApplyTest extends FeatureTestCase
     {
         // 模拟队列
         Queue::fake();
-        // @codingStandardsIgnoreStart
         $batchOrder = factory(TemuQueryCustomerLabelBatchOrder::class)->create(
             [
                 'user_id'                  => $this->user->id,
@@ -176,7 +179,7 @@ class ScanFormApplyTest extends FeatureTestCase
         $initialHasApplyScanForm = $batchOrderList->has_apply_scan_form;
 
         // 创建模拟的ScanFormApply实例
-        $instance = new FakeScanFormApply(Helper::getCurrentRequestUUidAndUserAndRoleName());
+        $instance = new FakeScanFormApply($batchOrder->cw_warehouse_code, Helper::getCurrentRequestUUidAndUserAndRoleName());
 
         // 设置测试函数，并返回模拟的成功响应
         $instance->setTestFunc(function ($request, $logAppend, $pushType) use ($batchOrderList) {
@@ -215,7 +218,6 @@ class ScanFormApplyTest extends FeatureTestCase
         $updatedBatchOrderList = TemuQueryCustomerLabelBatchOrderList::find($batchOrderList->id);
         // @codingStandardsIgnoreStart
         $this->assertTrue($updatedBatchOrderList->has_apply_scan_form, '批次订单状态应该被更新为已申请ScanForm');
-        // @codingStandardsIgnoreStart
         $this->assertNotEquals($initialHasApplyScanForm, $updatedBatchOrderList->has_apply_scan_form, '批次订单状态应该被更改');
 
         // 断言ScanFormQuery任务被分发
@@ -223,7 +225,6 @@ class ScanFormApplyTest extends FeatureTestCase
     }
 }
 
-// @codingStandardsIgnoreStart
 class FakeScanFormApply extends ScanFormApply
 {
     private $testFunc;

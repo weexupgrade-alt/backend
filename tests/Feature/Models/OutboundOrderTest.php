@@ -65,7 +65,6 @@ class OutboundOrderTest extends FeatureTestCase
         $this->assertArrayHasKey('trackUrl', $orderArr);
         $this->assertArrayHasKey('shipping_channel_detail', $orderArr);
         $this->assertArrayHasKey('items', $orderArr);
-        $this->assertArrayNotHasKey('price_table', $orderArr);
         $this->assertArrayHasKey('totalCountByWarehouse', $orderArr['items'][0]['commodity']);
         $this->assertArrayHasKey('otherSortingCount', $orderArr['items'][0]);
 

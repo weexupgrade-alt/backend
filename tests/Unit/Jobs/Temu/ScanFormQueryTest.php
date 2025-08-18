@@ -71,10 +71,10 @@ class ScanFormQueryTest extends FeatureTestCase
                     'trackingNumber' => '9300110965600028283689',
                 ],
             ]),
-
+            'warehouse_code' => 'CA1',
         ]);
         // 创建 ScanFormQuery 实例
-        $scanFormQuery = new FakeScanFormQuery(collect([$temuQueryBulkScanForm]), Helper::getCurrentRequestUUidAndUserAndRoleName());
+        $scanFormQuery = new FakeScanFormQuery($temuQueryBulkScanForm->warehouse_code, collect([$temuQueryBulkScanForm]), Helper::getCurrentRequestUUidAndUserAndRoleName());
 
         // 模拟 sendRequest 方法
         $scanFormQuery->setTestFunc(function ($request, $logAppend, $pushType) use ($temuQueryBulkScanForm) {
@@ -127,7 +127,8 @@ class ScanFormQueryTest extends FeatureTestCase
 
         // 断言有 Manifest 记录
         $this->assertDatabaseHas('manifests', [
-            'id' => $manifestId,
+            'id'             => $manifestId,
+            'warehouse_code' => $temuQueryBulkScanForm->warehouse_code,
         ]);
     }
 
@@ -139,8 +140,9 @@ class ScanFormQueryTest extends FeatureTestCase
      */
     public function testHandleWithEmptyScanForms()
     {
+        $warehouseCode = 'CA1';
         // 创建 ScanFormQuery 实例
-        $scanFormQuery = new FakeScanFormQuery(collect([]), Helper::getCurrentRequestUUidAndUserAndRoleName());
+        $scanFormQuery = new FakeScanFormQuery($warehouseCode, collect([]), Helper::getCurrentRequestUUidAndUserAndRoleName());
 
         // 模拟 sendRequest 方法
         $scanFormQuery->setTestFunc(function ($request, $logAppend, $pushType) {
@@ -175,10 +177,10 @@ class ScanFormQueryTest extends FeatureTestCase
                     'trackingNumber' => '9300110965600028283689',
                 ],
             ]),
-
+            'warehouse_code' => 'CA1',
         ]);
         // 创建 ScanFormQuery 实例
-        $scanFormQuery = new FakeScanFormQuery(collect([$temuQueryBulkScanForm]), Helper::getCurrentRequestUUidAndUserAndRoleName());
+        $scanFormQuery = new FakeScanFormQuery($temuQueryBulkScanForm->warehouse_code, collect([$temuQueryBulkScanForm]), Helper::getCurrentRequestUUidAndUserAndRoleName());
 
         // 模拟 sendRequest 方法
         $scanFormQuery->setTestFunc(function ($request, $logAppend, $pushType) use ($temuQueryBulkScanForm) {

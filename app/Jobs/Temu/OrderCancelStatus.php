@@ -49,12 +49,11 @@ class OrderCancelStatus implements ShouldQueue
 
     /**
      * @desc 小包订单状态变更信息推送
-     * @param OutboundOrder $outboundOrder
-     * @param string $fromState
-     * @param string $toState
-     * @return void
-     * 4.4 合作仓订单状态变更接口
-     * bg.certified.warehouse.order.status.change
+     *
+     * @param  OutboundOrder  $outboundOrder
+     * @param  string         $fromState
+     * @param  string         $toState
+     * @param  array|null     $batchUuidAndUsers
      */
     public function __construct(OutboundOrder $outboundOrder, string $fromState, string $toState, array|null $batchUuidAndUsers = null)
     {
@@ -77,6 +76,10 @@ class OrderCancelStatus implements ShouldQueue
             Helper::setCurrentRequestUUidAndUserAndRoleName($this->batchUuidAndUsers, true);
         }
         $pushType = 'outbound.order.rollback.status.change.push';
+        // 加一个判定, 如果在推送之前这个单被取消了, 那么就不执行了
+        if (OutboundOrder::onlyTrashed()->find($this->outboundOrder->id)) {
+            return;
+        }
         try {
             DB::beginTransaction();
             $temuOrderList = TemuQueryBatchOrderList::where('outbound_order_id', $this->outboundOrder->id)->first();
@@ -101,7 +104,6 @@ class OrderCancelStatus implements ShouldQueue
             // 删除出库单逻辑层
             $temuOrderList->delete_reason = $errorMessage;
             $temuOrderList->save();
-            /** @var TemuQueryBatchOrder $temuQueryBatchOrder */
             $temuQueryBatchOrder = $temuOrderList->batchOrder;
             $temuQueryBatchOrder->runEvent('cancel');
 

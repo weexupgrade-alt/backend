@@ -228,33 +228,7 @@ class OutboundOrdersService
             }
             unset($order->user);
         }
-
-        $startResponse = microtime(true);
-        $response = Helper::simplePaginateResponse($pagination->setCollection($orders));
-        $responseTime = round((microtime(true) - $startResponse) * 1000, 2);
-
-        $totalTime = round((microtime(true) - $startTotal) * 1000, 2);
-
-        $responseJson = json_encode($response);
-        $responseSize = strlen($responseJson);
-        // @codingStandardsIgnoreLine
-        Helper::writeLog('debug', '[出库单列表日志信息] 执行完成' . json_encode([
-            'timestamp' => date('Y-m-d H:i:s'),
-            'pagination' => [
-                'total' => $pagination->total(),
-                'per_page' => $pagination->perPage(),
-                'current_page' => $pagination->currentPage(),
-                'returned_orders' => count($orders),
-            ],
-            'times_ms' => [
-                'total' => $totalTime,
-                'pagination' => $paginationTime,
-                'response_build' => $responseTime,
-            ],
-            'response_size_bytes' => $responseSize,
-        ]));
-
-        return $response;
+        return Helper::simplePaginateResponse($pagination->setCollection($orders));
     }
 
     /**
@@ -300,7 +274,7 @@ class OutboundOrdersService
         } else {
             $order->load([
                 'items.newBarcodes',
-                'items.commodity.storageItems.box.container',
+//                'items.commodity.storageItems.box.container',
                 'boxes.packingMaterial',
                 'shipTo',
             ]);

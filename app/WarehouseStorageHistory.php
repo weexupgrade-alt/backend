@@ -46,8 +46,6 @@ class WarehouseStorageHistory extends Model implements Auditable
     use \OwenIt\Auditing\Auditable;
     use CurrencyStorage;
 
-    public const FREE_DAYS = 31;
-
     protected $chargeManager = null;
 
     protected $dates = ['held_at', 'released_at'];
@@ -80,11 +78,6 @@ class WarehouseStorageHistory extends Model implements Auditable
     public function chargeDetails()
     {
         return $this->morphMany(ChargeDetail::class, 'chargeable');
-    }
-
-    public function isFree()
-    {
-        return Carbon::now()->diffInDays($this->held_at) <= static::FREE_DAYS;
     }
 
     public function isTransport()

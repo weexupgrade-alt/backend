@@ -39,6 +39,10 @@ Route::get('/support-tickets-notice', 'SupportTicketController@index');
 Route::post('/async-excel-writer-callback', [BackendTaskController::class, 'asyncExcelWriterCallback']);
 Route::post('/async-excel-reader-task', [BackendTaskController::class, 'asyncExcelReaderTask']);
 Route::post('/async-check-data', [BackendTaskController::class, 'asyncCheckData']);
+// 异步导出-记录本次导出需要导出的所有主键 Id
+Route::post('/async-excel-writer-task-data', [BackendTaskController::class, 'asyncExcelWriterTaskData']);
+// 异步导出-通过接口的形式获取一批导出数据
+Route::get('/async-excel-writer-task-get-data', [BackendTaskController::class, 'asyncExcelWriterTaskGetData']);
 
 // 用户面板查询
 Route::post('/shipping-channel-query', 'UserPanel\ShippingChannelsController@query')
@@ -243,6 +247,15 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     // 用户面板-卡车收费项相关
     Route::get('user-panel/truck_charges/u/{id}', 'UserPanelController@takeTruckChargesTransfer')->name('admin.user-panel.take-truck-charges-transfer');
     Route::post('user-panel/truck_charges/u/{id}/save', 'UserPanelController@saveTruckChargesTransfer')->name('admin.user-panel.save-truck-charges-transfer');
+
+    // 用户面板-计费套餐相关
+    Route::get('user-panel/charge_packages', 'UserPanelController@getChargePackagesTransfer')->name('admin.user-panel.get-charge-packages-transfer');
+    Route::post('user-panel/charge_packages', 'UserPanelController@saveChargePackagesTransfer')->name('admin.user-panel.save-charge-packages-transfer');
+    Route::get('user-panel/charge_items', 'UserPanelController@getChargeItemsTransfer')->name('admin.user-panel.get-charge-items-transfer');
+    Route::post('user-panel/charge_items', 'UserPanelController@saveChargeItemsTransfer')->name('admin.user-panel.save-charge-items-transfer');
+    Route::put('user-panel/charge_items', 'UserPanelController@updateChargeItemsTransfer')->name('admin.user-panel.update-charge-items-transfer');
+    Route::delete('user-panel/charge_items', 'UserPanelController@deleteChargeItemsTransfer')->name('admin.user-panel.delete-charge-items-transfer');
+
     /**
      * 转发前端请求调用用户面板数据
      * --End

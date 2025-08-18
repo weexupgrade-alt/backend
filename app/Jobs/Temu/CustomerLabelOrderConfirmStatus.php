@@ -33,13 +33,13 @@ class CustomerLabelOrderConfirmStatus implements ShouldQueue
 
 
     protected array|null $batchUuidAndUsers;
+    private TemuQueryBulkBatchOrderList $orderList;
 
     /**
      * @desc 大宗出库订单状态确认及错误信息推送
-     * @param TemuQueryCustomerLabelBatchOrderList $orderList
-     * @return void
-     * 4.4 合作仓订单状态变更接口
-     * bg.certified.warehouse.order.status.change
+     *
+     * @param  TemuQueryCustomerLabelBatchOrderList  $orderList
+     * @param  array|null                   $batchUuidAndUsers
      */
     public function __construct(TemuQueryCustomerLabelBatchOrderList $orderList, array|null $batchUuidAndUsers = null)
     {
@@ -59,6 +59,12 @@ class CustomerLabelOrderConfirmStatus implements ShouldQueue
         if ($this->batchUuidAndUsers) {
             Helper::setCurrentRequestUUidAndUserAndRoleName($this->batchUuidAndUsers, true);
         }
+
+        // 加一个判定, 如果在确认之前这个单被取消了, 那么就不需要再确认了
+        if (TemuQueryBulkBatchOrderList::onlyTrashed()->find($this->orderList->id)) {
+            return;
+        }
+
         $temuBulkOrderList = $this->orderList;
         /** @var OutboundOrder $bulkOutboundOrder */
         $bulkOutboundOrder = $temuBulkOrderList->bulkOutboundOrder;
@@ -86,14 +92,14 @@ class CustomerLabelOrderConfirmStatus implements ShouldQueue
             // 小包出库单确认失败
             $errorMessage = $th->getMessage();
             $businessData = [
-                'batchOrderNo' => $temuBulkOrderList->batch_order_no,
+                'batchOrderNo'   => $temuBulkOrderList->batch_order_no,
                 'cwProviderCode' => config('temu.cw_provider_code'),
                 'cwProviderName' => config('temu.cw_provider_name'),
-                'orderSnList' => TemuTools::getChangedOrderSn($temuBulkOrderList->split_order_list),
-                'orderStatus' => 99,
+                'orderSnList'    => TemuTools::getChangedOrderSn($temuBulkOrderList->split_order_list),
+                'orderStatus'    => 99,
                 'statusChangeTs' => time(),
-                'failCode' => '',
-                'failReason' => $errorMessage
+                'failCode'       => '',
+                'failReason'     => $errorMessage
             ];
 
             $pushType = 'bulk.confirm.fail.outbound.order.status.change.push';
@@ -111,12 +117,12 @@ class CustomerLabelOrderConfirmStatus implements ShouldQueue
             $request = TemuTools::addRequestCommonParams($businessData, $uri);
 
             $this->sendRequest($request, [
-                'user_id' => $bulkOutboundOrder->user_id,
+                'user_id'                         => $bulkOutboundOrder->user_id,
                 'temu_query_bulk_batch_orders_id' => $temuBulkOrderList->bulk_batch_id,
-                'temu_query_bulk_order_lists_id' => $temuBulkOrderList->id,
-                'bulk_outbound_orders_id' => $bulkOutboundOrder->id,
-                'tracking_number' => $temuQueryBulkBatchOrder->tracking_number,
-                'shipping_channel_key' => $temuQueryBulkBatchOrder->carrier_name
+                'temu_query_bulk_order_lists_id'  => $temuBulkOrderList->id,
+                'bulk_outbound_orders_id'         => $bulkOutboundOrder->id,
+                'tracking_number'                 => $temuQueryBulkBatchOrder->tracking_number,
+                'shipping_channel_key'            => $temuQueryBulkBatchOrder->carrier_name
             ], $pushType);  // 特殊标记
         }
     }

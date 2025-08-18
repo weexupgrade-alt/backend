@@ -285,9 +285,21 @@ class OutboundOrdersController extends BaseController
         // 精准查询移除时间限制
         $removeTime = false;
 
-        $ordersQuery = OutboundOrder::query()
-            ->orderBy('outbound_orders.deleted_at', 'desc')
-            ->orderBy('outbound_orders.created_at', 'desc');
+        $ordersQuery = OutboundOrder::query();
+        if (!$request->input('getIds')) {// 因为导出的时候会使用这个标识，不想在导出获取本次导出的 Ids 不想被这个排序影响
+            $ordersQuery->orderBy('outbound_orders.deleted_at', 'desc')
+                ->orderBy('outbound_orders.created_at', 'desc');
+        }
+        if ($exportExcel) {
+            $queryContactName = $request->input('queryContactName');
+            if ($queryContactName && $queryUserId) {
+                $idsByContactName = OutboundOrder::withTrashed()->where('user_id', $queryUserId)->whereHas('shipTo', function ($query) use ($queryContactName) {
+                    $query->where('contact_name', $queryContactName);
+                })->pluck('id')->toArray();
+                $ordersQuery->whereIn('id', $idsByContactName);
+                $removeTime = true;
+            }
+        }
         $ordersQuery->when($isTransport !== null, function ($query) use ($isTransport) {
             return $query->where('is_transport', $isTransport ? true : false);
         });
@@ -411,7 +423,6 @@ class OutboundOrdersController extends BaseController
             $ordersQuery->where('stock_sufficiency', true);
         }
 
-
         $returnParams = [];
         return [$ordersQuery, $returnParams, $removeTime];
     }
@@ -441,68 +452,59 @@ class OutboundOrdersController extends BaseController
             if ($ids) {
                 $ordersQuery->whereIn('id', explode(',', $ids));
             }
-            //默认三个月
-            if (!$removeTime) {
-                $to = now()->endOfDay();
-                $from = $to->copy()->addMonths(-3)->startOfDay();
-                $ordersQuery->whereBetween('outbound_orders.created_at', [$from, $to]);
-            }
-            //创建任务
-            $user = Auth::guard('admin')->user();
-            $list = $ordersQuery->with(['warehouse', 'items', 'items.commodity'])->get();
-            $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
-            /** @var Warehouse $warehouse */
-            $warehouse = Warehouse::query()->find($warehouseId);
-            $dataRedis['exportName'] = OutboundOrdersExcelWriter::getExcelName(
-                $queryUserId ?: $user->id,
-                $warehouse->code
-            );
-            $dataRedis['list'] = (new OutboundOrderWriter(
-                $list,
-                $dataRedis['exportName'],
-                'deleted' == $queryState
-            ))->toDataArray();
-            try {
-                $makeData = OutboundOrdersExcelWriter::makeNew(
-                    [SnowflakeService::getInstance()->snowflake->id()],
-                    $user,
-                    [
-                        'taskHash' => [
-                            'queryMultiOrderId' => $request->input('queryMultiOrderId'),
-                            'queryUserId' => $request->input('queryUserId'),
-                            'queryState' => $request->input('queryState'),
-                            'queryChannel' => $request->input('queryChannel'),
-                            'queryShopName' => $request->input('queryShopName'),
-                            'queryIsMultiOrder' => $request->input('queryIsMultiOrder'),
-                            'queryDateRange' => $request->input('queryDateRange'),
-                            'queryRefNo' => $request->input('queryRefNo'),
-                            'queryTrackingStatus' => $request->input('queryTrackingStatus', null),
-                            'SKU' => $request->input('SKU'),
+            if ($request->input('getIds') === true) { // 获取 订单 IDS 用于大批量出库单导出
+                return $ordersQuery;
+            } elseif ($request->input('getExportList') === true) { // 获取导出订单信息
+                $list = $ordersQuery->with(['warehouse', 'items', 'items.commodity'])->get();
+                return (new OutboundOrderWriter(
+                    $list,
+                    // @codingStandardsIgnoreLine
+                    '出库单列表',
+                    'deleted' == $queryState
+                ))->toDataArray();
+            } else {
+                //创建任务
+                $user = Auth::guard('admin')->user();
+                $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
+                /** @var Warehouse $warehouse */
+                $warehouse = Warehouse::query()->find($warehouseId);
+                $dataRedis['exportName'] = OutboundOrdersExcelWriter::getExcelName(
+                    $queryUserId ?: $user->id,
+                    $warehouse->code
+                );
+
+                try {
+                    $makeData = OutboundOrdersExcelWriter::makeNew(
+                        [SnowflakeService::getInstance()->snowflake->id()],
+                        $user,
+                        [
+                            'params' => $request->all(),
+                            'concurrency' => OutboundOrdersExcelWriter::$concurrency,
                         ],
-                        'concurrency' => OutboundOrdersExcelWriter::$concurrency,
-                    ],
-                    $startTime
-                );
-                $dataRedis['id'] = $makeData->getModelId();
-                $dataRedis['deleted'] = (bool)$queryState;
-                // 抛入异步服务处理excel导出
-                $res = (new AsyncTaskService())
-                    ->redisLPush(OutboundOrdersExcelWriter::TYPE, $dataRedis);
-                return $this->response([
-                    'res' => $res,
-                    'taskName' => $dataRedis['exportName'],
-                    'id' => $makeData->getModelId()]);
-            } catch (LogicException | Exception $e) {
-                $message = $e->getMessage();
-                $traceText = $e->getTraceAsString();
-                Feishu::sendNotifyText(
-                    OutboundOrdersExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
-                    Feishu::LEVEL_WARN
-                );
-                Helper::writeLog('async_excel_writer_log', $message);
-                throw new LogicException(Helper::trans("exceptions.common.message", [
-                    'message' => $e->getMessage()
-                ]));
+                        $startTime
+                    );
+                    $dataRedis['id'] = $makeData->getModelId();
+                    $dataRedis['deleted'] = (bool)$queryState;
+                    $dataRedis['params'] = $request->all();
+                    // 抛入异步服务处理excel导出
+                    $res = (new AsyncTaskService())
+                        ->redisLPush(OutboundOrdersExcelWriter::TYPE, $dataRedis);
+                    return $this->response([
+                        'res' => $res,
+                        'taskName' => $dataRedis['exportName'],
+                        'id' => $makeData->getModelId()]);
+                } catch (LogicException | Exception $e) {
+                    $message = $e->getMessage();
+                    $traceText = $e->getTraceAsString();
+                    Feishu::sendNotifyText(
+                        OutboundOrdersExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
+                        Feishu::LEVEL_WARN
+                    );
+                    Helper::writeLog('async_excel_writer_log', $message);
+                    throw new LogicException(Helper::trans("exceptions.common.message", [
+                        'message' => $e->getMessage()
+                    ]));
+                }
             }
         }
 
@@ -950,7 +952,8 @@ class OutboundOrdersController extends BaseController
 
         //把批次ID拼接字符串并进行sha256加密
         //这里使用sha256而不是md5 ，是因为sonarqube扫描时会报md5不安全的问题
-        $taskHash = hash('sha256', BTaskAdminBulkOutboundOrderGetLabels::TYPE . $id);
+        // #4788 拼接图片地址生成哈希，而不是 ID
+        $taskHash = hash('sha256', BTaskAdminBulkOutboundOrderGetLabels::TYPE . implode('', $imageUrls));
         Helper::writeLog('kafka_bulk_get_labels', $id . ' | task hash ' . $taskHash);
 
         //检查是否存在同批次的后台任务
