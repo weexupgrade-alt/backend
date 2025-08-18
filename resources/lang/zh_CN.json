@@ -1764,6 +1764,7 @@
   "backend-task.commodity-discard-confirm.invalid-state": "弃置订单ID：:id，当前状态不能确认",
   "scattered-shelves.put-away.commodity-not-exist": ":commodityId 商品不存在",
   "b-task-create-manifests.do-job.manifests-url": "[DHL] 面单链接: :message",
+  "b-task-create-manifests.do-job.warehouse-id-empty": "仓库ID为空",
   "warehouse-storage-commodity-backlog.finish-transfer.container-capacity-exceeded": "储位：:container_id 当前容量已超最大容量",
   "temu.order-delete-status.handle.package-order": "小包单: :reason",
   "temu.order-cancel-status.system-rollback": "小包单: :reason",

@@ -7,10 +7,15 @@ use App\Helper;
 use App\Http\Requests\Admin\UserPanel\ConfirmDiscountsTransferRequest;
 use App\Http\Requests\Admin\UserPanel\ConfirmDiscountTestsTransferRequest;
 use App\Http\Requests\Admin\UserPanel\ConfirmVendorsTransferRequest;
+use App\Http\Requests\Admin\UserPanel\DeleteChargeItemsTransferRequest;
 use App\Http\Requests\Admin\UserPanel\ExportStatementsTransferRequest;
+use App\Http\Requests\Admin\UserPanel\GetChargeItemsTransferRequest;
+use App\Http\Requests\Admin\UserPanel\GetChargePackagesTransferRequest;
 use App\Http\Requests\Admin\UserPanel\GetUsersTransferRequest;
 use App\Http\Requests\Admin\UserPanel\ResetVendorsTransferRequest;
 use App\Http\Requests\Admin\UserPanel\RestDiscountsTransferRequest;
+use App\Http\Requests\Admin\UserPanel\SaveChargeItemsTransferRequest;
+use App\Http\Requests\Admin\UserPanel\SaveChargePackagesTransferRequest;
 use App\Http\Requests\Admin\UserPanel\SaveDiscountsTransferRequest;
 use App\Http\Requests\Admin\UserPanel\SaveDiscountTestsTransferRequest;
 use App\Http\Requests\Admin\UserPanel\SaveProductsTransferRequest;
@@ -24,6 +29,7 @@ use App\Http\Requests\Admin\UserPanel\TakeProductsTransferRequest;
 use App\Http\Requests\Admin\UserPanel\TakeStatementsTransferRequest;
 use App\Http\Requests\Admin\UserPanel\TakeTruckChargesTransferRequest;
 use App\Http\Requests\Admin\UserPanel\TakeVendorsTransferRequest;
+use App\Http\Requests\Admin\UserPanel\UpdateChargeItemsTransferRequest;
 use App\Services\Business\AsyncTask\AsyncTaskService;
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\User\HostUserStatementsExcelWriter;
 use App\Services\Business\AsyncTask\ExcelWriter\Service\User\UserPanelExportWriter;
@@ -32,6 +38,7 @@ use App\Services\Global\SysLock\SimpleRoughLock;
 use App\Services\Internal\Notify\Feishu;
 use App\Services\Internal\UserPanel\UserPanelService;
 use App\User;
+use Darabonba\GatewaySpi\Models\InterceptorContext\request;
 use Exception;
 use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Http\JsonResponse;
@@ -1249,6 +1256,7 @@ class UserPanelController extends BaseController
                 Helper::writeLog('async_excel_writer_log', $message);
                 throw new LogicException(Helper::trans('exceptions.common.message', ['message' => $e->getMessage()]));
             } catch (Exception $e) {
+                // @codingStandardsIgnoreStart
                 $message = $e->getMessage();
                 $traceText = $e->getTraceAsString();
                 Feishu::sendNotifyText(
@@ -1259,7 +1267,8 @@ class UserPanelController extends BaseController
                     'async_excel_writer_log',
                     HostUserStatementsExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000)
                 );
-                throw new LogicException($e->getMessage());
+                throw new LogicException(Helper::trans('exceptions.common.message', ['message' => $e->getMessage()]));
+                // @codingStandardsIgnoreEnd
             }
         } catch (LogicException $e) {
             return $this->response([], $e->getMessage(), 403);
@@ -1319,6 +1328,73 @@ class UserPanelController extends BaseController
     {
         $data = $request->validated();
         $retData = $this->userPanel->postTruckChargeForTransfer($id, $data);
+        return $this->response($retData['data'], $retData['message'], $retData['code']);
+    }
+
+    /**
+     * @param GetChargePackagesTransferRequest $request
+     * @return JsonResponse
+     * @throws GuzzleException
+     */
+    public function getChargePackagesTransfer(GetChargePackagesTransferRequest $request)
+    {
+        $data = $request->validated();
+        $retData = $this->userPanel->getChargePackagesForTransfer($data);
+        return $this->response($retData['data'], $retData['message'], $retData['code']);
+    }
+    /**
+     * @param SaveChargePackagesTransferRequest $request
+     * @return JsonResponse
+     * @throws GuzzleException
+     */
+    public function saveChargePackagesTransfer(SaveChargePackagesTransferRequest $request)
+    {
+        $data = $request->validated();
+        $retData = $this->userPanel->postChargePackagesForTransfer($data);
+        return $this->response($retData['data'], $retData['message'], $retData['code']);
+    }
+    /**
+     * @param GetChargeItemsTransferRequest $request
+     * @return JsonResponse
+     * @throws GuzzleException
+     */
+    public function getChargeItemsTransfer(GetChargeItemsTransferRequest $request)
+    {
+        $data = $request->validated();
+        $retData = $this->userPanel->getChargeItemsForTransfer($data);
+        return $this->response($retData['data'], $retData['message'], $retData['code']);
+    }
+    /**
+     * @param SaveChargeItemsTransferRequest $request
+     * @return JsonResponse
+     * @throws GuzzleException
+     */
+    public function saveChargeItemsTransfer(SaveChargeItemsTransferRequest $request)
+    {
+        $data = $request->validated();
+        $retData = $this->userPanel->postChargeItemsForTransfer($data);
+        return $this->response($retData['data'], $retData['message'], $retData['code']);
+    }
+    /**
+     * @param UpdateChargeItemsTransferRequest $request
+     * @return JsonResponse
+     * @throws GuzzleException
+     */
+    public function updateChargeItemsTransfer(UpdateChargeItemsTransferRequest $request)
+    {
+        $data = $request->validated();
+        $retData = $this->userPanel->updateChargeItemsForTransfer($data);
+        return $this->response($retData['data'], $retData['message'], $retData['code']);
+    }
+    /**
+     * @param DeleteChargeItemsTransferRequest $request
+     * @return JsonResponse
+     * @throws GuzzleException
+     */
+    public function deleteChargeItemsTransfer(DeleteChargeItemsTransferRequest $request)
+    {
+        $data = $request->validated();
+        $retData = $this->userPanel->deleteChargeItemsForTransfer($data);
         return $this->response($retData['data'], $retData['message'], $retData['code']);
     }
 }

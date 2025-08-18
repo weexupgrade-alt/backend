@@ -1860,6 +1860,7 @@
   "backend-task.commodity-discard-confirm.invalid-state": "Discard order ID: :id, current state cannot be confirmed",
   "scattered-shelves.put-away.commodity-not-exist": "Commodity :commodityId does not exist",
   "b-task-create-manifests.do-job.manifests-url": "[DHL] Manifests Url: :message",
+  "b-task-create-manifests.do-job.warehouse-id-empty": "Warehouse id is empty",
   "warehouse-storage-commodity-backlog.finish-transfer.container-capacity-exceeded": "Storage location :container_id has exceeded maximum capacity",
   "temu.order-delete-status.handle.package-order": "Package order: :reason",
   "temu.order-cancel-status.system-rollback": "Parcel order: :reason",

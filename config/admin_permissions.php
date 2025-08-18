@@ -1751,7 +1751,55 @@ return [
                 'values' => [
                     'admin.user-panel.save-truck-charges-transfer'
                 ],
-            ]
+            ],
+            [
+                'key' => 'user-panel-get-charge-packages-transfer',
+                'name' => '获取计费套餐',
+                'name_en' => 'Get Charge Packages',
+                'values' => [
+                    'admin.user-panel.get-charge-packages-transfer'
+                ],
+            ],
+            [
+                'key' => 'user-panel-get-charge-items-transfer',
+                'name' => '获取计费项目',
+                'name_en' => 'Get Charge Items',
+                'values' => [
+                    'admin.user-panel.get-charge-items-transfer'
+                ],
+            ],
+            [
+                'key' => 'user-panel-save-charge-packages-transfer',
+                'name' => '保存计费套餐',
+                'name_en' => 'Save Charge Packages',
+                'values' => [
+                    'admin.user-panel.save-charge-packages-transfer'
+                ],
+            ],
+            [
+                'key' => 'user-panel-save-charge-items-transfer',
+                'name' => '保存计费项目',
+                'name_en' => 'Save Charge Items',
+                'values' => [
+                    'admin.user-panel.save-charge-items-transfer'
+                ],
+            ],
+            [
+                'key' => 'user-panel-update-charge-items-transfer',
+                'name' => '更新计费项目',
+                'name_en' => 'Update Charge Items',
+                'values' => [
+                    'admin.user-panel.update-charge-items-transfer'
+                ],
+            ],
+            [
+                'key' => 'user-panel-delete-charge-items-transfer',
+                'name' => '重置计费项目',
+                'name_en' => 'Reset Charge Items',
+                'values' => [
+                    'admin.user-panel.delete-charge-items-transfer'
+                ],
+            ],
         ],
     ],
     [

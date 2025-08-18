@@ -48,7 +48,7 @@ class DeliveryFeeControllerTest extends FeatureTestCase
             'user_id' => $this->userId
         ]);
         $channelKey = 'FedEx_GRD';
-        $warehouse = Warehouse::first();
+        $warehouse = Warehouse::find(1);
         factory(WarehouseShippingChannel::class)->create(['warehouse_id' => $warehouse->id, 'channel_key' => $channelKey]);
 
         $queryData = [

@@ -3,6 +3,7 @@
 namespace Tests\Unit\Jobs\Temu;
 
 use App\Commodity;
+use App\Exceptions\LogicException;
 use App\Jobs\Temu\OrderCancelStatus;
 use App\Models\Temu\TemuQueryBatchOrderList;
 use App\Models\TemuSkuMap;
@@ -15,6 +16,7 @@ use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Queue;
 use Tests\FeatureTestCase;
+use Throwable;
 
 class OrderCancelStatusTest extends FeatureTestCase
 {
@@ -52,13 +54,14 @@ class OrderCancelStatusTest extends FeatureTestCase
         Queue::fake();
         $orderList = factory(TemuQueryBatchOrderList::class)->create(['user_id' => $this->user->id]);
         $outboundOrder = factory(OutboundOrder::class)->create(['user_id' => $this->user->id]);
-        $outboundOrder->state =  OutboundOrder::STATE_WAITING_FOR_SORT;
+        $outboundOrder->state = OutboundOrder::STATE_WAITING_FOR_SORT;
         $outboundOrder->save();
         $orderList->outbound_order_id = $outboundOrder->id;
         $orderList->save();
         $outboundOrder->runEvent('cancel_confirm');
         Queue::assertPushedOn('temu:order-cancel-status', OrderCancelStatus::class);
     }
+
     /**
      * @group Temu
      * 测试推送出库单确认队列 - 失败
@@ -67,7 +70,7 @@ class OrderCancelStatusTest extends FeatureTestCase
     {
         $orderList = factory(TemuQueryBatchOrderList::class)->create(['user_id' => $this->user->id]);
         $outboundOrder = factory(OutboundOrder::class)->create(['user_id' => $this->user->id]);
-        $outboundOrder->state =  OutboundOrder::STATE_ACCOUNTING_INVENTORY;
+        $outboundOrder->state = OutboundOrder::STATE_ACCOUNTING_INVENTORY;
         $outboundOrder->save();
         $orderList->state = TemuQueryBatchOrderList::STATE_ACCEPTED;
         $orderList->outbound_order_id = $outboundOrder->id;
@@ -82,6 +85,7 @@ class OrderCancelStatusTest extends FeatureTestCase
         $this->assertEquals(TemuQueryBatchOrderList::STATE_ACCEPTED, $orderList->refresh()->state);
         $lock->release();
     }
+
     /**
      * @group Temu
      * 测试小包出库单确认失败信息推送 - 成功
@@ -121,20 +125,66 @@ class OrderCancelStatusTest extends FeatureTestCase
         });
         $instance->handle();
     }
+
+
+    /**
+     * @desc 测试出库单取消状态推送 - 当订单已被删除时
+     * @return void
+     * @throws LogicException
+     * @throws Throwable
+     */
+    public function testOrderCancelStatusWhenOrderAlreadyDeleted()
+    {
+        // 创建关联数据
+        $batchOrderList = factory(TemuQueryBatchOrderList::class)->create(['user_id' => $this->user->id]);
+        $outboundOrder = factory(OutboundOrder::class)->create(['user_id' => $this->user->id]);
+
+        // 绑定关联并设置初始状态
+        $batchOrderList->outbound_order_id = $outboundOrder->id;
+        $batchOrderList->state = TemuQueryBatchOrderList::STATE_ACCEPTED;
+        $batchOrderList->save();
+
+        // 预断言：初始状态
+        $this->assertNull($batchOrderList->delete_reason);
+        $this->assertNull($batchOrderList->deleted_at);
+        $this->assertEquals(TemuQueryBatchOrderList::STATE_ACCEPTED, $batchOrderList->state);
+
+        // 软删除出库单（先被删除的场景）
+        $outboundOrder->delete();
+        $this->assertNotNull($outboundOrder->fresh()->deleted_at);
+
+        // 使用 Fake，若有推送则失败
+        $instance = new FakeOrderCancelStatus($outboundOrder, OutboundOrder::STATE_WAITING_FOR_SORT, OutboundOrder::STATE_DRAFT);
+        $instance->setTestFunc(function () {
+            $this->fail('sendRequest should not be called when order is already deleted.');
+        });
+
+        // 执行
+        $instance->handle();
+
+        // 断言：未发生任何修改
+        $this->assertEquals(TemuQueryBatchOrderList::STATE_ACCEPTED, $batchOrderList->fresh()->state);
+        $this->assertNull($batchOrderList->fresh()->delete_reason);
+        $this->assertNull($batchOrderList->fresh()->deleted_at);
+    }
 }
+
 // @codingStandardsIgnoreStart
 class FakeOrderCancelStatus extends OrderCancelStatus
 {
     private $testFunc;
+
     /**
      * 重写sendRequest方法，校验传参
      */
     public function sendRequest(array $request, array $logAppend, string $pushType): ?array
     {
-        if(is_callable($this->testFunc)) {
+        if (is_callable($this->testFunc)) {
             return call_user_func($this->testFunc, $request, $logAppend, $pushType);
         }
+        return null;
     }
+
     public function setTestFunc($func)
     {
         $this->testFunc = $func;

@@ -9,6 +9,7 @@ use App\Services\Business\Charge\ChargeItem;
 use App\Services\Business\Charge\Manager\ChargeManager;
 use App\Services\Internal\UserPanel\UserPanelService;
 use App\Warehouse;
+use Carbon\Carbon;
 
 class UnloadingFullManager extends ChargeManager
 {
@@ -156,10 +157,10 @@ class UnloadingFullManager extends ChargeManager
 
         $name = static::getChargeName('CHARGE_NAME_UNLOADING_SKUS');
         $charges = $this->chargesMap[$name];
-        $maxSKUs = $charges[$this->containerStandard];
-        // 82837（司顺）单柜超过90个SKU后 每超过一个SKU加收5美金清点费
-        if ($this->chargeable->user_id == 82837) {
-            $maxSKUs = 90;
+        $maxSKUs = 2;
+        // 9月1日之前用旧版计费
+        if (Carbon::now()->lt(Carbon::parse('2025-09-01'))) {
+            $maxSKUs = $charges[$this->containerStandard];
         }
 
         $skuCount = $this->chargeable
@@ -201,6 +202,7 @@ class UnloadingFullManager extends ChargeManager
             'arrived_truck_count' => $arrivedTruckCount,
             'is_live_unloading' => $this->chargeable->has_live_unloading_charge ?? false,
             'boxes_count' => $this->chargeable->boxes()->count(),
+            'items_count' => $this->chargeable->item_count,
             'skus_count' => $this->chargeable
                             ->items()
                             ->select('commodity_id')
@@ -316,15 +318,18 @@ class UnloadingFullManager extends ChargeManager
         $name = static::getChargeName('CHARGE_NAME_UNLOADING_SKUS');
         $charges = $this->chargesMap[$name];
         $perSKUCharge = Helper::getCurrencyData([
-            Warehouse::CURRENCY_USD => 5,
-            Warehouse::CURRENCY_CAD => 6
+            Warehouse::CURRENCY_USD => 0.2,
+            Warehouse::CURRENCY_CAD => 0.2,
         ], $this->chargeable->currency);
+        $maxSKUs = 2;
 
-        $maxSKUs = $charges[$this->containerStandard];
-
-        // 82837（司顺）单柜超过90个SKU后 每超过一个SKU加收5美金清点费
-        if ($this->chargeable->user_id == 82837) {
-            $maxSKUs = 90;
+        // 9月1日之前使用旧版计费
+        if (Carbon::now()->lt(Carbon::parse('2025-09-01'))) {
+            $maxSKUs = $charges[$this->containerStandard];
+            $perSKUCharge = Helper::getCurrencyData([
+                Warehouse::CURRENCY_USD => 5,
+                Warehouse::CURRENCY_CAD => 6
+            ], $this->chargeable->currency);
         }
 
         $skuCount = $this->chargeable
@@ -339,7 +344,13 @@ class UnloadingFullManager extends ChargeManager
             return null;
         }
 
-        $charge = $perSKUCharge * ($skuCount - $maxSKUs);
+        $items_count = $this->chargeable->item_count;
+        $charge = $perSKUCharge * $items_count;
+
+        // 9月1日之前使用旧版计费
+        if (Carbon::now()->lt(Carbon::parse('2025-09-01'))) {
+            $charge = $perSKUCharge * ($skuCount - $maxSKUs);
+        }
 
         return new ChargeItem($name, $charge);
     }

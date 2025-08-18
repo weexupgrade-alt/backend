@@ -351,55 +351,55 @@ class OutboundOrdersController extends BaseController
                 $from = $to->copy()->addMonths(-3)->startOfDay();
                 $ordersQuery->whereBetween('outbound_orders.created_at', [$from, $to]);
             }
-            $user = Auth::user();
-            $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
-            /** @var Warehouse $warehouse */
-            $warehouse = Warehouse::query()->find($warehouseId);
-            $dataRedis['exportName'] = OutboundOrdersExcelWriter::getExcelName($user->id, $warehouse->code);
-            $dataRedis['list'] = (new OutboundOrderWriter(
-                $ordersQuery->with('warehouse')->get(),
-                $dataRedis['exportName']
-            ))->toDataArray();
-            try {
-                $makeData = OutboundOrdersClientExcelWriter::makeNew(
-                    [SnowflakeService::getInstance()->snowflake->id()],
-                    $user,
-                    [
-                        'taskHash' => [
-                            'queryMultiOrderId' => $request->input('queryMultiOrderId'),
-                            'queryState' => $request->input('queryState'),
-                            'queryChannel' => $request->input('queryChannel'),
-                            'queryShopName' => $request->input('queryShopName'),
-                            'queryIsMultiOrder' => $request->input('queryIsMultiOrder'),
-                            'queryDateRange' => $request->input('queryDateRange'),
-                            'queryRefNo' => $request->input('queryRefNo'),
-                            'SKU' => $request->input('SKU'),
+            if ($request->input('getIds') === true) { // 获取 订单 IDS 用于大批量出库单导出
+                return $ordersQuery;
+            } elseif ($request->input('getExportList') === true) { // 获取导出订单信息
+                $list = $ordersQuery->with('warehouse')->get();
+                return (new OutboundOrderWriter(
+                    $list,
+                    // @codingStandardsIgnoreLine
+                    '出库单列表'
+                ))->toDataArray();
+            } else {
+                $params = array_merge($request->all(), ['queryUserId' => $this->user->id, 'queryState' => $request->input('currentState')]);
+                $user = Auth::user();
+                $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
+                /** @var Warehouse $warehouse */
+                $warehouse = Warehouse::query()->find($warehouseId);
+                $dataRedis['exportName'] = OutboundOrdersExcelWriter::getExcelName($user->id, $warehouse->code);
+                try {
+                    $makeData = OutboundOrdersClientExcelWriter::makeNew(
+                        [SnowflakeService::getInstance()->snowflake->id()],
+                        $user,
+                        [
+                            'taskHash' => $params,
+                            'concurrency' => OutboundOrdersClientExcelWriter::$concurrency,
                         ],
-                        'concurrency' => OutboundOrdersClientExcelWriter::$concurrency,
-                    ],
-                    $startTime
-                );
-                $dataRedis['id'] = $makeData->getModelId();
-                $res = (new AsyncTaskService())->redisLPush(OutboundOrdersClientExcelWriter::TYPE, $dataRedis);
-                return $this->response([
-                    'res' => $res,
-                    'taskName' => $dataRedis['exportName'],
-                    'id' => $makeData->getModelId()]);
-            } catch (LogicException | Exception $e) {
-                $message = $e->getMessage();
-                $traceText = $e->getTraceAsString();
-                Feishu::sendNotifyText(
-                    OutboundOrdersClientExcelWriter::$name . "异常信息 {$message}",
-                    Feishu::LEVEL_WARN,
-                    [
-                        Feishu::TAG_ASYNC,
-                    ]
-                );
-                Helper::writeLog(
-                    'async_excel_writer_log',
-                    OutboundOrdersClientExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000)
-                );
-                throw new \App\Exceptions\LogicException($e->getMessage());
+                        $startTime
+                    );
+                    $dataRedis['id'] = $makeData->getModelId();
+                    $dataRedis['params'] = $params;
+                    $res = (new AsyncTaskService())->redisLPush(OutboundOrdersClientExcelWriter::TYPE, $dataRedis);
+                    return $this->response([
+                        'res' => $res,
+                        'taskName' => $dataRedis['exportName'],
+                        'id' => $makeData->getModelId()]);
+                } catch (LogicException | Exception $e) {
+                    $message = $e->getMessage();
+                    $traceText = $e->getTraceAsString();
+                    Feishu::sendNotifyText(
+                        OutboundOrdersClientExcelWriter::$name . "异常信息 {$message}",
+                        Feishu::LEVEL_WARN,
+                        [
+                            Feishu::TAG_ASYNC,
+                        ]
+                    );
+                    Helper::writeLog(
+                        'async_excel_writer_log',
+                        OutboundOrdersClientExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000)
+                    );
+                    throw new LogicException($e->getMessage());
+                }
             }
         }
 
@@ -1523,7 +1523,7 @@ class OutboundOrdersController extends BaseController
     /**
      * 批量上传箱唛
      * @return JsonResponse|mixed
-     * @throws \App\Exceptions\LogicException
+     * @throws LogicException
      */
     public function batchPickingSlips(BatchPickingSlipsRequest $request)
     {
@@ -1612,7 +1612,7 @@ class OutboundOrdersController extends BaseController
      * 批量上传文件的通用方法
      * @param Request $request
      * @return JsonResponse
-     * @throws \App\Exceptions\LogicException
+     * @throws LogicException
      */
     public function batchUploadFiles(Request $request): JsonResponse
     {
