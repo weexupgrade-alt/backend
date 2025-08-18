@@ -19,8 +19,10 @@ class AdminRolesController extends BaseController
     {
         /** @var AdminRole $role */
         $role = $request->input('role');
+        $role->append('role_permissions');
+        $role->menu_list = config('admin_menues');
 
-        return $this->response($role->append('role_permissions')); // 追加角色权限参数
+        return $this->response($role); // 追加角色权限参数
     }
 
     public function create()
@@ -51,11 +53,13 @@ class AdminRolesController extends BaseController
     public function update(Request $request, $id)
     {
         $this->validate($request, [
-            'name' => 'required'
+            'name' => 'required',
+            'role_permissions' => 'array',
+            'menu_keys' => 'array',
         ]);
 
         $role = AdminRole::find($id);
-        $role->update($request->only(['name']));
+        $role->update($request->only(['name', 'menu_keys']));
         $role->syncPermissions($request->input('role_permissions', []));
 
         return $this->response();

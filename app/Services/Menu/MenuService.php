@@ -6,15 +6,15 @@ class MenuService
 {
     /**
      * 通过key列表筛选菜单（保留树形结构）
-     * @param array $menus 配置中的菜单数据
+     * @param array $menues 配置中的菜单数据
      * @param array $allowedGroups 允许访问的菜单组列表
      * @return array
      */
-    public function filterMenusByKeys(array $menus, array $allowedGroups): array
+    public function filterMenusByKeys(array $menues, array $allowedGroups): array
     {
         $filteredMenus = [];
 
-        foreach ($menus as $menu) {
+        foreach ($menues as $menu) {
             $menuKey = $menu['key'] ?? null;
             if (!$menuKey || !isset($allowedGroups[$menuKey])) {
                 continue; // 跳过未授权的菜单组

@@ -26,19 +26,6 @@ class AdminRolesControllerTest extends FeatureTestCase
 
         $this->formData = [
             'name'        => '测试管理员角色3',
-            'permissions' =>                 [
-                'IL1' => [
-                    'users' => [
-                        'admin.users.full-access',
-                        'admin.users.index,admin.users.show',
-                        'admin.users.edit,admin.users.update',
-                        'admin.users.change-state,admin.users.show-change-state',
-                        'admin.users.showDiscounts,admin.users.saveDiscounts',
-                        'admin.users.reviewDiscounts',
-                        'admin.users.login'
-                    ]
-                ]
-            ],
             'role_permissions' => [
                 '1' => [
                     [
@@ -208,15 +195,33 @@ class AdminRolesControllerTest extends FeatureTestCase
             ]);
         Warehouse::cacheDisabledWarehouse();
 
+        $adminRole = AdminRole::query()->orderByDesc('id')->first();
+        $menuData = config('admin_menues');
+        $menuKeys = [];
+        foreach ($menuData as $menu) {
+            // 仅处理包含 children 的菜单项
+            if (isset($menu['key'], $menu['children']) && is_array($menu['children'])) {
+                $childKeys = array_column($menu['children'], 'key');
+                $menuKeys[$menu['key']] = $childKeys;
+            }
+        }
+
+        $adminRole->menu_keys = $menuKeys;
+        $adminRole->save();
+
         $response = $this->adminSignIn()->get(
             route(
                 'admin.admin-roles.show',
-                AdminRole::query()->orderByDesc('id')->value('id')
+                $adminRole->id
             )
         );
         $response->assertStatus(200);
-        $rolePermissions = \json_decode($response->getContent(), true)['data']['role_permissions'];
+        $responseData = \json_decode($response->getContent(), true);
+        $rolePermissions = $responseData['data']['role_permissions'];
         $this->assertArrayNotHasKey('1', $rolePermissions);
+        $menuKeys = $responseData['data']['menu_keys'];
+        $this->assertArrayHasKey('menu-home', $menuKeys);
+        $this->assertArrayHasKey('menu_list', $responseData['data']);
     }
 
     /**
@@ -228,23 +233,11 @@ class AdminRolesControllerTest extends FeatureTestCase
     {
         $this->adminSignIn()->postJson(route('admin.admin-roles.store'), $this->formData);
 
-        $roleId = AdminRole::query()->orderByDesc('id')->value('id');
+        $adminRole = AdminRole::query()->orderByDesc('id')->first();
+        $roleId = $adminRole->id;
 
         $updateFormdata = [
             'name'        => '测试管理员角色3',
-            'permissions' =>                 [
-                'IL1' => [
-                    'users' => [
-                        'admin.users.full-access',
-                        'admin.users.index,admin.users.show',
-                        'admin.users.edit,admin.users.update',
-                        'admin.users.change-state,admin.users.show-change-state',
-                        'admin.users.showDiscounts,admin.users.saveDiscounts',
-                        'admin.users.reviewDiscounts',
-                        'admin.users.login'
-                    ]
-                ]
-            ],
             'role_permissions' => [
                 '1' => [
                     [
@@ -387,7 +380,12 @@ class AdminRolesControllerTest extends FeatureTestCase
                         ]
                     ]
                 ]
-            ]
+            ],
+            'menu_keys' => [
+                'menu-home' => [
+                    'menu-home'
+                ],
+            ],
         ];
 
         $response = $this->adminSignIn()->patchJson(
@@ -461,6 +459,9 @@ class AdminRolesControllerTest extends FeatureTestCase
                 ])
                 ->count());
             }
+
+            $adminRole->refresh();
+            $this->assertArrayHasKey('menu-home', $adminRole->menu_keys);
         }
     }
 
