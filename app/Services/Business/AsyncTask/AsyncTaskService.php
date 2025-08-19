@@ -2,6 +2,7 @@
 
 namespace App\Services\Business\AsyncTask;
 
+use App\AdminUser;
 use App\BackendTask;
 use App\Exceptions\LogicException;
 use App\Helper;
@@ -15,11 +16,14 @@ use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Outbound\OutboundOr
 use App\Services\Global\SysLock\LockDefine;
 use App\Services\Internal\Notify\Feishu;
 use Carbon\Carbon;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Support\Facades\App;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redis;
+use Illuminate\Support\Facades\Route;
 
 class AsyncTaskService
 {
@@ -177,13 +181,31 @@ class AsyncTaskService
         // 根据不同类型获取不同类型的订单 ID
         switch ($task->type) {
             case OutboundOrdersClientExcelWriter::TYPE:
-            case OutboundOrdersExcelWriter::TYPE:
                 $indexRequest = IndexRequest::create(
                     '/outbound-orders',
                     'GET',
                     array_merge($request->all(), ['getIds' => true])
                 );
                 $indexRequest->setMethod('GET');
+                $this->createWriterTaskData((new OutboundOrdersController())->index($indexRequest), $taskId);
+                break;
+            case OutboundOrdersExcelWriter::TYPE:
+                $user = AdminUser::query()->find($request->input('AdminUserId'));
+                if (!$user) {
+                    throw new \InvalidArgumentException("AdminUserId is required");
+                }
+                /** @psalm-suppress InvalidArgument */
+                Auth::guard('admin')->login($user);
+                $indexRequest = IndexRequest::create(
+                    '/admin/outbound-orders',
+                    'GET',
+                    array_merge($request->all(), [
+                        'getIds' => true ,// 标识我要查询本次所有的订单 Id
+                        'export_excel_mock_admin_route' => true // 标识模拟 admin 路由，用于 excel 导出
+                    ])
+                );
+                $indexRequest->setMethod('GET');
+                app()->instance('request', $indexRequest);
                 $this->createWriterTaskData((new OutboundOrdersController())->index($indexRequest), $taskId);
                 break;
         }
@@ -239,8 +261,8 @@ LIMIT 1;
 
             $orderIdsJson = $stmt->fetchColumn();
             $lastIdRow = json_decode($orderIdsJson, true);
-            $lastIdRow = max($lastIdRow);
-            if (!($lastId < $lastIdRow)) {
+            $lastIdRow = is_array($lastIdRow) && !empty($lastIdRow) ? max($lastIdRow) : 0;
+            if ($lastId >= $lastIdRow) {
                 break; // 没有更多数据
             }
             $lastId = (int)$lastIdRow;

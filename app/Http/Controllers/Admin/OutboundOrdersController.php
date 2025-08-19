@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\AdminUser;
 use App\BackendTask;
 use App\Commodity;
 use App\CommodityWarehouse;
@@ -490,7 +491,15 @@ class OutboundOrdersController extends BaseController
                     );
                     $dataRedis['id'] = $makeData->getModelId();
                     $dataRedis['deleted'] = (bool)$queryState;
-                    $dataRedis['params'] = $request->all();
+                    /** @var AdminUser $adminUser */
+                    $adminUser = Auth::guard('admin')->user();
+                    $adminUserId = $adminUser->id;
+                    $dataRedis['params'] = array_merge(
+                        $request->all(),
+                        [
+                            'AdminUserId' => $adminUserId// AdminUserId 用于异步服务请求主服务的身份 ID
+                        ]
+                    );
                     // 抛入异步服务处理excel导出
                     $res = (new AsyncTaskService())
                         ->redisLPush(OutboundOrdersExcelWriter::TYPE, $dataRedis);

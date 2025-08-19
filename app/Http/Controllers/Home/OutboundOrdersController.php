@@ -361,9 +361,16 @@ class OutboundOrdersController extends BaseController
                     '出库单列表'
                 ))->toDataArray();
             } else {
-                $params = array_merge($request->all(), ['queryUserId' => $this->user->id, 'queryState' => $request->input('currentState')]);
                 $user = Auth::user();
                 $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
+                $params = array_merge(
+                    $request->all(),
+                    [
+                        'queryUserId' => $this->user->id,
+                        'queryState' => $request->input('currentState'),
+                        'warehouseId' => $warehouseId,
+                    ]
+                );
                 /** @var Warehouse $warehouse */
                 $warehouse = Warehouse::query()->find($warehouseId);
                 $dataRedis['exportName'] = OutboundOrdersExcelWriter::getExcelName($user->id, $warehouse->code);
