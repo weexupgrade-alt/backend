@@ -218,24 +218,24 @@ class WarehouseStorageController extends BaseController
             ->where('mounted_count', '>', 0)
             ->where('commodity_id', $commodity->id)
             ->where('warehouse_id', $warehouseId)
-            ->orderBy('created_at')
+            ->orderByDesc('put_on_at')
             ->get()
             ->toArray();
 
         // 这里拿到批次信息之后要进行一些信息的拼接
         foreach ($batchs as $key => $batch) {
-            $sourceName = '';
-            $sourceOrderId = '';
+            $sourceName = $batch['source'];
+            $sourceOrderId = Helper::trans('warehouse-storage.source.unknown');
             switch ($batch['source']) {
                 case InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY:
                     $sourceName = Helper::trans('inventory-log.human-change-method.scattered-put-away');
                     break;
                 case InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY:
-                case InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY:
+                case WarehouseStorage::SOURCE_WAREHOUSE_ENTRY:
                     $sourceName = Helper::trans('inventory-log.human-change-method.warehouse-entry');
                     // 查询入库单
                     /** @var InboundOrder  $order */
-                    $order = InboundOrder::query()->find($batch['source_id']);
+                    $order = InboundOrder::query()->withTrashed()->find($batch['source_id']);
                     if ($order) { /** @phpstan-ignore-line */
                         $sourceOrderId = $order->entryId;
                     }
@@ -243,7 +243,7 @@ class WarehouseStorageController extends BaseController
                 case InventoryLog::CHANGE_METHOD_RETURN_ORDER:
                     $sourceName = Helper::trans('inventory-log.human-change-method.return-order');
                     /** @var ReturnOrder $order */
-                    $order = ReturnOrder::query()->find($batch['source_id']);
+                    $order = ReturnOrder::query()->withTrashed()->find($batch['source_id']);
                     if ($order) { /** @phpstan-ignore-line */
                         $sourceOrderId = $order->orderId;
                     }
@@ -264,7 +264,7 @@ class WarehouseStorageController extends BaseController
                 case WarehouseStorage::SOURCE_RETURN_PLAN_ENTRY:
                     $sourceName = Helper::trans('warehouse-storage.source.return-plan-entry');
                     /** @var ReturnPlanEntry $order */
-                    $order = ReturnPlanEntry::query()->find($batch['source_id']);
+                    $order = ReturnPlanEntry::query()->withTrashed()->find($batch['source_id']);
                     if ($order) { /** @phpstan-ignore-line */
                         $sourceOrderId = $order->entryId;
                     }
@@ -279,6 +279,13 @@ class WarehouseStorageController extends BaseController
 
             $batchs[$key]['sourceName'] = $sourceName;
             $batchs[$key]['sourceOrderId'] = $sourceOrderId;
+            $batchs[$key]['container'] = WarehouseStorage::query()
+                ->where([
+                    'warehouse_id' => $warehouseId,
+                    'container_id' => $batch['container_id'],
+                    'storage_area' => $batch['storage_area']
+                ])
+                ->first();
         }
 
         return $this->response($batchs);
