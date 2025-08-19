@@ -23,7 +23,7 @@ class GetLabelsTest extends UnitTestCase
         $response->assertStatus(400);
         $this->assertEquals('id 参数不合法。', $response->json('message'));
 
-        $order = factory(Outboundorder::class)->create([
+        $order = factory(OutboundOrder::class)->create([
             'order_type' => $this->faker->randomElement([OutboundOrder::TYPE_BILL_TO_THIRD, OutboundOrder::TYPE_CUSTOMER_LABEL])
         ]);
 

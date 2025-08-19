@@ -561,7 +561,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     {
         Queue::fake();
         $orderList = factory(TemuQueryCustomerLabelBatchOrderList::class)->create(['user_id' => 80000]);
-        $bulkOrder = factory(Outboundorder::class)->create([
+        $bulkOrder = factory(OutboundOrder::class)->create([
             'user_id' => 80000,
             'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
@@ -594,7 +594,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     public function testTiktokOrderDeleteSuccess()
     {
         Queue::fake();
-        $bulkOrder = factory(Outboundorder::class)->create([
+        $bulkOrder = factory(OutboundOrder::class)->create([
             'user_id' => 80000,
             'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
@@ -760,7 +760,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
 
         $this->mockUserPanel([]);
 
-        $bulkOutboundOrder = factory(Outboundorder::class)->create([
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create([
             'order_type' => OutboundOrder::TYPE_BILL_TO_THIRD,
             'label_image_url' => 'http://baidu.com/label-of-pdfs',
         ]);
@@ -837,7 +837,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
 
         $this->mockUserPanel([]);
 
-        $bulkOutboundOrder = factory(Outboundorder::class)->create([
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create([
             'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
 
@@ -859,7 +859,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
 
         $this->mockUserPanel([]);
 
-        $bulkOutboundOrder = factory(Outboundorder::class)->create([
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create([
             'order_type' =>  OutboundOrder::TYPE_BILL_TO_THIRD,
             'label_image_url' => 'http://baidu.com/label-of-pdfs',
         ]);
@@ -903,7 +903,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $this->mockUserPanel([]);
         $concurrency = BTaskAdminBulkOutboundOrderPrintLabels::$concurrency;
         for ($i = 0; $i <= $concurrency; $i++) {
-            $bulkOutboundOrder = factory(Outboundorder::class)->create([
+            $bulkOutboundOrder = factory(OutboundOrder::class)->create([
                 'order_type' => OutboundOrder::TYPE_BILL_TO_THIRD,
                 'label_image_url' => 'http://baidu.com/label-of-pdfs',
             ]);

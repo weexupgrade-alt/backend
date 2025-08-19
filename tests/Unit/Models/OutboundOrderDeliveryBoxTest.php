@@ -26,7 +26,7 @@ class OutboundOrderDeliveryBoxTest extends FeatureTestCase
 
     public function testSetLabelImageUrlAttribute()
     {
-        $order = factory(Outboundorder::class)->create([
+        $order = factory(OutboundOrder::class)->create([
             'order_type' => OutboundOrder::TYPE_TRANSFER,
         ]);
         $box = factory(OutboundOrderDeliveryBox::class)->create([

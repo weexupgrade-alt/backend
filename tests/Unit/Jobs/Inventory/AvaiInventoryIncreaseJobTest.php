@@ -177,7 +177,7 @@ class AvaiInventoryIncreaseJobTest extends FeatureTestCase
         $container->save();
 
         // 这个订单为缺货，应当分发到 OrderLockJob
-        $orderUnsufficiency = factory(Outboundorder::class)->create([
+        $orderUnsufficiency = factory(OutboundOrder::class)->create([
             'user_id' => $this->user->id,
             'state' => 'draft',
             'warehouse_id' => 1,
@@ -200,7 +200,7 @@ class AvaiInventoryIncreaseJobTest extends FeatureTestCase
         });
 
         // 这个订单为有货，但没有锁定库存，应当分发到 OrderBacklogLockJob
-        $orderUnLockItem = factory(Outboundorder::class)->create([
+        $orderUnLockItem = factory(OutboundOrder::class)->create([
             'user_id' => $this->user->id,
             'state' => 'draft',
             'stock_sufficiency' => true,

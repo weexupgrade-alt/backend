@@ -341,7 +341,7 @@ class ScanOrderControllerTest extends FeatureTestCase
         $query1 = "9632085000654902070400396439357919";
         $query2 = "396439357919";
         $query3 = "396439357919";
-        $order = factory(Outboundorder::class)->create([
+        $order = factory(OutboundOrder::class)->create([
             'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
             'shipping_channel_key' => 'UPS_GRD',
             'tracking_no' => $query2,
@@ -390,7 +390,7 @@ class ScanOrderControllerTest extends FeatureTestCase
     {
         $commodity = factory(Commodity::class)->create();
 
-        $order = factory(Outboundorder::class)->create([
+        $order = factory(OutboundOrder::class)->create([
             'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
             'package_type' => OutboundOrder::PACKAGE_TYPE_BUBBLE,
         ]);
@@ -458,7 +458,7 @@ class ScanOrderControllerTest extends FeatureTestCase
         $query1 = "9632085000654902070400396439357919";
         $query2 = "396439357919";
         $query3 = "396439357919";
-        $order = factory(Outboundorder::class)->create([
+        $order = factory(OutboundOrder::class)->create([
             'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
             'shipping_channel_key' => 'UPS_GRD',
             'tracking_no' => $query2,

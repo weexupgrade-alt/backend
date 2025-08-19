@@ -82,7 +82,7 @@ class OrderCancelControllerTest extends FeatureTestCase
     {
         //设置订单状态
         $orderList = factory(TemuQueryCustomerLabelBatchOrderList::class)->create(['user_id' => $this->userId]);
-        $outboundOrder = factory(Outboundorder::class)->create([
+        $outboundOrder = factory(OutboundOrder::class)->create([
             'user_id' => $this->userId,
             'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);

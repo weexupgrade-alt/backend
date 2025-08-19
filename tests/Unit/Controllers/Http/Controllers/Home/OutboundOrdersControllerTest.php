@@ -16,7 +16,6 @@ use App\WarehouseStorage;
 use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
 use Tests\Traits\SignIn;
 
@@ -27,9 +26,6 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     private $warehouse = null;
     private $commodity = null;
     private $customLabelFormData = null;
-
-    // 重置数据
-    use DatabaseTransactions;
 
     // 方便登陆
     use SignIn;
@@ -195,7 +191,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     {
         $this->withoutExceptionHandling();
         $labelUrl = '/some-label-image-url';
-        $bulkOutboundOrder = factory(Outboundorder::class)->create([
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create([
             'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
             'user_id' => $this->user->id,
             'label_image_url' => $labelUrl,
@@ -213,7 +209,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     {
         $this->withoutExceptionHandling();
         $labelUrl = '/some-label-image-url';
-        $bulkOutboundOrder = factory(Outboundorder::class)->create([
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create([
             'order_type' => OutboundOrder::TYPE_TRANSFER,
             'user_id' => $this->user->id,
             'label_image_url' => $labelUrl,
@@ -637,7 +633,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     public function testCustomerLabelBulkOutboundOrdersUpdateSuccess()
     {
         $this->withoutExceptionHandling();
-        $order = factory(Outboundorder::class)->create([
+        $order = factory(OutboundOrder::class)->create([
             'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
             'user_id' => $this->user->id,
             'shipping_channel_key' => 'UPS_GRD',
@@ -803,6 +799,11 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $this->assertEquals('测试城市', $order->shipTo->city);
         $this->assertEquals('中国', $order->shipTo->country);
         $this->assertEquals($boxAndItemCount, $order->boxes()->count(), "应该创建{$boxAndItemCount}个出库箱子");
+    }
+
+    public function tearDown(): void
+    {
+        parent::tearDown();
     }
 }
 

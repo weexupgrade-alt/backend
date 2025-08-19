@@ -64,7 +64,7 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
          *          |                                    |
          * BulkOutboundOrderDelivery <- BulkOutboundOrderDeliveryBox
          */
-        $bulkOutboundOrder = factory(Outboundorder::class)->create([
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create([
             'warehouse_id' => 1,
             'type' => 'fba',
             'user_id' => $this->user->id,

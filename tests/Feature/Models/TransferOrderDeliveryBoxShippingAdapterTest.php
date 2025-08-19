@@ -37,7 +37,7 @@ class TransferOrderDeliveryBoxShippingAdapterTest extends FeatureTestCase
     public function testWeight()
     {
         $commodity = factory(Commodity::class)->create();
-        $bulkOutboundOrder = factory(Outboundorder::class)->create([
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create([
             'order_type' => OutboundOrder::TYPE_TRANSFER
         ]);
         $box = factory(OutboundOrderDeliveryBox::class)->create([
@@ -57,7 +57,7 @@ class TransferOrderDeliveryBoxShippingAdapterTest extends FeatureTestCase
      */
     public function testLength()
     {
-        $bulkOrderTransport = factory(Outboundorder::class)->create([
+        $bulkOrderTransport = factory(OutboundOrder::class)->create([
             'order_type' => OutboundOrder::TYPE_TRANSFER,
             'is_transport' => true,
         ]);
@@ -71,7 +71,7 @@ class TransferOrderDeliveryBoxShippingAdapterTest extends FeatureTestCase
         $this->assertEquals($boxOrderTransport->height, 40.6);
 
         // 如果有包材，长宽高应该是包材的长宽高
-        $bulkOrderWithPackingMaterial = factory(Outboundorder::class)->create(attributes: [
+        $bulkOrderWithPackingMaterial = factory(OutboundOrder::class)->create(attributes: [
             'order_type' => OutboundOrder::TYPE_TRANSFER,
         ]);
         $packingMaterial = factory(PackingMaterial::class)->create();
@@ -86,7 +86,7 @@ class TransferOrderDeliveryBoxShippingAdapterTest extends FeatureTestCase
 
         //  非转运、未选择包材的订单装箱，长、宽取装箱产品中长、宽参数的最大值，高取所有装箱产品高度总和
         $commodity = factory(Commodity::class)->create();
-        $bulkOutboundOrder = factory(Outboundorder::class)->create([
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create([
             'order_type' => OutboundOrder::TYPE_TRANSFER,
         ]);
         $box = factory(OutboundOrderDeliveryBox::class)->create([
@@ -107,7 +107,7 @@ class TransferOrderDeliveryBoxShippingAdapterTest extends FeatureTestCase
     public function testCalcVolume()
     {
         $commodity = factory(Commodity::class)->create();
-        $bulkOutboundOrder = factory(Outboundorder::class)->create([
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create([
             'order_type' => OutboundOrder::TYPE_TRANSFER
         ]);
         $box = factory(OutboundOrderDeliveryBox::class)->create([

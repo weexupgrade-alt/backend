@@ -36,7 +36,7 @@ class OutboundOrderDeliveryBoxesControllerTest extends FeatureTestCase
     public function testUploadTracking()
     {
         $trackIngNumber = "B828372303300021";
-        $bulkOutboundOrder = factory(Outboundorder::class)->create([
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create([
             'order_type' => OutboundOrder::TYPE_TRANSFER,
             'state' => OutboundOrder::STATE_FINISHED
         ]);
@@ -83,7 +83,7 @@ class OutboundOrderDeliveryBoxesControllerTest extends FeatureTestCase
 
     public function testStoreSuccess()
     {
-        $bulkOutboundOrder = factory(Outboundorder::class)->create([
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create([
             'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
             'state' => OutboundOrder::STATE_FINISHED,
             'user_id' => 80000
@@ -130,7 +130,7 @@ class OutboundOrderDeliveryBoxesControllerTest extends FeatureTestCase
 
     public function testUpdate()
     {
-        $bulkOutboundOrder = factory(Outboundorder::class)->create([
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create([
             'order_type' => OutboundOrder::TYPE_TRANSFER,
             'state' => OutboundOrder::STATE_FINISHED,
             'user_id' => 80000
@@ -186,7 +186,7 @@ class OutboundOrderDeliveryBoxesControllerTest extends FeatureTestCase
 
     public function testDestroy()
     {
-        $bulkOutboundOrder = factory(Outboundorder::class)->create([
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create([
             'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
             'state' => OutboundOrder::STATE_FINISHED,
             'user_id' => 80000
@@ -226,7 +226,7 @@ class OutboundOrderDeliveryBoxesControllerTest extends FeatureTestCase
             0 =>
                 array(),
         );
-        $bulkOutboundOrder = factory(Outboundorder::class)->create([
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create([
             'type' => OutboundOrder::TYPE_TRANSFER,
             'order_type' => OutboundOrder::TYPE_TRANSFER,
             'state' => OutboundOrder::STATE_FINISHED,
@@ -269,7 +269,7 @@ class OutboundOrderDeliveryBoxesControllerTest extends FeatureTestCase
      */
     public function testStoreValidate()
     {
-        $bulkOutboundOrder = factory(Outboundorder::class)->create([
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create([
             'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
             'state' => OutboundOrder::STATE_FINISHED,
             'user_id' => 80000
@@ -298,7 +298,7 @@ class OutboundOrderDeliveryBoxesControllerTest extends FeatureTestCase
         $this->assertEquals($box['type'], 'box');
 
 
-        $bulkOutboundOrder2 = factory(Outboundorder::class)->create([
+        $bulkOutboundOrder2 = factory(OutboundOrder::class)->create([
             'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
             'state' => OutboundOrder::STATE_FINISHED,
             'user_id' => 80000
@@ -319,7 +319,7 @@ class OutboundOrderDeliveryBoxesControllerTest extends FeatureTestCase
             'order_id' => $bulkOutboundOrder2->id
         ])->assertOk();
 
-        $bulkOutboundOrder3 = factory(Outboundorder::class)->create([
+        $bulkOutboundOrder3 = factory(OutboundOrder::class)->create([
             'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
             'state' => OutboundOrder::STATE_FINISHED,
             'user_id' => 80000
@@ -410,7 +410,7 @@ class OutboundOrderDeliveryBoxesControllerTest extends FeatureTestCase
 
     public function testBoxGetLabel()
     {
-        $bulkOutboundOrder = factory(Outboundorder::class)->create([
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create([
             'order_type' => OutboundOrder::TYPE_TRANSFER,
             'state' => OutboundOrder::STATE_FINISHED,
             'user_id' => 80000,

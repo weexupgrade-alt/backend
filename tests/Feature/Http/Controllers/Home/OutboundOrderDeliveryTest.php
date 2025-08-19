@@ -34,7 +34,7 @@ class OutboundOrderDeliveryTest extends FeatureTestCase
      */
     public function testUpdateDeliveryAddressSuccess()
     {
-        $bulkOrder = factory(Outboundorder::class)->create([
+        $bulkOrder = factory(OutboundOrder::class)->create([
             'order_type' => OutboundOrder::TYPE_TRANSFER,
             'user_id' => 80000,
         ]);
@@ -76,7 +76,7 @@ class OutboundOrderDeliveryTest extends FeatureTestCase
      */
     public function testUpdateDeliveryAddressFail()
     {
-        $bulkOrder = factory(Outboundorder::class)->create([
+        $bulkOrder = factory(OutboundOrder::class)->create([
             'order_type' => OutboundOrder::TYPE_TRANSFER,
             'user_id' => 80000,
             'shipping_channel_key' => OutboundOrder::TYPE_SHIPPING_CHANNEL_UPS,

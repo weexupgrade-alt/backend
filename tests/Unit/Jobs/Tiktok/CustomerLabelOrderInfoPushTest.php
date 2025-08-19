@@ -54,7 +54,7 @@ class CustomerLabelOrderInfoPushTest extends FeatureTestCase
      */
     public function testFinishedBulkOrderInfoPushSuccess()
     {
-        $order = factory(Outboundorder::class)->create([
+        $order = factory(OutboundOrder::class)->create([
             'user_id' => $this->userId,
             'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
@@ -83,7 +83,7 @@ class CustomerLabelOrderInfoPushTest extends FeatureTestCase
      */
     public function testTiktokOrderInfoPushConnectFail()
     {
-        $order = factory(Outboundorder::class)->create([
+        $order = factory(OutboundOrder::class)->create([
             'user_id' => $this->userId,
             'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
@@ -114,7 +114,7 @@ class CustomerLabelOrderInfoPushTest extends FeatureTestCase
      */
     public function testTiktokOrderInfoPushRequestFail()
     {
-        $order = factory(Outboundorder::class)->create([
+        $order = factory(OutboundOrder::class)->create([
             'user_id' => $this->userId,
             'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
@@ -145,7 +145,7 @@ class CustomerLabelOrderInfoPushTest extends FeatureTestCase
      */
     public function testTiktokOrderInfoPushFail()
     {
-        $order = factory(Outboundorder::class)->create([
+        $order = factory(OutboundOrder::class)->create([
             'user_id' => $this->userId,
             'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);

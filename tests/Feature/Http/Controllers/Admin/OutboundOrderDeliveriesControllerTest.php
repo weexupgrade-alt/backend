@@ -29,7 +29,7 @@ class OutboundOrderDeliveriesControllerTest extends FeatureTestCase
     {
         $this->withoutExceptionHandling();
         $trackIngNumber = 'B828372303040021';
-        $bulkOutboundOrder = factory(Outboundorder::class)->create([
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create([
             'state' => OutboundOrder::STATE_FINISHED,
             'order_type' => OutboundOrder::TYPE_TRANSFER,
         ]);
@@ -52,7 +52,7 @@ class OutboundOrderDeliveriesControllerTest extends FeatureTestCase
     public function testAddressSaveSuccess()
     {
         $trackIngNumber = 'B828372303040021';
-        $bulkOutboundOrder = factory(Outboundorder::class)->create([
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create([
             'state' => OutboundOrder::STATE_FINISHED
         ]);
         $bulkOutboundOrderDeliveryBox = factory(OutboundOrderDeliveryBox::class)->create([

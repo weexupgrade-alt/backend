@@ -672,7 +672,7 @@ class ScanOrdersControllerTest extends FeatureTestCase
         $this->assertNull($order->actual_height);
 
         // 测试 批量中转 订单的 revert
-        $order = factory(Outboundorder::class)->create([
+        $order = factory(OutboundOrder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
             'order_type' => OutboundOrder::TYPE_TRANSFER,

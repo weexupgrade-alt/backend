@@ -48,7 +48,7 @@ class CustomerLabelOrderInfoPushTest extends FeatureTestCase
     {
         $batchOrderList = factory(TemuQueryCustomerLabelBatchOrderList::class)->create(['user_id' => $this->user->id]);
         $shippingChannel = $this->faker->randomElement(array_keys(config('temu.carrier_map')));
-        $outboundOrder = factory(Outboundorder::class)->create(['user_id' => $this->user->id, 'shipping_channel_key' => $shippingChannel, 'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL]);
+        $outboundOrder = factory(OutboundOrder::class)->create(['user_id' => $this->user->id, 'shipping_channel_key' => $shippingChannel, 'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL]);
         // 关联 OutboundOrder 和 TemuQueryBatchOrderList
         $batchOrderList->bulk_outbound_order_id = $outboundOrder->id;
         $batchOrderList->save();

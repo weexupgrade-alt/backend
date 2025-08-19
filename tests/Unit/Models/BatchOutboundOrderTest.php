@@ -74,7 +74,7 @@ class BatchOutboundOrderTest extends TestCase
             $mock->shouldReceive('getVendorConfig')->withAnyArgs();
         });
         $batchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create();
-        factory(Outboundorder::class)->create([
+        factory(OutboundOrder::class)->create([
             'batch_id' => $batchOutboundOrder->id,
         ]);
         $batchOutboundOrder->refresh()->makeCachedOrderItemsCount(true);
@@ -107,7 +107,7 @@ class BatchOutboundOrderTest extends TestCase
             'sort_with' => OutboundOrderPickingBatch::SORT_WITH_ROBOT
         ]);
         $bulkCommodity = factory(Commodity::class)->create();
-        $bulkOutbound = factory(Outboundorder::class)->create([
+        $bulkOutbound = factory(OutboundOrder::class)->create([
             'user_id' => $bulkCommodity->user_id,
             'shipping_channel_key' => 'ZIPTO_EXP',
             'warehouse_id' => $batchOutboundOrder->warehouse_id,

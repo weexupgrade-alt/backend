@@ -467,7 +467,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     public function testTransferOrdersDuplicateSuccess()
     {
         $this->withoutExceptionHandling();
-        $order = factory(Outboundorder::class)->create([
+        $order = factory(OutboundOrder::class)->create([
             'user_id' => $this->user->id,
             'warehouse_id' => 1,
             'is_transport' => false,
@@ -506,7 +506,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testBillToThirdOrdersDuplicateSuccess()
     {
-        $order = factory(Outboundorder::class)->create([
+        $order = factory(OutboundOrder::class)->create([
             'user_id' => $this->user->id,
             'warehouse_id' => 1,
             'is_transport' => false,
@@ -536,7 +536,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testTransportTransferOrdersDulicateFailed()
     {
-        $order = factory(Outboundorder::class)->create([
+        $order = factory(OutboundOrder::class)->create([
             'user_id' => $this->user->id,
             'warehouse_id' => 1,
             'is_transport' => true,
@@ -670,7 +670,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testRemarkSaveRequestValidation()
     {
-        $order = factory(Outboundorder::class)->create([
+        $order = factory(OutboundOrder::class)->create([
             'user_id' => 80000
         ]);
         factory(OrderAddress::class)->create([
@@ -998,7 +998,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $res->assertStatus(422);
         $this->assertEquals($res->json('message'), "没有找到符合条件的订单");
 
-        $order = factory(Outboundorder::class)->create([
+        $order = factory(OutboundOrder::class)->create([
             'user_id' => 80000, 'state' => OutboundOrder::STATE_DRAFT, 'warehouse_id' => 1,
             'shipping_channel_key' => 'PAC_SS',
             'order_type' => OutboundOrder::TYPE_OUTBOUND_ORDER,
@@ -1006,7 +1006,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         factory(OrderAddress::class)->create([
             'orderable_id' => $order->id
         ]);
-        $order2 = factory(Outboundorder::class)->create([
+        $order2 = factory(OutboundOrder::class)->create([
             'user_id' => 80000, 'state' => OutboundOrder::STATE_DRAFT, 'warehouse_id' => 1,
             'order_type' => OutboundOrder::TYPE_OUTBOUND_ORDER,
             'shipping_channel_key' => 'PAC_SS',
@@ -1610,7 +1610,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testExportSubBoxes()
     {
-        $bulkOutboundOrder = factory(Outboundorder::class)->create(['user_id' => 80000, 'warehouse_id' => 1]);
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create(['user_id' => 80000, 'warehouse_id' => 1]);
         $bulkOutboundOrder->state = OutboundOrder::STATE_DRAFT;
         $bulkOutboundOrder->save();
         $bodyList = array(
@@ -1641,7 +1641,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testChangeStateConfirmSubBoxFail()
     {
-        $bulkOutboundOrder = factory(Outboundorder::class)->create(['user_id' => 80000, 'warehouse_id' => 1]);
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create(['user_id' => 80000, 'warehouse_id' => 1]);
 
         $bulkOutboundOrder->state = OutboundOrder::STATE_WAITING_FOR_CONFIRM_SUB_BOX;
         $bulkOutboundOrder->save();
@@ -1718,7 +1718,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testDestroy()
     {
-        $bulkOutboundOrder = factory(Outboundorder::class)->create(['user_id' => 80000, 'warehouse_id' => 1]);
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create(['user_id' => 80000, 'warehouse_id' => 1]);
         $bulkOutboundOrder->state = OutboundOrder::STATE_DRAFT;
         $bulkOutboundOrder->save();
         $bodyList = array(
@@ -1974,7 +1974,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'balance' => 0,
             'credit' => 0,
         ]);
-        $bulkOutboundOrder = factory(Outboundorder::class)->create([
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create([
             'type' => OutboundOrder::SOURCE_VC,
             'warehouse_id' => 1,
             'user_id' => 80000,
@@ -2007,7 +2007,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'state' => 'enabled',
             'user_id' => 80000,
         ]);
-        $bulkOutboundOrder = factory(Outboundorder::class)->create(['user_id' => 80000, 'warehouse_id' => 1,
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create(['user_id' => 80000, 'warehouse_id' => 1,
             'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL]);
         $bulkOutboundOrder->state = OutboundOrder::STATE_DRAFT;
         $bulkOutboundOrder->save();
@@ -2026,7 +2026,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'tracking_no' => '1ZB3F6230306884946',
             'type' => 'customer_label',
         );
-        $bulkOutboundOrder = factory(Outboundorder::class)->create(['user_id' => 80000, 'warehouse_id' => 1, 'order_type' => OutboundOrder::TYPE_TRANSFER]);
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create(['user_id' => 80000, 'warehouse_id' => 1, 'order_type' => OutboundOrder::TYPE_TRANSFER]);
         $bulkOutboundOrder->state = OutboundOrder::STATE_DRAFT;
         $bulkOutboundOrder->save();
         $requestIds[] = $bulkOutboundOrder->id;
@@ -2065,7 +2065,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                 ),
         );
 
-        $bulkOutboundOrder = factory(Outboundorder::class)->create(['user_id' => 80000, 'warehouse_id' => 1, 'order_type' => OutboundOrder::TYPE_BILL_TO_THIRD]);
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create(['user_id' => 80000, 'warehouse_id' => 1, 'order_type' => OutboundOrder::TYPE_BILL_TO_THIRD]);
         $bulkOutboundOrder->state = OutboundOrder::STATE_DRAFT;
         $bulkOutboundOrder->save();
         $requestIds[] = $bulkOutboundOrder->id;

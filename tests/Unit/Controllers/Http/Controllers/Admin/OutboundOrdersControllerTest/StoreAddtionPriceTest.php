@@ -11,7 +11,7 @@ class StoreAddtionPriceTest extends UnitTestCase
     public function testStoreAddtionPrice()
     {
         $url = 'admin.outbound-orders.store-addtion-price';
-        $order = factory(Outboundorder::class)->create();
+        $order = factory(OutboundOrder::class)->create();
         $response = $this->adminSignIn()->patch(route($url, [
             'id' => 'asd'
         ]));

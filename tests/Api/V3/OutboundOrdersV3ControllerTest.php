@@ -252,7 +252,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         $this->assertStringContainsString('客户 80000 未开通该ERP, 请联系客服', $message);
 
         //创建一个大宗订单
-        $bulkOrder = factory(Outboundorder::class)->create([
+        $bulkOrder = factory(OutboundOrder::class)->create([
             'user_id' => $this->user->id,
             'warehouse_id' => 1,
             'order_type' => OutboundOrder::TYPE_TRANSFER
@@ -348,7 +348,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         $response->assertStatus(400);
         $message = $response->json('message');
         $this->assertStringContainsString('客户 80000 未开通该ERP, 请联系客服', $message);
-        $order = factory(Outboundorder::class)->create([
+        $order = factory(OutboundOrder::class)->create([
             'user_id'      => $this->user->id,
             'warehouse_id' => 1,
             'erp_order_id' => $this->faker->randomNumber(8),
@@ -434,7 +434,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
     public function testBulkShow()
     {
         //创建一个bulk订单
-        $outboundOrder = factory(Outboundorder::class)->create([
+        $outboundOrder = factory(OutboundOrder::class)->create([
             'user_id' => $this->user->id,
             'warehouse_id' => 1,
             'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL, // 三方面单
@@ -483,7 +483,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         $data = $response->content();
         $this->assertStringContainsString('items', $data);
         //创建一个bulk订单
-        $bulkOrder = factory(Outboundorder::class)->create([
+        $bulkOrder = factory(OutboundOrder::class)->create([
             'user_id' => $this->user->id,
             'erp_order_id' => 'O' . $this->faker->randomNumber(8),
             'erp_name' => User::ERP_DIANXIAOMI,
@@ -901,7 +901,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
      */
     public function testUpdateTracking()
     {
-        $order = factory(Outboundorder::class)->create([
+        $order = factory(OutboundOrder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
             'order_type' => OutboundOrder::TYPE_TRANSFER

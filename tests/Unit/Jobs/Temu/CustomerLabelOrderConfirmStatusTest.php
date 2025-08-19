@@ -50,7 +50,7 @@ class CustomerLabelOrderConfirmStatusTest extends FeatureTestCase
     public function testTemuQueryBulkBatchOrderListConfirmOutboundOrder()
     {
         Queue::fake();
-        $bulkOrder = factory(Outboundorder::class)->create(['user_id' => $this->user->id,'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL]);
+        $bulkOrder = factory(OutboundOrder::class)->create(['user_id' => $this->user->id,'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL]);
         $bulkBatchOrderList = factory(TemuQueryCustomerLabelBatchOrderList::class)->create(['user_id' => $this->user->id]);
         $bulkBatchOrderList->bulk_outbound_order_id = $bulkOrder->id;
         $bulkBatchOrderList->save();
@@ -65,7 +65,7 @@ class CustomerLabelOrderConfirmStatusTest extends FeatureTestCase
     public function testBulkOrderConfirmStatusErrorPushSuccess()
     {
         $batchOrderList = factory(TemuQueryCustomerLabelBatchOrderList::class)->create(['user_id' => $this->user->id]);
-        $bulkOrder = factory(Outboundorder::class)->create([
+        $bulkOrder = factory(OutboundOrder::class)->create([
             'user_id'              => $this->user->id,
             'order_type'           => OutboundOrder::TYPE_CUSTOMER_LABEL,
             'shipping_channel_key' => 'UPS_GRD',
@@ -132,7 +132,7 @@ class CustomerLabelOrderConfirmStatusTest extends FeatureTestCase
     {
         // 创建关联数据
         $batchOrderList = factory(TemuQueryCustomerLabelBatchOrderList::class)->create(['user_id' => $this->user->id]);
-        $bulkOrder = factory(Outboundorder::class)->create([
+        $bulkOrder = factory(OutboundOrder::class)->create([
             'user_id'    => $this->user->id,
             'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);

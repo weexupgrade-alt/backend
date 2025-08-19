@@ -139,7 +139,7 @@ class LogisticsServiceTest extends FeatureTestCase
      */
     public function testBulkOutboundOrderLabelRequestPackageWeightTypeTransfer()
     {
-        $order = factory(Outboundorder::class)->create([
+        $order = factory(OutboundOrder::class)->create([
             'user_id' => $this->user->id,
             'warehouse_id' => 1,
             'shipping_channel_key' => $this->faker->randomElement($this->channelKeys),

@@ -65,7 +65,7 @@ class CustomerLabelOrderCancelStatusTest extends FeatureTestCase
      */
     public function testTiktokOrderRequestCancelSuccess()
     {
-        $order = factory(Outboundorder::class)->create([
+        $order = factory(OutboundOrder::class)->create([
             'user_id' => $this->userId,
             'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);

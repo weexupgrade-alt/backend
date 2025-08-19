@@ -253,7 +253,7 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
      */
     public function testAsyncDealFailedJobs()
     {
-        $bulkOutboundOrder = factory(Outboundorder::class)->create();
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create();
         $bulkOutboundOrder->state = OutboundOrder::STATE_WAITING_FOR_SORT;
         $bulkOutboundOrder->save();
         $box = factory(OutboundOrderDeliveryBox::class)->create([

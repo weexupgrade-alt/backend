@@ -23,7 +23,7 @@ class FinishSortTest extends UnitTestCase
         $response->assertStatus(400);
         $response->assertJson(['message' => 'id 参数不合法。']);
 
-        $order = factory(Outboundorder::class)->create();
+        $order = factory(OutboundOrder::class)->create();
         $order->order_type = 'customer_label';
         $order->state = 'sorting';
         $order->save();

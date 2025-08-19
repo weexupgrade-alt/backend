@@ -64,7 +64,7 @@ class TimeOutRetryTest extends FeatureTestCase
         $bulkBatchOrder = $bulkBatchOrderList->bulkBatchOrder;
         $bulkBatchOrder->state = TemuQueryBatchOrder::STATE_ACCEPTED;
         $bulkBatchOrder->save();
-        $bulkOrder = factory(Outboundorder::class)->create(['user_id' => $this->user->id, 'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL]);
+        $bulkOrder = factory(OutboundOrder::class)->create(['user_id' => $this->user->id, 'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL]);
         $bulkOrder->state = OutboundOrder::STATE_WAITING_FOR_SORT;
         $bulkOrder->save();
         $bulkBatchOrderList->bulk_outbound_order_id = $bulkOrder->id;

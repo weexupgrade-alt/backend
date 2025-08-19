@@ -22,7 +22,7 @@ class OutboundOrderDeliveryBoxesControllerTest extends FeatureTestCase
     public function testUpdate()
     {
         $this->hostUserLoginBefore();
-        $bulkOutboundOrder = factory(Outboundorder::class)->create([
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create([
             'user_id' => 80000,
             'order_type' => OutboundOrder::TYPE_TRANSFER,
             'state' => OutboundOrder::STATE_FINISHED,

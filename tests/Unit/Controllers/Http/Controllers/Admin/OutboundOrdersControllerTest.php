@@ -162,7 +162,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     {
         // 整理数据
         $bulkCommodity = factory(Commodity::class)->create();
-        $bulkOutbound = factory(Outboundorder::class)->create([
+        $bulkOutbound = factory(OutboundOrder::class)->create([
             'warehouse_id' => 1,
             'order_type' => OutboundOrder::TYPE_TRANSFER,
             'user_id' => 80000,
@@ -202,7 +202,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     {
         // 整理数据
         $bulkCommodity = factory(Commodity::class)->create();
-        $bulkOutbound = factory(Outboundorder::class)->create([
+        $bulkOutbound = factory(OutboundOrder::class)->create([
             'warehouse_id' => 1,
             'order_type' => OutboundOrder::TYPE_TRANSFER,
             'user_id' => 80000,
@@ -244,12 +244,12 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             ]),
         ];
         $arrOrderData = [
-            'order1' => factory(Outboundorder::class)->create([
+            'order1' => factory(OutboundOrder::class)->create([
                 'user_id' => 80000,
                 'warehouse_id' => 1,
                 'reference_1' => 'reference_1',
             ]),
-            'order2' => factory(Outboundorder::class)->create([
+            'order2' => factory(OutboundOrder::class)->create([
                 'user_id' => 80000,
                 'warehouse_id' => 1,
             ]),
@@ -295,11 +295,11 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             ]),
         ];
         $arrOrderData = [
-            'order1' => factory(Outboundorder::class)->create([
+            'order1' => factory(OutboundOrder::class)->create([
                 'user_id' => 80000,
                 'warehouse_id' => 1,
             ]),
-            'order2' => factory(Outboundorder::class)->create([
+            'order2' => factory(OutboundOrder::class)->create([
                 'user_id' => 80000,
                 'warehouse_id' => 1,
             ]),

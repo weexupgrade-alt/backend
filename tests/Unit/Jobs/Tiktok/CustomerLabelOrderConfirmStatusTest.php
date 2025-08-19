@@ -54,7 +54,7 @@ class CustomerLabelOrderConfirmStatusTest extends FeatureTestCase
     public function testTiktokBulkOutboundOrderConfirmSuccess()
     {
         Queue::fake();
-        $bulkOrder = factory(Outboundorder::class)->create([
+        $bulkOrder = factory(OutboundOrder::class)->create([
             'user_id' => $this->userId,
             'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
             'warehouse_id' => $this->warehouse->id,
@@ -120,7 +120,7 @@ class CustomerLabelOrderConfirmStatusTest extends FeatureTestCase
     public function testTiktokBulkOutboundOrderConfirmFail()
     {
         Queue::fake();
-        $bulkOrder = factory(Outboundorder::class)->create([
+        $bulkOrder = factory(OutboundOrder::class)->create([
             'user_id' => $this->userId,
             'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
             'warehouse_id' => $this->warehouse->id,

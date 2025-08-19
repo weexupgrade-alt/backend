@@ -1435,7 +1435,7 @@ class OutboundOrderTest extends FeatureTestCase
 
         $user = factory(User::class)->create();
 
-        $bulkOutboundOrder = factory(Outboundorder::class)->create([
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create([
             'order_type' => OutboundOrder::TYPE_BILL_TO_THIRD,
             'user_id' => $user->id,
             'label_image_url' => 'label-of-pdf/hello'
@@ -1532,7 +1532,7 @@ class OutboundOrderTest extends FeatureTestCase
 
         $user = factory(User::class)->create();
 
-        $bulkOutboundOrder = factory(Outboundorder::class)->create([
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create([
             'order_type' => OutboundOrder::TYPE_TRANSFER,
             'user_id' => $user->id,
             'shipping_channel_key' => 'truck',
@@ -1563,7 +1563,7 @@ class OutboundOrderTest extends FeatureTestCase
 
         // 没有箱子是的正常的， 断言没有异常
         $this->expectNotToPerformAssertions(); // 表示此测试不执行任何断言，如果没有异常抛出则测试通过
-        $bulkOutboundOrder = factory(Outboundorder::class)->make([
+        $bulkOutboundOrder = factory(OutboundOrder::class)->make([
             'type' => OutboundOrder::TYPE_BILL_TO_THIRD,
             'label_image_url' => 'label-of-pdf/hello'
         ]);
@@ -1579,7 +1579,7 @@ class OutboundOrderTest extends FeatureTestCase
     public function testOrderPrintedSuccess()
     {
         $this->seed(TestingSeeder::class);
-        $bulkOutboundOrder = factory(Outboundorder::class)->make([
+        $bulkOutboundOrder = factory(OutboundOrder::class)->make([
             'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
             'user_id' => 80000,
             'state' => OutboundOrder::STATE_SORTING,
@@ -1600,7 +1600,7 @@ class OutboundOrderTest extends FeatureTestCase
             $mock->shouldReceive('pushUser')->withAnyArgs();
             $mock->shouldReceive('getVendorConfig')->withAnyArgs();
         });
-        $bulkOutboundOrder = factory(Outboundorder::class)->create([
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create([
             'type' => OutboundOrder::TYPE_TRANSFER,
             'shipping_channel_key' => 'UPS_GRD'
         ]);
@@ -1622,7 +1622,7 @@ class OutboundOrderTest extends FeatureTestCase
             $mock->shouldReceive('pushUser')->withAnyArgs();
             $mock->shouldReceive('getVendorConfig')->withAnyArgs();
         });
-        $bulkOutboundOrder = factory(Outboundorder::class)->create([
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create([
             'type' => OutboundOrder::TYPE_TRANSFER,
             'order_type' => OutboundOrder::TYPE_TRANSFER,
             'shipping_channel_key' => 'FedEx_GRD'
@@ -1645,7 +1645,7 @@ class OutboundOrderTest extends FeatureTestCase
             $mock->shouldReceive('pushUser')->withAnyArgs();
             $mock->shouldReceive('getVendorConfig')->withAnyArgs();
         });
-        $bulkOutboundOrder = factory(Outboundorder::class)->create([
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create([
             'type' => OutboundOrder::TYPE_TRANSFER,
             'order_type' => OutboundOrder::TYPE_TRANSFER,
             'shipping_channel_key' => 'FedEx_GRD'
@@ -1676,7 +1676,7 @@ class OutboundOrderTest extends FeatureTestCase
             $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn($this->getChargeNamesMockData());
             $mock->shouldReceive('pay')->withAnyArgs();
         });
-        $bulkOutboundOrder = factory(Outboundorder::class)->create([
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create([
             'type' => OutboundOrder::TYPE_TRANSFER,
             'order_type' => OutboundOrder::TYPE_TRANSFER,
             'shipping_channel_key' => 'PAC_SS',
