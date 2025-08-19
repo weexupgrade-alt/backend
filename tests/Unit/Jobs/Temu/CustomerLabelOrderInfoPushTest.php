@@ -3,7 +3,7 @@
 namespace Tests\Unit\Jobs\Temu;
 
 use App\Commodity;
-use App\Jobs\Temu\CustomerLabelOutboundOrderInfoPush;
+use App\Jobs\Temu\CustomerLabelOrderInfoPush;
 use App\Models\Temu\TemuQueryCustomerLabelBatchOrderList;
 use App\Models\TemuSkuMap;
 use App\OutboundOrder;
@@ -14,7 +14,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
 
-class CustomerLabelOutboundOrderInfoPushTest extends FeatureTestCase
+class CustomerLabelOrderInfoPushTest extends FeatureTestCase
 {
     use WithFaker;
     use RefreshDatabase;
@@ -52,7 +52,7 @@ class CustomerLabelOutboundOrderInfoPushTest extends FeatureTestCase
         // 关联 OutboundOrder 和 TemuQueryBatchOrderList
         $batchOrderList->bulk_outbound_order_id = $outboundOrder->id;
         $batchOrderList->save();
-        $instance = new FakeCustomerLabelOutboundOrderInfoPush(
+        $instance = new FakeCustomerLabelOrderInfoPush(
             $outboundOrder,
             OutboundOrder::STATE_SORTED,
             OutboundOrder::STATE_FINISHED
@@ -92,7 +92,7 @@ class CustomerLabelOutboundOrderInfoPushTest extends FeatureTestCase
     }
 }
 // @codingStandardsIgnoreStart
-class FakeCustomerLabelOutboundOrderInfoPush extends CustomerLabelOutboundOrderInfoPush
+class FakeCustomerLabelOrderInfoPush extends CustomerLabelOrderInfoPush
 {
     private $testFunc;
     /**
