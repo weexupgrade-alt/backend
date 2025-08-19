@@ -29,10 +29,12 @@ class DataAccessScope implements Scope
      */
     public function apply(Builder $builder, Model $model)
     {
-        if (\App::runningInConsole() || !starts_with(Route::currentRouteName(), 'admin')) {
+        if (
+            \App::runningInConsole() || (!starts_with(Route::currentRouteName(), 'admin')
+                && !\request()->input('export_excel_mock_admin_route')) // 用于异步服务请求获取数据的时候的参数 true 为 模拟 admin 路由
+        ) {
             return;
         }
-
         $userIDs = AdminUser::ownUsersFromPool();
         $currentWarehouse = $this->currentWarehouse($builder);
         $isUserClass = get_class($model) == User::class;
@@ -61,13 +63,13 @@ class DataAccessScope implements Scope
                 return;
             }
         }
-
         // 拥有「启用客户归属」权限，并且「不是超级管理员」时按客户归属过滤数据
         if (
             app('admin_permission_guard')->can(
                 'admin.data-scope.filter-by-user',
                 $currentWarehouse
-            ) && !$user->isSuperAdmin()
+            )
+            && !$user->isSuperAdmin()
         ) {
             $builder->whereIn($key, $userIDs);
             //归属账号导致的索引命中问题，所以此处增加user_id>=min($userIDs)条件来命中索引
