@@ -475,7 +475,7 @@ class HybridPickingOrderJob extends Model implements Auditable
                     $tasks = [$tasks];
                 }
 
-                DB::transaction(function () use ($tasks, $orderJob, $requestData, $hybridPickingOrderJobEventLog) {
+                DB::transaction(function () use ($tasks, $requestData, $hybridPickingOrderJobEventLog) {
                     foreach ($tasks as $task) {
                         // 只处理 PICK 类型的 task 回调
                         if (HybridPickingOrderJobTask::TASK_TYPE_PICK == $task['TaskType']) {
