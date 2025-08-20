@@ -468,6 +468,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'exportExcel' => true,
             'ids' => $order->id,
             'identifying' => 'AsyncTask',
+            'AdminUserId' => $this->adminUser->id,
         ]);
         $response->assertStatus(200);
         // 检查数据是否正确
