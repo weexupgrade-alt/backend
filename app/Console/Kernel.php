@@ -151,6 +151,7 @@ use App\Console\Commands\Sys\Hybrid\HybridOrderJobsTimeout;
 use App\Console\Commands\Ones\AddOrderInfoForInventoryLogCommand;
 use App\Console\Commands\Ones\Fixtures\CorrectHybridPickingOrderJobsStateWhichNotScanned;
 use App\Console\Commands\Ones\Fixtures\CorrectRobotOrderJobsStateWhichNotScanned;
+use App\Console\Commands\Ones\Release\Acl\AssignMenuesToRoles;
 use App\Console\Commands\Ones\Release\Acl\ImportAdminPermissionsToDatabase;
 use App\Console\Commands\Sys\PollAndCheckHangUpOrders;
 
@@ -330,6 +331,8 @@ class Kernel extends ConsoleKernel
 
         // host 权限配置导入到数据库
         ImportAdminPermissionsToDatabase::class,
+        AssignMenuesToRoles::class,
+
         HandleInboundBoxTrackingAt::class,
 
         // --- ones 一次性命令 结束 ---
