@@ -476,6 +476,12 @@ return [
                 'name_en' => 'Admin role management'
             ],
             [
+                'key' => 'admin-permissions-setting',
+                'path' => '/admin/permissions',
+                'name' => '权限管理',
+                'name_en' => 'Permissions management'
+            ],
+            [
                 'key' => 'customer-ownership-management',
                 'path' => '/admin/admin-users/user-manager',
                 'name' => '客户归属管理',
