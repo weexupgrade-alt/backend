@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration {
     public function up(): void
     {
+        \App\Helper::closePostgresTimeout();
         // bulk_outbound_orders 改为 deprecated_bulk_outbound_orders
         Schema::rename('bulk_outbound_orders', 'deprecated_bulk_outbound_orders');
         // temu_query_bulk_batch_order_lists 改为 temu_query_customer_label_batch_order_lists
