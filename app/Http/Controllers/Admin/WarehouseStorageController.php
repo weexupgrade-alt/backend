@@ -201,6 +201,7 @@ class WarehouseStorageController extends BaseController
 
     public function storageAllowTypeList(StorageAllowTypeListRequest $request)
     {
+        /** @psalm-suppress all */
         $warehouseId = $request->inputValueEmptyDefault('warehouse_id', Commodity::currentWarehouse());
         $storageArea = $request->input('storage_area', null);
         $layer = $request->input('layer', null);
@@ -222,6 +223,7 @@ class WarehouseStorageController extends BaseController
             ->where('allow_type', $allowType)
             ->orderByRaw('CAST(container_id as BIGINT) asc');
 
+        /** @psalm-suppress all */
         $pagination = $query->paginate(request('perPage', 20));
 
         return $this->response($pagination);

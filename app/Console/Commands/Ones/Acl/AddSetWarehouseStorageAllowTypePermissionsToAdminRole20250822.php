@@ -110,25 +110,18 @@ class AddSetWarehouseStorageAllowTypePermissionsToAdminRole20250822 extends Comm
             // 查询角色
             /** @var AdminRole $role */
             $role = AdminRole::query()
-                ->find($roleId['role_id']);
+                ->find($roleId);
 
             $this->handelMsg('开始处理角色：' . $role->id);
 
             // 查询拥有权限的仓库
-            $wareHouses = Warehouse::query()
-                ->whereIn('id', json_decode($roleId['warehouse_ids'], true))
-                ->get();
+            $wareHouses = Warehouse::query()->get();
 
             $currentPermissions = json_decode(json_encode($role->role_permissions), true);
 
             $updatePermissions = [];
             // 按仓库添加
             foreach ($wareHouses as $wareHouse) {
-                /** @psalm-suppress all */
-                if (in_array($wareHouse->id, [10, 8, 430209440315215872, 421128421612064768])) {
-                    // 这些仓库跳过处理
-                    continue;
-                }
                 /**
                  * @psalm-suppress UndefinedMagicPropertyFetch
                  */
