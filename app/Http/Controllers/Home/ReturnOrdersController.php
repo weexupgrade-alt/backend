@@ -188,6 +188,7 @@ class ReturnOrdersController extends BaseController
         }
 
         $orders = $ordersQuery->paginate(request('perPage', 20));
+        $orders->makeHidden(['price_table','prices_table']);  // 列表页不显示价格表，避免冗余请求
 
         return $this->response([
             'data' => $orders,

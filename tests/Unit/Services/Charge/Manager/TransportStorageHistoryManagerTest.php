@@ -288,9 +288,9 @@ class TransportStorageHistoryManagerTest extends FeatureTestCase
             'last_executed_at' => null,
             'held_at' => Carbon::now()->subDays(400),
         ]);
-        $schedule = Mockery::mock(ScheduleBulkTransportStorageHistory::class)->makePartial();
+        $schedule = Mockery::mock(ScheduleTransportStorageHistory::class)->makePartial();
         $schedule->shouldReceive('getScheduleDate')->andReturn(Carbon::now()->format('Y-m-d'));
-        $manager = new BulkTransportStorageHistoryManager($bulkStorageHistory);
+        $manager = new TransportStorageHistoryManager($bulkStorageHistory);
         $this->setPrivateValue($manager, 'scheduleService', $schedule);
         $manager->setMeta(['warehouse_id' => 1]);
         $charge = $manager->chargeItemsPeriodically();

@@ -198,7 +198,7 @@ class TransportStorageHistoryManager extends ChargeManager
         } else {
             $message = '仓库' . $this->getWarehouseCode() . ' 大宗储位仓租扣费' . $this->chargeable->container->join_container_id;
         }
-
+        $meta['eng_message'] = implode(";", array_unique($this->engMessage));
         return $this->executeAtomicCharge($totalPrice, $message, null, null, $meta, true);
     }
 

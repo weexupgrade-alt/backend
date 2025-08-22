@@ -497,10 +497,10 @@ class ReturnStorageHistoryManagerTest extends FeatureTestCase
             'last_executed_at' => null,
             'type' => 'box',
         ]);
-        $schedule = Mockery::mock(ScheduleReturnBulkStorageHistory::class)->makePartial();
+        $schedule = Mockery::mock(ScheduleReturnStorageHistory::class)->makePartial();
         $schedule->shouldReceive('getScheduleDate')->andReturn(Carbon::now()->format('Y-m-d'));
 
-        $manager = new ReturnBulkStorageHistoryManager($putCommodityBatch);
+        $manager = new ReturnStorageHistoryManager($putCommodityBatch);
         $this->setPrivateValue($manager, 'scheduleService', $schedule);
         $this->setPrivateValue($manager, 'today', Carbon::now());
         $manager->setMeta(['warehouse_id' => 1]);
