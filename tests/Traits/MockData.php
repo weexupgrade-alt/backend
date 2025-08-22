@@ -9,6 +9,7 @@ use Maatwebsite\Excel\Concerns\WithMultipleSheets;
 use Maatwebsite\Excel\Concerns\WithTitle;
 use Maatwebsite\Excel\Facades\Excel;
 
+// @codingStandardsIgnoreStart
 trait MockData
 {
     use WithFaker;
@@ -770,3 +771,4 @@ trait MockData
         return $filePath;
     }
 }
+// @codingStandardsIgnoreEnd
