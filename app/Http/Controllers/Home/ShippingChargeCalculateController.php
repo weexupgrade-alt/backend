@@ -118,12 +118,7 @@ class ShippingChargeCalculateController extends BaseController
                     'errors' => ''
                 ];
             } catch (Throwable $th) {
-                return [
-                    'key'    => $channel->getAttribute('key'),
-                    'name'   => $channel->getAttribute('name'),
-                    'price'  => [],
-                    'errors' => $th->getMessage()
-                ];
+                // 什么都不返回 过滤掉错误的渠道
             }
         })->values()->toArray();
 
