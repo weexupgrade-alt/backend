@@ -118,9 +118,10 @@ class ShippingChargeCalculateController extends BaseController
                     'errors' => ''
                 ];
             } catch (Throwable $th) {
-                // 什么都不返回 过滤掉错误的渠道
+                // 过滤掉不可用渠道
+                return [];
             }
-        })->values()->toArray();
+        })->filter()->values()->toArray();
 
         return $this->response($res);
     }
