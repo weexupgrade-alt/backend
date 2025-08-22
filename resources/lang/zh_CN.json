@@ -956,6 +956,7 @@
   "warehouse-storage.stock-take-print.not-found": "未查找到清点数据",
   "warehouse-storage.delete-stock-take.cannot-delete": "当前清点单的状态不允许删除",
   "warehouse-storage.delete-stock-take.deleted": "删除成功",
+  "warehouse-storage.set-storage-allow-type.storage-not-found": "储位不存在",
   "short-link.get-link.invalid-or-expired": "链接无效或已过期",
   "short-link.index.cannot-redirect": "该链接无法跳转",
   "outbound-orders.search.channel-without-fee": "订单：:orderId 为 :channel 渠道，未添加费用，不能扫描出库。",
