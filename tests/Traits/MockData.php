@@ -17,279 +17,364 @@ trait MockData
     {
         return [
             [
-                'key'          => 'CHARGE_NAME_SHIPPING',
-                'chinese_name' => '运费',
-                'name'         => 'SHIPPING'
+                "key"          => "CHARGE_NAME_SHIPPING",
+                "chinese_name" => "运费",
+                "english_name" => "Shipping Fee",
+                "name"         => "SHIPPING"
             ],
             [
-                'key'          => 'CHARGE_NAME_SHIPPING_ADDITIONAL',
-                'chinese_name' => '运费附加费',
-                'name'         => 'SHIPPING_ADDITIONAL'
+                "key"          => "CHARGE_NAME_SHIPPING_ADDITIONAL",
+                "chinese_name" => "运费附加费",
+                "english_name" => "Freight Surcharge",
+                "name"         => "SHIPPING_ADDITIONAL"
             ],
             [
-                'key'          => 'CHARGE_NAME_SIGCON',
-                'chinese_name' => '签收费',
-                'name'         => 'SIGCON'
+                "key"          => "CHARGE_NAME_SIGCON",
+                "chinese_name" => "签收费",
+                "english_name" => "Signature Fee",
+                "name"         => "SIGCON"
             ],
             [
-                'key'          => 'CHARGE_NAME_HANDLE',
-                'chinese_name' => '处理费',
-                'name'         => 'HANDLE'
+                "key"          => "CHARGE_NAME_HANDLE",
+                "chinese_name" => "处理费",
+                "english_name" => "Processing Fee",
+                "name"         => "HANDLE"
             ],
             [
-                'key'          => 'CHARGE_NAME_PACKING',
-                'chinese_name' => '包材费',
-                'name'         => 'PACKING'
+                "key"          => "CHARGE_NAME_PACKING",
+                "chinese_name" => "包材费",
+                "english_name" => "Packaging Fee",
+                "name"         => "PACKING"
             ],
             [
-                'key'          => 'CHARGE_NAME_SERVICE',
-                'chinese_name' => '服务费',
-                'name'         => 'SERVICE'
+                "key"          => "CHARGE_NAME_SERVICE",
+                "chinese_name" => "服务费",
+                "english_name" => "Service Fee",
+                "name"         => "SERVICE"
             ],
             [
-                'key'          => 'CHARGE_NAME_FUEL',
-                'chinese_name' => '燃油费',
-                'name'         => 'FUEL'
+                "key"          => "CHARGE_NAME_FUEL",
+                "chinese_name" => "燃油费",
+                "english_name" => "Fuel Surcharge",
+                "name"         => "FUEL"
             ],
             [
-                'key'          => 'CHARGE_NAME_CHANGE_BARCODE',
-                'chinese_name' => '换标费',
-                'name'         => 'CHANGE_BARCODE'
+                "key"          => "CHARGE_NAME_CHANGE_BARCODE",
+                "chinese_name" => "换标费",
+                "english_name" => "Label Replacement Fee",
+                "name"         => "CHANGE_BARCODE"
             ],
             [
-                'key'          => 'CHARGE_NAME_LATE_PAYMENT',
-                'chinese_name' => '滞纳金',
-                'name'         => 'LATE_PAYMENT'
+                "key"          => "CHARGE_NAME_LATE_PAYMENT",
+                "chinese_name" => "滞纳金",
+                "english_name" => "Late Payment Fee",
+                "name"         => "LATE_PAYMENT"
             ],
             [
-                'key'          => 'CHARGE_NAME_CATEGORY',
-                'chinese_name' => '品类费',
-                'name'         => 'CATEGORY'
+                "key"          => "CHARGE_NAME_CATEGORY",
+                "chinese_name" => "品类费",
+                "english_name" => "Category Fee",
+                "name"         => "CATEGORY"
             ],
             [
-                'key'          => 'CHARGE_NAME_STORAGE',
-                'chinese_name' => '仓储费',
-                'name'         => 'STORAGE'
+                "key"          => "CHARGE_NAME_STORAGE",
+                "chinese_name" => "仓储费",
+                "english_name" => "Storage Fee",
+                "name"         => "STORAGE"
             ],
             [
-                'key'          => 'CHARGE_NAME_STORAGE_BUSY_SEASON_ADDITIONAL',
-                'chinese_name' => '仓储旺季附加费',
-                'name'         => 'STORAGE_BUSY_SEASON_ADDITIONAL'
+                "key"          => "CHARGE_NAME_STORAGE_BUSY_SEASON_ADDITIONAL",
+                "chinese_name" => "仓储旺季附加费",
+                "english_name" => "Peak Season Storage Surcharge",
+                "name"         => "STORAGE_BUSY_SEASON_ADDITIONAL"
             ],
             [
-                'key'          => 'CHARGE_NAME_DISCARD',
-                'chinese_name' => '弃置费',
-                'name'         => 'DISCARD'
+                "key"          => "CHARGE_NAME_DISCARD",
+                "chinese_name" => "弃置费",
+                "english_name" => "Disposal Fee",
+                "name"         => "DISCARD"
             ],
             [
-                'key'          => 'CHARGE_NAME_TAKE_PHOTO',
-                'chinese_name' => '拍照费',
-                'name'         => 'TAKE_PHOTO'
+                "key"          => "CHARGE_NAME_TAKE_PHOTO",
+                "chinese_name" => "拍照费",
+                "english_name" => "Photography Fee",
+                "name"         => "TAKE_PHOTO"
             ],
             [
-                'key'          => 'CHARGE_NAME_PICKUP_SELF',
-                'chinese_name' => '自提费',
-                'name'         => 'PICKUP_SELF'
+                "key"          => "CHARGE_NAME_PICKUP_SELF",
+                "chinese_name" => "自提费",
+                "english_name" => "Pickup Fee",
+                "name"         => "PICKUP_SELF"
             ],
             [
-                'key'          => 'CHARGE_NAME_CHECK',
-                'chinese_name' => '清点费',
-                'name'         => 'CHECK'
+                "key"          => "CHARGE_NAME_CHECK",
+                "chinese_name" => "清点费",
+                "english_name" => "Inventory Counting Fee",
+                "name"         => "CHECK"
             ],
             [
-                'key'          => 'CHARGE_NAME_INBOUND_FIRST',
-                'chinese_name' => '优先入库费',
-                'name'         => 'INBOUND_FIRST'
+                "key"          => "CHARGE_NAME_INBOUND_FIRST",
+                "chinese_name" => "优先入库费",
+                "english_name" => "Priority Inbound Fee",
+                "name"         => "INBOUND_FIRST"
             ],
             [
-                'key'          => 'CHARGE_NAME_OUTBOUND_FIRST',
-                'chinese_name' => '优先出库费',
-                'name'         => 'OUTBOUND_FIRST'
+                "key"          => "CHARGE_NAME_OUTBOUND_FIRST",
+                "chinese_name" => "优先出库费",
+                "english_name" => "Priority Outbound Fee",
+                "name"         => "OUTBOUND_FIRST"
             ],
             [
-                'key'          => 'CHARGE_NAME_HANDLE_TIMEOUT',
-                'chinese_name' => '延迟处理费',
-                'name'         => 'HANDLE_TIMEOUT'
+                "key"          => "CHARGE_NAME_HANDLE_TIMEOUT",
+                "chinese_name" => "延迟处理费",
+                "english_name" => "Delay Processing Fee",
+                "name"         => "HANDLE_TIMEOUT"
             ],
             [
-                'key'          => 'CHARGE_NAME_UNLOADING',
-                'chinese_name' => '卸柜费',
-                'name'         => 'UNLOADING'
+                "key"          => "CHARGE_NAME_UNLOADING",
+                "chinese_name" => "卸柜费",
+                "english_name" => "Container Unloading Fee",
+                "name"         => "UNLOADING"
             ],
             [
-                'key'          => 'CHARGE_NAME_LIVE_UNLOADING',
-                'chinese_name' => '当场卸柜费',
-                'name'         => 'LIVE_UNLOADING'
+                "key"          => "CHARGE_NAME_LIVE_UNLOADING",
+                "chinese_name" => "当场卸柜费",
+                "english_name" => "On-Site Container Unloading Fee",
+                "name"         => "LIVE_UNLOADING"
             ],
             [
-                'key'          => 'CHARGE_NAME_UNLOADING_BOXES',
-                'chinese_name' => '卸柜箱数附加费',
-                'name'         => 'UNLOADING_BOXES'
+                "key"          => "CHARGE_NAME_UNLOADING_BOXES",
+                "chinese_name" => "卸柜箱数附加费",
+                "english_name" => "Container Unloading Quantity Surcharge",
+                "name"         => "UNLOADING_BOXES"
             ],
             [
-                'key'          => 'CHARGE_NAME_UNLOADING_SKUS',
-                'chinese_name' => '卸柜SKU附加费',
-                'name'         => 'UNLOADING_SKUS'
+                "key"          => "CHARGE_NAME_UNLOADING_SKUS",
+                "chinese_name" => "卸柜SKU附加费",
+                "english_name" => "SKU-Based Container Unloading Surcharge",
+                "name"         => "UNLOADING_SKUS"
             ],
             [
-                'key'          => 'CHARGE_NAME_RESIDENCE',
-                'chinese_name' => '住宅地址附加费',
-                'name'         => 'RESIDENCE'
+                "key"          => "CHARGE_NAME_RESIDENCE",
+                "chinese_name" => "住宅地址附加费",
+                "english_name" => "Residential Address Surcharge",
+                "name"         => "RESIDENCE"
             ],
             [
-                'key'          => 'CHARGE_NAME_OVER_LONG',
-                'chinese_name' => '超长附加费',
-                'name'         => 'OVER_LONG'
+                "key"          => "CHARGE_NAME_OVER_LONG",
+                "chinese_name" => "超长附加费",
+                "english_name" => "Overlength Surcharge",
+                "name"         => "OVER_LONG"
             ],
             [
-                'key'          => 'CHARGE_NAME_OVER_WEIGHT',
-                'chinese_name' => '超重附加费',
-                'name'         => 'OVER_WEIGHT'
+                "key"          => "CHARGE_NAME_OVER_WEIGHT",
+                "chinese_name" => "超重附加费",
+                "english_name" => "Overweight Surcharge",
+                "name"         => "OVER_WEIGHT"
             ],
             [
-                'key'          => 'CHARGE_NAME_OVER_LARGE',
-                'chinese_name' => '超大件附加费',
-                'name'         => 'OVER_LARGE'
+                "key"          => "CHARGE_NAME_OVER_LARGE",
+                "chinese_name" => "超大件附加费",
+                "english_name" => "Oversized Item Surcharge",
+                "name"         => "OVER_LARGE"
             ],
             [
-                'key'          => 'CHARGE_NAME_ADDRESS_REMOTE',
-                'chinese_name' => '偏远地址附加费',
-                'name'         => 'ADDRESS_REMOTE'
+                "key"          => "CHARGE_NAME_ADDRESS_REMOTE",
+                "chinese_name" => "偏远地址附加费",
+                "english_name" => "Remote Area Surcharge",
+                "name"         => "ADDRESS_REMOTE"
             ],
             [
-                'key'          => 'CHARGE_NAME_OVER_CHANNEL',
-                'chinese_name' => '超渠道附加费',
-                'name'         => 'OVER_CHANNEL'
+                "key"          => "CHARGE_NAME_OVER_CHANNEL",
+                "chinese_name" => "超渠道附加费",
+                "english_name" => "Out-of-Channel Surcharge",
+                "name"         => "OVER_CHANNEL"
             ],
             [
-                'key'          => 'CHARGE_NAME_ABNORMITY',
-                'chinese_name' => '异形附加费',
-                'name'         => 'ABNORMITY'
+                "key"          => "CHARGE_NAME_ABNORMITY",
+                "chinese_name" => "异形附加费",
+                "english_name" => "Irregular Packaging Surcharge",
+                "name"         => "ABNORMITY"
             ],
             [
-                'key'          => 'CHARGE_NAME_DANGER',
-                'chinese_name' => '危险品附加费',
-                'name'         => 'DANGER'
+                "key"          => "CHARGE_NAME_DANGER",
+                "chinese_name" => "危险品附加费",
+                "english_name" => "Hazardous Materials Surcharge",
+                "name"         => "DANGER"
             ],
             [
-                'key'          => 'CHARGE_NAME_BUSY_SEASON',
-                'chinese_name' => '旺季附加费',
-                'name'         => 'BUSY_SEASON'
+                "key"          => "CHARGE_NAME_BUSY_SEASON",
+                "chinese_name" => "旺季附加费",
+                "english_name" => "Peak Season Surcharge",
+                "name"         => "BUSY_SEASON"
             ],
             [
-                'key'          => 'CHARGE_NAME_REFUSE_BACK',
-                'chinese_name' => '拒收/召回费',
-                'name'         => 'REFUSE_BACK'
+                "key"          => "CHARGE_NAME_REFUSE_BACK",
+                "chinese_name" => "拒收/召回费",
+                "english_name" => "Return/Recall Fee",
+                "name"         => "REFUSE_BACK"
             ],
             [
-                'key'          => 'CHARGE_NAME_RETURN_BACK',
-                'chinese_name' => '无法派送退回费',
-                'name'         => 'RETURN_BACK'
+                "key"          => "CHARGE_NAME_RETURN_BACK",
+                "chinese_name" => "无法派送退回费",
+                "english_name" => "Failed Delivery Return Fee",
+                "name"         => "RETURN_BACK"
             ],
             [
-                'key'          => 'CHARGE_NAME_ADDRESS_CHARGE',
-                'chinese_name' => '地址校验更改费',
-                'name'         => 'ADDRESS_CHARGE'
+                "key"          => "CHARGE_NAME_ADDRESS_CHARGE",
+                "chinese_name" => "地址校验更改费",
+                "english_name" => "Address Validation Fee",
+                "name"         => "ADDRESS_CHARGE"
             ],
             [
-                'key'          => 'CHARGE_NAME_CALSUR',
-                'chinese_name' => '加州地区附加费',
-                'name'         => 'CALSUR'
+                "key"          => "CHARGE_NAME_CALSUR",
+                "chinese_name" => "加州地区附加费",
+                "english_name" => "California Area Surcharge",
+                "name"         => "CALSUR"
             ],
             [
-                "key" => "CHARGE_NAME_TRUCK_DRAYAGE",
+                "key"          => "CHARGE_NAME_TRUCK_DRAYAGE",
                 "chinese_name" => "卡车/拖车费",
-                "name" => "TRUCK/DRAYAGE"
+                "english_name" => "Truck/Trailer Fee",
+                "name"         => "TRUCK/DRAYAGE"
             ],
             [
-                "key" => "CHARGE_NAME_TRUCK_CHASSIS",
+                "key"          => "CHARGE_NAME_TRUCK_CHASSIS",
                 "chinese_name" => "卡车/车架费",
-                "name" => "TRUCK/CHASSIS"
+                "english_name" => "Truck/Chassis Fee",
+                "name"         => "TRUCK/CHASSIS"
             ],
             [
-                "key" => "CHARGE_NAME_TRUCK_TRI_AXLE",
+                "key"          => "CHARGE_NAME_TRUCK_TRI_AXLE",
                 "chinese_name" => "卡车/车架费(三轴)",
-                "name" => "TRUCK/TRI_AXLE"
+                "english_name" => "Truck/Chassis Fee (Tri-Axle)",
+                "name"         => "TRUCK/TRI_AXLE"
             ],
             [
-                "key" => "CHARGE_NAME_TRUCK_CHASSIS_SPLIT",
+                "key"          => "CHARGE_NAME_TRUCK_CHASSIS_SPLIT",
                 "chinese_name" => "卡车/车架分离费",
-                "name" => "TRUCK/CHASSIS_SPLIT"
+                "english_name" => "Truck/Chassis Detachment Fee",
+                "name"         => "TRUCK/CHASSIS_SPLIT"
             ],
             [
-                "key" => "CHARGE_NAME_TRUCK_PIER_PASS",
+                "key"          => "CHARGE_NAME_TRUCK_PIER_PASS",
                 "chinese_name" => "卡车/疏港费",
-                "name" => "TRUCK/PIER_PASS"
+                "english_name" => "Truck/Demurrage Fee",
+                "name"         => "TRUCK/PIER_PASS"
             ],
             [
-                "key" => "CHARGE_NAME_TRUCK_PRE_PULL",
+                "key"          => "CHARGE_NAME_TRUCK_PRE_PULL",
                 "chinese_name" => "卡车/预提费",
-                "name" => "TRUCK/PRE_PULL"
+                "english_name" => "Truck/Pre-Pull Fee",
+                "name"         => "TRUCK/PRE_PULL"
             ],
             [
-                "key" => "CHARGE_NAME_TRUCK_DRY_RUN",
+                "key"          => "CHARGE_NAME_TRUCK_DRY_RUN",
                 "chinese_name" => "卡车/空跑费",
-                "name" => "TRUCK/DRY_RUN"
+                "english_name" => "Truck/Deadhead Fee",
+                "name"         => "TRUCK/DRY_RUN"
             ],
             [
-                "key" => "CHARGE_NAME_TRUCK_YARD_STORAGE",
+                "key"          => "CHARGE_NAME_TRUCK_YARD_STORAGE",
                 "chinese_name" => "卡车/存柜费",
-                "name" => "TRUCK/YARD_STORAGE"
+                "english_name" => "Truck/Storage Fee",
+                "name"         => "TRUCK/YARD_STORAGE"
             ],
             [
-                "key" => "CHARGE_NAME_TRUCK_DETENTION",
+                "key"          => "CHARGE_NAME_TRUCK_DETENTION",
                 "chinese_name" => "卡车/等时费",
-                "name" => "TRUCK/DETENTION"
+                "english_name" => "Truck/Detention Fee",
+                "name"         => "TRUCK/DETENTION"
             ],
             [
-                "key" => "CHARGE_NAME_TRUCK_OVERWEIGHT",
+                "key"          => "CHARGE_NAME_TRUCK_OVERWEIGHT",
                 "chinese_name" => "卡车/超重费",
-                "name" => "TRUCK/OVERWEIGHT"
+                "english_name" => "Truck/Overweight Fee",
+                "name"         => "TRUCK/OVERWEIGHT"
             ],
             [
-                "key" => "CHARGE_NAME_TRUCK_PORT_CONGESTION",
+                "key"          => "CHARGE_NAME_TRUCK_PORT_CONGESTION",
                 "chinese_name" => "卡车/码头拥堵费",
-                "name" => "TRUCK/PORT_CONGESTION"
+                "english_name" => "Truck/Port Congestion Fee",
+                "name"         => "TRUCK/PORT_CONGESTION"
             ],
             [
-                "key" => "CHARGE_NAME_TRUCK_RUSH",
+                "key"          => "CHARGE_NAME_TRUCK_RUSH",
                 "chinese_name" => "卡车/加急费",
-                "name" => "TRUCK/RUSH"
+                "english_name" => "Truck/Expedite Fee",
+                "name"         => "TRUCK/RUSH"
             ],
             [
-                "key" => "CHARGE_NAME_TRUCK_SERVICE_DEMURRAGE",
+                "key"          => "CHARGE_NAME_TRUCK_SERVICE_DEMURRAGE",
                 "chinese_name" => "卡车/代缴Demurrage",
-                "name" => "TRUCK/SERVICE_DEMURRAGE"
+                "english_name" => "Truck/Proxy Demurrage Fee",
+                "name"         => "TRUCK/SERVICE_DEMURRAGE"
             ],
             [
-                "key" => "CHARGE_NAME_TRUCK_SERVICE_DETENTION",
+                "key"          => "CHARGE_NAME_TRUCK_SERVICE_DETENTION",
                 "chinese_name" => "卡车/代缴Detention",
-                "name" => "TRUCK/SERVICE_DETENTION"
+                "english_name" => "Truck/Proxy Detention Fee",
+                "name"         => "TRUCK/SERVICE_DETENTION"
             ],
             [
-                "key" => "CHARGE_NAME_TRUCK_HAZMATSURCHARGE",
+                "key"          => "CHARGE_NAME_TRUCK_HAZMATSURCHARGE",
                 "chinese_name" => "卡车/危险品附加费",
-                "name" => "TRUCK/HAZMATSURCHARGE"
+                "english_name" => "Truck/Hazardous Materials Surcharge",
+                "name"         => "TRUCK/HAZMATSURCHARGE"
             ],
             [
-                "key" => "CHARGE_NAME_TRUCK_SCALE_CHARGE",
+                "key"          => "CHARGE_NAME_TRUCK_SCALE_CHARGE",
                 "chinese_name" => "卡车/称重费",
-                "name" => "TRUCK/SCALE_CHARGE"
+                "english_name" => "Truck/Weighing Fee",
+                "name"         => "TRUCK/SCALE_CHARGE"
             ],
             [
-                "key" => "CHARGE_NAME_TRUCK_CLEANING",
+                "key"          => "CHARGE_NAME_TRUCK_CLEANING",
                 "chinese_name" => "卡车/清洁费",
-                "name" => "TRUCK/CLEANING"
+                "english_name" => "Truck/Cleaning Fee",
+                "name"         => "TRUCK/CLEANING"
             ],
             [
-                "key" => "CHARGE_NAME_TRUCK_CANCEL",
+                "key"          => "CHARGE_NAME_TRUCK_CANCEL",
                 "chinese_name" => "卡车/取消费",
-                "name" => "TRUCK/CANCEL"
+                "english_name" => "Truck/Cancellation Fee",
+                "name"         => "TRUCK/CANCEL"
             ],
             [
-                "key" => "CHARGE_NAME_TRUCK_SPECIAL_LOCATION_RETURN_CHARGE",
+                "key"          => "CHARGE_NAME_TRUCK_SPECIAL_LOCATION_RETURN_CHARGE",
                 "chinese_name" => "卡车/特殊地点还柜费",
-                "name" => "TRUCK/SPECIAL_LOCATION_RETURN_CHARGE"
+                "english_name" => "Truck/Special Location Return Fee",
+                "name"         => "TRUCK/SPECIAL_LOCATION_RETURN_CHARGE"
+            ],
+            [
+                "key"          => "CHARGE_NAME_USERBILL_TRANSFER",
+                "chinese_name" => "转移汇总",
+                "english_name" => "User Bill Transfer",
+                "name"         => "USERBILL_TRANSFER"
+            ],
+            [
+                "key"          => "CHARGE_NAME_USER_TRANSFER",
+                "chinese_name" => "转移汇总",
+                "english_name" => "User Transfer",
+                "name"         => "USER_TRANSFER"
+            ],
+            [
+                "key"          => "CHARGE_NAME_CHARGING_ONLINE",
+                "chinese_name" => "在线充值",
+                "english_name" => "Online charge",
+                "name"         => "CHARGING_ONLINE"
+            ],
+            [
+                "key"          => "CHARGE_NAME_CHARGING_MANUAL",
+                "chinese_name" => "人工充值",
+                "english_name" => "Manual Recharge",
+                "name"         => "CHARGING_MANUAL"
+            ],
+            [
+                "key"          => "CHARGE_NAME_UNKNOWN",
+                "chinese_name" => "未知费用",
+                "english_name" => "Unknown",
+                "name"         => "UNKNOWN"
             ],
         ];
     }
@@ -607,6 +692,7 @@ trait MockData
         ],
         ];
     }
+
     public function makeExcel($headers, $data)
     {
         // 整理导入的xlsx文件
