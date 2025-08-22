@@ -15,7 +15,6 @@ use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\Warehouse\Warehou
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Warehouse\WarehouseCommoditiesExcelWriter;
 use App\Services\Business\AsyncTask\ExcelWriter\Service\Warehouse\WarehouseCommodityHostWriter;
 use App\Services\Business\AsyncTask\ExcelWriter\Service\Warehouse\WarehouseCommodityWriter;
-use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use App\Services\Global\SnowflakeService;
 use App\Services\Internal\Notify\Feishu;
 use App\Warehouse;
@@ -24,6 +23,7 @@ use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
 use Exception;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use LogicException;
@@ -35,8 +35,7 @@ trait WarehouseCommoditiesTrait
     /**
      * 大宗小包合并，新库存列表接口
      * @param $request
-     * @param $params
-     * @return \Illuminate\Http\JsonResponse
+     * @param array $params
      * @throws \App\Exceptions\LogicException
      */
     public function getNewIndexList($request, $params = [])
@@ -48,9 +47,9 @@ trait WarehouseCommoditiesTrait
         $isEnabled = $request->input('isEnabled');
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
         $exportExcel = $request->input('exportExcel', false);
-
-        $orderBy = $request->input('orderBy', 'id');
-        $orderDir = $request->input('orderDir', 'asc');
+        // 非导出Excel请求用排序
+        $orderBy = !$exportExcel ? $request->input('orderBy', 'id') : 'id';
+        $orderDir = !$exportExcel ?  $request->input('orderDir', 'asc') : 'asc';
 
         // CLIENT 端指定
         $userId = isset($params['userId']) ? $params['userId'] : null;
@@ -196,6 +195,13 @@ trait WarehouseCommoditiesTrait
             });
 
         if ($exportExcel) {
+            $ids = $request->input('ids', null);
+            if ($ids) {
+                $commodityQuery->whereIn('commodities.id', explode(',', $ids));
+            }
+            if ($request->input('getIds') === true) { // 获取 IDS 用于大批量产品导出
+                return $commodityQuery;
+            }
             $resources = $commodityQuery->get();
         } else {
             $resources = $commodityQuery->paginate(request('perPage', 20));
@@ -323,33 +329,36 @@ trait WarehouseCommoditiesTrait
         if ($exportExcel) {
             /** @var Warehouse $warehouse */
             $warehouse = Warehouse::query()->find($warehouseId);
-            $data = ['resources' => $resources, 'warehouseId' => $warehouseId, 'warehouseCode' => $warehouse->code];
+            if ($request->input('getExportList') === true) { // 获取导出信息
+                $data = ['resources' => $resources, 'warehouseId' => $warehouseId, 'warehouseCode' => $warehouse->code];
+                if ($isUser) {
+                    // @codingStandardsIgnoreLine
+                    return (new WarehouseCommodityHostWriter($data, '库存导出'))->toDataArray();
+                } else {
+                    // @codingStandardsIgnoreLine
+                    return (new WarehouseCommodityWriter($data, '库存导出'))->toDataArray();
+                }
+            }
             if ($isUser) {
                 try {
                     $filename = WarehouseCommoditiesClientExcelWriter::getExcelName($userId, $warehouse->code);
-                    $dataRedis['list'] = (new WarehouseCommodityHostWriter($data, $filename))->toDataArray();
+                    $params = array_merge($request->all(), [
+                        'UserId' => Auth::user()->id,
+                        'WarehouseId' => $warehouseId,
+                        'orderBy' => $orderBy,
+                        'orderDir' => $orderDir,
+                    ]);
                     $makeData = WarehouseCommoditiesClientExcelWriter::makeNew(
                         [SnowflakeService::getInstance()->snowflake->id()],
                         Auth::user(),
                         [
-                            'taskHash' => [
-                                'multiSkuOrBarCode' => $multiSkuOrBarCode,
-                                'categoryId' => $categoryId,
-                                'name' => $name,
-                                'isEnabled' => $isEnabled,
-                                'warehouseId' => $warehouseId,
-                                'userId' => $userId,
-                                'storageArea' => $storageArea,
-                                'containerId' => $containerId,
-                                'perPage' => $containerId,
-                                'orderBy' => $orderBy,
-                                'orderDir' => $orderDir,
-                            ],
+                            'taskHash' => $params,
                             'concurrency' => WarehouseCommoditiesClientExcelWriter::$concurrency
                         ],
                         $startTime
                     );
                     $dataRedis['id'] = $makeData->getModelId();
+                    $dataRedis['params'] = $params;
                     $dataRedis['exportName'] = $filename;
                     // 抛入异步服务处理excel导出
                     $res = (new AsyncTaskService())->redisLPush(WarehouseCommoditiesClientExcelWriter::TYPE, $dataRedis);
@@ -361,6 +370,7 @@ trait WarehouseCommoditiesTrait
                     $message = $e->getMessage();
                     $traceText = $e->getTraceAsString();
                     Feishu::sendNotifyText(
+                        // @codingStandardsIgnoreLine
                         WarehouseCommoditiesClientExcelWriter::$name . "异常信息 {$message}",
                         Feishu::LEVEL_WARN,
                         [
@@ -370,7 +380,7 @@ trait WarehouseCommoditiesTrait
                     Helper::writeLog(
                         'async_excel_writer_log',
                         WarehouseCommoditiesClientExcelWriter::$name .
-                        "异常信息 {$message}，trace：" . str_limit($traceText, 1000)
+                        "异常信息 {$message}，trace：" . str_limit($traceText, 1000)// @codingStandardsIgnoreLine
                     );
                     throw new \App\Exceptions\LogicException($e->getMessage());
                 }
@@ -378,29 +388,23 @@ trait WarehouseCommoditiesTrait
             $user = Auth::guard('admin')->user();
             try {
                 $filename = WarehouseCommoditiesExcelWriter::getExcelName($user->id, $warehouse->code);
-                $dataRedis['list'] = (new WarehouseCommodityWriter($data, $filename))->toDataArray();
+                $params = array_merge($request->all(), [
+                    'AdminUserId' => $user->id,
+                    'WarehouseId' => $warehouseId,
+                    'orderBy' => $orderBy,
+                    'orderDir' => $orderDir,
+                ]);
                 $makeData = WarehouseCommoditiesExcelWriter::makeNew(
                     [SnowflakeService::getInstance()->snowflake->id()],
                     $user,
                     [
-                        'taskHash' => [
-                            'multiSkuOrBarCode' => $multiSkuOrBarCode,
-                            'categoryId' => $categoryId,
-                            'name' => $name,
-                            'isEnabled' => $isEnabled,
-                            'warehouseId' => $warehouseId,
-                            'userId' => $userId,
-                            'storageArea' => $storageArea,
-                            'containerId' => $containerId,
-                            'perPage' => $containerId,
-                            'orderBy' => $orderBy,
-                            'orderDir' => $orderDir,
-                        ],
+                        'taskHash' => $params,
                         'concurrency' => WarehouseCommoditiesExcelWriter::$concurrency
                     ],
                     $startTime
                 );
                 $dataRedis['id'] = $makeData->getModelId();
+                $dataRedis['params'] = $params;
                 $dataRedis['exportName'] = $filename;
                 // 抛入异步服务处理excel导出
                 $res = (new AsyncTaskService())
@@ -413,6 +417,7 @@ trait WarehouseCommoditiesTrait
                 $message = $e->getMessage();
                 $traceText = $e->getTraceAsString();
                 Feishu::sendNotifyText(
+                            // @codingStandardsIgnoreLine
                     WarehouseCommoditiesExcelWriter::$name . "异常信息 {$message}",
                     Feishu::LEVEL_WARN,
                     [
@@ -421,6 +426,7 @@ trait WarehouseCommoditiesTrait
                 );
                 Helper::writeLog(
                     'async_excel_writer_log',
+                            // @codingStandardsIgnoreLine
                     WarehouseCommoditiesExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000)
                 );
                 throw new \App\Exceptions\LogicException($e->getMessage());

@@ -2,97 +2,190 @@
 
 namespace App\Services\Business\AsyncTask;
 
-use App\AdminUser;
 use App\BackendTask;
 use App\Exceptions\LogicException;
 use App\Helper;
-use App\Http\Controllers\Admin\OutboundOrdersController;
-use App\Http\Requests\Admin\OutboundOrdersController\IndexRequest;
 use App\Models\Async\ExportOrder;
-use App\OutboundOrder;
-use App\Scopes\OutboundOrderTypeScope;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\Commodity\CommoditiesExcelWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\Inbound\ClientInboundOrderExcelWriter;
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\Outbound\OutboundOrdersClientExcelWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\Warehouse\InventoryLogExcelWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\Warehouse\WarehouseCommoditiesClientExcelWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Commodity\CommoditiesHostExcelWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Inbound\InboundOrderExcelWriter;
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Outbound\OutboundOrdersExcelWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Warehouse\WarehouseCommoditiesExcelWriter;
+use App\Services\Business\AsyncTask\Handlers\CommoditiesAdminTaskHandler;
+use App\Services\Business\AsyncTask\Handlers\CommoditiesClientTaskHandler;
+use App\Services\Business\AsyncTask\Handlers\InboundOrdersAdminTaskHandler;
+use App\Services\Business\AsyncTask\Handlers\InboundOrdersClientTaskHandler;
+use App\Services\Business\AsyncTask\Handlers\InventoryLogTaskHandler;
+use App\Services\Business\AsyncTask\Handlers\OutboundOrdersAdminTaskHandler;
+use App\Services\Business\AsyncTask\Handlers\OutboundOrdersTaskHandler;
+use App\Services\Business\AsyncTask\Handlers\WarehouseCommoditiesAdminTaskHandler;
+use App\Services\Business\AsyncTask\Handlers\WarehouseCommoditiesClientTaskHandler;
 use App\Services\Global\SysLock\LockDefine;
 use App\Services\Internal\Notify\Feishu;
 use Carbon\Carbon;
-use Illuminate\Contracts\Auth\Authenticatable;
-use Illuminate\Contracts\Container\BindingResolutionException;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\App;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redis;
-use Illuminate\Support\Facades\Route;
 
+/**
+ * 异步任务服务类
+ *
+ * 负责处理大批量数据导出任务的异步处理，包括：
+ * 1. Redis队列管理
+ * 2. 任务回调处理
+ * 3. 导出数据分批处理
+ * 4. 多种业务类型的统一管理
+ *
+ * @author Yan
+ * @since 2024/7/30
+ */
 class AsyncTaskService
 {
-    protected string $queue_waiting = '{redis-queue}-waiting';
+    /** WebMan Redis队列等待前缀 */
+    private const QUEUE_WAITING = '{redis-queue}-waiting';
 
-    protected mixed $redis;
+    /** 每批从源表获取的记录数量 */
+    private const BATCH_SIZE = 50000;
 
-    // 支持大批量的导出类型
-    protected array $supportWriter = [
-        OutboundOrdersExcelWriter::TYPE,
-        OutboundOrdersClientExcelWriter::TYPE,
+    /** 每个JSON块存储的订单ID数量 */
+    private const JSON_CHUNK_SIZE = 1000;
+
+    /** 总处理记录数上限 */
+    private const LIMIT = 1000000;
+
+    /** Redis连接实例 */
+    private $redis;
+
+    /** 支持的导出器类型列表 */
+    private array $supportedWriters = [
+        OutboundOrdersExcelWriter::TYPE,                    // 出库订单导出器(Host)
+        OutboundOrdersClientExcelWriter::TYPE,              // 出库订单导出器(Client)
+        CommoditiesHostExcelWriter::TYPE,                   // 产品导出器(Host)
+        CommoditiesExcelWriter::TYPE,                       // 产品导出器(Client)
+        InboundOrderExcelWriter::TYPE,                      // 入库订单导出(Host)
+        ClientInboundOrderExcelWriter::TYPE,                // 入库订单导出(Client)
+        InventoryLogExcelWriter::TYPE,                      // 库存导出
+        WarehouseCommoditiesExcelWriter::TYPE,              // 仓库产品导出器(Host)
+        WarehouseCommoditiesClientExcelWriter::TYPE         // 仓库产品导出器(Client)
         // ...
     ];
 
+    /** 任务处理器映射表，使用策略模式管理不同类型的任务处理逻辑 */
+    private array $taskHandlers = [];
+
+    /**
+     * 构造函数
+     * 初始化Redis连接和任务处理器
+     */
     public function __construct()
     {
         $this->redis = Redis::connection()->client();
+        $this->initializeTaskHandlers();
     }
 
     /**
-     * User: Yan
-     * DateTime: 2024/7/30
-     * @param string $queue 队列名称
-     * @param int $delay 延迟参数
-     * @return bool|int 异步服务Redis队列抛入
-     * 异步服务Redis队列抛入
+     * 初始化任务处理器映射表
+     *
+     * 使用策略模式，为每种导出类型配置对应的处理器实例
+     */
+    private function initializeTaskHandlers(): void
+    {
+        $this->taskHandlers = [
+            // 出库订单相关
+            OutboundOrdersClientExcelWriter::TYPE => new OutboundOrdersTaskHandler(),
+            OutboundOrdersExcelWriter::TYPE => new OutboundOrdersAdminTaskHandler(),
+
+            // 产品相关
+            CommoditiesHostExcelWriter::TYPE => new CommoditiesAdminTaskHandler(),
+            CommoditiesExcelWriter::TYPE => new CommoditiesClientTaskHandler(),
+
+            // 入库订单
+            InboundOrderExcelWriter::TYPE => new InboundOrdersAdminTaskHandler(),
+            ClientInboundOrderExcelWriter::TYPE => new InboundOrdersClientTaskHandler(),
+
+            // 出入库日志相关
+            InventoryLogExcelWriter::TYPE => new InventoryLogTaskHandler(),
+
+            // 库存相关
+            WarehouseCommoditiesExcelWriter::TYPE => new WarehouseCommoditiesAdminTaskHandler(),
+            WarehouseCommoditiesClientExcelWriter::TYPE => new WarehouseCommoditiesClientTaskHandler(),
+        ];
+    }
+
+    /**
+     * 将任务数据推送到Redis队列
+     *
+     * 将异步任务数据封装后推送到指定的Redis队列中，供后台worker进程处理
+     * 包含错误处理和异常通知机制
+     *
+     * @param string $queue 队列名称，用于区分不同类型的任务
+     * @param $data // 任务数据，将被序列化后存储
+     * @param int $delay 延迟执行时间（秒），默认为0表示立即执行
+     * @return bool|int 成功时返回队列长度，失败时返回0
      */
     public function redisLPush(string $queue, $data, int $delay = 0): bool|int
     {
         try {
             $now = time();
+            // 添加当前语言环境到任务数据中，确保任务执行时使用正确的语言
             $data['language'] = App::getLocale();
+
+            // 构建标准的队列任务数据包
             $package_str = json_encode([
-                'id'       => rand(),
-                'time'     => $now,
-                'delay'    => $delay,
-                'attempts' => 0,
-                'queue'    => $queue,
-                'data'     => $data
+                'id'       => rand(),           // 任务唯一标识
+                'time'     => $now,             // 创建时间戳
+                'delay'    => $delay,           // 延迟执行时间
+                'attempts' => 0,                // 重试次数
+                'queue'    => $queue,           // 队列名称
+                'data'     => $data             // 实际任务数据
             ]);
-            return $this->redis->lPush($this->queue_waiting . $queue, $package_str);
+
+            // 推送到Redis队列
+            return $this->redis->lPush(self::QUEUE_WAITING . $queue, $package_str);
         } catch (\Throwable $throwable) {
+            // 异常处理：记录日志并发送通知
             $message = $throwable->getMessage();
             $traceText = $throwable->getTraceAsString();
+
+            // 发送飞书通知，告知队列推送异常
             // @codingStandardsIgnoreStart
             Feishu::sendNotifyText(
                 '异步服务推送队列异常：' . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
                 Feishu::LEVEL_WARN,
             );
             // @codingStandardsIgnoreEnd
+
+            // 记录详细错误日志
             Helper::writeLog('async_excel_writer_log', $message);
             return 0;
         }
     }
 
     /**
-     * User: Yan
-     * DateTime: 2024/7/30
-     * @param array $params
-     * @return bool 异步回调服务
-     * 异步回调服务
-     * @throws LogicException
+     * 异步Excel导出任务回调处理
+     *
+     * 处理异步导出任务完成后的回调，更新任务状态、进度和结果信息
+     * 使用分布式锁确保并发安全性
+     *
+     * @param array $params 回调参数，包含任务ID、状态、下载链接等信息
+     * @return bool 处理成功返回true
+     * @throws LogicException 当任务不存在或已被处理时抛出异常
      */
     public function asyncExcelWriterCallback(array $params): bool
     {
+        // 使用分布式锁防止并发处理同一个任务
         $lock = Cache::lock(LockDefine::invOrderChecking($params['id']), 50);
         if (!$lock->get()) {
             throw new LogicException(Helper::trans('async-task.async-excel-writer-callback.task-exists'));
         }
+
         $model = new BackendTask();
 
         /** @var BackendTask|null $first */
@@ -100,143 +193,185 @@ class AsyncTaskService
         if (is_null($first)) {
             throw new LogicException(Helper::trans('async-task.async-excel-writer-callback.task-not-found'));
         }
+
+        // 使用数据库事务确保数据一致性
         DB::transaction(function () use ($first, $params) {
+            // 更新所有目标的状态
             $targets = $first->targets;
             foreach ($targets as &$v) {
                 $v['status'] = $params['status'];
             }
             $first->targets = $targets;
             $first->status = $params['status'];
+
+            // 如果没有指定类型，更新进度和成功数量
             if (empty($params['type'])) {
                 $first->progress_current = $params['status'] == BackendTask::STATUS_ENDED ? 1 : 0;
                 $first->succeed_num = $params['status'] == BackendTask::STATUS_ENDED ? 1 : 0;
             }
+
+            // 如果任务已完成，设置完成时间和下载链接
             if ($params['status'] == BackendTask::STATUS_ENDED) {
                 $first->ended_at = Carbon::now();
                 $first->download_url = !empty($params['download_url']) ? $params['download_url'] : '';
+
+                // 设置错误日志下载链接（如果有）
                 if (!empty($params['error_log_download_url'])) {
                     $first->error_log_download_url = $params['error_log_download_url'];
                 }
-                // json格式错误日志
+
+                // 设置JSON格式的错误日志（如果有）
                 if (!empty($params['error_log_json'])) {
                     $first->error_log_json = $params['error_log_json'];
                 }
             }
+
             $first->save();
         });
+
+        // 释放分布式锁
         $lock->release();
         return true;
     }
 
     /**
-     * User: Yan
-     * DateTime: 2024/8/30
-     * 导入回调插入接口
+     * 异步Excel导入任务数据处理
+     *
+     * 处理Excel导入任务的单行数据，根据任务类型动态创建对应的Reader实例
+     * 并调用其setRow方法进行数据处理
+     *
+     * @param array $params 包含任务ID、用户ID和数据的参数数组
      */
-    public function asyncExcelReaderTask(array $params)
+    public function asyncExcelReaderTask(array $params): mixed
     {
-        // 根据backend-task任务id查询对应的reader
+        // 根据后台任务ID查询对应的Reader类型
         $readerType = BackendTask::query()->where('id', $params['id'])->value('type');
         $backendTaskTypes = config('backend_task.types');
+
+        // 动态创建对应的Reader实例
         $reflectionClass = new $backendTaskTypes[$readerType]['reader'](
             $params['user_id'],
             $backendTaskTypes[$readerType]['reader']
         );
+
+        // 调用Reader的setRow方法处理单行数据
         return $reflectionClass->setRow($params['data'], $params['user_id'], $params['id']);
     }
 
-    public function asyncWriterCheckData(array $params)
+    /**
+     * 异步导出数据校验
+     *
+     * 在正式导出前对数据进行校验，确保数据格式正确性
+     * 根据任务类型动态创建对应的Reader实例进行校验
+     *
+     * @param array $params 包含任务类型、用户ID和待校验数据的参数数组
+     */
+    public function asyncWriterCheckData(array $params): mixed
     {
         $backendTaskTypes = config('backend_task.types');
+
+        // 动态创建对应的Reader实例用于数据校验
         $reflectionClass = new $backendTaskTypes[$params['type']]['reader'](
             $params['user_id'],
             $backendTaskTypes[$params['type']]['reader']
         );
+
+        // 调用Reader的checkData方法进行数据校验
         return $reflectionClass->checkData($params['user_id'], $params['data']);
     }
 
     /**
-     * @param $taskId
+     * 大批量导出任务数据预处理
      *
-     * 大批量导出-记录本次导出 IDs
-     * @param $request
-     * @return true
-     * @throws LogicException
-     * @throws BindingResolutionException
+     * 为大批量导出任务预先收集所有需要导出的数据ID，并分批存储到export_orders表中
+     * 这样可以避免在实际导出时因数据量过大而导致的内存溢出问题
+     *
+     * 处理流程：
+     * 1. 验证任务是否存在且支持
+     * 2. 清理可能存在的旧数据
+     * 3. 根据任务类型获取对应的处理器
+     * 4. 调用处理器获取查询构建器
+     * 5. 分批处理数据并存储ID
+     *
+     * @param Request $request HTTP请求对象，包含查询条件
+     * @return bool 处理成功返回true
+     * @throws LogicException 当任务不存在或不支持时抛出异常
      */
-    public function asyncExcelWriterTaskData($taskId, $request): bool
+    public function asyncExcelWriterTaskData($taskId, Request $request): bool
     {
-        // 异步任务是否存在
-        $task = BackendTask::query()->where('id', $taskId)->first();
-        if (!$task || !in_array($task->type, $this->supportWriter)) {
-            throw new LogicException(Helper::trans('async-task.async-excel-writer-callback.task-not-found'));
-        }
+        // 验证任务是否存在且在支持的导出器列表中
+        $task = $this->validateTask($taskId);
 
-        // 查询表是否存在该 taskId 的数据
-        $exists = ExportOrder::query()->where('task_id', $taskId)->exists();
-        if ($exists) {
-            // 存在则删除
-            ExportOrder::query()->where('task_id', $taskId)->delete();
-        }
-        // 根据不同类型获取不同类型的订单 ID
-        switch ($task->type) {
-            case OutboundOrdersClientExcelWriter::TYPE:
-                $indexRequest = IndexRequest::create(
-                    '/outbound-orders',
-                    'GET',
-                    array_merge($request->all(), ['getIds' => true])
-                );
-                $indexRequest->setMethod('GET');
-                $this->createWriterTaskData((new OutboundOrdersController())->index($indexRequest), $taskId);
-                break;
-            case OutboundOrdersExcelWriter::TYPE:
-                $user = AdminUser::query()->find($request->input('AdminUserId'));
-                if (!$user) {
-                    throw new \InvalidArgumentException("AdminUserId is required");
-                }
-                /** @psalm-suppress InvalidArgument */
-                Auth::guard('admin')->login($user);
-                $indexRequest = IndexRequest::create(
-                    '/admin/outbound-orders',
-                    'GET',
-                    array_merge($request->all(), [
-                        'getIds' => true ,// 标识我要查询本次所有的订单 Id
-                        'export_excel_mock_admin_route' => true // 标识模拟 admin 路由，用于 excel 导出
-                    ])
-                );
-                $indexRequest->setMethod('GET');
-                app()->instance('request', $indexRequest);
-                $this->createWriterTaskData((new OutboundOrdersController())->index($indexRequest), $taskId);
-                break;
-        }
-        return true;
+        // 清理该任务之前可能存在的导出数据，确保数据一致性
+        $this->clearExistingTaskData($taskId);
+
+        // 根据任务类型获取对应的处理器实例
+        $handler = $this->getTaskHandler($task->type);
+
+        // 调用处理器获取查询构建器，包含所有查询条件
+        $model = $handler->getTaskData($request);
+
+        // 分批处理数据并创建导出任务数据
+        return $this->createWriterTaskData($model, $taskId, $task->type);
     }
 
-    public function createWriterTaskData($model, $taskId): bool
+    /**
+     * 分批创建导出任务数据
+     *
+     * 将大批量的导出数据按批次处理，避免内存溢出问题
+     * 每批数据的ID会被分组存储到export_orders表中，供后续分批导出使用
+     *
+     * 处理机制：
+     * 1. 分批从源表获取数据ID（每批BATCH_SIZE条）
+     * 2. 将每批数据按JSON_CHUNK_SIZE分组存储
+     * 3. 使用json_agg函数聚合ID
+     * 4. 通过lastId游标避免重复处理
+     *
+     * @param Builder $model Eloquent查询构建器，包含所有查询条件
+     * @param string|null $type 任务类型，某些特殊类型需要特殊处理
+     * @return bool 处理成功返回true
+     */
+    public function createWriterTaskData(Builder $model, $taskId, ?string $type = null): bool
     {
-        $limit = 1000000;           // 总处理条数
-        $batchSize = 50000;        // 每批从源表取多少
-        $jsonChunkSize = 1000;     // 每条 JSON 存多少订单 ID
-        $processed = 0;
-        $lastId = 0;
-        $exportDb = DB::getPdo();
+        $processed = 0;      // 已处理的记录数
+        $lastId = 0;         // 上次处理的最大ID，用作游标
+        $exportDb = DB::getPdo(); // 获取PDO连接以执行原生SQL
 
-        while ($processed < $limit) {
-            $currentBatch = min($batchSize, $limit - $processed);
-            // 子查询：取本批订单
-            $QueryTID = $model
-                ->where('id', '>', $lastId)
-                ->orderBy('id', 'asc')
-                ->limit($currentBatch);
-            $subQuerySql = $QueryTID->toBase()->select('id')->toSql();
+        // 循环处理直到达到处理上限或没有更多数据
+        while ($processed < self::LIMIT) {
+            $currentBatch = min(self::BATCH_SIZE, self::LIMIT - $processed);
+
+            // 根据任务类型构建不同的子查询
+            // 导出库存类型需要特殊处理，使用commodities.id作为主键
+            if (
+                in_array($type, [
+                WarehouseCommoditiesExcelWriter::TYPE,
+                WarehouseCommoditiesClientExcelWriter::TYPE
+                ])
+            ) {
+                $QueryTID = $model
+                    ->where('commodities.id', '>', $lastId)
+                    ->orderBy('id', 'asc')
+                    ->limit($currentBatch);
+                $subQuerySql = $QueryTID->toBase()->select('commodities.id')->toSql();
+            } else {
+                // 普通类型使用标准的id字段
+                $QueryTID = $model
+                    ->where('id', '>', $lastId)
+                    ->orderBy('id', 'asc')
+                    ->limit($currentBatch);
+                $subQuerySql = $QueryTID->toBase()->select('id')->toSql();
+            }
+
             $subBindings = $QueryTID->getBindings();
 
-            // 插入 export_orders
+            // 构建插入export_orders表的SQL
+            // 使用窗口函数和分组将ID按JSON_CHUNK_SIZE分组存储
             $insertSql = "
 INSERT INTO export_orders (task_id, order_ids)
 SELECT ?, json_agg(id)
 FROM (
-    SELECT id, floor((row_number() OVER (ORDER BY id) - 1)/$jsonChunkSize) AS grp
+    SELECT id, floor((row_number() OVER (ORDER BY id) - 1)/" . self::JSON_CHUNK_SIZE . ") AS grp
     FROM ($subQuerySql) AS numbered
 ) AS sub
 GROUP BY grp
@@ -247,67 +382,147 @@ ORDER BY grp
             $stmt = $exportDb->prepare($insertSql);
             $stmt->execute($bindings);
 
-            // 更新 lastId：取本批实际最大订单 ID
-            $maxIdSql = "
-SELECT order_ids
-FROM export_orders
-WHERE task_id = ?
-ORDER BY id DESC
-LIMIT 1;
-";
-            /** @psalm-suppress all */
-            $stmt = $exportDb->prepare($maxIdSql);
-            $stmt->execute([$taskId]);
-
-            $orderIdsJson = $stmt->fetchColumn();
-            $lastIdRow = json_decode($orderIdsJson, true);
+            // 获取本批次处理的最大ID，用于下次查询的游标
+            $lastIdRow = ExportOrder::query()
+                ->where('task_id', $taskId)
+                ->orderBy('id', 'DESC')
+                ->value('order_ids');
             $lastIdRow = is_array($lastIdRow) && !empty($lastIdRow) ? max($lastIdRow) : 0;
-            if ($lastId >= $lastIdRow) {
-                break; // 没有更多数据
-            }
-            $lastId = (int)$lastIdRow;
 
+            // 如果没有新的ID，说明数据已处理完毕
+            if ($lastId >= $lastIdRow) {
+                break;
+            }
+
+            $lastId = (int)$lastIdRow;
             $processed += $currentBatch;
         }
+
         return true;
     }
 
 
     /**
-     * @param $taskId
+     * 获取大批量导出任务的分批数据
      *
-     * 大批量导出-获取导出数据
-     * @return array
-     * @throws LogicException|BindingResolutionException
+     * 从export_orders表中获取下一批需要导出的数据ID，并调用对应的处理器获取实际数据
+     * 这是分批导出机制的核心方法，每次调用返回一批数据供导出使用
+     *
+     * 处理流程：
+     * 1. 验证任务是否存在且支持
+     * 2. 获取下一批待导出的订单ID
+     * 3. 如果没有更多数据，返回结束状态
+     * 4. 格式化订单ID为逗号分隔的字符串
+     * 5. 调用对应处理器获取实际数据
+     * 6. 删除已处理的批次记录
+     * 7. 返回数据和继续状态
+     *
+     * @param Request $request HTTP请求对象，包含查询参数
+     * @return array 包含数据和状态的数组，格式：['data' => mixed, 'state' => 'continue'|'end']
+     * @throws LogicException 当任务不存在或不支持时抛出异常
      */
-    public function asyncExcelWriterTaskGetData($taskId, $request): array
+    public function asyncExcelWriterTaskGetData($taskId, Request $request): array
     {
-        // 异步任务是否存在
-        $task = BackendTask::query()->where('id', $taskId)->first();
-        if (!$task || !in_array($task->type, $this->supportWriter)) {
-            throw new LogicException(Helper::trans('async-task.async-excel-writer-callback.task-not-found'));
-        }
-        $exportOrders = ExportOrder::query()->where('task_id', $taskId)->orderBy('id', 'desc')->exists();
-        if (!$exportOrders) {
+        // 验证任务是否存在且在支持的导出器列表中
+        $task = $this->validateTask($taskId);
+
+        // 获取下一批待处理的导出订单数据
+        $exportOrder = $this->getNextExportOrder($taskId);
+        if (!$exportOrder) {
+            // 没有更多数据，返回结束状态
             return ['data' => [], 'state' => 'end'];
         }
-        $exportOrder = ExportOrder::query()->where('task_id', $taskId)->orderBy('id', 'asc')->first();
-        $orderIds = array_reverse($exportOrder->order_ids);
-        $orderIds = implode(',', $orderIds);
-        // 根据不同类型获取不同类型的订单 ID
-        switch ($task->type) {
-            case OutboundOrdersClientExcelWriter::TYPE:
-            case OutboundOrdersExcelWriter::TYPE:
-                $indexRequest = IndexRequest::create(
-                    '/outbound-orders',
-                    'GET',
-                    array_merge($request->all(), ['exportExcel' => true, 'ids' => $orderIds, 'getExportList' => true])
-                );
-                $indexRequest->setMethod('GET');
-                $list = (new OutboundOrdersController())->index($indexRequest);
-                $exportOrder->delete();
-                return ['data' => $list, 'state' => 'continue'];
+
+        // 将订单ID数组格式化为逗号分隔的字符串，供查询使用
+        $orderIds = $this->formatOrderIds($exportOrder->order_ids);
+
+        // 根据任务类型获取对应的处理器并获取实际数据
+        $handler = $this->getTaskHandler($task->type);
+        $list = $handler->getExportData($request, $orderIds);
+
+        // 删除已处理的批次记录，避免重复处理
+        $exportOrder->delete();
+
+        // 返回数据和继续状态，表示还有更多批次需要处理
+        return ['data' => $list, 'state' => 'continue'];
+    }
+
+    /**
+     * 验证任务是否存在且受支持
+     *
+     * 检查指定的任务ID是否存在于数据库中，并且任务类型在支持的导出器列表中
+     * 这是所有导出操作的前置验证步骤
+     *
+     * @throws LogicException 当任务不存在或类型不受支持时抛出异常
+     */
+    private function validateTask($taskId)
+    {
+        $task = BackendTask::query()->where('id', $taskId)->first();
+        if (!$task || !in_array($task->type, $this->supportedWriters)) {
+            throw new LogicException(Helper::trans('async-task.async-excel-writer-callback.task-not-found'));
         }
-        return ['data' => [], 'state' => 'continue'];
+        return $task;
+    }
+
+    /**
+     * 清理指定任务的已存在导出数据
+     *
+     * 在开始新的导出任务前，删除该任务之前可能存在的导出数据记录
+     * 确保数据的一致性，避免重复或冲突的数据
+     *
+     * @param $taskId
+     */
+    private function clearExistingTaskData($taskId)
+    {
+        ExportOrder::query()->where('task_id', $taskId)->delete();
+    }
+
+    /**
+     * 根据任务类型获取对应的处理器实例
+     *
+     * 使用策略模式，根据任务类型返回对应的处理器实例
+     * 每个处理器都实现了TaskHandlerInterface接口
+     *
+     * @param string $type 任务类型标识
+     * @return TaskHandlerInterface 对应的任务处理器实例
+     * @throws LogicException 当任务类型不受支持时抛出异常
+     */
+    private function getTaskHandler(string $type): TaskHandlerInterface
+    {
+        if (!isset($this->taskHandlers[$type])) {
+            throw new LogicException("Unsupported task type: {$type}");
+        }
+        return $this->taskHandlers[$type];
+    }
+
+    /**
+     * 获取指定任务的下一批导出订单数据
+     *
+     * 从export_orders表中按ID升序获取下一批待处理的导出数据
+     * 如果没有数据则返回null，表示所有批次已处理完毕
+     *
+     * 下一批导出订单数据，无数据时返回null
+     */
+    private function getNextExportOrder($taskId)
+    {
+        $exists = ExportOrder::query()->where('task_id', $taskId)->exists();
+        if (!$exists) {
+            return null;
+        }
+        return ExportOrder::query()->where('task_id', $taskId)->orderBy('id', 'asc')->first();
+    }
+
+    /**
+     * 格式化订单ID数组为查询字符串
+     *
+     * 将存储在数据库中的订单ID数组转换为逗号分隔的字符串格式
+     * 用于SQL查询的IN条件，同时反转数组顺序以优化查询性能
+     *
+     * @param array $orderIds 订单ID数组
+     * @return string 逗号分隔的订单ID字符串
+     */
+    private function formatOrderIds(array $orderIds): string
+    {
+        return implode(',', array_reverse($orderIds));
     }
 }

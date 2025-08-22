@@ -219,52 +219,65 @@ trait WarehouseEntriesController
         $resourcesQuery = $resourcesQuery->orderBy('created_at', 'desc');
 
         if ($exportExcel) {
-            /** @var Warehouse $warehouse */
-            $warehouse = Warehouse::query()->find($warehouseId);
-            $startTime = date('Y-m-d H:i:s', time());
-            $user = Auth::user();
-            $exportName = ClientInboundOrderExcelWriter::getExcelName($user->id, $warehouse->code);
-            $entries = $resourcesQuery->limit(8000)->get();
-            $entries = InboundOrder::getFirstPutOnTimeBatch($entries);
-            $dataRedis['list'] = (new InboundOrderWriter($entries, $exportName))->toDataArray();
-            try {
-                $makeData = ClientInboundOrderExcelWriter::makeNew(
-                    [SnowflakeService::getInstance()->snowflake->id()],
-                    $user,
-                    [
-                        'taskHash' => [
-                            'state'          => $state,
-                            'resourcesQuery' => $resourcesQuery,
-                        ],
-                        'concurrency' => ClientInboundOrderExcelWriter::$concurrency
-                    ],
-                    $startTime
-                );
-                $dataRedis['id'] = $makeData->getModelId();
-                $dataRedis['exportName'] = $exportName;
-                $res = (new AsyncTaskService())
-                    ->redisLPush(ClientInboundOrderExcelWriter::TYPE, $dataRedis);
-                return $this->response([
-                    'res' => $res,
-                    'taskName' => $dataRedis['exportName'],
-                    'id' => $makeData->getModelId()]);
-            } catch (LogicException | Exception $e) {
-                $message = $e->getMessage();
-                $traceText = $e->getTraceAsString();
-                Feishu::sendNotifyText(
-                    ClientInboundOrderExcelWriter::$name . "异常信息 {$message}",
-                    Feishu::LEVEL_WARN,
-                    [
-                        Feishu::TAG_ASYNC,
-                    ]
-                );
-                Helper::writeLog(
-                    'async_excel_writer_log',
-                    ClientInboundOrderExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000)
-                );
-                throw new LogicException($e->getMessage());
+            $ids = $request->input('ids', null);
+            if ($ids) {
+                $resourcesQuery->whereIn('id', explode(',', $ids));
             }
-            //            return (new InboundOrderWriter($entries, $exportName))->download();
+            if ($request->input('getIds') === true) { // 获取 IDS 用于大批量产品导出
+                return $resourcesQuery;
+            } elseif ($request->input('getExportList') === true) { // 获取导出信息
+                $entries = $resourcesQuery->get();
+                $entries = InboundOrder::getFirstPutOnTimeBatch($entries);
+                // @codingStandardsIgnoreLine
+                return (new InboundOrderWriter($entries, '入库单导出'))->toDataArray();
+            } else {
+                /** @var Warehouse $warehouse */
+                $warehouse = Warehouse::query()->find($warehouseId);
+                $startTime = date('Y-m-d H:i:s', time());
+                $user = Auth::user();
+                $exportName = ClientInboundOrderExcelWriter::getExcelName($user->id, $warehouse->code);
+                $params = [
+                    'UserId' => $user->id,
+                    'warehouseId' => $warehouseId,
+                ];
+                $params = array_merge($params, $request->all());
+                try {
+                    $makeData = ClientInboundOrderExcelWriter::makeNew(
+                        [SnowflakeService::getInstance()->snowflake->id()],
+                        $user,
+                        [
+                            'taskHash'    => $params,
+                            'concurrency' => ClientInboundOrderExcelWriter::$concurrency
+                        ],
+                        $startTime
+                    );
+                    $dataRedis['id'] = $makeData->getModelId();
+                    $dataRedis['exportName'] = $exportName;
+                    $dataRedis['params'] = $params;
+                    $res = (new AsyncTaskService())
+                        ->redisLPush(ClientInboundOrderExcelWriter::TYPE, $dataRedis);
+                    return $this->response([
+                        'res'      => $res,
+                        'taskName' => $dataRedis['exportName'],
+                        'id'       => $makeData->getModelId()
+                    ]);
+                } catch (LogicException | Exception $e) {
+                    $message = $e->getMessage();
+                    $traceText = $e->getTraceAsString();
+                    Feishu::sendNotifyText(
+                        ClientInboundOrderExcelWriter::$name . "异常信息 {$message}",
+                        Feishu::LEVEL_WARN,
+                        [
+                            Feishu::TAG_ASYNC,
+                        ]
+                    );
+                    Helper::writeLog(
+                        'async_excel_writer_log',
+                        ClientInboundOrderExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000)
+                    );
+                    throw new LogicException($e->getMessage());
+                }
+            }
         }
         $resources = $resourcesQuery->paginate(request('perPage', 20));
 
