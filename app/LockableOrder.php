@@ -30,7 +30,7 @@ use Illuminate\Support\Facades\Redis;
  * @property array|null $meta
  * @method trashed()
  * @method bool isThird()
- * @method bool labelImageWatermarkByKafka()
+ * @method bool labelImageWatermarkByKafka(string $scene = '')
  * @method bool checkRobotPickable()
  * @property string $order_type
  */

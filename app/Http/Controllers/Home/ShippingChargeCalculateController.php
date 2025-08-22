@@ -77,6 +77,7 @@ class ShippingChargeCalculateController extends BaseController
                     'shipping_channel_meta' => null,
                     'order_type'            => OutboundOrder::TYPE_OUTBOUND_ORDER,
                     'is_sigcon'             => false,
+                    /** @psalm-suppress UndefinedClass */
                     'user_id'               => Auth::user()->id,
                 ]);
 
