@@ -708,11 +708,6 @@ parameters:
 		-
 			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
 			count: 2
-			path: app/Http/Controllers/Home/ShippingChargeCalculateController.php
-
-		-
-			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
-			count: 2
 			path: app/Http/Controllers/Home/ShippingOrdersController.php
 
 		-

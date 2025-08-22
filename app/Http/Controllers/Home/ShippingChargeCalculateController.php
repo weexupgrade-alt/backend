@@ -54,7 +54,7 @@ class ShippingChargeCalculateController extends BaseController
         );
 
         // 过滤掉禁用的渠道和用户自定义的渠道
-        $channels = ShippingChannel::all(Auth::user()->id, $warehouseId)
+        $channels = ShippingChannel::all(Auth::id(), $warehouseId)
             ->filter(fn($channel) => $channel->getAttribute('disabled') != 'true' && !$channel->isUserDefined());
 
         // 过滤掉仓库不支持的渠道
@@ -77,8 +77,7 @@ class ShippingChargeCalculateController extends BaseController
                     'shipping_channel_meta' => null,
                     'order_type'            => OutboundOrder::TYPE_OUTBOUND_ORDER,
                     'is_sigcon'             => false,
-                    /** @psalm-suppress UndefinedClass */
-                    'user_id'               => Auth::user()->id,
+                    'user_id'               => Auth::id(),
                 ]);
 
                 $address = (object)[
