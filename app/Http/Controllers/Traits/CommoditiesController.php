@@ -132,8 +132,7 @@ trait CommoditiesController
                         $request->all(),
                         [
                             'warehouseId' => $warehouseId,
-                            /** @psalm-suppress NoInterfaceProperties */
-                            'UserId' => Auth::user()->id,
+                            'UserId' => Auth::id(),
                         ]
                     );
                     $makeData = CommoditiesExcelWriter::makeNew(

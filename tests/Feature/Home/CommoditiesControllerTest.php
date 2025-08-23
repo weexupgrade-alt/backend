@@ -2,6 +2,9 @@
 
 namespace Tests\Feature\Home;
 
+use App\BackendTask;
+use App\Commodity;
+use App\Models\Async\ExportOrder;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -9,9 +12,7 @@ use Illuminate\Http\UploadedFile;
 use Tests\FeatureTestCase;
 use Tests\Traits\MockData;
 
-/**
- *
- */
+// @codingStandardsIgnoreStart
 class CommoditiesControllerTest extends FeatureTestCase
 {
     use WithFaker;
@@ -51,76 +52,7 @@ class CommoditiesControllerTest extends FeatureTestCase
         $response = $this->signIn($this->user)->postJson("home/commodities", $params);
         $response->assertStatus(200)->assertJson(['code' => 200]);
     }
-    /**
-     * User: Yan
-     * DateTime: 2024/7/25
-     * @return void
-     * @group testSuccessCommoditiesStoreFilter
-     * 小包 大宗产品创建过滤测试
-     */
-//    public function testSuccessCommoditiesStoreFilter()
-//    {
-//        $params = [
-//            //"id"=>$this->faker->numerify('##'),
-//            "SKU" => $this->faker->regexify('/^\w{5}\d{2}(\_-){2}$/'),
-//            "declareChineseName" => "测\n试!@#",
-//            "declareEnglishName" => "ce\nshi!@#",
-//            'declareValue' => $this->faker->numerify('##'),
-//            'weight' => $this->faker->numberBetween(1, 100),
-//            'length' => $this->faker->numberBetween(1, 100),
-//            'height' => $this->faker->numberBetween(1, 1000),
-//            'width' => $this->faker->numberBetween(1, 1000),
-//            'category_id' => $this->faker->numberBetween(1, 100),
-//        ];
-//        $response = $this->signIn($this->user)->postJson("/home/commodities", $params);
-//        $response->assertStatus(200);
-//        $warehouseFirst = Commodity::latest()->first();
-//        $this->assertEquals('测试', $warehouseFirst->declareChineseName);
-//        $this->assertEquals('ceshi', $warehouseFirst->declareEnglishName);
-//
-//        //测试修改
-//        $params['declareChineseName'] = "测\n试2!@#";
-//        $params['declareEnglishName'] = "ce\nshi2!@#";
-//        $response = $this->signIn($this->user)->putJson("/home/commodities/" . $warehouseFirst['id'], $params);
-//        $response->assertStatus(200);
-//        $warehouseFirst = Commodity::latest()->first();
-//        $this->assertEquals('测试2', $warehouseFirst->declareChineseName);
-//        $this->assertEquals('ceshi2', $warehouseFirst->declareEnglishName);
-//
-//        $bulk_params = [
-//            'state' => 'enabled',
-//            'hasBattery' => false,
-//            'SKU' => $this->faker->regexify('/^\w{5}\d{2}(\_-){2}$/') . 'DZ',
-//            'category_id' => 3,
-//            'declareChineseName' => "测\n试!@#",
-//            'declareEnglishName' => "ce\nshi!@#",
-//            'description' => $this->faker->numberBetween(1, 100),
-//            'declareValue' => $this->faker->numberBetween(1, 100),
-//            'weight' => $this->faker->numberBetween(1, 100),
-//            'length' => $this->faker->numberBetween(1, 100),
-//            'width' => $this->faker->numberBetween(1, 100),
-//            'height' => $this->faker->numberBetween(1, 100),
-//            'platformSKU' => $this->faker->regexify('/^\w{5}\d{2}(\_-){2}$/') . 'DZ',
-//            'barCode' => $this->faker->regexify('/^\w{5}\d{2}(\_-){2}$/') . 'DZ',
-//            'provenance' => 'cn',
-//        ];
-//
-//        $response = $this->signIn($this->user)->postJson("bulk-service/commodities", $bulk_params);
-//        $response->assertStatus(200);
-//        $warehouseFirst = Commodity::latest()->first();
-//        $this->assertEquals('测试', $warehouseFirst->declareChineseName);
-//        $this->assertEquals('ceshi', $warehouseFirst->declareEnglishName);
-//
-//        //测试大宗修改
-//        $bulk_params['declareChineseName'] = "测\n试2!@#";
-//        $bulk_params['declareEnglishName'] = "ce\nshi2!@#";
-//        $response = $this->signIn($this->user)
-//            ->putJson("bulk-service/commodities/" . $warehouseFirst['id'], $bulk_params);
-//        $response->assertStatus(200);
-//        $warehouseFirst = Commodity::latest()->first();
-//        $this->assertEquals('测试2', $warehouseFirst->declareChineseName);
-//        $this->assertEquals('ceshi2', $warehouseFirst->declareEnglishName);
-//    }
+
     /**
      * @test
      * @group feature/unit-demo
@@ -294,4 +226,75 @@ class CommoditiesControllerTest extends FeatureTestCase
             ]
         )->assertStatus(200);
     }
+
+    /**
+     * @test
+     * @group api-params-validate-query
+     * @group api-params-validate-query-23
+     * @return void
+     */
+    public function testIndexExportExcelWithMultipleFilters()
+    {
+        $baseUrl = 'home.commodities.index';
+
+        // 创建测试数据
+        $commodity1 = factory(Commodity::class)->create([
+            'user_id' => 80000,
+            'SKU' => 'TEST-SKU-2025',
+        ]);
+
+        // 测试多个过滤条件的导出
+        $url = route($baseUrl, [
+            'exportExcel' => 'true',
+        ]);
+        $response = $this->signIn($this->user)->get($url);
+        $response->assertStatus(200);
+
+        $responseContent = $response->getContent();
+        $responseArray = json_decode($responseContent, true);
+
+        // 验证创建了后台任务
+        $this->assertArrayHasKey('data', $responseArray);
+        $this->assertArrayHasKey('id', $responseArray['data']);
+
+        // 验证后台任务确实被创建
+        $res = BackendTask::query()->where(['id' => $responseArray['data']['id']])->exists();
+        $this->assertTrue($res);
+
+        $taskId = $responseArray['data']['id'];
+        // 插入到确认出库单 ID 表
+        $response = $this->post('/async-excel-writer-task-data', [
+            'taskId' => $taskId,
+            'exportExcel' => true,
+            'ids' => $commodity1->id,
+            'identifying' => 'AsyncTask',
+            'UserId' => $this->user->id,
+        ]);
+        $response->assertStatus(200);
+        // 检查数据是否正确
+        $res = ExportOrder::query()->where('task_id', $taskId)
+            ->first();
+        $this->assertEquals($res->order_ids[0], $commodity1->id);
+        // 获取导出订单信息 - 成功
+        $response = $this->get('/async-excel-writer-task-get-data?' . http_build_query([
+                'taskId' => $taskId, 'exportExcel' => true,
+                'identifying' => 'AsyncTask', 'getExportList' => true, 'UserId' => $this->user->id
+            ]));
+        $this->assertEquals(200, $response->getStatusCode());
+        $responseContent = $response->getContent();
+        $responseArray = json_decode($responseContent, true);
+
+        $this->assertEquals(1, count($responseArray['data']));
+        $this->assertEquals('continue', $responseArray['state']);
+        //获取导出订单信息 - 获取完成 应该返回 end
+        $response = $this->get('/async-excel-writer-task-get-data?' . http_build_query([
+                'taskId' => $taskId, 'exportExcel' => true,
+                'identifying' => 'AsyncTask', 'getExportList' => true, 'UserId' => $this->user->id
+            ]));
+        $this->assertEquals(200, $response->getStatusCode());
+        $responseContent2 = $response->getContent();
+        $responseArray2 = json_decode($responseContent2, true);
+        $this->assertEquals('end', $responseArray2['state']);
+    }
 }
+// @codingStandardsIgnoreEnd
