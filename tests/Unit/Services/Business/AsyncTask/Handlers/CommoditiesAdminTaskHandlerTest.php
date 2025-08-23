@@ -9,6 +9,7 @@ use App\Services\Business\AsyncTask\Handlers\CommoditiesClientTaskHandler;
 use App\Services\Business\AsyncTask\Handlers\InboundOrdersAdminTaskHandler;
 use App\User;
 use Database\Seeders\TestingSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Tests\TestCase;
@@ -17,6 +18,8 @@ use Mockery;
 // @codingStandardsIgnoreStart
 class CommoditiesAdminTaskHandlerTest extends TestCase
 {
+    use RefreshDatabase;
+    
     private CommoditiesAdminTaskHandler $handler;
 
     protected function setUp(): void

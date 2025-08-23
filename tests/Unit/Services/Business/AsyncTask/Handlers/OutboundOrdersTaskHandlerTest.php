@@ -4,6 +4,7 @@ namespace Tests\Unit\Services\Business\AsyncTask\Handlers;
 
 use App\Services\Business\AsyncTask\Handlers\OutboundOrdersTaskHandler;
 use Database\Seeders\TestingSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Tests\TestCase;
 use Mockery;
@@ -11,6 +12,8 @@ use Mockery;
 // @codingStandardsIgnoreStart
 class OutboundOrdersTaskHandlerTest extends TestCase
 {
+    use RefreshDatabase;
+
     private OutboundOrdersTaskHandler $handler;
 
     protected function setUp(): void

@@ -9,16 +9,17 @@ use App\User;
 use App\Warehouse;
 use Database\Seeders\AdminUserSeeder;
 use Database\Seeders\TestingSeeder;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\Traits\SignIn;
 
+// @codingStandardsIgnoreStart
 class PaymentTest extends \Tests\TestCase
 {
     use \phpmock\phpunit\PHPMock;
 
     // 回滚测试数据
-    use DatabaseTransactions;
+    use RefreshDatabase;
 
     // 方便生成fake数据
     use WithFaker;
@@ -431,3 +432,4 @@ class PaymentTest extends \Tests\TestCase
         }
     }
 }
+// @codingStandardsIgnoreEnd

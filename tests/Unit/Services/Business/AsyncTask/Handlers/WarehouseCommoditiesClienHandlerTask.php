@@ -4,6 +4,7 @@ namespace Tests\Unit\Services\Business\AsyncTask\Handlers;
 
 use App\Services\Business\AsyncTask\Handlers\WarehouseCommoditiesClientTaskHandler;
 use Database\Seeders\TestingSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Tests\TestCase;
 use Mockery;
@@ -11,6 +12,8 @@ use Mockery;
 // @codingStandardsIgnoreStart
 class WarehouseCommoditiesClienHandlerTask extends TestCase
 {
+    use RefreshDatabase;
+
     private WarehouseCommoditiesClientTaskHandler $handler;
 
     protected function setUp(): void
