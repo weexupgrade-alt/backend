@@ -55,6 +55,8 @@ class OutboundOrdersAdminTaskHandler extends BaseTaskHandler
      */
     public function getExportData(Request $request, string $orderIds)
     {
+        $this->authenticateUser($request, 'AdminUserId', 'admin', AdminUser::class);
+
         $indexRequest = $this->createRequest(
             IndexRequest::class,
             '/outbound-orders',

@@ -214,10 +214,6 @@ trait AdminWarehouseEntriesController
                 /** @var Warehouse $warehouse */
                 $warehouse = Warehouse::query()->find($warehouseId);
                 $exportName = InboundOrderExcelWriter::getExcelName($userId ?: $user->id, $warehouse->code);
-                $entries = $resourcesQuery->with(['items.commodity', 'warehouse'])->limit(8000)->get();
-                $entries = InboundOrder::getFirstPutOnTimeBatch($entries);
-                //创建任务
-                $dataRedis['list'] = (new InboundOrderWriter($entries, $exportName))->toDataArray();
                 try {
                     $params = array_merge(
                         $request->all(),

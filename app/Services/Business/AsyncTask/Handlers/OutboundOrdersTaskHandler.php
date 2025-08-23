@@ -3,8 +3,10 @@
 namespace App\Services\Business\AsyncTask\Handlers;
 
 use App\Exceptions\LogicException;
-use App\Http\Controllers\Admin\OutboundOrdersController;
-use App\Http\Requests\Admin\OutboundOrdersController\IndexRequest;
+use App\Helper;
+use App\Http\Controllers\Home\OutboundOrdersController;
+use App\Http\Requests\Home\OutboundOrdersController\IndexRequest;
+use App\User;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Http\Request;
 
@@ -28,6 +30,8 @@ class OutboundOrdersTaskHandler extends BaseTaskHandler
      */
     public function getTaskData(Request $request)
     {
+        $this->authenticateUser($request, 'UserId', 'web', User::class);
+
         $indexRequest = $this->createRequest(
             IndexRequest::class,
             '/outbound-orders',
@@ -49,6 +53,8 @@ class OutboundOrdersTaskHandler extends BaseTaskHandler
      */
     public function getExportData(Request $request, string $orderIds)
     {
+        $this->authenticateUser($request, 'UserId', 'web', User::class);
+
         $indexRequest = $this->createRequest(
             IndexRequest::class,
             '/outbound-orders',

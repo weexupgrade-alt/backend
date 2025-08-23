@@ -331,12 +331,19 @@ class AsyncTaskService
      * @param string|null $type 任务类型，某些特殊类型需要特殊处理
      * @return bool 处理成功返回true
      */
-    public function createWriterTaskData(Builder $model, $taskId, ?string $type = null): bool
+    public function createWriterTaskData(Builder $model, $taskId, ?string $type = null, int $chunkSize = self::JSON_CHUNK_SIZE): bool
     {
         $processed = 0;      // 已处理的记录数
         $lastId = 0;         // 上次处理的最大ID，用作游标
         $exportDb = DB::getPdo(); // 获取PDO连接以执行原生SQL
-
+        if (
+            in_array($type, [// 入库单查询速度比较慢 减少数量提高速度
+            InboundOrderExcelWriter::TYPE,
+            ClientInboundOrderExcelWriter::TYPE
+            ])
+        ) {
+            $chunkSize = 500;
+        }
         // 循环处理直到达到处理上限或没有更多数据
         while ($processed < self::LIMIT) {
             $currentBatch = min(self::BATCH_SIZE, self::LIMIT - $processed);
@@ -371,7 +378,7 @@ class AsyncTaskService
 INSERT INTO export_orders (task_id, order_ids)
 SELECT ?, json_agg(id)
 FROM (
-    SELECT id, floor((row_number() OVER (ORDER BY id) - 1)/" . self::JSON_CHUNK_SIZE . ") AS grp
+    SELECT id, floor((row_number() OVER (ORDER BY id) - 1)/" . $chunkSize . ") AS grp
     FROM ($subQuerySql) AS numbered
 ) AS sub
 GROUP BY grp
@@ -380,6 +387,14 @@ ORDER BY grp
             $bindings = array_merge([$taskId], $subBindings);
             /** @psalm-suppress all */
             $stmt = $exportDb->prepare($insertSql);
+            // $bindings 确保所有的 true 和 false 是布尔值
+            foreach ($bindings as $key => $value) {
+                if ($value === true) {
+                    $bindings[$key] = 1;
+                } elseif ($value === false) {
+                    $bindings[$key] = 0;
+                }
+            }
             $stmt->execute($bindings);
 
             // 获取本批次处理的最大ID，用于下次查询的游标
