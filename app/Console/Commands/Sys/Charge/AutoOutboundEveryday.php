@@ -55,7 +55,7 @@ class AutoOutboundEveryday extends Command
                 ->where('warehouse_id', 1)
                 // 注意修改日期
                 ->where('created_at', '>=', now()->subMonth())
-                ->where('order_type', OutboundOrder::TYPE_OUTBOUND_ORDER)
+                ->where('order_type', '!=', OutboundOrder::TYPE_TRANSFER)
                 ->when($data['commodities'] !== null, function ($q) use ($data) {
                     // 先匹配第一个条码
                     $q->whereHas('items', function ($query) use ($data) {
@@ -151,15 +151,23 @@ class AutoOutboundEveryday extends Command
         }
     }
 
+    /**
+     * @param OutboundOrder $order
+     * @param $data
+     * @return void
+     */
     public function transferShippingChannel($order, $data)
     {
+        if ($order->isThird()) {
+            return;
+        }
         $shippingChannelTransform = $order->shippingChannelTransform([
             'width' => $data['actual_width'],
             'length' => $data['actual_length'],
             'height' => $data['actual_height'],
             'weight' => $data['actual_weight'],
         ]);
-        if (!$order->isThird() && $shippingChannelTransform) {
+        if ($shippingChannelTransform) {
             $order->shipping_channel_key = $shippingChannelTransform['charge_shipping_channel'];
             $meta = ['shipping_channel_transform' => $shippingChannelTransform];
             $order->meta = $order->meta ? array_merge($order->meta, $meta) : $meta;
