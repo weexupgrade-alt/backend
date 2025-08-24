@@ -6,6 +6,7 @@ use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\ReturnPlanEntry;
+use App\ReturnPlanEntryBox;
 use App\Services\Business\AsyncTask\ExcelReader\Manager\Client\Return\ReturnPlanEntryExcelReader;
 use App\Services\Business\AsyncTask\ExcelReader\Service\ExcelReader;
 use App\Services\Business\BackendTask\BackendTaskService;
@@ -65,6 +66,7 @@ class ReturnPlanEntryReader extends ExcelReader
     {
         $barCodes = [];
         $warehouseList = [];
+        $trackingNumberList = [];
         if (!empty($data['warehouses'])) {
             $warehouseList = Warehouse::query()
                 ->whereIn('code', $data['warehouses'])
@@ -80,9 +82,16 @@ class ReturnPlanEntryReader extends ExcelReader
                 ->select(['id', 'barCode', 'image'])
                 ->get();
             // key 为 barCode，value 为 ['id', 'image']
-            $barCodes   = collect($barCodes)->keyBy('barCode')->map(function ($item) {
+            $barCodes = collect($barCodes)->keyBy('barCode')->map(function ($item) {
                 return ['id' => $item['id'], 'image' => $item['image']];
             })->toArray();
+        }
+        if (!empty($data['trackingNumbers'])) {
+            // 运单号唯一性检查
+            $trackingNumberList = ReturnPlanEntryBox::query()
+                ->whereIn('trackingNumber', $data['trackingNumbers'])
+                ->pluck('trackingNumber')
+                ->toArray();
         }
         // 获取用户can_use_check_repair
         $canUseCheckRepair =
@@ -91,7 +100,8 @@ class ReturnPlanEntryReader extends ExcelReader
         $result = [
             'barCodes' => $barCodes,
             'warehouseList' => $warehouseList,
-            'canUseCheckRepair' => $canUseCheckRepair
+            'canUseCheckRepair' => $canUseCheckRepair,
+            'trackingNumberList' => $trackingNumberList
         ];
         $hashInput = array_merge($barCodes, $warehouseList, (array)$canUseCheckRepair);
         sort($hashInput); // 保证顺序一致

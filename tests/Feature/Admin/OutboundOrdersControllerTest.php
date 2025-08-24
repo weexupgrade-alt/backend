@@ -441,7 +441,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
 
     /**
      * 小包出库查看列表 - 导出 - 成功
-     * @group OutboundOrders11
+     * @group OutboundOrders111
      * @group ExcelExport
      */
     public function testOutboundOrdersListExportSuccess()
@@ -486,7 +486,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         // 获取导出订单信息 - 成功
         $response = $this->get('/async-excel-writer-task-get-data?' . http_build_query([
                 'taskId' => $taskId, 'exportExcel' => true,
-                'identifying' => 'AsyncTask', 'getExportList' => true,
+                'identifying' => 'AsyncTask', 'getExportList' => true, 'AdminUserId' => $this->adminUser->id
             ]));
         $this->assertEquals(200, $response->getStatusCode());
         $responseContent = $response->getContent();
@@ -497,7 +497,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         //获取导出订单信息 - 获取完成 应该返回 end
         $response = $this->get('/async-excel-writer-task-get-data?' . http_build_query([
                 'taskId' => $taskId, 'exportExcel' => true,
-                'identifying' => 'AsyncTask', 'getExportList' => true,
+                'identifying' => 'AsyncTask', 'getExportList' => true, 'AdminUserId' => $this->adminUser->id
             ]));
         $this->assertEquals(200, $response->getStatusCode());
         $responseContent2 = $response->getContent();

@@ -30,11 +30,15 @@ class DataAccessScope implements Scope
     public function apply(Builder $builder, Model $model)
     {
         if (
-            \App::runningInConsole() || (!starts_with(Route::currentRouteName(), 'admin')
-                && !\request()->input('export_excel_mock_admin_route')) // 用于异步服务请求获取数据的时候的参数 true 为 模拟 admin 路由
+            \App::runningInConsole()
+            ||
+            !starts_with(Route::currentRouteName(), 'admin')
+            ||
+            !Auth::guard('admin')->user()
         ) {
             return;
         }
+
         $userIDs = AdminUser::ownUsersFromPool();
         $currentWarehouse = $this->currentWarehouse($builder);
         $isUserClass = get_class($model) == User::class;
