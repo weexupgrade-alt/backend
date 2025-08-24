@@ -4,7 +4,7 @@ namespace Tests\Commands\Sys\Tiktok;
 
 use App\Commodity;
 use App\Console\Commands\Sys\Tiktok\DispatchOrders;
-use App\Jobs\Tiktok\BulkOrderConfirmStatus;
+use App\Jobs\Tiktok\CustomerLabelOrderConfirmStatus;
 use App\Jobs\Tiktok\OrderConfirmStatus;
 use App\Models\Tiktok\ThirdPartyShopCommodityMap;
 use App\Models\Tiktok\TkOriginalOrder;
@@ -203,7 +203,7 @@ class DispatchOrdersTest extends FeatureTestCase
         $job->handle();
         $this->assertEquals(TkOriginalOrder::STATE_DISTRIBUTED, $tkOrder->refresh()->state, var_export($tkOrder->toArray(), true));
         $this->assertEquals(1, OutboundOrder::where('order_type', OutboundOrder::TYPE_CUSTOMER_LABEL)->count(), var_export($tkOrder->toArray(), true)); // 创建三方上传单
-        Queue::assertPushedOn('tiktok:bulk-order-confirm-status', BulkOrderConfirmStatus::class);
+        Queue::assertPushedOn('tiktok:bulk-order-confirm-status', CustomerLabelOrderConfirmStatus::class);
     }
 
     /**
@@ -252,7 +252,7 @@ class DispatchOrdersTest extends FeatureTestCase
         $job->handle();
         $this->assertEquals(TkOriginalOrder::STATE_DISTRIBUTED, $tkOrder->refresh()->state, var_export($tkOrder->toArray(), true));
         $this->assertEquals(2, OutboundOrder::where('order_type', OutboundOrder::TYPE_CUSTOMER_LABEL)->count(), var_export($tkOrder->toArray(), true)); // 创建三方上传单
-        Queue::assertPushedOn('tiktok:bulk-order-confirm-status', BulkOrderConfirmStatus::class);
+        Queue::assertPushedOn('tiktok:bulk-order-confirm-status', CustomerLabelOrderConfirmStatus::class);
     }
 
     /**
@@ -325,6 +325,6 @@ class DispatchOrdersTest extends FeatureTestCase
         $this->assertEquals(TkOriginalOrder::STATE_DISTRIBUTED, $tk1->refresh()->state, var_export($tk1->toArray(), true));
         $this->assertEquals(TkOriginalOrder::STATE_DISTRIBUTED, $tk2->refresh()->state, var_export($tk2->toArray(), true));
         $this->assertEquals(2, OutboundOrder::where('order_type', OutboundOrder::TYPE_CUSTOMER_LABEL)->count()); // 创建三方上传单
-        Queue::assertPushedOn('tiktok:bulk-order-confirm-status', BulkOrderConfirmStatus::class);
+        Queue::assertPushedOn('tiktok:bulk-order-confirm-status', CustomerLabelOrderConfirmStatus::class);
     }
 }

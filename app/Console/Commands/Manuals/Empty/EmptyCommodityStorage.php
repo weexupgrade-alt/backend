@@ -19,6 +19,7 @@ use App\WarehouseStorageBoxCommodity;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
+// @codingStandardsIgnoreStart
 class EmptyCommodityStorage extends Command
 {
     /**
@@ -323,7 +324,6 @@ class EmptyCommodityStorage extends Command
         //出库单也没有task任务，且出库单会在上面直接处理和删除掉
         $draftSources = [
             WarehouseStorageCommodityBacklog::SOURCE_ORDER,//订单出库
-            WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,//大宗非转运订单
             WarehouseStorageCommodityBacklog::SOURCE_COMMODITY_DISCARD, //弃置
         ];
         /**
@@ -385,3 +385,4 @@ class EmptyCommodityStorage extends Command
         }
     }
 }
+// @codingStandardsIgnoreEnd

@@ -17,7 +17,7 @@ class BatchLabelsTest extends UnitTestCase
         $this->signIn($user);
 
         // 创建订单数据
-        $order = factory(Outboundorder::class)->create([
+        $order = factory(OutboundOrder::class)->create([
             'user_id' => $user->id,
             'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
             'tracking_no' => '1234567890',
@@ -129,5 +129,10 @@ class BatchLabelsTest extends UnitTestCase
         ]);
         $this->assertEquals("订单当前状态已无法上传Label，请确保订单状态为草稿", $response->json()['data']['fails'][0]['error']);
     }
+
+
+    // public function testA(){
+        // $this->assertTrue(true);
+    // }
 }
 // @codingStandardsIgnoreEnd

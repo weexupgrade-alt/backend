@@ -26,7 +26,6 @@ use App\OrderItem;
 use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
 use App\PackingMaterial;
-use App\Scopes\OutboundOrderTypeScope;
 use App\Services\Business\AsyncTask\AsyncTaskService;
 use App\Services\Business\AsyncTask\ExcelReader\Service\Client\Outbound\OutboundOrderBillToThirdReader;
 use App\Services\Business\AsyncTask\ExcelReader\Service\Client\Outbound\OutboundOrderCustomerLabelReader;
@@ -68,7 +67,7 @@ class OutboundOrdersController extends BaseController
     {
         parent::__construct();
         $this->middleware(function ($request, $next) {
-            $this->baseQuery = OutboundOrder::query()->withoutGlobalScope(OutboundOrderTypeScope::class)
+            $this->baseQuery = OutboundOrder::query()
                 ->where('user_id', $this->user->id);
             return $next($request);
         });

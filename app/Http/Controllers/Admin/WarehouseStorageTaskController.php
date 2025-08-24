@@ -7,6 +7,7 @@ use App\Helper;
 use App\Exceptions\LogicException;
 use App\Http\Requests\Admin\WarehouseStorageTask\CancelRequest;
 use App\Http\Requests\Admin\WarehouseStorageTask\CanTransferListRequest;
+use App\Http\Requests\Admin\WarehouseStorageTask\CreateAppointBatchScatterdDeduceReuqest;
 use App\Http\Requests\Admin\WarehouseStorageTask\CreateCommodityTransferRequest;
 use App\Http\Requests\Admin\WarehouseStorageTask\CreateOutboundTransferRequest;
 use App\Http\Requests\Admin\WarehouseStorageTask\CreateScatterdDeduceReuqest;
@@ -28,6 +29,7 @@ use App\OutboundOrder;
 use App\Rules\IntegerArray;
 use App\Warehouse;
 use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -536,6 +538,89 @@ class WarehouseStorageTaskController extends BaseController
                         ],
                     ]);
                 }
+                $task->runEvent('start');
+                $task['exist'] = false;
+            });
+        } else {
+            $task['exist'] = true;
+        }
+        $task['backlogs'] = $task->backLogsGroupByContainer();
+        return $this->response($task);
+    }
+
+
+    /**
+     * 创建指定批次零星下架任务
+     */
+    public function createAppointBatchScatterdDeduce(CreateAppointBatchScatterdDeduceReuqest $request)
+    {
+        $commodityId = $request->input('commodity_id');
+        $batchIds = $request->input('batchIds');
+        $warehouseId = $request->input('warehouse_id', Commodity::currentWarehouse());
+
+        // 查询需要下架的批次，拿取到要下架的产品数量
+        $batchs = WarehouseStorageBoxCommodity::query()
+            ->whereIn('id', $batchIds)
+            ->get();
+
+        $count = 0;
+        // 验证下批次信息，是否有不属于此产品以及仓库的
+        $batchs->each(function ($batch) use ($commodityId, $warehouseId, &$count) {
+            // 累加一下总数量
+            $count += $batch->mounted_count;
+            if ($batch->commodity_id != $commodityId) {
+                throw new LogicException(
+                    Helper::trans(
+                        'warehouse-storage-task.create-appoint-batch-scatterd-deduce.batch-not-belong-to-commodity'
+                    )
+                );
+            }
+            if ($batch->warehouse_id != $warehouseId) {
+                throw new LogicException(
+                    Helper::trans(
+                        'warehouse-storage-task.create-appoint-batch-scatterd-deduce.batch-not-belong-to-warehouse'
+                    )
+                );
+            }
+        });
+
+        /** @var Commodity $commodity */
+        $commodity = Commodity::find($commodityId);
+
+        // 先查看有无已有任务：
+        $task = WarehouseStorageTask::where([
+            'source_type' => WarehouseStorageTask::SOURCE_SCATTERED_PUT_AWAY,
+            'commodity_id' => $commodity->id,
+        ])->whereIn('status', [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT])
+            ->first();
+
+        if (!$task) {
+            // 由于将 零星下架的任务运行挪出来了，所以在这里做一层事务
+            DB::transaction(function () use (
+                $batchIds,
+                $commodity,
+                $commodityId,
+                $count,
+                $warehouseId,
+                &$task
+            ) {
+                $commodity->canDeduceCount($count, $warehouseId);
+                // 生成下架方案
+                $task = WarehouseStorageTask::generate(
+                    $commodityId,
+                    $count,
+                    $warehouseId,
+                    $commodityId, //零星下架，source 就先填充 商品id
+                    WarehouseStorageTask::SOURCE_APPOINT_BATCH_SCATTERED_PUT_AWAY,
+                    false
+                );
+
+                // 一些信息需要储存起来
+                $task->log()->create([
+                    'meta' => [
+                        'batchIds' => $batchIds,
+                    ],
+                ]);
                 $task->runEvent('start');
                 $task['exist'] = false;
             });

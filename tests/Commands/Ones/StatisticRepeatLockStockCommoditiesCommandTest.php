@@ -227,7 +227,7 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
         $container->save();
 
         // 大宗库存充足的，但是标记为不足, 应当要检测出来
-        $bulkOrderSufficiency = factory(Outboundorder::class)->create([
+        $bulkOrderSufficiency = factory(OutboundOrder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
             'stock_sufficiency' => false,
@@ -240,7 +240,7 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
         ]));
 
         // 大宗库存确实不足的，应当不检测出来
-        $bulkOrderNotSufficiency = factory(Outboundorder::class)->create([
+        $bulkOrderNotSufficiency = factory(OutboundOrder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
             'stock_sufficiency' => false,
@@ -296,7 +296,7 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
 
 
         // 库存100，但订单只需1个，但还是被标记为不足，因为库存被锁定了
-        $orderUnsuffiency = factory(Outboundorder::class)->create([
+        $orderUnsuffiency = factory(OutboundOrder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
             'stock_sufficiency' => false,
@@ -369,7 +369,7 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
             'user_id' => $this->user->id,
         ]);
 
-        $order = factory(Outboundorder::class)->create([
+        $order = factory(OutboundOrder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
             'stock_sufficiency' => true,
@@ -436,7 +436,7 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
         $bulk = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $order = factory(Outboundorder::class)->create([
+        $order = factory(OutboundOrder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
             'stock_sufficiency' => true,
@@ -516,7 +516,7 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
         $bulk = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $order = factory(Outboundorder::class)->create([
+        $order = factory(OutboundOrder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
             'stock_sufficiency' => true,
@@ -608,7 +608,7 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
         $bulk = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $order = factory(Outboundorder::class)->create([
+        $order = factory(OutboundOrder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
             'stock_sufficiency' => true,
@@ -636,7 +636,7 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
         // 订单数量1个，但锁定数量为888
         factory(WarehouseStorageCommodityBacklog::class)->create([
             'source_id' => $order->id,
-            'source' => WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_ORDER,
             'commodity_id' => $bulk->id,
             'warehouse_id' => $order->warehouse->id,
             'count' => 888,

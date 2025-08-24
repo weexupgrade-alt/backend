@@ -580,7 +580,7 @@ class CheckCurrencyConsistenceTest extends \Tests\TestCase
             'currency' => Warehouse::CURRENCY_CAD,
         ]);
 
-        $outboundOrder = factory(Outboundorder::class)->create([
+        $outboundOrder = factory(OutboundOrder::class)->create([
             'type' => 'vc',
             'state' => OutboundOrder::STATE_FINISHED,
             'updated_at' => Carbon::now()->addHours(-3),
@@ -638,7 +638,7 @@ class CheckCurrencyConsistenceTest extends \Tests\TestCase
         $this->artisan("sys:check-currency-consistence --symbol='{$date}'");
         $this->expectOutputRegex('/订单币种和仓库币种不一致/');
 
-        $newOutboundOrder = factory(Outboundorder::class)->create();
+        $newOutboundOrder = factory(OutboundOrder::class)->create();
         $bulkOutboundOrderDelivery->order_id = $newOutboundOrder->id;
         $bulkOutboundOrderDelivery->save();
 

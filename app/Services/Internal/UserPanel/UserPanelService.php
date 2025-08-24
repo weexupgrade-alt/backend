@@ -1080,6 +1080,7 @@ class UserPanelService
         ]);
         // 如果更新成功，接口会返回用户的信息，在这里同步更新主服务的用户状态
         if ($request && isset($request['status']) && $request['status'] == $status) {
+            /** @var User $user */
             $user = User::find($userid);
             $user->state = $status;
             $user->save();
@@ -1252,7 +1253,7 @@ class UserPanelService
                     'currency' => Warehouse::CURRENCY_USD,
                 ]
             ], 'data', 'throw');
-            Cache::put('charge_names', $chargeNames);
+            Cache::put('charge_names', $chargeNames, now()->addHours(24));
         }
 
         $this->chargeNames = $chargeNames;
@@ -1267,7 +1268,7 @@ class UserPanelService
             foreach ($chargeNames as $chargeItem) {
                 $chargeMap[$chargeItem['chinese_name']] = $chargeItem['name'];
             }
-            Cache::put('charge_names_map', $chargeMap);
+            Cache::put('charge_names_map', $chargeMap, now()->addHours(24));
         }
         return $chargeMap;
     }

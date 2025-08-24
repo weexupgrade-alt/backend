@@ -808,7 +808,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $bulkOrder = factory(Outboundorder::class)->create([
+        $bulkOrder = factory(OutboundOrder::class)->create([
             'user_id' => $this->user->id,
             'warehouse_id' => 1,
             'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
@@ -846,7 +846,6 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         list($commodity, $order) = $this->createOrder();
         // 测试按照barcode筛选
         $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/wait_sort', [
-            'orderType' => OutboundOrder::TYPE_OUTBOUND_ORDER,
             'barCode' => $commodity->barCode
         ])->assertOk()->assertSee($order->id);
 

@@ -5,6 +5,7 @@ namespace App\Traits;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\InboundOrder;
+use App\Models\ChargeCalculator\ChargeCalculatorQueryOrder;
 use App\Models\Temu\TemuQueryOrder;
 use App\Models\Tiktok\TiktokQueryOrder;
 use App\Models\TruckDeliveryOrder;
@@ -33,6 +34,7 @@ trait CurrencyStorage
             case OutboundOrder::class:        // 小包出库单
             case TemuQueryOrder::class:       // 临时模拟订单
             case TiktokQueryOrder::class:     // Tiktok订单
+            case ChargeCalculatorQueryOrder::class: // 模拟费用计算器订单
             case WarehouseStorageBoxCommodity::class:  // 小宗储位
                 $currency = Warehouse::getCurrencyForWarehouseId($model->warehouse_id);
                 break;

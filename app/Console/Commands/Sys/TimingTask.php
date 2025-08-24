@@ -6,10 +6,10 @@ use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\ReturnPlanEntryError;
-use App\Services\Business\Charge\Manager\BulkTransportStorageHistoryManager;
+use App\Services\Business\Charge\Manager\TransportStorageHistoryManager;
 use App\Services\Business\Charge\Manager\ChargeManager;
 use App\Services\Business\Charge\Manager\CommodityStorageManager;
-use App\Services\Business\Charge\Manager\ReturnBulkStorageHistoryManager;
+use App\Services\Business\Charge\Manager\ReturnStorageHistoryManager;
 use App\Services\Business\Notify\NotifyServer;
 use App\Services\Internal\Notify\Feishu;
 use App\WarehouseStorageBoxCommodity;
@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
+// @codingStandardsIgnoreStart
 class TimingTask extends Command
 {
     /**
@@ -101,7 +102,7 @@ class TimingTask extends Command
      */
     private function checkReturnBulkCharge()
     {
-        $storages = ReturnBulkStorageHistoryManager::getAllChargeables();
+        $storages = ReturnStorageHistoryManager::getAllChargeables();
 
         foreach ($storages as $storage) {
             try {
@@ -121,7 +122,7 @@ class TimingTask extends Command
      */
     private function checkBulkBoxCharge()
     {
-        $storages = BulkTransportStorageHistoryManager::getAllChargeables();
+        $storages = TransportStorageHistoryManager::getAllChargeables();
 
         foreach ($storages as $storage) {
             try {
@@ -195,3 +196,5 @@ class TimingTask extends Command
         // $this->clearEmptyWarehouseStorageCommodities();
     }
 }
+
+// @codingStandardsIgnoreEnd
