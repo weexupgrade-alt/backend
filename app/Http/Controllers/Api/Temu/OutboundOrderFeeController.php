@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Api\Temu;
 
 use App\Http\Requests\Temu\OutboundOrderFeeController\GetOutboundOrderFeeRequest;
 use App\Models\Temu\TemuQueryBatchOrder;
-use App\Models\Temu\TemuQueryBulkBatchOrder;
+use App\Models\Temu\TemuQueryCustomerLabelBatchOrder;
 use App\Services\Business\Notify\TemuNotify;
 use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Logic\OrderFeeLogic;
 use Throwable;
@@ -24,7 +24,7 @@ class OutboundOrderFeeController extends TemuController
             $userId = auth()->id();
 
             $temuQueryBatchOrder = TemuQueryBatchOrder::where('batch_order_no', $batchOrderNo)->where('user_id', $userId)->first();
-            $temuQueryBulkBatchOrder = TemuQueryBulkBatchOrder::where('batch_order_no', $batchOrderNo)->where('user_id', $userId)->first();
+            $temuQueryBulkBatchOrder = TemuQueryCustomerLabelBatchOrder::where('batch_order_no', $batchOrderNo)->where('user_id', $userId)->first();
 
             if (!$temuQueryBatchOrder && !$temuQueryBulkBatchOrder) {
                 return [

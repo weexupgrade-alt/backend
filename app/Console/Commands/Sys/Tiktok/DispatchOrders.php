@@ -3,7 +3,7 @@
 namespace App\Console\Commands\Sys\Tiktok;
 
 use App\Models\Tiktok\TkOriginalOrder;
-use App\Services\Business\ThirdpartyLogicServices\Service\TikTok\Logic\DispatchBulkOrdersLogic;
+use App\Services\Business\ThirdpartyLogicServices\Service\TikTok\Logic\DispatchCustomerLabelOrdersLogic;
 use App\Services\Business\ThirdpartyLogicServices\Service\TikTok\Logic\DispatchOrdersLogic;
 use App\Services\Business\ThirdpartyLogicServices\Service\TikTok\Logic\PullOrdersLogic;
 use App\Services\Business\ThirdpartyLogicServices\Service\TikTok\Tools\TikTokTools;
@@ -12,6 +12,7 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Collection;
 use Throwable;
 
+// @codingStandardsIgnoreStart
 class DispatchOrders extends Command
 {
     public const REFRESH_ORDER_STATUS = [TkOriginalOrder::STATE_UNDISTRIBUTED];                        // 需要二次拉单的订单状态 TODO 分发过的订单是否也要更新状态
@@ -159,13 +160,13 @@ class DispatchOrders extends Command
                 $tag = strtolower($tag);
                 if ($tag == strtolower(TkOriginalOrder::SPLIT_TAG)) {
                     // 拆单
-                    $orders->each(fn(TkOriginalOrder $order) => DispatchBulkOrdersLogic::shipByTkSplitOrder($order));
+                    $orders->each(fn(TkOriginalOrder $order) => DispatchCustomerLabelOrdersLogic::shipByTkSplitOrder($order));
                 } elseif ($tag == strtolower(TkOriginalOrder::COMBINE_TAG)) {
                     // 合单
                     return $orders;
                 } else {
                     // 普通单
-                    $orders->each(fn(TkOriginalOrder $order) => DispatchBulkOrdersLogic::shipByTkNormalOrder($order));
+                    $orders->each(fn(TkOriginalOrder $order) => DispatchCustomerLabelOrdersLogic::shipByTkNormalOrder($order));
                 }
                 return $orders;
             });
@@ -174,7 +175,9 @@ class DispatchOrders extends Command
             // 按照 package_id 分组
             $combineOrders
                 ->groupBy(fn(TkOriginalOrder $item) => $item->packages[0]['id'])
-                ->map(fn(Collection $orders, string $packageId) => DispatchBulkOrdersLogic::shipByTkCombineOrder($orders, $packageId));
+                ->map(fn(Collection $orders, string $packageId) => DispatchCustomerLabelOrdersLogic::shipByTkCombineOrder($orders, $packageId));
         }
     }
 }
+
+// @codingStandardsIgnoreEnd

@@ -28,7 +28,7 @@ class SubBoxTest extends UnitTestCase
         $response->assertStatus(400);
         $this->assertEquals('id 参数不合法。', $response->json('message'));
 
-        $order = factory(Outboundorder::class)->create([
+        $order = factory(OutboundOrder::class)->create([
             'order_type' => OutboundOrder::TYPE_TRANSFER,
         ]);
         $order->state = OutboundOrder::STATE_WAITING_FOR_SUB_BOX;

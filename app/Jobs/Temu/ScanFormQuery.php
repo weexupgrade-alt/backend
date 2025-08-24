@@ -7,7 +7,7 @@ use App\Helper;
 use App\Jobs\Temu\Http\TemuHttp;
 use App\Jobs\Temu\Log\LogService;
 use App\Manifest;
-use App\Models\Temu\TemuQueryBulkScanForm;
+use App\Models\Temu\TemuQueryCustomerLabelScanForm;
 use App\Services\Business\Notify\TemuNotify;
 use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use App\Services\Internal\Notify\Feishu;
@@ -64,14 +64,14 @@ class ScanFormQuery implements ShouldQueue
             Helper::setCurrentRequestUUidAndUserAndRoleName($this->batchUuidAndUsers, true);
         }
         // 过滤一下
-        $temuQueryBulkScanForms = TemuQueryBulkScanForm::whereIn('id', $this->temuQueryBulkScanForms->pluck('id'))
-            ->where('state', TemuQueryBulkScanForm::STATE_CREATING)
+        $temuQueryBulkScanForms = TemuQueryCustomerLabelScanForm::whereIn('id', $this->temuQueryBulkScanForms->pluck('id'))
+            ->where('state', TemuQueryCustomerLabelScanForm::STATE_CREATING)
             ->get();
         if ($temuQueryBulkScanForms->isEmpty()) {
             // 如果没有符合条件的记录，直接返回
             return;
         }
-        $temuQueryBulkScanForms->each(function (TemuQueryBulkScanForm $temuQueryBulkScanForm) {
+        $temuQueryBulkScanForms->each(function (TemuQueryCustomerLabelScanForm $temuQueryBulkScanForm) {
             // 处理每个TemuQueryBulkScanForm
             $this->processScanForm($temuQueryBulkScanForm);
         });
@@ -81,11 +81,11 @@ class ScanFormQuery implements ShouldQueue
     /**
      * 处理下载请求
      *
-     * @param  TemuQueryBulkScanForm  $temuQueryBulkScanForm
+     * @param  TemuQueryCustomerLabelScanForm  $temuQueryBulkScanForm
      *
      * @throws Throwable
      */
-    private function processScanForm(TemuQueryBulkScanForm $temuQueryBulkScanForm): void
+    private function processScanForm(TemuQueryCustomerLabelScanForm $temuQueryBulkScanForm): void
     {
         $pushType = config('temu.common_uri.scan-form-query');
         try {
@@ -115,12 +115,12 @@ class ScanFormQuery implements ShouldQueue
                         'temu_url'       => $processedLabelImageUrl,
                         'warehouse_code' => $this->warehouseCode,
                     ]);
-                    // 更新 TemuQueryBulkScanForm
+                    // 更新 TemuQueryCustomerLabelScanForm
                     $temuQueryBulkScanForm->runEvent('created');
                     $temuQueryBulkScanForm->manifest_id = $manifest->id;
                     $temuQueryBulkScanForm->save();
                 } elseif ($res['data']['result']['scanFormStatus'] == self::STATE_FAILED) {
-                    // 更新 TemuQueryBulkScanForm 状态为失败
+                    // 更新 TemuQueryCustomerLabelScanForm 状态为失败
                     $temuQueryBulkScanForm->runEvent('failed');
                     $temuQueryBulkScanForm->fail_reason = $res['data']['result']['scanFormFailReason'] ?? 'Unknown reason';
                     $temuQueryBulkScanForm->save();

@@ -496,8 +496,7 @@ class LockableOrder extends AppModel
                 $this->warehouse_id,
                 $item->count,
                 $this->id,
-                $this->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER ? WarehouseStorageCommodityBacklog::SOURCE_ORDER :
-                    WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER
+                WarehouseStorageCommodityBacklog::SOURCE_ORDER
             );
             Commodity::releaseLock($lock, $item->commodity->id, 'tryLockRack');
             $this->areaRack++; // 统计发货区域
@@ -521,8 +520,7 @@ class LockableOrder extends AppModel
             $this->warehouse_id,
             $item->count,
             $this->id,
-            $this->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER ? WarehouseStorageCommodityBacklog::SOURCE_ORDER :
-                WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,
+            WarehouseStorageCommodityBacklog::SOURCE_ORDER,
             [],
             Warehouse::AREA_STACK
         );

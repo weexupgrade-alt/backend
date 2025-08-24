@@ -235,7 +235,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
 
     public function prepareData()
     {
-        $order = factory(Outboundorder::class)->create([
+        $order = factory(OutboundOrder::class)->create([
             'user_id' => $this->user->id,
             'warehouse_id' => 1,
             'erp_name' => User::ERP_MABANG,

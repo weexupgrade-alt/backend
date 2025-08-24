@@ -11,7 +11,7 @@ class AddressSaveTest extends UnitTestCase
     public function testAddressSave()
     {
         $url = 'admin.outbound-order-deliveries.address-save';
-        $order = factory(Outboundorder::class)->create();
+        $order = factory(OutboundOrder::class)->create();
 
         $response = $this->adminSignIn()->post(route($url, [
             'id' => 'asd'

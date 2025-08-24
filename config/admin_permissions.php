@@ -825,8 +825,7 @@ return [
                 'name_en' => 'Batch Print Outbound Labels',
                 'values' => [
                     'admin.outbound-orders.print-labels',
-                    'admin.outbound-orders.check-inventories',
-                    'admin.outbound-orders.last-printed-at'
+                    'admin.outbound-orders.check-inventories'
                 ],
             ],
             [

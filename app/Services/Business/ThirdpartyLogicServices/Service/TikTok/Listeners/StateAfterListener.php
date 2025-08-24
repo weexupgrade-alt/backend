@@ -4,14 +4,14 @@ namespace App\Services\Business\ThirdpartyLogicServices\Service\TikTok\Listeners
 
 use App\Events\StateMachineAfterEvent;
 use App\OutboundOrder;
-use App\Services\Business\ThirdpartyLogicServices\Service\TikTok\Listeners\Events\BulkOutboundOrderEventHandler;
+use App\Services\Business\ThirdpartyLogicServices\Service\TikTok\Listeners\Events\CustomerLabelOrderEventHandler;
 use App\Services\Business\ThirdpartyLogicServices\Service\TikTok\Listeners\Events\OutboundOrderEventHandler;
 
 class StateAfterListener
 {
     public const HANDLER_MAP = [
         OutboundOrder::TYPE_OUTBOUND_ORDER => OutboundOrderEventHandler::class,
-        OutboundOrder::TYPE_CUSTOMER_LABEL => BulkOutboundOrderEventHandler::class,
+        OutboundOrder::TYPE_CUSTOMER_LABEL => CustomerLabelOrderEventHandler::class,
     ];
 
     /**

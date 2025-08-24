@@ -11,7 +11,7 @@ class DestroyAddtionPriceTest extends UnitTestCase
     public function testDestroyAddtionPrice()
     {
         $url = 'admin.outbound-orders.destroy-addtion-price';
-        $order = factory(Outboundorder::class)->create();
+        $order = factory(OutboundOrder::class)->create();
         $response = $this->adminSignIn()->patch(route($url, [
             'id' => 'asd'
         ]));

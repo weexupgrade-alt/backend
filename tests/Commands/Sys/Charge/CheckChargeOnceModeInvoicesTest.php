@@ -85,7 +85,7 @@ class CheckChargeOnceModeInvoicesTest extends FeatureTestCase
         $this->checkTestInvoices($order);
 
         //小宗
-        $order = factory(Outboundorder::class)->create([
+        $order = factory(OutboundOrder::class)->create([
             'id' => 1,
             'warehouse_id' => 1,
         ]);

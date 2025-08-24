@@ -11,7 +11,7 @@ class BatchUploadTrackingTest extends UnitTestCase
     public function testBatchUploadTracking()
     {
         $url = 'admin.outbound-order-deliveries.batch-upload-tracking';
-        $order = factory(Outboundorder::class)->create([
+        $order = factory(OutboundOrder::class)->create([
             'order_type' => OutboundOrder::TYPE_TRANSFER,
         ]);
 

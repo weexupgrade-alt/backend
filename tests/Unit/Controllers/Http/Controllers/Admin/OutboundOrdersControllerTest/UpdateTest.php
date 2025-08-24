@@ -23,7 +23,7 @@ class UpdateTest extends UnitTestCase
         $response->assertStatus(400);
         $response->assertJson(['message' => 'id 参数不合法。']);
 
-        $order = factory(Outboundorder::class)->create();
+        $order = factory(OutboundOrder::class)->create();
         $response = $this->adminSignIn()->patch(route($url, [
             'outbound_order' => $order->id,
         ], [

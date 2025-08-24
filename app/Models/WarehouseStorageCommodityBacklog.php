@@ -131,9 +131,6 @@ class WarehouseStorageCommodityBacklog extends Model implements Auditable
             case WarehouseStorageCommodityBacklog::SOURCE_COMMODITY_DISCARD:
                 $name = Helper::trans('warehouse-storage-commodity-backlog.source-to-name.small-discard');
                 break;
-            case WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER:
-                $name = Helper::trans('warehouse-storage-commodity-backlog.source-to-name.bulk-non-transport-order');
-                break;
             case WarehouseStorageCommodityBacklog::SOURCE_BULK_COMMODITY_DISCARD:
                 $name = Helper::trans('warehouse-storage-commodity-backlog.source-to-name.bulk-discard');
                 break;
@@ -159,7 +156,7 @@ class WarehouseStorageCommodityBacklog extends Model implements Auditable
         // 对于指定了下架区域，就从指定的区域下架
         if ($area !== null) {
             $query->where('storage_area', $area);
-        } elseif (in_array($source, [self::SOURCE_ORDER, self::SOURCE_BULK_NON_TRANSPORT_ORDER])) {
+        } elseif (in_array($source, [self::SOURCE_ORDER])) {
             // 对于小包订单 和 大宗非转运出库单， 根据商品的出库区域来选择下架储位
             $storageArea = Commodity::getOutboundAreaStatic($commodityId, $warehouseId);
             $query->where('storage_area', $storageArea);

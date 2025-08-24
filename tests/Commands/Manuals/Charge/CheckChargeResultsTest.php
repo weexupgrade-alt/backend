@@ -4,7 +4,7 @@ namespace Tests\Commands\Manuals\Charge;
 
 use App\Commodity;
 use App\CommodityWarehouse;
-use App\Console\Commands\BulkScatterImportCommand;
+use App\Console\Commands\ScatterImportCommand;
 use App\Console\Commands\Manuals\Charge\CheckChargeResults;
 use App\OrderItem;
 use App\OutboundOrder;

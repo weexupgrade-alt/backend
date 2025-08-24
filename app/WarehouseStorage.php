@@ -634,7 +634,7 @@ class WarehouseStorage extends Storage implements Auditable
     {
         $backlogBySource = $this->backlogs->groupBy(['source', 'source_id']);
         $messageArr = [];
-        $orderSources = [WarehouseStorageCommodityBacklog::SOURCE_ORDER, WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER];
+        $orderSources = [WarehouseStorageCommodityBacklog::SOURCE_ORDER];
         foreach ($orderSources as $val) {
             if (isset($backlogBySource[$val])) {
                 $orders = $backlogBySource[$val];

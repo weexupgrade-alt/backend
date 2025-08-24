@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Api\Check;
 
 use App\Helper;
 use App\Models\Temu\TemuQueryBatchOrderList;
-use App\Models\Temu\TemuQueryBulkBatchOrderList;
+use App\Models\Temu\TemuQueryCustomerLabelBatchOrderList;
 use App\OutboundOrder;
 use Illuminate\Http\Request;
 
@@ -31,7 +31,7 @@ class DispatchCheckController extends CheckController
 
         // 查询temu相关订单
         $batchOrderNos = array_keys($temuOrders);
-        $temuQueryBulkBatchOrderList = TemuQueryBulkBatchOrderList::withTrashed()
+        $temuQueryBulkBatchOrderList = TemuQueryCustomerLabelBatchOrderList::withTrashed()
             ->whereIn('batch_order_no', $batchOrderNos)
             ->with('bulkOutboundOrder')
             ->get();

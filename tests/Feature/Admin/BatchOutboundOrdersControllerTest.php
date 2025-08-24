@@ -105,7 +105,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         ]);
 
         $bulk = factory(Commodity::class)->create();
-        $outboundOrder = factory(Outboundorder::class)->create([
+        $outboundOrder = factory(OutboundOrder::class)->create([
             'batch_id' => $BulkBatchOutboundOrder->id,
             'label_image_url' => 'http://baidu.com/label-of-pdfs'
         ]);
@@ -159,7 +159,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         ]);
 
         $bulk = factory(Commodity::class)->create();
-        $outboundOrder = factory(Outboundorder::class)->create([
+        $outboundOrder = factory(OutboundOrder::class)->create([
             'batch_id' => $BulkBatchOutboundOrder->id,
             'label_image_url' => 'http://baidu.com/label-of-pdfs'
         ]);
@@ -231,7 +231,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         $BulkBatchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create();
 
         // 创建大宗订单
-        $bulkOrder = factory(Outboundorder::class)->create([
+        $bulkOrder = factory(OutboundOrder::class)->create([
             'user_id'         => 80000,
             'warehouse_id'    => 1,
             'batch_id'        => $BulkBatchOutboundOrder->id,

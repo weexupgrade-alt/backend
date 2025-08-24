@@ -8,7 +8,6 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Controllers\Traits\RobotCommonTrait;
 use App\Http\Requests\Admin\BatchOutboundOrders\BatchSortWithRobotRequest;
-use App\Http\Requests\Admin\BatchOutboundOrders\BulkPrintStateRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\CancelHybridPickingRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\CancelRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\CancelRobotSortRequest;
@@ -623,60 +622,6 @@ class BatchOutboundOrdersController extends BaseController
         }
     }
 
-
-    /**
-     * @deprecated
-     * @param BulkPrintStateRequest $request
-     * @return \Illuminate\Http\JsonResponse
-     * @throws LogicException
-     * 用于大宗类型的批次，轮询 label 是否打印成功
-     */
-    public function printState(BulkPrintStateRequest $request)
-    {
-        helper::deprecatedLog("printState");
-        $batchId = $request->input('id');
-
-        /** @var OutboundOrderPickingBatch $batch */
-        $batch = OutboundOrderPickingBatch::withTrashed()->find($batchId);
-
-        if (!$batch) { /** @phpstan-ignore-line */
-            throw new LogicException(Helper::trans('batch-outbound-orders.print-state.batch-not-exists'));
-        }
-
-        //把批次ID拼接字符串并进行SHA-256加密，用来做唯一性校验
-        //这里使用sha256而不是md5 ，是因为sonarqube扫描时会报md5不安全的问题
-        $taskHash = hash('sha256', BTaskAdminBatchOutboundOrderBulkPrintLabels::TYPE . $batchId);
-        Helper::writeLog('kafka_batch_bulk_print_labels', $batchId . ' | task hash ' . $taskHash);
-
-        //检查是否存在同批次的后台任务
-        $baskendTaskQuery = BackendTask::query();
-        $baskendTaskQuery->whereJsonContains('params', ['taskHash' => $taskHash]);
-
-        $task = $baskendTaskQuery->first();
-
-        if (!$task) {
-            throw new LogicException(Helper::trans('batch-outbound-orders.print-state.task-not-exists'), 400);
-        }
-
-        if ($task->status == BackendTask::STATUS_ENDED && !isset($task->params['error'])) {
-            $result = [];
-            $result['status'] = 'finished';
-            $result['url'] = $task->params['result']['pdf']['oss'];
-            return $this->response($result);
-        } else {
-            if (!isset($task->params['error'])) {
-                $result = [];
-                $result['status'] = 'printing';
-                $result['progress'] = isset($task->params['progress']) ? (int)$task->params['progress']['result'] : 0;
-                return $this->response($result);
-            } else {
-                $result = [];
-                $result['status'] = 'failed';
-                $result['error'] = $task->params['error'];
-                return $this->response($result);
-            }
-        }
-    }
 
     /**
      * @desc 出库单|打印拣货单|一件代发|分拣中、已分拣 - 无backendTask任务

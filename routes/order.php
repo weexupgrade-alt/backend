@@ -88,7 +88,6 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
 
     Route::get('outbound-orders/check-inventories', 'OutboundOrdersController@checkInventories')->name('admin.outbound-orders.check-inventories');
     Route::get('outbound-orders/print-labels', 'OutboundOrdersController@printLabels')->name('admin.outbound-orders.print-labels');
-    Route::get('outbound-orders/last-printed-at', 'OutboundOrdersController@getLastPrintedAt')->name('admin.outbound-orders.last-printed-at');
 
     Route::resource('outbound-orders', 'OutboundOrdersController', ['as' => 'admin']);
     Route::patch('outbound-orders/{id}/finish-sort', 'OutboundOrdersController@finishSort')->name('admin.outbound-orders.finishSort');
