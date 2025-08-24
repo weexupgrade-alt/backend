@@ -1154,7 +1154,6 @@ class BatchOutboundOrdersController extends BaseController
     {
         // 统一使用队列异步处理，调用 UpdateItemCountCommand 脚本
         Artisan::queue('update:item-count');
-
-        return $this->response([], Helper::trans("batch-outbound-orders.refresh-item-count"));
+        return $this->response(Helper::trans("batch-outbound-orders.refresh-item-count"));
     }
 }
