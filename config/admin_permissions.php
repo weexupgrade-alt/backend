@@ -370,6 +370,19 @@ return [
                 ],
             ],
             [
+                'key' => 'storage-task-create-appoint-batch-scattered-deduce',
+                'name' => '创建指定批次零星下架任务',
+                'name_en' => 'Create sporadic removal tasks for specified batches',
+                'values' => [
+                    'admin.warehouse-storage.get-commodity-batch',
+                    'admin.task.create-appoint-batch-scattered-deduce'
+                ],
+                'depend_permissions' => [
+                    'scattered-put-away-index',
+                    'storage-task-finish',
+                ],
+            ],
+            [
                 'key' => 'warehouse-storage-stock-take',
                 'name' => '提交清点商品数据',
                 'name_en' => 'Submit Inventory Data',

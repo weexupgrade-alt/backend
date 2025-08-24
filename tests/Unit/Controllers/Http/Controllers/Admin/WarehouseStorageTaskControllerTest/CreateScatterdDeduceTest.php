@@ -3,10 +3,12 @@
 namespace Tests\Unit\Controllers\Http\Controllers\Admin\WarehouseStorageTaskControllerTest;
 
 use App\Commodity;
+use App\CommodityWarehouse;
 use App\InboundOrder;
 use App\InboundOrderBox;
 use App\InboundOrderBoxItem;
 use App\InventoryLog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
 use App\PutawayWarehouseStorageBatch;
 use App\User;
@@ -84,6 +86,81 @@ class CreateScatterdDeduceTest extends UnitTestCase
         ]));
         $response->assertStatus(422);
         $this->assertEquals("商品：{$commodity->barCode} 可用库存不足（0）", $response->json('message'));
+    }
+
+    // 测试一下指定批次零星下架
+    public function testCreateAppointBatchScatterdDeduce()
+    {
+        $url = 'admin.task.create-appoint-batch-scattered-deduce';
+
+        // 先创建几个批次出来
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+
+        // 占据一个储位
+        $storage = factory(WarehouseStorage::class)->create([
+            'user_id' => 80000,
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_RACK,
+            'type' => WarehouseStorage::TYPE_BOX,
+        ]);
+
+        // 创建批次
+        $batchs = factory(WarehouseStorageBoxCommodity::class, 5)->create([
+            'warehouse_id' => 1,
+            'commodity_id' => $commodity->id,
+            'container_id' => $storage->container_id,
+            'storage_area' => Warehouse::AREA_RACK,
+            'put_on_at' => now()
+        ]);
+        $batch2 = factory(WarehouseStorageBoxCommodity::class)->create([
+            'warehouse_id' => 1,
+            'commodity_id' => $commodity->id,
+            'container_id' => $storage->container_id,
+            'storage_area' => Warehouse::AREA_RACK,
+            'put_on_at' => now()
+        ]);
+
+        $storage->take_batch_id = $batch2->id;
+        $storage->take_batch_time = now()->subDay();
+        $storage->save();
+
+        $commodity->addWarehouseMountedCount($batchs->sum('mounted_count') + $batch2->mounted_count, 1);
+
+        // 查看下当前储位产品数量, 确保5个储位的剩余数量 都是 大于0的
+        $batchs->each(function ($batch) {
+            $this->assertTrue($batch->mounted_count > 0);
+        });
+
+        $batchIds = $batchs->pluck('id')->toArray();
+        $response = $this->adminSignIn()->post(route($url), [
+            'commodity_id' => $commodity->id,
+            'batchIds' => $batchIds,
+            'warehouse_id' => 1,
+        ]);
+        $content = $response->json();
+        $response->assertOk();
+        $task = WarehouseStorageTask::query()
+            ->where('id', $content['data']['id'])
+            ->first();
+        $backlog = WarehouseStorageCommodityBacklog::query()->where('source_id', $task->id)->get();
+        // 这里应该有4个下架方案，从4个批次进行下架
+        $this->assertCount(5, $backlog);
+
+        // 执行下架，看下下架情况
+        $task->finish();
+
+        // 查看下各个批次的情况
+        $batchs->each(function ($batch) {
+            $batch->refresh();
+            // 都应该下掉了
+            $this->assertEquals(0, $batch->mounted_count);
+        });
+        // 剩下的一个批次没有下，数量应该是正常的
+        $batch2->refresh();
+        $this->assertTrue($batch2->mounted_count > 0);
     }
 
 //    public function testProcessScatterdDeduce()
