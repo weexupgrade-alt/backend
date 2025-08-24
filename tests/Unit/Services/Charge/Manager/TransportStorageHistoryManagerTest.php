@@ -44,7 +44,7 @@ class TransportStorageHistoryManagerTest extends FeatureTestCase
         foreach ($methods as $methodName) {
             $mock->expects($this->once())->method($methodName);
         }
-        $mock->chargeItemsPeriodically();
+        $mock->chargeItemsPeriodicallyParallel();
     }
 
     /**
@@ -98,7 +98,7 @@ class TransportStorageHistoryManagerTest extends FeatureTestCase
             $bulkStorageHistory->currency = $item['currency'];
             $bulkStorageHistory->shouldReceive('putOnDays')->andReturn($item['day']);
             $chargePrice = $bulkStorageHistory->getCurrentPrice();
-            $this->assertEquals($item['charge_base'], floatval($chargePrice), "测试数据:" . json_encode($item));
+            $this->assertEquals($item['charge_base'], floatval($chargePrice), "TestData:" . json_encode($item));
         }
     }
 
@@ -170,7 +170,7 @@ class TransportStorageHistoryManagerTest extends FeatureTestCase
         ]);
         $manager = new TransportStorageHistoryManager($bulkStorageHistory);
         $this->expectExceptionMessage('last_paid_at was executed in 12 hours.');
-        $manager->getStorageCharge();
+        $manager->chargeItemsPeriodically();
     }
 
     /**
@@ -246,8 +246,55 @@ class TransportStorageHistoryManagerTest extends FeatureTestCase
             $this->setPrivateValue($manager, 'boxIds', $boxIds);
             $manager->setMeta(['warehouse_id' => 1]);
             $charge = $manager->extraCharge();
-            $this->assertEquals($item['charge_base'], $charge->price(), "测试数据:" . json_encode($item));
+            $this->assertEquals($item['charge_base'], $charge->price(), "TestData:" . json_encode($item));
         }
+    }
+
+    /**
+     * @group Unit/Services/Charge/Manager
+     * 测试从用户面板获取仓储费
+     */
+    public function testGetStorageChargeFromUserPanel()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        $this->commodityWarehouseCreateOrUpdate([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+        ]);
+        $bulkWarehouseStorage = factory(WarehouseStorage::class)->create([
+            'warehouse_id' => 1,
+            'type' => WarehouseStorage::TYPE_TRANSPORT_BOX,
+            'user_id' => $commodity->user_id,
+        ]);
+        $bulkStorageBox = factory(WarehouseStorageBox::class)->create([
+            'container_id' => $bulkWarehouseStorage->id,
+        ]);
+        factory(WarehouseStorageBoxCommodity::class)->create([
+            'commodity_id' => $commodity->id,
+            'box_id' => $bulkStorageBox->id,
+            'mounted_count' => 1,
+            'user_id' => $this->user->id,
+            'container_id' => $bulkWarehouseStorage->container_id,
+            'warehouse_id' => 1,
+            'released_at' => null,
+        ]);
+        $bulkStorageHistory = factory(WarehouseStorageHistory::class)->create([
+            'type' => WarehouseStorage::TYPE_TRANSPORT_BOX,
+            'container_id' => $bulkWarehouseStorage->id,
+            'user_id' => $commodity->user_id,
+            'released_at' => null,
+            'last_executed_at' => null,
+            'held_at' => Carbon::now()->subDays(400),
+        ]);
+        $schedule = Mockery::mock(ScheduleTransportStorageHistory::class)->makePartial();
+        $schedule->shouldReceive('getScheduleDate')->andReturn(Carbon::now()->format('Y-m-d'));
+        $manager = new TransportStorageHistoryManager($bulkStorageHistory);
+        $this->setPrivateValue($manager, 'scheduleService', $schedule);
+        $manager->setMeta(['warehouse_id' => 1]);
+        $charge = $manager->chargeItemsPeriodically();
+        $this->assertEmpty($charge);
     }
 }
 // @codingStandardsIgnoreEnd

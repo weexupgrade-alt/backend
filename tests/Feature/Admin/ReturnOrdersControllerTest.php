@@ -62,6 +62,10 @@ class ReturnOrdersControllerTest extends FeatureTestCase
             'warehouse_id' => $adminUser->default_warehouse,
             'created_at' => Carbon::now()->subDays(4)
         ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $showOrder->id,
+            'orderable_type' => ReturnOrder::class
+        ]);
         $startDate = Carbon::now()->subDays(7);
         $endDate = Carbon::now();
         $this->adminSignIn($adminUser)->get(

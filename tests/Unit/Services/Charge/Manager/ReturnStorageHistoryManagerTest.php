@@ -43,7 +43,7 @@ class ReturnStorageHistoryManagerTest extends FeatureTestCase
         foreach ($methods as $methodName) {
             $mock->expects($this->once())->method($methodName);
         }
-        $mock->chargeItemsPeriodically();
+        $mock->chargeItemsPeriodicallyParallel();
     }
 
     /**
@@ -341,7 +341,7 @@ class ReturnStorageHistoryManagerTest extends FeatureTestCase
         ]);
         $manager = new ReturnStorageHistoryManager($bulkPutCommodityBatch);
         $this->expectExceptionMessage('last_paid_at was executed in 12 hours.');
-        $manager->getStorageCharge();
+        $manager->chargeItemsPeriodically();
     }
 
     /**
@@ -453,5 +453,58 @@ class ReturnStorageHistoryManagerTest extends FeatureTestCase
         $manager->setMeta(['warehouse_id' => 1]);
         $charge = $manager->extraCharge();
         $this->assertEquals(0.1, $charge->price());
+    }
+
+    /**
+     * @group Unit/Services/Charge/Manager
+     * 测试从用户面板获取仓储费
+     */
+    public function testGetStorageChargeFromUserPanel()
+    {
+        $commodity = factory(Commodity::class)->create();
+        $warehouseStorage = factory(WarehouseStorage::class)->create([
+            'warehouse_id' => 1,
+            'type' => WarehouseStorage::TYPE_BOX,
+            'user_id' => $commodity->user_id,
+            'is_transport' => false,
+        ]);
+        $storageBox = factory(WarehouseStorageBox::class)->create([
+            'container_id' => $warehouseStorage->id,
+        ]);
+        $putBatch = factory(PutawayWarehouseStorageBatch::class)->create([
+            'source' => WarehouseStorage::SOURCE_RETURN_PLAN_ENTRY,
+        ]);
+        $putCommodityBatch = factory(PutawayWarehouseCommodityBatch::class)->create([
+            'parent_batch_id' => $putBatch->id,
+            'commodity_id' => intval($commodity->id),
+        ]);
+
+        factory(WarehouseStorageBoxCommodity::class)->create([
+            'commodity_id' => $commodity->id,
+            'box_id' => $storageBox->id,
+            'mounted_count' => 1,
+            'storage_batch_id' => $putBatch->id,
+            'container_id' => $warehouseStorage->container_id,
+            'warehouse_id' => $warehouseStorage->warehouse_id,
+            'storage_area' => $warehouseStorage->storage_area,
+            'put_on_at' => Carbon::now()->subDays(400),
+            'last_executed_at' => Carbon::now()->subDays(100),
+        ]);
+        factory(WarehouseStorageHistory::class)->create([
+            'container_id' => $warehouseStorage->id,
+            'user_id' => $commodity->user_id,
+            'released_at' => null,
+            'last_executed_at' => null,
+            'type' => 'box',
+        ]);
+        $schedule = Mockery::mock(ScheduleReturnStorageHistory::class)->makePartial();
+        $schedule->shouldReceive('getScheduleDate')->andReturn(Carbon::now()->format('Y-m-d'));
+
+        $manager = new ReturnStorageHistoryManager($putCommodityBatch);
+        $this->setPrivateValue($manager, 'scheduleService', $schedule);
+        $this->setPrivateValue($manager, 'today', Carbon::now());
+        $manager->setMeta(['warehouse_id' => 1]);
+        $charge = $manager->chargeItemsPeriodically();
+        $this->assertEmpty($charge);
     }
 }

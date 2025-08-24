@@ -123,7 +123,7 @@ class ReturnStorageHistoryManager extends PutCommodityBatchManager
      * @return array
      * @throws ChargeException
      */
-    public function chargeItemsPeriodically()
+    public function chargeItemsPeriodicallyParallel()
     {
         return collect([
             $this->getStorageCharge(),
@@ -132,7 +132,7 @@ class ReturnStorageHistoryManager extends PutCommodityBatchManager
             return $item && $item->base() > 0;
         })->toArray();
     }
-    public function chargeItemsPeriodicallyUserPanel()
+    public function chargeItemsPeriodically()
     {
         // TODO 替换时要把时间限制打开
         $boxItems = $this->getChargeableBoxItems();
@@ -143,7 +143,7 @@ class ReturnStorageHistoryManager extends PutCommodityBatchManager
         foreach ($boxItems as $boxItem) {
             $lastExecuted = $boxItem->last_executed_at;
             if ($lastExecuted && Carbon::parse($lastExecuted)->diffInHours($this->today) < 12) {
-                // throw new ChargeException("last_paid_at was executed in 12 hours. itemId=" . $boxItem->id);
+                throw new ChargeException("last_paid_at was executed in 12 hours. itemId=" . $boxItem->id);
             }
             if ($boxItem->commodity_id !== $this->chargeable->commodity_id) {
                 throw new \Exception("boxItem commodity_id not equal to batch commodity_id. itemId=" . $boxItem->id);
@@ -194,12 +194,15 @@ class ReturnStorageHistoryManager extends PutCommodityBatchManager
             $warehouseId,
             $extraParam
         );
-
+        collect($packageTable)->map(function ($item) {
+            $tmp = $item->toArray();
+            $this->newMessage[] = data_get($tmp, 'logMeta.message');
+            $this->engMessage[] = data_get($tmp, 'logMeta.eng_message');
+        });
         $priceTable = collect($packageTable)->filter(function ($item, $key) {
             return $item && $item->base() > 0;
         })->toArray();
 
-        $this->newMessage[] = data_get($priceTable, '*.meta.message');
 
         return $priceTable;
     }
@@ -292,7 +295,7 @@ class ReturnStorageHistoryManager extends PutCommodityBatchManager
         foreach ($boxItems as $_boxItem) {
             $lastExecuted = $_boxItem->last_executed_at;
             if ($lastExecuted && Carbon::parse($lastExecuted)->diffInHours($this->today) < 12) {
-                throw new ChargeException("last_paid_at was executed in 12 hours. itemId=" . $_boxItem->id);
+                // throw new ChargeException("last_paid_at was executed in 12 hours. itemId=" . $_boxItem->id);
             }
             if (intval($_boxItem->commodity_id) !== intval($this->chargeable->commodity_id)) {
                 throw new \Exception("boxItem commodity_id not equal to batch commodity_id. itemId=" . $_boxItem->id);

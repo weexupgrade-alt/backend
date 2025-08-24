@@ -22,7 +22,7 @@ class BillToThirdManager extends BulkOutboundOrderManager
         })->toArray();
     }
 
-    public function chargeItemsAtOnceUserPanel()
+    public function chargeItemsAtOnceParallel()
     {
         $service = app('user_panel');
 
