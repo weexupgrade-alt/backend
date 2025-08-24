@@ -42,6 +42,7 @@ use App\Console\Commands\Manuals\User\CreateEmailTokenForNull;
 use App\Console\Commands\Manuals\User\EmailForStrongPw;
 use App\Console\Commands\Manuals\User\ScanStrongPw;
 use App\Console\Commands\Manuals\User\SendVerifyEmail;
+use App\Console\Commands\Ones\Acl\AddHybridCompleteTaskPermissionsToAdminRole20250819;
 use App\Console\Commands\Ones\Acl\AddInboundBoxPropressPermissionsToAdminRole20250320;
 use App\Console\Commands\Ones\Acl\AddAdminRolePermissionWhichMissing;
 use App\Console\Commands\Ones\Acl\AddGeometryScanPermissionsToAdminRole20250419;
@@ -304,6 +305,7 @@ class Kernel extends ConsoleKernel
         RemoveDepartedPermissionsFromAdminRoleAndAdminUser20250612::class,
         // 给管理员分配 v3 支持的 ERP 列表权限
         AddV3ERPListPermissionsToAdminRole20250709::class,
+        AddHybridCompleteTaskPermissionsToAdminRole20250819::class,
 
         // 检查权限分配情况
         PermissionsAssignmentCheck::class,

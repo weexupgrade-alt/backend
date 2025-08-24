@@ -1135,7 +1135,8 @@ return [
                 'name' => '混合拣货-作业拣货结果提交',
                 'name_en' => 'Hybrid Picking - Job Picking Result Submission',
                 'values' => [
-                    'admin.hybrid-picking.order-job-result'
+                    'admin.hybrid-picking.order-job-result',
+                    'admin.hybrid-picking.complete-task',
                 ],
             ],
         ]

@@ -10,6 +10,9 @@ Route::group(['namespace' => 'HybridPicking', 'prefix' => 'admin/hybrid-picking'
     // 混合拣货作业回调
     Route::post('order-job-result', 'HybridPickingController@orderJobResult')->name('order-job-result');
 
+    // 完成某个或多个子任务
+    Route::post('complete-task', 'HybridPickingController@completeTask')->name('complete-task');
+
     Route::get('event-logs', 'HybridPickingEventLogsController@index')->name('event-logs.index');
 
     // 混合拣货-扫描查询订单
