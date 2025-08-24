@@ -894,6 +894,7 @@
   "sms.request.reach-daily-limit": "您当天发送短信的次数已用完！",
   "activity-log.param.error": "参数 :param 暂不支持",
   "admin.sync-permissions.user-not-exists": "管理员不存在",
+  "batch-outbound-orders.refresh-item-count": "已提交订单【多单/单单】更新任务，请稍后再试",
   "batch-outbound-orders.print-labels-by-kafka.no-ids-found": "未找到ID",
   "batch-outbound-orders.print-labels-by-kafka.no-orders-found": "未找到订单",
   "batch-outbound-orders.print-labels-by-kafka.no-image-url-found": "no image urls found",
