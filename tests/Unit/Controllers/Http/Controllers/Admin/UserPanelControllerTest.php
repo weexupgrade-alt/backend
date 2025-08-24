@@ -18,10 +18,12 @@ use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Response;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
+use Mockery;
 use Psr\Http\Message\RequestInterface;
 use Tests\FeatureTestCase;
 use Tests\Traits\SignIn;
 
+// @codingStandardsIgnoreStart
 class UserPanelControllerTest extends FeatureTestCase
 {
     // 回滚测试数据
@@ -40,16 +42,13 @@ class UserPanelControllerTest extends FeatureTestCase
         parent::setUp();
         $this->seed(TestingSeeder::class);
 
-
-        // @codingStandardsIgnoreStart
         $returnData = [
-            'code' => 200,
+            'code'    => 200,
             'message' => '请求成功',
-            'data' => [
+            'data'    => [
                 'user_id' => 80000
             ],
         ];
-        // @codingStandardsIgnoreEnd
 
         // mock 用户面板各种服务
         $this->mock('user_panel', function ($mock) use ($returnData) {
@@ -117,7 +116,6 @@ class UserPanelControllerTest extends FeatureTestCase
      */
     public function takeMockObject($requestHandler = null): UserPanelService
     {
-        // @codingStandardsIgnoreStart
         return $this->mockUserServiceWithResponse([
             new Response(200, [], json_encode([
                 'code' => 200,
@@ -125,7 +123,6 @@ class UserPanelControllerTest extends FeatureTestCase
                 'data' => [],
             ]))
         ], $requestHandler);
-        // @codingStandardsIgnoreEnd
     }
 
     /**
@@ -1579,4 +1576,197 @@ class UserPanelControllerTest extends FeatureTestCase
         $response = $userService->deleteChargeItemsForTransfer($data);
         $this->assertIsArray($response);
     }
+
+
+    /**
+     * 保存渠道配置-模式为 shipping 且 type=channel_config 时，过滤掉不可编辑字段
+     * @group user-panel
+     */
+    public function testSaveVendorsTransferShippingChannelConfigFiltersPayload(): void
+    {
+        $input = [
+            'name' => 'some_channel',
+            'warehouse_id' => 0,
+            'mode' => 'shipping',
+            'type' => 'channel_config',
+            'config_draft' => [
+                // 可编辑
+                'disabled' => true,
+                'enabled_parameters' => ['disabled', 'zone_table', 'price_table'],
+                // 不可编辑，应被过滤
+                'key' => 'should_remove',
+                // 显式禁止更新的字段，应被过滤
+                'zone_table' => 'Z1',
+                'price_table' => 'P1',
+            ],
+        ];
+
+        // 重新 mock 并断言传入 user panel 的参数已被过滤
+        $this->mock('user_panel', function ($mock) {
+            $returnData = [
+                'code'    => 200,
+                'message' => '请求成功',
+                'data'    => ['user_id' => 80000],
+            ];
+            $mock->shouldReceive('beforeRequestGetCurrenyForWarehouse')->withAnyArgs();
+            $mock->shouldReceive('postVendorsSaveForTransfer')
+                ->once()
+                ->with(80000, Mockery::on(function ($arg) {
+                    // 断言过滤结果
+                    if (!isset($arg['config_draft']) || !is_array($arg['config_draft'])) {
+                        return false;
+                    }
+                    $cfg = $arg['config_draft'];
+                    // 只保留可编辑字段
+                    if (!array_key_exists('disabled', $cfg)) {
+                        return false;
+                    }
+                    if (!array_key_exists('enabled_parameters', $cfg)) {
+                        return false;
+                    }
+                    // 不应包含以下字段
+                    if (array_key_exists('zone_table', $cfg)) {
+                        return false;
+                    }
+                    if (array_key_exists('price_table', $cfg)) {
+                        return false;
+                    }
+                    if (array_key_exists('key', $cfg)) {
+                        return false;
+                    }
+                    return true;
+                }))
+                ->andReturn($returnData);
+        });
+
+        $this->adminSignIn()->post(route('admin.user-panel.save-vendors-transfer', ['id' => 80000]), $input)
+            ->assertStatus(200);
+    }
+
+    /**
+     * 保存渠道配置-模式为 shipping 且 type=zone_table 时，仅提交 zone_table 与 zone_table_file
+     * @group user-panel
+     */
+    public function testSaveVendorsTransferShippingZoneTablePayloadFiltersOnlyAllowed(): void
+    {
+        $input = [
+            'warehouse_id' => 0,
+            'mode' => 'shipping',
+            'type' => 'zone_table',
+            'config_draft' => [
+                'zone_table' => 'Z1',
+                'zone_table_file' => 'file-token',
+                'extra' => 'should_remove',
+            ],
+        ];
+
+        $this->mock('user_panel', function ($mock) {
+            $returnData = [
+                'code'    => 200,
+                'message' => '请求成功',
+                'data'    => ['user_id' => 80000],
+            ];
+            $mock->shouldReceive('beforeRequestGetCurrenyForWarehouse')->withAnyArgs();
+            $mock->shouldReceive('postVendorsSaveForTransfer')
+                ->once()
+                ->with(80000, Mockery::on(function ($arg) {
+                    if (!isset($arg['config_draft'])) {
+                        return false;
+                    }
+                    $cfg = $arg['config_draft'];
+                    // 只保留这两个字段
+                    return $cfg === [
+                            'zone_table'      => 'Z1',
+                            'zone_table_file' => 'file-token',
+                        ];
+                }))
+                ->andReturn($returnData);
+        });
+
+        $this->adminSignIn()->post(route('admin.user-panel.save-vendors-transfer', ['id' => 80000]), $input)
+            ->assertStatus(200);
+    }
+
+    /**
+     * 保存渠道配置-模式为 shipping 且 type=zone_table 时，缺少必填字段返回 422
+     * @group user-panel
+     */
+    public function testSaveVendorsTransferShippingZoneTableMissingFieldsNotOk(): void
+    {
+        $input = [
+            'warehouse_id' => 0,
+            'mode' => 'shipping',
+            'type' => 'zone_table',
+            'config_draft' => [
+                'zone_table' => 'Z1',
+                // 缺少 zone_table_file
+            ],
+        ];
+        $this->adminSignIn()->post(route('admin.user-panel.save-vendors-transfer', ['id' => 80000]), $input)
+            ->assertStatus(422);
+    }
+
+    /**
+     * 保存渠道配置-模式为 shipping 且 type=price_table 时，仅提交 price_table 与 price_table_file
+     * @group user-panel
+     */
+    public function testSaveVendorsTransferShippingPriceTablePayloadFiltersOnlyAllowed(): void
+    {
+        $input = [
+            'warehouse_id' => 0,
+            'mode' => 'shipping',
+            'type' => 'price_table',
+            'config_draft' => [
+                'price_table' => 'P1',
+                'price_table_file' => 'file-token',
+                'extra' => 'should_remove',
+            ],
+        ];
+
+        $this->mock('user_panel', function ($mock) {
+            $returnData = [
+                'code'    => 200,
+                'message' => '请求成功',
+                'data'    => ['user_id' => 80000],
+            ];
+            $mock->shouldReceive('beforeRequestGetCurrenyForWarehouse')->withAnyArgs();
+            $mock->shouldReceive('postVendorsSaveForTransfer')
+                ->once()
+                ->with(80000, Mockery::on(function ($arg) {
+                    if (!isset($arg['config_draft'])) {
+                        return false;
+                    }
+                    $cfg = $arg['config_draft'];
+                    // 只保留这两个字段
+                    return $cfg === [
+                            'price_table'      => 'P1',
+                            'price_table_file' => 'file-token',
+                        ];
+                }))
+                ->andReturn($returnData);
+        });
+
+        $this->adminSignIn()->post(route('admin.user-panel.save-vendors-transfer', ['id' => 80000]), $input)
+            ->assertStatus(200);
+    }
+
+    /**
+     * 保存渠道配置-模式为 shipping 且 type=price_table 时，缺少必填字段返回 422
+     * @group user-panel
+     */
+    public function testSaveVendorsTransferShippingPriceTableMissingFieldsNotOk(): void
+    {
+        $input = [
+            'warehouse_id' => 0,
+            'mode' => 'shipping',
+            'type' => 'price_table',
+            'config_draft' => [
+                'price_table_file' => 'file-token',
+                // 缺少 price_table
+            ],
+        ];
+        $this->adminSignIn()->post(route('admin.user-panel.save-vendors-transfer', ['id' => 80000]), $input)
+            ->assertStatus(422);
+    }
 }
+// @codingStandardsIgnoreEnd

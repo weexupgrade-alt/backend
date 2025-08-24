@@ -1213,4 +1213,45 @@ LUA;
 
         return $returnArr;
     }
+
+
+    /**
+     * @desc 通过渠道元数据配置文件获取 渠道可编辑属性
+     * @desc 主要用于在编辑渠道时，获取可编辑的字段
+     * @desc 通过 config/shipping.php 中 channel_meta_data 配置文件获取
+     * @desc scope 字段可以指定在哪些场景下可编辑
+     * @desc 如果 scope 不匹配，则该字段不可编辑
+     *
+     * @param  array   $payload
+     * @param  string  $scope
+     *
+     * @return array
+     * @throws LogicException
+     */
+    public static function getEditPayload(array $payload, string $scope): array
+    {
+        // 已提交字段集合
+        $submittedKeys = array_keys($payload);
+
+
+        // 只有全局配置检查 common_parameters
+        if ($scope === 'main') {
+            // 通用参数缺失校验：要求 COMMON_PARAMETERS 中的字段必须全部提交
+            $missingCommon = array_diff(ShippingChannel::COMMON_PARAMETERS, $submittedKeys);
+            if (!empty($missingCommon)) {
+                throw new LogicException(self::trans('shipping-channels.update.common-parameters-not-submitted', ['parameters' => implode(',', $missingCommon)]));
+            }
+        }
+
+        // 已启用参数缺失校验：enabled_parameters 列表中的字段必须全部提交
+        $missingEnabled = array_diff($payload['enabled_parameters'], $submittedKeys);
+        if (!empty($missingEnabled)) {
+            throw new LogicException(self::trans('shipping-channels.update.enabled-parameters-not-submitted', ['parameters' => implode(',', $missingEnabled)]));
+        }
+
+        $channelMetadata = config('shipping.channel_meta_data', []);
+        $canEditKey = array_filter($channelMetadata, fn($field) => $field['can_edit'] && in_array($scope, $field['scope'], true));
+
+        return array_intersect_key($payload, $canEditKey);
+    }
 }

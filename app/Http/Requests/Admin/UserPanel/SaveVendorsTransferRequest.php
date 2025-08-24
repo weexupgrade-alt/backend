@@ -25,6 +25,9 @@ class SaveVendorsTransferRequest extends FormRequest
                 'string',
                 Rule::in(UserPanelService::getUserPanelVendorModeList()),
             ],
+            'type' => [
+                'string',
+            ]
         ];
     }
 }

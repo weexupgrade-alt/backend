@@ -2572,6 +2572,8 @@
   "return-plan-entries.search.warehouse-mismatch": "Return plan belongs to warehouse: :warehouse, current warehouse is: :current",
   "shipping-channels.update.common-parameters-not-submitted": "Common parameters not all submitted: :parameters",
   "shipping-channels.update.enabled-parameters-not-submitted": "Enabled parameters not all submitted: :parameters",
+  "shipping-channels.user-panel.missing-zone-table": "zone_table and zone_table_file fields cannot be empty",
+  "shipping-channels.user-panel.missing-price-table": "price_table and price_table_file fields cannot be empty",
   "warehouse-bind-channel.save.update-success": "Update successful",
   "warehouse-storage.container.storage-not-found": "Storage location not found!",
   "reset-password.reset-by-mobile.user-id-error": "Username or ID is incorrect",

@@ -2479,6 +2479,8 @@
   "return-plan-entries.search.warehouse-mismatch": "退仓计划属于仓库: :warehouse, 当前仓库为：:current",
   "shipping-channels.update.common-parameters-not-submitted": "通用参数未全部提交: :parameters",
   "shipping-channels.update.enabled-parameters-not-submitted": "已启用参数未全部提交: :parameters",
+  "shipping-channels.user-panel.missing-zone-table": "zone_table 和 zone_table_file 字段不能为空",
+  "shipping-channels.user-panel.missing-price-table": "price_table 和 price_table_file 字段不能为空",
   "warehouse-bind-channel.save.update-success": "修改成功",
   "warehouse-storage.container.storage-not-found": "没有找到对应储位！",
   "reset-password.reset-by-mobile.user-id-error": "用户名或ID填写错误",
