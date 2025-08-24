@@ -94,6 +94,7 @@ class CommoditiesAdminTaskHandlerTest extends TestCase
             'UserId' => 999999,
             'SKU' => 'TEST-SKU',
             'warehouseId' => 1,
+            'AdminUserId' => 1,
         ]);
 
         $orderIds = '1,2,3';

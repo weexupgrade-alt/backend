@@ -40,6 +40,7 @@ class OutboundOrdersTaskHandlerTest extends TestCase
         $request = new Request([
             'SKU' => 'TEST-SKU',
             'warehouseId' => 1,
+            'UserId' => 80000,
         ]);
 
         // 执行测试
@@ -59,6 +60,7 @@ class OutboundOrdersTaskHandlerTest extends TestCase
         $request = new Request([
             'SKU' => 'TEST-SKU',
             'warehouseId' => 1,
+            'UserId' => 80000,
         ]);
 
         $orderIds = '1,2,3';
@@ -77,7 +79,7 @@ class OutboundOrdersTaskHandlerTest extends TestCase
     {
         // 创建包含不存在用户ID的请求
         $request = new Request([
-            'UserId' => 999999,
+            'UserId' => 80000,
             'SKU' => 'TEST-SKU',
             'warehouseId' => 1,
         ]);
