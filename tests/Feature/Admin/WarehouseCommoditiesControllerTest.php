@@ -8,6 +8,7 @@ use App\CommodityWarehouse;
 use App\InboundOrder;
 use App\InboundOrderBox;
 use App\InboundOrderBoxItem;
+use App\Models\Async\ExportOrder;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\Services\Internal\Notify\Feishu;
@@ -18,6 +19,7 @@ use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Redis;
 use Illuminate\Testing\TestResponse;
 use Tests\FeatureTestCase;
@@ -461,10 +463,49 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
         $response = $this->adminSignIn()->get(
             route('admin.warehouse-commodities.index', $params)
         );
+
+        $bulkCommodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+            'barCode' => date('ymdH') . rand(1000, 9999),
+        ]);
         $response->assertStatus(200);
         $responseContent = $response->getContent();
         $responseArray = json_decode($responseContent, true);
         $res = BackendTask::query()->where(['id' => $responseArray['data']['id']])->exists();
         $this->assertTrue($res);
+        $taskId = $responseArray['data']['id'];
+        // 插入到确认出库单 ID 表
+        $response = $this->post('/async-excel-writer-task-data', [
+            'taskId' => $taskId,
+            'exportExcel' => true,
+            'ids' => $bulkCommodity->id,
+            'identifying' => 'AsyncTask',
+            'AdminUserId' => 1,
+        ]);
+        $response->assertStatus(200);
+        // 检查数据是否正确
+        $res = ExportOrder::query()->where('task_id', $taskId)
+            ->first();
+        $this->assertEquals($res->order_ids[0], $bulkCommodity->id);
+        // 获取导出订单信息 - 成功
+        $response = $this->get('/async-excel-writer-task-get-data?' . http_build_query([
+                'taskId' => $taskId, 'exportExcel' => true,
+                'identifying' => 'AsyncTask', 'getExportList' => true, 'AdminUserId' => 1
+            ]));
+        $this->assertEquals(200, $response->getStatusCode());
+        $responseContent = $response->getContent();
+        $responseArray = json_decode($responseContent, true);
+
+        $this->assertEquals(1, count($responseArray['data']));
+        $this->assertEquals('continue', $responseArray['state']);
+        //获取导出订单信息 - 获取完成 应该返回 end
+        $response = $this->get('/async-excel-writer-task-get-data?' . http_build_query([
+                'taskId' => $taskId, 'exportExcel' => true,
+                'identifying' => 'AsyncTask', 'getExportList' => true, 'AdminUserId' => 1
+            ]));
+        $this->assertEquals(200, $response->getStatusCode());
+        $responseContent2 = $response->getContent();
+        $responseArray2 = json_decode($responseContent2, true);
+        $this->assertEquals('end', $responseArray2['state']);
     }
 }

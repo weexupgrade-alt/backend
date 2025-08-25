@@ -5,16 +5,16 @@ namespace App\Services\Business\ThirdpartyLogicServices\Service\Temu\Abstract;
 use App\Models\Temu\TemuCooperationTrace;
 use App\Models\Temu\TemuQueryBatchOrder;
 use App\Models\Temu\TemuQueryBatchOrderList;
-use App\Models\Temu\TemuQueryBulkBatchOrder;
-use App\Models\Temu\TemuQueryBulkBatchOrderList;
+use App\Models\Temu\TemuQueryCustomerLabelBatchOrder;
+use App\Models\Temu\TemuQueryCustomerLabelBatchOrderList;
 use App\Models\Temu\TemuQueryDeliveryFeeCalc;
 use App\Models\Temu\TemuQueryEntries;
 use App\Models\Temu\TemuQueryReturnOrder;
 use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Business\TemuCooperationService;
 use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Business\TemuQueryBatchOrderListService;
 use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Business\TemuQueryBatchOrderService;
-use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Business\TemuQueryBulkBatchOrderListService;
-use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Business\TemuQueryBulkBatchOrderService;
+use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Business\TemuQueryCustomerLabelBatchOrderListService;
+use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Business\TemuQueryCustomerLabelBatchOrderService;
 use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Business\TemuQueryDeliveryFeeCalcService;
 use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Business\TemuQueryEntryService;
 use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Business\TemuQueryReturnOrderService;
@@ -26,8 +26,8 @@ abstract class TemuService
         TemuQueryReturnOrder::class => TemuQueryReturnOrderService::class,
         TemuQueryBatchOrder::class => TemuQueryBatchOrderService::class,
         TemuQueryBatchOrderList::class => TemuQueryBatchOrderListService::class,
-        TemuQueryBulkBatchOrder::class => TemuQueryBulkBatchOrderService::class,
-        TemuQueryBulkBatchOrderList::class => TemuQueryBulkBatchOrderListService::class,
+        TemuQueryCustomerLabelBatchOrder::class => TemuQueryCustomerLabelBatchOrderService::class,
+        TemuQueryCustomerLabelBatchOrderList::class => TemuQueryCustomerLabelBatchOrderListService::class,
         TemuCooperationTrace::class => TemuCooperationService::class,
         TemuQueryDeliveryFeeCalc::class => TemuQueryDeliveryFeeCalcService::class,
     ];

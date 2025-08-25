@@ -222,7 +222,7 @@ class InventoryCheck4Test extends FeatureTestCase
 
     public function testBulkOubountOrderWithoutItem()
     {
-        $bulkOutboundOrder = factory(Outboundorder::class)->create();
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create();
         $bulkOutboundOrder->changeState('finished');
         $this->artisan('inventory:check-4');
         $this->assertStringContainsString(
@@ -233,7 +233,7 @@ class InventoryCheck4Test extends FeatureTestCase
 
     public function testBulkOubountOrderWithoutInventoryLog()
     {
-        $bulkOutboundOrder = factory(Outboundorder::class)->create();
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create();
         $bulkOutboundOrder->changeState('finished');
         $commodity = factory(Commodity::class)->create();
         factory(OrderItem::class)->create([
@@ -245,7 +245,7 @@ class InventoryCheck4Test extends FeatureTestCase
         $backlog = factory(WarehouseStorageCommodityBacklog::class)->make([
             'id' => $this->faker->unique()->randomNumber(),
             'source_id' => $bulkOutboundOrder->id,
-            'source' => WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_ORDER,
             'commodity_id' => $commodity->id,
             'warehouse_id' => $bulkOutboundOrder->warehouse_id,
             'count' => 1,
@@ -269,7 +269,7 @@ class InventoryCheck4Test extends FeatureTestCase
 
     public function testBulkOubountOrderSuccess()
     {
-        $bulkOutboundOrder = factory(Outboundorder::class)->create();
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create();
         $bulkOutboundOrder->changeState('finished');
         $commodity = factory(Commodity::class)->create();
         factory(OrderItem::class)->create([
@@ -282,7 +282,7 @@ class InventoryCheck4Test extends FeatureTestCase
         $backlog = factory(WarehouseStorageCommodityBacklog::class)->make([
             'id' => $this->faker->unique()->randomNumber(),
             'source_id' => $bulkOutboundOrder->id,
-            'source' => WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_ORDER,
             'commodity_id' => $commodity->id,
             'warehouse_id' => $bulkOutboundOrder->warehouse_id,
             'count' => 1,

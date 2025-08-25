@@ -3,6 +3,7 @@
 namespace Http\Controllers\Admin;
 
 use App\AdminUser;
+use App\OrderAddress;
 use App\ReturnOrder;
 use App\Warehouse;
 use Database\Seeders\TestingSeeder;
@@ -25,6 +26,7 @@ class ReturnOrdersControllerTest extends \Tests\TestCase
             $mock->shouldReceive('pushUser')->withAnyArgs();
             $mock->shouldReceive('getUser')->withAnyArgs();
             $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+            $mock->shouldReceive('getChargePackages')->withAnyArgs();
             $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
                 [
                     'key' => 'CHARGE_NAME_SHIPPING',
@@ -57,6 +59,12 @@ class ReturnOrdersControllerTest extends \Tests\TestCase
                 'warehouse_id' => $warehouse->id,
             ]),
         ];
+        foreach ($orderLists as $key => $value) {
+            factory(OrderAddress::class)->create([
+                'orderable_id' => $value->id,
+                'orderable_type' => ReturnOrder::class
+            ]);
+        }
 
         $this->adminSignIn();
         // 查询单个

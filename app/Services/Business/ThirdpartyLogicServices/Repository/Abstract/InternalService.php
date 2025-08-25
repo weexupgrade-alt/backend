@@ -2,7 +2,7 @@
 
 namespace App\Services\Business\ThirdpartyLogicServices\Repository\Abstract;
 
-use App\Services\Business\ThirdpartyLogicServices\Repository\Business\BulkOutboundOrderService;
+use App\Services\Business\ThirdpartyLogicServices\Repository\Business\CustomerLabelOrderService;
 use App\Services\Business\ThirdpartyLogicServices\Repository\Business\OutboundOrderService;
 use App\Services\Business\ThirdpartyLogicServices\Repository\Business\ReturnOrderService;
 use App\Services\Business\ThirdpartyLogicServices\Repository\Business\WarehouseEntryService;
@@ -19,7 +19,7 @@ abstract class InternalService
         self::TYPE_RETURN_ORDER => ReturnOrderService::class,
         self::TYPE_INBOUND_ORDER => WarehouseEntryService::class,
         self::TYPE_OUTBOUNT_ORDER => OutboundOrderService::class,
-        self::TYPE_CUSTOMER_LABEL => BulkOutboundOrderService::class
+        self::TYPE_CUSTOMER_LABEL => CustomerLabelOrderService::class
     ];
 
     public static function getService($type)

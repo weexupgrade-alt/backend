@@ -297,7 +297,7 @@ class GeometryControllerTest extends FeatureTestCase
     public function testCreateFedexGRDBillToThirdLargeOrder()
     {
         $token = collect(config('services.geometry.api_for_token'))->random();
-        $order = factory(Outboundorder::class)->create([
+        $order = factory(OutboundOrder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
             'order_type' => OutboundOrder::TYPE_BILL_TO_THIRD,
@@ -331,7 +331,7 @@ class GeometryControllerTest extends FeatureTestCase
     public function testCreateFedexGRDCustomerLargeOrder()
     {
         $token = collect(config('services.geometry.api_for_token'))->random();
-        $order = factory(Outboundorder::class)->create([
+        $order = factory(OutboundOrder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
             'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,

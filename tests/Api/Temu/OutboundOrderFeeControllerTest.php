@@ -5,8 +5,8 @@ namespace Tests\Api\Temu;
 use App\Commodity;
 use App\Models\Temu\TemuQueryBatchOrder;
 use App\Models\Temu\TemuQueryBatchOrderList;
-use App\Models\Temu\TemuQueryBulkBatchOrder;
-use App\Models\Temu\TemuQueryBulkBatchOrderList;
+use App\Models\Temu\TemuQueryCustomerLabelBatchOrder;
+use App\Models\Temu\TemuQueryCustomerLabelBatchOrderList;
 use App\Models\TemuSkuMap;
 use App\OrderAddress;
 use App\OrderItem;
@@ -125,13 +125,13 @@ class OutboundOrderFeeControllerTest extends FeatureTestCase
      */
     public function testGetBulkOutboundOrderFeeSuccess()
     {
-        $orderList = factory(TemuQueryBulkBatchOrderList::class)->create(['user_id' => $this->userId]);
+        $orderList = factory(TemuQueryCustomerLabelBatchOrderList::class)->create(['user_id' => $this->userId]);
         $batchOrder = $orderList->bulkBatchOrder;
         $this->assertNotNull($batchOrder);
         $batchOrder->user_id = $this->userId;
-        $batchOrder->state = TemuQueryBulkBatchOrder::STATE_ACCEPTED;
+        $batchOrder->state = TemuQueryCustomerLabelBatchOrder::STATE_ACCEPTED;
         $batchOrder->save();
-        $outboundOrder = factory(Outboundorder::class)->create([
+        $outboundOrder = factory(OutboundOrder::class)->create([
             'user_id' => $this->userId,
             'warehouse_id' => 1,
             'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL, // 三方面单

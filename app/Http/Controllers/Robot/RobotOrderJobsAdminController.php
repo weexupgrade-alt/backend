@@ -16,7 +16,6 @@ use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
 use App\Models\RobotToteBin;
 use App\OutboundOrder;
-use App\Scopes\OutboundOrderTypeScope;
 use App\Services\Business\Notify\NotifyServer;
 use App\Services\Global\Validation\WarehouseAcl;
 use App\Services\Internal\Notify\Feishu;
@@ -65,8 +64,7 @@ class RobotOrderJobsAdminController extends Controller
         );
 
         $query = $query->whereHas('tasks', function ($query) use ($orderId, $barcodeOrSku) {
-            $query->withTrashed()
-                ->withoutGlobalScope(OutboundOrderTypeScope::class);
+            $query->withTrashed();
             $orderId && $query->where('order_sn', $orderId);
             if ($barcodeOrSku) {
                 $query->where(function ($subQuery) use ($barcodeOrSku) {

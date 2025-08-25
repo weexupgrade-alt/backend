@@ -26,6 +26,7 @@ class UnitTestCase extends TestCase
             $mock->shouldReceive('getUsers')->withAnyArgs();
             $mock->shouldReceive('pay')->withAnyArgs();
             $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+            $mock->shouldReceive('getChargePackages')->withAnyArgs();
             // @codingStandardsIgnoreStart
             $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
                 [
@@ -137,6 +138,7 @@ class UnitTestCase extends TestCase
                     'chinese_name' => 'CHARGE_NAME_UNLOADING_SKUS',
                 ],
             ]);
+            // @codingStandardsIgnoreEnd
         });
         if (!defined('LARAVEL_START')) {
             define('LARAVEL_START', microtime(true));

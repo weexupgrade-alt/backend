@@ -3,12 +3,13 @@
 namespace App\Console\Commands\Sys\Temu\Check;
 
 use App\Models\Temu\TemuQueryBatchOrderList;
-use App\Models\Temu\TemuQueryBulkBatchOrderList;
+use App\Models\Temu\TemuQueryCustomerLabelBatchOrderList;
 use App\OutboundOrder;
 use App\Services\Internal\Notify\Feishu;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
+// @codingStandardsIgnoreStart
 class OrderPushCheck extends Command
 {
     protected $signature = 'sys:temu:check:order-push-check';
@@ -175,7 +176,7 @@ class OrderPushCheck extends Command
             });
 
         // 查看三方上传面单
-        TemuQueryBulkBatchOrderList::query()
+        TemuQueryCustomerLabelBatchOrderList::query()
             ->where('created_at', '>=', now()->subDays(2)->startOfDay())
             ->withTrashed()
             ->chunkById(500, function ($temuOrders) use (&$error, &$warning) {
@@ -189,7 +190,7 @@ class OrderPushCheck extends Command
                         // 这种情况会在另外一个脚本里面判断
                         continue;
                     }
-                   // 一定时间内更新的数据，推送可能尚未完成，不进行判断
+                    // 一定时间内更新的数据，推送可能尚未完成，不进行判断
                     if (now()->diffInSeconds($order->updated_at) < $this->gapTime) {
                         continue;
                     }
@@ -211,7 +212,7 @@ class OrderPushCheck extends Command
 
                     // 如果订单被删除了， 那么应该有一个被删除的推送，删除状态的推送优先于其他状态的判断
                     if (!is_null($order->deleted_at)) {
-                        if ($temuOrder->delete_reason == TemuQueryBulkBatchOrderList::DELETE_REASON_TEMU_OPERATION) {
+                        if ($temuOrder->delete_reason == TemuQueryCustomerLabelBatchOrderList::DELETE_REASON_TEMU_OPERATION) {
                             // temu取消的订单， 没有推送记录，此处不需要检查
                             continue;
                         }
@@ -332,3 +333,4 @@ class OrderPushCheck extends Command
         }
     }
 }
+// @codingStandardsIgnoreEnd

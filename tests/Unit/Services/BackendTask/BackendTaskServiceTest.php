@@ -112,7 +112,7 @@ class BackendTaskServiceTest extends FeatureTestCase
     public function testAsyncDealSuccessJobs()
     {
         $this->mockUserPanel([]);
-        $bulkOutboundOrder = factory(Outboundorder::class)->create();
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create();
         $bulkOutboundOrder->state = OutboundOrder::STATE_DRAFT;
         $bulkOutboundOrder->save();
         // 创建锁
@@ -134,7 +134,7 @@ class BackendTaskServiceTest extends FeatureTestCase
     public function testAsyncDealFailedJobs()
     {
         $this->mockUserPanel([]);
-        $bulkOutboundOrder = factory(Outboundorder::class)->create();
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create();
         $bulkOutboundOrder->state = OutboundOrder::STATE_DRAFT;
         $bulkOutboundOrder->save();
         $box = factory(OutboundOrderDeliveryBox::class)->create([
@@ -155,7 +155,7 @@ class BackendTaskServiceTest extends FeatureTestCase
     public function testAsyncDealFailedJobs2()
     {
         $this->mockUserPanel([]);
-        $bulkOutboundOrder = factory(Outboundorder::class)->create();
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create();
         $bulkOutboundOrder->state = OutboundOrder::STATE_DRAFT;
         $bulkOutboundOrder->save();
         $box = factory(OutboundOrderDeliveryBox::class)->create([
@@ -193,7 +193,7 @@ class BackendTaskServiceTest extends FeatureTestCase
     public function testTargetRetry()
     {
         $this->mockUserPanel([]);
-        $bulkOutboundOrder = factory(Outboundorder::class)->create();
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create();
         $bulkOutboundOrder->state = OutboundOrder::STATE_DRAFT;
         $bulkOutboundOrder->save();
         factory(OutboundOrderDeliveryBox::class)->create([

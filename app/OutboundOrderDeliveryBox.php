@@ -307,7 +307,7 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
 
         $boxIndex = $boxIndex ?: $this->id;
 
-        $adapter = new BulkOutboundOrderDeliveryBoxShippingAdapter($this, $channel);
+        $adapter = new TransferOrderDeliveryBoxShippingAdapter($this, $channel);
         $api = $channel->getApiClassInstance($adapter);
 
         // 三方支付

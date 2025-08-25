@@ -9,6 +9,7 @@ use App\Jobs\Charge\CompareChargeJob;
 use App\PutawayWarehouseCommodityBatch;
 use App\Services\Business\Charge\ChargeItem;
 use App\Services\Business\Charge\Schedule\ScheduleDealer;
+use App\Services\Business\Charge\Schedule\ScheduleServer;
 use App\Services\Business\Notify\NotifyServer;
 use App\Services\Internal\Notify\Feishu;
 use App\Services\Internal\UserPanel\UserPanelService;
@@ -23,7 +24,7 @@ use Illuminate\Support\Facades\DB;
 class PutCommodityBatchManager extends ChargeManager
 {
     public const PACKAGE_NAME_NORMAL_STORAGE = 'normal_storage';
-    // ReturnBulkStorageHistoryManager 中会继承 busyTime(旺季附加费时间) 和 today 属性
+    // ReturnStorageHistoryManager 中会继承 busyTime(旺季附加费时间) 和 today 属性
     protected $today;
 
     // 执行扣费的周期(天)
@@ -141,8 +142,8 @@ class PutCommodityBatchManager extends ChargeManager
 
     protected function lastPaidAt()
     {
-        $scheduleDate = $this->scheduleService->getScheduleDate();
-        return Carbon::parse($scheduleDate . ' ' . $this->scheduleService::PAID_AT_STATIC_TIME);
+        $scheduleDate = $this->meta['schedule_date'] ?? $this->scheduleService->getScheduleDate();
+        return Carbon::parse($scheduleDate . ' ' . ScheduleServer::PAID_AT_STATIC_TIME);
     }
 
     protected function nextPaidAt()
@@ -181,7 +182,7 @@ class PutCommodityBatchManager extends ChargeManager
         return [$originVolume, $volume, $totalVolume];
     }
 
-    public function chargeItemsPeriodically()
+    public function chargeItemsPeriodicallyParallel()
     {
         return collect([
             $this->getStorageCharge(),
@@ -190,7 +191,7 @@ class PutCommodityBatchManager extends ChargeManager
             return $item && $item->base() > 0;
         })->toArray();
     }
-    public function chargeItemsPeriodicallyUserPanel()
+    public function chargeItemsPeriodically()
     {
         // TODO 替换时要把时间限制打开
         $boxItems = $this->getChargeableBoxItems();
@@ -201,7 +202,7 @@ class PutCommodityBatchManager extends ChargeManager
         foreach ($boxItems as $boxItem) {
             $lastExecuted = $boxItem->last_executed_at;
             if ($lastExecuted && Carbon::parse($lastExecuted)->diffInHours($this->today) < 12) {
-                // throw new ChargeException("last_paid_at was executed in 12 hours. itemId=" . $boxItem->id);
+                throw new ChargeException("last_paid_at was executed in 12 hours. itemId=" . $boxItem->id);
             }
             if ($boxItem->commodity_id !== $this->chargeable->commodity_id) {
                 throw new \Exception("boxItem commodity_id not equal to batch commodity_id. itemId=" . $boxItem->id);
@@ -252,17 +253,21 @@ class PutCommodityBatchManager extends ChargeManager
             $warehouseId,
             $extraParam
         );
+        collect($packageTable)->map(function ($item) {
+            $tmp = $item->toArray();
+            $this->newMessage[] = data_get($tmp, 'logMeta.message');
+            $this->engMessage[] = data_get($tmp, 'logMeta.eng_message');
+        });
 
         $priceTable = collect($packageTable)->filter(function ($item, $key) {
             return $item && $item->base() > 0;
         })->toArray();
 
-        $this->newMessage[] = data_get($priceTable, '*.meta.message');
-
         return $priceTable;
     }
     public function doChargeSuccess()
     {
+        $this->setMeta(['schedule_date' => $this->scheduleService->getScheduleDate()]);
         CompareChargeJob::dispatch($this->chargeable, $this->totalPrice(), $this->meta())->onQueue('compare-charge');
     }
     protected function subDoChargeBefore()
@@ -310,7 +315,7 @@ class PutCommodityBatchManager extends ChargeManager
         foreach ($boxItems as $_boxItem) {
             $lastExecuted = $_boxItem->last_executed_at;
             if ($lastExecuted && Carbon::parse($lastExecuted)->diffInHours($this->today) < 12) {
-                throw new ChargeException("last_paid_at was executed in 12 hours. itemId=" . $_boxItem->id);
+               //  throw new ChargeException("last_paid_at was executed in 12 hours. itemId=" . $_boxItem->id);
             }
             if ($_boxItem->commodity_id !== $this->chargeable->commodity_id) {
                 throw new \Exception("boxItem commodity_id not equal to batch commodity_id. itemId=" . $_boxItem->id);

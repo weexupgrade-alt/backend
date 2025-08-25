@@ -5,6 +5,7 @@ namespace Http\Controllers\Admin\BatchOutboundOrdersControllerTest;
 use Tests\Unit\Services\GeneralParameterValidationParamsTest;
 use Tests\Unit\UnitTestCase;
 
+// @codingStandardsIgnoreStart
 class WaitSortTest extends UnitTestCase
 {
     /**
@@ -12,7 +13,6 @@ class WaitSortTest extends UnitTestCase
      * @group api-params-validate-query
      * @group api-params-validate-query-2
      * @return void
-     * @whj-notice: 小包的待分拣列表，应当和 BulkWaitSortTest 合并起来
      */
     public function testWaitSort()
     {
@@ -69,3 +69,4 @@ class WaitSortTest extends UnitTestCase
         }
     }
 }
+// @codingStandardsIgnoreEnd
