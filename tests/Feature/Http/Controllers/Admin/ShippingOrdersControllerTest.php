@@ -4,6 +4,7 @@ namespace Tests\Feature\Http\Controllers\Admin;
 
 use App\Jobs\Temu\OrderShippingInfoPush;
 use App\Models\Temu\TemuQueryBatchOrderList;
+use App\OrderAddress;
 use App\OutboundOrder;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -13,6 +14,7 @@ use Tests\FeatureTestCase;
 /**
  * original_file = /www/zipto/app/Http/Controllers/Admin/ShippingOrdersController.php
  */
+// @codingStandardsIgnoreStart
 class ShippingOrdersControllerTest extends FeatureTestCase
 {
     use DatabaseTransactions;
@@ -51,6 +53,9 @@ class ShippingOrdersControllerTest extends FeatureTestCase
         );
         foreach ($bodyList as $body) {
             $outboundOrder = factory(OutboundOrder::class)->create();
+            factory(OrderAddress::class)->create([
+                'orderable_id' => $outboundOrder->id,
+            ]);
             /**
              * url = /admin/shipping-orders/483557541582868480
              * method = PATCH
@@ -102,6 +107,9 @@ class ShippingOrdersControllerTest extends FeatureTestCase
         $batchOrderList = factory(TemuQueryBatchOrderList::class)->create(['user_id' => $outboundOrder->user_id]);
         $batchOrderList->outbound_order_id = $outboundOrder->id;
         $batchOrderList->save();
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $outboundOrder->id,
+        ]);
 
         $this->adminSignIn()->json('PATCH', 'admin/shipping-orders/' . $outboundOrder->id, $updateBody)
             ->assertStatus(200);
@@ -126,9 +134,13 @@ class ShippingOrdersControllerTest extends FeatureTestCase
         $batchOrderList->outbound_order_id = $outboundOrder->id;
         $batchOrderList->state = TemuQueryBatchOrderList::STATE_SHIPPED;
         $batchOrderList->save();
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $outboundOrder->id,
+        ]);
 
         $this->adminSignIn()->json('PATCH', 'admin/shipping-orders/' . $outboundOrder->id, $updateBody)
             ->assertStatus(422) //此订单已经提交给TEMU，无法修改订单信息
             ->assertSee('\u6b64\u8ba2\u5355\u5df2\u7ecf\u63d0\u4ea4\u7ed9TEMU\uff0c\u65e0\u6cd5\u4fee\u6539\u8ba2\u5355\u4fe1\u606f');
     }
 }
+// @codingStandardsIgnoreEnd

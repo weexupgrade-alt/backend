@@ -26,7 +26,6 @@ use Illuminate\Support\Facades\Queue;
 use Mockery\MockInterface;
 use Tests\FeatureTestCase;
 
-// @codingStandardsIgnoreStart
 /**
  * original_file = /www/zipto/app/Http/Controllers/Admin/BatchOutboundOrdersController.php
  */
@@ -57,11 +56,16 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         $batchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create([]);
         $outboundOrder = factory(OutboundOrder::class)->create([
             'batch_id' => $batchOutboundOrder->id,
-            'label_image_url' => 'http://baidu.com/label-of-pdfs'
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $outboundOrder->id,
         ]);
         $orderItem = factory(OrderItem::class)->create([
             'orderable_id' => $outboundOrder->id,
         ]);
+        $outboundOrder->label_image_url = 'http://baidu.com/label-of-pdfs';
+        $outboundOrder->save();
+
         $this->mock('zfiles_service', function (MockInterface $mock) {
             $mock->shouldReceive('batchPrintLabels')->withAnyArgs()->andReturn('http://baidu.com/label-of-pdfs');
         });
@@ -114,12 +118,13 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             $outboundOrder = factory(OutboundOrder::class)->create([
                 'batch_id' => $batchOutboundOrder->id,
                 'stock_sufficiency' => true,
-                'label_image_url' => 'http://baidu.com/label-of-pdfs'
             ]);
             factory(OrderAddress::class)->create([
                 'orderable_id' => $outboundOrder->id,
                 'orderable_type' => OutboundOrder::class,
             ]);
+            $outboundOrder->label_image_url = 'http://baidu.com/label-of-pdfs';
+            $outboundOrder->save();
             $commodity = factory(Commodity::class)->create([
                 'user_id' => $this->user->id,
             ]);

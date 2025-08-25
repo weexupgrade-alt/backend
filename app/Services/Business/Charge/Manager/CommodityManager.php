@@ -7,6 +7,9 @@ use App\Helper;
 use App\Services\Business\Charge\ChargeItem;
 use App\Warehouse;
 
+/**
+ * @deprecated
+ */
 class CommodityManager extends BulkCommodityManager
 {
     public function __construct(Commodity $commodity)

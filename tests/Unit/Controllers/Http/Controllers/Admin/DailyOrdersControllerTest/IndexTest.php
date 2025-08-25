@@ -3,6 +3,7 @@
 namespace Http\Controllers\Admin\DailyOrdersControllerTest;
 
 use App\Commodity;
+use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\WarehouseStorage;
@@ -50,6 +51,9 @@ class IndexTest extends UnitTestCase
            'orderable_type' => OutboundOrder::class,
            'commodity_id' => $commodity->id,
            'count' => 2,
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id,
         ]);
         $storage = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,

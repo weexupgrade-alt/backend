@@ -26,7 +26,7 @@ class BillToThirdManagerTest extends FeatureTestCase
     }
 
     /**
-     * 获取测试数据
+     * 获取TestData
      */
     public function getChargeTestData($name)
     {
@@ -48,7 +48,7 @@ class BillToThirdManagerTest extends FeatureTestCase
         foreach ($methods as $methodName) {
             $mock->expects($this->once())->method($methodName);
         }
-        $mock->chargeItemsAtOnce();
+        $mock->chargeItemsAtOnceParallel();
     }
     /**
      * @group Unit/Services/Charge/Manager
@@ -97,7 +97,7 @@ class BillToThirdManagerTest extends FeatureTestCase
             $order->meta = ['tray_count' => $item['tray_count']];
             $manager->chargeable = $order;
             $charge = $manager->getHandleCharge();
-            $this->assertEquals($item['charge_base'], $charge->price(), "测试数据:" . json_encode($item)); // @codingStandardsIgnoreLine
+            $this->assertEquals($item['charge_base'], $charge->price(), "TestData:" . json_encode($item)); // @codingStandardsIgnoreLine
         }
 
         Carbon::setTestNow('2025-09-01');
@@ -143,7 +143,7 @@ class BillToThirdManagerTest extends FeatureTestCase
             $order->meta = ['tray_count' => $item['tray_count']];
             $manager->chargeable = $order;
             $charge = $manager->getHandleCharge();
-            $this->assertEquals($item['charge_base'], $charge->price(), "测试数据:" . json_encode($item)); // @codingStandardsIgnoreLine
+            $this->assertEquals($item['charge_base'], $charge->price(), "TestData:" . json_encode($item)); // @codingStandardsIgnoreLine
         }
         Carbon::setTestNow();
     }
@@ -177,7 +177,7 @@ class BillToThirdManagerTest extends FeatureTestCase
             $order->currency = $item['currency'];
             $manager->chargeable = $order;
             $charge = $manager->getPackingCharge();
-            $this->assertEquals($item['charge_base'], $charge->price(), "测试数据:" . json_encode($item));// @codingStandardsIgnoreLine
+            $this->assertEquals($item['charge_base'], $charge->price(), "TestData:" . json_encode($item));// @codingStandardsIgnoreLine
         }
     }
 }

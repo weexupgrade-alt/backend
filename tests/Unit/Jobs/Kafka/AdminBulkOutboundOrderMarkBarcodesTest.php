@@ -3,6 +3,7 @@
 namespace Tests\Unit\Jobs\Kafka;
 
 use App\Jobs\Kafka\OutboundOrderLabelWatermark;
+use App\OrderAddress;
 use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
 use App\Services\Business\BackendTask\BackendTaskService;
@@ -237,9 +238,13 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
             'orderId' => 1,
             'warehouse_id' => 1,
             'state' => 'confirming',
-            'label_image_url' => 'http://www.baidu.com',
         ]);
-
+        factory(OrderAddress::class)->create([
+            'id' => 1,
+            'orderable_id' => $outboundOrder->id,
+        ]);
+        $outboundOrder->label_image_url = 'http://www.baidu.com';
+        $outboundOrder->save();
 
         Cache::lock('OutboundOrderLabelWatermarkLock' . $outboundOrder->id, 20)->get();
 
