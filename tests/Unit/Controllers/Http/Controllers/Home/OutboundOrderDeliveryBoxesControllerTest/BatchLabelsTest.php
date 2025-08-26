@@ -2,11 +2,12 @@
 
 namespace OutboundOrderDeliveryBoxesControllerTest;
 
-use App\BulkOutboundOrder;
+use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
 use App\User;
 use Tests\Unit\UnitTestCase;
 
+// @codingStandardsIgnoreStart
 class BatchLabelsTest extends UnitTestCase
 {
     public function testBatchLabelsRequest()
@@ -16,14 +17,14 @@ class BatchLabelsTest extends UnitTestCase
         $this->signIn($user);
 
         // 创建订单数据
-        $order = factory(BulkOutboundOrder::class)->create([
+        $order = factory(OutboundOrder::class)->create([
             'user_id' => $user->id,
-            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
             'tracking_no' => '1234567890',
             'label_image_url' => 'label-of-1234567890',
         ]);
         // 首先测试在草稿状态下是可以上传的
-        $order->state = BulkOutboundOrder::STATE_DRAFT;
+        $order->state = OutboundOrder::STATE_DRAFT;
         $order->save();
 
         $response = $this->patchJson(route($url), [
@@ -38,7 +39,7 @@ class BatchLabelsTest extends UnitTestCase
         $this->assertCount(0, $response->json()['data']['fails']);
 
         // 修改订单状态， 除去草稿状态都试一下上传
-        $order->state = BulkOutboundOrder::STATE_WAITING_FOR_SUB_BOX;
+        $order->state = OutboundOrder::STATE_WAITING_FOR_SUB_BOX;
         $order->save();
         $response = $this->patchJson(route($url), [
             'labels' => [
@@ -51,7 +52,7 @@ class BatchLabelsTest extends UnitTestCase
         $this->assertEquals("订单当前状态已无法上传Label，请确保订单状态为草稿", $response->json()['data']['fails'][0]['error']);
 
         // 修改订单状态， 除去草稿状态都试一下上传
-        $order->state = BulkOutboundOrder::STATE_WAITING_FOR_CONFIRM_SUB_BOX;
+        $order->state = OutboundOrder::STATE_WAITING_FOR_CONFIRM_SUB_BOX;
         $order->save();
         $response = $this->patchJson(route($url), [
             'labels' => [
@@ -64,7 +65,7 @@ class BatchLabelsTest extends UnitTestCase
         $this->assertEquals("订单当前状态已无法上传Label，请确保订单状态为草稿", $response->json()['data']['fails'][0]['error']);
 
         // 修改订单状态， 除去草稿状态都试一下上传
-        $order->state = BulkOutboundOrder::STATE_WAITING_FOR_PACKING_SLIP;
+        $order->state = OutboundOrder::STATE_WAITING_FOR_PACKING_SLIP;
         $order->save();
         $response = $this->patchJson(route($url), [
             'labels' => [
@@ -77,7 +78,7 @@ class BatchLabelsTest extends UnitTestCase
         $this->assertEquals("订单当前状态已无法上传Label，请确保订单状态为草稿", $response->json()['data']['fails'][0]['error']);
 
         // 修改订单状态， 除去草稿状态都试一下上传
-        $order->state = BulkOutboundOrder::STATE_WAITING_FOR_SHIP;
+        $order->state = OutboundOrder::STATE_WAITING_FOR_SHIP;
         $order->save();
         $response = $this->patchJson(route($url), [
             'labels' => [
@@ -90,7 +91,7 @@ class BatchLabelsTest extends UnitTestCase
         $this->assertEquals("订单当前状态已无法上传Label，请确保订单状态为草稿", $response->json()['data']['fails'][0]['error']);
 
         // 修改订单状态， 除去草稿状态都试一下上传
-        $order->state = BulkOutboundOrder::STATE_UNCHARGED;
+        $order->state = OutboundOrder::STATE_UNCHARGED;
         $order->save();
         $response = $this->patchJson(route($url), [
             'labels' => [
@@ -103,7 +104,7 @@ class BatchLabelsTest extends UnitTestCase
         $this->assertEquals("订单当前状态已无法上传Label，请确保订单状态为草稿", $response->json()['data']['fails'][0]['error']);
 
         // 修改订单状态， 除去草稿状态都试一下上传
-        $order->state = BulkOutboundOrder::STATE_CHARGING;
+        $order->state = OutboundOrder::STATE_CHARGING;
         $order->save();
         $response = $this->patchJson(route($url), [
             'labels' => [
@@ -116,7 +117,7 @@ class BatchLabelsTest extends UnitTestCase
         $this->assertEquals("订单当前状态已无法上传Label，请确保订单状态为草稿", $response->json()['data']['fails'][0]['error']);
 
         // 修改订单状态， 除去草稿状态都试一下上传
-        $order->state = BulkOutboundOrder::STATE_FINISHED;
+        $order->state = OutboundOrder::STATE_FINISHED;
         $order->save();
         $response = $this->patchJson(route($url), [
             'labels' => [
@@ -128,4 +129,10 @@ class BatchLabelsTest extends UnitTestCase
         ]);
         $this->assertEquals("订单当前状态已无法上传Label，请确保订单状态为草稿", $response->json()['data']['fails'][0]['error']);
     }
+
+
+    // public function testA(){
+        // $this->assertTrue(true);
+    // }
 }
+// @codingStandardsIgnoreEnd

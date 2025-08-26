@@ -3,11 +3,11 @@
 namespace Tests\Feature\Home;
 
 use App\BackendTask;
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Helper;
 use App\Jobs\BackendTaskProcessJob;
 use App\Models\WarehouseShippingChannel;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
@@ -467,7 +467,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     public function testTransferOrdersDuplicateSuccess()
     {
         $this->withoutExceptionHandling();
-        $order = factory(BulkOutboundOrder::class)->create([
+        $order = factory(OutboundOrder::class)->create([
             'user_id' => $this->user->id,
             'warehouse_id' => 1,
             'is_transport' => false,
@@ -506,7 +506,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testBillToThirdOrdersDuplicateSuccess()
     {
-        $order = factory(BulkOutboundOrder::class)->create([
+        $order = factory(OutboundOrder::class)->create([
             'user_id' => $this->user->id,
             'warehouse_id' => 1,
             'is_transport' => false,
@@ -536,7 +536,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testTransportTransferOrdersDulicateFailed()
     {
-        $order = factory(BulkOutboundOrder::class)->create([
+        $order = factory(OutboundOrder::class)->create([
             'user_id' => $this->user->id,
             'warehouse_id' => 1,
             'is_transport' => true,
@@ -670,7 +670,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testRemarkSaveRequestValidation()
     {
-        $order = factory(BulkOutboundOrder::class)->create([
+        $order = factory(OutboundOrder::class)->create([
             'user_id' => 80000
         ]);
         factory(OrderAddress::class)->create([
@@ -703,7 +703,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                 'remark' => 'test remark',
             ]);
         $response->assertStatus(200);
-        $order = BulkOutboundOrder::find($order->id);
+        $order = OutboundOrder::find($order->id);
         $this->assertEquals('test remark', $order->remark);
     }
 
@@ -998,7 +998,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $res->assertStatus(422);
         $this->assertEquals($res->json('message'), "没有找到符合条件的订单");
 
-        $order = factory(BulkOutboundOrder::class)->create([
+        $order = factory(OutboundOrder::class)->create([
             'user_id' => 80000, 'state' => OutboundOrder::STATE_DRAFT, 'warehouse_id' => 1,
             'shipping_channel_key' => 'PAC_SS',
             'order_type' => OutboundOrder::TYPE_OUTBOUND_ORDER,
@@ -1006,7 +1006,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         factory(OrderAddress::class)->create([
             'orderable_id' => $order->id
         ]);
-        $order2 = factory(BulkOutboundOrder::class)->create([
+        $order2 = factory(OutboundOrder::class)->create([
             'user_id' => 80000, 'state' => OutboundOrder::STATE_DRAFT, 'warehouse_id' => 1,
             'order_type' => OutboundOrder::TYPE_OUTBOUND_ORDER,
             'shipping_channel_key' => 'PAC_SS',
@@ -1425,7 +1425,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $hasDraftStateError = false;
         $hasInvalidDataError = false;
         $hasInvalidFormatError = false;
-        
+
         foreach ($failReasons as $reason) {
             if (str_contains($reason, '订单只有在草稿状态时才能上传文件')) {
                 $hasDraftStateError = true;
@@ -1437,7 +1437,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                 $hasInvalidFormatError = true;
             }
         }
-        
+
         $this->assertTrue($hasDraftStateError, 'Should contain draft state error');
         $this->assertTrue($hasInvalidDataError, 'Should contain invalid data error');
         $this->assertTrue($hasInvalidFormatError, 'Should contain invalid format error');
@@ -1478,10 +1478,10 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             // 三方上传订单的 label 文件
             'CL12345678.png',
             'CL12345678.jpg',
-            
+
             // 批量中转订单的 box label 文件
             'TR87654321.png',
-            
+
             // 不存在的tracking_no - 应该失败
             'NOTEXIST123.png',
         ];
@@ -1513,7 +1513,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             $this->assertArrayHasKey('trackingNo', $success);
             $this->assertArrayHasKey('fileType', $success);
             $this->assertEquals('label_image', $success['fileType']);
-            
+
             // 根据不同的文件验证正确的tracking_no和orderId
             if (str_starts_with($success['filename'], 'CL12345678')) {
                 $this->assertEquals('CL12345678', $success['trackingNo']);
@@ -1602,6 +1602,558 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         }
     }
 
+
+        /**
+     * @return void
+     * @group testExportSubBoxes
+     * @group task-export
+     */
+    public function testExportSubBoxes()
+    {
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create(['user_id' => 80000, 'warehouse_id' => 1]);
+        $bulkOutboundOrder->state = OutboundOrder::STATE_DRAFT;
+        $bulkOutboundOrder->save();
+        $bodyList = array(
+            0 =>
+                array(
+                    'language' => 'zh_CN',
+                ),
+        );
+        foreach ($bodyList as $body) {
+            /**
+             * url = /home/outbound-orders/483836312877666304/export-sub-boxes
+             * method = POST
+             * body = [{"token":"eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwOi8vMTcyLjMxLjM2LjE5L2xvZ2luIiwiaWF0IjoxNjgwNTc1NTc5LCJleHAiOjE2ODA2NjE5NzksIm5iZiI6MTY4MDU3NTU3OSwianRpIjoiamo3WDA4R3M1eTNSemE0SCIsInN1YiI6IjgyMTI0IiwicHJ2IjoiODdlMGFmMWVmOWZkMTU4MTJmZGVjOTcxNTNhMTRlMGIwNDc1NDZhYSJ9.O8f2wTMV2r9xn2IR8vFGMN4MIJ1pv8OqehD2-VwdeUU","language":"zh_CN"}]
+             */
+            $response = $this->signIn($this->user)
+                ->json('POST', 'home/outbound-orders/' . $bulkOutboundOrder->id . '/export-sub-boxes', $body);
+            $response->assertStatus(200);
+            $responseContent = $response->getContent();
+            $responseArray = json_decode($responseContent, true);
+            $res = BackendTask::query()->where(['id' => $responseArray['data']['id']])->exists();
+            $this->assertTrue($res);
+        }
+    }
+
+    /**
+     * 测试确认分箱，库存不足失败
+     * @return void
+     */
+    public function testChangeStateConfirmSubBoxFail()
+    {
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create(['user_id' => 80000, 'warehouse_id' => 1]);
+
+        $bulkOutboundOrder->state = OutboundOrder::STATE_WAITING_FOR_CONFIRM_SUB_BOX;
+        $bulkOutboundOrder->save();
+
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id
+        ]);
+
+        $bulkOutboundOrder->items()->create([
+            'commodity_id' => $commodity->id,
+            'count' => 1,
+            'lock_status' => OrderItem::SKU_WAIT_SUPPLY,
+        ]);
+
+        $box = factory(OutboundOrderDeliveryBox::class)->create([
+            'order_id' => $bulkOutboundOrder->id
+        ]);
+        factory(OutboundOrderDeliveryBoxItem::class)->create([
+            'box_id' => $box->id,
+            'commodity_id' => $commodity->id,
+            'count' => 1,
+        ]);
+
+        // 模拟几个业务类型的下架方案
+        factory(WarehouseStorageCommodityBacklog::class)->create([
+            'commodity_id' => $commodity->id,
+            'count' => 1,
+            'warehouse_id' => $bulkOutboundOrder->warehouse_id,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_COMMODITY_DISCARD,
+            'source_id' => 123456789012345,
+            'status' => WarehouseStorageCommodityBacklog::STATUS_DRAFT,
+            'warehouses_storages_id' => factory(WarehouseStorage::class)->create(),
+        ]);
+
+        factory(WarehouseStorageCommodityBacklog::class)->create([
+            'commodity_id' => $commodity->id,
+            'count' => 1,
+            'warehouse_id' => $bulkOutboundOrder->warehouse_id,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_ORDER,
+            'source_id' => 543210987654321,
+            'status' => WarehouseStorageCommodityBacklog::STATUS_DRAFT,
+            'warehouses_storages_id' => factory(WarehouseStorage::class)->create(),
+        ]);
+
+        $response = $this->signIn($this->user)->json('PATCH', 'home/outbound-orders/' . $bulkOutboundOrder->id . '/change-state', [
+            'event' => 'confirm-sub-box'
+        ]);
+        $response->assertStatus(400);
+        $response->assertExactJson([
+            'message' => '订单 item BarCode ： ' . $commodity->barcode . ' 锁定库存失败，需要数量 1 ， 锁定状态 等待补货 ， 库存详情：总库存 0 ， 可用库存 0 ， 锁定数量 0 ， 其他业务锁定情况：commodity_discard: 123456789012345，锁定数量：1;outbound: 543210987654321，锁定数量：1;',
+            'code' => 400,
+            'data' => [],
+            'meta' => []
+        ]);
+
+        app()->setLocale('en_US');
+
+        $response = $this->signIn($this->user)->json('PATCH', 'home/outbound-orders/' . $bulkOutboundOrder->id . '/change-state', [
+            'event' => 'confirm-sub-box'
+        ]);
+
+        // dd($response->json());
+        $response->assertStatus(400);
+        $response->assertExactJson([
+            'message' => 'Order item BarCode: ' . $commodity->barcode . ' failed to lock the inventory, required quantity 1 , lock status Wait for supply , Inventory Details: Total 0 ， Avaliable Count 0 ， Locked Count 0 ， other business lock situation: commodity_discard: 123456789012345, Locked Quantity: 1;outbound: 543210987654321, Locked Quantity: 1;',
+            'code' => 400,
+            'data' => [],
+            'meta' => []
+        ]);
+    }
+
+        /**
+     * @return void
+     */
+    public function testDestroy()
+    {
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create(['user_id' => 80000, 'warehouse_id' => 1]);
+        $bulkOutboundOrder->state = OutboundOrder::STATE_DRAFT;
+        $bulkOutboundOrder->save();
+        $bodyList = array(
+            0 =>
+                array(),
+        );
+        foreach ($bodyList as $body) {
+            /**
+             * url = /bulk-service/outbound-orders/483254007972892672
+             * method = DELETE
+             * body = [[]]
+             */
+            $response = $this->signIn($this->user)->json('DELETE', 'home/outbound-orders/' . $bulkOutboundOrder->id, $body);
+            $response->assertStatus(200);
+        }
+    }
+
+
+    /**
+     * 显性校验 lackLabelOrders 单元测试
+     * @group outbound-validation
+     */
+    public function testLackLabelOrdersRequestValidation()
+    {
+        $this->signIn($this->user);
+        // 最小长度为 1 位
+        $response = $this->json('GET', 'home/outbound-orders/lack-label-orders', [
+            'onlyCount' => 1,
+            'warehouseId' => 0,
+        ]);
+        $response->assertStatus(400)
+            ->assertJson([
+                'message' => 'warehouse id 的最小长度为 1 位',
+            ]);
+
+        // `warehouseId` 为 string
+        $response = $this->json('GET', 'home/outbound-orders/lack-label-orders', [
+            'onlyCount' => 1,
+            'warehouseId' => "asdasdasd",  // 传递空值
+        ]);
+        $response->assertStatus(400)
+            ->assertJson([
+                'message' => 'warehouse id 必须是个整数',
+            ]);
+    }
+
+
+    /**
+     * @return void
+     */
+    public function testIndex()
+    {
+        $bodyList = array(
+            0 =>
+                array(
+                    'g' => '1680307481658',
+                    'perPage' => '20',
+                    'page' => '1',
+                ),
+            1 =>
+                array(
+                    'g' => '1680307481658',
+                    'perPage' => '20',
+                    'page' => '1',
+                    'search-equals-state' => 'waiting_for_ship',
+                ),
+            2 =>
+                array(
+                    'g' => '1680314466918',
+                    'perPage' => '20',
+                    'page' => '1',
+                    'queryDateRange' => '2023-03-01 - 2023-04-01',
+                    'warehouseId' => '11',
+                ),
+            3 =>
+                array(
+                    'g' => '1680314581620',
+                    'perPage' => '20',
+                    'page' => '1',
+                    'queryDateRange' => null,
+                    'warehouseId' => '430209440315215872',
+                    'search-multiEquals-orderId' => 'B828372303310121',
+                ),
+            4 =>
+                array(
+                    'g' => '1680439623708',
+                    'perPage' => '20',
+                    'page' => '1',
+                    'id' => '483254007972892672',
+                    'type' => 'bill_to_third',
+                ),
+            5 =>
+                array(
+                    'g' => '1680442621478',
+                    'perPage' => '20',
+                    'page' => '1',
+                    'id' => '483266584740237312',
+                    'type' => 'vc',
+                ),
+            6 =>
+                array(
+                    'g' => '1680443469110',
+                    'perPage' => '20',
+                    'page' => '1',
+                    'id' => '483270094399606784',
+                    'type' => 'customer_label',
+                ),
+            7 =>
+                array(
+                    'g' => '1680436765373',
+                    'perPage' => '20',
+                    'page' => '1',
+                    'id' => '483241974288224256',
+                    'type' => 'transfer',
+                ),
+            8 =>
+                array(
+                    'g' => '1680512283238',
+                    'perPage' => '20',
+                    'page' => '1',
+                    'search-equals-type' => 'customer_label',
+                    'search-equals-state' => 'draft',
+                    'multiSkuOrBarCode' => 'tetfsdfs',
+                    'id' => '483558770790764544',
+                    'type' => 'customer_label',
+                ),
+            9 =>
+                array(
+                    'g' => '1681263796574',
+                    'perPage' => '20',
+                    'page' => '1',
+                    'search-relates-deliveries|reference_1,reference_2' => null,
+                    'search-multiEquals-orderId' => null,
+                    'queryDateRange' => null,
+                    'warehouseId' => '2',
+                    'search-relatesMultiEquals-boxes|tracking_no' => '1Z585F520334189599',
+                ),
+            10 =>
+                array(
+                    'g' => '1681449013517',
+                    'perPage' => '50',
+                    'page' => '1',
+                    'state' => 'on_shelves',
+                ),
+        );
+        foreach ($bodyList as $body) {
+            /**
+             * url = /bulk-service/outbound-orders
+             * method = GET
+             * body = [{"g":"1680307481658","perPage":"20","page":"1"},{"g":"1680307481658","perPage":"20","page":"1","search-equals-state":"waiting_for_ship"},{"g":"1680314466918","perPage":"20","page":"1","queryDateRange":"2023-03-01 - 2023-04-01","warehouseId":"11"},{"g":"1680314581620","perPage":"20","page":"1","queryDateRange":null,"warehouseId":"430209440315215872","search-multiEquals-orderId":"B828372303310121"},{"g":"1680439623708","perPage":"20","page":"1","id":"483254007972892672","type":"bill_to_third"},{"g":"1680442621478","perPage":"20","page":"1","id":"483266584740237312","type":"vc"},{"g":"1680443469110","perPage":"20","page":"1","id":"483270094399606784","type":"customer_label"},{"g":"1680436765373","perPage":"20","page":"1","id":"483241974288224256","type":"transfer"},{"g":"1680512283238","perPage":"20","page":"1","search-equals-type":"customer_label","search-equals-state":"draft","id":"483558770790764544","type":"customer_label"},{"g":"1681263796574","perPage":"20","page":"1","search-relates-deliveries|reference_1,reference_2":null,"search-multiEquals-orderId":null,"queryDateRange":null,"warehouseId":"2","search-relatesMultiEquals-boxes|tracking_no":"1Z585F520334189599"},{"g":"1681449013517","perPage":"50","page":"1","state":"on_shelves"}]
+             */
+            $response = $this->signIn($this->user)->json('GET', 'home/outbound-orders', $body);
+            $response->assertStatus(200);
+        }
+    }
+
+    /**
+     * @return void
+     * @group zpc-test-00001
+     */
+    public function testStore()
+    {
+        $bodyList = [];
+        $bulkCommodity = factory(Commodity::class)->create([
+            'state' => 'enabled',
+            'user_id' => 80000,
+        ]);
+        $bodyList[] = array(
+            'items' =>
+                array(
+                    0 =>
+                        array(
+                            'id' => $bulkCommodity->id,
+                            'count' => 1,
+                        ),
+                ),
+            'label_image_url' => 'https://cdn-assets.iannil.net/label-of-pdfs/2023/04/8c7d1ef3-f5c3-427e-8eb5-a95b174bd097',
+            'tracking_no' => '396485269264',
+            'orderType' => 'customer_label',
+        );
+        $bulkCommodity = factory(Commodity::class)->create([
+            'state' => 'enabled',
+            'user_id' => 80000,
+        ]);
+        $bodyList[] = array(
+            'items' =>
+                array(
+                    0 =>
+                        array(
+                            'id' => $bulkCommodity->id,
+                            'count' => 1,
+                        ),
+                ),
+            'label_image_url' => null,
+            'tracking_no' => null,
+            'ship_from' => null,
+            'reference_1' => null,
+            'reference_2' => null,
+            'shipping_channel_key' => 'UPS_GRD',
+            'ship_to' =>
+                array(
+                    'contact_name' => 'Roberta Jacksonaskew',
+                    'street1' => '10339 S.union',
+                    'city' => 'CHICAGO',
+                    'state' => 'IL',
+                    'postal_code' => '60628',
+                    'country' => 'US',
+                ),
+            'billThirdParty' =>
+                array(
+                    'bill_third_party_account' => '23A79F',
+                    'bill_third_party_postal_code' => '30339',
+                ),
+            'orderType' => 'bill_to_third',
+        );
+        $bulkCommodity = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+        $bodyList[] = array(
+            'orderType' => 'transfer',
+            'isTransport' => false,
+            'formData' =>
+                array(
+                    'consigneeAddress' =>
+                        array(
+                            'country' => 'US',
+                        ),
+                    'sub_box_type' => false,
+                ),
+            'commodities' =>
+                array(
+                    0 =>
+                        array(
+                            'count' => 1,
+                            'id' => $bulkCommodity->id,
+                            'newBarcode' => $bulkCommodity->barCode,
+                        ),
+                ),
+        );
+        foreach ($bodyList as $body) {
+            $response = $this->signIn($this->user)->json('POST', 'home/outbound-orders', $body);
+            $response->assertStatus(200);
+        }
+    }
+
+    /**
+     * @return void
+     */
+    public function testShow()
+    {
+        $this->mockUserPanel([
+            'user_id' => 80000,
+            'balance' => 0,
+            'credit' => 0,
+        ]);
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create([
+            'type' => OutboundOrder::SOURCE_VC,
+            'warehouse_id' => 1,
+            'user_id' => 80000,
+        ]);
+        $bodyList = array(
+            0 =>
+                array(
+                    'mergeMeta' => 'true',
+                ),
+            1 =>
+                array(),
+        );
+        foreach ($bodyList as $body) {
+            /**
+             * url = /bulk-service/outbound-orders/482469986204520448
+             * method = GET
+             * body = [{"mergeMeta":"true"},[]]
+             */
+            $response = $this->signIn($this->user)->json('GET', 'home/outbound-orders/' . $bulkOutboundOrder->id, $body);
+            $response->assertStatus(200);
+        }
+    }
+
+    /**
+     * @return void
+     */
+    public function testUpdate()
+    {
+        $bulkCommodity = factory(Commodity::class)->create([
+            'state' => 'enabled',
+            'user_id' => 80000,
+        ]);
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create(['user_id' => 80000, 'warehouse_id' => 1,
+            'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL]);
+        $bulkOutboundOrder->state = OutboundOrder::STATE_DRAFT;
+        $bulkOutboundOrder->save();
+        $requestIds[] = $bulkOutboundOrder->id;
+
+        $bodyList[] = array(
+            'items' =>
+                array(
+                    0 =>
+                        array(
+                            'id' => $bulkCommodity->id,
+                            'count' => 1,
+                        ),
+                ),
+            'label_image_url' => 'https://cdn-assets.iannil.net/label-of-pdfs/2023/04/6cb04e9d-f5ab-438a-8ae8-a0f286adc4c6',
+            'tracking_no' => '1ZB3F6230306884946',
+            'type' => 'customer_label',
+        );
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create(['user_id' => 80000, 'warehouse_id' => 1, 'order_type' => OutboundOrder::TYPE_TRANSFER]);
+        $bulkOutboundOrder->state = OutboundOrder::STATE_DRAFT;
+        $bulkOutboundOrder->save();
+        $requestIds[] = $bulkOutboundOrder->id;
+        $bulkCommodity = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+        $bodyList[] = array(
+            'order_type' => 'transfer',
+            'isTransport' => false,
+            'boxes' =>
+                array(),
+            'formData' =>
+                array(
+                    'consigneeAddress' =>
+                        array(
+                            'company_name' => '沃尔玛仓库-KY1',
+                            'street1' => '120 Velocity Way.',
+                            'street2' => null,
+                            'country' => 'US',
+                            'state' => 'KY',
+                            'city' => 'Shepherdsville',
+                            'postal_code' => '40165',
+                        ),
+                    'warehouse_code' => 'KY1',
+                    'third_part_order_id' => '1733705GDM',
+                    'sub_box_type' => 1,
+                ),
+            'commodities' =>
+                array(
+                    0 =>
+                        array(
+                            'count' => 37,
+                            'id' => $bulkCommodity->id,
+                            'newBarcode' => $bulkCommodity->barCode,
+                        ),
+                ),
+        );
+
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create(['user_id' => 80000, 'warehouse_id' => 1, 'order_type' => OutboundOrder::TYPE_BILL_TO_THIRD]);
+        $bulkOutboundOrder->state = OutboundOrder::STATE_DRAFT;
+        $bulkOutboundOrder->save();
+        $requestIds[] = $bulkOutboundOrder->id;
+        $bulkCommodity = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+        $bodyList[] = array(
+            'items' =>
+                array(
+                    0 =>
+                        array(
+                            'id' => $bulkCommodity->id,
+                            'count' => 1,
+                        ),
+                ),
+            'label_image_url' => null,
+            'tracking_no' => null,
+            'ship_from' =>
+                array(
+                    'phone' => null,
+                    'contact_name' => null,
+                ),
+            'reference_1' => '1843373',
+            'reference_2' => '20230407_82793_BILL_TO_THIRD_7',
+            'shipping_channel_key' => 'UPS_GRD',
+            'billThirdParty' =>
+                array(
+                    'bill_third_party_account' => 'R863V3',
+                    'bill_third_party_postal_code' => '29180',
+                ),
+            'ship_to' =>
+                array(
+                    'contact_name' => 'Verol Simon',
+                    'phone' => '(214) 668-8076',
+                    'email' => null,
+                    'street1' => '3128 Crest Ridge Dr',
+                    'street2' => null,
+                    'country' => 'US',
+                    'state' => 'TX',
+                    'city' => 'Dallas',
+                    'postal_code' => '75228',
+                ),
+            'type' => 'bill_to_third',
+        );
+
+        foreach ($bodyList as $k => $body) {
+            /**
+             * url = /bulk-service/outbound-orders/483440881253355520
+             * method = PATCH
+             * body = [{"boxes":[{"_id":"483440881521790976","items":[{"id":"442256538619482112","count":1}],"label_image_url":"https:\/\/cdn-assets.iannil.net\/label-of-pdfs\/2023\/04\/6cb04e9d-f5ab-438a-8ae8-a0f286adc4c6","tracking_no":"1ZB3F6230306884946"}],"type":"customer_label"},{"type":"transfer","isTransport":false,"deliveries":[{"_id":"483893794547306496","commodities":[{"count":37,"id":"483890226226401280","newBarcode":"00658738998115"},{"count":40,"id":"483890753790152704","newBarcode":"00658738998139"},{"count":29,"id":"483890396817133568","newBarcode":"00658738998122"},{"count":19,"id":"483890929082699776","newBarcode":"00658738998146"}],"boxes":[],"formData":{"consigneeAddress":{"company_name":"\u6c83\u5c14\u739b\u4ed3\u5e93-KY1","street1":"120 Velocity Way.","street2":null,"country":"US","state":"KY","city":"Shepherdsville","postal_code":"40165"},"warehouse_code":"KY1","third_part_order_id":"1733705GDM","sub_box_type":1}}]},{"deliveries":[{"boxes":[{"_id":"484911874228490240","items":[{"id":"413145250064896000","count":1}],"label_image_url":null,"tracking_no":null}],"formData":{"ship_from":{"phone":null,"contact_name":null},"reference_1":"1843373","reference_2":"20230407_82793_BILL_TO_THIRD_7","shipping_channel_key":"UPS_GRD","billThirdParty":{"bill_third_party_account":"R863V3","bill_third_party_postal_code":"29180"},"ship_to":{"contact_name":"Verol Simon","phone":"(214) 668-8076","email":null,"street1":"3128 Crest Ridge Dr","street2":null,"country":"US","state":"TX","city":"Dallas","postal_code":"75228"}}}],"billThirdParty":{"bill_third_party_account":"R863V3","bill_third_party_postal_code":"29180"},"type":"bill_to_third"}]
+             */
+            $outboundOrderId = 0;
+            if (isset($requestIds[$k])) {
+                $outboundOrderId = $requestIds[$k];
+            }
+            $response = $this->signIn($this->user)->json('PATCH', 'home/outbound-orders/' . $outboundOrderId, $body);
+            $response->assertStatus(200);
+        }
+    }
+
+
+        /**
+     * @return void
+     * @group outbound-validation
+     */
+    public function testLackLabelOrders()
+    {
+        $bodyList = array(
+            0 =>
+                array(
+                    'onlyCount' => '1',
+                ),
+            1 =>
+                array(
+                    'perPage' => '50',
+                    'page' => '1',
+                ),
+        );
+        foreach ($bodyList as $body) {
+            /**
+             * url = /bulk-service/outbound-orders/lack-label-orders
+             * method = GET
+             * body = [{"onlyCount":"1"},{"perPage":"50","page":"1"}]
+             */
+            $response = $this->signIn($this->user)->json('GET', 'home/outbound-orders/lack-label-orders', $body);
+            $response->assertStatus(200);
+        }
+    }
 }
 
 // @codingStandardsIgnoreEnd

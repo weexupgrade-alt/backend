@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\OutboundOrder;
@@ -283,12 +282,12 @@ class RobotOrderJob extends Model implements Auditable
 
     /**
      * 拣货类型为机器人时，判断储位 id 是否在允许的范围之内
-     * @param BulkOutboundOrder|OutboundOrder $order
+     * @param OutboundOrder $order
      * @param int $commodityId
      * @param string $storageArea
      * @throws LogicException
      */
-    public static function checkStorageAvailable(BulkOutboundOrder|OutboundOrder $order, int $commodityId, string $storageArea)
+    public static function checkStorageAvailable(OutboundOrder $order, int $commodityId, string $storageArea)
     {
         Helper::writeLog('outbound-orders-check-robot-pickable', $order->orderId . "\n{$commodityId}\n产品发货区域：" . $storageArea);
 
@@ -888,7 +887,7 @@ class RobotOrderJob extends Model implements Auditable
                             }
                             // SHORT 标记对应的出库单拣货失败
                             if (RobotOrderJobTask::EXCEPTION_CODE_SHORT == $task['ExceptionCode']) {
-                                /** @var OutboundOrder|BulkOutboundOrder $outboundOrder */
+                                /** @var OutboundOrder $outboundOrder */
                                 $outboundOrder = $robotOrderJobTask->orderable;
                                 $outboundOrder->pick_failed_at = Carbon::now();
                                 $outboundOrder->save();
@@ -967,7 +966,7 @@ class RobotOrderJob extends Model implements Auditable
                         }
                     }
 
-                    /** @var OutboundOrder|BulkOutboundOrder $outboundOrder */
+                    /** @var OutboundOrder $outboundOrder */
                     $outboundOrder = $orderJob->tasks[0]->orderable;
 
                     // 全部完成
@@ -1112,7 +1111,7 @@ class RobotOrderJob extends Model implements Auditable
 
     /**
      * pickcomplete 以后订单后续处理逻辑
-     * @param OutboundOrder|BulkOutboundOrder $outboundOrder
+     * @param OutboundOrder $outboundOrder
      * @param string $event
      * @param mixed $requestData
      * @return void
@@ -1125,7 +1124,7 @@ class RobotOrderJob extends Model implements Auditable
      * @throws GuzzleException
      * @throws LogicException
      */
-    public static function processOutboundOrder(OutboundOrder|BulkOutboundOrder $outboundOrder, string $event, $requestData)
+    public static function processOutboundOrder(OutboundOrder $outboundOrder, string $event, $requestData)
     {
         // 如果订单已删除则发送飞书通知 warn
         if (null != $outboundOrder->deleted_at) {

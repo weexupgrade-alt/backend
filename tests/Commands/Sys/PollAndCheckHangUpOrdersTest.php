@@ -44,8 +44,8 @@ class PollAndCheckHangUpOrdersTest extends FeatureTestCase
         $orderConfirming->updated_at = Carbon::now()->subMinutes(31);
         $orderConfirming->save();
 
-        $orderCharging = factory(BulkOutboundOrder::class)->create([
-            'type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+        $orderCharging = factory(OutboundOrder::class)->create([
+            'type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
             'warehouse_id' => 1,
             'user_id' => $this->user->id,
         ]);

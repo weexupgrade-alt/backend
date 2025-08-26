@@ -4,7 +4,6 @@ namespace Tests\Feature\Service\Async;
 
 use App\BackendTask;
 use App\Commodity;
-use App\Exceptions\LogicException;
 use App\Helper;
 use App\InboundOrder;
 use App\InboundOrderBox;
@@ -16,11 +15,8 @@ use App\Warehouse;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Artisan;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Redis;
 use Tests\FeatureTestCase;
-
-use function Symfony\Component\Translation\t;
 
 // @codingStandardsIgnoreStart
 class InboundReaderTest extends FeatureTestCase
@@ -229,9 +225,8 @@ class InboundReaderTest extends FeatureTestCase
         // 写入 Redis key
         $redisKey = Helper::REDIS_KEY_PREFIX . "import:inbound:{$task->id}:" . $inboundOrder->trackingNumber;
         Redis::set($redisKey, $inboundOrder->id);
-
         // 执行命令
-        Artisan::call('sys:backend-task-inbound-import-del');
+        Artisan::call('sys:backend-task-import-del');
 
         // 断言主单已被软删
         $this->assertSoftDeleted('inbound_orders', ['id' => $inboundOrder->id]);

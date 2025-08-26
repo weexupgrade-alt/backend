@@ -93,7 +93,7 @@ class OutboundOrderDeliveryItem extends CommonOrderItem implements Auditable
     public function getInventoryManager()
     {
         if (!$this->inventoryManager) {
-            $this->inventoryManager = new Services\Business\Inventory\Manager\BulkOutboundOrderManager($this);
+            $this->inventoryManager = new Services\Business\Inventory\Manager\OutboundOrderManager($this);
         }
         return $this->inventoryManager;
     }

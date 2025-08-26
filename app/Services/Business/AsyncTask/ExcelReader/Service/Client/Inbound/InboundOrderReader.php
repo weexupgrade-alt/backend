@@ -9,7 +9,6 @@ use App\InboundOrder;
 use App\Services\Business\AsyncTask\ExcelReader\Manager\Client\Inbound\InboundOrderExcelReader;
 use App\Services\Business\AsyncTask\ExcelReader\Service\ExcelReader;
 use App\Services\Business\BackendTask\BackendTaskService;
-use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\Warehouse;
 use Exception;
 use Illuminate\Support\Facades\DB;
@@ -132,6 +131,10 @@ class InboundOrderReader extends ExcelReader
                     ->withTrashed()
                     ->where('id', $entry)
                     ->first();
+                if (!$this->warehouseEntry) {
+                    DB::rollBack();
+                    throw new LogicException(__('outbound-orders.order-save-failed'));
+                }
             }
 
             $item_count = 0;
@@ -158,6 +161,7 @@ class InboundOrderReader extends ExcelReader
                 // 订单导出成功 解除软删状态
                 $this->warehouseEntry->deleted_at = null;
                 $this->warehouseEntry->save();
+                Redis::del($redisKey);
             }
             DB::commit();
             return true;
@@ -168,7 +172,7 @@ class InboundOrderReader extends ExcelReader
             throw new LogicException(Helper::trans("exceptions.common.message", [
                 'message' => $e->getMessage()
             ]));
-        } catch (Exception $e) {
+        } catch (\Throwable $e) {
             $message = $e->getMessage();
             $traceText = $e->getTraceAsString();
             Helper::writeLog('async_excel_writer_log', [$message, $traceText]);
@@ -193,16 +197,18 @@ class InboundOrderReader extends ExcelReader
             return false;
         }
         // 回滚数据
-        $this->warehouseEntry = InboundOrder::query()
+        $inboundOrder = InboundOrder::query()
             ->withTrashed()
             ->where('id', $entry)
             ->first();
-        if ($this->warehouseEntry) {
-            $this->warehouseEntry->boxes()->each(function ($box) {
-                $box->items()->delete();
-                $box->delete();
+        if ($inboundOrder) {
+            DB::transaction(function () use ($inboundOrder) {
+                $inboundOrder->boxes()->each(function ($box) {
+                    $box->items()->delete();
+                    $box->delete();
+                });
+                $inboundOrder->delete();
             });
-            $this->warehouseEntry->delete();
         }
         Redis::del($redisKey);
         return true;

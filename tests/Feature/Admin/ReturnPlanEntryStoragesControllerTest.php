@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Admin;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\CommodityWarehouse;
 use App\InboundOrder;
@@ -10,6 +9,7 @@ use App\InboundOrderBox;
 use App\InboundOrderWarehouseStorageBoxMap;
 use App\InventoryLog;
 use App\Models\WarehouseStorageCommodityBacklog;
+use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
 use App\User;
 use App\Warehouse;
@@ -24,6 +24,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
 use Tests\Traits\SignIn;
 
+// @codingStandardsIgnoreStart
 class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
 {
     use DatabaseTransactions;
@@ -63,7 +64,7 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
          *          |                                    |
          * BulkOutboundOrderDelivery <- BulkOutboundOrderDeliveryBox
          */
-        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create([
             'warehouse_id' => 1,
             'type' => 'fba',
             'user_id' => $this->user->id,
@@ -198,7 +199,7 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
         list($bulkCommodity, $box) = $this->factoryData('box', false);
         factory(WarehouseStorageCommodityBacklog::class)->create([
             'source_id' => 123,
-            'source' => WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_ORDER,
             'commodity_id' => $bulkCommodity->id,
             'warehouse_id' => 1,
             'count' => 1,
@@ -487,3 +488,4 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
         $response->assertSee('container_rack');
     }
 }
+// @codingStandardsIgnoreEnd

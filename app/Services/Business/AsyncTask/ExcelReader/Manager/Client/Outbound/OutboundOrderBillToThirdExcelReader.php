@@ -2,8 +2,8 @@
 
 namespace App\Services\Business\AsyncTask\ExcelReader\Manager\Client\Outbound;
 
-use App\BulkOutboundOrder;
 use App\Helper;
+use App\OutboundOrder;
 use App\Services\Business\BackendTask\BackendTaskService;
 use App\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -14,7 +14,7 @@ class OutboundOrderBillToThirdExcelReader extends BackendTaskService
 
     protected static $type = self::TYPE;
 
-    protected static $targetType = BulkOutboundOrder::class;
+    protected static $targetType = OutboundOrder::class;
 
     protected static $userType = User::class;
 

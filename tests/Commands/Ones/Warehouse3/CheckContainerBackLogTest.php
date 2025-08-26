@@ -245,7 +245,7 @@ class CheckContainerBackLogTest extends FeatureTestCase
         // 锁定数量超过库存数量，应当能检测出来
         factory(WarehouseStorageCommodityBacklog::class)->create([
             'source_id' => 1,
-            'source' => WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_ORDER,
             'commodity_id' => $bulk->id,
             'warehouse_id' => 1,
             'count' => 200,
@@ -360,7 +360,7 @@ class CheckContainerBackLogTest extends FeatureTestCase
         // 储位最老批次为 null 了，但是锁定数量不等于库存数量，应当能检测出来
         factory(WarehouseStorageCommodityBacklog::class)->create([
             'source_id' => 1,
-            'source' => WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_ORDER,
             'commodity_id' => $bulk->id,
             'warehouse_id' => 1,
             'count' => 50,

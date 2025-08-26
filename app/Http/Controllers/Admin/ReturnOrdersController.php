@@ -215,6 +215,7 @@ class ReturnOrdersController extends BaseController
             }
         }
         $orders = $orders_query->paginate(request('perPage', 20));
+        $orders->makeHidden(['price_table','prices_table']); /** @phpstan-ignore-line */ // 列表页不显示价格表，避免冗余请求
 
         return $this->response($orders);
     }

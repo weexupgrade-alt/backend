@@ -2,10 +2,9 @@
 
 namespace Tests\Api\V2;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Helper;
-use App\Models\Temu\TemuQueryBulkBatchOrderList;
+use App\Models\Temu\TemuQueryCustomerLabelBatchOrderList;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
@@ -35,11 +34,11 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
 
     public function prepareData()
     {
-        $order = factory(BulkOutboundOrder::class)->create([
+        $order = factory(OutboundOrder::class)->create([
             'user_id' => $this->user->id,
             'warehouse_id' => 1,
             'erp_name' => User::ERP_MABANG,
-            'order_type' => BulkOutboundOrder::TYPE_TRANSFER,
+            'order_type' => OutboundOrder::TYPE_TRANSFER,
             'shipping_channel_key' => 'UPS_GRD',
         ]);
 
@@ -56,7 +55,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         ]);
         factory(OrderItem::class)->create([
             'commodity_id' => $bulkCommodity->id,
-            'orderable_type' => BulkOutboundOrder::class,
+            'orderable_type' => OutboundOrder::class,
             'orderable_id' => $order->id,
         ]);
         factory(OrderAddress::class)->create([
@@ -72,11 +71,16 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testDeleteTemuOrderBlocked()
     {
-        $outboundOrder = factory(BulkOutboundOrder::class)->create([
+        $outboundOrder = factory(OutboundOrder::class)->create([
             'user_id' => $this->user->id,
-            'shipping_channel_key' => 'FedEx_GRD'
+            'shipping_channel_key' => 'FedEx_GRD',
+            'order_type' => $this->faker->randomElement([
+                OutboundOrder::TYPE_BILL_TO_THIRD,
+                OutboundOrder::TYPE_TRANSFER,
+                OutboundOrder::TYPE_CUSTOMER_LABEL,
+            ]),
         ]);
-        $batchOrderList = factory(TemuQueryBulkBatchOrderList::class)->create(['user_id' => $outboundOrder->user_id]);
+        $batchOrderList = factory(TemuQueryCustomerLabelBatchOrderList::class)->create(['user_id' => $outboundOrder->user_id]);
         $batchOrderList->bulk_outbound_order_id = $outboundOrder->id;
         $batchOrderList->save();
         $this->withHeaders([

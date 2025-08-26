@@ -3,7 +3,6 @@
 namespace Tests\Commands\Sys;
 
 use App\BackendTask;
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\CommodityWarehouse;
 use App\Console\Commands\Sys\PollTasksConcurrentLockCleanup;
@@ -149,11 +148,11 @@ class PollTasksConcurrentLockCleanupTest extends FeatureTestCase
             'targets' => [
                 $order->id => [
                     'id' => $order->id,
-                    'type' => $order->isBulkOrder() ? BulkOutboundOrder::class : OutboundOrder::class,
+                    'type' => OutboundOrder::class,
                 ],
                 $order2->id => [
                     'id' => $order2->id,
-                    'type' => $order2->isBulkOrder() ? BulkOutboundOrder::class : OutboundOrder::class,
+                    'type' => OutboundOrder::class,
                 ],
             ],
         ]);
@@ -168,6 +167,214 @@ class PollTasksConcurrentLockCleanupTest extends FeatureTestCase
         $this->assertFalse(
             SimpleRoughLock::isLockExists(
                 SimpleRoughLock::TYPE_OUTBOUND_ORDERS_CONFIRM . ':' . $order->id
+            )
+        );
+    }
+
+    /**
+     * @test
+     * 测试无运行中任务时的处理
+     */
+    public function testHandleWithNoRunningTasks()
+    {
+        // 清空 redis BackendTask:running
+        Redis::del('BackendTask:running');
+        
+        $result = $this->command->handle();
+        
+        // 验证返回 true
+        $this->assertTrue($result);
+    }
+
+    /**
+     * @test
+     * 测试非目标任务类型的处理
+     */
+    public function testHandleWithNonTargetTaskType()
+    {
+        // 创建一个非 BTaskOutboundOrdersConfirm 类型的任务
+        $task = factory(BackendTask::class)->create([
+            'type' => 'SomeOtherTaskType',
+            'status' => BackendTask::STATUS_ENDED,
+            'targets' => [1 => ['id' => 1]],
+        ]);
+        
+        BackendTaskService::markRunning($task->id);
+        
+        $result = $this->command->handle();
+        
+        // 验证返回 true，任务应该被跳过
+        $this->assertTrue($result);
+        
+        // 清理
+        BackendTaskService::unmarkRunning($task->id);
+    }
+
+    /**
+     * @test
+     * 测试任务状态不是已结束的处理
+     */
+    public function testHandleWithNonEndedTaskStatus()
+    {
+        // 创建一个正在运行中的任务
+        $task = factory(BackendTask::class)->create([
+            'type' => BTaskOutboundOrdersConfirm::TYPE,
+            'status' => BackendTask::STATUS_PROCESSING,
+            'targets' => [1 => ['id' => 1]],
+        ]);
+        
+        BackendTaskService::markRunning($task->id);
+        
+        $result = $this->command->handle();
+        
+        // 验证返回 true，任务应该被跳过
+        $this->assertTrue($result);
+        
+        // 清理
+        BackendTaskService::unmarkRunning($task->id);
+    }
+
+    /**
+     * @test
+     * 测试空 targets 的处理
+     */
+    public function testHandleWithEmptyTargets()
+    {
+        // 创建一个 targets 为空的任务
+        $task = factory(BackendTask::class)->create([
+            'type' => BTaskOutboundOrdersConfirm::TYPE,
+            'status' => BackendTask::STATUS_ENDED,
+            'targets' => [],
+        ]);
+        
+        BackendTaskService::markRunning($task->id);
+        
+        $result = $this->command->handle();
+        
+        // 验证返回 true
+        $this->assertTrue($result);
+        
+        // 清理
+        BackendTaskService::unmarkRunning($task->id);
+    }
+
+    /**
+     * @test
+     * 测试订单不存在时的处理
+     */
+    public function testHandleWithNonExistentOrder()
+    {
+        $nonExistentOrderId = 999999;
+
+        // 对不存在的订单加锁
+        SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_OUTBOUND_ORDERS_CONFIRM . ':' . $nonExistentOrderId);
+
+        // 创建一个任务包含不存在的订单
+        $task = factory(BackendTask::class)->create([
+            'type' => BTaskOutboundOrdersConfirm::TYPE,
+            'status' => BackendTask::STATUS_ENDED,
+            'targets' => [
+                $nonExistentOrderId => [
+                    'id' => $nonExistentOrderId,
+                    'type' => OutboundOrder::class,
+                    'status' => 200,
+                ],
+            ],
+        ]);
+        
+        BackendTaskService::markRunning($task->id);
+
+        $result = $this->command->handle();
+
+        // 验证返回 true（即使订单不存在也不应该抛出异常）
+        $this->assertTrue($result);
+        
+        // 验证锁已被删除
+        $this->assertFalse(
+            SimpleRoughLock::isLockExists(
+                SimpleRoughLock::TYPE_OUTBOUND_ORDERS_CONFIRM . ':' . $nonExistentOrderId
+            )
+        );
+    }
+
+
+    /**
+     * @test
+     * 测试多个任务的处理
+     */
+    public function testHandleWithMultipleTasks()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+
+        // 创建两个确认中的订单
+        $order1 = factory(OutboundOrder::class)->create([
+            'state' => LockableOrder::STATE_CONFIRMING,
+            'order_type' => OutboundOrder::TYPE_OUTBOUND_ORDER,
+            'user_id' => $this->user->id,
+            'warehouse_id' => 1,
+        ]);
+
+        $order2 = factory(OutboundOrder::class)->create([
+            'state' => LockableOrder::STATE_CONFIRMING,
+            'order_type' => OutboundOrder::TYPE_OUTBOUND_ORDER,
+            'user_id' => $this->user->id,
+            'warehouse_id' => 1,
+        ]);
+
+        // 对这些订单加锁
+        SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_OUTBOUND_ORDERS_CONFIRM . ':' . $order1->id);
+        SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_OUTBOUND_ORDERS_CONFIRM . ':' . $order2->id);
+
+        // 创建两个任务
+        $task1 = factory(BackendTask::class)->create([
+            'type' => BTaskOutboundOrdersConfirm::TYPE,
+            'status' => BackendTask::STATUS_ENDED,
+            'targets' => [
+                $order1->id => [
+                    'id' => $order1->id,
+                    'type' => OutboundOrder::class,
+                    'status' => 200,
+                ],
+            ],
+        ]);
+
+        $task2 = factory(BackendTask::class)->create([
+            'type' => BTaskOutboundOrdersConfirm::TYPE,
+            'status' => BackendTask::STATUS_ENDED,
+            'targets' => [
+                $order2->id => [
+                    'id' => $order2->id,
+                    'type' => OutboundOrder::class,
+                    'status' => 200,
+                ],
+            ],
+        ]);
+        
+        BackendTaskService::markRunning($task1->id);
+        BackendTaskService::markRunning($task2->id);
+
+        $result = $this->command->handle();
+
+        // 验证返回 true
+        $this->assertTrue($result);
+        
+        // 验证两个订单状态都已改变为草稿状态
+        $order1->refresh();
+        $order2->refresh();
+        $this->assertEquals(OutboundOrder::STATE_DRAFT, $order1->state);
+        $this->assertEquals(OutboundOrder::STATE_DRAFT, $order2->state);
+        
+        // 验证两个锁都已被删除
+        $this->assertFalse(
+            SimpleRoughLock::isLockExists(
+                SimpleRoughLock::TYPE_OUTBOUND_ORDERS_CONFIRM . ':' . $order1->id
+            )
+        );
+        $this->assertFalse(
+            SimpleRoughLock::isLockExists(
+                SimpleRoughLock::TYPE_OUTBOUND_ORDERS_CONFIRM . ':' . $order2->id
             )
         );
     }

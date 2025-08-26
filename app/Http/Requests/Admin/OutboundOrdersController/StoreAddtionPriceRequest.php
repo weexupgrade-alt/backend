@@ -2,8 +2,8 @@
 
 namespace App\Http\Requests\Admin\OutboundOrdersController;
 
-use App\BulkOutboundOrder;
 use App\Helper;
+use App\OutboundOrder;
 use App\Rules\SnowflakeId;
 use App\Services\Business\Charge\Manager\ChargeManager;
 use Illuminate\Foundation\Http\FormRequest;
@@ -19,7 +19,7 @@ class StoreAddtionPriceRequest extends FormRequest
                 'bail',
                 new SnowflakeId('id'),
                 function ($attribute, $value, $fail) {
-                    $order = BulkOutboundOrder::query()->find($value);
+                    $order = OutboundOrder::query()->find($value);
                     if (empty($order)) {
                         return $fail(Helper::trans('outbound-orders.store-addition-price.order-not-exist'));
                     }

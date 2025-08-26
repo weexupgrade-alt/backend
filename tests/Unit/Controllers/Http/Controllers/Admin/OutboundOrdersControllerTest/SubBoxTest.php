@@ -2,7 +2,6 @@
 
 namespace OutboundOrdersControllerTest;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\OutboundOrderDeliveryBox;
@@ -29,10 +28,10 @@ class SubBoxTest extends UnitTestCase
         $response->assertStatus(400);
         $this->assertEquals('id 参数不合法。', $response->json('message'));
 
-        $order = factory(BulkOutboundOrder::class)->create([
+        $order = factory(OutboundOrder::class)->create([
             'order_type' => OutboundOrder::TYPE_TRANSFER,
         ]);
-        $order->state = BulkOutboundOrder::STATE_WAITING_FOR_SUB_BOX;
+        $order->state = OutboundOrder::STATE_WAITING_FOR_SUB_BOX;
         $order->save();
 
         $commodity = factory(Commodity::class)->create([

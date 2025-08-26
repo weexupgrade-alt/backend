@@ -781,7 +781,8 @@ class Helper
         if (!$tagsRequests) {
             $uuid = request()->header('z-request-id');
             if (!$uuid) {
-                $uuid = \Illuminate\Support\Str::uuid();
+                //uuid方法生成包含小写字母（a-f）、数字（0-9）和连字符（-）。通过upper转成大写
+                $uuid = Str::upper(\Illuminate\Support\Str::uuid()->toString());
             }
             config([$uuidRequestUuidKey => [
                 'uuid' => $uuid,

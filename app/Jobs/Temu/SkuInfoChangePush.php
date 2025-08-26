@@ -31,6 +31,7 @@ class SkuInfoChangePush implements ShouldQueue
     protected array|null $batchUuidAndUsers;
 
 
+    // @codingStandardsIgnoreStart
     /**
      * @desc 商品信息变更推送
      * @param int $commodity_id

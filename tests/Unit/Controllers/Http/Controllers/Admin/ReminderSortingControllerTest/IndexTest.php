@@ -4,7 +4,6 @@ namespace Http\Controllers\Admin\ReminderSortingControllerTest;
 
 use App\AdminRole;
 use App\AdminUser;
-use App\BulkOutboundOrder;
 use App\OutboundOrder;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
@@ -13,6 +12,7 @@ use Mockery\MockInterface;
 use Tests\TestCase;
 use Tests\Traits\SignIn;
 
+// @codingStandardsIgnoreStart
 class IndexTest extends TestCase
 {
     // 重置数据
@@ -117,32 +117,32 @@ class IndexTest extends TestCase
         $this->adminSignIn();
         // 试试大宗订单
         // 这一单可以查出来
-        $bulkOrder1 = factory(BulkOutboundOrder::class)->create([
-            'state' => BulkOutboundOrder::STATE_WAITING_FOR_SORT,
+        $bulkOrder1 = factory(OutboundOrder::class)->create([
+            'state' => OutboundOrder::STATE_WAITING_FOR_SORT,
             'warehouse_id' => 1,
             'stock_sufficiency' => true,
             'created_at' => Carbon::parse(date('Y-m-d') . ' 10:00:00', 'Etc/GMT+6')->setTimezone('Etc/GMT-8'),
         ]);
-        $bulkOrder1->state = BulkOutboundOrder::STATE_WAITING_FOR_SORT;
+        $bulkOrder1->state = OutboundOrder::STATE_WAITING_FOR_SORT;
         $bulkOrder1->save();
 
         // 创建两个其他状态的大宗订单，看看能查出来不能
-        $bulkOrder2 = factory(BulkOutboundOrder::class)->create([
-            'state' => BulkOutboundOrder::STATE_WAITING_FOR_SORT,
+        $bulkOrder2 = factory(OutboundOrder::class)->create([
+            'state' => OutboundOrder::STATE_WAITING_FOR_SORT,
             'warehouse_id' => 1,
             'stock_sufficiency' => false,
             'created_at' => Carbon::parse(date('Y-m-d') . ' 10:00:00', 'Etc/GMT+6')->setTimezone('Etc/GMT-8'),
         ]);
-        $bulkOrder2->state = BulkOutboundOrder::STATE_WAITING_FOR_SORT;
+        $bulkOrder2->state = OutboundOrder::STATE_WAITING_FOR_SORT;
         $bulkOrder2->save();
 
-        $bulkOrder3 = factory(BulkOutboundOrder::class)->create([
-            'state' => BulkOutboundOrder::STATE_SORTING,
+        $bulkOrder3 = factory(OutboundOrder::class)->create([
+            'state' => OutboundOrder::STATE_SORTING,
             'warehouse_id' => 1,
             'stock_sufficiency' => true,
             'created_at' => Carbon::parse(date('Y-m-d') . ' 10:00:00', 'Etc/GMT+6')->setTimezone('Etc/GMT-8'),
         ]);
-        $bulkOrder3->state = BulkOutboundOrder::STATE_SORTING;
+        $bulkOrder3->state = OutboundOrder::STATE_SORTING;
         $bulkOrder3->save();
 
         $response = $this->get($this->url);
@@ -168,13 +168,13 @@ class IndexTest extends TestCase
         $this->adminSignIn($adminUser);
 
         // 这一单正常查可以查出来
-        $bulkOrder1 = factory(BulkOutboundOrder::class)->create([
-            'state' => BulkOutboundOrder::STATE_WAITING_FOR_SORT,
+        $bulkOrder1 = factory(OutboundOrder::class)->create([
+            'state' => OutboundOrder::STATE_WAITING_FOR_SORT,
             'warehouse_id' => 1,
             'stock_sufficiency' => true,
             'created_at' => Carbon::parse(date('Y-m-d') . ' 10:00:00', 'Etc/GMT+6')->setTimezone('Etc/GMT-8'),
         ]);
-        $bulkOrder1->state = BulkOutboundOrder::STATE_WAITING_FOR_SORT;
+        $bulkOrder1->state = OutboundOrder::STATE_WAITING_FOR_SORT;
         $bulkOrder1->save();
 
         // 创建一个小包订单， 正常查可以查出来
@@ -221,13 +221,13 @@ class IndexTest extends TestCase
         $this->adminSignIn($adminUser);
 
         // 这一单正常查可以查出来
-        $bulkOrder1 = factory(BulkOutboundOrder::class)->create([
-            'state' => BulkOutboundOrder::STATE_WAITING_FOR_SORT,
+        $bulkOrder1 = factory(OutboundOrder::class)->create([
+            'state' => OutboundOrder::STATE_WAITING_FOR_SORT,
             'warehouse_id' => 1,
             'stock_sufficiency' => true,
             'created_at' => Carbon::parse(date('Y-m-d') . ' 10:00:00', 'Etc/GMT+6')->setTimezone('Etc/GMT-8'),
         ]);
-        $bulkOrder1->state = BulkOutboundOrder::STATE_WAITING_FOR_SORT;
+        $bulkOrder1->state = OutboundOrder::STATE_WAITING_FOR_SORT;
         $bulkOrder1->save();
 
         // 创建一个小包订单， 正常查可以查出来
@@ -260,13 +260,13 @@ class IndexTest extends TestCase
         $this->adminSignIn();
 
         // 这一单正常查可以查出来
-        $bulkOrder1 = factory(BulkOutboundOrder::class)->create([
-            'state' => BulkOutboundOrder::STATE_WAITING_FOR_SORT,
+        $bulkOrder1 = factory(OutboundOrder::class)->create([
+            'state' => OutboundOrder::STATE_WAITING_FOR_SORT,
             'warehouse_id' => 1,
             'stock_sufficiency' => true,
             'created_at' => Carbon::parse(date('Y-m-d') . ' 10:00:00', 'Etc/GMT+6')->setTimezone('Etc/GMT-8'),
         ]);
-        $bulkOrder1->state = BulkOutboundOrder::STATE_WAITING_FOR_SORT;
+        $bulkOrder1->state = OutboundOrder::STATE_WAITING_FOR_SORT;
         $bulkOrder1->save();
 
         // 创建一个小包订单， 正常查可以查出来
@@ -298,23 +298,23 @@ class IndexTest extends TestCase
         $this->adminSignIn();
 
         // 这一单正常查可以查出来
-        $bulkOrder1 = factory(BulkOutboundOrder::class)->create([
-            'state' => BulkOutboundOrder::STATE_WAITING_FOR_SORT,
+        $bulkOrder1 = factory(OutboundOrder::class)->create([
+            'state' => OutboundOrder::STATE_WAITING_FOR_SORT,
             'warehouse_id' => 1,
             'stock_sufficiency' => true,
             'created_at' => Carbon::parse(date('Y-m-d') . ' 10:00:00', 'Etc/GMT+6')->setTimezone('Etc/GMT-8'),
         ]);
-        $bulkOrder1->state = BulkOutboundOrder::STATE_WAITING_FOR_SORT;
+        $bulkOrder1->state = OutboundOrder::STATE_WAITING_FOR_SORT;
         $bulkOrder1->save();
 
         // // 这个单数据都正常，但是 不是 12点前创建的
-        $bulkOrder2 = factory(BulkOutboundOrder::class)->create([
-            'state' => BulkOutboundOrder::STATE_WAITING_FOR_SORT,
+        $bulkOrder2 = factory(OutboundOrder::class)->create([
+            'state' => OutboundOrder::STATE_WAITING_FOR_SORT,
             'warehouse_id' => 1,
             'stock_sufficiency' => true,
             'created_at' => Carbon::parse(date('Y-m-d') . ' 13:00:00', 'Etc/GMT+6')->setTimezone('Etc/GMT-8'),
         ]);
-        $bulkOrder2->state = BulkOutboundOrder::STATE_WAITING_FOR_SORT;
+        $bulkOrder2->state = OutboundOrder::STATE_WAITING_FOR_SORT;
         $bulkOrder2->save();
 
         // 创建一个小包订单， 正常查可以查出来
@@ -377,3 +377,4 @@ class IndexTest extends TestCase
         Carbon::setTestNow();
     }
 }
+// @codingStandardsIgnoreEnd

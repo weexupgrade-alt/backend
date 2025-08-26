@@ -2,7 +2,6 @@
 
 namespace App\Jobs\Kafka;
 
-use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\OutboundOrder;
@@ -50,7 +49,7 @@ class OutboundOrderLabelWatermark extends KafkaJob implements ShouldQueue
         $orderId = $this->data->orderId;
         $scene = $this->data->scene ?? '';
         $backendTaskId = $this->data->backendTaskId ?? null;
-        /** @var \App\OutboundOrder|\App\BulkOutboundOrder|null $outboundOrder */
+        /** @var \App\OutboundOrder|null $outboundOrder */
         $outboundOrder = null;
         try {
             $logText = "scene: {$scene} , order id: {$orderId} , model id: {$dataId} , job data: ";
@@ -73,10 +72,6 @@ class OutboundOrderLabelWatermark extends KafkaJob implements ShouldQueue
                         . ":" . json_encode($dataId),
                         -3
                     );
-                }
-                // 这里还是要做下区分，大宗小包出库单模型还是有差异的
-                if ($outboundOrder->isBulkOrder()) {
-                    $outboundOrder = BulkOutboundOrder::query()->find($dataId);
                 }
 
                 //非订单确认场景，无需判断状态

@@ -4,7 +4,7 @@ namespace App\Services\Business\ThirdpartyLogicServices\Service\Temu\Listeners;
 
 use App\Events\StateMachineAfterEvent;
 use App\OutboundOrder;
-use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Listeners\Events\BulkOutboundOrderEventHandler;
+use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Listeners\Events\CustomerLabelOrderEventHandler;
 use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Listeners\Events\OutboundOrderEventHandler;
 
 class StateAfterListener
@@ -13,7 +13,7 @@ class StateAfterListener
 //        InboundOrder::class => WarehouseEntryEventHandler::class,
 //        ReturnOrder::class => ReturnOrderEventHandler::class,
         OutboundOrder::TYPE_OUTBOUND_ORDER => OutboundOrderEventHandler::class,
-        OutboundOrder::TYPE_CUSTOMER_LABEL => BulkOutboundOrderEventHandler::class,
+        OutboundOrder::TYPE_CUSTOMER_LABEL => CustomerLabelOrderEventHandler::class,
     ];
 
     /**

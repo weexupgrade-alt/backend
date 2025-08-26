@@ -2,7 +2,6 @@
 
 namespace App\Console\Commands\Sys\Check;
 
-use App\BulkOutboundOrder;
 use App\Helper;
 use App\InventoryLog;
 use App\Models\WarehouseStorageCommodityBacklog;
@@ -87,7 +86,7 @@ class InventoryCheck4 extends Command
             return false;
         }
         if ($order->is_transport) {
-            return $this->checkOneTransportOrder(BulkOutboundOrder::find($order->id));
+            return $this->checkOneTransportOrder(OutboundOrder::find($order->id));
         }
         $items = $order->items ;
 
@@ -132,11 +131,11 @@ class InventoryCheck4 extends Command
 
 
     /**
-     * @param BulkOutboundOrder $order
+     * @param OutboundOrder $order
      * @return bool
      * 转运订单没有下架方案，应当检测订单里面的商品及其数据 是否有对应的出库日志
      */
-    private function checkOneTransportOrder(BulkOutboundOrder $order)
+    private function checkOneTransportOrder(OutboundOrder $order)
     {
         $orderByCommodity = $order->items->groupBy('commodity_id');
         if ($orderByCommodity->isEmpty()) {
@@ -147,7 +146,7 @@ class InventoryCheck4 extends Command
             $count = $items->sum('count');
             $commodityIds = [$commodityId];
             $logs = WarehouseInventoryLog::where([
-                'change_method' => InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER,
+                'change_method' => InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER,
             ])->whereIn('commodity_id', $commodityIds)
                 ->where(function ($q) use ($order) {
                     $q->where('remark', "出库单单号：{$order->orderId}")

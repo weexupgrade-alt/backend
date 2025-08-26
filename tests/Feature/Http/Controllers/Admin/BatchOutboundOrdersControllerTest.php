@@ -3,7 +3,6 @@
 namespace Tests\Feature\Http\Controllers\Admin;
 
 use App\BackendTask;
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Models\HybridPickingOrderJob;
 use App\Models\HybridPickingOrderJobTask;
@@ -809,31 +808,31 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $bulkOrder = factory(BulkOutboundOrder::class)->create([
+        $bulkOrder = factory(OutboundOrder::class)->create([
             'user_id' => $this->user->id,
             'warehouse_id' => 1,
-            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
-        $bulkOrder->changeState(BulkOutboundOrder::STATE_WAITING_FOR_SORT);
+        $bulkOrder->changeState(OutboundOrder::STATE_WAITING_FOR_SORT);
         $bulkOrder->items()->create([
             'commodity_id' => $commodity->id,
             'count' => 2,
         ]);
         // 测试按照barcode筛选
         $this->adminSignIn()->get(route('admin.batch-outbound-orders.wait-sort', [
-            'orderType' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'orderType' => OutboundOrder::TYPE_CUSTOMER_LABEL,
             'barCode' => $commodity->barCode
         ]))->assertOk()->assertSee($bulkOrder->id);
 
         // 测试按照sku筛选
         $this->adminSignIn()->get(route('admin.batch-outbound-orders.wait-sort', [
-            'orderType' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'orderType' => OutboundOrder::TYPE_CUSTOMER_LABEL,
             'barCode' => $commodity->SKU
         ]))->assertOk()->assertSee($bulkOrder->id);
 
         // 筛选一个不存在的barcode 或者 sku
         $this->adminSignIn()->get(route('admin.batch-outbound-orders.wait-sort', [
-            'orderType' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'orderType' => OutboundOrder::TYPE_CUSTOMER_LABEL,
             'barCode' => now()->timestamp
         ]))->assertOk()->assertDontSee($bulkOrder->id);
     }
@@ -847,7 +846,6 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         list($commodity, $order) = $this->createOrder();
         // 测试按照barcode筛选
         $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/wait_sort', [
-            'orderType' => OutboundOrder::TYPE_OUTBOUND_ORDER,
             'barCode' => $commodity->barCode
         ])->assertOk()->assertSee($order->id);
 

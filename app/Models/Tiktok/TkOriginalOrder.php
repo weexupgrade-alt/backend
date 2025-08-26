@@ -2,7 +2,6 @@
 
 namespace App\Models\Tiktok;
 
-use App\BulkOutboundOrder;
 use App\OutboundOrder;
 use App\Traits\HasSnowflakePrimary;
 use App\User;
@@ -203,7 +202,7 @@ class TkOriginalOrder extends Model implements Auditable
     public function bulkOutboundOrders(): BelongsToMany
     {
         return $this
-            ->belongsToMany(BulkOutboundOrder::class, 'tk_order_outbound_order_maps', 'tk_original_order_id', 'outbound_order_id')
+            ->belongsToMany(OutboundOrder::class, 'tk_order_outbound_order_maps', 'tk_original_order_id', 'outbound_order_id')
             ->using(TkOrderOutboundOrderMap::class)
             ->withTimestamps()
             ->withPivot(TkOrderOutboundOrderMap::$withPivot);

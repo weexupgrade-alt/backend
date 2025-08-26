@@ -3,7 +3,6 @@
 namespace Tests\Feature\Admin;
 
 use App\BackendTask;
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Jobs\Kafka\AdminBatchOutboundOrderPrintLabels;
 use App\Jobs\Kafka\OutboundOrderLabelWatermark;
@@ -16,6 +15,7 @@ use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Artisan;
 use Tests\FeatureTestCase;
 
 // @codingStandardsIgnoreStart
@@ -106,7 +106,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         ]);
 
         $bulk = factory(Commodity::class)->create();
-        $outboundOrder = factory(BulkOutboundOrder::class)->create([
+        $outboundOrder = factory(OutboundOrder::class)->create([
             'batch_id' => $BulkBatchOutboundOrder->id,
             'label_image_url' => 'http://baidu.com/label-of-pdfs'
         ]);
@@ -160,7 +160,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         ]);
 
         $bulk = factory(Commodity::class)->create();
-        $outboundOrder = factory(BulkOutboundOrder::class)->create([
+        $outboundOrder = factory(OutboundOrder::class)->create([
             'batch_id' => $BulkBatchOutboundOrder->id,
             'label_image_url' => 'http://baidu.com/label-of-pdfs'
         ]);
@@ -232,7 +232,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         $BulkBatchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create();
 
         // 创建大宗订单
-        $bulkOrder = factory(BulkOutboundOrder::class)->create([
+        $bulkOrder = factory(OutboundOrder::class)->create([
             'user_id'         => 80000,
             'warehouse_id'    => 1,
             'batch_id'        => $BulkBatchOutboundOrder->id,
@@ -776,6 +776,46 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         $response->assertStatus(422);
         $this->assertEquals($response->json('message'), "请求过于频繁，请稍后再试");
     }
+
+    /**
+     * 测试刷新订单item_count - 异步处理
+     * @test
+     */
+    public function testRefreshItemCountAsync()
+    {
+        // Mock Artisan::queue 来避免真正调用队列
+        Artisan::shouldReceive('queue')
+            ->once()
+            ->with('update:item-count')
+            ->andReturnNull();
+
+        // 创建测试订单
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'state' => OutboundOrder::STATE_WAITING_FOR_SORT, // 等待分拣状态
+            'item_count' => 0, // 初始为0，需要更新
+        ]);
+
+        // 创建订单项
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order->id,
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity->id,
+            'count' => 2,
+        ]);
+
+        // 调用刷新接口
+        $response = $this->adminSignIn()->post(
+            route('admin.batch-outbound-orders.refresh-item-count')
+        );
+        $response->assertStatus(200);
+    }
+
 }
 
 // @codingStandardsIgnoreEnd

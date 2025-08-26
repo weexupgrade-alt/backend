@@ -3,8 +3,7 @@
 namespace Tests\Feature\Service\Logistics;
 
 use App;
-use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDeliveryBoxShippingAdapter;
+use App\TransferOrderDeliveryBoxShippingAdapter;
 use App\Commodity;
 use App\OrderItem;
 use App\OutboundOrder;
@@ -140,7 +139,7 @@ class LogisticsServiceTest extends FeatureTestCase
      */
     public function testBulkOutboundOrderLabelRequestPackageWeightTypeTransfer()
     {
-        $order = factory(BulkOutboundOrder::class)->create([
+        $order = factory(OutboundOrder::class)->create([
             'user_id' => $this->user->id,
             'warehouse_id' => 1,
             'shipping_channel_key' => $this->faker->randomElement($this->channelKeys),
@@ -160,7 +159,7 @@ class LogisticsServiceTest extends FeatureTestCase
         ]);
 
         $channel = $order->getShippingChannel();
-        $boxOrder = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $channel);
+        $boxOrder = new TransferOrderDeliveryBoxShippingAdapter($box, $channel);
 
         $api = $channel->getApiClassInstance($boxOrder);
 

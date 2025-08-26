@@ -3,9 +3,13 @@
 namespace App\Services\Business\BackendTask;
 
 use App\AdminUser;
+use App\Helper;
 use App\OutboundOrder;
 use Illuminate\Database\Eloquent\Builder;
 
+/**
+ * @deprecated
+ */
 class BTaskAdminBulkOutboundOrderPrintLabels extends BackendTaskService
 {
     public const TYPE = 'admin_bulk_outbound_order_print_labels';
@@ -32,6 +36,7 @@ class BTaskAdminBulkOutboundOrderPrintLabels extends BackendTaskService
 
     protected function doJob($targetId, &$target): int
     {
+        Helper::deprecatedLog("BTaskAdminBulkOutboundOrderPrintLabels");
         return 0;
     }
 }

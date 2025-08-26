@@ -2,9 +2,9 @@
 
 namespace Tests\Unit\Controllers\Http\Controllers\Admin\BatchOutboundOrdersController;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Models\RobotOrderJob;
+use App\OutboundOrder;
 use App\OutboundOrderPickingBatch;
 use App\Warehouse;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -231,9 +231,9 @@ class BatchSortWithRobotTest extends RobotTestCase
             $batchOutboundOrder->save();
 
             $bulkCommodity = factory(Commodity::class)->create();
-            $bulkOutbound = factory(BulkOutboundOrder::class)->create([
-                'type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD,
-                'order_type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD,
+            $bulkOutbound = factory(OutboundOrder::class)->create([
+                'type' => OutboundOrder::TYPE_BILL_TO_THIRD,
+                'order_type' => OutboundOrder::TYPE_BILL_TO_THIRD,
                 'user_id' => $bulkCommodity->user_id,
                 'shipping_channel_key' => 'ZIPTO_EXP',
                 'warehouse_id' => $warehouseId,
@@ -241,7 +241,7 @@ class BatchSortWithRobotTest extends RobotTestCase
                 'batch_id' => $batchOutboundOrder->id,
                 'label_image_url' => "label-image-url",
             ]);
-            $bulkOutbound->changeState(BulkOutboundOrder::STATE_SORTING);
+            $bulkOutbound->changeState(OutboundOrder::STATE_SORTING);
             $bulkOutbound->items()->create([
                 'commodity_id' => $bulkCommodity->id,
                 'count' => 1,

@@ -67,6 +67,14 @@ class GeneralParameterValidationParams
             ],
         ];
     }
+    public static function validateWarehouseIdRequired(): array
+    {
+        return [
+            'rule' => [
+                'warehouse_id' => 'required|integer|min:1',
+            ],
+        ];
+    }
 
     // 验证warehouseId 参数通用规则
     public static function validateWarehouseIdBig(): array

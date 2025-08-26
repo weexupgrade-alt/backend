@@ -2,7 +2,6 @@
 
 namespace MultiCurrency;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\InboundOrder;
 use App\OutboundOrder;
@@ -18,13 +17,15 @@ use App\WarehouseStorageHistory;
 use Database\Seeders\AdminUserSeeder;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\Traits\SignIn;
 
+// @codingStandardsIgnoreStart
 class CurrencyStorageTraitsTest extends \Tests\TestCase
 {
     // 回滚测试数据
-    use DatabaseTransactions;
+    use RefreshDatabase;
 
     // 方便生成fake数据
     use WithFaker;
@@ -190,15 +191,15 @@ class CurrencyStorageTraitsTest extends \Tests\TestCase
      */
     public function testBulkOutboundOrders()
     {
-        $bulkOutboundOrder = new BulkOutboundOrder();
+        $bulkOutboundOrder = new OutboundOrder();
         $bulkOutboundOrder->user_id = $this->user_id;
         $bulkOutboundOrder->warehouse_id = $this->warehouse->id;
-        $bulkOutboundOrder->order_type = BulkOutboundOrder::TYPE_BILL_TO_THIRD;
+        $bulkOutboundOrder->order_type = OutboundOrder::TYPE_BILL_TO_THIRD;
 
         $bulkOutboundOrder->save();
 
         $this->assertEquals(Warehouse::CURRENCY_CAD, $bulkOutboundOrder->currency);
-        $bulkOutboundOrder = BulkOutboundOrder::query()->find($bulkOutboundOrder->id);
+        $bulkOutboundOrder = OutboundOrder::query()->find($bulkOutboundOrder->id);
         $this->assertEquals(Warehouse::CURRENCY_CAD, $bulkOutboundOrder->currency);
     }
 
@@ -244,3 +245,4 @@ class CurrencyStorageTraitsTest extends \Tests\TestCase
         $this->assertEquals(Warehouse::CURRENCY_CAD, $bulkWarehousePutCommodityBatch->currency);
     }
 }
+// @codingStandardsIgnoreEnd

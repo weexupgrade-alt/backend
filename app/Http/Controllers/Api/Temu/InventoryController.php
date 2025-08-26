@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\Temu;
 
 use App\Commodity;
+use App\CommodityWarehouse;
 use App\Http\Requests\Temu\InventoryController\InventoryChangeListRequest;
 use App\Http\Requests\Temu\InventoryController\InventoryListRequest;
 use App\InboundOrder;
@@ -35,10 +36,34 @@ class InventoryController extends TemuController
             $inStock = Commodity::whereIn('SKU', $cwSkuCodeList)
                 ->where('user_id', $userId)
                 ->with([
-                    'warehouses' => fn (Relation $query) => $query->whereIn('warehouse_id', TemuTools::getConfigWarehouseIds())->select(['commodity_id', 'warehouse_id', 'total_mounted_count', 'sorting_count']) /** @phpstan-ignore-line */
+                    'warehouses' => fn(Relation $query) => $query->whereIn('warehouse_id', TemuTools::getConfigWarehouseIds())->select(['commodity_id', 'warehouse_id', 'total_mounted_count', 'sorting_count'])/** @phpstan-ignore-line */
                 ])
                 ->select(['id', 'SKU'])
                 ->get();
+
+            //-------------全局中心缓存处理
+            //组装出所有全局中心缓存对应KEY
+            $warehouseUserCommodityIds = [];
+            $temuWarehousesIds = TemuTools::getConfigWarehouseIds();
+            foreach ($cwSkuCodeList as $cwSkuCode) {
+                foreach ($temuWarehousesIds as $temuWarehousesId) {
+                    $warehouseUserCommodityIds[] = [
+                        'SKU' => $cwSkuCode,
+                        'warehouse_id' => $temuWarehousesId,
+                        'user_id' => $userId,
+                    ];
+                }
+            }
+            //数据库真实可用库存数据组装
+            $modelResultCollection = collect([]);
+            $inStock->map(function (Commodity $commodity) use ($modelResultCollection) {
+                $commodity->warehouses->map(function (CommodityWarehouse $commodityWarehouse) use ($modelResultCollection) {
+                    $modelResultCollection->push($commodityWarehouse);
+                });
+            });
+            //全局中心缓存可用库存和数据库数据对比
+            CommodityWarehouse::totalMountedSortingCountCompare($warehouseUserCommodityIds, $modelResultCollection, true);
+            //-------------全局中心缓存处理结束
 
             // 所有货物id
             $commodityIds = $inStock->pluck('id')->toArray();
@@ -48,7 +73,7 @@ class InventoryController extends TemuController
                 ->whereIn('state', InboundOrder::userShippingState())
                 ->whereIn('warehouse_id', TemuTools::getConfigWarehouseIds())
                 ->with([
-                    'items' => fn (Relation $query) => $query->whereIn('commodity_id', $commodityIds)->select(['count', 'box_id', 'commodity_id']) /** @phpstan-ignore-line */
+                    'items' => fn(Relation $query) => $query->whereIn('commodity_id', $commodityIds)->select(['count', 'box_id', 'commodity_id'])/** @phpstan-ignore-line */
                 ])
                 ->select(['id', 'trackingNumber', 'warehouse_id'])
                 ->get();

@@ -2,9 +2,10 @@
 
 namespace OutboundOrdersControllerTest;
 
-use App\BulkOutboundOrder;
+use App\OutboundOrder;
 use Tests\Unit\UnitTestCase;
 
+// @codingStandardsIgnoreStart
 class DestroyTest extends UnitTestCase
 {
     public function testDestroy()
@@ -22,10 +23,11 @@ class DestroyTest extends UnitTestCase
         $response->assertStatus(400);
         $response->assertJson(['message' => 'id 参数不合法。']);
 
-        $order = factory(BulkOutboundOrder::class)->create();
+        $order = factory(OutboundOrder::class)->create();
         $response = $this->adminSignIn()->delete(route($url, [
             'outbound_order' => $order->id
         ]));
         $response->assertOk();
     }
 }
+// @codingStandardsIgnoreEnd

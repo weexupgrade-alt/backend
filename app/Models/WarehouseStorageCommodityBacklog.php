@@ -131,9 +131,6 @@ class WarehouseStorageCommodityBacklog extends Model implements Auditable
             case WarehouseStorageCommodityBacklog::SOURCE_COMMODITY_DISCARD:
                 $name = Helper::trans('warehouse-storage-commodity-backlog.source-to-name.small-discard');
                 break;
-            case WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER:
-                $name = Helper::trans('warehouse-storage-commodity-backlog.source-to-name.bulk-non-transport-order');
-                break;
             case WarehouseStorageCommodityBacklog::SOURCE_BULK_COMMODITY_DISCARD:
                 $name = Helper::trans('warehouse-storage-commodity-backlog.source-to-name.bulk-discard');
                 break;
@@ -159,7 +156,7 @@ class WarehouseStorageCommodityBacklog extends Model implements Auditable
         // 对于指定了下架区域，就从指定的区域下架
         if ($area !== null) {
             $query->where('storage_area', $area);
-        } elseif (in_array($source, [self::SOURCE_ORDER, self::SOURCE_BULK_NON_TRANSPORT_ORDER])) {
+        } elseif (in_array($source, [self::SOURCE_ORDER])) {
             // 对于小包订单 和 大宗非转运出库单， 根据商品的出库区域来选择下架储位
             $storageArea = Commodity::getOutboundAreaStatic($commodityId, $warehouseId);
             $query->where('storage_area', $storageArea);
@@ -371,12 +368,29 @@ class WarehouseStorageCommodityBacklog extends Model implements Auditable
 //            ? self::resolvePreprocessBatches($sourceId, $warehouseId)
 //            : null;
 
+        $appointBatches = null;
+        // 这里要看下，如果走的是，选择批次零星下架，那么此处拿出来需要下架的批次，指定批次来下架
+        if ($source == WarehouseStorageTask::SOURCE_APPOINT_BATCH_SCATTERED_PUT_AWAY) {
+            $task = WarehouseStorageTask::query()->with('log')->find($sourceId);
+            $appointBatches = $task->log->meta['batchIds'] ?? null;
+            throw_if(
+                $appointBatches === null,
+                new InventoryException(
+                    Helper::trans('warehouse-storage-commodity-backlog.generate.batch-ids-not-found')
+                )
+            );
+        }
+
         $totalDeduceCount = 0;
         $totalNeedCount = $count;
         foreach ($containers as $container) {
             $batches = $container->storageCommodity()
                 ->where('mounted_count', '>', 0)
                 ->where('put_on_at', '>=', $container->take_batch_time)
+                // 如果是选择批次零星下架，那么此处拿去下架的批次，指定批次来下架
+                ->when($appointBatches, function ($query) use ($appointBatches) {
+                    $query->whereIn('id', $appointBatches);
+                })
                 // 这里加上一个判断，$putawayBatches 变量在 头程预处理零星下架 场景下，会被赋值
 //                ->when(!empty($putawayBatches), function ($query) use ($putawayBatches) {
 //                    $query->whereIn('storage_batch_id', $putawayBatches);
@@ -614,6 +628,7 @@ class WarehouseStorageCommodityBacklog extends Model implements Auditable
     {
         return in_array($source, [
             WarehouseStorageTask::SOURCE_SCATTERED_PUT_AWAY,
+            WarehouseStorageTask::SOURCE_APPOINT_BATCH_SCATTERED_PUT_AWAY, // 指定批次零星下架
             WarehouseStorageTask::SOURCE_COMMODITIES_CHANGE_TYPE,
             WarehouseStorageCommodityBacklog::SOURCE_COMMODITY_DISCARD,
 

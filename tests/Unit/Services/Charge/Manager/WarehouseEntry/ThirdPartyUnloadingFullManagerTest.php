@@ -5,6 +5,7 @@ namespace Tests\Unit\Services\Charge\Manager;
 use App\Helper;
 use App\InboundOrder;
 use App\Services\Business\Charge\Manager\WarehouseEntry\ThirdParty\UnloadingFullManager;
+use Carbon\Carbon;
 use Mockery;
 use Tests\FeatureTestCase;
 
@@ -37,7 +38,7 @@ class ThirdPartyUnloadingFullManagerTest extends FeatureTestCase
             $entry->currency = $item['currency'];
             $manager = new UnloadingFullManager($entry);
             $chargeItem = $manager->getUnloadingCharge();
-            $this->assertEquals($item['charge_base'], $chargeItem->price(), "测试数据:" . json_encode($item));
+            $this->assertEquals($item['charge_base'], $chargeItem->price(), "TestData:" . json_encode($item));
         }
     }
     /**
@@ -55,7 +56,7 @@ class ThirdPartyUnloadingFullManagerTest extends FeatureTestCase
             $entry->currency = $item['currency'];
             $manager = new UnloadingFullManager($entry);
             $chargeItem = $manager->getLiveUnloadingCharge();
-            $this->assertEquals($item['charge_base'], $chargeItem->price(), "测试数据:" . json_encode($item));
+            $this->assertEquals($item['charge_base'], $chargeItem->price(), "TestData:" . json_encode($item));
         }
     }
     /**
@@ -74,9 +75,9 @@ class ThirdPartyUnloadingFullManagerTest extends FeatureTestCase
             $manager = new UnloadingFullManager($entry);
             $chargeItem = $manager->getUnloadingBoxes();
             if ($item['charge_base'] == 0) {
-                $this->assertNull($chargeItem, "测试数据:" . json_encode($item));
+                $this->assertNull($chargeItem, "TestData:" . json_encode($item));
             } else {
-                $this->assertEquals($item['charge_base'], $chargeItem->price(), "测试数据:" . json_encode($item));
+                $this->assertEquals($item['charge_base'], $chargeItem->price(), "TestData:" . json_encode($item));
             }
         }
     }
@@ -88,18 +89,21 @@ class ThirdPartyUnloadingFullManagerTest extends FeatureTestCase
     public function testGetUnloadingSkusCharge()
     {
         foreach ($this->getChargeTestData('CHARGE_NAME_UNLOADING_SKUS') as $item) {
+            Carbon::setTestNow($item['date']); // 设置当前时间
             $entry = Mockery::mock(InboundOrder::class)->makePartial();
             $entry->container_standard = $item['container_standard'];
             $entry->load_type = $item['load_type'];
             $entry->currency = $item['currency'];
+            $entry->item_count = $item['items_count'];
             $entry->shouldReceive('items->select->get->pluck->unique->count')->andReturn($item['count']);
             $manager = new UnloadingFullManager($entry);
             $chargeItem = $manager->getUnloadingSkus();
             if ($item['charge_base'] == 0) {
-                $this->assertNull($chargeItem, "测试数据:" . json_encode($item));
+                $this->assertNull($chargeItem, "TestData:" . json_encode($item));
             } else {
-                $this->assertEquals($item['charge_base'], $chargeItem->price(), "测试数据:" . json_encode($item));
+                $this->assertEquals($item['charge_base'], $chargeItem->price(), "TestData:" . json_encode($item));
             }
+            Carbon::setTestNow();
         }
     }
 }

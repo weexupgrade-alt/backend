@@ -39,6 +39,10 @@ Route::get('/support-tickets-notice', 'SupportTicketController@index');
 Route::post('/async-excel-writer-callback', [BackendTaskController::class, 'asyncExcelWriterCallback']);
 Route::post('/async-excel-reader-task', [BackendTaskController::class, 'asyncExcelReaderTask']);
 Route::post('/async-check-data', [BackendTaskController::class, 'asyncCheckData']);
+// 异步导出-记录本次导出需要导出的所有主键 Id
+Route::post('/async-excel-writer-task-data', [BackendTaskController::class, 'asyncExcelWriterTaskData'])->name('admin.async-excel-writer-task-data');
+// 异步导出-通过接口的形式获取一批导出数据
+Route::get('/async-excel-writer-task-get-data', [BackendTaskController::class, 'asyncExcelWriterTaskGetData'])->name('admin.async-excel-writer-task-get-data');
 
 // 用户面板查询
 Route::post('/shipping-channel-query', 'UserPanel\ShippingChannelsController@query')
@@ -243,6 +247,15 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     // 用户面板-卡车收费项相关
     Route::get('user-panel/truck_charges/u/{id}', 'UserPanelController@takeTruckChargesTransfer')->name('admin.user-panel.take-truck-charges-transfer');
     Route::post('user-panel/truck_charges/u/{id}/save', 'UserPanelController@saveTruckChargesTransfer')->name('admin.user-panel.save-truck-charges-transfer');
+
+    // 用户面板-计费套餐相关
+    Route::get('user-panel/charge_packages', 'UserPanelController@getChargePackagesTransfer')->name('admin.user-panel.get-charge-packages-transfer');
+    Route::post('user-panel/charge_packages', 'UserPanelController@saveChargePackagesTransfer')->name('admin.user-panel.save-charge-packages-transfer');
+    Route::get('user-panel/charge_items', 'UserPanelController@getChargeItemsTransfer')->name('admin.user-panel.get-charge-items-transfer');
+    Route::post('user-panel/charge_items', 'UserPanelController@saveChargeItemsTransfer')->name('admin.user-panel.save-charge-items-transfer');
+    Route::put('user-panel/charge_items', 'UserPanelController@updateChargeItemsTransfer')->name('admin.user-panel.update-charge-items-transfer');
+    Route::delete('user-panel/charge_items', 'UserPanelController@deleteChargeItemsTransfer')->name('admin.user-panel.delete-charge-items-transfer');
+
     /**
      * 转发前端请求调用用户面板数据
      * --End
@@ -305,6 +318,21 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
         'warehouse-entries/bind-box-tracking',
         'WarehouseEntriesController@bindBoxTracking'
     )->name('admin.warehouse-entries.bind-box-tracking');
+    // 查看近期签收箱子列表
+    Route::get(
+        'warehouse-entries/received-boxes',
+        'WarehouseEntriesController@receivedBoxes'
+    )->name('admin.warehouse-entries.received-boxes');
+    // 获取产品批次信息
+    Route::get(
+        'warehouse-storage/get-commodity-batch',
+        'WarehouseStorageController@getCommodityBatch'
+    )->name('admin.warehouse-storage.get-commodity-batch');
+    // 指定批次创建零星下架任务
+    Route::post(
+        'task/create-appoint-batch-scattered-deduce',
+        'WarehouseStorageTaskController@createAppointBatchScatterdDeduce'
+    )->name('admin.task.create-appoint-batch-scattered-deduce');
 
     // 入库单
     Route::delete('warehouse-entries/spread-batch-delete', 'WarehouseEntriesController@spreadBatchDelete')->name('admin.warehouse-entries.spread-batch-delete');

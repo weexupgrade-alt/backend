@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\HybridPicking;
 
 use App\AdminUser;
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
@@ -17,7 +16,6 @@ use App\Models\HybridPickingOrderJob;
 use App\Models\HybridPickingOrderJobTask;
 use App\Models\RobotToteBin;
 use App\OutboundOrder;
-use App\Scopes\OutboundOrderTypeScope;
 use App\Services\Internal\Notify\Feishu;
 use App\Services\Business\Notify\NotifyServer;
 use App\Services\Global\Validation\WarehouseAcl;
@@ -66,8 +64,7 @@ class HybridPickingOrderJobsController extends Controller
         );
 
         $query = $query->whereHas('tasks', function ($query) use ($orderId, $barcodeOrSku) {
-            $query->withTrashed()
-                ->withoutGlobalScope(OutboundOrderTypeScope::class);
+            $query->withTrashed();
             $orderId && $query->where('order_sn', $orderId);
             if ($barcodeOrSku) {
                 $query->where(function ($subQuery) use ($barcodeOrSku) {
@@ -157,7 +154,7 @@ class HybridPickingOrderJobsController extends Controller
             /** @var HybridPickingOrderJobTask  $task */
             foreach ($taskQuery->orderBy('id')->cursor() as $task) {
                 try {
-                    /** @var OutboundOrder|BulkOutboundOrder $order */
+                    /** @var OutboundOrder $order */
                     $order = $this->getOneOrder($task->orderable_id);
 
                     $lockAdminId = $task->scan_user_id;
@@ -235,60 +232,18 @@ class HybridPickingOrderJobsController extends Controller
 
             $data = $order->toArray();
             $newItems = [];
-            // 一件代发
-            if ($order->isSmallOrder()) {
-                // 存在一样的商品 需要合并
-                foreach ($data['items'] as $item) {
-                    // 追溯合并前的 SKU
-                    $item['commodity']['old_barCode'] = $item['commodity']['platformBarCodes'];
-                    $item['commodity']['old_SKU'] = $item['commodity']['platformSKUs'];
+            // 存在一样的商品 需要合并
+            foreach ($data['items'] as $item) {
+                // 追溯合并前的 SKU
+                $item['commodity']['old_barCode'] = $item['commodity']['platformBarCodes'];
+                $item['commodity']['old_SKU'] = $item['commodity']['platformSKUs'];
 
-                    if (isset($newItems[$item['commodity_id']])) {
-                        $newItems[$item['commodity_id']]['count'] += $item['count'];
-                    } else {
-                        $newItems[$item['commodity_id']] = $item;
-                    }
+                if (isset($newItems[$item['commodity_id']])) {
+                    $newItems[$item['commodity_id']]['count'] += $item['count'];
+                } else {
+                    $newItems[$item['commodity_id']] = $item;
                 }
-            } elseif ($order->isBulkOrder()) {
-                /** @var BulkOutboundOrder $order */
-                $order = $order; // 避免静态检查报错
-
-                // 平台自提
-                if (!in_array($order->order_type, OutboundOrder::typesForScan())) {
-                    // @codingStandardsIgnoreLine
-                    return $this->response([], '订单类型不正确，该订单类型为：' . $order->order_type, 422);
-                }
-
-                foreach ($order->items as $item) {
-                    $exists = false;
-                    foreach ($newItems as $key => $newItem) {
-                        // 存在一样的商品 需要合并
-                        if ($newItem['commodity_id'] == $item->commodity_id) {
-                            $newItems[$key]['count'] += $item->count;
-                            $exists = true;
-                            break;
-                        }
-                    }
-                    if (!$exists) {
-                        $_new = [
-                            'commodity_id' => $item->commodity_id,
-                            'count' => $item->count,
-                            'commodity' => Commodity::query()->find($item->commodity_id)
-                        ];
-
-                        // 追溯合并前的 SKU
-                        /** @psalm-suppress UndefinedMagicPropertyFetch */
-                        $_new['commodity']['old_barCode'] = $_new['commodity']->platformBarCodes;
-                        /** @psalm-suppress UndefinedMagicPropertyFetch */
-                        $_new['commodity']['old_SKU'] = $_new['commodity']->platformSKUs;
-
-                        $newItems[] = $_new;
-                    }
-                }
-                $data['package_type'] = $order->package_type;
-                $data['label_image_url'] = $order->label_image_url;
             }
-
             $data['items'] = array_values($newItems);
             $data['all_label_sn'] = $allLabelSn;
             $data['hit_lock'] = $hitLock;

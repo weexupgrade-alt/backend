@@ -2,15 +2,16 @@
 
 namespace OutboundOrderDeliveriesController;
 
-use App\BulkOutboundOrder;
+use App\OutboundOrder;
 use Tests\Unit\UnitTestCase;
 
+// @codingStandardsIgnoreStart
 class AddressSaveTest extends UnitTestCase
 {
     public function testAddressSave()
     {
         $url = 'admin.outbound-order-deliveries.address-save';
-        $order = factory(BulkOutboundOrder::class)->create();
+        $order = factory(OutboundOrder::class)->create();
 
         $response = $this->adminSignIn()->post(route($url, [
             'id' => 'asd'
@@ -99,3 +100,4 @@ class AddressSaveTest extends UnitTestCase
         $response->assertOk();
     }
 }
+// @codingStandardsIgnoreEnd

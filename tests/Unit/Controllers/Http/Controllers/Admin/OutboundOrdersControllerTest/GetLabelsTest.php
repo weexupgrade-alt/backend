@@ -2,9 +2,10 @@
 
 namespace OutboundOrdersControllerTest;
 
-use App\BulkOutboundOrder;
+use App\OutboundOrder;
 use Tests\Unit\UnitTestCase;
 
+// @codingStandardsIgnoreStart
 class GetLabelsTest extends UnitTestCase
 {
     public function testGetLabels()
@@ -22,8 +23,8 @@ class GetLabelsTest extends UnitTestCase
         $response->assertStatus(400);
         $this->assertEquals('id 参数不合法。', $response->json('message'));
 
-        $order = factory(BulkOutboundOrder::class)->create([
-            'order_type' => $this->faker->randomElement([BulkOutboundOrder::TYPE_BILL_TO_THIRD, BulkOutboundOrder::TYPE_CUSTOMER_LABEL])
+        $order = factory(OutboundOrder::class)->create([
+            'order_type' => $this->faker->randomElement([OutboundOrder::TYPE_BILL_TO_THIRD, OutboundOrder::TYPE_CUSTOMER_LABEL])
         ]);
 
         $response = $this->adminSignIn()->get(route($url, [
@@ -33,3 +34,4 @@ class GetLabelsTest extends UnitTestCase
         $this->assertEquals('no labels found', $response->json('message'));
     }
 }
+// @codingStandardsIgnoreEnd

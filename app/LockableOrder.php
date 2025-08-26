@@ -28,11 +28,11 @@ use Illuminate\Support\Facades\Redis;
  * @property string $state
  * @property string $sort_area
  * @property array|null $meta
- * @property string $order_type
  * @method trashed()
  * @method bool isThird()
- * @method bool labelImageWatermarkByKafka()
+ * @method bool labelImageWatermarkByKafka(string $scene = '')
  * @method bool checkRobotPickable()
+ * @property string $order_type
  */
 class LockableOrder extends AppModel
 {
@@ -72,10 +72,7 @@ class LockableOrder extends AppModel
      */
     public function getOrder($orderId)
     {
-        if ($this->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER) {
-            return OutboundOrder::find($orderId);
-        }
-        return BulkOutboundOrder::find($orderId);
+        return OutboundOrder::find($orderId);
     }
 
     /**
@@ -499,8 +496,7 @@ class LockableOrder extends AppModel
                 $this->warehouse_id,
                 $item->count,
                 $this->id,
-                $this->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER ? WarehouseStorageCommodityBacklog::SOURCE_ORDER :
-                    WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER
+                WarehouseStorageCommodityBacklog::SOURCE_ORDER
             );
             Commodity::releaseLock($lock, $item->commodity->id, 'tryLockRack');
             $this->areaRack++; // 统计发货区域
@@ -524,8 +520,7 @@ class LockableOrder extends AppModel
             $this->warehouse_id,
             $item->count,
             $this->id,
-            $this->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER ? WarehouseStorageCommodityBacklog::SOURCE_ORDER :
-                WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,
+            WarehouseStorageCommodityBacklog::SOURCE_ORDER,
             [],
             Warehouse::AREA_STACK
         );

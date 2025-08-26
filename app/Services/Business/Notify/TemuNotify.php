@@ -8,6 +8,7 @@ use App\Services\Internal\Notify\Feishu;
 use Illuminate\Http\Client\ConnectionException;
 use Throwable;
 
+// @codingStandardsIgnoreStart
 class TemuNotify extends NotifyServer
 {
     // temu请求我们的接口 -> 返回异常
@@ -25,11 +26,18 @@ class TemuNotify extends NotifyServer
     // temu 管理员删除订单通知
     protected static string $deleteOrderWarn = '【Temu-zipto管理员异步删除订单通知】';
 
+    // temu 异步申请scanForm异常
+    protected static string $scanFormApplyWarn = '【Temu-zipto异步申请scanForm异常】';
+    // temu 异步下载scanForm异常
+    protected static string $scanFormQueryWarn = '【Temu-zipto异步下载scanForm异常】';
+
     /**
      * @desc 发送正常请求响应异常通知
-     * @param string $content
-     * @param Throwable $e
-     * @param string $level 错误等级
+     *
+     * @param  string     $content
+     * @param  Throwable  $e
+     * @param  string     $level  错误等级
+     *
      * @return void
      */
     public static function responseError(string $content, Throwable $e, string $level = Feishu::LEVEL_ERROR): void
@@ -42,13 +50,15 @@ class TemuNotify extends NotifyServer
     /**
      * @desc 存储一份异常信息到日志
      * zipto_response_error
+     *
      * @param $content
+     *
      * @return void
      */
     public static function saveResError($content): void
     {
         Helper::writeLog('temu_zipto_response_error', [
-            'append' => [
+            'append'  => [
                 'request_id' => SnowflakeService::getInstance()->getRequestId(),
             ],
             'content' => $content,
@@ -83,7 +93,7 @@ class TemuNotify extends NotifyServer
      */
     public static function temuConfirmWarn($content, Throwable $e, string $pushType, string $level = Feishu::LEVEL_WARN): void
     {
-        $msg = self::$confirmWarn . "\n" . '推送类型：' . $pushType . "\n" . '请求数据：' . $content . "\n" . '请求id：' . SnowflakeService::getInstance()->getRequestId() . "\n" . '异常信息：' . $e->getMessage() ;
+        $msg = self::$confirmWarn . "\n" . '推送类型：' . $pushType . "\n" . '请求数据：' . $content . "\n" . '请求id：' . SnowflakeService::getInstance()->getRequestId() . "\n" . '异常信息：' . $e->getMessage();
         if ($level == Feishu::LEVEL_CRITICAL) {
             $msg .= "\n" . '异常堆栈：' . $e->getTraceAsString();
         }
@@ -93,13 +103,14 @@ class TemuNotify extends NotifyServer
 
     /**
      * @desc 保存异步确认小包订单警告日志
-     * @param string $content
-     * @param string $pushType
+     *
+     * @param  string  $content
+     * @param  string  $pushType
      */
     public static function saveConfirmWarn(string $content, string $pushType): void
     {
         Helper::writeLog('temu_zipto_confirm_warn', [
-            'append' => ['push_id' => SnowflakeService::getInstance()->getRequestId(), 'push_type' => $pushType],
+            'append'  => ['push_id' => SnowflakeService::getInstance()->getRequestId(), 'push_type' => $pushType],
             'content' => $content,
         ], 'warning');
     }
@@ -127,21 +138,24 @@ class TemuNotify extends NotifyServer
 
     /**
      * @desc 保存管理员删除temu订单通知
-     * @param string $content
-     * @param string $pushType
+     *
+     * @param  string  $content
+     * @param  string  $pushType
      */
     public static function saveDeleteOrderWarn(string $content, string $pushType): void
     {
         Helper::writeLog('temu_zipto_admin_delete_order_warn', [
-            'append' => ['push_id' => SnowflakeService::getInstance()->getRequestId(), 'push_type' => $pushType],
+            'append'  => ['push_id' => SnowflakeService::getInstance()->getRequestId(), 'push_type' => $pushType],
             'content' => $content,
         ], 'warning');
     }
 
     /**
      * @desc 发送统计推送
-     * @param string $content
-     * @param string $log
+     *
+     * @param  string  $content
+     * @param  string  $log
+     *
      * @return void
      */
     public static function statisticsPush(string $content, string $log): void
@@ -154,14 +168,56 @@ class TemuNotify extends NotifyServer
 
     /**
      * @desc 保存统计推送日志
-     * @param string $content
+     *
+     * @param  string  $content
+     *
      * @return void
      */
     public static function saveStatistics(string $content): void
     {
         Helper::writeLog('temu_statistics', [
-            'append' => ['id' => SnowflakeService::getInstance()->getRequestId()],
+            'append'  => ['id' => SnowflakeService::getInstance()->getRequestId()],
             'content' => $content,
         ]);
     }
+
+
+    /**
+     * @desc 发送异步申请ScanForm异常通知
+     *
+     * @param             $content
+     * @param  Throwable  $e
+     * @param  string     $pushType
+     * @param  string     $level
+     *
+     * @return void
+     */
+    public static function temuScanFormApplyWarn($content, Throwable $e, string $pushType, string $level = Feishu::LEVEL_WARN): void
+    {
+        $msg = self::$scanFormApplyWarn . "\n" . '推送类型：' . $pushType . "\n" . '请求数据：' . $content . "\n" . '请求id：' . SnowflakeService::getInstance()->getRequestId() . "\n" . '异常信息：' . $e->getMessage();
+        if ($level == Feishu::LEVEL_CRITICAL) {
+            $msg .= "\n" . '异常堆栈：' . $e->getTraceAsString();
+        }
+        self::sendInfo($msg, [Feishu::TAG_TEMU_SCAN_FORM_APPLY_WARN], $level);
+    }
+
+    /**
+     * @desc 发送异步申请ScanForm异常通知
+     *
+     * @param             $content
+     * @param  Throwable  $e
+     * @param  string     $pushType
+     * @param  string     $level
+     *
+     * @return void
+     */
+    public static function temuScanFormQueryWarn($content, Throwable $e, string $pushType, string $level = Feishu::LEVEL_WARN): void
+    {
+        $msg = self::$scanFormQueryWarn . "\n" . '推送类型：' . $pushType . "\n" . '请求数据：' . $content . "\n" . '请求id：' . SnowflakeService::getInstance()->getRequestId() . "\n" . '异常信息：' . $e->getMessage();
+        if ($level == Feishu::LEVEL_CRITICAL) {
+            $msg .= "\n" . '异常堆栈：' . $e->getTraceAsString();
+        }
+        self::sendInfo($msg, [Feishu::TAG_TEMU_SCAN_FORM_QUERY_WARN], $level);
+    }
 }
+// @codingStandardsIgnoreEnd

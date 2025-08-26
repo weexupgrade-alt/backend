@@ -2,10 +2,12 @@
 
 namespace Http\Controllers\Traits;
 
+use App\BackendTask;
 use App\Commodity;
 use App\InboundOrder;
 use App\InboundOrderBox;
 use App\InboundOrderBoxItem;
+use App\Models\Async\ExportOrder;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -326,6 +328,361 @@ class WarehouseEntriesControllerTest extends TestCase
             'message' => '入库单已删除，无法打印',
             'code'    => 0
         ]);
+    }
+
+    /**
+     * @test
+     * @group ExcelExport
+     * @return void
+     */
+    public function testIndexExportExcelWithGetIds()
+    {
+        $user = User::query()->find(80000);
+        $baseUrl = 'home.warehouse-entries.index';
+
+        // 创建测试入库单数据
+        $entry1 = factory(InboundOrder::class)->create([
+            'warehouse_id' => 1,
+            'user_id' => 80000,
+        ]);
+        $entry2 = factory(InboundOrder::class)->create([
+            'warehouse_id' => 1,
+            'user_id' => 80000,
+        ]);
+
+        // 测试 getIds = true 的情况
+        $url = route($baseUrl, [
+            'exportExcel' => 'true',
+            'getIds' => true,
+            'ids' => $entry1->id . ',' . $entry2->id,
+        ]);
+        $response = $this->signIn($user)->get($url);
+        $response->assertStatus(200);
+
+        $responseContent = $response->getContent();
+        $this->assertNotEmpty($responseContent);
+    }
+
+    /**
+     * @test
+     * @group ExcelExport
+     * @return void
+     */
+    public function testIndexExportExcelWithGetExportList()
+    {
+        $user = User::query()->find(80000);
+        $baseUrl = 'home.warehouse-entries.index';
+
+        // 创建测试数据
+        $commodity1 = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+        $entry1 = factory(InboundOrder::class)->create([
+            'warehouse_id' => 1,
+            'user_id' => 80000,
+        ]);
+        $box1 = factory(InboundOrderBox::class)->create([
+            'entry_id' => $entry1->id,
+        ]);
+        factory(InboundOrderBoxItem::class)->create([
+            'box_id' => $box1->id,
+            'commodity_id' => $commodity1->id,
+        ]);
+
+        // 测试 getExportList = true 的情况
+        $url = route($baseUrl, [
+            'exportExcel' => 'true',
+            'getExportList' => true,
+            'ids' => $entry1->id,
+        ]);
+        $response = $this->signIn($user)->get($url);
+        $response->assertStatus(200);
+        
+        $responseContent = $response->getContent();
+        $responseArray = json_decode($responseContent, true);
+        
+        // 验证返回的数据结构
+        $this->assertIsArray($responseArray);
+        if (!empty($responseArray)) {
+            // 检查是否包含入库单导出数据的结构
+            $this->assertArrayHasKey('data', $responseArray);
+        }
+
+        $taskId = $responseArray['data']['id'];
+        // 插入到确认出库单 ID 表
+        $response = $this->post('/async-excel-writer-task-data', [
+            'taskId' => $taskId,
+            'exportExcel' => true,
+            'ids' => $entry1->id,
+            'identifying' => 'AsyncTask',
+            'UserId' => 80000,
+        ]);
+        $response->assertStatus(200);
+        // 检查数据是否正确
+        $res = ExportOrder::query()->where('task_id', $taskId)
+            ->first();
+        $this->assertEquals($res->order_ids[0], $entry1->id);
+        // 获取导出订单信息 - 成功
+        $response = $this->get('/async-excel-writer-task-get-data?' . http_build_query([
+                'taskId' => $taskId, 'exportExcel' => true,
+                'identifying' => 'AsyncTask', 'getExportList' => true, 'UserId' => 80000
+            ]));
+        $this->assertEquals(200, $response->getStatusCode());
+        $responseContent = $response->getContent();
+        $responseArray = json_decode($responseContent, true);
+
+        $this->assertEquals(1, count($responseArray['data']));
+        $this->assertEquals('continue', $responseArray['state']);
+        //获取导出订单信息 - 获取完成 应该返回 end
+        $response = $this->get('/async-excel-writer-task-get-data?' . http_build_query([
+                'taskId' => $taskId, 'exportExcel' => true,
+                'identifying' => 'AsyncTask', 'getExportList' => true, 'UserId' => 80000
+            ]));
+        $this->assertEquals(200, $response->getStatusCode());
+        $responseContent2 = $response->getContent();
+        $responseArray2 = json_decode($responseContent2, true);
+        $this->assertEquals('end', $responseArray2['state']);
+    }
+
+    /**
+     * @test
+     * @group ExcelExport
+     * @return void
+     */
+    public function testIndexExportExcelWithIdsFilter()
+    {
+        $user = User::query()->find(80000);
+        $baseUrl = 'home.warehouse-entries.index';
+
+        // 创建测试数据
+        $commodity1 = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+        $entry1 = factory(InboundOrder::class)->create([
+            'warehouse_id' => 1,
+            'user_id' => 80000,
+        ]);
+        $box1 = factory(InboundOrderBox::class)->create([
+            'entry_id' => $entry1->id,
+        ]);
+        factory(InboundOrderBoxItem::class)->create([
+            'box_id' => $box1->id,
+            'commodity_id' => $commodity1->id,
+        ]);
+
+        // 测试带 ids 参数的默认导出情况
+        $url = route($baseUrl, [
+            'exportExcel' => 'true',
+            'ids' => $entry1->id,
+        ]);
+        $response = $this->signIn($user)->get($url);
+        $response->assertStatus(200);
+        
+        $responseContent = $response->getContent();
+        $responseArray = json_decode($responseContent, true);
+        
+        // 验证创建了后台任务
+        $this->assertArrayHasKey('data', $responseArray);
+        $this->assertArrayHasKey('id', $responseArray['data']);
+        $this->assertArrayHasKey('taskName', $responseArray['data']);
+        $this->assertArrayHasKey('res', $responseArray['data']);
+        
+        // 验证后台任务确实被创建
+        $res = BackendTask::query()->where(['id' => $responseArray['data']['id']])->exists();
+        $this->assertTrue($res);
+    }
+
+    /**
+     * @test
+     * @group ExcelExport
+     * @return void
+     */
+    public function testIndexExportExcelDefaultBehavior()
+    {
+        $user = User::query()->find(80000);
+        $baseUrl = 'home.warehouse-entries.index';
+
+        // 创建测试数据
+        $commodity1 = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+        $entry1 = factory(InboundOrder::class)->create([
+            'warehouse_id' => 1,
+            'user_id' => 80000,
+        ]);
+        $box1 = factory(InboundOrderBox::class)->create([
+            'entry_id' => $entry1->id,
+        ]);
+        factory(InboundOrderBoxItem::class)->create([
+            'box_id' => $box1->id,
+            'commodity_id' => $commodity1->id,
+        ]);
+
+        // 测试默认导出行为（不带 getIds 和 getExportList 参数）
+        $url = route($baseUrl, [
+            'exportExcel' => 'true',
+        ]);
+        $response = $this->signIn($user)->get($url);
+        $response->assertStatus(200);
+        
+        $responseContent = $response->getContent();
+        $responseArray = json_decode($responseContent, true);
+        
+        // 验证响应结构
+        $this->assertArrayHasKey('data', $responseArray);
+        $data = $responseArray['data'];
+        
+        $this->assertArrayHasKey('id', $data);
+        $this->assertArrayHasKey('taskName', $data);
+        $this->assertArrayHasKey('res', $data);
+        
+        // 验证后台任务被创建
+        $taskExists = BackendTask::query()->where(['id' => $data['id']])->exists();
+        $this->assertTrue($taskExists);
+    }
+
+    /**
+     * @test
+     * @group ExcelExport
+     * @return void
+     */
+    public function testIndexExportExcelWithMultipleFilters()
+    {
+        $user = User::query()->find(80000);
+        $baseUrl = 'home.warehouse-entries.index';
+
+        // 创建测试数据
+        $commodity1 = factory(Commodity::class)->create([
+            'user_id' => 80000,
+            'SKU' => 'TEST-SKU-2024',
+        ]);
+        $entry1 = factory(InboundOrder::class)->create([
+            'warehouse_id' => 1,
+            'user_id' => 80000,
+            'entryId' => 'ENTRY-TEST-001',
+        ]);
+        $box1 = factory(InboundOrderBox::class)->create([
+            'entry_id' => $entry1->id,
+        ]);
+        factory(InboundOrderBoxItem::class)->create([
+            'box_id' => $box1->id,
+            'commodity_id' => $commodity1->id,
+        ]);
+
+        // 测试多个过滤条件的导出
+        $url = route($baseUrl, [
+            'exportExcel' => 'true',
+            'multiSkuOrBarCode' => 'TEST-SKU',
+            'entryId' => 'ENTRY-TEST',
+            'state' => 'draft',
+        ]);
+        $response = $this->signIn($user)->get($url);
+        $response->assertStatus(200);
+        
+        $responseContent = $response->getContent();
+        $responseArray = json_decode($responseContent, true);
+        
+        // 验证创建了后台任务
+        $this->assertArrayHasKey('data', $responseArray);
+        $this->assertArrayHasKey('id', $responseArray['data']);
+        
+        // 验证后台任务确实被创建
+        $res = BackendTask::query()->where(['id' => $responseArray['data']['id']])->exists();
+        $this->assertTrue($res);
+    }
+
+    /**
+     * @test
+     * @group ExcelExport
+     * @return void
+     */
+    public function testIndexExportExcelWithDateRange()
+    {
+        $user = User::query()->find(80000);
+        $baseUrl = 'home.warehouse-entries.index';
+
+        // 创建测试数据
+        $commodity1 = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+        $entry1 = factory(InboundOrder::class)->create([
+            'warehouse_id' => 1,
+            'user_id' => 80000,
+            'created_at' => now(),
+        ]);
+        $box1 = factory(InboundOrderBox::class)->create([
+            'entry_id' => $entry1->id,
+        ]);
+        factory(InboundOrderBoxItem::class)->create([
+            'box_id' => $box1->id,
+            'commodity_id' => $commodity1->id,
+        ]);
+
+        // 测试带时间范围的导出
+        $dateRange = now()->subDays(7)->format('Y-m-d') . ' - ' . now()->format('Y-m-d');
+        $url = route($baseUrl, [
+            'exportExcel' => 'true',
+            'queryDateRange' => $dateRange,
+        ]);
+        $response = $this->signIn($user)->get($url);
+        $response->assertStatus(200);
+        
+        $responseContent = $response->getContent();
+        $responseArray = json_decode($responseContent, true);
+        
+        // 验证创建了后台任务
+        $this->assertArrayHasKey('data', $responseArray);
+        $this->assertArrayHasKey('id', $responseArray['data']);
+        
+        // 验证后台任务确实被创建
+        $res = BackendTask::query()->where(['id' => $responseArray['data']['id']])->exists();
+        $this->assertTrue($res);
+    }
+
+    /**
+     * @test
+     * @group ExcelExport
+     * @return void
+     */
+    public function testIndexExportExcelWithWarehouseIdFilter()
+    {
+        $user = User::query()->find(80000);
+        $baseUrl = 'home.warehouse-entries.index';
+
+        // 创建测试数据
+        $commodity1 = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+        $entry1 = factory(InboundOrder::class)->create([
+            'warehouse_id' => 1,
+            'user_id' => 80000,
+        ]);
+        $box1 = factory(InboundOrderBox::class)->create([
+            'entry_id' => $entry1->id,
+        ]);
+        factory(InboundOrderBoxItem::class)->create([
+            'box_id' => $box1->id,
+            'commodity_id' => $commodity1->id,
+        ]);
+
+        // 测试带仓库ID过滤的导出
+        $url = route($baseUrl, [
+            'exportExcel' => 'true',
+            'warehouseId' => 1,
+        ]);
+        $response = $this->signIn($user)->get($url);
+        $response->assertStatus(200);
+        
+        $responseContent = $response->getContent();
+        $responseArray = json_decode($responseContent, true);
+        
+        // 验证创建了后台任务
+        $this->assertArrayHasKey('data', $responseArray);
+        $this->assertArrayHasKey('id', $responseArray['data']);
+        
+        // 验证后台任务确实被创建
+        $res = BackendTask::query()->where(['id' => $responseArray['data']['id']])->exists();
+        $this->assertTrue($res);
     }
 }
 // @codingStandardsIgnoreEnd

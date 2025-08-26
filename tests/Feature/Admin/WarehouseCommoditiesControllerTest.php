@@ -5,8 +5,13 @@ namespace Tests\Feature\Admin;
 use App\BackendTask;
 use App\Commodity;
 use App\CommodityWarehouse;
+use App\InboundOrder;
+use App\InboundOrderBox;
+use App\InboundOrderBoxItem;
+use App\Models\Async\ExportOrder;
 use App\OrderItem;
 use App\OutboundOrder;
+use App\Services\Internal\Notify\Feishu;
 use App\User;
 use App\Warehouse;
 use App\WarehouseStorage;
@@ -14,6 +19,8 @@ use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Redis;
 use Illuminate\Testing\TestResponse;
 use Tests\FeatureTestCase;
 
@@ -78,6 +85,12 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
         ]);
     }
 
+    public function tearDown(): void
+    {
+        \Mockery::close(); // 确保 Mockery 在测试结束后清理
+        parent::tearDown();
+    }
+
     /**
      * 测试查看批次信息
      */
@@ -111,6 +124,90 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
         rsort($sortedMountedCounts);
         // 断言返回的数据是根据 mounted_count 逆序排序的
         $this->assertEquals($sortedMountedCounts, $mountedCounts);
+    }
+
+    /**
+     * 验证在途数量，会取对比缓存
+     * @group testShippingCount
+     */
+    public function testShippingCount()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+        $entry = factory(InboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+        ]);
+        $entry->state = InboundOrder::STATE_CONFIRMED;
+        $entry->save();
+        $entryBox = factory(InboundOrderBox::class)->create([
+            'entry_id' => $entry->id,
+        ]);
+        // 上架数量超过最大数量
+        $entryBoxItem = factory(InboundOrderBoxItem::class)->create([
+            'commodity_id' => $commodity->id,
+            'box_id' => $entryBox->id,
+            'count' => 99,
+        ]);
+        $keys = InboundOrder::shippingCountWarehouseSequinGlobalCacheKeys([
+            [
+                'warehouse_id' => 1,
+                'commodity_id' => $commodity->id,
+            ],
+        ]);
+        $tKey = $keys[0];
+        Redis::set($tKey, json_encode([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'shipping_count' => 99,
+        ]));
+        $resp = $this->adminSignIn()->get(route('admin.warehouse-commodities.index', ['multiSkuOrBarCode' => $commodity->barCode]))
+            ->assertStatus(200)->json('data.data.0');
+        $this->assertEquals(99, $resp['shipping_count']);
+    }
+
+    /**
+     * 验证在途数量，会取对比缓存数量和数据库数据
+     * @group testShippingFeishuCount
+     */
+    public function testShippingFeishuCount()
+    {
+        $feiShuMock = \Mockery::mock(Feishu::class)->makePartial();
+        $feiShuMock->shouldReceive('sendNotifyText')->withAnyArgs();
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+        $entry = factory(InboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+        ]);
+        $entry->state = InboundOrder::STATE_CONFIRMED;
+        $entry->save();
+        $entryBox = factory(InboundOrderBox::class)->create([
+            'entry_id' => $entry->id,
+        ]);
+        // 上架数量超过最大数量
+        $entryBoxItem = factory(InboundOrderBoxItem::class)->create([
+            'commodity_id' => $commodity->id,
+            'box_id' => $entryBox->id,
+            'count' => 99,
+        ]);
+        $keys = InboundOrder::shippingCountWarehouseSequinGlobalCacheKeys([
+            [
+                'warehouse_id' => 1,
+                'commodity_id' => $commodity->id,
+            ],
+        ]);
+        $tKey = $keys[0];
+        Redis::set($tKey, json_encode([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'shipping_count' => 90,
+        ]));
+        $resp = $this->adminSignIn()->get(route('admin.warehouse-commodities.index', ['multiSkuOrBarCode' => $commodity->barCode]))
+            ->assertStatus(200)->json('data.data.0');
+        $this->assertEquals(99, $resp['shipping_count']);
     }
 
     /**
@@ -366,10 +463,49 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
         $response = $this->adminSignIn()->get(
             route('admin.warehouse-commodities.index', $params)
         );
+
+        $bulkCommodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+            'barCode' => date('ymdH') . rand(1000, 9999),
+        ]);
         $response->assertStatus(200);
         $responseContent = $response->getContent();
         $responseArray = json_decode($responseContent, true);
         $res = BackendTask::query()->where(['id' => $responseArray['data']['id']])->exists();
         $this->assertTrue($res);
+        $taskId = $responseArray['data']['id'];
+        // 插入到确认出库单 ID 表
+        $response = $this->post('/async-excel-writer-task-data', [
+            'taskId' => $taskId,
+            'exportExcel' => true,
+            'ids' => $bulkCommodity->id,
+            'identifying' => 'AsyncTask',
+            'AdminUserId' => 1,
+        ]);
+        $response->assertStatus(200);
+        // 检查数据是否正确
+        $res = ExportOrder::query()->where('task_id', $taskId)
+            ->first();
+        $this->assertEquals($res->order_ids[0], $bulkCommodity->id);
+        // 获取导出订单信息 - 成功
+        $response = $this->get('/async-excel-writer-task-get-data?' . http_build_query([
+                'taskId' => $taskId, 'exportExcel' => true,
+                'identifying' => 'AsyncTask', 'getExportList' => true, 'AdminUserId' => 1
+            ]));
+        $this->assertEquals(200, $response->getStatusCode());
+        $responseContent = $response->getContent();
+        $responseArray = json_decode($responseContent, true);
+
+        $this->assertEquals(1, count($responseArray['data']));
+        $this->assertEquals('continue', $responseArray['state']);
+        //获取导出订单信息 - 获取完成 应该返回 end
+        $response = $this->get('/async-excel-writer-task-get-data?' . http_build_query([
+                'taskId' => $taskId, 'exportExcel' => true,
+                'identifying' => 'AsyncTask', 'getExportList' => true, 'AdminUserId' => 1
+            ]));
+        $this->assertEquals(200, $response->getStatusCode());
+        $responseContent2 = $response->getContent();
+        $responseArray2 = json_decode($responseContent2, true);
+        $this->assertEquals('end', $responseArray2['state']);
     }
 }

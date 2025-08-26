@@ -37,7 +37,7 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
     {
         Helper::deprecatedLog("BulkOutboundOrder::getBackendTaskMark");
         if (!isset($this->backendTaskMarkLoaded) || $reload) {
-            $this->backendTaskMark = BackendTaskService::getJobMark(BulkOutboundOrder::class, $this->id);
+            $this->backendTaskMark = BackendTaskService::getJobMark(OutboundOrder::class, $this->id);
             $this->backendTaskMarkLoaded = true;
             if (empty($this->backendTaskMark)) {
                 $this->backendTaskMark = [

@@ -2,7 +2,6 @@
 
 namespace Tests\Commands\Sys\Charge;
 
-use App\BulkOutboundOrder;
 use App\ChargeDetail;
 use App\InboundOrder;
 use App\OutboundOrder;
@@ -17,6 +16,7 @@ use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
 use Tests\Traits\SignIn;
 
+// @codingStandardsIgnoreStart
 class CheckChargeOnceModeInvoicesTest extends FeatureTestCase
 {
     // 回滚测试数据
@@ -85,12 +85,12 @@ class CheckChargeOnceModeInvoicesTest extends FeatureTestCase
         $this->checkTestInvoices($order);
 
         //小宗
-        $order = factory(BulkOutboundOrder::class)->create([
+        $order = factory(OutboundOrder::class)->create([
             'id' => 1,
             'warehouse_id' => 1,
         ]);
         $order->updated_at = '2024-07-02 01:00:00';
-        $order->state = BulkOutboundOrder::STATE_FINISHED;
+        $order->state = OutboundOrder::STATE_FINISHED;
         $order->price_table = ['sum' => 10];
         $order->save();
 
@@ -158,3 +158,4 @@ class CheckChargeOnceModeInvoicesTest extends FeatureTestCase
         $this->checkTestInvoices($order);
     }
 }
+// @codingStandardsIgnoreEnd
