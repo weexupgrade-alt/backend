@@ -1,0 +1,18 @@
+<?php
+
+Route::group(['namespace' => 'Api\SfExpress', 'middleware' => ['sf']], function () {
+    # 用户域
+    # 商品域
+    # 入库域
+    # 出库域
+    # 库存域
+});
+
+
+// 无中间件测试工具类
+Route::group(['namespace' => 'Api\SfExpress'], function () {
+    // 生成签名
+    Route::post('make-sign', ['as' => 'sf.make-sign', 'uses' => 'SfExpressHelperExpressController@makeSign']);
+    // 无中间件测试
+    Route::post('test-clean', ['as' => 'sf.test-clean', 'uses' => 'SfExpressHelperExpressController@test']);
+});

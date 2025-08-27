@@ -85,6 +85,9 @@ class Kernel extends HttpKernel
             SwitchGetReadDatabaseMiddleware::class,
         ],
 
+        'sf' => [
+        ],
+
     ];
 
     /**
