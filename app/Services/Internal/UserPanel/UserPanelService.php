@@ -1365,4 +1365,50 @@ class UserPanelService
         }
         return $priceTable;
     }
+
+    public function surcharge($transaction_id, $user_id, $details, $amount, $currency, $remark = null, $meta = null)
+    {
+        return $this->request("Surcharge", "POST", "/financial_transactions/surcharge", [
+            "json" => [
+                "transaction_id" => $transaction_id,
+                "user_id" => $user_id,
+                "charge_items" => $details,
+                "amount" => $amount,
+                "remark" => $remark,
+                "meta" => $meta,
+                "currency" => $currency,
+            ],
+        ], 'data', 'throw');
+    }
+
+    public function refund($transaction_id, $user_id, $refund_type, $statements, $amount, $currency, $remark = null, $meta = null)
+    {
+        return $this->request("Refund", "POST", "/financial_transactions/refund", [
+            "json" => [
+                "transaction_id" => $transaction_id,
+                "user_id" => $user_id,
+                "refund_type" => $refund_type,
+                "statements" => $statements,
+                "amount" => $amount,
+                "remark" => $remark,
+                "meta" => $meta,
+                "currency" => $currency,
+            ],
+        ], 'data', 'throw');
+    }
+
+    public function virtualRecharge($transaction_id, $user_id, $plan_charged_at, $amount, $currency, $remark = null, $meta = null)
+    {
+        return $this->request("Virtual Recharge", "POST", "/financial_transactions/virtual_recharge", [
+            "json" => [
+                "transaction_id" => $transaction_id,
+                "user_id" => $user_id,
+                "plan_charged_at" => $plan_charged_at,
+                "amount" => $amount,
+                "remark" => $remark,
+                "meta" => $meta,
+                "currency" => $currency,
+            ],
+        ], 'data', 'throw');
+    }
 }

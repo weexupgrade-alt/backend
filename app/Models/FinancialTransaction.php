@@ -11,6 +11,7 @@ use App\Traits\HasSnowflakePrimary;
 use App\Traits\StateMachine;
 use App\Incrementer;
 use App\AdminUser;
+use Carbon\Carbon;
 use App\Helper;
 
 /**
@@ -59,7 +60,7 @@ class FinancialTransaction extends Model implements Auditable
     use StateMachine;
     use HasSnowflakePrimary;
 
-    protected $fillable = ['type', 'user_id', 'currency', 'amount', 'remark', 'charge_items', 'refund_type', 'statements', 'attributes', 'images', 'charged_at'];
+    protected $fillable = ['type', 'user_id', 'currency', 'amount', 'remark', 'charge_items', 'refund_type', 'statements', 'attributes', 'images', 'charged_at','admin_id'];
 
     protected $casts = [
         'charge_items' => 'json',
@@ -115,6 +116,7 @@ class FinancialTransaction extends Model implements Auditable
                 'from' => static::STATE_DRAFT,
                 'to' => static::STATE_FINISHED,
                 'before' => function () {
+                    $this->doSurcharge();
                 }
             ],
             [
@@ -129,6 +131,11 @@ class FinancialTransaction extends Model implements Auditable
                 'from' => static::STATE_PENDING_REVIEW,
                 'to' => static::STATE_FINISHED,
                 'before' => function () {
+                    if ($this->type == self::TYPE_REFUND) {
+                        $this->doRefund();
+                    } elseif ($this->type == self::TYPE_VIRTUAL_RECHARGE) {
+                        $this->doVirtualRecharge();
+                    }
                 }
             ],
             [
@@ -346,5 +353,34 @@ class FinancialTransaction extends Model implements Auditable
         return array_filter(array_map(function ($item) {
             return $item && !is_array($item) ? Helper::ossUrl($item) : null;
         }, json_decode($value, true)));
+    }
+
+    public function doSurcharge()
+    {
+        $details = [];
+        foreach ($this->charge_items as $item) {
+            $details[] = array(
+                'name' => $item['name'],
+                'plan_amount' => $item['amount'],
+                'chargeable_type' => 'SURCHARGE',
+                'chargeable_id' => $this->id,
+                "charged_at" => Carbon::now("UTC"),
+                "mode" => "once",
+            );
+        }
+        // 调用扣费接口
+        app('user_panel')->surcharge($this->id, $this->user_id, $details, $this->amount, $this->currency, $this->remark);
+    }
+
+    public function doRefund()
+    {
+        // 调用扣费接口
+        app('user_panel')->refund($this->id, $this->user_id, $this->refund_type, $this->statements, $this->amount, $this->currency, $this->remark);
+    }
+
+    public function doVirtualRecharge()
+    {
+        // 调用扣费接口
+        app('user_panel')->virtualRecharge($this->id, $this->user_id, $this->charged_at, $this->amount, $this->currency, $this->remark);
     }
 }

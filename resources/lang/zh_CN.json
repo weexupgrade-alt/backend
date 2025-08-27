@@ -2946,6 +2946,17 @@
   "financial-transactions.no-review-permissions": "没有审核权限",
   "financial-transactions.wrong-state": "当前状态不支持该操作",
   "financial-transactions.review-too-late": "扣费时间必须晚于审核的当天",
+  "financial-transactions.excel-header.user-id": "客户ID",
+  "financial-transactions.excel-header.currency": "币种",
+  "financial-transactions.excel-header.refund-amount": "返款金额",
+  "financial-transactions.excel-header.refund-statement": "返款流水",
+  "financial-transactions.excel-header.surcharge-amount": "扣费金额",
+  "financial-transactions.excel-header.surcharge-charge-item": "扣费名目",
+  "financial-transactions.excel-header.refund-remark": "返款备注",
+  "financial-transactions.import-type.unkown": "未知的批量返款类型",
+  "backend-task.financial-transaction-special-refund-excel-reader.name": "批量特殊返款导入",
+  "backend-task.financial-transaction-statement-refund-excel-reader.name": "批量流水返款导入",
+  "backend-task.financial-transaction-surcharge-excel-reader.name": "批量额外扣费导入",
   "outbound-order-transfer.product-not-exist": "产品 ID :commodityId 不存在",
   "the.end.line": "结束行，翻译内容加在这一行的上面，避免合并冲突"
 }

@@ -3040,5 +3040,16 @@
   "financial-transactions.no-review-permissions": "You do not have review permissions",
   "financial-transactions.wrong-state": "Invalid  state for this operation",
   "financial-transactions.review-too-late": "The deduction date must be after the approval date",
+  "financial-transactions.excel-header.user-id": "Customer ID",
+  "financial-transactions.excel-header.currency": "Currency",
+  "financial-transactions.excel-header.refund-amount": "Refund Amount",
+  "financial-transactions.excel-header.refund-statement": "Refund Statement",
+  "financial-transactions.excel-header.surcharge-amount": "Surcharge Amount",
+  "financial-transactions.excel-header.surcharge-charge-item": "Surcharge Item",
+  "financial-transactions.excel-header.refund-remark": "Refund Remarks",
+  "financial-transactions.import-type.unkown": "Unknown Batch Refund Type",
+  "backend-task.financial-transaction-special-refund-excel-reader.name": "Batch Special Refund Import",
+  "backend-task.financial-transaction-statement-refund-excel-reader.name": "Batch Transaction Refund Import",
+  "backend-task.financial-transaction-surcharge-excel-reader.name": "Batch Additional Surcharge Import",
   "the.end.line": "结束行，翻译内容加在这一行的上面，避免合并冲突"
 }

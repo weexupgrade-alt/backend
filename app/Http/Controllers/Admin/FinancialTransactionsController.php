@@ -10,9 +10,13 @@ use App\Http\Requests\Admin\FinancialTransactionsController\StoreVirtualRecharge
 use App\Http\Requests\Admin\FinancialTransactionsController\UpdateRequest;
 use Illuminate\Support\Facades\DB;
 use App\Helper;
+use Exception;
 use Illuminate\Http\Request;
 use App\Http\Requests\Admin\FinancialTransactionsController\RejectRequest;
 use App\Http\Requests\Admin\FinancialTransactionsController\IndexRequest;
+use App\Services\Business\AsyncTask\ExcelReader\Service\Host\FinancialTransaction\SpecialRefundReader;
+use App\Services\Business\AsyncTask\ExcelReader\Service\Host\FinancialTransaction\StatementRefundReader;
+use App\Services\Business\AsyncTask\ExcelReader\Service\Host\FinancialTransaction\SurchargeReader;
 use Carbon\Carbon;
 
 class FinancialTransactionsController extends BaseController
@@ -201,8 +205,28 @@ class FinancialTransactionsController extends BaseController
 
     public function batchStoreRefunds(Request $request)
     {
-        //TODO 批量导入
-        return $this->response();
+        if (!$request->hasFile('file')) {
+            throw new LogicException(Helper::trans('outbound-orders.batch-store.file-upload-error'), 422);
+        }
+
+        $refundType = $request->post('type');
+        $RefundReader = match ($refundType) {
+            FinancialTransaction::REFUND_TYPE_SPECIAL => new SpecialRefundReader(),# 特殊返款
+            FinancialTransaction::REFUND_TYPE_STATEMENT => new StatementRefundReader(), // 流水返款
+            default => throw new LogicException(Helper::trans('financial-transactions.import-type.unkown'), 422),
+        };
+        try {
+            $response = $RefundReader->pushAsyncTask($request->file('file'));
+            return $this->response($response);
+        } catch (LogicException $e) {
+            $message = $e->getMessage();
+            throw new LogicException(Helper::trans('outbound-orders.async-excel-reader.error-message', ['message' => $message]));
+        } catch (Exception $e) {
+            $message = $e->getMessage();
+            $traceText = $e->getTraceAsString();
+            Helper::writeLog('async_excel_reader_log', [$message, $traceText]);
+            throw new LogicException(Helper::trans('outbound-orders.async-excel-reader.error-message', ['message' => $e->getMessage()]));
+        }
     }
 
     /**
@@ -232,8 +256,22 @@ class FinancialTransactionsController extends BaseController
 
     public function batchStoreSurcharges(Request $request)
     {
-        //TODO 批量导入
-        return $this->response();
+        if (!$request->hasFile('file')) {
+            throw new LogicException(Helper::trans('outbound-orders.batch-store.file-upload-error'), 422);
+        }
+        $SurchargeReader = new SurchargeReader();
+        try {
+            $response = $SurchargeReader->pushAsyncTask($request->file('file'));
+            return $this->response($response);
+        } catch (LogicException $e) {
+            $message = $e->getMessage();
+            throw new LogicException(Helper::trans('outbound-orders.async-excel-reader.error-message', ['message' => $message]));
+        } catch (Exception $e) {
+            $message = $e->getMessage();
+            $traceText = $e->getTraceAsString();
+            Helper::writeLog('async_excel_reader_log', [$message, $traceText]);
+            throw new LogicException(Helper::trans('outbound-orders.async-excel-reader.error-message', ['message' => $e->getMessage()]));
+        }
     }
 
     public function show($id)

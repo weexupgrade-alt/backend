@@ -8,6 +8,7 @@ use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
 use App\User;
+use Illuminate\Http\UploadedFile;
 use Carbon\Carbon;
 
 /**
@@ -22,7 +23,11 @@ class FinancialTransactionsControllerTest extends FeatureTestCase
     {
         parent::setUp();
         $this->seed(TestingSeeder::class);
-        $this->mockUserPanel([]);
+        $this->mockUserPanel([], [
+            'surcharge' => [],
+            'virtualRecharge' => [],
+            'refund' => []
+        ]);
     }
 
     /**
@@ -716,9 +721,54 @@ class FinancialTransactionsControllerTest extends FeatureTestCase
      */
     public function testBatchStoreRefunds()
     {
-        // TODO: 实现批量返款测试
-        $response = $this->adminSignIn()->json('POST', 'admin/financial-transactions/refunds/batch');
-        $response->assertStatus(200);
+        $header = [
+            '客户ID',
+            '币种',
+            '返款金额',
+            '返款备注',
+        ];
+        $data = [
+            $header,
+            [
+                80000,
+                'USD',
+                1,
+                '运费'
+            ]
+        ];
+        $excel = $this->makeExcel($header, $data);
+
+        $this->adminSignIn()->postJson(
+            route('admin.financial-transactions.refunds.batch'),
+            ['file' => new UploadedFile($excel, 'test.xlsx'),'type' => 'abc']
+        )->assertStatus(422); // 未知的返款类型
+
+        $this->adminSignIn()->postJson(
+            route('admin.financial-transactions.refunds.batch'),
+            ['file' => new UploadedFile($excel, 'test.xlsx'),'type' => 'special_refund']
+        )->assertStatus(200); // 成功
+
+        $header = [
+            '客户ID',
+            '币种',
+            '返款流水',
+            '返款金额',
+        ];
+        $data = [
+            $header,
+            [
+                80000,
+                'USD',
+                'W8000025082100067',
+                1
+            ]
+        ];
+        $excel = $this->makeExcel($header, $data);
+
+        $this->adminSignIn()->postJson(
+            route('admin.financial-transactions.refunds.batch'),
+            ['file' => new UploadedFile($excel, 'test.xlsx'),'type' => 'statement_refund']
+        )->assertStatus(200); // 未知的返款类型
     }
 
     /**
@@ -727,9 +777,31 @@ class FinancialTransactionsControllerTest extends FeatureTestCase
      */
     public function testBatchStoreSurcharges()
     {
-        // TODO: 实现批量扣费测试
-        $response = $this->adminSignIn()->json('POST', 'admin/financial-transactions/surcharges/batch');
-        $response->assertStatus(200);
+
+        $header = [
+            '客户ID',
+            '币种',
+            '扣费金额',
+            '扣费名目',
+        ];
+        $data = [
+            $header,
+            [
+                80000,
+                'USD',
+                1,
+                '运费'
+            ]
+        ];
+        $excel = $this->makeExcel($header, $data);
+
+        // 绑定仓库对应渠道
+        $this->adminSignIn()->postJson(
+            route('admin.financial-transactions.surcharges.batch'),
+            ['file' => new UploadedFile($excel, 'test.xlsx')]
+        )->assertStatus(200);
     }
+
+
 }
 //@codingStandardsIgnoreEnd
