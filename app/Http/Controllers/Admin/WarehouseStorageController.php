@@ -202,12 +202,12 @@ class WarehouseStorageController extends BaseController
     public function storageAllowTypeList(StorageAllowTypeListRequest $request)
     {
         /** @psalm-suppress all */
-        $warehouseId = $request->inputValueEmptyDefault('warehouse_id', Commodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
         $storageArea = $request->input('storage_area', null);
         $layer = $request->input('layer', null);
         $containerId = $request->input('container_id', null);
-        // 默认查询只出不进的储位
-        $allowType = $request->input('allow_type', WarehouseStorage::ALLOW_TYPE_OUTBOUND);
+        $allowType = $request->input('allow_type', null);
+        $userId = $request->input('user_id', null);
 
         $query = WarehouseStorage::query()
             ->where('warehouse_id', $warehouseId)
@@ -220,7 +220,12 @@ class WarehouseStorageController extends BaseController
             ->when($containerId, function ($query) use ($containerId) {
                 $query->where('container_id', $containerId);
             })
-            ->where('allow_type', $allowType)
+            ->when($userId, function ($query) use ($userId) {
+                $query->where('user_id', $userId);
+            })
+            ->when($allowType, function ($query) use ($allowType) {
+                $query->where('allow_type', $allowType);
+            })
             ->orderByRaw('CAST(container_id as BIGINT) asc');
 
         /** @psalm-suppress all */

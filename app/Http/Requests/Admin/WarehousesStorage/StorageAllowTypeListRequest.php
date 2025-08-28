@@ -43,7 +43,7 @@ class StorageAllowTypeListRequest extends FormRequest
         ];
         return array_merge(
             $rules,
-            GeneralParameterValidationParams::validateWarehouseId(),
+            GeneralParameterValidationParams::validateWarehouseIdBig(),
             GeneralParameterValidationParams::validateUserId()
         );
     }
