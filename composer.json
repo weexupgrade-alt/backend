@@ -56,7 +56,9 @@
         "viest/php-ext-xlswriter-ide-helper": "dev-master",
         "vinkla/hashids": "9.*",
         "webit/eval-math": "^1.0",
-        "zipto/aliyun-log-php-sdk": "0.0.4"
+        "zipto/aliyun-log-php-sdk": "0.0.4",
+        "ext-simplexml": "*",
+        "ext-libxml": "*"
     },
     "require-dev": {
         "barryvdh/laravel-ide-helper": "^2.6",
