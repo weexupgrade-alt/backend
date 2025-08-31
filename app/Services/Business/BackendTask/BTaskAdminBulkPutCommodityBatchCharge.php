@@ -3,9 +3,13 @@
 namespace App\Services\Business\BackendTask;
 
 use App\AdminUser;
+use App\Helper;
 use App\OutboundOrder;
 use Illuminate\Database\Eloquent\Builder;
 
+/**
+ * @deprecated
+ */
 class BTaskAdminBulkPutCommodityBatchCharge extends BackendTaskService
 {
     public const TYPE = 'admin_bulk_put_commodity_batch_charge';
@@ -28,6 +32,7 @@ class BTaskAdminBulkPutCommodityBatchCharge extends BackendTaskService
 
     protected function doJob($targetId, &$target): int
     {
+        Helper::deprecatedLog("BTaskAdminBulkPutCommodityBatchCharge");
         return 0;
     }
 }

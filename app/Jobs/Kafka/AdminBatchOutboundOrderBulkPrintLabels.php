@@ -3,6 +3,7 @@
 namespace App\Jobs\Kafka;
 
 use App\BackendTask;
+use App\Helper;
 use App\OutboundOrderPickingBatch;
 use Carbon\Carbon;
 use Illuminate\Bus\Queueable;
@@ -32,6 +33,7 @@ class AdminBatchOutboundOrderBulkPrintLabels extends KafkaJob implements ShouldQ
      */
     public function __construct($data)
     {
+        Helper::deprecatedLog("AdminBatchOutboundOrderBulkPrintLabels");
         $this->data = $data;
         $this->onConnection('kafka')->onQueue('file-service');
     }

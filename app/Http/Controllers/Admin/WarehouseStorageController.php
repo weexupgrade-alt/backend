@@ -7,17 +7,23 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Requests\Admin\WarehousesStorage\ContainerRequest;
 use App\Http\Requests\Admin\WarehousesStorage\DeleteStockTakeRequest;
+use App\Http\Requests\Admin\WarehousesStorage\GetCommodityBatchRequest;
 use App\Http\Requests\Admin\WarehousesStorage\GetStockTakeRequest;
 use App\Http\Requests\Admin\WarehousesStorage\SetStorageAllowTypeRequest;
 use App\Http\Requests\Admin\WarehousesStorage\StockTakePrintRequest;
 use App\Http\Requests\Admin\WarehousesStorage\StockTakeRequest;
 use App\Http\Requests\Admin\WarehousesStorage\StorageAllowTypeListRequest;
+use App\InboundOrder;
 use App\InboundOrderStocktake;
+use App\InventoryLog;
+use App\ReturnOrder;
+use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
 use App\Services\Business\Inventory\StockTakeManager\StockTakeManager;
 use App\Services\Business\Inventory\StockTakeManager\WarehouseEntriesStockTakeManager;
 use App\Services\Business\Inventory\StorageManager\StorageManager;
 use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Illuminate\Http\JsonResponse;
 
 class WarehouseStorageController extends BaseController
@@ -197,6 +203,94 @@ class WarehouseStorageController extends BaseController
         }
         $stockTake->delete();
         return $this->response([], Helper::trans('warehouse-storage.delete-stock-take.deleted'));
+    }
+
+    /**
+     * 获取产品剩余的储位批次
+     */
+    public function getCommodityBatch(GetCommodityBatchRequest $request)
+    {
+        $warehouseId = $request->input('warehouse_id', Commodity::currentWarehouse());
+
+        /** @var Commodity $commodity */
+        $commodity = $request->input('commodity');
+
+        // 根据产品和 仓库去查找对应的批次。
+        $batchs = WarehouseStorageBoxCommodity::query()
+            ->where('mounted_count', '>', 0)
+            ->where('commodity_id', $commodity->id)
+            ->where('warehouse_id', $warehouseId)
+            ->orderByDesc('put_on_at')
+            ->get()
+            ->toArray();
+
+        // 这里拿到批次信息之后要进行一些信息的拼接
+        foreach ($batchs as $key => $batch) {
+            $sourceName = $batch['source'];
+            $sourceOrderId = Helper::trans('warehouse-storage.source.unknown');
+            switch ($batch['source']) {
+                case InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY:
+                    $sourceName = Helper::trans('inventory-log.human-change-method.scattered-put-away');
+                    break;
+                case InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY:
+                case WarehouseStorage::SOURCE_WAREHOUSE_ENTRY:
+                    $sourceName = Helper::trans('inventory-log.human-change-method.warehouse-entry');
+                    // 查询入库单
+                    /** @var InboundOrder  $order */
+                    $order = InboundOrder::query()->withTrashed()->find($batch['source_id']);
+                    if ($order) { /** @phpstan-ignore-line */
+                        $sourceOrderId = $order->entryId;
+                    }
+                    break;
+                case InventoryLog::CHANGE_METHOD_RETURN_ORDER:
+                    $sourceName = Helper::trans('inventory-log.human-change-method.return-order');
+                    /** @var ReturnOrder $order */
+                    $order = ReturnOrder::query()->withTrashed()->find($batch['source_id']);
+                    if ($order) { /** @phpstan-ignore-line */
+                        $sourceOrderId = $order->orderId;
+                    }
+                    break;
+                case InventoryLog::CHANGE_METHOD_RETURN_CLAIM:
+                    $sourceName = Helper::trans('inventory-log.human-change-method.return-claim');
+                    break;
+                case InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY:
+                    $sourceName = Helper::trans('inventory-log.human-change-method.to-common-commodity');
+                    break;
+                case InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY:
+                    $sourceName = Helper::trans('inventory-log.human-change-method.to-bulk-commodity');
+                    break;
+                case InventoryLog::CHANGE_METHOD_COMMODITY_DISCARD:
+                case InventoryLog::CHANGE_METHOD_BULK_COMMODITY_DISCARD:
+                    $sourceName = Helper::trans('inventory-log.human-change-method.commodity-discard');
+                    break;
+                case WarehouseStorage::SOURCE_RETURN_PLAN_ENTRY:
+                    $sourceName = Helper::trans('warehouse-storage.source.return-plan-entry');
+                    /** @var ReturnPlanEntry $order */
+                    $order = ReturnPlanEntry::query()->withTrashed()->find($batch['source_id']);
+                    if ($order) { /** @phpstan-ignore-line */
+                        $sourceOrderId = $order->entryId;
+                    }
+                    break;
+                case WarehouseStorage::SOURCE_FROM_COMMODITY:
+                    $sourceName = Helper::trans('warehouse-storage.source.from-commodity');
+                    break;
+                default:
+                    $sourceName = $batch['source'];
+                    $sourceOrderId = Helper::trans('warehouse-storage.source.unknown');
+            }
+
+            $batchs[$key]['sourceName'] = $sourceName;
+            $batchs[$key]['sourceOrderId'] = $sourceOrderId;
+            $batchs[$key]['container'] = WarehouseStorage::query()
+                ->where([
+                    'warehouse_id' => $warehouseId,
+                    'container_id' => $batch['container_id'],
+                    'storage_area' => $batch['storage_area']
+                ])
+                ->first();
+        }
+
+        return $this->response($batchs);
     }
 
     public function storageAllowTypeList(StorageAllowTypeListRequest $request)

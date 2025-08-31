@@ -78,7 +78,7 @@ class OutboundOrderManager extends ChargeManager
         return $this->executeAtomicCharge($totalPrice, $message, $orderId, $trackingNumber, $meta, $force);
     }
 
-    public function chargeItemsAtOnceUserPanel()
+    public function chargeItemsAtOnceParallel()
     {
         if ($this->isManualPriceTable()) {
             // 手动设置的价格表
@@ -338,8 +338,8 @@ class OutboundOrderManager extends ChargeManager
             // 第一步计算得到的处理费和第二步计算得到的处理费，以数额较大的那个为最终处理费；
             $handleCharge = max($handleCharge, $charge);
 
-            // 9月1日之前沿用历史处理费
-            if (Carbon::now()->lt(Carbon::parse('2025-09-01'))) {
+            // 10月1日之前沿用历史处理费
+            if (Carbon::now()->lt(Carbon::parse('2025-10-01'))) {
                 $handleCharge = Helper::getCurrencyData([
                     Warehouse::CURRENCY_USD => 1,
                     Warehouse::CURRENCY_CAD => 1,

@@ -379,6 +379,19 @@ return [
                 ],
             ],
             [
+                'key' => 'storage-task-create-appoint-batch-scattered-deduce',
+                'name' => '创建指定批次零星下架任务',
+                'name_en' => 'Create sporadic removal tasks for specified batches',
+                'values' => [
+                    'admin.warehouse-storage.get-commodity-batch',
+                    'admin.task.create-appoint-batch-scattered-deduce'
+                ],
+                'depend_permissions' => [
+                    'scattered-put-away-index',
+                    'storage-task-finish',
+                ],
+            ],
+            [
                 'key' => 'warehouse-storage-stock-take',
                 'name' => '提交清点商品数据',
                 'name_en' => 'Submit Inventory Data',
@@ -834,8 +847,7 @@ return [
                 'name_en' => 'Batch Print Outbound Labels',
                 'values' => [
                     'admin.outbound-orders.print-labels',
-                    'admin.outbound-orders.check-inventories',
-                    'admin.outbound-orders.last-printed-at'
+                    'admin.outbound-orders.check-inventories'
                 ],
             ],
             [
@@ -992,6 +1004,14 @@ return [
                 ],
             ],
             [
+                'key' => 'batch-outbound-orders-refresh-item-count',
+                'name' => '刷新订单商品数量',
+                'name_en' => 'Refresh Order Item Count',
+                'values' => [
+                    'admin.batch-outbound-orders.refresh-item-count'
+                ],
+            ],
+            [
                 'key' => 'outbound-orders-finishSort',
                 'name' => '出库单完成分拣',
                 'name_en' => 'Complete Outbound Sorting',
@@ -1137,7 +1157,8 @@ return [
                 'name' => '混合拣货-作业拣货结果提交',
                 'name_en' => 'Hybrid Picking - Job Picking Result Submission',
                 'values' => [
-                    'admin.hybrid-picking.order-job-result'
+                    'admin.hybrid-picking.order-job-result',
+                    'admin.hybrid-picking.complete-task',
                 ],
             ],
         ]

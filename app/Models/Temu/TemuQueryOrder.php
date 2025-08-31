@@ -127,7 +127,7 @@ use Illuminate\Support\Collection;
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\StateMachineLog[] $stateLogs
  * @property-read int|null $state_logs_count
  * @property-read \App\Models\Temu\TemuQueryBatchOrderList|null $temuBatchOrder
- * @property-read \App\Models\Temu\TemuQueryBulkBatchOrderList|null $temuBulkBatchOrder
+ * @property-read \App\Models\Temu\TemuQueryCustomerLabelBatchOrderList|null $temuBulkBatchOrder
  * @property-read \App\User $user
  * @property-read \App\Warehouse|null $warehouse
  */

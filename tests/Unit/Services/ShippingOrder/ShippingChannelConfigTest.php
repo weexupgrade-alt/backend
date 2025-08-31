@@ -695,7 +695,7 @@ class ShippingChannelConfigTest extends \Tests\TestCase
                 ]);
 
                 // 模拟大宗订单数据
-                $bulkOrder = factory(Outboundorder::class)->create([
+                $bulkOrder = factory(OutboundOrder::class)->create([
                     'user_id' => 80000,
                     'type' => OutboundOrder::TYPE_TRANSFER,
                     'shipping_channel_key' => $channelName,

@@ -117,7 +117,7 @@ class IndexTest extends TestCase
         $this->adminSignIn();
         // 试试大宗订单
         // 这一单可以查出来
-        $bulkOrder1 = factory(Outboundorder::class)->create([
+        $bulkOrder1 = factory(OutboundOrder::class)->create([
             'state' => OutboundOrder::STATE_WAITING_FOR_SORT,
             'warehouse_id' => 1,
             'stock_sufficiency' => true,
@@ -127,7 +127,7 @@ class IndexTest extends TestCase
         $bulkOrder1->save();
 
         // 创建两个其他状态的大宗订单，看看能查出来不能
-        $bulkOrder2 = factory(Outboundorder::class)->create([
+        $bulkOrder2 = factory(OutboundOrder::class)->create([
             'state' => OutboundOrder::STATE_WAITING_FOR_SORT,
             'warehouse_id' => 1,
             'stock_sufficiency' => false,
@@ -136,7 +136,7 @@ class IndexTest extends TestCase
         $bulkOrder2->state = OutboundOrder::STATE_WAITING_FOR_SORT;
         $bulkOrder2->save();
 
-        $bulkOrder3 = factory(Outboundorder::class)->create([
+        $bulkOrder3 = factory(OutboundOrder::class)->create([
             'state' => OutboundOrder::STATE_SORTING,
             'warehouse_id' => 1,
             'stock_sufficiency' => true,
@@ -168,7 +168,7 @@ class IndexTest extends TestCase
         $this->adminSignIn($adminUser);
 
         // 这一单正常查可以查出来
-        $bulkOrder1 = factory(Outboundorder::class)->create([
+        $bulkOrder1 = factory(OutboundOrder::class)->create([
             'state' => OutboundOrder::STATE_WAITING_FOR_SORT,
             'warehouse_id' => 1,
             'stock_sufficiency' => true,
@@ -221,7 +221,7 @@ class IndexTest extends TestCase
         $this->adminSignIn($adminUser);
 
         // 这一单正常查可以查出来
-        $bulkOrder1 = factory(Outboundorder::class)->create([
+        $bulkOrder1 = factory(OutboundOrder::class)->create([
             'state' => OutboundOrder::STATE_WAITING_FOR_SORT,
             'warehouse_id' => 1,
             'stock_sufficiency' => true,
@@ -260,7 +260,7 @@ class IndexTest extends TestCase
         $this->adminSignIn();
 
         // 这一单正常查可以查出来
-        $bulkOrder1 = factory(Outboundorder::class)->create([
+        $bulkOrder1 = factory(OutboundOrder::class)->create([
             'state' => OutboundOrder::STATE_WAITING_FOR_SORT,
             'warehouse_id' => 1,
             'stock_sufficiency' => true,
@@ -298,7 +298,7 @@ class IndexTest extends TestCase
         $this->adminSignIn();
 
         // 这一单正常查可以查出来
-        $bulkOrder1 = factory(Outboundorder::class)->create([
+        $bulkOrder1 = factory(OutboundOrder::class)->create([
             'state' => OutboundOrder::STATE_WAITING_FOR_SORT,
             'warehouse_id' => 1,
             'stock_sufficiency' => true,
@@ -308,7 +308,7 @@ class IndexTest extends TestCase
         $bulkOrder1->save();
 
         // // 这个单数据都正常，但是 不是 12点前创建的
-        $bulkOrder2 = factory(Outboundorder::class)->create([
+        $bulkOrder2 = factory(OutboundOrder::class)->create([
             'state' => OutboundOrder::STATE_WAITING_FOR_SORT,
             'warehouse_id' => 1,
             'stock_sufficiency' => true,

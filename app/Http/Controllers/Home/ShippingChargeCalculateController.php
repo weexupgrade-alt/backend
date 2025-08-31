@@ -3,15 +3,17 @@
 namespace App\Http\Controllers\Home;
 
 use App\Commodity;
-use App\Exceptions\LogicException;
 use App\Helper;
+use App\Models\ChargeCalculator\ChargeCalculatorQueryOrder;
 use App\Models\WarehouseShippingChannel;
-use App\OrderAddress;
+use App\OutboundOrder;
+use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use App\ShippingChannel;
-use App\ShippingOrderInterface;
 use App\Warehouse;
-use Auth;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Throwable;
 
 class ShippingChargeCalculateController extends BaseController
 {
@@ -20,285 +22,107 @@ class ShippingChargeCalculateController extends BaseController
         return $this->response();
     }
 
-    public function store(Request $request)
+    /**
+     * 预估运输费用
+     *
+     * @param  Request  $request
+     *
+     * @return JsonResponse
+     */
+    public function store(Request $request): JsonResponse
     {
         $this->validate($request, [
             'country_code' => 'required',
-            'postal_code' => 'required',
-            'state' => 'required',
-            'weight' => 'required',
-            'width' => 'required',
-            'length' => 'required',
-            'height' => 'required',
+            'postal_code'  => 'required',
+            'state'        => 'required',
+            'weight'       => 'required',
+            'width'        => 'required',
+            'length'       => 'required',
+            'height'       => 'required',
         ]);
 
-        $countryCode = $request->input('country_code');
-        $postalCode = $request->input('postal_code');
-        $weight = $request->input('weight');
-        $length = $request->input('length');
-        $height = $request->input('height');
-        $width = $request->input('width');
-        $state = $request->input('state');
+        $inputs = $request->only(['country_code', 'postal_code', 'state', 'weight', 'width', 'length', 'height']);
         $warehouseId = $request->inputValueEmptyDefault('warehouse_id', Commodity::currentWarehouse());
-        /** @var Warehouse $warehouse */
-        $warehouse = Warehouse::query()->find($warehouseId);
+        $warehouse = Warehouse::find($warehouseId);
         $warehouseCountry = $warehouse->country;
 
-        list($length, $width, $height) = Helper::fixAllDimensions($length, $width, $height, 'shipping-charge-calc');
+        [$inputs['length'], $inputs['width'], $inputs['height']] = Helper::fixAllDimensions(
+            $inputs['length'],
+            $inputs['width'],
+            $inputs['height'],
+            'shipping-charge-calc'
+        );
 
-        $channels = ShippingChannel::all(
-            Auth::user()->id,
-            $warehouseId
-        )->filter(function (ShippingChannel $channel) {
-            /** @var ShippingChannel $channel */
-            // 去掉渠道显性判断 PAC_SS 10. 是否用户自定义渠道 否
-            return $channel->getAttribute('disabled') != 'true' && !$channel->isUserDefined();
-        });
+        // 过滤掉禁用的渠道和用户自定义的渠道
+        $channels = ShippingChannel::all(Auth::id(), $warehouseId)
+            ->filter(fn($channel) => $channel->getAttribute('disabled') != 'true' && !$channel->isUserDefined());
 
-        // 根据当前仓库拿取对应仓库绑定的渠道
-        $channelKeys = [];
-        if ($warehouseId) {
-            $channelKeys = WarehouseShippingChannel::getWarehouseBindChannelList($warehouseId);
-        }
+        // 过滤掉仓库不支持的渠道
+        $channelKeys = WarehouseShippingChannel::getWarehouseBindChannelList($warehouseId);
+        $channels = $channels->filter(fn($channel) => in_array($channel->getAttribute('key'), $channelKeys));
 
-        foreach ($channels as $key => $channel) {
-            $config = $channel->toArray();
-            if ($warehouseId && !in_array($config['key'], $channelKeys)) {
-                unset($channels[$key]);
-            }
-        }
+        // 区分国内国际渠道
+        $isInternational = $inputs['country_code'] != $warehouseCountry;
+        $channels = $channels->filter(fn($channel) => $isInternational
+            ? $channel->getAttribute('international_channel', false)
+            : $channel->getAttribute('domestic_channel', false) || !$channel->getAttribute('international_channel', false));
 
-        // 这里判断是否拿取国际物流方式进行变动，
-        // 老版判断逻辑是如果美国之外，全部认定为走国际物流
-        // 新版的判断逻辑是如果当前选择的国家，和仓库国家不一致，则认定为国际物流
-        //美国之外 发国际物流
-        if ($countryCode != $warehouseCountry) {
-            // 此为国际物流
-            $channels = $channels->filter(function (ShippingChannel $channel) {
-                return $channel->getAttribute('international_channel', false);
-            });
-        } else {
-            // 此为国内物流
-            $channels = $channels->filter(function (ShippingChannel $channel) {
-                return $channel->getAttribute('domestic_channel', false) || !$channel->getAttribute('international_channel', false);
-            });
-        }
-
-        /**
-        if ($countryCode == 'US') {
-            $channels = $channels->filter(function (ShippingChannel $channel) {
-                return $channel->getAttribute('domestic_channel', false) || !$channel->getAttribute('international_channel', false);
-            });
-        } else {
-            $channels = $channels->filter(function (ShippingChannel $channel) {
-                return $channel->getAttribute('international_channel', false);
-            });
-        }
-         */
-
-        $res = [];
-
-        foreach ($channels as $channel) {
-            $price = null;
-            $channelName = $channel->getAttribute('key');
-            $weight = $channel->getMaxInWeightAndVolumeWeight($weight, $length, $width, $height);
-            $errors = $channel->available($weight, $length, $width, $height);
-
-            if (count($errors) > 0) {
-                $res[] = [
-                    'name' => $channelName,
-                    'ename' => $channel->getAttribute('name'),
-                    'price' => $price,
-                    'errors' => $errors
-                ];
-                continue;
-            }
-
-            $adapter = new EmptyOrderAdapter(
-                $weight,
-                $width,
-                $height,
-                $length,
-                $postalCode,
-                $countryCode,
-                $state,
-                $channel,
-                $warehouseId
-            );
-
+        $lang = app()->getLocale();
+        $mapping = TemuTools::getChargeNamesMapping('chinese_name', 'english_name');
+        $res = $channels->map(function ($channel) use ($inputs, $warehouseId, $lang, $mapping) {
             try {
-                $price = $channel->getShippingPrice($adapter);
-                $errors = [];
-            } catch (LogicException $e) {
-                $price = null;
-                $errors = [$e->getMessage()];
+                $order = new ChargeCalculatorQueryOrder([
+                    'shipping_channel_key'  => $channel->getAttribute('key'),
+                    'warehouse_id'          => $warehouseId,
+                    'shipping_channel_meta' => null,
+                    'order_type'            => OutboundOrder::TYPE_OUTBOUND_ORDER,
+                    'is_sigcon'             => false,
+                    'user_id'               => Auth::id(),
+                ]);
+
+                $address = (object)[
+                    'country'      => $inputs['country_code'],
+                    'contact_name' => 'charge-calculator',
+                    'state'        => $inputs['state'],
+                    'city'         => 'city',
+                    'street1'      => 'street1',
+                    'postal_code'  => $inputs['postal_code']
+                ];
+
+                $commodity = new Commodity();
+                $commodity->fill([
+                    'weight' => $inputs['weight'],
+                    'length' => $inputs['length'],
+                    'width'  => $inputs['width'],
+                    'height' => $inputs['height']
+                ]);
+
+                $order->setMockOrderAddress($address);
+                $order->setCurrency();
+                $order->setItems(collect([(object)['commodity_id' => $commodity->id, 'commodity' => $commodity, 'count' => 1]]));
+                $order->validateShippingChannel();
+
+                $priceTable = $order->getPriceTableAttribute();
+                $feeList = [
+                    'sum'    => $priceTable['sum'] ?? 0,
+                    'detail' => collect($priceTable['items'])->map(fn($item) => [
+                        'fee'     => $item['price'] ?? 0,
+                        'feeCode' => $lang == 'en_US' ? $mapping[$item['name']] : $item['name'],
+                    ])->values()->toArray()
+                ];
+
+                return [
+                    'key'    => $channel->getAttribute('key'),
+                    'name'   => $channel->getAttribute('name'),
+                    'price'  => $feeList,
+                    'errors' => ''
+                ];
+            } catch (Throwable $th) {
+                // 过滤掉不可用渠道
+                return [];
             }
-
-            $serviceChargeRate = $channel->getAttribute('service_charge_rate', 0);
-
-            if ($serviceChargeRate && $price) {
-                $price += round($price * $serviceChargeRate, 2);
-            }
-
-            $res[] = [
-                'name' => $channelName,
-                'ename' => $channel->getAttribute('name'),
-                'price' => $price,
-                'errors' => $errors
-            ];
-        }
+        })->filter()->values()->toArray();
 
         return $this->response($res);
     }
 }
-
-// @codingStandardsIgnoreStart
-class EmptyOrderAdapter implements ShippingOrderInterface
-{
-    public $id = null;
-    public $orderId = null;
-    public $weight;
-    public $width;
-    public $height;
-    public $length;
-    public $actual_weight;
-    /**
-     * @var
-     */
-    public $countryCode;
-
-    public $postalCode;
-    /**
-     * @var
-     */
-    public $channel;
-    /**
-     * @var
-     */
-    private $state;
-
-    public $user_id;
-    public $warehouseId;
-    public $total_volume;
-    public function __construct($weight, $width, $height, $length, $postalCode, $countryCode, $state, $channel, $warehouseId)
-    {
-        $this->weight = $weight;
-        $this->width = $width;
-        $this->height = $height;
-        $this->length = $length;
-        $this->total_volume = $height * $width * $length;
-        $this->postalCode = $postalCode;
-        $this->channel = $channel;
-
-        $this->orderId = 'faker id';
-        $this->state = $state;
-        $this->countryCode = $countryCode;
-        $this->user_id = 'fakes user id';
-        $this->warehouseId = $warehouseId;
-    }
-
-    public function shipFromAddress()
-    {
-        return (object) OrderAddress::warehouse(\Auth::user());
-    }
-
-    public function shipToAddress()
-    {
-        $obj = (object) OrderAddress::warehouse(\Auth::user());
-        $obj->postal_code = $this->postalCode;
-        $obj->state = $this->state;
-        $obj->country = $this->countryCode;
-        return $obj;
-    }
-
-    public function getShippingChannel()
-    {
-        return $this->channel;
-    }
-
-    public function getShippingChannelMeta()
-    {
-        return [];
-    }
-
-    public function shipItems()
-    {
-        return [];
-    }
-
-    public function references()
-    {
-        return [];
-    }
-
-    public function weightG()
-    {
-        return $this->weight;
-    }
-
-    public function itemsWeight()
-    {
-        // TODO: Implement itemsWeight() method.
-    }
-
-    public function calcVolume()
-    {
-        return 1;
-    }
-
-    public function getWarehouseId()
-    {
-        return $this->warehouseId ?? 1;
-    }
-
-    public function getBillThirdParty()
-    {
-        return [];
-    }
-
-    public function getOrderType()
-    {
-        return null;
-    }
-
-    public function getOrderId()
-    {
-        return $this->orderId;
-    }
-
-    public function isSigcon()
-    {
-        return false;
-    }
-
-    public function getWeight()
-    {
-        return $this->weight;
-    }
-
-    public function getLength()
-    {
-        return $this->length;
-    }
-
-    public function getWidth()
-    {
-        return $this->width;
-    }
-
-    public function getHeight()
-    {
-        return $this->height;
-    }
-
-    public function getActualWeight()
-    {
-        return $this->actual_weight;
-    }
-
-    public function totalVolume()
-    {
-        return $this->total_volume;
-    }
-}
-// @codingStandardsIgnoreEnd

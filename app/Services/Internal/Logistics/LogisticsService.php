@@ -2,7 +2,7 @@
 
 namespace App\Services\Internal\Logistics;
 
-use App\BulkOutboundOrderDeliveryBoxShippingAdapter;
+use App\TransferOrderDeliveryBoxShippingAdapter;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\OutboundOrder;
@@ -220,8 +220,8 @@ class LogisticsService extends Carrier
         if ($this->order instanceof ReturnOrder) { // 退件订单，没有 meta 字段，保存在 extend_info 中
             $this->order->extend_info = $this->order->extend_info ? array_merge($this->order->extend_info, $data) : $data;
             $this->order->save();
-        } elseif ($this->order instanceof BulkOutboundOrderDeliveryBoxShippingAdapter) {
-            // 大宗订单，是按照箱子来取 label , 但是这里的 order 会是 BulkOutboundOrderDeliveryBoxShippingAdapter 的实例
+        } elseif ($this->order instanceof TransferOrderDeliveryBoxShippingAdapter) {
+            // 大宗订单，是按照箱子来取 label , 但是这里的 order 会是 TransferOrderDeliveryBoxShippingAdapter 的实例
             // 需要从中再找到 box 来保存 label
             $box = $this->order->box;
             $box->meta = $box->meta ? array_merge($box->meta, $data) : $data;

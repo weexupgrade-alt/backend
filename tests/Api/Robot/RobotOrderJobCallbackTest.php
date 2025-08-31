@@ -67,7 +67,7 @@ class RobotOrderJobCallbackTest extends TestCase
             'sort_with' => OutboundOrderPickingBatch::SORT_WITH_ROBOT
         ]);
         $bulkCommodity = factory(Commodity::class)->create();
-        $bulkOutbound = factory(Outboundorder::class)->create([
+        $bulkOutbound = factory(OutboundOrder::class)->create([
             'user_id' => $bulkCommodity->user_id,
             'shipping_channel_key' => 'ZIPTO_EXP',
             'type' => OutboundOrder::TYPE_BILL_TO_THIRD,
@@ -180,7 +180,7 @@ class RobotOrderJobCallbackTest extends TestCase
             'sort_with' => OutboundOrderPickingBatch::SORT_WITH_ROBOT
         ]);
         $bulkCommodity = factory(Commodity::class)->create();
-        $bulkOutbound = factory(Outboundorder::class)->create([
+        $bulkOutbound = factory(OutboundOrder::class)->create([
             'user_id' => $bulkCommodity->user_id,
             'shipping_channel_key' => 'ZIPTO_EXP',
             'type' => OutboundOrder::TYPE_BILL_TO_THIRD,

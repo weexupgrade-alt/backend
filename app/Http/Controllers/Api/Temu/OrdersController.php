@@ -6,8 +6,8 @@ use App\Http\Requests\Temu\OrdersController\OrderCreateRequest;
 use App\Http\Requests\Temu\OrdersController\OrderInfoRequest;
 use App\Models\Temu\TemuQueryBatchOrder;
 use App\Models\Temu\TemuQueryBatchOrderList;
-use App\Models\Temu\TemuQueryBulkBatchOrder;
-use App\Models\Temu\TemuQueryBulkBatchOrderList;
+use App\Models\Temu\TemuQueryCustomerLabelBatchOrder;
+use App\Models\Temu\TemuQueryCustomerLabelBatchOrderList;
 use App\Services\Business\Notify\TemuNotify;
 use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Abstract\TemuService;
 use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Business\TemuQueryBatchOrderService;
@@ -18,6 +18,7 @@ use Throwable;
 
 class OrdersController extends TemuController
 {
+    // @codingStandardsIgnoreStart
     // TODO: 和系统内的进行对应
     // 接单状态枚举
     public const ORDER_STATUS = [
@@ -31,6 +32,7 @@ class OrdersController extends TemuController
         70 => '订单取消失败',
         99 => '订单异常（带原因）'
     ];
+    // @codingStandardsIgnoreEnd
 
     /**
      * @desc   4.1 下单接口 不带面单
@@ -185,7 +187,7 @@ class OrdersController extends TemuController
                 }
                 return $res;
             }
-            $temuQueryBulkBatchOrder = TemuQueryBulkBatchOrder::withTrashed()->where('batch_order_no', $batchOrderNo)->first();
+            $temuQueryBulkBatchOrder = TemuQueryCustomerLabelBatchOrder::withTrashed()->where('batch_order_no', $batchOrderNo)->first();
             if ($temuQueryBulkBatchOrder) {
                 $res = [
                 'success' => true,
@@ -199,7 +201,7 @@ class OrdersController extends TemuController
                 'serverTime' => time()
                 ];
                 if ($temuQueryBulkBatchOrder->state == TemuQueryBatchOrder::STATE_CANCELLED) {
-                    $orderList = TemuQueryBulkBatchOrderList::withTrashed()->where('bulk_batch_id', $temuQueryBulkBatchOrder->id)->first();
+                    $orderList = TemuQueryCustomerLabelBatchOrderList::withTrashed()->where('bulk_batch_id', $temuQueryBulkBatchOrder->id)->first();
                     $res['result']['failReason'] = $orderList->delete_reason;
                 }
                 return $res;

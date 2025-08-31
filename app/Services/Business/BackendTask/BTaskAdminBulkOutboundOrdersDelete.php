@@ -8,6 +8,9 @@ use App\Helper;
 use App\OutboundOrder;
 use Illuminate\Database\Eloquent\Builder;
 
+/**
+ * @deprecated
+ */
 class BTaskAdminBulkOutboundOrdersDelete extends BackendTaskService
 {
     public const TYPE = 'admin_bulk_outbound_orders_delete';
@@ -51,6 +54,7 @@ class BTaskAdminBulkOutboundOrdersDelete extends BackendTaskService
 
     protected function doJob($targetId, &$target): int
     {
+        Helper::deprecatedLog("BTaskAdminBulkOutboundOrdersDelete");
         $orderId = $targetId;
 
         //必须限定当前用户

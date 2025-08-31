@@ -2,7 +2,7 @@
 
 namespace App\Console;
 
-use App\Console\Commands\BulkScatterImportCommand;
+use App\Console\Commands\ScatterImportCommand;
 use App\Console\Commands\Manuals\Caches\RefreshBatchOrderCaches;
 use App\Console\Commands\Manuals\Charge\CheckChargeResults;
 use App\Console\Commands\Manuals\Charge\CompareChargePackageFromUserPanel;
@@ -42,10 +42,12 @@ use App\Console\Commands\Manuals\User\CreateEmailTokenForNull;
 use App\Console\Commands\Manuals\User\EmailForStrongPw;
 use App\Console\Commands\Manuals\User\ScanStrongPw;
 use App\Console\Commands\Manuals\User\SendVerifyEmail;
+use App\Console\Commands\Ones\Acl\AddHybridCompleteTaskPermissionsToAdminRole20250819;
 use App\Console\Commands\Ones\Acl\AddInboundBoxPropressPermissionsToAdminRole20250320;
 use App\Console\Commands\Ones\Acl\AddAdminRolePermissionWhichMissing;
 use App\Console\Commands\Ones\Acl\AddGeometryScanPermissionsToAdminRole20250419;
 use App\Console\Commands\Ones\Acl\AddHybridPickingPermissionsToAdminRole20250608;
+use App\Console\Commands\Ones\Acl\AddRefreshItemCountPermissionsToAdminRole20250816;
 use App\Console\Commands\Ones\Acl\AddInventoryLockDetailsPermissionsToAdminRole20250213;
 use App\Console\Commands\Ones\Acl\AddPermissionsToAdminUserMoveReservationsToWarehouseEntry20241031;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewMoveReservationsToWarehouseEntry20241031;
@@ -98,13 +100,13 @@ use App\Console\Commands\Sys\CalculateUserUncharged;
 use App\Console\Commands\Sys\Charge\AutoOutboundEveryday;
 use App\Console\Commands\Sys\Charge\AutoOutboundForUsers;
 use App\Console\Commands\Sys\Charge\BulkPutCommodityBatchMakeSchedules;
-use App\Console\Commands\Sys\Charge\BulkTransportStorageHistoryMakeSchedules;
+use App\Console\Commands\Sys\Charge\TransportStorageHistoryMakeSchedules;
 use App\Console\Commands\Sys\Charge\CheckChargeOnceModeInvoices;
 use App\Console\Commands\Sys\Charge\CheckOnlineChargeOrder;
 use App\Console\Commands\Sys\Charge\CheckSchedulesMakingSituation;
 use App\Console\Commands\Sys\Charge\CommodityStoragesMakeSchedules;
 use App\Console\Commands\Sys\Charge\LockForSchedulesMaking;
-use App\Console\Commands\Sys\Charge\ReturnBulkStorageHistoryMakeSchedules;
+use App\Console\Commands\Sys\Charge\ReturnStorageHistoryMakeSchedules;
 use App\Console\Commands\Sys\Charge\UnpaidOrderSchedules;
 use App\Console\Commands\Sys\Check\AliyunLogCheck;
 use App\Console\Commands\Sys\Check\CheckContainerSupplyCommand;
@@ -198,8 +200,8 @@ class Kernel extends ConsoleKernel
         // 扣费相关
         CommodityStoragesMakeSchedules::class,
         BulkPutCommodityBatchMakeSchedules::class,
-        BulkTransportStorageHistoryMakeSchedules::class,
-        ReturnBulkStorageHistoryMakeSchedules::class,
+        TransportStorageHistoryMakeSchedules::class,
+        ReturnStorageHistoryMakeSchedules::class,
         LockForSchedulesMaking::class,
         CheckSchedulesMakingSituation::class,
         CalculateUserUncharged::class,
@@ -300,11 +302,13 @@ class Kernel extends ConsoleKernel
         AddInventoryLockDetailsPermissionsToAdminRole20250213::class,
         UpdateUserEmployeePermission20250306::class,
         AddHybridPickingPermissionsToAdminRole20250608::class,
+        AddRefreshItemCountPermissionsToAdminRole20250816::class,
         RemoveDepartedPermissionsFromAdminRoleAndAdminUser20250612::class,
         // 给管理员分配 v3 支持的 ERP 列表权限
         AddV3ERPListPermissionsToAdminRole20250709::class,
         // 给指定管理员设置设置储位允许类型权限
         AddSetWarehouseStorageAllowTypePermissionsToAdminRole20250822::class,
+        AddHybridCompleteTaskPermissionsToAdminRole20250819::class,
 
         // 检查权限分配情况
         PermissionsAssignmentCheck::class,
@@ -354,7 +358,7 @@ class Kernel extends ConsoleKernel
         CheckWarehouseStorageRack::class,
         CheckWarehouseStorageCommodity::class,
 
-        BulkScatterImportCommand::class,
+        ScatterImportCommand::class,
         CommodityTransferCommand::class, //产品库内转移批量处理
         // 机器人脚本
         CheckTimeoutJobs::class,
@@ -472,9 +476,9 @@ class Kernel extends ConsoleKernel
         // 大宗按批次扣储位费
         //$schedule->command(BulkPutCommodityBatchMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt($scheduleRunTime2)->runInBackground()->onOneServer();
         // 大宗按日扣储位费
-        $schedule->command(BulkTransportStorageHistoryMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt($scheduleRunTime3)->runInBackground()->onOneServer();
+        $schedule->command(TransportStorageHistoryMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt($scheduleRunTime3)->runInBackground()->onOneServer();
         // 大宗按15天扣储位费
-        $schedule->command(ReturnBulkStorageHistoryMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt($scheduleRunTime3)->runInBackground()->onOneServer();
+        $schedule->command(ReturnStorageHistoryMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt($scheduleRunTime3)->runInBackground()->onOneServer();
 
         //不断检查计划情况、解锁等。启动的时候应该比扣费计划晚。
         $schedule->command(CheckSchedulesMakingSituation::class, ["--symbol='{$symbol}'"])->everyMinute()->between($scheduleCheckStart, $scheduleCheckEnd)->runInBackground()->onOneServer();

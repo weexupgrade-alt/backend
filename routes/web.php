@@ -40,9 +40,9 @@ Route::post('/async-excel-writer-callback', [BackendTaskController::class, 'asyn
 Route::post('/async-excel-reader-task', [BackendTaskController::class, 'asyncExcelReaderTask']);
 Route::post('/async-check-data', [BackendTaskController::class, 'asyncCheckData']);
 // 异步导出-记录本次导出需要导出的所有主键 Id
-Route::post('/async-excel-writer-task-data', [BackendTaskController::class, 'asyncExcelWriterTaskData']);
+Route::post('/async-excel-writer-task-data', [BackendTaskController::class, 'asyncExcelWriterTaskData'])->name('admin.async-excel-writer-task-data');
 // 异步导出-通过接口的形式获取一批导出数据
-Route::get('/async-excel-writer-task-get-data', [BackendTaskController::class, 'asyncExcelWriterTaskGetData']);
+Route::get('/async-excel-writer-task-get-data', [BackendTaskController::class, 'asyncExcelWriterTaskGetData'])->name('admin.async-excel-writer-task-get-data');
 
 // 用户面板查询
 Route::post('/shipping-channel-query', 'UserPanel\ShippingChannelsController@query')
@@ -323,6 +323,16 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
         'warehouse-entries/received-boxes',
         'WarehouseEntriesController@receivedBoxes'
     )->name('admin.warehouse-entries.received-boxes');
+    // 获取产品批次信息
+    Route::get(
+        'warehouse-storage/get-commodity-batch',
+        'WarehouseStorageController@getCommodityBatch'
+    )->name('admin.warehouse-storage.get-commodity-batch');
+    // 指定批次创建零星下架任务
+    Route::post(
+        'task/create-appoint-batch-scattered-deduce',
+        'WarehouseStorageTaskController@createAppointBatchScatterdDeduce'
+    )->name('admin.task.create-appoint-batch-scattered-deduce');
     // 储位允许类型储位列表
     Route::get(
         'warehouse-storage/storage-allow-type-list',

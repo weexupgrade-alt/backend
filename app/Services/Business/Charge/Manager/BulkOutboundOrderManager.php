@@ -2,7 +2,7 @@
 
 namespace App\Services\Business\Charge\Manager;
 
-use App\BulkOutboundOrderDeliveryBoxShippingAdapter;
+use App\TransferOrderDeliveryBoxShippingAdapter;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\OutboundOrder;
@@ -31,7 +31,7 @@ class BulkOutboundOrderManager extends ChargeManager
         // $trackingNumber = $this->chargeable->trackings();
         $trackingNumber = null;
         // @codingStandardsIgnoreLine
-        $message = '大宗订单' . $orderId . '扣费';
+        $message = '订单' . $orderId . '扣费';
         $meta['eng_message'] = 'OutboundOrder ' . $orderId . ' Charge';
 
         return $this->executeAtomicCharge($totalPrice, $message, $orderId, $trackingNumber, $meta, $force);
@@ -149,7 +149,7 @@ class BulkOutboundOrderManager extends ChargeManager
         if (isset($this->extraPriceByBoxId[$box['id']])) {
             return $this->extraPriceByBoxId[$box['id']];
         }
-        $order = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $channel);
+        $order = new TransferOrderDeliveryBoxShippingAdapter($box, $channel);
         $extraData = $channel->getExtraPrice($order, true);
 
         $this->extraPriceByBoxId[$box['id']] = $extraData;
@@ -245,7 +245,7 @@ class BulkOutboundOrderManager extends ChargeManager
         $channel = $this->chargeable->getShippingChannel();
         if ($channel) {
             foreach ($this->chargeable->boxes as $box) {
-                $order = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $channel);
+                $order = new TransferOrderDeliveryBoxShippingAdapter($box, $channel);
                 // 获得该 box 的偏远地址附加费
                 $charge = $channel->getRemoteExtraPrice($order);
                 $boxChargeItem = new ChargeItem(

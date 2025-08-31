@@ -28,7 +28,6 @@
 
         <testsuite name="Unit-Models-HttpControllers-Default">
             <directory suffix="Test.php">./tests/Unit/Controllers/Http/Controllers/Api</directory>
-            <directory suffix="Test.php">./tests/Unit/Controllers/Http/Controllers/Bulk</directory>
             <directory suffix="Test.php">./tests/Unit/Controllers/Http/Controllers/Home</directory>
             <directory suffix="Test.php">./tests/Unit/Controllers/Http/Controllers/Traits</directory>
         </testsuite>
@@ -45,7 +44,6 @@
 
         <testsuite name="Feature">
             <directory suffix="Test.php">./tests/Feature/Home</directory>
-            <directory suffix="Test.php">./tests/Feature/Bulk</directory>
             <directory suffix="Test.php">./tests/Feature/Console</directory>
             <directory suffix="Test.php">./tests/Feature/External</directory>
             <directory suffix="Test.php">./tests/Feature/Middleware</directory>

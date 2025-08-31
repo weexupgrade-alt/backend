@@ -116,7 +116,7 @@ class OutboundOrderDeliveriesControllerTest extends FeatureTestCase
                 ),
         );
         foreach ($bodyList as $body) {
-            $bulkOutboundOrder = factory(Outboundorder::class)->create([
+            $bulkOutboundOrder = factory(OutboundOrder::class)->create([
                 'user_id' => 80000,
                 'order_type' => OutboundOrder::TYPE_TRANSFER
             ]);
@@ -197,7 +197,7 @@ class OutboundOrderDeliveriesControllerTest extends FeatureTestCase
     public function testAddressSaveSuccess()
     {
         $this->hostUserLoginBefore();
-        $bulkOutboundOrder = factory(Outboundorder::class)->create([
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create([
             'user_id' => 80000,
         ]);
         $response = $this->json('POST', 'home/outbound-order-deliveries/' . $bulkOutboundOrder->id . '/address-save', [
@@ -257,7 +257,7 @@ class OutboundOrderDeliveriesControllerTest extends FeatureTestCase
     public function testAddressSaveNotFound()
     {
         $this->hostUserLoginBefore();
-        $bulkOutboundOrder = factory(Outboundorder::class)->create([
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create([
             'user_id' => 80000,
         ]);
         $bulkOutboundOrder->delete(); // 作废订单
@@ -298,7 +298,7 @@ class OutboundOrderDeliveriesControllerTest extends FeatureTestCase
                 ),
         );
         foreach ($bodyList as $body) {
-            $bulkOutboundOrder = factory(Outboundorder::class)->create([
+            $bulkOutboundOrder = factory(OutboundOrder::class)->create([
                 'order_type' => OutboundOrder::TYPE_TRANSFER,
                 'user_id' => 80000,
             ]);

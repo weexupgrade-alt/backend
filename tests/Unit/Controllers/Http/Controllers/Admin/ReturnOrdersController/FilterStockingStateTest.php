@@ -4,6 +4,7 @@ namespace Http\Controllers\Admin\ReturnOrdersController;
 
 use App\Commodity;
 use App\InboundOrderStocktake;
+use App\OrderAddress;
 use App\OrderItem;
 use App\ReturnOrder;
 use Database\Seeders\TestingSeeder;
@@ -28,6 +29,7 @@ class FilterStockingStateTest extends TestCase
             $mock->shouldReceive('getUser')->withAnyArgs();
             $mock->shouldReceive('getVendorConfig')->withAnyArgs();
             $mock->shouldReceive('pay')->withAnyArgs();
+            $mock->shouldReceive('getChargePackages')->withAnyArgs();
             $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
                 [
                     'key' => 'CHARGE_NAME_SHIPPING',
@@ -59,6 +61,10 @@ class FilterStockingStateTest extends TestCase
         ]);
         $returnOrder1->state = ReturnOrder::STATE_CONFIRMED;
         $returnOrder1->save();
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $returnOrder1->id,
+            'orderable_type' => ReturnOrder::class
+        ]);
 
         // 普通查询看下效果
         $url = '/admin/return-orders';
@@ -100,12 +106,16 @@ class FilterStockingStateTest extends TestCase
         // 确认订单
         $returnOrder2->state = ReturnOrder::STATE_CONFIRMED;
         $returnOrder2->save();
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $returnOrder2->id,
+            'orderable_type' => ReturnOrder::class
+        ]);
 
         // 走清点流程
         $requestData = [
             'source_id' => $orderItem->id,
             'source_type' => InboundOrderStocktake::SOURCE_TYPE_RETURN_ORDER,
-            'container_standard' => '规格数据',
+            'container_standard' => '规格数据', // @codingStandardsIgnoreLine
             'has_live_unloading_charge' => false,
             'commodities' => [
                 [
@@ -152,6 +162,10 @@ class FilterStockingStateTest extends TestCase
         ]);
         $returnOrder3->deleted_at = now();
         $returnOrder3->save();
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $returnOrder3->id,
+            'orderable_type' => ReturnOrder::class
+        ]);
 
         // 查询已删除的订单
         $query = [

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Traits;
 
+use App\AdminUser;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
@@ -195,59 +196,70 @@ trait AdminWarehouseEntriesController
         $resourcesQuery = $resourcesQuery->orderBy('created_at', 'desc');
 
         if ($exportExcel) {
-            $startTime = date('Y-m-d H:i:s', time());
-            $user = Auth::guard('admin')->user();
-            /** @var Warehouse $warehouse */
-            $warehouse = Warehouse::query()->find($warehouseId);
-            $exportName = InboundOrderExcelWriter::getExcelName($userId ?: $user->id, $warehouse->code);
-            $entries = $resourcesQuery->with(['items.commodity', 'warehouse'])->limit(8000)->get();
-            $entries = InboundOrder::getFirstPutOnTimeBatch($entries);
-            //创建任务
-            $dataRedis['list'] = (new InboundOrderWriter($entries, $exportName))->toDataArray();
-            try {
-                $makeData = InboundOrderExcelWriter::makeNew(
-                    [SnowflakeService::getInstance()->snowflake->id()],
-                    $user,
-                    [
-                        'taskHash'    => [
-                            'state'             => $state,
-                            'entryId'           => $request->input('userId', null),
-                            'isOfficialShipper' => $request->input('isOfficialShipper'),
-                            'entryType'         => $request->input('entryType'),
-                            'trackingNumber'    => $request->input('trackingNumber'),
-                            'queryDateRange'    => $request->input('queryDateRange'),
+            $ids = $request->input('ids', null);
+            if ($ids) {
+                $resourcesQuery->whereIn('id', explode(',', $ids));
+            }
+            if ($request->input('getIds') === true) { // 获取 IDS 用于大批量产品导出
+                return $resourcesQuery;
+            } elseif ($request->input('getExportList') === true) { // 获取导出信息
+                $entries = $resourcesQuery->with(['items.commodity', 'warehouse'])->get();
+                $entries = InboundOrder::getFirstPutOnTimeBatch($entries);
+                // @codingStandardsIgnoreLine
+                return (new InboundOrderWriter($entries, '入库单导出'))->toDataArray();
+            } else {
+                $startTime = date('Y-m-d H:i:s', time());
+                /** @var AdminUser $user */
+                $user = Auth::guard('admin')->user();
+                /** @var Warehouse $warehouse */
+                $warehouse = Warehouse::query()->find($warehouseId);
+                $exportName = InboundOrderExcelWriter::getExcelName($userId ?: $user->id, $warehouse->code);
+                try {
+                    $params = array_merge(
+                        $request->all(),
+                        [
+                            'warehouseId' => $warehouseId,
+                            'AdminUserId' => $user->id,
+                        ]
+                    );
+                    $makeData = InboundOrderExcelWriter::makeNew(
+                        [SnowflakeService::getInstance()->snowflake->id()],
+                        $user,
+                        [
+                            'taskHash'    => $params,
+                            'concurrency' => InboundOrderExcelWriter::$concurrency
                         ],
-                        'concurrency' => InboundOrderExcelWriter::$concurrency
-                    ],
-                    $startTime
-                );
-                $dataRedis['id'] = $makeData->getModelId();
-                $dataRedis['exportName'] = $exportName;
-                // 抛入异步服务处理excel导出
-                $res = (new AsyncTaskService())
-                    ->redisLPush(InboundOrderExcelWriter::TYPE, $dataRedis);
-                return $this->response([
-                    'res' => $res,
-                    'taskName' => $dataRedis['exportName'],
-                    'id' => $makeData->getModelId()]);
-            } catch (LogicException | Exception $e) {
-                $message = $e->getMessage();
-                $traceText = $e->getTraceAsString();
-                Feishu::sendNotifyText(
-                    InboundOrderExcelWriter::$name . "异常信息 {$message}",
-                    Feishu::LEVEL_WARN,
-                    [
-                        Feishu::TAG_ASYNC,
-                    ]
-                );
-                Helper::writeLog(
-                    'async_excel_writer_log',
-                    InboundOrderExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000)
-                );
-                throw new \App\Exceptions\LogicException($e->getMessage());
+                        $startTime
+                    );
+                    $dataRedis['id'] = $makeData->getModelId();
+                    $dataRedis['exportName'] = $exportName;
+                    $dataRedis['params'] = $params;
+                    // 抛入异步服务处理excel导出
+                    $res = (new AsyncTaskService())
+                        ->redisLPush(InboundOrderExcelWriter::TYPE, $dataRedis);
+                    return $this->response([
+                        'res'      => $res,
+                        'taskName' => $dataRedis['exportName'],
+                        'id'       => $makeData->getModelId()
+                    ]);
+                } catch (LogicException | Exception $e) {
+                    $message = $e->getMessage();
+                    $traceText = $e->getTraceAsString();
+                    Feishu::sendNotifyText(
+                        InboundOrderExcelWriter::$name . "异常信息 {$message}",
+                        Feishu::LEVEL_WARN,
+                        [
+                            Feishu::TAG_ASYNC,
+                        ]
+                    );
+                    Helper::writeLog(
+                        'async_excel_writer_log',
+                        InboundOrderExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000)
+                    );
+                    throw new \App\Exceptions\LogicException($e->getMessage());
+                }
             }
         }
-
         $resources = $resourcesQuery->paginate(request('perPage', 20));
 
         foreach ($resources as $info) {

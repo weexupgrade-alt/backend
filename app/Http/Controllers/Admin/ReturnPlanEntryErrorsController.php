@@ -13,7 +13,7 @@ use App\PutawayWarehouseStorageBatch;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryError;
 use App\Services\Business\Charge\Manager\ChargeManager;
-use App\Services\Business\Inventory\Manager\BulkReturnErrorMatchedManager;
+use App\Services\Business\Inventory\Manager\ReturnErrorMatchedManager;
 use App\Services\Business\Inventory\StorageManager\StorageManager;
 use App\Warehouse;
 use App\WarehouseStorage;
@@ -285,7 +285,7 @@ class ReturnPlanEntryErrorsController extends BaseController
                     // 库存变更
                     /** @psalm-suppress UndefinedPropertyAssignment */
                     $commodity->transferCount = $shelves['count'];
-                    $inventoryManager = new BulkReturnErrorMatchedManager($commodity);
+                    $inventoryManager = new ReturnErrorMatchedManager($commodity);
                     $inventoryManager->setExternalData(array_merge($shelves, [
                         'source_id' => $entryError->id,
                         'container_type' => $shelves['container_type'] ?? Warehouse::CONTAINER_AREA_TYPE_DEFAULT,

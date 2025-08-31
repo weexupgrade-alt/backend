@@ -231,7 +231,7 @@ class BatchSortWithRobotTest extends RobotTestCase
             $batchOutboundOrder->save();
 
             $bulkCommodity = factory(Commodity::class)->create();
-            $bulkOutbound = factory(Outboundorder::class)->create([
+            $bulkOutbound = factory(OutboundOrder::class)->create([
                 'type' => OutboundOrder::TYPE_BILL_TO_THIRD,
                 'order_type' => OutboundOrder::TYPE_BILL_TO_THIRD,
                 'user_id' => $bulkCommodity->user_id,

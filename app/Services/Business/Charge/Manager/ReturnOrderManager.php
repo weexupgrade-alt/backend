@@ -16,7 +16,7 @@ class ReturnOrderManager extends ChargeManager
         $this->chargeable = $shippingOrder;
     }
 
-    public function chargeItemsAtOnce()
+    public function chargeItemsAtOnceParallel()
     {
         return collect(
             [
@@ -33,7 +33,7 @@ class ReturnOrderManager extends ChargeManager
         })->toArray();
     }
 
-    public function chargeItemsAtOnceUserPanel()
+    public function chargeItemsAtOnce()
     {
         if ($this->chargeable->isUserDefinedChannelOrder()) {
             // 自选渠道不计算

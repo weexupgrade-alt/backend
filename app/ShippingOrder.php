@@ -134,7 +134,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
      * @var string[]
      */
     public static $validationAttributes = [
-        // @codingStandardsIgnoreStart 只在 app/Http/Requests/Admin/OutboundOrders/ParcelImgArchiveRequest.php 有用到，而后者已经未查到有调用
+        // @codingStandardsIgnoreStart
         'id' => '出库单',
         'trackingNo' => 'trackingNo',
         'length' => '长',

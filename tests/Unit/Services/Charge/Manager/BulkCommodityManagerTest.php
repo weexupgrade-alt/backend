@@ -30,7 +30,7 @@ class BulkCommodityManagerTest extends FeatureTestCase
         foreach ($methods as $methodName) {
             $mock->expects($this->once())->method($methodName);
         }
-        $mock->chargeItemsAtOnce();
+        $mock->chargeItemsAtOnceParallel();
     }
     /**
      * @group Unit/Services/Charge/Manager
@@ -69,7 +69,7 @@ class BulkCommodityManagerTest extends FeatureTestCase
             $manager->chargeable = $commodity;
             $manager->setMeta(['warehouse_id' => $item['warehouseId']]);
             $charge = $manager->getChangeBarcodeCharge();
-            $this->assertEquals($item['base'], $charge->price(), "测试数据:" . json_encode($item));
+            $this->assertEquals($item['base'], $charge->price(), "TestData:" . json_encode($item));
         }
     }
 
@@ -115,7 +115,7 @@ class BulkCommodityManagerTest extends FeatureTestCase
             $commodity->transferCount = $item['transferCount'];
             $manager->chargeable = $commodity;
             $charge = $manager->getDiscardCharge();
-            $this->assertEquals($item['base'], $charge->price(), "测试数据:" . json_encode($item));
+            $this->assertEquals($item['base'], $charge->price(), "TestData:" . json_encode($item));
         }
     }
 }
