@@ -36,7 +36,7 @@ class ThirdPartyUnloadingPartlyManagerTest extends FeatureTestCase
             $entry->shouldReceive('boxes->count')->andReturn($item['count']);
             $manager = new UnloadingPartlyManager($entry);
             $chargeItem = $manager->getUnloadingCharge();
-            $this->assertEquals($item['charge_base'], $chargeItem->price(), "测试数据:" . json_encode($item));
+            $this->assertEquals($item['charge_base'], $chargeItem->price(), "TestData:" . json_encode($item));
         }
     }
     /**
@@ -53,7 +53,7 @@ class ThirdPartyUnloadingPartlyManagerTest extends FeatureTestCase
             $entry->shouldReceive('boxes->count')->andReturn($item['count']);
             $manager = new UnloadingPartlyManager($entry);
             $chargeItem = $manager->getUnloadingBoxes();
-            $this->assertEquals($item['charge_base'], $chargeItem->price(), "测试数据:" . json_encode($item));
+            $this->assertEquals($item['charge_base'], $chargeItem->price(), "TestData:" . json_encode($item));
         }
     }
     /**
@@ -70,7 +70,7 @@ class ThirdPartyUnloadingPartlyManagerTest extends FeatureTestCase
             $entry->shouldReceive('items->select->get->pluck->unique->count')->andReturn($item['count']);
             $manager = new UnloadingPartlyManager($entry);
             $chargeItem = $manager->getUnloadingSkus();
-            $this->assertEquals($item['charge_base'], $chargeItem->price(), "测试数据:" . json_encode($item));
+            $this->assertEquals($item['charge_base'], $chargeItem->price(), "TestData:" . json_encode($item));
         }
     }
 

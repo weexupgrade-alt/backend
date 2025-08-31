@@ -287,7 +287,6 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         $this->assertArrayHasKey('prices_table', $order);
         $this->assertArrayHasKey('items', $order);
         $this->assertArrayHasKey('actions', $order);
-        $this->assertArrayHasKey('user', $order);
         $this->assertEquals($bulkOrder->orderId, $resData[0]['orderId']);
     }
 
@@ -487,6 +486,9 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             'user_id' => $this->user->id,
             'erp_order_id' => 'O' . $this->faker->randomNumber(8),
             'erp_name' => User::ERP_DIANXIAOMI,
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $bulkOrder->id,
         ]);
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token

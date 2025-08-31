@@ -5,6 +5,7 @@ namespace Database\Factories;
 use App\Commodity;
 use App\Models\HybridPickingOrderJob;
 use App\Models\HybridPickingOrderJobTask;
+use App\OrderAddress;
 use Carbon\Carbon;
 use App\WarehouseStorage;
 use App\OutboundOrder;
@@ -22,6 +23,9 @@ $factory->define(
             'warehouse_id' => 1,
         ]);
         $container = factory(WarehouseStorage::class)->create(['warehouse_id' => 1, 'commodity_id' => $commodity->id]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id,
+        ]);
         return [
             'job_id' => function () {
                 return factory(HybridPickingOrderJob::class)->create()->id;

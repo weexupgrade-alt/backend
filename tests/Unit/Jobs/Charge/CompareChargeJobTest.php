@@ -59,7 +59,7 @@ class CompareChargeJobTest extends TestCase
             $mock->shouldReceive('pay')->withAnyArgs()->andThrow(LogicException::class, '余额或信用额度不足'); // @codingStandardsIgnoreLine
             $mock->shouldReceive('pushUser')->withAnyArgs();
             $mock->shouldReceive('getVendorConfig')->withAnyArgs();
-            $mock->shouldReceive('getChargePackages')->withAnyArgs();
+            $mock->shouldReceive('getChargePackages')->withAnyArgs()->andReturn([]);
         });
         // mock Fei Shu 通知
         $this->mock(Feishu::class, function ($mock) {

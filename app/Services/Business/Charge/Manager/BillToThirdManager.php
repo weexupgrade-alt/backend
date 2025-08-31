@@ -12,7 +12,7 @@ class BillToThirdManager extends BulkOutboundOrderManager
 {
     public const PACKAGE_NAME_BILL_TO_THIRD = 'bill_to_third';
 
-    public function chargeItemsAtOnce()
+    public function chargeItemsAtOnceParallel()
     {
         return collect([
             $this->getHandleCharge(),
@@ -22,7 +22,7 @@ class BillToThirdManager extends BulkOutboundOrderManager
         })->toArray();
     }
 
-    public function chargeItemsAtOnceParallel()
+    public function chargeItemsAtOnce()
     {
         $service = app('user_panel');
 

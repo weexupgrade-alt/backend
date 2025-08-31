@@ -35,7 +35,7 @@ class TransferManager extends BulkOutboundOrderManager
         return true;
     }
 
-    public function chargeItemsAtOnce()
+    public function chargeItemsAtOnceParallel()
     {
         return collect([
             $this->getShippingCharge(),
@@ -54,7 +54,7 @@ class TransferManager extends BulkOutboundOrderManager
         })->toArray();
     }
 
-    public function chargeItemsAtOnceParallel()
+    public function chargeItemsAtOnce()
     {
         $service = app('user_panel');
 

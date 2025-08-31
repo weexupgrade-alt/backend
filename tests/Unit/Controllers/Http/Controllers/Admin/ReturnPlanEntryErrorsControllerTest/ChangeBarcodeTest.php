@@ -15,6 +15,7 @@ use App\WarehouseStorageBox;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
+use Tests\Traits\MockData;
 use Tests\Traits\SignIn;
 
 class ChangeBarcodeTest extends TestCase
@@ -24,6 +25,7 @@ class ChangeBarcodeTest extends TestCase
 
     // 方便登陆
     use SignIn;
+    use MockData;
 
     protected function setUp(): void
     {
@@ -37,75 +39,10 @@ class ChangeBarcodeTest extends TestCase
                 'credit' => 10,
                 'wallets' => [],
             ]);
-            $mock->shouldReceive('getUsers')->withAnyArgs()->andReturn([
-                'balance' => 10,
-                'credit' => 10,
-                'wallets' => [],
-            ]);
             $mock->shouldReceive('getVendorConfig')->withAnyArgs();
             $mock->shouldReceive('getOneDiscount')->withAnyArgs();
-            $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
-                [
-                    'key' => 'CHARGE_NAME_SHIPPING',
-                    'chinese_name' => 'CHARGE_NAME_SHIPPING',
-                    'name' => 'CHARGE_NAME_SHIPPING',
-                ],
-                [
-                    'key' => 'CHARGE_NAME_HANDLE',
-                    'chinese_name' => 'CHARGE_NAME_HANDLE',
-                    'name' => 'CHARGE_NAME_HANDLE',
-                ],
-                [
-                    'key' => 'CHARGE_NAME_CATEGORY',
-                    'chinese_name' => 'CHARGE_NAME_CATEGORY',
-                    'name' => 'CHARGE_NAME_CATEGORY',
-                ],
-                [
-                    'key' => 'CHARGE_NAME_INBOUND_FIRST',
-                    'chinese_name' => 'CHARGE_NAME_INBOUND_FIRST',
-                    'name' => 'CHARGE_NAME_INBOUND_FIRST',
-                ],
-                [
-                    'key' => 'CHARGE_NAME_OVER_LONG',
-                    'chinese_name' => 'CHARGE_NAME_OVER_LONG',
-                    'name' => 'CHARGE_NAME_OVER_LONG',
-                ],
-                [
-                    'key' => 'CHARGE_NAME_CHECK',
-                    'chinese_name' => 'CHARGE_NAME_CHECK',
-                    'name' => 'CHARGE_NAME_CHECK',
-                ],
-                [
-                    'key' => 'CHARGE_NAME_OVER_WEIGHT',
-                    'chinese_name' => 'CHARGE_NAME_OVER_WEIGHT',
-                    'name' => 'CHARGE_NAME_OVER_WEIGHT',
-                ],
-                [
-                    'key' => 'CHARGE_NAME_OVER_LARGE',
-                    'chinese_name' => 'CHARGE_NAME_OVER_LARGE',
-                    'name' => 'CHARGE_NAME_OVER_LARGE',
-                ],
-                [
-                    'key' => 'CHARGE_NAME_BUSY_SEASON',
-                    'chinese_name' => 'CHARGE_NAME_BUSY_SEASON',
-                    'name' => 'CHARGE_NAME_BUSY_SEASON',
-                ],
-                [
-                    'key' => 'CHARGE_NAME_CHANGE_BARCODE',
-                    'chinese_name' => 'CHARGE_NAME_CHANGE_BARCODE',
-                    'name' => 'CHARGE_NAME_CHANGE_BARCODE',
-                ],
-                [
-                    'key' => 'CHARGE_NAME_DISCARD',
-                    'chinese_name' => 'CHARGE_NAME_DISCARD',
-                    'name' => 'CHARGE_NAME_DISCARD',
-                ],
-                [
-                    'key' => 'CHARGE_NAME_TAKE_PHOTO',
-                    'chinese_name' => 'CHARGE_NAME_TAKE_PHOTO',
-                    'name' => 'CHARGE_NAME_TAKE_PHOTO',
-                ]
-            ]);
+            $mock->shouldReceive('getChargePackages')->withAnyArgs()->andReturn([]);
+            $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn($this->getChargeNamesMockData());
         });
         if (!defined('LARAVEL_START')) {
             define('LARAVEL_START', microtime(true));

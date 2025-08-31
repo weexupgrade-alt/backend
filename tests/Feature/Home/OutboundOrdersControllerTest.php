@@ -1979,6 +1979,9 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'warehouse_id' => 1,
             'user_id' => 80000,
         ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $bulkOutboundOrder->id,
+        ]);
         $bodyList = array(
             0 =>
                 array(

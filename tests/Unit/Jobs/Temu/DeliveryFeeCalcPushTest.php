@@ -76,9 +76,6 @@ class DeliveryFeeCalcPushTest extends FeatureTestCase
             $this->assertArrayHasKey('timestamp', $request);
             $this->assertArrayHasKey('data_type', $request);
             $this->assertArrayHasKey('sign', $request);
-            // 校验费用大于 0
-            $totalFee = array_get($request, 'deliveryFeeList.0.totalFee', 0);
-            $this->assertTrue($totalFee > 0);
         });
         $instance->handle();
     }

@@ -24,7 +24,7 @@ class OutboundOrderManagerTest extends FeatureTestCase
     }
     // @codingStandardsIgnoreStart
     /**
-     * 获取测试数据
+     * 获取TestData
      */
     public function getChargeTestData($name)
     {
@@ -58,7 +58,7 @@ class OutboundOrderManagerTest extends FeatureTestCase
             $order->currency = $item['currency'];
             $manager->chargeable = $order;
             $charge = $manager->getShippingCharge();
-            $this->assertEquals($item['charge_base'], $charge->price(), "测试数据:" . json_encode($item));
+            $this->assertEquals($item['charge_base'], $charge->price(), "TestData:" . json_encode($item));
         }
     }
     /**
@@ -78,7 +78,7 @@ class OutboundOrderManagerTest extends FeatureTestCase
             $order->currency = $item['currency'];
             $manager->chargeable = $order;
             $charge = $manager->getSigconCharge();
-            $this->assertEquals($item['charge_base'], $charge->price(), "测试数据:" . json_encode($item));
+            $this->assertEquals($item['charge_base'], $charge->price(), "TestData:" . json_encode($item));
         }
     }
     /**
@@ -104,7 +104,7 @@ class OutboundOrderManagerTest extends FeatureTestCase
             $order->currency = $item['currency'];
             $manager->chargeable = $order;
             $charge = $manager->getHandleCharge();
-            $this->assertEquals($item['charge_base'], $charge->price(), "测试数据:" . json_encode($item));
+            $this->assertEquals($item['charge_base'], $charge->price(), "TestData:" . json_encode($item));
         }
 
         Carbon::setTestNow('2025-10-01');
@@ -125,7 +125,7 @@ class OutboundOrderManagerTest extends FeatureTestCase
             $order->meta = ['tray_count' => $item['tray_count']];
             $manager->chargeable = $order;
             $charge = $manager->getHandleCharge();
-            $this->assertEquals($item['charge_base'], $charge->price(), "测试数据:" . json_encode($item));
+            $this->assertEquals($item['charge_base'], $charge->price(), "TestData:" . json_encode($item));
         }
         Carbon::setTestNow();
     }
@@ -146,7 +146,7 @@ class OutboundOrderManagerTest extends FeatureTestCase
             $order->currency = $item['currency'];
             $manager->chargeable = $order;
             $charge = $manager->getPackingCharge();
-            $this->assertEquals($item['charge_base'], $charge->price(), "测试数据:" . json_encode($item));
+            $this->assertEquals($item['charge_base'], $charge->price(), "TestData:" . json_encode($item));
         }
     }
     /**
@@ -173,7 +173,7 @@ class OutboundOrderManagerTest extends FeatureTestCase
             $order->currency = $item['currency'];
             $manager->chargeable = $order;
             $charge = $manager->getServiceCharge();
-            $this->assertEquals($item['charge_base'], $charge->price(), "测试数据:" . json_encode($item));
+            $this->assertEquals($item['charge_base'], $charge->price(), "TestData:" . json_encode($item));
         }
     }
     /**
@@ -200,7 +200,7 @@ class OutboundOrderManagerTest extends FeatureTestCase
             $order->currency = $item['currency'];
             $manager->chargeable = $order;
             $charge = $manager->getServiceCharge();
-            $this->assertEquals($item['charge_base'], $charge->price(), "测试数据:" . json_encode($item));
+            $this->assertEquals($item['charge_base'], $charge->price(), "TestData:" . json_encode($item));
         }
     }
     /**
@@ -229,9 +229,9 @@ class OutboundOrderManagerTest extends FeatureTestCase
             $manager->chargeable = $order;
             $charge = $manager->getFuelCharge();
             if ($item['charge_base'] == 0) {
-                $this->assertNull($charge, "测试数据:" . json_encode($item));
+                $this->assertNull($charge, "TestData:" . json_encode($item));
             } else {
-                $this->assertEquals($item['charge_base'], $charge->price(), "测试数据:" . json_encode($item));
+                $this->assertEquals($item['charge_base'], $charge->price(), "TestData:" . json_encode($item));
             }
         }
     }
@@ -257,7 +257,7 @@ class OutboundOrderManagerTest extends FeatureTestCase
             $manager->shouldReceive('isResidentialExtraTime')->andReturn(true);
             $manager->chargeable = $order;
             $charge = $manager->getResidentialExtraPrice();
-            $this->assertEquals($item['charge_base'], $charge->price(), "测试数据:" . json_encode($item));
+            $this->assertEquals($item['charge_base'], $charge->price(), "TestData:" . json_encode($item));
         }
     }
     /**
@@ -323,7 +323,7 @@ class OutboundOrderManagerTest extends FeatureTestCase
             $order->shipTo = $address;
             $manager->chargeable = $order;
             $charge = $manager->getRemotePrice();
-            $this->assertEquals($item['charge_base'], $charge->price(), "测试数据:" . json_encode($item));
+            $this->assertEquals($item['charge_base'], $charge->price(), "TestData:" . json_encode($item));
         }
     }
     /**
@@ -348,7 +348,7 @@ class OutboundOrderManagerTest extends FeatureTestCase
             $order->currency = $item['currency'];
             $manager->chargeable = $order;
             $charge = $manager->getOverLongPrice();
-            $this->assertEquals($item['charge_base'], $charge->price(), "测试数据:" . json_encode($item));
+            $this->assertEquals($item['charge_base'], $charge->price(), "TestData:" . json_encode($item));
         }
     }
     /**
@@ -373,7 +373,7 @@ class OutboundOrderManagerTest extends FeatureTestCase
             $order->currency = $item['currency'];
             $manager->chargeable = $order;
             $charge = $manager->getOverWeightPrice();
-            $this->assertEquals($item['charge_base'], $charge->price(), "测试数据:" . json_encode($item));
+            $this->assertEquals($item['charge_base'], $charge->price(), "TestData:" . json_encode($item));
         }
     }
     /**
@@ -399,7 +399,7 @@ class OutboundOrderManagerTest extends FeatureTestCase
             $order->currency = $item['currency'];
             $manager->chargeable = $order;
             $charge = $manager->getOverLargePrice();
-            $this->assertEquals($item['charge_base'], $charge->price(), "测试数据:" . json_encode($item));
+            $this->assertEquals($item['charge_base'], $charge->price(), "TestData:" . json_encode($item));
         }
     }
     /**
@@ -426,7 +426,7 @@ class OutboundOrderManagerTest extends FeatureTestCase
             $manager->chargeable = $order;
             $busyCharge = $manager->getBusySeasonCharge();
             if (!is_null($busyCharge)) {
-                $this->assertEquals($item['charge_base'], $busyCharge->price(), "测试数据:" . json_encode($item));
+                $this->assertEquals($item['charge_base'], $busyCharge->price(), "TestData:" . json_encode($item));
             }
         }
     }
@@ -450,7 +450,7 @@ class OutboundOrderManagerTest extends FeatureTestCase
             $order->currency = $item['currency'];
             $manager->chargeable = $order;
             $charge = $manager->getCalsurCharge();
-            $this->assertEquals($item['charge_base'], $charge->price(), "测试数据:" . json_encode($item));
+            $this->assertEquals($item['charge_base'], $charge->price(), "TestData:" . json_encode($item));
         }
     }
 

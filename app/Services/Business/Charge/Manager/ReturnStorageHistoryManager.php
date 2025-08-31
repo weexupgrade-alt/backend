@@ -134,9 +134,8 @@ class ReturnStorageHistoryManager extends PutCommodityBatchManager
     }
     public function chargeItemsPeriodically()
     {
-        // TODO 替换时要把时间限制打开
         $boxItems = $this->getChargeableBoxItems();
-        // Helper::WriteLog('charge_schedule', 'ReturnStorageHistoryManager getChargeableBoxItems: ' . $this->chargeable->id . '|' . json_encode($boxItems->toArray()));
+        Helper::WriteLog('charge_schedule', 'ReturnStorageHistoryManager getChargeableBoxItems: ' . $this->chargeable->id . '|' . json_encode($boxItems->toArray()));
         $boxes = [];
 
         //先对item检查一遍，再逐一计费，并累加
@@ -287,7 +286,7 @@ class ReturnStorageHistoryManager extends PutCommodityBatchManager
     public function getStorageCharge()
     {
         $boxItems = $this->getChargeableBoxItems();
-        Helper::WriteLog('charge_schedule', 'ReturnStorageHistoryManager getChargeableBoxItems: ' . $this->chargeable->id . '|' . json_encode($boxItems->toArray()));
+        // Helper::WriteLog('charge_schedule', 'ReturnStorageHistoryManager getChargeableBoxItems: ' . $this->chargeable->id . '|' . json_encode($boxItems->toArray()));
         $logMetaList = [];
         $totalChargeMoney = 0;
 

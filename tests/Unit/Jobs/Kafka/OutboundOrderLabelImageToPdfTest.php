@@ -3,6 +3,8 @@
 namespace Tests\Unit\Jobs\Kafka;
 
 use App\Jobs\Kafka\OutboundOrderLabelImageToPdf;
+use App\OrderAddress;
+use App\Warehouse;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
 
@@ -44,12 +46,7 @@ class OutboundOrderLabelImageToPdfTest extends TestCase
         $this->mock("user_panel", function ($mock) {
             $mock->shouldReceive('pushUser')->withAnyArgs();
             $mock->shouldReceive('getVendorConfig')->withAnyArgs();
-            $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
-                [
-                    'key' => 'CHARGE_NAME_SHIPPING',
-                    'chinese_name' => '测试费用',
-                ]
-            ]);
+            $mock->shouldReceive('getChargePackages')->withAnyArgs();
             $mock->shouldReceive('getUser')->withAnyArgs()->andReturn([
                 'balance' => 10,
                 'credit' => 10,
@@ -63,6 +60,12 @@ class OutboundOrderLabelImageToPdfTest extends TestCase
             'id' => 1,
             'warehouse_id' => 1,
         ]);
+        factory(OrderAddress::class)->create([
+            'id' => 1,
+            'orderable_id' => $outboundOrder->id,
+            'orderable_type' => \App\OutboundOrder::class,
+        ]);
+        factory(Warehouse::class)->create(['id' => 1]);
 
         $data = [
             'ids' => $outboundOrder->id,

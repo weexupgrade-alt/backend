@@ -12,7 +12,7 @@ class CustomerLabelManager extends BulkOutboundOrderManager
 {
     public const PACKAGE_NAME_CUSTOMER_LABEL = 'customer_label';
 
-    public function chargeItemsAtOnce()
+    public function chargeItemsAtOnceParallel()
     {
         return collect([
             $this->getHandleCharge(),
@@ -21,7 +21,7 @@ class CustomerLabelManager extends BulkOutboundOrderManager
             return $item && $item->base() > 0;
         })->toArray();
     }
-    public function chargeItemsAtOnceParallel()
+    public function chargeItemsAtOnce()
     {
         $service = app('user_panel');
 
