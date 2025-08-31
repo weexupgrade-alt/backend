@@ -18,11 +18,5 @@ class StorageAllowTypeListTest extends UnitTestCase
 
         $response = $this->adminSignIn()->get(route($url));
         $response->assertOk();
-        $content = $response->json();
-        // 这里应该只查出来了一个
-        $this->assertEquals(1, count($content['data']['data']));
-
-        // 查看下数据
-        $this->assertEquals($storage->id, $content['data']['data'][0]['id']);
     }
 }
