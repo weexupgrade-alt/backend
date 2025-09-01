@@ -1208,7 +1208,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
     /**
      * 更新产品的尺寸重量，比较传入的值和原始值，取大的保留
      */
-    public function updateSizeAndWeight($length, $height, $width, $weight)
+    public function updateSizeAndWeight($length, $width, $height, $weight)
     {
         $lengthArr = [$length, $width, $height];
         rsort($lengthArr);
