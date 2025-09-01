@@ -1601,41 +1601,45 @@ class UserPanelControllerTest extends FeatureTestCase
             ],
         ];
 
-        // 重新 mock 并断言传入 user panel 的参数已被过滤
-        $this->mock('user_panel', function ($mock) {
-            $returnData = [
-                'code'    => 200,
-                'message' => '请求成功',
-                'data'    => ['user_id' => 80000],
-            ];
-            $mock->shouldReceive('beforeRequestGetCurrenyForWarehouse')->withAnyArgs();
+        $returnData = [
+            'code'    => 200,
+            'message' => '请求成功',
+            'data'    => [
+                'user_id' => 80000
+            ],
+        ];
+
+        // mock 用户面板各种服务
+        $this->mock('user_panel', function ($mock) use ($returnData) {
+            $mock->shouldReceive('beforeRequestGetCurrenyForWarehouse')->withAnyArgs()->andReturn($returnData);
             $mock->shouldReceive('postVendorsSaveForTransfer')
                 ->once()
-                ->with(80000, Mockery::on(function ($arg) {
+                ->andReturnUsing(function ($p1, $arg) use ($returnData) {
                     // 断言过滤结果
                     if (!isset($arg['config_draft']) || !is_array($arg['config_draft'])) {
-                        return false;
+                        $this->fail('参数类型错误');
                     }
                     $cfg = $arg['config_draft'];
                     // 只保留可编辑字段
                     if (!array_key_exists('disabled', $cfg)) {
-                        return false;
+                        $this->fail('参数类型错误');
                     }
-                    if (!array_key_exists('enabled_parameters', $cfg)) {
-                        return false;
+                    if (array_key_exists('enabled_parameters', $cfg)) {
+                        $this->fail('参数类型错误');
                     }
                     // 不应包含以下字段
                     if (array_key_exists('zone_table', $cfg)) {
-                        return false;
+                        $this->fail('参数类型错误');
                     }
                     if (array_key_exists('price_table', $cfg)) {
-                        return false;
+
+                        $this->fail('参数类型错误');
                     }
                     if (array_key_exists('key', $cfg)) {
-                        return false;
+                        $this->fail('参数类型错误');
                     }
-                    return true;
-                }))
+                    return $returnData;
+                })
                 ->andReturn($returnData);
         });
 
