@@ -2,6 +2,7 @@
 
 namespace App\Services\Business\Charge\Cache;
 
+use App\ChannelsConfig;
 use App\Helper;
 use App\Services\Internal\Notify\Feishu;
 use Exception;
@@ -151,32 +152,41 @@ class OutboundOrderPriceTableCacheService
             }
 
             $versions = [];
-            /**
-             * @var Redis $pipeline
-             */
-            $pipeline = Redis::pipeline();
             $versionKeyTemplate = config('cache.outbound_order_cache.keys.related_version');
 
-            foreach ($relatedList as $item) {
-                foreach ($item as $table => $ids) {
-                    foreach ($ids as $id) {
-                        $versionKey = str_replace(['{table}', '{id}'], [$table, $id], $versionKeyTemplate);
-                        Helper::writeLog("outbound_price_table_cache", "{$table} - {$id}: {$versionKey}");
-                        /** @psalm-suppress all */
-                        $pipeline->get($versionKey);
+
+            foreach ($relatedList as $table => $relatedIds) {
+                foreach ($relatedIds as $relatedId) {
+                    switch ($table) {
+                        case 'warehouses':
+                        case 'commodities':
+                        case 'packing_materials':
+                        case 'users':
+                            $versionKey = str_replace(['{table}', '{id}'], [$table, $relatedId], $versionKeyTemplate);
+                            $version = Redis::get($versionKey);
+                            if (!$version){
+                                $version = date("Y") . "_{$table}_$relatedId";
+                            }
+                            $versions[] = $version;
+                            break;
+                        case 'channels_config':
+                            // 如果是渠道，这里存放的是 key ， 需要先查出 id
+                            $channelConfig = ChannelsConfig::where('key', $relatedId)->first();
+                            if ($channelConfig) {
+                                $versionKey = str_replace(['{table}', '{id}'], [$table, $channelConfig->id], $versionKeyTemplate);
+                                $version = Redis::get($versionKey);
+                                // dd($versionKey, $version);
+                                if (!$version){
+                                    $version = date("Y") . "_{$table}_" . $channelConfig->id;
+                                }
+                                $versions[] = $version;
+                            }
+                        default:
+                            // 其他表不处理
+                            break;
                     }
                 }
             }
-
-            /** @psalm-suppress all */
-            $results = $pipeline->execute();   /** @phpstan-ignore-line */
-
-            foreach ($results as $result) {
-                if ($result) {
-                    $versions[] = $result;
-                }
-            }
-            // 把所有关联数据版本号 拼接起来，得到关联数据版本号：
             return hash('sha256', implode("", $versions));
         } catch (Exception $e) {
             $message = "获取关联版本号失败: " . $e->getMessage() . ", id: {$id}";

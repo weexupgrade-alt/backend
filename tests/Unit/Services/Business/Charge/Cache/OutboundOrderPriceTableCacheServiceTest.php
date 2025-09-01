@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Services\Business\Charge\Cache;
 
+use App\ChannelsConfig;
 use App\Services\Business\Charge\Cache\OutboundOrderPriceTableCacheService;
 use Illuminate\Support\Facades\Redis;
 use Tests\FeatureTestCase;
@@ -109,29 +110,43 @@ class OutboundOrderPriceTableCacheServiceTest extends FeatureTestCase
         $relatedKey = str_replace('{id}', "123321", $relatedKeyTemplate);
 
         $relatedList = [
-            ['outbound_orders' => [123321]],
-            ['order_items' => ["item1", "item2"]],
-            ['order_addresses' => ['address1']]
+            'warehouses' => ['1'],
+            'commodities' => ["1"],
+            'packing_materials' => [1],
+            'users' => [80000],
+            'channels_config' => ["channel_version"]
         ];
+
+        $channelConfig = factory(ChannelsConfig::class)->create([
+            'key' => 'channel_version',
+            'vol_weight_parameter' => 10,
+            'price' => 10,
+            'fule_rate' => 10,
+        ]);
 
         Redis::set($relatedKey, json_encode($relatedList));
         $cache = new OutboundOrderPriceTableCacheService();
         $versionKeyTemplate = config('cache.outbound_order_cache.keys.related_version');
 
         // 为每个相关数据设置版本号
-        foreach ($relatedList as $item) {
-            foreach ($item as $table => $ids) {
-                foreach ($ids as $id) {
-                    $versionKey = str_replace(['{table}', '{id}'], [$table, $id], $versionKeyTemplate);
-                    Redis::set($versionKey, $table . "_" . $id . "_version");
-                }
+        foreach ($relatedList as $table => $ids) {
+            foreach ($ids as $id) {
+                $versionKey = str_replace(['{table}', '{id}'], [$table, $id], $versionKeyTemplate);
+                Redis::set($versionKey, $table . "_" . $id . "_version");
             }
         }
+
+        $channelVersionKey = str_replace(['{table}', '{id}'], ['channels_config', $channelConfig->id], $versionKeyTemplate);
+        Redis::set($channelVersionKey, "channels_config" . "_" . $channelConfig->id . "_version");
 
         $result = $cache->getRelatedVersions(123321);
         $this->assertNotNull($result);
         $this->assertEquals($result, hash('sha256', implode("", [
-            "outbound_orders_123321_version", "order_items_item1_version", "order_items_item2_version", "order_addresses_address1_version"
+            'warehouses_1_version',
+            'commodities_1_version',
+            'packing_materials_1_version',
+            'users_80000_version',
+            'channels_config_' . $channelConfig->id . '_version'
         ])));
     }
 }
