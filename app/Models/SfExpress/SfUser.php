@@ -6,6 +6,7 @@ use App\Traits\HasSnowflakePrimary;
 use App\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Auditable as AuditableTrait;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -51,7 +52,7 @@ class SfUser extends Model implements Auditable
         return $this->belongsTo(User::class, 'user_id', 'id');
     }
 
-    public function sfCommodities()
+    public function sfCommodities(): HasMany
     {
         return $this->hasMany(SfCommodity::class, 'sf_user_id', 'id');
     }
