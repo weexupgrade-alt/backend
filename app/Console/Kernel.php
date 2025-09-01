@@ -52,6 +52,7 @@ use App\Console\Commands\Ones\Acl\AddInventoryLockDetailsPermissionsToAdminRole2
 use App\Console\Commands\Ones\Acl\AddPermissionsToAdminUserMoveReservationsToWarehouseEntry20241031;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewMoveReservationsToWarehouseEntry20241031;
 use App\Console\Commands\Ones\Acl\AddReturnOrderDestroyPermissionsToAdminRole20250112;
+use App\Console\Commands\Ones\Acl\AddSetWarehouseStorageAllowTypePermissionsToAdminRole20250822;
 use App\Console\Commands\Ones\Acl\AddShippingChannelTransformPermissionsToAdminRole20250320;
 use App\Console\Commands\Ones\Acl\AddV3ERPListPermissionsToAdminRole20250709;
 use App\Console\Commands\Ones\Acl\AddWarehouseStorageTransferLogsRole;
@@ -307,6 +308,8 @@ class Kernel extends ConsoleKernel
         RemoveDepartedPermissionsFromAdminRoleAndAdminUser20250612::class,
         // 给管理员分配 v3 支持的 ERP 列表权限
         AddV3ERPListPermissionsToAdminRole20250709::class,
+        // 给指定管理员设置设置储位允许类型权限
+        AddSetWarehouseStorageAllowTypePermissionsToAdminRole20250822::class,
         AddHybridCompleteTaskPermissionsToAdminRole20250819::class,
 
         // 检查权限分配情况

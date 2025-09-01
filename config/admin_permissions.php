@@ -275,6 +275,15 @@ return [
             //     ],
             // ],
             [
+                'key' => 'set-warehouse-storage-allow-type',
+                'name' => '设置储位允许类型',
+                'name_en' => 'Set Storage Location Allow Type',
+                'values' => [
+                    'admin.warehouse-storage.storage-allow-type-list',
+                    'admin.warehouse-storage.set-storage-allow-type'
+                ],
+            ],
+            [
                 'key' => 'warehouse-entries-recommend',
                 'name' => '获取推荐储位',
                 'name_en' => 'Get Recommended Storage',

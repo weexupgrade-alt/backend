@@ -26,7 +26,7 @@ class TransferManagerTest extends FeatureTestCase
     }
 
     /**
-     * 获取测试数据
+     * 获取TestData
      */
     public function getChargeTestData($name)
     {
@@ -57,7 +57,7 @@ class TransferManagerTest extends FeatureTestCase
         foreach ($methods as $methodName) {
             $mock->expects($this->once())->method($methodName);
         }
-        $mock->chargeItemsAtOnce();
+        $mock->chargeItemsAtOnceParallel();
     }
     /**
      * @group Unit/Services/Charge/Manager
@@ -85,7 +85,7 @@ class TransferManagerTest extends FeatureTestCase
             $manager->chargeable = $order;
             $charge = $manager->getHandleCharge();
             // @codingStandardsIgnoreLine
-            $this->assertEquals($item['charge_base'], $charge->price(), "测试数据:" . json_encode($item));
+            $this->assertEquals($item['charge_base'], $charge->price(), "TestData:" . json_encode($item));
         }
     }
     /**
@@ -117,7 +117,7 @@ class TransferManagerTest extends FeatureTestCase
             $manager->chargeable = $order;
             $charge = $manager->getPickUpSelfCharge();
             // @codingStandardsIgnoreLine
-            $this->assertEquals($item['charge_base'], $charge->price(), "测试数据:" . json_encode($item));
+            $this->assertEquals($item['charge_base'], $charge->price(), "TestData:" . json_encode($item));
         }
     }
     /**
@@ -149,10 +149,10 @@ class TransferManagerTest extends FeatureTestCase
             $charge = $manager->getCategoryCharge();
             if ($item['is_transport']) {
                 // @codingStandardsIgnoreLine
-                $this->assertNull($charge, "测试数据:" . json_encode($item));
+                $this->assertNull($charge, "TestData:" . json_encode($item));
             } else {
                 // @codingStandardsIgnoreLine
-                $this->assertEquals($item['charge_base'], $charge->price(), "测试数据:" . json_encode($item));
+                $this->assertEquals($item['charge_base'], $charge->price(), "TestData:" . json_encode($item));
             }
         }
     }

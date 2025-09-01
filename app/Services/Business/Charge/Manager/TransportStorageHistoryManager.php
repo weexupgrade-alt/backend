@@ -105,7 +105,6 @@ class TransportStorageHistoryManager extends ChargeManager
     }
     public function chargeItemsPeriodically()
     {
-        // TODO 替换时要把时间限制打开
         $lastExecuted = $this->chargeable->last_executed_at;
         if ($lastExecuted && Carbon::parse($lastExecuted)->diffInHours($this->today) < 12) {
             throw new ChargeException("last_paid_at was executed in 12 hours.");

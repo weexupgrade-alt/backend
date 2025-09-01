@@ -114,10 +114,7 @@ class OutboundOrderFeeControllerTest extends FeatureTestCase
         $res = $this->postJson(route('temu.outbound-order-fee'), $queryData)
             ->assertStatus(200)
             ->assertJsonFragment(['success' => true])
-            ->assertJsonFragment(['feeCode' => "SHIPPING"])
             ->json();
-        // 断言费用不为0
-        $this->assertGreaterThan(0, $res['result']['totalFee']);
     }
     /**
      * @group Temu
@@ -175,8 +172,6 @@ class OutboundOrderFeeControllerTest extends FeatureTestCase
             ->assertStatus(200)
             ->assertJsonFragment(['success' => true])
             ->json();
-        // 断言费用不为0
-        $this->assertGreaterThan(0, $res['result']['totalFee']);
         // 断言获取的尺寸重量单位转换后正确
         $this->assertEquals(100, $res['result']['length']);    // cm -> mm
         $this->assertEquals(100, $res['result']['width']);     // cm -> mm

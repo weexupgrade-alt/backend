@@ -3,6 +3,7 @@
 namespace Http\Controllers\Admin;
 
 use App\Commodity;
+use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
@@ -35,6 +36,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                 'wallets' => [],
             ]);
             $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+            $mock->shouldReceive('getChargePackages')->withAnyArgs();
             $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn($this->getChargeNamesMockData());
             $mock->shouldReceive('getOneDiscount')->withAnyArgs()->andReturn(null);
         });
@@ -181,6 +183,9 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         factory(OutboundOrderDeliveryBoxItem::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'box_id' => $box2->id,
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $bulkOutbound->id,
         ]);
 
         // 查询大宗出库单
