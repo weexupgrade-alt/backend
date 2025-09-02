@@ -318,6 +318,19 @@ class OutboundOrdersController extends BaseController
             $ordersQuery->where('warehouse_id', $warehouseId);
         }
 
+        $fromDate = $toDate = null; // 查询时间范围，默认为 null ;
+        if ($queryDateRange) {
+            list($startDate, $endDate) = explode(' - ', $queryDateRange);
+            $fromDate = Carbon::parse($startDate)->startOfDay();
+            $toDate = Carbon::parse($endDate)->endOfDay();
+            // 导出时限制查询范围不能超过三个月
+            if ($exportExcel && $fromDate->copy()->endOfDay()->floatDiffInMonths($toDate) > 3 && !$removeTime) {
+                throw new LogicException(Helper::trans("outbound-orders.index.export-time-range-exceeded"));
+            }
+            $ordersQuery->whereBetween('outbound_orders.created_at', [$fromDate, $toDate]);
+            $removeTime = true;
+        }
+
         if ($SKU) {
             $querySkus = explode(',', $SKU);
 
@@ -333,11 +346,14 @@ class OutboundOrdersController extends BaseController
             }
             if ($commodities->isNotEmpty()) {
                 $ordersQuery->whereIn('user_id', $commodities->pluck('user_id'))
-                    ->whereExists(function ($query) use ($commodities) {
+                    ->whereExists(function ($query) use ($commodities, $toDate, $fromDate) {
                         $query->select(DB::raw(1))
                             ->from('order_items')
                             ->whereColumn('outbound_orders.id', 'order_items.orderable_id')
                             ->whereIn('order_items.commodity_id', $commodities->pluck('id'))
+                            ->when($fromDate && $toDate, function ($query) use ($toDate, $fromDate) {
+                                return $query->whereBetween('order_items.created_at', [$fromDate, $toDate]);
+                            })
                             ->whereNull('order_items.deleted_at');
                     });
             } else {
@@ -406,17 +422,6 @@ class OutboundOrdersController extends BaseController
                 ->where('delivery_info', $queryTrackingStatus);
         }
 
-        if ($queryDateRange) {
-            list($startDate, $endDate) = explode(' - ', $queryDateRange);
-            $from = Carbon::parse($startDate)->startOfDay();
-            $to = Carbon::parse($endDate)->endOfDay();
-            // 导出时限制查询范围不能超过三个月
-            if ($exportExcel && $from->copy()->endOfDay()->floatDiffInMonths($to) > 3 && !$removeTime) {
-                throw new LogicException(Helper::trans("outbound-orders.index.export-time-range-exceeded"));
-            }
-            $ordersQuery->whereBetween('outbound_orders.created_at', [$from, $to]);
-            $removeTime = true;
-        }
 
         if (true === $isOutOfStock) {
             $ordersQuery->where('stock_sufficiency', false);
@@ -438,12 +443,11 @@ class OutboundOrdersController extends BaseController
         $ids = $request->input('ids', null);
         $queryState = $request->input('queryState');
         $queryUserId = $request->input('queryUserId');
-        $isQueryWarehouse = false;
 
         // 当不导出Excel, 或者导出Excel但没有指定ID时，需要查询仓库
         $isQueryWarehouse = !$exportExcel || !$ids;
 
-        list($ordersQuery, $qParams, $removeTime) = $this->dealCommonQueries($request, $isQueryWarehouse);
+        list($ordersQuery, ) = $this->dealCommonQueries($request, $isQueryWarehouse);
 
 
         $ordersQuery->with(['items.commodity', 'shipTo', 'shipOrderAddress', 'boxes', 'boxes.packingMaterial', 'boxes.items.commodity']);
