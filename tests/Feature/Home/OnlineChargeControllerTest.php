@@ -30,7 +30,7 @@ class OnlineChargeControllerTest extends FeatureTestCase
         $user = User::query()->first();
         $this->user = $user;
     }
-
+    // @codingStandardsIgnoreStart
     private function mockPaypalPayment()
     {
         $this->mock('PaypalPayment', function ($mock) {
@@ -144,7 +144,7 @@ class OnlineChargeControllerTest extends FeatureTestCase
         auth()->logout();
         //预期charge用户面板调用amount金额，paypal需要收5%的手续费
         $actualDepositAmount = Helper::roundUp($accountChargeOrder->amount - 0.05 * $accountChargeOrder->amount, 2);
-        $remark = "paypal: 订单号: " . $paymentId;
+        $remark = "线上充值：paypal: 订单号: " . $paymentId;
         $currency = $accountChargeOrder->currency;
         $this->partialMock('user_panel', function (MockInterface $mock) use ($actualDepositAmount, $currency, $remark) {
             $mock->shouldReceive('charge')->once()->with(
@@ -155,7 +155,11 @@ class OnlineChargeControllerTest extends FeatureTestCase
                 null,
                 $remark,
                 null
-            )->andReturn(null);
+            )->andReturn([
+                'statement' => [
+                    'statement_id' => 'W12345'
+                ]
+            ]);
         });
         $response = $this->get(route('home.online-charge.paypal-callback', [
             'paymentId' => $paymentId, 'PayerID' => 2, 'u' => 3, 'id' => $accountChargeOrder->charge_order_id
@@ -247,7 +251,7 @@ class OnlineChargeControllerTest extends FeatureTestCase
             //预期charge用户面板调用amount金额
             $actualDepositAmount = Helper::roundUp($accountChargeOrder->amount - 0 * $accountChargeOrder->amount, 2);
             $orderNumber = $params['r2_OrderNo'];
-            $remark = "joinpay: 微信支付，订单号: " . $orderNumber;
+            $remark = "线上充值：joinpay: 微信支付，订单号: " . $orderNumber;
             $currency = $accountChargeOrder->currency;
             $this->partialMock('user_panel', function (MockInterface $mock) use ($actualDepositAmount, $currency, $remark) {
                 $mock->shouldReceive('charge')->once()->with(
@@ -258,7 +262,11 @@ class OnlineChargeControllerTest extends FeatureTestCase
                     null,
                     $remark,
                     null
-                )->andReturn(null);
+                )->andReturn([
+                    'statement' => [
+                        'statement_id' => 'W12345'
+                    ]
+                ]);
             });
             $response = $this->get(route('home.online-charge.joinpay-callback', $params));
             \Mockery::close();
@@ -343,7 +351,7 @@ class OnlineChargeControllerTest extends FeatureTestCase
         $actualDepositAmount = Helper::roundUp($accountChargeOrder->amount - 0 * $accountChargeOrder->amount, 2);
         $orderNumber = $data['mch_order_no'];
         $bankName = "中国银行";
-        $remark = "joinpay: 网银支付，银行：{$bankName}，订单号：{$orderNumber}";
+        $remark = "线上充值：joinpay: 网银支付，银行：{$bankName}，订单号：{$orderNumber}";
         $currency = $accountChargeOrder->currency;
         $this->partialMock('user_panel', function (MockInterface $mock) use ($actualDepositAmount, $currency, $remark) {
             $mock->shouldReceive('charge')->once()->with(
@@ -354,7 +362,11 @@ class OnlineChargeControllerTest extends FeatureTestCase
                 null,
                 $remark,
                 null
-            )->andReturn(null);
+            )->andReturn([
+                'statement' => [
+                    'statement_id' => 'W12345'
+                ]
+            ]);
         });
         $response = $this->post(route('home.online-charge.joinpay-callback-bank', $params));
         \Mockery::close();

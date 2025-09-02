@@ -37,6 +37,20 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property \Illuminate\Support\Carbon|null $deleted_at
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
  * @property-read int|null $audits_count
+ * @property string|null $statement_id 流水编号
+ * @property string $charge_type 充值类型，online线上充值，offline线下充值
+ * @property string|null $remittance_date 汇款日期，线下充值时使用
+ * @property string|null $remittance_channel 汇款渠道，线下充值时使用
+ * @property string|null $remittance_currency 汇款币种，线下充值时使用
+ * @property string|null $payer_name 付款人姓名，线下充值时使用
+ * @property string|null $payment_voucher 付款凭证，线下充值时使用
+ * @property string|null $bank_transaction_no 银行交易流水号，线下充值时使用
+ * @property int|null $reviewer_id 审核人ID，线下充值时使用
+ * @property string|null $review_time 审核时间，线下充值时使用
+ * @property string|null $review_comment 审核备注，线下充值时使用
+ * @property string|null $review_image 审核图片，线下充值时使用
+ * @property-read \App\AdminUser|null $reviewer
+ * @property-read \App\ChargeInvoice|null $invoice
  */
 class ChargeOrder extends Model implements Auditable
 {
@@ -46,9 +60,12 @@ class ChargeOrder extends Model implements Auditable
 
     protected $casts = [
         'meta' => 'array',
+        'remittance_date' => 'date',
+        'review_time' => 'datetime',
     ];
 
     protected $fillable = [
+        'pay_state',
         'amount',
         'req_payment_amount',
         'currency',
@@ -64,7 +81,23 @@ class ChargeOrder extends Model implements Auditable
         'service_fee_amount',
         'actual_deposit_amount',
         'current_exchange_rate',
-        'payment_amount_currency'
+        'payment_amount_currency',
+        'charge_type',
+        'remittance_date',
+        'remittance_channel',
+        'remittance_currency',
+        'payer_name',
+        'payment_voucher',
+        'bank_transaction_no',
+        'reviewer_id',
+        'review_time',
+        'review_comment',
+        'review_image',
+        'statement_id'
+    ];
+
+    protected $appends = [
+        'actions',
     ];
 
     /**
@@ -84,7 +117,7 @@ class ChargeOrder extends Model implements Auditable
         if ($amount > $this->amount) {
             throw new LogicException(Helper::trans('charge-order.pay.amount-greater-than-deposit'));
         }
-        $this->user->addBalance(
+        $result = $this->user->addBalance(
             $amount,
             $remark ?: $this->payment,
             $this->currency,
@@ -92,6 +125,7 @@ class ChargeOrder extends Model implements Auditable
             null,
             null,
         );
+        $this->statement_id = $result['statement']['statement_id'];
         $this->save();
     }
 
@@ -137,5 +171,214 @@ class ChargeOrder extends Model implements Auditable
     public function getActualDepositAmount($amount, $serviceFeeRate)
     {
         return bcsub($amount, $this->getServiceFeeAmount($amount, $serviceFeeRate), 2);
+    }
+
+    // Charge type constants
+    public const CHARGE_TYPE_ONLINE = 'online';
+    public const CHARGE_TYPE_OFFLINE = 'offline';
+
+    // 线上充值
+    public const STATUS_UNPAID = 'unpaid'; // 未支付
+    public const STATUS_FAILED = 'paid_failed'; // 审核通过
+    // 线下充值
+    public const STATUS_PENDING = 'pending';
+    public const STATUS_REJECTED = 'rejected'; // 审核失败
+    // 公共状态
+    public const STATUS_PAID = 'paid'; // 已充值
+    public const STATUS_ISSUED = 'issued'; // 已开票
+
+    /**
+     * Get the invoice for this charge order.
+     */
+    public function invoice()
+    {
+        return $this->hasOne(ChargeInvoice::class);
+    }
+
+    /**
+     * Get the reviewer that reviewed this charge order.
+     */
+    public function reviewer()
+    {
+        return $this->belongsTo(AdminUser::class, 'reviewer_id');
+    }
+
+    /**
+     * Check if charge order is online type.
+     */
+    public function isOnline()
+    {
+        return $this->charge_type === self::CHARGE_TYPE_ONLINE;
+    }
+
+    /**
+     * Check if charge order is offline type.
+     */
+    public function isOffline()
+    {
+        return $this->charge_type === self::CHARGE_TYPE_OFFLINE;
+    }
+
+    /**
+     * Check if charge order is pending.
+     */
+    public function isPending()
+    {
+        return $this->pay_state === self::STATUS_PENDING;
+    }
+
+    /**
+     * Check if charge order is rejected.
+     */
+    public function isRejected()
+    {
+        return $this->pay_state === self::STATUS_REJECTED;
+    }
+
+    /**
+     * Check if charge order is completed.
+     */
+    public function isPaid()
+    {
+        return $this->pay_state === self::STATUS_PAID;
+    }
+
+    public static function getChargeOrderId(int $userId)
+    {
+        $today = date('ymd');
+        $namespace = 'joinpay' . $userId . $today;
+        $padLength = Incrementer::padLength(4);
+        $id = str_pad(Incrementer::nextVal($namespace), $padLength, '0', STR_PAD_LEFT);
+        return static::orderIdPrefix() . $userId . $today .  $id;
+    }
+
+
+    protected static function orderIdPrefix()
+    {
+        return 'RE';
+    }
+
+    /**
+     * Scope for online charge orders.
+     */
+    public function scopeOnline($query)
+    {
+        return $query->where('charge_type', self::CHARGE_TYPE_ONLINE);
+    }
+
+    /**
+     * Scope for offline charge orders.
+     */
+    public function scopeOffline($query)
+    {
+        return $query->where('charge_type', self::CHARGE_TYPE_OFFLINE);
+    }
+
+    /**
+     * Scope for pending charge orders.
+     */
+    public function scopePending($query)
+    {
+        return $query->where('pay_state', self::STATUS_PENDING);
+    }
+
+    /**
+     * Scope for issued charge orders.
+     */
+    public function scopeIssued($query)
+    {
+        return $query->where('pay_state', self::STATUS_ISSUED);
+    }
+
+    public function getActionsAttribute()
+    {
+        // view 查看
+        // resubmit 重新提交
+        // apply-invoice 申请开票
+        // approve 审核通过
+        // reject 审核拒绝
+        // invoice-approve 同意开票
+        // invoice-reject 拒绝开票
+
+        if (starts_with(\Route::currentRouteName(), 'admin')) {
+            return $this->getAdminActions();
+        } else {
+            return $this->getUserActions();
+        }
+    }
+
+    protected function getUserActions()
+    {
+        $actions = ['view'];
+
+        if ($this->deleted_at) {
+            return $actions;
+        }
+
+        // 线下充值审核不通过，支持重新提交
+        if ($this->isOffline() && $this->isRejected()) {
+            $actions[] = 'resubmit';
+        }
+
+        // 已充值状态可以申请开票
+        if ($this->isPaid() && ($this->invoice === null || $this->invoice->invoice_status === 'rejected')) {
+            $actions[] = 'apply-invoice';
+        }
+
+        return $actions;
+    }
+
+    protected function getAdminActions()
+    {
+        $actions = ['view'];
+
+        if ($this->deleted_at) {
+            return $actions;
+        }
+
+        // 离线充值待审核状态，管理员可以审核
+        if ($this->isOffline() && $this->isPending()) {
+            $actions = array_merge($actions, ['approve', 'reject']);
+        }
+
+        // 开票中状态，财务可以处理开票
+        if ($this->invoice && $this->invoice->invoice_status === 'pending') {
+            $actions = array_merge($actions, ['invoice-approve', 'invoice-reject']);
+        }
+
+        return $actions;
+    }
+
+    public function getPaymentVoucherAttribute($voucher)
+    {
+        return Helper::ossUrl($voucher);
+    }
+
+    public function getReviewImageAttribute($image)
+    {
+        return Helper::ossUrl($image);
+    }
+
+    /**
+     * 判断发票类型是否可用
+     */
+    public function canApplyInvoiceType($invoiceType)
+    {
+        $acceptTypes = [
+            'vat' => [
+                'CNY'
+            ],
+            'invoice' => [
+                'USD',
+                'CAD'
+            ]
+        ];
+        if (!isset($acceptTypes[$invoiceType])) {
+            return false;
+        }
+
+        $currency = $this->charge_type === 'offline' ? $this->remittance_currency : $this->payment_amount_currency;
+
+        return in_array($currency, $acceptTypes[$invoiceType]);
     }
 }

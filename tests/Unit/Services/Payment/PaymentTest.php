@@ -35,7 +35,13 @@ class PaymentTest extends \Tests\TestCase
         $this->mock("user_panel", function ($mock) {
             $mock->shouldReceive('pushUser')->withAnyArgs();
             $mock->shouldReceive('getUser')->withAnyArgs();
-            $mock->shouldReceive('charge')->withAnyArgs();
+            $mock->shouldReceive('charge')->withAnyArgs()->andReturn(
+                [
+                    'statement' => [
+                        'statement_id' => 'W12345'
+                    ]
+                ]
+            );
         });
 
         // 跳过银行卡回调签名验证， 这个验证在本地无法实现

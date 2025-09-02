@@ -170,6 +170,18 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
         Route::delete('commodity-discard/{id}', 'CommodityDiscardController@cancel')->name('home.commodity-discard.cancel');
         Route::put('commodity-discard-batch-confirm', 'CommodityDiscardController@batchConfirm')->name('home.commodity-discard.batch-confirm');
         Route::delete('commodity-discard-batch-cancel', 'CommodityDiscardController@batchCancel')->name('home.commodity-discard.batch-cancel');
+
+        // 充值记录
+        Route::get('charge-orders', 'ChargeOrdersController@index')->name('home.charge-orders.index');
+        Route::get('charge-orders/{id}', 'ChargeOrdersController@show')->name('home.charge-orders.show');
+        // 申请开票
+        Route::post('charge-orders/{id}/apply-invoice', 'ChargeOrdersController@applyInvoice')->name('home.charge-orders.apply-invoice');
+        // 线下充值
+        Route::get('offline-charge/bank-accounts', 'OfflineChargeController@getBankAccounts')->name('home.offline-charge.bank-accounts');
+        Route::post('offline-charge', 'OfflineChargeController@store')->name('home.offline-charge.store');
+        Route::get('offline-charge/{id}/resubmit', 'OfflineChargeController@resubmit')->name('home.offline-charge.resubmit');
+
+        // 发票管理
     });
 });
 
@@ -487,4 +499,14 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::get('activity-logs/list', [\App\Http\Controllers\Admin\ActivityLogController::class, 'list'])->name('admin.data-compass.activity-logs-list');
 
     Route::get('helper/format-tracking', 'HelperController@formatTracking')->name('admin.helper.format-tracking');
+
+    // 充值记录
+    Route::get('charge-orders', 'ChargeOrdersController@index')->name('admin.charge-orders.index');
+    Route::get('charge-orders/{id}', 'ChargeOrdersController@show')->name('admin.charge-orders.show');
+    // 线下充值审核
+    Route::patch('charge-orders/{id}/approve', 'ChargeOrdersController@approve')->name('admin.charge-orders.approve');
+    Route::patch('charge-orders/{id}/reject', 'ChargeOrdersController@reject')->name('admin.charge-orders.reject');
+    // 开发票
+    Route::patch('charge-orders/{id}/invoice-approve', 'ChargeOrdersController@invoiceApprove')->name('admin.charge-orders.invoice-approve');
+    Route::patch('charge-orders/{id}/invoice-reject', 'ChargeOrdersController@invoiceReject')->name('admin.charge-orders.invoice-reject');
 });

@@ -16,7 +16,7 @@ $factory->define(ChargeOrder::class, function (Faker $faker) {
         'req_payment_amount' => $faker->numberBetween(1, 100),
         'currency' => $faker->word(),
         'payment_id' => $faker->word(),
-        'charge_order_id' => $faker->word(),
+        'charge_order_id' => $faker->unique()->word,
         'meta' => $faker->words(),
         'created_at' => Carbon::now(),
         'updated_at' => Carbon::now(),

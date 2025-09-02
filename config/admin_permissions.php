@@ -1818,6 +1818,61 @@ return [
         ],
     ],
     [
+        'key' => 'charge-orders',
+        'name' => '充值管理',
+        'name_en' => 'Charge Management',
+        'children' => [
+            [
+                'key' => 'charge-orders-index',
+                'name' => '充值记录列表',
+                'name_en' => 'Charge Orders List',
+                'values' => [
+                    'admin.charge-orders.index'
+                ],
+            ],
+            [
+                'key' => 'charge-orders-show',
+                'name' => '充值记录详情',
+                'name_en' => 'Charge Order Details',
+                'values' => [
+                    'admin.charge-orders.show'
+                ],
+            ],
+            [
+                'key' => 'charge-orders-approve',
+                'name' => '线下充值审核通过',
+                'name_en' => 'Approve Offline Charge',
+                'values' => [
+                    'admin.charge-orders.approve'
+                ],
+            ],
+            [
+                'key' => 'charge-orders-reject',
+                'name' => '线下充值审核拒绝',
+                'name_en' => 'Reject Offline Charge',
+                'values' => [
+                    'admin.charge-orders.reject'
+                ],
+            ],
+            [
+                'key' => 'charge-orders-invoice-approve',
+                'name' => '开票申请审核通过',
+                'name_en' => 'Approve Invoice Application',
+                'values' => [
+                    'admin.charge-orders.invoice-approve'
+                ],
+            ],
+            [
+                'key' => 'charge-orders-invoice-reject',
+                'name' => '开票申请审核拒绝',
+                'name_en' => 'Reject Invoice Application',
+                'values' => [
+                    'admin.charge-orders.invoice-reject'
+                ],
+            ],
+        ]
+    ],
+    [
         'key' => 'user-statements',
         'name' => '账单与金额流水',
         'name_en' => 'Billing & Transactions',

@@ -47,6 +47,9 @@
     </UndefinedThisPropertyAssignment>
   </file>
   <file src="app/ChargeOrder.php">
+    <UndefinedClass occurrences="1">
+      <code>\Route</code>
+    </UndefinedClass>
     <InvalidScalarArgument occurrences="2">
       <code>$amount</code>
       <code>$this-&gt;getServiceFeeAmount($amount, $serviceFeeRate)</code>
