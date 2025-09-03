@@ -155,21 +155,18 @@ class UnloadingFullManager extends ChargeManager
             return false;
         }
 
-        $name = static::getChargeName('CHARGE_NAME_UNLOADING_SKUS');
-        $charges = $this->chargesMap[$name];
         $maxSKUs = 2;
-        // 9月1日之前用旧版计费
-        if (Carbon::now()->lt(Carbon::parse('2025-09-01'))) {
-            $maxSKUs = $charges[$this->containerStandard];
+        $skuCount = 0;
+        foreach ($this->chargeable->boxes as $box) {
+            $count = $box
+                ->items()
+                ->select('commodity_id')
+                ->get()
+                ->pluck('commodity_id')
+                ->unique()
+                ->count();
+            $skuCount = max($count, $skuCount);
         }
-
-        $skuCount = $this->chargeable
-            ->items()
-            ->select('commodity_id')
-            ->get()
-            ->pluck('commodity_id')
-            ->unique()
-            ->count();
 
         if ($skuCount > $maxSKUs) {
             return false;
@@ -196,20 +193,26 @@ class UnloadingFullManager extends ChargeManager
                 ]));
             }
         }
+        $boxes = [];
+        foreach ($this->chargeable->boxes as $box) {
+            $skusCount = $box
+                ->items()
+                ->select('commodity_id')
+                ->get()
+                ->pluck('commodity_id')
+                ->unique()
+                ->count();
+            $itemsCount = $box->items()->sum('count');
+            $boxes[] = ['skus_count' => $skusCount,'items_count' => $itemsCount];
+        }
+
         // 计费需要计算的额外参数
         $extraParam = [
             'container_standard' => $this->containerStandard ?? "",
             'arrived_truck_count' => $arrivedTruckCount,
             'is_live_unloading' => $this->chargeable->has_live_unloading_charge ?? false,
-            'boxes_count' => $this->chargeable->boxes()->count(),
-            'items_count' => $this->chargeable->item_count,
-            'skus_count' => $this->chargeable
-                            ->items()
-                            ->select('commodity_id')
-                            ->get()
-                            ->pluck('commodity_id')
-                            ->unique()
-                            ->count(),
+            'boxes_count' => count($boxes),
+            'boxes' => $boxes,
             'chargeable_id' => (string)$this->chargeable->id,
             'chargeable_class' => get_class($this->chargeable),
         ];
@@ -316,40 +319,24 @@ class UnloadingFullManager extends ChargeManager
     public function getUnloadingSkus()
     {
         $name = static::getChargeName('CHARGE_NAME_UNLOADING_SKUS');
-        $charges = $this->chargesMap[$name];
         $perSKUCharge = Helper::getCurrencyData([
             Warehouse::CURRENCY_USD => 0.2,
             Warehouse::CURRENCY_CAD => 0.2,
         ], $this->chargeable->currency);
         $maxSKUs = 2;
+        $charge = 0;
 
-        // 9月1日之前使用旧版计费
-        if (Carbon::now()->lt(Carbon::parse('2025-09-01'))) {
-            $maxSKUs = $charges[$this->containerStandard];
-            $perSKUCharge = Helper::getCurrencyData([
-                Warehouse::CURRENCY_USD => 5,
-                Warehouse::CURRENCY_CAD => 6
-            ], $this->chargeable->currency);
-        }
-
-        $skuCount = $this->chargeable
-            ->items()
-            ->select('commodity_id')
-            ->get()
-            ->pluck('commodity_id')
-            ->unique()
-            ->count();
-
-        if ($skuCount <= $maxSKUs) {
-            return null;
-        }
-
-        $items_count = $this->chargeable->item_count;
-        $charge = $perSKUCharge * $items_count;
-
-        // 9月1日之前使用旧版计费
-        if (Carbon::now()->lt(Carbon::parse('2025-09-01'))) {
-            $charge = $perSKUCharge * ($skuCount - $maxSKUs);
+        foreach ($this->chargeable->boxes as $box) {
+            $skusCount = $box
+                ->items()
+                ->select('commodity_id')
+                ->get()
+                ->pluck('commodity_id')
+                ->unique()
+                ->count();
+            if ($skusCount > $maxSKUs) {
+                $charge += ($box->items()->sum('count') * $perSKUCharge);
+            }
         }
 
         return new ChargeItem($name, $charge);
