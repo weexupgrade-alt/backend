@@ -49,6 +49,7 @@ trait HasPriceTable
             $priceTable = $this->getPriceTable();
 
             // 如果是出库单： 当前阶段，先不使用缓存的价格表，但是对比一下缓存和实时计算是否一致
+            // whj-note: 如果后面切换到缓存的价格表，这里需要处理： 计费的时候，不走缓存，走实时获取
             if ($this instanceof OutboundOrder) {
                 $cachedPriceTable = $this->getCachedPriceTable();
                 Helper::writeLog("outbound_price_table_cache", [

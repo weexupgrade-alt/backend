@@ -119,8 +119,12 @@ class OutboundOrderPriceTableCacheService
         try {
             $keyTemplate = config('cache.outbound_order_cache.keys.base_version');
             $key = str_replace('{id}', $id, $keyTemplate);
+            $version = Redis::get($key);
+            if (!$version){
+                $version = date("Y") . "_base_$id";
+            }
             Helper::writeLog('outbound_price_table_cache', "base_version_key: {$key}");
-            return Redis::get($key);
+            return $version;
         } catch (Exception $e) {
             $message = "获取基础版本号失败: " . $e->getMessage() . ", id: {$id}";
             Helper::writeLog("outbound_price_table_cache", $message);
