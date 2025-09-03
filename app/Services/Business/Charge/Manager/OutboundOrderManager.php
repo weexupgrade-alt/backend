@@ -25,7 +25,7 @@ class OutboundOrderManager extends ChargeManager
         $this->chargeable = $shippingOrder;
     }
 
-    public function chargeItemsAtOnce()
+    public function chargeItemsAtOnceParallel()
     {
         if (!$this->chargeItemsAtOnceData) {
             $this->chargeItemsAtOnceData =  collect([
@@ -78,7 +78,7 @@ class OutboundOrderManager extends ChargeManager
         return $this->executeAtomicCharge($totalPrice, $message, $orderId, $trackingNumber, $meta, $force);
     }
 
-    public function chargeItemsAtOnceParallel()
+    public function chargeItemsAtOnce()
     {
         if ($this->isManualPriceTable()) {
             // 手动设置的价格表
@@ -106,11 +106,11 @@ class OutboundOrderManager extends ChargeManager
         $totalVolume = OutboundOrder::getTotalVolume($this->chargeable);
         $postalCode = $this->chargeable->getCustomPostalCode() ?? '';
         $countryCode = $this->chargeable->getCustomCountryCode() ?? '';
-        $isSigcon = $this->chargeable->isSigcon();
+        $isSigcon = $this->chargeable->isSigcon() ?? false;
         $address = $this->chargeable->shipToAddress();
-        $isResicence = $address->is_residence == 1;
-        $shipToState = $address->state;
-        $shipFromState = $this->chargeable->shipFromAddress()->state;
+        $isResicence = isset($address->is_residence) ? $address->is_residence == 1 : false;
+        $shipToState = $address->state ?? '';
+        $shipFromState = $this->chargeable->shipFromAddress()->state ?? '';
         $packingCharge = $this->chargeable->packing_charge ?? 0;
 
         $orderWeight = $weight;
@@ -338,8 +338,8 @@ class OutboundOrderManager extends ChargeManager
             // 第一步计算得到的处理费和第二步计算得到的处理费，以数额较大的那个为最终处理费；
             $handleCharge = max($handleCharge, $charge);
 
-            // 9月1日之前沿用历史处理费
-            if (Carbon::now()->lt(Carbon::parse('2025-09-01'))) {
+            // 10月1日之前沿用历史处理费
+            if (Carbon::now()->lt(Carbon::parse('2025-10-01'))) {
                 $handleCharge = Helper::getCurrencyData([
                     Warehouse::CURRENCY_USD => 1,
                     Warehouse::CURRENCY_CAD => 1,

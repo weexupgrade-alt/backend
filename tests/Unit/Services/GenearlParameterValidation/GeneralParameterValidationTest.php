@@ -3,6 +3,7 @@
 namespace GenearlParameterValidation;
 
 use App\Commodity;
+use App\OrderAddress;
 use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
 use App\ReturnOrder;
@@ -47,9 +48,14 @@ class GeneralParameterValidationTest extends TestCase
         $this->seed(TestingSeeder::class);
         $this->mock("user_panel", function ($mock) {
             $mock->shouldReceive('pushUser')->withAnyArgs();
-            $mock->shouldReceive('getUser')->withAnyArgs();
+            $mock->shouldReceive('getUser')->withAnyArgs()->andReturn([
+                'balance' => 10,
+                'credit' => 10,
+                'wallets' => [],
+            ]);
             $mock->shouldReceive('getVendorConfig')->withAnyArgs();
             $mock->shouldReceive('pay')->withAnyArgs();
+            $mock->shouldReceive('getChargePackages')->withAnyArgs();
             $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
                 [
                     'key' => 'CHARGE_NAME_SHIPPING',
@@ -429,6 +435,9 @@ class GeneralParameterValidationTest extends TestCase
         $order = factory(OutboundOrder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id,
         ]);
 
         $url = route('admin.shipping-orders.update-order-manually', [

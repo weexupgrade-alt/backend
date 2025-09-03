@@ -9,8 +9,10 @@ use App\Http\Requests\Admin\WarehousesStorage\ContainerRequest;
 use App\Http\Requests\Admin\WarehousesStorage\DeleteStockTakeRequest;
 use App\Http\Requests\Admin\WarehousesStorage\GetCommodityBatchRequest;
 use App\Http\Requests\Admin\WarehousesStorage\GetStockTakeRequest;
+use App\Http\Requests\Admin\WarehousesStorage\SetStorageAllowTypeRequest;
 use App\Http\Requests\Admin\WarehousesStorage\StockTakePrintRequest;
 use App\Http\Requests\Admin\WarehousesStorage\StockTakeRequest;
+use App\Http\Requests\Admin\WarehousesStorage\StorageAllowTypeListRequest;
 use App\InboundOrder;
 use App\InboundOrderStocktake;
 use App\InventoryLog;
@@ -289,5 +291,50 @@ class WarehouseStorageController extends BaseController
         }
 
         return $this->response($batchs);
+    }
+
+    public function storageAllowTypeList(StorageAllowTypeListRequest $request)
+    {
+        /** @psalm-suppress all */
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
+        $storageArea = $request->input('storage_area', null);
+        $layer = $request->input('layer', null);
+        $containerId = $request->input('container_id', null);
+        $allowType = $request->input('allow_type', null);
+        $userId = $request->input('user_id', null);
+
+        $query = WarehouseStorage::query()
+            ->where('warehouse_id', $warehouseId)
+            ->when($storageArea, function ($query) use ($storageArea) {
+                $query->where('storage_area', $storageArea);
+            })
+            ->when($layer, function ($query) use ($layer) {
+                $query->where('layer', $layer);
+            })
+            ->when($containerId, function ($query) use ($containerId) {
+                $query->where('container_id', $containerId);
+            })
+            ->when($userId, function ($query) use ($userId) {
+                $query->where('user_id', $userId);
+            })
+            ->when($allowType, function ($query) use ($allowType) {
+                $query->where('allow_type', $allowType);
+            })
+            ->orderByRaw('CAST(container_id as BIGINT) asc');
+
+        /** @psalm-suppress all */
+        $pagination = $query->paginate(request('perPage', 20));
+
+        return $this->response($pagination);
+    }
+
+    public function setStorageAllowType(SetStorageAllowTypeRequest $request)
+    {
+        /** @var WarehouseStorage $storage */
+        $storage = $request->input('storage');
+        $storage->allow_type = $request->input('allow_type');
+        $storage->save();
+
+        return $this->response();
     }
 }

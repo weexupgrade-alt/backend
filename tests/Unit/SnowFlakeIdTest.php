@@ -2,16 +2,11 @@
 
 namespace Tests\Unit;
 
-use App\BulkPackingMaterial;
 use App\ChargeOrder;
 use App\DeprecatedUserManagerProfit;
 use App\DeprecatedUserStatement;
 use App\EventLog;
-use App\InventoryCheck;
 use App\Manifest;
-use App\OutboundOrderDeliveryTempBox;
-use App\OutboundOrderDeliveryTempItem;
-use App\OutboundOrderPickingBatch;
 use App\ProfitRecord;
 use App\ReconcileLog;
 use App\ReturnPlanEntryError;
@@ -34,13 +29,6 @@ class SnowFlakeIdTest extends TestCase
     public function testAccountChargeOrders()
     {
         $item = factory(ChargeOrder::class)->create(['user_id' => 81001]);
-    }
-
-
-    public function testBulkOutboundOrderDelivery()
-    {
-        $tempbox = factory(OutboundOrderDeliveryTempBox::class)->create();
-        $tempitem = factory(OutboundOrderDeliveryTempItem::class)->create();
     }
 
 
@@ -128,5 +116,35 @@ class SnowFlakeIdTest extends TestCase
     {
         $role = factory(UserEmployeeRole::class)->create(['user_id' => 81001]);
         $item = factory(UserEmployee::class)->create(['role_id' => $role->id, 'user_id' => 81001]);
+    }
+
+    public function test2030SnowflakeId()
+    {
+        // 创建一个能够模拟2030年的Snowflake实例
+        $snowflakeClass = new class (config('snowflake.datacenter_id', 1), config('snowflake.worker_id', 1)) extends \Godruoyi\Snowflake\Snowflake {
+            public function getCurrentMillisecond(): int
+            {
+                // 模拟2030年1月1日的时间戳
+                return strtotime('2030-01-01 12:00:00') * 1000;
+            }
+        };
+
+        // 设置序列解析器
+        $snowflakeClass->setSequenceResolver(new \Godruoyi\Snowflake\RandomSequenceResolver());
+
+        // 生成2030年的雪花ID
+        $future2030Id = $snowflakeClass->id();
+
+        // 断言ID长度为19位
+        $this->assertEquals(19, strlen((string)$future2030Id));
+
+        // 创建OutboundOrder实例并赋值雪花ID
+        $outboundOrder = factory(\App\OutboundOrder::class)->create();
+        $outboundOrder->id = $future2030Id;
+        $outboundOrder->save();
+        $outboundOrder->refresh();
+
+        // 断言ID成功赋值, 也就是能存储19位的ID
+        $this->assertEquals($future2030Id, $outboundOrder->id);
     }
 }

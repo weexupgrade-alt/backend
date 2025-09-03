@@ -35,6 +35,7 @@ use Mockery;
 use Mockery\MockInterface;
 use Tests\FeatureTestCase;
 use App\Helper;
+use App\Services\Business\Charge\ChargeItem;
 
 // @codingStandardsIgnoreStart
 class OutboundOrderTest extends FeatureTestCase
@@ -174,6 +175,7 @@ class OutboundOrderTest extends FeatureTestCase
         $this->mock("user_panel", function ($mock) {
             $mock->shouldReceive('pushUser')->withAnyArgs();
             $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+            $mock->shouldReceive('getChargePackages')->withAnyArgs();
             $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
                 [
                     'key' => 'CHARGE_NAME_SHIPPING',
@@ -192,6 +194,10 @@ class OutboundOrderTest extends FeatureTestCase
         $outboundOrder = factory(OutboundOrder::class)->create([
             'id' => 5,
             'warehouse_id' => 1,
+        ]);
+        factory(OrderAddress::class)->create([
+            'id' => 1,
+            'orderable_id' => $outboundOrder->id,
         ]);
 
         $outboundOrder->label_image_url = 'http://baidu.com';
@@ -634,6 +640,10 @@ class OutboundOrderTest extends FeatureTestCase
         $container->take_batch_id = $batch->id;
         $container->take_batch_time = $batch->put_on_at;
         $container->save();
+        factory(OrderAddress::class)->create([
+            'id' => 2,
+            'orderable_id' => $order->id,
+        ]);
 
         $order->changeState(OutboundOrder::STATE_WAITING_FOR_SORT);
         factory(OrderItem::class)->create([
@@ -1464,6 +1474,7 @@ class OutboundOrderTest extends FeatureTestCase
             $mock->shouldReceive('charge')->withAnyArgs();
             $mock->shouldReceive('getVendorConfig')->withAnyArgs();
             $mock->shouldReceive('getOneDiscount')->withAnyArgs();
+            $mock->shouldReceive('getChargePackages')->withAnyArgs();
             $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
                 [
                     'key' => 'CHARGE_NAME_SHIPPING',
@@ -1536,6 +1547,9 @@ class OutboundOrderTest extends FeatureTestCase
             'order_type' => OutboundOrder::TYPE_TRANSFER,
             'user_id' => $user->id,
             'shipping_channel_key' => 'truck',
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $bulkOutboundOrder->id,
         ]);
 
         $bulkOutboundOrder->state = OutboundOrder::STATE_UNCHARGED;
@@ -1673,6 +1687,7 @@ class OutboundOrderTest extends FeatureTestCase
             $mock->shouldReceive('pushUser')->withAnyArgs();
             $mock->shouldReceive('getVendorConfig')->withAnyArgs();
             $mock->shouldReceive('getOneDiscount')->withAnyArgs();
+            $mock->shouldReceive('getChargePackages')->withAnyArgs()->andReturn([new ChargeItem('自提费',1),new ChargeItem('处理费',1)]);
             $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn($this->getChargeNamesMockData());
             $mock->shouldReceive('pay')->withAnyArgs();
         });
@@ -1686,7 +1701,6 @@ class OutboundOrderTest extends FeatureTestCase
         $bulkOutboundOrder->save();
         factory(OutboundOrderDeliveryBox::class)->create([
             'order_id' => $bulkOutboundOrder->id,
-            'label_image_url' => 'label_url'
         ]);
 
         $bulkOutboundOrder->runCharge();

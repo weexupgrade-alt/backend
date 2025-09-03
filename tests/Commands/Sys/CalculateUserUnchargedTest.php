@@ -4,12 +4,14 @@ namespace Sys;
 
 use App\Commodity;
 use App\Console\Commands\Sys\CalculateUserUncharged;
+use App\Exceptions\LogicException;
 use App\Jobs\Charge\CalculateUnchargedJob;
 use App\Models\WarehouseShippingChannel;
 use App\OrderAddress;
 use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
 use App\OutboundOrderDeliveryBoxItem;
+use App\Services\Business\Charge\ChargeItem;
 use App\Services\Global\SysLock\SimpleRoughLock;
 use App\User;
 use App\Warehouse;
@@ -49,6 +51,7 @@ class CalculateUserUnchargedTest extends \Tests\TestCase
             $mock->shouldReceive('getVendorConfig')->withAnyArgs();
             $mock->shouldReceive('getOneDiscount')->withAnyArgs();
             $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn($this->getChargeNamesMockData());
+            $mock->shouldReceive('getChargePackages')->withAnyArgs()->andReturn([new ChargeItem('处理费',1)]);
         });
     }
 
@@ -295,6 +298,19 @@ class CalculateUserUnchargedTest extends \Tests\TestCase
      */
     public function testCalculateOrderUnchargedError()
     {
+        $this->mock("user_panel", function ($mock) {
+            $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('getUser')->withAnyArgs()->andReturn([
+                'balance' => 1000,
+                'credit' => 1000,
+                'wallets' => [],
+            ]);
+            $mock->shouldReceive('charge')->withAnyArgs();
+            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+            $mock->shouldReceive('getOneDiscount')->withAnyArgs();
+            $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn($this->getChargeNamesMockData());
+            $mock->shouldReceive('getChargePackages')->withAnyArgs()->andThrow(LogicException::class, 'test error');
+        });
         $user = User::first();
 
         $order = factory(OutboundOrder::class)->create([

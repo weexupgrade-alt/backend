@@ -333,6 +333,16 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
         'task/create-appoint-batch-scattered-deduce',
         'WarehouseStorageTaskController@createAppointBatchScatterdDeduce'
     )->name('admin.task.create-appoint-batch-scattered-deduce');
+    // 储位允许类型储位列表
+    Route::get(
+        'warehouse-storage/storage-allow-type-list',
+        'WarehouseStorageController@storageAllowTypeList'
+    )->name('admin.warehouse-storage.storage-allow-type-list');
+    // 设置储位允许类型
+    Route::post(
+        'warehouse-storage/set-storage-allow-type',
+        'WarehouseStorageController@setStorageAllowType'
+    )->name('admin.warehouse-storage.set-storage-allow-type');
 
     // 入库单
     Route::delete('warehouse-entries/spread-batch-delete', 'WarehouseEntriesController@spreadBatchDelete')->name('admin.warehouse-entries.spread-batch-delete');
