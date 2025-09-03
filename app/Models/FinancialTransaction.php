@@ -360,27 +360,42 @@ class FinancialTransaction extends Model implements Auditable
         $details = [];
         foreach ($this->charge_items as $item) {
             $details[] = array(
-                'name' => $item['name'],
+                'name' => $item['key'],
                 'plan_amount' => $item['amount'],
-                'chargeable_type' => 'SURCHARGE',
-                'chargeable_id' => $this->id,
+                'identifier_type' => 'SURCHARGE',
+                'identifier' => $this->id,
                 "charged_at" => Carbon::now("UTC"),
                 "mode" => "once",
             );
         }
         // 调用扣费接口
-        app('user_panel')->surcharge($this->id, $this->user_id, $details, $this->amount, $this->currency, $this->remark);
+        $result = app('user_panel')->surcharge($this->id, $this->user_id, $details, $this->amount, $this->currency, $this->remark, ['eng_message' => 'Surcharge :' . $this->remark]);
+        if ($result && isset($result['statement_id'])) {
+            // 保存流水号
+            $this->statementId = $result['statement_id'];
+            $this->save();
+        }
     }
 
     public function doRefund()
     {
         // 调用扣费接口
-        app('user_panel')->refund($this->id, $this->user_id, $this->refund_type, $this->statements, $this->amount, $this->currency, $this->remark);
+        $result = app('user_panel')->refund($this->id, $this->user_id, $this->refund_type, $this->statements, $this->amount, $this->currency, $this->remark, ['eng_message' => 'Refund :' . $this->remark]);
+        if ($result && isset($result['statement_id'])) {
+            // 保存流水号
+            $this->statementId = $result['statement_id'];
+            $this->save();
+        }
     }
 
     public function doVirtualRecharge()
     {
         // 调用扣费接口
-        app('user_panel')->virtualRecharge($this->id, $this->user_id, $this->charged_at, $this->amount, $this->currency, $this->remark);
+        $result = app('user_panel')->virtualRecharge($this->id, $this->user_id, $this->charged_at, $this->amount, $this->currency, $this->remark, ['eng_message' => 'Virtual Recharge :' . $this->remark]);
+        if ($result && isset($result['statement_id'])) {
+            // 保存流水号
+            $this->statementId = $result['statement_id'];
+            $this->save();
+        }
     }
 }

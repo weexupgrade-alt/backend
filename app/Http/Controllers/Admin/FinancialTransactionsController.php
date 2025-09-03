@@ -171,6 +171,12 @@ class FinancialTransactionsController extends BaseController
             $transaction->type = FinancialTransaction::TYPE_VIRTUAL_RECHARGE;
             $transaction->admin_id = \auth('admin')->id();
             $transaction->save();
+            // 立即提交
+            if ($request->input('confirm')) {
+                if ($transaction->canSubmit()) {
+                    $transaction->runEvent('submit');
+                }
+            }
         });
         return $this->response();
     }
@@ -199,6 +205,13 @@ class FinancialTransactionsController extends BaseController
             $transaction->type = FinancialTransaction::TYPE_REFUND;
             $transaction->admin_id = \auth('admin')->id();
             $transaction->save();
+
+            // 立即提交
+            if ($request->input('confirm')) {
+                if ($transaction->canSubmit()) {
+                    $transaction->runEvent('submit');
+                }
+            }
         });
         return $this->response();
     }
@@ -250,6 +263,13 @@ class FinancialTransactionsController extends BaseController
             $transaction->type = FinancialTransaction::TYPE_SURCHARGE;
             $transaction->admin_id = \auth('admin')->id();
             $transaction->save();
+
+            // 立即确认
+            if ($request->input('confirm')) {
+                if ($transaction->canConfirm()) {
+                    $transaction->runEvent('confirm');
+                }
+            }
         });
         return $this->response();
     }
@@ -419,7 +439,7 @@ class FinancialTransactionsController extends BaseController
     public function chargeItems()
     {
         $service = app('user_panel');
-        $chargeItems = $service->getChargeNames();
+        $chargeItems = $service->getSurchargeNames();
         return $this->response($chargeItems);
     }
 

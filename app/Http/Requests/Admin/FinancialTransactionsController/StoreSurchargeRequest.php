@@ -60,6 +60,10 @@ class StoreSurchargeRequest extends FormRequest
                 'regex:/^\d+(\.\d{1,2})?$/',
                 'min:0.01'
             ],
+            'confirm' => [
+                'nullable',
+                'boolean'
+            ]
         ];
     }
 }

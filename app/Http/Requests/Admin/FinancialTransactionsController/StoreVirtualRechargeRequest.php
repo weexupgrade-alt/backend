@@ -50,6 +50,10 @@ class StoreVirtualRechargeRequest extends FormRequest
                 'required',
                 'date',
             ],
+            'confirm' => [
+                'nullable',
+                'boolean'
+            ]
         ];
     }
 }

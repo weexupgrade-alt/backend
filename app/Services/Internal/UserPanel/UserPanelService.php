@@ -1411,4 +1411,13 @@ class UserPanelService
             ],
         ], 'data', 'throw');
     }
+
+    public function getSurchargeNames()
+    {
+        return $this->request("getSurchargeNames", "GET", "/financial_transactions/charge_names", [
+            'query' => [
+                'language' => app()->getLocale()
+            ]
+        ], 'data', 'throw');
+    }
 }

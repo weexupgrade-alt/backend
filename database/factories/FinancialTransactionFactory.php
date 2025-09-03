@@ -163,11 +163,13 @@ $factory->state(FinancialTransaction::class, 'surcharge', function (Faker $faker
         'refund_type' => null,
         'charge_items' => [
             [
+                'key' => 'SHIPPING',
                 'name' => $faker->word,
                 'amount' => $faker->randomFloat(2, 1, 100),
                 'currency' => 'USD'
             ],
             [
+                'key' => 'HANDLE',
                 'name' => $faker->word,
                 'amount' => $faker->randomFloat(2, 1, 50),
                 'currency' => 'USD'

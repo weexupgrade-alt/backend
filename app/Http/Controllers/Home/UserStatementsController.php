@@ -28,6 +28,8 @@ class UserStatementsController extends BaseController
         $page           = $request->input('page', 1);
         $perPage        = $request->input('perPage', 50);
         $currency       = $request->input('currency');
+        $operation_type       = $request->input('operation_type');
+
 
         $query = [
             'user_id'   => Auth::user()->id,
@@ -39,6 +41,7 @@ class UserStatementsController extends BaseController
         $orderId        && $query['order_id']       = $orderId;
         $direction      && $query['direction']      = $direction;
         $currency       && $query['currency']       = $currency;
+        $operation_type       && $query['operation_type']       = $operation_type;
         if ($queryDateRange) {
             [$createdFrom, $createdTo] = explode(' - ', $queryDateRange);
 

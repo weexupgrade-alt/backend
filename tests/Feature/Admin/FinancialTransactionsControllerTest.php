@@ -349,7 +349,7 @@ class FinancialTransactionsControllerTest extends FeatureTestCase
      * 测试创建额外扣费
      * @return void
      */
-    public function testStoreSurcharge()
+    public function testStoreSurchargeDraft()
     {
         $bodyList = [
             [
@@ -381,6 +381,48 @@ class FinancialTransactionsControllerTest extends FeatureTestCase
         $this->assertNotNull($transaction);
         $this->assertEquals(FinancialTransaction::TYPE_SURCHARGE, $transaction->type);
         $this->assertNotNull($transaction->charge_items);
+        $this->assertEquals(FinancialTransaction::STATE_DRAFT, $transaction->state);
+        $this->assertCount(2, $transaction->charge_items);
+    }
+
+    /**
+     * 测试创建额外扣费
+     * @return void
+     */
+    public function testStoreSurchargeConfirm()
+    {
+        $bodyList = [
+            [
+                'user_id' => 80000,
+                'currency' => 'USD',
+                'amount' => 50.00,
+                'remark' => 'Surcharge test',
+                'charge_items' => [
+                    [
+                        'key' => 'CHARGE_NAME_SHIPPING',
+                        'name' => 'Shipping fee',
+                        'amount' => 30.00,
+                    ],
+                    [
+                        'key' => 'HANDLE',
+                        'name' => 'Handling fee',
+                        'amount' => 20.00,
+                    ]
+                ],
+                'confirm' => true
+            ]
+        ];
+
+        foreach ($bodyList as $body) {
+            $response = $this->adminSignIn()->json('POST', 'admin/financial-transactions/surcharges', $body);
+            $response->assertStatus(200);
+        }
+
+        $transaction = FinancialTransaction::where('type', FinancialTransaction::TYPE_SURCHARGE)->first();
+        $this->assertNotNull($transaction);
+        $this->assertEquals(FinancialTransaction::TYPE_SURCHARGE, $transaction->type);
+        $this->assertNotNull($transaction->charge_items);
+        $this->assertEquals(FinancialTransaction::STATE_FINISHED, $transaction->state);
         $this->assertCount(2, $transaction->charge_items);
     }
 

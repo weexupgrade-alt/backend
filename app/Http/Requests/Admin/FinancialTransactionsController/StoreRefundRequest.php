@@ -92,6 +92,10 @@ class StoreRefundRequest extends FormRequest
             'images' => [
                 'nullable',
                 'array'
+            ],
+            'confirm' => [
+                'nullable',
+                'boolean'
             ]
         ];
     }
