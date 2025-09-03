@@ -51,6 +51,10 @@ trait HasPriceTable
             // 如果是出库单： 当前阶段，先不使用缓存的价格表，但是对比一下缓存和实时计算是否一致
             if ($this instanceof OutboundOrder) {
                 $cachedPriceTable = $this->getCachedPriceTable();
+                Helper::writeLog("outbound_price_table_cache", [
+                    'cached_price_table' => $cachedPriceTable,
+                    'real_time_price_table' => $priceTable
+                ]);
                 if (json_encode($cachedPriceTable) != json_encode($priceTable)) {
                     $message = "价格表不一致, id: {$this->id}, 计算的价格表: " . json_encode($priceTable) . ", 缓存的价格表: "; //@codingStandardsIgnoreLine
                     Helper::writeLog("outbound_price_table_cache", $message . json_encode($cachedPriceTable));

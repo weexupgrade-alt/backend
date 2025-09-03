@@ -119,7 +119,7 @@ class OutboundOrderPriceTableCacheService
         try {
             $keyTemplate = config('cache.outbound_order_cache.keys.base_version');
             $key = str_replace('{id}', $id, $keyTemplate);
-
+            Helper::writeLog('outbound_price_table_cache', "base_version_key: {$key}");
             return Redis::get($key);
         } catch (Exception $e) {
             $message = "获取基础版本号失败: " . $e->getMessage() . ", id: {$id}";
@@ -163,6 +163,7 @@ class OutboundOrderPriceTableCacheService
                         case 'packing_materials':
                         case 'users':
                             $versionKey = str_replace(['{table}', '{id}'], [$table, $relatedId], $versionKeyTemplate);
+                            Helper::writeLog('outbound_price_table_cache', "{$table}_version_key: {$versionKey}");
                             $version = Redis::get($versionKey);
                             if (!$version){
                                 $version = date("Y") . "_{$table}_$relatedId";
@@ -204,7 +205,7 @@ class OutboundOrderPriceTableCacheService
     {
         try {
             $key = config('cache.outbound_order_cache.keys.global_version');
-
+            Helper::writeLog('outbound_price_table_cache', "global_version_key: {$key}");
             return Redis::get($key);
         } catch (Exception $e) {
             $message = "获取全局版本号失败: " . $e->getMessage();
