@@ -33,8 +33,8 @@ class FinancialTransactionsController extends BaseController
     {
         $queryTransactionId = $request->input('queryTransactionId');
         $queryUserId = $request->input('queryUserId');
-        $queryType = $request->input('type');
-        $queryState = $request->input('state');
+        $queryType = $request->input('queryType');
+        $queryState = $request->input('queryState');
         $queryCurrency = $request->input('currency');
         $statementId = $request->input('statementId');
         $queryDateRange = $request->input('queryDateRange');
@@ -129,7 +129,7 @@ class FinancialTransactionsController extends BaseController
         if ($queryReviewer) {
             // 财务 按角色查询
             // 徐易 和 张昊铱 按用户查询
-            $reviewers = config('financial')['reviewer_rule'];
+            $reviewers = config('financial')['review_rule'];
             foreach ($reviewers as $type) {
                 foreach ($type as $rule) {
                     if ($rule['name'] == $queryReviewer) {

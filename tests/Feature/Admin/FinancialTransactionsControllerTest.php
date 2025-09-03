@@ -101,7 +101,7 @@ class FinancialTransactionsControllerTest extends FeatureTestCase
 
         // 测试按交易类型查询
         $response = $this->adminSignIn()->json('GET', 'admin/financial-transactions', [
-            'type' => FinancialTransaction::TYPE_REFUND
+            'queryType' => FinancialTransaction::TYPE_REFUND
         ]);
         $response->assertStatus(200);
         $responseData = $response->json('data.data');
@@ -112,7 +112,7 @@ class FinancialTransactionsControllerTest extends FeatureTestCase
 
         // 测试按状态查询
         $response = $this->adminSignIn()->json('GET', 'admin/financial-transactions', [
-            'state' => FinancialTransaction::STATE_DRAFT
+            'queryState' => FinancialTransaction::STATE_DRAFT
         ]);
         $response->assertStatus(200);
         $responseData = $response->json('data.data');
@@ -253,10 +253,10 @@ class FinancialTransactionsControllerTest extends FeatureTestCase
     }
 
     /**
-     * 测试创建虚拟充值
+     * 测试创建虚拟充值草稿
      * @return void
      */
-    public function testStoreVirtualRecharge()
+    public function testStoreVirtualRechargeDraft()
     {
         $bodyList = [
             [
@@ -276,6 +276,36 @@ class FinancialTransactionsControllerTest extends FeatureTestCase
         $transaction = FinancialTransaction::where('type', FinancialTransaction::TYPE_VIRTUAL_RECHARGE)->first();
         $this->assertNotNull($transaction);
         $this->assertEquals(FinancialTransaction::TYPE_VIRTUAL_RECHARGE, $transaction->type);
+        $this->assertEquals(FinancialTransaction::STATE_DRAFT, $transaction->state);
+        $this->assertEquals(100.00, $transaction->amount);
+    }
+
+    /**
+     * 测试创建虚拟充值确认保存
+     * @return void
+     */
+    public function testStoreVirtualRechargeConfirm()
+    {
+        $bodyList = [
+            [
+                'user_id' => 80000,
+                'currency' => 'USD',
+                'amount' => 100.00,
+                'remark' => 'Virtual recharge test',
+                'charged_at' => now()->toDateTimeString(),
+                'confirm' => true
+            ]
+        ];
+
+        foreach ($bodyList as $body) {
+            $response = $this->adminSignIn()->json('POST', 'admin/financial-transactions/virtual-recharges', $body);
+            $response->assertStatus(200);
+        }
+
+        $transaction = FinancialTransaction::where('type', FinancialTransaction::TYPE_VIRTUAL_RECHARGE)->first();
+        $this->assertNotNull($transaction);
+        $this->assertEquals(FinancialTransaction::TYPE_VIRTUAL_RECHARGE, $transaction->type);
+        $this->assertEquals(FinancialTransaction::STATE_PENDING_REVIEW, $transaction->state);
         $this->assertEquals(100.00, $transaction->amount);
     }
 
@@ -283,7 +313,7 @@ class FinancialTransactionsControllerTest extends FeatureTestCase
      * 测试创建特殊返款
      * @return void
      */
-    public function testStoreRefund()
+    public function testStoreRefundDraft()
     {
         $bodyList = array(
             0 =>
@@ -303,6 +333,36 @@ class FinancialTransactionsControllerTest extends FeatureTestCase
         $transaction = FinancialTransaction::where('type', FinancialTransaction::TYPE_REFUND)->first();
         $this->assertNotNull($transaction);
         $this->assertEquals(FinancialTransaction::TYPE_REFUND, $transaction->type);
+        $this->assertEquals(FinancialTransaction::STATE_DRAFT, $transaction->state);
+        $this->assertEquals('special_refund', $transaction->refund_type);
+    }
+
+        /**
+     * 测试创建特殊返款
+     * @return void
+     */
+    public function testStoreRefundConfirm()
+    {
+        $bodyList = array(
+            0 =>
+                array(
+                    'user_id' => 80000,
+                    'refund_type' => 'special_refund',
+                    'currency' => 'USD',
+                    'amount' => 0.01,
+                    'remark' => 'a',
+                    'confirm' => true
+                ),
+        );
+        foreach ($bodyList as $body) {
+            $response = $this->adminSignIn()->json('POST', 'admin/financial-transactions/refunds', $body);
+            $response->assertStatus(200);
+        }
+
+        $transaction = FinancialTransaction::where('type', FinancialTransaction::TYPE_REFUND)->first();
+        $this->assertNotNull($transaction);
+        $this->assertEquals(FinancialTransaction::TYPE_REFUND, $transaction->type);
+        $this->assertEquals(FinancialTransaction::STATE_PENDING_REVIEW, $transaction->state);
         $this->assertEquals('special_refund', $transaction->refund_type);
     }
 

@@ -32,12 +32,12 @@ class IndexRequest extends FormRequest
                     }
                 }
             ],
-            'type' => [
+            'queryType' => [
                 'nullable',
                 'string',
                 Rule::in(FinancialTransaction::getTypes())
             ],
-            'state' => [
+            'queryState' => [
                 'nullable',
                 'string',
                 Rule::in([

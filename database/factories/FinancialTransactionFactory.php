@@ -79,7 +79,7 @@ $factory->define(FinancialTransaction::class, function (Faker $faker) {
         'reviewed_at' => null,
         'reviewer_roles' => $faker->optional()->randomElements([1, 2, 3], $faker->numberBetween(1, 2)),
         'reviewer_users' => $faker->optional()->randomElements([1, 2, 3, 4, 5], $faker->numberBetween(1, 3)),
-        'statementId' => $faker->optional()->word
+        'statementId' => null
     ];
 });
 

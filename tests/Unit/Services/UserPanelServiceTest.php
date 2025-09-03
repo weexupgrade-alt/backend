@@ -893,5 +893,49 @@ class UserPanelServiceTest extends TestCase
         $entry = factory(InboundOrder::class)->create();
         $this->assertEquals(UserPanelService::DISCOUNT_TYPE_DEFAULT, UserPanelService::getDiscountTypeMap($entry));
     }
+
+    /**
+     * 用户面板获取额外扣费名目成功
+     * @group Unit/Services
+     */
+    public function testGetSurchargeNamesSuccess()
+    {
+        $mockSurchargeNames = [
+            'outbound_order' => [
+                [
+                    'key' => 'SHIPPING',
+                    'name' => '运费',
+                    'type' => 'outbound_order'
+                ],
+                [
+                    'name' => 'HANDLE',
+                    'chinese_name' => '处理费',
+                    'type' => 'outbound_order'
+                ]
+            ]
+        ];
+
+        $userService = $this->mockUserServiceWithResponse([
+            new Response(200, [], json_encode(['data' => $mockSurchargeNames])),
+        ]);
+
+        $result = $userService->getSurchargeNames();
+
+        $this->assertEquals($mockSurchargeNames, $result);
+    }
+
+    /**
+     * 用户面板获取额外扣费名目失败抛异常
+     * @group Unit/Services
+     */
+    public function testGetSurchargeNamesFailWithException()
+    {
+        $userService = $this->mockUserServiceWithResponse([
+            new Response(400, [], json_encode(['message' => 'Bad Request'])),
+        ]);
+
+        $this->expectException(LogicException::class);
+        $userService->getSurchargeNames();
+    }
 }
 // @codingStandardsIgnoreEnd
