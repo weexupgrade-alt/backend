@@ -710,6 +710,10 @@ class ScanOrdersControllerTest extends FeatureTestCase
             ]),
         ]);
 
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+
         $response = $this->adminSignIn()->json(
             'PATCH',
             route('admin.scan-order.apply-packing-material', ['id' => $order->id]),
