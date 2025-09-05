@@ -22,6 +22,7 @@ use App\Services\Internal\Notify\Feishu;
 use App\Services\Internal\UserPanel\UserPanelService;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\RobotTrait;
+use App\Traits\HybridPickingTrait;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -940,9 +941,11 @@ class Commodity extends AppModel implements PrintAble, Auditable
                 $model->fillWarehouse();
             }
             RobotTrait::checkBarcodeIsReserve($model->barCode);
+            HybridPickingTrait::checkBarcodeIsReserve($model->barCode);
         });
         self::updating(function ($model) {
             RobotTrait::checkBarcodeIsReserve($model->barCode);
+            HybridPickingTrait::checkBarcodeIsReserve($model->barCode);
             self::watchPropertyChange($model);
         });
 

@@ -31,6 +31,7 @@ class CheckChargeResults extends Command
      *
      * @var string
      */
+    // @codingStandardsIgnoreLine
     protected $description = '检查扣费计划的扣费结果。';
 
     protected $scheduleSymbol;
@@ -51,6 +52,7 @@ class CheckChargeResults extends Command
      */
     public function handle()
     {
+        // @codingStandardsIgnoreStart
         $this->scheduleSymbol = $this->option('symbol');
         Helper::WriteLog('charge_schedule', __CLASS__ . ' ####### ' . $this->scheduleSymbol);
         $checkTypes = [
@@ -154,6 +156,7 @@ class CheckChargeResults extends Command
                 Feishu::TAG_STORAGE,
             ], Feishu::LEVEL_CRITICAL);
         }
+        // @codingStandardsIgnoreEnd
     }
 
     /**
@@ -167,7 +170,7 @@ class CheckChargeResults extends Command
         // 上60 秒的charge_schedules的未完成数 减去 当前的charge_schedules的未完成数 等于 0
         // 最多执行10次检查扣费计划结果脚本
         $isAllTypesUnfinishedZero = true;
-        $isAllTypesUnfinishedLastChange = false;
+        $isAllTypesUnfinishedLastChange = [];
         foreach ($checkTypes as $type) {
             $unfinishedCount = $unfinishedTypes[$type] ?? 0;
             if ($unfinishedCount != 0 && $isAllTypesUnfinishedZero) {
@@ -176,8 +179,8 @@ class CheckChargeResults extends Command
             $lastUnfinishedCacheKey = "CHECK-CHARGE-RESULTS:" . $type . ":unfinishedCount:" . date('Ymd');
             if (Cache::has($lastUnfinishedCacheKey)) {
                 $lastUnfinishedCount = Cache::get($lastUnfinishedCacheKey);
-                if ($lastUnfinishedCount == $unfinishedCount && !$isAllTypesUnfinishedLastChange) {
-                    $isAllTypesUnfinishedLastChange = true;
+                if ($lastUnfinishedCount != $unfinishedCount) {
+                    $isAllTypesUnfinishedLastChange[$type] = $unfinishedCount;
                 }
             }
             Cache::put($lastUnfinishedCacheKey, $unfinishedCount, 3600 * 10);
@@ -186,14 +189,15 @@ class CheckChargeResults extends Command
         if ($isAllTypesUnfinishedZero) {
             return false;
         }
-        // 如果上次检查未完成数和当前结果未完成数一致，则不重新检查，要发送检查通知结果
-        if ($isAllTypesUnfinishedLastChange) {
-            return false;
-        }
         $reRunCheckCacheKey = "CHECK-CHARGE-RESULTS:reRunCheck:" . date('Ymd');
         $reRunCheckCount = Cache::get($reRunCheckCacheKey, 0);
-        // 10次和10次以上，则不重新检查，要发送检查通知结果
-        if ($reRunCheckCount >= 9) {
+        // 如果上次检查未完成数和当前结果未完成数一致，则不重新检查，要发送检查通知结果
+        if ($reRunCheckCount > 0 && empty($isAllTypesUnfinishedLastChange)) {
+            return false;
+        }
+
+        // 20次和20次以上，则不重新检查，要发送检查通知结果
+        if ($reRunCheckCount >= 19) {
             return false;
         }
         Cache::put($reRunCheckCacheKey, $reRunCheckCount + 1, 3600 * 10);

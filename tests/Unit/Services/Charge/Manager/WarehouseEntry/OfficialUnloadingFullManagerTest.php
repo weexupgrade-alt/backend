@@ -173,6 +173,7 @@ class OfficialUnloadingFullManagerTest extends FeatureTestCase
         // 普通用户，箱子数 499，SKU数30，超过25，有卸柜SKU附加费
         $entry->user_id = 80000;
         $entry->shouldReceive('items->select->get->pluck->unique->count')->andReturnValues([30, 30, 30, 30, 91, 91]);
+        $entry->item_count = 1;
         $isZeroPermitted = $manager->isZeroPermitted();
         $this->assertEquals(false, $isZeroPermitted);
         $chargeItem = $manager->getUnloadingSkus();
