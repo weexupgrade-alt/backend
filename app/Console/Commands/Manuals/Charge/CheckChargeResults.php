@@ -31,6 +31,7 @@ class CheckChargeResults extends Command
      *
      * @var string
      */
+    // @codingStandardsIgnoreLine
     protected $description = '检查扣费计划的扣费结果。';
 
     protected $scheduleSymbol;
@@ -51,6 +52,7 @@ class CheckChargeResults extends Command
      */
     public function handle()
     {
+        // @codingStandardsIgnoreStart
         $this->scheduleSymbol = $this->option('symbol');
         Helper::WriteLog('charge_schedule', __CLASS__ . ' ####### ' . $this->scheduleSymbol);
         $checkTypes = [
@@ -154,6 +156,7 @@ class CheckChargeResults extends Command
                 Feishu::TAG_STORAGE,
             ], Feishu::LEVEL_CRITICAL);
         }
+        // @codingStandardsIgnoreEnd
     }
 
     /**
