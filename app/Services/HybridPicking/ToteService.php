@@ -307,8 +307,8 @@ class ToteService
             // 如果是 SINGLE 任务，直接返回 X1 料箱
             return 'X1';
         } else {
-            // 如果是 STANDARD 任务，直接返回 W30 料箱
-            return 'W30';
+            // 如果是 STANDARD 任务，直接返回 W3X 料箱
+            return 'W3X';
         }
 //        $toteTypes = $this->getToteTypesByJobMethod($orderJob->job_method);
 //        $orderJobToteType = null;

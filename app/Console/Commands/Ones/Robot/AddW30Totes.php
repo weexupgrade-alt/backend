@@ -71,15 +71,15 @@ class AddW30Totes extends Command
                 continue;
             }
 
-            // 检查是否已经存在该仓库的 W30 料箱
+            // 检查是否已经存在该仓库的 W3X 料箱
             if (RobotTote::where('warehouse_id', $warehouseId)->where('type_id', $type->id)->count() > 0) {
-                $this->error("仓库ID为 {$warehouseId} 的 W30 料箱已存在，跳过初始化。");
+                $this->error("仓库ID为 {$warehouseId} 的 W3X 料箱已存在，跳过初始化。");
                 continue;
             }
 
             for ($i = 1; $i <= $toteCount; $i++) { /** @phpstan-ignore-line */
                 $tote_serial = str_pad((string)$i, 3, '0', STR_PAD_LEFT);
-                $tote_sn = 'W30' . $tote_serial ;
+                $tote_sn = 'W3X' . $tote_serial ;
                 $tote = \App\Models\RobotTote::create([
                     'tote_sn' => $tote_sn,
                     'type_id' => $type->id,
@@ -88,7 +88,7 @@ class AddW30Totes extends Command
                     'occupied' => false,
                 ]);
                 for ($j = 1; $j <= $type->bin_count; $j++) {
-                    $label_sn = 'P' . $type->bin_count . $tote_serial . str_pad((string)$j, 2, '0', STR_PAD_LEFT);
+                    $label_sn = 'P3X' . $tote_serial . str_pad((string)$j, 2, '0', STR_PAD_LEFT);
                     \App\Models\RobotToteBin::create([
                         'tote_id' => $tote->id,
                         'type_id' => $type->id,
@@ -107,7 +107,7 @@ class AddW30Totes extends Command
             $bar->advance();
         }
         $bar->finish();
-        $this->info('W30 料箱初始化完成。');
+        $this->info('W3X 料箱初始化完成。');
     }
 }
 // @codingStandardsIgnoreEnd

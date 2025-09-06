@@ -41,7 +41,7 @@ class AddW30TotesTest extends FeatureTestCase
             RobotTote::query()
                 ->where('type_id', $type->id)
                 ->where('warehouse_id', 1)
-                ->where('tote_sn', 'like', 'W30%')
+                ->where('tote_sn', 'like', 'W3X%')
                 ->count()
         );
 
@@ -50,7 +50,7 @@ class AddW30TotesTest extends FeatureTestCase
             RobotToteBin::query()
                 ->where('type_id', $type->id)
                 ->where('warehouse_id', 1)
-                ->where('label_sn', 'like', 'P30%')
+                ->where('label_sn', 'like', 'P3X%')
                 ->count()
         );
     }

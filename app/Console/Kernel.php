@@ -155,6 +155,7 @@ use App\Console\Commands\Ones\AddOrderInfoForInventoryLogCommand;
 use App\Console\Commands\Ones\Fixtures\CorrectHybridPickingOrderJobsStateWhichNotScanned;
 use App\Console\Commands\Ones\Fixtures\CorrectRobotOrderJobsStateWhichNotScanned;
 use App\Console\Commands\Ones\Robot\AddW30Totes;
+use App\Console\Commands\Ones\Robot\ChangeW30ToteToW3X;
 use App\Console\Commands\Sys\PollAndCheckHangUpOrders;
 
 class Kernel extends ConsoleKernel
@@ -329,6 +330,7 @@ class Kernel extends ConsoleKernel
         InitWarehouseCommodityAndUserRelation::class,
         // 混合拣货
         EnableHybridPickingForWarehouse::class,
+        ChangeW30ToteToW3X::class,
 
         SetWarehouseStorageLayer::class, // 设置仓库内储位楼层分布
         InitPickingBatchLayer::class, // 初始化拣货批次对应储位层级关系
