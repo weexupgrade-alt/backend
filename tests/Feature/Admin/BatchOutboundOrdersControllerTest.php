@@ -3,10 +3,10 @@
 namespace Tests\Feature\Admin;
 
 use App\BackendTask;
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Jobs\Kafka\AdminBatchOutboundOrderPrintLabels;
 use App\Jobs\Kafka\OutboundOrderLabelWatermark;
+use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\OutboundOrderPickingBatch;
@@ -16,6 +16,7 @@ use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Artisan;
 use Tests\FeatureTestCase;
 
 // @codingStandardsIgnoreStart
@@ -106,15 +107,19 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         ]);
 
         $bulk = factory(Commodity::class)->create();
-        $outboundOrder = factory(BulkOutboundOrder::class)->create([
+        $outboundOrder = factory(OutboundOrder::class)->create([
             'batch_id' => $BulkBatchOutboundOrder->id,
-            'label_image_url' => 'http://baidu.com/label-of-pdfs'
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $outboundOrder->id,
         ]);
         $outboundOrder->items()->save(new OrderItem([
             'commodity_id' => $bulk->id,
             'count' => 2,
             'lock_status' => OrderItem::SKU_INSUFFINCIENCY,
         ]));
+        $outboundOrder->label_image_url = 'http://baidu.com/label-of-pdfs';
+        $outboundOrder->save();
 
         $response = $this->adminSignIn()->get(
             route("admin.batch-outbound-orders.print-labels", ['ids' => [$BulkBatchOutboundOrder->id]])
@@ -160,15 +165,19 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         ]);
 
         $bulk = factory(Commodity::class)->create();
-        $outboundOrder = factory(BulkOutboundOrder::class)->create([
+        $outboundOrder = factory(OutboundOrder::class)->create([
             'batch_id' => $BulkBatchOutboundOrder->id,
-            'label_image_url' => 'http://baidu.com/label-of-pdfs'
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $outboundOrder->id,
         ]);
         $outboundOrder->items()->save(new OrderItem([
             'commodity_id' => $bulk->id,
             'count' => 2,
             'lock_status' => OrderItem::SKU_INSUFFINCIENCY,
         ]));
+        $outboundOrder->label_image_url = 'http://baidu.com/label-of-pdfs';
+        $outboundOrder->save();
 
         $response = $this->adminSignIn()->get(
             route("admin.batch-outbound-orders.print-labels", ['ids' => [$BulkBatchOutboundOrder->id]])
@@ -223,25 +232,33 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             'user_id'         => 80000,
             'warehouse_id'    => 1,
             'batch_id'        => $batchOutboundOrder->id,
-            'label_image_url' => 'http://baidu.com/label-of-pdfs'
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $outboundOrder->id,
         ]);
         factory(OrderItem::class)->create([
             'orderable_id' => $outboundOrder->id,
             'commodity_id' => $commodity->id
         ]);
         $BulkBatchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create();
+        $outboundOrder->label_image_url = 'http://baidu.com/label-of-pdfs';
+        $outboundOrder->save();
 
         // 创建大宗订单
-        $bulkOrder = factory(BulkOutboundOrder::class)->create([
+        $bulkOrder = factory(OutboundOrder::class)->create([
             'user_id'         => 80000,
             'warehouse_id'    => 1,
             'batch_id'        => $BulkBatchOutboundOrder->id,
-            'label_image_url' => 'http://baidu.com/label-of-pdfs'
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $bulkOrder->id,
         ]);
         factory(OrderItem::class)->create([
             'orderable_id' => $bulkOrder->id,
             'commodity_id' => $commodity->id
         ]);
+        $bulkOrder->label_image_url = 'http://baidu.com/label-of-pdfs';
+        $bulkOrder->save();
         $response = $this->adminSignIn()->get(
             route(
                 "admin.batch-outbound-orders.print-labels",
@@ -266,11 +283,15 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         $batchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create();
         $outboundOrder = factory(OutboundOrder::class)->create([
             'batch_id'        => $batchOutboundOrder->id,
-            'label_image_url' => 'http://baidu.com/label-of-pdfs',
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $outboundOrder->id,
         ]);
         factory(OrderItem::class)->create([
             'orderable_id' => $outboundOrder->id,
         ]);
+        $outboundOrder->label_image_url = 'http://baidu.com/label-of-pdfs';
+        $outboundOrder->save();
 
         $this->adminSignIn()->get(
             route(
@@ -334,15 +355,17 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
 
         $batchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create([]);
 
-
         $outboundOrder = factory(OutboundOrder::class)->create([
             'batch_id' => $batchOutboundOrder->id,
-            'label_image_url' => 'http://baidu.com/label-of-pdfs'
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $outboundOrder->id,
         ]);
         $orderItem = factory(OrderItem::class)->create([
             'orderable_id' => $outboundOrder->id,
         ]);
-
+        $outboundOrder->label_image_url = 'http://baidu.com/label-of-pdfs';
+        $outboundOrder->save();
 
         $this->adminSignIn()->get(
             route("admin.batch-outbound-orders.print-labels", ['ids' => [$batchOutboundOrder->id]])
@@ -386,11 +409,15 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             $batchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create([]);
             $outboundOrder = factory(OutboundOrder::class)->create([
                 'batch_id' => $batchOutboundOrder->id,
-                'label_image_url' => 'http://baidu.com/label-of-pdfs'
+            ]);
+            factory(OrderAddress::class)->create([
+                'orderable_id' => $outboundOrder->id,
             ]);
             factory(OrderItem::class)->create([
                 'orderable_id' => $outboundOrder->id,
             ]);
+            $outboundOrder->label_image_url = 'http://baidu.com/label-of-pdfs';
+            $outboundOrder->save();
             $response = $this->adminSignIn()->get(
                 route("admin.batch-outbound-orders.print-labels", ['ids' => [$batchOutboundOrder->id]])
             );
@@ -776,6 +803,46 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         $response->assertStatus(422);
         $this->assertEquals($response->json('message'), "请求过于频繁，请稍后再试");
     }
+
+    /**
+     * 测试刷新订单item_count - 异步处理
+     * @test
+     */
+    public function testRefreshItemCountAsync()
+    {
+        // Mock Artisan::queue 来避免真正调用队列
+        Artisan::shouldReceive('queue')
+            ->once()
+            ->with('update:item-count')
+            ->andReturnNull();
+
+        // 创建测试订单
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'state' => OutboundOrder::STATE_WAITING_FOR_SORT, // 等待分拣状态
+            'item_count' => 0, // 初始为0，需要更新
+        ]);
+
+        // 创建订单项
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order->id,
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity->id,
+            'count' => 2,
+        ]);
+
+        // 调用刷新接口
+        $response = $this->adminSignIn()->post(
+            route('admin.batch-outbound-orders.refresh-item-count')
+        );
+        $response->assertStatus(200);
+    }
+
 }
 
 // @codingStandardsIgnoreEnd

@@ -3,11 +3,9 @@
 namespace Tests\Api\V1;
 
 use App\BackendTask;
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Jobs\Kafka\OutboundOrderLabelWatermark;
 use App\Jobs\Kafka\OutboundOrderLabelWatermarkTimeout;
-use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
@@ -48,7 +46,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
                 'erp_name' => User::ERP_JHERP,
                 'erp_order_id' => '247573862-C2',
                 'warehouse_id' => 1,
-                'type' => BulkOutboundOrder::SOURCE_WAYFAIR,
+                'type' => OutboundOrder::SOURCE_WAYFAIR,
                 'boxes' => [
                     [
                         'tracking_no' => '782987105309',
@@ -88,7 +86,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
                 'erp_name' => User::ERP_JHERP,
                 'erp_order_id' => '247573862-C2',
                 'warehouse_id' => 1,
-                'type' => BulkOutboundOrder::SOURCE_WAYFAIR,
+                'type' => OutboundOrder::SOURCE_WAYFAIR,
                 'boxes' => [
                     [
                         'tracking_no' => '782987105309',
@@ -118,10 +116,10 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         $this->assertEquals(2, $query->first()->count);
 
         $orderId = $response->json('orderId');
-        $order = BulkOutboundOrder::where('orderId', $orderId)->first();
+        $order = OutboundOrder::where('orderId', $orderId)->first();
 
         // 订单为草稿状态，并且有一个异步确认的任务
-        $this->assertEquals(BulkOutboundOrder::STATE_DRAFT, $order->state);
+        $this->assertEquals(OutboundOrder::STATE_DRAFT, $order->state);
         $backendTask = BackendTask::where('user_id', $this->user->id)
             ->where('type', 'outbound_orders_confirm')
             ->first();
@@ -147,7 +145,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
             'erp_name' => User::ERP_JHERP,
             'erp_order_id' => '247573862-C2',
             'warehouse_id' => 1,
-            'type' => BulkOutboundOrder::SOURCE_WAYFAIR,
+            'type' => OutboundOrder::SOURCE_WAYFAIR,
             'boxes' => [
                 [
                     'tracking_no' => '782987105309',
@@ -237,7 +235,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
 
     public function prepareData()
     {
-        $order = factory(BulkOutboundOrder::class)->create([
+        $order = factory(OutboundOrder::class)->create([
             'user_id' => $this->user->id,
             'warehouse_id' => 1,
             'erp_name' => User::ERP_MABANG,

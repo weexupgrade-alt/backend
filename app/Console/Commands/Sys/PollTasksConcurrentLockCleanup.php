@@ -3,7 +3,6 @@
 namespace App\Console\Commands\Sys;
 
 use App\BackendTask;
-use App\BulkOutboundOrder;
 use App\Helper;
 use App\OutboundOrder;
 use App\Services\Business\BackendTask\BackendTaskService;
@@ -66,36 +65,44 @@ class PollTasksConcurrentLockCleanup extends Command
             if (empty($_taskId)) {
                 continue;
             }
-            $_taskId = array_keys($_taskId);
-            DB::transaction(function () use ($_taskId, $task) {
-                // 删除锁定
-                foreach ($_taskId as $id) {
-                    SimpleRoughLock::delete(SimpleRoughLock::TYPE_OUTBOUND_ORDERS_CONFIRM . ':' . $id);
-                    // 如果该子任务状态是确认中 则回滚，任务已完成但是状态还是已完成则认为该子任务异常
-                    $key = "outbound_order:{$id}:confirm_at";
-                    if (Redis::get($key)) {// 判断确认出库单 热 key 是否存在
-                        continue;// 跳过
-                    }
-                    $order = OutboundOrder::query()->decideTrashed()->find($id);
-                    if ($order && $order->state == OutboundOrder::STATE_CONFIRMING) {
-//                        Feishu::sendNotifyText(
-//                            "订单 {$order->id} 确认中状态异常，触发【定时轮询检查完成批量确认出库单的锁定状态】兜底脚本，已自动回滚为草稿，请检查",
-//                            Feishu::LEVEL_WARN,
-//                            [
-//                                Feishu::TAG_ASYNC//飞书艾特 gzy
-//                            ]
-//                        );
-                        if ($order->isBulkOrder()) {
-                            $order = BulkOutboundOrder::find($id);
+            try {
+                DB::transaction(function () use ($_taskId, $task) {
+                    // 删除锁定
+                    foreach ($_taskId as $orderId => $orderTaskInfo) {
+                        try {
+                            SimpleRoughLock::delete(SimpleRoughLock::TYPE_OUTBOUND_ORDERS_CONFIRM . ':' . $orderId);
+                            // 如果该子任务状态是确认中 则回滚，异步任务异常则跳过
+                            if (!isset($orderTaskInfo['status']) || $orderTaskInfo['status'] == 500) {
+                                continue; // 跳过
+                            }
+                            $key = "outbound_order:{$orderId}:confirm_at";
+                            if (Redis::get($key)) {// 判断确认出库单 热 key 是否存在
+                                continue;// 跳过
+                            }
+                            $order = OutboundOrder::query()->decideTrashed()->find($orderId);
+                            if ($order && $order->state == OutboundOrder::STATE_CONFIRMING) {
+                                $order->runEvent('cancel_confirm');
+                            }
+                        } catch (\Throwable $e) {
+                            Helper::writeLog(
+                                BackendTaskService::$logFile,
+                                'PollTasksConcurrentLockCleanup delete error: ' . $e->getMessage()
+                            );
+                            continue;
                         }
-                        $order->runEvent('cancel_confirm');
                     }
-                }
-                if (isset($task->id)) {
-                    // 清理完成后，删除该任务的 Redis 记录
-                    BackendTaskService::unmarkRunning($task->id);
-                }
-            });
+                    if (isset($task->id)) {
+                        // 清理完成后，删除该任务的 Redis 记录
+                        BackendTaskService::unmarkRunning($task->id);
+                    }
+                });
+            } catch (\Throwable $e) {
+                Helper::writeLog(
+                    BackendTaskService::$logFile,
+                    'PollTasksConcurrentLockCleanup delete error: ' . $e->getMessage()
+                );
+                continue;
+            }
         }
         Helper::writeLog(
             BackendTaskService::$logFile,

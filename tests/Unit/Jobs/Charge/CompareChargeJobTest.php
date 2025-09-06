@@ -13,10 +13,10 @@ use App\PutawayWarehouseStorageBatch;
 use App\ReturnOrder;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryError;
-use App\Services\Business\Charge\Manager\BulkTransportStorageHistoryManager;
+use App\Services\Business\Charge\Manager\TransportStorageHistoryManager;
 use App\Services\Business\Charge\Manager\PutCommodityBatchManager;
-use App\Services\Business\Charge\Manager\ReturnBulkStorageHistoryManager;
-use App\Services\Business\Charge\Schedule\ScheduleBulkTransportStorageHistory;
+use App\Services\Business\Charge\Manager\ReturnStorageHistoryManager;
+use App\Services\Business\Charge\Schedule\ScheduleTransportStorageHistory;
 use App\Services\Business\Charge\Schedule\ScheduleCommodityStorage;
 use App\Services\Internal\Notify\Feishu;
 use App\Warehouse;
@@ -32,6 +32,7 @@ use Mockery;
 use Tests\TestCase;
 use Tests\Traits\MockData;
 
+// @codingStandardsIgnoreStart
 class CompareChargeJobTest extends TestCase
 {
     use DatabaseTransactions;
@@ -55,10 +56,10 @@ class CompareChargeJobTest extends TestCase
             );
             $mock->shouldReceive('getOneDiscount')->withAnyArgs();
             $mock->shouldReceive('changeUserStatus')->withAnyArgs();
-            $mock->shouldReceive('pay')->withAnyArgs()->andThrow(LogicException::class, '余额或信用额度不足');
-
+            $mock->shouldReceive('pay')->withAnyArgs()->andThrow(LogicException::class, '余额或信用额度不足'); // @codingStandardsIgnoreLine
             $mock->shouldReceive('pushUser')->withAnyArgs();
             $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+            $mock->shouldReceive('getChargePackages')->withAnyArgs()->andReturn([]);
         });
         // mock Fei Shu 通知
         $this->mock(Feishu::class, function ($mock) {
@@ -273,9 +274,9 @@ class CompareChargeJobTest extends TestCase
             'last_executed_at' => null,
             'held_at' => Carbon::now()->subDays(400),
         ]);
-        $schedule = Mockery::mock(ScheduleBulkTransportStorageHistory::class)->makePartial();
+        $schedule = Mockery::mock(ScheduleTransportStorageHistory::class)->makePartial();
         $schedule->shouldReceive('getScheduleDate')->andReturn(Carbon::now()->format('Y-m-d'));
-        $manager = new BulkTransportStorageHistoryManager($bulkStorageHistory);
+        $manager = new TransportStorageHistoryManager($bulkStorageHistory);
         $this->setPrivateValue($manager, 'scheduleService', $schedule);
         $manager->setMeta(['warehouse_id' => 1]);
         $manager->doChargeSuccess();
@@ -348,7 +349,7 @@ class CompareChargeJobTest extends TestCase
 
         $job = new CompareChargeJob($bulkPutCommodityBatch, 0, []);
         $job->handle();
-        $this->assertInstanceOf(ReturnBulkStorageHistoryManager::class, $job->manager);
+        $this->assertInstanceOf(ReturnStorageHistoryManager::class, $job->manager);
     }
     /**
      * 转运仓储获取正确的Manager
@@ -390,6 +391,8 @@ class CompareChargeJobTest extends TestCase
 
         $job = new CompareChargeJob($bulkStorageHistory, 0, []);
         $job->handle();
-        $this->assertInstanceOf(BulkTransportStorageHistoryManager::class, $job->manager);
+        $this->assertInstanceOf(TransportStorageHistoryManager::class, $job->manager);
     }
 }
+
+// @codingStandardsIgnoreEnd

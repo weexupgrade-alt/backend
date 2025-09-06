@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Api\V1;
 
-use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\OutboundOrder;
@@ -25,7 +24,7 @@ class BulkOutboundOrdersController extends ApiController
     public function __construct()
     {
         $this->middleware(function ($request, $next) {
-            $this->baseQuery = BulkOutboundOrder::with([
+            $this->baseQuery = OutboundOrder::with([
                 'items.commodity',
                 'boxes.items.commodity',
                 'boxes.packingMaterial',
@@ -215,7 +214,7 @@ class BulkOutboundOrdersController extends ApiController
             )->validate();
         }
 
-        if ($type != BulkOutboundOrder::SOURCE_WAYFAIR) {
+        if ($type != OutboundOrder::SOURCE_WAYFAIR) {
             return response()->json(['message' => Helper::trans('bulk-outbound-orders.store.unsupported-order-type')], 400);
         }
         $orderSource = $type;
@@ -236,7 +235,7 @@ class BulkOutboundOrdersController extends ApiController
 
         \DB::transaction(function () use ($erpName, $erpOrderId, $warehouseId, $packingSlip, $orderMeta, $deliveries, $boxes, $orderSource, &$res) {
             try {
-                $order = new BulkOutboundOrder();
+                $order = new OutboundOrder();
                 $order->erp_name = $erpName;
                 $order->erp_order_id = $erpOrderId;
 
@@ -247,7 +246,7 @@ class BulkOutboundOrdersController extends ApiController
                 $order->warehouse_id = $warehouseId;
                 $order->user_id = \Auth::user()->id;
                 $order->source = $orderSource;
-                $order->order_type = BulkOutboundOrder::sourceToType($order->source);
+                $order->order_type = OutboundOrder::sourceToType($order->source);
                 $order->save();
 
                 if (count($boxes) > 1) {
@@ -295,7 +294,7 @@ class BulkOutboundOrdersController extends ApiController
      * 由于现在大宗订单去掉了 delivery 这一层
      * 但是对外接口，响应又需要保持一致， 所以这里做一层中转
      */
-    public function reverseDelivery(BulkOutboundOrder $order)
+    public function reverseDelivery(OutboundOrder $order)
     {
         $items = $order->items->map(function ($item) use ($order) {
             $item->delivery_id = $order->id;

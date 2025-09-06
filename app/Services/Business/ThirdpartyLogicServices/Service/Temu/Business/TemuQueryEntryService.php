@@ -95,7 +95,7 @@ class TemuQueryEntryService extends TemuService
 
         // 创建系统内头程
         /** @var \App\Services\Business\ThirdpartyLogicServices\Repository\Business\WarehouseEntryService $service */
-        $service = InternalService::getService(InboundOrder::class);
+        $service = InternalService::getService(InternalService::TYPE_INBOUND_ORDER);
         $warehouseEntry = $service::store($warehouseEntryData);
         // 保存关联关系
         $model->entryable_type = get_class($warehouseEntry);

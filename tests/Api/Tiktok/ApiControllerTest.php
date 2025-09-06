@@ -2,8 +2,7 @@
 
 namespace Tests\Api\Tiktok;
 
-use App\BulkOutboundOrder;
-use App\Jobs\Tiktok\BulkOrderCancelStatus;
+use App\Jobs\Tiktok\CustomerLabelOrderCancelStatus;
 use App\Jobs\Tiktok\OrderCancelStatus;
 use App\Models\Tiktok\TkOrderOutboundOrderMap;
 use App\Models\Tiktok\TkOriginalOrder;
@@ -81,7 +80,7 @@ class ApiControllerTest extends FeatureTestCase
     public function testBulkOrderCancelSuccess()
     {
         Queue::fake();
-        $order = factory(BulkOutboundOrder::class)->create([
+        $order = factory(OutboundOrder::class)->create([
             'user_id' => $this->userId,
             'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
@@ -116,6 +115,6 @@ class ApiControllerTest extends FeatureTestCase
         $this->postJson(route('tiktok.api.webhook'), $json)
             ->assertStatus(200);
 
-        Queue::assertPushedOn('tiktok:bulk-order-cancel-status', BulkOrderCancelStatus::class);
+        Queue::assertPushedOn('tiktok:bulk-order-cancel-status', CustomerLabelOrderCancelStatus::class);
     }
 }

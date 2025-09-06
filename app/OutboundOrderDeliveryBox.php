@@ -32,7 +32,7 @@ use Psr\Container\NotFoundExceptionInterface;
  * @property \Carbon\Carbon $created_at
  * @property \Carbon\Carbon $updated_at
  * @property \App\PackingMaterial $packingMaterial
- * @property \App\BulkOutboundOrder|null $order
+ * @property \App\OutboundOrder|null $order
  * @property int|null $delivery_id 发货单id
  * @property string|null $base_shipping_additional_charge
  * @property string|null $package_type
@@ -83,7 +83,7 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
         self::creating(function (OutboundOrderDeliveryBox $model) {
 
             $order = $model->order;
-            if (in_array($order->order_type, BulkOutboundOrder::typesForScan())) {
+            if (in_array($order->order_type, OutboundOrder::typesForScan())) {
                 if ($order->boxes->count() > 0) {
                     throw new LogicException(Helper::trans('outbound-order-delivery-box.creating.only-one-box-allowed'));
                 }
@@ -97,7 +97,7 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
                         $errMsg = Helper::trans('outbound-order-delivery-box.creating.tracking-exists', ['tracking' => $model->tracking_no]);
                         $errCount = 0;
                         foreach ($trackingExBoxes as $_box) {
-                            $order = BulkOutboundOrder::query()->where("id", $model->order_id)->first();
+                            $order = OutboundOrder::query()->where("id", $model->order_id)->first();
                             if ($order) {
                                 $errCount++;
                                 $errMsg .= $order->orderId . ', ';
@@ -115,8 +115,8 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
         });
 
         self::updating(function (OutboundOrderDeliveryBox $model) {
-            $order = BulkOutboundOrder::query()->where("id", $model->order_id)->first();
-            if (in_array($order->order_type, BulkOutboundOrder::typesForScan())) {
+            $order = OutboundOrder::query()->where("id", $model->order_id)->first();
+            if (in_array($order->order_type, OutboundOrder::typesForScan())) {
                 throw new LogicException(Helper::trans('outbound-order-delivery-box.updating.box-info-not-allowed', [
                     'type' => $order->order_type,
                     'orderId' => $order->orderId
@@ -156,7 +156,7 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
      */
     public function order()
     {
-        return $this->belongsTo(BulkOutboundOrder::class, 'order_id');
+        return $this->belongsTo(OutboundOrder::class, 'order_id');
     }
 
     /**
@@ -214,7 +214,7 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
         $order = $this->order;
 
         if (!$order) {
-            $order = BulkOutboundOrder::withTrashed()->find($this->order_id);
+            $order = OutboundOrder::withTrashed()->find($this->order_id);
         }
 
         // 需要打水印的订单；且label url不包含label-image-of；不一定已经打了水印，但一定是个pdf
@@ -265,13 +265,13 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
         // 批量中转类型的出库单获取Label不传三方账号，没有billToThird相关属性 #3699
         // 「VC 同批量中转」
         // if ($shippingChannel && $shippingChannel->isSetBillThirdPartyInApi()) {
-        //     if ($this->order->order_type == BulkOutboundOrder::TYPE_VC) {
+        //     if ($this->order->order_type == OutboundOrder::TYPE_VC) {
         //         return true;
         //     }
 
         //     // FBA或Other 且订单来自AccountID支持的仓库
         //     $supportWarehouses = Ups::supportThirdPartyWarehouses();
-        //     if (($this->order->order_type == BulkOutboundOrder::TYPE_TRANSFER) && in_array($this->order->warehouse_id, $supportWarehouses)) {
+        //     if (($this->order->order_type == OutboundOrder::TYPE_TRANSFER) && in_array($this->order->warehouse_id, $supportWarehouses)) {
         //         return true;
         //     }
         // }
@@ -307,7 +307,7 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
 
         $boxIndex = $boxIndex ?: $this->id;
 
-        $adapter = new BulkOutboundOrderDeliveryBoxShippingAdapter($this, $channel);
+        $adapter = new TransferOrderDeliveryBoxShippingAdapter($this, $channel);
         $api = $channel->getApiClassInstance($adapter);
 
         // 三方支付

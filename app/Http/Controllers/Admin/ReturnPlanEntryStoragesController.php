@@ -9,7 +9,7 @@ use App\Http\Requests\Admin\ReturnPlanEntryStoragesController\DeletePlanRequest;
 use App\Http\Requests\Admin\ReturnPlanEntryStoragesController\IndexRequest;
 use App\Http\Requests\Admin\ReturnPlanEntryStoragesController\WarehouseStorageRequest;
 use App\OrderItem;
-use App\Services\Business\Inventory\Manager\BulkReturnPlanDeleteManager;
+use App\Services\Business\Inventory\Manager\ReturnPlanDeleteManager;
 use App\Services\Global\SysLock\SimpleRoughLock;
 use App\Warehouse;
 use App\WarehouseStorage;
@@ -174,7 +174,7 @@ class ReturnPlanEntryStoragesController extends BaseController
                     }
                 }
 
-                $inventoryManager = new BulkReturnPlanDeleteManager($box);
+                $inventoryManager = new ReturnPlanDeleteManager($box);
                 $meta = [
                     'change-type' => 'delete-plan',
                     'container_id' => $container->container_id,

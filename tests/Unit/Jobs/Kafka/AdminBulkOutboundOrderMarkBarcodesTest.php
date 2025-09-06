@@ -2,8 +2,8 @@
 
 namespace Tests\Unit\Jobs\Kafka;
 
-use App\BulkOutboundOrder;
 use App\Jobs\Kafka\OutboundOrderLabelWatermark;
+use App\OrderAddress;
 use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
 use App\Services\Business\BackendTask\BackendTaskService;
@@ -62,12 +62,12 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
      */
     public function testHandle()
     {
-        $outboundOrder = factory(\App\BulkOutboundOrder::class)->create([
+        $outboundOrder = factory(\App\OutboundOrder::class)->create([
             'id' => 1,
             'user_id' => 80000,
             'warehouse_id' => 1,
             'state' => 'draft',
-            'order_type' => \App\BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'order_type' => \App\OutboundOrder::TYPE_CUSTOMER_LABEL,
             'label_image_url' => 'http://www.baidu.com',
         ]);
 
@@ -93,7 +93,7 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
         // 打水印成功状态码
         $this->assertEquals(0, $code);
         // 订单回滚为草稿
-        $this->assertEquals(\App\BulkOutboundOrder::STATE_WAITING_FOR_SORT, $outboundOrder->refresh()->currentState());
+        $this->assertEquals(\App\OutboundOrder::STATE_WAITING_FOR_SORT, $outboundOrder->refresh()->currentState());
 
         $this->assertStringContains($data['result']['files'][0]['oss'], $outboundOrder->refresh()->getAttribute('label_image_url'));
     }
@@ -103,12 +103,12 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
      */
     public function testFileServiceError()
     {
-        $outboundOrder = factory(\App\BulkOutboundOrder::class)->create([
+        $outboundOrder = factory(\App\OutboundOrder::class)->create([
             'id' => 1,
             'user_id' => 80000,
             'warehouse_id' => 1,
             'state' => 'draft',
-            'order_type' => \App\BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'order_type' => \App\OutboundOrder::TYPE_CUSTOMER_LABEL,
             'label_image_url' => 'http://www.baidu.com',
         ]);
 
@@ -139,7 +139,7 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
         // 打水印出错状态码
         $this->assertEquals(-6, $code);
         // 订单回滚为草稿
-        $this->assertEquals(\App\BulkOutboundOrder::STATE_DRAFT, $outboundOrder->refresh()->currentState());
+        $this->assertEquals(\App\OutboundOrder::STATE_DRAFT, $outboundOrder->refresh()->currentState());
         $this->assertEquals('订单 Label 打水印失败', $outboundOrder->refresh()->async_error);
     }
     /**
@@ -148,12 +148,12 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
     public function testStateError()
     {
 
-        $outboundOrder = factory(\App\BulkOutboundOrder::class)->create([
+        $outboundOrder = factory(\App\OutboundOrder::class)->create([
             'id' => 1,
             'user_id' => 80000,
             'warehouse_id' => 1,
             'state' => 'draft',
-            'order_type' => \App\BulkOutboundOrder::TYPE_CUSTOMER_LABEL
+            'order_type' => \App\OutboundOrder::TYPE_CUSTOMER_LABEL
         ]);
 
         $data = [
@@ -233,14 +233,18 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
 
         \App\OutboundOrderDeliveryBox::unsetEventDispatcher();
 
-        $outboundOrder = factory(\App\BulkOutboundOrder::class)->create([
+        $outboundOrder = factory(\App\OutboundOrder::class)->create([
             'id' => 1,
             'orderId' => 1,
             'warehouse_id' => 1,
             'state' => 'confirming',
-            'label_image_url' => 'http://www.baidu.com',
         ]);
-
+        factory(OrderAddress::class)->create([
+            'id' => 1,
+            'orderable_id' => $outboundOrder->id,
+        ]);
+        $outboundOrder->label_image_url = 'http://www.baidu.com';
+        $outboundOrder->save();
 
         Cache::lock('OutboundOrderLabelWatermarkLock' . $outboundOrder->id, 20)->get();
 
@@ -254,8 +258,8 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
      */
     public function testAsyncDealFailedJobs()
     {
-        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create();
-        $bulkOutboundOrder->state = BulkOutboundOrder::STATE_WAITING_FOR_SORT;
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create();
+        $bulkOutboundOrder->state = OutboundOrder::STATE_WAITING_FOR_SORT;
         $bulkOutboundOrder->save();
         $box = factory(OutboundOrderDeliveryBox::class)->create([
             'order_id' => $bulkOutboundOrder->id,

@@ -86,7 +86,8 @@ trait WarehouseEntriesController
             $resourcesQuery->where('is_transport', $isTransport);
             if ($filterZeroBoxEntry) { // 过滤掉所有箱子都发完的 头程 #1443
                 $resourcesQuery->whereHas('boxes', function ($q) {
-                    $q->whereDoesntHave('order');
+                    $q->whereDoesntHave('order')
+                        ->where('state', InboundOrderBox::STATE_CHECKED);
                 });
             }
         }
@@ -218,52 +219,65 @@ trait WarehouseEntriesController
         $resourcesQuery = $resourcesQuery->orderBy('created_at', 'desc');
 
         if ($exportExcel) {
-            /** @var Warehouse $warehouse */
-            $warehouse = Warehouse::query()->find($warehouseId);
-            $startTime = date('Y-m-d H:i:s', time());
-            $user = Auth::user();
-            $exportName = ClientInboundOrderExcelWriter::getExcelName($user->id, $warehouse->code);
-            $entries = $resourcesQuery->limit(8000)->get();
-            $entries = InboundOrder::getFirstPutOnTimeBatch($entries);
-            $dataRedis['list'] = (new InboundOrderWriter($entries, $exportName))->toDataArray();
-            try {
-                $makeData = ClientInboundOrderExcelWriter::makeNew(
-                    [SnowflakeService::getInstance()->snowflake->id()],
-                    $user,
-                    [
-                        'taskHash' => [
-                            'state'          => $state,
-                            'resourcesQuery' => $resourcesQuery,
-                        ],
-                        'concurrency' => ClientInboundOrderExcelWriter::$concurrency
-                    ],
-                    $startTime
-                );
-                $dataRedis['id'] = $makeData->getModelId();
-                $dataRedis['exportName'] = $exportName;
-                $res = (new AsyncTaskService())
-                    ->redisLPush(ClientInboundOrderExcelWriter::TYPE, $dataRedis);
-                return $this->response([
-                    'res' => $res,
-                    'taskName' => $dataRedis['exportName'],
-                    'id' => $makeData->getModelId()]);
-            } catch (LogicException | Exception $e) {
-                $message = $e->getMessage();
-                $traceText = $e->getTraceAsString();
-                Feishu::sendNotifyText(
-                    ClientInboundOrderExcelWriter::$name . "异常信息 {$message}",
-                    Feishu::LEVEL_WARN,
-                    [
-                        Feishu::TAG_ASYNC,
-                    ]
-                );
-                Helper::writeLog(
-                    'async_excel_writer_log',
-                    ClientInboundOrderExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000)
-                );
-                throw new LogicException($e->getMessage());
+            $ids = $request->input('ids', null);
+            if ($ids) {
+                $resourcesQuery->whereIn('id', explode(',', $ids));
             }
-            //            return (new InboundOrderWriter($entries, $exportName))->download();
+            if ($request->input('getIds') === true) { // 获取 IDS 用于大批量产品导出
+                return $resourcesQuery;
+            } elseif ($request->input('getExportList') === true) { // 获取导出信息
+                $entries = $resourcesQuery->get();
+                $entries = InboundOrder::getFirstPutOnTimeBatch($entries);
+                // @codingStandardsIgnoreLine
+                return (new InboundOrderWriter($entries, '入库单导出'))->toDataArray();
+            } else {
+                /** @var Warehouse $warehouse */
+                $warehouse = Warehouse::query()->find($warehouseId);
+                $startTime = date('Y-m-d H:i:s', time());
+                $user = Auth::user();
+                $exportName = ClientInboundOrderExcelWriter::getExcelName($user->id, $warehouse->code);
+                $params = [
+                    'UserId' => $user->id,
+                    'warehouseId' => $warehouseId,
+                ];
+                $params = array_merge($params, $request->all());
+                try {
+                    $makeData = ClientInboundOrderExcelWriter::makeNew(
+                        [SnowflakeService::getInstance()->snowflake->id()],
+                        $user,
+                        [
+                            'taskHash'    => $params,
+                            'concurrency' => ClientInboundOrderExcelWriter::$concurrency
+                        ],
+                        $startTime
+                    );
+                    $dataRedis['id'] = $makeData->getModelId();
+                    $dataRedis['exportName'] = $exportName;
+                    $dataRedis['params'] = $params;
+                    $res = (new AsyncTaskService())
+                        ->redisLPush(ClientInboundOrderExcelWriter::TYPE, $dataRedis);
+                    return $this->response([
+                        'res'      => $res,
+                        'taskName' => $dataRedis['exportName'],
+                        'id'       => $makeData->getModelId()
+                    ]);
+                } catch (LogicException | Exception $e) {
+                    $message = $e->getMessage();
+                    $traceText = $e->getTraceAsString();
+                    Feishu::sendNotifyText(
+                        ClientInboundOrderExcelWriter::$name . "异常信息 {$message}",
+                        Feishu::LEVEL_WARN,
+                        [
+                            Feishu::TAG_ASYNC,
+                        ]
+                    );
+                    Helper::writeLog(
+                        'async_excel_writer_log',
+                        ClientInboundOrderExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000)
+                    );
+                    throw new LogicException($e->getMessage());
+                }
+            }
         }
         $resources = $resourcesQuery->paginate(request('perPage', 20));
 
@@ -497,6 +511,11 @@ trait WarehouseEntriesController
         }
 
         DB::transaction(function () use ($warehouseEntry, $data) {
+            // 拿取头程现在的状态， 来决定新创建箱子的状态
+            $boxState = $warehouseEntry->state == InboundOrder::STATE_DRAFT ?
+                InboundOrderBox::STATE_DRAFT :
+                InboundOrderBox::STATE_WAIT;
+
             $warehouseEntry->update($data);
 
             if (array_key_exists('boxes', $data)) {
@@ -515,6 +534,9 @@ trait WarehouseEntriesController
                 foreach ($data['boxes'] as $index => $value) {
                     $box = new $warehouseEntryBoxModelName(['boxId' => $value['box_id']]);
                     $box->entry_id = $warehouseEntry->id;
+                    $box->save();
+                    // 根据头程单的状态，来确认重新创建的箱的状态
+                    $box->state = $boxState;
                     $box->save();
 
                     foreach ($value['items'] as $item) {

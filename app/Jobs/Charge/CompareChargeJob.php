@@ -4,10 +4,10 @@ namespace App\Jobs\Charge;
 
 use App\InboundOrder;
 use App\PutawayWarehouseCommodityBatch;
-use App\Services\Business\Charge\Manager\BulkTransportStorageHistoryManager;
+use App\Services\Business\Charge\Manager\TransportStorageHistoryManager;
 use App\Services\Business\Charge\Manager\ChargeManager;
 use App\Services\Business\Charge\Manager\PutCommodityBatchManager;
-use App\Services\Business\Charge\Manager\ReturnBulkStorageHistoryManager;
+use App\Services\Business\Charge\Manager\ReturnStorageHistoryManager;
 use App\WarehouseStorage;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -56,12 +56,12 @@ class CompareChargeJob implements ShouldQueue
         }
         if ($this->chargeable instanceof PutawayWarehouseCommodityBatch && $this->chargeable->parentBatch && $this->chargeable->parentBatch->source == WarehouseStorage::SOURCE_RETURN_PLAN_ENTRY) {
             // 退仓扣费 Manager 和 普通仓储 chargeable 对象相同，需要单独处理
-            $this->manager = new ReturnBulkStorageHistoryManager($this->chargeable);
+            $this->manager = new ReturnStorageHistoryManager($this->chargeable);
         } else {
             // 通常情况通过 chargeable 获取 Manager
             $this->manager = $this->chargeable->getChargeManager();
         }
-        if (in_array(get_class($this->manager), [PutCommodityBatchManager::class,ReturnBulkStorageHistoryManager::class, BulkTransportStorageHistoryManager::class,])) {
+        if (in_array(get_class($this->manager), [PutCommodityBatchManager::class,ReturnStorageHistoryManager::class, TransportStorageHistoryManager::class,])) {
             // 设置扣费周期
             $this->manager->setChargeTerm(ChargeManager::CHARGE_TERM_PERIODICALLY);
         }

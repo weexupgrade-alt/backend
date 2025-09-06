@@ -2,11 +2,11 @@
 
 namespace Tests\Feature\Http\Controllers\Home;
 
-use App\BulkOutboundOrder;
 use App\OutboundOrder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
 
+// @codingStandardsIgnoreStart
 /**
  * original_file = /www/zipto/app/Http/Controllers/Bulk/OutboundOrderDeliveriesController.php
  */
@@ -116,9 +116,9 @@ class OutboundOrderDeliveriesControllerTest extends FeatureTestCase
                 ),
         );
         foreach ($bodyList as $body) {
-            $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
+            $bulkOutboundOrder = factory(OutboundOrder::class)->create([
                 'user_id' => 80000,
-                'order_type' => BulkOutboundOrder::TYPE_TRANSFER
+                'order_type' => OutboundOrder::TYPE_TRANSFER
             ]);
             /**
              * url = /home/outbound-order-deliveries/483469411232124928/updateSlip
@@ -197,7 +197,7 @@ class OutboundOrderDeliveriesControllerTest extends FeatureTestCase
     public function testAddressSaveSuccess()
     {
         $this->hostUserLoginBefore();
-        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create([
             'user_id' => 80000,
         ]);
         $response = $this->json('POST', 'home/outbound-order-deliveries/' . $bulkOutboundOrder->id . '/address-save', [
@@ -257,7 +257,7 @@ class OutboundOrderDeliveriesControllerTest extends FeatureTestCase
     public function testAddressSaveNotFound()
     {
         $this->hostUserLoginBefore();
-        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create([
             'user_id' => 80000,
         ]);
         $bulkOutboundOrder->delete(); // 作废订单
@@ -298,7 +298,7 @@ class OutboundOrderDeliveriesControllerTest extends FeatureTestCase
                 ),
         );
         foreach ($bodyList as $body) {
-            $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
+            $bulkOutboundOrder = factory(OutboundOrder::class)->create([
                 'order_type' => OutboundOrder::TYPE_TRANSFER,
                 'user_id' => 80000,
             ]);
@@ -340,3 +340,4 @@ class OutboundOrderDeliveriesControllerTest extends FeatureTestCase
             ]);
     }
 }
+// @codingStandardsIgnoreEnd

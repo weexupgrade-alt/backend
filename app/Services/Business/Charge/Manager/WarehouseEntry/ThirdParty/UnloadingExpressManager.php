@@ -16,7 +16,7 @@ class UnloadingExpressManager extends UnloadingFullManager
         $this->containerStandard = $entry->container_standard;
     }
 
-    public function chargeItemsAtOnce()
+    public function chargeItemsAtOnceParallel()
     {
         return collect([
             $this->getUnloadingCharge(),

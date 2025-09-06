@@ -16,6 +16,126 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
     }
 
     /**
+     * orderJobResult PICK - 成功
+     * @test
+     * @group Unit/Controllers
+     */
+    public function testPickSuccess()
+    {
+        $batchOutboundOrder = $this->sortWithHybrid();
+        $this->toteInDuctSuccess($batchOutboundOrder);
+
+        $batchOutboundOrder->refresh();
+
+        $formData = [
+            'tasks' => [],
+        ];
+        /** @var HybridPickingOrderJob $orderJob */
+        $orderJob = $batchOutboundOrder->hybridPickingOrderJobs[0];
+        $formData['id'] = $orderJob->id;
+        foreach ($orderJob->tasks as $orderJobTask) {
+            $formData['tasks'][] = [
+                'id'       => $orderJobTask->id,
+                'exec_qty' => $orderJobTask->task_qty,
+                'exec_user' => 'WAREHOUSE',
+                'exception_code' => '',
+                'exception_reason' => '',
+            ];
+        }
+
+        $response = $this->adminSignIn()->postJson(
+            route('admin.hybrid-picking.complete-task'),
+            $formData
+        );
+        $response->assertStatus(200);
+        $response->assertExactJson([
+            'code' => 200,
+            'message' => 'success',
+        ]);
+
+        $orderJob->refresh();
+
+        foreach ($orderJob->tasks as $task) {
+            /** @var OutboundOrder $outboundOrder */
+            $outboundOrder = $task->orderable;
+            $this->assertNotEquals(null, $task->exec_user);
+            $this->assertNotEquals(null, $task->exec_date);
+            $this->assertEquals(HybridPickingOrderJobTask::STATE_SORTED, $task->state);
+            $this->assertEquals(1, $task->picks()->count());
+            $this->assertEquals(OutboundOrder::STATE_SORTING, $outboundOrder->state);
+        }
+
+        // 整体任务来说 应该还没有完成，
+        $this->assertEquals(HybridPickingOrderJob::STATE_PROCESSING, $orderJob->state);
+
+        // 这个时候在调用整体完成接口，看下情况，看下后续是否会报错
+        $formData = [
+            'order_jobs' => []
+        ];
+        /** @var HybridPickingOrderJob $orderJob */
+        foreach ($batchOutboundOrder->hybridPickingOrderJobs as $key => $orderJob) {
+            $data = [
+                'id' => $orderJob->id,
+                'tasks' => []
+            ];
+
+            $orderJobResultTasks = [];
+            foreach ($orderJob->tasks as $orderJobTask) {
+                $orderJobResultTasks[] = [
+                    'id'       => $orderJobTask->id,
+                    'exec_qty' => $orderJobTask->task_qty,
+                    'exec_user' => 'WAREHOUSE',
+                    'exception_code' => '',
+                    'exception_reason' => '',
+                ];
+            }
+            $data['tasks'] = $orderJobResultTasks;
+            $formData['order_jobs'][] = $data;
+
+            // 模拟一部分标准类型的作业
+            if (0 == $key % 3) {
+                $orderJob->single_unit = false;
+                $orderJob->job_method = HybridPickingOrderJob::JOB_METHOD_STANDARD;
+                $orderJob->save();
+            }
+        }
+
+        $response = $this->adminSignIn()->postJson(
+            route('admin.hybrid-picking.order-job-result'),
+            $formData
+        );
+        $response->assertStatus(200);
+        $response->assertExactJson([
+            'code' => 200,
+            'message' => 'success',
+        ]);
+
+        /** @var HybridPickingOrderJob $orderJob */
+        foreach ($batchOutboundOrder->hybridPickingOrderJobs as $key => $orderJob) {
+            $orderJob->refresh();
+
+            foreach ($orderJob->tasks as $task) {
+                /** @var OutboundOrder $outboundOrder */
+                $outboundOrder = $task->orderable;
+                $this->assertNotEquals(null, $task->exec_user);
+                $this->assertNotEquals(null, $task->exec_date);
+                $this->assertEquals(HybridPickingOrderJobTask::STATE_SORTED, $task->state);
+                $this->assertEquals(1, $task->picks()->count());
+                $this->assertEquals(OutboundOrder::STATE_SORTED, $outboundOrder->state);
+            }
+
+            $this->assertEquals(HybridPickingOrderJob::STATE_SORTED, $orderJob->state);
+            $this->assertEquals('拣选完成', $orderJob->last_callback_event);
+            $this->assertEquals(\false, $orderJob->bin->occupied);
+        }
+
+        // 批次下的拣货作业是否全部完成
+        $batchOutboundOrder->refresh();
+        $this->assertEquals(true, $batchOutboundOrder->hybrid_completed);
+    }
+
+
+    /**
      * orderJobResult PICKCOMPLETE - 成功
      * @test
      * @group Unit/Controllers

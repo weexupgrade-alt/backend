@@ -3,18 +3,21 @@
 namespace App\Services\Business\BackendTask;
 
 use App\AdminUser;
-use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\OutboundOrder;
 use Illuminate\Database\Eloquent\Builder;
 
+/**
+ * @deprecated
+ */
 class BTaskAdminBulkOutboundOrdersDelete extends BackendTaskService
 {
     public const TYPE = 'admin_bulk_outbound_orders_delete';
 
     protected static $type = self::TYPE;
 
-    protected static $targetType = BulkOutboundOrder::class;
+    protected static $targetType = OutboundOrder::class;
 
     protected static $detailsSelects = ['orderId as target_name'];
 
@@ -30,7 +33,7 @@ class BTaskAdminBulkOutboundOrdersDelete extends BackendTaskService
         $wheres = $query->getQuery()->wheres;
         foreach ($wheres as $where) {
             if (isset($where["column"]) && $where["column"] == "state" && !empty($where["value"])) {
-                if (!in_array($where['value'], BulkOutboundOrder::adminCanNotDeleteStates())) {
+                if (!in_array($where['value'], OutboundOrder::adminCanNotDeleteStates())) {
                     $validatedState = true;
                 }
             } elseif (isset($where["column"]) && $where["column"] == "warehouse_id" && !empty($where["value"])) {
@@ -51,10 +54,11 @@ class BTaskAdminBulkOutboundOrdersDelete extends BackendTaskService
 
     protected function doJob($targetId, &$target): int
     {
+        Helper::deprecatedLog("BTaskAdminBulkOutboundOrdersDelete");
         $orderId = $targetId;
 
         //必须限定当前用户
-        $query = BulkOutboundOrder::query();
+        $query = OutboundOrder::query();
         $order = $query->find($orderId);
 
         if (!$order) {

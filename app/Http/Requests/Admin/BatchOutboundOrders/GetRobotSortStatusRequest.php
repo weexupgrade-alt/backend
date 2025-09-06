@@ -2,10 +2,8 @@
 
 namespace App\Http\Requests\Admin\BatchOutboundOrders;
 
-use App\BulkOutboundOrder;
 use App\Helper;
 use App\Http\Requests\Request;
-use App\OutboundOrder;
 use App\OutboundOrderPickingBatch;
 
 class GetRobotSortStatusRequest extends Request

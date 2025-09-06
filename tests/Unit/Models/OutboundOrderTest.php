@@ -2,7 +2,6 @@
 
 namespace Tests\Unit\Models;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Exceptions\TransferException;
@@ -19,6 +18,8 @@ use App\Models\WarehouseStorageTask;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
+use App\OutboundOrderDeliveryBox;
+use App\Services\Internal\Notify\Feishu;
 use App\ShippingChannel;
 use App\User;
 use App\Warehouse;
@@ -34,6 +35,7 @@ use Mockery;
 use Mockery\MockInterface;
 use Tests\FeatureTestCase;
 use App\Helper;
+use App\Services\Business\Charge\ChargeItem;
 
 // @codingStandardsIgnoreStart
 class OutboundOrderTest extends FeatureTestCase
@@ -173,6 +175,7 @@ class OutboundOrderTest extends FeatureTestCase
         $this->mock("user_panel", function ($mock) {
             $mock->shouldReceive('pushUser')->withAnyArgs();
             $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+            $mock->shouldReceive('getChargePackages')->withAnyArgs();
             $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
                 [
                     'key' => 'CHARGE_NAME_SHIPPING',
@@ -191,6 +194,10 @@ class OutboundOrderTest extends FeatureTestCase
         $outboundOrder = factory(OutboundOrder::class)->create([
             'id' => 5,
             'warehouse_id' => 1,
+        ]);
+        factory(OrderAddress::class)->create([
+            'id' => 1,
+            'orderable_id' => $outboundOrder->id,
         ]);
 
         $outboundOrder->label_image_url = 'http://baidu.com';
@@ -633,6 +640,10 @@ class OutboundOrderTest extends FeatureTestCase
         $container->take_batch_id = $batch->id;
         $container->take_batch_time = $batch->put_on_at;
         $container->save();
+        factory(OrderAddress::class)->create([
+            'id' => 2,
+            'orderable_id' => $order->id,
+        ]);
 
         $order->changeState(OutboundOrder::STATE_WAITING_FOR_SORT);
         factory(OrderItem::class)->create([
@@ -1419,6 +1430,283 @@ class OutboundOrderTest extends FeatureTestCase
             // 断言 delivery_info 属性返回翻译后的文本
             $this->assertEquals($translatedDeliveryInfo[$index], $order->delivery_info);
         }
+    }
+
+
+    public function testmarkBarcodesToPDFByKafkaWithBox()
+    {
+
+        Queue::fake();
+
+        $this->mock('user_panel', function (MockInterface $mock) {
+            $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+        });
+
+        $user = factory(User::class)->create();
+
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create([
+            'order_type' => OutboundOrder::TYPE_BILL_TO_THIRD,
+            'user_id' => $user->id,
+            'label_image_url' => 'label-of-pdf/hello'
+        ]);
+
+        $bulkOutboundOrder = OutboundOrder::find($bulkOutboundOrder->id);
+
+        $bulkOutboundOrder->labelImageWatermarkByKafka();
+        Queue::assertPushedOn('file-service', OutboundOrderLabelWatermark::class);
+    }
+
+    /**
+     * transfer订单运费和自提费不可以同时为0
+     */
+    public function testTransferOrderChargeNotify()
+    {
+        $this->mock("user_panel", function ($mock) {
+            $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+            $mock->shouldReceive('getUser')->withAnyArgs()->andReturn([
+                'balance' => 10,
+                'credit' => 10,
+                'wallets' => [],
+            ]);
+            $mock->shouldReceive('pay')->withAnyArgs();
+            $mock->shouldReceive('charge')->withAnyArgs();
+            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+            $mock->shouldReceive('getOneDiscount')->withAnyArgs();
+            $mock->shouldReceive('getChargePackages')->withAnyArgs();
+            $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
+                [
+                    'key' => 'CHARGE_NAME_SHIPPING',
+                    'chinese_name' => 'CHARGE_NAME_SHIPPING',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_SIGCON',
+                    'chinese_name' => 'CHARGE_NAME_SIGCON',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_HANDLE',
+                    'chinese_name' => 'CHARGE_NAME_HANDLE',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_PACKING',
+                    'chinese_name' => 'CHARGE_NAME_PACKING',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_SERVICE',
+                    'chinese_name' => 'CHARGE_NAME_SERVICE',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_FUEL',
+                    'chinese_name' => 'CHARGE_NAME_FUEL',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_ADDRESS_REMOTE',
+                    'chinese_name' => 'CHARGE_NAME_ADDRESS_REMOTE',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_OVER_LONG',
+                    'chinese_name' => 'CHARGE_NAME_OVER_LONG',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_OVER_WEIGHT',
+                    'chinese_name' => 'CHARGE_NAME_OVER_WEIGHT',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_OVER_LARGE',
+                    'chinese_name' => 'CHARGE_NAME_OVER_LARGE',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_BUSY_SEASON',
+                    'chinese_name' => 'CHARGE_NAME_BUSY_SEASON',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_CHANGE_BARCODE',
+                    'chinese_name' => 'CHARGE_NAME_CHANGE_BARCODE',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_CATEGORY',
+                    'chinese_name' => 'CHARGE_NAME_CATEGORY',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_PICKUP_SELF',
+                    'chinese_name' => 'CHARGE_NAME_PICKUP_SELF',
+                ],
+
+            ]);
+        });
+
+        // mock Fei Shu 通知
+        $this->mock(Feishu::class, function ($mock) {
+            $mock->shouldReceive('sendNotifyText')->withAnyArgs();
+        });
+
+        $user = factory(User::class)->create();
+
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create([
+            'order_type' => OutboundOrder::TYPE_TRANSFER,
+            'user_id' => $user->id,
+            'shipping_channel_key' => 'truck',
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $bulkOutboundOrder->id,
+        ]);
+
+        $bulkOutboundOrder->state = OutboundOrder::STATE_UNCHARGED;
+        $bulkOutboundOrder->save();
+
+        factory(OutboundOrderDeliveryBox::class)->create([
+            'order_id' => $bulkOutboundOrder->id,
+        ]);
+
+        $bulkOutboundOrder = OutboundOrder::find($bulkOutboundOrder->id);
+        $message =  "订单 " . $bulkOutboundOrder->getOrderId() . " 运费与自提费不可同时为0";
+        $this->expectExceptionMessage($message);
+        $bulkOutboundOrder->charge();
+    }
+
+    /**
+     * 打水印没有箱子的情况
+     */
+    public function testmarkBarcodesToPDFByKafkaWithoutBox()
+    {
+        $this->mock('user_panel', function (MockInterface $mock) {
+            $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+        });
+
+        // 没有箱子是的正常的， 断言没有异常
+        $this->expectNotToPerformAssertions(); // 表示此测试不执行任何断言，如果没有异常抛出则测试通过
+        $bulkOutboundOrder = factory(OutboundOrder::class)->make([
+            'type' => OutboundOrder::TYPE_BILL_TO_THIRD,
+            'label_image_url' => 'label-of-pdf/hello'
+        ]);
+        $bulkOutboundOrder->labelImageWatermarkByKafka();
+    }
+
+    /**
+     * 测试订单完成分拣后，是否会更新最后打印时间
+     * @test
+     * @group Unit/Models/zpczpc
+     * @return void
+     */
+    public function testOrderPrintedSuccess()
+    {
+        $this->seed(TestingSeeder::class);
+        $bulkOutboundOrder = factory(OutboundOrder::class)->make([
+            'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
+            'user_id' => 80000,
+            'state' => OutboundOrder::STATE_SORTING,
+        ]);
+        $bulkOutboundOrder->runEvent('finish_sort');
+        $this->assertNotNull($bulkOutboundOrder->last_printed_at);
+    }
+
+    /**
+     * 测试 Transfer 订单获取ShippingChannel
+     * @test
+     * @group Unit/Models
+     * @return void
+     */
+    public function testOrderGetShippingChannel()
+    {
+        $this->mock('user_panel', function (MockInterface $mock) {
+            $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+        });
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create([
+            'type' => OutboundOrder::TYPE_TRANSFER,
+            'shipping_channel_key' => 'UPS_GRD'
+        ]);
+
+        $channel = $bulkOutboundOrder->getShippingChannel();
+
+        $this->assertNotNull($channel);
+    }
+
+    /**
+     * 测试transfer订单获取 canChangeAddress true
+     * @test
+     * @group Unit/Models
+     * @return void
+     */
+    public function testTransferOrderCanChangeAddressTrue()
+    {
+        $this->mock('user_panel', function (MockInterface $mock) {
+            $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+        });
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create([
+            'type' => OutboundOrder::TYPE_TRANSFER,
+            'order_type' => OutboundOrder::TYPE_TRANSFER,
+            'shipping_channel_key' => 'FedEx_GRD'
+        ]);
+        $bulkOutboundOrder->state = OutboundOrder::STATE_WAITING_FOR_TRACKING;
+        $bulkOutboundOrder->save();
+
+        $this->assertTrue($bulkOutboundOrder->canChangeAddress());
+    }
+
+    /**
+     * 测试transfer订单获取 canChangeAddress false
+     * @test
+     * @group Unit/Models
+     * @return void
+     */
+    public function testTransferOrderCanChangeAddressFalse()
+    {
+        $this->mock('user_panel', function (MockInterface $mock) {
+            $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+        });
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create([
+            'type' => OutboundOrder::TYPE_TRANSFER,
+            'order_type' => OutboundOrder::TYPE_TRANSFER,
+            'shipping_channel_key' => 'FedEx_GRD'
+        ]);
+        $bulkOutboundOrder->state = OutboundOrder::STATE_WAITING_FOR_TRACKING;
+        $bulkOutboundOrder->save();
+
+        factory(OutboundOrderDeliveryBox::class)->create([
+            'order_id' => $bulkOutboundOrder->id,
+            'label_image_url' => 'dsfdsfd'
+        ]);
+
+        $this->assertFalse($bulkOutboundOrder->canChangeAddress());
+    }
+
+    /**
+     * 测试 transfer 订单PAC_SS渠道保存价格表
+     * @test
+     * @group Unit/Models
+     * @return void
+     */
+    public function testTransferOrderCustomChannelSavePriceTable()
+    {
+        $this->mock('user_panel', function (MockInterface $mock) {
+            $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+            $mock->shouldReceive('getOneDiscount')->withAnyArgs();
+            $mock->shouldReceive('getChargePackages')->withAnyArgs()->andReturn([new ChargeItem('自提费',1),new ChargeItem('处理费',1)]);
+            $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn($this->getChargeNamesMockData());
+            $mock->shouldReceive('pay')->withAnyArgs();
+        });
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create([
+            'type' => OutboundOrder::TYPE_TRANSFER,
+            'order_type' => OutboundOrder::TYPE_TRANSFER,
+            'shipping_channel_key' => 'PAC_SS',
+            'custom_channel' => 1,
+        ]);
+        $bulkOutboundOrder->state = OutboundOrder::STATE_CHARGING;
+        $bulkOutboundOrder->save();
+        factory(OutboundOrderDeliveryBox::class)->create([
+            'order_id' => $bulkOutboundOrder->id,
+        ]);
+
+        $bulkOutboundOrder->runCharge();
+        // 自提渠道
+        $this->assertStringContainsString('\u81ea\u63d0\u8d39', $bulkOutboundOrder->getRawOriginal('price_table')); // 自提费
+        $this->assertStringContainsString('\u5904\u7406\u8d39', $bulkOutboundOrder->getRawOriginal('price_table')); // 处理费
     }
 }
 // @codingStandardsIgnoreEnd

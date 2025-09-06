@@ -66,9 +66,6 @@ class FiltersControllerTest extends FeatureTestCase
                 'filterId' => 'outbound-orders-scan:0', // 产品拣货出库
             ],
             [
-                'filterId' => 'bulk-order-batch:1', // 大宗拣货出库
-            ],
-            [
                 'filterId' => 'return-orders:3', // 退件订单列表
             ],
             [
@@ -76,9 +73,6 @@ class FiltersControllerTest extends FeatureTestCase
             ],
             [
                 'filterId' => 'bulk-warehouse-storages:3', // 大宗库存列表
-            ],
-            [
-                'filterId' => 'bulk-outbound-orders:3', // 大宗订单列表
             ],
             [
                 'filterId' => 'support-tickets:1', // 工单列表

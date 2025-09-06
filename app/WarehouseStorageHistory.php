@@ -4,8 +4,8 @@ namespace App;
 
 use App\Exceptions\LogicException;
 use App\Observers\UserDisableObserver;
-use App\Services\Business\Charge\Manager\BulkTransportStorageHistoryManager;
-use App\Services\Business\Charge\Manager\ReturnBulkStorageHistoryManager;
+use App\Services\Business\Charge\Manager\TransportStorageHistoryManager;
+use App\Services\Business\Charge\Manager\ReturnStorageHistoryManager;
 use App\Services\Internal\UserPanel\UserPanelService;
 use App\Traits\CurrencyStorage;
 use App\Traits\HasSnowflakePrimary;
@@ -46,8 +46,6 @@ class WarehouseStorageHistory extends Model implements Auditable
     use \OwenIt\Auditing\Auditable;
     use CurrencyStorage;
 
-    public const FREE_DAYS = 31;
-
     protected $chargeManager = null;
 
     protected $dates = ['held_at', 'released_at'];
@@ -82,11 +80,6 @@ class WarehouseStorageHistory extends Model implements Auditable
         return $this->morphMany(ChargeDetail::class, 'chargeable');
     }
 
-    public function isFree()
-    {
-        return Carbon::now()->diffInDays($this->held_at) <= static::FREE_DAYS;
-    }
-
     public function isTransport()
     {
         return $this->type == WarehouseStorage::TYPE_TRANSPORT_BOX || $this->type == WarehouseStorage::TYPE_TRANSPORT_TRUCK;
@@ -115,9 +108,9 @@ class WarehouseStorageHistory extends Model implements Auditable
         }
 
         if ($this->isFromReturn()) {
-            $this->chargeManager = new ReturnBulkStorageHistoryManager($this);
+            $this->chargeManager = new ReturnStorageHistoryManager($this);
         } elseif ($this->isTransport()) {
-            $this->chargeManager = new BulkTransportStorageHistoryManager($this);
+            $this->chargeManager = new TransportStorageHistoryManager($this);
         }
 
         return $this->chargeManager;

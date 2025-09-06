@@ -273,6 +273,15 @@ return [
             //     ],
             // ],
             [
+                'key' => 'set-warehouse-storage-allow-type',
+                'name' => '设置储位允许类型',
+                'name_en' => 'Set Storage Location Allow Type',
+                'values' => [
+                    'admin.warehouse-storage.storage-allow-type-list',
+                    'admin.warehouse-storage.set-storage-allow-type'
+                ],
+            ],
+            [
                 'key' => 'warehouse-entries-recommend',
                 'name' => '获取推荐储位',
                 'name_en' => 'Get Recommended Storage',
@@ -367,6 +376,19 @@ return [
                 'values' => [
                     'admin.scattered-put-away.index',
                     'admin.scattered-put-away.update'
+                ],
+            ],
+            [
+                'key' => 'storage-task-create-appoint-batch-scattered-deduce',
+                'name' => '创建指定批次零星下架任务',
+                'name_en' => 'Create sporadic removal tasks for specified batches',
+                'values' => [
+                    'admin.warehouse-storage.get-commodity-batch',
+                    'admin.task.create-appoint-batch-scattered-deduce'
+                ],
+                'depend_permissions' => [
+                    'scattered-put-away-index',
+                    'storage-task-finish',
                 ],
             ],
             [
@@ -826,8 +848,7 @@ return [
                 'name_en' => 'Batch Print Outbound Labels',
                 'values' => [
                     'admin.outbound-orders.print-labels',
-                    'admin.outbound-orders.check-inventories',
-                    'admin.outbound-orders.last-printed-at'
+                    'admin.outbound-orders.check-inventories'
                 ],
             ],
             [
@@ -984,6 +1005,14 @@ return [
                 ],
             ],
             [
+                'key' => 'batch-outbound-orders-refresh-item-count',
+                'name' => '刷新订单商品数量',
+                'name_en' => 'Refresh Order Item Count',
+                'values' => [
+                    'admin.batch-outbound-orders.refresh-item-count'
+                ],
+            ],
+            [
                 'key' => 'outbound-orders-finishSort',
                 'name' => '出库单完成分拣',
                 'name_en' => 'Complete Outbound Sorting',
@@ -1129,7 +1158,8 @@ return [
                 'name' => '混合拣货-作业拣货结果提交',
                 'name_en' => 'Hybrid Picking - Job Picking Result Submission',
                 'values' => [
-                    'admin.hybrid-picking.order-job-result'
+                    'admin.hybrid-picking.order-job-result',
+                    'admin.hybrid-picking.complete-task',
                 ],
             ],
         ]
@@ -1746,7 +1776,55 @@ return [
                 'values' => [
                     'admin.user-panel.save-truck-charges-transfer'
                 ],
-            ]
+            ],
+            [
+                'key' => 'user-panel-get-charge-packages-transfer',
+                'name' => '获取计费套餐',
+                'name_en' => 'Get Charge Packages',
+                'values' => [
+                    'admin.user-panel.get-charge-packages-transfer'
+                ],
+            ],
+            [
+                'key' => 'user-panel-get-charge-items-transfer',
+                'name' => '获取计费项目',
+                'name_en' => 'Get Charge Items',
+                'values' => [
+                    'admin.user-panel.get-charge-items-transfer'
+                ],
+            ],
+            [
+                'key' => 'user-panel-save-charge-packages-transfer',
+                'name' => '保存计费套餐',
+                'name_en' => 'Save Charge Packages',
+                'values' => [
+                    'admin.user-panel.save-charge-packages-transfer'
+                ],
+            ],
+            [
+                'key' => 'user-panel-save-charge-items-transfer',
+                'name' => '保存计费项目',
+                'name_en' => 'Save Charge Items',
+                'values' => [
+                    'admin.user-panel.save-charge-items-transfer'
+                ],
+            ],
+            [
+                'key' => 'user-panel-update-charge-items-transfer',
+                'name' => '更新计费项目',
+                'name_en' => 'Update Charge Items',
+                'values' => [
+                    'admin.user-panel.update-charge-items-transfer'
+                ],
+            ],
+            [
+                'key' => 'user-panel-delete-charge-items-transfer',
+                'name' => '重置计费项目',
+                'name_en' => 'Reset Charge Items',
+                'values' => [
+                    'admin.user-panel.delete-charge-items-transfer'
+                ],
+            ],
         ],
     ],
     [

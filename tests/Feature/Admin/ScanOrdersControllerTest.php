@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Admin;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Jobs\ChargeJob;
 use App\Models\HybridPickingOrderJob;
@@ -673,13 +672,13 @@ class ScanOrdersControllerTest extends FeatureTestCase
         $this->assertNull($order->actual_height);
 
         // 测试 批量中转 订单的 revert
-        $order = factory(BulkOutboundOrder::class)->create([
+        $order = factory(OutboundOrder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
-            'order_type' => BulkOutboundOrder::TYPE_TRANSFER,
+            'order_type' => OutboundOrder::TYPE_TRANSFER,
             'scan_order_at' => Carbon::now()
         ]);
-        $order->changeState(BulkOutboundOrder::STATE_UNCHARGED);
+        $order->changeState(OutboundOrder::STATE_UNCHARGED);
         $this->adminSignIn()->patchJson(
             route('admin.scan-order.revert', ['id' => $order->id]),
         )->assertStatus(200);
@@ -709,6 +708,10 @@ class ScanOrdersControllerTest extends FeatureTestCase
                 OutboundOrder::TYPE_BILL_TO_THIRD,
                 OutboundOrder::TYPE_OUTBOUND_ORDER,
             ]),
+        ]);
+
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
         ]);
 
         $response = $this->adminSignIn()->json(
@@ -1048,7 +1051,7 @@ class ScanOrdersControllerTest extends FeatureTestCase
         // 这里要重置一下订单类型， 不然根据items 获取订单产品信息会报错
         $order = $order->isSmallOrder() ?
             OutboundOrder::query()->find($order->id) :
-            BulkOutboundOrder::query()->find($order->id);
+            OutboundOrder::query()->find($order->id);
 
         $response = $this->adminSignIn()->patchJson(
             route('admin.scan-order.update', ['id' => $order->id]),
@@ -1114,7 +1117,7 @@ class ScanOrdersControllerTest extends FeatureTestCase
         // 这里要重置一下订单类型， 不然根据items 获取订单产品信息会报错
         $order = $order->isSmallOrder() ?
             OutboundOrder::query()->find($order->id) :
-            BulkOutboundOrder::query()->find($order->id);
+            OutboundOrder::query()->find($order->id);
 
         $response = $this->adminSignIn()->patchJson(
             route('admin.scan-order.update', ['id' => $order->id]),
@@ -1183,7 +1186,7 @@ class ScanOrdersControllerTest extends FeatureTestCase
         // 这里要重置一下订单类型， 不然根据items 获取订单产品信息会报错
         $order = $order->isSmallOrder() ?
             OutboundOrder::query()->find($order->id) :
-            BulkOutboundOrder::query()->find($order->id);
+            OutboundOrder::query()->find($order->id);
 
         // 非single单：没有提交尺寸，但有提交包材
         $response = $this->adminSignIn()->patchJson(

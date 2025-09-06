@@ -26,7 +26,7 @@ Route::group(['namespace' => 'Api\Temu', 'middleware' => ['temu']], function () 
     //  4.2 取消订单
     Route::post('order-cancel', ['as' => 'temu.order.cancel', 'uses' => 'OrderCancelController@orderCancel']);
     // 4.5 下单带面单
-    Route::post('order-create-with-label', ['as' => 'temu.warehouse.order.create.with.label', 'uses' => 'BulkOrdersController@orderCreateWithLabel']);
+    Route::post('order-create-with-label', ['as' => 'temu.warehouse.order.create.with.label', 'uses' => 'CustomerLabelOrdersController@orderCreateWithLabel']);
     //  4.6 订单信息查询
     Route::post('order-info', ['as' => 'temu.warehouse.order.info.get', 'uses' => 'OrdersController@orderInfo']);
 

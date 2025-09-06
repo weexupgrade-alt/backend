@@ -88,7 +88,6 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
 
     Route::get('outbound-orders/check-inventories', 'OutboundOrdersController@checkInventories')->name('admin.outbound-orders.check-inventories');
     Route::get('outbound-orders/print-labels', 'OutboundOrdersController@printLabels')->name('admin.outbound-orders.print-labels');
-    Route::get('outbound-orders/last-printed-at', 'OutboundOrdersController@getLastPrintedAt')->name('admin.outbound-orders.last-printed-at');
 
     Route::resource('outbound-orders', 'OutboundOrdersController', ['as' => 'admin']);
     Route::patch('outbound-orders/{id}/finish-sort', 'OutboundOrdersController@finishSort')->name('admin.outbound-orders.finishSort');
@@ -99,6 +98,7 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::patch('batch-outbound-orders/{id}/finish', 'BatchOutboundOrdersController@finish')->name('admin.batch-outbound-orders.finish');
     Route::patch('batch-outbound-orders/{id}/cancel', 'BatchOutboundOrdersController@cancel')->name('admin.batch-outbound-orders.cancel');
     Route::get('batch-outbound-orders/{id}/print-pick-list', 'BatchOutboundOrdersController@printPickList')->name('admin.batch-outbound-orders.print-pick-list');
+    Route::post('batch-outbound-orders/refresh-item-count', 'BatchOutboundOrdersController@refreshItemCount')->name('admin.batch-outbound-orders.refresh-item-count');
 
     Route::resource('batch-outbound-orders', 'BatchOutboundOrdersController', ['as' => 'admin']);
 

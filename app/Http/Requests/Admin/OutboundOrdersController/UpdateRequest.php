@@ -2,8 +2,8 @@
 
 namespace App\Http\Requests\Admin\OutboundOrdersController;
 
-use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
+use App\OutboundOrder;
 use App\Rules\SnowflakeId;
 use Illuminate\Foundation\Http\FormRequest;
 use App\Helper;
@@ -19,7 +19,7 @@ class UpdateRequest extends FormRequest
                 new SnowflakeId('id'),
                 'bail',
                 function ($attribute, $value, $fail) {
-                    $order = BulkOutboundOrder::query()->find($value);
+                    $order = OutboundOrder::query()->find($value);
                     if (!$order) {
                         throw new LogicException(Helper::trans("outbound-orders.common.order-not-found"));
                     }

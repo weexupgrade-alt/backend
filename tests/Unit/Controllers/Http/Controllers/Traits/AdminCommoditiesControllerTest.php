@@ -6,6 +6,7 @@ use App\AdminUser;
 use App\BackendTask;
 use App\Commodity;
 use App\Models\Acl\WarehouseCommodity;
+use App\Models\Async\ExportOrder;
 use App\User;
 use Lauthz\Facades\Enforcer;
 use Tests\Unit\UnitTestCase;
@@ -257,6 +258,232 @@ class AdminCommoditiesControllerTest extends UnitTestCase
 
         $response->assertSee($commodity1->id);
         $response->assertSee($commodity2->id);
+    }
+
+    /**
+     * @test
+     * @group ExcelExport
+     * @return void
+     */
+    public function testIndexExportExcelWithGetIds()
+    {
+        $this->adminSignIn();
+        $baseUrl = 'admin.commodities.index';
+
+        // 创建测试商品数据
+        $commodity1 = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+        $commodity2 = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+
+        // 测试 getIds = true 的情况
+        $url = route($baseUrl, [
+            'exportExcel' => 'true',
+            'getIds' => true,
+            'ids' => $commodity1->id . ',' . $commodity2->id,
+        ]);
+        $response = $this->get($url);
+        $response->assertStatus(200);
+
+        // 返回应该是查询构建器，这里我们验证响应结构
+        $responseContent = $response->getContent();
+        $this->assertNotEmpty($responseContent);
+    }
+
+    /**
+     * @test
+     * @group ExcelExport
+     * @return void
+     */
+    public function testIndexExportExcelWithGetExportList()
+    {
+        $this->adminSignIn();
+        $baseUrl = 'admin.commodities.index';
+
+        // 创建测试商品数据
+        $commodity1 = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+        $commodity2 = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+
+        // 测试 getExportList = true 的情况
+        $url = route($baseUrl, [
+            'exportExcel' => 'true',
+            'getExportList' => true,
+            'ids' => $commodity1->id . ',' . $commodity2->id,
+        ]);
+        $response = $this->get($url);
+        $response->assertStatus(200);
+
+        $responseContent = $response->getContent();
+        $responseArray = json_decode($responseContent, true);
+
+        // 验证返回的数据结构包含商品信息
+        $this->assertIsArray($responseArray);
+        if (!empty($responseArray)) {
+            // 检查是否包含预期的字段
+            $firstItem = $responseArray[0] ?? null;
+            if ($firstItem) {
+                $this->assertArrayHasKey('id', $firstItem);
+                // 验证添加的字段
+                $this->assertArrayHasKey('getTotalCount', $firstItem);
+                $this->assertArrayHasKey('category', $firstItem);
+            }
+        }
+    }
+
+    /**
+     * @test
+     * @group ExcelExport
+     * @return void
+     */
+    public function testIndexExportExcelWithIdsFilter()
+    {
+        $this->adminSignIn();
+        $baseUrl = 'admin.commodities.index';
+
+        // 创建测试商品数据
+        $commodity1 = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+        $commodity2 = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+
+        // 测试带 ids 参数的默认导出情况
+        $url = route($baseUrl, [
+            'exportExcel' => 'true',
+            'ids' => $commodity1->id . ',' . $commodity2->id,
+        ]);
+        $response = $this->get($url);
+        $response->assertStatus(200);
+
+        $responseContent = $response->getContent();
+        $responseArray = json_decode($responseContent, true);
+
+        // 验证创建了后台任务
+        $this->assertArrayHasKey('data', $responseArray);
+        $this->assertArrayHasKey('id', $responseArray['data']);
+        $this->assertArrayHasKey('taskName', $responseArray['data']);
+        $this->assertArrayHasKey('res', $responseArray['data']);
+
+        // 验证后台任务确实被创建
+        $res = BackendTask::query()->where(['id' => $responseArray['data']['id']])->exists();
+        $this->assertTrue($res);
+
+        $taskId = $responseArray['data']['id'];
+        // 插入到确认出库单 ID 表
+        $response = $this->post('/async-excel-writer-task-data', [
+            'taskId' => $taskId,
+            'exportExcel' => true,
+            'ids' => $commodity1->id . ',' . $commodity2->id,
+            'identifying' => 'AsyncTask',
+            'AdminUserId' => 1,
+        ]);
+        $response->assertStatus(200);
+        // 检查数据是否正确
+        $res = ExportOrder::query()->where('task_id', $taskId)
+            ->first();
+        $this->assertEquals($res->order_ids[0], $commodity1->id);
+        // 获取导出订单信息 - 成功
+        $response = $this->get('/async-excel-writer-task-get-data?' . http_build_query([
+                'taskId' => $taskId, 'exportExcel' => true,
+                'identifying' => 'AsyncTask', 'getExportList' => true, 'AdminUserId' => 1
+            ]));
+        $this->assertEquals(200, $response->getStatusCode());
+        $responseContent = $response->getContent();
+        $responseArray = json_decode($responseContent, true);
+
+        $this->assertEquals(2, count($responseArray['data']));
+        $this->assertEquals('continue', $responseArray['state']);
+        //获取导出订单信息 - 获取完成 应该返回 end
+        $response = $this->get('/async-excel-writer-task-get-data?' . http_build_query([
+                'taskId' => $taskId, 'exportExcel' => true,
+                'identifying' => 'AsyncTask', 'getExportList' => true, 'AdminUserId' => 1
+            ]));
+        $this->assertEquals(200, $response->getStatusCode());
+        $responseContent2 = $response->getContent();
+        $responseArray2 = json_decode($responseContent2, true);
+        $this->assertEquals('end', $responseArray2['state']);
+    }
+
+    /**
+     * @test
+     * @group ExcelExport123
+     * @return void
+     */
+    public function testIndexClientExportExcelWithIdsFilter()
+    {
+        $this->signIn(User::query()->find(80000));
+        $baseUrl = 'home.commodities.index';
+
+        // 创建测试商品数据
+        $commodity1 = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+        $commodity2 = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+
+        // 测试带 ids 参数的默认导出情况
+        $url = route($baseUrl, [
+            'exportExcel' => 'true',
+            'ids' => $commodity1->id . ',' . $commodity2->id,
+        ]);
+        $response = $this->get($url);
+        $response->assertStatus(200);
+
+        $responseContent = $response->getContent();
+        $responseArray = json_decode($responseContent, true);
+
+        // 验证创建了后台任务
+        $this->assertArrayHasKey('data', $responseArray);
+        $this->assertArrayHasKey('id', $responseArray['data']);
+        $this->assertArrayHasKey('taskName', $responseArray['data']);
+        $this->assertArrayHasKey('res', $responseArray['data']);
+
+        // 验证后台任务确实被创建
+        $res = BackendTask::query()->where(['id' => $responseArray['data']['id']])->exists();
+        $this->assertTrue($res);
+
+        $taskId = $responseArray['data']['id'];
+        // 插入到确认出库单 ID 表
+        $response = $this->post('/async-excel-writer-task-data', [
+            'taskId' => $taskId,
+            'exportExcel' => true,
+            'ids' => $commodity1->id . ',' . $commodity2->id,
+            'identifying' => 'AsyncTask',
+            'UserId' => 80000,
+        ]);
+        $response->assertStatus(200);
+        // 检查数据是否正确
+        $res = ExportOrder::query()->where('task_id', $taskId)
+            ->first();
+        $this->assertEquals($res->order_ids[0], $commodity1->id);
+        // 获取导出订单信息 - 成功
+        $response = $this->get('/async-excel-writer-task-get-data?' . http_build_query([
+                'taskId' => $taskId, 'exportExcel' => true,
+                'identifying' => 'AsyncTask', 'getExportList' => true, 'UserId' => 80000
+            ]));
+        $this->assertEquals(200, $response->getStatusCode());
+        $responseContent = $response->getContent();
+        $responseArray = json_decode($responseContent, true);
+
+        $this->assertEquals(2, count($responseArray['data']));
+        $this->assertEquals('continue', $responseArray['state']);
+        //获取导出订单信息 - 获取完成 应该返回 end
+        $response = $this->get('/async-excel-writer-task-get-data?' . http_build_query([
+                'taskId' => $taskId, 'exportExcel' => true,
+                'identifying' => 'AsyncTask', 'getExportList' => true, 'UserId' => 80000
+            ]));
+        $this->assertEquals(200, $response->getStatusCode());
+        $responseContent2 = $response->getContent();
+        $responseArray2 = json_decode($responseContent2, true);
+        $this->assertEquals('end', $responseArray2['state']);
     }
 }
 // @codingStandardsIgnoreEnd

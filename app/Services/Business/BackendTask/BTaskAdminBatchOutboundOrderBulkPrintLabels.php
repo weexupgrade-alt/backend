@@ -3,6 +3,7 @@
 namespace App\Services\Business\BackendTask;
 
 use App\AdminUser;
+use App\Helper;
 use App\OutboundOrder;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -36,6 +37,7 @@ class BTaskAdminBatchOutboundOrderBulkPrintLabels extends BackendTaskService
 
     protected function doJob($targetId, &$target): int
     {
+        Helper::deprecatedLog("BTaskAdminBatchOutboundOrderBulkPrintLabels");
         return 0;
     }
 }

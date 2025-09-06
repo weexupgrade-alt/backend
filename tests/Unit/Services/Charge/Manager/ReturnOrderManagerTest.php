@@ -26,7 +26,7 @@ class ReturnOrderManagerTest extends FeatureTestCase
         $this->user = User::find(80000);
     }
     /**
-     * 获取测试数据
+     * 获取TestData
      */
     public function getChargeTestData($name)
     {
@@ -54,7 +54,7 @@ class ReturnOrderManagerTest extends FeatureTestCase
         foreach ($methods as $methodName) {
             $mock->expects($this->once())->method($methodName);
         }
-        $mock->chargeItemsAtOnce();
+        $mock->chargeItemsAtOnceParallel();
     }
 
     /**
@@ -90,7 +90,7 @@ class ReturnOrderManagerTest extends FeatureTestCase
             $manager->chargeable = $order;
             $charge = $manager->getShippingCharge();
             // @codingStandardsIgnoreLine
-            $this->assertEquals($item['charge_base'], $charge->price(), "测试数据:" . json_encode($item));
+            $this->assertEquals($item['charge_base'], $charge->price(), "TestData:" . json_encode($item));
         }
     }
     /**
@@ -112,10 +112,10 @@ class ReturnOrderManagerTest extends FeatureTestCase
             $charge = $manager->getFuelCharge();
             if ($item['charge_base'] == 0) {
                 // @codingStandardsIgnoreLine
-                $this->assertNull($charge, "测试数据:" . json_encode($item));
+                $this->assertNull($charge, "TestData:" . json_encode($item));
             } else {
                 // @codingStandardsIgnoreLine
-                $this->assertEquals($item['charge_base'], $charge->price(), "测试数据:" . json_encode($item));
+                $this->assertEquals($item['charge_base'], $charge->price(), "TestData:" . json_encode($item));
             }
         }
     }
@@ -144,7 +144,7 @@ class ReturnOrderManagerTest extends FeatureTestCase
             $manager->chargeable = $order;
             $charge = $manager->getOverLongPrice();
             // @codingStandardsIgnoreLine
-            $this->assertEquals($item['charge_base'], $charge->price(), "测试数据:" . json_encode($item));
+            $this->assertEquals($item['charge_base'], $charge->price(), "TestData:" . json_encode($item));
         }
     }
     /**
@@ -172,7 +172,7 @@ class ReturnOrderManagerTest extends FeatureTestCase
             $manager->chargeable = $order;
             $charge = $manager->getOverWeightPrice();
             // @codingStandardsIgnoreLine
-            $this->assertEquals($item['charge_base'], $charge->price(), "测试数据:" . json_encode($item));
+            $this->assertEquals($item['charge_base'], $charge->price(), "TestData:" . json_encode($item));
         }
     }
     /**
@@ -200,7 +200,7 @@ class ReturnOrderManagerTest extends FeatureTestCase
             $manager->chargeable = $order;
             $charge = $manager->getOverLargePrice();
             // @codingStandardsIgnoreLine
-            $this->assertEquals($item['charge_base'], $charge->price(), "测试数据:" . json_encode($item));
+            $this->assertEquals($item['charge_base'], $charge->price(), "TestData:" . json_encode($item));
         }
     }
     /**
@@ -230,7 +230,7 @@ class ReturnOrderManagerTest extends FeatureTestCase
             $busyCharge = $manager->getBusySeasonCharge();
             if (!is_null($busyCharge)) {
                 // @codingStandardsIgnoreLine
-                $this->assertEquals($item['charge_base'], $busyCharge->price(), "测试数据:" . json_encode($item));
+                $this->assertEquals($item['charge_base'], $busyCharge->price(), "TestData:" . json_encode($item));
             }
         }
     }

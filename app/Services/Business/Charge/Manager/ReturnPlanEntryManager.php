@@ -18,7 +18,7 @@ class ReturnPlanEntryManager extends ChargeManager
         $this->chargeable = $entry;
     }
 
-    public function chargeItemsAtOnce()
+    public function chargeItemsAtOnceParallel()
     {
         return collect([
             $this->getInboundFirstCharge(),
@@ -29,7 +29,7 @@ class ReturnPlanEntryManager extends ChargeManager
         })->toArray();
     }
 
-    public function chargeItemsAtOnceUserPanel()
+    public function chargeItemsAtOnce()
     {
         $service = app('user_panel');
 

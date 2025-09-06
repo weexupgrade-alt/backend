@@ -17,7 +17,7 @@ use App\Models\OutboundOrderLogistics;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
 use App\Models\Temu\TemuQueryBatchOrderList;
-use App\Models\Temu\TemuQueryBulkBatchOrderList;
+use App\Models\Temu\TemuQueryCustomerLabelBatchOrderList;
 use App\Models\Tiktok\TkOrderOutboundOrderMap;
 use App\Models\Tiktok\TkOriginalOrder;
 use App\Models\WarehouseStorageCommodityBacklog;
@@ -180,7 +180,7 @@ use Psr\Container\NotFoundExceptionInterface;
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\StateMachineLog[] $stateLogs
  * @property-read int|null $state_logs_count
  * @property-read TemuQueryBatchOrderList|null $temuBatchOrder
- * @property-read TemuQueryBulkBatchOrderList|null $temuBulkBatchOrder
+ * @property-read TemuQueryCustomerLabelBatchOrderList|null $temuBulkBatchOrder
  * @property-read \App\User $user
  */
 class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChargeable
@@ -536,10 +536,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     {
         return $this->hasMany(WarehouseStorageCommodityBacklog::class, 'source_id')
             // 所有的状态的下架方案都查询出来，在使用的时候，根据情况来筛选
-            ->whereIn('source', [
-                WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,
-                WarehouseStorageCommodityBacklog::SOURCE_ORDER,
-            ]);
+            ->where('source', WarehouseStorageCommodityBacklog::SOURCE_ORDER);
     }
 
 
@@ -599,7 +596,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
      */
     public function temuBulkBatchOrder(): HasOne
     {
-        return $this->hasOne(TemuQueryBulkBatchOrderList::class, 'bulk_outbound_order_id');
+        return $this->hasOne(TemuQueryCustomerLabelBatchOrderList::class, 'bulk_outbound_order_id');
     }
 
     public function tkOriginalOrder(): belongsToMany
@@ -620,6 +617,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         }
         return $this->temuBulkBatchOrder()->exists();
     }
+
     /**
      * 判断是否是 Tiktok 订单
      */
@@ -627,6 +625,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     {
         return $this->tkOriginalOrder()->exists();
     }
+
     /**
      * 判断是否是 第三方合作平台订单
      */
@@ -645,8 +644,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
      * 删除未打印的大宗订单
      * 状态为 草稿｜等待发货
      * 目前仅 三方面单 直连/上传
-     * @deprecated
      * @return bool
+     * @deprecated
      */
     public function canDeleteNoPrint()
     {
@@ -695,7 +694,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             $actions[] = 'duplicate';
         }
 
-        if ($this->isBulkOrder()) {
+        if (!$this->isSmallOrder()) { // 除了一件代发， 其他订单都可以添加备注
             $actions = array_merge($actions, ['edit-mark']);
         }
 
@@ -710,7 +709,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             // 去掉渠道显性判断 USPS_PM_FR_LB 1. 是否可以退回草稿 否
             if ($channel && $channel->canCancelConfirm() && $this->state == static::STATE_WAITING_FOR_SORT && !$this->isPlatformOrder()) {
                 $actions[] = 'cancel-confirm';
-            } elseif ($this->isBulkOrder() && $this->state == static::STATE_WAITING_FOR_SORT && !$this->isPlatformOrder()) {
+            } elseif (!$this->isSmallOrder() && $this->state == static::STATE_WAITING_FOR_SORT && !$this->isPlatformOrder()) {
                 $actions[] = 'cancel-confirm';
             }
         }
@@ -779,7 +778,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             }
         }
 
-        if ($this->isBulkOrder() && !in_array($this->state, static::adminCanNotDeleteStates()) && $backendTaskMark['action'] !== 'delete') {
+        if (!$this->isSmallOrder() && !in_array($this->state, static::adminCanNotDeleteStates()) && $backendTaskMark['action'] !== 'delete') {
             $actions[] = 'delete';
         }
 
@@ -1094,23 +1093,11 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     public function validateShippingChannel($throw = true, $scanParams = null)
     {
-        // 原大宗的逻辑
-        if ($this->isBulkOrder()) {
-            // 去掉渠道显性判断 UPS_GRD 2. 平台自提（直连）三方账号是否必填
-            // 去掉渠道显性判断 FedEx_GRD 2. 平台自提（直连）三方账号是否必填
-            // 去掉渠道显性判断 FedEx_GRD_LARGE 2. 平台自提（直连）三方账号是否必填
-            /** @var ShippingChannel $shippingChannel */
-            $shippingChannel = $this->getShippingChannel();
-
-            // 验证第三方账号
-            if ($shippingChannel && true === $shippingChannel->validateThirdPartyAccount($this)) { /** @phpstan-ignore-line */
-                return true;
-            }
+        if (!$this->isSmallOrder()) {
             return true;
         }
 
-
-        // 以下为小包的逻辑
+        // 以下为一件代发的逻辑
         $width =
             $scanParams && $scanParams['width']
                 ? $scanParams['width']
@@ -1169,6 +1156,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             return count($errors) > 0;
         }
     }
+
     public function shippingChannelErrorsToString($errors)
     {
         $res = '';
@@ -1184,9 +1172,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
      */
     public function checkRevert()
     {
-        if ($this->order_type == BulkOutboundOrder::TYPE_TRANSFER) {
+        if ($this->order_type == OutboundOrder::TYPE_TRANSFER) {
             // 批量中转的订单撤回到 等待发货
-            $this->state = BulkOutboundOrder::STATE_WAITING_FOR_SHIP;
+            $this->state = OutboundOrder::STATE_WAITING_FOR_SHIP;
         }
         // 扫描时间改为 null
         $this->scan_order_at = null;
@@ -1232,7 +1220,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             // 推荐奖励
             $this->user->sendRecommendRewardIfNeeded();
 
-            if ($this->isBulkOrder()) {
+            if ($this->isTransfer()) {
                 MessageHelper::createBulkOutboundOrderShippedMessage($this->user_id, $this->getOrderId(), $this->warehouse_id);
             }
         });
@@ -1241,23 +1229,14 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     //扣减库存
     public function deduceInventory()
     {
-        if ($this->isBulkOrder()) {
-            foreach ($this->items as $item) {
-                $manager = $item->getInventoryManager(InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER);
-                $manager->setMeta(['order_id' => $this->getOrderId()]);
-                $manager->setExternalData(1);
-                $manager->doInventory();
-            }
-        } else {
-            $this->items->each(function ($item) {
-                $manager = $item->getInventoryManager(
-                    InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER
-                );
-                $manager->setExternalData(['warehouse_id' => $this->warehouse_id]);
-                $manager->setMeta($this->orderId);
-                $manager->doInventory();
-            });
-        }
+
+        $this->items->each(function ($item) {
+            $manager = $item->getInventoryManager(InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER);
+            $manager->setExternalData(['warehouse_id' => $this->warehouse_id]);
+            $manager->setMeta($this->orderId);
+            $manager->doInventory();
+        });
+
 
         $this->stock_sufficiency = null;
         $this->save();
@@ -1367,8 +1346,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     public function voidLabel()
     {
-        if ($this->isBulkOrder()) {
-            return ;
+        if (!$this->isSmallOrder()) {
+            return;
         }
         $api = $this->getChannelApi();
         $api->voidShipping();
@@ -1816,7 +1795,13 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return '';
     }
 
-    public static function getDHLOrdersWithoutManifests()
+    /**
+     * @desc 获取需要申请 manifests 的订单
+     * @param  int  $warehouseId
+     *
+     * @return array
+     */
+    public static function getDHLOrdersWithoutManifests(int $warehouseId): array
     {
         $shippingList = ShippingChannel::all();
         $dhlChannels = $shippingList->filter(function ($item) {
@@ -1827,6 +1812,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             ->whereNotNull('tracking_no')
             ->whereNotNull('dhl_packing_id')
             ->where('is_imported', false)
+            ->where('warehouse_id', $warehouseId)
             ->where('dhl_packing_is_closeout', false)
             ->whereIn('shipping_channel_key', $dhlChannels)
 //            ->orderBy('id', 'asc')
@@ -1867,7 +1853,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             $item->otherSortingCount = $item->otherSortingCount();
         }
         unset($item);
-        $this->makeHidden(['price_table', 'label_image_url']);
         return $this;
     }
 
@@ -1935,19 +1920,19 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         self::creating(function (OutboundOrder $model) {
 
             // 不能创建 vc 订单
-            if ($model->order_type == BulkOutboundOrder::TYPE_VC) {
+            if ($model->order_type == OutboundOrder::TYPE_VC) {
                 throw new LogicException(Helper::trans('outbound-order.vc.unsupported-type'));
             }
 
             if ($model->erp_name) {
                 $order = OutboundOrder::where('erp_name', $model->erp_name)->where('erp_order_id', $model->erp_order_id)->first();
                 if ($order) {
-                    throw new LogicException(Helper::trans('outbound-order.erp.duplicate-order', [ 'erpName' => $model->erp_name, 'erpOrderId' => $model->erp_order_id, 'ziptoOrderId' => $order->orderId ]));
+                    throw new LogicException(Helper::trans('outbound-order.erp.duplicate-order', ['erpName' => $model->erp_name, 'erpOrderId' => $model->erp_order_id, 'ziptoOrderId' => $order->orderId]));
                 }
             }
 
             // 大宗订单 需要填充 reference_2
-            if ($model->isBulkOrder() && !$model->reference_2) {
+            if (!$model->isSmallOrder() && !$model->reference_2) {
                 $model->reference_2 = self::calcRef2(
                     $model->user_id,
                     $model->order_type
@@ -2191,10 +2176,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return [
             static::TYPE_OUTBOUND_ORDER => new Services\Business\Charge\Manager\OutboundOrderManager($this),
             static::TYPE_RETURN_ORDER => new Services\Business\Charge\Manager\ReturnOrderClaimManager($this),
-            static::TYPE_TRANSFER => new Services\Business\Charge\Manager\BulkOrderTransferManager($this),
-            static::TYPE_CUSTOMER_LABEL => new Services\Business\Charge\Manager\BulkOrderCustomerLabelManager($this),
-            static::TYPE_BILL_TO_THIRD => new Services\Business\Charge\Manager\BulkOrderBillToThirdManager($this),
-            static::TYPE_VC => new Services\Business\Charge\Manager\BulkVCOrderManager($this),
+            static::TYPE_TRANSFER => new Services\Business\Charge\Manager\TransferManager($this),
+            static::TYPE_CUSTOMER_LABEL => new Services\Business\Charge\Manager\CustomerLabelManager($this),
+            static::TYPE_BILL_TO_THIRD => new Services\Business\Charge\Manager\BillToThirdManager($this),
         ];
     }
 
@@ -2532,7 +2516,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         try {
             $updateBoxes = [];
             foreach ($this->boxes as $box) {
-                $order = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $channel);
+                $order = new TransferOrderDeliveryBoxShippingAdapter($box, $channel);
 
                 $charge = $channel->getShippingPrice($order);
 
@@ -2600,6 +2584,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             $this->package_type = $data['package_type'];
         } elseif (isset($data['package_type']) && !OutboundOrder::isValidPackageTypes($data['package_type'])) {
             throw new LogicException(Helper::trans('outbound-order.package.unsupported-type', ['packageType' => $data['package_type']]));
+        } elseif (isset($data['package_type']) && is_null($data['package_type'])) {
+            $this->package_type = $data['package_type'];
         }
 
         $this->save();
@@ -2801,6 +2787,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         if ($package_type && !OutboundOrder::isValidPackageTypes($package_type)) {
             throw new LogicException(Helper::trans('outbound-order.package.unsupported-type', ['packageType' => $package_type]));
         } elseif ($package_type && OutboundOrder::isValidPackageTypes($package_type)) {
+            $this->package_type = $package_type;
+        } elseif (is_null($package_type)) {
             $this->package_type = $package_type;
         }
 
@@ -3034,7 +3022,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $bigBox = 0;
         $middleBox = 0;
 
-        if ($bigBox == 0) {/** @phpstan-ignore-line */
+        if ($bigBox == 0) { /** @phpstan-ignore-line */
             $trayCount = ceil($middleBox / 30);
         } else {
             $trayCount = ceil($middleBox / 20);
@@ -3148,7 +3136,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     OutboundOrderDeliveryTempBox::where('order_id', $this->id)->delete();
                 }
             );
-            if (in_array($this->order_type, BulkOutboundOrder::typesForScan())) {
+            if (in_array($this->order_type, OutboundOrder::typesForScan())) {
                 if ($this->boxes->count() > 0) {
                     throw new LogicException(Helper::trans('outbound-order.box.single-box-only'));
                 }
@@ -3597,7 +3585,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             }
 
             if ($totalCount != $boxCount) {
-                throw new LogicException(Helper::trans('outbound-order.boxing.quantity-mismatch', [ 'sku' => $item->commodity->SKU, 'totalCount' => $totalCount, 'boxCount' => $boxCount ]));
+                throw new LogicException(Helper::trans('outbound-order.boxing.quantity-mismatch', ['sku' => $item->commodity->SKU, 'totalCount' => $totalCount, 'boxCount' => $boxCount]));
             }
         }
 
@@ -3742,8 +3730,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     }
 
     /***
-     * @deprecated
      * @return bool
+     * @deprecated
      */
     public function isUPSChannel()
     {
@@ -3752,8 +3740,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     }
 
     /**
-     * @deprecated
      * @return bool
+     * @deprecated
      */
     public function isFedExChannel()
     {
@@ -3762,8 +3750,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     }
 
     /**
-     * @deprecated
      * @return string[]
+     * @deprecated
      */
     public static function supportShippingChannels()
     {
@@ -3872,8 +3860,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             $actualWeight = $shippingChannel->calcActualWeight($order, $actualWeight);
         }
 
-        $actualLength =  $params['length'];
-        $actualWidth  = $params['width'];
+        $actualLength = $params['length'];
+        $actualWidth = $params['width'];
         $actualHeight = $params['height'];
 
         if (!is_numeric($actualLength) || !is_numeric($actualWidth) || !is_numeric($actualHeight)) {

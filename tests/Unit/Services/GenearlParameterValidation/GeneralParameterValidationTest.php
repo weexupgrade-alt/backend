@@ -2,8 +2,8 @@
 
 namespace GenearlParameterValidation;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
+use App\OrderAddress;
 use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
 use App\ReturnOrder;
@@ -14,6 +14,7 @@ use Illuminate\Foundation\Testing\WithFaker;
 use Tests\TestCase;
 use Tests\Traits\SignIn;
 
+// @codingStandardsIgnoreStart
 class GeneralParameterValidationTest extends TestCase
 {
     // 重置数据
@@ -47,9 +48,14 @@ class GeneralParameterValidationTest extends TestCase
         $this->seed(TestingSeeder::class);
         $this->mock("user_panel", function ($mock) {
             $mock->shouldReceive('pushUser')->withAnyArgs();
-            $mock->shouldReceive('getUser')->withAnyArgs();
+            $mock->shouldReceive('getUser')->withAnyArgs()->andReturn([
+                'balance' => 10,
+                'credit' => 10,
+                'wallets' => [],
+            ]);
             $mock->shouldReceive('getVendorConfig')->withAnyArgs();
             $mock->shouldReceive('pay')->withAnyArgs();
+            $mock->shouldReceive('getChargePackages')->withAnyArgs();
             $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
                 [
                     'key' => 'CHARGE_NAME_SHIPPING',
@@ -96,10 +102,10 @@ class GeneralParameterValidationTest extends TestCase
         }
 
         // ------------------- 测试BulkOutboundOrderDeliveryBox模型 -------------------
-        $order = factory(BulkOutboundOrder::class)->create([
+        $order = factory(OutboundOrder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
-            'order_type' => BulkOutboundOrder::TYPE_TRANSFER,
+            'order_type' => OutboundOrder::TYPE_TRANSFER,
             'reference_1' => 'reference_1',
             'reference_2' => '',
         ]);
@@ -149,10 +155,10 @@ class GeneralParameterValidationTest extends TestCase
      */
     public function testBulkOutboundDeliveryBoxes()
     {
-        $order = factory(BulkOutboundOrder::class)->create([
+        $order = factory(OutboundOrder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
-            'order_type' =>  BulkOutboundOrder::TYPE_TRANSFER,
+            'order_type' =>  OutboundOrder::TYPE_TRANSFER,
         ]);
         $box = factory(OutboundOrderDeliveryBox::class)->create([
             'order_id' => $order->id,
@@ -191,10 +197,10 @@ class GeneralParameterValidationTest extends TestCase
     public function testV1UpdateTracking()
     {
         $user = User::query()->find(80000);
-        $order = factory(BulkOutboundOrder::class)->create([
+        $order = factory(OutboundOrder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
-            'order_type' => BulkOutboundOrder::TYPE_TRANSFER
+            'order_type' => OutboundOrder::TYPE_TRANSFER
         ]);
 
         $url = route('api.v1.bulk-OutboundOrders.updateTracking');
@@ -236,7 +242,7 @@ class GeneralParameterValidationTest extends TestCase
     public function testBulkServiceUpdateOrder()
     {
         $user = User::query()->find(80000);
-        $order = factory(BulkOutboundOrder::class)->create([
+        $order = factory(OutboundOrder::class)->create([
             'user_id' => 80000,
             'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
             'warehouse_id' => 1,
@@ -382,7 +388,7 @@ class GeneralParameterValidationTest extends TestCase
      */
     public function testAdminBulkOutboundUpdateTracking()
     {
-        $order = factory(BulkOutboundOrder::class)->create([
+        $order = factory(OutboundOrder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
             'reference_1' => 'reference_1',
@@ -430,6 +436,9 @@ class GeneralParameterValidationTest extends TestCase
             'user_id' => 80000,
             'warehouse_id' => 1,
         ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id,
+        ]);
 
         $url = route('admin.shipping-orders.update-order-manually', [
             'id' => $order->id,
@@ -469,7 +478,7 @@ class GeneralParameterValidationTest extends TestCase
     public function testBulkOutboundUpdateTracking()
     {
         $user = User::find(80000);
-        $order = factory(BulkOutboundOrder::class)->create([
+        $order = factory(OutboundOrder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
             'reference_1' => 'reference_1',
@@ -513,7 +522,7 @@ class GeneralParameterValidationTest extends TestCase
     public function testBulkOutboundOrderDeliveryBoxesUpdate()
     {
         $user = User::find(80000);
-        $order = factory(BulkOutboundOrder::class)->create([
+        $order = factory(OutboundOrder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
             'reference_1' => 'reference_1',
@@ -695,3 +704,4 @@ class GeneralParameterValidationTest extends TestCase
         }
     }
 }
+// @codingStandardsIgnoreEnd

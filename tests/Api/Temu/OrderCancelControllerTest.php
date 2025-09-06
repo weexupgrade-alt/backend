@@ -2,11 +2,10 @@
 
 namespace Tests\Api\Temu;
 
-use App\BulkOutboundOrder;
 use App\Models\Temu\TemuQueryBatchOrder;
 use App\Models\Temu\TemuQueryBatchOrderList;
-use App\Models\Temu\TemuQueryBulkBatchOrder;
-use App\Models\Temu\TemuQueryBulkBatchOrderList;
+use App\Models\Temu\TemuQueryCustomerLabelBatchOrder;
+use App\Models\Temu\TemuQueryCustomerLabelBatchOrderList;
 use App\Models\TemuSkuMap;
 use App\OutboundOrder;
 use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
@@ -82,17 +81,17 @@ class OrderCancelControllerTest extends FeatureTestCase
     public function testBulkOrderCancelSuccess()
     {
         //设置订单状态
-        $orderList = factory(TemuQueryBulkBatchOrderList::class)->create(['user_id' => $this->userId]);
-        $outboundOrder = factory(BulkOutboundOrder::class)->create([
+        $orderList = factory(TemuQueryCustomerLabelBatchOrderList::class)->create(['user_id' => $this->userId]);
+        $outboundOrder = factory(OutboundOrder::class)->create([
             'user_id' => $this->userId,
-            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
         $batchOrder = $orderList->bulkBatchOrder;
         $this->assertNotNull($batchOrder);
-        $batchOrder->state = TemuQueryBulkBatchOrder::STATE_ACCEPTED;
+        $batchOrder->state = TemuQueryCustomerLabelBatchOrder::STATE_ACCEPTED;
         $batchOrder->save();
         $orderList->bulk_outbound_order_id = $outboundOrder->id;
-        $orderList->state = TemuQueryBulkBatchOrder::STATE_ACCEPTED;
+        $orderList->state = TemuQueryCustomerLabelBatchOrder::STATE_ACCEPTED;
         $orderList->save();
         $queryData = [
             "cwAccessToken" => $this->temuMap->cw_access_token,
@@ -113,8 +112,8 @@ class OrderCancelControllerTest extends FeatureTestCase
             ->assertJsonFragment(['success' => true]);
 
         // 状态变更
-        $this->assertEquals(TemuQueryBulkBatchOrder::STATE_CANCELLED, $batchOrder->refresh()->currentState());
-        $this->assertEquals(TemuQueryBulkBatchOrderList::STATE_CANCELLED, $orderList->refresh()->currentState());
+        $this->assertEquals(TemuQueryCustomerLabelBatchOrder::STATE_CANCELLED, $batchOrder->refresh()->currentState());
+        $this->assertEquals(TemuQueryCustomerLabelBatchOrderList::STATE_CANCELLED, $orderList->refresh()->currentState());
         // 断言数据已软删
         $this->assertNotNull($batchOrder->refresh()->deleted_at);
         $this->assertNotNull($orderList->refresh()->deleted_at);

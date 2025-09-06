@@ -2,7 +2,6 @@
 
 namespace Tests\Commands\Sys\Check;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\InboundOrderBox;
 use App\OutboundOrder;
@@ -17,6 +16,7 @@ use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
 use Tests\Traits\SignIn;
 
+// @codingStandardsIgnoreStart
 class CheckWeightSizeNegativeTest extends FeatureTestCase
 {
     // 回滚测试数据
@@ -77,7 +77,7 @@ class CheckWeightSizeNegativeTest extends FeatureTestCase
      */
     public function testCheckBulkOutboundOrderDeliveryBox()
     {
-        $order = factory(BulkOutboundOrder::class)->create([
+        $order = factory(OutboundOrder::class)->create([
             'order_type' => OutboundOrder::TYPE_TRANSFER
         ]);
         $box = factory(OutboundOrderDeliveryBox::class)->create([
@@ -133,3 +133,4 @@ class CheckWeightSizeNegativeTest extends FeatureTestCase
         $this->checkTest($query);
     }
 }
+// @codingStandardsIgnoreEnd

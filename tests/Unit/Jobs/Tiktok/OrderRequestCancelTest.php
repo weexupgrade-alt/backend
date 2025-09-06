@@ -6,6 +6,7 @@ use App\Jobs\Tiktok\OrderRequestCancel;
 use App\Models\Tiktok\TkOrderOutboundOrderMap;
 use App\Models\Tiktok\TkOriginalOrder;
 use App\Models\Tiktok\TkPullOrderUserConfig;
+use App\OrderAddress;
 use App\OutboundOrder;
 use App\Warehouse;
 use Database\Seeders\TestingSeeder;
@@ -36,7 +37,7 @@ class OrderRequestCancelTest extends FeatureTestCase
         $this->shopInfo = $this->userConfig->thirdPartyShopInfo;
         $this->userId = $this->userConfig->user_id;
         $this->tkWarehouseId = $this->faker->randomNumber(9, true);
-        $this->warehouse = Warehouse::first();
+        $this->warehouse = Warehouse::find(1);
         $this->shopInfo->tk_warehouse_map = [$this->tkWarehouseId => $this->warehouse->code];
         $this->shopInfo->save();
     }
@@ -50,6 +51,9 @@ class OrderRequestCancelTest extends FeatureTestCase
         $order = factory(OutboundOrder::class)->create([
             'user_id' => $this->userId,
             'order_type' => OutboundOrder::TYPE_OUTBOUND_ORDER,
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id,
         ]);
         // 关联 TK 单
         $tkOrder = factory(TkOriginalOrder::class)->create(['user_id' => $this->userId, 'split_or_combine_tag' => TkOriginalOrder::NORMAL_TAG]);
