@@ -58,6 +58,13 @@ class CheckChargeResultsTest extends FeatureTestCase
         $check = $checkChargeResults->checkChargeSchedulesIsUnfinishedAndReCheck($checkTypes, $unfinishedTypes);
         $this->assertTrue($check);
 
+        //只有第一项发生变化
+        $unfinishedTypes[ScheduleServer::TYPE_COMMODITY_STORAGE] = $unfinishedTypes[ScheduleServer::TYPE_COMMODITY_STORAGE] - 1;
+        //重新执行一次，应该返回 true，因为未完成数有变化
+        $check = $checkChargeResults->checkChargeSchedulesIsUnfinishedAndReCheck($checkTypes, $unfinishedTypes);
+        $this->assertTrue($check);
+
+        //全部都有变化
         foreach ($checkTypes as $type) {
             $unfinishedTypes[$type] = $unfinishedTypes[$type] - 1;
         }
@@ -81,8 +88,8 @@ class CheckChargeResultsTest extends FeatureTestCase
         foreach ($checkTypes as $type) {
             $unfinishedTypes[$type] = 100;
         }
-        //执行9次，应该都返回true，要重新执行检查
-        for ($i = 0; $i < 9; $i++) {
+        //执行19次，应该都返回true，要重新执行检查
+        for ($i = 0; $i < 19; $i++) {
             foreach ($checkTypes as $type) {
                 $unfinishedTypes[$type] = $unfinishedTypes[$type] - 1;
             }
@@ -92,7 +99,7 @@ class CheckChargeResultsTest extends FeatureTestCase
         foreach ($checkTypes as $type) {
             $unfinishedTypes[$type] = $unfinishedTypes[$type] - 1;
         }
-        //第10次应该返回 false，因为最大执行 10次
+        //第20次应该返回 false，因为最大执行 20次
         $check = $checkChargeResults->checkChargeSchedulesIsUnfinishedAndReCheck($checkTypes, $unfinishedTypes);
         $this->assertFalse($check);
     }

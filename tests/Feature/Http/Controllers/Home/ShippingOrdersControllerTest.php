@@ -9,6 +9,7 @@ use Tests\FeatureTestCase;
 /**
  * original_file = /www/zipto/app/Http/Controllers/Home/ShippingOrdersController.php
  */
+// @codingStandardsIgnoreStart
 class ShippingOrdersControllerTest extends FeatureTestCase
 {
     use DatabaseTransactions;
@@ -43,3 +44,4 @@ class ShippingOrdersControllerTest extends FeatureTestCase
         }
     }
 }
+// @codingStandardsIgnoreEnd

@@ -47,7 +47,7 @@ class ReturnOrderClaimManagerTest extends FeatureTestCase
             $order->transferCount = $item['transferCount'];
             $manager->chargeable = $order;
             $charge = $manager->getHandleCharge();
-            $this->assertEquals($item['base'], $charge->price(), "测试数据:" . json_encode($item));
+            $this->assertEquals($item['base'], $charge->price(), "TestData:" . json_encode($item));
         }
     }
 }

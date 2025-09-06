@@ -32,7 +32,7 @@ class ReturnPlanEntryErrorManagerTest extends FeatureTestCase
         foreach ($methods as $methodName) {
             $mock->expects($this->once())->method($methodName);
         }
-        $mock->chargeItemsAtOnce();
+        $mock->chargeItemsAtOnceParallel();
     }
     /**
      * @group Unit/Services/Charge/Manager
@@ -68,7 +68,7 @@ class ReturnPlanEntryErrorManagerTest extends FeatureTestCase
             $order->count = $item['count'];
             $manager->chargeable = $order;
             $charge = $manager->getChangeBarcodeCharge();
-            $this->assertEquals($item['base'], $charge->price(), "测试数据:" . json_encode($item));
+            $this->assertEquals($item['base'], $charge->price(), "TestData:" . json_encode($item));
         }
     }
     /**
@@ -90,7 +90,7 @@ class ReturnPlanEntryErrorManagerTest extends FeatureTestCase
             $order->count = $item['count'];
             $manager->chargeable = $order;
             $charge = $manager->getDiscardCharge();
-            $this->assertEquals($item['base'], $charge->price(), "测试数据:" . json_encode($item));
+            $this->assertEquals($item['base'], $charge->price(), "TestData:" . json_encode($item));
         }
     }
     /**
@@ -114,9 +114,9 @@ class ReturnPlanEntryErrorManagerTest extends FeatureTestCase
                 $order->images = array_fill(0, $item['count'], 'image_url');
                 $manager->chargeable = $order;
                 $charge = $manager->getTakePhotoCharge();
-                $this->assertEquals($item['base'], $charge->price(), "测试数据:" . json_encode($item));
+                $this->assertEquals($item['base'], $charge->price(), "TestData:" . json_encode($item));
             } else {
-                $this->assertNull($manager->getTakePhotoCharge(), "测试数据:" . json_encode($item));
+                $this->assertNull($manager->getTakePhotoCharge(), "TestData:" . json_encode($item));
             }
         }
     }
@@ -143,7 +143,7 @@ class ReturnPlanEntryErrorManagerTest extends FeatureTestCase
             $order->shouldReceive('getCurrencyAttribute')->andReturn($item['currency']);
             $manager->chargeable = $order;
             $charge = $manager->getHandleTimeoutCharge();
-            $this->assertEquals($item['base'], $charge->price(), "测试数据:" . json_encode($item));
+            $this->assertEquals($item['base'], $charge->price(), "TestData:" . json_encode($item));
         }
     }
     /**

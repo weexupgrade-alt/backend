@@ -7,6 +7,7 @@ use Carbon\Carbon;
 use App\WarehouseStorage;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
+use App\OrderAddress;
 use App\OutboundOrder;
 use Faker\Generator as Faker;
 
@@ -22,6 +23,9 @@ $factory->define(
             'warehouse_id' => 1,
         ]);
         $container = factory(WarehouseStorage::class)->create(['warehouse_id' => 1, 'commodity_id' => $commodity->id]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id,
+        ]);
         return [
             'job_id' => function () {
                 return factory(RobotOrderJob::class)->create()->id;

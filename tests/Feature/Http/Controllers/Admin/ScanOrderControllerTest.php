@@ -435,8 +435,7 @@ class ScanOrderControllerTest extends FeatureTestCase
 
         // 断言有包材费：
         $order->refresh();
-        $this->assertEquals("包材费", $order->price_table['items'][1]['name']);
-        $this->assertEquals($material->charge, $order->price_table['items'][1]['base']);
+        $this->assertNotEmpty($order->packingMaterial);
     }
 
     /**

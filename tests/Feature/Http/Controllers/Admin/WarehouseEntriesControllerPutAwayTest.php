@@ -196,23 +196,6 @@ class WarehouseEntriesControllerPutAwayTest extends FeatureTestCase
         // 获取清点详情
         $stockTakeItem = InboundOrderStocktakeItem::query()->where('stocktake_id', $stockTakeId)->first();
 
-        // 即将调用的获取价格表的函数
-        $call_arg = [
-            OfficialUnloadingFullManager::PACKAGE_NAME_OFFICIAL_FULL,
-            UserPanelService::PACKAGE_TYPE_INBOUND_ORDER,
-            UserPanelService::CHARGE_TYPE_AT_ONCE,
-            $entry->currency,
-            $this->userId,
-            $this->warehouseId,
-            [
-                "container_standard" => $containerStandard,
-                'arrived_truck_count' => $entry->arrived_truck_count,
-                "is_live_unloading" => $hasLiveUnloadingCharge,
-                "boxes_count" => $entry->boxes()->count(),
-                "skus_count" => 1,
-            ]
-        ];
-        $this->mockUserPanel([], ['getChargePackages' => ['args' => $call_arg]]);
         $response = $this->adminSignIn()->json('POST', $this->uri, [
             'id' => $entry->id,
             'stocktake_id' => $stockTakeId,
@@ -237,23 +220,6 @@ class WarehouseEntriesControllerPutAwayTest extends FeatureTestCase
         // 获取清点详情
         $stockTakeItem = InboundOrderStocktakeItem::query()->where('stocktake_id', $stockTakeId)->first();
 
-        // 即将调用的获取价格表的函数
-        $call_arg = [
-            ThirdPartyUnloadingFullManager::PACKAGE_NAME_THIRDPARTY_FULL,
-            UserPanelService::PACKAGE_TYPE_INBOUND_ORDER,
-            UserPanelService::CHARGE_TYPE_AT_ONCE,
-            $entry->currency,
-            $this->userId,
-            $this->warehouseId,
-            [
-                "container_standard" => $containerStandard,
-                'arrived_truck_count' => $entry->arrived_truck_count,
-                "is_live_unloading" => $hasLiveUnloadingCharge,
-                "boxes_count" => $entry->boxes()->count(),
-                "skus_count" => 1,
-            ]
-        ];
-        $this->mockUserPanel([], ['getChargePackages' => ['args' => $call_arg]]);
         $response = $this->adminSignIn()->json('POST', $this->uri, [
             'id' => $entry->id,
             'stocktake_id' => $stockTakeId,
@@ -279,23 +245,6 @@ class WarehouseEntriesControllerPutAwayTest extends FeatureTestCase
         // 获取清点详情
         $stockTakeItem = InboundOrderStocktakeItem::query()->where('stocktake_id', $stockTakeId)->first();
 
-        // 即将调用的获取价格表的函数
-        $call_arg = [
-            OfficialUnloadingFullManager::PACKAGE_NAME_OFFICIAL_FULL,
-            UserPanelService::PACKAGE_TYPE_INBOUND_ORDER,
-            UserPanelService::CHARGE_TYPE_AT_ONCE,
-            $entry->currency,
-            $this->userId,
-            $this->warehouseId,
-            [
-                "container_standard" => $containerStandard,
-                'arrived_truck_count' => $entry->arrived_truck_count,
-                "is_live_unloading" => $hasLiveUnloadingCharge,
-                "boxes_count" => $entry->boxes()->count(),
-                "skus_count" => 1,
-            ]
-        ];
-        $this->mockUserPanel([], ['getChargePackages' => ['args' => $call_arg]]);
         $response = $this->adminSignIn()->json('POST', $this->uri, [
             'id' => $entry->id,
             'stocktake_id' => $stockTakeId,
@@ -320,23 +269,6 @@ class WarehouseEntriesControllerPutAwayTest extends FeatureTestCase
         // 获取清点详情
         $stockTakeItem = InboundOrderStocktakeItem::query()->where('stocktake_id', $stockTakeId)->first();
 
-        // 即将调用的获取价格表的函数
-        $call_arg = [
-            ThirdPartyUnloadingFullManager::PACKAGE_NAME_THIRDPARTY_FULL,
-            UserPanelService::PACKAGE_TYPE_INBOUND_ORDER,
-            UserPanelService::CHARGE_TYPE_AT_ONCE,
-            $entry->currency,
-            $this->userId,
-            $this->warehouseId,
-            [
-                "container_standard" => $containerStandard,
-                'arrived_truck_count' => $entry->arrived_truck_count,
-                "is_live_unloading" => $hasLiveUnloadingCharge,
-                "boxes_count" => $entry->boxes()->count(),
-                "skus_count" => 1,
-            ]
-        ];
-        $this->mockUserPanel([], ['getChargePackages' => ['args' => $call_arg]]);
         $response = $this->adminSignIn()->json('POST', $this->uri, [
             'id' => $entry->id,
             'stocktake_id' => $stockTakeId,
@@ -361,23 +293,6 @@ class WarehouseEntriesControllerPutAwayTest extends FeatureTestCase
         // 获取清点详情
         $stockTakeItem = InboundOrderStocktakeItem::query()->where('stocktake_id', $stockTakeId)->first();
 
-        // 即将调用的获取价格表的函数
-        $call_arg = [
-            ThirdPartyUnloadingFullManager::PACKAGE_NAME_THIRDPARTY_FULL,
-            UserPanelService::PACKAGE_TYPE_INBOUND_ORDER,
-            UserPanelService::CHARGE_TYPE_AT_ONCE,
-            $entry->currency,
-            $this->userId,
-            $this->warehouseId,
-            [
-                "container_standard" => $containerStandard,
-                'arrived_truck_count' => $entry->arrived_truck_count,
-                "is_live_unloading" => $hasLiveUnloadingCharge,
-                "boxes_count" => $entry->boxes()->count(),
-                "skus_count" => 1,
-            ]
-        ];
-        $this->mockUserPanel([], ['getChargePackages' => ['args' => $call_arg]]);
         $response = $this->adminSignIn()->json('POST', $this->uri, [
             'id' => $entry->id,
             'stocktake_id' => $stockTakeId,

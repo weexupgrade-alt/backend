@@ -2584,6 +2584,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             $this->package_type = $data['package_type'];
         } elseif (isset($data['package_type']) && !OutboundOrder::isValidPackageTypes($data['package_type'])) {
             throw new LogicException(Helper::trans('outbound-order.package.unsupported-type', ['packageType' => $data['package_type']]));
+        } elseif (isset($data['package_type']) && is_null($data['package_type'])) {
+            $this->package_type = $data['package_type'];
         }
 
         $this->save();
@@ -2785,6 +2787,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         if ($package_type && !OutboundOrder::isValidPackageTypes($package_type)) {
             throw new LogicException(Helper::trans('outbound-order.package.unsupported-type', ['packageType' => $package_type]));
         } elseif ($package_type && OutboundOrder::isValidPackageTypes($package_type)) {
+            $this->package_type = $package_type;
+        } elseif (is_null($package_type)) {
             $this->package_type = $package_type;
         }
 

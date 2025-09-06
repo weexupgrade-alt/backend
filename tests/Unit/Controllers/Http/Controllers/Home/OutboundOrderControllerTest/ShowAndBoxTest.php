@@ -3,6 +3,7 @@
 namespace Http\Controllers\Bulk\OutboundOrdersControllerTest;
 
 use App\Commodity;
+use App\OrderAddress;
 use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
 use App\OutboundOrderDeliveryBoxItem;
@@ -30,14 +31,10 @@ class ShowAndBoxTest extends TestCase
                 'credit' => 10,
                 'wallets' => [],
             ]);
-            $mock->shouldReceive('getUsers')->withAnyArgs()->andReturn([
-                'balance' => 10,
-                'credit' => 10,
-                'wallets' => [],
-            ]);
             $mock->shouldReceive('pushUser')->withAnyArgs();
             $mock->shouldReceive('getVendorConfig')->withAnyArgs();
             $mock->shouldReceive('getOneDiscount')->withAnyArgs();
+            $mock->shouldReceive('getChargePackages')->withAnyArgs();
             $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
                 [
                     'key' => 'CHARGE_NAME_SHIPPING',
@@ -126,6 +123,9 @@ class ShowAndBoxTest extends TestCase
             'warehouse_id' => 1,
             'order_type' => 'transfer',
             'user_id' => 80000,
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $bulkOutbound->id,
         ]);
         // 两个箱子
         $box1 = factory(OutboundOrderDeliveryBox::class)->create([

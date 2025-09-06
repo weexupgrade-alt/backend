@@ -143,7 +143,7 @@ class UnloadingFullManager extends ChargeManager
         return $map[$model];
     }
 
-    public function chargeItemsAtOnce()
+    public function chargeItemsAtOnceParallel()
     {
         return collect([
             $this->getUnloadingCharge(),
@@ -155,7 +155,7 @@ class UnloadingFullManager extends ChargeManager
         })->toArray();
     }
 
-    public function chargeItemsAtOnceParallel()
+    public function chargeItemsAtOnce()
     {
         $service = app('user_panel');
 
