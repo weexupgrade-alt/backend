@@ -154,10 +154,12 @@ class WarehouseStorageTask extends Model implements Auditable
     }
 
     /**
+     * @deprecated
      * 所有任务状态(包括机器人)
      */
     public static function allTaskStatus()
     {
+        Helper::deprecatedLog("allTaskStatus");
         return [
             static::STATUS_DRAFT,
             static::STATUS_STARTING,
@@ -171,10 +173,12 @@ class WarehouseStorageTask extends Model implements Auditable
     }
 
     /**
+     * @deprecated
      * 未结束的状态
      */
     public static function completedStatus()
     {
+        Helper::deprecatedLog("completedStatus");
         return [
             static::STATUS_FINISHED,
             static::STATUS_CANCELED,
@@ -423,22 +427,6 @@ class WarehouseStorageTask extends Model implements Auditable
                 $backlogs = $this->backLogs();
                 foreach ($backlogs as $backlog) {
                     $backlog->runEvent('finish');
-                }
-
-                // 如果是补货，则补货完成后，检查是否有订单可以从 补货状态，变为有货状态
-                if (in_array($this->source_type, self::transferSource())) {
-                    // 已经补货，删除需要补货标记
-                    $field = "{$this->commodity_id}-{$this->warehouse_id}";
-                    if (Redis::hexists(Commodity::CONTAINER_SUPPLY_KEY, $field)) {
-                        Redis::hdel(Commodity::CONTAINER_SUPPLY_KEY, [$field]);
-                    }
-
-                    BusinessEventsInventory::availableIncreaseEvent(
-                        $this->commodity->user_id,
-                        $this->warehouse_id,
-                        $this->commodity_id,
-                        3 //运行到这里时，数据库变更已经完成，即将提交事务，所以 delay 3秒是足够了
-                    );
                 }
             });
         }

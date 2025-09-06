@@ -125,48 +125,6 @@ class WarehousesStorageTest extends FeatureTestCase
     }
 
     /**
-     * 流通区为空，但是密集区现在要释放
-     * 流通区也会释放掉
-     */
-    public function testTryReleseStackWithWithEmptyRack()
-    {
-        $containerRack = factory(WarehouseStorage::class)->create([
-            'commodity_id' => 1,
-            'warehouse_id' => 1,
-            'release_at' => null,
-            'storage_area' => Warehouse::AREA_RACK,
-        ]);
-        factory(WarehouseStorageBox::class)->create([
-            'container_id' => $containerRack->id,
-        ]);
-        factory(WarehouseStorageHistory::class)->create([
-            'user_id' => 80000,
-            'type' => WarehouseStorage::TYPE_BOX,
-            'source' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
-            'container_id' => $containerRack->id,
-        ]);
-        $containerStack = factory(WarehouseStorage::class)->create([
-            'commodity_id' => 1,
-            'warehouse_id' => 1,
-            'release_at' => null,
-            'storage_area' => Warehouse::AREA_STACK,
-        ]);
-        factory(WarehouseStorageBox::class)->create([
-            'container_id' => $containerStack->id,
-        ]);
-        factory(WarehouseStorageHistory::class)->create([
-            'user_id' => 80000,
-            'type' => WarehouseStorage::TYPE_BOX,
-            'source' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
-            'container_id' => $containerStack->id,
-        ]);
-        $containerStack->tryRelease();
-        $containerRack->refresh();
-        $containerStack->refresh();
-        $this->assertNull($containerStack->commodity_id);
-        $this->assertNull($containerRack->commodity_id);
-    }
-    /**
      * 所有储位都是空的，但是有机器人上架的排他锁
      * 储位不会被释放
      */

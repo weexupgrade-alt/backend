@@ -1889,9 +1889,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         } elseif (isset($skuStatus[OrderItem::SKU_CONTAINER_INSUFFINCIENCY])) {
             // 如果有 sku 储位容量不足，则订单状态置为储位容量不足
             $this->sufficiency = OrderItem::SKU_CONTAINER_INSUFFINCIENCY;
-        } elseif (isset($skuStatus[OrderItem::SKU_WAIT_SUPPLY])) {
-            // 如果有 sku 可补货，则状态置为可补货，其次才是缺货；都有货才为有货
-            $this->sufficiency = OrderItem::SKU_WAIT_SUPPLY;
         } elseif (isset($skuStatus[OrderItem::SKU_INSUFFINCIENCY])) {
             $this->sufficiency = OrderItem::SKU_INSUFFINCIENCY;
         } else {
