@@ -108,7 +108,7 @@ class ChargeOrder extends Model implements Auditable
         return $this->belongsTo(User::class);
     }
 
-    public function pay($remark = null)
+    public function pay($remark = null, $isOnline = true)
     {
         $amount = $this->actual_deposit_amount;
         if ($amount <= 0) {
@@ -121,7 +121,7 @@ class ChargeOrder extends Model implements Auditable
             $amount,
             $remark ?: $this->payment,
             $this->currency,
-            true,
+            $isOnline,
             null,
             null,
         );
@@ -380,5 +380,37 @@ class ChargeOrder extends Model implements Auditable
         $currency = $this->charge_type === 'offline' ? $this->remittance_currency : $this->payment_amount_currency;
 
         return in_array($currency, $acceptTypes[$invoiceType]);
+    }
+
+    public function humanState()
+    {
+        switch ($this->pay_state) {
+            case static::STATUS_UNPAID:
+                return Helper::trans('charge-orders.human-state.unpaid');
+            case static::STATUS_FAILED:
+                return Helper::trans('charge-orders.human-state.paid_failed');
+            case static::STATUS_PAID:
+                return Helper::trans('charge-orders.human-state.paid');
+            case static::STATUS_PENDING:
+                return Helper::trans('charge-orders.human-state.pending');
+            case static::STATUS_REJECTED:
+                return Helper::trans('charge-orders.human-state.rejected');
+            case static::STATUS_ISSUED:
+                return Helper::trans('charge-orders.human-state.issued');
+        }
+
+        return '-';
+    }
+
+    public function humanChargeType()
+    {
+        switch ($this->charge_type) {
+            case static::CHARGE_TYPE_ONLINE:
+                return Helper::trans('charge-orders.human-charge-type.online');
+            case static::CHARGE_TYPE_OFFLINE:
+                return Helper::trans('charge-orders.human-charge-type.offline');
+        }
+
+        return '-';
     }
 }

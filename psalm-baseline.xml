@@ -2806,4 +2806,9 @@
       <code>$originPrice == 0</code>
     </RedundantCondition>
   </file>
+  <file src="app/Services/Business/Recharge/RechargeRecordManager.php">
+    <UndefinedClass occurrences="1">
+      <code>\Auth</code>
+    </UndefinedClass>
+  </file>
 </files>

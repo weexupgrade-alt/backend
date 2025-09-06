@@ -260,7 +260,7 @@ class OfflineRechargeManager
         $chargeOrder->actual_deposit_amount = $actualDepositAmount;
 
         // 调用 pay 方法处理余额更新
-        $chargeOrder->pay('线下充值'); // @codingStandardsIgnoreLine
+        $chargeOrder->pay('线下充值', false); // @codingStandardsIgnoreLine
         $chargeOrder->save();
     }
 }

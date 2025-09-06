@@ -139,4 +139,30 @@ class ChargeInvoice extends Model implements Auditable
     {
         return Helper::ossUrl($image);
     }
+
+    public function humanState()
+    {
+        switch ($this->invoice_status) {
+            case static::STATUS_PENDING:
+                return Helper::trans('charge-invoice.human-state.pending');
+            case static::STATUS_REJECTED:
+                return Helper::trans('charge-invoice.human-state.rejected');
+            case static::STATUS_ISSUED:
+                return Helper::trans('charge-invoice.human-state.issued');
+        }
+
+        return '-';
+    }
+
+    public function humanType()
+    {
+        switch ($this->invoice_type) {
+            case static::INVOICE_TYPE_VAT:
+                return Helper::trans('charge-invoice.human-type.vat');
+            case static::INVOICE_TYPE_INVOICE:
+                return Helper::trans('charge-invoice.human-type.invoice');
+        }
+
+        return '-';
+    }
 }

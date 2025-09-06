@@ -195,8 +195,7 @@ class RechargeRecordManagerTest extends UnitTestCase
         ]);
 
         $records = $this->rechargeRecordManager->getUnifiedRechargeRecords($this->user->id, [
-            'start_date' => $startDate->format('Y-m-d'),
-            'end_date' => $endDate->format('Y-m-d'),
+            'queryDateRange' => $startDate->format('Y-m-d') . ' - ' . $endDate->format('Y-m-d'),
         ]);
 
         $this->assertEquals(2, $records->total());

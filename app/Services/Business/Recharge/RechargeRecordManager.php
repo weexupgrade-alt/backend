@@ -6,11 +6,19 @@ use App\ChargeOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
 use Carbon\Carbon;
-use Illuminate\Support\Facades\Log;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\ChargeOrder\ChargeOrderExcelWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\ChargeOrder\ChargeOrderClientExcelWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Service\ChargeOrder\ChargeOrderWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Service\ChargeOrder\ChargeOrderHostWriter;
+use App\Services\Business\AsyncTask\AsyncTaskService;
+use App\Services\Internal\Notify\Feishu;
+use App\Services\Global\SnowflakeService;
+use App\AdminUser;
+use App\User;
 
 class RechargeRecordManager
 {
-    public function getUnifiedRechargeRecords($userId = null, array $filters = [], int $perPage = 15)
+    public function getUnifiedRechargeRecords($userId = null, array $filters = [], int $perPage = 15, $export = false)
     {
         $query = ChargeOrder::with(['invoice', 'user'])
             ->orderBy('created_at', 'desc');
@@ -19,7 +27,10 @@ class RechargeRecordManager
             $query->where('user_id', $userId);
         }
 
-        $this->applyFilters($query, $filters);
+        $result = $this->applyFilters($query, $filters, $export);
+        if ($export) {
+            return $result;
+        }
 
         return $query->paginate($perPage);
     }
@@ -91,16 +102,19 @@ class RechargeRecordManager
         return $result;
     }
 
-    protected function applyFilters($query, array $filters): void
+    protected function applyFilters($query, array $filters, $export = false)
     {
+        $removeTime = false;
         // 客户ID筛选
         if (isset($filters['user_id'])) {
             $query->where('user_id', $filters['user_id']);
+            $removeTime = true;
         }
 
-        // 业务编码筛选 (模糊搜索)
+        // 业务编码筛选
         if (isset($filters['charge_order_id'])) {
-            $query->where('charge_order_id', 'like', "%{$filters['charge_order_id']}%");
+            $query->where('charge_order_id', $filters['charge_order_id']);
+            $removeTime = true;
         }
 
         // 充值方式筛选
@@ -115,7 +129,8 @@ class RechargeRecordManager
 
         // 流水号筛选 (模糊搜索)
         if (isset($filters['statement_id'])) {
-            $query->where('statement_id', 'like', "%{$filters['statement_id']}%");
+            $query->where('statement_id', $filters['statement_id']);
+            $removeTime = true;
         }
 
         // 充值币种筛选
@@ -123,43 +138,88 @@ class RechargeRecordManager
             $query->where('currency', $filters['currency']);
         }
 
-        if (isset($filters['remittance_currency'])) {
-            $query->where('remittance_currency', $filters['remittance_currency']);
-        }
-
         // 水单交易号筛选 (模糊搜索)
         if (isset($filters['bank_transaction_no'])) {
-            $query->where('bank_transaction_no', 'like', "%{$filters['bank_transaction_no']}%");
+            $query->where('bank_transaction_no', $filters['bank_transaction_no']);
+            $removeTime = true;
         }
 
-        if (isset($filters['remittance_channel'])) {
-            $query->where('remittance_channel', $filters['remittance_channel']);
+        // 发票类型
+        if (isset($filters['invoice_type'])) {
+            $query->whereHas('invoice', function ($q) use ($filters) {
+                $q->where('invoice_type', $filters['invoice_type']);
+            })->with(['invoice' => function ($q) use ($filters) {
+                $q->where('invoice_type', $filters['invoice_type']);
+            }]);
+        }
+
+        // 发票类型
+        if (isset($filters['invoice_status'])) {
+            $query->whereHas('invoice', function ($q) use ($filters) {
+                $q->where('invoice_status', $filters['invoice_status']);
+            })->with(['invoice' => function ($q) use ($filters) {
+                $q->where('invoice_status', $filters['invoice_status']);
+            }]);
         }
 
         // 创建时间范围筛选
-        if (isset($filters['start_date'])) {
-            $query->whereDate('created_at', '>=', $filters['start_date']);
+        if (isset($filters['queryDateRange'])) {
+            [$startDate, $endDate] = explode(' - ', $filters['queryDateRange']);
+            $from = Carbon::parse($startDate)->startOfDay();
+            $to = Carbon::parse($endDate)->endOfDay();
+            // 导出时限制查询范围不能超过三个月
+            if ($export && $from->copy()->endOfDay()->floatDiffInMonths($to) > 3 && !$removeTime) {
+                throw new LogicException(Helper::trans("charge-orders.index.export-time-range-exceeded"));
+            }
+            $query->whereBetween('created_at', [$from, $to]);
+            $removeTime = true;
         }
 
-        if (isset($filters['end_date'])) {
-            $query->whereDate('created_at', '<=', $filters['end_date']);
-        }
+        if ($export) {
+            $startTime = date('Y-m-d H:i:s', time());
 
-        // 审核时间范围筛选
-        if (isset($filters['review_start_date'])) {
-            $query->whereDate('review_time', '>=', $filters['review_start_date']);
-        }
-
-        if (isset($filters['review_end_date'])) {
-            $query->whereDate('review_time', '<=', $filters['review_end_date']);
-        }
-
-        if (isset($filters['amount_min'])) {
-            $query->where('amount', '>=', $filters['amount_min']);
-        }
-
-        if (isset($filters['amount_max'])) {
-            $query->where('amount', '<=', $filters['amount_max']);
+            $isAdmin = false;
+            if (\Auth::guard('admin')->check()) {
+                /** @var AdminUser $user */
+                $user = \Auth::guard('admin')->user();
+                $isAdmin = true;
+            } else {
+                /** @var User $user */
+                $user = \Auth::user();
+            }
+            $excelWriterClass = $isAdmin ? ChargeOrderExcelWriter::class : ChargeOrderClientExcelWriter::class;
+            $writerClass = $isAdmin ? ChargeOrderHostWriter::class : ChargeOrderWriter::class;
+            $data['exportName'] = $excelWriterClass::getExcelName(isset($filters['user_id']) ? $filters['user_id'] : $user->id, null);
+            $data['list'] = (new $writerClass($query->get(), $data['exportName']))->toDataArray();
+            //创建任务
+            try {
+                $makeData = $excelWriterClass::makeNew(
+                    [SnowflakeService::getInstance()->snowflake->id()],
+                    $user,
+                    [
+                        'taskHash'    => $filters,
+                        'concurrency' => $excelWriterClass::$concurrency
+                    ],
+                    $startTime
+                );
+                $data['id'] = $makeData->getModelId();
+                $res = (new AsyncTaskService())
+                    ->redisLPush($excelWriterClass::TYPE, $data);
+                return [
+                    'res' => $res,
+                    'taskName' => $data['exportName'],
+                    'id' => $makeData->getModelId()
+                ];
+            } catch (LogicException | \Exception $e) {
+                $message = $e->getMessage();
+                $traceText = $e->getTraceAsString();
+                Feishu::sendNotifyText(
+                    $excelWriterClass::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
+                    Feishu::LEVEL_WARN,
+                );
+                Helper::writeLog('async_excel_writer_log', $message);
+                throw new LogicException(Helper::trans('exceptions.common.message', ['message' => $e->getMessage()]));
+            }
         }
     }
 

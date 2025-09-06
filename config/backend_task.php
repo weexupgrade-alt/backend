@@ -22,6 +22,7 @@ use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\Inbound\InboundOr
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\Outbound\OutboundOrderBoxExcelWriter;
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\Outbound\OutboundOrdersClientExcelWriter;
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\Return\ReturnOrderClientExcelWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\ChargeOrder\ChargeOrderClientExcelWriter;
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\Return\UserReturnPlanEntryExcelWriter;
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\User\ClientUserStatementsExcelWriter;
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\Warehouse\InventoryLogExcelWriter;
@@ -30,6 +31,7 @@ use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Commodity\Commoditi
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Inbound\InboundOrderExcelWriter;
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Outbound\OutboundOrdersExcelWriter;
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Return\ReturnOrderExcelWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\ChargeOrder\ChargeOrderExcelWriter;
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Return\ReturnPlanEntriesHostExcelWriter;
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\User\HostUserStatementsExcelWriter;
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Warehouse\WarehouseCommoditiesExcelWriter;
@@ -418,6 +420,18 @@ return [
             },
             'reader' => ReturnPlanEntryReader::class
         ],
+        ChargeOrderClientExcelWriter::TYPE => [
+            'class' => ChargeOrderClientExcelWriter::class,
+            'name'  => function () {
+                return Helper::trans('backend-task.charge-order-client-excel-writer.name');
+            },
+        ],
+        ChargeOrderExcelWriter::TYPE => [
+            'class' => ChargeOrderExcelWriter::class,
+            'name'  => function () {
+                return Helper::trans('backend-task.charge-order-excel-writer.name');
+            },
+        ],
     ],
     // 导出下载任务type配置组
     'typeGroupsWriter' => [
@@ -428,6 +442,7 @@ return [
         CommoditiesHostExcelWriter::TYPE,
         HostUserStatementsExcelWriter::TYPE,
         InboundOrderShowExcelWriter::TYPE,
+        ChargeOrderExcelWriter::TYPE,
         //client
         CommoditiesExcelWriter::TYPE,
         ClientInboundOrderExcelWriter::TYPE,
@@ -438,6 +453,7 @@ return [
         ClientUserStatementsExcelWriter::TYPE,
         InventoryLogExcelWriter::TYPE,
         OutboundOrderBoxExcelWriter::TYPE,
+        ChargeOrderClientExcelWriter::TYPE,
         //import
         OutboundOrdersExcelReader::TYPE,
         CommodityExcelReader::TYPE,

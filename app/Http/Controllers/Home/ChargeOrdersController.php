@@ -43,27 +43,28 @@ class ChargeOrdersController extends Controller
             'charge_type' => 'nullable|string|in:online,offline',
             'pay_state' => 'nullable|string|in:unpaid,paid_failed,pending,rejected,paid,issued',
             'statement_id' => 'nullable|string',
-            'remittance_currency' => 'nullable|string|in:CNY,USD,CAD',
+            'currency' => 'nullable|string|in:USD,CAD',
             'bank_transaction_no' => 'nullable|string',
-            'start_date' => 'nullable|date',
-            'end_date' => 'nullable|date|after_or_equal:start_date',
-            'review_start_date' => 'nullable|date',
-            'review_end_date' => 'nullable|date|after_or_equal:review_start_date',
-            'per_page' => 'nullable|integer|min:1|max:100',
+            'queryDateRange' => 'nullable|string',
+            'invoice_type' => 'nullable|string|in:vat,invoice',
+            'invoice_status' => 'nullable|string|in:pending,issued,rejected',
         ]);
 
         try {
             $filters = $request->only([
                 'charge_order_id', 'charge_type', 'pay_state',
-                'statement_id', 'remittance_currency', 'bank_transaction_no',
-                'start_date', 'end_date', 'review_start_date', 'review_end_date'
+                'statement_id', 'currency', 'bank_transaction_no',
+                'queryDateRange','invoice_type','invoice_status'
             ]);
+
             $perPage = $request->input('per_page', 15);
+            $exportExcel = $request->input('exportExcel', false);
 
             $records = $this->rechargeRecordManager->getUnifiedRechargeRecords(
                 Auth::id(),
                 $filters,
-                $perPage
+                $perPage,
+                $exportExcel
             );
 
             return $this->response($records);
