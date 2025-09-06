@@ -309,7 +309,9 @@ class OutboundOrdersController extends BaseController
             $ordersQuery->where('warehouse_id', $warehouseId);
         }
 
-        $fromDate = $toDate = null; // 查询时间范围，默认为 null ;
+        // 没有传时间的情况下，默认查询最近三个月的订单
+        $fromDate = Carbon::now()->subMonths(3)->startOfDay();
+        $toDate = Carbon::now()->endOfDay();
         if ($queryDateRange) {
             list($startDate, $endDate) = explode(' - ', $queryDateRange);
             $fromDate = Carbon::parse($startDate)->startOfDay();
@@ -318,8 +320,8 @@ class OutboundOrdersController extends BaseController
             if ($exportExcel && $fromDate->copy()->endOfDay()->floatDiffInMonths($toDate) > 3 && !$removeTime) {
                 throw new LogicException(Helper::trans("outbound-orders.index.export-time-range-exceeded"));
             }
-            $ordersQuery->whereBetween('outbound_orders.created_at', [$fromDate, $toDate]);
         }
+        $ordersQuery->whereBetween('outbound_orders.created_at', [$fromDate, $toDate]);
 
         if ($SKU) {
             $ordersQuery->bySKU($SKU, $fromDate, $toDate);
