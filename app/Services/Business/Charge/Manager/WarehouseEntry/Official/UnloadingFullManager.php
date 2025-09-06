@@ -9,7 +9,6 @@ use App\Services\Business\Charge\ChargeItem;
 use App\Services\Business\Charge\Manager\ChargeManager;
 use App\Services\Internal\UserPanel\UserPanelService;
 use App\Warehouse;
-use Carbon\Carbon;
 
 class UnloadingFullManager extends ChargeManager
 {
@@ -202,7 +201,8 @@ class UnloadingFullManager extends ChargeManager
                 ->pluck('commodity_id')
                 ->unique()
                 ->count();
-            $itemsCount = $box->items()->sum('count');
+
+            $itemsCount = $box->items()->sum('real_count') > 0 ? $box->items()->sum('real_count') : $box->items()->sum('count');
             $boxes[] = ['skus_count' => $skusCount,'items_count' => $itemsCount];
         }
 
@@ -335,7 +335,8 @@ class UnloadingFullManager extends ChargeManager
                 ->unique()
                 ->count();
             if ($skusCount > $maxSKUs) {
-                $charge += ($box->items()->sum('count') * $perSKUCharge);
+                $itemsCount = $box->items()->sum('real_count') > 0 ? $box->items()->sum('real_count') : $box->items()->sum('count');
+                $charge += ($itemsCount * $perSKUCharge);
             }
         }
 

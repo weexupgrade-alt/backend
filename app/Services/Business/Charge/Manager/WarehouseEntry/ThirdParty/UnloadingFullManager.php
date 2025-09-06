@@ -181,7 +181,8 @@ class UnloadingFullManager extends ChargeManager
                 ->pluck('commodity_id')
                 ->unique()
                 ->count();
-            $itemsCount = $box->items()->sum('count');
+
+            $itemsCount = $box->items()->sum('real_count') > 0 ? $box->items()->sum('real_count') : $box->items()->sum('count');
             $boxes[] = ['skus_count' => $skusCount,'items_count' => $itemsCount];
         }
         // 计费需要计算的额外参数
@@ -313,7 +314,8 @@ class UnloadingFullManager extends ChargeManager
                 ->unique()
                 ->count();
             if ($skusCount > $maxSKUs) {
-                $charge += ($box->items()->sum('count') * $perSKUCharge);
+                $itemsCount = $box->items()->sum('real_count') > 0 ? $box->items()->sum('real_count') : $box->items()->sum('count');
+                $charge += ($itemsCount * $perSKUCharge);
             }
         }
 
