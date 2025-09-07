@@ -33,10 +33,10 @@ class HybridPickingTraitTest extends FeatureTestCase
         $this->assertTrue($this->labelScanable('P61001'));
         $this->assertTrue($this->labelScanable('P90001'));
         $this->assertTrue($this->labelScanable('P99999'));
-        $this->assertTrue($this->labelScanable('P3000101'));
-        $this->assertTrue($this->labelScanable('P3000130'));
-        $this->assertTrue($this->labelScanable('P3099901'));
-        $this->assertTrue($this->labelScanable('P3099930'));
+        $this->assertTrue($this->labelScanable('P3X00101'));
+        $this->assertTrue($this->labelScanable('P3X00130'));
+        $this->assertTrue($this->labelScanable('P3X99901'));
+        $this->assertTrue($this->labelScanable('P3X99930'));
         $this->assertFalse($this->labelScanable('t191'));
         $this->assertFalse($this->labelScanable('P33334'));
         $this->assertFalse($this->labelScanable('P61999'));
@@ -53,7 +53,7 @@ class HybridPickingTraitTest extends FeatureTestCase
      */
     public function testCommodityCreateFail()
     {
-        $barcode = 'W30001';
+        $barcode = 'W3X001';
         $this->expectExceptionMessage("商品条码: {$barcode} 已经被占用");
         Commodity::create([
             'SKU' => $this->faker->numberBetween(500000, 50000000),
@@ -89,7 +89,7 @@ class HybridPickingTraitTest extends FeatureTestCase
      */
     public function testCommodityUpdateFail()
     {
-        $barcode = 'P3000130';
+        $barcode = 'P3X00130';
         $commodity = factory(Commodity::class)->create();
         $this->expectExceptionMessage("商品条码: {$barcode} 已经被占用");
         $commodity->barCode = $barcode;
