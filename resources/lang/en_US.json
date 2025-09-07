@@ -2435,7 +2435,7 @@
   "put-away-validate-manager.validate-first-put-away-rack.rack-must-full-first-time": "Product :sku must fill the rack storage location completely when first put away",
   "put-away-validate-manager.validate-first-put-away-rack.stack-only": "SKU :sku can only be put away to stack storage locations",
   "put-away-validate-manager.validate-first-put-away-rack.stack-only-config": "User :userId can only put away to stack storage locations :start-:end",
-  "put-away-validate-manager.validate-follow-up-put-away-rack.stack-exists": "SKU :sku already has stack storage locations and cannot be put away to rack",
+  "put-away-validate-manager.validate-follow-up-put-away-rack.stack-exists": "SKU :sku already has one rack storage locations and cannot be put away to rack",
   "put-away-validate-manager.validate-follow-up-put-away-rack.single-rack-only": "SKU :sku can only occupy one rack storage location",
   "put-away-validate-manager.validate-follow-up-put-away-rack.stack-only": "Product :sku can only be put away to stack storage locations",
   "put-away-validate-manager.validate-main.same-container": "barCode :barCodes, the products are assigned to the same storage location, please check",
