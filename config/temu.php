@@ -90,6 +90,8 @@ return [
             'UPS Next Day Air Saver',
             'UPS Ground saver',
             'GOFO EXPRESS Standard',
+            'GOFO Ground',
+            'GOFO Standard',
             'UniUni Standard',
             'YANWEN Express Standard'
         ],
@@ -108,6 +110,8 @@ return [
             'UPS Next Day Air Saver',
             'UPS Ground saver',
             'GOFO EXPRESS Standard',
+            'GOFO Ground',
+            'GOFO Standard',
             'UniUni Standard',
             'YANWEN Express Standard'
         ],
@@ -126,6 +130,8 @@ return [
             'UPS Next Day Air Saver',
             'UPS Ground saver',
             'GOFO EXPRESS Standard',
+            'GOFO Ground',
+            'GOFO Standard',
             'UniUni Standard',
             'YANWEN Express Standard'
         ],
@@ -144,6 +150,8 @@ return [
             'UPS Next Day Air Saver',
             'UPS Ground saver',
             'GOFO EXPRESS Standard',
+            'GOFO Ground',
+            'GOFO Standard',
             'UniUni Standard',
             'YANWEN Express Standard'
         ],

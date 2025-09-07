@@ -156,6 +156,7 @@ use App\Console\Commands\Ones\Fixtures\CorrectHybridPickingOrderJobsStateWhichNo
 use App\Console\Commands\Ones\Fixtures\CorrectRobotOrderJobsStateWhichNotScanned;
 use App\Console\Commands\Ones\Release\Acl\AssignMenuesToRoles;
 use App\Console\Commands\Ones\Release\Acl\ImportAdminPermissionsToDatabase;
+use App\Console\Commands\Ones\Robot\AddW30Totes;
 use App\Console\Commands\Sys\PollAndCheckHangUpOrders;
 
 class Kernel extends ConsoleKernel
@@ -213,6 +214,7 @@ class Kernel extends ConsoleKernel
         // 初始化
         InitWarehouse::class,
         InitRobotToteAndBin::class,
+        AddW30Totes::class,
 
         // 同步
         SyncEbayOrderByExcel::class,
