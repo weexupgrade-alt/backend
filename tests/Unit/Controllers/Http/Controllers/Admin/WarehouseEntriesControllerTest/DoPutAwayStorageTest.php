@@ -25,6 +25,7 @@ use Tests\Traits\SignIn;
 
 class DoPutAwayStorageTest extends TestCase
 {
+    // @codingStandardsIgnoreStart
     // 重置数据
     use DatabaseTransactions;
 
@@ -783,7 +784,7 @@ class DoPutAwayStorageTest extends TestCase
         $response = $this->adminSignIn()->post($url, $requestData);
         $content = json_decode($response->content(), true);
         $response->assertStatus(422);
-        $this->assertEquals($content['message'], "SKU：{$this->commodity1->SKU}，此商品已经有一个流通区区储位，不可以再上架流通区");
+        $this->assertEquals($content['message'], "SKU：{$this->commodity1->SKU}，此商品已经有一个流通区储位，不可以再上架流通区");
     }
 
     /**
@@ -1668,4 +1669,5 @@ class DoPutAwayStorageTest extends TestCase
         $entry->refresh();
         $this->assertEquals(20, $entry->item_real_count);
     }
+    // @codingStandardsIgnoreEnd
 }
