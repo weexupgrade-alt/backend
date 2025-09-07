@@ -12,6 +12,11 @@ class MenuService
      */
     public function filterMenusByKeys(array $menues, array $allowedGroups): array
     {
+        // 过滤没有子菜单的菜单组
+        $allowedGroups = array_filter($allowedGroups, function ($value) {
+            return !empty($value);
+        });
+
         $filteredMenus = [];
 
         foreach ($menues as $menu) {

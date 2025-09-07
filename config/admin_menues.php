@@ -9,7 +9,7 @@ return [
         'name_en' => 'Home',
         'children' => [
             [
-                'key' => 'menu-home',
+                'key' => 'menu-home-child',
                 'path' => '/admin',
                 'name' => '首页面板',
                 'name_en' => 'Home'
@@ -185,6 +185,7 @@ return [
                 'name_en' => 'Scheduled stock-in'
             ],
             [
+                'key' => 'commodity-on-shelf',
                 'path' => '/admin/warehouse-entries/stocktake',
                 'name' => '产品入库上架',
                 'name_en' => 'Commodity on shelf'

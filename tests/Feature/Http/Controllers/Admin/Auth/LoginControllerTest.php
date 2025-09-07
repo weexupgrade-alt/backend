@@ -83,6 +83,11 @@ class LoginControllerTest extends FeatureTestCase
             if (isset($menu['key'], $menu['children']) && is_array($menu['children'])) {
                 $childKeys = array_column($menu['children'], 'key');
                 $menuKeys[$menu['key']] = $childKeys;
+
+                // 模拟 children 为空的情况
+                if ('storage-management' == $menu['key']) {
+                    $menuKeys[$menu['key']] = [];
+                }
             }
         }
 
@@ -96,6 +101,7 @@ class LoginControllerTest extends FeatureTestCase
         $response->assertSee('truck-service');
         $response->assertSee('robot-management');
         $response->assertSee('new-sorting-outbound');
+        $response->assertDontSee('storage-management');
 
         // 关闭仓库部分功能
         $warehouse = Warehouse::query()->find(1);
@@ -112,6 +118,7 @@ class LoginControllerTest extends FeatureTestCase
         $response->assertDontSee('truck-service');
         $response->assertDontSee('robot-management');
         $response->assertDontSee('new-sorting-outbound');
+        $response->assertDontSee('storage-management');
     }
 
     public function testLoginAsOtherAdmin()
