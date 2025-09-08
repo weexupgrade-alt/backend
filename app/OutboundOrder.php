@@ -794,6 +794,10 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     public function beforeConfirm()
     {
+        // 创建确认开始时间热 key 只保留 5 分钟，飞书群确定 202506241800
+        // 遵循：业务实体:实体标识:实体属性 这种格式，比如 outbound_order:{id}:confirming
+        $key = "outbound_order:{$this->id}:confirm_at";
+        Redis::setex($key, 300, now()->toDateTimeString());
         SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_SMALL_ORDER_CHANGE_STATE);
         foreach ($this->items as $item) {
             Commodity::banByTransfer($item->commodity_id, $this->warehouse_id);
@@ -815,10 +819,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             }
         }
         $this->confirm_at = Carbon::now()->toDateTimeString();
-        // 创建确认开始时间热 key 只保留 5 分钟，飞书群确定 202506241800
-        // 遵循：业务实体:实体标识:实体属性 这种格式，比如 outbound_order:{id}:confirming
-        $key = "outbound_order:{$this->id}:confirm_at";
-        Redis::setex($key, 300, now()->toDateTimeString());
     }
 
     /**

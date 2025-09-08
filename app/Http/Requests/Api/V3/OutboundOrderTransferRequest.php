@@ -24,9 +24,9 @@ class OutboundOrderTransferRequest extends FormRequest
             'commodityItems.*.commodityId' => 'required|string|regex:/^\d+$/',// 商品ID
             'commodityItems.*.count'       => 'required|integer|min:1',// 商品数量
             //newBarcodes  产品新条码集合
-            'commodityItems.*.newBarcodes'       => 'required|array',
-            'commodityItems.*.newBarcodes.*.newBarcode' => 'required|regex:/^[a-zA-Z\pN_-]+$/u|max:35|min:5',//产品新条码
-            'commodityItems.*.newBarcodes.*.count' => 'required|integer|min:1',//新条码数量
+            'commodityItems.*.newBarcodes'       => 'nullable|array',
+            'commodityItems.*.newBarcodes.*.newBarcode' => 'nullable|regex:/^[a-zA-Z\pN_-]+$/u|max:35|min:5',//产品新条码
+            'commodityItems.*.newBarcodes.*.count' => 'nullable|integer|min:1',//新条码数量
 
             // 发货单转运 isTransport = true 的时候为必填
             'boxItems'             => 'required_if:isTransport,true|array',
@@ -103,12 +103,8 @@ class OutboundOrderTransferRequest extends FormRequest
             'commodityItems.*.count.min' =>
                 Helper::trans('outbound-order-transfer-request.messages.commodity-items-count-min'),
 
-            'commodityItems.*.newBarcodes.required' =>
-                Helper::trans('outbound-order-transfer-request.messages.commodity-items-new-barcodes-required'),
             'commodityItems.*.newBarcodes.array' =>
                 Helper::trans('outbound-order-transfer-request.messages.commodity-items-new-barcodes-array'),
-            'commodityItems.*.newBarcodes.*.newBarcode.required' =>
-                Helper::trans('outbound-order-transfer-request.messages.commodity-items-new-barcodes-new-barcode-required'),
             'commodityItems.*.newBarcodes.*.newBarcode.regex' =>
                 Helper::trans('outbound-order-transfer-request.messages.commodity-items-new-barcodes-new-barcode-regex'),
             'commodityItems.*.newBarcodes.*.newBarcode.max' =>
@@ -116,8 +112,6 @@ class OutboundOrderTransferRequest extends FormRequest
             'commodityItems.*.newBarcodes.*.newBarcode.min' =>
                 Helper::trans('outbound-order-transfer-request.messages.commodity-items-new-barcodes-new-barcode-min'),
 
-            'commodityItems.*.newBarcodes.*.count.required' =>
-                Helper::trans('outbound-order-transfer-request.messages.commodity-items-new-barcodes-count-required'),
             'commodityItems.*.newBarcodes.*.count.integer' =>
                 Helper::trans('outbound-order-transfer-request.messages.commodity-items-new-barcodes-count-integer'),
             'commodityItems.*.newBarcodes.*.count.min' =>
