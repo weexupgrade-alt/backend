@@ -86,6 +86,10 @@ class Kernel extends HttpKernel
         ],
 
         'sf' => [
+            'sf.sign',
+            'sf.xml.request',
+            'sf.save.origin',
+            'sf.xml.response',
         ],
 
     ];
@@ -115,6 +119,10 @@ class Kernel extends HttpKernel
         'check.token' => \App\Http\Middleware\CheckTokenMiddleware::class,
         'temu.sign' => \App\Http\Middleware\TemuSignMiddleware::class,
         'temu.save.origin' => \App\Http\Middleware\TemuSaveOriginMiddleWare::class,
+        'sf.xml.request' => \App\Http\Middleware\SfExpress\SfXmlRequestMiddleware::class,
+        'sf.sign' => \App\Http\Middleware\SfExpress\SfSignMiddleware::class,
+        'sf.save.origin' => \App\Http\Middleware\SfExpress\SfSaveOriginMiddleWare::class,
+        'sf.xml.response' => \App\Http\Middleware\SfExpress\SfXmlResponseMiddleware::class,
         'common.api.validate.source' => \App\Http\Middleware\CommonApiValidateSource::class,
         'userpanel.api' => \App\Http\Middleware\UserPanelMiddleware::class,
     ];

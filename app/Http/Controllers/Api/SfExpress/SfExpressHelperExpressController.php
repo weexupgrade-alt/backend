@@ -10,7 +10,7 @@ class SfExpressHelperExpressController extends SfExpressController
     public function makeSign(Request $request)
     {
         $request = $request->getContent();
-        return SfTools::makeSign();
+        return SfTools::makeSign('<order></order>');
     }
 
     public function test()

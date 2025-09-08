@@ -4,14 +4,43 @@ namespace App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Tools;
 
 use App\Exceptions\LogicException;
 use SimpleXMLElement;
+use Spatie\ArrayToXml\ArrayToXml;
 
 class SfTools
 {
-    public static function makeSign(): string
+    /**
+     * 生成签名。
+     *
+     * 签名算法：base64( md5( logistics_interface + 签名密钥, true ) )
+     * 其中，logistics_interface 是原始的 XML 字符串（未经 URL 编码），签名密钥根据环境选择。
+     * 最终结果需要进行 URL 编码。
+     *
+     * @param  string  $logisticsInterface  原始的 XML 字符串（未经 URL 编码）
+     *
+     * @return string URL 编码后的签名字符串
+     */
+    public static function makeSign(string $logisticsInterface): string
     {
-        $str = '<order></order>123456';
-        return urlencode(base64_encode(md5($str, true)));
+        // TODO: URL 编码问题待定
+        $str = $logisticsInterface . (config('sf_express.env') !== 'production' ? config('sf_express.test.sign_key') : config('sf_express.prod.sign_key'));
+        return base64_encode(md5($str, true));
     }
+
+
+    /**
+     * 验证签名。
+     *
+     * @param  string  $logisticsInterface  原始的 XML 字符串（未经 URL 编码）
+     * @param  string  $dataDigest          来自请求的签名字符串（URL 编码后的）
+     *
+     * @return bool 签名是否匹配
+     */
+    public static function checkSign(string $logisticsInterface, string $dataDigest): bool
+    {
+        // TODO: URL 编码问题待定
+        return $dataDigest === self::makeSign($logisticsInterface);
+    }
+
 
     /**
      * 将 XML 字符串或 SimpleXMLElement 转为 PHP 数组。
@@ -61,7 +90,7 @@ class SfTools
                 libxml_use_internal_errors($useInternalErrors);
             }
             if ($root === false) {
-                throw new LogicException('提供的字符串不是有效的 XML 格式');
+                throw new LogicException('The provided string is not a valid XML format');
             }
         }
 
@@ -144,5 +173,144 @@ class SfTools
         return [
             $root->getName() => $convert($root)
         ];
+    }
+
+
+    /**
+     * 将数组转换为 XML 字符串，基于 spatie/array-to-xml。
+     *
+     * 约定：
+     * - 属性键使用 '_attr'（将自动转换为 Spatie 的 '_attributes'）
+     * - 文本值键使用 '_text'（将自动转换为 Spatie 的 '_value'）
+     * - 当顶层数组仅包含一个键（如 'Request' 或 'Response'）时，会自动将其作为根元素名
+     * - 重复节点请按 Spatie 规则提供：'Items' => ['Item' => [ [..], [..] ]]
+     *
+     * 使用示例：
+     *
+     * // 响应 XML（OK）
+     * SfTools::arrayToXml([
+     *   'Response' => [
+     *     '_attr' => ['service' => 'DOWNLOAD_ITEM_SERVICE'],
+     *     'Head' => 'OK',
+     *     'Body' => [
+     *       'DownloadOmsItemResponse' => [
+     *         'AcceptedTransactions' => 1,
+     *         'RejectedTransactions' => 0,
+     *         'Message' => 'SKU success: 1 fail: 0',
+     *         'Items' => [
+     *           'Item' => [
+     *             [
+     *               'TransactionId' => '1744163736731_135447098_66442',
+     *               'Result' => 1
+     *             ]
+     *           ]
+     *         ]
+     *       ]
+     *     ]
+     *   ]
+     * ]);
+     *
+     * // 异常响应（ERR）
+     * SfTools::arrayToXml([
+     *   'Response' => [
+     *     '_attr' => ['service' => 'DOWNLOAD_ITEM_SERVICE'],
+     *     'Head' => 'ERR',
+     *     'Error' => [
+     *       '_attr' => ['code' => '0****'],
+     *       '_text' => '系统异常（错误详细信息）'
+     *     ]
+     *   ]
+     * ]);
+     *
+     * // 请求 XML
+     * SfTools::arrayToXml([
+     *   'Request' => [
+     *     '_attr' => ['service' => 'UPLOAD_ITEM_SERVICE', 'lang' => 'zh-CN'],
+     *     'Head' => [
+     *       'AccessCode' => '接入编码',
+     *       'Checkword' => '校验码'
+     *     ],
+     *     'Body' => [
+     *       'UploadOmsItemRequest' => [
+     *         'SysCode' => 'WMS系统编码',
+     *         'Items' => [
+     *           'Item' => [
+     *             [
+     *               'TransactionId' => '事务ID，去重用',
+     *               'CompanyCode' => '货主编码',
+     *               'SkuNo' => '商品编码'
+     *               // ... 其他字段照常追加
+     *             ]
+     *           ]
+     *         ]
+     *       ]
+     *     ]
+     *   ]
+     * ]);
+     *
+     * @param  array  $data     输入数组（可包含 '_attr' 与 '_text'）
+     * @param  array  $root     可选：['rootElementName' => 'Request', 'attributes' => ['service' => '...']]
+     *                          若传入空数组且 $data 仅有一个顶层键，则自动取该键为根元素名。
+     * @param  array  $options  可选项：
+     *                          - 'encoding' => 'UTF-8'
+     *                          - 'replace_spaces' => false 是否将键名中的空格替换为下划线
+     *                          - 'xml_version' => '1.0'
+     *
+     * @return string XML 字符串（包含 XML 声明）
+     */
+    public static function arrayToXml(array $data, array $root = [], array $options = []): string
+    {
+        $encoding = $options['encoding'] ?? 'UTF-8';
+        $replaceSpaces = $options['replace_spaces'] ?? false;
+        $xmlVersion = $options['xml_version'] ?? '1.0';
+
+        // 将自定义键规范化为 Spatie 识别的键
+        $normalize = function ($node) use (&$normalize) {
+            if (is_array($node)) {
+                $result = [];
+                foreach ($node as $k => $v) {
+                    if ($k === '_attr' || $k === '@attributes') {
+                        $result['_attributes'] = $normalize($v);
+                    } elseif ($k === '_text' || $k === '@value') {
+                        $result['_value'] = $v; // 文本值保持原样
+                    } else {
+                        $result[$k] = $normalize($v);
+                    }
+                }
+                return $result;
+            }
+            return $node;
+        };
+
+        $rootElementName = $root['rootElementName'] ?? null;
+        $rootAttributes = $root['attributes'] ?? [];
+
+        // 自动根名：当 data 只有一个顶层键
+        if (!$rootElementName && count($data) === 1) {
+            $keys = array_keys($data);
+            $rootElementName = $keys[0];
+            $data = $data[$rootElementName];
+        }
+
+        // 规范化数组键
+        $normalized = $normalize($data);
+
+        // 若传入了 root attributes，则与 normalized 根级别的 _attributes 合并
+        if (!empty($rootAttributes)) {
+            if (!is_array($normalized)) {
+                $normalized = ['_value' => $normalized];
+            }
+            $normalized['_attributes'] = array_merge($normalized['_attributes'] ?? [], $rootAttributes);
+        }
+
+        // 使用 Spatie 转换
+        // 注：convert 的签名允许设置 encoding 与 xmlVersion
+        return ArrayToXml::convert(
+            $normalized,
+            $rootElementName ?? 'root',
+            $replaceSpaces,
+            $encoding,
+            $xmlVersion
+        );
     }
 }
