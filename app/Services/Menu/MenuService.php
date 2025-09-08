@@ -37,6 +37,8 @@ class MenuService
                         return in_array($child['key'] ?? null, $allowedSubKeys);
                     }
                 );
+                // 重置数组索引
+                $menuItem['children'] = array_values($menuItem['children']);
             }
 
             // 仅保留有子菜单或本身有权限的菜单组
