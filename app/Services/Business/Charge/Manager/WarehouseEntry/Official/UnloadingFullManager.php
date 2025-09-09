@@ -203,7 +203,7 @@ class UnloadingFullManager extends ChargeManager
                 ->count();
 
             $itemsCount = $box->items()->sum('real_count') > 0 ? $box->items()->sum('real_count') : $box->items()->sum('count');
-            $boxes[] = ['skus_count' => $skusCount,'items_count' => $itemsCount];
+            $boxes[] = ['skus_count' => $skusCount,'items_count' => $itemsCount,'box_id' => $box->boxId];
         }
 
         // 计费需要计算的额外参数
@@ -233,9 +233,32 @@ class UnloadingFullManager extends ChargeManager
         $totalPrice = $this->totalPrice();
         $entryId = $this->chargeable->entryId;
         $trackingNumber = $this->chargeable->trackingNumber;
-        // @codingStandardsIgnoreLine
-        $message = '头程订单' . $entryId . '扣费, 货柜类型' . $this->containerStandard;
-        $meta['eng_message'] = 'InboundOrder ' . $entryId . ' Charge, Container Type ' . $this->containerStandard;
+        // @codingStandardsIgnoreStart
+        $message = '入库单' . $entryId . '中';
+        $engMessage = 'InboundOrder ' . $entryId ;
+        if (!empty($this->containerStandard)) {
+            $message .= ', 货柜类型' . $this->containerStandard . '扣费';
+            $engMessage .= ', Container Type ' . $this->containerStandard . ' Charge';
+        }
+
+        $boxIds = [];
+        $skuChargeName = ChargeManager::getChargeName('CHARGE_NAME_UNLOADING_SKUS'); // 卸柜SKU附加费
+        foreach(array_get($meta,'items',[]) as $chargeItem){
+            if($chargeItem['name'] != $skuChargeName){
+                continue;
+            }
+            foreach(array_get($chargeItem,'logMeta.boxes',[]) as $boxInfo){
+                if(isset($boxInfo['charge_status']) && boolval($boxInfo['charge_status'])){
+                    $boxIds[] = $boxInfo['box_id'] ?? '';
+                }
+            }
+        }
+        if(!empty($boxIds)){
+            $message .= ', 箱号:' . join(',',$boxIds). '多SKU清点扣费';
+            $engMessage .=  ', box: '. join(',',$boxIds). ' Multi-SKU counting fee Charge';
+        }
+        // @codingStandardsIgnoreEnd
+        $meta['eng_message'] = $engMessage;
 
         return $this->executeAtomicCharge($totalPrice, $message, $entryId, $trackingNumber, $meta, $force);
     }
