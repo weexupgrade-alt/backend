@@ -40,7 +40,24 @@ class SfTools
      */
     public static function errorResponse(string $routeName, array $error, string $extraMessage = ''): Response|JsonResponse|RedirectResponse
     {
-        $xml = SfTools::arrayToXml([
+        $xml = SfTools::arrayToXml(self::baseErrorResponseStructure($routeName, $error, $extraMessage));
+
+        return response($xml)->header('Content-Type', 'application/xml');
+    }
+
+
+    /**
+     * 基础错误响应结构。
+     *
+     * @param  string  $routeName     路由名称，用于确定服务名称
+     * @param  array   $error         错误信息数组，包含 'code' 和 'message' 键
+     * @param  string  $extraMessage  可选的额外错误信息，将附加在主错误信息后
+     *
+     * @return array 适用于 SfTools::arrayToXml 的数组结构
+     */
+    public static function baseErrorResponseStructure(string $routeName, array $error, string $extraMessage = ''): array
+    {
+        return [
             'Response' => [
                 '_attr' => [
                     'service' => SfExpressController::getServiceNameByRoute($routeName),
@@ -52,9 +69,7 @@ class SfTools
                     '_text' => $error['message'] . ($extraMessage ? " ($extraMessage)" : '')
                 ]
             ]
-        ]);
-
-        return response($xml)->header('Content-Type', 'application/xml');
+        ];
     }
 
     /**

@@ -9,6 +9,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Route;
 
 class SfSignMiddleware
 {
@@ -27,7 +28,7 @@ class SfSignMiddleware
      */
     public function handle(Request $request, Closure $next): Response|JsonResponse|RedirectResponse
     {
-        $routeName = $request->route()->getName();/**@phpstan-ignore-line */
+        $routeName = Route::currentRouteName() ?? '';
 
         // 不需要验签的接口直接放行
         if (!in_array($routeName, $this->needCheckSign)) {

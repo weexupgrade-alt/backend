@@ -10,6 +10,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Route;
 
 class SfXmlResponseMiddleware
 {
@@ -18,7 +19,7 @@ class SfXmlResponseMiddleware
     ];
 
     /**
-     * Handle an incoming request.
+     * 转换指定接口的响应为XML格式 && 记录原始json&xml日志
      *
      * @param  Request                                        $request
      * @param  Closure(Request): (Response|RedirectResponse)  $next
@@ -27,7 +28,7 @@ class SfXmlResponseMiddleware
      */
     public function handle(Request $request, Closure $next): Response|RedirectResponse|JsonResponse
     {
-        $routeName = $request->route()->getName();/**@phpstan-ignore-line */
+        $routeName = Route::currentRouteName() ?? '';
 
         // 不需要数组转xml的接口直接返回json
         if (!in_array($routeName, $this->xmlResponse)) {
