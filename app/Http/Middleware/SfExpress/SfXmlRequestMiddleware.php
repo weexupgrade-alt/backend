@@ -4,6 +4,7 @@ namespace App\Http\Middleware\SfExpress;
 
 use App\Http\Controllers\Api\SfExpress\SfExpressController;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Tools\SfTools;
+use App\User;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -15,6 +16,10 @@ class SfXmlRequestMiddleware
 {
     private array $xmlRequest = [
         'sf.commodity-create'
+    ];
+
+    private array $alwaysArrayKeysMap = [
+        'sf.commodity-create' => ['Item', 'Container'],
     ];
 
     /**
@@ -37,7 +42,7 @@ class SfXmlRequestMiddleware
         // 缺少必要参数
         $logisticsInterface = $request->post('logistics_interface');
         if (!$logisticsInterface) {
-            return $this->errorResponse(
+            return SfTools::errorResponse(
                 $routeName,
                 SfExpressController::ERROR_MISSING_REQUIRED,
                 'logistics_interface missing'
@@ -46,18 +51,35 @@ class SfXmlRequestMiddleware
 
         // 解析xml & 验证AccessCode & Checkword
         try {
-            $xmlArray = SfTools::xmlToArray($logisticsInterface);
+            $xmlArray = SfTools::xmlToArray($logisticsInterface, ['always_array' => $this->getAlwaysArrayKeys($routeName)]);
             $head = $xmlArray['Request']['Head'] ?? null;
 
             if (!$this->isValidCredentials($head)) {
-                return $this->errorResponse($routeName, SfExpressController::ERROR_INVALID_CREDENTIALS);
+                return SfTools::errorResponse($routeName, SfExpressController::ERROR_INVALID_CREDENTIALS);
             }
 
             $request->merge(['request' => $xmlArray['Request'] ?? ['request' => []]]);
+
+            $userId = $this->getSfUserId();
+
+            // 检查下用户是否禁用
+            if (SfTools::checkUserDisabled($userId)) {
+                return SfTools::errorResponse($routeName, SfExpressController::ERROR_USER_DISABLED);
+            }
+
+            // 获取该用户
+            $user = $this->getSfUser($userId);
+            if (!$user) {
+                return SfTools::errorResponse($routeName, SfExpressController::ERROR_USER_NOT_FOUND);
+            }
+
+            // 设置当前用户
+            $this->setUser($request, $user);
+
             return $next($request);
         } catch (Throwable $th) {
             // TODO: 后面看下是否需要记录异常日志 $th->getMessage()日志以及飞书通知
-            return $this->errorResponse($routeName, SfExpressController::ERROR_INVALID_MESSAGE);
+            return SfTools::errorResponse($routeName, SfExpressController::ERROR_INVALID_MESSAGE);
         }
     }
 
@@ -82,32 +104,48 @@ class SfXmlRequestMiddleware
         return true;
     }
 
+    /**
+     * 获取顺丰账号ID
+     *
+     * @return int
+     */
+    private function getSfUserId(): int
+    {
+        return config('sf_express.env') !== 'production'
+            ? (config('sf_express.test.user_id'))
+            : (config('sf_express.prod.user_id'));
+    }
 
     /**
-     * @desc 返回错误响应
+     * 获取顺丰登录账号
      *
-     * @param  string  $routeName
-     * @param  array   $error
-     * @param  string  $extraMessage
+     * @param  int  $userId
      *
-     * @return Response|RedirectResponse|JsonResponse
+     * @return User|null
      */
-    private function errorResponse(string $routeName, array $error, string $extraMessage = ''): Response|RedirectResponse|JsonResponse
+    private function getSfUser(int $userId): ?User
     {
-        $xml = SfTools::arrayToXml([
-            'Response' => [
-                '_attr' => [
-                    'service' => SfExpressController::getServiceNameByRoute($routeName),
-                    'lang'    => 'en_US'
-                ],
-                'Head'  => 'ERR',
-                'Error' => [
-                    '_attr' => ['code' => $error['code']],
-                    '_text' => $error['message'] . ($extraMessage ? " ($extraMessage)" : '')
-                ]
-            ]
-        ]);
+        return User::where('id', $userId)->first();
+    }
 
-        return response($xml)->header('Content-Type', 'application/xml');
+    /**
+     * 设置顺丰用户
+     *
+     * @param  Request  $request
+     * @param  User     $user
+     */
+    private function setUser(Request $request, User $user): void
+    {
+        $request->setUserResolver(function () use ($user) {
+            return $user;
+        });
+
+        // 设置auth信息
+        auth()->login($user);
+    }
+
+    private function getAlwaysArrayKeys(string $routeName): array
+    {
+        return $this->alwaysArrayKeysMap[$routeName] ?? [];
     }
 }

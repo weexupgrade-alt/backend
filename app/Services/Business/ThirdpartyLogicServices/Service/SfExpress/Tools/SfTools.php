@@ -3,11 +3,60 @@
 namespace App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Tools;
 
 use App\Exceptions\LogicException;
+use App\Http\Controllers\Api\SfExpress\SfExpressController;
+use App\User;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Response;
 use SimpleXMLElement;
 use Spatie\ArrayToXml\ArrayToXml;
 
 class SfTools
 {
+    public static array $keepAliveUser = [];
+
+    /**
+     * @desc 检查用户是否被禁用
+     *
+     * @param  string  $userId
+     *
+     * @return bool
+     */
+    public static function checkUserDisabled(string $userId): bool
+    {
+        $user = User::where('id', $userId)->first();
+        return $user->isDisabled() || (!in_array($user->id, self::$keepAliveUser) && $user->isLimited());
+    }
+
+
+    /**
+     * @desc 返回错误响应
+     *
+     * @param  string  $routeName
+     * @param  array   $error
+     * @param  string  $extraMessage
+     *
+     * @return Response|JsonResponse|RedirectResponse
+     */
+    public static function errorResponse(string $routeName, array $error, string $extraMessage = ''): Response|JsonResponse|RedirectResponse
+    {
+        $xml = SfTools::arrayToXml([
+            'Response' => [
+                '_attr' => [
+                    'service' => SfExpressController::getServiceNameByRoute($routeName),
+                    'lang'    => 'en_US'
+                ],
+                'Head'  => 'ERR',
+                'Error' => [
+                    '_attr' => ['code' => $error['code']],
+                    '_text' => $error['message'] . ($extraMessage ? " ($extraMessage)" : '')
+                ]
+            ]
+        ]);
+
+        return response($xml)->header('Content-Type', 'application/xml');
+    }
+
     /**
      * 生成签名。
      *

@@ -39,7 +39,7 @@ class SfSignMiddleware
 
         // 缺少必要参数
         if (!$dataDigest || !$logisticsInterface) {
-            return $this->errorResponse(
+            return SfTools::errorResponse(
                 $routeName,
                 SfExpressController::ERROR_MISSING_REQUIRED,
                 'data_digest or logistics_interface missing'
@@ -48,38 +48,9 @@ class SfSignMiddleware
 
         // 验签失败
         if (!SfTools::checkSign($logisticsInterface, $dataDigest)) {
-            return $this->errorResponse($routeName, SfExpressController::ERROR_INVALID_SIGNATURE);
+            return SfTools::errorResponse($routeName, SfExpressController::ERROR_INVALID_SIGNATURE);
         }
 
         return $next($request);
-    }
-
-
-    /**
-     * @desc 返回错误响应
-     *
-     * @param  string  $routeName
-     * @param  array   $error
-     * @param  string  $extraMessage
-     *
-     * @return Response|JsonResponse|RedirectResponse
-     */
-    private function errorResponse(string $routeName, array $error, string $extraMessage = ''): Response|JsonResponse|RedirectResponse
-    {
-        $xml = SfTools::arrayToXml([
-            'Response' => [
-                '_attr' => [
-                    'service' => SfExpressController::getServiceNameByRoute($routeName),
-                    'lang'    => 'en_US'
-                ],
-                'Head'  => 'ERR',
-                'Error' => [
-                    '_attr' => ['code' => $error['code']],
-                    '_text' => $error['message'] . ($extraMessage ? " ($extraMessage)" : '')
-                ]
-            ]
-        ]);
-
-        return response($xml)->header('Content-Type', 'application/xml');
     }
 }
