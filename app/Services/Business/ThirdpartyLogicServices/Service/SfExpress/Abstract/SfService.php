@@ -1,0 +1,34 @@
+<?php
+
+namespace App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Abstract;
+
+use App\Models\SfExpress\SfCommodity;
+use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Business\SfCommodityService;
+
+abstract class SfService
+{
+    public const SERVICE_MAP = [
+        SfCommodity::class => SfCommodityService::class,
+    ];
+
+    /**
+     * 公共参数校验规则
+     */
+    public static array $commonRules = [];
+
+    /**
+     * 获取验证规则
+     */
+    public static function getValidateRules(array $rules = []): array
+    {
+        return array_merge(static::$commonRules, $rules);
+    }
+
+    public static function getService($type)
+    {
+        if (isset(static::SERVICE_MAP[$type])) {
+            $serviceName = static::SERVICE_MAP[$type];
+            return new $serviceName();
+        }
+    }
+}

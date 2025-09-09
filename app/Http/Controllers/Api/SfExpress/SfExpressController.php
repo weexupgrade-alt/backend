@@ -18,11 +18,18 @@ class SfExpressController extends Controller
     public const ERROR_INVALID_SIGNATURE = ['code' => '02003', 'message' => 'Signature verification failed'];
     // accessCode错误 or checkword错误
     public const ERROR_INVALID_CREDENTIALS = ['code' => '02004', 'message' => 'AccessCode or Checkword is incorrect'];
+    // 用户被禁用
+    public const ERROR_USER_DISABLED = ['code' => '02005', 'message' => 'User is disabled'];
+    // 用户不存在
+    public const ERROR_USER_NOT_FOUND = ['code' => '02006', 'message' => 'User not found'];
+    // 服务名称不匹配
+    public const ERROR_SERVICE_MISMATCH = ['code' => '02007', 'message' => 'Service name mismatch'];
+
 
     /**
      * 根据路由名称获取服务名称
      *
-     * @param string $routeName
+     * @param  string  $routeName
      *
      * @return string
      */

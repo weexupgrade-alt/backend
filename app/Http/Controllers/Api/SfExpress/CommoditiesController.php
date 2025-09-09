@@ -2,29 +2,87 @@
 
 namespace App\Http\Controllers\Api\SfExpress;
 
+use App\Models\SfExpress\SfCommodity;
+use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Abstract\SfService;
+use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Tools\SfTools;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
+use Throwable;
 
 class CommoditiesController extends SfExpressController
 {
-    // 3.1 商品下发接口
+    /**
+     * @desc 3.1 商品下发接口
+     * DOWNLOAD_ITEM_SERVICE
+     *
+     * @param  Request  $request
+     *
+     * @return array[]
+     * @throws Throwable
+     */
     public function commodityCreate(Request $request)
     {
+        $requestData = $request->input('request');
+        $routeName = Route::currentRouteName() ?? '';
+
+        // 校验服务名称
+        $serviceName = $requestData['_attr']['service'] ?? 'UNKNOWN_SERVICE';
+        $shouldServiceName = self::getServiceNameByRoute($routeName);
+        if ($serviceName !== $shouldServiceName) {
+            return SfTools::baseErrorResponseStructure($routeName, self::ERROR_SERVICE_MISMATCH);
+        }
+
+        $userId = Auth::id() ?? 0;
+        $items = $requestData['Body']['DownloadOmsItemRequest']['Items']['Item'] ?? [];
+
+        $accepted = 0;
+        $rejected = 0;
+        $itemResults = [];
+
+        foreach ($items as $item) {
+            $transactionId = $item['TransactionId'] ?? '';
+            try {
+                DB::beginTransaction();
+                $service = SfService::getService(SfCommodity::class);
+                $sfCommodity = $service->storeSfCommodity($item, $userId);
+                if ($sfCommodity->canRunEvent('accept')) {
+                    $sfCommodity->runEvent('accept');
+                }
+                DB::commit();
+
+                $accepted++;
+                $itemResults[] = [
+                    'TransactionId' => $transactionId,
+                    'Result'        => 1,
+                    'Note'          => 'success'
+                ];
+            } catch (Throwable $th) {
+                DB::rollBack();
+                $rejected++;
+                $itemResults[] = [
+                    'TransactionId' => $transactionId,
+                    'Result'        => 0,
+                    'Note'          => $th->getMessage()
+                ];
+            }
+        }
+
+        $head = ($rejected > 0) ? 'PART' : 'OK';
+        $message = sprintf('SKU success: %d fail: %d', $accepted, $rejected);
+
         return [
             'Response' => [
-                '_attr' => ['service' => 'DOWNLOAD_ITEM_SERVICE'],
-                'Head'  => 'OK',
+                '_attr' => ['service' => $serviceName],
+                'Head'  => $head,
                 'Body'  => [
                     'DownloadOmsItemResponse' => [
-                        'AcceptedTransactions' => 1,
-                        'RejectedTransactions' => 0,
-                        'Message'              => 'SKU success: 1 fail: 0',
+                        'AcceptedTransactions' => $accepted,
+                        'RejectedTransactions' => $rejected,
+                        'Message'              => $message,
                         'Items'                => [
-                            'Item' => [
-                                [
-                                    'TransactionId' => '1744163736731_135447098_66442',
-                                    'Result'        => 1
-                                ]
-                            ]
+                            'Item' => $itemResults
                         ]
                     ]
                 ]
