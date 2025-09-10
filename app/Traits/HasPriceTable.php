@@ -9,14 +9,14 @@ use App\Services\Business\Charge\Manager\ChargeManager;
 use App\Services\Business\Charge\Cache\OutboundOrderPriceTableCacheService;
 use App\Services\Internal\Notify\Feishu;
 use Exception;
-use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Cache;
 
 trait HasPriceTable
 {
     /**
      * 对于出库单，获得缓存的价格表
      */
-    private function getCachedPriceTable(): ?array
+    public function getCachedPriceTable(): ?array
     {
         try {
             $cacheService = new OutboundOrderPriceTableCacheService();
@@ -59,9 +59,29 @@ trait HasPriceTable
                     'real_time_price_table' => $priceTable
                 ]);
                 if (json_encode($cachedPriceTable) != json_encode($priceTable)) {
-                    $message = "价格表不一致, id: {$this->id}, 计算的价格表: " . json_encode($priceTable) . ", 缓存的价格表: "; //@codingStandardsIgnoreLine
-                    Helper::writeLog("outbound_price_table_cache", $message . json_encode($cachedPriceTable));
-                    Feishu::sendNotifyText($message, Feishu::LEVEL_WARN);
+                    // 原子锁
+                    $lockKey = "outbound_price_table_cache_check_{$this->id}";
+                    $lock = Cache::lock($lockKey, 20);
+                    if ($lock->get()) {
+                        $message = "价格表不一致, id: {$this->id}, 计算的价格表: " . json_encode($priceTable) . ", 缓存的价格表: " . json_encode($cachedPriceTable) . "3秒后会再次检查"; //@codingStandardsIgnoreLine
+                        Helper::writeLog("outbound_price_table_cache", $message . json_encode($cachedPriceTable));
+                        // Feishu::sendNotifyText($message, Feishu::LEVEL_WARN);
+
+                        // 推送到队列延迟3秒重新检查
+                        $id = $this->id;
+                        dispatch(function () use ($priceTable, $id) {
+                            $order = OutboundOrder::find($id);
+                            $cachedPriceTable = $order->getCachedPriceTable();
+                            if (json_encode($cachedPriceTable) != json_encode($priceTable)) {
+                                $message = "3秒后，价格表仍然不一致, id: {$id}, 计算的价格表: " . json_encode($priceTable) . ", 缓存的价格表: " . json_encode($cachedPriceTable); //@codingStandardsIgnoreLine
+                                Helper::writeLog("outbound_price_table_cache", $message . json_encode($cachedPriceTable));
+                                Feishu::sendNotifyText($message, Feishu::LEVEL_WARN);
+                            } else {
+                                Helper::writeLog("outbound_price_table_cache", "3秒后检查价格表一致, id: {$id}");
+                                // Feishu::sendNotifyText("3秒后检查价格表一致, id: {$id}");
+                            }
+                        })->delay(now()->addSeconds(3));
+                    }
                 }
             }
 
@@ -80,7 +100,7 @@ trait HasPriceTable
         $mapKeys = array_keys($map);
         foreach ($priceTable['items'] as &$item) {
             if (in_array($item['name'], $mapKeys)) {
-                $item['name'] = $map[$item['name']] ;
+                $item['name'] = $map[$item['name']];
             }
         }
         return $priceTable;
