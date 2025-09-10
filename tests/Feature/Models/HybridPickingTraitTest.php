@@ -37,6 +37,10 @@ class HybridPickingTraitTest extends FeatureTestCase
         $this->assertTrue($this->labelScanable('P3X00130'));
         $this->assertTrue($this->labelScanable('P3X99901'));
         $this->assertTrue($this->labelScanable('P3X99930'));
+        $this->assertTrue($this->labelScanable('P9X00101'));
+        $this->assertTrue($this->labelScanable('P9X00190'));
+        $this->assertTrue($this->labelScanable('P9X99901'));
+        $this->assertTrue($this->labelScanable('P9X99990'));
         $this->assertFalse($this->labelScanable('t191'));
         $this->assertFalse($this->labelScanable('P33334'));
         $this->assertFalse($this->labelScanable('P61999'));
@@ -53,34 +57,42 @@ class HybridPickingTraitTest extends FeatureTestCase
      */
     public function testCommodityCreateFail()
     {
-        $barcode = 'W3X001';
-        $this->expectExceptionMessage("商品条码: {$barcode} 已经被占用");
-        Commodity::create([
-            'SKU' => $this->faker->numberBetween(500000, 50000000),
-            'barCode' => $barcode,
-            'declareEnglishName' => $this->faker->name(),
-            'declareChineseName' => $this->faker->name(),
-            'description' => $this->faker->word(),
-            'declareValue' => $this->faker->numberBetween(100, 2000),
-            'weight' => 50,
-            'length' => 10,
-            'width' => 10,
-            'height' => 10,
-            'platformSKU' => $this->faker->word(),
-            'hsCode' => $this->faker->word(),
-            'provenance' => $this->faker->word(),
-            'hasBattery' => $this->faker->boolean(),
-            'state' => "enabled",
-            'image' => "",
-            'url' => "",
-            'category_id' => $this->faker->randomElement(config('commodity_categories'))['id'],
-            'sorting_count' => $this->faker->randomNumber(),
-            'created_at' => Carbon::now(),
-            'updated_at' => Carbon::now(),
-            'lower_than' => $this->faker->randomNumber(),
-            'shopify_id' => $this->faker->word(),
-            'user_id' => 80000
-        ]);
+        $barcodes = [
+            'W3X001',
+            'P3X00101',
+            'W9X001',
+            'P9X00101',
+        ];
+
+        foreach ($barcodes as $barcode) {
+            $this->expectExceptionMessage("商品条码: {$barcode} 已经被占用");
+            Commodity::create([
+                'SKU' => $this->faker->numberBetween(500000, 50000000),
+                'barCode' => $barcode,
+                'declareEnglishName' => $this->faker->name(),
+                'declareChineseName' => $this->faker->name(),
+                'description' => $this->faker->word(),
+                'declareValue' => $this->faker->numberBetween(100, 2000),
+                'weight' => 50,
+                'length' => 10,
+                'width' => 10,
+                'height' => 10,
+                'platformSKU' => $this->faker->word(),
+                'hsCode' => $this->faker->word(),
+                'provenance' => $this->faker->word(),
+                'hasBattery' => $this->faker->boolean(),
+                'state' => "enabled",
+                'image' => "",
+                'url' => "",
+                'category_id' => $this->faker->randomElement(config('commodity_categories'))['id'],
+                'sorting_count' => $this->faker->randomNumber(),
+                'created_at' => Carbon::now(),
+                'updated_at' => Carbon::now(),
+                'lower_than' => $this->faker->randomNumber(),
+                'shopify_id' => $this->faker->word(),
+                'user_id' => 80000
+            ]);
+        }
     }
 
     /**
@@ -89,10 +101,17 @@ class HybridPickingTraitTest extends FeatureTestCase
      */
     public function testCommodityUpdateFail()
     {
-        $barcode = 'P3X00130';
-        $commodity = factory(Commodity::class)->create();
-        $this->expectExceptionMessage("商品条码: {$barcode} 已经被占用");
-        $commodity->barCode = $barcode;
-        $commodity->save();
+        $barcodes = [
+            'W3X001',
+            'P3X00101',
+            'W9X001',
+            'P9X00101',
+        ];
+        foreach ($barcodes as $barcode) {
+            $commodity = factory(Commodity::class)->create();
+            $this->expectExceptionMessage("商品条码: {$barcode} 已经被占用");
+            $commodity->barCode = $barcode;
+            $commodity->save();
+        }
     }
 }
