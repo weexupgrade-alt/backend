@@ -1,17 +1,37 @@
 <?php
 
 return [
-    'env'  => env('APP_ENV', 'local'),
-    'test' => [
-        'sign_key'    => '123456',
-        'access_code' => 'TEST123456',
-        'check_word'  => 'TEST123456',
-        'user_id'     => '80000',
+    'env'            => env('APP_ENV', 'local'),
+    'test'           => [
+        'sign_key'               => '123456',
+        'access_code'            => 'TEST123456',
+        'check_word'             => 'TEST123456',
+        'user_id'                => 80000,
+        'sys_code'               => 'TEST123',
+        'environment_value_enum' => ['local', 'develop'],
+        'sg'                     => [
+            'dispatch' => 'https://dev-api.ziptosg.com/transfer?a=',
+            'url'      => 'https://sfapi-sbox.sf-express.com' // 沙箱环境
+
+        ]
     ],
-    'prod' => [
-        'sign_key'    => '123456',
-        'access_code' => 'PROD123456',
-        'check_word'  => 'PROD123456',
-        'user_id'     => '80000',
+    'prod'           => [
+        'sign_key'               => '123456',
+        'access_code'            => 'PROD123456',
+        'check_word'             => 'PROD123456',
+        'user_id'                => 80000,
+        'sys_code'               => 'PROD123',
+        'environment_value_enum' => ['production'],
+        'sg'                     => [
+            'dispatch' => 'https://api.ziptosg.com/transfer?a=',
+            'url'      => 'https://sfapi.sf-express.com' // 生产环境
+        ]
     ],
+    'common_service' => [
+        'sku-change-info-push' => [                         // 3.12 商品回传接口
+            'service' => 'UPLOAD_ITEM_SERVICE',
+            'body'    => 'UploadOmsItemRequest',
+            'uri'     => 'sku-change-info-push'
+        ],
+    ]
 ];

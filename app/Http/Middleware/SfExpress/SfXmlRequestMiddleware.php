@@ -61,7 +61,7 @@ class SfXmlRequestMiddleware
 
             $request->merge(['request' => $xmlArray['Request'] ?? ['request' => []]]);
 
-            $userId = $this->getSfUserId();
+            $userId = SfTools::getSfUserId();
 
             // 检查下用户是否禁用
             if (SfTools::checkUserDisabled($userId)) {
@@ -105,17 +105,6 @@ class SfXmlRequestMiddleware
         return true;
     }
 
-    /**
-     * 获取顺丰账号ID
-     *
-     * @return int
-     */
-    private function getSfUserId(): int
-    {
-        return config('sf_express.env') !== 'production'
-            ? (config('sf_express.test.user_id'))
-            : (config('sf_express.prod.user_id'));
-    }
 
     /**
      * 获取顺丰登录账号

@@ -1498,7 +1498,18 @@ return [
                 'timeout' => 60,
                 'retry_after' => 90,
                 'sleep' => 3,
-            ]
+            ],
+            'supervisor-32' => [
+                'connection' => 'redis',
+                'queue' => [
+                    'sf-express:sku-info-change',
+                ],
+                'balance' => 'false',
+                'processes' => 1,
+                'tries' => 1,
+                'backoff' => 10,
+                'timeout' => env('QUEUE_TIMEOUT', 70),
+            ],
         ],
     ],
 ];

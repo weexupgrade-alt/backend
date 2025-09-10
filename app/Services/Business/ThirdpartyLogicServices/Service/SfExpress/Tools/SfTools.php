@@ -4,6 +4,7 @@ namespace App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Tools;
 
 use App\Exceptions\LogicException;
 use App\Http\Controllers\Api\SfExpress\SfExpressController;
+use App\Services\Global\SnowflakeService;
 use App\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -45,6 +46,67 @@ class SfTools
         return response($xml)->header('Content-Type', 'application/xml');
     }
 
+    /**
+     * 获取顺丰用户 ID，根据当前环境返回测试或生产 ID。
+     *
+     * @return int 顺丰用户 ID
+     */
+    public static function getSfUserId(): int
+    {
+        return config('sf_express.env') !== 'production' ? config('sf_express.test.user_id') : config('sf_express.prod.user_id');
+    }
+
+    /**
+     * 获取顺丰系统编码，根据当前环境返回测试或生产编码。
+     *
+     * @return string 顺丰系统编码
+     */
+    public static function getSfSysCode(): string
+    {
+        return config('sf_express.env') !== 'production' ? config('sf_express.test.sys_code') : config('sf_express.prod.sys_code');
+    }
+
+    /**
+     * 获取顺丰接入编码，根据当前环境返回测试或生产编码。
+     *
+     * @return string 顺丰接入编码
+     */
+    public static function getSfAccessCode(): string
+    {
+        return config('sf_express.env') !== 'production' ? config('sf_express.test.access_code') : config('sf_express.prod.access_code');
+    }
+
+    /**
+     * 获取顺丰校验码，根据当前环境返回测试或生产校验码。
+     *
+     * @return string 顺丰校验码
+     */
+    public static function getSfCheckWord(): string
+    {
+        return config('sf_express.env') !== 'production' ? config('sf_express.test.check_word') : config('sf_express.prod.check_word');
+    }
+
+    /**
+     * 获取顺丰签名key，根据当前环境返回测试或生产顺丰签名key。
+     *
+     * @return string 顺丰签名key
+     */
+    public static function getSignKey(): string
+    {
+        return config('sf_express.env') !== 'production' ? config('sf_express.test.sign_key') : config('sf_express.prod.sign_key');
+    }
+
+    /**
+     * 生成全局唯一的事务 ID。
+     *
+     * 该 ID 可用于顺丰接口中的 TransactionId 字段，确保每次请求的唯一性以防止重复处理。
+     *
+     * @return string 全局唯一事务 ID
+     */
+    public static function makeUniqueTransactionId(): string
+    {
+        return SnowflakeService::getInstance()->getRequestId();
+    }
 
     /**
      * 基础错误响应结构。
@@ -86,7 +148,7 @@ class SfTools
     public static function makeSign(string $logisticsInterface): string
     {
         // TODO: URL 编码问题待定
-        $str = $logisticsInterface . (config('sf_express.env') !== 'production' ? config('sf_express.test.sign_key') : config('sf_express.prod.sign_key'));
+        $str = $logisticsInterface . self::getSignKey();
         return base64_encode(md5($str, true));
     }
 

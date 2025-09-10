@@ -44,6 +44,8 @@ class Feishu
     // @codingStandardsIgnoreLine
     public const TAG_TEMU_STATISTICS = 'TEMU-统计推送';
     public const TAG_TIKTOK = 'TIKTOK';
+    public const TAG_SF_ZIPTO_PUSH = 'SF-zipto推送顺丰错误';
+    public const TAG_SF_ZIPTO_PUSH_TIME_OUT = 'SF-zipto推送顺丰错误-网络超时';
     public const TAG_USER = 'user';
     public const TAG_OUTBOUND_ORDER = 'outbound_order';
     public const TAG_WATERMARK = 'watermark';

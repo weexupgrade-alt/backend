@@ -13,32 +13,48 @@ class CommodityService
     /**
      * @desc 创建至美通系统内商品
      *
-     * @param  array  $commodity
+     * @param  array  $commodityData
      *
      * @return Commodity|null
      */
-    public function store(array $commodity): ?Commodity
+    public function store(array $commodityData): ?Commodity
     {
-        $rules = $this->getRules();
+        // 查找现有商品（按 SKU + user_id）
+        $existing = Commodity::where('SKU', $commodityData['SKU'] ?? null)
+            ->where('user_id', $commodityData['user_id'] ?? null)
+            ->first();
 
-        // 如果是更新操作，移除 SKU 和 barCode 的唯一性验证规则
-        $existingCommodity = Commodity::where('SKU', $commodity['SKU'])->where('user_id', $commodity['user_id'])->first();
-        if ($existingCommodity) {
-            unset($rules['SKU'][4]); // 如果是更新操作，移除 SKU 的唯一性验证规则
-            unset($rules['barCode'][5]); // 如果是更新操作，移除 barCode 的唯一性验证规则
-            $commodity['barCode'] = $existingCommodity['barCode'] ?? null; // 避免将 barCode 设为 null
+        // 如果是更新且未传 barCode，则沿用原值，避免被置为 null
+        if ($existing && !($commodityData['barCode'] ?? null)) {
+            $commodityData['barCode'] = $existing->barCode;
         }
 
-        $data = validator($commodity, $rules)->validate();
+        // 基础规则
+        $rules = $this->getRules();
 
-        // 创建或者更新商品 检测唯一性字段不会被更新
-        return commodity::updateOrCreate(
+        // 更新场景：对唯一性规则忽略当前记录
+        if ($existing) {
+            $rules['SKU'][4] = Rule::unique('commodities')->ignore($existing->id)->whereNull('deleted_at');
+            $rules['barCode'][5] = Rule::unique('commodities')->ignore($existing->id)->whereNull('deleted_at');
+        }
+
+        $data = validator($commodityData, $rules)->validate();
+
+        // 创建或更新（唯一键：SKU + user_id）
+        $commodity = Commodity::updateOrCreate(
             [
                 'SKU'     => $data['SKU'],
-                'user_id' => $data['user_id']
+                'user_id' => $data['user_id'],
             ],
             $data
         );
+
+        // 仅在新建时进行异常货物认领
+        if (!$existing) {
+            $commodity->fetchReturnPlanEntryError();
+        }
+
+        return $commodity;
     }
 
     /**
