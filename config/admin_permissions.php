@@ -736,11 +736,18 @@ return [
             ],
             [
                 'key' => 'admin-warehouse-entries-preprocess-inbound-box',
-                'name' => '入库单箱子签收操作',
+                'name' => '入库单箱子签收-扫描/操作',
                 'name_en' => 'Warehouse entry form box receipt operation',
                 'values' => [
                     'admin.warehouse-entries.preprocess-inbound-box',
                     'admin.warehouse-entries.bind-box-tracking',
+                ],
+            ],
+            [
+                'key' => 'admin-warehouse-entries-preprocess-inbound-box-list',
+                'name' => '入库单箱子签收-列表',
+                'name_en' => 'Warehouse entry received boxes',
+                'values' => [
                     'admin.warehouse-entries.received-boxes',
                 ],
             ],

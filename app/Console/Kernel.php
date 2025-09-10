@@ -47,6 +47,7 @@ use App\Console\Commands\Ones\Acl\AddInboundBoxPropressPermissionsToAdminRole202
 use App\Console\Commands\Ones\Acl\AddAdminRolePermissionWhichMissing;
 use App\Console\Commands\Ones\Acl\AddGeometryScanPermissionsToAdminRole20250419;
 use App\Console\Commands\Ones\Acl\AddHybridPickingPermissionsToAdminRole20250608;
+use App\Console\Commands\Ones\Acl\AddInboundBoxPropressPermissionsToAdminRole20250910;
 use App\Console\Commands\Ones\Acl\AddRefreshItemCountPermissionsToAdminRole20250816;
 use App\Console\Commands\Ones\Acl\AddInventoryLockDetailsPermissionsToAdminRole20250213;
 use App\Console\Commands\Ones\Acl\AddPermissionsToAdminUserMoveReservationsToWarehouseEntry20241031;
@@ -432,6 +433,8 @@ class Kernel extends ConsoleKernel
         AddShippingChannelTransformPermissionsToAdminRole20250320::class,
         HandleInboundBoxState::class,
         AddInboundBoxPropressPermissionsToAdminRole20250320::class,
+        AddInboundBoxPropressPermissionsToAdminRole20250910::class,
+
         // 把语言包转换为JSON格式
         ConvertLangToJson::class,
         // TikTok相关
