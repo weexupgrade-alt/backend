@@ -16,8 +16,6 @@ class InitShippingZoneAndPriceTable extends Command
 
     protected $description = '初始化渠道分区表以及价格表存入数据库';
 
-    private $log = 'temp';
-
     public function handle()
     {
         $type = $this->option('type');
@@ -50,7 +48,6 @@ class InitShippingZoneAndPriceTable extends Command
                 throw new LogicException($zoneTable . '渠道分区表在系统文件内不存在');
             }
         }
-        $this->echoInfo('检查成功，所有渠道分区表都存在');
 
         // 开始检查价格表
         $priceList = collect($rawConfig)->pluck('price_table')->unique()->filter()->toArray();
@@ -61,7 +58,6 @@ class InitShippingZoneAndPriceTable extends Command
                 throw new LogicException($priceTable . '渠道价格表在系统文件内不存在');
             }
         }
-        $this->echoInfo('检查成功，所有渠道价格表都存在');
 
         return 1;
     }
@@ -142,11 +138,6 @@ class InitShippingZoneAndPriceTable extends Command
             $priceTableModel->save();
         }
         return 1;
-    }
-
-    public function echoInfo($msg)
-    {
-        echo $msg . PHP_EOL;
     }
 }
 // @codingStandardsIgnoreEnd

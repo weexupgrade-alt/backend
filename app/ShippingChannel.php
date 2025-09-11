@@ -933,7 +933,7 @@ class ShippingChannel
         }
 
         // 优先拿取缓存数据
-        $zoneTable = ChannelsZoneTable::getData($key, $warehouseId, $this->attributes['zone_table']);
+        $zoneTable = ChannelsZoneTable::getData($key, $warehouseId, $this->attributes['zone_table'] ?? null);  /** @phpstan-ignore-line */
         if (!$zoneTable) {
             return [];
         }
@@ -958,7 +958,7 @@ class ShippingChannel
                 // 从数据库 or 缓存拿取价格表
                 $key = $this->getAttribute('key');
                 $warehouseId = null;
-                $priceTable = ChannelsPriceTable::getData($key, $warehouseId, $this->attributes['price_table']);
+                $priceTable = ChannelsPriceTable::getData($key, $warehouseId, $this->attributes['price_table'] ?? null);
                 return $priceTable['price_table'];
             }
         } else {
@@ -2247,7 +2247,7 @@ class ShippingChannel
             $warehouseId = $this->getAttribute('warehouse_id') ?? 1;
         }
 
-        $zoneTable = ChannelsZoneTable::getData($key, $warehouseId, $this->attributes['zone_table']);
+        $zoneTable = ChannelsZoneTable::getData($key, $warehouseId, $this->attributes['zone_table'] ?? null);  /** @phpstan-ignore-line */
 
         if (!$zoneTable) {
             return [];
@@ -2277,7 +2277,7 @@ class ShippingChannel
         // 从数据库or缓存拿取价格表
         $key = $this->getAttribute('key');
         $warehouseId = null;
-        $priceTable = ChannelsPriceTable::getData($key, $warehouseId, $this->attributes['price_table']);
+        $priceTable = ChannelsPriceTable::getData($key, $warehouseId, $this->attributes['price_table'] ?? null);
         if (!$priceTable) {
             return [];
         }

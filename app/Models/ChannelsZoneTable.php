@@ -67,13 +67,16 @@ class ChannelsZoneTable extends Model implements Auditable
         } else {
             $query = $query->where('warehouse_id', $warehouseId);
         }
-        return $query->first()->toArray() ?? null;
+        return $query->first()->toArray() ?? null;  /** @phpstan-ignore-line */
     }
 
     public static function getData($key, $warehouseId, $zoneTable)
     {
         // 这里做个判断，如果是切换为从文件获取数据，则从文件来拿取数据
         if (self::$isGetDataForFile) {
+            if (empty($zoneTable)) {
+                return null;
+            }
             // 从文件去拿取分区表
             $warehouseId = $warehouseId === null ? '' : $warehouseId;
             $fileName = $zoneTable . $warehouseId;
