@@ -16,11 +16,13 @@ use Throwable;
 class SfXmlRequestMiddleware
 {
     private array $xmlRequest = [
-        'sf.commodity-create'
+        'sf.commodity-create',
+        'sf.users-store'
     ];
 
     private array $alwaysArrayKeysMap = [
         'sf.commodity-create' => ['Item', 'Container'],
+        'sf.users-store'      => ['Vendor'],
     ];
 
     /**

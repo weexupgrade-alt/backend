@@ -3,12 +3,15 @@
 namespace App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Abstract;
 
 use App\Models\SfExpress\SfCommodity;
+use App\Models\SfExpress\SfUser;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Business\SfCommodityService;
+use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Business\SfUserService;
 
 abstract class SfService
 {
     public const SERVICE_MAP = [
         SfCommodity::class => SfCommodityService::class,
+        SfUser::class => SfUserService::class,
     ];
 
     /**

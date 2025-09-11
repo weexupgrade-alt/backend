@@ -19,11 +19,11 @@ class SfTools
     /**
      * @desc 检查用户是否被禁用
      *
-     * @param  string  $userId
+     * @param  int  $userId
      *
      * @return bool
      */
-    public static function checkUserDisabled(string $userId): bool
+    public static function checkUserDisabled(int $userId): bool
     {
         $user = User::where('id', $userId)->first();
         return $user->isDisabled() || (!in_array($user->id, self::$keepAliveUser) && $user->isLimited());
@@ -237,6 +237,7 @@ class SfTools
                     $attributes[$key] = (string)$value;
                 }
             }
+            /** @psalm-suppress RedundantCondition */
             if (!empty($attributes)) {
                 $result[$attrKey] = $attributes;
             }
@@ -254,7 +255,7 @@ class SfTools
                     $children[] = $child;
                 }
             }
-
+            /** @psalm-suppress RedundantCondition */
             if (!empty($children)) {
                 // 有子节点：按标签分组
                 $grouped = [];
@@ -275,6 +276,7 @@ class SfTools
             // 处理文本内容
             $text = trim((string)$element);
             $hasText = $text !== '';
+            /** @psalm-suppress RedundantCondition */
             $hasMeta = !empty($attributes) || !empty($children);
 
             if ($hasText && $hasMeta) {

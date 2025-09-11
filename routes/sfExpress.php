@@ -1,7 +1,11 @@
 <?php
 
+use Illuminate\Support\Facades\Route;
+
 Route::group(['namespace' => 'Api\SfExpress', 'middleware' => ['sf']], function () {
     # 用户域
+    // 3.2 供应商下发接口
+    Route::post('users-store', ['as' => 'sf.users-store', 'uses' => 'UsersController@store']);
     # 商品域
     // 3.1 商品下发接口
     Route::post('commodity-create', ['as' => 'sf.commodity-create', 'uses' => 'CommoditiesController@commodityCreate']);

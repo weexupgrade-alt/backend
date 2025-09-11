@@ -15,7 +15,8 @@ use Illuminate\Support\Facades\Route;
 class SfXmlResponseMiddleware
 {
     private array $xmlResponse = [
-        'sf.commodity-create'
+        'sf.commodity-create',
+        'sf.users-store'
     ];
 
     /**
@@ -36,6 +37,7 @@ class SfXmlResponseMiddleware
         }
 
         $response = $next($request);
+        /** @var JsonResponse|Response $response */
         if ($response instanceof JsonResponse) {
             $data = $response->getData(true);
             $xml = SfTools::arrayToXml($data);

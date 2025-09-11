@@ -8,6 +8,7 @@ class SfExpressController extends Controller
 {
     public static array $servicesMap = [
         'sf.commodity-create' => 'DOWNLOAD_ITEM_SERVICE', // 3.1 商品下发接口
+        'sf.users-store' => 'DOWNLOAD_VENDOR_SERVICE', // 3.2 供应商下发接口
     ];
 
     // 缺失必填字段
