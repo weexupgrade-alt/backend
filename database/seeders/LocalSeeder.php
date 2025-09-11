@@ -7,12 +7,14 @@ use App\Models\WarehouseShippingChannel;
 use App\User;
 use Carbon\Carbon;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 /**
  * 本地开发填充基础数据
  */
+// @codingStandardsIgnoreStart
 class LocalSeeder extends Seeder
 {
     public function run()
@@ -108,5 +110,10 @@ class LocalSeeder extends Seeder
             ]);
         }
 
+        // 根据渠道数据库配置， 以及项目内的 分区表价格表文件，来生成渠道分区表价格表数据库内容
+        Artisan::call('one:release:shipping:init-shipping-zone-and-price-table', [
+            '--type' => 'create'
+        ]);
     }
 }
+// @codingStandardsIgnoreEnd

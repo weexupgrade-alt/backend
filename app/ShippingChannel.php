@@ -3,6 +3,8 @@
 namespace App;
 
 use App\Exceptions\LogicException;
+use App\Models\ChannelsPriceTable;
+use App\Models\ChannelsZoneTable;
 use App\Services\Business\Charge\ChargeItem;
 use App\Services\Business\Charge\Manager\ChargeManager;
 use App\Services\Business\ShippingChannels\Factories\ShippingChannelFactory;
@@ -920,22 +922,22 @@ class ShippingChannel
             return $this->attributes['zone_table'];
         }
 
+        // 开始从数据库拿取分区表文件
+        $key = $this->getAttribute('key');
         // 分仓文件
         if ($this->getAttribute('use_warehouse_zone', 'false') != 'true') {
-            $warehouseId = "";
+            $warehouseId = null;
         } else {
             // 有分仓但没有指定仓库ID 默认用1号仓库
-            $warehouseId = $warehouseId ? $warehouseId : 1;
+            $warehouseId = $warehouseId ?: 1;
         }
 
-        $zoneTableName = $this->attributes['zone_table'] . $warehouseId;
-        $zoneTableFilePath = config_path() . '/shipping/zone_tables/' . $zoneTableName . '.csv';
-
-        if (!file_exists($zoneTableFilePath)) {
+        // 优先拿取缓存数据
+        $zoneTable = ChannelsZoneTable::getData($key, $warehouseId, $this->attributes['zone_table']);
+        if (!$zoneTable) {
             return [];
         }
-
-        return static::readCsv($zoneTableFilePath);
+        return $zoneTable['zone_table'];
     }
 
     /**
@@ -953,9 +955,11 @@ class ShippingChannel
                 //价格表数组
                 return $this->attributes[$tableType];
             } else {
-                //价格表配置文件
-                $priceTableFilePath = config_path() . '/shipping/price_tables/' . $this->attributes[$tableType] . '.csv';
-                return static::readCsv($priceTableFilePath);
+                // 从数据库 or 缓存拿取价格表
+                $key = $this->getAttribute('key');
+                $warehouseId = null;
+                $priceTable = ChannelsPriceTable::getData($key, $warehouseId, $this->attributes['price_table']);
+                return $priceTable['price_table'];
             }
         } else {
             return null;
@@ -2235,20 +2239,33 @@ class ShippingChannel
             return [];
         }
 
-        $warehouseId = "";
+        $key = $this->getAttribute('key');
+        $warehouseId = null;
         // 分仓文件
         if ($this->getAttribute('use_warehouse_zone', 'false') == 'true') {
             // 有分仓但没有指定仓库ID 默认用1号仓库
             $warehouseId = $this->getAttribute('warehouse_id') ?? 1;
         }
 
-        $zoneTableName = $this->attributes['zone_table'] . $warehouseId;
-        $zoneTableFilePath = config_path() . '/shipping/zone_tables/' . $zoneTableName . '.csv';
+        $zoneTable = ChannelsZoneTable::getData($key, $warehouseId, $this->attributes['zone_table']);
 
-        if (!file_exists($zoneTableFilePath)) {
+        if (!$zoneTable) {
             return [];
         }
-        return file_get_contents($zoneTableFilePath);
+        // 拼接一下数据，按照之前的数据格式返回
+        $strTitle = '';
+        $str = '';
+        foreach ($zoneTable['zone_table'] as $row) {
+            if (strlen($strTitle) == 0) {
+                foreach ($row as $key => $value) {
+                    $strTitle .= $key . ',';
+                }
+                $strTitle = rtrim($strTitle, ',');
+            }
+            $str .= implode(',', $row) . PHP_EOL;
+        }
+        // 按照之前的数据格式返回。
+        return $strTitle . PHP_EOL . $str;
     }
 
     /**
@@ -2257,11 +2274,27 @@ class ShippingChannel
      */
     public function getPriceTableJson()
     {
-        $priceTableFilePath = config_path() . '/shipping/price_tables/' . $this->price_table . '.csv';
-        if (!file_exists($priceTableFilePath)) {
+        // 从数据库or缓存拿取价格表
+        $key = $this->getAttribute('key');
+        $warehouseId = null;
+        $priceTable = ChannelsPriceTable::getData($key, $warehouseId, $this->attributes['price_table']);
+        if (!$priceTable) {
             return [];
         }
-        return file_get_contents($priceTableFilePath);
+
+        $strTitle = '';
+        $str = '';
+        foreach ($priceTable['price_table'] as $row) {
+            if (strlen($strTitle) == 0) {
+                foreach ($row as $key => $value) {
+                    $strTitle .= $key . ',';
+                }
+                $strTitle = rtrim($strTitle, ',');
+            }
+            $str .= implode(',', $row) . PHP_EOL;
+        }
+        // 按照之前的数据格式返回。
+        return $strTitle . PHP_EOL . $str;
     }
 
     /**
