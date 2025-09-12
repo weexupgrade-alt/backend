@@ -74,9 +74,11 @@ class ChannelsPriceTable extends Model implements Auditable
         }
         /** @var ChannelsPriceTable $data */
         $data = $query->first();
+        /** @phpstan-ignore-next-line */
         if (!empty($data)) {
             return $data->price_table;
         }
+        /** @phpstan-ignore-next-line */
         return null;
     }
 

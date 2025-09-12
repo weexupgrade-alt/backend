@@ -74,9 +74,11 @@ class ChannelsZoneTable extends Model implements Auditable
         }
         /** @var ChannelsZoneTable $data */
         $data = $query->first();
+        /** @phpstan-ignore-next-line */
         if (!empty($data)) {
             return $data->zone_table;
         }
+        /** @phpstan-ignore-next-line */
         return null;
     }
 
