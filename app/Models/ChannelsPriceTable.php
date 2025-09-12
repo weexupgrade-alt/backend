@@ -40,7 +40,7 @@ class ChannelsPriceTable extends Model implements Auditable
     ];
 
     // 是否切换为从文件获取数据
-    public static bool $isGetDataForFile = true;
+    public static bool $isGetDataForFile = false;
 
     public static function getRedisCacheKey()
     {
@@ -52,7 +52,12 @@ class ChannelsPriceTable extends Model implements Auditable
         $warehouseId = $warehouseId === null ? '' : $warehouseId;
         $key = sprintf(self::getRedisCacheKey(), $key, $warehouseId);
         $cacheValue = Redis::get($key);
-        return $cacheValue ? json_decode($cacheValue, true) : null;
+        if (!empty($cacheValue)) {
+            $cacheValue = json_decode($cacheValue, true);
+            // 缓存内的价格表是json，需要转成数组
+            return json_decode($cacheValue['record']['price_table'], true);
+        }
+        return null;
     }
 
     public static function getDataForSql($key, $warehouseId)
@@ -67,7 +72,12 @@ class ChannelsPriceTable extends Model implements Auditable
         } else {
             $query = $query->where('warehouse_id', $warehouseId);
         }
-        return $query->first()->toArray() ?? null;  /** @phpstan-ignore-line */
+        /** @var ChannelsPriceTable $data */
+        $data = $query->first();
+        if (!empty($data)) {
+            return $data->price_table;
+        }
+        return null;
     }
 
     public static function getData($key, $warehouseId, $priceTable)
@@ -82,7 +92,7 @@ class ChannelsPriceTable extends Model implements Auditable
             if (!file_exists($priceTableFilePath)) {
                 return null;
             }
-            return ['price_table' => ShippingChannel::readCsv($priceTableFilePath)];
+            return ShippingChannel::readCsv($priceTableFilePath);
         }
         // 拿取数据，有缓存拿缓存，无缓存拿sqls
         return self::getDataForCache($key, $warehouseId) ?? self::getDataForSql($key, $warehouseId);

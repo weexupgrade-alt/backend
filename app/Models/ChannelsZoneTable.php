@@ -52,7 +52,12 @@ class ChannelsZoneTable extends Model implements Auditable
         $warehouseId = $warehouseId === null ? '' : $warehouseId;
         $key = sprintf(self::getRedisCacheKey(), $key, $warehouseId);
         $cacheValue = Redis::get($key);
-        return $cacheValue ? json_decode($cacheValue, true) : null;
+        if (!empty($cacheValue)) {
+            $cacheValue = json_decode($cacheValue, true);
+            // 缓存内的价格表是json，需要转成数组
+            return json_decode($cacheValue['record']['zone_table'], true);
+        }
+        return null;
     }
 
     public static function getDataForSql($key, $warehouseId)
@@ -67,7 +72,12 @@ class ChannelsZoneTable extends Model implements Auditable
         } else {
             $query = $query->where('warehouse_id', $warehouseId);
         }
-        return $query->first()->toArray() ?? null;  /** @phpstan-ignore-line */
+        /** @var ChannelsZoneTable $data */
+        $data = $query->first();
+        if (!empty($data)) {
+            return $data->zone_table;
+        }
+        return null;
     }
 
     public static function getData($key, $warehouseId, $zoneTable)
@@ -84,7 +94,7 @@ class ChannelsZoneTable extends Model implements Auditable
             if (!file_exists($zoneTableFilePath)) {
                 return null;
             }
-            return ['zone_table' => ShippingChannel::readCsv($zoneTableFilePath)];
+            return ShippingChannel::readCsv($zoneTableFilePath);
         }
         // 拿取数据，有缓存拿缓存，无缓存拿sqls
         return self::getDataForCache($key, $warehouseId) ?? self::getDataForSql($key, $warehouseId);

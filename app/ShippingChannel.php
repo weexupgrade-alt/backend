@@ -933,11 +933,12 @@ class ShippingChannel
         }
 
         // 优先拿取缓存数据
-        $zoneTable = ChannelsZoneTable::getData($key, $warehouseId, $this->attributes['zone_table'] ?? null);  /** @phpstan-ignore-line */
+        /** @phpstan-ignore-next-line */
+        $zoneTable = ChannelsZoneTable::getData($key, $warehouseId, $this->attributes['zone_table'] ?? null);
         if (!$zoneTable) {
             return [];
         }
-        return $zoneTable['zone_table'];
+        return $zoneTable;
     }
 
     /**
@@ -959,7 +960,7 @@ class ShippingChannel
                 $key = $this->getAttribute('key');
                 $warehouseId = null;
                 $priceTable = ChannelsPriceTable::getData($key, $warehouseId, $this->attributes['price_table'] ?? null);
-                return $priceTable['price_table'];
+                return $priceTable;
             }
         } else {
             return null;
@@ -2247,7 +2248,8 @@ class ShippingChannel
             $warehouseId = $this->getAttribute('warehouse_id') ?? 1;
         }
 
-        $zoneTable = ChannelsZoneTable::getData($key, $warehouseId, $this->attributes['zone_table'] ?? null);  /** @phpstan-ignore-line */
+        /** @phpstan-ignore-next-line */
+        $zoneTable = ChannelsZoneTable::getData($key, $warehouseId, $this->attributes['zone_table'] ?? null);
 
         if (!$zoneTable) {
             return [];
@@ -2255,7 +2257,7 @@ class ShippingChannel
         // 拼接一下数据，按照之前的数据格式返回
         $strTitle = '';
         $str = '';
-        foreach ($zoneTable['zone_table'] as $row) {
+        foreach ($zoneTable as $row) {
             if (strlen($strTitle) == 0) {
                 foreach ($row as $key => $value) {
                     $strTitle .= $key . ',';
@@ -2284,7 +2286,7 @@ class ShippingChannel
 
         $strTitle = '';
         $str = '';
-        foreach ($priceTable['price_table'] as $row) {
+        foreach ($priceTable as $row) {
             if (strlen($strTitle) == 0) {
                 foreach ($row as $key => $value) {
                     $strTitle .= $key . ',';
