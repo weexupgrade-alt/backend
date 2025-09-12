@@ -709,6 +709,9 @@ class ScanOrdersControllerTest extends FeatureTestCase
                 OutboundOrder::TYPE_OUTBOUND_ORDER,
             ]),
         ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
 
         factory(OrderAddress::class)->create([
             'orderable_id' => $order->id

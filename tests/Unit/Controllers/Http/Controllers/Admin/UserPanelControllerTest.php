@@ -1474,7 +1474,7 @@ class UserPanelControllerTest extends FeatureTestCase
         $requestHandler = Middleware::mapRequest(function (RequestInterface $request) use ($data, $testCaseObj) {
             $testCaseObj->assertEquals('POST', $request->getMethod());
             $testCaseObj->assertEquals('/charge_packages/save', $request->getUri()->getPath());
-            $testCaseObj->assertEquals(json_encode($data, JSON_FORCE_OBJECT), $request->getBody()->getContents());
+            $testCaseObj->assertEquals(json_encode($data), $request->getBody()->getContents());
             return $request;
         });
         $userService = $this->takeMockObject($requestHandler);
@@ -1509,7 +1509,7 @@ class UserPanelControllerTest extends FeatureTestCase
         $requestHandler = Middleware::mapRequest(function (RequestInterface $request) use ($data, $testCaseObj) {
             $testCaseObj->assertEquals('POST', $request->getMethod());
             $testCaseObj->assertEquals('/charge_items/create', $request->getUri()->getPath());
-            $testCaseObj->assertEquals(json_encode($data, JSON_FORCE_OBJECT), $request->getBody()->getContents());
+            $testCaseObj->assertEquals(json_encode($data), $request->getBody()->getContents());
             return $request;
         });
         $userService = $this->takeMockObject($requestHandler);
@@ -1545,7 +1545,7 @@ class UserPanelControllerTest extends FeatureTestCase
         $requestHandler = Middleware::mapRequest(function (RequestInterface $request) use ($data, $testCaseObj) {
             $testCaseObj->assertEquals('PUT', $request->getMethod());
             $testCaseObj->assertEquals('/charge_items/update', $request->getUri()->getPath());
-            $testCaseObj->assertEquals(json_encode($data, JSON_FORCE_OBJECT), $request->getBody()->getContents());
+            $testCaseObj->assertEquals(json_encode($data), $request->getBody()->getContents());
             return $request;
         });
         $userService = $this->takeMockObject($requestHandler);
@@ -1572,7 +1572,7 @@ class UserPanelControllerTest extends FeatureTestCase
         $requestHandler = Middleware::mapRequest(function (RequestInterface $request) use ($data, $testCaseObj) {
             $testCaseObj->assertEquals('DELETE', $request->getMethod());
             $testCaseObj->assertEquals('/charge_items/reset', $request->getUri()->getPath());
-            $testCaseObj->assertEquals(json_encode($data, JSON_FORCE_OBJECT), $request->getBody()->getContents());
+            $testCaseObj->assertEquals(json_encode($data), $request->getBody()->getContents());
             return $request;
         });
         $userService = $this->takeMockObject($requestHandler);

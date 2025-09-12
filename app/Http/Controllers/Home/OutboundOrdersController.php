@@ -171,11 +171,7 @@ class OutboundOrdersController extends BaseController
         $ids = $request->input('ids', null);
 
         $isOutOfStock = $request->input('isOutOfStock', null);
-        if (is_numeric($isOutOfStock) && $isOutOfStock == 1) {
-            $isOutOfStock = true;
-        } elseif (is_numeric($isOutOfStock) && $isOutOfStock == 0) {
-            $isOutOfStock = false;
-        }
+
         // 精准查询移除时间限制
         $removeTime = false;
         $this->user = \auth()->user();
@@ -207,25 +203,6 @@ class OutboundOrdersController extends BaseController
             $ordersQuery->where('warehouse_id', $warehouseId);
         }
 
-        if ($SKU) {
-            $querySkus = explode(',', $SKU);
-            $commodities = Commodity::query()->select(['id', 'user_id'])
-                ->whereIn('SKU', $querySkus)
-                ->orWhereIn('barCode', $querySkus)
-                ->get();
-            if ($commodities->isNotEmpty()) {
-                $ordersQuery->whereExists(function ($query) use ($commodities) {
-                    $query->select(DB::raw(1))
-                        ->from('order_items')
-                        ->whereColumn('outbound_orders.id', 'order_items.orderable_id')
-                        ->whereIn('order_items.commodity_id', $commodities->pluck('id'))
-                        ->whereNull('order_items.deleted_at');
-                });
-            } else {
-                $ordersQuery->whereRaw('1 = 0'); // 没有匹配的商品，返回空结果集
-            }
-        }
-
         if ($queryChannel) {
             $ordersQuery->where('shipping_channel_key', $queryChannel);
         }
@@ -248,42 +225,17 @@ class OutboundOrdersController extends BaseController
 
         // 订单号 或 跟踪号查询
         if ($queryMultiOrderId) {
-            $queryOrderIds = explode(',', $queryMultiOrderId);
-            // 先提前找出订单，避免复杂的查询；
-            $idsByOrderId = OutboundOrder::withTrashed()->where('user_id', $this->user->id)
-                ->where(function ($query) use ($queryOrderIds) {
-                    $query->whereIn('orderId', $queryOrderIds)
-                        ->orWhereIn('tracking_no', $queryOrderIds)
-                        ->orWhereIn('erp_order_id', $queryOrderIds);
-                })
-                ->pluck('id')->toArray();
-
-            $idsByBoxTrakingNo = OutboundOrderDeliveryBox::whereIn('tracking_no', $queryOrderIds)
-                ->pluck('order_id')
-                ->toArray();
-
-            $ordersQuery->whereIn('id', array_merge($idsByOrderId, $idsByBoxTrakingNo));
+            $ordersQuery->byOrderIdOrTrackingNo($queryMultiOrderId, $this->user->id);
             $removeTime = true;
         }
 
         if ($queryRefNo) {
-            $queryRefNos = explode(",", $queryRefNo);
-            $idsByRefNo =  OutboundOrder::withTrashed()->where('user_id', $this->user->id)
-                ->where(function ($query) use ($queryRefNos) {
-                    $query->whereIn('ref_no', $queryRefNos)
-                        ->orWhereIn('reference_1', $queryRefNos)
-                        ->orWhereIn('reference_2', $queryRefNos);
-                })
-                ->pluck('id')->toArray();
-            $ordersQuery->whereIn('id', $idsByRefNo);
+            $ordersQuery->refNo($queryRefNo, $this->user->id);
             $removeTime = true;
         }
 
         if ($queryContactName) {
-            $idsByContactName = OutboundOrder::withTrashed()->where('user_id', $this->user->id)->whereHas('shipTo', function ($query) use ($queryContactName) {
-                $query->where('contact_name', $queryContactName);
-            })->pluck('id')->toArray();
-            $ordersQuery->whereIn('id', $idsByContactName);
+            $ordersQuery->contactName($queryContactName, $this->user->id);
             $removeTime = true;
         }
 
@@ -297,6 +249,10 @@ class OutboundOrdersController extends BaseController
                 }
             }
             $ordersQuery->whereBetween('outbound_orders.created_at', [$from, $to]);
+        }
+
+        if ($SKU) {
+            $ordersQuery->bySKU($SKU, $from, $to);
         }
 
         if ($currentState == 'confirmed') {
@@ -313,11 +269,7 @@ class OutboundOrdersController extends BaseController
             }
         }
 
-        if (true === $isOutOfStock) {
-            $ordersQuery->where('stock_sufficiency', false);
-        } elseif (false === $isOutOfStock) {
-            $ordersQuery->where('stock_sufficiency', true);
-        }
+        $ordersQuery->outOfStock($isOutOfStock);
 
         $returnParams = [
             'startDate' => $startDate,

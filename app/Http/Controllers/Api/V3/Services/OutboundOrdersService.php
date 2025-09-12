@@ -202,14 +202,10 @@ class OutboundOrdersService
      */
     public function index($request)
     {
-        $startTotal = microtime(true);
-
         list($ordersQuery) = $this->dealCommonQueries($request);
-        $ordersQuery->with(['items.commodity', 'shipTo', 'shipOrderAddress', 'boxes']);
+        $ordersQuery->with(['items.commodity', 'shipTo', 'shipOrderAddress', 'boxes', 'user']);
 
-        $startPagination = microtime(true);
         $pagination = $ordersQuery->paginate($request->input('limit', 50));
-        $paginationTime = round((microtime(true) - $startPagination) * 1000, 2);
 
         $orders = $pagination->getCollection();
         foreach ($orders as &$order) {
@@ -226,7 +222,6 @@ class OutboundOrdersService
             if ($order->deleted_at) {
                 $order->state = 'deleted';
             }
-            unset($order->user);
         }
         return Helper::simplePaginateResponse($pagination->setCollection($orders));
     }

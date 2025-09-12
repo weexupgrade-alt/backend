@@ -11,6 +11,7 @@ use Illuminate\Console\Command;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\FeatureTestCase;
 
+// @codingStandardsIgnoreStart
 class AddW30TotesTest extends FeatureTestCase
 {
     use RefreshDatabase;
@@ -30,9 +31,13 @@ class AddW30TotesTest extends FeatureTestCase
     public function itExecutesTheCommandAndSavesData()
     {
         // 运行命令
-        $this->artisan('ones:hybrid-picking:add-w30-totes', [
-            '--toteCount' => 10,
-        ])->assertExitCode(Command::SUCCESS);
+        $this->artisan('ones:hybrid-picking:add-w30-totes')
+            ->expectsQuestion('请输入料箱名称', '三十格料箱')
+            ->expectsQuestion('请输入料箱数量', 10)
+            ->expectsQuestion('请输入料箱前缀', 'W3X')
+            ->expectsQuestion('请输入料格前缀', 'P3X')
+            ->expectsQuestion('请输入料格数量', 30)
+            ->assertExitCode(Command::SUCCESS);
 
         // @codingStandardsIgnoreLine
         $type = RobotToteType::query()->where('name', '三十格料箱')->first();
@@ -41,7 +46,7 @@ class AddW30TotesTest extends FeatureTestCase
             RobotTote::query()
                 ->where('type_id', $type->id)
                 ->where('warehouse_id', 1)
-                ->where('tote_sn', 'like', 'W30%')
+                ->where('tote_sn', 'like', 'W3X%')
                 ->count()
         );
 
@@ -50,8 +55,38 @@ class AddW30TotesTest extends FeatureTestCase
             RobotToteBin::query()
                 ->where('type_id', $type->id)
                 ->where('warehouse_id', 1)
-                ->where('label_sn', 'like', 'P30%')
+                ->where('label_sn', 'like', 'P3X%')
+                ->count()
+        );
+
+        // 运行命令
+        $this->artisan('ones:hybrid-picking:add-w30-totes')
+            ->expectsQuestion('请输入料箱名称', '九十格料箱')
+            ->expectsQuestion('请输入料箱数量', 3)
+            ->expectsQuestion('请输入料箱前缀', 'W9X')
+            ->expectsQuestion('请输入料格前缀', 'P9X')
+            ->expectsQuestion('请输入料格数量', 90)
+            ->assertExitCode(Command::SUCCESS);
+
+        // @codingStandardsIgnoreLine
+        $type = RobotToteType::query()->where('name', '九十格料箱')->first();
+        $this->assertEquals(
+            3,
+            RobotTote::query()
+                ->where('type_id', $type->id)
+                ->where('warehouse_id', 1)
+                ->where('tote_sn', 'like', 'W9X%')
+                ->count()
+        );
+
+        $this->assertEquals(
+            3 * 90,
+            RobotToteBin::query()
+                ->where('type_id', $type->id)
+                ->where('warehouse_id', 1)
+                ->where('label_sn', 'like', 'P9X%')
                 ->count()
         );
     }
 }
+// @codingStandardsIgnoreEnd

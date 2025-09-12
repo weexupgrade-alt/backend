@@ -47,6 +47,7 @@ use App\Console\Commands\Ones\Acl\AddInboundBoxPropressPermissionsToAdminRole202
 use App\Console\Commands\Ones\Acl\AddAdminRolePermissionWhichMissing;
 use App\Console\Commands\Ones\Acl\AddGeometryScanPermissionsToAdminRole20250419;
 use App\Console\Commands\Ones\Acl\AddHybridPickingPermissionsToAdminRole20250608;
+use App\Console\Commands\Ones\Acl\AddInboundBoxPropressPermissionsToAdminRole20250910;
 use App\Console\Commands\Ones\Acl\AddRefreshItemCountPermissionsToAdminRole20250816;
 use App\Console\Commands\Ones\Acl\AddInventoryLockDetailsPermissionsToAdminRole20250213;
 use App\Console\Commands\Ones\Acl\AddPermissionsToAdminUserMoveReservationsToWarehouseEntry20241031;
@@ -157,6 +158,7 @@ use App\Console\Commands\Ones\Fixtures\CorrectRobotOrderJobsStateWhichNotScanned
 use App\Console\Commands\Ones\Release\Acl\AssignMenuesToRoles;
 use App\Console\Commands\Ones\Release\Acl\ImportAdminPermissionsToDatabase;
 use App\Console\Commands\Ones\Robot\AddW30Totes;
+use App\Console\Commands\Ones\Robot\ChangeW30ToteToW3X;
 use App\Console\Commands\Sys\PollAndCheckHangUpOrders;
 
 class Kernel extends ConsoleKernel
@@ -331,6 +333,7 @@ class Kernel extends ConsoleKernel
         InitWarehouseCommodityAndUserRelation::class,
         // 混合拣货
         EnableHybridPickingForWarehouse::class,
+        ChangeW30ToteToW3X::class,
 
         SetWarehouseStorageLayer::class, // 设置仓库内储位楼层分布
         InitPickingBatchLayer::class, // 初始化拣货批次对应储位层级关系
@@ -436,6 +439,8 @@ class Kernel extends ConsoleKernel
         AddShippingChannelTransformPermissionsToAdminRole20250320::class,
         HandleInboundBoxState::class,
         AddInboundBoxPropressPermissionsToAdminRole20250320::class,
+        AddInboundBoxPropressPermissionsToAdminRole20250910::class,
+
         // 把语言包转换为JSON格式
         ConvertLangToJson::class,
         // TikTok相关

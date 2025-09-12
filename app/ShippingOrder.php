@@ -349,6 +349,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
 
     public function scopeByRefNo($query, $ref_no)
     {
+        Helper::deprecatedLog('scopeByRefNo');
         return $query->where('ref_no', 'like', '%' . $ref_no . '%');
     }
 
