@@ -45,7 +45,7 @@ class FinancialTransactionsController extends BaseController
         // 精准查询移除时间限制
         $removeTime = false;
 
-        $orders_query = FinancialTransaction::query()->withTrashed()
+        $orders_query = FinancialTransaction::query()->with(['user:id,name', 'adminUser:id,username,default_warehouse', 'reviewAdminUser:id,username,default_warehouse'])->withTrashed()
             ->orderBy('deleted_at', 'desc')
             ->orderBy('id', 'desc');
 
@@ -135,9 +135,9 @@ class FinancialTransactionsController extends BaseController
                     if ($rule['name'] == $queryReviewer) {
                         if ($rule['type'] == 'user') {
                             // 如果是用户直接查询
-                            $orders_query->where('reviewer_users', $rule['user_id']);
+                            $orders_query->whereJsonContains('reviewer_users', $rule['user_id']);
                         } else {
-                            $orders_query->where('reviewer_roles', $rule['role_id']);
+                            $orders_query->whereJsonContains('reviewer_roles', $rule['role_id']);
                         }
                         $removeTime = true;
                         break 2;
@@ -198,7 +198,7 @@ class FinancialTransactionsController extends BaseController
                     'amount',
                     'remark',
                     'statements',
-                    'attributes',
+                    'attachments',
                     'images'
                 )
             );
@@ -296,7 +296,7 @@ class FinancialTransactionsController extends BaseController
 
     public function show($id)
     {
-        $transaction = FinancialTransaction::query()->find($id);
+        $transaction = FinancialTransaction::query()->with(['user:id,name', 'adminUser:id,username,default_warehouse', 'reviewAdminUser:id,username,default_warehouse'])->find($id);
         if (!$transaction) {
             throw new LogicException(Helper::trans("financial-transactions.id-not-found"));
         }
@@ -455,7 +455,7 @@ class FinancialTransactionsController extends BaseController
 
     public function edit($id)
     {
-        $transaction = FinancialTransaction::query()->find($id);
+        $transaction = FinancialTransaction::query()->with(['user:id,name', 'adminUser:id,username,default_warehouse', 'reviewAdminUser:id,username,default_warehouse'])->find($id);
         if (!$transaction) {
             throw new LogicException(Helper::trans("financial-transactions.id-not-found"));
         }
@@ -484,7 +484,7 @@ class FinancialTransactionsController extends BaseController
                 'charge_items',
                 'statements',
                 'charged_at',
-                'attrbutes',
+                'attachments',
                 'images'
             ));
             $transaction->updateReviewer();
@@ -515,7 +515,7 @@ class FinancialTransactionsController extends BaseController
                         'charge_items',
                         'statements',
                         'charged_at',
-                        'attrbutes',
+                        'attachments',
                         'images'
                     ]
                 )

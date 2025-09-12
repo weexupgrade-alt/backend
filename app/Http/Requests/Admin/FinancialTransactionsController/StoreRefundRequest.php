@@ -85,7 +85,7 @@ class StoreRefundRequest extends FormRequest
                 'required_with:statements',
                 'string',
             ],
-            'attributes' => [
+            'attachments' => [
                 'nullable',
                 'array'
             ],

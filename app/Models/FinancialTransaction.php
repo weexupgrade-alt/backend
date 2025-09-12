@@ -11,6 +11,7 @@ use App\Traits\HasSnowflakePrimary;
 use App\Traits\StateMachine;
 use App\Incrementer;
 use App\AdminUser;
+use App\User;
 use Carbon\Carbon;
 use App\Helper;
 
@@ -60,12 +61,13 @@ class FinancialTransaction extends Model implements Auditable
     use StateMachine;
     use HasSnowflakePrimary;
 
-    protected $fillable = ['type', 'user_id', 'currency', 'amount', 'remark', 'charge_items', 'refund_type', 'statements', 'attributes', 'images', 'charged_at','admin_id'];
+    protected $fillable = ['type', 'user_id', 'currency', 'amount', 'remark', 'charge_items', 'refund_type', 'statements', 'attachments', 'images', 'charged_at','admin_id'];
 
     protected $casts = [
+        'charged_at' => 'datetime',
         'charge_items' => 'json',
         'statements' => 'json',
-        'attributes' => 'json',
+        'attachments' => 'json',
         'images' => 'json',
         'reviewer_roles' => 'json',
         'reviewer_users' => 'json'
@@ -330,6 +332,8 @@ class FinancialTransaction extends Model implements Auditable
      */
     public function getImagesAttribute($value): array
     {
+        //config(['filesystems.disks.oss.domains' => 'https://zipto-grey.oss-cn-hongkong.aliyuncs.com']);
+
         if (is_null($value) || !json_decode($value)) {
             return [];
         }
@@ -340,12 +344,30 @@ class FinancialTransaction extends Model implements Auditable
     }
 
     /**
+     * @desc 保存图片地址时候自动转换为oss相对路径
+     * @param $value
+     * @return void
+     */
+    public function setImagesAttribute($value): void
+    {
+        //config(['filesystems.disks.oss.domains' => 'https://zipto-grey.oss-cn-hongkong.aliyuncs.com']);
+
+        if (!empty($value)) {
+            $value = is_array($value) ? $value : [$value];
+            $images = array_map([Helper::class, 'ossPath'], $value);
+            $this->attributes['images'] = json_encode($images);
+        }
+    }
+
+    /**
      * @desc 获取文件地址时候自动转换为 oss 绝对路径
      * @param $value
      * @return array
      */
-    public function getAttributesAttribute($value): array
+    public function getAttachmentsAttribute($value): array
     {
+        //config(['filesystems.disks.oss.domains' => 'https://zipto-grey.oss-cn-hongkong.aliyuncs.com']);
+
         if (is_null($value) || !json_decode($value)) {
             return [];
         }
@@ -354,6 +376,46 @@ class FinancialTransaction extends Model implements Auditable
             return $item && !is_array($item) ? Helper::ossUrl($item) : null;
         }, json_decode($value, true)));
     }
+
+    /**
+     * @desc 保存附件地址时候自动转换为oss相对路径
+     * @param $value
+     * @return void
+     */
+    public function setAttachmentsAttribute($value): void
+    {
+        //config(['filesystems.disks.oss.domains' => 'https://zipto-grey.oss-cn-hongkong.aliyuncs.com']);
+
+        if (!empty($value)) {
+            $value = is_array($value) ? $value : [$value];
+            $attachments = array_map([Helper::class, 'ossPath'], $value);
+            $this->attributes['attachments'] = json_encode($attachments);
+        }
+    }
+
+    public function getChargedAtAttribute($value)
+    {
+        if ($value) {
+            return Carbon::parse($value)->format('Y-m-d 17:00:00');
+        }
+        return null;
+    }
+
+    /**
+     * 将传入的 UTC 时间转换为本地时间存储
+     */
+    public function setChargedAtAttribute($value)
+    {
+        // 如果传入的是 UTC 时间字符串
+        if (is_string($value)) {
+            $this->attributes['charged_at'] = Carbon::parse($value, 'UTC')
+                ->setTimezone(config('app.timezone'))
+                ->format('Y-m-d H:i:s');
+        } else {
+            $this->attributes['charged_at'] = $value;
+        }
+    }
+
 
     public function doSurcharge()
     {
@@ -390,12 +452,28 @@ class FinancialTransaction extends Model implements Auditable
 
     public function doVirtualRecharge()
     {
-        // 调用扣费接口
-        $result = app('user_panel')->virtualRecharge($this->id, $this->user_id, $this->charged_at, $this->amount, $this->currency, $this->remark, ['eng_message' => 'Virtual Recharge :' . $this->remark]);
+        // 把计划扣费时间转为 UTC，用户面板会按上海时区转换
+        $planChargedAt = Carbon::parse($this->getRawOriginal('charged_at'))->setTimezone('UTC')->format('Y-m-d H:i:s');
+        $result = app('user_panel')->virtualRecharge($this->id, $this->user_id, $planChargedAt, $this->amount, $this->currency, $this->remark, ['eng_message' => 'Virtual Recharge :' . $this->remark]);
         if ($result && isset($result['statement_id'])) {
             // 保存流水号
             $this->statementId = $result['statement_id'];
             $this->save();
         }
+    }
+
+    public function adminUser()
+    {
+        return $this->belongsTo(AdminUser::class, 'admin_id');
+    }
+
+    public function reviewAdminUser()
+    {
+        return $this->belongsTo(AdminUser::class, 'review_admin_id');
+    }
+
+    public function user()
+    {
+        return $this->belongsTo(User::class, 'user_id');
     }
 }

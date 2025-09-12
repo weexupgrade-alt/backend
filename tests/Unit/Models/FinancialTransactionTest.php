@@ -456,25 +456,25 @@ class FinancialTransactionTest extends UnitTestCase
         $this->assertEquals([], $transaction->images);
     }
 
-    public function testConvertsAttributesToOssUrls()
+    public function testConvertsAttachmentsToOssUrls()
     {
-        $attributes = ['file1.pdf', 'file2.doc'];
+        $attachments = ['file1.pdf', 'file2.doc'];
         $transaction = factory(FinancialTransaction::class)->make([
-            'attributes' => $attributes
+            'attachments' => $attachments
         ]);
 
-        $result = $transaction->attributes;
+        $result = $transaction->attachments;
 
         $this->assertIsArray($result);
     }
 
-    public function testHandlesNullAttributes()
+    public function testHandlesNullAttachments()
     {
         $transaction = factory(FinancialTransaction::class)->make([
-            'attributes' => null
+            'attachments' => null
         ]);
 
-        $this->assertEquals([], $transaction->attributes);
+        $this->assertEquals([], $transaction->attachments);
     }
 
     public function testExecutesDoSurchargeCorrectly()
@@ -553,7 +553,6 @@ class FinancialTransactionTest extends UnitTestCase
     public function testExecutesDoVirtualRechargeCorrectly()
     {
         $chargedAt = Carbon::now()->format('Y-m-d H:i:s');
-
         $transaction = factory(FinancialTransaction::class)->create([
             'type' => FinancialTransaction::TYPE_VIRTUAL_RECHARGE,
             'charged_at' => $chargedAt,
