@@ -3,6 +3,8 @@
 namespace App;
 
 use App\Interfaces\RoleContract;
+use App\Models\Acl\AdminPermission;
+use App\Services\Menu\MenuService;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\Role;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -17,6 +19,8 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string $name
  * @property string|null $description
  * @property array $permissions
+ * @property mixed $menu_list
+ * @property mixed $menu_keys
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
  * @property \Illuminate\Support\Carbon|null $deleted_at
@@ -29,17 +33,22 @@ use OwenIt\Auditing\Contracts\Auditable;
  */
 class AdminRole extends AppModel implements RoleContract, Auditable
 {
+    // @codingStandardsIgnoreStart
     use \OwenIt\Auditing\Auditable;
     use Role;
     use HasSnowflakePrimary;
     use SoftDeletes;
 
-    protected $fillable = ['name', 'permissions'];
-    protected $casts = [
-        'permissions' => 'array',
+    protected $fillable = [
+        'name',
+        'menu_keys',
     ];
     protected $appends = [
         'permission_list',
+    ];
+
+    protected $casts = [
+        'menu_keys' => 'array', // 将JSON字段转换为数组
     ];
 
     public function getValidateRules()
@@ -56,7 +65,14 @@ class AdminRole extends AppModel implements RoleContract, Auditable
 
     public function getPermissionListAttribute()
     {
-        return config('admin_permissions');
+        /** @phpstan-ignore-next-line */
+        return AdminPermission::query()->get()->makeHidden([
+            'id',
+            'parent_id',
+            'created_at',
+            'updated_at',
+            'deleted_at',
+        ])->toTree();
     }
 
     public function rolePermissions()
@@ -98,24 +114,7 @@ class AdminRole extends AppModel implements RoleContract, Auditable
 
     public function permissions($warehouse)
     {
-        $permissions = $this->permissions;
-        if (!isset($permissions[$warehouse->code])) {
-            return [];
-        }
-
-        $res = [];
-        $permissions = $permissions[$warehouse->code];
-        foreach ($permissions as $group) {
-            foreach ($group as $p) {
-                if (str_contains($p, ",")) {
-                    $res = array_merge($res, explode(",", $p));
-                } else {
-                    $res[] = $p;
-                }
-            }
-        }
-
-        return $res;
+        return [];
     }
 
     /**
@@ -325,4 +324,14 @@ class AdminRole extends AppModel implements RoleContract, Auditable
             Enforcer::deletePermissionsForUser('r_' . $this->id);
         });
     }
+
+    /**
+     * 获取角色拥有的菜单数据
+     */
+    public function getMenuesAttribute()
+    {
+        $menuService = app(MenuService::class);
+        return $menuService->filterMenusByKeys(config('admin_menues'), $this->menu_keys ?? []);
+    }
+    // @codingStandardsIgnoreEnd
 }

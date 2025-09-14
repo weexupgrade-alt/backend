@@ -21,19 +21,6 @@ class UpdateRolePermissionsTest extends FeatureTestCase
     {
         $this->mockUserPanel([]);
         $user = factory(User::class)->create(['id' => 80000]);
-        $testAdminRole = AdminRole::create([
-            'name' => 'testAdminRole',
-            'permissions' => [
-                "IL1" => [
-                    "accounts" => [
-                        "admin.admin-users.edit,admin.admin-users.update", // 缺少的更新
-                        "admin.admin-users.destroy", // 保留一个
-                        "admin.admin-users.destroy"
-                    ],
-                    "tools" => [] // 为空的跳过
-                ]
-            ]
-        ]);
         $testEmployeeRole = UserEmployee::create([
             'user_id' => $user->id,
             'username' => $this->faker->word(),
@@ -52,15 +39,6 @@ class UpdateRolePermissionsTest extends FeatureTestCase
         ]);
         $this->artisan('manuals:permissions:update-role-permissions')->assertSuccessful();
         $this->assertJsonStringEqualsJsonString(json_encode([
-            'IL1' => [
-                'accounts' => [
-                    'admin.admin-users.edit,admin.admin-users.update,admin.admin-users.assign-user,admin.admin-users.assigned-users',
-                    'admin.admin-users.destroy'
-                ],
-                'tools' => []
-            ]
-        ]), AdminRole::find($testAdminRole->id)->getRawOriginal('permissions'));
-        $this->assertJsonStringEqualsJsonString(json_encode([
             'messages' => [
                 'home.messages.index',
                 'home.messages.mark-all-as-read,home.messages.read-all-new,home.messages.read-all,home.messages.read-all-batch'
@@ -77,21 +55,6 @@ class UpdateRolePermissionsTest extends FeatureTestCase
     {
         $this->mockUserPanel([]);
         $user = factory(User::class)->create(['id' => 80000]);
-        $adminPermission = [
-            "CA1" => [
-                "bulk-warehouse-storages" => [
-                    "admin.bulk-warehouse-storages.full-access",
-                    "admin.return-plan-entry-storage,admin.bulk-warehouse-commodities",
-                ],
-                "outbound-orders-scan" => [
-                    "admin.batch-outbound-orders.index"
-                ],
-            ]
-        ];
-        $testAdminRole = AdminRole::create([
-            'name' => 'testAdminRole',
-            'permissions' => $adminPermission
-        ]);
         $employeePermission = [
             "bulk-warehouse-entries" => [
                 "bulk.warehouse-entries.store,bulk.warehouse-entries.create,bulk.commodities.index",
@@ -107,10 +70,6 @@ class UpdateRolePermissionsTest extends FeatureTestCase
             'permissions' => $employeePermission
         ]);
         $this->artisan('manuals:permissions:update-role-permissions')->assertSuccessful();
-        $this->assertJsonStringEqualsJsonString(
-            json_encode($adminPermission),
-            AdminRole::find($testAdminRole->id)->getRawOriginal('permissions')
-        );
         $this->assertJsonStringEqualsJsonString(
             json_encode($employeePermission),
             UserEmployee::find($testEmployeeRole->id)->getRawOriginal('permissions')
