@@ -156,13 +156,6 @@ class WarehouseStorageCommodityBacklog extends Model implements Auditable
         // 对于指定了下架区域，就从指定的区域下架
         if ($area !== null) {
             $query->where('storage_area', $area);
-        } elseif (in_array($source, [self::SOURCE_ORDER])) {
-            // 对于小包订单 和 大宗非转运出库单， 根据商品的出库区域来选择下架储位
-            $storageArea = Commodity::getOutboundAreaStatic($commodityId, $warehouseId);
-            $query->where('storage_area', $storageArea);
-        } elseif (in_array($source, WarehouseStorageTask::transferSource())) {
-            // 不管是大宗 和 小包，对于：出库单补货、出库单机器人补货、手动补货、机器人补货，从密集区下架
-            $query->where('storage_area', Warehouse::AREA_STACK);
         }
         $containers = $query
             ->whereNotNull('take_batch_id')
@@ -178,23 +171,6 @@ class WarehouseStorageCommodityBacklog extends Model implements Auditable
         if ($containers->isEmpty()) {
             Helper::writeLog('backlog', $query->toSql());
             Helper::writeLog('backlog', $query->getBindings());
-        }
-
-        // 针对补货场景，更友好的信息提示：
-        if ($containers->isEmpty() && in_array($source, WarehouseStorageTask::transferSource())) {
-            $commodity = Commodity::find($commodityId);
-            $totalStack = $commodity->totalCountByWarehouse($warehouseId, Warehouse::AREA_STACK);
-            $totalBacklog = WarehouseStorageCommodityBacklog::where([
-                'commodity_id' => $commodityId,
-                'warehouse_id' => $warehouseId,
-                'status' => WarehouseStorageCommodityBacklog::STATUS_DRAFT,
-                'storage_area' => Warehouse::AREA_STACK
-            ])->sum('count');
-            $available = $totalStack - $totalBacklog;
-            throw new InventoryException(Helper::trans('warehouse-storage-commodity-backlog.get-containers.stack-inventory-insufficient', [
-                'barcode' => $commodity->barCode,
-                'available' => $available
-            ]));
         }
 
         return $containers;
@@ -454,10 +430,7 @@ class WarehouseStorageCommodityBacklog extends Model implements Auditable
             }
         }
         // 如果把所有批次都拿完了，都无法足够下架，则抛出异常
-        // 但补货例外，应当有多少补多少
-        if (
-            $totalDeduceCount < $totalNeedCount && !in_array($source, WarehouseStorageTask::transferSource())
-        ) {
+        if ($totalDeduceCount < $totalNeedCount) {
             $commodity = Commodity::find($commodityId);
             $barcode = $commodity ? $commodity->barCode : $commodityId;
             throw new InventoryException(Helper::trans('warehouse-storage-commodity-backlog.generate.inventory-insufficient-2', [
@@ -532,9 +505,11 @@ class WarehouseStorageCommodityBacklog extends Model implements Auditable
      * @return void
      * @throws LogicException
      * 如果是补货，则需要把库存转移至流通区
+     * @deprecated
      */
     public function finishTransfer(mixed $batch): void
     {
+        Helper::deprecatedLog("finishTransfer");
         $container = WarehouseStorage::where([
             'commodity_id' => $this->commodity_id,
             'warehouse_id' => $this->warehouse_id,
