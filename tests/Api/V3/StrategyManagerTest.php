@@ -1194,7 +1194,52 @@ class StrategyManagerTest extends FeatureTestCase
             $response->assertJson(['message' => '该接口暂未开放']);
         }
     }
+    /**
+     *  ODOO - 指定接口 限制
+     * 1.仓库列表
+     * 2.物流渠道列表
+     * 3.产品列表
+     * 4.库存列表
+     * 5.创建入库单
+     * 6.入库单详情
+     * @group v32123
+     *
+     * 'STCT-Erp' // 街猫ERP
+     */
+    public function testGetStrategiesBlocksDisabledRoutesWithField18()
+    {
+        $erpName = User::ERP_STCTERP;
 
+        // 常规白名单
+        $endpoints = [
+            ['method' => 'GET', 'uri' => 'api/v3/warehouses'],//仓库列表
+            ['method' => 'GET', 'uri' => 'api/v3/shipping-channels'],//物流渠道列表
+            ['method' => 'GET', 'uri' => 'api/v3/commodities'],//产品列表
+            ['method' => 'GET', 'uri' => 'api/v3/warehouse-storages/stocks'],//库存列表
+        ];
+        foreach ($endpoints as $endpoint) {
+            $response = $this->withHeaders([
+                'Authorization' => 'Bearer ' . $this->user->api_token
+            ])->json($endpoint['method'], $endpoint['uri'], ['erpName' => $erpName]);
+            $response->assertStatus(200);
+        }
+        $endpoints = [
+            ['method' => 'POST', 'uri' => 'api/v3/inbound-orders', 'message' => '是否至美通承运必需填写'],//创建入库单
+            ['method' => 'GET', 'uri' => 'api/v3/inbound-orders/1', 'message' => '入库单不存在'],//入库单详情
+        ];
+        foreach ($endpoints as $endpoint) {
+            $response = $this->withHeaders([
+                'Authorization' => 'Bearer ' . $this->user->api_token
+            ])->json($endpoint['method'], $endpoint['uri'], ['erpName' => $erpName]);
+            $response->assertJson(['message' => $endpoint['message']]);
+        }
+
+        // 来一个不在白名单的接口
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('GET', 'api/v3/outbound-orders/1', ['erpName' => $erpName]);
+        $response->assertStatus(422);
+    }
     /**
      * 验证 ERP 映射 UserId 是否正确
      * @group v231
