@@ -1932,7 +1932,10 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             }
 
             if ($model->erp_name) {
-                $order = OutboundOrder::where('erp_name', $model->erp_name)->where('erp_order_id', $model->erp_order_id)->first();
+                $order = OutboundOrder::where('erp_name', $model->erp_name)
+                    ->where('erp_order_id', $model->erp_order_id)
+                    ->where('user_id', $model->user_id)
+                    ->first();
                 if ($order) {
                     throw new LogicException(Helper::trans('outbound-order.erp.duplicate-order', ['erpName' => $model->erp_name, 'erpOrderId' => $model->erp_order_id, 'ziptoOrderId' => $order->orderId]));
                 }
@@ -1950,6 +1953,16 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         self::updating(
             function ($model) {
+                // erp_order_id 去重
+                if ($model->erp_name) {
+                    $order = OutboundOrder::where('erp_name', $model->erp_name)
+                        ->where('id', '!=', $model->id)
+                        ->where('user_id', $model->user_id)
+                        ->where('erp_order_id', $model->erp_order_id)->first();
+                    if ($order) {
+                        throw new LogicException(Helper::trans('outbound-order.erp.duplicate-order', ['erpName' => $model->erp_name, 'erpOrderId' => $model->erp_order_id, 'ziptoOrderId' => $order->orderId]));
+                    }
+                }
                 $model->holdEntryBox(true);
             }
         );
