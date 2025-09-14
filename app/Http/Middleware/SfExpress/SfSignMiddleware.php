@@ -14,7 +14,9 @@ use Illuminate\Support\Facades\Route;
 class SfSignMiddleware
 {
     private array $needCheckSign = [
-        // 'sf.commodity-create'
+        // 'sf.commodity-create',
+        // 'sf.users-store',
+        // 'sf.order-create-with-label',
     ];
 
 

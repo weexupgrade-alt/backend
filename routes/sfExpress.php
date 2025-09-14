@@ -11,6 +11,8 @@ Route::group(['namespace' => 'Api\SfExpress', 'middleware' => ['sf']], function 
     Route::post('commodity-create', ['as' => 'sf.commodity-create', 'uses' => 'CommoditiesController@commodityCreate']);
     # 入库域
     # 出库域
+    // 3.6 出库单下发接口
+    Route::post('order-create-with-label', ['as' => 'sf.order-create-with-label', 'uses' => 'CustomerLabelOrdersController@orderCreateWithLabel']);
     # 库存域
 });
 

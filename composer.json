@@ -58,7 +58,8 @@
         "webit/eval-math": "^1.0",
         "zipto/aliyun-log-php-sdk": "0.0.4",
         "ext-simplexml": "*",
-        "ext-libxml": "*"
+        "ext-libxml": "*",
+        "ext-imagick": "*"
     },
     "require-dev": {
         "barryvdh/laravel-ide-helper": "^2.6",

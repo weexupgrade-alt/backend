@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\SfExpress;
 
 use App\Models\SfExpress\SfCommodity;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Abstract\SfService;
+use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Business\SfCommodityService;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Tools\SfTools;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -19,7 +20,7 @@ class CommoditiesController extends SfExpressController
      *
      * @param  Request  $request
      *
-     * @return array[]
+     * @return array
      * @throws Throwable
      */
     public function commodityCreate(Request $request)
@@ -46,6 +47,7 @@ class CommoditiesController extends SfExpressController
             try {
                 DB::beginTransaction();
                 $service = SfService::getService(SfCommodity::class);
+                /** @var SfCommodityService $service */
                 $sfCommodity = $service->storeSfCommodity($item, $userId);
                 if ($sfCommodity->canRunEvent('accept')) {
                     $sfCommodity->runEvent('accept');

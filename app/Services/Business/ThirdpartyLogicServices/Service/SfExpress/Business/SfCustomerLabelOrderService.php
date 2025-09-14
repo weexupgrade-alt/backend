@@ -1,0 +1,327 @@
+<?php
+
+namespace App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Business;
+
+use App\Helper;
+use App\Models\SfExpress\SfCommodity;
+use App\Models\SfExpress\SfCustomerLabelOrder;
+use App\Models\SfExpress\SfUser;
+use App\Services\Business\ThirdpartyLogicServices\Repository\Abstract\InternalService;
+use App\Services\Business\ThirdpartyLogicServices\Repository\Business\CustomerLabelOrderService;
+use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Abstract\SfService;
+use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Tools\SfTools;
+use App\ShippingOrder;
+use Illuminate\Support\Collection;
+use App\Exceptions\LogicException;
+use Throwable;
+
+class SfCustomerLabelOrderService extends SfService
+{
+    /**
+     * 保存顺丰三方上传带面单订单数据
+     *
+     * @param  array  $saleOrder
+     * @param  int    $userId
+     *
+     * @return SfCustomerLabelOrder
+     * @throws LogicException|Throwable
+     */
+    public function storeSfCustomerLabelOrder(array $saleOrder, int $userId): SfCustomerLabelOrder
+    {
+        // 预处理数据，验证数据
+        $preData = Helper::arrayKeyToSnake($saleOrder);
+        $rules = self::getValidateRules($this->getRules());
+        // TODO: 补充message部分
+        $validatedData = validator($preData, $rules)->validate();
+
+        // 业务检查
+        $this->check($validatedData);
+
+        // 查询这个公司编码是否存在
+        $sfUser = SfUser::where('company_code', $validatedData['company_code'])->first();
+        if (!$sfUser) {
+            throw new LogicException('Cannot find the corresponding SF user information');
+        }
+
+        // 构建至美通三方上传带面单订单数据
+        $warehouseId = SfTools::getWarehouse($validatedData['warehouse_code'])->id;
+        $type = ShippingOrder::TYPE_CUSTOMER_LABEL;
+        $isTransport = false;
+        // 参考号非必填，这里写顺丰的订单号
+        $refNo = $validatedData['erp_order'];
+        $deliveries = [
+            'reference_1' => 'sf_order' . $validatedData['erp_order']
+        ];
+        // 拿出顺丰订单中的订单明细
+        $orderDetails = $validatedData['order_details']['OrderDetail'] ?? [];
+        // 提取顺丰订单明细中所有的SkuNo
+        $allSkus = collect($orderDetails)->pluck('SkuNo')->unique()->toArray();
+
+        // 如果有不存在的SkuNo，报错
+        $existingSkus = SfCommodity::whereIn('sku_no', $allSkus)->where('sf_user_id', $sfUser->id)->get();
+        $missingSkus = array_diff($allSkus, $existingSkus->pluck('sku_no')->toArray());
+        if (!empty($missingSkus)) {
+            throw new LogicException('The following SkuNo do not exist: ' . implode(', ', $missingSkus));
+        }
+
+        // 按 SkuNo 聚合数量，并映射为至美通商品ID + 数量
+        $items = $this->getItems($orderDetails, $existingSkus);
+
+        // 获取一下顺丰的面单图片
+        $labelImageBase64 = SfTools::getSfLabelImageBase64($validatedData['waybill_no_print_label_url']);
+
+        $boxes = [
+            [
+                "_id"                => $validatedData['transaction_id'],
+                'items'              => $items,
+                'label_image_base64' => $labelImageBase64,
+                'tracking_no'        => $validatedData['waybill_no'],
+            ]
+        ];
+
+        $data = [
+            'warehouse_id' => $warehouseId,
+            'order_type'   => $type,
+            'is_transport' => $isTransport,
+            'user_id'      => $userId,
+            'ref_no'       => $refNo,
+            'deliveries'   => $deliveries,
+            'boxes'        => $boxes
+        ];
+
+        /** @var CustomerLabelOrderService $service */
+        $service = InternalService::getService(InternalService::TYPE_CUSTOMER_LABEL);
+        // 保存至美通三方上传带面单订单数据
+        $bulkOrder = $service::store($data);
+
+
+        // 将顺丰抽象成数据中的 user_def1 ~ user_def50 提取到一个单独的数组中
+        $userDefs = [];
+        for ($i = 1; $i <= 50; $i++) {
+            $key = "user_def{$i}";
+            if (isset($validatedData[$key])) {
+                $userDefs[$key] = $validatedData[$key];
+                unset($validatedData[$key]); // 从主数据中移除
+            }
+        }
+
+        // 关联至美通三方上传带面单订单数据和顺丰抽象层订单数据
+        $validatedData['outbound_order_id'] = $bulkOrder->id;
+        $validatedData['user_defs'] = $userDefs;
+        // 归属的顺丰用户ID应来自 company_code 匹配到的 SfUser
+        $validatedData['sf_user_id'] = $sfUser->id;
+
+
+        // 保存顺丰三方上传数据创建或者更新
+        $sfCustomerLabelOrder = new SfCustomerLabelOrder($validatedData);
+        $sfCustomerLabelOrder->save();
+
+        return $sfCustomerLabelOrder;
+    }
+
+    /**
+     * 业务检查
+     *
+     * @param  array  $validatedData
+     *
+     * @throws LogicException
+     * @throws Throwable
+     */
+    private function check(array $validatedData): void
+    {
+        // 重复下单检测是否已经创建过订单  保证幂等性
+        $sfCustomerLabelOrder = SfCustomerLabelOrder::where([
+            'company_code' => $validatedData['company_code'],
+            'erp_order'    => $validatedData['erp_order'],
+            'shipment_id'  => $validatedData['shipment_id']
+        ])->first();
+
+        if ($sfCustomerLabelOrder) {
+            throw new LogicException('The order with the same CompanyCode, ErpOrder, ShipmentID already exists.');
+        }
+
+        // 检查相同订单号是不是已经被取消过
+        $canceledSfCustomerLabelOrder = SfCustomerLabelOrder::onlyTrashed()->where([
+            'company_code' => $validatedData['company_code'],
+            'erp_order'    => $validatedData['erp_order'],
+            'shipment_id'  => $validatedData['shipment_id']
+        ])->first();
+
+        if ($canceledSfCustomerLabelOrder) {
+            throw new LogicException('The order with the same CompanyCode, ErpOrder, ShipmentID has been canceled.');
+        }
+
+        // 检查仓库是否支持
+        if (!SfTools::checkSupportWarehouseCode(SfTools::mapWarehouseCode($validatedData['warehouse_code']))) {
+            throw new LogicException('The specified warehouse code is not supported.');
+        }
+
+        // TODO: 后续确认下顺丰这边是不是会传 carrier & carrier_product 字段
+        // 检查物流渠道是否支持
+    }
+
+    /**
+     * 按 SkuNo 聚合数量，并映射为系统商品ID + 数量
+     *
+     * @param  array       $orderDetails
+     * @param  Collection  $existingSkus
+     *
+     * @return array
+     */
+    protected function getItems(array $orderDetails, Collection $existingSkus): array
+    {
+        // sku => SfCommodity
+        $sfCommodityMap = collect($existingSkus)->keyBy('sku_no');
+
+        // 转换函数：将原始数量校验并转为正整数
+        $toIntQty = function ($rawQty): int {
+            $numQty = is_numeric($rawQty) ? (float)$rawQty : 0.0;
+            if (fmod($numQty, 1.0) != 0.0) {
+                throw new LogicException('ItemQuantity must be an integer value');
+            }
+            $intQty = (int)round($numQty);
+            if ($intQty <= 0) {
+                throw new LogicException('ItemQuantity must be a positive integer (> 0)');
+            }
+            return $intQty;
+        };
+
+        // 链式 + 箭头函数：按 SkuNo 聚合为整数数量
+        return collect($orderDetails)
+            ->groupBy('SkuNo')
+            ->map(fn($rows, $sku) => [
+                'SkuNo' => $sku,
+                'Qty'   => (int)collect($rows)->reduce(fn($carry, $row) => $carry + $toIntQty($row['ItemQuantity'] ?? 0), 0),
+            ])->map(fn($g) => [
+                'id'    => $sfCommodityMap->get($g['SkuNo'])->commodity_id,
+                'count' => (int)$g['Qty'],
+            ])->values()->toArray();
+    }
+
+    /**
+     * @desc 获取验证规则
+     *
+     * @return array
+     */
+    public function getRules(): array
+    {
+        $rules = [
+            'transaction_id'                              => ['required', 'string', 'max:255'],
+            'company_code'                                => ['required', 'string', 'max:255'],
+            'warehouse_code'                              => ['required', 'string', 'max:255'],
+            'sf_order_type'                               => ['required', 'string', 'in:10,20,30,40,50,90,949', 'max:255'],
+            'erp_order'                                   => ['required', 'string', 'max:255'],
+            'shipment_id'                                 => ['required', 'string', 'max:255'],
+            'order_note'                                  => ['nullable', 'string', 'max:512'],
+            'package_note'                                => ['nullable', 'string', 'max:255'],
+            'trade_order_datetime'                        => ['nullable', 'date'],
+            'pay_datetime'                                => ['nullable', 'date'],
+            'company_note'                                => ['nullable', 'string', 'max:512'],
+            'shop_name'                                   => ['nullable', 'string', 'max:255'],
+            'trade_platform'                              => ['nullable', 'string', 'max:255'],
+            'trade_order'                                 => ['nullable', 'string', 'max:255'],
+            'complete_delivery'                           => ['nullable', 'string', 'in:Y,N', 'max:255'],
+            'delivery_requested'                          => ['nullable', 'string', 'max:255'],
+            'payment_method'                              => ['nullable', 'string', 'max:255'],
+            'freight'                                     => ['nullable', 'numeric'],
+            'order_total_amount'                          => ['nullable', 'numeric'],
+            'order_discount'                              => ['nullable', 'numeric'],
+            'actual_amount'                               => ['nullable', 'numeric'],
+            'scheduled_ship_date'                         => ['nullable', 'string', 'max:255'],
+            'is_invoice'                                  => ['nullable', 'string', 'max:255'],
+            'invoice_content'                             => ['nullable', 'string', 'max:255'],
+            'priority'                                    => ['nullable', 'integer', 'min:1'],
+            'receiver_to'                                 => ['nullable', 'string', 'max:255'],
+            'receiver_company'                            => ['required', 'string', 'max:255'],
+            'receiver_name'                               => ['required', 'string', 'max:255'],
+            'receiver_email'                              => ['nullable', 'string', 'max:255'],
+            'receiver_zip_code'                           => ['required', 'string', 'max:255'],
+            'receiver_mobile'                             => ['nullable', 'string', 'max:255'],
+            'receiver_phone'                              => ['nullable', 'string', 'max:255'],
+            'receiver_country'                            => ['required', 'string', 'max:255'],
+            'receiver_province'                           => ['nullable', 'string', 'max:255'],
+            'receiver_city'                               => ['nullable', 'string', 'max:255'],
+            'receiver_city_code'                          => ['nullable', 'string', 'max:255'],
+            'receiver_area'                               => ['nullable', 'string', 'max:255'],
+            'receiver_address'                            => ['required', 'string', 'max:512'],
+            'sender_company'                              => ['nullable', 'string', 'max:255'],
+            'sender_name'                                 => ['nullable', 'string', 'max:255'],
+            'sender_email'                                => ['nullable', 'string', 'max:255'],
+            'sender_zip_code'                             => ['nullable', 'string', 'max:255'],
+            'sender_mobile'                               => ['nullable', 'string', 'max:255'],
+            'sender_phone'                                => ['nullable', 'string', 'max:255'],
+            'sender_country'                              => ['nullable', 'string', 'max:255'],
+            'sender_province'                             => ['nullable', 'string', 'max:255'],
+            'sender_city'                                 => ['nullable', 'string', 'max:255'],
+            'sender_city_code'                            => ['nullable', 'string', 'max:255'],
+            'sender_area'                                 => ['nullable', 'string', 'max:255'],
+            'sender_address'                              => ['nullable', 'string', 'max:512'],
+            'dept_code'                                   => ['nullable', 'string', 'max:255'],
+            'carrier'                                     => ['nullable', 'string', 'max:255'],
+            'carrier_product'                             => ['nullable', 'string', 'max:255'],
+            'waybill_no'                                  => ['required', 'string', 'max:255'],
+            'route_numbers'                               => ['nullable', 'string', 'max:255'],
+            'payment_of_charge'                           => ['nullable', 'string', 'max:255'],
+            'monthly_account'                             => ['nullable', 'string', 'max:255'],
+            'payment_district'                            => ['nullable', 'string', 'max:255'],
+            'return_service'                              => ['nullable', 'string', 'in:Y,N', 'max:255'],
+            'return_tracking'                             => ['nullable', 'string', 'max:255'],
+            'msg_security_code'                           => ['nullable', 'string', 'max:255'],
+            'carrier_attr1'                               => ['nullable', 'string', 'max:255'],
+            'carrier_attr2'                               => ['nullable', 'string', 'max:255'],
+            'carrier_attr3'                               => ['nullable', 'string', 'max:255'],
+            'delivery_date'                               => ['nullable', 'string', 'max:255'],
+            'ident_zno'                                   => ['nullable', 'string', 'max:255'],
+            'marker_value'                                => ['nullable', 'string', 'max:255'],
+            'customs_type'                                => ['nullable', 'string', 'max:255'],
+            'customs_batch'                               => ['nullable', 'string', 'max:255'],
+            'customs_no'                                  => ['nullable', 'string', 'max:255'],
+            'tax_payment_of_charge'                       => ['nullable', 'string', 'max:255'],
+            'tax_account'                                 => ['nullable', 'string', 'max:255'],
+            'user_stamp'                                  => ['nullable', 'string', 'max:255'],
+            'waybill_no_print_label_url'                  => ['required', 'string', 'max:1024'],
+            'waybill_no_print_invoice_url'                => ['nullable', 'string', 'max:1024'],
+            'waybill_no_print_size'                       => ['nullable', 'string', 'max:512'],
+            'intl_waybill_no'                             => ['nullable', 'string', 'max:512'],
+            'erp_order_type'                              => ['nullable', 'string', 'max:512'],
+            'shop_id'                                     => ['nullable', 'string', 'max:255'],
+            'required_delivery_date'                      => ['nullable', 'string', 'max:255'],
+            'waybill_no_print_label_url_intl'             => ['nullable', 'string', 'max:1024'],
+            'buyer_company'                               => ['nullable', 'string', 'max:255'],
+            'buyer_name'                                  => ['nullable', 'string', 'max:255'],
+            'buyer_card_type'                             => ['nullable', 'string', 'max:255'],
+            'buyer_card_no'                               => ['nullable', 'string', 'max:255'],
+            'buyer_account_no'                            => ['nullable', 'string', 'max:255'],
+            'buyer_email'                                 => ['nullable', 'string', 'max:255'],
+            'buyer_zip_code'                              => ['nullable', 'string', 'max:255'],
+            'buyer_mobile'                                => ['nullable', 'string', 'max:255'],
+            'buyer_phone'                                 => ['nullable', 'string', 'max:255'],
+            'buyer_country'                               => ['nullable', 'string', 'max:255'],
+            'buyer_province'                              => ['nullable', 'string', 'max:255'],
+            'buyer_city'                                  => ['nullable', 'string', 'max:255'],
+            'buyer_area'                                  => ['nullable', 'string', 'max:255'],
+            'buyer_address'                               => ['nullable', 'string', 'max:512'],
+            'order_added_services'                        => ['nullable', 'array'],
+            'carrier_added_services'                      => ['nullable', 'array'],
+            'order_invoice'                               => ['nullable', 'array'],
+            'order_fees'                                  => ['nullable', 'array'],
+            'order_parcel_customers'                      => ['nullable', 'array'],
+            'order_shop_infos'                            => ['nullable', 'array'],
+            'order_details'                               => ['required', 'array'],
+            'order_details.OrderDetail'                   => ['required', 'array'],
+            'order_details.OrderDetail.*.ErpOrderLineNum' => ['required', 'string', 'max:32'],
+            'order_details.OrderDetail.*.SkuNo'           => ['required', 'string', 'max:64'],
+            'order_details.OrderDetail.*.ItemName'        => ['nullable', 'string', 'max:255'],
+            'order_details.OrderDetail.*.ItemUom'         => ['nullable', 'string', 'max:32'],
+            'order_details.OrderDetail.*.ItemQuantity'    => ['required', 'numeric', 'min:1'],
+            'order_details.OrderDetail.*.ItemPrice'       => ['nullable', 'numeric'],
+        ];
+
+        // 动态添加 user_def1 ~ user_def50
+        $userDefRules = [];
+        for ($i = 1; $i <= 50; $i++) {
+            $userDefRules["user_def{$i}"] = ['nullable', 'string', 'max:512']; // 用户自定义字段
+        }
+        return array_merge($rules, $userDefRules);
+    }
+}

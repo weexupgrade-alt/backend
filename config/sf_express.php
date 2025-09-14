@@ -33,5 +33,11 @@ return [
             'body'    => 'UploadOmsItemRequest',
             'uri'     => 'sku-change-info-push'
         ],
-    ]
+    ],
+    'supported_warehouses' => [
+        'TX1',
+        'NC1',
+        'IL1',
+        'CA1'
+    ],
 ];

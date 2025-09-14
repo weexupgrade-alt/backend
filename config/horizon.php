@@ -1503,6 +1503,7 @@ return [
                 'connection' => 'redis',
                 'queue' => [
                     'sf-express:sku-info-change',
+                    'sf-express:bulk-order-confirm-status',
                 ],
                 'balance' => 'false',
                 'processes' => 1,

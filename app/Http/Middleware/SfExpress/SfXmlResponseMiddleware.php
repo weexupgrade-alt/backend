@@ -16,7 +16,8 @@ class SfXmlResponseMiddleware
 {
     private array $xmlResponse = [
         'sf.commodity-create',
-        'sf.users-store'
+        'sf.users-store',
+        'sf.order-create-with-label'
     ];
 
     /**

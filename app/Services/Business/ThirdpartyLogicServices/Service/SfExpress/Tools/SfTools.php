@@ -3,17 +3,29 @@
 namespace App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Tools;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Http\Controllers\Api\SfExpress\SfExpressController;
 use App\Services\Global\SnowflakeService;
+use App\Services\Internal\Notify\Feishu;
 use App\User;
+use App\Warehouse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
+use Imagick;
+use ImagickException;
+use ImagickPixel;
 use SimpleXMLElement;
 use Spatie\ArrayToXml\ArrayToXml;
+use Throwable;
 
 class SfTools
 {
+    public static array $warehouseCodeMap = [
+        'WH789012' => 'IL1',
+        // 添加更多映射关系
+    ];
+
     public static array $keepAliveUser = [];
 
     /**
@@ -27,6 +39,119 @@ class SfTools
     {
         $user = User::where('id', $userId)->first();
         return $user->isDisabled() || (!in_array($user->id, self::$keepAliveUser) && $user->isLimited());
+    }
+
+
+    /**
+     * @desc 获取仓库信息
+     *
+     * @param  string  $warehouseCode
+     *
+     * @return Warehouse
+     * @throws LogicException|Throwable
+     */
+    public static function getWarehouse(string $warehouseCode): Warehouse
+    {
+        $code = self::mapWarehouseCode($warehouseCode);
+        $warehouse = Warehouse::where(['code' => $code, 'active' => true])->first();
+        throw_if(!$warehouse, LogicException::class, 'Warehouse not found or inactive: ' . $code);
+        return $warehouse;
+    }
+
+
+    /**
+     * @desc 映射仓库代码
+     *
+     * @param  string  $warehouseCode
+     *
+     * @return string
+     * @throws LogicException|Throwable
+     */
+    public static function mapWarehouseCode(string $warehouseCode): string
+    {
+        $code = self::$warehouseCodeMap[$warehouseCode] ?? null;
+        throw_if(!$code, LogicException::class, 'No mapped warehouse code for: ' . $warehouseCode);
+        return $code;
+    }
+
+
+    /**
+     * @desc 检查仓库代码是否支持
+     *
+     * @param  string  $warehouseCode
+     *
+     * @return bool
+     */
+    public static function checkSupportWarehouseCode(string $warehouseCode): bool
+    {
+        return in_array($warehouseCode, config('sf_express.supported_warehouses'));
+    }
+
+
+    /**
+     * @desc 处理sf-label图片旋转&&缩放
+     *
+     * @param  string  $base64Image
+     * @param  int     $rotate
+     * @param  int     $newWidth
+     * @param  int     $newHeight
+     *
+     * @return string
+     * @throws ImagickException
+     */
+    public static function resizeAndRotatePdfImage(string $base64Image, int $rotate, int $newWidth, int $newHeight): string
+    {
+        $rotate = -intval($rotate);
+        // 去除base64头部
+        if (str_contains($base64Image, ',')) {
+            $base64Image = substr(strstr($base64Image, ','), 1);
+        }
+        // 替换空格
+        $base64Image = str_replace(' ', '+', $base64Image);
+        $imageData = base64_decode($base64Image);
+        $imagick = app(Imagick::class);
+        // 设置固定分辨率 防止图片旋转后变模糊
+        $imagick->setResolution(300, 300);
+        $imagick->readImageBlob($imageData);
+        // 不设置背景色
+        $backgroundColor = new ImagickPixel('none');
+        $imagick->rotateImage($backgroundColor, $rotate);
+        // 调整图片尺寸 FILTER_LANCZOS 设置图片缩放质量
+        $imagick->resizeImage($newWidth, $newHeight, Imagick::FILTER_LANCZOS, 1);
+        // 设置图片质量
+        $imagick->setImageCompressionQuality(100);
+        $resizedAndRotatedImage = base64_encode($imagick->getImageBlob());
+        $imagick->clear();
+        $imagick->destroy();
+
+        return $resizedAndRotatedImage;
+    }
+
+    /**
+     * 获取顺丰电子面单图片的Base64编码，并进行旋转和缩放处理。
+     *
+     * @param  string  $labelUrl  顺丰电子面单图片的URL地址
+     *
+     * @return string  处理后的Base64编码图片数据
+     * @throws LogicException 如果下载失败或文件类型不支持
+     */
+    public static function getSfLabelImageBase64(string $labelUrl): string
+    {
+        // 获取图片base64
+        $pdfData = Helper::curl($labelUrl, false, false, true);
+        if ($pdfData === false) {
+            Feishu::sendNotifyText('sf_label_image_url 下载失败，原地址' . $labelUrl, Feishu::LEVEL_ERROR, [Feishu::TAG_TIMEOUT]);
+            throw new LogicException('Sf label image download failed: ' . $labelUrl);
+        }
+        $base64Data = base64_encode($pdfData);
+        // 查看文件类型，
+        $extension = Helper::getBase64Extension($base64Data);
+        if (!in_array($extension, ['png', 'jpg', 'pdf'])) {
+            throw new LogicException('Sf label image unsupported file type: ' . $extension);
+        }
+        return $base64Data;
+        // TODO: 顺丰电子面单图片不需要旋转和缩放，暂时注释掉
+        // return self::resizeAndRotatePdfImage($base64Data, 0, 1200, 1800);
     }
 
 
