@@ -181,7 +181,7 @@ use Psr\Container\NotFoundExceptionInterface;
  * @property-read int|null $state_logs_count
  * @property-read TemuQueryBatchOrderList|null $temuBatchOrder
  * @property-read TemuQueryCustomerLabelBatchOrderList|null $temuBulkBatchOrder
- * @property-read \App\User $user
+ * @property-read \App\User|null $user
  * @method static Builder query()
  * @method static Builder outOfStock($isOutOfStock)
  * @method static Builder bySku($sku, $fromDate = null, $endDate = null)
