@@ -181,8 +181,8 @@ return [
                 'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
                 'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
                 'backoff' => 30,
-                'timeout' => env('QUEUE_TIMEOUT', 70),
-                'retry_after' => 90,
+                'timeout' => 120,
+                'retry_after' => 130,
                 'sleep' => 3,
             ],
             'supervisor-6' => [
@@ -192,8 +192,8 @@ return [
                 'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
                 'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
                 'backoff' => 30,
-                'timeout' => env('QUEUE_TIMEOUT', 70),
-                'retry_after' => 90,
+                'timeout' => 120,
+                'retry_after' => 130,
                 'sleep' => 3,
             ],
             'supervisor-7' => [
@@ -521,8 +521,8 @@ return [
                 'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
                 'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
                 'backoff' => 30,
-                'timeout' => env('QUEUE_TIMEOUT', 70),
-                'retry_after' => 90,
+                'timeout' => 120,
+                'retry_after' => 130,
                 'sleep' => 3,
             ],
             'supervisor-6' => [
@@ -532,8 +532,8 @@ return [
                 'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
                 'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
                 'backoff' => 30,
-                'timeout' => env('QUEUE_TIMEOUT', 70),
-                'retry_after' => 90,
+                'timeout' => 120,
+                'retry_after' => 130,
                 'sleep' => 3,
             ],
             'supervisor-7' => [
@@ -861,8 +861,8 @@ return [
                 'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
                 'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
                 'backoff' => 30,
-                'timeout' => env('QUEUE_TIMEOUT', 70),
-                'retry_after' => 90,
+                'timeout' => 120,
+                'retry_after' => 130,
                 'sleep' => 3,
             ],
             'supervisor-6' => [
@@ -872,8 +872,8 @@ return [
                 'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
                 'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
                 'backoff' => 30,
-                'timeout' => env('QUEUE_TIMEOUT', 70),
-                'retry_after' => 90,
+                'timeout' => 120,
+                'retry_after' => 130,
                 'sleep' => 3,
             ],
             'supervisor-7' => [
@@ -1202,8 +1202,8 @@ return [
                 'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
                 'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
                 'backoff' => 30,
-                'timeout' => 60,
-                'retry_after' => 90,
+                'timeout' => 120,
+                'retry_after' => 130,
                 'sleep' => 3,
             ],
             'supervisor-6' => [
@@ -1213,8 +1213,8 @@ return [
                 'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
                 'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
                 'backoff' => 30,
-                'timeout' => 60,
-                'retry_after' => 90,
+                'timeout' => 120,
+                'retry_after' => 130,
                 'sleep' => 3,
             ],
             'supervisor-7' => [
