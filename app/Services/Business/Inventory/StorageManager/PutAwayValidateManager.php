@@ -224,13 +224,18 @@ class PutAwayValidateManager
                     return;
                 }
 
-                // 后续上架流通区，如果系统中已经有密集区储位，那么不能上架
+                // 后续上架流通区，如果系统中已经有密集区储位 && 已有流通区储位，那么不能上架
                 $containerStack = WarehouseStorage::query()
                     ->where('warehouse_id', $this->warehouseId)
                     ->where('commodity_id', $this->commodityId)
                     ->where('storage_area', Warehouse::AREA_STACK)
                     ->exists();
-                if ($containerStack) {
+                $containerRack = WarehouseStorage::query()
+                    ->where('warehouse_id', $this->warehouseId)
+                    ->where('commodity_id', $this->commodityId)
+                    ->where('storage_area', Warehouse::AREA_RACK)
+                    ->exists();
+                if ($containerStack && $containerRack) {
                     throw new InventoryException(Helper::trans('put-away-validate-manager.validate-follow-up-put-away-rack.stack-exists', ['sku' => $this->sku]));
                 }
 

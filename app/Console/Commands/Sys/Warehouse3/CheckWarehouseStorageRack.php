@@ -10,6 +10,7 @@ use App\Warehouse;
 use App\WarehouseStorage;
 use Illuminate\Console\Command;
 
+// @codingStandardsIgnoreStart
 class CheckWarehouseStorageRack extends Command
 {
     /**
@@ -89,22 +90,22 @@ class CheckWarehouseStorageRack extends Command
         }
 
         //商品发货区域和占据储位不一致情况
-        $areasMessage = "脚本未检测到商品发货区域和占据储位不一致情况（正常）" . PHP_EOL;
-        $arckCheckMsg = $this->checkAreaAndStorageAreaDiff(Warehouse::AREA_RACK);
-        $stackCheckMsg = $this->checkAreaAndStorageAreaDiff(Warehouse::AREA_STACK);
-        if ($arckCheckMsg || $stackCheckMsg) {
-            if ($arckCheckMsg) {
-                $isRackError = true;
-            }
-            if ($stackCheckMsg) {
-                $isStackError = true;
-            }
-            $areasMessage = $arckCheckMsg . $stackCheckMsg;
-        }
-
-        $message = $message . $containerMessage . $areasMessage;
+//        $areasMessage = "脚本未检测到商品发货区域和占据储位不一致情况（正常）" . PHP_EOL;
+//        $arckCheckMsg = $this->checkAreaAndStorageAreaDiff(Warehouse::AREA_RACK);
+//        $stackCheckMsg = $this->checkAreaAndStorageAreaDiff(Warehouse::AREA_STACK);
+//        if ($arckCheckMsg || $stackCheckMsg) {
+//            if ($arckCheckMsg) {
+//                $isRackError = true;
+//            }
+//            if ($stackCheckMsg) {
+//                $isStackError = true;
+//            }
+//            $areasMessage = $arckCheckMsg . $stackCheckMsg;
+//        }
+//
+        $message = $message . $containerMessage;
         //有异常才发送飞书告警
-        if ($isCommodityError || $isContainerError || $isRackError || $isStackError) {
+        if ($isCommodityError || $isContainerError) {
             NotifyServer::sendInfo($message, [
                 Feishu::TAG_STORAGE
             ], Feishu::LEVEL_WARN);
@@ -117,53 +118,55 @@ class CheckWarehouseStorageRack extends Command
      * @param string $area 发货区域
      * @return string
      */
-    private function checkAreaAndStorageAreaDiff(string $area = Warehouse::AREA_RACK)
-    {
-        $areasMessage = $otherArea = $errTitle = "";
-        if ($area == Warehouse::AREA_RACK) {
-            $otherArea = Warehouse::AREA_STACK;
-            $errTitle = '发货区域为流通区，无流通区储位但有密集区储位占用';
-        } else {
-            $otherArea = Warehouse::AREA_RACK;
-            $errTitle = '发货区域为密集区，无密集区储位但有流通区储位占用';
-        }
-        $warehouseStorageTable = (new WarehouseStorage())->getTable();
-        $list = CommodityWarehouse::query()
-            ->selectRaw(
-                'distinct "commodity_warehouses".commodity_id, "commodity_warehouses".warehouse_id,"commodity_warehouses".storage_area'
-            )->leftJoin("{$warehouseStorageTable} as w", function ($join) {
-                $join->on('w.commodity_id', '=', 'commodity_warehouses.commodity_id')
-                    ->on('w.warehouse_id', '=', 'commodity_warehouses.warehouse_id')
-                    ->on('w.storage_area', '=', 'commodity_warehouses.storage_area');
-            })->rightJoin("{$warehouseStorageTable} as ws", function ($join) use ($otherArea) {
-                $join->on('ws.commodity_id', '=', 'commodity_warehouses.commodity_id')
-                    ->on('ws.warehouse_id', '=', 'commodity_warehouses.warehouse_id')
-                    ->where('ws.storage_area', '=', $otherArea);
-            })->where('commodity_warehouses.storage_area', $area)
-            ->whereNull("w.id")->get();
-
-        Helper::writeLog('check-warehouse-storage-rack', "检查商品发货区域和占据储位不一致情况({$errTitle})：" . json_encode($list->toArray()));
-
-        if ($list->isNotEmpty()) {
-            $areasMessage = "检测到商品发货区域和占据储位不一致情况（异常）：{$errTitle}" . PHP_EOL;
-            foreach ($list as $item) {
-                $storageInfo = WarehouseStorage::query()
-                    ->selectRaw('count(*) as count,commodity_id,storage_area,warehouse_id')
-                    ->where("commodity_id", $item->commodity_id)
-                    ->where("warehouse_id", $item->warehouse_id)
-                    ->groupBy('commodity_id', 'storage_area', 'warehouse_id')
-                    ->first();
-                $num = 1;
-                if ($storageInfo) {
-                    $areasMessage .= $num . '. 产品ID: ' . $storageInfo->commodity_id . ' 仓库ID: ' . $storageInfo->warehouse_id . ' 区域：' . $storageInfo->storage_area;
-                    /**
-                     * @psalm-suppress UndefinedMagicPropertyFetch
-                     */
-                    $areasMessage .= ' 占用数量：' . $storageInfo->count . PHP_EOL;
-                    $num++;
-                }
-            }
-        }
-        return $areasMessage;
-    }
+//    private function checkAreaAndStorageAreaDiff(string $area = Warehouse::AREA_RACK)
+//    {
+//        $areasMessage = $otherArea = $errTitle = "";
+//        if ($area == Warehouse::AREA_RACK) {
+//            $otherArea = Warehouse::AREA_STACK;
+//            $errTitle = '发货区域为流通区，无流通区储位但有密集区储位占用';
+//        } else {
+//            $otherArea = Warehouse::AREA_RACK;
+//            $errTitle = '发货区域为密集区，无密集区储位但有流通区储位占用';
+//        }
+//        $warehouseStorageTable = (new WarehouseStorage())->getTable();
+//        $list = CommodityWarehouse::query()
+//            ->selectRaw(
+//                'distinct "commodity_warehouses".commodity_id, "commodity_warehouses".warehouse_id,"commodity_warehouses".storage_area'
+//            )->leftJoin("{$warehouseStorageTable} as w", function ($join) {
+//                $join->on('w.commodity_id', '=', 'commodity_warehouses.commodity_id')
+//                    ->on('w.warehouse_id', '=', 'commodity_warehouses.warehouse_id')
+//                    ->on('w.storage_area', '=', 'commodity_warehouses.storage_area');
+//            })->rightJoin("{$warehouseStorageTable} as ws", function ($join) use ($otherArea) {
+//                $join->on('ws.commodity_id', '=', 'commodity_warehouses.commodity_id')
+//                    ->on('ws.warehouse_id', '=', 'commodity_warehouses.warehouse_id')
+//                    ->where('ws.storage_area', '=', $otherArea);
+//            })->where('commodity_warehouses.storage_area', $area)
+//            ->whereNull("w.id")->get();
+//
+//        Helper::writeLog('check-warehouse-storage-rack', "检查商品发货区域和占据储位不一致情况({$errTitle})：" . json_encode($list->toArray()));
+//
+//        if ($list->isNotEmpty()) {
+//            $areasMessage = "检测到商品发货区域和占据储位不一致情况（异常）：{$errTitle}" . PHP_EOL;
+//            foreach ($list as $item) {
+//                $storageInfo = WarehouseStorage::query()
+//                    ->selectRaw('count(*) as count,commodity_id,storage_area,warehouse_id')
+//                    ->where("commodity_id", $item->commodity_id)
+//                    ->where("warehouse_id", $item->warehouse_id)
+//                    ->groupBy('commodity_id', 'storage_area', 'warehouse_id')
+//                    ->first();
+//                $num = 1;
+//                if ($storageInfo) {
+//                    $areasMessage .= $num . '. 产品ID: ' . $storageInfo->commodity_id . ' 仓库ID: ' . $storageInfo->warehouse_id . ' 区域：' . $storageInfo->storage_area;
+//                    /**
+//                     * @psalm-suppress UndefinedMagicPropertyFetch
+//                     */
+//                    $areasMessage .= ' 占用数量：' . $storageInfo->count . PHP_EOL;
+//                    $num++;
+//                }
+//            }
+//        }
+//        return $areasMessage;
+//    }
 }
+
+// @codingStandardsIgnoreEnd
