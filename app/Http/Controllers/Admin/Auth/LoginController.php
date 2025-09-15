@@ -120,6 +120,8 @@ class LoginController extends Controller
         foreach ($serviceMenuMap as $property => $menuKey) {
             $menuData = $this->filterMenuByService($currentWarehouse, $property, $menuKey, $menuData);
         }
+        // 重置数组索引
+        $menuData = array_values($menuData);
 
         /** @psalm-suppress UndefinedInterfaceMethod */
         $userInfo->menuData = $menuData;
