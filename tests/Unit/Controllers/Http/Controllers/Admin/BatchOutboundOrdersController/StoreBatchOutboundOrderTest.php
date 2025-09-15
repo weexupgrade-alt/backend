@@ -130,7 +130,6 @@ class StoreBatchOutboundOrderTest extends RobotTestCase
         // 只要不是 充足的状态，就不能创建拣货批次
         $orderItem->lock_status = $this->faker->randomElement([
             OrderItem::SKU_CONTAINER_INSUFFINCIENCY,
-            OrderItem::SKU_WAIT_SUPPLY,
             OrderItem::SKU_INSUFFINCIENCY
         ]);
         $orderItem->save();

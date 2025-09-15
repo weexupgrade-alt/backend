@@ -338,32 +338,12 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
                         Helper::writeLog($this->logFile, $message);
                         $messages[] = $message;
                     }
-                } elseif ($item->lock_status == OrderItem::SKU_WAIT_SUPPLY) {
-                    $container = WarehouseStorage::where([
-                        'warehouse_id' => $order->warehouse_id,
-                        'commodity_id' => $item->commodity->id,
-                        'storage_area' => Warehouse::AREA_RACK,
-                    ])
-                    ->first();
-                    if (empty($container) && $item->commodity->getOutboundArea($order->warehouse_id) == Warehouse::AREA_RACK) {
-                        $message = "订单：{$order->id},{$order->orderId}，中的商品：{$item->commodity->id}, {$item->commodity->barCode} 锁定状态为：等待补货，但没有占据流通区储位";
-                        Helper::writeLog($this->logFile, $message);
-                        $messages[] = $message;
-                    } else {
-                        $countRackFree = $container->countFree(); // 流通区未锁定数量
-                        $countStack = $item->commodity->warehouseNotTransportMountedCountRealTime($order->warehouse_id, Warehouse::AREA_STACK);
-                        if ($item->count < $countRackFree || $item->count > $countRackFree + $countStack) {
-                            $message = "订单：{$order->id},{$order->orderId}，中的商品：{$item->commodity->id}, {$item->commodity->barCode} 锁定状态为：等待补货，但发货数量为：{$item->count}，流通区未锁定数量为：{$countRackFree}，密集区数量为：{$countStack}";
-                            Helper::writeLog($this->logFile, $message);
-                            $messages[] = $message;
-                        }
-                    }
                 }
 
                 // 校验一下 backlog 表锁定数量是否正确
                 $backlogCount = $item->backlogs()->sum('count');
                 if (
-                    in_array($item->lock_status, [null, OrderItem::SKU_INSUFFINCIENCY, OrderItem::SKU_CONTAINER_INSUFFINCIENCY, OrderItem::SKU_WAIT_SUPPLY]) &&
+                    in_array($item->lock_status, [null, OrderItem::SKU_INSUFFINCIENCY, OrderItem::SKU_CONTAINER_INSUFFINCIENCY]) &&
                     $backlogCount > 0 && $this->isNeedCheck($order)
                 ) {
                     $message = "订单：{$order->id},{$order->orderId}，中的商品：{$item->commodity->id}, {$item->commodity->barCode} 锁定状态为：

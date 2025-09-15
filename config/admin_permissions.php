@@ -103,6 +103,7 @@ return [
             [
                 'key' => 'users-full-access',
                 'name' => '完整数据访问',
+                'name_en' => 'Full Data Access',
                 'values' => [
                     'admin.users.full-access'
                 ],
@@ -180,6 +181,7 @@ return [
             [
                 'key' => 'commodities-full-access',
                 'name' => '完整数据访问',
+                'name_en' => 'Full Data Access',
                 'values' => [
                     'admin.commodities.full-access'
                 ],
@@ -1515,6 +1517,7 @@ return [
     [
         'key' => 'hybrid-picking',
         'name' => '混合拣货服务',
+        'name_en' => 'Hybrid Picking Services',
         'children' => [
             [
                 'key' => 'hybrid-picking-order-jobs-index',
@@ -1675,6 +1678,7 @@ return [
             [
                 'key' => 'user-panel-confirm-vendors-transfer',
                 'name' => '审核用户渠道配置',
+                'name_en' => 'Review User Channel Config',
                 'values' => [
                     'admin.user-panel.confirm-vendors-transfer',
                 ],
@@ -1682,6 +1686,7 @@ return [
             [
                 'key' => 'user-panel-reset-vendors-transfer',
                 'name' => '重置用户渠道配置',
+                'name_en' => 'Reset User Channel Config',
                 'values' => [
                     'admin.user-panel.reset-vendors-transfer',
                 ],

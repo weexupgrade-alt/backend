@@ -181,7 +181,7 @@ use Psr\Container\NotFoundExceptionInterface;
  * @property-read int|null $state_logs_count
  * @property-read TemuQueryBatchOrderList|null $temuBatchOrder
  * @property-read TemuQueryCustomerLabelBatchOrderList|null $temuBulkBatchOrder
- * @property-read \App\User $user
+ * @property-read \App\User|null $user
  * @method static Builder query()
  * @method static Builder outOfStock($isOutOfStock)
  * @method static Builder bySku($sku, $fromDate = null, $endDate = null)
@@ -794,6 +794,10 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     public function beforeConfirm()
     {
+        // 创建确认开始时间热 key 只保留 5 分钟，飞书群确定 202506241800
+        // 遵循：业务实体:实体标识:实体属性 这种格式，比如 outbound_order:{id}:confirming
+        $key = "outbound_order:{$this->id}:confirm_at";
+        Redis::setex($key, 300, now()->toDateTimeString());
         SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_SMALL_ORDER_CHANGE_STATE);
         foreach ($this->items as $item) {
             Commodity::banByTransfer($item->commodity_id, $this->warehouse_id);
@@ -815,10 +819,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             }
         }
         $this->confirm_at = Carbon::now()->toDateTimeString();
-        // 创建确认开始时间热 key 只保留 5 分钟，飞书群确定 202506241800
-        // 遵循：业务实体:实体标识:实体属性 这种格式，比如 outbound_order:{id}:confirming
-        $key = "outbound_order:{$this->id}:confirm_at";
-        Redis::setex($key, 300, now()->toDateTimeString());
     }
 
     /**
@@ -1896,9 +1896,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         } elseif (isset($skuStatus[OrderItem::SKU_CONTAINER_INSUFFINCIENCY])) {
             // 如果有 sku 储位容量不足，则订单状态置为储位容量不足
             $this->sufficiency = OrderItem::SKU_CONTAINER_INSUFFINCIENCY;
-        } elseif (isset($skuStatus[OrderItem::SKU_WAIT_SUPPLY])) {
-            // 如果有 sku 可补货，则状态置为可补货，其次才是缺货；都有货才为有货
-            $this->sufficiency = OrderItem::SKU_WAIT_SUPPLY;
         } elseif (isset($skuStatus[OrderItem::SKU_INSUFFINCIENCY])) {
             $this->sufficiency = OrderItem::SKU_INSUFFINCIENCY;
         } else {
@@ -1932,7 +1929,10 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             }
 
             if ($model->erp_name) {
-                $order = OutboundOrder::where('erp_name', $model->erp_name)->where('erp_order_id', $model->erp_order_id)->first();
+                $order = OutboundOrder::where('erp_name', $model->erp_name)
+                    ->where('erp_order_id', $model->erp_order_id)
+                    ->where('user_id', $model->user_id)
+                    ->first();
                 if ($order) {
                     throw new LogicException(Helper::trans('outbound-order.erp.duplicate-order', ['erpName' => $model->erp_name, 'erpOrderId' => $model->erp_order_id, 'ziptoOrderId' => $order->orderId]));
                 }
@@ -1950,6 +1950,16 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         self::updating(
             function ($model) {
+                // erp_order_id 去重
+                if ($model->erp_name) {
+                    $order = OutboundOrder::where('erp_name', $model->erp_name)
+                        ->where('id', '!=', $model->id)
+                        ->where('user_id', $model->user_id)
+                        ->where('erp_order_id', $model->erp_order_id)->first();
+                    if ($order) {
+                        throw new LogicException(Helper::trans('outbound-order.erp.duplicate-order', ['erpName' => $model->erp_name, 'erpOrderId' => $model->erp_order_id, 'ziptoOrderId' => $order->orderId]));
+                    }
+                }
                 $model->holdEntryBox(true);
             }
         );

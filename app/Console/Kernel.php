@@ -88,6 +88,7 @@ use App\Console\Commands\Ones\ReprintOutboundOrderWatermark;
 use App\Console\Commands\Ones\ResetTimestampWithoutTimeZone;
 use App\Console\Commands\Ones\Robot\InitRobotToteAndBin;
 use App\Console\Commands\Ones\StatisticRepeatLockStockCommoditiesCommand;
+use App\Console\Commands\Ones\ReleaseEmptyStorage;
 use App\Console\Commands\Ones\Temp\OpenAllUserSupportTicketsCommand;
 use App\Console\Commands\Ones\TranslateDataAbsolutePathToRelativePath;
 use App\Console\Commands\Ones\UniUniAndUniUniPlusMerge;
@@ -110,7 +111,6 @@ use App\Console\Commands\Sys\Charge\LockForSchedulesMaking;
 use App\Console\Commands\Sys\Charge\ReturnStorageHistoryMakeSchedules;
 use App\Console\Commands\Sys\Charge\UnpaidOrderSchedules;
 use App\Console\Commands\Sys\Check\AliyunLogCheck;
-use App\Console\Commands\Sys\Check\CheckContainerSupplyCommand;
 use App\Console\Commands\Sys\Check\CheckUsersERPNames;
 use App\Console\Commands\Sys\Check\CheckWeightSizeNegative;
 use App\Console\Commands\Sys\Check\CommodityTotalMountedCountCheck;
@@ -155,6 +155,8 @@ use App\Console\Commands\Sys\Hybrid\HybridOrderJobsTimeout;
 use App\Console\Commands\Ones\AddOrderInfoForInventoryLogCommand;
 use App\Console\Commands\Ones\Fixtures\CorrectHybridPickingOrderJobsStateWhichNotScanned;
 use App\Console\Commands\Ones\Fixtures\CorrectRobotOrderJobsStateWhichNotScanned;
+use App\Console\Commands\Ones\Release\Acl\AssignMenuesToRoles;
+use App\Console\Commands\Ones\Release\Acl\ImportAdminPermissionsToDatabase;
 use App\Console\Commands\Ones\Robot\AddW30Totes;
 use App\Console\Commands\Ones\Robot\ChangeW30ToteToW3X;
 use App\Console\Commands\Sys\PollAndCheckHangUpOrders;
@@ -291,6 +293,8 @@ class Kernel extends ConsoleKernel
         // --- ones 一次性命令 开始 ---
         // 单次执行数据修复
         StatisticRepeatLockStockCommoditiesCommand::class,
+        // 释放空储位命令
+        ReleaseEmptyStorage::class,
         ResetTimestampWithoutTimeZone::class,
 
         // 修改产品表need_measure字段，判断是否为全仓库首次上架
@@ -339,6 +343,10 @@ class Kernel extends ConsoleKernel
         CorrectRobotOrderJobsStateWhichNotScanned::class,
         CorrectHybridPickingOrderJobsStateWhichNotScanned::class,
 
+        // host 权限配置导入到数据库
+        ImportAdminPermissionsToDatabase::class,
+        AssignMenuesToRoles::class,
+
         HandleInboundBoxTrackingAt::class,
 
         // --- ones 一次性命令 结束 ---
@@ -386,7 +394,6 @@ class Kernel extends ConsoleKernel
 
         // 产品合并脚本
         CheckBuCommodityStateCommand::class, // 辅助查询产品合并当中是否碰到了业务阻碍
-        CheckContainerSupplyCommand::class,
         CheckOnlineChargeOrder::class,
 
         // 新增小包储位
@@ -558,7 +565,6 @@ class Kernel extends ConsoleKernel
         $schedule->command(PgStatStatementsCheck::class)->dailyAt('07:10');
 
         $schedule->command(CommodityTotalMountedCountCheck::class)->everyThirtyMinutes();
-        $schedule->command(CheckContainerSupplyCommand::class)->dailyAt("20:20");
 
         $schedule->command(AutoCreateRobotPickBatch::class)->dailyAt('21:00');
         // temu 定时检查

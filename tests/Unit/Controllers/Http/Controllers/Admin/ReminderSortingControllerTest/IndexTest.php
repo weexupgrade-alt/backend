@@ -208,10 +208,6 @@ class IndexTest extends TestCase
         $role = AdminRole::query()->find($adminUser->role_id);
         $newRole = $role->replicate();
         $newRole->name = '单元测试角色名称';
-
-        $permissions = $newRole->permissions;
-        $permissions['IL1']['messages'][] = 'admin.reminder-sorting.index';
-        $newRole->permissions = $permissions;
         $newRole->save();
 
         $adminRole = AdminRole::query()->where(['name' => '单元测试角色名称'])->first();

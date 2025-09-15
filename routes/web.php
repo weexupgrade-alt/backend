@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AdminPermissionController;
 use App\Http\Controllers\AsyncTask\BackendTaskController;
 use App\Http\Controllers\HomeController;
 use Illuminate\Support\Facades\Route;
@@ -497,4 +498,10 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::get('activity-logs/list', [\App\Http\Controllers\Admin\ActivityLogController::class, 'list'])->name('admin.data-compass.activity-logs-list');
 
     Route::get('helper/format-tracking', 'HelperController@formatTracking')->name('admin.helper.format-tracking');
+
+    // 权限管理
+    Route::get('permissions/tree', 'AdminPermissionsController@tree')->name('admin.permissions.tree');
+    Route::post('permissions', 'AdminPermissionsController@store')->name('admin.permissions.store');
+    Route::put('permissions/{permission}', 'AdminPermissionsController@update')->name('admin.permissions.update');
+    Route::delete('permissions/{permission}', 'AdminPermissionsController@destroy')->name('admin.permissions.destroy');
 });

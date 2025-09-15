@@ -55,7 +55,6 @@ class OrderItem extends CommonOrderItem implements Auditable
     public const SKU_CONTAINER_INSUFFINCIENCY = 'container_insufficiency';
     public const SKU_SUFFINCIENCY = 'sufficiency';
     public const SKU_INSUFFINCIENCY = 'insufficiency';
-    public const SKU_WAIT_SUPPLY = 'wait_supply';
 
     private $inventoryManager = null;
 

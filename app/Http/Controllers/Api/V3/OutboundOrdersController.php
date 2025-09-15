@@ -407,13 +407,15 @@ class OutboundOrdersController extends ApiController
                     );
                 }
                 $transformedBarcodes = [];
-
-                foreach ($item['newBarcodes'] as $barcode) {
-                    $transformedBarcodes[] = [
-                        'new_barcode' => $barcode['newBarcode'],// 转换字段名
-                        'count' => $barcode['count'],
-                    ];
+                if (!empty($item['newBarcodes'])) {
+                    foreach ($item['newBarcodes'] as $barcode) {
+                        $transformedBarcodes[] = [
+                            'new_barcode' => $barcode['newBarcode'],// 转换字段名
+                            'count' => $barcode['count'],
+                        ];
+                    }
                 }
+
                 $commodityItems[] = [
                     'id' => $item['commodityId'],// 字段名转换
                     'count' => $item['count'],
