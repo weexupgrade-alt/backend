@@ -42,8 +42,11 @@ class ChannelsPriceTable extends Model implements Auditable
         'price_table' => 'array',
     ];
 
-    // 是否切换为从文件获取数据
+    // 主服务是否切换为从文件获取数据
     public static bool $isGetDataForFile = false;
+
+    // 用户面板是否从文件获取数据
+    public static bool $isUserPanelGetDataForFile = true;
 
     public static function getRedisCacheKey()
     {

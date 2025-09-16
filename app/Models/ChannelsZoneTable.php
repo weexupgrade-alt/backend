@@ -42,8 +42,11 @@ class ChannelsZoneTable extends Model implements Auditable
         'zone_table' => 'array',
     ];
 
-    // 是否切换为从文件获取数据
+    // 主服务是否切换为从文件获取数据
     public static bool $isGetDataForFile = false;
+
+    // 用户面板是否从文件获取数据
+    public static bool $isUserPanelGetDataForFile = true;
 
     public static function getRedisCacheKey()
     {
@@ -100,7 +103,6 @@ class ChannelsZoneTable extends Model implements Auditable
             /** @phpstan-ignore-next-line */
             return null;
         } catch (\Exception $e) {
-            // 拿取异常信息推送飞书
             // 拿取异常信息推送飞书
             $content = '从数据库拿取分区表异常，异常信息：' . $e->getMessage() . PHP_EOL;
             $content .= 'key：' . $key . PHP_EOL;

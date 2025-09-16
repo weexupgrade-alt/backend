@@ -2248,6 +2248,17 @@ class ShippingChannel
             $warehouseId = $this->getAttribute('warehouse_id') ?? 1;
         }
 
+        // 如果是从文件来获取分区表的话，这里直接从文件拿取数据
+        if (ChannelsZoneTable::$isUserPanelGetDataForFile) {
+            $zoneTableName = $this->attributes['zone_table'] . $warehouseId;
+            $zoneTableFilePath = config_path() . '/shipping/zone_tables/' . $zoneTableName . '.csv';
+
+            if (!file_exists($zoneTableFilePath)) {
+                return [];
+            }
+            return file_get_contents($zoneTableFilePath);
+        }
+        // 否则的话，从缓存以及数据库拿取数据
         /** @phpstan-ignore-next-line */
         $zoneTable = ChannelsZoneTable::getData($key, $warehouseId, $this->attributes['zone_table'] ?? null);
 
@@ -2279,6 +2290,14 @@ class ShippingChannel
         // 从数据库or缓存拿取价格表
         $key = $this->getAttribute('key');
         $warehouseId = null;
+        // 根据配置，选择用户面板是从文件获取数据还是从缓存和数据库获取数据
+        if (ChannelsPriceTable::$isUserPanelGetDataForFile) {
+            $priceTableFilePath = config_path() . '/shipping/price_tables/' . $this->price_table . '.csv';
+            if (!file_exists($priceTableFilePath)) {
+                return [];
+            }
+            return file_get_contents($priceTableFilePath);
+        }
         $priceTable = ChannelsPriceTable::getData($key, $warehouseId, $this->attributes['price_table'] ?? null);
         if (!$priceTable) {
             return [];
