@@ -10,6 +10,10 @@ Route::group(['namespace' => 'Api\SfExpress', 'middleware' => ['sf']], function 
     // 3.1 商品下发接口
     Route::post('commodity-create', ['as' => 'sf.commodity-create', 'uses' => 'CommoditiesController@commodityCreate']);
     # 入库域
+    // 3.4 入库单下发接口
+    Route::post('inbound-order-store', ['as' => 'sf.inbound-order-store', 'uses' => 'InboundOrdersController@store']);
+    // 3.5 入库单取消下发接口
+    Route::post('inbound-order-cancel', ['as' => 'sf.inbound-order-cancel', 'uses' => 'InboundOrdersController@cancel']);
     # 出库域
     // 3.6 出库单下发接口
     Route::post('order-create-with-label', ['as' => 'sf.order-create-with-label', 'uses' => 'CustomerLabelOrdersController@orderCreateWithLabel']);

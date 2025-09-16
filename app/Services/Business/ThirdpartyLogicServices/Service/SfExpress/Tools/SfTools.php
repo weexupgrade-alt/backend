@@ -23,6 +23,7 @@ class SfTools
 {
     public static array $warehouseCodeMap = [
         'WH789012' => 'IL1',
+        'CDC' => 'IL1',
         // 添加更多映射关系
     ];
 

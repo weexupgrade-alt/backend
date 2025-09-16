@@ -14,6 +14,8 @@ class WarehouseEntryService
         'is_official_shipper' => 'required|boolean',
         'trackingNumber' => 'required|string',
         'commercial_invoice_url' => 'nullable|string',
+        'entry_type' => 'nullable|string',
+        'load_type' => 'nullable|string',
         'packing_list_url' => 'nullable|string',
         'customs_file_url' => 'nullable|string',
         'remark' => 'nullable|string',
