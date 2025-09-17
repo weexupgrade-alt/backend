@@ -16,6 +16,7 @@ trait HybridPickingCommonTrait
             /** @var Warehouse $warehouse */
             $warehouse = Warehouse::find($warehouseId);
             if (!$warehouse || !$warehouse->has_hybrid_picking) { /** @phpstan-ignore-line */
+                // @codingStandardsIgnoreLine
                 throw new LogicException("该仓库不支持混合拣货服务");
             }
         }
@@ -24,7 +25,7 @@ trait HybridPickingCommonTrait
     public function labelScanable($labelSn)
     {
         // 混合拣货服务与机器人共用料箱配置
-        $scanable = config('robot_tote_label')['scanable'];
+        $scanable = config('hybrid_tote')['scanable'];
         /** @psalm-suppress UndefinedClass */
         return HybridPickingTrait::configMatching($scanable, $labelSn);
     }

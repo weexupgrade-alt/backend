@@ -4,12 +4,13 @@ namespace Tests\Unit\Services\Charge\Manager;
 
 use App\Helper;
 use App\InboundOrder;
+use App\InboundOrderBox;
 use App\Services\Business\Charge\Manager\WarehouseEntry\Official\UnloadingFullManager;
 use Mockery;
 use App\Services\Internal\Notify\Feishu;
-use Carbon\Carbon;
 use Tests\FeatureTestCase;
 
+// @codingStandardsIgnoreStart
 class OfficialUnloadingFullManagerTest extends FeatureTestCase
 {
     public function setUp(): void
@@ -87,25 +88,20 @@ class OfficialUnloadingFullManagerTest extends FeatureTestCase
     public function testGetUnloadingSkusCharge()
     {
         foreach ($this->getChargeTestData('CHARGE_NAME_UNLOADING_SKUS') as $item) {
-            Carbon::setTestNow($item['date']); // 设置当前时间
             $entry = Mockery::mock(InboundOrder::class)->makePartial();
             $entry->container_standard = $item['container_standard'];
             $entry->currency = $item['currency'];
-            $entry->item_count = $item['items_count'];
-            $entry->shouldReceive('items->select->get->pluck->unique->count')->times(1)->andReturn($item['count']);
+            $box = Mockery::mock(InboundOrderBox::class);
+            $mock = Mockery::mock();
+            $mock->shouldReceive('select->get->pluck->unique->count')->andReturn($item['skus_count']);
+            $mock->shouldReceive('sum')->andReturn($item['items_count']);
+            $box->shouldReceive('items')->andReturn($mock);
+            $entry->boxes = [$box];
             $manager = new UnloadingFullManager($entry);
             $chargeItem = $manager->getUnloadingSkus();
-            if ($item['charge_base'] == 0) {
-                // 不计算该价格时，不返回 ChargeItem
-                $this->assertNull($chargeItem, "TestData:" . json_encode($item));
-            } else {
-                // 实际计算时是单价 * 超出品类（商品）数，此处比较的 charge_base 是计算后的价格
-                $this->assertEquals($item['charge_base'], $chargeItem->price(), "TestData:" . json_encode($item));
-            }
+            $this->assertEquals($item['charge_base'], $chargeItem->price(), "TestData:" . json_encode($item));
         }
-        Carbon::setTestNow();
     }
-
 
     /**
      * @group Unit/Services/Charge/Manager
@@ -122,6 +118,13 @@ class OfficialUnloadingFullManagerTest extends FeatureTestCase
         $entry->state = InboundOrder::STATE_ON_SHELVES;
         $entry->container_standard = '20GP';
         $entry->has_live_unloading_charge = false;
+        // SKU 少于 3
+        $mock = Mockery::mock();
+        $box = Mockery::mock();
+        $mock->shouldReceive('select->get->pluck->unique->count')->andReturn(2);
+        $mock->shouldReceive('sum')->andReturn(2);
+        $box->shouldReceive('items')->andReturn($mock);
+        $entry->boxes = [$box];
         $manager = new UnloadingFullManager($entry);
         $isZeroPermitted = $manager->isZeroPermitted();
         // 非首次上架
@@ -170,24 +173,83 @@ class OfficialUnloadingFullManagerTest extends FeatureTestCase
         $this->assertEquals(0, $chargeItem->price());
 
 
-        // 普通用户，箱子数 499，SKU数30，超过25，有卸柜SKU附加费
+        // 普通用户，单个箱子，SKU数3，超过2，有卸柜SKU附加费
         $entry->user_id = 80000;
-        $entry->shouldReceive('items->select->get->pluck->unique->count')->andReturnValues([30, 30, 30, 30, 91, 91]);
-        $entry->item_count = 1;
+        $mock = Mockery::mock();
+        $box = Mockery::mock();
+        $mock->shouldReceive('select->get->pluck->unique->count')->andReturn(3);
+        $mock->shouldReceive('sum')->andReturn(3);
+        $box->shouldReceive('items')->andReturn($mock);
+        $entry->boxes = [$box];
         $isZeroPermitted = $manager->isZeroPermitted();
         $this->assertEquals(false, $isZeroPermitted);
-        $chargeItem = $manager->getUnloadingSkus();
-        $this->assertNotEquals(0, $chargeItem->price());
-        // 特殊客户，箱子数 499，SKU数低于90个，没有卸柜SKU附加费
-        $entry->user_id = 82837;
-        // $isZeroPermitted = $manager->isZeroPermitted();
-        // $this->assertEquals(true, $isZeroPermitted);
-        // $chargeItem = $manager->getUnloadingSkus();
-        // $this->assertEquals(null, $chargeItem);
-        // 超过 90个有费用
-        $isZeroPermitted = $manager->isZeroPermitted();
-        $this->assertEquals(false, $isZeroPermitted);
-        $chargeItem = $manager->getUnloadingSkus();
-        $this->assertNotEquals(0, $chargeItem->price());
+    }
+
+    /**
+     * @group Unit/Services/Charge/Manager
+     * 测试生成扣费备注
+     */
+    public function testExecuteChargeAtOnce()
+    {
+        $entry = Mockery::mock(InboundOrder::class)->makePartial();
+        $entry->container_standard = '20GP';
+        $entry->currency = 'USD';
+        $manager = new FakeOfficialUnloadingFullManager($entry);
+        $manager->setPriceTable([
+            'items' => [
+                [
+                    'name' => '卸柜SKU附加费',
+                    'logMeta' => ['boxes' => [
+                        ['box_id' => 1,'charge_status' => false],
+                        ['box_id' => 2,'charge_status' => false],
+                        ['box_id' => 3,'charge_status' => true],
+                    ]]
+                ],
+                [
+                    'name' => '卸柜费',
+                    'logMeta' => []
+                ]
+            ]
+        ]);
+        $manager->setTestFunc(function ($message) {
+            $this->assertStringContainsString('货柜类型20GP扣费', $message);
+            $this->assertStringContainsString('箱号:3多SKU清点扣费', $message);
+        });
+        $manager->executeChargeAtOnce();
     }
 }
+
+class FakeOfficialUnloadingFullManager extends UnloadingFullManager
+{
+    private $testFunc;
+    /**
+     * 重写executeAtomicCharge方法，校验传参
+     */
+    public function executeAtomicCharge($totalPrice, $message, $orderId = null, $tracking = null, $meta = null, $force = false)
+    {
+        if (is_callable($this->testFunc)) {
+            return call_user_func($this->testFunc, $message);
+        }
+    }
+    public function getPackageNameMap($model)
+    {
+        return 'official_full';
+    }
+    public function priceTable()
+    {
+        return $this->priceTable;
+    }
+    public function totalPrice()
+    {
+        return 0;
+    }
+    public function setTestFunc($func)
+    {
+        $this->testFunc = $func;
+    }
+    public function setPriceTable($priceTable)
+    {
+        $this->priceTable = $priceTable;
+    }
+}
+// @codingStandardsIgnoreEnd

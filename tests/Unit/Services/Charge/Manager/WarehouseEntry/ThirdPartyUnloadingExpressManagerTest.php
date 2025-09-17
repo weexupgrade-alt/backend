@@ -36,7 +36,7 @@ class ThirdPartyUnloadingExpressManagerTest extends FeatureTestCase
             $entry->shouldReceive('boxes->count')->andReturn($item['count']);
             $manager = new UnloadingExpressManager($entry);
             $chargeItem = $manager->getUnloadingCharge();
-            $this->assertEquals($item['charge_base'], $chargeItem->price(), "测试数据:" . json_encode($item));
+            $this->assertEquals($item['charge_base'], $chargeItem->price(), "TestData:" . json_encode($item));
         }
     }
     /**
@@ -54,7 +54,7 @@ class ThirdPartyUnloadingExpressManagerTest extends FeatureTestCase
             // $entry->shouldReceive('boxes->count')->andReturn($item['count']);
             $manager = new UnloadingExpressManager($entry);
             $chargeItem = $manager->getUnloadingBoxes();
-            $this->assertEquals($item['charge_base'], $chargeItem->price(), "测试数据:" . json_encode($item));
+            $this->assertEquals($item['charge_base'], $chargeItem->price(), "TestData:" . json_encode($item));
         }
     }
     /**
@@ -72,7 +72,7 @@ class ThirdPartyUnloadingExpressManagerTest extends FeatureTestCase
             // $entry->shouldReceive('items->select->get->pluck->unique->count')->andReturn($item['count']);
             $manager = new UnloadingExpressManager($entry);
             $chargeItem = $manager->getUnloadingSkus();
-            $this->assertEquals($item['charge_base'], $chargeItem->price(), "测试数据:" . json_encode($item));
+            $this->assertEquals($item['charge_base'], $chargeItem->price(), "TestData:" . json_encode($item));
         }
     }
 
@@ -88,6 +88,13 @@ class ThirdPartyUnloadingExpressManagerTest extends FeatureTestCase
         $entry = Mockery::mock(InboundOrder::class)->makePartial();
         $entry->currency = 'USD';
         $entry->shouldReceive('boxes->count')->andReturn(1);
+        // SKU 少于 3
+        $mock = Mockery::mock();
+        $box = Mockery::mock();
+        $mock->shouldReceive('select->get->pluck->unique->count')->andReturn(2);
+        $mock->shouldReceive('sum')->andReturn(2);
+        $box->shouldReceive('items')->andReturn($mock);
+        $entry->boxes = [$box];
         $manager = new UnloadingExpressManager($entry);
         $isZeroPermitted = $manager->isZeroPermitted();
         // 美元 允许为零

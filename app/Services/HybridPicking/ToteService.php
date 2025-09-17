@@ -175,6 +175,7 @@ class ToteService
         $toteSn = $this->getTote()->tote_sn;
         $warehouseId = $this->getTote()->warehouse_id;
         // 获取当前仓库的所有拣货任务
+        /** @psalm-suppress TooManyArguments */
         return HybridPickingOrderJob::where('warehouse_id', $warehouseId)
             ->where('tote_sn', $toteSn)
             ->where('state', HybridPickingOrderJob::STATE_PROCESSING)
@@ -306,8 +307,8 @@ class ToteService
             // 如果是 SINGLE 任务，直接返回 X1 料箱
             return 'X1';
         } else {
-            // 如果是 STANDARD 任务，直接返回 X9 料箱
-            return 'X9';
+            // 如果是 STANDARD 任务，直接返回 W9X 料箱
+            return 'W9X';
         }
 //        $toteTypes = $this->getToteTypesByJobMethod($orderJob->job_method);
 //        $orderJobToteType = null;

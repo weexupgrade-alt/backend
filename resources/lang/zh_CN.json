@@ -2343,7 +2343,7 @@
   "put-away-validate-manager.validate-first-put-away-rack.rack-must-full-first-time": "商品：:sku 发货区域为流通区首次上架流通区储位时必须放满",
   "put-away-validate-manager.validate-first-put-away-rack.stack-only": "SKU：:sku 发货区域为密集区只能上架密集区储位",
   "put-away-validate-manager.validate-first-put-away-rack.stack-only-config": "用户:userId只能上架到密集区的:start-:end储位",
-  "put-away-validate-manager.validate-follow-up-put-away-rack.stack-exists": "SKU：:sku，此商品已经有密集区储位，不可以上架流通区",
+  "put-away-validate-manager.validate-follow-up-put-away-rack.stack-exists": "SKU：:sku，此商品已经有一个流通区储位，不可以再上架流通区",
   "put-away-validate-manager.validate-follow-up-put-away-rack.single-rack-only": "SKU：:sku 单个商品只能占用一个流通区储位",
   "put-away-validate-manager.validate-follow-up-put-away-rack.stack-only": "商品：:sku 发货区域为密集区只能上架密集区储位",
   "put-away-validate-manager.validate-main.same-container": "barCode：:barCodes，产品填写的储位是相同的，请进行检查",
@@ -2959,5 +2959,6 @@
   "backend-task.financial-transaction-statement-refund-excel-reader.name": "批量流水返款导入",
   "backend-task.financial-transaction-surcharge-excel-reader.name": "批量额外扣费导入",
   "outbound-order-transfer.product-not-exist": "产品 ID :commodityId 不存在",
+  "admin-permissions.permission-not-exist": "权限不存在",
   "the.end.line": "结束行，翻译内容加在这一行的上面，避免合并冲突"
 }

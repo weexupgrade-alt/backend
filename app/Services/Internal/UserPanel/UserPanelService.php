@@ -835,7 +835,7 @@ class UserPanelService
     public function postChargePackagesForTransfer(array $postData): mixed
     {
         $jsonData = [
-            'json' => self::convertDataConfigArrayToHash($postData)
+            'json' => $postData
         ];
         return $this->requestAuthentic("ChargePackages", "POST", "/charge_packages/save", $jsonData);
     }
@@ -863,7 +863,7 @@ class UserPanelService
     public function postChargeItemsForTransfer(array $postData): mixed
     {
         $jsonData = [
-            'json' => self::convertDataConfigArrayToHash($postData)
+            'json' => $postData
         ];
         return $this->requestAuthentic("ChargeItems", "POST", "/charge_items/create", $jsonData);
     }
@@ -877,7 +877,7 @@ class UserPanelService
     public function updateChargeItemsForTransfer(array $postData): mixed
     {
         $jsonData = [
-            'json' => self::convertDataConfigArrayToHash($postData)
+            'json' => $postData
         ];
         return $this->requestAuthentic("ChargeItems", "PUT", "/charge_items/update", $jsonData);
     }

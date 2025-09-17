@@ -202,14 +202,10 @@ class OutboundOrdersService
      */
     public function index($request)
     {
-        $startTotal = microtime(true);
-
         list($ordersQuery) = $this->dealCommonQueries($request);
-        $ordersQuery->with(['items.commodity', 'shipTo', 'shipOrderAddress', 'boxes']);
+        $ordersQuery->with(['items.commodity', 'shipTo', 'shipOrderAddress', 'boxes', 'user']);
 
-        $startPagination = microtime(true);
         $pagination = $ordersQuery->paginate($request->input('limit', 50));
-        $paginationTime = round((microtime(true) - $startPagination) * 1000, 2);
 
         $orders = $pagination->getCollection();
         foreach ($orders as &$order) {
@@ -226,7 +222,6 @@ class OutboundOrdersService
             if ($order->deleted_at) {
                 $order->state = 'deleted';
             }
-            unset($order->user);
         }
         return Helper::simplePaginateResponse($pagination->setCollection($orders));
     }
@@ -272,6 +267,18 @@ class OutboundOrdersService
             unset($order['user']);
             return ['data' => ['order' => $order]];
         } else {
+            // 单独取出分箱数据 批量中转
+            if ($order->order_type == OutboundOrder::TYPE_TRANSFER) {
+                $boxIds = $order->boxes->pluck('id')->toArray();
+                /** @var mixed $boxes */
+                $boxes = OutboundOrderDeliveryBox::query()
+                    ->whereIn('id', $boxIds)
+                    ->with([
+                        'items.commodity',
+                    ])
+                    ->orderBy('id')->get();
+                $order->setAttribute('boxes_list', $boxes);
+            }
             $order->load([
                 'items.newBarcodes',
 //                'items.commodity.storageItems.box.container',
@@ -522,6 +529,7 @@ class OutboundOrdersService
                     $formData['erp_name'] = $requestParams['erp_name'];
                     $formData['erp_order_id'] = $requestParams['erp_order_id'];
                     $order->createOrderFromData($commodities, $boxes, $formData, $isTransport);
+                    $this->backendTaskConfirm($order);
                 }
                 return ['orderId' => $order->orderId];
             });

@@ -45,10 +45,29 @@ class UnloadingExpressManager extends UnloadingFullManager
         ], $this->chargeable->currency);
 
         // 如果每箱费用为 0，则允许为零
-        if ($perBoxCharge == 0) {
-            return true;
+        if ($perBoxCharge != 0) {
+            return false;
         }
-        return false;
+
+        // 每个箱子SKU数
+        $maxSKUs = 2;
+        $skuCount = 0;
+        foreach ($this->chargeable->boxes as $box) {
+            $count = $box
+                ->items()
+                ->select('commodity_id')
+                ->get()
+                ->pluck('commodity_id')
+                ->unique()
+                ->count();
+            $skuCount = max($count, $skuCount);
+        }
+
+        if ($skuCount > $maxSKUs) {
+            return false;
+        }
+
+        return true;
     }
 
     /**
@@ -95,43 +114,6 @@ class UnloadingExpressManager extends UnloadingFullManager
 //        }
 //
 //        $charge = $perBoxCharge * ($boxCount - $maxBoxes);
-
-        return new ChargeItem($name, $charge);
-    }
-
-    // TODO 缺折扣
-    public function getUnloadingSkus()
-    {
-        $name = static::getChargeName('CHARGE_NAME_UNLOADING_SKUS');
-
-        $charge = 0;
-        // 加币要收这个费用
-//        $charges = $this->chargesMap[$name];
-//        $perSKUCharge = Helper::getCurrencyData([
-//            Warehouse::CURRENCY_USD => 0,
-//            Warehouse::CURRENCY_CAD => 6
-//        ], $this->chargeable->currency);
-//
-//        $maxSKUs = $charges[$this->containerStandard];
-//
-//        // 82837（司顺）单柜超过90个SKU后 每超过一个SKU加收5美金清点费
-//        if ($this->chargeable->user_id == 82837) {
-//            $maxSKUs = 90;
-//        }
-//
-//        $skuCount = $this->chargeable
-//            ->items()
-//            ->select('commodity_id')
-//            ->get()
-//            ->pluck('commodity_id')
-//            ->unique()
-//            ->count();
-//
-//        if ($skuCount <= $maxSKUs) {
-//            return null;
-//        }
-//
-//        $charge = $perSKUCharge * ($skuCount - $maxSKUs);
 
         return new ChargeItem($name, $charge);
     }
