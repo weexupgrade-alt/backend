@@ -3,6 +3,50 @@
 // @codingStandardsIgnoreStart
 return [
     [
+        'uuid' => 'ddfaab1f-c5cb-47ef-a9fc-dc6fcb4ae08f',
+        'title' => [
+            'cn' => '至美通中秋国庆放假通知',
+            'en' => 'Zipto Mid-Autumn Festival and National Day Holiday Notice',
+        ],
+        'content' => [
+            'cn' => '至美通中秋国庆放假通知<br><br>
+
+尊敬的至美通客户：<br><br>
+
+至美通中国公司中秋节、国庆节10月1日至10月8日放假调休，共8天。9月28日(星期日)、10月11日(星期六)上班。<br><br>
+
+放假期间：<br>
+至美通深圳、长沙、宁波、上海、郑州仓库暂停收货；至美通各海外仓库将正常发货（当地时间周一至周五）。<br>
+客服周天放假，其他时间正常值班（北京时间9:00-17:00），晚班客服暂停。<br><br>
+
+请您根据放假时间提前做好发货安排。<br>
+若贵司对此有任何疑问，请联系您的至美通销售经理。<br>
+衷心感谢您的理解与支持！<br><br>
+ 
+顺颂商祺<br>
+至美通供应链<br>
+2025年09月17日',
+            'en' => 'Zipto Mid-Autumn Festival and National Day Holiday Notice  <br><br>
+
+Dear Zipto Customers,  <br><br>
+
+Zipto China will observe the Mid-Autumn Festival and National Day holiday from October 1 to October 8, with a total of 8 days off. Work will resume on September 28 (Sunday) and October 11 (Saturday).  <br><br>
+
+During the holiday:  <br>
+Zipto warehouses in Shenzhen, Changsha, Ningbo, Shanghai, and Zhengzhou will suspend receiving goods. Overseas warehouses will operate normally (local time Monday to Friday).  <br>
+Customer service will be off on Sunday, but available during other days (Beijing time 9:00-17:00). Evening shift customer service will be suspended.  <br><br>
+
+Please make necessary shipping arrangements in advance according to the holiday schedule.  <br>
+If you have any questions, please contact your Zipto sales manager.  <br>
+Thank you for your understanding and support!  <br><br>
+
+Best regards,  <br>
+Zipto Supply Chain <br> 
+September 17, 2025',
+        ],
+        'end_at' => '2025-10-10',
+    ],
+    [
         'uuid' => 'cd277218-eda6-4104-ad29-f8e697077e95',
         'title' => [
             'cn' => '美国劳动节海外仓放假通知',
