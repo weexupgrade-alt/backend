@@ -57,7 +57,7 @@ class SfCustomerLabelOrderService extends SfService
         // 提取顺丰订单明细中所有的SkuNo
         $allSkus = collect($orderDetails)->pluck('SkuNo')->unique()->toArray();
 
-        // 如果有不存在的SkuNo，报错
+        // 如果有不存在的SkuNo报错
         $existingSkus = SfCommodity::whereIn('sku_no', $allSkus)->where('sf_user_id', $sfUser->id)->get();
         $missingSkus = array_diff($allSkus, $existingSkus->pluck('sku_no')->toArray());
         if (!empty($missingSkus)) {
@@ -94,7 +94,6 @@ class SfCustomerLabelOrderService extends SfService
         // 保存至美通三方上传带面单订单数据
         $bulkOrder = $service::store($data);
 
-
         // 将顺丰抽象成数据中的 user_def1 ~ user_def50 提取到一个单独的数组中
         $userDefs = [];
         for ($i = 1; $i <= 50; $i++) {
@@ -110,7 +109,6 @@ class SfCustomerLabelOrderService extends SfService
         $validatedData['user_defs'] = $userDefs;
         // 归属的顺丰用户ID应来自 company_code 匹配到的 SfUser
         $validatedData['sf_user_id'] = $sfUser->id;
-
 
         // 保存顺丰三方上传数据创建或者更新
         $sfCustomerLabelOrder = new SfCustomerLabelOrder($validatedData);

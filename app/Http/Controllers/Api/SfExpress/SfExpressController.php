@@ -33,7 +33,7 @@ class SfExpressController extends Controller
     public const ERROR_ORDER_NOT_FOUND = ['code' => '02008', 'message' => 'Order not found'];
     // 订单不能取消
     public const ERROR_ORDER_CANNOT_CANCEL = ['code' => '02009', 'message' => 'Order cannot be cancelled'];
-    
+    // 订单取消失败
     public const ERROR_ORDER_CANCEL_FAILED = ['code' => '02010', 'message' => 'Order cancellation failed'];
 
 
