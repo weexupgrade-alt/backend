@@ -29,6 +29,7 @@ class SfUserService extends SfService
         $validatedData = validator($preData, $rules)->validate();
         $companyCode = $validatedData['company_code'];
         // 判断事务 ID 是否与上次重复
+        // TODO 确认下重试场景下，transaction_id 是否会变更
         $transactionId = $validatedData['transaction_id'];
         if (SfUser::query()->where('transaction_id', $transactionId)->exists()) {
             throw new LogicException('Duplicate TransactionId: ' . $transactionId);
@@ -57,7 +58,6 @@ class SfUserService extends SfService
             'company_code'          => ['required', 'string', 'max:32'],   // 货主编码
             'vendor_code'           => ['required', 'string', 'max:32'],   // 供应商编码
             'vendor_name'           => ['required', 'string', 'max:256'],  // 供应商名称
-
             // todo 是否继承的供应商（文档必选，示例非必选）
             'vendor_name_inherited' => ['nullable', 'string', 'max:1'],
             // todo 国家（文档必选，示例非必选）
@@ -69,12 +69,10 @@ class SfUserService extends SfService
             // todo 是否有效（文档字段 active，示例字段 is_active）
             'active'                => ['nullable', 'string', 'max:1', $yesNoRule],
             'is_active'             => ['nullable', 'string', 'max:1', $yesNoRule],
-
             'attention_to'  => ['nullable', 'string', 'max:64'],   // 联系人
             'phone_num'     => ['nullable', 'string', 'max:64'],   // 电话
             'fax_num'       => ['nullable', 'string', 'max:32'],   // 传真
             'email_address' => ['nullable', 'string', 'email', 'max:64'], // 邮箱
-
             'address1' => ['nullable', 'string', 'max:512'],  // 地址1
             'address2' => ['nullable', 'string', 'max:512'],  // 地址2
             'address3' => ['nullable', 'string', 'max:512'],  // 地址3

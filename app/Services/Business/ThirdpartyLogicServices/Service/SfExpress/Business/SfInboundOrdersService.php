@@ -20,8 +20,8 @@ class SfInboundOrdersService extends SfService
     /**
      * @desc 保存顺丰抽象层入库单信息
      *
-     * @param array $sfOrder
-     * @param int $userId
+     * @param  array  $sfOrder
+     * @param  int    $userId
      *
      * @return SfInboundOrder
      * @throws ValidationException
@@ -73,72 +73,72 @@ class SfInboundOrdersService extends SfService
         $rules = [
             // -- order 字段
             //必选字段
-            'transaction_id'          => ['required', 'string', 'max:32'],// 事务ID，去重用
-            'company_code'            => ['required', 'string', 'max:32'],// 货主编码(由顺丰提供)
-            'warehouse_code'          => ['required', 'string', 'max:32'],// 仓库编码(由顺丰提供)
-            'receipt_id'              => ['required', 'string', 'max:64'],// 入库单号
-            'erp_order'               => ['required', 'string', 'max:64'],// 订单号码
-            'erp_order_type'          => ['required', 'string', 'max:32'],// 客户订单类型
-            'sf_order_type'           => ['required', 'string', 'max:32', $sfOrderTypes],// 顺丰订单类型
-            'scheduled_receipt_date'  => ['required', 'date_format:Y-m-d H:i:s'], // 预计收货时间
-            'vendor_code'             => ['nullable', 'string', 'max:32'],// 供应商代码 todo 文档必选，示例非必选
+            'transaction_id'                                              => ['required', 'string', 'max:32'],// 事务ID，去重用
+            'company_code'                                                => ['required', 'string', 'max:32'],// 货主编码(由顺丰提供)
+            'warehouse_code'                                              => ['required', 'string', 'max:32'],// 仓库编码(由顺丰提供)
+            'receipt_id'                                                  => ['required', 'string', 'max:64'],// 入库单号
+            'erp_order'                                                   => ['required', 'string', 'max:64'],// 订单号码
+            'erp_order_type'                                              => ['required', 'string', 'max:32'],// 客户订单类型
+            'sf_order_type'                                               => ['required', 'string', 'max:32', $sfOrderTypes],// 顺丰订单类型
+            'scheduled_receipt_date'                                      => ['required', 'date_format:Y-m-d H:i:s'], // 预计收货时间
+            'vendor_code'                                                 => ['nullable', 'string', 'max:32'],// 供应商代码 todo 文档必选，示例非必选
             //可选字段
-            'monthly_account'         => ['nullable', 'string', 'max:32'],// 月结账号
-            'order_date'              => ['nullable', 'date_format:Y-m-d H:i:s'], // 订单日期
-            'buyer'                   => ['nullable', 'string', 'max:64'],// 采购员
-            'buyer_phone'             => ['nullable', 'string', 'max:256'],// 采购员联系方式
-            'original_order_no'       => ['nullable', 'string', 'max:64'],// 原销售订单号
-            'note'                    => ['nullable', 'string', 'max:1024'],// 采购订单备注
-            'license_plate_number'    => ['nullable', 'string', 'max:32'],// 车辆号
-            'driver'                  => ['nullable', 'string', 'max:32'],// 司机
-            'driver_calls'            => ['nullable', 'string', 'max:32'],// 司机电话
-            'trade_platform'          => ['nullable', 'string', 'max:32'],// 交易平台
-            'trade_order'             => ['nullable', 'string', 'max:64'],// 平台交易号
-            'carrier_code'            => ['nullable', 'string', 'max:64'],// 承运商编码
-            'total_weight'            => ['nullable', 'numeric', 'min:0'],// 总重量g
-            'total_volume'            => ['nullable', 'numeric', 'min:0'],// 总体积cm3
-            'tay_num'                 => ['nullable', 'numeric', 'min:0'],// 预报总托数
-            'box_num'                 => ['nullable', 'numeric', 'min:0'],// 预报总箱数
-            'transport_type'          => ['nullable', 'string', 'max:64'],// 运输方式
-            'need_clearance_doc'      => ['nullable', 'boolean'],// 是否需要清关文件
-            'vat'                     => ['nullable', 'string', 'max:128'],// 税号
-            'international_type'      => ['nullable', 'string', 'max:128'],// 国际系统来源
+            'monthly_account'                                             => ['nullable', 'string', 'max:32'],// 月结账号
+            'order_date'                                                  => ['nullable', 'date_format:Y-m-d H:i:s'], // 订单日期
+            'buyer'                                                       => ['nullable', 'string', 'max:64'],// 采购员
+            'buyer_phone'                                                 => ['nullable', 'string', 'max:256'],// 采购员联系方式
+            'original_order_no'                                           => ['nullable', 'string', 'max:64'],// 原销售订单号
+            'note'                                                        => ['nullable', 'string', 'max:1024'],// 采购订单备注
+            'license_plate_number'                                        => ['nullable', 'string', 'max:32'],// 车辆号
+            'driver'                                                      => ['nullable', 'string', 'max:32'],// 司机
+            'driver_calls'                                                => ['nullable', 'string', 'max:32'],// 司机电话
+            'trade_platform'                                              => ['nullable', 'string', 'max:32'],// 交易平台
+            'trade_order'                                                 => ['nullable', 'string', 'max:64'],// 平台交易号
+            'carrier_code'                                                => ['nullable', 'string', 'max:64'],// 承运商编码
+            'total_weight'                                                => ['nullable', 'numeric', 'min:0'],// 总重量g
+            'total_volume'                                                => ['nullable', 'numeric', 'min:0'],// 总体积cm3
+            'tay_num'                                                     => ['nullable', 'numeric', 'min:0'],// 预报总托数
+            'box_num'                                                     => ['nullable', 'numeric', 'min:0'],// 预报总箱数
+            'transport_type'                                              => ['nullable', 'string', 'max:64'],// 运输方式
+            'need_clearance_doc'                                          => ['nullable', 'boolean'],// 是否需要清关文件
+            'vat'                                                         => ['nullable', 'string', 'max:128'],// 税号
+            'international_type'                                          => ['nullable', 'string', 'max:128'],// 国际系统来源
 
             // --- 明细 details 字段
-            'details'                => ['required', 'array', 'min:1'], // 明细列表，至少一行
-            'details.detail'              => ['required', 'array', 'min:1'],
-            'details.detail.*.sku_no'        => ['required', 'string', 'max:64'],// 商品编码
-            'details.detail.*.qty'                => ['required', 'numeric', 'min:0'],// 应收数量
-            'details.detail.*.erp_order_line_num' => ['nullable', 'string', 'max:32'],// ERP行号
-            'details.detail.*.qty_um'             => ['nullable', 'string', 'max:32'],// 数量单位，默认EA
-            'details.detail.*.price'              => ['nullable', 'numeric', 'min:0'],// 单价
-            'details.detail.*.inventory_status'   => ['nullable', 'string', 'max:32', $inventoryStatuses],// 库存状态
-            'details.detail.*.lot'                => ['nullable', 'string', 'max:32'],// 批号
-            'details.detail.*.location'           => ['nullable', 'string', 'max:32'],// 库位
-            'details.detail.*.note'               => ['nullable', 'string', 'max:1024'],// 备注
-            'details.detail.serial_numbers'        => ['nullable', 'array'], // 序列号列表
-            'details.detail.serial_numbers.serial_number' => ['nullable', 'array'], // 序列号列表
+            'details'                                                     => ['required', 'array', 'min:1'], // 明细列表，至少一行
+            'details.detail'                                              => ['required', 'array', 'min:1'],
+            'details.detail.*.sku_no'                                     => ['required', 'string', 'max:64'],// 商品编码
+            'details.detail.*.qty'                                        => ['required', 'numeric', 'min:0'],// 应收数量
+            'details.detail.*.erp_order_line_num'                         => ['nullable', 'string', 'max:32'],// ERP行号
+            'details.detail.*.qty_um'                                     => ['nullable', 'string', 'max:32'],// 数量单位，默认EA
+            'details.detail.*.price'                                      => ['nullable', 'numeric', 'min:0'],// 单价
+            'details.detail.*.inventory_status'                           => ['nullable', 'string', 'max:32', $inventoryStatuses],// 库存状态
+            'details.detail.*.lot'                                        => ['nullable', 'string', 'max:32'],// 批号
+            'details.detail.*.location'                                   => ['nullable', 'string', 'max:32'],// 库位
+            'details.detail.*.note'                                       => ['nullable', 'string', 'max:1024'],// 备注
+            'details.detail.serial_numbers'                               => ['nullable', 'array'], // 序列号列表
+            'details.detail.serial_numbers.serial_number'                 => ['nullable', 'array'], // 序列号列表
             'details.detail.serial_numbers.serial_number.*.serial_number' => ['nullable', 'string', 'max:64'],// 序列号
-            'details.detail.serial_numbers.serial_number.*.UserDef1' => ['nullable', 'string', 'max:256'],
-            'details.detail.serial_numbers.serial_number.*.UserDef2' => ['nullable', 'string', 'max:256'],
-            'details.detail.serial_numbers.serial_number.*.UserDef3' => ['nullable', 'string', 'max:256'],
-            'details.detail.serial_numbers.serial_number.*.UserDef4' => ['nullable', 'string', 'max:256'],
-            'details.detail.serial_numbers.serial_number.*.UserDef5' => ['nullable', 'string', 'max:512'],
-            'details.detail.serial_numbers.serial_number.*.UserDef6' => ['nullable', 'string', 'max:512'],
-            'details.detail.serial_numbers.serial_number.*.UserDef7' => ['nullable', 'string', 'max:512'],
-            'details.detail.serial_numbers.serial_number.*.UserDef8' => ['nullable', 'string', 'max:512'],
+            'details.detail.serial_numbers.serial_number.*.UserDef1'      => ['nullable', 'string', 'max:256'],
+            'details.detail.serial_numbers.serial_number.*.UserDef2'      => ['nullable', 'string', 'max:256'],
+            'details.detail.serial_numbers.serial_number.*.UserDef3'      => ['nullable', 'string', 'max:256'],
+            'details.detail.serial_numbers.serial_number.*.UserDef4'      => ['nullable', 'string', 'max:256'],
+            'details.detail.serial_numbers.serial_number.*.UserDef5'      => ['nullable', 'string', 'max:512'],
+            'details.detail.serial_numbers.serial_number.*.UserDef6'      => ['nullable', 'string', 'max:512'],
+            'details.detail.serial_numbers.serial_number.*.UserDef7'      => ['nullable', 'string', 'max:512'],
+            'details.detail.serial_numbers.serial_number.*.UserDef8'      => ['nullable', 'string', 'max:512'],
             // -- Cabinets 字段
-            'cabinets' => ['nullable', 'array'],
-            'cabinets.cabinet'              => ['nullable', 'array'],
-            'cabinets.cabinet.*.cabinet_no'   => ['nullable', 'string', 'max:128'],// 柜号
-            'cabinets.cabinet.*.cabinet_type' => ['nullable', 'integer'],// 柜型
-            'cabinets.cabinet.*.cabinet_num'  => ['nullable', 'numeric', 'min:0'],// 柜数量
+            'cabinets'                                                    => ['nullable', 'array'],
+            'cabinets.cabinet'                                            => ['nullable', 'array'],
+            'cabinets.cabinet.*.cabinet_no'                               => ['nullable', 'string', 'max:128'],// 柜号
+            'cabinets.cabinet.*.cabinet_type'                             => ['nullable', 'integer'],// 柜型
+            'cabinets.cabinet.*.cabinet_num'                              => ['nullable', 'numeric', 'min:0'],// 柜数量
             // -- Vehicles 字段
-            'vehicles' => ['nullable', 'array'],
-            'vehicles.vehicle'              => ['nullable', 'array'],
-            'vehicles.vehicle.*.vehicle_no'   => ['nullable', 'string', 'max:128'],// 车辆号
-            'vehicles.vehicle.*.vehicle_type' => ['nullable', 'integer'],// 车型
-            'vehicles.vehicle.*.vehicle_num'  => ['nullable', 'numeric', 'min:0'],// 车数
+            'vehicles'                                                    => ['nullable', 'array'],
+            'vehicles.vehicle'                                            => ['nullable', 'array'],
+            'vehicles.vehicle.*.vehicle_no'                               => ['nullable', 'string', 'max:128'],// 车辆号
+            'vehicles.vehicle.*.vehicle_type'                             => ['nullable', 'integer'],// 车型
+            'vehicles.vehicle.*.vehicle_num'                              => ['nullable', 'numeric', 'min:0'],// 车数
         ];
 
         // 动态添加 user_def1 ~ user_def8
@@ -161,11 +161,11 @@ class SfInboundOrdersService extends SfService
 
     /**
      * @param $validatedData
+     *
      * @return string
      * 获取供应商编码
-     * @todo 示例未使用，且文档为必填
      */
-    public function getVendorCode($validatedData): string
+    private function getVendorCode($validatedData): string
     {
         // todo 示例未使用，且文档为必填
         return $validatedData['vendor_code'] ?? 'ZipTo';
@@ -173,7 +173,9 @@ class SfInboundOrdersService extends SfService
 
     /**
      * 创建系统内部头程入库单
-     * @param SfInboundOrder $model
+     *
+     * @param  SfInboundOrder  $model
+     *
      * @throws LogicException
      * @throws Throwable
      */
@@ -202,9 +204,9 @@ class SfInboundOrdersService extends SfService
             foreach ($orderDetails as $key => $sfBoxDetail) {
                 $boxes[] = [
                     'box_id' => $sfBoxDetail['erp_order_line_num'] ?? $key + 1,
-                    'items' => [
+                    'items'  => [
                         [
-                            'id' => $zipToCommodity[$sfBoxDetail['sku_no']],
+                            'id'    => $zipToCommodity[$sfBoxDetail['sku_no']],
                             'count' => (int)$sfBoxDetail['qty'],// TODO: count是number 类型，但是文档示例是 float类型：1.0000
                         ]
                     ]

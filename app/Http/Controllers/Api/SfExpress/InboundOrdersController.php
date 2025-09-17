@@ -19,7 +19,7 @@ class InboundOrdersController extends SfExpressController
      *
      * 3.4 入库单下发接口 DOWNLOAD_PURCHASE_ORDER_SERVICE
      *
-     * @param Request $request
+     * @param  Request  $request
      *
      * @return array
      * @throws Throwable
@@ -96,7 +96,7 @@ class InboundOrdersController extends SfExpressController
      *
      * 3.5 入库单取消下发接口 DOWNLOAD_CANCEL_RECEIPT_SERVICE
      *
-     * @param Request $request
+     * @param  Request  $request
      *
      * @return array
      * @throws Throwable
@@ -124,15 +124,15 @@ class InboundOrdersController extends SfExpressController
             $service->cancelInboundOrder($receipt, $userId);
             DB::commit();
             $result = [
-                'Result'        => 1,
-                'Note'          => 'success'
+                'Result' => 1,
+                'Note'   => 'success'
             ];
         } catch (Throwable $th) {
             DB::rollBack();
             $rejected++;
             $result = [
-                'Result'        => 2,
-                'Note'          => $th->getMessage()
+                'Result' => 2,
+                'Note'   => $th->getMessage()
             ];
         }
         $head = ($rejected > 0) ? 'PART' : 'OK';

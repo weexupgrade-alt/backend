@@ -130,6 +130,7 @@ class SfCustomerLabelOrderService extends SfService
     private function check(array $validatedData): void
     {
         // 重复下单检测是否已经创建过订单  保证幂等性
+        // TODO 重试的时候，transaction_id 是否会变化？如果变化了，这里就不够严谨
         $sfCustomerLabelOrder = SfCustomerLabelOrder::where([
             'company_code' => $validatedData['company_code'],
             'erp_order'    => $validatedData['erp_order'],
