@@ -5,6 +5,7 @@ namespace App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Listen
 use App\Events\StateMachineAfterEvent;
 use App\Exceptions\LogicException;
 use App\Jobs\SfExpress\SfCustomerLabelOrderCancelStatus;
+use App\Jobs\SfExpress\SfCustomerLabelOrderDetailPush;
 use App\Jobs\SfExpress\SfCustomerLabelOrderStatusChange;
 use App\LockableOrder;
 use App\Models\SfExpress\SfCustomerLabelOrder;
@@ -46,7 +47,10 @@ class CustomerLabelOrderEventHandler
                 break;
             case ShippingOrder::STATE_FINISHED:
                 $sfCustomerLabelOrder->runEvent('ship');
+                // 出库单状态变更回传
                 SfCustomerLabelOrderStatusChange::dispatch($model, $fromState, $toState)->onQueue('sf-express:customer-label-order-status-change')->afterCommit();
+                // 出库单详情推送
+                SfCustomerLabelOrderDetailPush::dispatch($model, $fromState, $toState)->onQueue('sf-express:customer-label-order-detail-push')->afterCommit();
                 break;
             default:
                 break;

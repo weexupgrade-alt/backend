@@ -40,6 +40,12 @@ return [
             'body'      => 'UploadOrderStatusRequest',
             'uri'       => 'customer-label-order-status-change'
         ],
+        'customer-label-order-detail-push'   => [
+            'push_type' => 'customer-label-order-detail-push',
+            'service'   => 'UPLOAD_SALE_ORDER_SERVICE',
+            'body'      => 'UploadSaleOrderRequest',
+            'uri'       => 'customer-label-order-detail-push'
+        ],
     ],
     'supported_warehouses' => [
         'TX1',
