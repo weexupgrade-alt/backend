@@ -9,9 +9,7 @@ return [
             'en' => 'Zipto Mid-Autumn Festival and National Day Holiday Notice',
         ],
         'content' => [
-            'cn' => '至美通中秋国庆放假通知<br><br>
-
-尊敬的至美通客户：<br><br>
+            'cn' => '尊敬的至美通客户：<br><br>
 
 至美通中国公司中秋节、国庆节10月1日至10月8日放假调休，共8天。9月28日(星期日)、10月11日(星期六)上班。<br><br>
 
@@ -26,9 +24,7 @@ return [
 顺颂商祺<br>
 至美通供应链<br>
 2025年09月17日',
-            'en' => 'Zipto Mid-Autumn Festival and National Day Holiday Notice  <br><br>
-
-Dear Zipto Customers,  <br><br>
+            'en' => 'Dear Zipto Customers,  <br><br>
 
 Zipto China will observe the Mid-Autumn Festival and National Day holiday from October 1 to October 8, with a total of 8 days off. Work will resume on September 28 (Sunday) and October 11 (Saturday).  <br><br>
 
