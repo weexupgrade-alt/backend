@@ -28,9 +28,11 @@ trait HybridPickingTrait
     public static function checkBarcodeIsReserve($barcode)
     {
         // 混合拣货服务与机器人共用料箱配置
-        $reserve = config('robot_tote_label')['reserve'];
+        $reserve = config('hybrid_tote')['reserve'];
         if (self::configMatching($reserve, $barcode)) {
-            throw new LogicException("商品条码{$barcode}已经被占用");
+            throw new LogicException(Helper::trans('robot.check-barcode-is-reserve.barcode-reserved', [
+                'barcode' => $barcode
+            ]));
         }
     }
 

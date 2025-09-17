@@ -26,7 +26,7 @@ class CustomerLabelManagerTest extends FeatureTestCase
     }
 
     /**
-     * 获取测试数据
+     * 获取TestData
      */
     public function getChargeTestData($name)
     {
@@ -48,7 +48,7 @@ class CustomerLabelManagerTest extends FeatureTestCase
         foreach ($methods as $methodName) {
             $mock->expects($this->once())->method($methodName);
         }
-        $mock->chargeItemsAtOnce();
+        $mock->chargeItemsAtOnceParallel();
     }
     /**
      * @group Unit/Services/Charge/Manager
@@ -56,8 +56,8 @@ class CustomerLabelManagerTest extends FeatureTestCase
      */
     public function testGetHandleCharge()
     {
-        // 9月1日之前沿用历史处理费
-        Carbon::setTestNow('2025-08-31');
+        // 10月1日之前沿用历史处理费
+        Carbon::setTestNow('2025-09-30');
         $testList = [
             ['charge_base' => 0.8, 'currency' => 'USD', 'discount' => 1, 'deliveries_count' => 1, 'boxes_count' => 1, 'box_weight' => 250, 'material_weight' => 250, 'tray_count' => 0],
             ['charge_base' => 1, 'currency' => 'USD', 'discount' => 1, 'deliveries_count' => 1, 'boxes_count' => 1, 'box_weight' => 450, 'material_weight' => 450, 'tray_count' => 0],
@@ -96,10 +96,10 @@ class CustomerLabelManagerTest extends FeatureTestCase
             $order->meta = ['tray_count' => $item['tray_count']];
             $manager->chargeable = $order;
             $charge = $manager->getHandleCharge();
-            $this->assertEquals($item['charge_base'], $charge->price(), "测试数据:" . json_encode($item)); // @codingStandardsIgnoreLine
+            $this->assertEquals($item['charge_base'], $charge->price(), "TestData:" . json_encode($item)); // @codingStandardsIgnoreLine
         }
-        // 设置当前日期为9月1日
-        Carbon::setTestNow('2025-09-01');
+        // 设置当前日期为10月1日
+        Carbon::setTestNow('2025-10-01');
         $testList = [
             ['charge_base' => 1, 'currency' => 'USD', 'discount' => 1, 'deliveries_count' => 1, 'boxes_count' => 1, 'box_weight' => 250, 'material_weight' => 250, 'tray_count' => 0, 'items_count' => 1],
             ['charge_base' => 1.3, 'currency' => 'USD', 'discount' => 1, 'deliveries_count' => 1, 'boxes_count' => 1, 'box_weight' => 250, 'material_weight' => 250, 'tray_count' => 0, 'items_count' => 2],
@@ -141,7 +141,7 @@ class CustomerLabelManagerTest extends FeatureTestCase
             $order->meta = ['tray_count' => $item['tray_count']];
             $manager->chargeable = $order;
             $charge = $manager->getHandleCharge();
-            $this->assertEquals($item['charge_base'], $charge->price(), "测试数据:" . json_encode($item)); // @codingStandardsIgnoreLine
+            $this->assertEquals($item['charge_base'], $charge->price(), "TestData:" . json_encode($item)); // @codingStandardsIgnoreLine
         }
         Carbon::setTestNow();
     }
@@ -175,7 +175,7 @@ class CustomerLabelManagerTest extends FeatureTestCase
             $order->currency = $item['currency'];
             $manager->chargeable = $order;
             $charge = $manager->getPackingCharge();
-            $this->assertEquals($item['charge_base'], $charge->price(), "测试数据:" . json_encode($item));// @codingStandardsIgnoreLine
+            $this->assertEquals($item['charge_base'], $charge->price(), "TestData:" . json_encode($item));// @codingStandardsIgnoreLine
         }
     }
 }

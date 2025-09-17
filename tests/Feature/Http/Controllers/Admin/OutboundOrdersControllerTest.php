@@ -195,6 +195,9 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'warehouse_id' => 1,
             'order_type' => OutboundOrder::TYPE_OUTBOUND_ORDER,
         ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $outboundOrder->id,
+        ]);
         $bodyList = array(
             0 =>
                 array(
@@ -216,6 +219,9 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $outboundOrder = factory(OutboundOrder::class)->create([
             'order_type' => OutboundOrder::TYPE_BILL_TO_THIRD,
             'warehouse_id' => 1,
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $outboundOrder->id,
         ]);
         $response = $this->adminSignIn()->json('GET', 'admin/outbound-orders/change-shipping-channel', [
             'commit' => 'commit',
@@ -260,6 +266,9 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     public function testChangeOrderShippingChannel()
     {
         $outboundOrder = factory(OutboundOrder::class)->create();
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $outboundOrder->id,
+        ]);
         $bodyList = array(
             0 =>
                 array(
@@ -279,6 +288,9 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         // 断言大宗订单不支持变更渠道
         $outboundOrder = factory(OutboundOrder::class)->create([
             'order_type' => OutboundOrder::TYPE_BILL_TO_THIRD,
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $outboundOrder->id,
         ]);
         $response = $this->adminSignIn()->json('PATCH', 'admin/outbound-orders/' . $outboundOrder->id . '/change-shipping-channel', [
             'newChannelKey' => 'DHL_EC_EXP',

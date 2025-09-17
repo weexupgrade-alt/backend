@@ -7,6 +7,7 @@ use App\Jobs\Temu\OrderStatusChange;
 use App\Models\Temu\TemuQueryBatchOrder;
 use App\Models\Temu\TemuQueryBatchOrderList;
 use App\Models\TemuSkuMap;
+use App\OrderAddress;
 use App\OutboundOrder;
 use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use App\User;
@@ -82,6 +83,9 @@ class OrderStatusChangeTest extends FeatureTestCase
         $outboundOrder = factory(OutboundOrder::class)->create(['user_id' => $this->user->id]);
         $outboundOrder->state = OutboundOrder::STATE_SORTED;
         $outboundOrder->save();
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $outboundOrder->id,
+        ]);
         // 关联 OutboundOrder 和 TemuQueryBatchOrderList
         $batchOrderList->outbound_order_id = $outboundOrder->id;
         $batchOrderList->save();

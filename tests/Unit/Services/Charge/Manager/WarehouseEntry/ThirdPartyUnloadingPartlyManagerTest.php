@@ -36,7 +36,7 @@ class ThirdPartyUnloadingPartlyManagerTest extends FeatureTestCase
             $entry->shouldReceive('boxes->count')->andReturn($item['count']);
             $manager = new UnloadingPartlyManager($entry);
             $chargeItem = $manager->getUnloadingCharge();
-            $this->assertEquals($item['charge_base'], $chargeItem->price(), "测试数据:" . json_encode($item));
+            $this->assertEquals($item['charge_base'], $chargeItem->price(), "TestData:" . json_encode($item));
         }
     }
     /**
@@ -53,7 +53,7 @@ class ThirdPartyUnloadingPartlyManagerTest extends FeatureTestCase
             $entry->shouldReceive('boxes->count')->andReturn($item['count']);
             $manager = new UnloadingPartlyManager($entry);
             $chargeItem = $manager->getUnloadingBoxes();
-            $this->assertEquals($item['charge_base'], $chargeItem->price(), "测试数据:" . json_encode($item));
+            $this->assertEquals($item['charge_base'], $chargeItem->price(), "TestData:" . json_encode($item));
         }
     }
     /**
@@ -70,7 +70,7 @@ class ThirdPartyUnloadingPartlyManagerTest extends FeatureTestCase
             $entry->shouldReceive('items->select->get->pluck->unique->count')->andReturn($item['count']);
             $manager = new UnloadingPartlyManager($entry);
             $chargeItem = $manager->getUnloadingSkus();
-            $this->assertEquals($item['charge_base'], $chargeItem->price(), "测试数据:" . json_encode($item));
+            $this->assertEquals($item['charge_base'], $chargeItem->price(), "TestData:" . json_encode($item));
         }
     }
 
@@ -87,6 +87,13 @@ class ThirdPartyUnloadingPartlyManagerTest extends FeatureTestCase
         $entry->currency = 'USD';
         $entry->state = InboundOrder::STATE_ON_SHELVES;
         $entry->shouldReceive('boxes->count')->andReturn(1);
+        // SKU 少于 3
+        $mock = Mockery::mock();
+        $box = Mockery::mock();
+        $mock->shouldReceive('select->get->pluck->unique->count')->andReturn(2);
+        $mock->shouldReceive('sum')->andReturn(2);
+        $box->shouldReceive('items')->andReturn($mock);
+        $entry->boxes = [$box];
         $manager = new UnloadingPartlyManager($entry);
         $isZeroPermitted = $manager->isZeroPermitted();
         // 非首次上架
@@ -110,7 +117,9 @@ class ThirdPartyUnloadingPartlyManagerTest extends FeatureTestCase
         $this->assertEquals(false, $isZeroPermitted);
 
         // 非卡车类型，允许为零
+        $entry->currency = 'USD';
         $entry->is_truck = false;
+        $entry->arrived_truck_count = 0;
         $isZeroPermitted = $manager->isZeroPermitted();
         $chargeItem = $manager->getUnloadingCharge();
         $this->assertEquals(0, $chargeItem->price());

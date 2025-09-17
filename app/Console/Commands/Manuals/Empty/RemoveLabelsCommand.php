@@ -5,6 +5,7 @@ namespace App\Console\Commands\Manuals\Empty;
 use Illuminate\Console\Command;
 use Illuminate\Support\Str;
 
+// @codingStandardsIgnoreStart
 class RemoveLabelsCommand extends Command
 {
     protected $signature = 'manuals:empty:remove-labels';
@@ -44,8 +45,6 @@ class RemoveLabelsCommand extends Command
                 $order_id = $this->getOrderId($file);
                 if (Str::startsWith($order_id, "O8") || Str::startsWith($order_id, "V8")) {
                     $order = \DB::table('outbound_orders')->where('orderId', $order_id)->first();
-                } elseif (Str::startsWith($order_id, "B8")) {
-                    $order = \DB::table('bulk_outbound_orders')->where('orderId', $order_id)->first();
                 } else {
                     $order = null;
                     \App\Helper::writeLog("remove_labels", "找不到订单号：" . $order_id);
@@ -72,3 +71,5 @@ class RemoveLabelsCommand extends Command
         return $order_id;
     }
 }
+
+// @codingStandardsIgnoreEnd

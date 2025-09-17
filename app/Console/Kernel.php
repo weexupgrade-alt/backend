@@ -53,6 +53,7 @@ use App\Console\Commands\Ones\Acl\AddInventoryLockDetailsPermissionsToAdminRole2
 use App\Console\Commands\Ones\Acl\AddPermissionsToAdminUserMoveReservationsToWarehouseEntry20241031;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewMoveReservationsToWarehouseEntry20241031;
 use App\Console\Commands\Ones\Acl\AddReturnOrderDestroyPermissionsToAdminRole20250112;
+use App\Console\Commands\Ones\Acl\AddSetWarehouseStorageAllowTypePermissionsToAdminRole20250822;
 use App\Console\Commands\Ones\Acl\AddShippingChannelTransformPermissionsToAdminRole20250320;
 use App\Console\Commands\Ones\Acl\AddV3ERPListPermissionsToAdminRole20250709;
 use App\Console\Commands\Ones\Acl\AddWarehouseStorageTransferLogsRole;
@@ -154,6 +155,8 @@ use App\Console\Commands\Sys\Hybrid\HybridOrderJobsTimeout;
 use App\Console\Commands\Ones\AddOrderInfoForInventoryLogCommand;
 use App\Console\Commands\Ones\Fixtures\CorrectHybridPickingOrderJobsStateWhichNotScanned;
 use App\Console\Commands\Ones\Fixtures\CorrectRobotOrderJobsStateWhichNotScanned;
+use App\Console\Commands\Ones\Robot\AddW30Totes;
+use App\Console\Commands\Ones\Robot\ChangeW30ToteToW3X;
 use App\Console\Commands\Sys\PollAndCheckHangUpOrders;
 
 class Kernel extends ConsoleKernel
@@ -211,6 +214,7 @@ class Kernel extends ConsoleKernel
         // 初始化
         InitWarehouse::class,
         InitRobotToteAndBin::class,
+        AddW30Totes::class,
 
         // 同步
         SyncEbayOrderByExcel::class,
@@ -306,6 +310,8 @@ class Kernel extends ConsoleKernel
         RemoveDepartedPermissionsFromAdminRoleAndAdminUser20250612::class,
         // 给管理员分配 v3 支持的 ERP 列表权限
         AddV3ERPListPermissionsToAdminRole20250709::class,
+        // 给指定管理员设置设置储位允许类型权限
+        AddSetWarehouseStorageAllowTypePermissionsToAdminRole20250822::class,
         AddHybridCompleteTaskPermissionsToAdminRole20250819::class,
         AddChargeOrdersPermissionsToAdminRole20250831::class,
 
@@ -326,6 +332,7 @@ class Kernel extends ConsoleKernel
         InitWarehouseCommodityAndUserRelation::class,
         // 混合拣货
         EnableHybridPickingForWarehouse::class,
+        ChangeW30ToteToW3X::class,
 
         SetWarehouseStorageLayer::class, // 设置仓库内储位楼层分布
         InitPickingBatchLayer::class, // 初始化拣货批次对应储位层级关系

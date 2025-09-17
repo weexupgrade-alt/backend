@@ -4,6 +4,7 @@ namespace App\Services\Business\Charge\Manager\WarehouseEntry\Official;
 
 use App\Helper;
 use App\InboundOrder;
+use App\InboundOrderBox;
 use App\Services\Business\Charge\ChargeItem;
 use App\Warehouse;
 
@@ -16,7 +17,7 @@ class UnloadingPartlyManager extends UnloadingFullManager
         $this->containerStandard = $entry->container_standard;
     }
 
-    public function chargeItemsAtOnce()
+    public function chargeItemsAtOnceParallel()
     {
         return collect([
             $this->getUnloadingCharge(),
@@ -43,21 +44,37 @@ class UnloadingPartlyManager extends UnloadingFullManager
             Warehouse::CURRENCY_USD => 0,
             Warehouse::CURRENCY_CAD => 5,
         ], $this->chargeable->currency);
-        // 首次上架，每箱费用为零
-        if ($perBoxCharge == 0) {
-            return true;
+        // 首次上架，每箱费用不为零
+        if ($perBoxCharge != 0) {
+            return false;
         }
-        // 非卡车类型
-        if (!$this->chargeable->is_truck) {
-            return true;
-        }
-        // 卡车类型，卡板数为 0
+
+        // 卡车类型，卡板数不为 0
         $arrivedTruckCount = !empty($this->chargeable->arrived_truck_count) ? intval($this->chargeable->arrived_truck_count) : 0;
 
-        if ($arrivedTruckCount == 0) {
-            return true;
+        if ($this->chargeable->is_truck && $arrivedTruckCount > 0) {
+            return false;
         }
-        return false;
+
+        // 每个箱子SKU数
+        $maxSKUs = 2;
+        $skuCount = 0;
+        foreach ($this->chargeable->boxes as $box) {
+            $count = $box
+                ->items()
+                ->select('commodity_id')
+                ->get()
+                ->pluck('commodity_id')
+                ->unique()
+                ->count();
+            $skuCount = max($count, $skuCount);
+        }
+
+        if ($skuCount > $maxSKUs) {
+            return false;
+        }
+
+        return true;
     }
 
     /**
@@ -118,44 +135,6 @@ class UnloadingPartlyManager extends UnloadingFullManager
         }
 
         $charge = $perBoxCharge * ($boxCount - $maxBoxes);
-        */
-        return new ChargeItem($name, $charge);
-    }
-
-    // TODO 缺折扣
-    public function getUnloadingSkus()
-    {
-        $name = static::getChargeName('CHARGE_NAME_UNLOADING_SKUS');
-
-        $charge = 0;
-        /**
-        // 加币要收这个费用
-        $charges = $this->chargesMap[$name];
-        $perSKUCharge = Helper::getCurrencyData([
-            Warehouse::CURRENCY_USD => 0,
-            Warehouse::CURRENCY_CAD => 6
-        ], $this->chargeable->currency);
-
-        $maxSKUs = $charges[$this->containerStandard];
-
-        // 82837（司顺）单柜超过90个SKU后 每超过一个SKU加收5美金清点费
-        if ($this->chargeable->user_id == 82837) {
-            $maxSKUs = 90;
-        }
-
-        $skuCount = $this->chargeable
-            ->items()
-            ->select('commodity_id')
-            ->get()
-            ->pluck('commodity_id')
-            ->unique()
-            ->count();
-
-        if ($skuCount <= $maxSKUs) {
-            return null;
-        }
-
-        $charge = $perSKUCharge * ($skuCount - $maxSKUs);
         */
         return new ChargeItem($name, $charge);
     }

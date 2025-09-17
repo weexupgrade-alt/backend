@@ -28,6 +28,7 @@ use Tests\Traits\SignIn;
 /**
  * 大宗非转运头程：上架测试
  */
+// @codingStandardsIgnoreStart
 class TransportEntryPutAwayTest extends FeatureTestCase
 {
     // 重置数据
@@ -845,23 +846,6 @@ class TransportEntryPutAwayTest extends FeatureTestCase
         ];
 
         $entry->refresh();
-        // 即将调用的获取价格表的函数
-        $call_arg = [
-            UnloadingFullManager::PACKAGE_NAME_THIRDPARTY_PARTLY,
-            UserPanelService::PACKAGE_TYPE_INBOUND_ORDER,
-            UserPanelService::CHARGE_TYPE_AT_ONCE,
-            $entry->currency,
-            $entry->user_id,
-            $entry->warehouse_id,
-            [
-                "container_standard" => $entry->container_standard,
-                'arrived_truck_count' => $entry->arrived_truck_count,
-                "is_live_unloading" => $entry->has_live_unloading_charge,
-                "boxes_count" => $entry->boxes()->count(),
-                "skus_count" => 1,
-            ]
-        ];
-        $this->mockUserPanel([], ['getChargePackages' => ['args' => $call_arg]]);
         $response = $this->adminSignIn()->post($url, $requestData);
         $response->assertOk();
 
@@ -910,24 +894,8 @@ class TransportEntryPutAwayTest extends FeatureTestCase
         ];
 
         $entry->refresh();
-        // 即将调用的获取价格表的函数
-        $call_arg = [
-            UnloadingFullManager::PACKAGE_NAME_THIRDPARTY_FULL,
-            UserPanelService::PACKAGE_TYPE_INBOUND_ORDER,
-            UserPanelService::CHARGE_TYPE_AT_ONCE,
-            $entry->currency,
-            $entry->user_id,
-            $entry->warehouse_id,
-            [
-                "container_standard" => $entry->container_standard,
-                'arrived_truck_count' => $entry->arrived_truck_count,
-                "is_live_unloading" => $entry->has_live_unloading_charge,
-                "boxes_count" => $entry->boxes()->count(),
-                "skus_count" => 1,
-            ]
-        ];
-        $this->mockUserPanel([], ['getChargePackages' => ['args' => $call_arg]]);
         $response = $this->adminSignIn()->post($url, $requestData);
         $response->assertOk();
     }
 }
+// @codingStandardsIgnoreEnd

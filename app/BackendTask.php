@@ -66,6 +66,8 @@ class BackendTask extends Model implements Auditable
         'targets' => 'array',
         'params' => 'array',
         'failed_ids' => 'array',
+        'started_at' => 'timestamp',
+        'ended_at' => 'timestamp',
     ];
 
     public function generateTags(): array

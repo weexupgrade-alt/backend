@@ -6,6 +6,7 @@ use App\BackendTask;
 use App\Commodity;
 use App\Jobs\Kafka\AdminBatchOutboundOrderPrintLabels;
 use App\Jobs\Kafka\OutboundOrderLabelWatermark;
+use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\OutboundOrderPickingBatch;
@@ -108,13 +109,17 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         $bulk = factory(Commodity::class)->create();
         $outboundOrder = factory(OutboundOrder::class)->create([
             'batch_id' => $BulkBatchOutboundOrder->id,
-            'label_image_url' => 'http://baidu.com/label-of-pdfs'
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $outboundOrder->id,
         ]);
         $outboundOrder->items()->save(new OrderItem([
             'commodity_id' => $bulk->id,
             'count' => 2,
             'lock_status' => OrderItem::SKU_INSUFFINCIENCY,
         ]));
+        $outboundOrder->label_image_url = 'http://baidu.com/label-of-pdfs';
+        $outboundOrder->save();
 
         $response = $this->adminSignIn()->get(
             route("admin.batch-outbound-orders.print-labels", ['ids' => [$BulkBatchOutboundOrder->id]])
@@ -162,13 +167,17 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         $bulk = factory(Commodity::class)->create();
         $outboundOrder = factory(OutboundOrder::class)->create([
             'batch_id' => $BulkBatchOutboundOrder->id,
-            'label_image_url' => 'http://baidu.com/label-of-pdfs'
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $outboundOrder->id,
         ]);
         $outboundOrder->items()->save(new OrderItem([
             'commodity_id' => $bulk->id,
             'count' => 2,
             'lock_status' => OrderItem::SKU_INSUFFINCIENCY,
         ]));
+        $outboundOrder->label_image_url = 'http://baidu.com/label-of-pdfs';
+        $outboundOrder->save();
 
         $response = $this->adminSignIn()->get(
             route("admin.batch-outbound-orders.print-labels", ['ids' => [$BulkBatchOutboundOrder->id]])
@@ -223,25 +232,33 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             'user_id'         => 80000,
             'warehouse_id'    => 1,
             'batch_id'        => $batchOutboundOrder->id,
-            'label_image_url' => 'http://baidu.com/label-of-pdfs'
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $outboundOrder->id,
         ]);
         factory(OrderItem::class)->create([
             'orderable_id' => $outboundOrder->id,
             'commodity_id' => $commodity->id
         ]);
         $BulkBatchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create();
+        $outboundOrder->label_image_url = 'http://baidu.com/label-of-pdfs';
+        $outboundOrder->save();
 
         // 创建大宗订单
         $bulkOrder = factory(OutboundOrder::class)->create([
             'user_id'         => 80000,
             'warehouse_id'    => 1,
             'batch_id'        => $BulkBatchOutboundOrder->id,
-            'label_image_url' => 'http://baidu.com/label-of-pdfs'
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $bulkOrder->id,
         ]);
         factory(OrderItem::class)->create([
             'orderable_id' => $bulkOrder->id,
             'commodity_id' => $commodity->id
         ]);
+        $bulkOrder->label_image_url = 'http://baidu.com/label-of-pdfs';
+        $bulkOrder->save();
         $response = $this->adminSignIn()->get(
             route(
                 "admin.batch-outbound-orders.print-labels",
@@ -266,11 +283,15 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         $batchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create();
         $outboundOrder = factory(OutboundOrder::class)->create([
             'batch_id'        => $batchOutboundOrder->id,
-            'label_image_url' => 'http://baidu.com/label-of-pdfs',
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $outboundOrder->id,
         ]);
         factory(OrderItem::class)->create([
             'orderable_id' => $outboundOrder->id,
         ]);
+        $outboundOrder->label_image_url = 'http://baidu.com/label-of-pdfs';
+        $outboundOrder->save();
 
         $this->adminSignIn()->get(
             route(
@@ -334,15 +355,17 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
 
         $batchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create([]);
 
-
         $outboundOrder = factory(OutboundOrder::class)->create([
             'batch_id' => $batchOutboundOrder->id,
-            'label_image_url' => 'http://baidu.com/label-of-pdfs'
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $outboundOrder->id,
         ]);
         $orderItem = factory(OrderItem::class)->create([
             'orderable_id' => $outboundOrder->id,
         ]);
-
+        $outboundOrder->label_image_url = 'http://baidu.com/label-of-pdfs';
+        $outboundOrder->save();
 
         $this->adminSignIn()->get(
             route("admin.batch-outbound-orders.print-labels", ['ids' => [$batchOutboundOrder->id]])
@@ -386,11 +409,15 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             $batchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create([]);
             $outboundOrder = factory(OutboundOrder::class)->create([
                 'batch_id' => $batchOutboundOrder->id,
-                'label_image_url' => 'http://baidu.com/label-of-pdfs'
+            ]);
+            factory(OrderAddress::class)->create([
+                'orderable_id' => $outboundOrder->id,
             ]);
             factory(OrderItem::class)->create([
                 'orderable_id' => $outboundOrder->id,
             ]);
+            $outboundOrder->label_image_url = 'http://baidu.com/label-of-pdfs';
+            $outboundOrder->save();
             $response = $this->adminSignIn()->get(
                 route("admin.batch-outbound-orders.print-labels", ['ids' => [$batchOutboundOrder->id]])
             );

@@ -2,6 +2,7 @@
 
 namespace Http\Controllers\Home\ShippingOrdersControllerTest;
 
+use App\OrderAddress;
 use App\OutboundOrder;
 use App\User;
 use Database\Seeders\TestingSeeder;
@@ -9,6 +10,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
 use Tests\Traits\SignIn;
 
+// @codingStandardsIgnoreStart
 class EditOrderManuallyTest extends TestCase
 {
     use DatabaseTransactions;
@@ -20,8 +22,13 @@ class EditOrderManuallyTest extends TestCase
         $this->seed(TestingSeeder::class);
         $this->mock("user_panel", function ($mock) {
             $mock->shouldReceive('pushUser')->withAnyArgs();
-            $mock->shouldReceive('getUser')->withAnyArgs();
+            $mock->shouldReceive('getUser')->withAnyArgs()->andReturn([
+                'balance' => 10,
+                'credit' => 10,
+                'wallets' => [],
+            ]);
             $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+            $mock->shouldReceive('getChargePackages')->withAnyArgs();
             $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
                 [
                     'key' => 'CHARGE_NAME_SHIPPING',
@@ -45,6 +52,9 @@ class EditOrderManuallyTest extends TestCase
         $user = User::query()->find(80000);
         $outbound = factory(OutboundOrder::class)->create([
             'user_id' => 80000,
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $outbound->id,
         ]);
         $response = $this->signIn($user)->get(
             route('home.shipping-orders.edit-order-manually', [
@@ -92,3 +102,4 @@ class EditOrderManuallyTest extends TestCase
         $response->assertStatus(200);
     }
 }
+// @codingStandardsIgnoreEnd

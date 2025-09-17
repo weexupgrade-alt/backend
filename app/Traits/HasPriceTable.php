@@ -3,16 +3,69 @@
 namespace App\Traits;
 
 use App\Exceptions\LogicException;
+use App\Helper;
+use App\OutboundOrder;
 use App\Services\Business\Charge\Manager\ChargeManager;
+use App\Services\Business\Charge\Cache\OutboundOrderPriceTableCacheService;
+use App\Services\Internal\Notify\Feishu;
+use Exception;
+use Illuminate\Support\Facades\Log;
 
 trait HasPriceTable
 {
+    /**
+     * 对于出库单，获得缓存的价格表
+     */
+    private function getCachedPriceTable(): ?array
+    {
+        try {
+            $cacheService = new OutboundOrderPriceTableCacheService();
+            $cachedPriceTable = $cacheService->getCachedPriceTable($this->id);
+
+            if ($cachedPriceTable) {
+                Helper::writeLog("outbound_price_table_cache", "从缓存中获得价格表, id: {$this->id}");
+                return $cachedPriceTable;
+            }
+
+            Helper::writeLog("outbound_price_table_cache", "没有从缓存中获得价格表, id: {$this->id}");
+            // 缓存不存在，计算并缓存
+            $priceTable = $this->getPriceTable();
+            $cacheService->cachePriceTable($this->id, $priceTable);
+
+            return $priceTable;
+        } catch (Exception $e) {
+            $message = "获取缓存价格表失败: " . $e->getMessage() . ", outbound_order_id: {$this->id}"; //@codingStandardsIgnoreLine
+            Helper::writeLog("outbound_price_table_cache", $message);
+            Feishu::sendNotifyText($message, Feishu::LEVEL_WARN);
+            return null;
+        }
+    }
+
     public function getPriceTableAttribute()
     {
+        // 如果这个订单已经有价格表了，就直接返回
         if (isset($this->attributes['price_table']) && $this->attributes['price_table']) {
             return json_decode($this->attributes['price_table'], true);
         } else {
-            return $this->getPriceTable();
+            // 没有价格表，实时计算
+            $priceTable = $this->getPriceTable();
+
+            // 如果是出库单： 当前阶段，先不使用缓存的价格表，但是对比一下缓存和实时计算是否一致
+            // whj-note: 如果后面切换到缓存的价格表，这里需要处理： 计费的时候，不走缓存，走实时获取
+            if ($this instanceof OutboundOrder && $this->isNotTransfer()) {
+                $cachedPriceTable = $this->getCachedPriceTable();
+                Helper::writeLog("outbound_price_table_cache", [
+                    'cached_price_table' => $cachedPriceTable,
+                    'real_time_price_table' => $priceTable
+                ]);
+                if (json_encode($cachedPriceTable) != json_encode($priceTable)) {
+                    $message = "价格表不一致, id: {$this->id}, 计算的价格表: " . json_encode($priceTable) . ", 缓存的价格表: "; //@codingStandardsIgnoreLine
+                    Helper::writeLog("outbound_price_table_cache", $message . json_encode($cachedPriceTable));
+                    Feishu::sendNotifyText($message, Feishu::LEVEL_WARN);
+                }
+            }
+
+            return $priceTable;
         }
     }
 
@@ -106,13 +159,13 @@ trait HasPriceTable
     public function destroyAddtionPrice($chargeName, $addtionName)
     {
         if (!in_array($chargeName, ChargeManager::supportChargeNames())) {
-            throw new \Exception("不支持的保留费用{$chargeName}, 请检查");
+            throw new \Exception("不支持的保留费用{$chargeName}, 请检查"); //@codingStandardsIgnoreLine
         }
 
         $priceTable = $this->addtion_price_table;
 
         if (!isset($priceTable[$chargeName])) {
-            throw new \Exception("不存在的附加费用, 无法删除");
+            throw new \Exception("不存在的附加费用, 无法删除"); //@codingStandardsIgnoreLine
         }
 
         foreach ($priceTable[$chargeName] as $key => $chargeItems) {

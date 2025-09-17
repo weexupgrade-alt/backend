@@ -25,7 +25,7 @@ class OutboundOrderManager extends ChargeManager
         $this->chargeable = $shippingOrder;
     }
 
-    public function chargeItemsAtOnce()
+    public function chargeItemsAtOnceParallel()
     {
         if (!$this->chargeItemsAtOnceData) {
             $this->chargeItemsAtOnceData =  collect([
@@ -78,83 +78,87 @@ class OutboundOrderManager extends ChargeManager
         return $this->executeAtomicCharge($totalPrice, $message, $orderId, $trackingNumber, $meta, $force);
     }
 
-    public function chargeItemsAtOnceParallel()
+    public function chargeItemsAtOnce()
     {
-        if ($this->isManualPriceTable()) {
-            // 手动设置的价格表
-            $priceItem = [
-                static::getChargeName('CHARGE_NAME_SHIPPING'),
-                static::getChargeName('CHARGE_NAME_HANDLE'),
-                static::getChargeName('CHARGE_NAME_PACKING'),
-                static::getChargeName('CHARGE_NAME_SERVICE'),
-                static::getChargeName('CHARGE_NAME_FUEL'),
-            ];
-            $manualPriceTable = [];
-            foreach ($priceItem as $itemName) {
-                $manualPriceTable[] = new ChargeItem($itemName, $this->chargeable->getPriceTableItemPrice($itemName, true));
+        if (!$this->chargeItemsAtOnceData) {
+            if ($this->isManualPriceTable()) {
+                // 手动设置的价格表
+                $priceItem = [
+                    static::getChargeName('CHARGE_NAME_SHIPPING'),
+                    static::getChargeName('CHARGE_NAME_HANDLE'),
+                    static::getChargeName('CHARGE_NAME_PACKING'),
+                    static::getChargeName('CHARGE_NAME_SERVICE'),
+                    static::getChargeName('CHARGE_NAME_FUEL'),
+                ];
+                $manualPriceTable = [];
+                foreach ($priceItem as $itemName) {
+                    $manualPriceTable[] = new ChargeItem($itemName, $this->chargeable->getPriceTableItemPrice($itemName, true));
+                }
+                $this->chargeItemsAtOnceData = collect($manualPriceTable)->filter(function ($item, $key) {
+                    return $item && $item->base() > 0;
+                })->toArray();
+            } else {
+                $service = app('user_panel');
+
+                $length = $this->chargeable->length;
+                $width = $this->chargeable->width;
+                $height = $this->chargeable->height;
+                $weight = $this->chargeable->weight;
+                $totalVolume = OutboundOrder::getTotalVolume($this->chargeable);
+                $postalCode = $this->chargeable->getCustomPostalCode() ?? '';
+                $countryCode = $this->chargeable->getCustomCountryCode() ?? '';
+                $isSigcon = $this->chargeable->isSigcon() ?? false;
+                $address = $this->chargeable->shipToAddress();
+                $isResicence = isset($address->is_residence) ? $address->is_residence == 1 : false;
+                $shipToState = $address->state ?? '';
+                $shipFromState = $this->chargeable->shipFromAddress()->state ?? '';
+                $packingCharge = $this->chargeable->packing_charge ?? 0;
+
+                $orderWeight = $weight;
+                $trayCount = $this->getTrayCount();
+                if ($this->chargeable->packingMaterial) {
+                    $orderWeight += $this->chargeable->packingMaterial->weight;
+                }
+                $orderItemsCount = $this->chargeable->countItems();
+                // 计费需要计算的额外参数
+                $extraParam = [
+                    'shipping_channel_key' => $this->chargeable->shipping_channel_key,
+                    'postal_code' => $postalCode,
+                    'country_code' => $countryCode,
+                    'is_sigcon' => $isSigcon,
+                    'is_residence' => $isResicence,
+                    'ship_to_state' => $shipToState,
+                    'ship_from_state' => $shipFromState,
+                    'packing_material_charge' => $packingCharge,
+                    'length' => $length,
+                    'width' => $width,
+                    'height' => $height,
+                    'weight' => $weight,
+                    'total_volume' => $totalVolume,
+                    'chargeable_id' => (string)$this->chargeable->id,
+                    'chargeable_class' => get_class($this->chargeable),
+                    // 处理费
+                    'order_weight' => (float)$orderWeight,
+                    'tray_count' => $trayCount,
+                    'order_items_count' => $orderItemsCount,
+                    'order_type' => $this->chargeable->order_type
+                ];
+                $packageTable = $service->getChargePackages(
+                    self::PACKAGE_NAME_OUTBOUND_ORDER,
+                    UserPanelService::PACKAGE_TYPE_OUTBOUND_ORDER,
+                    UserPanelService::CHARGE_TYPE_AT_ONCE,
+                    $this->chargeable->currency,
+                    $this->chargeable->user_id,
+                    $this->chargeable->warehouse_id,
+                    $extraParam
+                );
+
+                $this->chargeItemsAtOnceData = collect($packageTable)->filter(function ($item, $key) {
+                    return $item && $item->base() > 0;
+                })->toArray();
             }
-            return collect($manualPriceTable)->filter(function ($item, $key) {
-                return $item && $item->base() > 0;
-            })->toArray();
         }
-        $service = app('user_panel');
-
-        $length = $this->chargeable->length;
-        $width = $this->chargeable->width;
-        $height = $this->chargeable->height;
-        $weight = $this->chargeable->weight;
-        $totalVolume = OutboundOrder::getTotalVolume($this->chargeable);
-        $postalCode = $this->chargeable->getCustomPostalCode() ?? '';
-        $countryCode = $this->chargeable->getCustomCountryCode() ?? '';
-        $isSigcon = $this->chargeable->isSigcon();
-        $address = $this->chargeable->shipToAddress();
-        $isResicence = $address->is_residence == 1;
-        $shipToState = $address->state;
-        $shipFromState = $this->chargeable->shipFromAddress()->state;
-        $packingCharge = $this->chargeable->packing_charge ?? 0;
-
-        $orderWeight = $weight;
-        $trayCount = $this->getTrayCount();
-        if ($this->chargeable->packingMaterial) {
-            $orderWeight += $this->chargeable->packingMaterial->weight;
-        }
-        $orderItemsCount = $this->chargeable->countItems();
-        // 计费需要计算的额外参数
-        $extraParam = [
-            'shipping_channel_key' => $this->chargeable->shipping_channel_key,
-            'postal_code' => $postalCode,
-            'country_code' => $countryCode,
-            'is_sigcon' => $isSigcon,
-            'is_residence' => $isResicence,
-            'ship_to_state' => $shipToState,
-            'ship_from_state' => $shipFromState,
-            'packing_material_charge' => $packingCharge,
-            'length' => $length,
-            'width' => $width,
-            'height' => $height,
-            'weight' => $weight,
-            'total_volume' => $totalVolume,
-            'chargeable_id' => (string)$this->chargeable->id,
-            'chargeable_class' => get_class($this->chargeable),
-            // 处理费
-            'order_weight' => (float)$orderWeight,
-            'tray_count' => $trayCount,
-            'order_items_count' => $orderItemsCount,
-            'order_type' => $this->chargeable->order_type
-        ];
-        $packageTable = $service->getChargePackages(
-            self::PACKAGE_NAME_OUTBOUND_ORDER,
-            UserPanelService::PACKAGE_TYPE_OUTBOUND_ORDER,
-            UserPanelService::CHARGE_TYPE_AT_ONCE,
-            $this->chargeable->currency,
-            $this->chargeable->user_id,
-            $this->chargeable->warehouse_id,
-            $extraParam
-        );
-
-        return collect($packageTable)->filter(function ($item, $key) {
-            return $item && $item->base() > 0;
-        })->toArray();
+        return $this->chargeItemsAtOnceData;
     }
     public function doChargeSuccess()
     {
@@ -338,8 +342,8 @@ class OutboundOrderManager extends ChargeManager
             // 第一步计算得到的处理费和第二步计算得到的处理费，以数额较大的那个为最终处理费；
             $handleCharge = max($handleCharge, $charge);
 
-            // 9月1日之前沿用历史处理费
-            if (Carbon::now()->lt(Carbon::parse('2025-09-01'))) {
+            // 10月1日之前沿用历史处理费
+            if (Carbon::now()->lt(Carbon::parse('2025-10-01'))) {
                 $handleCharge = Helper::getCurrencyData([
                     Warehouse::CURRENCY_USD => 1,
                     Warehouse::CURRENCY_CAD => 1,

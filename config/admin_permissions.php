@@ -273,6 +273,15 @@ return [
             //     ],
             // ],
             [
+                'key' => 'set-warehouse-storage-allow-type',
+                'name' => '设置储位允许类型',
+                'name_en' => 'Set Storage Location Allow Type',
+                'values' => [
+                    'admin.warehouse-storage.storage-allow-type-list',
+                    'admin.warehouse-storage.set-storage-allow-type'
+                ],
+            ],
+            [
                 'key' => 'warehouse-entries-recommend',
                 'name' => '获取推荐储位',
                 'name_en' => 'Get Recommended Storage',
@@ -728,6 +737,7 @@ return [
             [
                 'key' => 'admin-warehouse-entries-preprocess-inbound-box',
                 'name' => '入库单箱子签收操作',
+                'name_en' => 'Warehouse entry form box receipt operation',
                 'values' => [
                     'admin.warehouse-entries.preprocess-inbound-box',
                     'admin.warehouse-entries.bind-box-tracking',

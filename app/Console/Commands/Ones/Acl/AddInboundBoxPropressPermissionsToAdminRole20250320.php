@@ -87,6 +87,24 @@ class AddInboundBoxPropressPermissionsToAdminRole20250320 extends Command
                                 'ismenu' => false,
                                 'children' => []
                             ],
+                            [
+                                'group' => 'warehouse-entries',
+                                'permission' => 'admin.warehouse-entries.bind-box-tracking',
+                                'admin_attributes' => 'r.admin_rule.password_verify == 1',
+                                'attributes' => null,
+                                'effect' => 'allow',
+                                'ismenu' => false,
+                                'children' => []
+                            ],
+                            [
+                                'group' => 'warehouse-entries',
+                                'permission' => 'admin.warehouse-entries.preprocess-inbound-box',
+                                'admin_attributes' => 'r.admin_rule.password_verify == 1',
+                                'attributes' => null,
+                                'effect' => 'allow',
+                                'ismenu' => false,
+                                'children' => []
+                            ],
                         ],
                     ],
                 ]

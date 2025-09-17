@@ -7,6 +7,9 @@ use App\ReturnPlanEntryBox;
 use App\Services\Business\Charge\ChargeItem;
 use App\Warehouse;
 
+/**
+ * @deprecated
+ */
 class ReturnPlanEntryBoxManager extends ChargeManager
 {
     public function __construct(ReturnPlanEntryBox $box)

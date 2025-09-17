@@ -4,6 +4,7 @@ namespace Tests\Unit\Services\Charge\Manager;
 
 use App\Helper;
 use App\InboundOrder;
+use App\InboundOrderBox;
 use App\Services\Business\Charge\Manager\WarehouseEntry\ThirdParty\UnloadingFullManager;
 use Carbon\Carbon;
 use Mockery;
@@ -89,21 +90,18 @@ class ThirdPartyUnloadingFullManagerTest extends FeatureTestCase
     public function testGetUnloadingSkusCharge()
     {
         foreach ($this->getChargeTestData('CHARGE_NAME_UNLOADING_SKUS') as $item) {
-            Carbon::setTestNow($item['date']); // 设置当前时间
             $entry = Mockery::mock(InboundOrder::class)->makePartial();
             $entry->container_standard = $item['container_standard'];
-            $entry->load_type = $item['load_type'];
             $entry->currency = $item['currency'];
-            $entry->item_count = $item['items_count'];
-            $entry->shouldReceive('items->select->get->pluck->unique->count')->andReturn($item['count']);
+            $box = Mockery::mock(InboundOrderBox::class);
+            $mock = Mockery::mock();
+            $mock->shouldReceive('select->get->pluck->unique->count')->andReturn($item['skus_count']);
+            $mock->shouldReceive('sum')->andReturn($item['items_count']);
+            $box->shouldReceive('items')->andReturn($mock);
+            $entry->boxes = [$box];
             $manager = new UnloadingFullManager($entry);
             $chargeItem = $manager->getUnloadingSkus();
-            if ($item['charge_base'] == 0) {
-                $this->assertNull($chargeItem, "TestData:" . json_encode($item));
-            } else {
-                $this->assertEquals($item['charge_base'], $chargeItem->price(), "TestData:" . json_encode($item));
-            }
-            Carbon::setTestNow();
+            $this->assertEquals($item['charge_base'], $chargeItem->price(), "TestData:" . json_encode($item));
         }
     }
 }
