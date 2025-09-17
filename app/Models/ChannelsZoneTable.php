@@ -50,7 +50,7 @@ class ChannelsZoneTable extends Model implements Auditable
 
     public static function getRedisCacheKey()
     {
-        return Helper::REDIS_KEY_PREFIX . ':channels_zone_table:key-warehouseId:%s%s';
+        return Helper::REDIS_KEY_PREFIX . 'channels_zone_table:key-warehouseId:%s%s';
     }
 
     public static function getDataForCache($key, $warehouseId)
@@ -62,8 +62,7 @@ class ChannelsZoneTable extends Model implements Auditable
             $cacheValue = Redis::get($key);
             if (!empty($cacheValue)) {
                 $cacheValue = json_decode($cacheValue, true);
-                // 缓存内的价格表是json，需要转成数组
-                return json_decode($cacheValue['record']['zone_table'], true);
+                return $cacheValue['record']['zone_table'];
             }
             return null;
         } catch (\Exception $e) {
