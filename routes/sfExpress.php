@@ -17,6 +17,8 @@ Route::group(['namespace' => 'Api\SfExpress', 'middleware' => ['sf']], function 
     # 出库域
     // 3.6 出库单下发接口
     Route::post('order-create-with-label', ['as' => 'sf.order-create-with-label', 'uses' => 'CustomerLabelOrdersController@orderCreateWithLabel']);
+    // 3.8 出库取消下发接口
+    Route::post('order-cancel', ['as' => 'sf.order-cancel', 'uses' => 'CustomerLabelOrdersController@orderCancel']);
     # 库存域
 });
 

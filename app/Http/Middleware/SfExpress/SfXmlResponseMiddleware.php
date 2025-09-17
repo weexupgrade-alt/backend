@@ -20,6 +20,7 @@ class SfXmlResponseMiddleware
         'sf.order-create-with-label',
         'sf.inbound-order-store',
         'sf.inbound-order-cancel',
+        'sf.order-cancel',
     ];
 
     /**

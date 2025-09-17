@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\SfExpress;
 
+use App\Exceptions\LogicException;
 use App\Models\SfExpress\SfCustomerLabelOrder;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Abstract\SfService;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Business\SfCustomerLabelOrderService;
@@ -88,5 +89,111 @@ class CustomerLabelOrdersController extends SfExpressController
                 ]
             ]
         ];
+    }
+
+    /**
+     * @desc 3.8 出库取消下发接口
+     * DOWNLOAD_CANCEL_ORDER_SERVICE
+     *
+     * @param  Request  $request
+     *
+     * @return array
+     * @throws Throwable
+     */
+    public function orderCancel(Request $request)
+    {
+        $requestData = $request->input('request');
+        $routeName = Route::currentRouteName() ?? '';
+
+        // 校验服务名称
+        $serviceName = $requestData['_attr']['service'] ?? 'UNKNOWN_SERVICE';
+        $shouldServiceName = self::getServiceNameByRoute($routeName);
+        if ($serviceName !== $shouldServiceName) {
+            return SfTools::baseErrorResponseStructure($routeName, self::ERROR_SERVICE_MISMATCH);
+        }
+
+        $cancelSaleOrders = $requestData['Body']['DownloadCancelOrderRequest']['Order'] ?? [];
+
+        // 检查下订单是否已经被取消
+        $shipmentId = $cancelSaleOrders['OrderCode'] ?? '';
+        $existingOrder = SfCustomerLabelOrder::onlyTrashed()->where('shipment_id', $shipmentId)->first();
+
+        if ($existingOrder) {
+            return [
+                'Response' => [
+                    '_attr' => [
+                        'service' => SfExpressController::getServiceNameByRoute($routeName),
+                        'lang'    => 'en_US'
+                    ],
+                    'Head'  => 'OK',
+                    'Body'  => [
+                        'DownloadCancelOrderResponse' => [
+                            'Order' => [
+                                'Result' => 1,
+                                'Note'   => 'Order already cancelled'
+                            ]
+                        ]
+                    ]
+                ]
+            ];
+        }
+
+        try {
+            DB::beginTransaction();
+            $this->cancel($cancelSaleOrders);
+            DB::commit();
+            return [
+                'Response' => [
+                    '_attr' => [
+                        'service' => SfExpressController::getServiceNameByRoute($routeName),
+                        'lang'    => 'en_US'
+                    ],
+                    'Head'  => 'OK',
+                    'Body'  => [
+                        'DownloadCancelOrderResponse' => [
+                            'Order' => [
+                                'Result' => 1,
+                                'Note'   => 'OK'
+                            ]
+                        ]
+                    ]
+                ]
+            ];
+        } catch (Throwable $th) {
+            DB::rollBack();
+            return SfTools::baseErrorResponseStructure($routeName, [
+                'code'    => $th->getCode() ?: self::ERROR_ORDER_CANCEL_FAILED['code'],
+                'message' => $th->getMessage() ?: self::ERROR_ORDER_CANCEL_FAILED['message']
+            ]);
+        }
+    }
+
+    /**
+     * @desc 取消订单逻辑
+     *
+     * @param  array  $cancelSaleOrders
+     *
+     * @return void
+     * @throws LogicException
+     */
+    private function cancel(array $cancelSaleOrders): void
+    {
+        $shipmentId = $cancelSaleOrders['OrderCode'] ?? '';
+
+        $sfCustomerLabelOrder = SfCustomerLabelOrder::where('shipment_id', $shipmentId)->first();
+        if (!$sfCustomerLabelOrder) {
+            throw new LogicException(self::ERROR_ORDER_NOT_FOUND['message'], self::ERROR_ORDER_NOT_FOUND['code']);
+        }
+
+        // 检查订单是否可以取消
+        $order = $sfCustomerLabelOrder->outboundOrder->canDelete();
+        if (!$order) {
+            throw new LogicException(self::ERROR_ORDER_CANNOT_CANCEL['message'], self::ERROR_ORDER_CANNOT_CANCEL['code']);
+        }
+
+        $sfCustomerLabelOrder->delete_reason = SfCustomerLabelOrder::DELETE_REASON_SF_OPERATION;
+        $sfCustomerLabelOrder->save();
+        // 删除顺丰出库单 & 至美通出库单
+        $sfCustomerLabelOrder->runEvent('cancel');
     }
 }

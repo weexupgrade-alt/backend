@@ -12,6 +12,7 @@ class SfExpressController extends Controller
         'sf.order-create-with-label' => 'DOWNLOAD_SALE_ORDER_SERVICE',             // 3.6 出库单下发接口
         'sf.inbound-order-store'     => 'DOWNLOAD_PURCHASE_ORDER_SERVICE',         // 3.4 入库单下发接口
         'sf.inbound-order-cancel'    => 'DOWNLOAD_CANCEL_RECEIPT_SERVICE',         // 3.5 入库取消下发接口
+        'sf.order-cancel'            => 'DOWNLOAD_CANCEL_ORDER_SERVICE',           // 3.8 出库取消下发接口
     ];
 
     // 缺失必填字段
@@ -28,6 +29,12 @@ class SfExpressController extends Controller
     public const ERROR_USER_NOT_FOUND = ['code' => '02006', 'message' => 'User not found'];
     // 服务名称不匹配
     public const ERROR_SERVICE_MISMATCH = ['code' => '02007', 'message' => 'Service name mismatch'];
+    // 订单不存在
+    public const ERROR_ORDER_NOT_FOUND = ['code' => '02008', 'message' => 'Order not found'];
+    // 订单不能取消
+    public const ERROR_ORDER_CANNOT_CANCEL = ['code' => '02009', 'message' => 'Order cannot be cancelled'];
+    
+    public const ERROR_ORDER_CANCEL_FAILED = ['code' => '02010', 'message' => 'Order cancellation failed'];
 
 
     /**
