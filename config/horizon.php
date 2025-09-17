@@ -1506,7 +1506,8 @@ return [
                     'sf-express:bulk-order-confirm-status',
                     'sf-express:customer-label-order-cancel-status',
                     'sf-express:customer-label-order-status-change',
-                    'sf-express:customer-label-order-detail-push'
+                    'sf-express:customer-label-order-detail-push',
+                    'sf-express:inventory-change',
                 ],
                 'balance' => 'false',
                 'processes' => 1,

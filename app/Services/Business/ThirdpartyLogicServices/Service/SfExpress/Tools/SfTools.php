@@ -23,7 +23,6 @@ class SfTools
 {
     public static array $warehouseCodeMap = [
         'WH789012' => 'IL1',
-        'CDC' => 'IL1',
         // 添加更多映射关系
     ];
 
@@ -73,6 +72,20 @@ class SfTools
         $code = self::$warehouseCodeMap[$warehouseCode] ?? null;
         throw_if(!$code, LogicException::class, 'No mapped warehouse code for: ' . $warehouseCode);
         return $code;
+    }
+
+
+    /**
+     * @desc 反向映射仓库代码
+     *
+     * @param  string  $mappedCode
+     *
+     * @return string
+     */
+    public static function reverseMapWarehouseCode(string $mappedCode): string
+    {
+        $flippedMap = array_flip(self::$warehouseCodeMap);
+        return $flippedMap[$mappedCode] ?? $mappedCode;
     }
 
 
@@ -170,6 +183,22 @@ class SfTools
         $xml = SfTools::arrayToXml(self::baseErrorResponseStructure($routeName, $error, $extraMessage));
 
         return response($xml)->header('Content-Type', 'application/xml');
+    }
+
+    /**
+     * @desc 获取在sf配置的仓库ID
+     * @return array
+     */
+    public static function getConfigWarehouseIds(): array
+    {
+        static $warehouseIdsCache = null;
+        if (!$warehouseIdsCache) {
+            $warehouseIdsCache = Warehouse::whereIn('code', config('sf_express.supported_warehouses'))
+                ->where('active', true)
+                ->pluck('id')
+                ->toArray();
+        }
+        return $warehouseIdsCache;
     }
 
     /**
