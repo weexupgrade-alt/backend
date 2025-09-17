@@ -135,9 +135,19 @@ class ChargeInvoice extends Model implements Auditable
         return Helper::ossUrl($file);
     }
 
+    public function setInvoiceFileAttribute($file): void
+    {
+        $this->attributes['invoice_file'] = Helper::ossPath($file);
+    }
+
     public function getReviewImageAttribute($image)
     {
         return Helper::ossUrl($image);
+    }
+
+    public function setReviewImageAttribute($image): void
+    {
+        $this->attributes['review_image'] = Helper::ossPath($image);
     }
 
     public function humanState()

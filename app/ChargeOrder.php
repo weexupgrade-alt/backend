@@ -354,9 +354,19 @@ class ChargeOrder extends Model implements Auditable
         return Helper::ossUrl($voucher);
     }
 
+    public function setPaymentVoucherAttribute($voucher): void
+    {
+        $this->attributes['payment_voucher'] = Helper::ossPath($voucher);
+    }
+
     public function getReviewImageAttribute($image)
     {
         return Helper::ossUrl($image);
+    }
+
+    public function setReviewImageAttribute($image): void
+    {
+        $this->attributes['review_image'] = Helper::ossPath($image);
     }
 
     /**

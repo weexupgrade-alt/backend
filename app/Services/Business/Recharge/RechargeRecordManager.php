@@ -39,14 +39,13 @@ class RechargeRecordManager
     {
 
         $query = ChargeOrder::where('id', $chargeOrderId)
-            ->with(['invoice', 'reviewer', 'user']);
+            ->with(['invoice', 'user']);
 
         if ($userId !== null) {
             $query->where('user_id', $userId);
         }
 
         $chargeOrder = $query->firstOrFail();
-
 
         return $chargeOrder;
     }

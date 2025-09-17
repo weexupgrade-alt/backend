@@ -417,7 +417,13 @@ return [
                 'path' => '/admin/user-statements/bill-list',
                 'name' => '账单列表',
                 'name_en' => 'Bill list'
-            ]
+            ],
+            [
+                'key' => 'order-rebilling-customer-charge-records',
+                'path' => '/admin/user-statements/charge-records',
+                'name' => '充值记录',
+                'name_en' => 'Charge records'
+            ],
         ],
     ],
     [
