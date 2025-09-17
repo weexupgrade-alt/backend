@@ -10,6 +10,7 @@ use Carbon\Carbon;
 use Mockery;
 use Tests\FeatureTestCase;
 
+// @codingStandardsIgnoreStart
 class ThirdPartyUnloadingFullManagerTest extends FeatureTestCase
 {
     public function setUp(): void
@@ -104,4 +105,71 @@ class ThirdPartyUnloadingFullManagerTest extends FeatureTestCase
             $this->assertEquals($item['charge_base'], $chargeItem->price(), "TestData:" . json_encode($item));
         }
     }
+    /**
+     * @group Unit/Services/Charge/Manager
+     * 测试生成扣费备注
+     */
+    public function testExecuteChargeAtOnce()
+    {
+        $entry = Mockery::mock(InboundOrder::class)->makePartial();
+        $entry->container_standard = '40GP';
+        $entry->currency = 'USD';
+        $manager = new FakeThirdPartyUnloadingFullManager($entry);
+        $manager->setPriceTable([
+            'items' => [
+                [
+                    'name' => '卸柜SKU附加费',
+                    'logMeta' => ['boxes' => [
+                        ['box_id' => 1,'charge_status' => false],
+                        ['box_id' => 2,'charge_status' => true],
+                        ['box_id' => 3,'charge_status' => true],
+                    ]]
+                ],
+                [
+                    'name' => '卸柜费',
+                    'logMeta' => []
+                ]
+            ]
+        ]);
+        $manager->setTestFunc(function ($message) {
+            $this->assertStringContainsString('货柜类型40GP扣费', $message);
+            $this->assertStringContainsString('箱号:2,3多SKU清点扣费', $message);
+        });
+        $manager->executeChargeAtOnce();
+    }
 }
+
+class FakeThirdPartyUnloadingFullManager extends UnloadingFullManager
+{
+    private $testFunc;
+    /**
+     * 重写executeAtomicCharge方法，校验传参
+     */
+    public function executeAtomicCharge($totalPrice, $message, $orderId = null, $tracking = null, $meta = null, $force = false)
+    {
+        if (is_callable($this->testFunc)) {
+            return call_user_func($this->testFunc, $message);
+        }
+    }
+    public function getPackageNameMap($model)
+    {
+        return 'official_full';
+    }
+    public function priceTable()
+    {
+        return $this->priceTable;
+    }
+    public function totalPrice()
+    {
+        return 0;
+    }
+    public function setTestFunc($func)
+    {
+        $this->testFunc = $func;
+    }
+    public function setPriceTable($priceTable)
+    {
+        $this->priceTable = $priceTable;
+    }
+}
+// @codingStandardsIgnoreEnd

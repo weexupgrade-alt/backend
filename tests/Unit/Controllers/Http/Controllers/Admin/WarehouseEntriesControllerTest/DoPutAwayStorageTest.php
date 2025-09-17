@@ -25,6 +25,7 @@ use Tests\Traits\SignIn;
 
 class DoPutAwayStorageTest extends TestCase
 {
+    // @codingStandardsIgnoreStart
     // 重置数据
     use DatabaseTransactions;
 
@@ -328,8 +329,8 @@ class DoPutAwayStorageTest extends TestCase
 
         // 二号箱子， 三个产品， 1,2,3 各10个
         $box2 = factory(InboundOrderBox::class)->create([
-           'entry_id' => $entry->id,
-           'boxId' => 2,
+            'entry_id' => $entry->id,
+            'boxId' => 2,
         ]);
         $item1ForBox2 = factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity1->id,
@@ -391,40 +392,40 @@ class DoPutAwayStorageTest extends TestCase
 
         // 准备上架数据
         $requestData = [
-           'id' => $entry->id,
-           'stocktake_id' => $stockTake->id,
-           'shelves_data' => [
-               [
-                   'commodity_id' => $commodity1->id,
-                   'SKU' => $commodity1->SKU,
-                   'storage_area' => Warehouse::AREA_STACK,
-                   'container_id' => $storage[0]->container_id,
-                   'container_type' => $storage[0]->container_type,
-                   'count' => 30,
-                   'maxcount' => '100',
-                   'stocktake_item_id' => $item1->id,
-               ],
-               [
-                   'commodity_id' => $commodity2->id,
-                   'SKU' => $commodity2->SKU,
-                   'storage_area' => Warehouse::AREA_STACK,
-                   'container_id' => $storage[1]->container_id,
-                   'container_type' => $storage[1]->container_type,
-                   'count' => 20,
-                   'maxcount' => '100',
-                   'stocktake_item_id' => $item2->id,
-               ],
-               [
-                   'commodity_id' => $commodity3->id,
-                   'SKU' => $commodity3->SKU,
-                   'storage_area' => Warehouse::AREA_STACK,
-                   'container_id' => $storage[2]->container_id,
-                   'container_type' => $storage[2]->container_type,
-                   'count' => 10,
-                   'maxcount' => '100',
-                   'stocktake_item_id' => $item3->id,
-               ],
-           ],
+            'id' => $entry->id,
+            'stocktake_id' => $stockTake->id,
+            'shelves_data' => [
+                [
+                    'commodity_id' => $commodity1->id,
+                    'SKU' => $commodity1->SKU,
+                    'storage_area' => Warehouse::AREA_STACK,
+                    'container_id' => $storage[0]->container_id,
+                    'container_type' => $storage[0]->container_type,
+                    'count' => 30,
+                    'maxcount' => '100',
+                    'stocktake_item_id' => $item1->id,
+                ],
+                [
+                    'commodity_id' => $commodity2->id,
+                    'SKU' => $commodity2->SKU,
+                    'storage_area' => Warehouse::AREA_STACK,
+                    'container_id' => $storage[1]->container_id,
+                    'container_type' => $storage[1]->container_type,
+                    'count' => 20,
+                    'maxcount' => '100',
+                    'stocktake_item_id' => $item2->id,
+                ],
+                [
+                    'commodity_id' => $commodity3->id,
+                    'SKU' => $commodity3->SKU,
+                    'storage_area' => Warehouse::AREA_STACK,
+                    'container_id' => $storage[2]->container_id,
+                    'container_type' => $storage[2]->container_type,
+                    'count' => 10,
+                    'maxcount' => '100',
+                    'stocktake_item_id' => $item3->id,
+                ],
+            ],
         ];
         $response = $this->adminSignIn()->post(route('admin.warehouse-entries.do-put-away'), $requestData);
         $response->assertOk();
@@ -650,6 +651,78 @@ class DoPutAwayStorageTest extends TestCase
     }
 
     /**
+     * 后续上架流通区相关的单元测试4
+     * @test
+     * @group test-follow-up-away-rack4-ok
+     */
+    public function testFollowUpAwayRack4()
+    {
+        // 拿取清点数据
+        list($stockTakeId, $itemId) = $this->arrangeStockTakeData();
+        // 整理测试数据
+        $entry = factory(InboundOrder::class)->create([
+            'warehouse_id' => 1,
+        ]);
+        $storageStack = WarehouseStorage::query()
+            ->whereNull('commodity_id')
+            ->where([
+                'warehouse_id' => 1,
+                'storage_area' => Warehouse::AREA_STACK,
+            ])
+            ->first();
+        $storageStack->commodity_id = $this->commodity1->id;
+        $storageStack->save();
+
+        //发货区域为流通区
+        $commodityWarehouseInfo = CommodityWarehouse::query()->where([
+            'warehouse_id' => 1,
+            'commodity_id' => $this->commodity1->id,
+        ])->first();
+        $commodityWarehouseInfo->storage_area = Warehouse::AREA_RACK;
+        $commodityWarehouseInfo->save();
+
+        //流通区储位已不存在，则可再上架一个流通区储位
+        $storageCommodityRack = WarehouseStorage::query()
+            ->where([
+                'warehouse_id' => 1,
+                'storage_area' => Warehouse::AREA_RACK,
+                'commodity_id' => $this->commodity1->id,
+            ])
+            ->first();
+
+        if (!$storageCommodityRack) {
+            // 查找一个流通区储位准备开始上架
+            $storageRack = WarehouseStorage::query()
+                ->whereNull('commodity_id')
+                ->where([
+                    'warehouse_id' => 1,
+                    'storage_area' => Warehouse::AREA_RACK,
+                ])
+                ->first();
+
+            $requestData = [
+                'id' => $entry->id,
+                'stocktake_id' => $stockTakeId,
+                'shelves_data' => [
+                    [
+                        'commodity_id' => $this->commodity1->id,
+                        'SKU' => $this->commodity1->SKU,
+                        'storage_area' => Warehouse::AREA_RACK,
+                        'container_id' => $storageRack->container_id,
+                        'count' => 20,
+                        'maxcount' => '20',
+                        'stocktake_item_id' => $itemId,
+                    ]
+                ],
+            ];
+            $url = route('admin.warehouse-entries.do-put-away');
+            $response = $this->adminSignIn()->post($url, $requestData);
+            $content = json_decode($response->content(), true);
+            $response->assertStatus(200);
+        }
+    }
+
+    /**
      * 后续上架流通区相关的单元测试1
      * @test
      * @group test-follow-up-away-rack1-ok
@@ -663,7 +736,16 @@ class DoPutAwayStorageTest extends TestCase
             'warehouse_id' => 1,
         ]);
         // -------------- 测试异常情况 此商品已经有密集区储位，不可以上架流通区
-        // 首先 清点的商品去密集区占个储位，然后再尝试上架流通区试试
+        // 首先 清点的商品去密集区占个储位，然后再尝试上架流通区试试（存在流通区储位，则不能再上架流通区储位）
+        $storageStack = WarehouseStorage::query()
+            ->whereNull('commodity_id')
+            ->where([
+                'warehouse_id' => 1,
+                'storage_area' => Warehouse::AREA_RACK,
+            ])
+            ->first();
+        $storageStack->commodity_id = $this->commodity1->id;
+        $storageStack->save();
         $storageStack = WarehouseStorage::query()
             ->whereNull('commodity_id')
             ->where([
@@ -702,7 +784,7 @@ class DoPutAwayStorageTest extends TestCase
         $response = $this->adminSignIn()->post($url, $requestData);
         $content = json_decode($response->content(), true);
         $response->assertStatus(422);
-        $this->assertEquals($content['message'], "SKU：{$this->commodity1->SKU}，此商品已经有密集区储位，不可以上架流通区");
+        $this->assertEquals($content['message'], "SKU：{$this->commodity1->SKU}，此商品已经有一个流通区储位，不可以再上架流通区");
     }
 
     /**
@@ -1587,4 +1669,5 @@ class DoPutAwayStorageTest extends TestCase
         $entry->refresh();
         $this->assertEquals(20, $entry->item_real_count);
     }
+    // @codingStandardsIgnoreEnd
 }

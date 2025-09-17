@@ -15,14 +15,14 @@ class AddW30Totes extends Command
      * @var string
      */
     protected $signature = 'ones:hybrid-picking:add-w30-totes
-                            {--warehouseIds= : 要添加的仓库ID，多个用逗号分隔（默认1）} {--toteCount=999 : 要添加的料箱数量}';
+                            {--warehouseIds= : 要添加的仓库ID，多个用逗号分隔（默认1）}';
 
     /**
      * The console command description.
      *
      * @var string
      */
-    protected $description = '混合拣货添加三十格料箱';
+    protected $description = '混合拣货添加指定类型的料箱';
 
     /**
      * Create a new command instance.
@@ -41,9 +41,23 @@ class AddW30Totes extends Command
      */
     public function handle()
     {
+        // 请输入料箱名称
+        $toteName = $this->ask('请输入料箱名称');
+
+        // 请输入料箱数量
+        $toteCount = $this->ask('请输入料箱数量');
+
+        // 请输入料箱前缀
+        $totePrefix = $this->ask('请输入料箱前缀');
+
+        // 请输入料格前缀
+        $toteBinPrefix = $this->ask('请输入料格前缀');
+
+        // 请输入料格数量
+        $toteBinCount = $this->ask('请输入料格数量');
+
         // 获取仓库ID参数，用逗号分隔
         $warehouseIds = explode(',', $this->option('warehouseIds') ?? '1');
-        $toteCount = $this->option('toteCount');
 
         $this->info('开始初始化仓库...');
         $bar = $this->output->createProgressBar(count($warehouseIds));
@@ -51,16 +65,16 @@ class AddW30Totes extends Command
 
         // 创建料箱类型
         \App\Models\RobotToteType::firstOrCreate([
-            'name' => '三十格料箱',
+            'name' => $toteName,
             'outer_length' => 45.72,
             'outer_width' => 41.91,
             'outer_height' => 83.82,
-            'bin_count' => 30,
+            'bin_count' => $toteBinCount,
             'inner_length' => 43.49,
             'inner_width' => 12.44,
             'inner_height' => 26.03,
         ]);
-        $type = \App\Models\RobotToteType::query()->where('name', '三十格料箱')->first();
+        $type = \App\Models\RobotToteType::query()->where('name', $toteName)->first();
 
         foreach ($warehouseIds as $warehouseId) {
             $this->info("开始初始化仓库ID为 {$warehouseId} 的料箱...");
@@ -71,15 +85,15 @@ class AddW30Totes extends Command
                 continue;
             }
 
-            // 检查是否已经存在该仓库的 W3X 料箱
+            // 检查是否已经存在该仓库的料箱
             if (RobotTote::where('warehouse_id', $warehouseId)->where('type_id', $type->id)->count() > 0) {
-                $this->error("仓库ID为 {$warehouseId} 的 W3X 料箱已存在，跳过初始化。");
+                $this->error("仓库ID为 {$warehouseId} 的 {$totePrefix} 料箱已存在，跳过初始化。");
                 continue;
             }
 
-            for ($i = 1; $i <= $toteCount; $i++) { /** @phpstan-ignore-line */
+            for ($i = 1; $i <= $toteCount; $i++) {
                 $tote_serial = str_pad((string)$i, 3, '0', STR_PAD_LEFT);
-                $tote_sn = 'W3X' . $tote_serial ;
+                $tote_sn = $totePrefix . $tote_serial ;
                 $tote = \App\Models\RobotTote::create([
                     'tote_sn' => $tote_sn,
                     'type_id' => $type->id,
@@ -88,7 +102,7 @@ class AddW30Totes extends Command
                     'occupied' => false,
                 ]);
                 for ($j = 1; $j <= $type->bin_count; $j++) {
-                    $label_sn = 'P3X' . $tote_serial . str_pad((string)$j, 2, '0', STR_PAD_LEFT);
+                    $label_sn = $toteBinPrefix . $tote_serial . str_pad((string)$j, 2, '0', STR_PAD_LEFT);
                     \App\Models\RobotToteBin::create([
                         'tote_id' => $tote->id,
                         'type_id' => $type->id,
@@ -107,7 +121,7 @@ class AddW30Totes extends Command
             $bar->advance();
         }
         $bar->finish();
-        $this->info('W3X 料箱初始化完成。');
+        $this->info("{$totePrefix} 料箱初始化完成。");
     }
 }
 // @codingStandardsIgnoreEnd

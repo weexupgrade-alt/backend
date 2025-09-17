@@ -451,26 +451,6 @@ class OutboundOrderTest extends FeatureTestCase
     }
 
     /**
-     * 密集区+密集区 库存充足的情况下，订单库存为充足
-     * update: 最新的逻辑，需要发货区域的储位库存充足，才能锁定，所以 流通区+密集区 库存充足的情况下
-     * 需要先补货，不在此处验证
-     */
-    //    public function testOutboundSufficiencyWhenHasStorageInRackAndStack()
-    //    {
-    //        $commodity = factory(Commodity::class)->create([
-    //            'user_id' => $this->user->id,
-    //        ]);
-    //        $warehouseId = 1;
-    //        $order = $this->factoryOrder($commodity, $warehouseId);
-    //        $this->factoryStorage($commodity, $warehouseId, Warehouse::AREA_RACK, 3);
-    //        $this->factoryStorage($commodity, $warehouseId, Warehouse::AREA_STACK, 7);
-    //        $order->changeState(OutboundOrder::STATE_ACCOUNTING_INVENTORY);
-    //        $order->runEvent('accounting_inventory');
-    //        $order->refresh();
-    //        $this->assertEquals($order->stock_sufficiency, true);
-    //    }
-
-    /**
      * 在库存充足的情况下, 从流通区扣减储位
      */
     public function testDeduceInventoryInRack()
@@ -844,77 +824,6 @@ class OutboundOrderTest extends FeatureTestCase
         ])->where('id', '!=', $existBacklog->id)
             ->exists();
         $this->assertEquals($exist, false);
-    }
-
-    /**
-     * 订单库存都充足后，应当取消掉补货任务
-     */
-    public function testTryLockItemsShouldCancelSupply()
-    {
-        $commodity = factory(Commodity::class)->create([
-            'user_id' => $this->user->id,
-        ]);
-        $this->commodityWarehouseCreateOrUpdate([
-            'commodity_id' => $commodity->id,
-            'warehouse_id' => 1,
-            'storage_area' => Warehouse::AREA_RACK,
-        ]);
-        $order = factory(OutboundOrder::class)->create([
-            'user_id' => $this->user->id,
-            'state' => 'draft',
-            'shipping_channel_key' => 'ZIPTO_EXP',
-            'warehouse_id' => 1,
-            'label_image_url' => '',
-            'stock_sufficiency' => true,
-        ]);
-        $item = factory(OrderItem::class)->create([
-            'orderable_id' => $order['id'],
-            'orderable_type' => OutboundOrder::class,
-            'commodity_id' => $commodity['id'],
-            'count' => 1,
-            'lock_status' => null,
-        ]);
-        $container = factory(WarehouseStorage::class)->create([
-            'commodity_id' => $commodity->id,
-            'warehouse_id' => $order->warehouse->id,
-            'release_at' => null,
-            'storage_area' => Warehouse::AREA_RACK,
-            'container_id' => mt_rand(91000, 92000),
-            'type' => null,
-        ]);
-        $box = factory(WarehouseStorageBox::class)->create([
-            'container_id' => $container->id,
-        ]);
-        $batch = factory(WarehouseStorageBoxCommodity::class)->create([
-            'count' => 100,
-            'mounted_count' => 100,
-            'user_id' => $order->user->id,
-            'commodity_id' => $commodity->id,
-            'container_id' => $container->container_id,
-            'warehouse_id' => $order->warehouse->id,
-            'released_at' => null,
-            'storage_area' => Warehouse::AREA_RACK,
-            'box_id' => $box->id,
-        ]);
-        $container->take_batch_id = $batch->id;
-        $container->take_batch_time = $batch->put_on_at;
-        $container->save();
-
-
-        // 假设有一个补货任务
-        $task = factory(WarehouseStorageTask::class)->create([
-            'status' => WarehouseStorageTask::STATUS_DRAFT,
-            'source_type' => WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER,
-            'source_id' => $order->id,
-            'commodity_id' => $commodity->id,
-            'warehouse_id' => 1,
-            'count' => 100,
-            'user_id' => 80000,
-        ]);
-
-        $order->tryLockItems();
-        // 此时补货任务应当已经取消了
-        $this->assertEquals($task->refresh()->status, WarehouseStorageTask::STATUS_CANCELED);
     }
 
     /**

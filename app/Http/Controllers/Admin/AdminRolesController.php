@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\AdminRole;
 use App\Http\Requests\Admin\AdminRolesController\ShowRequest;
-use App\Warehouse;
+use App\Models\Acl\AdminPermission;
 use Illuminate\Http\Request;
 
 class AdminRolesController extends BaseController
@@ -19,21 +19,22 @@ class AdminRolesController extends BaseController
     {
         /** @var AdminRole $role */
         $role = $request->input('role');
-        //删除掉已禁用的仓库权限
-        $permissions = $role['permissions'];
-        foreach ($permissions as $code => $item) {
-            if (Warehouse::isDisableByCode($code)) {
-                unset($permissions[$code]);
-            }
-        }
-        $role['permissions'] = $permissions;
+        $role->append('role_permissions');
+        $role->menu_list = config('admin_menues');
 
-        return $this->response($role->append('role_permissions')); // 追加角色权限参数
+        return $this->response($role); // 追加角色权限参数
     }
 
     public function create()
     {
-        return $this->response(['permission_list' => config('admin_permissions')]);
+        /** @phpstan-ignore-next-line */
+        return $this->response(['permission_list' => AdminPermission::query()->get()->makeHidden([
+            'id',
+            'parent_id',
+            'created_at',
+            'updated_at',
+            'deleted_at',
+        ])->toTree()]);
     }
 
     public function store(Request $request)
@@ -52,11 +53,13 @@ class AdminRolesController extends BaseController
     public function update(Request $request, $id)
     {
         $this->validate($request, [
-            'name' => 'required'
+            'name' => 'required',
+            'role_permissions' => 'array',
+            'menu_keys' => 'array',
         ]);
 
         $role = AdminRole::find($id);
-        $role->update($request->only(['name']));
+        $role->update($request->only(['name', 'menu_keys']));
         $role->syncPermissions($request->input('role_permissions', []));
 
         return $this->response();

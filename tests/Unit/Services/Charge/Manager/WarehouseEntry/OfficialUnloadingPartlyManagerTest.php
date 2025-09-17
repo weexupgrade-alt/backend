@@ -103,6 +103,16 @@ class OfficialUnloadingPartlyManagerTest extends FeatureTestCase
         $chargeItem = $manager->getUnloadingCharge();
         $this->assertNotEquals(0, $chargeItem->price());
 
+        // 美元，卡车类型，有卡板数 允许为零
+        $entry->currency = 'USD';
+        $entry->is_truck = true;
+        $entry->arrived_truck_count = 1;
+        $isZeroPermitted = $manager->isZeroPermitted();
+        $chargeItem = $manager->getUnloadingCharge();
+        $this->assertEquals(true, $isZeroPermitted);
+        $chargeItem = $manager->getUnloadingCharge();
+        $this->assertEquals(0, $chargeItem->price());
+
         // 非卡车类型，允许为零
         $entry->currency = 'USD';
         $entry->is_truck = false;

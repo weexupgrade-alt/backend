@@ -42,15 +42,11 @@ class UnloadingPartlyManager extends UnloadingFullManager
             Warehouse::CURRENCY_USD => 0,
             Warehouse::CURRENCY_CAD => 5,
         ], $this->chargeable->currency);
-        // 首次上架，每箱费用不为零
-        if ($perBoxCharge != 0) {
-            return false;
-        }
 
-        // 卡车类型，卡板数不为 0
+        // 首次上架，每箱费用不为零 卡车类型，卡板数不为 0
         $arrivedTruckCount = !empty($this->chargeable->arrived_truck_count) ? intval($this->chargeable->arrived_truck_count) : 0;
 
-        if ($this->chargeable->is_truck && $arrivedTruckCount > 0) {
+        if ($perBoxCharge != 0 && $this->chargeable->is_truck && $arrivedTruckCount > 0) {
             return false;
         }
 
