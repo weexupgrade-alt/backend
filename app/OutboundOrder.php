@@ -16,6 +16,7 @@ use App\Models\OutboundOrderDeliveryItemNewBarcode;
 use App\Models\OutboundOrderLogistics;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
+use App\Models\SfExpress\SfCustomerLabelOrder;
 use App\Models\Temu\TemuQueryBatchOrderList;
 use App\Models\Temu\TemuQueryCustomerLabelBatchOrderList;
 use App\Models\Tiktok\TkOrderOutboundOrderMap;
@@ -604,6 +605,11 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public function temuBulkBatchOrder(): HasOne
     {
         return $this->hasOne(TemuQueryCustomerLabelBatchOrderList::class, 'bulk_outbound_order_id');
+    }
+
+    public function sfCustomerLabelOrder(): HasOne
+    {
+        return $this->hasOne(SfCustomerLabelOrder::class, 'outbound_order_id');
     }
 
     public function tkOriginalOrder(): belongsToMany

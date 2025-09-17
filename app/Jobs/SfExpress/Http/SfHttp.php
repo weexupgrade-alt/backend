@@ -20,12 +20,12 @@ trait SfHttp
      *
      * @param  array   $request
      * @param  array   $logAppend
-     * @param  string  $serviceName
+     * @param  string  $pushType
      * @param  string  $uri
      *
      * @return array|null
      */
-    public function sendRequest(array $request, array $logAppend, string $serviceName, string $uri): ?array
+    public function sendRequest(array $request, array $logAppend, string $pushType, string $uri): ?array
     {
         $hostArr = $this->getHost($uri);
         $host = $hostArr['host'];
@@ -46,17 +46,17 @@ trait SfHttp
 
             // TODO: 这里待定
             if ($head === 'OK' || $head === 'PART') {
-                $this->logSuccess($response, $request, $logAppend, $serviceName, $host, $sgHost);
+                $this->logSuccess($response, $request, $logAppend, $pushType, $host, $sgHost);
                 return ['success' => true, 'message' => 'success'];
             } else {
-                return $this->handleLogicError($response, $request, $logAppend, $serviceName, $host, $sgHost);
+                return $this->handleLogicError($response, $request, $logAppend, $pushType, $host, $sgHost);
             }
         } catch (ConnectionException $e) {
-            return $this->handleConnectionError($e, $request, $logAppend, $serviceName, $host, $sgHost);
+            return $this->handleConnectionError($e, $request, $logAppend, $pushType, $host, $sgHost);
         } catch (RequestException $e) {
-            return $this->handleRequestError($e, $request, $logAppend, $serviceName, $host, $sgHost);
+            return $this->handleRequestError($e, $request, $logAppend, $pushType, $host, $sgHost);
         } catch (Exception $e) {
-            return $this->handleGeneralError($e, $request, $logAppend, $serviceName, $host, $sgHost);
+            return $this->handleGeneralError($e, $request, $logAppend, $pushType, $host, $sgHost);
         }
     }
 

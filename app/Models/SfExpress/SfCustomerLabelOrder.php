@@ -137,10 +137,12 @@ class SfCustomerLabelOrder extends Model implements Auditable
 
     public const STATE_DRAFT = 'draft';
     public const STATE_ACCEPTED = 'accepted';           // 10 接单成功
-    public const STATE_SORTED = 'sorted';               // 30 拣货完成
     public const STATE_SHIPPED = 'shipped';             // 50 发货完成
     public const STATE_CANCELLED = 'cancelled';         // 60 订单取消成功
     public const DELETE_REASON_SYSTEM_CONFIRM_FAIL = 'system_confirm_fail';
+    public const DELETE_REASON_SYSTEM_ROLLBACK = 'system_rollback:label错误or追踪号错误';
+    public const DELETE_REASON_ADMIN_DELETE = 'admin_delete';
+    public const DELETE_REASON_SF_OPERATION = 'sf_operation';
 
 
     protected $fillable = [
@@ -500,18 +502,13 @@ class SfCustomerLabelOrder extends Model implements Auditable
                 }
             ],
             [
-                'name' => 'sort',
-                'from' => static::STATE_ACCEPTED,
-                'to'   => static::STATE_SORTED,
-            ],
-            [
                 'name' => 'ship',
-                'from' => static::STATE_SORTED,
+                'from' => static::STATE_ACCEPTED,
                 'to'   => static::STATE_SHIPPED,
             ],
             [
                 'name'  => 'cancel',
-                'from'  => [static::STATE_DRAFT, static::STATE_ACCEPTED, static::STATE_SORTED],
+                'from'  => [static::STATE_DRAFT, static::STATE_ACCEPTED],
                 'to'    => static::STATE_CANCELLED,
                 'after' => function () {
                     // 取消后续操作
@@ -529,7 +526,6 @@ class SfCustomerLabelOrder extends Model implements Auditable
         return [
             self::STATE_DRAFT,
             self::STATE_ACCEPTED,
-            self::STATE_SORTED,
             self::STATE_SHIPPED,
             self::STATE_CANCELLED
         ];
@@ -544,6 +540,29 @@ class SfCustomerLabelOrder extends Model implements Auditable
     public function sfUser(): BelongsTo
     {
         return $this->belongsTo(SfUser::class, 'sf_user_id', 'id');
+    }
+
+    public function getStatusAttribute(): int
+    {
+        return self::getStateMapCode($this->currentState());
+    }
+
+    /**
+     * @desc 映射顺丰订单状态码和至美通订单状态码
+     *
+     * @param  string  $state
+     *
+     * @return int
+     */
+    public static function getStateMapCode(string $state): int
+    {
+        // TODO 状态映射码待和顺丰确认
+        $map = [
+            self::STATE_ACCEPTED  => 10,
+            self::STATE_SHIPPED   => 50,
+            self::STATE_CANCELLED => 60
+        ];
+        return $map[$state] ?? -1;
     }
 
 

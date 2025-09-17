@@ -1,8 +1,8 @@
 <?php
 
 return [
-    'env'            => env('APP_ENV', 'local'),
-    'test'           => [
+    'env'                  => env('APP_ENV', 'local'),
+    'test'                 => [
         'sign_key'               => '123456',
         'access_code'            => 'TEST123456',
         'check_word'             => 'TEST123456',
@@ -15,7 +15,7 @@ return [
 
         ]
     ],
-    'prod'           => [
+    'prod'                 => [
         'sign_key'               => '123456',
         'access_code'            => 'PROD123456',
         'check_word'             => 'PROD123456',
@@ -27,11 +27,18 @@ return [
             'url'      => 'https://sfapi.sf-express.com' // 生产环境
         ]
     ],
-    'common_service' => [
-        'sku-change-info-push' => [                         // 3.12 商品回传接口
-            'service' => 'UPLOAD_ITEM_SERVICE',
-            'body'    => 'UploadOmsItemRequest',
-            'uri'     => 'sku-change-info-push'
+    'common_service'       => [
+        'sku-change-info-push'               => [                         // 3.12 商品回传接口
+            'push_type' => 'sku-change-info-push',
+            'service'   => 'UPLOAD_ITEM_SERVICE',
+            'body'      => 'UploadOmsItemRequest',
+            'uri'       => 'sku-change-info-push'
+        ],
+        'customer-label-order-status-change' => [
+            'push_type' => 'customer-label-order-status-change',
+            'service'   => 'UPLOAD_ORDER_STATUS_SERVICE',
+            'body'      => 'UploadOrderStatusRequest',
+            'uri'       => 'customer-label-order-status-change'
         ],
     ],
     'supported_warehouses' => [

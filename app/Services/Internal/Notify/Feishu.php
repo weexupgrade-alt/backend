@@ -46,6 +46,7 @@ class Feishu
     public const TAG_TIKTOK = 'TIKTOK';
     public const TAG_SF_ZIPTO_PUSH = 'SF-zipto推送顺丰错误';
     public const TAG_SF_ZIPTO_PUSH_TIME_OUT = 'SF-zipto推送顺丰错误-网络超时';
+    public const TAG_SF_CONFIRM_WARN = 'SF-zipto异步确认订单失败';
     public const TAG_USER = 'user';
     public const TAG_OUTBOUND_ORDER = 'outbound_order';
     public const TAG_WATERMARK = 'watermark';

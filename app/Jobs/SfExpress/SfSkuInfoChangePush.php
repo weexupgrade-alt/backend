@@ -28,7 +28,7 @@ class SfSkuInfoChangePush implements ShouldQueue
 
 
     /**
-     * @desc 顺丰商品信息变更推送
+     * 3.11 商品回传接口
      *
      * @param  int    $commodity_id
      * @param  int    $user_id
@@ -55,6 +55,7 @@ class SfSkuInfoChangePush implements ShouldQueue
     {
         $service = config('sf_express.common_service.sku-change-info-push.service');
         $uri = config('sf_express.common_service.sku-change-info-push.uri');
+        $pushType = config('sf_express.common_service.sku-change-info-push.push_type');
         // 这个客户必定是顺丰的客户但是还是检查下这个sku的信息
         $sfCommodity = SfCommodity::where('commodity_id', $this->commodity_id)->where('user_id', $this->user_id)->first();
 
@@ -76,23 +77,25 @@ class SfSkuInfoChangePush implements ShouldQueue
         ];
 
         // 构建顺丰xml请求参数
-        $xml = SfTools::arrayToXml([
-            'Request' => [
-                '_attr' => ['service' => $service],
-                'Head'  => [
-                    'AccessCode' => SfTools::getSfAccessCode(),
-                    'Checkword'  => SfTools::getSfCheckWord(),
-                ],
-                'Body'  => [
-                    config('sf_express.common_service.sku-change-info-push.body') => [
-                        'SysCode' => SfTools::getSfSysCode(),
-                        'Items'   => [
-                            'Item' => $businessData
+        $xml = SfTools::arrayToXml(
+            [
+                'Request' => [
+                    '_attr' => ['service' => $service],
+                    'Head'  => [
+                        'AccessCode' => SfTools::getSfAccessCode(),
+                        'Checkword'  => SfTools::getSfCheckWord(),
+                    ],
+                    'Body'  => [
+                        config('sf_express.common_service.sku-change-info-push.body') => [
+                            'SysCode' => SfTools::getSfSysCode(),
+                            'Items'   => [
+                                'Item' => $businessData
+                            ]
                         ]
                     ]
                 ]
             ]
-        ]);
+        );
 
         // 最终请求参数
         $request = [
@@ -108,6 +111,6 @@ class SfSkuInfoChangePush implements ShouldQueue
             'commodity_id'    => $this->commodity_id,
             'update_data'     => $this->updateData,
             'new_data'        => $this->newData,
-        ], $service, $uri);
+        ], $pushType, $uri);
     }
 }
