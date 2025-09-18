@@ -15,7 +15,7 @@ return [
                     'lte' => 99999999
                 ],
                 'type' => 'user',
-                'user_id' => 2,
+                'user_id' => 3,
                 'name' => '张昊铱',
             ],
             [
@@ -24,7 +24,7 @@ return [
                     'lte' => 99999999
                 ],
                 'type' => 'user',
-                'user_id' => 3,
+                'user_id' => 6,
                 'name' => '徐益',
             ]
         ],
@@ -45,7 +45,7 @@ return [
                     'lte' => 500
                 ],
                 'type' => 'user',
-                'user_id' => 3,
+                'user_id' => 6,
                 'name' => '徐益',
             ],
             [
@@ -54,7 +54,7 @@ return [
                     'lte' => 99999999
                 ],
                 'type' => 'user',
-                'user_id' => 2,
+                'user_id' => 3,
                 'name' => '张昊铱',
             ],
         ]

@@ -6,7 +6,6 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use App\Warehouse;
 use App\User;
-use App\Rules\SnowflakeId;
 use App\Models\FinancialTransaction;
 use App\Helper;
 
@@ -15,12 +14,6 @@ class UpdateRequest extends FormRequest
     public function rules()
     {
         return [
-            'id' => [
-                'required',
-                'integer',
-                'bail',
-                new SnowflakeId('id')
-            ],
             'user_id' => [
                 'numeric',
                 'min:80000',

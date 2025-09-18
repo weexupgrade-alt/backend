@@ -73,6 +73,10 @@ class FinancialTransaction extends Model implements Auditable
         'reviewer_users' => 'json'
     ];
 
+    protected $appends = [
+        'reviewer_names',
+    ];
+
     public const STATE_DRAFT = 'draft'; // 草稿
     public const STATE_PENDING_REVIEW = 'pending_review'; // 等待审核
     public const STATE_FINISHED = 'finished'; // 操作成功
@@ -323,6 +327,25 @@ class FinancialTransaction extends Model implements Auditable
     public function reviewer()
     {
         return $this->hasOne(AdminUser::class, 'id', 'review_admin_id');
+    }
+
+    public function getReviewerNamesAttribute()
+    {
+        $config = config('financial');
+        $type = $this->type;
+        $amount = $this->amount;
+        $reviewerRule = $config['review_rule'][$type] ?? null;
+        $names = [];
+        if (!$reviewerRule) {
+            return $names; // 没有配置审核规则
+        }
+        $amount = $this->amount;
+        foreach ($reviewerRule as $rule) {
+            if ($amount > $rule['amount']['gt'] && $amount <= $rule['amount']['lte']) {
+                $names[] = $rule['name'];
+            }
+        }
+        return $names;
     }
 
     /**
