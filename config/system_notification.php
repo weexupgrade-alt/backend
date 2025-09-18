@@ -3,6 +3,53 @@
 // @codingStandardsIgnoreStart
 return [
     [
+        'uuid' => 'd7449bb4-35dc-4314-a1ab-38680e12e674',
+        'title' => [
+            'cn' => '关于优化货物出库包装方式的处理办法',
+            'en' => 'Regarding the Optimization of Outbound Packaging Methods',
+        ],
+        'content' => [
+            'cn' => '尊敬的至美通客户：<br><br>
+
+为进一步提升服务品质，优化仓库作业流程，提高整体发货效率。我司对货物出库时的包装方式做出如下优化调整，以下处理办法即日生效。<br><br>
+
+1.一单一件货物<br>
+若货物不具备密闭外包装，建议您做单选择袋子/纸箱包材。<br><br>
+
+2.一单多件货物<br>
+1）电商小包渠道发货（如USPS、DHL或UniUni等）：建议做单选择袋子包材。<br>
+2）UPS或FedEx渠道发货：建议做单选择纸箱包材。<br>
+3）大尺寸或重货物：建议您进行拆分发货。<br><br>
+
+即日起，客户未预先选择添加包材出库的订单，仓库将根据实际情况添加合适包材。建议您优先在国内出货前做好包装，如用袋子打包请记得裹紧四个角。<br><br>
+
+感谢您一直以来对我们工作的支持与理解。我们相信，通过此次包装方式的优化，可有效避免在运输途中产生的货物丢失或包装破损的情况,为您带来更加优质、高效的服务体验。<br><br>
+
+顺颂商祺<br>
+至美通供应链<br>
+2025年9月18日',
+            'en' => 'Dear Zipto Customer,<br><br>
+
+In order to further enhance service quality, optimize warehouse operations, and improve overall shipping efficiency, our company has made the following adjustments to the packaging methods for outbound goods. These measures are effective immediately.<br><br>
+
+1. Single Item per Order<br>
+If the item does not have a sealed outer package, it is recommended that you choose bag or cardboard box packaging materials when placing the order.<br><br>
+
+2. Multiple Items per Order<br>
+1) For small parcel e-commerce channels (such as USPS, DHL, or UniUni, etc.): it is recommended to choose bag packaging materials when placing the order.<br>
+2) For UPS or FedEx channels: it is recommended to choose cardboard box packaging materials when placing the order.<br>
+3) For large-sized or heavy items: it is recommended to split the shipment.<br><br>
+
+Effective immediately, for orders where customers have not pre-selected and added packaging materials, the warehouse will add appropriate packaging materials based on the actual situation. It is recommended that you prioritize packaging before domestic shipment. If using a bag for packaging, please remember to tightly wrap the four corners.<br><br>
+
+Thank you for your continued support and understanding of our work. We believe that through this optimization of packaging methods, we can effectively avoid issues such as lost items or damaged packaging during transportation, providing you with a more high-quality and efficient service experience.<br><br>
+
+Best regards,<br>
+Zipto Supply Chain<br>
+September 18, 2025',
+        ]
+    ],
+    [
         'uuid' => 'ddfaab1f-c5cb-47ef-a9fc-dc6fcb4ae08f',
         'title' => [
             'cn' => '至美通中秋国庆放假通知',
