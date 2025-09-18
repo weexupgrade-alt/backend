@@ -4,6 +4,7 @@ namespace App;
 
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\BankAccount;
 use App\Services\Business\Payment\PaymentService;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
@@ -51,6 +52,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string|null $review_image 审核图片，线下充值时使用
  * @property-read \App\AdminUser|null $reviewer
  * @property-read \App\ChargeInvoice|null $invoice
+ * @property-read \App\BankAccount|null $bank
  */
 class ChargeOrder extends Model implements Auditable
 {
@@ -98,6 +100,7 @@ class ChargeOrder extends Model implements Auditable
 
     protected $appends = [
         'actions',
+        'account'
     ];
 
     /**
@@ -422,5 +425,24 @@ class ChargeOrder extends Model implements Auditable
         }
 
         return '-';
+    }
+
+    /**
+     * 收款渠道
+     */
+    public function bank()
+    {
+        return $this->hasOne(BankAccount::class, 'channel_name', 'remittance_channel');
+    }
+
+    /**
+     * 收款账户
+     */
+    public function getAccountAttribute()
+    {
+        if ($this->bank) {
+            return json_decode($this->bank->account_info, true)['account'] ?? '';
+        }
+        return '';
     }
 }
