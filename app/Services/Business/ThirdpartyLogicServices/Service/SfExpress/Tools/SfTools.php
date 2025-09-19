@@ -22,7 +22,10 @@ use Throwable;
 class SfTools
 {
     public static array $warehouseCodeMap = [
-        'WH789012' => 'IL1',
+        'Zipto_IL1' => 'IL1',
+        'Zipto_CA1' => 'CA1',
+        'Zipto_NC1' => 'NC1',
+        'Zipto_TX1' => 'TX1',
         // 添加更多映射关系
     ];
 
@@ -60,7 +63,7 @@ class SfTools
 
 
     /**
-     * @desc 映射仓库代码
+     * @desc 映射仓库代码（忽略大小写）
      *
      * @param  string  $warehouseCode
      *
@@ -69,9 +72,13 @@ class SfTools
      */
     public static function mapWarehouseCode(string $warehouseCode): string
     {
-        $code = self::$warehouseCodeMap[$warehouseCode] ?? null;
-        throw_if(!$code, LogicException::class, 'No mapped warehouse code for: ' . $warehouseCode);
-        return $code;
+        // 忽略大小写查找仓库编码
+        foreach (self::$warehouseCodeMap as $key => $code) {
+            if (strcasecmp($key, $warehouseCode) === 0) {
+                return $code;
+            }
+        }
+        throw new LogicException('No mapped warehouse code for: ' . $warehouseCode);
     }
 
 
@@ -90,6 +97,22 @@ class SfTools
 
 
     /**
+     * @desc 检查大宗三方上传物流渠道是否支持
+     *
+     * @param  string  $warehouseCode
+     * @param  string  $logistic
+     *
+     * @return bool
+     */
+    public static function checkBulkSupportLogisticsProduct(string $warehouseCode, string $logistic): bool
+    {
+        $config = config('sf_express.sf_supported_bulk_shipping_channels');
+        $lowercaseArray = array_map('strtolower', $config[$warehouseCode] ?? []);
+        return isset($config[$warehouseCode]) && in_array(strtolower($logistic), $lowercaseArray);
+    }
+
+
+    /**
      * @desc 检查仓库代码是否支持
      *
      * @param  string  $warehouseCode
@@ -101,6 +124,26 @@ class SfTools
         return in_array($warehouseCode, config('sf_express.supported_warehouses'));
     }
 
+    /**
+     * 重量转换
+     *
+     * @param  mixed  $weight
+     *
+     * @return float
+     */
+    public static function transferWeight(mixed $weight): float
+    {
+        // 校验参数，非数字时返回0
+        if (!is_numeric($weight)) {
+            return 0.0;
+        }
+        // 为0时直接返回0
+        if (floatval($weight) == 0.0) {
+            return 0.0;
+        }
+        // 顺丰要求重量单位是kg，转换并保留三位小数
+        return round($weight / 1000, 3);
+    }
 
     /**
      * @desc 处理sf-label图片旋转&&缩放

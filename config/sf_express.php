@@ -1,8 +1,8 @@
 <?php
 
 return [
-    'env'                  => env('APP_ENV', 'local'),
-    'test'                 => [
+    'env'                                 => env('APP_ENV', 'local'),
+    'test'                                => [
         'sign_key'               => '123456',
         'access_code'            => 'TEST123456',
         'check_word'             => 'TEST123456',
@@ -15,7 +15,7 @@ return [
 
         ]
     ],
-    'prod'                 => [
+    'prod'                                => [
         'sign_key'               => '123456',
         'access_code'            => 'PROD123456',
         'check_word'             => 'PROD123456',
@@ -27,7 +27,7 @@ return [
             'url'      => 'https://sfapi.sf-express.com' // 生产环境
         ]
     ],
-    'common_service'       => [
+    'common_service'                      => [
         'sku-change-info-push'               => [                         // 3.12 商品回传接口
             'push_type' => 'sku-change-info-push',
             'service'   => 'UPLOAD_ITEM_SERVICE',
@@ -53,10 +53,92 @@ return [
             'uri'       => 'sf-inventory-change-push'
         ],
     ],
-    'supported_warehouses' => [
+    'supported_warehouses'                => [
         'TX1',
         'NC1',
         'IL1',
         'CA1'
+    ],
+    'sf_supported_bulk_shipping_channels' => [                                                         // 大宗三方上传支持的物流产品
+        'IL1' => [
+            'UPS Ground',
+            'UPS Next Day Air Early',
+            'UPS Next Day Air',
+            'UPS 2nd Day Air',
+            'UPS 3 Day Select',
+            'UPS Surepost',
+            'UPS Next Day Saver',
+            'FedEx',
+            'FedEx Ground',
+            'FedEx Ground Economy',
+            'USPS Ground Advantage',
+            'UPS Next Day Air Saver',
+            'UPS Ground saver',
+            'GOFO EXPRESS Standard',
+            'GOFO Ground',
+            'GOFO Standard',
+            'UniUni Standard',
+            'YANWEN Express Standard'
+        ],
+        'CA1' => [
+            'UPS Ground',
+            'UPS Next Day Air Early',
+            'UPS Next Day Air',
+            'UPS 2nd Day Air',
+            'UPS 3 Day Select',
+            'UPS Surepost',
+            'UPS Next Day Saver',
+            'FedEx',
+            'FedEx Ground',
+            'FedEx Ground Economy',
+            'USPS Ground Advantage',
+            'UPS Next Day Air Saver',
+            'UPS Ground saver',
+            'GOFO EXPRESS Standard',
+            'GOFO Ground',
+            'GOFO Standard',
+            'UniUni Standard',
+            'YANWEN Express Standard'
+        ],
+        'NC1' => [
+            'UPS Ground',
+            'UPS Next Day Air Early',
+            'UPS Next Day Air',
+            'UPS 2nd Day Air',
+            'UPS 3 Day Select',
+            'UPS Surepost',
+            'UPS Next Day Saver',
+            'FedEx',
+            'FedEx Ground',
+            'FedEx Ground Economy',
+            'USPS Ground Advantage',
+            'UPS Next Day Air Saver',
+            'UPS Ground saver',
+            'GOFO EXPRESS Standard',
+            'GOFO Ground',
+            'GOFO Standard',
+            'UniUni Standard',
+            'YANWEN Express Standard'
+        ],
+        'TX1' => [
+            'UPS Ground',
+            'UPS Next Day Air Early',
+            'UPS Next Day Air',
+            'UPS 2nd Day Air',
+            'UPS 3 Day Select',
+            'UPS Surepost',
+            'UPS Next Day Saver',
+            'FedEx',
+            'FedEx Ground',
+            'FedEx Ground Economy',
+            'USPS Ground Advantage',
+            'UPS Next Day Air Saver',
+            'UPS Ground saver',
+            'GOFO EXPRESS Standard',
+            'GOFO Ground',
+            'GOFO Standard',
+            'UniUni Standard',
+            'YANWEN Express Standard'
+        ],
     ],
 ];

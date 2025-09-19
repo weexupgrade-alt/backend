@@ -36,9 +36,9 @@ class SfCommodityService extends SfService
         // 构建系统内商品数据
         $commodityData = [
             'user_id'            => $userId,
-            'barCode'            => $this->getBarcode($validatedData),
+            'barCode'            => $this->getBarcode(),
             'SKU'                => $this->getSku($validatedData),
-            'declareEnglishName' => $validatedData['english_name'] ?? null,
+            'declareEnglishName' => $this->getEnglishName($validatedData),
             'declareChineseName' => $validatedData['item_name'] ?? null,
             'category_id'        => $this->getCategoryId($validatedData),
             'declareValue'       => $this->getDeclareValue($validatedData),
@@ -46,7 +46,7 @@ class SfCommodityService extends SfService
             'width'              => $this->getWidth($validatedData),
             'height'             => $this->getHeight($validatedData),
             'weight'             => $this->getWeight($validatedData),
-            'state'              => $this->getState($validatedData),
+            'state'              => $this->getState(),
             // 'description'        => $validatedData['description'] ?? null,
             // 'provenance'         => $validatedData['ori_country'] ?? null
             'hasBattery'         => $this->getHasBattery($validatedData),
@@ -62,7 +62,7 @@ class SfCommodityService extends SfService
         $validatedData['commodity_id'] = $commodity->id;
 
         // 保存顺丰商品数据创建或者更新
-        // TODO: 这里的唯一性待定 transaction_id 是否要拿上来 ？
+        // TODO: 这里除非顺丰不更新sku_no 否则更新sku_no 相当于创建了新商品
         return SfCommodity::updateOrCreate(
             [
                 'company_code' => $companyCode,
@@ -197,15 +197,12 @@ class SfCommodityService extends SfService
     /**
      * @desc 获取条形码
      *
-     * @param  array  $param
-     *
-     * @return string|null
+     * @return null
      */
-    private function getBarcode(array $param): ?string
+    private function getBarcode()
     {
-        // TODO: 取值待定 或者直接 为空 感觉设置为空更好
+        // 这里不取顺丰的条形码字段由至美通用系统生成
         return null;
-        // return $param['barcode1'] ?? null;
     }
 
     /**
@@ -229,9 +226,26 @@ class SfCommodityService extends SfService
      */
     private function getCategoryId(array $param): ?int
     {
-        // TODO: 根据顺丰的类别映射到系统内类别
+        // 1-普货 2-带电 3-带磁 4-带液体 5-纯电 6-化妆品 7-其他 8-赠品 9-道具
+        // 映射一下
+        $categoryMap = [
+            1 => 2,         // 普货 => 日用百货
+            2 => 7,         // 带电 => 家用电器
+            3 => 10,        // 带磁 => 精密仪器
+            4 => 27,        // 带液体 => 食品
+            5 => 19,        // 纯电 => 纯电池
+            6 => 25,        // 化妆品 => 美妆
+            7 => 28,        // 其他 => 其他
+            8 => 28,        // 赠品 => 其他
+            9 => 2          // 道具 => 日用百货
+        ];
+
+        $sfCategory = $param['item_class'] ?? null;
+        if ($sfCategory && isset($categoryMap[$sfCategory])) {
+            return $categoryMap[$sfCategory];
+        }
+
         return 28;
-        // $param['item_classify1'] ?? null;
     }
 
     /**
@@ -239,12 +253,12 @@ class SfCommodityService extends SfService
      *
      * @param  array  $param
      *
-     * @return float|null
+     * @return float
      */
-    private function getDeclareValue(array $param): ?float
+    private function getDeclareValue(array $param): float
     {
-        // TODO: 取值待定 目前文档中没有这个字段
-        return $param['price'] ?? null;
+        // 取得的到就用，取不到就默认10
+        return $param['price'] ?? 10;
     }
 
     /**
@@ -252,13 +266,12 @@ class SfCommodityService extends SfService
      *
      * @param  array  $param
      *
-     * @return float|null
+     * @return float
      */
-    private function getLength(array $param): ?float
+    private function getLength(array $param): float
     {
-        // TODO: 取值待定&单位待定
-        // 进行单位转换，统一为cm
-        return $param['length'] ?? null;
+        // 顺丰传过来的统一为cm 取得的到就用，取不到就默认10
+        return $param['length'] ?? 10;
     }
 
     /**
@@ -266,13 +279,12 @@ class SfCommodityService extends SfService
      *
      * @param  array  $param
      *
-     * @return float|null
+     * @return float
      */
-    private function getWidth(array $param): ?float
+    private function getWidth(array $param): float
     {
-        // TODO: 取值待定&单位待定
-        // 进行单位转换，统一为cm
-        return $param['width'] ?? null;
+        // 进行单位转换，统一为cm 取得的到就用，取不到就默认10
+        return $param['width'] ?? 10;
     }
 
     /**
@@ -280,13 +292,12 @@ class SfCommodityService extends SfService
      *
      * @param  array  $param
      *
-     * @return float|null
+     * @return float
      */
-    private function getHeight(array $param): ?float
+    private function getHeight(array $param): float
     {
-        // TODO: 取值待定&单位待定
-        // 进行单位转换，统一为cm
-        return $param['height'] ?? null;
+        // 进行单位转换，统一为cm 取得的到就用，取不到就默认10
+        return $param['height'] ?? 10;
     }
 
     /**
@@ -294,36 +305,25 @@ class SfCommodityService extends SfService
      *
      * @param  array  $param
      *
-     * @return float|null
+     * @return float
      */
-    private function getWeight(array $param): ?float
+    private function getWeight(array $param): float
     {
-        // TODO: 取值待定&单位待定
-        // 进行单位转换，统一为g
-        $weight = $param['weight'] ?? null;
-        $weightUm = $param['weight_um'] ?? null;
-        if ($weight && $weightUm) {
-            return match (strtolower($weightUm)) {
-                'kg' => $weight * 1000,
-                default => $weight,
-            };
-        }
-        return null;
+        $weight = $param['weight'] ?? 10;
+        $weightUm = strtolower($param['weight_um'] ?? 'kg');
+
+        return $weightUm === 'kg' ? $weight * 1000 : $weight;
     }
 
     /**
      * @desc 获取状态
      *
-     * @param  array  $param
-     *
      * @return string
      */
-    private function getState(array $param): string
+    private function getState(): string
     {
+        // 不取顺丰的状态字段，统一为启用
         return 'enabled';
-        // TODO: 取值待定 & 状态待定
-        // $isActive = $param['active_flag'] ?? null;
-        // return $isActive === 1 ? 'enabled' : 'disabled';
     }
 
     /**
@@ -335,8 +335,21 @@ class SfCommodityService extends SfService
      */
     private function getHasBattery(array $param): bool
     {
-        // TODO: 取值待定 & 非必传？
+        // 有值就取值，没有就默认false
         $withBattery = $param['with_battery'] ?? null;
         return $withBattery === 1;
+    }
+
+    /**
+     * @desc 获取英文名称
+     *
+     * @param  array  $validatedData
+     *
+     * @return string
+     */
+    private function getEnglishName(array $validatedData): string
+    {
+        // 如果 english_name 为空，则用 item_name 代替
+        return $validatedData['english_name'] ?? $validatedData['item_name'];
     }
 }

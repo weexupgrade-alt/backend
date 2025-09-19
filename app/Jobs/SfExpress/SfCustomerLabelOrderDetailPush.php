@@ -63,9 +63,7 @@ class SfCustomerLabelOrderDetailPush implements ShouldQueue
             'Carrier'            => $sfCustomerLabelOrder->carrier,
             'CarrierProduct'     => $sfCustomerLabelOrder->carrier_product,
             'DataStatus'         => $sfCustomerLabelOrder->status,
-            'OrderDetails'       => $this->formatOrderDetails($sfCustomerLabelOrder),
-            // 'Containers' => [],
-
+            'Containers'         => $this->formatOrderContainers($sfCustomerLabelOrder),
         ];
 
         // 构建顺丰xml请求参数
@@ -114,16 +112,26 @@ class SfCustomerLabelOrderDetailPush implements ShouldQueue
      *
      * @return array
      */
-    private function formatOrderDetails(SfCustomerLabelOrder $sfCustomerLabelOrder): array
+    private function formatOrderContainers(SfCustomerLabelOrder $sfCustomerLabelOrder): array
     {
-        $detail = collect($sfCustomerLabelOrder->order_details['OrderDetail'] ?? [])
-            ->map(fn($detail) => [
-                'ErpOrderLineNum' => $detail['ErpOrderLineNum'] ?? '',
-                'SkuNo'           => $detail['SkuNo'] ?? '',
-                'ActualQty'       => (int)($detail['ItemQuantity'] ?? 0),
-            ])
-            ->all();
+        $data = [
+            'ContainerNo'   => $sfCustomerLabelOrder->waybill_no ?? 'N/A',
+            'ContainerType' => '0', // 0 母件 1 子件
+            'Weight'        => SfTools::transferWeight($this->bulkOutboundOrder->actual_weight ?? 0.0),
+        ];
 
-        return ['OrderDetail' => $detail];
+        $data['Items'] = [
+            'Item' => array_map(
+                fn($detail) => [
+                    'ErpOrderLineNum' => $detail['ErpOrderLineNum'] ?? '',
+                    'SkuNo'           => $detail['SkuNo'] ?? '',
+                    'ActualQty'       => (int)($detail['ItemQuantity'] ?? 0),
+                    'InventoryStatus' => '10', // 10 正品 20 次品
+                ],
+                $sfCustomerLabelOrder->order_details['OrderDetail'] ?? []
+            )
+        ];
+
+        return ['Container' => $data];
     }
 }

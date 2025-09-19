@@ -56,11 +56,12 @@ class SfSkuInfoChangePush implements ShouldQueue
         $service = config('sf_express.common_service.sku-change-info-push.service');
         $uri = config('sf_express.common_service.sku-change-info-push.uri');
         $pushType = config('sf_express.common_service.sku-change-info-push.push_type');
-        // 这个客户必定是顺丰的客户但是还是检查下这个sku的信息
+
+        // 这个客户必定是顺丰下的某个货主 但是还是检查下这个sku的信息
         $sfCommodity = SfCommodity::where('commodity_id', $this->commodity_id)->where('user_id', $this->user_id)->first();
 
+        // 不是顺丰的客户或者没有这个sku
         if (!$sfCommodity) {
-            // 不是顺丰的客户或者没有这个sku
             return;
         }
 
@@ -68,12 +69,12 @@ class SfSkuInfoChangePush implements ShouldQueue
         $businessData = [
             'TransactionId' => SfTools::makeUniqueTransactionId(),
             'CompanyCode'   => $sfCommodity->company_code,
-            'SkuNo'         => $sfCommodity->sku_no,
+            'SkuNo'         => $sfCommodity->sku_no,        // 这里传顺丰自己的sku_no
             'ItemName'      => $this->newData['declareChineseName'],
             'Length'        => $this->newData['length'],
             'Width'         => $this->newData['width'],
             'Height'        => $this->newData['height'],
-            'Weight'        => $this->newData['weight']
+            'Weight'        => SfTools::transferWeight($this->newData['weight']),
         ];
 
         // 构建顺丰xml请求参数

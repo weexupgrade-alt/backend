@@ -21,6 +21,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property int|null    $sf_user_id                       顺丰用户ID
  * @property string|null $state                            状态
  * @property string|null $delete_reason                    删除原因
+ * @property string|null $abnormal_reason                  异常原因
  * @property string|null $transaction_id                   交易ID
  * @property string|null $company_code                     公司代码
  * @property string|null $warehouse_code                   仓库代码
@@ -101,7 +102,6 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string|null $erp_order_type                   ERP订单类型
  * @property string|null $shop_id                          店铺ID
  * @property string|null $required_delivery_date           要求送达日期
- * @property string|null $waybill_no_print_label_url_intl  国际电子面单打印地址
  * @property string|null $buyer_company                    买家公司名称
  * @property string|null $buyer_name                       买家姓名
  * @property string|null $buyer_card_type                  买家证件类型
@@ -150,6 +150,7 @@ class SfCustomerLabelOrder extends Model implements Auditable
         'sf_user_id',
         'state',
         'delete_reason',
+        'abnormal_reason',
         'transaction_id',
         'company_code',
         'warehouse_code',
@@ -230,7 +231,6 @@ class SfCustomerLabelOrder extends Model implements Auditable
         'erp_order_type',
         'shop_id',
         'required_delivery_date',
-        'waybill_no_print_label_url_intl',
         'buyer_company',
         'buyer_name',
         'buyer_card_type',
@@ -500,6 +500,11 @@ class SfCustomerLabelOrder extends Model implements Auditable
                 'after' => function () {
                     $this->confirmBulkOutboundOrder();
                 }
+            ],
+            [
+                'name' => 'confirm_fail',
+                'from' => static::STATE_ACCEPTED,
+                'to'   => static::STATE_DRAFT,
             ],
             [
                 'name' => 'ship',

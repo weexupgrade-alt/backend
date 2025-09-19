@@ -186,8 +186,8 @@ class CustomerLabelOrdersController extends SfExpressController
         }
 
         // 检查订单是否可以取消
-        $order = $sfCustomerLabelOrder->outboundOrder->canDelete();
-        if (!$order) {
+        $canDeleteOrder = $sfCustomerLabelOrder->outboundOrder->canDelete();
+        if (!$canDeleteOrder) {
             throw new LogicException(self::ERROR_ORDER_CANNOT_CANCEL['message'], self::ERROR_ORDER_CANNOT_CANCEL['code']);
         }
 

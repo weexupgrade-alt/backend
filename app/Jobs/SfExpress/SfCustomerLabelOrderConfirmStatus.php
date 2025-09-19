@@ -89,50 +89,59 @@ class SfCustomerLabelOrderConfirmStatus implements ShouldQueue
                 'DataStatus'    => 99
             ];
             $pushType = config('sf_express.common_service.customer-label-order-status-change.push_type') . '-confirm-fail';
-            $service = config('sf_express.common_service.customer-label-order-status-change.service');
-            $uri = config('sf_express.common_service.customer-label-order-status-change.uri');
+            // $service = config('sf_express.common_service.customer-label-order-status-change.service');
+            // $uri = config('sf_express.common_service.customer-label-order-status-change.uri');
+
+
             // 飞书告警
             SfNotify::sfConfirmWarn(json_encode($businessData, JSON_UNESCAPED_UNICODE), $th, $pushType);
-            // 删除sf订单 && 标记删除原因 && 删除至美通订单
-            $this->sfCustomerLabelOrder->delete_reason = SfCustomerLabelOrder::DELETE_REASON_SYSTEM_CONFIRM_FAIL;
+            // 记录异常原因
+            $this->sfCustomerLabelOrder->abnormal_reason = $th->getMessage();
             $this->sfCustomerLabelOrder->save();
-            $this->sfCustomerLabelOrder->runEvent('cancel');
+            // 回滚下顺丰抽象层订单状态
+            $this->sfCustomerLabelOrder->runEvent('confirm_fail');
+
+
+            // 删除sf订单 && 标记删除原因 && 删除至美通订单
+            // $this->sfCustomerLabelOrder->delete_reason = SfCustomerLabelOrder::DELETE_REASON_SYSTEM_CONFIRM_FAIL;
+            // $this->sfCustomerLabelOrder->save();
+            // $this->sfCustomerLabelOrder->runEvent('cancel');
 
             // 构建顺丰xml请求参数
-            $xml = SfTools::arrayToXml(
-                [
-                    'Request' => [
-                        '_attr' => ['service' => $service],
-                        'Head'  => [
-                            'AccessCode' => SfTools::getSfAccessCode(),
-                            'Checkword'  => SfTools::getSfCheckWord(),
-                        ],
-                        'Body'  => [
-                            config('sf_express.common_service.customer-label-order-status-change.body') => [
-                                'SysCode'    => SfTools::getSfSysCode(),
-                                'SaleOrders' => [
-                                    'SaleOrder' => $businessData
-                                ]
-                            ]
-                        ]
-                    ]
-                ]
-            );
+            // $xml = SfTools::arrayToXml(
+            //     [
+            //         'Request' => [
+            //             '_attr' => ['service' => $service],
+            //             'Head'  => [
+            //                 'AccessCode' => SfTools::getSfAccessCode(),
+            //                 'Checkword'  => SfTools::getSfCheckWord(),
+            //             ],
+            //             'Body'  => [
+            //                 config('sf_express.common_service.customer-label-order-status-change.body') => [
+            //                     'SysCode'    => SfTools::getSfSysCode(),
+            //                     'SaleOrders' => [
+            //                         'SaleOrder' => $businessData
+            //                     ]
+            //                 ]
+            //             ]
+            //         ]
+            //     ]
+            // );
 
             // 最终请求参数
-            $request = [
-                'logistics_interface' => $xml,
-                'sys_code'            => SfTools::getSfSysCode(),
-                'data_digest'         => SfTools::makeSign($xml)
-            ];
+            // $request = [
+            //     'logistics_interface' => $xml,
+            //     'sys_code'            => SfTools::getSfSysCode(),
+            //     'data_digest'         => SfTools::makeSign($xml)
+            // ];
 
             // 发送请求
-            $this->sendRequest($request, [
-                'sf_company_code'            => $this->sfCustomerLabelOrder->company_code,
-                'user_id'                    => $bulkOutboundOrder->user_id,
-                'outbound_order_id'          => $bulkOutboundOrder->id,
-                'sf_customer_label_order_id' => $this->sfCustomerLabelOrder->id,
-            ], $pushType, $uri);
+            // $this->sendRequest($request, [
+            //     'sf_company_code'            => $this->sfCustomerLabelOrder->company_code,
+            //     'user_id'                    => $bulkOutboundOrder->user_id,
+            //     'outbound_order_id'          => $bulkOutboundOrder->id,
+            //     'sf_customer_label_order_id' => $this->sfCustomerLabelOrder->id,
+            // ], $pushType, $uri);
         }
     }
 }

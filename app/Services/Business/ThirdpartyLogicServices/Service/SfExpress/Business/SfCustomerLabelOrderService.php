@@ -6,6 +6,7 @@ use App\Helper;
 use App\Models\SfExpress\SfCommodity;
 use App\Models\SfExpress\SfCustomerLabelOrder;
 use App\Models\SfExpress\SfUser;
+use App\OutboundOrder;
 use App\Services\Business\ThirdpartyLogicServices\Repository\Abstract\InternalService;
 use App\Services\Business\ThirdpartyLogicServices\Repository\Business\CustomerLabelOrderService;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Abstract\SfService;
@@ -34,88 +35,32 @@ class SfCustomerLabelOrderService extends SfService
         // TODO: 补充message部分
         $validatedData = validator($preData, $rules)->validate();
 
-        // 业务检查
-        $this->check($validatedData);
-
         // 查询这个公司编码是否存在
         $sfUser = SfUser::where('company_code', $validatedData['company_code'])->first();
         if (!$sfUser) {
             throw new LogicException('Cannot find the corresponding SF user information');
         }
 
-        // 构建至美通三方上传带面单订单数据
-        $warehouseId = SfTools::getWarehouse($validatedData['warehouse_code'])->id;
-        $type = ShippingOrder::TYPE_CUSTOMER_LABEL;
-        $isTransport = false;
-        // 参考号非必填，这里写顺丰的订单号
-        $refNo = $validatedData['erp_order'];
-        $deliveries = [
-            'reference_1' => 'sf_order' . $validatedData['erp_order']
-        ];
-        // 拿出顺丰订单中的订单明细
-        $orderDetails = $validatedData['order_details']['OrderDetail'] ?? [];
-        // 提取顺丰订单明细中所有的SkuNo
-        $allSkus = collect($orderDetails)->pluck('SkuNo')->unique()->toArray();
-
-        // 如果有不存在的SkuNo报错
-        $existingSkus = SfCommodity::whereIn('sku_no', $allSkus)->where('sf_user_id', $sfUser->id)->get();
-        $missingSkus = array_diff($allSkus, $existingSkus->pluck('sku_no')->toArray());
-        if (!empty($missingSkus)) {
-            throw new LogicException('The following SkuNo do not exist: ' . implode(', ', $missingSkus));
-        }
-
-        // 按 SkuNo 聚合数量，并映射为至美通商品ID + 数量
-        $items = $this->getItems($orderDetails, $existingSkus);
-
-        // 获取一下顺丰的面单图片
-        $labelImageBase64 = SfTools::getSfLabelImageBase64($validatedData['waybill_no_print_label_url']);
-
-        $boxes = [
-            [
-                "_id"                => $validatedData['transaction_id'],
-                'items'              => $items,
-                'label_image_base64' => $labelImageBase64,
-                'tracking_no'        => $validatedData['waybill_no'],
-            ]
-        ];
-
-        $data = [
-            'warehouse_id' => $warehouseId,
-            'order_type'   => $type,
-            'is_transport' => $isTransport,
-            'user_id'      => $userId,
-            'ref_no'       => $refNo,
-            'deliveries'   => $deliveries,
-            'boxes'        => $boxes
-        ];
+        // 业务检查
+        $this->check($validatedData);
 
         /** @var CustomerLabelOrderService $service */
         $service = InternalService::getService(InternalService::TYPE_CUSTOMER_LABEL);
+
+        // 构建至美通三方上传带面单订单数据
+        $data = $this->buildCustomerLabelOrder($validatedData, $sfUser, $userId);
         // 保存至美通三方上传带面单订单数据
         $bulkOrder = $service::store($data);
 
-        // 将顺丰抽象成数据中的 user_def1 ~ user_def50 提取到一个单独的数组中
-        $userDefs = [];
-        for ($i = 1; $i <= 50; $i++) {
-            $key = "user_def{$i}";
-            if (isset($validatedData[$key])) {
-                $userDefs[$key] = $validatedData[$key];
-                unset($validatedData[$key]); // 从主数据中移除
-            }
-        }
-
-        // 关联至美通三方上传带面单订单数据和顺丰抽象层订单数据
-        $validatedData['outbound_order_id'] = $bulkOrder->id;
-        $validatedData['user_defs'] = $userDefs;
-        // 归属的顺丰用户ID应来自 company_code 匹配到的 SfUser
-        $validatedData['sf_user_id'] = $sfUser->id;
-
+        // 构建顺丰抽象层订单数据
+        $validatedData = $this->buildSfCustomerLabelOrderData($validatedData, $bulkOrder, $sfUser);
         // 保存顺丰三方上传数据创建或者更新
         $sfCustomerLabelOrder = new SfCustomerLabelOrder($validatedData);
         $sfCustomerLabelOrder->save();
 
         return $sfCustomerLabelOrder;
     }
+
 
     /**
      * 业务检查
@@ -127,13 +72,10 @@ class SfCustomerLabelOrderService extends SfService
      */
     private function check(array $validatedData): void
     {
-        // 重复下单检测是否已经创建过订单  保证幂等性
-        // TODO 重试的时候，transaction_id 是否会变化？如果变化了，这里就不够严谨
+        // 重复下单检测是否已经创建过订单  保证幂等性 重试的时候，transaction_id 不会变化 以shipment_id为准
         $sfCustomerLabelOrder = SfCustomerLabelOrder::where([
-            'company_code' => $validatedData['company_code'],
-            'erp_order'    => $validatedData['erp_order'],
-            'shipment_id'  => $validatedData['shipment_id']
-        ])->first();
+            'shipment_id' => $validatedData['shipment_id']
+        ])->exists();
 
         if ($sfCustomerLabelOrder) {
             throw new LogicException('The order with the same CompanyCode, ErpOrder, ShipmentID already exists.');
@@ -141,10 +83,8 @@ class SfCustomerLabelOrderService extends SfService
 
         // 检查相同订单号是不是已经被取消过
         $canceledSfCustomerLabelOrder = SfCustomerLabelOrder::onlyTrashed()->where([
-            'company_code' => $validatedData['company_code'],
-            'erp_order'    => $validatedData['erp_order'],
-            'shipment_id'  => $validatedData['shipment_id']
-        ])->first();
+            'shipment_id' => $validatedData['shipment_id']
+        ])->exists();
 
         if ($canceledSfCustomerLabelOrder) {
             throw new LogicException('The order with the same CompanyCode, ErpOrder, ShipmentID has been canceled.');
@@ -155,9 +95,12 @@ class SfCustomerLabelOrderService extends SfService
             throw new LogicException('The specified warehouse code is not supported.');
         }
 
-        // TODO: 后续确认下顺丰这边是不是会传 carrier & carrier_product 字段
-        // 检查物流渠道是否支持
+        // 检查物流渠道是否支持 顺丰这边同意会传 carrier & carrier_product 字段
+        if ($validatedData['carrier_product'] && !SfTools::checkBulkSupportLogisticsProduct(SfTools::mapWarehouseCode($validatedData['warehouse_code']), $validatedData['carrier_product'])) {
+            throw new LogicException('The specified carrier or carrier product is not supported.');
+        }
     }
+
 
     /**
      * 按 SkuNo 聚合数量，并映射为系统商品ID + 数量
@@ -196,6 +139,7 @@ class SfCustomerLabelOrderService extends SfService
                 'count' => (int)$g['Qty'],
             ])->values()->toArray();
     }
+
 
     /**
      * @desc 获取验证规则
@@ -256,8 +200,8 @@ class SfCustomerLabelOrderService extends SfService
             'sender_area'                                 => ['nullable', 'string', 'max:255'],
             'sender_address'                              => ['nullable', 'string', 'max:512'],
             'dept_code'                                   => ['nullable', 'string', 'max:255'],
-            'carrier'                                     => ['nullable', 'string', 'max:255'],
-            'carrier_product'                             => ['nullable', 'string', 'max:255'],
+            'carrier'                                     => ['required', 'string', 'max:255'],
+            'carrier_product'                             => ['required', 'string', 'max:255'],
             'waybill_no'                                  => ['required', 'string', 'max:255'],
             'route_numbers'                               => ['nullable', 'string', 'max:255'],
             'payment_of_charge'                           => ['nullable', 'string', 'max:255'],
@@ -285,7 +229,6 @@ class SfCustomerLabelOrderService extends SfService
             'erp_order_type'                              => ['nullable', 'string', 'max:512'],
             'shop_id'                                     => ['nullable', 'string', 'max:255'],
             'required_delivery_date'                      => ['nullable', 'string', 'max:255'],
-            'waybill_no_print_label_url_intl'             => ['nullable', 'string', 'max:1024'],
             'buyer_company'                               => ['nullable', 'string', 'max:255'],
             'buyer_name'                                  => ['nullable', 'string', 'max:255'],
             'buyer_card_type'                             => ['nullable', 'string', 'max:255'],
@@ -319,8 +262,102 @@ class SfCustomerLabelOrderService extends SfService
         // 动态添加 user_def1 ~ user_def50
         $userDefRules = [];
         for ($i = 1; $i <= 50; $i++) {
-            $userDefRules["user_def{$i}"] = ['nullable', 'string', 'max:512']; // 用户自定义字段
+            $userDefRules["user_def$i"] = ['nullable', 'string', 'max:512']; // 用户自定义字段
         }
+
         return array_merge($rules, $userDefRules);
+    }
+
+
+    /**
+     * @desc 构建至美通三方上传带面单订单数据
+     *
+     * @param  array   $validatedData
+     * @param  SfUser  $sfUser
+     * @param  int     $userId
+     *
+     * @return array
+     * @throws LogicException
+     * @throws Throwable
+     */
+    private function buildCustomerLabelOrder(array $validatedData, SfUser $sfUser, int $userId): array
+    {
+        $warehouseId = SfTools::getWarehouse($validatedData['warehouse_code'])->id;
+        $type = ShippingOrder::TYPE_CUSTOMER_LABEL;
+        $isTransport = false;
+
+        // 参考号非必填，这里写顺丰的订单号
+        $refNo = $validatedData['erp_order'];
+        $deliveries = [
+            'reference_1' => 'sf_order' . $validatedData['erp_order']
+        ];
+
+        // 拿出顺丰订单中的订单明细
+        $orderDetails = $validatedData['order_details']['OrderDetail'] ?? [];
+
+        // 提取顺丰订单明细中所有的SkuNo
+        $allSkus = collect($orderDetails)->pluck('SkuNo')->unique()->toArray();
+
+        // 如果有不存在的SkuNo报错
+        $existingSkus = SfCommodity::whereIn('sku_no', $allSkus)->where('sf_user_id', $sfUser->id)->get();
+        $missingSkus = array_diff($allSkus, $existingSkus->pluck('sku_no')->toArray());
+        if (!empty($missingSkus)) {
+            throw new LogicException('The following SkuNo do not exist: ' . implode(', ', $missingSkus));
+        }
+
+        // 按 SkuNo 聚合数量，并映射为至美通商品ID + 数量
+        $items = $this->getItems($orderDetails, $existingSkus);
+
+        // 获取一下顺丰的面单图片
+        $labelImageBase64 = SfTools::getSfLabelImageBase64($validatedData['waybill_no_print_label_url']);
+
+        $boxes = [
+            [
+                "_id"                => $validatedData['transaction_id'],
+                'items'              => $items,
+                'label_image_base64' => $labelImageBase64,
+                'tracking_no'        => $validatedData['waybill_no'],
+            ]
+        ];
+
+        return [
+            'warehouse_id' => $warehouseId,
+            'order_type'   => $type,
+            'is_transport' => $isTransport,
+            'user_id'      => $userId,
+            'ref_no'       => $refNo,
+            'deliveries'   => $deliveries,
+            'boxes'        => $boxes
+        ];
+    }
+
+    /**
+     * @desc 构建顺丰抽象层订单数据
+     *
+     * @param  array               $validatedData
+     * @param  OutboundOrder|null  $bulkOrder
+     * @param  SfUser              $sfUser
+     *
+     * @return array
+     */
+    private function buildSfCustomerLabelOrderData(array $validatedData, ?OutboundOrder $bulkOrder, SfUser $sfUser): array
+    {
+        // 将顺丰抽象成数据中的 user_def1 ~ user_def50 提取到一个单独的数组中
+        $userDefs = [];
+        for ($i = 1; $i <= 50; $i++) {
+            $key = "user_def$i";
+            if (isset($validatedData[$key])) {
+                $userDefs[$key] = $validatedData[$key];
+                unset($validatedData[$key]); // 从主数据中移除
+            }
+        }
+
+        // 关联至美通三方上传带面单订单数据和顺丰抽象层订单数据
+        $validatedData['outbound_order_id'] = $bulkOrder->id;
+        $validatedData['user_defs'] = $userDefs;
+        // 归属的顺丰用户ID应来自 company_code 匹配到的 SfUser
+        $validatedData['sf_user_id'] = $sfUser->id;
+
+        return $validatedData;
     }
 }
