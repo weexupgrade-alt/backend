@@ -91,6 +91,7 @@ class SfInboundOrder extends Model implements Auditable
     use AuditableTrait;
     use StateMachine;
 
+    public string $order_type = SfInboundOrder::class;
     public const STATE_DRAFT = 'draft';//草稿
     public const STATE_ACCEPTED = 'accepted';//接单成功
     public const STATE_SHIPPING = 'shipping';//在途中
@@ -300,7 +301,7 @@ class SfInboundOrder extends Model implements Auditable
                 'to'   => static::STATE_RESERVED,
             ],
             [
-                'name' => 'ship',
+                'name' => 'finished',
                 'from' => static::STATE_RESERVED,
                 'to'   => static::STATE_ON_SHELVES,
             ],

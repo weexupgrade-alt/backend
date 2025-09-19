@@ -4,13 +4,16 @@ namespace App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Listen
 
 use App\Events\StateMachineAfterEvent;
 use App\Exceptions\LogicException;
+use App\InboundOrder;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Listeners\Events\CustomerLabelOrderEventHandler;
+use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Listeners\Events\InboundOrderOrderEventHandler;
 use App\ShippingOrder;
 
 class StateAfterListener
 {
     public const HANDLER_MAP = [
         ShippingOrder::TYPE_CUSTOMER_LABEL => CustomerLabelOrderEventHandler::class,
+        InboundOrder::class => InboundOrderOrderEventHandler::class,
     ];
 
     /**

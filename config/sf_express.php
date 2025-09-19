@@ -52,6 +52,12 @@ return [
             'body'      => 'UploadInventoryTransRequest',
             'uri'       => 'sf-inventory-change-push'
         ],
+        'sf-inbound-order-detail-push'           => [
+            'push_type' => 'sf-inbound-order-detail-push',
+            'service'   => 'UPLOAD_PURCHASE_ORDER_SERVICE',
+            'body'      => 'UploadPurchaseOrderRequest',
+            'uri'       => 'sf-inbound-order-detail-push'
+        ],
     ],
     'supported_warehouses'                => [
         'TX1',

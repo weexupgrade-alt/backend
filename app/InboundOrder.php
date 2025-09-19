@@ -6,6 +6,7 @@ use App\Exceptions\LogicException;
 use App\Models\Acl\WarehouseCommodity;
 use App\Models\Acl\WarehouseUser;
 use App\Helper;
+use App\Models\SfExpress\SfInboundOrder;
 use App\Models\Temu\TemuQueryEntries;
 use App\Observers\UserDisableObserver;
 use App\Services\Business\BackendTask\BackendTaskService;
@@ -21,6 +22,7 @@ use Cache;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -131,6 +133,7 @@ class InboundOrder extends AppModel implements Auditable
     // 货柜装载类型：卸货所需时间和劳动力的不同
     public const LOAD_TYPE_FLOOR = 'floor';    // 落地柜 / 地板散装 - 货物直接塞满货柜
     public const LOAD_TYPE_PALLET = 'pallet';   // 打板柜 / 托盘整装 - 货物预先打好装在托盘上，再把托盘装进货柜
+    public string $order_type = InboundOrder::class;
 
     protected $chargeManager = null;
     protected $chargeType = null;
@@ -531,6 +534,11 @@ class InboundOrder extends AppModel implements Auditable
     public function temuEntry()
     {
         return $this->morphOne(TemuQueryEntries::class, 'entryable');
+    }
+
+    public function sfInboundOrder(): HasOne
+    {
+        return $this->hasOne(SfInboundOrder::class, 'inbound_order_id');
     }
 
     public function scopeShipping($query)
