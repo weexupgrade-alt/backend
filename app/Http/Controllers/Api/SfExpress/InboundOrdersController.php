@@ -120,7 +120,7 @@ class InboundOrdersController extends SfExpressController
         try {
             DB::beginTransaction();
             $service = SfService::getService(SfInboundOrder::class);
-            /** @var SfInboundOrdersService $service */ // todo
+            /** @var SfInboundOrdersService $service */
             $service->cancelInboundOrder($receipt, $userId);
             DB::commit();
             $result = [

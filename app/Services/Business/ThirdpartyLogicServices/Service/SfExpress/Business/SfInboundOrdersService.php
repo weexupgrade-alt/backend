@@ -4,9 +4,9 @@ namespace App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Busine
 
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\InboundOrder;
 use App\Models\SfExpress\SfCommodity;
 use App\Models\SfExpress\SfInboundOrder;
-use App\Models\SfExpress\SfInboundOrdersCancel;
 use App\Models\SfExpress\SfUser;
 use App\Services\Business\ThirdpartyLogicServices\Repository\Abstract\InternalService;
 use App\Services\Business\ThirdpartyLogicServices\Repository\Business\WarehouseEntryService;
@@ -217,8 +217,8 @@ class SfInboundOrdersService extends SfService
             'warehouse_id'           => $warehouseId,
             'user_id'                => $model->user_id,
             'is_official_shipper'    => false,
-            'entry_type'             => 'full',// TODO: 目前仅支持 full 整柜运输类型
-            'load_type'              => 'floor', // TODO: 顺丰并未在文档中说明「整柜装载类型」这里先默认使用 「floor 落地柜代替」后续肯定会调整
+            // TODO:  枚举映射待业务确认
+            'entry_type'             => SfInboundOrder::SF_TRANSPORT_TYPE_MAP[$model->transport_type],
             'trackingNumber'         => $model->receipt_id,
             'commercial_invoice_url' => null,
             'packing_list_url'       => null,
@@ -226,6 +226,14 @@ class SfInboundOrdersService extends SfService
             'boxes'                  => $boxes,
             'remark'                 => 'sf-' . $trackingNumber,
         ];
+        // 整柜类型，设置 load_type // todo 整柜类型-装载类型映射待业务确认
+        if ($warehouseEntryData['entry_type'] == InboundOrder::TYPE_FULL) {
+            if (isset($model->cabinets['cabinet'][0]['cabinet_type'])) {
+                $warehouseEntryData['load_type'] =  SfInboundOrder::SF_TRANSPORT_TYPE_MAP[$model->cabinets['cabinet'][0]['cabinet_type']];
+            } else {
+                throw new LogicException('Cannot find the corresponding SF cabinet_type');
+            }
+        }
         // 创建系统内头程
         /** @var WarehouseEntryService $service */
         $service = InternalService::getService(InternalService::TYPE_INBOUND_ORDER);
@@ -236,24 +244,13 @@ class SfInboundOrdersService extends SfService
 
     /**
      * @desc 3.5 入库单取消下发接口 DOWNLOAD_CANCEL_RECEIPT_SERVICE
-     * @throws LogicException
-     *
-     * 'user_id',
-     * 'sf_user_id',
-     * 'sf_inbound_order_id',
-     * 'transaction_id',
-     * 'company_code',
-     * 'warehouse_code',
-     * 'order_code',
-     * 'erp_order',
      */
-    public function cancelInboundOrder($receipt, $userId): SfInboundOrdersCancel
+    public function cancelInboundOrder($receipt): bool
     {
         $preData = Helper::arrayKeyToSnake($receipt);
         $rules = self::getValidateRules($this->getRulesCancel());
         // TODO：message 处理
         $validatedData = validator($preData, $rules)->validate();
-        $validatedData['user_id'] = $userId;
 
         // 查询这个货主编码是否存在
         $sfUser = SfUser::query()->where('company_code', $validatedData['company_code'])->first();
@@ -264,11 +261,6 @@ class SfInboundOrdersService extends SfService
         $sfInboundOrder = SfInboundOrder::query()
             ->where('sf_user_id', $sfUser->id)
             ->where('receipt_id', $validatedData['order_code'])
-            ->whereIn('state', [
-                SfInboundOrder::STATE_DRAFT,
-                SfInboundOrder::STATE_ACCEPTED,
-                SfInboundOrder::STATE_RESERVED
-            ])
             ->first();
         if (!$sfInboundOrder) {
             throw new LogicException('Cannot find the corresponding inbound order information');
@@ -277,14 +269,10 @@ class SfInboundOrdersService extends SfService
         if (!$sfInboundOrder->inboundOrder) {
             throw new LogicException('The inbound order has not been created in the system');
         }
-        $validatedData['sf_user_id'] = $sfUser->id;
-        $validatedData['sf_inbound_order_id'] = $sfInboundOrder->id;
-        $inboundCancel = new SfInboundOrdersCancel($validatedData);
-        $inboundCancel->save();
         if ($sfInboundOrder->canRunEvent('cancel')) {
             $sfInboundOrder->runEvent('cancel');
         }
-        return $inboundCancel;
+        return true;
     }
 
     /**

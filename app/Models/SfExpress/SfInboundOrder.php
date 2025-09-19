@@ -3,7 +3,9 @@
 namespace App\Models\SfExpress;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\InboundOrder;
+use App\Jobs\SfExpress\SfInboundOrderConfirmStatus;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Abstract\SfService;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Business\SfInboundOrdersService;
 use App\Traits\HasSnowflakePrimary;
@@ -80,6 +82,7 @@ use Throwable;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property Carbon|null $deleted_at
+ *
  */
 class SfInboundOrder extends Model implements Auditable
 {
@@ -94,6 +97,36 @@ class SfInboundOrder extends Model implements Auditable
     public const STATE_RESERVED = 'reserved';//已预约
     public const STATE_ON_SHELVES = 'on_shelves';//已上架
     public const STATE_CANCELLED = 'cancelled';//订单取消成功
+    public const DELETE_REASON_SYSTEM_CONFIRM_FAIL = 'system_confirm_fail';
+
+
+    // 顺丰运输类型 - 至美通运输类型映射 //partly:散卡 express:快递 full:整柜
+    public const SF_TRANSPORT_TYPE_MAP = [
+        '1' => 'full', // 空运 - // todo 不确定-先暂时用整柜替代
+        '2' => 'full', // 海运整柜
+        '3' => 'partly', // 海运散货 - // todo 散货是否是散卡？
+        '4' => 'full', // 陆运   // todo 不确定-先暂时用整柜替代
+        '5' => 'full', // 陆运整柜
+        '6' => 'express', // 快递
+        '7' => 'partly', // 铁运散货
+    ];
+
+    // 顺丰柜型-判断装载类型（仅适用于整柜）
+    // todo 目前暂定的是 不带托盘为 // 落地柜 / 地板散装 - 货物直接塞满货柜
+    // todo 目前暂定的是 没有标识托盘为 // 打板柜 / 托盘整装 - 货物预先打好装在托盘上，再把托盘装进货柜
+    public const SF_CABINET_TYPE_MAP = [
+        '1' => InboundOrder::LOAD_TYPE_PALLET, // 20GP
+        '2' => InboundOrder::LOAD_TYPE_PALLET, // 40GP
+        '3' => InboundOrder::LOAD_TYPE_PALLET, // 40HQ
+        '4' => InboundOrder::LOAD_TYPE_FLOOR, // 20GP 不带托盘
+        '5' => InboundOrder::LOAD_TYPE_FLOOR, // 40GP 不带托盘
+        '6' => InboundOrder::LOAD_TYPE_FLOOR, // 40HQ 不带托盘
+        '7' => InboundOrder::LOAD_TYPE_PALLET, // 45HQ
+        '8' => InboundOrder::LOAD_TYPE_FLOOR, // 45HQ 不带托盘
+        '9' => InboundOrder::LOAD_TYPE_PALLET, // LCL
+        '10' => InboundOrder::LOAD_TYPE_PALLET, // 45PLWD
+        '11' => InboundOrder::LOAD_TYPE_PALLET, // 53HQ
+    ];
 
     protected $fillable = [
         'user_id',
@@ -132,6 +165,7 @@ class SfInboundOrder extends Model implements Auditable
         'details', // 关联的入库单明细，JSON 格式存储
         'cabinets', // 仓库柜信息，JSON 存储
         'vehicles', // 运输车辆信息，JSON 存储
+        'delete_reason', // 删除备注
         'user_def1',
         'user_def2',
         'user_def3',
@@ -279,6 +313,15 @@ class SfInboundOrder extends Model implements Auditable
                     $this->afterCancel();
                 }
             ],
+            [
+                // 回滚草稿
+                'name'  => 'approve_failed',
+                'from'  => [static::STATE_RESERVED],
+                'to'    => static::STATE_DRAFT,
+                'after' => function () {
+                    $this->afterRollback();
+                }
+            ]
         ];
 
         $this->createMachine(self::getStatesList(), self::STATE_DRAFT, $events);
@@ -291,7 +334,6 @@ class SfInboundOrder extends Model implements Auditable
             static::STATE_ACCEPTED, // 已确认
             static::STATE_RESERVED, // 已预约
             static::STATE_ON_SHELVES, // 已上架
-            static::STATE_CANCELLED,// 订单取消成功
         ];
     }
 
@@ -327,7 +369,17 @@ class SfInboundOrder extends Model implements Auditable
     public function afterCancel(): void
     {
         if (isset($this->inboundOrder)) {
-            $this->inboundOrder->delete();
+            // 判断可删除的状态
+            if (in_array($this->inboundOrder->state, $this->inboundOrder->adminCanDeleteStates(), true)) {
+                $this->delete_reason = 'SF deleted';
+                $this->save();
+                $this->inboundOrder->delete();
+                $this->delete();
+            } else {
+                throw new LogicException(
+                    Helper::trans('task-admin-warehouse-entries-delete.do-job.state-not-allowed-delete')
+                );
+            }
         }
     }
 
@@ -350,8 +402,20 @@ class SfInboundOrder extends Model implements Auditable
      */
     public function afterAccept(): void
     {
-        if (isset($this->inboundOrder)) {
-            $this->inboundOrder->runEvent('confirm');
+        if ($this->inboundOrder) {
+            SfInboundOrderConfirmStatus::dispatch($this)->onQueue('sf-express:inbound-order-confirm-status')->afterCommit();
+        } else {
+            throw new LogicException('SfInboundOrder has no related InboundOrder');
+        }
+    }
+
+    /**
+     * @desc 确认失败 回滚草稿
+     */
+    public function afterRollback(): void
+    {
+        if ($this->inboundOrder) {
+            $this->inboundOrder->runEvent('approve_failed');// 回滚草稿
         }
     }
 }

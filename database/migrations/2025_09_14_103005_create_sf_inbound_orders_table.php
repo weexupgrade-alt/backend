@@ -66,6 +66,7 @@ return new class extends Migration
             $table->string('user_def18', 512)->nullable();
             $table->string('user_def19', 512)->nullable();
             $table->string('user_def20', 512)->nullable();
+            $table->string('delete_reason', 512)->nullable();
             // Details 数据 jsonb 包含 SerialNumber 序列号数据
             $table->jsonb('details')->nullable();
             // Cabinets 数据 jsonb 包含柜数据

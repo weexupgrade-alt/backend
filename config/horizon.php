@@ -1508,6 +1508,7 @@ return [
                     'sf-express:customer-label-order-status-change',
                     'sf-express:customer-label-order-detail-push',
                     'sf-express:inventory-change',
+                    'sf-express:inbound-order-confirm-status',
                 ],
                 'balance' => 'false',
                 'processes' => 1,
