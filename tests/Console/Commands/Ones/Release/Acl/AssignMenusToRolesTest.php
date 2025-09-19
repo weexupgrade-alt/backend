@@ -7,7 +7,7 @@ use Tests\TestCase;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 // @codingStandardsIgnoreStart
-class AssignMenuesToRolesTest extends TestCase
+class AssignMenusToRolesTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -37,8 +37,8 @@ class AssignMenuesToRolesTest extends TestCase
         ]);
 
         // 执行命令
-        $this->artisan('one:release:acl:assign-menues-to-roles')
-            ->expectsOutput('Menues assigned to roles successfully!')
+        $this->artisan('one:release:acl:assign-menus-to-roles')
+            ->expectsOutput('Menus assigned to roles successfully!')
             ->assertExitCode(0);
 
 

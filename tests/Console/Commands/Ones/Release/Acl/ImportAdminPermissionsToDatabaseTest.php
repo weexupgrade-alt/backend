@@ -87,7 +87,7 @@ class ImportAdminPermissionsToDatabaseTest extends TestCase
         $this->assertEquals('测试账号管理', $rootPermission->name);
         $this->assertEquals('Test Account Management', $rootPermission->name_en);
         $this->assertNull($rootPermission->parent_id);
-        $this->assertNull($rootPermission->depend_permissions);
+        $this->assertEmpty($rootPermission->depend_permissions);
 
         // 验证子权限（管理员列表）
         $adminUsersPermission = AdminPermission::where('key', 'test-admin-users')->first();

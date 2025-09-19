@@ -196,7 +196,7 @@ class AdminRolesControllerTest extends FeatureTestCase
         Warehouse::cacheDisabledWarehouse();
 
         $adminRole = AdminRole::query()->orderByDesc('id')->first();
-        $menuData = config('admin_menues');
+        $menuData = config('admin_menus');
         $menuKeys = [];
         foreach ($menuData as $menu) {
             // 仅处理包含 children 的菜单项

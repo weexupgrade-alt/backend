@@ -328,10 +328,14 @@ class AdminRole extends AppModel implements RoleContract, Auditable
     /**
      * 获取角色拥有的菜单数据
      */
-    public function getMenuesAttribute()
+    public function getMenusAttribute()
     {
+        if (empty($this->menu_keys)) {
+            return [];
+        }
+
         $menuService = app(MenuService::class);
-        return $menuService->filterMenusByKeys(config('admin_menues'), $this->menu_keys ?? []);
+        return $menuService->filterMenusByKeys(config('admin_menus'), $this->menu_keys ?? []);
     }
     // @codingStandardsIgnoreEnd
 }

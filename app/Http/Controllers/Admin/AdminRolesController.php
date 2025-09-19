@@ -20,7 +20,7 @@ class AdminRolesController extends BaseController
         /** @var AdminRole $role */
         $role = $request->input('role');
         $role->append('role_permissions');
-        $role->menu_list = config('admin_menues');
+        $role->menu_list = config('admin_menus');
 
         return $this->response($role); // 追加角色权限参数
     }

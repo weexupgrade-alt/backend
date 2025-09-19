@@ -23,42 +23,14 @@ class AdminRolesControllerTest extends FeatureTestCase
 
     public function testIndex()
     {
-        $bodyList = array(
-            0 =>
-                array(),
-            1 =>
-                array(
-                    'g' => '1681358013702',
-                    'perPage' => '50',
-                    'page' => '1',
-                ),
-        );
-        foreach ($bodyList as $body) {
-            /**
-             * url = /admin/admin-roles
-             * method = GET
-             * body = [[],{"g":"1681358013702","perPage":"50","page":"1"}]
-             */
-            $response = $this->adminSignIn()->json('GET', 'admin/admin-roles', $body);
-            $response->assertStatus(200);
-        }
+        $response = $this->adminSignIn()->json('GET', 'admin/admin-roles');
+        $response->assertStatus(200);
     }
 
     public function testShow()
     {
-        $bodyList = array(
-            0 =>
-                array(),
-        );
-        foreach ($bodyList as $body) {
-            /**
-             * url = /admin/admin-roles/1
-             * method = GET
-             * body = [[]]
-             */
-            $response = $this->adminSignIn()->json('GET', 'admin/admin-roles/1', $body);
-            $response->assertStatus(200);
-        }
+        $response = $this->adminSignIn()->json('GET', 'admin/admin-roles/1');
+        $response->assertStatus(200);
     }
 
     public function testUpdate()

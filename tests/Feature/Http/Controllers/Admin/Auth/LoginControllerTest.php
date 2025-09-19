@@ -75,7 +75,7 @@ class LoginControllerTest extends FeatureTestCase
 
     public function testMe()
     {
-        $menuData = config('admin_menues');
+        $menuData = config('admin_menus');
         $menuKeys = [];
 
         foreach ($menuData as $key => $menu) {

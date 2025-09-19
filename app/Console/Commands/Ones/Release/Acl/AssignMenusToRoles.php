@@ -6,12 +6,12 @@ use App\AdminRole;
 use Illuminate\Console\Command;
 use Illuminate\Console\ConfirmableTrait;
 
-class AssignMenuesToRoles extends Command
+class AssignMenusToRoles extends Command
 {
     use ConfirmableTrait;
 
-    protected $signature = 'one:release:acl:assign-menues-to-roles';
-    protected $description = 'Assign menues to roles';
+    protected $signature = 'one:release:acl:assign-menus-to-roles';
+    protected $description = 'Assign menus to roles';
 
     public function handle()
     {
@@ -20,7 +20,7 @@ class AssignMenuesToRoles extends Command
             return;
         }
 
-        $menuData = config('admin_menues');
+        $menuData = config('admin_menus');
         $menuKeys = [];
 
         foreach ($menuData as $menu) {
@@ -36,11 +36,11 @@ class AssignMenuesToRoles extends Command
 
         /** @var AdminRole $role */
         foreach ($roles as $role) {
-            $this->info('Assign menues to role: ' . $role->name);
+            $this->info('Assign menus to role: ' . $role->name);
             $role->menu_keys = $menuKeys;
             $role->save();
         }
 
-        $this->info('Menues assigned to roles successfully!');
+        $this->info('Menus assigned to roles successfully!');
     }
 }

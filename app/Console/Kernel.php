@@ -155,7 +155,7 @@ use App\Console\Commands\Sys\Hybrid\HybridOrderJobsTimeout;
 use App\Console\Commands\Ones\AddOrderInfoForInventoryLogCommand;
 use App\Console\Commands\Ones\Fixtures\CorrectHybridPickingOrderJobsStateWhichNotScanned;
 use App\Console\Commands\Ones\Fixtures\CorrectRobotOrderJobsStateWhichNotScanned;
-use App\Console\Commands\Ones\Release\Acl\AssignMenuesToRoles;
+use App\Console\Commands\Ones\Release\Acl\AssignMenusToRoles;
 use App\Console\Commands\Ones\Release\Acl\ImportAdminPermissionsToDatabase;
 use App\Console\Commands\Ones\Robot\AddW30Totes;
 use App\Console\Commands\Ones\Robot\ChangeW30ToteToW3X;
@@ -345,7 +345,7 @@ class Kernel extends ConsoleKernel
 
         // host 权限配置导入到数据库
         ImportAdminPermissionsToDatabase::class,
-        AssignMenuesToRoles::class,
+        AssignMenusToRoles::class,
 
         HandleInboundBoxTrackingAt::class,
 

@@ -95,7 +95,7 @@ class LoginController extends Controller
         // 获取可用菜单
         $currentWarehouse =  Warehouse::query()->find(Commodity::currentWarehouse());
         /** @psalm-suppress UndefinedMagicPropertyFetch */
-        $menuData = $userInfo->role->menues;
+        $menuData = $userInfo->role->menus;
         $userInfo->role->makeHidden('menu_keys');
 
         // 多语言，当前语言为中文时返回 name，英文时返回 name_en
