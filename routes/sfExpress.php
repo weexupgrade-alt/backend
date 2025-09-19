@@ -20,6 +20,8 @@ Route::group(['namespace' => 'Api\SfExpress', 'middleware' => ['sf']], function 
     // 3.8 出库取消下发接口
     Route::post('order-cancel', ['as' => 'sf.order-cancel', 'uses' => 'CustomerLabelOrdersController@orderCancel']);
     # 库存域
+    // 3.30 库存查询分页查询接口
+    Route::post('inventory-list', ['as' => 'sf.inventory-list', 'uses' => 'InventoryController@inventoryList']);
 });
 
 

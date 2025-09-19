@@ -13,6 +13,7 @@ class SfExpressController extends Controller
         'sf.inbound-order-store'     => 'DOWNLOAD_PURCHASE_ORDER_SERVICE',         // 3.4 入库单下发接口
         'sf.inbound-order-cancel'    => 'DOWNLOAD_CANCEL_RECEIPT_SERVICE',         // 3.5 入库取消下发接口
         'sf.order-cancel'            => 'DOWNLOAD_CANCEL_ORDER_SERVICE',           // 3.8 出库取消下发接口
+        'sf.inventory-list'          => 'TRANSFER_ORDER_SERVICE',                  // 3.30 库存分页查询
     ];
 
     // 缺失必填字段
@@ -35,7 +36,10 @@ class SfExpressController extends Controller
     public const ERROR_ORDER_CANNOT_CANCEL = ['code' => '02009', 'message' => 'Order cannot be cancelled'];
     // 订单取消失败
     public const ERROR_ORDER_CANCEL_FAILED = ['code' => '02010', 'message' => 'Order cancellation failed'];
-
+    // 未找到商品
+    public const ERROR_ORDER_NOT_FOUND_COMMODITY = ['code' => '02011', 'message' => 'Commodity not found'];
+    // 仓库不存在
+    public const ERROR_ORDER_NOT_FOUND_WAREHOUSE = ['code' => '02012', 'message' => 'Warehouse not found'];
 
     /**
      * 根据路由名称获取服务名称
