@@ -20,25 +20,26 @@ class AssignMenusToRoles extends Command
             return;
         }
 
-        $menuData = config('admin_menus');
-        $menuKeys = [];
+        $filePath = $this->ask('Please entry file path');
+        $filePath = base_path($filePath);
 
-        foreach ($menuData as $menu) {
-            // 仅处理包含 children 的菜单项
-            if (isset($menu['key'], $menu['children']) && is_array($menu['children'])) {
-                $childKeys = array_column($menu['children'], 'key');
-                $menuKeys[$menu['key']] = $childKeys;
-            }
+        if (!file_exists($filePath)) {
+            $this->error('File not found!');
+            return;
         }
 
-        // 查询所有角色
-        $roles = AdminRole::query()->get();
+        $content = file_get_contents($filePath);
+        $rolesMenus = json_decode($content, true);
 
-        /** @var AdminRole $role */
-        foreach ($roles as $role) {
-            $this->info('Assign menus to role: ' . $role->name);
-            $role->menu_keys = $menuKeys;
-            $role->save();
+        foreach ($rolesMenus as $rolesMenu) {
+            /** @var AdminRole $role */
+            $role = AdminRole::query()->find($rolesMenu['role_id']);
+            if (!$role) { /** @phpstan-ignore-line */
+                $this->error("Role ID {$rolesMenu['role_id']} not found!");
+                continue;
+            }
+            $role->syncWarehouseMenuKeys($rolesMenu['warehouse_menu_keys']);
+            $this->info("Menus assigned to role {$role->id} successfully!");
         }
 
         $this->info('Menus assigned to roles successfully!');

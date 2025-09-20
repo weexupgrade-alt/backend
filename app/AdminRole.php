@@ -20,7 +20,6 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string|null $description
  * @property array $permissions
  * @property mixed $menu_list
- * @property mixed $menu_keys
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
  * @property \Illuminate\Support\Carbon|null $deleted_at
@@ -41,14 +40,9 @@ class AdminRole extends AppModel implements RoleContract, Auditable
 
     protected $fillable = [
         'name',
-        'menu_keys',
     ];
     protected $appends = [
         'permission_list',
-    ];
-
-    protected $casts = [
-        'menu_keys' => 'array', // 将JSON字段转换为数组
     ];
 
     public function getValidateRules()
@@ -325,17 +319,56 @@ class AdminRole extends AppModel implements RoleContract, Auditable
         });
     }
 
-    /**
-     * 获取角色拥有的菜单数据
-     */
-    public function getMenusAttribute()
+    public function getWarehouseMenuKeysAttribute()
     {
-        if (empty($this->menu_keys)) {
+        return AdminRoleMenu::query()
+            ->where('admin_role_id', $this->id)
+            ->get([
+                'warehouse_id',
+                'menu_keys',
+            ])
+            ->toArray();
+    }
+
+    /**
+     * 获取角色指定仓库拥有的菜单数据
+     * @param int $warehouse_id
+     * @return array
+     */
+    public function getWarehouseMenus($warehouse_id)
+    {
+        $warehouseMenuKeys = AdminRoleMenu::query()
+            ->where('admin_role_id', $this->id)
+            ->where('warehouse_id', $warehouse_id)
+            ->whereNotNull('menu_keys')
+            ->value('menu_keys');
+
+        if (empty($warehouseMenuKeys)) {
             return [];
         }
 
         $menuService = app(MenuService::class);
-        return $menuService->filterMenusByKeys(config('admin_menus'), $this->menu_keys ?? []);
+        return $menuService->filterMenusByKeys(config('admin_menus'), $warehouseMenuKeys);
+    }
+
+    /**
+     * 同步角色仓库菜单
+     * @param array $warehousesMenuKeys
+     * @return void
+     */
+    public function syncWarehouseMenuKeys(array $warehousesMenuKeys)
+    {
+        foreach ($warehousesMenuKeys as $warehouseMenuKeys) {
+            AdminRoleMenu::updateOrCreate(
+                [
+                    'admin_role_id' => $this->id,
+                    'warehouse_id' => $warehouseMenuKeys['warehouse_id'],
+                ],
+                [
+                    'menu_keys' => $warehouseMenuKeys['menu_keys'],
+                ]
+            );
+        }
     }
     // @codingStandardsIgnoreEnd
 }

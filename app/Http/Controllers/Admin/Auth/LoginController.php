@@ -93,10 +93,9 @@ class LoginController extends Controller
         $userInfo = auth('admin')->user();
 
         // 获取可用菜单
+        /** @var Warehouse $currentWarehouse */
         $currentWarehouse =  Warehouse::query()->find(Commodity::currentWarehouse());
-        /** @psalm-suppress UndefinedMagicPropertyFetch */
-        $menuData = $userInfo->role->menus;
-        $userInfo->role->makeHidden('menu_keys');
+        $menuData = $userInfo->role->getWarehouseMenus($currentWarehouse->id);
 
         // 多语言，当前语言为中文时返回 name，英文时返回 name_en
         if (app()->getLocale() == 'en_US') {
@@ -111,15 +110,6 @@ class LoginController extends Controller
             }, $menuData);
         }
 
-        // 菜单服务过滤配置
-        $serviceMenuMap = [
-            'has_robot_service' => 'robot-management',
-            'has_hybrid_picking' => 'new-sorting-outbound',
-            'has_truck_service' => 'truck-service',
-        ];
-        foreach ($serviceMenuMap as $property => $menuKey) {
-            $menuData = $this->filterMenuByService($currentWarehouse, $property, $menuKey, $menuData);
-        }
         // 重置数组索引
         $menuData = array_values($menuData);
 
@@ -152,18 +142,5 @@ class LoginController extends Controller
             'token_type' => 'bearer',
             'expires_in' => auth('admin')->factory()->getTTL() * 60
         ]);
-    }
-
-    /**
-     * 根据服务状态过滤菜单
-     */
-    private function filterMenuByService($currentWarehouse, $serviceProperty, $menuKey, $menuData)
-    {
-        if (!$currentWarehouse->$serviceProperty) {
-            $menuData = array_filter($menuData, function ($item) use ($menuKey) {
-                return $item['key'] != $menuKey;
-            });
-        }
-        return $menuData;
     }
 }
