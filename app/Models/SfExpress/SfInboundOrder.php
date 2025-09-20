@@ -105,29 +105,16 @@ class SfInboundOrder extends Model implements Auditable
     public const SF_TRANSPORT_TYPE_MAP = [
         '1' => 'full', // 空运 - // todo 不确定-先暂时用整柜替代
         '2' => 'full', // 海运整柜
-        '3' => 'partly', // 海运散货 - // todo 散货是否是散卡？
-        '4' => 'full', // 陆运   // todo 不确定-先暂时用整柜替代
+        '3' => 'partly', // 海运散货
+        '4' => 'full', // 陆运
         '5' => 'full', // 陆运整柜
         '6' => 'express', // 快递
         '7' => 'partly', // 铁运散货
     ];
 
     // 顺丰柜型-判断装载类型（仅适用于整柜）
-    // todo 目前暂定的是 不带托盘为 // 落地柜 / 地板散装 - 货物直接塞满货柜
-    // todo 目前暂定的是 没有标识托盘为 // 打板柜 / 托盘整装 - 货物预先打好装在托盘上，再把托盘装进货柜
-    public const SF_CABINET_TYPE_MAP = [
-        '1' => InboundOrder::LOAD_TYPE_PALLET, // 20GP
-        '2' => InboundOrder::LOAD_TYPE_PALLET, // 40GP
-        '3' => InboundOrder::LOAD_TYPE_PALLET, // 40HQ
-        '4' => InboundOrder::LOAD_TYPE_FLOOR, // 20GP 不带托盘
-        '5' => InboundOrder::LOAD_TYPE_FLOOR, // 40GP 不带托盘
-        '6' => InboundOrder::LOAD_TYPE_FLOOR, // 40HQ 不带托盘
-        '7' => InboundOrder::LOAD_TYPE_PALLET, // 45HQ
-        '8' => InboundOrder::LOAD_TYPE_FLOOR, // 45HQ 不带托盘
-        '9' => InboundOrder::LOAD_TYPE_PALLET, // LCL
-        '10' => InboundOrder::LOAD_TYPE_PALLET, // 45PLWD
-        '11' => InboundOrder::LOAD_TYPE_PALLET, // 53HQ
-    ];
+    // 默认 SF 装载类型为落地柜，具体让管理员在入库的时候选择
+    public const SF_CABINET_TYPE = InboundOrder::LOAD_TYPE_FLOOR; // 落地柜
 
     protected $fillable = [
         'user_id',

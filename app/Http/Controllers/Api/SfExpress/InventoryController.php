@@ -212,7 +212,7 @@ class InventoryController extends SfExpressController
             ->groupBy('batch_id', 'commodity_id')
             ->get()->keyBy('batch_id');
 
-//        //同区域转移锁定数量
+//        //同区域转移锁定数量 todo：待确定同区域转移锁定数量是否计入锁定，因为同区域转移锁定数量关联不到批次，等后续确定一下再确定
 //        $lockTasks = WarehouseStorageTask::query()
 //            ->selectRaw("sum(count) as lock_count,commodity_id")
 //            ->where('warehouse_id', $warehouseId)
@@ -248,8 +248,8 @@ class InventoryController extends SfExpressController
             'companyCode'  => $sfCommodity['company_code'],
             'itemCode'     => $sfCommodity['sku_no'],
             'itemName'     => $sfCommodity['item_name'],
-            'totalQty'     => $batchItem->count ?? 0,// todo 暂定库存总数
-            'availableQty' => ($batchItem->count ?? 0) - $lockCommodityBackLog,// todo 暂定可用库存（库存总数 - 锁定库存）
+            'totalQty'     => $batchItem->mounted_count ?? 0,// todo 暂定库存总数
+            'availableQty' => ($batchItem->mounted_count ?? 0) - $lockCommodityBackLog,// todo 暂定可用库存（库存总数 - 锁定库存）
             // todo 暂定锁定库存
             'holdQty'      => $lockCommodityBackLog,
             'lotSeq'       => null,//todo 未知

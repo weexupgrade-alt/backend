@@ -60,7 +60,7 @@ class SfInboundOrderDetailPush implements ShouldQueue
             'ReceiptId'          => $sfInboundOrder->receipt_id ?? 0,
             'CloseDate'          => $this->inboundOrder->put_on_at,// todo 暂定 关单时间=首次上架时间
             'ActualShipDateTime' => now()->toDateTimeString(),
-            'Details'            => $this->formatOrderDetails($sfInboundOrder)
+            'Details'            => $this->formatOrderDetails($sfInboundOrder, $this->inboundOrder)
         ];
         // 构建顺丰xml请求参数
         $xml = SfTools::arrayToXml(
@@ -105,16 +105,16 @@ class SfInboundOrderDetailPush implements ShouldQueue
      * 格式化订单明细
      *
      * @param SfInboundOrder $sfInboundOrder
-     *
+     * @param InboundOrder $inboundOrder
      * @return array
      */
-    private function formatOrderDetails(SfInboundOrder $sfInboundOrder): array
+    private function formatOrderDetails(SfInboundOrder $sfInboundOrder, InboundOrder $inboundOrder): array
     {
         $detail = collect($sfInboundOrder->details['detail'] ?? [])
             ->map(fn($detail) => [
                 'ErpOrderLineNum' => $detail['ErpOrderLineNum'] ?? '',
                 'SkuNo'           => $detail['SkuNo'] ?? '',
-                'ActualQty'       => (int)($detail['ItemQuantity'] ?? 0),
+                'ActualQty'       => $inboundOrder->item_count ?? 0,// 取出入库单上架的数量
                 'InventoryStatus' => 10,// 状态默认 10
             ])
             ->all();

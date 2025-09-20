@@ -46,7 +46,7 @@ class SfInboundOrdersService extends SfService
         }
         // 获取货主 ID
         $validatedData['sf_user_id'] = $sfUser->id;
-        $validatedData['vendor_code'] = $this->getVendorCode($validatedData);// todo 供应商 code 默认 ZipTo
+        $validatedData['vendor_code'] = $this->getVendorCode($validatedData);
         // 检查是否有重复的receipt_id
         $inboundExit = SfInboundOrder::query()
             ->where('sf_user_id', $sfUser->id)
@@ -207,7 +207,7 @@ class SfInboundOrdersService extends SfService
                     'items'  => [
                         [
                             'id'    => $zipToCommodity[$sfBoxDetail['sku_no']],
-                            'count' => (int)$sfBoxDetail['qty'],// TODO: count是number 类型，但是文档示例是 float类型：1.0000
+                            'count' => (int)$sfBoxDetail['qty'],
                         ]
                     ]
                 ];
@@ -217,7 +217,6 @@ class SfInboundOrdersService extends SfService
             'warehouse_id'           => $warehouseId,
             'user_id'                => $model->user_id,
             'is_official_shipper'    => false,
-            // TODO:  枚举映射待业务确认
             'entry_type'             => SfInboundOrder::SF_TRANSPORT_TYPE_MAP[$model->transport_type],
             'trackingNumber'         => $model->receipt_id,
             'commercial_invoice_url' => null,
@@ -226,13 +225,9 @@ class SfInboundOrdersService extends SfService
             'boxes'                  => $boxes,
             'remark'                 => 'sf-' . $trackingNumber,
         ];
-        // 整柜类型，设置 load_type // todo 整柜类型-装载类型映射待业务确认
+        // 整柜类型，设置 load_type
         if ($warehouseEntryData['entry_type'] == InboundOrder::TYPE_FULL) {
-            if (isset($model->cabinets['cabinet'][0]['cabinet_type'])) {
-                $warehouseEntryData['load_type'] =  SfInboundOrder::SF_TRANSPORT_TYPE_MAP[$model->cabinets['cabinet'][0]['cabinet_type']];
-            } else {
-                throw new LogicException('Cannot find the corresponding SF cabinet_type');
-            }
+             $warehouseEntryData['load_type'] =  SfInboundOrder::SF_CABINET_TYPE;
         }
         // 创建系统内头程
         /** @var WarehouseEntryService $service */
