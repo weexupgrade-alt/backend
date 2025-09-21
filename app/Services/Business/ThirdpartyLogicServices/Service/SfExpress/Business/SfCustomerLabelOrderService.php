@@ -289,7 +289,7 @@ class SfCustomerLabelOrderService extends SfService
         // 参考号非必填，这里写顺丰的订单号
         $refNo = $validatedData['erp_order'];
         $deliveries = [
-            'reference_1' => 'sf_order' . $validatedData['erp_order']
+            'reference_1' => 'sf_order_' . $validatedData['erp_order']
         ];
 
         // 拿出顺丰订单中的订单明细
