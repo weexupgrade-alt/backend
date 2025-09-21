@@ -99,7 +99,7 @@ class SfInboundOrdersService extends SfService
             'total_volume'                                                => ['nullable', 'numeric', 'min:0'],// 总体积cm3
             'tay_num'                                                     => ['nullable', 'numeric', 'min:0'],// 预报总托数
             'box_num'                                                     => ['nullable', 'numeric', 'min:0'],// 预报总箱数
-            'transport_type'                                              => ['nullable', 'string', 'max:64'],// 运输方式
+            'transport_type'                                              => ['required', 'string', 'max:64'],// 运输方式
             'need_clearance_doc'                                          => ['nullable', 'boolean'],// 是否需要清关文件
             'vat'                                                         => ['nullable', 'string', 'max:128'],// 税号
             'international_type'                                          => ['nullable', 'string', 'max:128'],// 国际系统来源

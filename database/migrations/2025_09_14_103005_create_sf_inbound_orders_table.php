@@ -14,7 +14,7 @@ return new class extends Migration
             $table->bigIncrements('id');
             $table->bigInteger('user_id');
             $table->bigInteger('sf_user_id');
-            $table->string('inbound_order_id', 225);// 关联的至美通入库单ID
+            $table->string('inbound_order_id', 225)->nullable();// 关联的至美通入库单ID
             $table->string('state', 225)->default('draft');
             $table->string('transaction_id', 225);
             $table->string('company_code', 225);
