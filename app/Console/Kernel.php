@@ -2,6 +2,7 @@
 
 namespace App\Console;
 
+use App\Console\Commands\Ones\Release\Shipping\InitShippingZoneAndPriceTable;
 use App\Console\Commands\ScatterImportCommand;
 use App\Console\Commands\Manuals\Caches\RefreshBatchOrderCaches;
 use App\Console\Commands\Manuals\Charge\CheckChargeResults;
@@ -218,6 +219,7 @@ class Kernel extends ConsoleKernel
         InitWarehouse::class,
         InitRobotToteAndBin::class,
         AddW30Totes::class,
+        InitShippingZoneAndPriceTable::class,
 
         // 同步
         SyncEbayOrderByExcel::class,

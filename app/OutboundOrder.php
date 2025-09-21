@@ -3101,7 +3101,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     }
                     OutboundOrderDeliveryTempItem::insert($rows);  // 建立临时分箱产品数据
 
-                    $this->autoSubbox($packages, null, 'large');
+                    $this->autoSubbox($packages, 'large');
 
                     OutboundOrderDeliveryTempBox::where('order_id', $this->id)->chunk(
                         100,
@@ -3124,25 +3124,18 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                                     $packageWeight = $weight;
                                     $packing_material_id = null;
                                 }
-
-                                $deliverBoxId = SnowflakeService::getInstance()->snowflake->id();
-                                $deliverBoxes[] = [
-                                    'id' => $deliverBoxId,
-                                    'order_id' => $this->id,
-                                    'packing_material_id' => $packing_material_id,
-                                    'type' => 'box',
-                                    'weight' => $packageWeight,
-                                    'created_at' => Carbon::now(),
-                                    'updated_at' => Carbon::now(),
-                                ];
+                                $box = new OutboundOrderDeliveryBox([
+                                     'order_id' => $this->id,
+                                     'packing_material_id' => $packing_material_id,
+                                     'type' => 'box',
+                                     'weight' => $packageWeight,
+                                ]);
+                                $box->save();
                                 foreach ($meta as $val) {
-                                    $r['commodity_id'] = $val->commodity_id;
-                                    $r['box_id'] = $deliverBoxId;
-                                    $r['count'] = $val->count;
-                                    $r['created_at'] = Carbon::now();
-                                    $r['updated_at'] = Carbon::now();
-                                    $r['id'] = SnowflakeService::getInstance()->snowflake->id();
-                                    $itemsData[] = $r;
+                                    $box->items()->create([
+                                        'commodity_id' => $val->commodity_id,
+                                        'count' => $val->count,
+                                    ]);
                                 }
                             }
                             OutboundOrderDeliveryBox::insert($deliverBoxes);
@@ -3169,7 +3162,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         }
     }
 
-    public function autoSubbox($packages, $deliveries, $type)
+    public function autoSubbox($packages, $type)
     {
         $commodites = OutboundOrderDeliveryTempItem::where('order_id', $this->id)
             ->where('count', '>', 0)
@@ -3178,10 +3171,10 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         if ($commodites == 0) {
             return;
         }
-        $this->fillboexes(null, $packages, $type, $this->sub_box_type);
+        $this->fillboexes($packages, $type, $this->sub_box_type);
     }
 
-    public function fillboexes($deliveryId, $packages, $type, $sub_box_type)
+    public function fillboexes($packages, $type, $sub_box_type)
     {
         $commodites = OutboundOrderDeliveryTempItem::where('order_id', $this->id)
             ->where('count', '>', 0)
@@ -3335,9 +3328,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             }
 
             if ($flag) {
-                $this->fillboexes($deliveryId, $packages, 'medium', $sub_box_type);
+                $this->fillboexes($packages, 'medium', $sub_box_type);
             } else {
-                $this->fillboexes($deliveryId, $packages, 'large', $sub_box_type);
+                $this->fillboexes($packages, 'large', $sub_box_type);
             }
         }
     }

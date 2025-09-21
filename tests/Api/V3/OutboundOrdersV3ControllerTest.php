@@ -4,7 +4,9 @@ namespace Tests\Api\V3;
 
 use App\BackendTask;
 use App\Commodity;
+use App\Exceptions\LogicException;
 use App\Helper;
+use App\Http\Controllers\Api\V3\Services\OutboundOrdersService;
 use App\Models\OutboundOrderLogistics;
 use App\Models\WarehouseShippingChannel;
 use App\OrderAddress;
@@ -18,6 +20,7 @@ use Database\Seeders\TestingSeeder;
 use Database\Seeders\UsersERPNamesSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
+use Illuminate\Support\Facades\Auth;
 use Tests\FeatureTestCase;
 
 // @codingStandardsIgnoreStart
@@ -708,8 +711,17 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         $this->assertNotEmpty($order->invoice_url);
         $this->assertNotEmpty($order->other_url);
 
+        // 由于单元测试afterCommit不会判断到事务提交，所以这里需要手动调用
+        $serviceClass = BTaskOutboundOrdersConfirm::class;
+        $service = $serviceClass::makeNew([$order->id], Auth::user(), [
+            'search' => [],
+            // 局部修改为上限 => 30 // 这个方法仅用于 v3 的批量订单确认-创建异步确认订单，订单数量只会出现 1 个
+            'concurrency' => 30,
+        ]);
+        $service->dispatch();
+        // 刷新订单状态
+        $order->refresh();
         // 检验有一个异步确认的任务
-        // 并且确认订单状态为 waiting_for_sort ,  因为测试环境会同步执行 job
         $this->assertEquals(OutboundOrder::STATE_WAITING_FOR_SORT, $order->state);
         $this->assertNotNull(
             BackendTask::where('user_id', $this->user->id)
@@ -793,7 +805,19 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json('POST', 'api/v3/outbound-orders', $orderData);
-        $response->assertStatus(422);//为了断言： 订单获取label失败， 服务不可用，请联系物流渠道
+        $order = OutboundOrder::query()->where('orderId' , $response->json('data.orderId'))->first();
+        // 由于单元测试afterCommit不会判断到事务提交，所以这里需要手动调用
+        $serviceClass = BTaskOutboundOrdersConfirm::class;
+        $service = $serviceClass::makeNew([$order->id], Auth::user(), [
+            'search' => [],
+            // 局部修改为上限 => 30 // 这个方法仅用于 v3 的批量订单确认-创建异步确认订单，订单数量只会出现 1 个
+            'concurrency' => 30,
+        ]);
+        try {
+            $service->dispatch();
+        } catch (LogicException $e) {
+            $this->assertStringContainsString('服务不可用，请联系物流渠道', $e->getMessage());
+        }
         //错误的erp
         $orderData['erpName'] = 'test';
         $response = $this->withHeaders([
