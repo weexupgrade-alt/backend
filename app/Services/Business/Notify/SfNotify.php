@@ -58,7 +58,7 @@ class SfNotify extends NotifyServer
      */
     public static function saveConfirmWarn(string $content, string $pushType): void
     {
-        Helper::writeLog('sf_zipto_confirm_warn', [
+        Helper::writeLog('sf-zipto-confirm-warn', [
             'append'  => ['push_id' => SnowflakeService::getInstance()->getRequestId(), 'push_type' => $pushType],
             'content' => $content,
         ], 'warning');

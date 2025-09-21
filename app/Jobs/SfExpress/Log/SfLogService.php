@@ -22,7 +22,7 @@ trait SfLogService
     public function saveSuccessLog(array $request, array $response, array $append, string $pushType, string $host, string $temuHost): void
     {
         $pushId = TemuTools::makeUniqueJobId();
-        Helper::writeLog('sf_zipto_push_success', [
+        Helper::writeLog('sf-zipto-push_success', [
             'push_type'   => $pushType,
             'host'        => $host,
             'origin_host' => $temuHost,
@@ -42,7 +42,7 @@ trait SfLogService
      */
     public function saveFailLog(array $message): void
     {
-        Helper::writeLog('sf_zipto_push_fail', $message, 'error');
+        Helper::writeLog('sf-zipto-push-fail', $message, 'error');
         $this->saveDbErrorLog($message, 'fail');
     }
 
@@ -53,7 +53,7 @@ trait SfLogService
      */
     public function saveLogicError(array $message): void
     {
-        Helper::writeLog('sf_zipto_push_logic_error', $message, 'error');
+        Helper::writeLog('sf-zipto-push-logic-error', $message, 'error');
         $this->saveDbErrorLog($message, 'logic_error');
     }
 
@@ -65,7 +65,7 @@ trait SfLogService
      */
     public function saveErrorLog(array $message): void
     {
-        Helper::writeLog('sf_zipto_push_error', $message, 'error');
+        Helper::writeLog('sf-zipto-push-error', $message, 'error');
         $this->saveDbErrorLog($message, 'error');
     }
 

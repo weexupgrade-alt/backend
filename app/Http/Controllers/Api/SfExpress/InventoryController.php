@@ -24,7 +24,7 @@ class InventoryController extends SfExpressController
     private const SEARCH_TYPE_BATCH = '2';// 批次聚合查询
 
     // 重量单位转换（克转千克）
-    private const GRAM_TO_KG_RATIO = 1000;
+    private const  GRAM_TO_KG_RATIO = 1000;
 
     /**
      * @desc 3.30 库存查询分页接口
@@ -254,9 +254,9 @@ class InventoryController extends SfExpressController
             'holdQty'      => $lockCommodityBackLog,
             'lotSeq'       => null,//todo 未知
             // todo 暂定产品重量 需要 g 转 kg
-            'grossWeight'  => $commodity ? round($commodity->weight / self::GRAM_TO_KG_RATIO, 3) : 0,
+            'grossWeight'  => $commodity ? SfTools::transferWeight($commodity->weight) : 0,
             // todo 暂定产品重量 需要 g 转 kg
-            'netWeight'    => $commodity ? round($commodity->weight / self::GRAM_TO_KG_RATIO, 3) : 0,
+            'netWeight'    => $commodity ? SfTools::transferWeight($commodity->weight) : 0,
             // todo 暂定 长*宽*高
             'volume'       => $commodity ? round($commodity->length * $commodity->width * $commodity->height, 3) : 0,
             'price'        => $commodity->declareValue ?? 0.00,// 申报价值
@@ -338,8 +338,8 @@ class InventoryController extends SfExpressController
             // todo 暂定锁定库存
             'holdQty'      => ($warehouseStock->total_mounted_count ?? 0) - ($warehouseStock->sorting_count ?? 0),
             'lotSeq'       => null,//todo 未知
-            'grossWeight'  => round($commodity->weight / self::GRAM_TO_KG_RATIO, 3),// todo 暂定产品重量 需要 g 转 kg
-            'netWeight'    => round($commodity->weight / self::GRAM_TO_KG_RATIO, 3),// todo 暂定产品重量 需要 g 转 kg
+            'grossWeight'  => SfTools::transferWeight($commodity->weight),// todo 暂定产品重量 需要 g 转 kg
+            'netWeight'    => SfTools::transferWeight($commodity->weight),// todo 暂定产品重量 需要 g 转 kg
             'volume'       => round($commodity->length * $commodity->width * $commodity->height, 3),// todo 暂定 长*宽*高
             'price'        => $commodity->declareValue ?? 0.00,// 申报价值
         ];
