@@ -78,6 +78,9 @@ trait HasPriceTable
                         $id = $this->id;
                         dispatch(function () use ($priceTable, $id) {
                             $order = OutboundOrder::find($id);
+                            if (!$order) {
+                                return;
+                            }
                             $cachedPriceTable = $order->getCachedPriceTable();
                             if (json_encode($cachedPriceTable) != json_encode($priceTable)) {
                                 $message = "3秒后，价格表仍然不一致, id: {$id}, 计算的价格表: " . json_encode($priceTable) . ", 缓存的价格表: " . json_encode($cachedPriceTable); //@codingStandardsIgnoreLine
