@@ -334,9 +334,9 @@ class InventoryController extends SfExpressController
             'itemCode'     => $sfCommodityData['sku_no'],
             'itemName'     => $sfCommodityData['item_name'],
             'totalQty'     => $warehouseStock->total_mounted_count ?? 0, // todo 暂定库存总数
-            'availableQty' => $warehouseStock->sorting_count ?? 0,// todo 暂定可用库存
+            'availableQty' => ($warehouseStock->total_mounted_count ?? 0) - ($warehouseStock->sorting_count ?? 0) ?? 0,// todo 暂定可用库存
             // todo 暂定锁定库存
-            'holdQty'      => ($warehouseStock->total_mounted_count ?? 0) - ($warehouseStock->sorting_count ?? 0),
+            'holdQty'      => $warehouseStock->sorting_count,
             'lotSeq'       => null,//todo 未知
             'grossWeight'  => SfTools::transferWeight($commodity->weight),// todo 暂定产品重量 需要 g 转 kg
             'netWeight'    => SfTools::transferWeight($commodity->weight),// todo 暂定产品重量 需要 g 转 kg
