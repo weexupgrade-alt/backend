@@ -86,7 +86,7 @@ trait SfLogService
             'origin_host'     => $message['origin_host'],
             'append'          => $message['append'],
             'request'         => $message['request'],
-            'request_xml'     => $message['request']['xml'] ?? '',
+            'request_xml'     => $message['request']['logistics_interface'] ?? '',
             'response'        => $message['response'],
             'push_id'         => $message['push_id'],
             'level'           => $level,
@@ -116,7 +116,7 @@ trait SfLogService
             'append'          => $append,
             'request'         => $request,
             'response'        => $response,
-            'request_xml'     => $request['xml'] ?? '',
+            'request_xml'     => $request['logistics_interface'] ?? '',
             'push_id'         => $pushId
         ]);
     }
