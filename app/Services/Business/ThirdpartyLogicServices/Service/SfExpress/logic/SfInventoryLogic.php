@@ -2,14 +2,20 @@
 
 namespace App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\logic;
 
+use App\Commodity;
 use App\InventoryLog;
 use App\Models\SfExpress\SfCustomerLabelOrder;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\OutboundOrder;
+use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Tools\SfTools;
 use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use App\WarehouseInventoryLog;
+use App\WarehouseStorageBoxCommodity;
+use Illuminate\Database\Eloquent\Relations\Relation;
 
 class SfInventoryLogic
 {
+    protected const GOODS_STATUS_NORMAL = 10;// 货品状态常量 todo 待文档补全
     // + 操作
     // 100: 入库上架
     // 110: 退货上架
@@ -69,8 +75,8 @@ class SfInventoryLogic
         // }
 
         if (in_array($changeMethod, [InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER, InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER])) {
-            $outboundOrder = OutboundOrder::where('orderId', TemuTools::convertOrderNumber($warehouseInventoryLog->remark))->first();
-            $sfCustomerLabelOrder = SfCustomerLabelOrder::where('outbound_order_id', $outboundOrder->id)->first();
+            $outboundOrder = OutboundOrder::query()->where('orderId', TemuTools::convertOrderNumber($warehouseInventoryLog->remark))->first();
+            $sfCustomerLabelOrder = SfCustomerLabelOrder::query()->where('outbound_order_id', $outboundOrder->id)->first();
             $erpOrderNo = $sfCustomerLabelOrder ? $sfCustomerLabelOrder->erp_order : '';
             $wmsOrderNo = $outboundOrder ? $outboundOrder->orderId : '';
         }
@@ -89,5 +95,177 @@ class SfInventoryLogic
             $optType = self::OPT_TYPE[$changeMethod];
         }
         return [$batchOrderNo, $optType];
+    }
+
+    /**
+     * @desc 处理批次库存查询
+     * @param array $sfCommodityData // SF 商品数据
+     * @param int $warehouseId // 仓库ID
+     * @param array $params // 查询参数
+     */
+    public function processBatchInventory(array $sfCommodityData, int $warehouseId, array $params): array
+    {
+        $batchQuery = WarehouseStorageBoxCommodity::query()
+            ->whereIn('commodity_id', $sfCommodityData['commodityIds'])
+            ->where('warehouse_id', $warehouseId);
+
+        // invRecDate 可能为 null，或者为数组/逗号分隔的日期范围，只有在有效的时候才加 whereBetween
+        $invRecDate = $params['param']['invRecDate'] ?? null;
+        if (!is_null($invRecDate)) {
+            if (is_array($invRecDate) && count($invRecDate) === 2) {
+                $batchQuery->whereBetween('put_on_at', $invRecDate);
+            } elseif (is_string($invRecDate) && str_contains($invRecDate, ',')) {
+                [$start, $end] = array_map('trim', explode(',', $invRecDate));
+                $batchQuery->whereBetween('put_on_at', [$start, $end]);
+            }
+        }
+        $batchItems = $batchQuery
+            ->with('commodity:id,weight,length,width,height,declareValue')
+            ->orderBy('mounted_count', 'desc')
+            ->orderBy('put_on_at', 'asc')
+            ->paginate($params['pageSize'], ['*'], 'page', $params['currentPage']);
+
+        $pageList = [];
+
+        // 统计批次的锁定库存数量
+        $lockCommodityBackLogs = WarehouseStorageCommodityBacklog::query()
+            ->selectRaw("sum(count) as lock_count,batch_id,commodity_id")
+            ->where('warehouse_id', $warehouseId)
+            ->whereIn('commodity_id', $sfCommodityData['commodityIds'])
+            ->where('status', WarehouseStorageCommodityBacklog::STATUS_DRAFT)
+            ->groupBy('batch_id', 'commodity_id')
+            ->get()->keyBy('batch_id');
+
+//        //同区域转移锁定数量 todo：待确定同区域转移锁定数量是否计入锁定，因为同区域转移锁定数量关联不到批次，等后续确定一下再确定
+//        $lockTasks = WarehouseStorageTask::query()
+//            ->selectRaw("sum(count) as lock_count,commodity_id")
+//            ->where('warehouse_id', $warehouseId)
+//            ->whereIn('commodity_id', $sfCommodityData['commodityIds'])
+//            ->where('source_type', WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER)
+//            ->where("status", WarehouseStorageTask::STATUS_DRAFT)
+//            ->groupBy('commodity_id')
+//            ->get()->groupBy('commodity_id');
+        foreach ($batchItems as $item) {
+            if (!isset($sfCommodityData['commodityMap'][$item->commodity_id])) {
+                continue;
+            }
+            $sfCommodity = $sfCommodityData['commodityMap'][$item->commodity_id];
+            $pageList[] = $this->buildBatchInventoryItem($sfCommodity, $item, $lockCommodityBackLogs);
+        }
+
+        return $this->buildPaginationResponse($batchItems, $pageList);
+    }
+
+    /**
+     * @desc 构建批次库存项目数据 - 批次查询 - searchType = 2
+     * @param array $sfCommodity SF-商品数据
+     * @param $batchItem
+     * @param $lockCommodityBackLogs // 批次-锁定库存
+     * @return array
+     */
+    private function buildBatchInventoryItem(array $sfCommodity, $batchItem, $lockCommodityBackLogs): array
+    {
+        $commodity = $batchItem->commodity;
+        // 批次-锁定库存
+        $lockCommodityBackLog = $lockCommodityBackLogs->get($batchItem->id)->lock_count ?? 0;
+        return [
+            'companyCode'  => $sfCommodity['company_code'],
+            'itemCode'     => $sfCommodity['sku_no'],
+            'itemName'     => $sfCommodity['item_name'],
+            'totalQty'     => $batchItem->mounted_count ?? 0,// todo 暂定库存总数
+            'availableQty' => ($batchItem->mounted_count ?? 0) - $lockCommodityBackLog,// todo 暂定可用库存（库存总数 - 锁定库存）
+            // todo 暂定锁定库存
+            'holdQty'      => $lockCommodityBackLog,
+            'lotSeq'       => null,//todo 未知
+            // todo 暂定产品重量 需要 g 转 kg
+            'grossWeight'  => $commodity ? SfTools::transferWeight($commodity->weight) : 0,
+            // todo 暂定产品重量 需要 g 转 kg
+            'netWeight'    => $commodity ? SfTools::transferWeight($commodity->weight) : 0,
+            // todo 暂定 长*宽*高
+            'volume'       => $commodity ? (float)number_format(((float)$commodity->length * (float)$commodity->width * (float)$commodity->height), 3, '.', '') : 0.0,
+            'price'        => $commodity->declareValue ?? 0.00,// 申报价值
+            'lotAttrVO'    => [
+                'goodsStatus' => self::GOODS_STATUS_NORMAL,//  todo 商品状态 文档中没有枚举 先默认给一个
+                'batchNum'    => $batchItem->storage_batch_id,//  todo 暂定储位批次号
+                'mfgDate'     => null,
+                'expDate'     => null,
+                'recDate'     => $batchItem->put_on_at,// 批次上架时间
+            ]
+        ];
+    }
+
+    /**
+     * 构建分页响应结构 - 库存分页查询结构
+     */
+    private function buildPaginationResponse($paginatedData, array $pageList): array
+    {
+        return [
+            'total'       => $paginatedData->total(),
+            'pageSize'    => $paginatedData->perPage(),
+            'currentPage' => $paginatedData->currentPage(),
+            'totalPage'   => $paginatedData->lastPage(),
+            'pageList'    => $pageList
+        ];
+    }
+
+    /**
+     * @desc 处理SKU聚合查询
+     * @param $sfCommodityData // SF 商品数据
+     * @param int $warehouseId // 仓库ID
+     * @param array $params // 参数
+     * @return array
+     */
+    public function processSkuInventory($sfCommodityData, int $warehouseId, array $params): array
+    {
+        $commodities = Commodity::query()
+            ->whereIn('id', $sfCommodityData['commodityIds'])
+            ->with([
+                'warehouses' => fn(Relation $query) => $query
+                    ->where('warehouse_id', $warehouseId)
+                    ->select(['commodity_id', 'warehouse_id', 'total_mounted_count', 'sorting_count'])
+            ])
+            ->select(['id', 'SKU', 'weight', 'length', 'width', 'height', 'declareValue'])
+            ->paginate($params['pageSize'], ['*'], 'page', $params['currentPage']);
+
+        $pageList = [];
+        foreach ($commodities as $commodity) {
+            if (!isset($sfCommodityData['commodityMap'][$commodity->id])) {
+                continue;
+            }
+
+            $warehouseStock = $commodity->warehouses->first();
+            if (!$warehouseStock) {
+                continue;
+            }
+
+            $sfCommodity = $sfCommodityData['commodityMap'][$commodity->id];
+            $pageList[] = $this->buildSkuInventoryItem($sfCommodity, $commodity, $warehouseStock);
+        }
+
+        return $this->buildPaginationResponse($commodities, $pageList);
+    }
+
+    /**
+     * @desc 构建SKU库存项目数据 - SKU 聚合查询 - searchType = 1
+     * @param $sfCommodityData //SF-商品数据
+     * @param $commodity //至美通商品数据
+     * @param $warehouseStock //库存数据
+     */
+    private function buildSkuInventoryItem(array $sfCommodityData, $commodity, $warehouseStock): array
+    {
+        return [
+            'companyCode'  => $sfCommodityData['company_code'],
+            'itemCode'     => $sfCommodityData['sku_no'],
+            'itemName'     => $sfCommodityData['item_name'],
+            'totalQty'     => $warehouseStock->total_mounted_count ?? 0, // todo 暂定库存总数
+            'availableQty' => ($warehouseStock->total_mounted_count ?? 0) - ($warehouseStock->sorting_count ?? 0) ?? 0,// todo 暂定可用库存
+            // todo 暂定锁定库存
+            'holdQty'      => $warehouseStock->sorting_count,
+            'lotSeq'       => null,//todo 未知
+            'grossWeight'  => SfTools::transferWeight($commodity->weight),// todo 暂定产品重量 需要 g 转 kg
+            'netWeight'    => SfTools::transferWeight($commodity->weight),// todo 暂定产品重量 需要 g 转 kg
+            'volume'       => (float)number_format(((float)$commodity->length * (float)$commodity->width * (float)$commodity->height), 3, '.', ''),// todo 暂定 长*宽*高
+            'price'        => $commodity->declareValue ?? 0.00,// 申报价值
+        ];
     }
 }

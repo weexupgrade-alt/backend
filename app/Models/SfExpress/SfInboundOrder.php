@@ -96,7 +96,6 @@ class SfInboundOrder extends Model implements Auditable
     public string $order_type = SfInboundOrder::class;
     public const STATE_DRAFT = 'draft';//草稿
     public const STATE_ACCEPTED = 'accepted';//接单成功
-    public const STATE_RESERVED = 'reserved';//已预约
     public const STATE_ON_SHELVES = 'on_shelves';//已上架
     public const STATE_CANCELLED = 'cancelled';//订单取消成功
     public const DELETE_REASON_SYSTEM_CONFIRM_FAIL = 'system_confirm_fail';
@@ -286,12 +285,12 @@ class SfInboundOrder extends Model implements Auditable
             ],
             [
                 'name' => 'finished',
-                'from' => [static::STATE_ACCEPTED,static::STATE_RESERVED],
+                'from' => [static::STATE_ACCEPTED],
                 'to'   => static::STATE_ON_SHELVES,
             ],
             [
                 'name'  => 'cancel',
-                'from'  => [static::STATE_DRAFT, static::STATE_ACCEPTED, static::STATE_RESERVED],
+                'from'  => [static::STATE_DRAFT, static::STATE_ACCEPTED],
                 'to'    => static::STATE_CANCELLED,
                 'after' => function () {
                     // 取消后续操作
@@ -301,7 +300,7 @@ class SfInboundOrder extends Model implements Auditable
             [
                 // 回滚草稿
                 'name'  => 'approve_failed',
-                'from'  => [static::STATE_RESERVED],
+                'from'  => [static::STATE_ACCEPTED],
                 'to'    => static::STATE_DRAFT,
                 'after' => function () {
                     $this->afterRollback();
@@ -317,7 +316,6 @@ class SfInboundOrder extends Model implements Auditable
         return [
             static::STATE_DRAFT,// 草稿
             static::STATE_ACCEPTED, // 已确认
-            static::STATE_RESERVED, // 已预约
             static::STATE_ON_SHELVES, // 已上架
         ];
     }
