@@ -157,7 +157,7 @@ class StorageManager
             /** @psalm-suppress InaccessibleProperty */
             foreach ($stockTake->items as $item) {
                 //清点数量为0的跳过 以及 剩余上架数量为0的也跳过
-                if ($item->count <= 0 || $item->put_item_count <= 0) {
+                if ($item->count <= 0 || $item->count - $item->put_item_count <= 0) {
                     continue;
                 }
                 if (!in_array($item->commodity_id, $commodityIdShelvesList)) {

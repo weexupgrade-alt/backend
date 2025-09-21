@@ -13,6 +13,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
 use Tests\Traits\SignIn;
 
+// @codingStandardsIgnoreStart
 class DoPutAwayStorageNotFullTest extends TestCase
 {
     use DatabaseTransactions;
@@ -51,6 +52,7 @@ class DoPutAwayStorageNotFullTest extends TestCase
             'commodity_id' => $commodity1->id,
             'count' => 20,
             'stocktake_id' => $stockTake->id,
+            'put_item_count' => 0,
         ]);
         $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
@@ -94,6 +96,7 @@ class DoPutAwayStorageNotFullTest extends TestCase
             'commodity_id' => $commodity1->id,
             'count' => 100,
             'stocktake_id' => $stockTake->id,
+            'put_item_count' => 0,
         ]);
         $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
@@ -160,6 +163,7 @@ class DoPutAwayStorageNotFullTest extends TestCase
             'commodity_id' => $commodity1->id,
             'count' => 5,
             'stocktake_id' => $stockTake->id,
+            'put_item_count' => 0,
         ]);
         $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
@@ -228,6 +232,7 @@ class DoPutAwayStorageNotFullTest extends TestCase
             'commodity_id' => $commodity1->id,
             'count' => 10,
             'stocktake_id' => $stockTake->id,
+            'put_item_count' => 0,
         ]);
         $requestData = [
             'id' => $entry->id,
@@ -279,6 +284,7 @@ class DoPutAwayStorageNotFullTest extends TestCase
             'commodity_id' => $commodity1->id,
             'count' => 10,
             'stocktake_id' => $stockTake->id,
+            'put_item_count' => 0,
         ]);
         $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
@@ -357,3 +363,4 @@ class DoPutAwayStorageNotFullTest extends TestCase
         $response->assertOk();
     }
 }
+// @codingStandardsIgnoreEnd

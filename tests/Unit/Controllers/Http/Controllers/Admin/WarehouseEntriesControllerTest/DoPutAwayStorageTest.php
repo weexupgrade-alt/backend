@@ -23,6 +23,7 @@ use Illuminate\Support\Facades\Config;
 use Tests\TestCase;
 use Tests\Traits\SignIn;
 
+// @codingStandardsIgnoreStart
 class DoPutAwayStorageTest extends TestCase
 {
     // @codingStandardsIgnoreStart
@@ -72,6 +73,7 @@ class DoPutAwayStorageTest extends TestCase
             'commodity_id' => $this->commodity1,
             'count' => 20,
             'stocktake_id' => $stockTake->id,
+            'put_item_count' => 0,
         ]);
 
         return [$stockTake->id, $item->id];
@@ -206,6 +208,7 @@ class DoPutAwayStorageTest extends TestCase
                 'count' => $data['count'],
                 'stocktake_id' => $stockTakeId,
                 'warehouse_id' => 2,
+                'put_item_count' => 0,
                 'commodity_id' => $data['commodity_id'],
             ]);
         }
@@ -245,11 +248,13 @@ class DoPutAwayStorageTest extends TestCase
             'commodity_id' => $commodity1->id,
             'count' => 30,
             'stocktake_id' => $stockTake->id,
+            'put_item_count' => 0,
         ]);
         $item2 = factory(InboundOrderStocktakeItem::class)->create([
             'commodity_id' => $commodity2->id,
             'count' => 30,
             'stocktake_id' => $stockTake->id,
+            'put_item_count' => 0,
         ]);
 
         // 拿出来一个储位，整理上架数据
@@ -365,18 +370,21 @@ class DoPutAwayStorageTest extends TestCase
             'commodity_id' => $commodity1->id,
             'count' => 30,
             'stocktake_id' => $stockTake->id,
+            'put_item_count' => 0,
             'box_id' => '1,2',
         ]);
         $item2 = factory(InboundOrderStocktakeItem::class)->create([
             'commodity_id' => $commodity2->id,
             'count' => 20,
             'stocktake_id' => $stockTake->id,
+            'put_item_count' => 0,
             'box_id' => '1,2',
         ]);
         $item3 = factory(InboundOrderStocktakeItem::class)->create([
             'commodity_id' => $commodity3->id,
             'count' => 10,
             'stocktake_id' => $stockTake->id,
+            'put_item_count' => 0,
             'box_id' => 2,
         ]);
 
@@ -1049,6 +1057,7 @@ class DoPutAwayStorageTest extends TestCase
             'commodity_id' => $this->commodity1,
             'count' => 20,
             'stocktake_id' => $stockTake->id,
+            'put_item_count' => 0,
         ]);
         $requestData = [
             'id' => $entry->id,
@@ -1502,6 +1511,7 @@ class DoPutAwayStorageTest extends TestCase
             'commodity_id' => $this->commodity1,
             'count' => 20,
             'stocktake_id' => $stockTake->id,
+            'put_item_count' => 0,
         ]);
         $requestData['stocktake_id'] = $stockTake->id;
         $requestData['shelves_data'][0]['stocktake_item_id'] = $item2->id;
@@ -1537,11 +1547,13 @@ class DoPutAwayStorageTest extends TestCase
             'commodity_id' => $commodity1->id,
             'count' => 20,
             'stocktake_id' => $stockTake->id,
+            'put_item_count' => 0,
         ]);
         $item2 = factory(InboundOrderStocktakeItem::class)->create([
             'commodity_id' => $commodity2->id,
             'count' => 20,
             'stocktake_id' => $stockTake->id,
+            'put_item_count' => 0,
         ]);
 
         // 整理测试数据
@@ -1621,11 +1633,13 @@ class DoPutAwayStorageTest extends TestCase
             'commodity_id' => $commodity1->id,
             'count' => 0,
             'stocktake_id' => $stockTake->id,
+            'put_item_count' => 0,
         ]);
         $item2 = factory(InboundOrderStocktakeItem::class)->create([
             'commodity_id' => $commodity2->id,
             'count' => 20,
             'stocktake_id' => $stockTake->id,
+            'put_item_count' => 0,
         ]);
 
         // 整理测试数据
@@ -1671,3 +1685,4 @@ class DoPutAwayStorageTest extends TestCase
     }
     // @codingStandardsIgnoreEnd
 }
+// @codingStandardsIgnoreEnd

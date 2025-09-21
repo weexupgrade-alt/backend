@@ -24,6 +24,7 @@ use Tests\Traits\SignIn;
 /**
  * 非转运头程：上架测试
  */
+// @codingStandardsIgnoreStart
 class NonTransportEntryPutAwayTest extends FeatureTestCase
 {
     // 重置数据
@@ -73,6 +74,7 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
             'commodity_id' => $this->commodity1,
             'count' => 20,
             'stocktake_id' => $stockTake->id,
+            'put_item_count' => 0,
         ]);
 
         return [$stockTake->id, $item->id];
@@ -393,6 +395,7 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
             'commodity_id' => $this->commodity1,
             'count' => 20,
             'stocktake_id' => $stockTake->id,
+            'put_item_count' => 0,
         ]);
         $requestData = [
             'id' => $entry->id,
@@ -455,7 +458,7 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
         $response = $this->adminSignIn()->post($url, $requestData);
         $content = json_decode($response->content(), true);
         $response->assertStatus(422);
-        $this->assertStringContainsString(' 清点和上架数量不一致', $content['message']);
+        $this->assertStringContainsString('商品：' . $this->commodity1->barCode . ' 清点剩余数量和预计上架数量不一致', $content['message']);
     }
 
     /**
@@ -865,11 +868,13 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
             'commodity_id' => $commodity1->id,
             'count' => 20,
             'stocktake_id' => $stockTake->id,
+            'put_item_count' => 0,
         ]);
         $item2 = factory(InboundOrderStocktakeItem::class)->create([
             'commodity_id' => $commodity2->id,
             'count' => 20,
             'stocktake_id' => $stockTake->id,
+            'put_item_count' => 0,
         ]);
 
         // 整理测试数据
@@ -920,3 +925,4 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
         $this->assertEquals(40, $entry->item_real_count);
     }
 }
+// @codingStandardsIgnoreEnd

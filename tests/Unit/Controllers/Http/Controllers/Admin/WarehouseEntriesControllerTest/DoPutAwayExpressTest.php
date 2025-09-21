@@ -53,6 +53,7 @@ class DoPutAwayExpressTest extends UnitTestCase
             'commodity_id' => $commodity->id,
             'count' => 30,
             'stocktake_id' => $stockTake->id,
+            'put_item_count' => 0,
         ]);
 
 //        $requestData = [
