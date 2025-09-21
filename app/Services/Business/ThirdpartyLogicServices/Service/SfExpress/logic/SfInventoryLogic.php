@@ -56,8 +56,10 @@ class SfInventoryLogic
 
     /**
      * @desc 获取批次号和操作类型
-     * @param WarehouseInventoryLog $warehouseInventoryLog
-     * @param int $changeQty
+     *
+     * @param  WarehouseInventoryLog  $warehouseInventoryLog
+     * @param  int                    $changeQty
+     *
      * @return array
      */
     public static function getBatchOrderInfo(WarehouseInventoryLog $warehouseInventoryLog, int $changeQty): array
@@ -99,11 +101,12 @@ class SfInventoryLogic
 
     /**
      * @desc 处理批次库存查询
-     * @param array $sfCommodityData // SF 商品数据
-     * @param int $warehouseId // 仓库ID
-     * @param array $params // 查询参数
+     *
+     * @param  array  $sfCommodityData  // SF 商品数据
+     * @param  int    $warehouseId      // 仓库ID
+     * @param  array  $params           // 查询参数
      */
-    public function processBatchInventory(array $sfCommodityData, int $warehouseId, array $params): array
+    public static function processBatchInventory(array $sfCommodityData, int $warehouseId, array $params): array
     {
         $batchQuery = WarehouseStorageBoxCommodity::query()
             ->whereIn('commodity_id', $sfCommodityData['commodityIds'])
@@ -136,34 +139,36 @@ class SfInventoryLogic
             ->groupBy('batch_id', 'commodity_id')
             ->get()->keyBy('batch_id');
 
-//        //同区域转移锁定数量 todo：待确定同区域转移锁定数量是否计入锁定，因为同区域转移锁定数量关联不到批次，等后续确定一下再确定
-//        $lockTasks = WarehouseStorageTask::query()
-//            ->selectRaw("sum(count) as lock_count,commodity_id")
-//            ->where('warehouse_id', $warehouseId)
-//            ->whereIn('commodity_id', $sfCommodityData['commodityIds'])
-//            ->where('source_type', WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER)
-//            ->where("status", WarehouseStorageTask::STATUS_DRAFT)
-//            ->groupBy('commodity_id')
-//            ->get()->groupBy('commodity_id');
+        //        //同区域转移锁定数量 todo：待确定同区域转移锁定数量是否计入锁定，因为同区域转移锁定数量关联不到批次，等后续确定一下再确定
+        //        $lockTasks = WarehouseStorageTask::query()
+        //            ->selectRaw("sum(count) as lock_count,commodity_id")
+        //            ->where('warehouse_id', $warehouseId)
+        //            ->whereIn('commodity_id', $sfCommodityData['commodityIds'])
+        //            ->where('source_type', WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER)
+        //            ->where("status", WarehouseStorageTask::STATUS_DRAFT)
+        //            ->groupBy('commodity_id')
+        //            ->get()->groupBy('commodity_id');
         foreach ($batchItems as $item) {
             if (!isset($sfCommodityData['commodityMap'][$item->commodity_id])) {
                 continue;
             }
             $sfCommodity = $sfCommodityData['commodityMap'][$item->commodity_id];
-            $pageList[] = $this->buildBatchInventoryItem($sfCommodity, $item, $lockCommodityBackLogs);
+            $pageList[] = self::buildBatchInventoryItem($sfCommodity, $item, $lockCommodityBackLogs);
         }
 
-        return $this->buildPaginationResponse($batchItems, $pageList);
+        return self::buildPaginationResponse($batchItems, $pageList);
     }
 
     /**
      * @desc 构建批次库存项目数据 - 批次查询 - searchType = 2
-     * @param array $sfCommodity SF-商品数据
-     * @param $batchItem
-     * @param $lockCommodityBackLogs // 批次-锁定库存
+     *
+     * @param  array  $sfCommodity            SF-商品数据
+     * @param         $batchItem
+     * @param         $lockCommodityBackLogs  // 批次-锁定库存
+     *
      * @return array
      */
-    private function buildBatchInventoryItem(array $sfCommodity, $batchItem, $lockCommodityBackLogs): array
+    private static function buildBatchInventoryItem(array $sfCommodity, $batchItem, $lockCommodityBackLogs): array
     {
         $commodity = $batchItem->commodity;
         // 批次-锁定库存
@@ -210,12 +215,14 @@ class SfInventoryLogic
 
     /**
      * @desc 处理SKU聚合查询
-     * @param $sfCommodityData // SF 商品数据
-     * @param int $warehouseId // 仓库ID
-     * @param array $params // 参数
+     *
+     * @param         $sfCommodityData  // SF 商品数据
+     * @param  int    $warehouseId      // 仓库ID
+     * @param  array  $params           // 参数
+     *
      * @return array
      */
-    public function processSkuInventory($sfCommodityData, int $warehouseId, array $params): array
+    public static function processSkuInventory($sfCommodityData, int $warehouseId, array $params): array
     {
         $commodities = Commodity::query()
             ->whereIn('id', $sfCommodityData['commodityIds'])
@@ -239,19 +246,20 @@ class SfInventoryLogic
             }
 
             $sfCommodity = $sfCommodityData['commodityMap'][$commodity->id];
-            $pageList[] = $this->buildSkuInventoryItem($sfCommodity, $commodity, $warehouseStock);
+            $pageList[] = self::buildSkuInventoryItem($sfCommodity, $commodity, $warehouseStock);
         }
 
-        return $this->buildPaginationResponse($commodities, $pageList);
+        return self::buildPaginationResponse($commodities, $pageList);
     }
 
     /**
      * @desc 构建SKU库存项目数据 - SKU 聚合查询 - searchType = 1
-     * @param $sfCommodityData //SF-商品数据
-     * @param $commodity //至美通商品数据
-     * @param $warehouseStock //库存数据
+     *
+     * @param $sfCommodityData  //SF-商品数据
+     * @param $commodity        //至美通商品数据
+     * @param $warehouseStock   //库存数据
      */
-    private function buildSkuInventoryItem(array $sfCommodityData, $commodity, $warehouseStock): array
+    private static function buildSkuInventoryItem(array $sfCommodityData, $commodity, $warehouseStock): array
     {
         return [
             'companyCode'  => $sfCommodityData['company_code'],

@@ -227,7 +227,7 @@ class SfInboundOrdersService extends SfService
         ];
         // 整柜类型，设置 load_type
         if ($warehouseEntryData['entry_type'] == InboundOrder::TYPE_FULL) {
-             $warehouseEntryData['load_type'] =  SfInboundOrder::SF_CABINET_TYPE;
+            $warehouseEntryData['load_type'] = SfInboundOrder::SF_CABINET_TYPE;
         }
         // 创建系统内头程
         /** @var WarehouseEntryService $service */
@@ -239,6 +239,7 @@ class SfInboundOrdersService extends SfService
 
     /**
      * @desc 3.5 入库单取消下发接口 DOWNLOAD_CANCEL_RECEIPT_SERVICE
+     * @throws LogicException
      */
     public function cancelInboundOrder($receipt): bool
     {

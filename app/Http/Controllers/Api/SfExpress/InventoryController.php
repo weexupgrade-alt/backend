@@ -15,14 +15,16 @@ class InventoryController extends SfExpressController
 {
     private const SEARCH_TYPE_SKU = '1';// SKU聚合查询
     private const SEARCH_TYPE_BATCH = '2';// 批次聚合查询
+
     /**
-     * @desc 3.30 库存查询分页接口
+     * @desc    3.30 库存查询分页接口
      *
      * 支持两种查询类型：
      * - SKU聚合查询：返回每个SKU在仓库中的总库存信息
      * - 批次聚合查询：返回每个批次的详细库存信息
      *
-     * @param Request $request 请求参数
+     * @param  Request  $request  请求参数
+     *
      * @return array 格式化的库存数据响应
      * @throws Throwable
      *
@@ -65,8 +67,8 @@ class InventoryController extends SfExpressController
         }
         // 根据搜索类型处理库存数据
         $inventoryData = $requestParams['searchType'] === self::SEARCH_TYPE_BATCH
-            ? (new SfInventoryLogic())->processBatchInventory($sfCommodityData, $warehouseId, $params)
-            : (new SfInventoryLogic())->processSkuInventory($sfCommodityData, $warehouseId, $params);
+            ? SfInventoryLogic::processBatchInventory($sfCommodityData, $warehouseId, $params)
+            : SfInventoryLogic::processSkuInventory($sfCommodityData, $warehouseId, $params);
 
         return $this->formatSuccessResponse($inventoryData);
     }
@@ -108,7 +110,9 @@ class InventoryController extends SfExpressController
     /**
      * 获取仓库ID
      * 根据顺丰仓库编码映射到本地仓库编码，再查询获取ID
-     * @param string $warehouseCode
+     *
+     * @param  string  $warehouseCode
+     *
      * @return int|null
      */
     private function getWarehouseIdFromCode(string $warehouseCode): ?int
@@ -124,7 +128,9 @@ class InventoryController extends SfExpressController
 
     /**
      * @desc 获取顺丰商品数据
-     * @param array $params 请求参数
+     *
+     * @param  array  $params  请求参数
+     *
      * @return array
      * @throws Exception
      */
@@ -147,7 +153,9 @@ class InventoryController extends SfExpressController
     /**
      * SKU解析
      * 兼容批量查询，支持数组、逗号分割字符串
-     * @param $itemCode //SF-SKU
+     *
+     * @param $itemCode  //SF-SKU
+     *
      * @return array
      */
     public function getItemCode($itemCode): array

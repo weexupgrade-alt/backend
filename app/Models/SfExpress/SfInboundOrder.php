@@ -348,6 +348,8 @@ class SfInboundOrder extends Model implements Auditable
 
     /**
      * 取消操作
+     *
+     * @throws LogicException
      */
     public function afterCancel(): void
     {
@@ -394,6 +396,7 @@ class SfInboundOrder extends Model implements Auditable
 
     /**
      * @desc 确认失败 回滚草稿
+     * @throws LogicException
      */
     public function afterRollback(): void
     {

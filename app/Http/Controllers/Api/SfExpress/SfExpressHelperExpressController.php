@@ -16,13 +16,13 @@ class SfExpressHelperExpressController extends SfExpressController
                     'service' => 'UPLOAD_ITEM_SERVICE',
                     'lang'    => 'zh-CN'
                 ],
-                'Head' => 'OK',
-                'Body' => [
+                'Head'  => 'OK',
+                'Body'  => [
                     'UploadOmsItemResponse' => [
                         'AcceptedTransactions' => '处理成功条数',
                         'RejectedTransactions' => '处理失败条数',
                         'Message'              => '处理结果信息描述',
-                        'Items' => [
+                        'Items'                => [
                             'Item' => [
                                 [
                                     'TransactionId' => '事务ID',
@@ -40,9 +40,9 @@ class SfExpressHelperExpressController extends SfExpressController
                 '_attr' => [
                     'service' => 'UPLOAD_ITEM_SERVICE'
                 ],
-                'Head' => 'ERR',
+                'Head'  => 'ERR',
                 'Error' => [
-                    '_attr' => [
+                    '_attr'  => [
                         'code' => '0****'
                     ],
                     '_value' => '系统异常（错误详细信息）'
@@ -90,7 +90,6 @@ class SfExpressHelperExpressController extends SfExpressController
                 'Content-Type' => 'application/x-www-form-urlencoded',
             ])
             ->post('http://nginx:9999/api/sf/make-sign', $request);
-
 
 
         // 获取原始响应内容
