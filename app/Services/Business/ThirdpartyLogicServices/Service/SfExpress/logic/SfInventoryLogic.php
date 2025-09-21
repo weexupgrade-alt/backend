@@ -156,7 +156,7 @@ class SfInventoryLogic
             $pageList[] = self::buildBatchInventoryItem($sfCommodity, $item, $lockCommodityBackLogs);
         }
 
-        return self::buildPaginationResponse($batchItems, $pageList);
+        return (new SfInventoryLogic())->buildPaginationResponse($batchItems, $pageList);
     }
 
     /**
@@ -202,7 +202,7 @@ class SfInventoryLogic
     /**
      * 构建分页响应结构 - 库存分页查询结构
      */
-    private function buildPaginationResponse($paginatedData, array $pageList): array
+    public function buildPaginationResponse($paginatedData, array $pageList): array
     {
         return [
             'total'       => $paginatedData->total(),
@@ -249,7 +249,7 @@ class SfInventoryLogic
             $pageList[] = self::buildSkuInventoryItem($sfCommodity, $commodity, $warehouseStock);
         }
 
-        return self::buildPaginationResponse($commodities, $pageList);
+        return (new SfInventoryLogic())->buildPaginationResponse($commodities, $pageList);
     }
 
     /**
