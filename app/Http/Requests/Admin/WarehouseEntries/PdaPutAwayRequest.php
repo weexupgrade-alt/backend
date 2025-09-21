@@ -19,7 +19,7 @@ class PdaPutAwayRequest extends FormRequest
                 new SnowflakeId('id'),
                 function ($attribute, $value, $fail) {
                     $entry = InboundOrder::query()->find($value);
-                    if (!$entry) {  /** @phpstan-ignore-line */
+                    if (!$entry) {
                         return $fail(Helper::trans('admin-warehouse-entries.count-detail.not-found'));
                     }
                     $this->offsetSet('entry', $entry);

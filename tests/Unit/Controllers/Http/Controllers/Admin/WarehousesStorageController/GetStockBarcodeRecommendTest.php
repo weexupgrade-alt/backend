@@ -8,6 +8,7 @@ use App\InboundOrderStocktake;
 use App\InboundOrderStocktakeItem;
 use Tests\Unit\UnitTestCase;
 
+// @codingStandardsIgnoreStart
 class GetStockBarcodeRecommendTest extends UnitTestCase
 {
     public function testBaseGetStockBarcodeRecommend()
@@ -60,3 +61,4 @@ class GetStockBarcodeRecommendTest extends UnitTestCase
         $this->assertEquals(2, $content['data']['total']);
     }
 }
+// @codingStandardsIgnoreEnd
