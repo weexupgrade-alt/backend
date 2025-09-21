@@ -20,6 +20,7 @@ class CreateSfCustomerLabelOrdersTable extends Migration
             $table->unsignedBigInteger('sf_user_id')->comment('关联 sf_users 表的 id 字段');
             $table->string('state', 255)->comment('顺丰出库单状态');
             $table->string('delete_reason', 255)->nullable()->comment('删除原因');
+            $table->text('abnormal_reason')->nullable()->comment('异常原因');
             $table->string('transaction_id', 255)->comment('事务ID，去重用');
             $table->string('company_code', 255)->comment('货主编码(由顺丰提供)');
             $table->string('warehouse_code', 255)->comment('仓库编码(由顺丰提供)');
@@ -123,10 +124,11 @@ class CreateSfCustomerLabelOrdersTable extends Migration
             $table->jsonb('order_shop_infos')->nullable()->comment('店铺商品明细');
             $table->jsonb('order_details')->nullable()->comment('订单商品明细');
             $table->jsonb('user_defs')->nullable()->comment('扩展字段');
-            $table->timestamp('created_at', 0)->nullable()->comment('创建时间');
-            $table->timestamp('updated_at', 0)->nullable()->comment('更新时间');
-            $table->softDeletes('deleted_at', 0)->comment('删除时间');
-            
+            $table->timestamps();
+            $table->softDeletes();
+        });
+
+        Schema::table('sf_customer_label_orders', function (Blueprint $table) {
             // 索引
             $table->index('transaction_id', 'idx_sf_customer_label_orders_transaction_id');
             $table->index('company_code', 'idx_sf_customer_label_orders_company_code');

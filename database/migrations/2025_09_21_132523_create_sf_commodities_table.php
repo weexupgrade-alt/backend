@@ -42,7 +42,7 @@ class CreateSfCommoditiesTable extends Migration
             $table->string('item_color', 255)->nullable()->comment('颜色');
             $table->string('item_size', 255)->nullable()->comment('尺码');
             $table->string('english_name', 255)->nullable()->comment('英文名称');
-            $table->string('freight_class', 255)->nullable()->comment('商品特性');
+            $table->string('freight_class', 255)->nullable()->comment('商品特性 1-普货 2-带电 3-带磁 4-带液体 5-纯电 6-化妆品 7-其他 8-赠品 9-道具');
             $table->string('battery_type', 255)->nullable()->comment('电池类型');
             $table->string('ean', 255)->nullable()->comment('EAN 商品条形码');
             $table->string('upc', 255)->nullable()->comment('UPC 商品条形码');
@@ -130,11 +130,12 @@ class CreateSfCommoditiesTable extends Migration
             $table->string('length_picture_list', 512)->nullable()->comment('长图片');
             $table->decimal('price', 8, 2)->nullable()->comment('价格');
             $table->jsonb('containers')->nullable()->comment('商品包装信息');
-            $table->timestamp('created_at', 0)->nullable();
-            $table->timestamp('updated_at', 0)->nullable();
-            $table->softDeletes('deleted_at', 0);
-            
-            // 索引
+            $table->timestamps();
+            $table->softDeletes();
+        });
+
+        // 添加索引
+        Schema::table('sf_commodities', function (Blueprint $table) {
             $table->index('sf_user_id', 'sf_commodities_sf_user_id');
             $table->index('commodity_id', 'sf_commodities_commodity_id');
             $table->index('transaction_id', 'sf_commodities_transaction_id');
@@ -150,7 +151,8 @@ class CreateSfCommoditiesTable extends Migration
      *
      * @return void
      */
-    public function down()
+    public
+    function down()
     {
         Schema::dropIfExists('sf_commodities');
     }

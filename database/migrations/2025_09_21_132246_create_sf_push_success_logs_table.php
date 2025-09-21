@@ -15,7 +15,7 @@ class CreateSfPushSuccessLogsTable extends Migration
     public function up()
     {
         Schema::create('sf_push_success_logs', function (Blueprint $table) {
-            $table->id('id')->comment('主键');
+            $table->bigIncrements('id')->comment('主键');
             $table->unsignedBigInteger('user_id')->nullable()->comment('关联用户id');
             $table->string('sf_company_code', 255)->nullable()->comment('顺丰货主code');
             $table->string('push_type', 255)->comment('推送类型');
@@ -25,10 +25,12 @@ class CreateSfPushSuccessLogsTable extends Migration
             $table->jsonb('request')->nullable()->comment('请求参数');
             $table->jsonb('response')->nullable()->comment('响应参数');
             $table->string('push_id', 255)->nullable()->comment('推送id');
-            $table->timestamp('created_at', 0)->nullable();
-            $table->timestamp('updated_at', 0)->nullable();
-            $table->softDeletes('deleted_at', 0);
-            
+            $table->timestamps();
+            $table->softDeletes();
+        });
+
+        // 添加索引
+        Schema::table('sf_push_success_logs', function (Blueprint $table) {
             // 索引
             $table->index('user_id', 'sf_push_success_logs_user_id_index');
             $table->index('sf_company_code', 'sf_push_success_logs_sf_company_code_index');

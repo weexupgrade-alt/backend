@@ -15,7 +15,7 @@ class CreateSfPushErrorLogsTable extends Migration
     public function up()
     {
         Schema::create('sf_push_error_logs', function (Blueprint $table) {
-            $table->id('id')->comment('主键');
+            $table->bigIncrements('id')->comment('主键');
             $table->unsignedBigInteger('user_id')->nullable()->comment('关联用户id');
             $table->string('sf_company_code', 255)->nullable()->comment('顺丰货主code');
             $table->string('push_type', 255)->comment('推送类型');
@@ -28,11 +28,12 @@ class CreateSfPushErrorLogsTable extends Migration
             $table->string('level', 255)->nullable()->comment('日志级别');
             $table->string('state', 255)->default('untreated')->comment('处理状态');
             $table->integer('retry_times')->default(0)->comment('重试次数');
-            $table->timestamp('created_at', 0)->nullable();
-            $table->timestamp('updated_at', 0)->nullable();
-            $table->softDeletes('deleted_at', 0);
-            
-            // 索引
+            $table->timestamps();
+            $table->softDeletes();
+        });
+
+        // 添加索引
+        Schema::table('sf_push_error_logs', function (Blueprint $table) {
             $table->index('user_id', 'sf_push_error_logs_user_id_index');
             $table->index('sf_company_code', 'sf_push_error_logs_sf_company_code_index');
             $table->index('push_type', 'sf_push_error_logs_push_type_index');
