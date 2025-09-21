@@ -2943,5 +2943,10 @@
   "outbound-order-transfer.invalid": "入库单 :entryId 无效：必须为转运单，处于上架状态，且至少包含一个未关联出库单的箱子",
   "outbound-order-transfer.product-not-exist": "产品 ID :commodityId 不存在",
   "admin-permissions.permission-not-exist": "权限不存在",
+  "warehouse-storage.get-stock-barcode-recommend.entry-not-found": "入库单 :entryId 不存在",
+  "validation.commodity_not_exists": "产品 :barCode 不存在",
+  "warehouse.no_enough_stocktake_count": "产品：:barCode，对应清点已经全部上架， 无法继续上架",
+  "warehouse.no_count_stocktake_count": "产品：:barCode，对应清点剩余可上架数量小于需要上架的数量， 无法继续上架",
+  "warehouse.no_stocktake_data_found": "入库单：:entryId，对应清点数据不存在",
   "the.end.line": "结束行，翻译内容加在这一行的上面，避免合并冲突"
 }

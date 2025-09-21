@@ -3036,5 +3036,10 @@
   "outbound-order-transfer.invalid": "The inbound order :entryId is invalid. It must be a transfer order in mounted status, and contain at least one box not linked to any outbound order.",
   "outbound-order-transfer.product-not-exist": "Product ID :commodityId does not exist",
   "admin-permissions.permission-not-exist": "permission not exist",
+  "warehouse-storage.get-stock-barcode-recommend.entry-not-found": "The entry :entryId does not exist",
+  "validation.commodity_not_exists": "Commodity :barCode does not exist",
+  "warehouse.no_enough_stocktake_count": "Commodity :barCode, corresponding inventory has been fully listed, unable to continue listing",
+  "warehouse.no_count_stocktake_count": "Commodity :barCode, corresponding to the remaining number of items that can be listed being less than the number that needs to be listed, cannot continue to be listed",
+  "warehouse.no_stocktake_data_found": "Inventory receipt: :entryId, corresponding inventory data does not exist",
   "the.end.line": "结束行，翻译内容加在这一行的上面，避免合并冲突"
 }
