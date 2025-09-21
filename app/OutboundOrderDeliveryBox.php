@@ -59,6 +59,7 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
     protected $table = 'outbound_order_boxes';
 
     protected $fillable = [
+        'order_id',
         'weight',
         'type',
         'packing_material_id',
