@@ -258,7 +258,7 @@ class InventoryController extends SfExpressController
             // todo 暂定产品重量 需要 g 转 kg
             'netWeight'    => $commodity ? SfTools::transferWeight($commodity->weight) : 0,
             // todo 暂定 长*宽*高
-            'volume'       => $commodity ? round($commodity->length * $commodity->width * $commodity->height, 3) : 0,
+            'volume'       => $commodity ? (float) number_format(((float)$commodity->length * (float)$commodity->width * (float)$commodity->height), 3, '.', '') : 0.0,
             'price'        => $commodity->declareValue ?? 0.00,// 申报价值
             'lotAttrVO'    => [
                 'goodsStatus' => self::GOODS_STATUS_NORMAL,//  todo 商品状态 文档中没有枚举 先默认给一个
@@ -340,7 +340,7 @@ class InventoryController extends SfExpressController
             'lotSeq'       => null,//todo 未知
             'grossWeight'  => SfTools::transferWeight($commodity->weight),// todo 暂定产品重量 需要 g 转 kg
             'netWeight'    => SfTools::transferWeight($commodity->weight),// todo 暂定产品重量 需要 g 转 kg
-            'volume'       => round($commodity->length * $commodity->width * $commodity->height, 3),// todo 暂定 长*宽*高
+            'volume'       => (float) number_format(((float)$commodity->length * (float)$commodity->width * (float)$commodity->height), 3, '.', ''),// todo 暂定 长*宽*高
             'price'        => $commodity->declareValue ?? 0.00,// 申报价值
         ];
     }

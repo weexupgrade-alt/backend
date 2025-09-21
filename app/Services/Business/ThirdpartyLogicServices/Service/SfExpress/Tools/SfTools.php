@@ -142,7 +142,7 @@ class SfTools
             return 0.0;
         }
         // 顺丰要求重量单位是kg，转换并保留三位小数
-        return round($weight / 1000, 3);
+        return (float) number_format(((float)$weight / 1000), 3, '.', '');
     }
 
     /**
