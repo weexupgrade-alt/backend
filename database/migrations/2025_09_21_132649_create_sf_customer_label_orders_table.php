@@ -15,7 +15,7 @@ class CreateSfCustomerLabelOrdersTable extends Migration
     public function up()
     {
         Schema::create('sf_customer_label_orders', function (Blueprint $table) {
-            $table->id('id')->comment('主键');
+            $table->bigIncrements('id')->comment('主键');
             $table->unsignedBigInteger('outbound_order_id')->nullable()->comment('至美通出库单ID');
             $table->unsignedBigInteger('sf_user_id')->comment('关联 sf_users 表的 id 字段');
             $table->string('state', 255)->comment('顺丰出库单状态');
