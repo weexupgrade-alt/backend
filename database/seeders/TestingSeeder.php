@@ -173,6 +173,11 @@ class TestingSeeder extends Seeder
 
         // 从 admin_permissions 配置文件，初始化权限数据
         Artisan::call('one:release:acl:import-admin-permissions-to-database');
+
+        // 根据渠道数据库配置， 以及项目内的 分区表价格表文件，来生成渠道分区表价格表数据库内容
+        Artisan::call('one:release:shipping:init-shipping-zone-and-price-table', [
+            '--type' => 'create'
+        ]);
     }
 }
 // @codingStandardsIgnoreEnd
