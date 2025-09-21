@@ -53,7 +53,7 @@ class SfCustomerLabelOrderService extends SfService
         $bulkOrder = $service::store($data);
 
         // 构建顺丰抽象层订单数据
-        $validatedData = $this->buildSfCustomerLabelOrderData($validatedData, $bulkOrder, $sfUser);
+        $validatedData = $this->buildSfCustomerLabelOrderData($validatedData, $bulkOrder, $sfUser, $userId);
         // 保存顺丰三方上传数据创建或者更新
         $sfCustomerLabelOrder = new SfCustomerLabelOrder($validatedData);
         $sfCustomerLabelOrder->save();
@@ -337,10 +337,11 @@ class SfCustomerLabelOrderService extends SfService
      * @param  array               $validatedData
      * @param  OutboundOrder|null  $bulkOrder
      * @param  SfUser              $sfUser
+     * @param  int                 $userId
      *
      * @return array
      */
-    private function buildSfCustomerLabelOrderData(array $validatedData, ?OutboundOrder $bulkOrder, SfUser $sfUser): array
+    private function buildSfCustomerLabelOrderData(array $validatedData, ?OutboundOrder $bulkOrder, SfUser $sfUser, int $userId): array
     {
         // 将顺丰抽象成数据中的 user_def1 ~ user_def50 提取到一个单独的数组中
         $userDefs = [];
@@ -357,6 +358,8 @@ class SfCustomerLabelOrderService extends SfService
         $validatedData['user_defs'] = $userDefs;
         // 归属的顺丰用户ID应来自 company_code 匹配到的 SfUser
         $validatedData['sf_user_id'] = $sfUser->id;
+        // 归属的系统用户ID
+        $validatedData['user_id'] = $userId;
 
         return $validatedData;
     }

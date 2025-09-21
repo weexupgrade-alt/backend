@@ -18,6 +18,7 @@ class CreateSfCustomerLabelOrdersTable extends Migration
             $table->bigIncrements('id')->comment('主键');
             $table->unsignedBigInteger('outbound_order_id')->nullable()->comment('至美通出库单ID');
             $table->unsignedBigInteger('sf_user_id')->comment('关联 sf_users 表的 id 字段');
+            $table->unsignedBigInteger('user_id')->comment('关联 users 表的 id 字段');
             $table->string('state', 255)->comment('顺丰出库单状态');
             $table->string('delete_reason', 255)->nullable()->comment('删除原因');
             $table->text('abnormal_reason')->nullable()->comment('异常原因');
