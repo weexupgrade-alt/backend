@@ -113,7 +113,6 @@ class InboundOrdersController extends SfExpressController
             return SfTools::baseErrorResponseStructure($routeName, self::ERROR_SERVICE_MISMATCH);
         }
 
-        $userId = (int)(Auth::id() ?? 0);
         $receipt = $requestData['Body']['DownloadCancelReceiptRequest']['Receipt'] ?? [];
 
         $rejected = 0;
@@ -121,7 +120,7 @@ class InboundOrdersController extends SfExpressController
             DB::beginTransaction();
             $service = SfService::getService(SfInboundOrder::class);
             /** @var SfInboundOrdersService $service */
-            $service->cancelInboundOrder($receipt, $userId);
+            $service->cancelInboundOrder($receipt);
             DB::commit();
             $result = [
                 'Result' => 1,

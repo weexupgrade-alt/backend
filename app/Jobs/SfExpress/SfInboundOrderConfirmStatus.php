@@ -74,10 +74,10 @@ class SfInboundOrderConfirmStatus implements ShouldQueue
             $pushType = 'SfInboundOrderConfirmStatus';// 异步确认入库单
             // 飞书告警
             SfNotify::sfConfirmWarn(json_encode($businessData, JSON_UNESCAPED_UNICODE), $th, $pushType);
-            // 还原订单为草稿模式sf订单 && 标记删除原因 && 删除至美通订单
-            $this->sfInboundOrder->delete_reason = SfInboundOrder::DELETE_REASON_SYSTEM_CONFIRM_FAIL;
+            // 标记异常原因 && 至美通订单回滚草稿 && SF 回滚草稿
+            $this->sfInboundOrder->abnormal_reason = SfInboundOrder::DELETE_REASON_SYSTEM_CONFIRM_FAIL;
             $this->sfInboundOrder->save();
-            $this->sfInboundOrder->runEvent('cancel');
+            $this->sfInboundOrder->runEvent('approve_failed');
         }
     }
 }

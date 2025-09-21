@@ -59,6 +59,8 @@ use Throwable;
  * @property string|null $vat                        税号
  * @property array|null  details                     入库单箱子详情
  * @property string|null $international_type         国际系统来源
+ * @property string|null $abnormal_reason            异常原因
+ * @property string|null $delete_reason              删除原因
  * @property string|null $user_def1                  预留字段1
  * @property string|null $user_def2                  预留字段2
  * @property string|null $user_def3                  预留字段3
@@ -94,11 +96,11 @@ class SfInboundOrder extends Model implements Auditable
     public string $order_type = SfInboundOrder::class;
     public const STATE_DRAFT = 'draft';//草稿
     public const STATE_ACCEPTED = 'accepted';//接单成功
-    public const STATE_SHIPPING = 'shipping';//在途中
     public const STATE_RESERVED = 'reserved';//已预约
     public const STATE_ON_SHELVES = 'on_shelves';//已上架
     public const STATE_CANCELLED = 'cancelled';//订单取消成功
     public const DELETE_REASON_SYSTEM_CONFIRM_FAIL = 'system_confirm_fail';
+    public const DELETE_SF_REASON = 'SF deleted';
 
 
     // 顺丰运输类型 - 至美通运输类型映射 //partly:散卡 express:快递 full:整柜
@@ -283,13 +285,8 @@ class SfInboundOrder extends Model implements Auditable
                 }
             ],
             [
-                'name' => 'sort',
-                'from' => static::STATE_ACCEPTED,
-                'to'   => static::STATE_RESERVED,
-            ],
-            [
                 'name' => 'finished',
-                'from' => static::STATE_RESERVED,
+                'from' => [static::STATE_ACCEPTED,static::STATE_RESERVED],
                 'to'   => static::STATE_ON_SHELVES,
             ],
             [
@@ -357,9 +354,9 @@ class SfInboundOrder extends Model implements Auditable
     public function afterCancel(): void
     {
         if (isset($this->inboundOrder)) {
-            // 判断可删除的状态
+            // 判断可删除的状态 // todo 需要业务确定 权限范围
             if (in_array($this->inboundOrder->state, $this->inboundOrder->adminCanDeleteStates(), true)) {
-                $this->delete_reason = 'SF deleted';
+                $this->delete_reason = self::DELETE_SF_REASON;
                 $this->save();
                 $this->inboundOrder->delete();
                 $this->delete();
