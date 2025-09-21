@@ -24,6 +24,7 @@ class CreateSfPushSuccessLogsTable extends Migration
             $table->jsonb('append')->nullable()->comment('附加信息');
             $table->jsonb('request')->nullable()->comment('请求参数');
             $table->jsonb('response')->nullable()->comment('响应参数');
+            $table->text('request_xml')->nullable()->comment('请求xml');
             $table->string('push_id', 255)->nullable()->comment('推送id');
             $table->timestamps();
             $table->softDeletes();

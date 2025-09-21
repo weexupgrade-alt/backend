@@ -22,6 +22,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property array       $append
  * @property array       $request
  * @property array       $response
+ * @property string|null $request_xml
  * @property string      $push_id
  * @property string      $level
  * @property string      $state
@@ -48,6 +49,7 @@ class SfPushErrorLog extends Model implements Auditable
         'append',
         'request',
         'response',
+        'request_xml',
         'push_id',
         'level',
         'state',
