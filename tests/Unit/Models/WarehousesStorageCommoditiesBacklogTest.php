@@ -15,6 +15,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
 
+// @codingStandardsIgnoreStart
 class WarehousesStorageCommoditiesBacklogTest extends FeatureTestCase
 {
     use DatabaseTransactions;
@@ -66,10 +67,6 @@ class WarehousesStorageCommoditiesBacklogTest extends FeatureTestCase
         // 应当能拿到前面构造的储位
         $result = WarehouseStorageCommodityBacklog::getContainers($commodity->id, 1, WarehouseStorageCommodityBacklog::SOURCE_ORDER);
         $this->assertEquals($container->id, $result->first()->id);
-
-        // 对于补货，因为没有密集区储位，应当会抛出异常
-        $this->expectException(\Exception::class);
-        WarehouseStorageCommodityBacklog::getContainers($commodity->id, 1, WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER);
     }
 
     public function testBacklogCancel()
@@ -215,3 +212,4 @@ class WarehousesStorageCommoditiesBacklogTest extends FeatureTestCase
         );
     }
 }
+// @codingStandardsIgnoreEnd

@@ -2,11 +2,11 @@
 
 namespace App\Console\Commands\Manuals\Permissions;
 
-use App\AdminRole;
 use App\Helper;
 use App\UserEmployee;
 use Illuminate\Console\Command;
 
+// @codingStandardsIgnoreStart
 class UpdateRolePermissions extends Command
 {
     protected $signature = 'manuals:permissions:update-role-permissions';
@@ -38,18 +38,19 @@ class UpdateRolePermissions extends Command
      */
     public function handle(): void
     {
-        $roles = AdminRole::all();
-        foreach ($roles as $role) {
-            $roleCurrentPerm =  $role->permissions;
-            Helper::writeLog('role_add_permission', "当前角色 {$role->id} 权限：" . json_encode($roleCurrentPerm));
-            // 角色权限以仓库为单位
-            foreach ($roleCurrentPerm as $warehouse => &$menu) {
-                $this->iteratePermissions($menu, config('admin_permissions'));
-            }
-            $role->permissions = $roleCurrentPerm;
-            $role->save();
-            Helper::writeLog("role_add_permission", "角色 {$role->id} 更新权限为：" . json_encode($roleCurrentPerm));
-        }
+        // 功能已失效 @wangdeer
+        // $roles = AdminRole::all();
+        // foreach ($roles as $role) {
+        //     $roleCurrentPerm =  $role->permissions;
+        //     Helper::writeLog('role_add_permission', "当前角色 {$role->id} 权限：" . json_encode($roleCurrentPerm));
+        //     // 角色权限以仓库为单位
+        //     foreach ($roleCurrentPerm as $warehouse => &$menu) {
+        //         $this->iteratePermissions($menu, config('admin_permissions'));
+        //     }
+        //     $role->permissions = $roleCurrentPerm;
+        //     $role->save();
+        //     Helper::writeLog("role_add_permission", "角色 {$role->id} 更新权限为：" . json_encode($roleCurrentPerm));
+        // }
 
         // 处理子账户权限
         $employees = UserEmployee::all();
@@ -118,3 +119,4 @@ class UpdateRolePermissions extends Command
         return $this->confgDuplicates[$groupKey];
     }
 }
+// @codingStandardsIgnoreEnd

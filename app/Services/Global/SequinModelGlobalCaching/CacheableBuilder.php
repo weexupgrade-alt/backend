@@ -315,6 +315,7 @@ class CacheableBuilder extends Builder
                 $model = $this->model->newInstance();
                 $model->setRawAttributes($data['record']);
                 $model->exists = true;
+                $model->syncOriginal(); // 手动同步 $original
                 if ($this->cacheableGlobalConfigCacheQueryLog) {
                     // @phpstan-ignore-next-line
                     $model->setGlobalCacheQueryLog([$cacheKey => $data]);
@@ -364,6 +365,7 @@ class CacheableBuilder extends Builder
                 $model = $this->model->newInstance();
                 $model->setRawAttributes($data['record']);
                 $model->exists = true;
+                $model->syncOriginal(); // 手动同步 $original
                 if ($this->cacheableGlobalConfigCacheQueryLog) {
                     // @phpstan-ignore-next-line
                     $model->setGlobalCacheQueryLog([$cacheKeys[$mGetKey] => $data]);
@@ -420,6 +422,7 @@ class CacheableBuilder extends Builder
                         $model = $this->model->newInstance();
                         $model->setRawAttributes($data['record']);
                         $model->exists = true;
+                        $model->syncOriginal(); // 手动同步 $original
                         if ($this->cacheableGlobalConfigCacheQueryLog) {
                             // @phpstan-ignore-next-line
                             $model->setGlobalCacheQueryLog([$cacheKey => $data]);
@@ -469,6 +472,7 @@ class CacheableBuilder extends Builder
                 $model = $this->model->newInstance();
                 $model->setRawAttributes($data['record']);
                 $model->exists = true;
+                $model->syncOriginal(); // 手动同步 $original
                 if ($this->cacheableGlobalConfigCacheQueryLog) {
                     // @phpstan-ignore-next-line
                     $model->setGlobalCacheQueryLog([$cacheKeys[$mGetKey] => $data]);

@@ -150,6 +150,8 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     public const ERP_HTYWMS = 'HTYWMS';// 海豚云
     public const ERP_DATACACIQUES = 'DataCaciques';// 数字酋长
 
+    public const ERP_STCTERP = 'STCT-Erp';// 街猫ERP
+
 
     public const REVIEW_STATE_IN_REVIEW = 'in_review';
     public const REVIEW_STATE_REVIEWED = 'reviewed';
@@ -183,6 +185,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
             self::ERP_HTYWMS,
             self::ERP_JIJIA,
             self::ERP_DATACACIQUES,// 数字酋长
+            self::ERP_STCTERP,// 街猫ERP
         ];
     }
 

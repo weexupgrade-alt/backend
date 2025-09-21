@@ -9,14 +9,14 @@ use App\Services\Business\Charge\Manager\ChargeManager;
 use App\Services\Business\Charge\Cache\OutboundOrderPriceTableCacheService;
 use App\Services\Internal\Notify\Feishu;
 use Exception;
-use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Cache;
 
 trait HasPriceTable
 {
     /**
      * 对于出库单，获得缓存的价格表
      */
-    private function getCachedPriceTable(): ?array
+    public function getCachedPriceTable(): ?array
     {
         try {
             $cacheService = new OutboundOrderPriceTableCacheService();
@@ -47,24 +47,51 @@ trait HasPriceTable
         if (isset($this->attributes['price_table']) && $this->attributes['price_table']) {
             return json_decode($this->attributes['price_table'], true);
         } else {
-            // 没有价格表，实时计算
-            $priceTable = $this->getPriceTable();
-
-            // 如果是出库单： 当前阶段，先不使用缓存的价格表，但是对比一下缓存和实时计算是否一致
-            // whj-note: 如果后面切换到缓存的价格表，这里需要处理： 计费的时候，不走缓存，走实时获取
+            // 出库单，尝试从缓存中获取
             if ($this instanceof OutboundOrder && $this->isNotTransfer()) {
+                // 如果用户有配置 erp，启用缓存
+                // @var \App\User $user
+                $user = $this->user;
+                if ($user && $user->erp_names && !empty($user->erp_names)) {
+                    $cachedPriceTable = $this->getCachedPriceTable();
+                    if ($cachedPriceTable) {
+                        Helper::writeLog("outbound_price_table_cache", "用户 {$this->user_id} 在ERP配置中，使用缓存价格表, order_id: {$this->id}");
+                        return $cachedPriceTable;
+                    }
+                }
+
+                // 走到这里，用户没有配置 erp 或者 缓存不存在。 还是实时计算 以及 构建缓存， 继续对比是否一致是否有差异
+                $priceTable = $this->getPriceTable();
                 $cachedPriceTable = $this->getCachedPriceTable();
                 Helper::writeLog("outbound_price_table_cache", [
                     'cached_price_table' => $cachedPriceTable,
                     'real_time_price_table' => $priceTable
                 ]);
                 if (json_encode($cachedPriceTable) != json_encode($priceTable)) {
-                    $message = "价格表不一致, id: {$this->id}, 计算的价格表: " . json_encode($priceTable) . ", 缓存的价格表: "; //@codingStandardsIgnoreLine
-                    Helper::writeLog("outbound_price_table_cache", $message . json_encode($cachedPriceTable));
-                    Feishu::sendNotifyText($message, Feishu::LEVEL_WARN);
+                    // 原子锁
+                    $lockKey = "outbound_price_table_cache_check_{$this->id}";
+                    $lock = Cache::lock($lockKey, 20);
+                    if ($lock->get()) {
+                        $message = "价格表不一致, id: {$this->id}, 计算的价格表: " . json_encode($priceTable) . ", 缓存的价格表: " . json_encode($cachedPriceTable) . "3秒后会再次检查"; //@codingStandardsIgnoreLine
+                        Helper::writeLog("outbound_price_table_cache", $message . json_encode($cachedPriceTable));
+                        // 推送到队列延迟3秒重新检查
+                        $id = $this->id;
+                        dispatch(function () use ($priceTable, $id) {
+                            $order = OutboundOrder::find($id);
+                            $cachedPriceTable = $order->getCachedPriceTable();
+                            if (json_encode($cachedPriceTable) != json_encode($priceTable)) {
+                                $message = "3秒后，价格表仍然不一致, id: {$id}, 计算的价格表: " . json_encode($priceTable) . ", 缓存的价格表: " . json_encode($cachedPriceTable); //@codingStandardsIgnoreLine
+                                Helper::writeLog("outbound_price_table_cache", $message . json_encode($cachedPriceTable));
+                                Feishu::sendNotifyText($message, Feishu::LEVEL_WARN);
+                            } else {
+                                Helper::writeLog("outbound_price_table_cache", "3秒后检查价格表一致, id: {$id}");
+                            }
+                        })->delay(now()->addSeconds(3));
+                    }
                 }
             }
 
+            $priceTable = $this->getPriceTable();
             return $priceTable;
         }
     }
@@ -80,7 +107,7 @@ trait HasPriceTable
         $mapKeys = array_keys($map);
         foreach ($priceTable['items'] as &$item) {
             if (in_array($item['name'], $mapKeys)) {
-                $item['name'] = $map[$item['name']] ;
+                $item['name'] = $map[$item['name']];
             }
         }
         return $priceTable;
