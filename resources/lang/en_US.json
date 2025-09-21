@@ -3036,5 +3036,7 @@
   "outbound-order-transfer.invalid": "The inbound order :entryId is invalid. It must be a transfer order in mounted status, and contain at least one box not linked to any outbound order.",
   "outbound-order-transfer.product-not-exist": "Product ID :commodityId does not exist",
   "admin-permissions.permission-not-exist": "permission not exist",
-  "the.end.line": "结束行，翻译内容加在这一行的上面，避免合并冲突"
+  "outbound-orders.update-package-type.invalid-order-type": "Order number: :orderId, order type: :orderType. Batch modification of packaging material type is not supported",
+  "outbound-orders.update-package-type.invalid-order-status": "Order number: :orderId, batch modification of packaging material types is not supported for non draft status",
+  "the.end.line":"结束行，翻译内容加在这一行的上面，避免合并冲突"
 }
