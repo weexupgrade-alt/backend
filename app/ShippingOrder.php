@@ -37,7 +37,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property      string $package_type
  * @property      string $shipping_channel_key
  * @property boolean $is_transport
- * @property User $user
+ * @property User|null $user
  * @property mixed $actual_weight
  * @method array chargeItems()
  * @package App
@@ -349,6 +349,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
 
     public function scopeByRefNo($query, $ref_no)
     {
+        Helper::deprecatedLog('scopeByRefNo');
         return $query->where('ref_no', 'like', '%' . $ref_no . '%');
     }
 

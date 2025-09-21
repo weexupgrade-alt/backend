@@ -2435,7 +2435,7 @@
   "put-away-validate-manager.validate-first-put-away-rack.rack-must-full-first-time": "Product :sku must fill the rack storage location completely when first put away",
   "put-away-validate-manager.validate-first-put-away-rack.stack-only": "SKU :sku can only be put away to stack storage locations",
   "put-away-validate-manager.validate-first-put-away-rack.stack-only-config": "User :userId can only put away to stack storage locations :start-:end",
-  "put-away-validate-manager.validate-follow-up-put-away-rack.stack-exists": "SKU :sku already has stack storage locations and cannot be put away to rack",
+  "put-away-validate-manager.validate-follow-up-put-away-rack.stack-exists": "SKU :sku already has one rack storage locations and cannot be put away to rack",
   "put-away-validate-manager.validate-follow-up-put-away-rack.single-rack-only": "SKU :sku can only occupy one rack storage location",
   "put-away-validate-manager.validate-follow-up-put-away-rack.stack-only": "Product :sku can only be put away to stack storage locations",
   "put-away-validate-manager.validate-main.same-container": "barCode :barCodes, the products are assigned to the same storage location, please check",
@@ -2971,7 +2971,7 @@
   "hybrid-picking-job.warehouse-not-found": "The warehouse does not exist",
   "hybrid-picking-job.get-new-jobs-failed": "Picking job assignment failed, please try again later",
   "admin.auth.login-as-other-admin.admin-user-not-found": "Admin User Not Found",
-  "outbound-order.messages.erp-order-id-required" : "ERP Order ID is required",
+  "outbound-order.messages.erp-order-id-required": "ERP Order ID is required",
   "warehouse-entries.bind-box-tracking.tracking-repeat": "This tracking number has already been registered within the past six months. Please provide an alternative.",
   "warehouse-entries.bind-box-tracking.request-box-not-exists": "The specified container does not exist in our system",
   "warehouse-entries.bind-box-tracking.request-box-not-review": "Tracking association requires prior Proof of Delivery",
@@ -3035,6 +3035,6 @@
   "outbound-order-transfer.boxes-no": "The inbound order :entryId no longer has available boxes",
   "outbound-order-transfer.invalid": "The inbound order :entryId is invalid. It must be a transfer order in mounted status, and contain at least one box not linked to any outbound order.",
   "outbound-order-transfer.product-not-exist": "Product ID :commodityId does not exist",
-
-  "the.end.line":"结束行，翻译内容加在这一行的上面，避免合并冲突"
+  "admin-permissions.permission-not-exist": "permission not exist",
+  "the.end.line": "结束行，翻译内容加在这一行的上面，避免合并冲突"
 }

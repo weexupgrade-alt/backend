@@ -80,6 +80,44 @@ class AddInboundBoxPropressPermissionsToAdminRole20250320 extends Command
                         'children' => [
                             [
                                 'group' => 'warehouse-entries',
+                                'permission' => 'admin.warehouse-entries.bind-box-tracking',
+                                'admin_attributes' => 'r.admin_rule.password_verify == 1',
+                                'attributes' => null,
+                                'effect' => 'allow',
+                                'ismenu' => false,
+                                'children' => []
+                            ],
+                            [
+                                'group' => 'warehouse-entries',
+                                'permission' => 'admin.warehouse-entries.preprocess-inbound-box',
+                                'admin_attributes' => 'r.admin_rule.password_verify == 1',
+                                'attributes' => null,
+                                'effect' => 'allow',
+                                'ismenu' => false,
+                                'children' => []
+                            ],
+                        ],
+                    ],
+                ]
+            ],
+            [
+                'group' => 'warehouse-entries', // 表示 admin_permissions.php 中「一级权限组」的 key
+                'permission' => 'warehouse-entries', // 这一层级的 permission 表示 admin_permissions.php 中「一级权限组」的 key
+                'admin_attributes' => null, // 保持结构的字段
+                'attributes' => null, // 保持结构的字段
+                'effect' => 'allow', // 保持结构的字段
+                'ismenu' => true, // 保持结构的字段
+                'children' => [ // 表示 admin_permissions.php 中「一级权限组」的的 children
+                    [
+                        'group' => 'warehouse-entries',
+                        'permission' => 'admin-warehouse-entries-preprocess-inbound-box-list',
+                        'admin_attributes' => null,
+                        'attributes' => null,
+                        'effect' => 'allow',
+                        'ismenu' => true,
+                        'children' => [
+                            [
+                                'group' => 'warehouse-entries',
                                 'permission' => 'admin.warehouse-entries.received-boxes',
                                 'admin_attributes' => 'r.admin_rule.password_verify == 1',
                                 'attributes' => null,

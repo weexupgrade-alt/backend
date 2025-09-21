@@ -1063,7 +1063,6 @@ class StrategyManagerTest extends FeatureTestCase
             $response = $this->withHeaders([
                 'Authorization' => 'Bearer ' . $this->user->api_token
             ])->json($endpoint['method'], $endpoint['uri'], ['erpName' => $erpName]);
-            var_dump($response->json('message'));
             $response->assertStatus(200);
         }
         $endpoints = [
@@ -1111,6 +1110,136 @@ class StrategyManagerTest extends FeatureTestCase
         }
     }
 
+    /**
+     * 限制 白名单 可访问名单
+     * DataCaciques
+     * // 1. 仓库列表
+     * 'api.v3.warehouses.index',
+     * // 2. 物流渠道列表
+     * 'api.v3.shipping-channels',
+     * // 3. 库存列表
+     * 'api.v3.warehouse-storages.stocks',
+     * // 4. 库存详情
+     * 'api.v3.warehouse-storages.stocks.stockInfo',
+     * // 5. 创建出库单（一件代发）
+     * 'api.v3.outboundOrders.store',
+     * // 6. 出库单详情
+     * 'api.v3.outboundOrders.show',
+     * // 7. 运输费用试算
+     * 'api.v3.shipping-channels.charge-calculate',
+     * // 8. 产品列表
+     * 'api.v3.commodities.index',
+     * // 9. 作废出库单
+     * 'api.v3.outboundOrders.destroy',
+     * @group v3test4
+     */
+    public function testGetStrategiesBlocksDisabledRoutesWithField17()
+    {
+        $erpName = User::ERP_DATACACIQUES;
+        $endpoints = [
+            ['method' => 'GET', 'uri' => 'api/v3/warehouses'],// 仓库列表
+            ['method' => 'GET', 'uri' => 'api/v3/shipping-channels'],// 查询物流渠道列表
+            ['method' => 'GET', 'uri' => 'api/v3/commodities'], // 产品列表
+            ['method' => 'GET', 'uri' => 'api/v3/warehouse-storages/stocks'],// 库存
+        ];
+        foreach ($endpoints as $endpoint) {
+            $response = $this->withHeaders([
+                'Authorization' => 'Bearer ' . $this->user->api_token
+            ])->json($endpoint['method'], $endpoint['uri'], ['erpName' => $erpName]);
+            $response->assertStatus(200);
+        }
+        $endpoints = [
+            ['method' => 'DELETE', 'uri' => 'api/v3/outbound-orders/1', 'message' => '订单不存在: 1'],
+            ['method' => 'GET', 'uri' => 'api/v3/outbound-orders/1', 'message' => '找不到订单1'],//入库单详情
+            ['method' => 'GET', 'uri' => 'api/v3/warehouse-storages/stocks/1', 'message' => '未找到产品'],// 库存详情
+            ['method' => 'POST', 'uri' => 'api/v3/shipping-channels/charge-calculate', 'message' => '国家代码为必填项'],// 运费计算
+        ];
+        foreach ($endpoints as $endpoint) {
+            $response = $this->withHeaders([
+                'Authorization' => 'Bearer ' . $this->user->api_token
+            ])->json($endpoint['method'], $endpoint['uri'], ['erpName' => $erpName]);
+            $response->assertJson(['message' => $endpoint['message']]);
+        }
+
+
+        $endpoints = [
+            ['method' => 'POST', 'uri' => 'api/v3/outbound-orders', 'data' => ['orderType' => 'bill_to_third']],
+            ['method' => 'POST', 'uri' => 'api/v3/outbound-orders', 'data' => ['orderType' => 'customer_label']],
+            ['method' => 'POST', 'uri' => 'api/v3/outbound-orders', 'data' => ['orderType' => 'outbound_order']],
+        ];
+
+        foreach ($endpoints as $endpoint) {
+            $response = $this->withHeaders([
+                'Authorization' => 'Bearer ' . $this->user->api_token
+            ])->json($endpoint['method'], $endpoint['uri'], array_merge(['erpName' => $erpName], $endpoint['data']));
+
+            if ($endpoint['data']['orderType'] === 'bill_to_third' || $endpoint['data']['orderType'] === 'customer_label') {
+                $response->assertStatus(422);
+                $response->assertJson(['message' => '该接口暂未开放']);
+            } else {
+                // 不传其他参数 这里会显性错误某某字段没有传，不会是 422 肯定是 400
+                $response->assertStatus(400);
+            }
+        }
+
+        // 验证没有在白名单中的接口会被拒绝访问
+        $endpoints = [
+            ['method' => 'DELETE', 'uri' => 'api/v3/inbound-orders/1'],
+        ];
+        foreach ($endpoints as $endpoint) {
+            $response = $this->withHeaders([
+                'Authorization' => 'Bearer ' . $this->user->api_token
+            ])->json($endpoint['method'], $endpoint['uri'], ['erpName' => $erpName]);
+            $response->assertStatus(422);
+            $response->assertJson(['message' => '该接口暂未开放']);
+        }
+    }
+    /**
+     *  ODOO - 指定接口 限制
+     * 1.仓库列表
+     * 2.物流渠道列表
+     * 3.产品列表
+     * 4.库存列表
+     * 5.创建入库单
+     * 6.入库单详情
+     * @group v32123
+     *
+     * 'STCT-Erp' // 街猫ERP
+     */
+    public function testGetStrategiesBlocksDisabledRoutesWithField18()
+    {
+        $erpName = User::ERP_STCTERP;
+
+        // 常规白名单
+        $endpoints = [
+            ['method' => 'GET', 'uri' => 'api/v3/warehouses'],//仓库列表
+            ['method' => 'GET', 'uri' => 'api/v3/shipping-channels'],//物流渠道列表
+            ['method' => 'GET', 'uri' => 'api/v3/commodities'],//产品列表
+            ['method' => 'GET', 'uri' => 'api/v3/warehouse-storages/stocks'],//库存列表
+        ];
+        foreach ($endpoints as $endpoint) {
+            $response = $this->withHeaders([
+                'Authorization' => 'Bearer ' . $this->user->api_token
+            ])->json($endpoint['method'], $endpoint['uri'], ['erpName' => $erpName]);
+            $response->assertStatus(200);
+        }
+        $endpoints = [
+            ['method' => 'POST', 'uri' => 'api/v3/inbound-orders', 'message' => '是否至美通承运必需填写'],//创建入库单
+            ['method' => 'GET', 'uri' => 'api/v3/inbound-orders/1', 'message' => '入库单不存在'],//入库单详情
+        ];
+        foreach ($endpoints as $endpoint) {
+            $response = $this->withHeaders([
+                'Authorization' => 'Bearer ' . $this->user->api_token
+            ])->json($endpoint['method'], $endpoint['uri'], ['erpName' => $erpName]);
+            $response->assertJson(['message' => $endpoint['message']]);
+        }
+
+        // 来一个不在白名单的接口
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('GET', 'api/v3/outbound-orders/1', ['erpName' => $erpName]);
+        $response->assertStatus(422);
+    }
     /**
      * 验证 ERP 映射 UserId 是否正确
      * @group v231

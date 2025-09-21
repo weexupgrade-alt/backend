@@ -181,7 +181,14 @@ use Psr\Container\NotFoundExceptionInterface;
  * @property-read int|null $state_logs_count
  * @property-read TemuQueryBatchOrderList|null $temuBatchOrder
  * @property-read TemuQueryCustomerLabelBatchOrderList|null $temuBulkBatchOrder
- * @property-read \App\User $user
+ * @property-read \App\User|null $user
+ * @method static Builder query()
+ * @method static Builder outOfStock($isOutOfStock)
+ * @method static Builder bySku($sku, $fromDate = null, $endDate = null)
+ * @method static Builder contactName($sku, $userId = null)
+ * @method static Builder byOrderIdOrTrackingNo($queryMultiOrderId, $userId = null)
+ * @method static Builder refNo($queryRefNo, $userId = null)
+ *
  */
 class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChargeable
 {
@@ -787,6 +794,10 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     public function beforeConfirm()
     {
+        // 创建确认开始时间热 key 只保留 5 分钟，飞书群确定 202506241800
+        // 遵循：业务实体:实体标识:实体属性 这种格式，比如 outbound_order:{id}:confirming
+        $key = "outbound_order:{$this->id}:confirm_at";
+        Redis::setex($key, 300, now()->toDateTimeString());
         SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_SMALL_ORDER_CHANGE_STATE);
         foreach ($this->items as $item) {
             Commodity::banByTransfer($item->commodity_id, $this->warehouse_id);
@@ -808,10 +819,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             }
         }
         $this->confirm_at = Carbon::now()->toDateTimeString();
-        // 创建确认开始时间热 key 只保留 5 分钟，飞书群确定 202506241800
-        // 遵循：业务实体:实体标识:实体属性 这种格式，比如 outbound_order:{id}:confirming
-        $key = "outbound_order:{$this->id}:confirm_at";
-        Redis::setex($key, 300, now()->toDateTimeString());
     }
 
     /**
@@ -1797,7 +1804,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     /**
      * @desc 获取需要申请 manifests 的订单
-     * @param  int  $warehouseId
+     * @param int $warehouseId
      *
      * @return array
      */
@@ -1889,9 +1896,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         } elseif (isset($skuStatus[OrderItem::SKU_CONTAINER_INSUFFINCIENCY])) {
             // 如果有 sku 储位容量不足，则订单状态置为储位容量不足
             $this->sufficiency = OrderItem::SKU_CONTAINER_INSUFFINCIENCY;
-        } elseif (isset($skuStatus[OrderItem::SKU_WAIT_SUPPLY])) {
-            // 如果有 sku 可补货，则状态置为可补货，其次才是缺货；都有货才为有货
-            $this->sufficiency = OrderItem::SKU_WAIT_SUPPLY;
         } elseif (isset($skuStatus[OrderItem::SKU_INSUFFINCIENCY])) {
             $this->sufficiency = OrderItem::SKU_INSUFFINCIENCY;
         } else {
@@ -1925,7 +1929,10 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             }
 
             if ($model->erp_name) {
-                $order = OutboundOrder::where('erp_name', $model->erp_name)->where('erp_order_id', $model->erp_order_id)->first();
+                $order = OutboundOrder::where('erp_name', $model->erp_name)
+                    ->where('erp_order_id', $model->erp_order_id)
+                    ->where('user_id', $model->user_id)
+                    ->first();
                 if ($order) {
                     throw new LogicException(Helper::trans('outbound-order.erp.duplicate-order', ['erpName' => $model->erp_name, 'erpOrderId' => $model->erp_order_id, 'ziptoOrderId' => $order->orderId]));
                 }
@@ -1943,6 +1950,16 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         self::updating(
             function ($model) {
+                // erp_order_id 去重
+                if ($model->erp_name) {
+                    $order = OutboundOrder::where('erp_name', $model->erp_name)
+                        ->where('id', '!=', $model->id)
+                        ->where('user_id', $model->user_id)
+                        ->where('erp_order_id', $model->erp_order_id)->first();
+                    if ($order) {
+                        throw new LogicException(Helper::trans('outbound-order.erp.duplicate-order', ['erpName' => $model->erp_name, 'erpOrderId' => $model->erp_order_id, 'ziptoOrderId' => $order->orderId]));
+                    }
+                }
                 $model->holdEntryBox(true);
             }
         );
@@ -4008,4 +4025,116 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         Helper::deprecatedLog("getOrderPriceTableAttribute");
         return $this->userViewPriceTable();
     }
+
+    /** -------- scope 通用查询函数，放在下面 */
+
+    /**
+     * 是否缺货
+     */
+    public function scopeOutOfStock($query, $isOutOfStock)
+    {
+        if (is_numeric($isOutOfStock) && $isOutOfStock == 1) {
+            $query->where('stock_sufficiency', false);
+        } elseif (is_numeric($isOutOfStock) && $isOutOfStock == 0) {
+            $query->where('stock_sufficiency', true);
+        }
+        return $query;
+    }
+
+    /**
+     * 筛选收件人
+     */
+    public function scopeContactName($query, $contactName, $userId)
+    {
+        if ($contactName) {
+            // 需要先从地址中找出符合条件的订单
+            $idsByContactName = OutboundOrder::withTrashed()->where('user_id', $userId)
+                ->whereHas('shipTo', function ($query) use ($contactName) {
+                    $query->where('contact_name', $contactName);
+                })->pluck('id')->toArray();
+            $query->whereIn('id', $idsByContactName);
+        }
+        return $query;
+    }
+
+    /**
+     * @param $query
+     * @param $SKU
+     */
+    public function scopeBySKU($query, $SKU, $fromDate = null, $toDate = null)
+    {
+        $querySkus = explode(',', $SKU);
+        if (count($querySkus) > 1) { //多个 sku 查询
+            $commodities = Commodity::query()->select(['id', 'user_id'])
+                ->whereIn('SKU', $querySkus)
+                ->orWhereIn('barCode', $querySkus)->get();
+        } else { // 单个sku 查询
+            $commodities = Commodity::query()->select(['id', 'user_id'])
+                ->bySKU($querySkus[0])->get();
+        }
+        if ($commodities->isNotEmpty()) {
+            $query->whereIn('user_id', $commodities->pluck('user_id'))
+                ->whereExists(function ($query) use ($commodities, $toDate, $fromDate) {
+                    $query->select(DB::raw(1))
+                        ->from('order_items')
+                        ->whereColumn('outbound_orders.id', 'order_items.orderable_id')
+                        ->whereIn('order_items.commodity_id', $commodities->pluck('id'))
+                        ->when($fromDate && $toDate, function ($query) use ($toDate, $fromDate) {
+                            return $query->whereBetween('order_items.created_at', [$fromDate, $toDate]);
+                        })
+                        ->whereNull('order_items.deleted_at');
+                });
+        } else {
+            $query->whereRaw('1 = 0'); // 没有匹配的商品，返回空结果集
+        }
+        return $query;
+    }
+
+    /**
+     * 订单号或跟踪号查询
+     */
+    public function scopeByOrderIdOrTrackingNo($query, $queryMultiOrderId, $userId = null)
+    {
+        $queryOrderIds = explode(',', $queryMultiOrderId);
+
+        // 需要找订单表
+        $idsByOrderId = OutboundOrder::withTrashed()
+            ->when($userId, function ($query) use ($userId) {
+                return $query->where('user_id', $userId);
+            })->where(function ($query) use ($queryOrderIds) {
+                $query->whereIn('orderId', $queryOrderIds)
+                    ->orWhereIn('tracking_no', $queryOrderIds)
+                    ->orWhereIn('erp_order_id', $queryOrderIds);
+            })
+            ->pluck('id')->toArray();
+
+        // 同时也需要找箱子表（对于批量中转订单
+        $idsByBoxTrakingNo = OutboundOrderDeliveryBox::whereIn('tracking_no', $queryOrderIds)
+            ->pluck('order_id')
+            ->toArray();
+
+        $query->whereIn('id', array_merge($idsByOrderId, $idsByBoxTrakingNo));
+        return $query;
+    }
+
+    /**
+     * 参考号查询
+     */
+    public function scopeRefNo($query, $queryRefNo, $userId = null)
+    {
+        $queryRefNos = explode(",", $queryRefNo);
+        $idsByRefNo = OutboundOrder::withTrashed()
+            ->when($userId, function ($query) use ($userId) {
+                return $query->where('user_id', $userId);
+            })
+            ->where(function ($query) use ($queryRefNos) {
+                $query->whereIn('ref_no', $queryRefNos)
+                    ->orWhereIn('reference_1', $queryRefNos)
+                    ->orWhereIn('reference_2', $queryRefNos);
+            })
+            ->pluck('id')->toArray();
+        $query->whereIn('id', $idsByRefNo);
+        return $query;
+    }
+    /** -------- Scope 通用查询函数，放在上面 */
 }

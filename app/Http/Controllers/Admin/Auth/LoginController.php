@@ -3,11 +3,13 @@
 namespace App\Http\Controllers\Admin\Auth;
 
 use App\AdminUser;
+use App\Commodity;
 use App\Http\Controllers\Controller;
 use App\Models\AdminLogin;
 use App\User;
 use App\Helper;
 use App\Http\Requests\Admin\Auth\LoginController\LoginAsOtherAdminRequest;
+use App\Warehouse;
 use Auth;
 use Illuminate\Http\Request;
 
@@ -18,6 +20,7 @@ class LoginController extends Controller
         $credentials = request(['username', 'password']);
         $source = $request->headers->get('Zipto-Source') == 'PDA' ? 'App' : 'Web';
 
+        /** @psalm-suppress UndefinedInterfaceMethod */
         $token = auth('admin')->attempt($credentials);
 
         if (!$token) {
@@ -86,7 +89,44 @@ class LoginController extends Controller
 
     public function me()
     {
-        return response()->json(auth('admin')->user());
+        /** @var AdminUser $userInfo */
+        $userInfo = auth('admin')->user();
+
+        // 获取可用菜单
+        $currentWarehouse =  Warehouse::query()->find(Commodity::currentWarehouse());
+        /** @psalm-suppress UndefinedMagicPropertyFetch */
+        $menuData = $userInfo->role->menues;
+        $userInfo->role->makeHidden('menu_keys');
+
+        // 多语言，当前语言为中文时返回 name，英文时返回 name_en
+        if (app()->getLocale() == 'en_US') {
+            $menuData = array_map(function ($item) {
+                $item['children'] = array_map(function ($child) {
+                    $child['name'] = $child['name_en'];
+                    return $child;
+                }, $item['children']);
+
+                $item['name'] = $item['name_en'];
+                return $item;
+            }, $menuData);
+        }
+
+        // 菜单服务过滤配置
+        $serviceMenuMap = [
+            'has_robot_service' => 'robot-management',
+            'has_hybrid_picking' => 'new-sorting-outbound',
+            'has_truck_service' => 'truck-service',
+        ];
+        foreach ($serviceMenuMap as $property => $menuKey) {
+            $menuData = $this->filterMenuByService($currentWarehouse, $property, $menuKey, $menuData);
+        }
+        // 重置数组索引
+        $menuData = array_values($menuData);
+
+        /** @psalm-suppress UndefinedInterfaceMethod */
+        $userInfo->menuData = $menuData;
+
+        return response()->json($userInfo);
     }
 
     public function logout()
@@ -112,5 +152,18 @@ class LoginController extends Controller
             'token_type' => 'bearer',
             'expires_in' => auth('admin')->factory()->getTTL() * 60
         ]);
+    }
+
+    /**
+     * 根据服务状态过滤菜单
+     */
+    private function filterMenuByService($currentWarehouse, $serviceProperty, $menuKey, $menuData)
+    {
+        if (!$currentWarehouse->$serviceProperty) {
+            $menuData = array_filter($menuData, function ($item) use ($menuKey) {
+                return $item['key'] != $menuKey;
+            });
+        }
+        return $menuData;
     }
 }

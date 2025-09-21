@@ -31,6 +31,7 @@ use Tymon\JWTAuth\Contracts\JWTSubject;
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
  * @property int|null $parent_admin_id
+ * @property array $menuData
  * @property \Illuminate\Support\Carbon|null $deleted_at
  * @property-read \Kalnoy\Nestedset\Collection|\App\AdminUserPermission[] $adminUserPermissions
  * @property-read int|null $admin_user_permissions_count
@@ -244,6 +245,7 @@ class AdminUser extends Authenticatable implements RoleUserContract, Auditable, 
      */
     public function syncPermissions(array $adminUserPermissionsGroupByWarehouse)
     {
+        // @codingStandardsIgnoreStart
         DB::transaction(function () use ($adminUserPermissionsGroupByWarehouse) {
             Helper::writeLog('admin-user-sync-permissions', '管理员:' . $this->id);
             // 插入管理员 permissions 到新表
@@ -427,6 +429,7 @@ class AdminUser extends Authenticatable implements RoleUserContract, Auditable, 
                 }
             }
         });
+        // @codingStandardsIgnoreEnd
     }
 
     /**

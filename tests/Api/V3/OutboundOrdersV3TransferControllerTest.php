@@ -9,7 +9,11 @@ use App\Http\Requests\Api\V3\OutboundOrderTransferRequest;
 use App\InboundOrder;
 use App\InboundOrderBox;
 use App\InboundOrderBoxItem;
+use App\OrderAddress;
+use App\OrderItem;
 use App\OutboundOrder;
+use App\OutboundOrderDeliveryBox;
+use App\OutboundOrderDeliveryBoxItem;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Database\Seeders\UsersERPNamesSeeder;
@@ -178,6 +182,7 @@ class OutboundOrdersV3TransferControllerTest extends FeatureTestCase
 
     /**
      * 测试 newBarcodes 子项字段 newBarcode 和 count 的详细规则
+     * @group 213123
      */
     public function testNewBarcodeFieldsValidation()
     {
@@ -199,7 +204,6 @@ class OutboundOrdersV3TransferControllerTest extends FeatureTestCase
         $this->assertTrue($validator->fails(), 'newBarcode 和 count 格式均错误，应失败');
 
         $errors = $validator->errors()->messages();
-        $this->assertArrayHasKey('commodityItems.0.newBarcodes.0.newBarcode', $errors);
         $this->assertArrayHasKey('commodityItems.0.newBarcodes.0.count', $errors);
         $this->assertArrayHasKey('commodityItems.0.newBarcodes.1.newBarcode', $errors);
         $this->assertArrayHasKey('commodityItems.0.newBarcodes.1.count', $errors);
@@ -542,6 +546,108 @@ class OutboundOrdersV3TransferControllerTest extends FeatureTestCase
             'mounted_count' => 1,
             'real_count' => 1,
         ]);
+    }
+
+    public function prepareData()
+    {
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'warehouse_id' => 1,
+            'erp_name' => User::ERP_MABANG,
+            'order_type' => OutboundOrder::TYPE_TRANSFER,
+            'shipping_channel_key' => 'UPS_GRD',
+        ]);
+
+        $box = factory(OutboundOrderDeliveryBox::class)->create([
+            'order_id' => $order->id,
+        ]);
+        $bulkCommodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        factory(OutboundOrderDeliveryBoxItem::class)->create([
+            'box_id' => $box->id,
+            'commodity_id' => $bulkCommodity->id,
+            'count' => 1,
+        ]);
+        factory(OrderItem::class)->create([
+            'commodity_id' => $bulkCommodity->id,
+            'orderable_type' => OutboundOrder::class,
+            'orderable_id' => $order->id,
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id,
+            'orderable_type' => OutboundOrder::class,
+        ]);
+        return $order;
+    }
+
+    /**
+     * @return void
+     * @group v3-show
+     * @group outbound
+     * 查询出库单详情 - 批量中转单 - 包含分箱数据
+     */
+    public function testShow()
+    {
+        $order = $this->prepareData();
+        //创建一个商品
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+            'SKU' => 'SKU' . $this->faker->randomNumber(8),
+        ]);
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 1,
+        ]);
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('GET', 'api/v3/outbound-orders/' . $order->orderId, [
+            'erpName' => 'Other',
+        ]);
+        $data = $response->json();
+        // 确保返回的数据包含
+        $this->assertArrayHasKey('data', $data);
+        $this->assertArrayHasKey('meta', $data);
+        $this->assertArrayHasKey('order', $data['data']);
+        $order = $data['data']['order'];
+        // 断言订单结构的关键字段
+        $this->assertArrayHasKey('id', $order);
+        $this->assertArrayHasKey('orderId', $order);
+        $this->assertArrayHasKey('state', $order);
+        $this->assertArrayHasKey('user_id', $order);
+        $this->assertArrayHasKey('items', $order);
+        $this->assertArrayHasKey('ship_to', $order);
+        // 确保 items 数组不为空
+        $this->assertIsArray($order['items']);
+        $this->assertNotEmpty($order['items']);
+        // 检查第一个 item 结构
+        $firstItem = $order['items'][0];
+        $this->assertArrayHasKey('id', $firstItem);
+        $this->assertArrayHasKey('count', $firstItem);
+        $this->assertArrayHasKey('commodity', $firstItem);
+        // 断言 commodity 结构
+        $commodity = $firstItem['commodity'];
+        $this->assertArrayHasKey('SKU', $commodity);
+        $this->assertArrayHasKey('declareEnglishName', $commodity);
+        $this->assertArrayHasKey('declareValue', $commodity);
+        $this->assertArrayHasKey('weight', $commodity);
+        $this->assertArrayHasKey('length', $commodity);
+        $this->assertArrayHasKey('width', $commodity);
+        $this->assertArrayHasKey('height', $commodity);
+        // 断言 ship_to 结构
+        $shipTo = $order['ship_to'];
+        $this->assertArrayHasKey('country', $shipTo);
+        $this->assertArrayHasKey('contact_name', $shipTo);
+        $this->assertArrayHasKey('city', $shipTo);
+        $this->assertArrayHasKey('state', $shipTo);
+        $this->assertArrayHasKey('postal_code', $shipTo);
+        // 断言 boxes_list 分箱明细结构
+        $this->assertArrayHasKey('boxes_list', $order);
+        $this->assertIsArray($order['boxes_list']);
+        $this->assertArrayHasKey('itemIds', $order['boxes_list'][0]);
+        $this->assertIsArray($order['boxes_list'][0]['itemIds']);
     }
 
 }

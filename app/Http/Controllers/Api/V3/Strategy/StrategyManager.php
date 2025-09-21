@@ -27,8 +27,9 @@ class StrategyManager
             $this->namespace . "V3ApiUser{$userId}Strategy",
             $this->namespace . "V3ApiIp{$this->sanitizeIp($ip)}Strategy",
         ];
-        //"LINGXING_WMS" 也能保证是合法的类名
+        //"LINGXING_WMS" 也能保证是合法的类名, STCT-Erp 匹配
         $erpName = str_replace('_', '', $erpName);
+        $erpName = str_replace('-', '', $erpName);
         if ($erpName) {
             $classNames[] = $this->namespace . "V3ApiERP{$erpName}Strategy";
         }
