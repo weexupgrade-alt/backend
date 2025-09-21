@@ -726,10 +726,10 @@ trait AdminWarehouseEntriesController
             ])
             ->where('source_id', $entry->id)
             ->where('status', '<>', InboundOrderStocktake::STATUS_FINISHED)
-            ->where('created_at', '<=', Carbon::parse($nowQueryTime)->format('Y-m-d H:i:s'))
+            ->where('created_at', '<=', date('Y-m-d H:i:s', $nowQueryTime))
             ->get();
 
-        if (empty($stocktakes)) {  /** @phpstan-ignore-line */
+        if (count($stocktakes) == 0) {  /** @phpstan-ignore-line */
             throw new LogicException(
                 Helper::trans(
                     'warehouse.no_stocktake_data_found',
@@ -786,6 +786,14 @@ trait AdminWarehouseEntriesController
                         $stocktakeItemSumCommodityCount = $stocktakeItems->sum(function ($item) {
                             return $item->count - $item->put_item_count;
                         });
+
+                        // 记录一些日志
+                        Helper::writeLog('temp', 'pda上架 头程编号：' . $entry->entryId . ' | ' . $entry->id);
+                        Helper::writeLog('temp', 'pda上架 清点数据：' . json_encode($stocktakes->toArray()));
+                        $log = 'pda上架' . ' $stocktakeItemSumCommodityCount:' . $stocktakeItemSumCommodityCount;
+                        $log .= '；清点详情' . json_encode($stocktakeItems->toArray());
+                        Helper::writeLog('temp', $log);
+
                         // 不太对，如果当前的清点详情不足以支撑上架的话，应该再去看下有没有新的清点详情可用了，如果所有清点详情都不足，那就要报错了。
                         if ($stocktakeItemSumCommodityCount < $count) {
                             throw new LogicException(

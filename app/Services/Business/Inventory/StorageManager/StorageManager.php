@@ -156,8 +156,8 @@ class StorageManager
             $commodityIdShelvesList = collect($shelvesData)->pluck('commodity_id')->toArray();
             /** @psalm-suppress InaccessibleProperty */
             foreach ($stockTake->items as $item) {
-                //清点数量为0的跳过
-                if ($item->count <= 0) {
+                //清点数量为0的跳过 以及 剩余上架数量为0的也跳过
+                if ($item->count <= 0 || $item->put_item_count <= 0) {
                     continue;
                 }
                 if (!in_array($item->commodity_id, $commodityIdShelvesList)) {
@@ -168,7 +168,7 @@ class StorageManager
                         $commodityShelvesCount = collect($shelvesData)->filter(function ($row) use ($item) {
                             return $row['commodity_id'] == $item->commodity_id;
                         })->sum('count');
-                        if ($commodityShelvesCount != intval($item->count)) {
+                        if ($commodityShelvesCount != intval($item->count - $item->put_item_count)) {
                             $commodity = $item->commodity;
                             throw new LogicException(Helper::trans('storage-manager.validate-stock-take-and-put-away-data-agree.stock-take-shelves-count-mismatch', ['barCode' => $commodity->barCode]));
                         }

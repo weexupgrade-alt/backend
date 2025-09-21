@@ -1513,7 +1513,7 @@
   "storage-manager.validate-stock-take-and-put-away-data-agree.arrived-truck-count-required": "实到卡板数必填",
   "storage-manager.validate-stock-take-and-put-away-data-agree.non-truck-batch-cannot-fill-truck-count": "非卡车批次不可填写实到卡板数",
   "storage-manager.validate-stock-take-and-put-away-data-agree.commodity-not-shelved": "发现清点中的商品没有进行上架",
-  "storage-manager.validate-stock-take-and-put-away-data-agree.stock-take-shelves-count-mismatch": "商品：:barCode 清点和上架数量不一致",
+  "storage-manager.validate-stock-take-and-put-away-data-agree.stock-take-shelves-count-mismatch": "商品：:barCode 清点剩余数量和预计上架数量不一致",
   "storage-manager.validate-stock-take-and-put-away-data-agree.box-count-mismatch": "上架的箱子数量和清点的不一致",
   "storage-manager.validate-stock-take-and-put-away-data-agree.box-not-shelved": "箱子ID：:boxId；清点过了，但是没上架",
   "storage-manager.validate-stock-take-and-put-away-data-agree.stock-take-completed": "请点状态已完成，不可以重复上架",

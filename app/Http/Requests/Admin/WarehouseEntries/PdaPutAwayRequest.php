@@ -17,6 +17,7 @@ class PdaPutAwayRequest extends FormRequest
                 'required',
                 'integer',
                 new SnowflakeId('id'),
+                'bail',
                 function ($attribute, $value, $fail) {
                     $entry = InboundOrder::query()->find($value);
                     if (!$entry) {

@@ -1607,7 +1607,7 @@
   "storage-manager.validate-stock-take-and-put-away-data-agree.arrived-truck-count-required": "Arrived truck count is required",
   "storage-manager.validate-stock-take-and-put-away-data-agree.non-truck-batch-cannot-fill-truck-count": "Non-truck batch cannot fill truck count",
   "storage-manager.validate-stock-take-and-put-away-data-agree.commodity-not-shelved": "Found commodities in stock take but not shelved",
-  "storage-manager.validate-stock-take-and-put-away-data-agree.stock-take-shelves-count-mismatch": "Commodity :barCode stock take and shelves count mismatch",
+  "storage-manager.validate-stock-take-and-put-away-data-agree.stock-take-shelves-count-mismatch": "Commodity :barCode Count remaining quantity does not match expected shelf quantity",
   "storage-manager.validate-stock-take-and-put-away-data-agree.box-count-mismatch": "Shelved box count does not match stock take",
   "storage-manager.validate-stock-take-and-put-away-data-agree.box-not-shelved": "Box ID :boxId; counted but not shelved",
   "storage-manager.validate-stock-take-and-put-away-data-agree.stock-take-completed": "Stock take already completed, cannot repeat shelving",
