@@ -348,9 +348,9 @@ class OutboundOrdersController extends BaseController
         if (!$removeTime) {
             if ($queryDateRange) {
                 [$startDate, $endDate] = explode(' - ', $queryDateRange);
-                $from = Carbon::parse($startDate)->startOfDay();
-                $to = Carbon::parse($endDate)->endOfDay();
-                if ($from->copy()->endOfDay()->diffInMonths($to) > 3) {
+                $fromDate = Carbon::parse($startDate)->startOfDay();
+                $toDate = Carbon::parse($endDate)->endOfDay();
+                if ($fromDate->copy()->endOfDay()->diffInMonths($toDate) > 3) {
                     throw new LogicException(Helper::trans('outbound-orders.deal-common-queries.time-range-exceeded'));
                 }
             }
