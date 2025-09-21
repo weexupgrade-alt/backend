@@ -60,6 +60,7 @@ class SfCommodityService extends SfService
         // 关联顺丰用户ID和商品ID
         $validatedData['sf_user_id'] = $sfUser->id;
         $validatedData['commodity_id'] = $commodity->id;
+        $validatedData['user_id'] = $userId;
 
         // 保存顺丰商品数据创建或者更新
         // TODO: 这里除非顺丰不更新sku_no 否则更新sku_no 相当于创建了新商品

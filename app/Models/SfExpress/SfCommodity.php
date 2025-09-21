@@ -19,6 +19,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  *
  * @property int         $id
  * @property int         $sf_user_id
+ * @property int         $user_id                    关联用户id
  * @property int|null    $commodity_id               关联商品id
  * @property int|null    $transaction_id             关联交易id
  * @property string|null $company_code               公司代码
@@ -150,6 +151,7 @@ class SfCommodity extends Model implements Auditable
 
     protected $fillable = [
         'sf_user_id',
+        'user_id',
         'commodity_id',
         'transaction_id',
         'company_code',

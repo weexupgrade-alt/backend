@@ -15,8 +15,9 @@ class CreateSfCommoditiesTable extends Migration
     public function up()
     {
         Schema::create('sf_commodities', function (Blueprint $table) {
-            $table->id('id')->comment('主键');
+            $table->bigIncrements('id')->comment('主键');
             $table->unsignedBigInteger('sf_user_id')->comment('关联 sf_users 表的 id 字段');
+            $table->unsignedBigInteger('user_id')->comment('关联 users 表的 id 字段');
             $table->unsignedBigInteger('commodity_id')->comment('至美通商品ID');
             $table->string('transaction_id', 255)->comment('事务ID，去重用');
             $table->string('company_code', 255)->comment('货主编码(由顺丰提供)');
@@ -137,6 +138,7 @@ class CreateSfCommoditiesTable extends Migration
         // 添加索引
         Schema::table('sf_commodities', function (Blueprint $table) {
             $table->index('sf_user_id', 'sf_commodities_sf_user_id');
+            $table->index('user_id', 'sf_commodities_user_id');
             $table->index('commodity_id', 'sf_commodities_commodity_id');
             $table->index('transaction_id', 'sf_commodities_transaction_id');
             $table->index('company_code', 'sf_commodities_company_code');

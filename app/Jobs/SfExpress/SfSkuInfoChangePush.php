@@ -109,6 +109,8 @@ class SfSkuInfoChangePush implements ShouldQueue
         $this->sendRequest($request, [
             'sf_company_code' => $sfCommodity->company_code,
             'user_id'         => $this->user_id,
+            'sf_user_id'      => $sfCommodity->sf_user_id,
+            'sf_commodity_id' => $sfCommodity->id,
             'commodity_id'    => $this->commodity_id,
             'update_data'     => $this->updateData,
             'new_data'        => $this->newData,
