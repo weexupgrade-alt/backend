@@ -3,6 +3,7 @@
 namespace App\Console;
 
 use App\Console\Commands\Ones\Release\Shipping\InitShippingZoneAndPriceTable;
+use App\Console\Commands\Ones\UniUniZoneToDb;
 use App\Console\Commands\ScatterImportCommand;
 use App\Console\Commands\Manuals\Caches\RefreshBatchOrderCaches;
 use App\Console\Commands\Manuals\Charge\CheckChargeResults;
@@ -462,6 +463,8 @@ class Kernel extends ConsoleKernel
         // 检查用户的 erp_names 字段是符合预期，并且检查映射是否符合预期
         CheckUsersERPNames::class,
         RepairOutboundOrderERPOrderId::class, // 修复 BulkOutboundOrder 的 erp_order_id 字段
+
+        UniUniZoneToDb::class, //手动把指定uniuni渠道分区表csv数据表更到数据库表channels_zone_table
     ];
 
     /**
