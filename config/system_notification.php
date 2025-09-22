@@ -3,6 +3,21 @@
 // @codingStandardsIgnoreStart
 return [
     [
+        'uuid' => '283b5d3f-c4cb-42e2-bcec-a72e6d024e50',
+        'title' => [
+            'cn' => '2025年旺季附加费通知',
+            'en' => '2025 Peak Season Surcharge Notice',
+        ],
+        'content' => [
+            'cn' => '尊敬的至美通客户：<br>
+          您好，ZIPTO-EXP/PLUS渠道将于2025/10/5-2026/1/18每单收取$0.45起的旺季附加费，DHL-EC-EXP/PLUS、DHL-EC-MAX渠道将于2025/10/1-2026/2/16每单收取$0.62起的旺季附加费。请注意费用变动，具体收费详情可咨询对应的销售经理。<br>
+         至美通祝您工作顺利、生活愉快！',
+            'en' => 'Dear ZIPTO Customer,  <br>
+          Greetings, the ZIPTO-EXP/PLUS channel will charge a peak season surcharge starting from $0.45 per order from 2025/10/5 to 2026/1/18, while the DHL-EC-EXP/PLUS and DHL-EC-MAX channels will charge a peak season surcharge starting from $0.62 per order from 2025/10/1 to 2026/2/16. Please be aware of the fee changes, and for specific charging details, you may consult the corresponding sales manager.  <br>
+          Wishing you a smooth work and a happy life!',
+        ]
+    ],
+    [
         'uuid' => 'd7449bb4-35dc-4314-a1ab-38680e12e674',
         'title' => [
             'cn' => '关于优化货物出库包装方式的处理办法',
