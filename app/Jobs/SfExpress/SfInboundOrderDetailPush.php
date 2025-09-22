@@ -58,8 +58,7 @@ class SfInboundOrderDetailPush implements ShouldQueue
             'WarehouseCode'      => $sfInboundOrder->warehouse_code ?? 0,
             'ErpOrder'           => $sfInboundOrder->erp_order ?? 0,
             'ReceiptId'          => $sfInboundOrder->receipt_id ?? 0,
-            'CloseDate'          => $this->inboundOrder->put_on_at,// todo 暂定 关单时间=首次上架时间
-            'ActualShipDateTime' => now()->toDateTimeString(),
+            'CloseDate'          => $this->inboundOrder->put_on_at,// 关单时间-上架时间
             'Details'            => $this->formatOrderDetails($sfInboundOrder, $this->inboundOrder)
         ];
         // 构建顺丰xml请求参数
@@ -74,8 +73,8 @@ class SfInboundOrderDetailPush implements ShouldQueue
                     'Body'  => [
                         config('sf_express.common_service.sf-inbound-order-detail-push.body') => [
                             'SysCode'    => SfTools::getSfSysCode(),
-                            'SaleOrders' => [
-                                'SaleOrder' => $businessData
+                            'PurchaseOrders' => [
+                                'PurchaseOrder' => $businessData
                             ]
                         ]
                     ]
