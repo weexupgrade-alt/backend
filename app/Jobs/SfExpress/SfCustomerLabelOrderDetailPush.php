@@ -26,6 +26,10 @@ class SfCustomerLabelOrderDetailPush implements ShouldQueue
     private string $fromState;
     private string $toState;
 
+    // 出库明细  DataStatus固定传900
+    // 装箱明细  DataStatus固定传700
+    // 复核明细  DataStatus固定传650
+
     /**
      * 3.14 出库明细回传接口
      *
@@ -62,7 +66,7 @@ class SfCustomerLabelOrderDetailPush implements ShouldQueue
             'ActualShipDateTime' => now()->toDateTimeString(),
             'Carrier'            => $sfCustomerLabelOrder->carrier,
             'CarrierProduct'     => $sfCustomerLabelOrder->carrier_product,
-            'DataStatus'         => $sfCustomerLabelOrder->status,
+            'DataStatus'         => 900,
             'Containers'         => $this->formatOrderContainers($sfCustomerLabelOrder),
         ];
 

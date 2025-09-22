@@ -23,8 +23,13 @@ class SfCustomerLabelOrderStatusChange implements ShouldQueue
     use SfLogService;
 
     // 定义状态可以触发这个事件&状态码
+    // 300  等待拣货
+    // 500  拣货完成
+    // 650  复核完成
+    // 700  打包完成
+    // 900  出库完成
     public const ORDER_STATUS = [
-        ShippingOrder::STATE_FINISHED => 50,            // 发货完成
+        ShippingOrder::STATE_FINISHED => 900,            // 发货完成
     ];
 
     private OutboundOrder $bulkOutboundOrder;

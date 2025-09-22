@@ -10,8 +10,8 @@ return [
         'sys_code'               => 'TEST123',
         'environment_value_enum' => ['local', 'develop'],
         'sg'                     => [
-            'dispatch' => 'https://dev-api.ziptosg.com/transfer?a=',
-            'url'      => 'https://sfapi-sbox.sf-express.com' // 沙箱环境
+            'dispatch' => 'https://dev-api.ziptousa.com/transfer?a=',
+            'url'      => 'https://sc-oms-outer-os.sit.sf-express.com'      // 测试环境
 
         ]
     ],
@@ -28,35 +28,35 @@ return [
         ]
     ],
     'common_service'                      => [
-        'sku-change-info-push'               => [                         // 3.12 商品回传接口
+        'sku-change-info-push'               => [                       // 3.11 商品回传接口
             'push_type' => 'sku-change-info-push',
             'service'   => 'UPLOAD_ITEM_SERVICE',
             'body'      => 'UploadOmsItemRequest',
-            'uri'       => 'sku-change-info-push'
+            'uri'       => 'omsdata/sku/nwmsomsdataupload'
         ],
-        'customer-label-order-status-change' => [
+        'customer-label-order-status-change' => [                       // 3.15 出库单状态回传接口
             'push_type' => 'customer-label-order-status-change',
             'service'   => 'UPLOAD_ORDER_STATUS_SERVICE',
             'body'      => 'UploadOrderStatusRequest',
-            'uri'       => 'customer-label-order-status-change'
+            'uri'       => 'outbound/nwms/nwmscallbackapi'
         ],
-        'customer-label-order-detail-push'   => [
+        'customer-label-order-detail-push'   => [                       // 3.14 出库明细回传接口
             'push_type' => 'customer-label-order-detail-push',
             'service'   => 'UPLOAD_SALE_ORDER_SERVICE',
             'body'      => 'UploadSaleOrderRequest',
-            'uri'       => 'customer-label-order-detail-push'
+            'uri'       => 'outbound/nwms/nwmscallbackapi'
         ],
-        'sf-inventory-change-push'           => [
+        'sf-inventory-change-push'           => [                       // 3.18 库存调整回传接口
             'push_type' => 'sf-inventory-change-push',
             'service'   => 'UPLOAD_INVENTORY_TRANS_SERVICE',
             'body'      => 'UploadInventoryTransRequest',
-            'uri'       => 'sf-inventory-change-push'
+            'uri'       => 'inv/nwms/nwmsapiv2'
         ],
-        'sf-inbound-order-detail-push'           => [
+        'sf-inbound-order-detail-push'       => [                       // 3.13 入库明细回传接口
             'push_type' => 'sf-inbound-order-detail-push',
             'service'   => 'UPLOAD_PURCHASE_ORDER_SERVICE',
             'body'      => 'UploadPurchaseOrderRequest',
-            'uri'       => 'sf-inbound-order-detail-push'
+            'uri'       => 'inboundjavaprocess/nwms/nwmsinboundupload'
         ],
     ],
     'supported_warehouses'                => [

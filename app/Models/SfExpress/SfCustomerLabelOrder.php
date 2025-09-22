@@ -563,11 +563,15 @@ class SfCustomerLabelOrder extends Model implements Auditable
      */
     public static function getStateMapCode(string $state): int
     {
-        // TODO 状态映射码待和顺丰确认
+        // 300  等待拣货
+        // 500  拣货完成
+        // 650  复核完成
+        // 700  打包完成
+        // 900  出库完成
         $map = [
-            self::STATE_ACCEPTED  => 10,
-            self::STATE_SHIPPED   => 50,
-            self::STATE_CANCELLED => 60
+            self::STATE_ACCEPTED  => 300,
+            self::STATE_SHIPPED   => 900,
+            self::STATE_CANCELLED => 60  // 这个没有
         ];
         return $map[$state] ?? -1;
     }
