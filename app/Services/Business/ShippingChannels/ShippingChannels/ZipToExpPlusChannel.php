@@ -126,8 +126,8 @@ class ZipToExpPlusChannel extends ShippingChannel
     public function getBusySeasonTimeSlot(): array
     {
         return [
-            'start_at' => date('Y') . '-01-01',
-            'end_at'   => date('Y') . '-12-31', // 截止日期是计算到了当天最后一毫秒
+            'start_at' => '2025-10-05',
+            'end_at'   => '2026-01-18', // 截止日期是计算到了当天最后一毫秒
         ];
     }
 
@@ -138,8 +138,14 @@ class ZipToExpPlusChannel extends ShippingChannel
     public function getBusySeasonPrice(): array
     {
         return [
-            'large'       => 0,  //超大旺季附加费
-            'long_weight' => 0, //超长超重旺季附加费
+            'calculate_type' => 'weight_stage',
+            'stages' => [
+                '1-8' => [
+                    '0-1350)' => 0.45,
+                    '1350-4500)' => 0.55,
+                    '4500-11250)' => 0.85
+                ],
+            ]
         ];
     }
 

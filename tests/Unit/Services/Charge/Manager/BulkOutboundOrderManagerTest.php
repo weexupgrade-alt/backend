@@ -16,6 +16,7 @@ use App\Services\Business\Charge\ChargeItemWithReduce;
 use App\Services\Business\Charge\Manager\BulkOutboundOrderManager;
 use App\Services\Business\Charge\Manager\ChargeManager;
 use App\User;
+use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
 use Mockery;
@@ -346,35 +347,23 @@ class BulkOutboundOrderManagerTest extends FeatureTestCase
      */
     public function testGetBusySeasonCharge()
     {
-        // 旺季用这个
-        // $testList = [
-        //     ['charge_base' => 23.6,'currency' => 'USD','shipping_channel' => 'FedEx_GRD','over_long_count' => 1,'over_weight_count' => 1,'over_large_count' => 0],
-        //     ['charge_base' => 118,'currency' => 'USD','shipping_channel' => 'FedEx_GRD','over_long_count' => 0,'over_weight_count' => 0,'over_large_count' => 1],
-        //     ['charge_base' => 11.8,'currency' => 'USD','shipping_channel' => 'FedEx_GRD_LARGE','over_long_count' => 1,'over_weight_count' => 1,'over_large_count' => 0],
-        //     ['charge_base' => 59,'currency' => 'USD','shipping_channel' => 'FedEx_GRD_LARGE','over_long_count' => 0,'over_weight_count' => 0,'over_large_count' => 1],
-        //     ['charge_base' => 23.48,'currency' => 'USD','shipping_channel' => 'UPS_GRD','over_long_count' => 1,'over_weight_count' => 1,'over_large_count' => 0],
-        //     ['charge_base' => 117,'currency' => 'USD','shipping_channel' => 'UPS_GRD','over_long_count' => 0,'over_weight_count' => 0,'over_large_count' => 1],
-        //     ['charge_base' => 280.96,'currency' => 'USD','shipping_channel' => 'UPS_GRD','over_long_count' => 2,'over_weight_count' => 2,'over_large_count' => 2],
-        // ];
-
-        // 非旺季用这个
         $testList = [
-            ['charge_base' => 18.3,'currency' => 'USD','shipping_channel' => 'FedEx_GRD','over_long_count' => 1,'over_weight_count' => 1,'over_large_count' => 0],
-            ['charge_base' => 99.71,'currency' => 'USD','shipping_channel' => 'FedEx_GRD','over_long_count' => 0,'over_weight_count' => 0,'over_large_count' => 1],
-            ['charge_base' => 9.2,'currency' => 'USD','shipping_channel' => 'FedEx_GRD_LARGE','over_long_count' => 1,'over_weight_count' => 1,'over_large_count' => 0],
-            ['charge_base' => 50.0,'currency' => 'USD','shipping_channel' => 'FedEx_GRD_LARGE','over_long_count' => 0,'over_weight_count' => 0,'over_large_count' => 1],
-            ['charge_base' => 18.3,'currency' => 'USD','shipping_channel' => 'UPS_GRD','over_long_count' => 1,'over_weight_count' => 1,'over_large_count' => 0],
-            ['charge_base' => 100.0,'currency' => 'USD','shipping_channel' => 'UPS_GRD','over_long_count' => 0,'over_weight_count' => 0,'over_large_count' => 1],
-            ['charge_base' => 236.6,'currency' => 'USD','shipping_channel' => 'UPS_GRD','over_long_count' => 2,'over_weight_count' => 2,'over_large_count' => 2],
+            ['charge_base' => 0,'currency' => 'USD','shipping_channel' => 'FedEx_GRD','over_long_count' => 1,'over_weight_count' => 1,'over_large_count' => 0 ,'date_time' => ''],
+            ['charge_base' => 0,'currency' => 'USD','shipping_channel' => 'FedEx_GRD','over_long_count' => 0,'over_weight_count' => 0,'over_large_count' => 1,'date_time' => ''],
+            ['charge_base' => 12,'currency' => 'USD','shipping_channel' => 'FedEx_GRD_LARGE','over_long_count' => 1,'over_weight_count' => 1,'over_large_count' => 0,'date_time' => '2025-09-29'],
+            ['charge_base' => 65,'currency' => 'USD','shipping_channel' => 'FedEx_GRD_LARGE','over_long_count' => 0,'over_weight_count' => 0,'over_large_count' => 1,'date_time' => '2025-09-29'],
+            ['charge_base' => 0,'currency' => 'USD','shipping_channel' => 'UPS_GRD','over_long_count' => 1,'over_weight_count' => 1,'over_large_count' => 0,'date_time' => ''],
+            ['charge_base' => 0,'currency' => 'USD','shipping_channel' => 'UPS_GRD','over_long_count' => 0,'over_weight_count' => 0,'over_large_count' => 1,'date_time' => ''],
+            ['charge_base' => 0,'currency' => 'USD','shipping_channel' => 'UPS_GRD','over_long_count' => 2,'over_weight_count' => 2,'over_large_count' => 2,'date_time' => ''],
         ];
-
 
         foreach ($testList as $item) {
             $order = Mockery::mock(OutboundOrder::class)->makePartial();
             $order->order_type = 'transfer';
-
+            if(!empty($item['date_time'])){
+                Carbon::setTestNow($item['date_time']);
+            }
             $manager = Mockery::mock(BulkOutboundOrderManager::class)->makePartial();
-            $manager->shouldReceive('isBusySeason')->andReturn(true);
             $overLongItem = new ChargeItemWithReduce(ChargeManager::getChargeName('CHARGE_NAME_OVER_LONG'), 0);
             $overWeightItem = new ChargeItemWithReduce(ChargeManager::getChargeName('CHARGE_NAME_OVER_WEIGHT'), 0);
             $overLargeItem = new ChargeItemWithReduce(ChargeManager::getChargeName('CHARGE_NAME_OVER_LARGE'), 0);
@@ -401,7 +390,65 @@ class BulkOutboundOrderManagerTest extends FeatureTestCase
             $order->currency = $item['currency'];
             $manager->chargeable = $order;
             $busyCharge = $manager->getBusySeasonCharge();
+            if($item['charge_base'] == 0){
+                $this->assertNull($busyCharge);
+            }else{
+                $this->assertEquals($item['charge_base'], $busyCharge->price(), "测试数据:" . json_encode($item));
+            }
+            // 还原当前时间
+            Carbon::setTestNow();
+        }
+    }
+
+    /**
+     * @group Unit/Services/Charge/Manager
+     * 测试旺季附加费
+     */
+    public function testGetBusySeasonChargeWeightStage()
+    {
+        $testList = [
+            ['charge_base' => 0.62,'currency' => 'USD','shipping_channel' => 'DHL_EC_EXP','boxes_count' => 1,'box_items_count'=>1,'postal_code'=> '600','length' => 30,'width'=>20,'height'=>10,'weight'=>10,'date_time' => '2025-10-01'],
+            ['charge_base' => 0.77,'currency' => 'USD','shipping_channel' => 'DHL_EC_MAX','boxes_count' => 1,'box_items_count'=>1,'postal_code'=> '600','length' => 30,'width'=>20,'height'=>10,'weight'=>1350,'date_time' => '2025-10-01'],
+            ['charge_base' => 1.84,'currency' => 'USD','shipping_channel' => 'DHL_EC_EXP_PLUS','boxes_count' => 1,'box_items_count'=>1,'postal_code'=> '02568','length' => 30,'width'=>20,'height'=>10,'weight'=>1350,'date_time' => '2025-10-01'],
+            ['charge_base' => 0.45,'currency' => 'USD','shipping_channel' => 'ZIPTO_EXP','boxes_count' => 1,'box_items_count'=>1,'postal_code'=> '600','length' => 30,'width'=>20,'height'=>10,'weight'=>10,'date_time' => '2025-10-05'],
+            ['charge_base' => 0.55,'currency' => 'USD','shipping_channel' => 'ZIPTO_EXP_PLUS','boxes_count' => 1,'box_items_count'=>1,'postal_code'=> '600','length' => 30,'width'=>20,'height'=>10,'weight'=>1350,'date_time' => '2025-10-05'],
+        ];
+
+        foreach ($testList as $item) {
+            $order = Mockery::mock(OutboundOrder::class)->makePartial();
+            $order->order_type = 'transfer';
+            if(!empty($item['date_time'])){
+                Carbon::setTestNow($item['date_time']);
+            }
+            $manager = Mockery::mock(BulkOutboundOrderManager::class)->makePartial();
+            $address = Mockery::mock(OrderAddress::class)->makePartial();
+            $box = Mockery::mock(OutboundOrderDeliveryBox::class)->makePartial();
+            $boxItem = Mockery::mock(OutboundOrderDeliveryBoxItem::class)->makePartial();
+            $commodity = Mockery::mock(Commodity::class)->makePartial();
+
+            $address->postal_code = $item['postal_code'];
+            $address->country = 'US';
+
+            $order->shipping_channel_key = $item['shipping_channel'];
+            $order->custom_channel = false;
+            $order->currency = $item['currency'];
+            $order->shipTo = $address;
+
+            $commodity->length = $item['length'];
+            $commodity->width = $item['width'];
+            $commodity->height = $item['height'];
+            $boxItem->commodity = $commodity;
+
+            $box->shouldReceive('order->withTrashed->first')->andReturn($order);
+            $box->shouldReceive('calculateBoxTotalWeight')->andReturn($item['weight']);
+            $box->items = collect(array_fill(0, $item['box_items_count'], $boxItem));
+
+            $order->boxes = array_fill(0, $item['boxes_count'], $box);
+            $manager->chargeable = $order;
+            $busyCharge = $manager->getBusySeasonCharge();
             $this->assertEquals($item['charge_base'], $busyCharge->price(), "测试数据:" . json_encode($item));
+            // 还原当前时间
+            Carbon::setTestNow();
         }
     }
 }

@@ -613,25 +613,45 @@ class OutboundOrderManager extends ChargeManager
         if (!$this->isBusySeason()) {
             return null;
         }
-        $overLongPrice = $this->getOverLongPrice();
-        $overWeightPrice = $this->getOverWeightPrice();
-        $overLargePrice = $this->getOverLargePrice();
 
-        if ($overLongPrice->price() > 0 || $overWeightPrice->price() > 0) {
-            $charge = $this->getBusySeasonPrice('long_weight');
-            return new ChargeItem(
-                static::getChargeName('CHARGE_NAME_BUSY_SEASON'),
-                $charge
-            );
-        } elseif ($overLargePrice->price() > 0) {
-            $charge = $this->getBusySeasonPrice('large');
-            return new ChargeItem(
-                static::getChargeName('CHARGE_NAME_BUSY_SEASON'),
-                $charge
-            );
-        } else {
-            return null;
+        $channel = $this->chargeable->getShippingChannel();
+        if ($channel) {
+            $channelPrice = $channel->getBusySeasonPrice();
+            $calcType = $channelPrice['calculate_type'] ?? '';
+
+            if ($calcType == 'over_price') {
+                $overLongPrice = $this->getOverLongPrice();
+                $overWeightPrice = $this->getOverWeightPrice();
+                $overLargePrice = $this->getOverLargePrice();
+
+                if ($overLongPrice->price() > 0 || $overWeightPrice->price() > 0) {
+                    $charge = $this->getBusySeasonOverPrice($channelPrice, 'long_weight');
+                    return new ChargeItem(
+                        static::getChargeName('CHARGE_NAME_BUSY_SEASON'),
+                        $charge
+                    );
+                } elseif ($overLargePrice->price() > 0) {
+                    $charge = $this->getBusySeasonOverPrice($channelPrice, 'large');
+                    return new ChargeItem(
+                        static::getChargeName('CHARGE_NAME_BUSY_SEASON'),
+                        $charge
+                    );
+                }
+            }
+
+            if ($calcType == 'weight_stage') {
+                $shippingResult = $this->chargeable->getShippingPrice(true);
+                $shippingZone = array_get($shippingResult, 'chargeable.zone');
+                $shippingWeight = array_get($shippingResult, 'chargeable.weight');
+                $isRemote = $this->getRemotePrice()->price() > 0;
+                $charge = $this->getBusySeasonWeightStage($channelPrice, $shippingZone, $shippingWeight, $isRemote);
+                return new ChargeItem(
+                    static::getChargeName('CHARGE_NAME_BUSY_SEASON'),
+                    $charge
+                );
+            }
         }
+        return null;
     }
 
     protected function getTrayCount()
