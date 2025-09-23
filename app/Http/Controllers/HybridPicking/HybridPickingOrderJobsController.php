@@ -4,6 +4,7 @@ namespace App\Http\Controllers\HybridPicking;
 
 use App\AdminUser;
 use App\Commodity;
+use App\Console\Commands\Sys\Hybrid\HybridOrderJobCheck;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Controllers\Controller;
@@ -22,6 +23,9 @@ use App\Services\Global\Validation\WarehouseAcl;
 use App\ShippingChannel;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Http\Request;
+use App\Services\Global\SnowflakeService;
+use Milon\Barcode\Facades\DNS1DFacade;
 
 class HybridPickingOrderJobsController extends Controller
 {
@@ -268,5 +272,100 @@ class HybridPickingOrderJobsController extends Controller
         }
 
         return $order;
+    }
+
+
+    public function resortStatus()
+    {
+        $perPage = 10; // 固定10个，这个接口不需要传入分页参数
+        // 二次分拣任务情况统计
+        $orderJobTableName = (new HybridPickingOrderJob())->getTable();
+        $orderJobTaskTableName = (new HybridPickingOrderJobTask())->getTable();
+        $data = DB::table($orderJobTaskTableName . ' as task')
+            ->join($orderJobTableName . ' as job', 'task.job_id', '=', 'job.id')
+            ->select(
+                'task.item_upc',
+                DB::raw('SUM(task.exec_qty) as total')
+            )
+            ->where('task.state', HybridPickingOrderJobTask::STATE_PICKCOMPLETED)
+            ->where('job.state', HybridPickingOrderJobTask::STATE_PROCESSING)
+            ->groupBy('task.item_upc')
+            ->orderByDesc('total')
+            ->paginate($perPage);
+        return $this->response($data);
+    }
+
+    public function resortGet(Request $request)
+    {
+        // // 输入条码，生成二次分拣批次
+        $barcode = $request->input('barcode');
+        if (!$barcode) {
+            // @codingStandardsIgnoreLine
+            throw new LogicException("请输入商品条码");
+        }
+
+        // 二次分拣任务情况统计
+        $orderJobTableName = (new HybridPickingOrderJob())->getTable();
+        $orderJobTaskTableName = (new HybridPickingOrderJobTask())->getTable();
+        $tasks = DB::table($orderJobTaskTableName . ' as task')
+            ->join($orderJobTableName . ' as job', 'task.job_id', '=', 'job.id')
+            ->select(
+                ['task.id', 'task.item_upc', 'task.exec_qty', 'task.job_id as job_id', 'task.resort_batch_id', 'job.label_sn']
+            )
+            ->where('task.state', HybridPickingOrderJobTask::STATE_PICKCOMPLETED)
+            ->where('job.state', HybridPickingOrderJobTask::STATE_PROCESSING)
+            ->where('task.item_upc', $barcode)
+            ->whereNull('task.resort_batch_id')
+            ->orderByDesc('task.exec_qty')
+            ->get();
+        if ($tasks->isEmpty()) {
+            // @codingStandardsIgnoreLine
+            throw new LogicException("未找到可二次分拣的任务");
+        }
+        $resortBatchId = SnowflakeService::getInstance()->snowflake->id();
+        $ids = $tasks->pluck('id');
+        // 更新二次分拣批次ID
+        DB::transaction(function () use ($ids, $resortBatchId) {
+            HybridPickingOrderJobTask::whereIn('id', $ids)->update(['resort_batch_id' => $resortBatchId]);
+        });
+        $data = [
+            'resort_batch_id' => $resortBatchId,
+            'tasks' => $tasks,
+            'resort_batch_id_dns1' => DNS1DFacade::getBarcodePNG((string)$resortBatchId, "C128B", 1, 50),
+        ];
+        return $this->response($data);
+    }
+
+    public function resortQuery(Request $request)
+    {
+        // // 输入条码，生成二次分拣批次
+        $resortBatchId = $request->input('resort_batch_id');
+        if (!$resortBatchId) {
+            // @codingStandardsIgnoreLine
+            throw new LogicException("请输入二次分拣批次ID");
+        }
+
+        $orderJobTableName = (new HybridPickingOrderJob())->getTable();
+        $orderJobTaskTableName = (new HybridPickingOrderJobTask())->getTable();
+        $tasks = DB::table($orderJobTaskTableName . ' as task')
+            ->join($orderJobTableName . ' as job', 'task.job_id', '=', 'job.id')
+            ->select(
+                ['task.id', 'task.item_upc', 'task.exec_qty', 'task.job_id as job_id', 'task.resort_batch_id', 'job.label_sn']
+            )
+            ->where('task.state', HybridPickingOrderJobTask::STATE_PICKCOMPLETED)
+            ->where('job.state', HybridPickingOrderJobTask::STATE_PROCESSING)
+            ->where('task.resort_batch_id', $resortBatchId)
+            ->orderByDesc('task.exec_qty')
+            ->get();
+        if ($tasks->isEmpty()) {
+            // @codingStandardsIgnoreLine
+            throw new LogicException("未找到对应批次的二次分拣的任务");
+        }
+        $data = [
+            'resort_batch_id' => $resortBatchId,
+            'tasks' => $tasks
+        ];
+        return $this->response($data);
+        // 输入二次分拣批次编号，查询分拣任务
     }
 }

@@ -455,4 +455,292 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
     //     // 检查作业所属批次的拣货作业是否全部完成
     //     $this->assertEquals(true, $batchOutboundOrder->refresh()->hybrid_completed);
     // }
+
+    /**
+     * 二次分拣任务情况统计 - 成功
+     * @group HybridPicking
+     */
+    public function testResortStatusSuccess()
+    {
+        // 创建测试数据
+        $job = factory(HybridPickingOrderJob::class)->create([
+            'state' => HybridPickingOrderJob::STATE_PROCESSING
+        ]);
+
+        $task1 = factory(HybridPickingOrderJobTask::class)->create([
+            'job_id' => $job->id,
+            'state' => HybridPickingOrderJobTask::STATE_PICKCOMPLETED,
+            'item_upc' => 'TEST001',
+            'exec_qty' => 5
+        ]);
+
+        $task2 = factory(HybridPickingOrderJobTask::class)->create([
+            'job_id' => $job->id,
+            'state' => HybridPickingOrderJobTask::STATE_PICKCOMPLETED,
+            'item_upc' => 'TEST001',
+            'exec_qty' => 3
+        ]);
+
+        $task3 = factory(HybridPickingOrderJobTask::class)->create([
+            'job_id' => $job->id,
+            'state' => HybridPickingOrderJobTask::STATE_PICKCOMPLETED,
+            'item_upc' => 'TEST002',
+            'exec_qty' => 10
+        ]);
+
+        $response = $this->adminSignIn()->get(
+            route("admin.hybrid-picking.resort-status")
+        );
+
+        $response->assertStatus(200);
+        $data = $response->json('data.data');
+
+        // 验证返回的数据结构
+        $this->assertIsArray($data);
+        $this->assertCount(2, $data); // 应该有两个不同的商品条码
+
+        // 验证数据按总数量降序排列
+        $this->assertEquals('TEST002', $data[0]['item_upc']);
+        $this->assertEquals(10, $data[0]['total']);
+        $this->assertEquals('TEST001', $data[1]['item_upc']);
+        $this->assertEquals(8, $data[1]['total']); // 5 + 3 = 8
+    }
+
+    /**
+     * 二次分拣任务情况统计 - 无数据
+     * @group HybridPicking
+     */
+    public function testResortStatusNoData()
+    {
+        $response = $this->adminSignIn()->get(
+            route("admin.hybrid-picking.resort-status")
+        );
+
+        $response->assertStatus(200);
+        $data = $response->json('data.data');
+        $this->assertIsArray($data);
+        $this->assertEmpty($data);
+    }
+
+    /**
+     * 生成二次分拣批次 - 成功
+     * @group HybridPicking
+     */
+    public function testResortGetSuccess()
+    {
+        // 创建测试数据
+        $job = factory(HybridPickingOrderJob::class)->create([
+            'state' => HybridPickingOrderJob::STATE_PROCESSING,
+            'label_sn' => 'LABEL001'
+        ]);
+
+        $task1 = factory(HybridPickingOrderJobTask::class)->create([
+            'job_id' => $job->id,
+            'state' => HybridPickingOrderJobTask::STATE_PICKCOMPLETED,
+            'item_upc' => 'TEST001',
+            'exec_qty' => 5,
+            'resort_batch_id' => null
+        ]);
+
+        $task2 = factory(HybridPickingOrderJobTask::class)->create([
+            'job_id' => $job->id,
+            'state' => HybridPickingOrderJobTask::STATE_PICKCOMPLETED,
+            'item_upc' => 'TEST001',
+            'exec_qty' => 3,
+            'resort_batch_id' => null
+        ]);
+
+        $response = $this->adminSignIn()->post(
+            route("admin.hybrid-picking.resort-get"),
+            ['barcode' => 'TEST001']
+        );
+
+        $response->assertStatus(200);
+        $data = $response->json('data');
+
+        // 验证返回的数据结构
+        $this->assertArrayHasKey('resort_batch_id', $data);
+        $this->assertArrayHasKey('tasks', $data);
+        $this->assertArrayHasKey('resort_batch_id_dns1', $data);
+
+        // 验证任务数据
+        $this->assertCount(2, $data['tasks']);
+        $this->assertEquals('TEST001', $data['tasks'][0]['item_upc']);
+        $this->assertEquals('TEST001', $data['tasks'][1]['item_upc']);
+
+        // 验证数据库中的 resort_batch_id 已更新
+        $task1->refresh();
+        $task2->refresh();
+        $this->assertNotNull($task1->resort_batch_id);
+        $this->assertNotNull($task2->resort_batch_id);
+        $this->assertEquals($task1->resort_batch_id, $task2->resort_batch_id);
+        $this->assertEquals($data['resort_batch_id'], $task1->resort_batch_id);
+    }
+
+    /**
+     * 生成二次分拣批次 - 缺少条码参数
+     * @group HybridPicking
+     */
+    public function testResortGetMissingBarcode()
+    {
+        $response = $this->adminSignIn()->post(
+            route("admin.hybrid-picking.resort-get"),
+            []
+        );
+
+        $response->assertStatus(422)
+            ->assertSee('\u8bf7\u8f93\u5165\u5546\u54c1\u6761\u7801');
+    }
+
+    /**
+     * 生成二次分拣批次 - 未找到可分拣任务
+     * @group HybridPicking
+     */
+    public function testResortGetNoTasksFound()
+    {
+        $response = $this->adminSignIn()->post(
+            route("admin.hybrid-picking.resort-get"),
+            ['barcode' => 'NONEXISTENT']
+        );
+
+        $response->assertStatus(422)
+            ->assertSee('\u672a\u627e\u5230\u53ef\u4e8c\u6b21\u5206\u62e3\u7684\u4efb\u52a1');
+    }
+
+    /**
+     * 生成二次分拣批次 - 任务已有分拣批次ID
+     * @group HybridPicking
+     */
+    public function testResortGetTasksAlreadyHaveBatchId()
+    {
+        // 创建已有分拣批次ID的任务
+        $job = factory(HybridPickingOrderJob::class)->create([
+            'state' => HybridPickingOrderJob::STATE_PROCESSING
+        ]);
+
+        $task = factory(HybridPickingOrderJobTask::class)->create([
+            'job_id' => $job->id,
+            'state' => HybridPickingOrderJobTask::STATE_PICKCOMPLETED,
+            'item_upc' => 'TEST001',
+            'exec_qty' => 5,
+            'resort_batch_id' => 123456789 // 已有分拣批次ID
+        ]);
+
+        $response = $this->adminSignIn()->post(
+            route("admin.hybrid-picking.resort-get"),
+            ['barcode' => 'TEST001']
+        );
+
+        $response->assertStatus(422)
+            ->assertSee('\u672a\u627e\u5230\u53ef\u4e8c\u6b21\u5206\u62e3\u7684\u4efb\u52a1');
+    }
+
+    /**
+     * 查询二次分拣批次任务 - 成功
+     * @group HybridPicking
+     */
+    public function testResortQuerySuccess()
+    {
+        // 创建测试数据
+        $resortBatchId = 123456789;
+        $job = factory(HybridPickingOrderJob::class)->create([
+            'state' => HybridPickingOrderJob::STATE_PROCESSING,
+            'label_sn' => 'LABEL001'
+        ]);
+
+        $task1 = factory(HybridPickingOrderJobTask::class)->create([
+            'job_id' => $job->id,
+            'state' => HybridPickingOrderJobTask::STATE_PICKCOMPLETED,
+            'item_upc' => 'TEST001',
+            'exec_qty' => 5,
+            'resort_batch_id' => $resortBatchId
+        ]);
+
+        $task2 = factory(HybridPickingOrderJobTask::class)->create([
+            'job_id' => $job->id,
+            'state' => HybridPickingOrderJobTask::STATE_PICKCOMPLETED,
+            'item_upc' => 'TEST001',
+            'exec_qty' => 3,
+            'resort_batch_id' => $resortBatchId
+        ]);
+
+        $response = $this->adminSignIn()->post(
+            route("admin.hybrid-picking.resort-query"),
+            ['resort_batch_id' => $resortBatchId]
+        );
+
+        $response->assertStatus(200);
+        $data = $response->json('data');
+
+        // 验证返回的数据结构
+        $this->assertArrayHasKey('resort_batch_id', $data);
+        $this->assertArrayHasKey('tasks', $data);
+        $this->assertEquals($resortBatchId, $data['resort_batch_id']);
+
+        // 验证任务数据
+        $this->assertCount(2, $data['tasks']);
+        $this->assertEquals('TEST001', $data['tasks'][0]['item_upc']);
+        $this->assertEquals('TEST001', $data['tasks'][1]['item_upc']);
+        $this->assertEquals($resortBatchId, $data['tasks'][0]['resort_batch_id']);
+        $this->assertEquals($resortBatchId, $data['tasks'][1]['resort_batch_id']);
+    }
+
+    /**
+     * 查询二次分拣批次任务 - 缺少批次ID参数
+     * @group HybridPicking
+     */
+    public function testResortQueryMissingBatchId()
+    {
+        $response = $this->adminSignIn()->post(
+            route("admin.hybrid-picking.resort-query"),
+            []
+        );
+
+        $response->assertStatus(422)
+            ->assertSee('\u8bf7\u8f93\u5165\u4e8c\u6b21\u5206\u62e3\u6279\u6b21ID');
+    }
+
+    /**
+     * 查询二次分拣批次任务 - 未找到对应批次任务
+     * @group HybridPicking
+     */
+    public function testResortQueryNoTasksFound()
+    {
+        $response = $this->adminSignIn()->post(
+            route("admin.hybrid-picking.resort-query"),
+            ['resort_batch_id' => 999999999]
+        );
+
+        $response->assertStatus(422)
+            ->assertSee('\u672a\u627e\u5230\u5bf9\u5e94\u6279\u6b21\u7684\u4e8c\u6b21\u5206\u62e3\u7684\u4efb\u52a1');
+    }
+
+    /**
+     * 查询二次分拣批次任务 - 任务状态不正确
+     * @group HybridPicking
+     */
+    public function testResortQueryWrongTaskState()
+    {
+        // 创建状态不正确的任务
+        $resortBatchId = 123456789;
+        $job = factory(HybridPickingOrderJob::class)->create([
+            'state' => HybridPickingOrderJob::STATE_PROCESSING
+        ]);
+
+        $task = factory(HybridPickingOrderJobTask::class)->create([
+            'job_id' => $job->id,
+            'state' => HybridPickingOrderJobTask::STATE_SORTED, // 错误状态
+            'item_upc' => 'TEST001',
+            'exec_qty' => 5,
+            'resort_batch_id' => $resortBatchId
+        ]);
+
+        $response = $this->adminSignIn()->post(
+            route("admin.hybrid-picking.resort-query"),
+            ['resort_batch_id' => $resortBatchId]
+        );
+
+        $response->assertStatus(422)
+            ->assertSee('\u672a\u627e\u5230\u5bf9\u5e94\u6279\u6b21\u7684\u4e8c\u6b21\u5206\u62e3\u7684\u4efb\u52a1');
+    }
 }
