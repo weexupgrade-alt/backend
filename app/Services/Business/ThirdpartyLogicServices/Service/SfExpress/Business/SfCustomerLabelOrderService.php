@@ -3,6 +3,7 @@
 namespace App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Business;
 
 use App\Helper;
+use App\Http\Controllers\Api\SfExpress\SfExpressController;
 use App\Models\SfExpress\SfCommodity;
 use App\Models\SfExpress\SfCustomerLabelOrder;
 use App\Models\SfExpress\SfUser;
@@ -38,7 +39,7 @@ class SfCustomerLabelOrderService extends SfService
         // 查询这个公司编码是否存在
         $sfUser = SfUser::where('company_code', $validatedData['company_code'])->first();
         if (!$sfUser) {
-            throw new LogicException('Cannot find the corresponding SF user information');
+            throw new LogicException(SfExpressController::ERROR_SF_USER_NOT_FOUND['message'], SfExpressController::ERROR_SF_USER_NOT_FOUND['code']);
         }
 
         // 业务检查
@@ -78,7 +79,7 @@ class SfCustomerLabelOrderService extends SfService
         ])->exists();
 
         if ($sfCustomerLabelOrder) {
-            throw new LogicException('The order with the same CompanyCode, ErpOrder, ShipmentID already exists.');
+            throw new LogicException(SfExpressController::ERROR_ORDER_ALREADY_EXISTS['message'], SfExpressController::ERROR_ORDER_ALREADY_EXISTS['code']);
         }
 
         // 检查相同订单号是不是已经被取消过
@@ -87,17 +88,17 @@ class SfCustomerLabelOrderService extends SfService
         ])->exists();
 
         if ($canceledSfCustomerLabelOrder) {
-            throw new LogicException('The order with the same CompanyCode, ErpOrder, ShipmentID has been canceled.');
+            throw new LogicException(SfExpressController::ERROR_ORDER_ALREADY_CANCELED['message'], SfExpressController::ERROR_ORDER_ALREADY_CANCELED['code']);
         }
 
         // 检查仓库是否支持
         if (!SfTools::checkSupportWarehouseCode(SfTools::mapWarehouseCode($validatedData['warehouse_code']))) {
-            throw new LogicException('The specified warehouse code is not supported.');
+            throw new LogicException(SfExpressController::ERROR_WAREHOUSE_CODE_NOT_SUPPORTED['message'], SfExpressController::ERROR_WAREHOUSE_CODE_NOT_SUPPORTED['code']);
         }
 
         // 检查物流渠道是否支持 顺丰这边同意会传 carrier & carrier_product 字段
         if ($validatedData['carrier_product'] && !SfTools::checkBulkSupportLogisticsProduct(SfTools::mapWarehouseCode($validatedData['warehouse_code']), $validatedData['carrier_product'])) {
-            throw new LogicException('The specified carrier or carrier product is not supported.');
+            throw new LogicException(SfExpressController::ERROR_CARRIER_NOT_SUPPORTED['message'], SfExpressController::ERROR_CARRIER_NOT_SUPPORTED['code']);
         }
     }
 
@@ -119,11 +120,12 @@ class SfCustomerLabelOrderService extends SfService
         $toIntQty = function ($rawQty): int {
             $numQty = is_numeric($rawQty) ? (float)$rawQty : 0.0;
             if (fmod($numQty, 1.0) != 0.0) {
-                throw new LogicException('ItemQuantity must be an integer value');
+                throw new LogicException(SfExpressController::ERROR_ITEM_QUANTITY_INVALID['message'], SfExpressController::ERROR_ITEM_QUANTITY_INVALID['code']);
             }
-            $intQty = (int)round($numQty);
+            // 已在上方确保 $numQty 为整数值，因此无需 round，直接强转为 int
+            $intQty = (int)$numQty;
             if ($intQty <= 0) {
-                throw new LogicException('ItemQuantity must be a positive integer (> 0)');
+                throw new LogicException(SfExpressController::ERROR_ITEM_QUANTITY_NOT_POSITIVE['message'], SfExpressController::ERROR_ITEM_QUANTITY_NOT_POSITIVE['code']);
             }
             return $intQty;
         };
@@ -302,7 +304,7 @@ class SfCustomerLabelOrderService extends SfService
         $existingSkus = SfCommodity::whereIn('sku_no', $allSkus)->where('sf_user_id', $sfUser->id)->get();
         $missingSkus = array_diff($allSkus, $existingSkus->pluck('sku_no')->toArray());
         if (!empty($missingSkus)) {
-            throw new LogicException('The following SkuNo do not exist: ' . implode(', ', $missingSkus));
+            throw new LogicException(SfExpressController::ERROR_SF_SKU_NOT_FOUND['message'] . implode(', ', $missingSkus), SfExpressController::ERROR_SF_SKU_NOT_FOUND['code']);
         }
 
         // 按 SkuNo 聚合数量，并映射为至美通商品ID + 数量

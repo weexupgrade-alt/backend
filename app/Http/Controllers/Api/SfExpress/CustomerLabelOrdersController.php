@@ -56,7 +56,7 @@ class CustomerLabelOrdersController extends SfExpressController
                 $accepted++;
                 $itemResults[] = [
                     'TransactionId' => $transactionId,
-                    'Result'        => 1,
+                    'Result'        => self::SUCCESS_CODE,
                     'Note'          => 'success'
                 ];
             } catch (Throwable $th) {
@@ -64,7 +64,7 @@ class CustomerLabelOrdersController extends SfExpressController
                 $rejected++;
                 $itemResults[] = [
                     'TransactionId' => $transactionId,
-                    'Result'        => 0,
+                    'Result'        => self::ERROR_CODE,
                     'Note'          => $th->getMessage()
                 ];
             }
@@ -91,6 +91,7 @@ class CustomerLabelOrdersController extends SfExpressController
         ];
     }
 
+
     /**
      * @desc 3.8 出库取消下发接口
      * DOWNLOAD_CANCEL_ORDER_SERVICE
@@ -114,59 +115,43 @@ class CustomerLabelOrdersController extends SfExpressController
 
         $cancelSaleOrders = $requestData['Body']['DownloadCancelOrderRequest']['Order'] ?? [];
 
-        // 检查下订单是否已经被取消
-        $shipmentId = $cancelSaleOrders['OrderCode'] ?? '';
-        $existingOrder = SfCustomerLabelOrder::onlyTrashed()->where('shipment_id', $shipmentId)->first();
-
-        if ($existingOrder) {
-            return [
-                'Response' => [
-                    '_attr' => [
-                        'service' => SfExpressController::getServiceNameByRoute($routeName),
-                        'lang'    => 'en_US'
-                    ],
-                    'Head'  => 'OK',
-                    'Body'  => [
-                        'DownloadCancelOrderResponse' => [
-                            'Order' => [
-                                'Result' => 1,
-                                'Note'   => 'Order already cancelled'
-                            ]
-                        ]
-                    ]
-                ]
-            ];
-        }
+        $rejected = 0;
 
         try {
             DB::beginTransaction();
             $this->cancel($cancelSaleOrders);
             DB::commit();
-            return [
-                'Response' => [
-                    '_attr' => [
-                        'service' => SfExpressController::getServiceNameByRoute($routeName),
-                        'lang'    => 'en_US'
-                    ],
-                    'Head'  => 'OK',
-                    'Body'  => [
-                        'DownloadCancelOrderResponse' => [
-                            'Order' => [
-                                'Result' => 1,
-                                'Note'   => 'OK'
-                            ]
-                        ]
-                    ]
-                ]
+            $result = [
+                'Result' => self::SUCCESS_CODE,
+                'Note'   => 'success'
             ];
         } catch (Throwable $th) {
             DB::rollBack();
-            return SfTools::baseErrorResponseStructure($routeName, [
-                'code'    => $th->getCode() ?: self::ERROR_ORDER_CANCEL_FAILED['code'],
-                'message' => $th->getMessage() ?: self::ERROR_ORDER_CANCEL_FAILED['message']
-            ]);
+            $rejected++;
+            $result = [
+                'Result' => self::ERROR_CODE,
+                'Note'   => $th->getMessage()
+            ];
         }
+
+        $head = ($rejected > 0) ? 'PART' : 'OK';
+
+        return [
+            'Response' => [
+                '_attr' => [
+                    'service' => SfExpressController::getServiceNameByRoute($routeName),
+                    'lang'    => 'en_US'
+                ],
+                'Head'  => $head,
+                'Body'  => [
+                    'DownloadCancelOrderResponse' => [
+                        'Order' => $result
+                    ]
+                ]
+            ]
+        ];
     }
+
 
     /**
      * @desc 取消订单逻辑
@@ -178,8 +163,14 @@ class CustomerLabelOrdersController extends SfExpressController
      */
     private function cancel(array $cancelSaleOrders): void
     {
+        // 检查下订单是否已经被取消
         $shipmentId = $cancelSaleOrders['OrderCode'] ?? '';
+        $existingOrder = SfCustomerLabelOrder::onlyTrashed()->where('shipment_id', $shipmentId)->first();
+        if ($existingOrder) {
+            throw new LogicException(self::ERROR_ORDER_ALREADY_CANCELLED['message'], self::ERROR_ORDER_ALREADY_CANCELLED['code']);
+        }
 
+        // 订单不存在
         $sfCustomerLabelOrder = SfCustomerLabelOrder::where('shipment_id', $shipmentId)->first();
         if (!$sfCustomerLabelOrder) {
             throw new LogicException(self::ERROR_ORDER_NOT_FOUND['message'], self::ERROR_ORDER_NOT_FOUND['code']);

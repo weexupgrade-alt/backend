@@ -40,8 +40,8 @@ class SfTools
      */
     public static function checkUserDisabled(int $userId): bool
     {
-        $user = User::where('id', $userId)->first();
-        return $user->isDisabled() || (!in_array($user->id, self::$keepAliveUser) && $user->isLimited());
+        $user = User::find($userId);
+        return !$user || $user->isDisabled() || (!in_array($user->id, self::$keepAliveUser) && $user->isLimited());
     }
 
 
@@ -142,7 +142,7 @@ class SfTools
             return 0.0;
         }
         // 顺丰要求重量单位是kg，转换并保留三位小数
-        return (float) number_format(((float)$weight / 1000), 3, '.', '');
+        return (float)number_format(((float)$weight / 1000), 3, '.', '');
     }
 
     /**
@@ -229,6 +229,32 @@ class SfTools
     }
 
     /**
+     * 基础错误响应结构。
+     *
+     * @param  string  $routeName     路由名称，用于确定服务名称
+     * @param  array   $error         错误信息数组，包含 'code' 和 'message' 键
+     * @param  string  $extraMessage  可选的额外错误信息，将附加在主错误信息后
+     *
+     * @return array 适用于 SfTools::arrayToXml 的数组结构
+     */
+    public static function baseErrorResponseStructure(string $routeName, array $error, string $extraMessage = ''): array
+    {
+        return [
+            'Response' => [
+                '_attr' => [
+                    'service' => SfExpressController::getServiceNameByRoute($routeName),
+                    'lang'    => 'en_US'
+                ],
+                'Head'  => 'ERR',
+                'Error' => [
+                    '_attr' => ['code' => $error['code']],
+                    '_text' => $error['message'] . ($extraMessage ? " ($extraMessage)" : '')
+                ]
+            ]
+        ];
+    }
+
+    /**
      * @desc 获取在sf配置的仓库ID
      * @return array
      */
@@ -306,31 +332,6 @@ class SfTools
         return SnowflakeService::getInstance()->getRequestId();
     }
 
-    /**
-     * 基础错误响应结构。
-     *
-     * @param  string  $routeName     路由名称，用于确定服务名称
-     * @param  array   $error         错误信息数组，包含 'code' 和 'message' 键
-     * @param  string  $extraMessage  可选的额外错误信息，将附加在主错误信息后
-     *
-     * @return array 适用于 SfTools::arrayToXml 的数组结构
-     */
-    public static function baseErrorResponseStructure(string $routeName, array $error, string $extraMessage = ''): array
-    {
-        return [
-            'Response' => [
-                '_attr' => [
-                    'service' => SfExpressController::getServiceNameByRoute($routeName),
-                    'lang'    => 'en_US'
-                ],
-                'Head'  => 'ERR',
-                'Error' => [
-                    '_attr' => ['code' => $error['code']],
-                    '_text' => $error['message'] . ($extraMessage ? " ($extraMessage)" : '')
-                ]
-            ]
-        ];
-    }
 
     /**
      * 生成签名。

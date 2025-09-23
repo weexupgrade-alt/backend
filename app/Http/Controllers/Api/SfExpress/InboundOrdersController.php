@@ -57,7 +57,7 @@ class InboundOrdersController extends SfExpressController
                 $accepted++;
                 $purchaseResults[] = [
                     'TransactionId' => $transactionId,
-                    'Result'        => 1,
+                    'Result'        => self::SUCCESS_CODE,
                     'Note'          => 'success'
                 ];
             } catch (Throwable $th) {
@@ -65,7 +65,7 @@ class InboundOrdersController extends SfExpressController
                 $rejected++;
                 $purchaseResults[] = [
                     'TransactionId' => $transactionId,
-                    'Result'        => 2,
+                    'Result'        => self::ERROR_CODE,
                     'Note'          => $th->getMessage()
                 ];
             }
@@ -94,7 +94,8 @@ class InboundOrdersController extends SfExpressController
     /**
      * @desc 入库域 - 入库单取消下发接口 - 不支持批量请求
      *
-     * 3.5 入库单取消下发接口 DOWNLOAD_CANCEL_RECEIPT_SERVICE
+     * 3.5 入库取消下发接口
+     * DOWNLOAD_CANCEL_RECEIPT_SERVICE
      *
      * @param  Request  $request
      *
@@ -123,25 +124,27 @@ class InboundOrdersController extends SfExpressController
             $service->cancelInboundOrder($receipt);
             DB::commit();
             $result = [
-                'Result' => 1,
+                'Result' => self::SUCCESS_CODE,
                 'Note'   => 'success'
             ];
         } catch (Throwable $th) {
             DB::rollBack();
             $rejected++;
             $result = [
-                'Result' => 2,
+                'Result' => self::ERROR_CODE,
                 'Note'   => $th->getMessage()
             ];
         }
+
         $head = ($rejected > 0) ? 'PART' : 'OK';
+
         return [
             'Response' => [
                 '_attr' => ['service' => $serviceName],
                 'Head'  => $head,
                 'Body'  => [
                     'DownloadCancelReceiptResponse' => [
-                        'Result' => $result
+                        'Receipt' => $result
                     ]
                 ]
             ]

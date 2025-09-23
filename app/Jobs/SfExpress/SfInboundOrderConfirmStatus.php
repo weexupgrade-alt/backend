@@ -71,7 +71,7 @@ class SfInboundOrderConfirmStatus implements ShouldQueue
                 'ProcessTime'   => now()->toDateTimeString(),
                 'DataStatus'    => 99
             ];
-            $pushType = 'SfInboundOrderConfirmStatus';// 异步确认入库单
+            $pushType = 'inbound-order-confirm-fail'; // 异步确认入库单失败
             // 飞书告警
             SfNotify::sfConfirmWarn(json_encode($businessData, JSON_UNESCAPED_UNICODE), $th, $pushType);
             // 标记异常原因 && 至美通订单回滚草稿 && SF 回滚草稿

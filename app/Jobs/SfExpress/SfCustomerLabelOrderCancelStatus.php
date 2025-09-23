@@ -59,7 +59,7 @@ class SfCustomerLabelOrderCancelStatus implements ShouldQueue
             return;
         }
 
-        $pushType = config('sf_express.common_service.customer-label-order-status-change.push_type') . '-rollback';
+        $pushType = 'customer-label-order-system-rollback';
         // $service = config('sf_express.common_service.customer-label-order-status-change.service');
         // $uri = config('sf_express.common_service.customer-label-order-status-change.uri');
         $sfCustomerLabelOrder = $this->bulkOutboundOrder->sfCustomerLabelOrder;

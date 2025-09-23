@@ -65,6 +65,7 @@ class InventoryController extends SfExpressController
         if ($sfCommodityData['items']->isEmpty()) {
             return SfTools::baseErrorResponseStructure($routeName, self::ERROR_ORDER_NOT_FOUND_COMMODITY);
         }
+
         // 根据搜索类型处理库存数据
         $inventoryData = $requestParams['searchType'] === self::SEARCH_TYPE_BATCH
             ? SfInventoryLogic::processBatchInventory($sfCommodityData, $warehouseId, $params)

@@ -55,7 +55,7 @@ class UsersController extends SfExpressController
                 $accepted++;
                 $vendorResults[] = [
                     'TransactionId' => $transactionId,
-                    'Result'        => 1,
+                    'Result'        => self::SUCCESS_CODE,
                     'Note'          => 'success'
                 ];
             } catch (Throwable $th) {
@@ -63,7 +63,7 @@ class UsersController extends SfExpressController
                 $rejected++;
                 $vendorResults[] = [
                     'TransactionId' => $transactionId,
-                    'Result'        => 0,
+                    'Result'        => self::ERROR_CODE,
                     'Note'          => $th->getMessage()
                 ];
             }

@@ -137,7 +137,8 @@ class SfInventoryLogic
             ->whereIn('commodity_id', $sfCommodityData['commodityIds'])
             ->where('status', WarehouseStorageCommodityBacklog::STATUS_DRAFT)
             ->groupBy('batch_id', 'commodity_id')
-            ->get()->keyBy('batch_id');
+            ->get()
+            ->keyBy('batch_id');
 
         //        //同区域转移锁定数量 todo：待确定同区域转移锁定数量是否计入锁定，因为同区域转移锁定数量关联不到批次，等后续确定一下再确定
         //        $lockTasks = WarehouseStorageTask::query()
@@ -156,7 +157,7 @@ class SfInventoryLogic
             $pageList[] = self::buildBatchInventoryItem($sfCommodity, $item, $lockCommodityBackLogs);
         }
 
-        return (new SfInventoryLogic())->buildPaginationResponse($batchItems, $pageList);
+        return self::buildPaginationResponse($batchItems, $pageList);
     }
 
     /**
@@ -202,7 +203,7 @@ class SfInventoryLogic
     /**
      * 构建分页响应结构 - 库存分页查询结构
      */
-    public function buildPaginationResponse($paginatedData, array $pageList): array
+    public static function buildPaginationResponse($paginatedData, array $pageList): array
     {
         return [
             'total'       => $paginatedData->total(),
@@ -249,7 +250,7 @@ class SfInventoryLogic
             $pageList[] = self::buildSkuInventoryItem($sfCommodity, $commodity, $warehouseStock);
         }
 
-        return (new SfInventoryLogic())->buildPaginationResponse($commodities, $pageList);
+        return self::buildPaginationResponse($commodities, $pageList);
     }
 
     /**

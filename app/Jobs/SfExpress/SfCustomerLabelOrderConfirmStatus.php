@@ -88,7 +88,7 @@ class SfCustomerLabelOrderConfirmStatus implements ShouldQueue
                 'ProcessTime'   => now()->toDateTimeString(),
                 'DataStatus'    => 99
             ];
-            $pushType = config('sf_express.common_service.customer-label-order-status-change.push_type') . '-confirm-fail';
+            $pushType = 'customer-label-order-confirm-fail';
             // $service = config('sf_express.common_service.customer-label-order-status-change.service');
             // $uri = config('sf_express.common_service.customer-label-order-status-change.uri');
 

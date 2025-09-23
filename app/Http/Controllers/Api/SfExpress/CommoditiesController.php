@@ -57,7 +57,7 @@ class CommoditiesController extends SfExpressController
                 $accepted++;
                 $itemResults[] = [
                     'TransactionId' => $transactionId,
-                    'Result'        => 1,
+                    'Result'        => self::SUCCESS_CODE,
                     'Note'          => 'success'
                 ];
             } catch (Throwable $th) {
@@ -65,7 +65,7 @@ class CommoditiesController extends SfExpressController
                 $rejected++;
                 $itemResults[] = [
                     'TransactionId' => $transactionId,
-                    'Result'        => 0,
+                    'Result'        => self::ERROR_CODE,
                     'Note'          => $th->getMessage()
                 ];
             }

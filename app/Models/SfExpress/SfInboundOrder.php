@@ -354,7 +354,7 @@ class SfInboundOrder extends Model implements Auditable
     public function afterCancel(): void
     {
         if (isset($this->inboundOrder)) {
-            // 判断可删除的状态 // todo 需要业务确定 权限范围
+            // 判断可删除的状态
             if (in_array($this->inboundOrder->state, $this->inboundOrder->adminCanDeleteStates(), true)) {
                 $this->delete_reason = self::DELETE_SF_REASON;
                 $this->save();

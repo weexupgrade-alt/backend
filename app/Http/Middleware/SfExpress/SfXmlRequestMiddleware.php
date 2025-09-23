@@ -28,7 +28,7 @@ class SfXmlRequestMiddleware
         'sf.commodity-create'        => ['Item', 'Container'],
         'sf.users-store'             => ['Vendor'],
         'sf.order-create-with-label' => ['SaleOrder', 'OrderAddedService', 'CarrierAddedService', 'OrderInvoice', 'OrderFee', 'OrderParcelCustomer', 'OrderShopInfo', 'OrderDetail'],
-        'sf.inbound-order-store' => ['PurchaseOrder', 'Detail', 'SerialNumber', 'Cabinet', 'Vehicle'],
+        'sf.inbound-order-store'     => ['PurchaseOrder', 'Detail', 'SerialNumber', 'Cabinet', 'Vehicle'],
     ];
 
     /**
@@ -71,15 +71,15 @@ class SfXmlRequestMiddleware
 
             $userId = SfTools::getSfUserId();
 
-            // 检查下用户是否禁用
-            if (SfTools::checkUserDisabled($userId)) {
-                return SfTools::errorResponse($routeName, SfExpressController::ERROR_USER_DISABLED);
-            }
-
             // 获取该用户
             $user = $this->getSfUser($userId);
             if (!$user) {
                 return SfTools::errorResponse($routeName, SfExpressController::ERROR_USER_NOT_FOUND);
+            }
+
+            // 检查下用户是否禁用
+            if (SfTools::checkUserDisabled($userId)) {
+                return SfTools::errorResponse($routeName, SfExpressController::ERROR_USER_DISABLED);
             }
 
             // 设置当前用户
