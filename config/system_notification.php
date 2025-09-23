@@ -3,6 +3,21 @@
 // @codingStandardsIgnoreStart
 return [
     [
+        'uuid' => '2c12b77f-52c2-4dfa-9740-a87a3222b36e',
+        'title' => [
+            'cn' => '2025年旺季附加费通知',
+            'en' => '2025 Peak Season Surcharge Notice',
+        ],
+        'content' => [
+            'cn' => '尊敬的至美通客户：<br>
+         您好，FedEx渠道将于2025/9/29-2026/1/18期间加收旺季附加费。其中超长/超重/异形包裹加收$6；超大件包裹加收$65；超渠道包裹加收$550。请注意费用变动，具体收费详情可咨询对应的销售经理。<br>
+         至美通祝您工作顺利、生活愉快！',
+            'en' => 'Dear ZMT Customer:  <br>
+          Greetings! FedEx will apply peak season surcharges from September 29, 2025, to January 18, 2026. The additional fees are as follows: $6 for oversized/overweight/irregular packages; $65 for oversized packages; and $550 for packages exceeding channel limits. Please be aware of these fee adjustments. For detailed pricing information, please contact your designated sales manager.  <br>
+          Wishing you success in your work and a pleasant life!',
+        ]
+    ],
+    [
         'uuid' => '283b5d3f-c4cb-42e2-bcec-a72e6d024e50',
         'title' => [
             'cn' => '2025年旺季附加费通知',
