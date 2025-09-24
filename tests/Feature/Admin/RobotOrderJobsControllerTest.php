@@ -165,7 +165,7 @@ class RobotOrderJobsControllerTest extends FeatureTestCase
             route("admin.robot.robot-scan-order", ['query' => $task->item_upc]),
         )->assertStatus(422)
         ->assertSee($order->orderId)// 订单被其他管理员锁定。
-        ->assertSee($admin1->name);  // 管理员名称
+        ->assertSee($admin1->name, false);  // 管理员名称
     }
     /**
      * 通过商品条码获取对应出库单 - 订单已被扫描失败

@@ -2943,6 +2943,8 @@
   "outbound-order-transfer.invalid": "入库单 :entryId 无效：必须为转运单，处于上架状态，且至少包含一个未关联出库单的箱子",
   "outbound-order-transfer.product-not-exist": "产品 ID :commodityId 不存在",
   "admin-permissions.permission-not-exist": "权限不存在",
+  "outbound-orders.update-package-type.invalid-order-type": "订单编号：:orderId，订单类型 :orderType 不支持批量修改包材类型",
+  "outbound-orders.update-package-type.invalid-order-status": "订单编号：:orderId，非草稿状态不支持批量修改包材类型",
   "warehouse-storage.get-stock-barcode-recommend.entry-not-found": "入库单 :entryId 不存在",
   "validation.commodity_not_exists": "产品 :barCode 不存在",
   "warehouse.no_enough_stocktake_count": "产品：:barCode，对应清点已经全部上架， 无法继续上架",

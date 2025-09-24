@@ -650,6 +650,13 @@ return [
                     'home.outbound-order-deliveries.batch-upload-tracking',
                 ],
             ],
+            [
+                'name' => '批量修改订单包材',
+                'name_en' => 'Batch Edit Package Type',
+                'values' => [
+                    'home.outbound-orders.update-order-package-type',
+                ],
+            ]
         ]
     ],
     [

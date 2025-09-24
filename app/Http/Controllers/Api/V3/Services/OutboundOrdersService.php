@@ -503,7 +503,6 @@ class OutboundOrdersService
                         'erp_name' => $requestParams['erp_name'] ?? null,
                         'erp_order_id' => $requestParams['erp_order_id'] ?? null,
                     ]);
-                    $this->backendTaskConfirm($order);
                 } elseif ($order->order_type == OutboundOrder::TYPE_BILL_TO_THIRD) {
                     $order->createBillToThirdOrderFromData([
                         'items' => $box['items'],
@@ -520,7 +519,6 @@ class OutboundOrdersService
                         'erp_name' => $requestParams['erp_name'] ?? null,
                         'erp_order_id' => $requestParams['erp_order_id'] ?? null,
                     ]);
-                    $this->backendTaskConfirm($order);
                 } else {
                     $commodities = $requestParams['commodities'];// 非转运 产品信息
                     $formData['packing_list_url'] = $packingListUrl;
@@ -529,8 +527,11 @@ class OutboundOrdersService
                     $formData['erp_name'] = $requestParams['erp_name'];
                     $formData['erp_order_id'] = $requestParams['erp_order_id'];
                     $order->createOrderFromData($commodities, $boxes, $formData, $isTransport);
-                    $this->backendTaskConfirm($order);
                 }
+                // 创建订单成功后，事务提交之后，才执行创建确认订单异步任务
+                DB::afterCommit(function () use ($order) {
+                    $this->backendTaskConfirm($order);
+                });
                 return ['orderId' => $order->orderId];
             });
         }
