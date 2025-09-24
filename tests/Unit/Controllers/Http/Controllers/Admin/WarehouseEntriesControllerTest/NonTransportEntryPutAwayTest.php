@@ -442,7 +442,7 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
         //清点和上架数量不一致
         $requestData = [
             'id' => $entry->id,
-            'stocktake_id' => $stockTakeId,
+            'stocktake_id' => $stockTake->id,
             'shelves_data' => [
                 [
                     'commodity_id' => $this->commodity1->id,
