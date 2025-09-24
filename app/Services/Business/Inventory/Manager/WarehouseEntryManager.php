@@ -228,7 +228,17 @@ class WarehouseEntryManager extends InventoryManager
         }
 
         if ($stockTake->status != InboundOrderStocktake::STATUS_FINISHED) {
-            $stockTake->runEvent('finished');
+            // 清点单不能够在直接完成，需要看下清点详情内的产品是否全部完成
+            $isAllFinished = true;
+            $stockTake->items->each(function ($item) use (&$isAllFinished) {
+                if ($item->put_item_count < $item->count) {
+                    $isAllFinished = false;
+                }
+            });
+            // 这里只有非转运需要这个判断
+            if ($isAllFinished || $stockTake->is_transport) {
+                $stockTake->runEvent('finished');
+            }
         }
     }
 }

@@ -669,6 +669,22 @@ return [
                 ],
             ],
             [
+                'key' => 'warehouse-entries.pda-put-away',
+                'name' => 'pda头程单上架',
+                'name_en' => 'PDA Inbound Order Shelving',
+                'values' => [
+                    'admin.warehouse-storage.get-stock-barcode-recommend',
+                    'admin.warehouse-entries.pda-put-away'
+                ],
+                'depend_permissions' => [
+                    'warehouse-storage-get-stock-take',
+                    'warehouse-entries-recommend',
+                    'warehouse-storage-stock-take-print',
+                    'warehouse-storage-stock-take',
+                    'admin.warehouse-entries.search',
+                ],
+            ],
+            [
                 'key' => 'warehouse-entries-items-check',
                 'name' => '清点头程单货物',
                 'name_en' => 'Check Inbound Goods',

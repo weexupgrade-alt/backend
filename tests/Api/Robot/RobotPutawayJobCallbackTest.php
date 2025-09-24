@@ -35,6 +35,7 @@ use Tests\TestCase;
 use Tests\Traits\SignIn;
 use Tymon\JWTAuth\Facades\JWTAuth;
 
+// @codingStandardsIgnoreStart
 class RobotPutawayJobCallbackTest extends TestCase
 {
     use DatabaseTransactions;
@@ -207,6 +208,7 @@ class RobotPutawayJobCallbackTest extends TestCase
         ]);
         factory(InboundOrderStocktakeItem::class)->create([
             'stocktake_id' => $stocktake->id,
+            'put_item_count' => 0,
         ]);
         $robotTask = factory(WarehouseStorageRobotTask::class)->create();
         $job = factory(RobotPutawayJob::class)->create([
@@ -615,6 +617,7 @@ class RobotPutawayJobCallbackTest extends TestCase
         ]);
         factory(InboundOrderStocktakeItem::class)->create([
             'stocktake_id' => $stocktake->id,
+            'put_item_count' => 0,
         ]);
         $robotTask = factory(WarehouseStorageRobotTask::class)->create();
         $job = factory(RobotPutawayJob::class)->create([
@@ -687,6 +690,7 @@ class RobotPutawayJobCallbackTest extends TestCase
             'count' => 5,
             'unqualified_count' => 0,
             'entry_max_count' => $entryBoxItem->count,
+            'put_item_count' => 0,
         ]);
         $stocktakeItem2 = factory(InboundOrderStocktakeItem::class)->create([
             'stocktake_id' => $stocktake->id,
@@ -695,6 +699,7 @@ class RobotPutawayJobCallbackTest extends TestCase
             'count' => 5,
             'unqualified_count' => 0,
             'entry_max_count' => $entryBoxItem->count,
+            'put_item_count' => 0,
         ]);
 
         // 构建储位信息
@@ -1134,6 +1139,7 @@ class RobotPutawayJobCallbackTest extends TestCase
             'count' => 5,
             'unqualified_count' => 0,
             'entry_max_count' => $entryBoxItem->count,
+            'put_item_count' => 0,
         ]);
         $stocktakeItem2 = factory(InboundOrderStocktakeItem::class)->create([
             'stocktake_id' => $stocktake->id,
@@ -1142,6 +1148,7 @@ class RobotPutawayJobCallbackTest extends TestCase
             'count' => 5,
             'unqualified_count' => 0,
             'entry_max_count' => $entryBoxItem->count,
+            'put_item_count' => 0,
         ]);
 
         // 构建储位信息
@@ -1250,3 +1257,4 @@ class RobotPutawayJobCallbackTest extends TestCase
         $this->assertEquals(20, $storage->refresh()->total_mounted_count);
     }
 }
+// @codingStandardsIgnoreEnd

@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Redis;
 use Tests\TestCase;
 use Tests\Traits\SignIn;
 
+// @codingStandardsIgnoreStart
 class ShelvesStorageInfoTest extends TestCase
 {
     use DatabaseTransactions;
@@ -302,6 +303,7 @@ class ShelvesStorageInfoTest extends TestCase
             'count' => 10,
             'stocktake_id' => $stockTake->id,
             'warehouse_id' => 1,
+            'put_item_count' => 0,
         ]);
 
         // 走推荐储位流程
@@ -337,6 +339,7 @@ class ShelvesStorageInfoTest extends TestCase
             'count' => 10,
             'stocktake_id' => $stockTake->id,
             'warehouse_id' => 1,
+            'put_item_count' => 0,
         ]);
         $commodity2 = factory(Commodity::class)->create();
         $item2 = factory(InboundOrderStocktakeItem::class)->create([
@@ -344,6 +347,7 @@ class ShelvesStorageInfoTest extends TestCase
             'count' => 10,
             'stocktake_id' => $stockTake->id,
             'warehouse_id' => 1,
+            'put_item_count' => 0,
         ]);
 
         // 走推荐储位流程
@@ -735,3 +739,4 @@ class ShelvesStorageInfoTest extends TestCase
     }
     // @codingStandardsIgnoreEnd
 }
+// @codingStandardsIgnoreEnd

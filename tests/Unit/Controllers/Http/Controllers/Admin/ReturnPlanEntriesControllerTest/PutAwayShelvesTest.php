@@ -13,6 +13,7 @@ use App\WarehouseStorage;
 use Mockery\MockInterface;
 use Tests\Unit\UnitTestCase;
 
+// @codingStandardsIgnoreStart
 class PutAwayShelvesTest extends UnitTestCase
 {
     /**
@@ -76,6 +77,7 @@ class PutAwayShelvesTest extends UnitTestCase
             'entry_max_count' => 2,
             'user_id' => $userId,
             'box_id' => $entryBox->id,
+            'put_item_count' => 0,
         ]);
 
         // 找一个储位
@@ -108,3 +110,4 @@ class PutAwayShelvesTest extends UnitTestCase
         $entryBox->refresh();
     }
 }
+// @codingStandardsIgnoreEnd

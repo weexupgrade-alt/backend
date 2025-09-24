@@ -23,6 +23,7 @@ use Illuminate\Support\Facades\Redis;
 use Tests\TestCase;
 use Tests\Traits\SignIn;
 
+// @codingStandardsIgnoreStart
 class TransportShelvesStorageInfoTest extends TestCase
 {
     use DatabaseTransactions;
@@ -306,6 +307,7 @@ class TransportShelvesStorageInfoTest extends TestCase
             'count' => 10,
             'stocktake_id' => $stockTake->id,
             'warehouse_id' => 1,
+            'put_item_count' => 0,
         ]);
 
         // 走推荐储位流程
@@ -342,6 +344,7 @@ class TransportShelvesStorageInfoTest extends TestCase
             'count' => 10,
             'stocktake_id' => $stockTake->id,
             'warehouse_id' => 1,
+            'put_item_count' => 0,
         ]);
         $commodity2 = factory(Commodity::class)->create();
         $item2 = factory(InboundOrderStocktakeItem::class)->create([
@@ -349,6 +352,7 @@ class TransportShelvesStorageInfoTest extends TestCase
             'count' => 10,
             'stocktake_id' => $stockTake->id,
             'warehouse_id' => 1,
+            'put_item_count' => 0,
         ]);
 
         // 走推荐储位流程
@@ -391,6 +395,7 @@ class TransportShelvesStorageInfoTest extends TestCase
             'count' => 0,
             'stocktake_id' => $stockTake->id,
             'warehouse_id' => 1,
+            'put_item_count' => 0,
         ]);
         $commodity2 = factory(Commodity::class)->create();
         $item2 = factory(InboundOrderStocktakeItem::class)->create([
@@ -398,6 +403,7 @@ class TransportShelvesStorageInfoTest extends TestCase
             'count' => 10,
             'stocktake_id' => $stockTake->id,
             'warehouse_id' => 1,
+            'put_item_count' => 0,
         ]);
 
         // 走推荐储位流程
@@ -635,3 +641,4 @@ class TransportShelvesStorageInfoTest extends TestCase
         }
     }
 }
+// @codingStandardsIgnoreEnd

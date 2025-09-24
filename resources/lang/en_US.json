@@ -1607,7 +1607,7 @@
   "storage-manager.validate-stock-take-and-put-away-data-agree.arrived-truck-count-required": "Arrived truck count is required",
   "storage-manager.validate-stock-take-and-put-away-data-agree.non-truck-batch-cannot-fill-truck-count": "Non-truck batch cannot fill truck count",
   "storage-manager.validate-stock-take-and-put-away-data-agree.commodity-not-shelved": "Found commodities in stock take but not shelved",
-  "storage-manager.validate-stock-take-and-put-away-data-agree.stock-take-shelves-count-mismatch": "Commodity :barCode stock take and shelves count mismatch",
+  "storage-manager.validate-stock-take-and-put-away-data-agree.stock-take-shelves-count-mismatch": "Commodity :barCode Count remaining quantity does not match expected shelf quantity",
   "storage-manager.validate-stock-take-and-put-away-data-agree.box-count-mismatch": "Shelved box count does not match stock take",
   "storage-manager.validate-stock-take-and-put-away-data-agree.box-not-shelved": "Box ID :boxId; counted but not shelved",
   "storage-manager.validate-stock-take-and-put-away-data-agree.stock-take-completed": "Stock take already completed, cannot repeat shelving",
@@ -3038,5 +3038,10 @@
   "admin-permissions.permission-not-exist": "permission not exist",
   "outbound-orders.update-package-type.invalid-order-type": "Order number: :orderId, order type: :orderType. Batch modification of packaging material type is not supported",
   "outbound-orders.update-package-type.invalid-order-status": "Order number: :orderId, batch modification of packaging material types is not supported for non draft status",
-  "the.end.line":"结束行，翻译内容加在这一行的上面，避免合并冲突"
+  "warehouse-storage.get-stock-barcode-recommend.entry-not-found": "The entry :entryId does not exist",
+  "validation.commodity_not_exists": "Commodity :barCode does not exist",
+  "warehouse.no_enough_stocktake_count": "Commodity :barCode, corresponding inventory has been fully listed, unable to continue listing",
+  "warehouse.no_count_stocktake_count": "Commodity :barCode, corresponding to the remaining number of items that can be listed being less than the number that needs to be listed, cannot continue to be listed",
+  "warehouse.no_stocktake_data_found": "Inventory receipt: :entryId, corresponding inventory data does not exist",
+  "the.end.line": "结束行，翻译内容加在这一行的上面，避免合并冲突"
 }

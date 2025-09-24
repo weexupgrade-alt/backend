@@ -8,6 +8,7 @@ use App\Helper;
 use App\Http\Requests\Admin\WarehousesStorage\ContainerRequest;
 use App\Http\Requests\Admin\WarehousesStorage\DeleteStockTakeRequest;
 use App\Http\Requests\Admin\WarehousesStorage\GetCommodityBatchRequest;
+use App\Http\Requests\Admin\WarehousesStorage\GetStockBarcodeRecommendRequest;
 use App\Http\Requests\Admin\WarehousesStorage\GetStockTakeRequest;
 use App\Http\Requests\Admin\WarehousesStorage\SetStorageAllowTypeRequest;
 use App\Http\Requests\Admin\WarehousesStorage\StockTakePrintRequest;
@@ -21,6 +22,7 @@ use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
 use App\Services\Business\Inventory\StockTakeManager\StockTakeManager;
 use App\Services\Business\Inventory\StockTakeManager\WarehouseEntriesStockTakeManager;
+use App\Services\Business\Inventory\StorageManager\ShelvesManager;
 use App\Services\Business\Inventory\StorageManager\StorageManager;
 use App\WarehouseStorage;
 use App\WarehouseStorageBoxCommodity;
@@ -45,6 +47,73 @@ class WarehouseStorageController extends BaseController
             return $this->response([], Helper::trans('warehouse-storage.container.storage-not-found'), 400);
         }
         return $this->response($container);
+    }
+
+    public function getStockBarcodeRecommend(GetStockBarcodeRecommendRequest $request)
+    {
+        $warehouseId = $request->input('warehouseId');
+        $entryId = $request->input('entryId');
+        /** @var Commodity $commodity */
+        $commodity = $request->input('commodity');
+
+        // 拿取头程单信息
+        $inboundOrder = InboundOrder::query()
+            ->where('entryId', $entryId)
+            ->where('warehouse_id', $warehouseId)
+            ->first();
+
+        if (empty($inboundOrder)) {
+            throw new LogicException(
+                Helper::trans('warehouse-storage.get-stock-barcode-recommend.entry-not-found', [
+                    'entryId' => $entryId
+                ])
+            );
+        }
+
+        // 拿取此头程内所有的清点单和清点详请
+        $stocktake = InboundOrderStocktake::query()
+            ->whereIn('source', [
+                InboundOrderStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT,
+                InboundOrderStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES
+            ])
+            ->where('source_id', $inboundOrder->id)
+            ->where('status', '<>', InboundOrderStocktake::STATUS_FINISHED)
+            ->get();
+
+        // 此数值为此头程清点单内，此商品已清点还未上架的数量。
+        $commodityCount = 0;
+        // 接下来去循环所有的清点详情，找到对应的产品数据
+        $stocktake->each(function ($item) use ($commodity, &$commodityCount) {
+            $item->items->each(function ($item) use ($commodity, &$commodityCount) {
+                if ($item->commodity_id == $commodity->id) {
+                    $commodityCount += $item->count - $item->put_item_count;
+                }
+            });
+        });
+
+        // 针对需要上架的产品数量进行储位推荐
+        $data = [
+            'data' => [],
+        ];
+        // 走单个商品推荐
+        $manager = new ShelvesManager(
+            "",
+            $commodity->id,
+            $warehouseId,
+            $commodityCount,
+            ShelvesManager::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+            $inboundOrder->id
+        );
+
+        $shelvesStorageInfo = $manager->shelvesStorageInfo();
+        $data['data'] += $shelvesStorageInfo;
+        $data['total'] = count($data['data']);
+        // 在返回之前，查看本次推荐的储位当中是否有缓存的储位，现阶段是一个总览的显示，不用每个储位的缓存时间都拉出来，
+        $cacheStorageTime = collect($data['data'])->max('cacheStorageTime');
+        $data['cacheStorageTime'] = $cacheStorageTime;
+        $data['commodityCount'] = $commodityCount;
+        $data['nowQueryTime'] = time();
+        return $this->response(compact('data'));
     }
 
     public function stockTake(StockTakeRequest $request)
