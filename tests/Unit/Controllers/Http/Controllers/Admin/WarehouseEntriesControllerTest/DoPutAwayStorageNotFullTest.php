@@ -22,6 +22,7 @@ class DoPutAwayStorageNotFullTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->artisan('migrate');
         $this->seed(TestingSeeder::class);
         $this->mock("user_panel", function ($mock) {
             $mock->shouldReceive('pushUser')->withAnyArgs();
@@ -201,6 +202,12 @@ class DoPutAwayStorageNotFullTest extends TestCase
             ->whereNull('commodity_id')
             ->where('warehouse_id', 1)
             ->first();
+        $item3 = factory(InboundOrderStocktakeItem::class)->create([
+            'commodity_id' => $commodity1->id,
+            'count' => 5,
+            'stocktake_id' => $stockTake->id,
+            'put_item_count' => 0,
+        ]);
         $requestData = [
             'id' => $entry->id,
             'stocktake_id' => $stockTake->id,
@@ -212,7 +219,7 @@ class DoPutAwayStorageNotFullTest extends TestCase
                     'container_id' => $storageStack->container_id,
                     'count' => 5,
                     'maxcount' => '10',
-                    'stocktake_item_id' => $item1->id,
+                    'stocktake_item_id' => $item3->id,
                 ],
             ]
         ];

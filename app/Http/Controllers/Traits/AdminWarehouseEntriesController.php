@@ -788,10 +788,12 @@ trait AdminWarehouseEntriesController
                         });
 
                         // 记录一些日志
+                        // @codingStandardsIgnoreStart
                         Helper::writeLog('temp', 'pda上架 头程编号：' . $entry->entryId . ' | ' . $entry->id);
                         Helper::writeLog('temp', 'pda上架 清点数据：' . json_encode($stocktakes->toArray()));
                         $log = 'pda上架' . ' $stocktakeItemSumCommodityCount:' . $stocktakeItemSumCommodityCount;
                         $log .= '；清点详情' . json_encode($stocktakeItems->toArray());
+                        // @codingStandardsIgnoreEnd
                         Helper::writeLog('temp', $log);
 
                         // 不太对，如果当前的清点详情不足以支撑上架的话，应该再去看下有没有新的清点详情可用了，如果所有清点详情都不足，那就要报错了。

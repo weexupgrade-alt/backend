@@ -730,10 +730,22 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
             ->whereNull('commodity_id')
             ->where('warehouse_id', 1)
             ->first();
+        $stockTake = factory(InboundOrderStocktake::class)->create([
+            'status' => InboundOrderStocktake::STATUS_PRINTED,
+        ]);
+        $stockTake->status = InboundOrderStocktake::STATUS_PRINTED;
+        $stockTake->save();
+
+        $item = factory(InboundOrderStocktakeItem::class)->create([
+            'commodity_id' => $this->commodity1,
+            'count' => 20,
+            'stocktake_id' => $stockTake->id,
+            'put_item_count' => 0,
+        ]);
         // 整理需要上架的商品数据
         $requestData = [
             'id' => $entry->id,
-            'stocktake_id' => $stockTakeId,
+            'stocktake_id' => $stockTake->id,
         ];
         $shelvesData = [
             [
@@ -743,7 +755,7 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
                 'container_id' => $storage->container_id,
                 'count' => 20,
                 'maxcount' => '30',
-                'stocktake_item_id' => $itemId,
+                'stocktake_item_id' => $item->id,
             ]
         ];
         $stockTake->refresh();
@@ -790,11 +802,23 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
             'is_transport' => false,
             'is_truck' => false,
         ]);
+        $stockTake = factory(InboundOrderStocktake::class)->create([
+            'status' => InboundOrderStocktake::STATUS_PRINTED,
+        ]);
+        $stockTake->status = InboundOrderStocktake::STATUS_PRINTED;
+        $stockTake->save();
+
+        $item = factory(InboundOrderStocktakeItem::class)->create([
+            'commodity_id' => $this->commodity1,
+            'count' => 20,
+            'stocktake_id' => $stockTake->id,
+            'put_item_count' => 0,
+        ]);
         // 沿用之前密集区储位
         // 整理需要上架的商品数据
         $requestData = [
             'id' => $entry->id,
-            'stocktake_id' => $stockTakeId,
+            'stocktake_id' => $stockTake->id,
         ];
         $shelvesData = [
             [
@@ -804,7 +828,7 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
                 'container_id' => $storage->container_id,
                 'count' => 20,
                 'maxcount' => '40',
-                'stocktake_item_id' => $itemId,
+                'stocktake_item_id' => $item->id,
             ]
         ];
         $requestData['shelves_data'] = $shelvesData;

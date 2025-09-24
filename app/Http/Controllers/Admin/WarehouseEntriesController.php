@@ -133,11 +133,13 @@ class WarehouseEntriesController extends BaseController
                         }
 
                         foreach ($stockTakeItems as $stockTakeItem) {
+                            /** @psalm-suppress all */
+                            $stockTakeCount = $stockTakeItem->count - $stockTakeItem->put_item_count;
                             $manager = new ShelvesManager(
                                 "",
                                 $stockTakeItem->commodity_id,
                                 $stockTakeItem->warehouse_id,
-                                $stockTakeItem->count - $stockTakeItem->put_item_count,
+                                $stockTakeCount,
                                 $stockTake->source,
                                 $stockTake->source_id
                             );

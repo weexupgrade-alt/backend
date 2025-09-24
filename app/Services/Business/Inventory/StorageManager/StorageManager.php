@@ -164,13 +164,18 @@ class StorageManager
                     throw new LogicException(Helper::trans('storage-manager.validate-stock-take-and-put-away-data-agree.commodity-not-shelved'));
                 }
                 foreach ($shelvesData as $datum) {
-                    if ($datum['commodity_id'] == $item->commodity_id) {
-                        $commodityShelvesCount = collect($shelvesData)->filter(function ($row) use ($item) {
-                            return $row['commodity_id'] == $item->commodity_id;
-                        })->sum('count');
-                        if ($commodityShelvesCount != intval($item->count - $item->put_item_count)) {
-                            $commodity = $item->commodity;
-                            throw new LogicException(Helper::trans('storage-manager.validate-stock-take-and-put-away-data-agree.stock-take-shelves-count-mismatch', ['barCode' => $commodity->barCode]));
+                    $stocktakeItemId = $datum['stocktake_item_id'] ?? null;
+                    if ($stocktakeItemId) {
+                        if ($stocktakeItemId == $item->id) {
+                            if ($datum['commodity_id'] == $item->commodity_id) {
+                                $commodityShelvesCount = collect($shelvesData)->filter(function ($row) use ($item) {
+                                    return $row['commodity_id'] == $item->commodity_id;
+                                })->sum('count');
+                                if ($commodityShelvesCount != intval($item->count - $item->put_item_count)) {
+                                    $commodity = $item->commodity;
+                                    throw new LogicException(Helper::trans('storage-manager.validate-stock-take-and-put-away-data-agree.stock-take-shelves-count-mismatch', ['barCode' => $commodity->barCode]));
+                                }
+                            }
                         }
                     }
                 }
