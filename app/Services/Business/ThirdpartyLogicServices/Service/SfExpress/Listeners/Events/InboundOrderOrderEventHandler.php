@@ -6,6 +6,7 @@ use App\Events\StateMachineAfterEvent;
 use App\Exceptions\LogicException;
 use App\InboundOrder;
 use App\Jobs\SfExpress\SfInboundOrderDetailPush;
+use App\Jobs\SfExpress\SfInboundOrderStatusChange;
 use App\Models\SfExpress\SfInboundOrder;
 
 class InboundOrderOrderEventHandler
@@ -37,10 +38,27 @@ class InboundOrderOrderEventHandler
         }
 
         switch ($toState) {
-            case InboundOrder::STATE_ON_SHELVES:
+            case InboundOrder::STATE_RESERVED://已预约
+                $sfInboundOrder->runEvent('reserved');// 预约状态 到仓-卸货
+                SfInboundOrderStatusChange::dispatch($model, $fromState, $toState, SfInboundOrder::STATE_SF_ARRIVED)//到仓
+                    ->onQueue('sf-express:inbound-order-status-change')
+                    ->afterCommit();
+                break;
+            case InboundOrder::STATE_ON_SHELVES://已上架
                 $sfInboundOrder->runEvent('finished');// 上架状态
-                // 出库单详情推送
-                SfInboundOrderDetailPush::dispatch($model, $fromState, $toState)->onQueue('sf-express:customer-inbound-order-detail-push')->afterCommit();
+                // 入库单详情推送
+                SfInboundOrderDetailPush::dispatch($model, $fromState, $toState)
+                    ->onQueue('sf-express:customer-inbound-order-detail-push')
+                    ->afterCommit();
+                SfInboundOrderStatusChange::dispatch($model, $fromState, $toState, SfInboundOrder::STATE_SF_UNLOAD)//卸货
+                    ->onQueue('sf-express:inbound-order-status-change');
+                // 入库单状态变更回传至美通「已上架」 => 收货状态回传 + 上架状态回传
+                SfInboundOrderStatusChange::dispatch($model, $fromState, $toState, SfInboundOrder::STATE_SF_RECEIVED)//收货
+                    ->onQueue('sf-express:inbound-order-status-change')
+                    ->afterCommit();
+                SfInboundOrderStatusChange::dispatch($model, $fromState, $toState, SfInboundOrder::STATE_SF_SHELVED)//上架
+                    ->onQueue('sf-express:inbound-order-status-change')
+                    ->afterCommit();
                 break;
             default:
                 break;

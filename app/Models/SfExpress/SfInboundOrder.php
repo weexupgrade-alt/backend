@@ -96,10 +96,17 @@ class SfInboundOrder extends Model implements Auditable
     public string $order_type = SfInboundOrder::class;
     public const STATE_DRAFT = 'draft';//草稿
     public const STATE_ACCEPTED = 'accepted';//接单成功
+    public const STATE_RESERVED = 'reserved';//已预约入库=> 到仓-收货
     public const STATE_ON_SHELVES = 'on_shelves';//已上架
     public const STATE_CANCELLED = 'cancelled';//订单取消成功
     public const DELETE_REASON_SYSTEM_CONFIRM_FAIL = 'system_confirm_fail';
     public const DELETE_SF_REASON = 'SF deleted';
+
+    // 顺丰入库状态码
+    public const STATE_SF_ARRIVED = '10';//3.22 入库到仓回传
+    public const STATE_SF_UNLOAD = '20';//3.23 入库卸货回传
+    public const STATE_SF_RECEIVED = '30';//3.24 入库收货回传
+    public const STATE_SF_SHELVED = '40';//3.25 入库上架回传
 
 
     // 顺丰运输类型 - 至美通运输类型映射 //partly:散卡 express:快递 full:整柜
@@ -273,7 +280,7 @@ class SfInboundOrder extends Model implements Auditable
 
         $events = [
             [
-                'name'   => 'accept',
+                'name'   => 'accept',//完成接单
                 'from'   => static::STATE_DRAFT,
                 'to'     => static::STATE_ACCEPTED,
                 'before' => function () {
@@ -284,8 +291,13 @@ class SfInboundOrder extends Model implements Auditable
                 }
             ],
             [
-                'name' => 'finished',
-                'from' => [static::STATE_ACCEPTED],
+                'name'   => 'reserved',//完成到仓-收货,至美通内部「已预约」
+                'from'   => static::STATE_ACCEPTED,
+                'to'     => static::STATE_RESERVED
+            ],
+            [
+                'name' => 'finished',// 上架完成
+                'from' => [static::STATE_RESERVED],
                 'to'   => static::STATE_ON_SHELVES,
             ],
             [
@@ -315,7 +327,8 @@ class SfInboundOrder extends Model implements Auditable
     {
         return [
             static::STATE_DRAFT,// 草稿
-            static::STATE_ACCEPTED, // 已确认
+            static::STATE_ACCEPTED, // 已确认-接单成功
+            static::STATE_RESERVED, // 已预约
             static::STATE_ON_SHELVES, // 已上架
         ];
     }
@@ -403,5 +416,20 @@ class SfInboundOrder extends Model implements Auditable
         if ($this->inboundOrder) {
             $this->inboundOrder->runEvent('approve_failed');// 回滚草稿
         }
+    }
+
+    /**
+     * @desc 获取入库单-产品SKU对应的至美通商品ID
+     *
+     * @return array
+     * @throws Throwable
+     */
+    public function getInboundOrderProductIds(): array
+    {
+        $skuNos = array_column($this->details['detail'], 'sku_no');
+        return SfCommodity::query()
+            ->whereIn('sku_no', $skuNos)
+            ->pluck('commodity_id', 'sku_no')
+            ->toArray();
     }
 }

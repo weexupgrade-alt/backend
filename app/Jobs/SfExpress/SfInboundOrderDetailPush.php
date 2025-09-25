@@ -54,10 +54,10 @@ class SfInboundOrderDetailPush implements ShouldQueue
         // 业务数据
         $businessData = [
             'TransactionId'      => SfTools::makeUniqueTransactionId(),
-            'CompanyCode'        => $sfInboundOrder->company_code ?? 0,
-            'WarehouseCode'      => $sfInboundOrder->warehouse_code ?? 0,
-            'ErpOrder'           => $sfInboundOrder->erp_order ?? 0,
-            'ReceiptId'          => $sfInboundOrder->receipt_id ?? 0,
+            'CompanyCode'        => $sfInboundOrder->company_code,
+            'WarehouseCode'      => $sfInboundOrder->warehouse_code,
+            'ErpOrder'           => $sfInboundOrder->erp_order,
+            'ReceiptId'          => $sfInboundOrder->receipt_id,
             'CloseDate'          => $this->inboundOrder->put_on_at,// 关单时间-上架时间
             'Details'            => $this->formatOrderDetails($sfInboundOrder, $this->inboundOrder)
         ];

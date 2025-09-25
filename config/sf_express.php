@@ -58,6 +58,12 @@ return [
             'body'      => 'UploadPurchaseOrderRequest',
             'uri'       => 'inboundjavaprocess/nwms/nwmsinboundupload'
         ],
+        'inbound-order-status-change' => [                       // 3.22 - 3.25 入库单状态回传接口
+            'push_type' => 'inbound-status-change',
+            'service'   => 'UPLOAD_PURCHASE_ORDER_STATUS_SERVICE',
+            'body'      => 'UploadPurchaseOrderStatusRequest',
+            'uri'       => 'inboundjavaprocess/nwms/nwmsinboundupload/todo' // todo 未确定
+        ],
     ],
     'supported_warehouses'                => [
         'TX1',
