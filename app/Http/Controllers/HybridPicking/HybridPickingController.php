@@ -149,18 +149,11 @@ class HybridPickingController extends Controller
                     }
                 }
             } catch (LogicException $e) {
-                return response([
-                    'message' => 'Fail',
-                    'errorInfo' => $e->getMessage(),
-                    'code' => 422,
-                ], 422);
+                return $this->response([], $e->getMessage(), 400);
             }
         }
 
-        return response([
-            'message' => 'success',
-            'code' => 200,
-        ], 200);
+        return $this->response();
     }
 
 
@@ -246,18 +239,11 @@ class HybridPickingController extends Controller
                     }
                 }
             } catch (LogicException $e) {
-                return response([
-                    'message' => 'Fail',
-                    'errorInfo' => $e->getMessage(),
-                    'code' => 422,
-                ], 422);
+                return $this->response([], $e->getMessage(), 400);
             }
         }
 
-        return response([
-            'message' => 'success',
-            'code' => 200,
-        ], 200);
+        return $this->response();
     }
 
     public function resortFinish(Request $request)
@@ -350,18 +336,11 @@ class HybridPickingController extends Controller
                     }
                 }
             } catch (LogicException $e) {
-                return response([
-                    'message' => 'Fail',
-                    'errorInfo' => $e->getMessage(),
-                    'code' => 422,
-                ], 422);
+                return $this->response([], $e->getMessage(), 400);
             }
         }
 
-        return response([
-            'message' => 'success',
-            'code' => 200,
-        ], 200);
+        return $this->response();
     }
 }
 // @codingStandardsIgnoreEnd

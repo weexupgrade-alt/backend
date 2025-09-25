@@ -304,30 +304,46 @@ class HybridPickingOrderJobsController extends Controller
             throw new LogicException("请输入商品条码");
         }
 
-        // 二次分拣任务情况统计
         $orderJobTableName = (new HybridPickingOrderJob())->getTable();
         $orderJobTaskTableName = (new HybridPickingOrderJobTask())->getTable();
-        $tasks = DB::table($orderJobTaskTableName . ' as task')
+
+        $baseQuery = DB::table($orderJobTaskTableName . ' as task')
             ->join($orderJobTableName . ' as job', 'task.job_id', '=', 'job.id')
             ->select(
-                ['task.id', 'task.item_upc', 'task.exec_qty', 'task.job_id as job_id', 'task.resort_batch_id', 'job.label_sn']
+                ['task.id', 'task.item_upc', 'task.exec_qty', 'task.job_id as job_id', 'task.resort_batch_id', 'job.label_sn','task.resort_user_id']
             )
             ->where('task.state', HybridPickingOrderJobTask::STATE_PICKCOMPLETED)
             ->where('job.state', HybridPickingOrderJobTask::STATE_PROCESSING)
-            ->where('task.item_upc', $barcode)
-            ->whereNull('task.resort_batch_id')
+            ->where('task.item_upc', $barcode);
+
+        // 查询未完成的历史数据
+        $remainTasks = (clone $baseQuery)
+            ->where('task.resort_user_id', auth()->user()->id)
             ->orderByDesc('task.exec_qty')
             ->get();
-        if ($tasks->isEmpty()) {
-            // @codingStandardsIgnoreLine
-            throw new LogicException("未找到可二次分拣的任务");
+        if ($remainTasks->isNotEmpty()) {
+            $resortBatchId = $remainTasks->first()->resort_batch_id;
+            $tasks = $remainTasks;
+        } else {
+            $tasks = (clone $baseQuery)->whereNull('task.resort_batch_id')
+                ->orderByDesc('task.exec_qty')
+                ->get();
+            if ($tasks->isEmpty()) {
+                // @codingStandardsIgnoreLine
+                throw new LogicException("未找到可二次分拣的任务");
+            }
+            $resortBatchId = SnowflakeService::getInstance()->snowflake->id();
+            $ids = $tasks->pluck('id');
+            // 更新二次分拣批次ID
+            DB::transaction(function () use ($ids, $resortBatchId) {
+                HybridPickingOrderJobTask::whereIn('id', $ids)->update(
+                    [
+                        'resort_batch_id' => $resortBatchId,
+                        'resort_user_id' => auth()->user()->id
+                    ]
+                );
+            });
         }
-        $resortBatchId = SnowflakeService::getInstance()->snowflake->id();
-        $ids = $tasks->pluck('id');
-        // 更新二次分拣批次ID
-        DB::transaction(function () use ($ids, $resortBatchId) {
-            HybridPickingOrderJobTask::whereIn('id', $ids)->update(['resort_batch_id' => $resortBatchId]);
-        });
         $data = [
             'resort_batch_id' => $resortBatchId,
             'tasks' => $tasks,

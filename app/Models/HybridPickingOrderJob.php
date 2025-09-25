@@ -618,7 +618,6 @@ class HybridPickingOrderJob extends Model implements Auditable
                             if ( $hybridPickingOrderJobTask->state ==  HybridPickingOrderJobTask::STATE_PICKCOMPLETED)
                             {
                                 // 更新 jobTask
-                                $hybridPickingOrderJobTask->resort_user_id = $task['ResortUserId'];
                                 $hybridPickingOrderJobTask->resorted_at = Carbon::now();
                                 $hybridPickingOrderJobTask->state = HybridPickingOrderJobTask::STATE_SORTED;
                                 $hybridPickingOrderJobTask->save();
@@ -716,14 +715,6 @@ class HybridPickingOrderJob extends Model implements Auditable
                                 ) {
                                     $hybridPickingOrderJobTask->exec_qty += $task['ExecQty'];
                                 }
-                            } else {
-                                Feishu::sendNotifyText(
-                                    '混合拣货回调异常：'
-                                    . \PHP_EOL . '重复拣货，请检查'
-                                    . \PHP_EOL . \json_encode($requestData, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES),
-                                    Feishu::LEVEL_WARN,
-                                    [Feishu::TAG_HYBRID_PICKING]
-                                );
                             }
 
                             // 更新 jobTask

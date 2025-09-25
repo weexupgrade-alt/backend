@@ -75,7 +75,6 @@ class HybridPickingControllerTest extends FeatureTestCase
 
         $response->assertStatus(200)
             ->assertJson([
-                'message' => 'success',
                 'code' => 200
             ]);
 
@@ -147,7 +146,6 @@ class HybridPickingControllerTest extends FeatureTestCase
 
         $response->assertStatus(200)
             ->assertJson([
-                'message' => 'success',
                 'code' => 200
             ]);
 
@@ -196,7 +194,6 @@ class HybridPickingControllerTest extends FeatureTestCase
 
         $response->assertStatus(200)
             ->assertJson([
-                'message' => 'success',
                 'code' => 200
             ]);
 

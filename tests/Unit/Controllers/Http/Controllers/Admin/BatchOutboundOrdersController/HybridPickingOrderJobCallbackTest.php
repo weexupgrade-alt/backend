@@ -49,9 +49,8 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
             $formData
         );
         $response->assertStatus(200);
-        $response->assertExactJson([
+        $response->assertJson([
             'code' => 200,
-            'message' => 'success',
         ]);
 
         $orderJob->refresh();
@@ -100,9 +99,8 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
             $formData
         );
         $response->assertStatus(200);
-        $response->assertExactJson([
+        $response->assertJson([
             'code' => 200,
-            'message' => 'success',
         ]);
 
         /** @var HybridPickingOrderJob $orderJob */
@@ -174,9 +172,8 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
             $formData
         );
         $response->assertStatus(200);
-        $response->assertExactJson([
+        $response->assertJson([
             'code' => 200,
-            'message' => 'success',
         ]);
 
         /** @var HybridPickingOrderJob $orderJob */
@@ -248,9 +245,8 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
             $formData
         );
         $response->assertStatus(200);
-        $response->assertExactJson([
+        $response->assertJson([
             'code' => 200,
-            'message' => 'success',
         ]);
 
         /** @var HybridPickingOrderJob $orderJob */
@@ -314,9 +310,8 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
             $formData
         );
         $response->assertStatus(200);
-        $response->assertExactJson([
+        $response->assertJson([
             'code' => 200,
-            'message' => 'success',
         ]);
 
         /** @var HybridPickingOrderJob $orderJob */
@@ -379,9 +374,8 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
             $formData
         );
         $response->assertStatus(200);
-        $response->assertExactJson([
+        $response->assertJson([
             'code' => 200,
-            'message' => 'success',
         ]);
 
         /** @var HybridPickingOrderJob $orderJob */
@@ -449,9 +443,8 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
             $formData
         );
         $response->assertStatus(200);
-        $response->assertExactJson([
+        $response->assertJson([
             'code' => 200,
-            'message' => 'success',
         ]);
 
         /** @var HybridPickingOrderJob $orderJob */
@@ -522,9 +515,8 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
             $formData
         );
         $response->assertStatus(200);
-        $response->assertExactJson([
+        $response->assertJson([
             'code' => 200,
-            'message' => 'success',
         ]);
 
         /** @var HybridPickingOrderJob $orderJob */
@@ -622,9 +614,8 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
                 $formData
             );
             $response->assertStatus(200);
-            $response->assertExactJson([
+            $response->assertJson([
                 'code' => 200,
-                'message' => 'success',
             ]);
 
             // 再执行一次 pickComplete 回调
@@ -633,9 +624,8 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
                 $formData
             );
             $response->assertStatus(200);
-            $response->assertExactJson([
+            $response->assertJson([
                 'code' => 200,
-                'message' => 'success',
             ]);
 
         /** @var HybridPickingOrderJob $orderJob */
