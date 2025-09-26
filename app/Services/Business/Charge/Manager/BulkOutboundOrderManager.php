@@ -5,12 +5,16 @@ namespace App\Services\Business\Charge\Manager;
 use App\TransferOrderDeliveryBoxShippingAdapter;
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\Jobs\Charge\CompareChargeJob;
 use App\OutboundOrder;
 use App\Services\Business\Charge\ChargeItem;
 use App\Services\Business\Charge\ChargeItemWithReduce;
 use App\Warehouse;
 use Carbon\Carbon;
 
+/**
+ * 三方上传、三方直连、批量转运仍在继承此 Manager
+ */
 class BulkOutboundOrderManager extends ChargeManager
 {
     private $subDays;
@@ -44,7 +48,7 @@ class BulkOutboundOrderManager extends ChargeManager
 
     public function doChargeSuccess()
     {
-        $this->comparePriceTables();
+        CompareChargeJob::dispatch($this->chargeable, $this->totalPrice())->onQueue('compare-charge');
     }
 
     public function getPackingCharge()

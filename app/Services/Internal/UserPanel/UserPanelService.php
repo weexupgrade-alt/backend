@@ -1340,8 +1340,9 @@ class UserPanelService
      * @param int $userId 用户id
      * @param int $warehouseId 仓库id
      * @param array $extraParam 计费需要的额外参数
+     * @param bool $withMeta 返回计费中包含的Meta
      */
-    public function getChargePackages($packageName, $packageType, $chargeType, $currency, $userId, $warehouseId, $extraParam = [])
+    public function getChargePackages($packageName, $packageType, $chargeType, $currency, $userId, $warehouseId, $extraParam = [], $withMeta = false)
     {
         $common = [
             'package_name' => $packageName,
@@ -1357,12 +1358,18 @@ class UserPanelService
 
         // 将获取的列表型价格表转换为 ChargeItem 集合
         $priceTable = [];
+        $metaData = [];
         foreach ($packageTable as $price) {
             $chargeItem = new ChargeItem($price['name'], $price['base'], ['discount' => $price['discount']], [], $price['meta']);
+            $metaData = array_merge($metaData, array_filter($price['meta'])); // 过滤空参数后合并
             if ($chargeItem->base() > 0) { // 过滤价格为 0 的数据
                 $priceTable[] = $chargeItem;
             }
         }
+        if ($withMeta) {
+            return ['price_table' => $priceTable,'meta_data' => $metaData];
+        }
+
         return $priceTable;
     }
 }
