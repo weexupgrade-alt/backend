@@ -807,21 +807,6 @@ class InboundOrder extends AppModel implements Auditable
         list($shelvesData, $stockTakeId, $isTransport) = $params;
 
         DB::transaction(function () use (&$res, $shelvesData, $stockTakeId, $now, $isTransport) {
-            // 保存货柜规格，执行扣费
-            // 入库单可重复上架，只有第一次上架需要执行扣费
-            if ($this->canRunEvent('finished')) {
-                $this->setChargeType(static::CHARGE_UNLOADING);
-//                $this->container_standard = $containerStandard;
-//                if ($this->entry_type == static::TYPE_FULL) {
-//                    $this->has_live_unloading_charge = $hasLiveUnloadingCharge;
-//                }
-                $this->save();
-
-                $manager = $this->getChargeManager();
-                $manager->setMeta(['warehouse_id' => $this->warehouse_id]);
-                $manager->doCharge();
-            }
-
             // 获取清点详情
             $stockTake = InboundOrderStocktake::query()->findOrFail($stockTakeId);
 
@@ -902,6 +887,18 @@ class InboundOrder extends AppModel implements Auditable
             $this->saveStateTable();
             // 入库单可重复上架，只有第一次上架需要执行finished
             if ($this->canRunEvent('finished')) {
+                // 入库单可重复上架，只有第一次上架需要执行扣费
+                $this->setChargeType(static::CHARGE_UNLOADING);
+//                $this->container_standard = $containerStandard;
+//                if ($this->entry_type == static::TYPE_FULL) {
+//                    $this->has_live_unloading_charge = $hasLiveUnloadingCharge;
+//                }
+                $this->save();
+
+                $manager = $this->getChargeManager();
+                $manager->setMeta(['warehouse_id' => $this->warehouse_id]);
+                $manager->doCharge();
+
                 $this->runEvent('finished');
             }
         });
