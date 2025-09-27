@@ -98,7 +98,7 @@ class InventoryController extends SfExpressController
     {
         return [
             'currentPage'         => ['required', 'integer', 'min:1'],// 当前页码
-            'pageSize'            => ['required', 'integer', 'max:100'],// 每页数量
+            'pageSize'            => ['required', 'integer', 'max:50'],// 每页数量
             'param'               => ['required', 'array'],// 参数
             'param.companyCode'   => ['required', 'string', 'max:255'],// 货主编码
             'param.warehouseCode' => ['required', 'string', 'max:255'],// 仓库编码
